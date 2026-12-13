@@ -13,7 +13,7 @@ from .masking import _masked
 from .panel import _pam_status
 from .proxies import _proxy_sim
 from .recorder import _summary
-from .template_marks import _templates_on_disk
+from .template_marks import _templates_on_disk, counts
 from .unmasking import _unmasked_until
 
 
@@ -64,7 +64,7 @@ def page_info() -> dict:
     data["view_source"] = _view_source()
     data["template_files"] = _templates_on_disk()
     data["request_id"] = notes["id"] if notes else None
-    data["contexts"] = notes["contexts"] if notes else {}
+    data["contexts"] = counts(notes["contexts"]) if notes else {}      # las variables, al abrirlas (/_dev/contexts)
     data["profiling"] = bool(notes and notes.get("profiler"))
     data["dev"] = {"capture": _state["capture"], "simulate": dict(_state), "clock_days": clock.offset().days,
                    "proxy": {"on": _proxy_sim["on"], "count": len(_proxy_sim["proxies"]), "behind": _proxy_sim["behind"]},

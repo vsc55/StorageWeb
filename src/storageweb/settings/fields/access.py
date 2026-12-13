@@ -154,14 +154,14 @@ FIELDS: dict[str, Field] = {
              "*Quitados* y *Caducados*) antes de que la limpieza diaria borre su fila; `0` = nunca se borran. Su "
              "historial no se borra con ellos: sigue `sharing.history_days` y se ve en el filtro *Borrados*."),
         label=_l("Keep removed or expired links (days)"),
-        page="sharing",
+        page="maintenance",
         words="enlaces conservar quitados caducados borrar limpieza días retención"),
     "sharing.history_days": Field(
         doc=("Días que se conserva el **historial** de los enlaces (cada visita, descarga, subida, contraseña "
-             "equivocada… con su IP y navegador); `0` = lo mismo que la auditoría (`maintenance.audit_retention_days`). "
+             "equivocada… con su IP y navegador); `0` = siempre. "
              "Con un número, no puede ser menor que `sharing.keep_days`: un enlace no se queda sin su historial."),
         label=_l("Keep the history of the links (days)"),
-        page="sharing",
+        page="maintenance",
         words="enlaces historial actividad trazabilidad conservar retención días ip navegador"),
     "sharing.upload_links": Field(
         doc=("Permitir **buzones**: enlaces a una carpeta para que alguien de fuera suba archivos sin ver lo que hay "

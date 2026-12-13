@@ -33,9 +33,6 @@ def _sharing() -> dict:
         "max_days": form_int("sharing_max_days", "sharing.max_days", _("Days a link can last at most")),
         "require_password": checked("sharing_require_password"),
         "upload_links": checked("sharing_upload_links"),
-        "keep_days": form_int("sharing_keep_days", "sharing.keep_days", _("Keep removed or expired links (days)")),
-        "history_days": form_int("sharing_history_days", "sharing.history_days",
-                                 _("Keep the history of the links (days)")),
     }}
 
 

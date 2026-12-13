@@ -1,6 +1,6 @@
 {% extends "admin/settings/_layout.html" %}
 {% from "_ui.html" import empty_state with context %}
-{% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock with context %}
+{% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock, kept_in_db with context %}
 {% from "links/_filter.html" import link_filter, deleted_table, link_state, link_kind, link_expires, link_uses, link_visits, revoke_link with context %}
 {% block section %}
 {# Acceso → Enlaces para compartir: los ajustes y todos los enlaces de todos, para revocarlos #}
@@ -70,14 +70,7 @@
   <div class="card form-grid section-gap">
     <h3 class="card-title span2">{{ _("How long they are kept") }}</h3>
     <p class="muted small span2">{{ _("Every day the cleanup deletes the links removed or expired long ago (their history stays: filter Deleted) and the history older than its limit.") }}</p>
-    <label class="{{ err_class('sharing.keep_days') }}"><span class="label-row">{{ _("Keep removed or expired links (days)") }} {{ origin('sharing.keep_days') }}</span>
-      <input{{ lock('sharing.keep_days') }} type="number" name="sharing_keep_days" value="{{ sh.keep_days }}" min="0" max="3650">
-      <small class="muted">{{ _("They stay in the list (filters Removed and Expired) this long. 0 = they are never deleted.") }}</small>
-      {{ field_error('sharing.keep_days') }}</label>
-    <label class="{{ err_class('sharing.history_days') }}"><span class="label-row">{{ _("Keep the history of the links (days)") }} {{ origin('sharing.history_days') }}</span>
-      <input{{ lock('sharing.history_days') }} type="number" name="sharing_history_days" value="{{ sh.history_days }}" min="0" max="3650">
-      <small class="muted">{{ _("Visits, downloads, uploads and refusals with their IP and browser. 0 = as long as the audit log. Never less than the one above.") }}</small>
-      {{ field_error('sharing.history_days') }}</label>
+    <div class="span2">{{ kept_in_db('sharing.keep_days') }}</div>
   </div>
   {{ save_bar() }}
 </form>

@@ -164,7 +164,7 @@ def test_preview_settings_page(app, admin):
     client, token = admin
     page = client.get("/admin/settings/preview").get_data(as_text=True)
     assert 'name="preview_diagrams"' in page and 'name="preview_blocked_extensions"' in page
-    assert 'name="preview_extensions" rows="5" class="mono" data-list' in page and "markdown, md" in page
+    assert 'name="preview_extensions" id="pv-extensions" rows="5" class="mono" data-list' in page and "markdown, md" in page
     client.post("/admin/settings/preview", data={"_csrf": token, "preview_thumbnail_max_mb": "30", "preview_thumbnail_cache_mb": "500", "preview_enabled": "on", "preview_max_mb": "5",
                                                  "preview_extensions": "md, txt\ndat .OUT",
                                                  "preview_blocked_extensions": "env"})

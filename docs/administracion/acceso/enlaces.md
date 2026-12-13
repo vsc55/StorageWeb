@@ -33,9 +33,10 @@ Las dos listas (*Mi perfil → Enlaces* y la de esta página) enseñan de entrad
 encima que dice cuántos hay de cada clase: *activos*, *caducados* (o sin descargas), *quitados*, *borrados* y *en
 total*. La limpieza diaria borra los quitados o caducados hace más de `sharing.keep_days` días (30 de serie; `0` =
 nunca), pero su historial se queda: esos enlaces aparecen en *Borrados*, con lo que compartían, el primer y el último
-suceso y su *Actividad* entera. El historial se borra pasados `sharing.history_days` días (`0`, de serie, = lo mismo
-que la auditoría, `maintenance.audit_retention_days`); con un número, nunca menos que `sharing.keep_days`, para que
-ningún enlace se quede sin su historial. Lo que borra la limpieza queda en la auditoría (`links_purged`).
+suceso y su *Actividad* entera. El historial se borra pasados `sharing.history_days` días (`0`, de serie, = siempre);
+con un número, nunca menos que `sharing.keep_days`, para que
+ningún enlace se quede sin su historial. Lo que borra la limpieza queda en la auditoría (`links_purged`). Los dos se
+cambian en [*Mantenimiento → Cuánto se guarda*](../sistema/mantenimiento.md#cuanto-se-guarda).
 
 ## Seguridad de los enlaces
 

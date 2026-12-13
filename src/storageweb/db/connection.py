@@ -44,6 +44,16 @@ def contains(text: str) -> str:
     return "%" + escape_like(text) + "%"
 
 
+def folded_like(expr: str) -> str:
+    """La condición SQL de «``expr`` contiene el patrón, sin tildes ni mayúsculas» (``sw_fold(expr) LIKE ?``), con el
+    patrón dos veces (``?`` ``?``: :func:`contains` de un texto ya plegado). ``sw_fold`` es Python y pasarle cada fila
+    es lento (la auditoría entera, 2,7 s); ``LIKE`` ya no mira mayúsculas en ASCII y una fila solo ASCII queda igual al
+    plegarla, así que solo pasan por ``sw_fold`` las que llevan algo fuera de ASCII: su largo en caracteres y en bytes
+    (UTF-8) no coincide (más rápido que un ``GLOB``). El mismo resultado, unas diez veces antes."""
+    return (f"(({expr}) LIKE ? ESCAPE '\\' OR (length({expr}) <> length(CAST({expr} AS BLOB)) "
+            f"AND sw_fold({expr}) LIKE ? ESCAPE '\\'))")
+
+
 def subtree(column: str, rel: str) -> tuple[str, tuple]:
     """``(condición, argumentos)`` SQL de «``rel`` y lo que tiene dentro» en la columna ``column`` (rutas
     relativas: ``informes`` casa con ``informes`` e ``informes/2026/a.pdf``, no con ``informes-viejos``)."""
@@ -102,6 +112,31 @@ def _network(text: str):
     return ipaddress.ip_network(text, strict=False)
 
 
+def in_network_sql(column: str, network: str) -> tuple[str, list]:
+    """La condición SQL de «``column`` (una IP en texto) está en la red ``network``» y sus argumentos. ``sw_in_net`` es
+    Python y pasarle cada fila es lento (la auditoría entera, 0,65 s): en IPv4 con un prefijo de octetos enteros
+    (``/8``, ``/16``, ``/24``, ``/32``, lo habitual) basta con cómo empieza la dirección (``LIKE '192.168.%'``), sin
+    Python; con otro prefijo, primero los octetos que tienen en común todas las de la red y solo esas pasan por
+    ``sw_in_net``; en IPv6, solo las que llevan «:». Una red que no vale no casa con nada."""
+    try:
+        net = _network(network)
+    except ValueError:
+        return "0", []
+    if net.version == 4:
+        whole = net.prefixlen // 8
+        octets = str(net.network_address).split(".")[:whole]
+        if net.prefixlen % 8 == 0:
+            if whole == 4:
+                return f"{column} = ?", [str(net.network_address)]
+            # Solo cifras y puntos (una IPv4): un texto que no es una IP no casa, como con sw_in_net
+            dotted = f"{column} LIKE '%.%.%.%' AND {column} NOT GLOB '*[^0-9.]*'"
+            return (f"{column} LIKE ? ESCAPE '\\' AND {dotted}", [escape_like(".".join(octets) + ".") + "%"]) \
+                if whole else (dotted, [])
+        start = escape_like(".".join(octets) + ".") if whole else ""
+        return f"{column} LIKE ? ESCAPE '\\' AND sw_in_net({column}, ?)", [start + "%", network]
+    return f"instr({column}, ':') > 0 AND sw_in_net({column}, ?)", [network]
+
+
 def in_network(ip: str | None, network: str | None) -> int:
     """``sw_in_net(ip, red)`` en SQL: 1 si la dirección está en la red (``203.0.113.0/24``, ``2001:db8::/32``); 0 si
     no, si una de las dos no vale o son de familias distintas."""
@@ -154,15 +189,84 @@ def integrity_ok(conn: sqlite3.Connection) -> bool:
     return conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
 
 
+def integrity_problems(conn: sqlite3.Connection, limit: int = 5) -> list[str]:
+    """Lo que encuentra ``PRAGMA integrity_check`` (los primeros ``limit`` problemas); vacío = está bien."""
+    found = [str(row[0]) for row in conn.execute(f"PRAGMA integrity_check({int(limit)})")]
+    return [] if found == ["ok"] else found
+
+
+def db_file(conn: sqlite3.Connection) -> str:
+    """El fichero de la base de datos de ``conn`` (vacío en una en memoria)."""
+    row = next((r for r in conn.execute("PRAGMA database_list") if r[1] == "main"), None)
+    return str(row[2] or "") if row else ""
+
+
+def page_stats(conn: sqlite3.Connection) -> dict[str, int]:
+    """Las páginas del fichero: su tamaño, cuántas hay y cuántas están libres (lo que recuperaría compactar)."""
+    return {"page_size": conn.execute("PRAGMA page_size").fetchone()[0],
+            "pages": conn.execute("PRAGMA page_count").fetchone()[0],
+            "free": conn.execute("PRAGMA freelist_count").fetchone()[0]}
+
+
+def table_bytes(conn: sqlite3.Connection) -> dict[str, int] | None:
+    """Lo que ocupa cada tabla con sus índices (``dbstat``), o None si este SQLite no lo trae: es una opción de
+    compilación (``SQLITE_ENABLE_DBSTAT_VTAB``) que el de Python para Windows no lleva y el de muchas distribuciones
+    de Linux sí. Recorre todas las páginas: quien lo llama lo recuerda un rato."""
+    try:
+        rows = conn.execute("SELECT m.tbl_name, SUM(s.pgsize) FROM dbstat s JOIN sqlite_master m ON m.name = s.name "
+                            "GROUP BY m.tbl_name").fetchall()
+    except sqlite3.OperationalError:
+        return None
+    return {str(name): int(size or 0) for name, size in rows}
+
+
+def sqlite_version() -> str:
+    """La versión de SQLite con la que trabaja Python."""
+    return sqlite3.sqlite_version
+
+
 def ping(conn: sqlite3.Connection) -> None:
     """Una consulta mínima: lanza :class:`sqlite3.Error` si la base de datos no responde (``/healthz``)."""
     conn.execute("SELECT 1").fetchone()
 
 
 def row_counts(conn: sqlite3.Connection, tables) -> dict[str, int]:
-    """Cuántas filas tiene cada una de ``tables`` (nombres fijos del código, nunca lo que llega de fuera)."""
-    return {table: conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]  # noqa: S608 (nombres fijos)
-            for table in tables}
+    """Cuántas filas tiene cada una de ``tables`` (nombres fijos del código, nunca lo que llega de fuera), en una
+    sola consulta."""
+    tables = list(tables)
+    if not tables:
+        return {}
+    parts = ", ".join(f"(SELECT COUNT(*) FROM {table})" for table in tables)  # noqa: S608 (nombres fijos)
+    return dict(zip(tables, conn.execute(f"SELECT {parts}").fetchone()))
+
+
+def table_ages(conn: sqlite3.Connection, specs: dict) -> dict[str, tuple[int, str | None]]:
+    """Cuántas filas y la fecha más antigua de varias tablas en una consulta: ``specs`` = clave → ``(tabla, columna
+    de fecha, condición)`` (nombres y condiciones fijos del código, nunca lo que llega de fuera)."""
+    keys = list(specs)
+    if not keys:
+        return {}
+    parts = []
+    for key in keys:
+        table, column, where = specs[key]
+        parts += [f"(SELECT COUNT(*) FROM {table} WHERE {where})", f"(SELECT MIN({column}) FROM {table} WHERE {where})"]
+    row = conn.execute(f"SELECT {', '.join(parts)}").fetchone()  # noqa: S608 (nombres fijos)
+    return {key: (row[i * 2], row[i * 2 + 1]) for i, key in enumerate(keys)}
+
+
+def count_by_month(conn: sqlite3.Connection, table: str, column: str, where: str = "1") -> dict[str, int]:
+    """Cuántas filas de ``table`` hay de cada mes (``"2026-11"`` → n) según la fecha ISO de ``column`` (nombres y
+    condición fijos del código)."""
+    rows = conn.execute(f"SELECT substr({column}, 1, 7), COUNT(*) FROM {table} WHERE ({where}) AND {column} IS NOT NULL "  # noqa: S608
+                        "GROUP BY 1").fetchall()
+    return {str(month): int(n) for month, n in rows if month}
+
+
+def count_before(conn: sqlite3.Connection, table: str, column: str, before: str, where: str = "1") -> int:
+    """Cuántas filas de ``table`` tienen ``column`` antes de ``before`` (y cumplen ``where``): lo que borraría una
+    limpieza (nombres y condición fijos del código)."""
+    return conn.execute(f"SELECT COUNT(*) FROM {table} WHERE ({where}) AND {column} < ?",  # noqa: S608
+                        (before,)).fetchone()[0]
 
 
 def vacuum(conn: sqlite3.Connection) -> None:

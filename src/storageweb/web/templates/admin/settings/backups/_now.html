@@ -1,0 +1,106 @@
+{# Sistema → Copias de seguridad, pestaña Ahora, con la forma de los otros Ahora: solo datos del periodo elegido (24
+   horas, 7 días, 30 días o todo: core/periods; cambiarlo renueva solo esta parte). Cuatro cifras (la última copia,
+   las guardadas aquí, lo enviado fuera, las restauraciones). A la izquierda: las copias hechas por quién las hizo, lo
+   que ocupa cada una y lo que lleva; a la derecha, la cronología. core/backups/page #}
+{% from "admin/settings/_macros.html" import period_head with context %}
+{% from "_ui.html" import stacked_column, empty_state, stat_tile with context %}
+{% from "admin/settings/_timeline.html" import activity_timeline with context %}
+{% set n = bk_now %}
+<div id="bk-now" class="stack">
+  {{ period_head('backups', 'bperiod', period_labels, n.period, '#bk-now') }}
+  <div class="stat-grid security-tiles" role="list">
+    {% call stat_tile(_("Last backup"), (_("%(time)s ago", time=n.newest.created|ago_short) if n.newest else '—'), state='warn' if bk_schedule.stale else None, icon='save') -%}
+      {%- if n.newest %}{{ bk_kinds[n.newest.kind] if n.newest.kind else _("unknown origin") }} · {{ n.newest.size|filesize }}
+        {%- if offsite_where %} · {% if n.newest.offsite == 'sent' %}{{ _("sent outside") }}{% elif n.newest.offsite == 'failed' %}{{ _("not sent outside") }}{% else %}{{ _("not sent outside yet") }}{% endif %}{% endif %}
+      {%- else %}{{ _("There are no backups yet") }}{% endif %}
+    {%- endcall %}
+    {% call stat_tile(_("Kept here"), _("%(num)s of %(keep)s", num=n.rotating, keep=n.keep), icon='folder') -%}
+      {{ n.bytes|filesize }}{% if n.oldest %} · {{ _("the oldest, from %(date)s", date=n.oldest.created|date) }}{% if n.goes_next %} ({{ _("it goes with the next one") }}){% endif %}{% endif %}
+      {%- if n.others %} · {{ ngettext("and %(num)s outside the rotation", "and %(num)s outside the rotation", n.others) }}{% endif %}
+    {%- endcall %}
+    {% call stat_tile(_("Outside the server"), (n.sent|number if offsite_where else '—'), state='warn' if bk_band.last_sent and not bk_band.last_sent.ok else None, icon='cloud') -%}
+      {%- if offsite_where %}{{ _("in %(where)s", where=bk_band.offsite_label) }}{% if n.send_failed %} · {{ ngettext("%(num)s failure in the period", "%(num)s failures in the period", n.send_failed) }}{% endif %}
+      {%- else %}{{ _("only in this server") }}{% endif %}
+    {%- endcall %}
+    {% call stat_tile(_("Restorations"), n.restored|number, icon='restore') -%}
+      {{ _("in this period") }} · {% if n.last_restore %}{{ _("the last one, %(time)s ago", time=n.last_restore|ago) }}{% else %}{{ _("never from the web") }}{% endif %}
+    {%- endcall %}
+  </div>
+
+  <div class="signin-cols">
+  <div class="stack">
+    <figure class="mini-chart blk-chart is-compact">
+      <figcaption><strong>{{ _("Backups made") }}</strong><span class="mini-chart-now">{{ n.total|number }}</span></figcaption>
+      <div class="mini-chart-bars blk-bars" role="img" aria-label="{{ _('Backups made in %(period)s', period=period_labels[n.period]) }}">
+        {%- for c in n.columns %}
+        {%- set head = (c.start|time) if c.step == 'hour' else (_("week of %(date)s", date=c.start|date) if c.step == 'week' else c.start|date) %}
+        {{ stacked_column(c, head, bk_origin_labels, series=bk_origin_series) }}
+        {%- endfor %}
+      </div>
+      {%- if n.columns %}
+      <div class="mini-chart-axis muted small"><span>{{ (n.columns[0].start|time) if n.step == 'hour' else n.columns[0].start|date }}</span><span>{{ _("now") if n.step == 'hour' else _("today") }}</span></div>
+      {%- endif %}
+      <ul class="blk-legend">
+        {% for key, num in n.made.items() %}<li class="is-{{ bk_origin_series[key] }}{% if not num %} is-none{% endif %}"><span class="blk-key" aria-hidden="true"></span>{{ bk_origin_labels[key] }} <strong>{{ num|number }}</strong></li>{% endfor %}
+      </ul>
+    </figure>
+    <div class="card-pair">
+      <section class="card stack" aria-labelledby="bk-sizes-title">
+        <h3 class="card-title" id="bk-sizes-title">{{ _("What each backup takes") }}</h3>
+        {% if n.sizes %}
+        <div class="bk-sizes" role="img" aria-label="{{ _('From %(first)s to %(last)s', first=n.sizes[0].size|filesize, last=n.sizes[-1].size|filesize) }}">
+          {%- for b in n.sizes %}<span class="{{ 'is-last' if loop.last }}" data-height="{{ [(b.size * 100 / n.most_size)|round|int, 4]|max }}" title="{{ b.created|datetime }} · {{ b.size|filesize }}"></span>{% endfor %}
+        </div>
+        <p class="muted small">{{ _("From %(first)s to %(last)s.", first=n.sizes[0].size|filesize, last=n.sizes[-1].size|filesize) }}
+          {%- if n.free is not none %} {{ _("%(size)s free on the disk.", size=n.free|filesize) }}{% endif %}</p>
+        {% else %}
+        {{ empty_state('box', _("There are no backups yet"), None, compact=True) }}
+        {% endif %}
+      </section>
+      <section class="card stack" aria-labelledby="bk-contents-title">
+        <h3 class="card-title" id="bk-contents-title">{{ _("What each backup carries") }}</h3>
+        {% if n.contents %}
+        <ul class="pair-list">
+          {% for f in n.contents %}<li><span>{% if f.name == 'storageweb.db' %}{{ f.label }}{% if n.newest.schema %} <span class="muted small">· {{ _("schema %(num)s", num=n.newest.schema) }}</span>{% endif %}{% else %}<code>{{ f.label }}</code>{% endif %}</span><span class="muted">{{ f.size|filesize }}</span></li>{% endfor %}
+        </ul>
+        {% endif %}
+        <p class="muted small">{{ _("Files are not included: back them up with your usual tool.") }}</p>
+      </section>
+    </div>
+  </div>
+  <section class="stack" aria-labelledby="bk-story-title">
+    <div class="sec-title-row">
+      <h3 class="sec-title" id="bk-story-title">{{ _("What happened") }}</h3>
+      <a class="small" href="{{ url_for('settings.section', name='audit') }}#audit-log">{{ _("See the audit log") }} →</a>
+    </div>
+    {% if n.story %}
+    {% call(e) activity_timeline(n.story, {"created": "save", "failed": "alert", "downloaded": "download", "deleted": "delete", "uploaded": "upload", "restored": "restore", "offsite": "cloud", "offsite_failed": "alert", "fetched": "download"}, bad=("failed", "offsite_failed"), tones={"restored": "banned"}) -%}
+      {%- set file = e.name|replace('.tar.gz', '') %}
+      {%- if e.kind == 'created' %}
+      <strong>{% if e.origin == 'auto' %}{{ _("Automatic backup made") }}{% elif e.origin == 'cli' %}{{ _("Backup made from the command line") }}{% else %}{{ _("%(name)s made a backup", name=person_name(e.user, uid=e.uid)) }}{% endif %}</strong>
+      <span class="muted">{% if e.size %} · {{ e.size|filesize }}{% endif %}{% if e.sent %} · {{ _("sent to %(where)s", where=e.sent) }}{% endif %}{% if e.removed %} · {{ ngettext("%(num)s old one deleted there", "%(num)s old ones deleted there", e.removed) }}{% endif %}</span>
+      {%- elif e.kind == 'failed' %}
+      <strong>{{ _("The automatic backup failed") }}</strong><span class="muted"> · {{ e.error }}</span>
+      {%- elif e.kind == 'downloaded' %}
+      <strong>{{ _("%(name)s downloaded %(file)s", name=person_name(e.user, uid=e.uid), file=file) }}</strong>
+      {%- elif e.kind == 'deleted' %}
+      <strong>{% if e.n > 1 %}{{ ngettext("%(name)s deleted %(num)s backup", "%(name)s deleted %(num)s backups", e.n, name=person_name(e.user, uid=e.uid)) }}{% else %}{{ _("%(name)s deleted %(file)s", name=person_name(e.user, uid=e.uid), file=file) }}{% endif %}</strong>
+      {%- elif e.kind == 'uploaded' %}
+      <strong>{{ _("%(name)s uploaded %(file)s", name=person_name(e.user, uid=e.uid), file=file) }}</strong>{% if e.size %}<span class="muted"> · {{ e.size|filesize }}</span>{% endif %}
+      {%- elif e.kind == 'restored' %}
+      <strong>{{ _("%(name)s restored %(file)s", name=person_name(e.user, uid=e.uid), file=file) }}</strong>
+      <span class="muted">{% if e.schema_from %} · {{ _("schema %(old)s → %(new)s", old=e.schema_from, new=e.schema_to) }}{% endif %} · {{ ngettext("%(num)s session closed", "%(num)s sessions closed", e.sessions) }}</span>
+      {%- elif e.kind == 'offsite' %}
+      <strong>{{ _("%(file)s sent outside the server", file=file) }}</strong><span class="muted"> · {{ e.where }}</span>
+      {%- elif e.kind == 'offsite_failed' %}
+      <strong>{{ _("%(file)s could not be sent outside the server", file=file) }}</strong><span class="muted"> · {{ e.error }}</span>
+      {%- else %}
+      <strong>{{ _("%(name)s brought %(file)s to this server", name=person_name(e.user, uid=e.uid), file=file) }}</strong><span class="muted"> · {{ e.where }}</span>
+      {%- endif %}
+    {%- endcall %}
+    {% else %}
+    {{ empty_state('box', _("Nothing happened in this period"), None, compact=True) }}
+    {% endif %}
+  </section>
+  </div>
+</div>

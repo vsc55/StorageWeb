@@ -113,9 +113,9 @@ FIELDS: dict[str, Field] = {
         doc=("Cuántos días (de 0 a 3650) se guarda el historial de las comprobaciones de vulnerabilidades: lo que "
              "dibuja la pestaña *Estado* (las cifras, los gráficos y lo que ha pasado). Por cada comprobación, sus "
              "cifras y qué bibliotecas estaban instaladas en qué versión, listas, esperando o con vulnerabilidades "
-             "(unos pocos KB). 0 = sin historial (se borra el que hubiera)."),
+             "(unos pocos KB). 0 = siempre."),
         label=_l("Keep the history of checks (days)"),
-        page="vulnerabilities",
+        page="maintenance",
         words="vulnerabilidades historial evolución estado comprobaciones conservar días"),
     "integrity.cycle_days": Field(
         doc=("Cada cuántos días (de 1 a 3650) se vuelve a comprobar cada archivo: la tarea comprueba en cada ejecución "
@@ -123,6 +123,18 @@ FIELDS: dict[str, Field] = {
         label=_l("Full round in (days)"),
         page="integrity",
         words="integridad vuelta completa días ciclo verify cycle days"),
+    "integrity.activity_days": Field(
+        doc=("Cuántos días se guarda lo **contado** por intervalos de diez minutos (lo cambiado, creado, borrado y "
+             "verificado: la pestaña *Evolución*); de serie `90`, `0` = siempre."),
+        label=_l("Counted activity (days)"),
+        page="maintenance",
+        words="integridad actividad evolución contado guardar días"),
+    "integrity.closed_days": Field(
+        doc=("Cuántos días se guardan los **casos ya aceptados** («Es correcto»); los abiertos no se borran nunca; "
+             "de serie `365`, `0` = siempre."),
+        label=_l("Accepted cases (days)"),
+        page="maintenance",
+        words="integridad casos aceptados cerrados guardar días"),
     "integrity.run_minutes": Field(
         doc="Lo que dura como mucho cada ejecución de *Verificar integridad* (de 1 a 600 minutos); sigue en la siguiente.",
         label=_l("Each run, at most (minutes)"),
@@ -417,7 +429,7 @@ FIELDS: dict[str, Field] = {
     "maintenance.audit_retention_days": Field(
         doc="Días que se conserva la auditoría; `0` = siempre. La limpieza se hace una vez al día.",
         label=_l("Keep the audit log (days)"),
-        page="audit",
+        page="maintenance",
         words="auditoría retención días borrar"),
     "audit.min_level": Field(
         doc="Desde qué nivel se guarda cada evento en la auditoría: `debug` (todo: también listar carpetas, buscar, "

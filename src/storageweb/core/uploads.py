@@ -137,20 +137,42 @@ def _drop(conn: Connection, rows) -> int:
     return len(rows)
 
 
-def pending(conn: Connection, user_id: int) -> list[dict]:
-    """Las subidas a medias de una persona, la más reciente primero, con cuánto llevan (el Inicio: *Subidas a
-    medias*): ``id``, ``root``, ``dir_rel``, ``filename``, ``size``, ``received``, ``percent``, ``updated_at``."""
+def _progress(rows) -> list[dict]:
+    """Cada subida a medias con cuánto lleva: ``id``, ``user_id``, ``root``, ``dir_rel``, ``filename``, ``size``,
+    ``received``, ``percent``, ``created_at``, ``updated_at``. Las que ya no tienen su ``.part``, fuera (no se pueden
+    seguir; la limpieza quitará su fila)."""
     out = []
-    for row in repo.of_user(conn, user_id):
+    for row in rows:
         try:
             got = received(part_path(Path(row["dir_path"]), row["id"]))
-        except UploadError:             # su .part ya no está: no se puede seguir (la limpieza quitará la fila)
+        except UploadError:
             continue
         size = int(row["size"] or 0)
-        out.append({"id": row["id"], "root": row["root"], "dir_rel": row["dir_rel"] or "", "filename": row["filename"],
-                    "size": size, "received": got, "percent": min(100, got * 100 // size) if size else 0,
-                    "updated_at": row["updated_at"]})
-    return sorted(out, key=lambda u: u["updated_at"] or "", reverse=True)
+        out.append({"id": row["id"], "user_id": row["user_id"], "root": row["root"], "dir_rel": row["dir_rel"] or "",
+                    "filename": row["filename"], "size": size, "received": got,
+                    "percent": min(100, got * 100 // size) if size else 0,
+                    "created_at": row["created_at"], "updated_at": row["updated_at"]})
+    return out
+
+
+def pending(conn: Connection, user_id: int) -> list[dict]:
+    """Las subidas a medias de una persona, la más reciente primero, con cuánto llevan (el Inicio: *Subidas a
+    medias*; :func:`_progress`)."""
+    return sorted(_progress(repo.of_user(conn, user_id)), key=lambda u: u["updated_at"] or "", reverse=True)
+
+
+def everyone(conn: Connection) -> list[dict]:
+    """Las subidas a medias de todos (*Sistema → Archivos*), la que lleva más sin avanzar primero (:func:`_progress`)."""
+    return _progress(repo.everyone(conn))
+
+
+def discard_one(conn: Connection, upload_id: str):
+    """Descarta una subida a medias (un administrador, en *Sistema → Archivos*): borra su ``.part`` y su fila. Devuelve
+    la fila que era, o ``None`` si ya no estaba."""
+    row = repo.get(conn, upload_id)
+    if row is not None:
+        _drop(conn, [row])
+    return row
 
 
 def discard_stale(conn: Connection, max_age_hours: int) -> int:

@@ -71,6 +71,29 @@ def test_now_counts_the_failed_sign_ins(admin, app):
     assert "en 30 días" in page
 
 
+def test_now_all_the_history(admin, app):
+    """El periodo «Todos»: desde el primer intento fallido apuntado, por días (o por semanas si son más de tres meses);
+    lo de hace 40 días cuenta en Todos y no en 30 días."""
+    from datetime import timedelta
+
+    from storageweb import clock
+    client, _token = admin
+    with app.app_context():
+        conn = get_db()
+        clock.set_offset(timedelta(days=-40))
+        try:
+            audit.log(conn, "login_failed", None, username="viejo", ip="203.0.113.70")
+        finally:
+            clock.set_offset(timedelta(0))
+        audit.log(conn, "login_failed", None, username="ana", ip="203.0.113.9")
+        month = ipban_page.activity(conn, settings(), "30d")
+        every = ipban_page.activity(conn, settings(), "all")
+    assert month["failed"] == 1 and every["failed"] == 2
+    assert every["step"] == 24 and 41 <= len(every["columns"]) <= 42
+    html = client.get("/admin/settings/security?period=all").get_data(as_text=True)
+    assert 'aria-current="true">Todos</a>' in html
+
+
 def test_the_add_box_warns(admin, app):
     """Lo que pasaría al bloquear o permitir lo que se escribe: tu dirección dentro (no se puede), una red enorme, ya
     bloqueada, que choca con las permitidas; al permitir, el bloqueo que deja sin efecto."""
@@ -690,7 +713,7 @@ def test_close_a_service_for_everyone(app, admin):
     assert [s["service"] for s in listed if s["closed"]] == ["dav"] and listed[0]["reason"] == "Cambio de discos"
     html = client.get("/admin/settings/security").get_data(as_text=True)
     assert "servicio cerrado: WebDAV" in html                                     # la banda de Bloqueos lo dice
-    assert "hasta que lo abras" in client.get("/admin/settings/maintenance").get_data(as_text=True)   # se cierra allí
+    assert "cuando lo abras" in client.get("/admin/settings/maintenance?mtab=services").get_data(as_text=True)   # se cierra allí
     with app.test_request_context():
         from storageweb.web.context import admin_alerts
         shown = {a["key"]: a["title"] for a in admin_alerts()}

@@ -35,8 +35,3 @@ def purge_before(conn: Connection, at: str) -> int:
     conn.commit()
     return gone
 
-
-def purge_all(conn: Connection) -> int:
-    gone = conn.execute("DELETE FROM advisory_checks").rowcount
-    conn.commit()
-    return gone

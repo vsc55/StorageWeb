@@ -322,9 +322,15 @@ def check_mass(conn: Connection, cfg: dict, roots: dict[str, dict], changed: dic
     return out
 
 
-def purge(conn: Connection) -> None:
-    repo.purge_activity(conn, bucket(utcnow() - timedelta(days=ACTIVITY_DAYS)))
-    repo.purge_closed(conn, iso_ago(days=CLOSED_DAYS))
+def purge(conn: Connection, cfg: dict | None = None) -> None:
+    """Borra lo contado y los casos aceptados más viejos que ``integrity.activity_days`` y ``closed_days`` (0 =
+    nunca)."""
+    opts = (cfg or {}).get("integrity") or {}
+    activity, closed = int(opts.get("activity_days", ACTIVITY_DAYS)), int(opts.get("closed_days", CLOSED_DAYS))
+    if activity:
+        repo.purge_activity(conn, bucket(utcnow() - timedelta(days=activity)))
+    if closed:
+        repo.purge_closed(conn, iso_ago(days=closed))
 
 
 # --- revisar -------------------------------------------------------------------------------------------------------------

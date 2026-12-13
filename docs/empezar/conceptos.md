@@ -48,7 +48,7 @@ Huella
 :   El SHA-256 del contenido de un archivo (o la que da el propio almacenamiento, como el MD5 de S3): dos archivos con la misma huella son iguales aunque se llamen distinto. Con el índice de búsqueda, la pestaña *Duplicados* de *Buscar* las usa para encontrar lo repetido. Ver [Duplicados](../uso/buscar.md#duplicados).
 
 Ocultos para todos
-:   Nombres que no se ven ni se pueden abrir en ninguna carpeta (`*.env`, `Thumbs.db`…), con la sintaxis de `.gitignore`. Ver [Ocultos para todos](../administracion/sistema/archivos.md#ocultos-para-todos).
+:   Nombres que no se ven ni se pueden abrir en ninguna carpeta (`*.env`, `Thumbs.db`…), con la sintaxis de `.gitignore`. Ver [Ocultos para todos](../administracion/sistema/archivos.md#ocultos).
 
 ## Conectarse desde fuera de la web
 

@@ -70,7 +70,7 @@
    con un hueco del color del fondo entre tramos; una marca roja encima donde se bloqueó una dirección); la leyenda con
    la cifra de cada tipo; la barra de dónde vienen; las cuentas frenadas */
 .blk-now-head { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
-.blk-now-refresh { margin-right: auto; }   /* Actualizar, a la izquierda; el periodo, a la derecha */
+.blk-now-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-right: auto; }   /* Actualizar (y los botones de la página), a la izquierda; el periodo, a la derecha */
 .blk-bars { gap: 3px; }
 .blk-col { flex: 1; min-width: 2px; height: 0; display: flex; flex-direction: column-reverse; gap: 2px; border-radius: 2px 2px 0 0; overflow: hidden; }
 .blk-col.is-bad { border-top: 3px solid var(--danger); }   /* encima de los tramos (una sombra interior quedaría debajo) */
@@ -294,7 +294,9 @@ tr.ip-account.is-focus td, tr.ip-account:focus-visible td { background: var(--pr
 .blk-seg.is-m2, .blk-legend .is-m2 .blk-key, .signin-meter > .is-m2 { background: var(--series-2); }
 .blk-seg.is-m3, .blk-legend .is-m3 .blk-key, .signin-meter > .is-m3 { background: var(--series-3); }
 .blk-seg.is-m4, .blk-legend .is-m4 .blk-key, .signin-meter > .is-m4 { background: var(--series-4); }
-.blk-seg.is-failed, .blk-legend .is-failed .blk-key { background: var(--warn-bar); }
+.blk-seg.is-m5, .blk-legend .is-m5 .blk-key, .signin-meter > .is-m5 { background: var(--series-5); }
+.blk-seg.is-m6, .blk-legend .is-m6 .blk-key, .signin-meter > .is-m6 { background: var(--series-6); }
+.blk-seg.is-failed, .blk-legend .is-failed .blk-key, .signin-meter > .is-failed { background: var(--warn-bar); }
 /* Los Ahora de Inicio de sesión, Aplicaciones y API y VS Code: a la izquierda el gráfico y lo de al lado (cómo entra la
    gente, con qué se conectan), uno encima de otro; a la derecha, sin tarjeta, la cronología; al 50 % */
 .signin-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }

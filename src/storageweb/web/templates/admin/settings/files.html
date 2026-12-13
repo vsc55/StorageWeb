@@ -1,43 +1,44 @@
 {% extends "admin/settings/_layout.html" %}
-{% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock, tab with context %}
+{% from "admin/settings/_macros.html" import form_start, save_bar with context %}
 {% block section %}
-{# Sistema → Archivos: cómo trata el servidor los archivos (lo más grande, lo que no existe para nadie, subidas a
-   medias, carpetas compartidas) y las páginas al día. Cómo se ven, en Apariencia; cómo se busca, en Buscador #}
-{% set st = cfg.storage %}
+{# Sistema → Archivos: cómo trata el servidor los archivos. La banda (cómo está, siempre arriba) y cinco pestañas: Ahora
+   (solo datos: subidas por vía, rechazadas, a medias, quién sube más, la cronología), Subidas (el tamaño máximo y cuándo
+   se descartan las subidas a medias, con todas las de ahora), Ocultos (los patrones y «Probar una ruta»), Carpetas
+   compartidas (crearlas si no existen y cómo están) y Al día (las páginas abiertas). Un solo formulario para los
+   ajustes de todas; los botones de las tablas envían el formulario oculto #files-act (no se pueden anidar), sin
+   recargar. web/views/settings/files.py, core/files/page. Cómo se ven, en Apariencia; cómo se busca, en Buscador #}
+{% include "admin/settings/files/_band.html" %}
 {{ form_start() }}
   <div class="js-tabs">
   <fieldset class="tab-panel">
-    <legend>{{ _("Files") }}</legend>
-  <div class="card form-grid">
-    <label class="{{ err_class('storage.max_file_size_mb') }}"><span class="label-row">{{ _("Maximum size per file (MB)") }} {{ origin('storage.max_file_size_mb') }}</span>
-      <input{{ lock('storage.max_file_size_mb') }} type="number" name="max_file_size_mb" value="{{ st.max_file_size_mb }}" min="0">
-      <small class="muted">{{ _("0 = no limit; uploads are sent in parts") }}</small>
-      {{ field_error('storage.max_file_size_mb') }}</label>
-    <label class="span2 {{ err_class('storage.hidden') }}"><span class="label-row">{{ _("Hidden for everyone") }} {{ origin('storage.hidden') }}</span>
-      <textarea{{ lock('storage.hidden') }} name="hidden" rows="5" class="mono" data-list="pattern" spellcheck="false" placeholder="{{ _('Type a pattern (Thumbs.db, *.tmp, .git/…), Enter to add') }}">{{ st.hidden|join('\n') }}</textarea>
-      <small class="muted">{{ _("Patterns like those of .gitignore, one per tag (type it and press Enter): «Thumbs.db» or «*.tmp» anywhere, «.git/» only folders, «/private» from the root of each folder. Upper and lower case are the same, on every system. They are not listed and cannot be opened or created (web, WebDAV and API); the files stay on disk.") }}</small>
-      {{ field_error('storage.hidden') }}</label>
-    <label class="{{ err_class('storage.upload_stale_hours') }}"><span class="label-row">{{ _("Discard unfinished uploads after (hours)") }} {{ origin('storage.upload_stale_hours') }}</span>
-      <input{{ lock('storage.upload_stale_hours') }} type="number" name="upload_stale_hours" value="{{ st.upload_stale_hours }}" min="1" max="720">
-      <small class="muted">{{ _("A large upload that stops (closed browser, lost connection) can be resumed until then; after that its part is deleted. From 1 to 720.") }}</small>
-      {{ field_error('storage.upload_stale_hours') }}</label>
-    {# Los sí/no, al final: filas con interruptor (css/admin/08-ajustes-campos.css) #}
-    <label class="check"><input{{ lock('storage.create_shares') }} type="checkbox" name="create_shares" {% if st.create_shares %}checked{% endif %}> {{ _("Create shared folders if they do not exist") }} {{ origin('storage.create_shares') }}</label>
-  </div>
+    <legend>{{ _("Now") }}</legend>
+    {% include "admin/settings/files/_now.html" %}
   </fieldset>
-  {% call tab(_("Live updates")) %}
-    <p class="muted small span2">{{ _("Open pages of the file browser, Recent and the trash update themselves when something changes: through the web, WebDAV (the VS Code extension), the API or a background job. Only while the tab is visible; if the person is in the middle of something, they get a notice instead.") }}</p>
-    <label class="{{ err_class('storage.live_seconds') }}"><span class="label-row">{{ _("Keep open pages up to date (every … seconds)") }} {{ origin('storage.live_seconds') }}</span>
-      <input{{ lock('storage.live_seconds') }} type="number" name="live_seconds" value="{{ st.live_seconds }}" min="0" max="600">
-      <small class="muted">{{ _("A tiny question that does not walk any folder. 0 = never.") }}</small>
-      {{ field_error('storage.live_seconds') }}</label>
-    <label class="{{ err_class('storage.live_scan_seconds') }}"><span class="label-row">{{ _("Look for changes made outside StorageWeb (every … seconds)") }} {{ origin('storage.live_scan_seconds') }}</span>
-      <input{{ lock('storage.live_scan_seconds') }} type="number" name="live_scan_seconds" value="{{ st.live_scan_seconds }}" min="0" max="3600">
-      <small class="muted">{{ _("Changes made directly on the server disk: the open folders on local disk are compared now and then. Not on remote locations (walking them often is expensive). 0 = never.") }}</small>
-      {{ field_error('storage.live_scan_seconds') }}</label>
-  {% endcall %}
+  <fieldset class="tab-panel"{% if files_pending %} data-tab-state="info" data-tab-state-text="{{ ngettext('%(num)s unfinished upload', '%(num)s unfinished uploads', files_pending|length) }}"{% endif %}>
+    <legend>{{ _("Uploads") }}</legend>
+    {% include "admin/settings/files/_uploads.html" %}
+  </fieldset>
+  <fieldset class="tab-panel">
+    <legend>{{ _("Hidden") }}</legend>
+    {% include "admin/settings/files/_hidden.html" %}
+  </fieldset>
+  {%- set missing = files_shares|selectattr('state', 'equalto', 'missing')|list %}
+  <fieldset class="tab-panel"{% if missing and not cfg.storage.create_shares %} data-tab-state="warn" data-tab-state-text="{{ ngettext('%(num)s shared folder is not available', '%(num)s shared folders are not available', missing|length) }}"{% endif %}>
+    <legend>{{ _("Shared folders") }}</legend>
+    {% include "admin/settings/files/_shares.html" %}
+  </fieldset>
+  <fieldset class="tab-panel">
+    <legend>{{ _("Live updates") }}</legend>
+    {% include "admin/settings/files/_live.html" %}
+  </fieldset>
   </div>
   {{ save_bar() }}
 </form>
+{#- Lo que envían los botones de las tablas (Descartar), fuera del formulario de los ajustes: sin recargar, renueva la
+    banda, Ahora y la tabla #}
+<form id="files-act" method="post" class="js-confirm" data-quiet data-quiet-swap="{{ files_swap }}" hidden>
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+</form>
 {% endblock %}
-{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/tag-list.js') }}"></script>{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/tag-list.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/files-page.js') }}"></script>{% endblock %}

@@ -93,11 +93,14 @@ def test_send_a_test_without_reloading(admin, app, tmp_path):
 
 def test_quick_days_mark_the_value(admin, app):
     client, _token = admin
+    # Se cambia en Mantenimiento → Cuánto se guarda (aquí, un enlace), con sus atajos y lo que borraría
+    assert "#f-maintenance-audit_retention_days" in client.get(URL).get_data(as_text=True)
     update_settings(app, maintenance={"audit_retention_days": 0})
-    html = client.get(URL).get_data(as_text=True)
-    assert 'class="segment active" data-audit-days="0"' in html
+    html = client.get("/admin/settings/maintenance?kview=panels").get_data(as_text=True)
+    assert 'name="audit_retention_days" value="0"' in html and 'data-would-remove=' in html and "Se guarda todo." in html
     update_settings(app, maintenance={"audit_retention_days": 365})
-    assert 'class="segment active" data-audit-days="365"' in client.get(URL).get_data(as_text=True)
+    html = client.get("/admin/settings/maintenance?kview=table").get_data(as_text=True)
+    assert 'name="audit_retention_days" value="365"' in html
 
 
 def test_my_activity_from_a_level(make_app):

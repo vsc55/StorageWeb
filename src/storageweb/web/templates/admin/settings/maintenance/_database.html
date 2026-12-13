@@ -1,0 +1,76 @@
+{# Sistema → Mantenimiento, pestaña Base de datos (db_context, core/database): la ficha. Cuatro cifras (lo que ocupa,
+   lo que se recuperaría al compactar, la última comprobación de integridad, el esquema), lo que guarda cada parte (por
+   lo que ocupa si este SQLite lo sabe, si no por filas), cómo ha crecido (un tamaño por día, de la tarea Espacio de
+   almacenamiento) y las dos acciones, comprobar la integridad y compactar, sin recargar: renuevan esta parte y la
+   banda #}
+{% from "_ui.html" import stat_tile, empty_state with context %}
+{% set swap = "#maint-db, #maint-band" %}
+{% set it = db.integrity %}
+<div class="stack" id="maint-db">
+  <div class="stat-grid security-tiles" role="list">
+    {% call stat_tile(_("Size"), db.size|filesize, icon='package') -%}
+      <span class="nowrap">{{ _("the file %(size)s", size=db.file_size|filesize) }}</span> · <span class="nowrap">{{ _("WAL log %(size)s", size=db.wal|filesize) }}</span>
+    {%- endcall %}
+    {% call stat_tile(_("Can be recovered"), db.free|filesize, icon='minimize') -%}
+      {{ ngettext("%(num)s free page (%(percent)s %%)", "%(num)s free pages (%(percent)s %%)", db.pages.free, percent=db.free_percent) }}
+      · {% if db.worth %}{{ _("compacting is worth it") }}{% else %}{{ _("no need to compact") }}{% endif %}
+    {%- endcall %}
+    {% call stat_tile(_("Integrity"), (_("Correct") if it.ok else _("With problems")) if it else _("Not checked"), state=('bad' if it and not it.ok else None), icon=('alert' if it and not it.ok else 'check-circle')) -%}
+      {%- if it %}{{ _("checked %(time)s ago", time=it.at|ago) }}{% if not it.ok %} · {{ it.problems|first }}{% endif %}
+      {%- else %}{{ _("Check it below: it reads the whole file") }}{% endif %}
+    {%- endcall %}
+    {% call stat_tile(_("Schema"), db.schema|string, icon='list') -%}
+      {{ _("%(mode)s mode", mode=db.journal) }} · SQLite {{ db.sqlite }}
+    {%- endcall %}
+  </div>
+
+  <div class="mt-columns is-even">
+    <section class="card" aria-labelledby="db-growth-title">
+      {% set gr = db.growth %}
+      <div class="card-head-row"><h3 class="card-title" id="db-growth-title">{{ _("How it has grown") }}</h3>
+        <span class="muted small">{{ ngettext("%(num)s day", "%(num)s days", gr.bars|length) }}</span></div>
+      {% if gr.bars %}
+      <div class="db-growth" role="img" aria-label="{{ _('From %(first)s to %(last)s', first=gr.first.size|filesize, last=gr.last.size|filesize) }}">
+        {%- for b in gr.bars %}<span class="db-growth-bar{% if b.today %} is-today{% endif %}" data-height="{{ b.percent }}" title="{{ b.date|date }} · {{ b.size|filesize }}"></span>{% endfor -%}
+      </div>
+      <div class="mt-pulse-axis muted small"><span>{{ gr.first.date|date('short') }} · {{ gr.first.size|filesize }}</span><span>{{ gr.last.date|date('short') }} · {{ gr.last.size|filesize }}</span></div>
+      {% if gr.per_day_text %}<p class="muted small">{{ _("%(size)s a day on average.", size=gr.per_day_text) }}</p>
+      {%- elif gr.bars|length == 1 %}<p class="muted small">{{ _("Only today so far: the task «Storage space» notes the size once a day, and the backups say what it took the day each one was made.") }}</p>{% endif %}
+      {% else %}
+      {{ empty_state('trend', _("Not enough days yet."), _("The task «Storage space» notes the size of the database once a day: the chart starts with the second day."), compact=True) }}
+      {% endif %}
+    </section>
+    <section class="card" aria-labelledby="db-parts-title">
+      <div class="card-head-row"><h3 class="card-title" id="db-parts-title">{{ _("What it keeps") }}</h3>
+        <span class="muted small">{% if db.parts.by == 'bytes' %}{{ _("what each part takes") }}{% else %}{{ _("rows of each part") }}{% endif %}</span></div>
+      <ul class="db-parts{% if db.parts.by != 'bytes' %} is-rows{% endif %}">
+        {% for p in db.parts.rows %}
+        <li><span class="db-part-text"><strong>{% if p.url %}<a href="{{ p.url }}" title="{{ p.page_label }}">{{ p.label }}</a>{% else %}{{ p.label }}{% endif %}</strong><span class="muted small">{{ p.note }}</span></span>
+          <span class="signin-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ p.percent }}"></span></span>
+          <span class="db-part-size">{% if p.size is not none %}{{ p.size|filesize }}{% endif %}</span></li>
+        {% endfor %}
+      </ul>
+      {% if db.parts.by != 'bytes' %}<p class="muted small">{{ _("This SQLite does not say what each table takes (it is built without dbstat): the lines count rows.") }}</p>{% endif %}
+    </section>
+  </div>
+  <section class="card db-actions" aria-labelledby="db-compact-title">
+    <span class="mt-icon" aria-hidden="true"><svg class="icon"><use href="#i-minimize"></use></svg></span>
+    <div class="db-actions-text"><h3 class="card-title" id="db-compact-title">{{ _("Compact the database") }}</h3>
+      <span class="muted small">{{ _("It rewrites the file without the free space (about %(size)s now); meanwhile the web waits.", size=db.free|filesize) }}
+        {%- if db.last_vacuum %} {{ _("Last time: %(time)s, %(name)s", time=db.last_vacuum.ts|datetime, name=person_name(db.last_vacuum.user, uid=db.last_vacuum.uid)) }}{% if db.last_vacuum.before %} · {{ db.last_vacuum.before }} → {{ db.last_vacuum.after }}{% endif %}.{% endif %}</span></div>
+    <div class="db-actions-buttons">
+    <form method="post" action="{{ url_for('settings.maintenance_run') }}" class="inline"
+          data-job="{{ {'action': 'maintenance', 'task': db_check_task}|tojson|forceescape }}" data-jobs-swap="#maint-db, #maint-band, #task-{{ db_check_task }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="task" value="{{ db_check_task }}">
+      <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Check the integrity") }}</button>
+    </form>
+    {#- Compactar: la tarea «Compactar la base de datos», tras preguntar, con su ventana de progreso (jobs.js) #}
+    <form method="post" action="{{ url_for('settings.maintenance_run') }}" class="inline js-confirm"
+          data-confirm="{{ _('Compact the database now? The web waits while it is done (a few seconds).') }}"
+          data-job="{{ {'action': 'maintenance', 'task': db_vacuum_task}|tojson|forceescape }}" data-jobs-swap="#maint-db, #maint-band, #task-{{ db_vacuum_task }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="task" value="{{ db_vacuum_task }}">
+      <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-minimize"></use></svg>{{ _("Compact") }}</button>
+    </form>
+    </div>
+  </section>
+</div>

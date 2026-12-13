@@ -205,11 +205,12 @@ def test_location_with_a_disk_template_fixed_in_config(tmp_path, monkeypatch):
 def test_settings_pages_save_them(make_app):
     app = make_app({"auth": entra_auth(**entra_cfg())})     # un Entra ID: su pestaña tiene sus límites del secreto
     client, token = signed_in(app, "root", role="admin")
-    assert 'name="upload_stale_hours"' in client.get("/admin/settings/files").get_data(as_text=True)
+    assert 'name="upload_stale_hours"' in client.get("/admin/settings/maintenance?mtab=keep").get_data(as_text=True)
     assert 'name="search_seconds"' in client.get("/admin/settings/search").get_data(as_text=True)
     client.post("/admin/settings/files", data={"_csrf": token, "max_file_size_mb": "0", "hidden": "",
-                                               "upload_stale_hours": "48", "live_seconds": "5",
-                                               "live_scan_seconds": "30"})
+                                               "live_seconds": "5", "live_scan_seconds": "30"})
+    client.post("/admin/settings/maintenance", data={"_csrf": token, "upload_stale_hours": "48",
+                                                     "search_gone_hours": "12"})
     client.post("/admin/settings/search", data={"_csrf": token, "search_engine": "live", "search_max_results": "500",
                                                 "search_seconds": "20", "search_max_folders": "50000",
                                                 "search_content": "on", "search_content_max_mb": "10",
@@ -220,6 +221,7 @@ def test_settings_pages_save_them(make_app):
                                                  "api_token_unused_days": "0", "webdav": "on"})
     stored = stored_settings(app)
     assert stored["storage"]["upload_stale_hours"] == 48 and stored["storage"]["search_seconds"] == 20
+    assert stored["storage"]["search_gone_hours"] == 12
     assert stored["storage"]["search_max_results"] == 500 and stored["storage"]["quota_warn_percent"] == 80
     assert stored["security"]["api_token_unused_days"] == 0
     page = client.get("/admin/settings/auth").get_data(as_text=True)

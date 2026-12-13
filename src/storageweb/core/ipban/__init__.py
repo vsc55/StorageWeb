@@ -30,6 +30,7 @@ from ...clock import iso_ago, iso_in, now_iso
 from .services import (CLOSABLE, SERVICE_HINTS, SERVICE_LABELS, SERVICES, ServiceError, clean_services, close, closed, closed_text,
                        closures, reopen, services_of, services_text, stored)
 from .services import detail as closure_detail
+from .services import history as closure_history, preview as closure_preview
 
 CACHE_SECONDS = 30
 list_rules = repo.list_rules              # la lista de bloqueos y permitidas (la web, la API, la CLI)

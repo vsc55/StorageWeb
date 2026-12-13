@@ -31,9 +31,7 @@ def _vulnerabilities() -> dict:
     guarda el historial de comprobaciones."""
     return {"advisories": {
         "min_days": form_int("advisories_min_days", "advisories.min_days",
-                             _("Recommend versions published at least (days)")),
-        "history_days": form_int("advisories_history_days", "advisories.history_days",
-                                 _("Keep the history of checks (days)"))}}
+                             _("Recommend versions published at least (days)"))}}
 
 
 def _integrity() -> dict:
@@ -103,9 +101,7 @@ def _clients() -> dict:
 
 
 def _audit() -> dict:
-    return {"maintenance": {
-        "audit_retention_days": form_int("audit_retention_days", "maintenance.audit_retention_days", _("Audit retention")),
-    }, "audit": {
+    return {"audit": {
         "min_level": request.form.get("audit_min_level", "debug"),
         "forward_min_level": request.form.get("audit_forward_min_level", "info"),
         "syslog": request.form.get("audit_syslog", "").strip(),

@@ -20,7 +20,7 @@ from .. import backends
 from ..security import TRASH_DIR, PathError
 
 SIZES_KEY = "location_explore_sizes"   # en maintenance_state: {ubicación: {ruta: {used, complete, at}}}
-MAX_SIZES = 500                        # cuántas medidas se guardan por ubicación (las más recientes)
+MAX_SIZES = 500                        # cuántas medidas se guardan por ubicación, de serie (maintenance.explorer_sizes)
 MEASURE_SECONDS = 20.0                 # «Medir» una carpeta: como mucho (si no le da, «al menos …»)
 MEASURE_ALL_SECONDS = 60.0             # «Medir todo»: entre todas las de la carpeta abierta
 
@@ -138,11 +138,11 @@ def sizes(state: dict, name: str) -> dict[str, dict]:
     return (state.get(SIZES_KEY) or {}).get(name) or {}
 
 
-def _note_sizes(conn: Connection, name: str, found: dict[str, dict]) -> None:
+def _note_sizes(conn: Connection, name: str, found: dict[str, dict], keep: int = MAX_SIZES) -> None:
     from .. import maintenance  # noqa: PLC0415
     every = dict(maintenance.state(conn).get(SIZES_KEY) or {})
     mine = {**every.get(name, {}), **found}
-    every[name] = dict(sorted(mine.items(), key=lambda item: item[1].get("at") or "")[-MAX_SIZES:])
+    every[name] = dict(sorted(mine.items(), key=lambda item: item[1].get("at") or "")[-keep:])
     maintenance.put_state(conn, SIZES_KEY, every)
 
 
@@ -182,7 +182,7 @@ def measure(conn: Connection, cfg: dict, loc: dict, rels: list[str], seconds: fl
         used, complete = quota.measure(backend, _clean(rel), seconds=left)
         found[_clean(rel)] = {"used": used, "complete": complete, "at": now_iso()}
     if found:
-        _note_sizes(conn, loc["uid"], found)
+        _note_sizes(conn, loc["uid"], found, int((cfg.get("maintenance") or {}).get("explorer_sizes", MAX_SIZES)))
     return found
 
 

@@ -250,6 +250,8 @@ La pestaña **Historial** enseña los últimos 100 envíos:
 
 Arriba de la tabla salen las cuentas de los últimos 7 días, y bajo cada canal, si su último envío llegó.
 
+Los envíos se guardan 30 días (**Historial de envíos (días)**, `notifications.history_days`, en [*Mantenimiento → Cuánto se guarda*](mantenimiento.md#cuanto-se-guarda); `0` = siempre); lo más antiguo lo borra la tarea *Notificaciones*.
+
 ![Sistema → Notificaciones → Historial: cada envío con su canal, a quién fue y su estado](../../img/admin/notificaciones-historial.webp)
 
 Lo que falla se reintenta a los 1, 5 y 15 minutos, a la hora y a las 3 horas. Si un canal encendido no entrega, el Resumen avisa (*Las notificaciones no llegan por…*). Los demás canales también lo cuentan, si ese aviso les llega.

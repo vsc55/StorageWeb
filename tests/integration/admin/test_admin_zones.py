@@ -68,6 +68,18 @@ def test_zone_subnav_and_page_kind(admin):
     assert 'class="zone-link active" href="/admin/groups/matrix"' in html and "Carpetas compartidas" in html
 
 
+
+def test_long_page_names_are_short_in_the_zone_menu(admin):
+    """Un nombre que no cabe en una línea del menú junto a su número (más de nav.MENU_CHARS letras) se enseña corto;
+    el título de la página y el ``title`` del enlace siguen diciendo el entero."""
+    client, _ = admin
+    html = client.get("/admin/settings/backups").get_data(as_text=True)
+    menu = html[html.index('class="zone-nav"'):html.index("</nav>", html.index('class="zone-nav"'))]
+    assert 'title="Copias de seguridad">' in menu and '<span class="zone-label">Copias</span>' in menu
+    assert '<span class="zone-label">Ubicaciones</span>' in menu and '<span class="zone-label">Mantenimiento</span>' in menu
+    assert "<h1" in html and "Copias de seguridad" in html[html.index("<h1"):html.index("</h1>")]
+
+
 def test_web_changes_badge_in_subnav(admin):
     client, _ = admin
     data = page_form(client, "/admin/settings/storage")

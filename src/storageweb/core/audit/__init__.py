@@ -38,6 +38,8 @@ recent = repo.recent
 count = repo.count
 count_since = repo.count_since
 counts_since = repo.counts_since
+of_actions_since = repo.of_actions_since
+upload_sizes = repo.upload_sizes
 details_since = repo.details_since          # cuántos de una acción por detalle (Integridad: intentos por vía)
 recent_of = repo.recent_of                  # los últimos de varias acciones (Integridad: «Lo último»)
 count_levels_since = repo.count_levels_since      # los avisos de la semana (warning y más)
@@ -105,7 +107,7 @@ def purge_older(conn: Connection, days: int) -> int:
 
 
 @maintenance.task("audit_purge", minutes=1440, needs=lambda cfg: bool(cfg["maintenance"]["audit_retention_days"]),
-                  page="audit", setting="maintenance.audit_retention_days", order=20, icon="audit", group="records",
+                  page="maintenance", setting="maintenance.audit_retention_days", order=20, icon="audit", group="records",
                   details="audit", audit_links={"removed": "audit_purged"}, label=_l("Audit retention"),
                   hint=_l("Deletes the audit entries older than the retention."))
 def _purge_audit(conn: Connection, cfg: dict, run: maintenance.Run) -> None:

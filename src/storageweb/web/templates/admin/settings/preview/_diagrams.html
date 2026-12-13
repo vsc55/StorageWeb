@@ -1,0 +1,36 @@
+{# Sistema → Vista previa, pestaña Diagramas y colores: los dos interruptores, cada uno con una muestra de cómo se ve
+   encendido y apagado (cada tarjeta con su título y su fila sí/no, el texto de la fila en negrita: .pv-row-title) y la versión de lo que lo hace (Mermaid, highlight.js: va con StorageWeb) #}
+{% from "admin/settings/_macros.html" import origin, lock with context %}
+{% set pv = cfg.preview %}
+<div class="card-pair">
+  <section class="card stack" aria-labelledby="pv-diagrams-title">
+    <h3 class="card-title" id="pv-diagrams-title">{{ _("Diagrams") }}</h3>
+    <div class="form-grid">
+      <label class="check span2"><input{{ lock('preview.diagrams') }} type="checkbox" name="preview_diagrams" data-needs="preview_enabled" {% if pv.diagrams %}checked{% endif %}>
+        <span><strong class="pv-row-title">{{ _("Draw the Markdown diagrams") }}</strong> {{ origin('preview.diagrams') }}
+          <small class="muted">{{ _("The %(block)s blocks of a .md are seen drawn, in an isolated frame that cannot touch anything else. Disabled, their code is shown.", block="```mermaid") }}</small></span></label>
+    </div>
+    <div class="pv-samples">
+      <div><span class="pv-sample-cap">{{ _("On") }}</span><div class="pv-sample pv-flow"><span>{{ _("Upload") }}</span>→<span>{{ _("Review") }}</span>→<span>{{ _("Publish") }}</span></div></div>
+      <div><span class="pv-sample-cap">{{ _("Off") }}</span><pre class="pv-sample">graph LR
+  A[{{ _("Upload") }}] --&gt; B[{{ _("Review") }}]
+  B --&gt; C[{{ _("Publish") }}]</pre></div>
+    </div>
+    <p class="muted small">Mermaid {{ pv_libs.get('mermaid', '') }} · {{ _("it comes with StorageWeb, without asking the internet for anything.") }}</p>
+  </section>
+  <section class="card stack" aria-labelledby="pv-colors-title">
+    <h3 class="card-title" id="pv-colors-title">{{ _("Code colors") }}</h3>
+    <div class="form-grid">
+      <label class="check span2"><input{{ lock('preview.highlight') }} type="checkbox" name="preview_highlight" data-needs="preview_enabled" {% if pv.highlight %}checked{% endif %}>
+        <span><strong class="pv-row-title">{{ _("Color the code") }}</strong> {{ origin('preview.highlight') }}
+          <small class="muted">{{ _("Python, PHP, JavaScript, SQL… with their colors, in the viewer and in the editor. Disabled, the code is shown in one color (faster in very long files).") }}</small></span></label>
+    </div>
+    <div class="pv-samples">
+      <div><span class="pv-sample-cap">{{ _("On") }}</span><pre class="pv-sample"><span class="hl-keyword">def</span> <span class="hl-title">greet</span>(name):
+  <span class="hl-keyword">return</span> <span class="hl-string">"Hola, "</span> + name</pre></div>
+      <div><span class="pv-sample-cap">{{ _("Off") }}</span><pre class="pv-sample">def greet(name):
+  return "Hola, " + name</pre></div>
+    </div>
+    <p class="muted small">highlight.js {{ pv_libs.get('highlight.js', '') }} · {{ _("it comes with StorageWeb. Very large texts are shown without colors even when it is on.") }}</p>
+  </section>
+</div>

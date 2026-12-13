@@ -32,6 +32,7 @@ SEARCH_ENGINES = ("live", "index")
 
 STORAGE_RANGES = {"quota_warn_percent": (50, 99), "search_max_results": (10, 5000), "search_seconds": (1, 120),
                   "search_content_max_mb": (1, 200), "search_hash_min_mb": (0, 10240),
+                  "search_moves_days": (0, 36500), "search_history_max": (1, 500), "search_gone_hours": (1, 720),
                   "search_max_folders": (100, 1_000_000), "upload_stale_hours": (1, 720),
                   "live_seconds": (0, 600), "live_scan_seconds": (0, 3600), "recent_hours": (0, 720)}
 

@@ -28,7 +28,7 @@ def _create(app, client) -> str:
 
 def _restore(client, name, word="RESTAURAR"):
     url = f"/admin/settings/maintenance/backups/{name}/restore"
-    return client.post(url, data={"_csrf": get_csrf(client, url), "confirm": word})
+    return client.post(url, data={"_csrf": get_csrf(client, BACKUPS), "confirm": word})
 
 
 def _names(app):
@@ -44,8 +44,12 @@ def test_restore_brings_back_the_database_and_keeps_a_safety_copy(admin_app):
     login(other, "nuevo")
     update_settings(app, app_name="Después")
 
-    page = client.get(f"/admin/settings/maintenance/backups/{name}/restore").get_data(as_text=True)
-    assert "Escribe RESTAURAR para confirmar" in page and "Se hace antes una copia" in page
+    # Restaurar se elige y se confirma en la pestaña Restaurar de la página (la dirección de antes lleva allí)
+    resp = client.get(f"/admin/settings/maintenance/backups/{name}/restore")
+    assert resp.status_code == 302 and resp.location.endswith(f"?restore={name}#f-backup-restore")
+    page = client.get(resp.location).get_data(as_text=True)
+    assert "Escribe RESTAURAR para confirmar" in page and "Antes se guarda lo de ahora" in page
+    assert f'id="bk-restore-form" method="post" action="/admin/settings/maintenance/backups/{name}/restore"' in page
     resp = _restore(client, name, word="otra cosa")                         # sin la palabra, nada
     with app.app_context():
         assert users.get_by_username(get_db(), "nuevo") is not None

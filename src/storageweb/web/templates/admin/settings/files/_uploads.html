@@ -1,0 +1,77 @@
+{# Sistema → Archivos, pestaña Subidas: el tamaño máximo (con lo que ha supuesto en el último mes: las más grandes que
+   llegaron, las rechazadas por grandes y cuántas más con la mitad) y cuándo se descartan las subidas a medias (con lo
+   que hizo la última limpieza); debajo, todas las subidas a medias de ahora, con «Descartar» (sin recargar: el
+   formulario oculto #files-act) y Exportar. core/files/page (limits, last_cleanup, pending) #}
+{% from "admin/settings/_macros.html" import origin, err_class, field_error, lock, kept_in_db with context %}
+{% from "_ui.html" import empty_state, export_menu, who with context %}
+{% from "_forms.html" import form_button with context %}
+{% set st = cfg.storage %}
+{% set lim = files_limits %}
+<div class="stack">
+<div class="card-pair">
+  <section class="card stack" aria-labelledby="files-max-title">
+    <label class="{{ err_class('storage.max_file_size_mb') }}"><span class="label-row" id="files-max-title">{{ _("Maximum size per file (MB)") }} {{ origin('storage.max_file_size_mb') }}</span>
+      <input{{ lock('storage.max_file_size_mb') }} type="number" name="max_file_size_mb" value="{{ st.max_file_size_mb }}" min="0">
+      <small class="muted">{% if st.max_file_size_mb %}= {{ (st.max_file_size_mb * 1048576)|filesize }} · {% endif %}{{ _("0 = no limit; uploads are sent in parts") }}</small>
+      {{ field_error('storage.max_file_size_mb') }}</label>
+    <p class="muted small">{{ _("A larger file is refused before it starts to upload (web, WebDAV, the API and upload links). Large uploads are sent in parts, so the limit does not depend on the proxy.") }}</p>
+    {%- if not lim %}{# Se trae al abrir la pestaña (admin/forms.js, data-tab-load): un mes de subidas cuesta leerlo #}
+    <div class="say-box" id="files-limits" data-tab-load="{{ url_for('settings.section', name='files', limits=1) }}" aria-busy="true">
+      <span class="muted small">{{ _("Loading…") }}</span></div>
+    {%- else %}
+    <div class="say-box" id="files-limits">
+      <strong>{{ ngettext("In the last %(num)s day:", "In the last %(num)s days:", lim.days) }}</strong>
+      {{ ngettext("%(num)s refused for being too large.", "%(num)s refused for being too large.", lim.too_large) }}
+      {%- if lim.largest %} {{ _("The largest that arrived:") }}
+        {% for s in lim.largest %}<strong>{{ s.bytes|filesize }}</strong> ({% if s.link %}{{ _("a link of %(name)s", name=person_name(s.user)) }}{% else %}{{ person_name(s.user, uid=s.uid) }}{% endif %}){{ ', ' if not loop.last else '.' }}{% endfor %}
+      {%- else %} {{ _("Nothing was uploaded.") }}{% endif %}
+      {%- if lim.half_mb and lim.over_half %} {{ ngettext("With %(size)s, %(num)s more would have been refused.", "With %(size)s, %(num)s more would have been refused.", lim.over_half, size=(lim.half_mb * 1048576)|filesize) }}{% endif %}
+    </div>
+    {%- endif %}
+  </section>
+  <section class="card stack" aria-labelledby="files-stale-title">
+    <h3 class="card-title" id="files-stale-title">{{ _("Unfinished uploads") }}</h3>
+    <p>{{ ngettext("They are discarded after %(num)s hour without new parts.", "They are discarded after %(num)s hours without new parts.", st.upload_stale_hours) }}</p>
+    {{ kept_in_db('storage.upload_stale_hours') }}
+    <p class="muted small">{{ _("A large upload that stops (closed browser, lost connection) can be resumed until then; after that its part is deleted.") }}</p>
+    <div class="say-box">
+      <strong>{{ _("The «Unfinished uploads» task does it, every hour.") }}</strong>
+      {% if files_cleanup %}{{ ngettext("Last time, %(time)s ago, it discarded %(num)s.", "Last time, %(time)s ago, it discarded %(num)s.", files_cleanup.removed, time=files_cleanup.when|ago) }}{% else %}{{ _("It has not run yet.") }}{% endif %}
+      <a href="{{ url_for('settings.section', name='maintenance') }}#task-upload_cleanup">{{ _("Maintenance") }} →</a><br>
+      {{ _("Each person has at most %(num)s unfinished at a time.", num=max_pending) }}
+    </div>
+  </section>
+</div>
+
+<section class="stack" id="files-pending" aria-labelledby="files-pending-title">
+  <div class="sec-title-row">
+    <h3 class="sec-title" id="files-pending-title">{{ _("Unfinished uploads") }}
+      {%- if files_pending %} <span class="muted small">· {{ files_pending|length }} · {{ files_pending|sum(attribute='received')|filesize }}</span>{% endif %}</h3>
+    {#- Recargar y Columnas de la tabla (tables.js los pone en #files-pending-tools) y, a su derecha, Exportar: los tres
+        pequeños, como en el resto de tablas #}
+    <span class="title-tools"><span id="files-pending-tools" class="table-tools-slot"></span>{{ export_menu(pending_export_options, small=True, empty=None if files_pending else _('The list is empty: nothing to export')) }}</span>
+  </div>
+  <table class="files" data-table="files-pending" data-tools="#files-pending-tools">
+    <thead><tr><th>{{ _("File") }}</th><th>{{ _("Person") }}</th><th>{{ _("Folder") }}</th><th data-sort="size">{{ _("It had") }}</th>
+      <th>{{ _("Last progress") }}</th><th>{{ _("Discarded in") }}</th><th class="actions" data-no-sort><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
+    <tbody>
+      {% for p in files_pending %}
+      <tr>
+        <td><strong>{{ p.filename }}</strong></td>
+        <td>{{ who(person(p.username, uid=p.uid)) if p.uid else '—' }}</td>
+        <td class="muted">{{ p.where }}</td>
+        <td data-sort-value="{{ p.received }}"><span class="signin-meter files-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ p.percent }}"></span></span>
+          <span class="muted small">{{ _("%(done)s of %(size)s", done=p.received|filesize, size=p.size|filesize) }}</span></td>
+        <td data-sort-value="{{ p.updated_at }}">{% if p.moving %}<span class="is-ok">{{ _("uploading now") }}</span>{% else %}<span title="{{ p.updated_at|datetime }}">{{ _("%(time)s ago", time=p.idle|duration) }}</span>{% endif %}</td>
+        <td data-sort-value="{{ p.expires }}"><span title="{{ p.expires|datetime }}"{% if p.expires_in < 3600 * 6 %} class="is-warn"{% endif %}>{{ p.expires_in|duration }}</span></td>
+        <td class="actions">{{ form_button('files-act', url_for('settings.files_upload_discard', upload_id=p.id), _("Discard"), btn='btn btn-small', icon='delete',
+                               confirm=_("Discard the upload of «%(name)s»? What it had is deleted and it would have to start again.", name=p.filename)) }}</td>
+      </tr>
+      {% else %}
+      <tr class="row-empty"><td colspan="7">{{ empty_state('folder-plain', _("No unfinished uploads."), None, compact=True) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted small">{{ _("Discarding deletes the uploaded part and the person would have to start again; their home page stops offering «Continue».") }}</p>
+</section>
+</div>

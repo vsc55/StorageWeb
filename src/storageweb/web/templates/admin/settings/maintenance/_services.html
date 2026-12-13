@@ -1,55 +1,118 @@
-{# Sistema → Mantenimiento, pestaña Servicios: parar un servicio entero para todos durante un mantenimiento (arriba;
-   core/ipban/services: WebDAV, la API, los enlaces públicos; la web no) un tiempo o hasta abrirlo, y la tabla con los
-   tres, en servicio o cerrados («Abrir»). Sin recargar: cada acción renueva esta parte (y el punto de su pestaña) #}
-{% set swap = "#service-closures" %}
-<section class="list-section" id="service-closures" aria-label="{{ _('Services') }}"
+{# Sistema → Mantenimiento, pestaña Servicios (services_context): parar un servicio entero para todos durante un
+   mantenimiento (core/ipban/services: WebDAV, la API, los enlaces públicos; la web no). Cada servicio con su
+   interruptor: apagarlo pregunta cuánto tiempo y el motivo en una ventana (admin/maintenance.js; sin JavaScript, el
+   formulario se despliega debajo); cerrado, una franja con desde cuándo, hasta cuándo y el motivo, «Alargar 1 h» y
+   «Abrir ahora». A la derecha, lo que ve quien llega a cada uno cerrado; debajo, los últimos cierres (de la
+   auditoría). Sin recargar: cada acción renueva esta parte y la banda #}
+{% from "_ui.html" import empty_state with context %}
+{% set swap = "#service-closures, #maint-band" %}
+<section class="stack" id="service-closures" aria-label="{{ _('Services') }}"
          data-tab-state-part="{{ 'warn' if closures else '' }}" data-tab-state-text="{{ services_state }}">
-  <form method="post" action="{{ url_for('settings.service_close') }}" class="add-box" data-quiet data-quiet-swap="{{ swap }}">
-    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-    <div class="add-box-fields">
-      <div class="add-box-field" role="group">
-        <span>{{ _("Service") }}</span>
-        <span class="segmented is-radio" role="radiogroup" aria-label="{{ _('Service') }}">
-          {%- for key in closable %}
-          <label class="segment"><input type="radio" name="service" value="{{ key }}"{% if loop.first %} checked{% endif %}>{{ service_labels[key] }}</label>
-          {%- endfor %}
-        </span>
-      </div>
-      <div class="add-box-field" role="group">
-        <span>{{ _("For") }}</span>
-        <span class="segmented is-radio" role="radiogroup" aria-label="{{ _('Duration') }}">
-          {%- for value, label in block_for %}
-          <label class="segment"><input type="radio" name="minutes" value="{{ value }}"{% if value == 60 %} checked{% endif %}>{{ label }}</label>
-          {%- endfor %}
-        </span>
-      </div>
-      <label class="add-box-field is-wide">{{ _("Reason (optional)") }}
-        <input type="text" name="reason" maxlength="200" placeholder="{{ _('Scheduled maintenance, an attack…') }}"></label>
-      <button class="btn btn-danger" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Close") }}</button>
-    </div>
-  </form>
-  <div class="table-scroll">
-  <table class="files small" data-table="service-closures">
-    <thead><tr><th>{{ _("Service") }}</th><th>{{ _("State") }}</th><th>{{ _("Reason") }}</th><th>{{ _("Closed by") }}</th><th>{{ _("Until") }}</th><th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
-    <tbody>
-      {% for key in closable %}
-      {% set e = closures.get(key) %}
-      <tr>
-        <td><strong>{{ service_labels[key] }}</strong><br><span class="muted small">{{ service_hints[key] }}</span></td>
-        <td>{% if e %}<span class="badge badge-err">{{ _("Closed") }}</span>{% else %}<span class="badge badge-ok">{{ _("In service") }}</span>{% endif %}</td>
-        <td>{{ (e.reason or '—') if e else '—' }}</td>
-        <td>{% if e %}{{ e.by }}<br><span class="muted small">{{ e.at|datetime }}</span>{% else %}—{% endif %}</td>
-        <td class="nowrap">{% if e %}{{ e.until|datetime if e.until else _("until you open it") }}{% else %}—{% endif %}</td>
-        <td class="actions">{% if e %}<span class="row-buttons">
+  <div class="mt-columns">
+    <section class="card" aria-labelledby="svc-title">
+      <h3 class="card-title" id="svc-title">{{ _("Services") }}</h3>
+      <ul class="svc-rows">
+        {% for r in svc_rows %}
+        {% set e = r.closure %}
+        <li class="svc-row{% if e %} is-closed{% endif %}">
+          <span class="mt-icon is-{{ 'bad' if e else 'ok' }}" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ r.icon }}"></use></svg></span>
+          <span class="mt-text"><span><strong>{{ r.label }}</strong>
+            {% if e %}<span class="pill tone-bad">{{ _("Closed") }}</span>{% else %}<span class="pill tone-ok">{{ _("In service") }}</span>{% endif %}</span>
+            <span class="muted small">{{ r.hint }}{% if r.use %} · {{ r.use }}{% endif %}</span></span>
+          {% if e %}
           <form method="post" action="{{ url_for('settings.service_open') }}" class="inline" data-quiet data-quiet-swap="{{ swap }}">
-            <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="service" value="{{ key }}">
-            <button class="btn btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-unlock"></use></svg>{{ _("Open") }}</button>
-          </form></span>{% endif %}</td>
-      </tr>
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="service" value="{{ r.key }}">
+            <button class="svc-switch" type="submit" role="switch" aria-checked="false" aria-label="{{ _('Open %(service)s', service=r.label) }}" title="{{ _('Open %(service)s', service=r.label) }}"></button>
+          </form>
+          {% else %}
+          <details class="svc-close" data-svc-close="{{ _('Close %(service)s', service=r.label) }}">
+            <summary class="svc-switch is-on" role="switch" aria-checked="true" aria-label="{{ _('Close %(service)s', service=r.label) }}" title="{{ _('Close %(service)s', service=r.label) }}"></summary>
+            <form method="post" action="{{ url_for('settings.service_close') }}" class="svc-close-form" data-quiet data-quiet-swap="{{ swap }}">
+              <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="service" value="{{ r.key }}">
+              <div class="svc-close-field" role="group" aria-label="{{ _('Duration') }}"><span>{{ _("For") }}</span>
+                <span class="segmented is-radio">
+                  {%- for value, label in block_for %}
+                  <label class="segment"><input type="radio" name="minutes" value="{{ value }}"{% if value == 60 %} checked{% endif %}>{{ label }}</label>
+                  {%- endfor %}
+                </span></div>
+              <label class="svc-close-field">{{ _("Reason (whoever arrives reads it)") }}
+                <input type="text" name="reason" maxlength="200" placeholder="{{ _('Scheduled maintenance, an attack…') }}"></label>
+              <p class="muted small">{{ _("Closed for everyone, from any address: whoever arrives gets 503 with the reason and when it is back; at its time it opens by itself.") }}</p>
+              <div class="svc-close-actions"><button type="button" class="btn" data-close hidden>{{ _("Cancel") }}</button>
+                <button class="btn btn-danger" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Close %(service)s", service=r.label) }}</button></div>
+            </form>
+          </details>
+          {% endif %}
+          {% if e %}
+          <div class="svc-strip">
+            <span title="{{ e.at|datetime }}"><span class="muted small">{{ _("Since") }}</span>{{ r.since_text }}<span class="muted small">{{ r.by_name }}</span></span>
+            <span{% if e.until %} title="{{ e.until|datetime }}"{% endif %}><span class="muted small">{{ _("Back at") }}</span>{% if e.until %}{{ r.until_text }}<span class="muted small">{{ r.left }}</span>{% else %}{{ _("when you open it") }}{% endif %}</span>
+            <span class="svc-strip-reason"><span class="muted small">{{ _("Reason") }}</span>{{ e.reason or '—' }}</span>
+            <span class="svc-strip-actions">
+            {% if e.until %}
+            <form method="post" action="{{ url_for('settings.service_close') }}" class="inline" data-quiet data-quiet-swap="{{ swap }}">
+              <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="service" value="{{ r.key }}"><input type="hidden" name="extend" value="1">
+              <button class="btn btn-small" type="submit">{{ _("Extend 1 h") }}</button>
+            </form>
+            {% endif %}
+            <form method="post" action="{{ url_for('settings.service_open') }}" class="inline" data-quiet data-quiet-swap="{{ swap }}">
+              <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="service" value="{{ r.key }}">
+              <button class="btn btn-small btn-primary" type="submit">{{ _("Open now") }}</button>
+            </form>
+            </span>
+          </div>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="muted small svc-foot">{{ _("Turning a switch off asks for how long and the reason in a window.") }} {{ _("The web, the administration API, /metrics and /healthz are never closed.") }}</p>
+    </section>
+
+    <section class="card svc-preview" aria-labelledby="svc-preview-title">
+      <h3 class="card-title" id="svc-preview-title">{{ _("What whoever arrives sees") }}</h3>
+      <span class="segmented is-radio svc-preview-pick" role="radiogroup" aria-label="{{ _('Service') }}">
+        {%- for r in svc_rows %}
+        <label class="segment"><input type="radio" name="svc_preview" value="{{ r.key }}"{% if (closures and r.closure and r.key == (svc_rows|selectattr('closure')|first).key) or (not closures and loop.first) %} checked{% endif %}>{{ r.short }}</label>
+        {%- endfor %}
+      </span>
+      {% for r in svc_rows %}
+      {% set pv = r.preview %}
+      <div class="svc-preview-panel" data-svc-preview="{{ r.key }}">
+        {% if pv.example %}<p class="muted small">{{ _("If you closed it now for an hour, without a reason:") }}</p>{% endif %}
+        {% if pv.kind != 'text' %}
+        <div class="svc-page"><span class="svc-page-code">503</span><strong>{{ _("Under maintenance") }}</strong><span class="muted small">{{ pv.text }}</span></div>
+        {% endif %}
+        {% if pv.kind != 'page' %}
+        <p class="muted small">{% if pv.kind == 'json' %}{{ _("A program with a token receives:") }}{% else %}{{ _("A network drive or VS Code receives:") }}{% endif %}</p>
+        <pre class="svc-raw">HTTP/1.1 503 Service Unavailable
+X-StorageWeb-Reason: service_closed
+{% if pv.kind == 'json' %}{{ pv.json }}{% else %}
+503 Service Unavailable
+{{ pv.text }}{% endif %}</pre>
+        {% endif %}
+      </div>
       {% endfor %}
-    </tbody>
-  </table>
+    </section>
   </div>
-  <p class="foot-note section-gap"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>
-    <span>{{ _("Closed for everyone, from any address: whoever arrives gets 503 with the reason and when it is back; at its time it opens by itself. The web, the administration API, /metrics and /healthz are never closed.") }}</span></p>
+
+  <section class="card" aria-labelledby="svc-history-title">
+    <h3 class="card-title" id="svc-history-title">{{ _("Earlier closures") }}</h3>
+    {% if svc_history %}
+    <div class="table-scroll">
+    <table class="files small svc-history" data-plain>
+      <thead><tr><th>{{ _("Service") }}</th><th class="col-date">{{ _("Closed") }}</th><th>{{ _("How long") }}</th><th>{{ _("Reason") }}</th><th>{{ _("Who") }}</th><th>{{ _("How it ended") }}</th></tr></thead>
+      <tbody>
+        {% for h in svc_history %}
+        <tr><td><strong>{{ h.label }}</strong></td><td class="col-date">{{ h.at|datetime }}</td>
+          <td class="nowrap">{% if h.lasted_text %}{{ h.lasted_text }}{% elif h.until %}{{ _("until %(time)s", time=h.until|datetime) }}{% else %}{{ _("until it is opened") }}{% endif %}</td>
+          <td>{{ h.reason or '—' }}</td><td>{{ person_name(h.by, uid=h.uid) }}</td>
+          <td>{% if h.end == 'open' %}<span class="pill tone-bad">{{ _("still closed") }}</span>
+            {%- elif h.end == 'manual' %}<span class="muted">{{ _("opened by %(name)s", name=person_name(h.opened_by, uid=h.opened_uid)) }}</span>
+            {%- else %}<span class="muted">{{ _("it opened by itself") }}</span>{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}{{ empty_state('shield', _("No service has been closed yet."), None, compact=True) }}{% endif %}
+  </section>
 </section>

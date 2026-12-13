@@ -3,7 +3,7 @@ y el historial en la base de datos (build y los _demo_*), y las respuestas inven
 OpenID Connect y de las fuentes de vulnerabilidades (_fake_*)."""
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import timedelta, timezone
 import json
 from pathlib import Path
 
@@ -213,9 +213,9 @@ def build(base: Path, port: int) -> Path:
         _demo_recent(conn)
         _demo_search_history(conn)
 
-        from storageweb.core import backups, maintenance
+        from storageweb.core import maintenance
         runtime = app.extensions["storageweb.runtime"]
-        backups.create_backup(runtime.current(conn), prune=False)
+        _demo_backups(conn, runtime)
         _fake_advisories(conn)
         _demo_links(app, conn, runtime, ids)
         _demo_trash(conn, runtime, ids, homes, shares)
@@ -296,6 +296,31 @@ def _demo_notifications(conn, ids) -> None:
                                              "teams": {"ok": True, "error": None, "at": _ago(minutes=95)}})
 
 
+def _demo_backups(conn, runtime) -> None:
+    """Unas copias de días distintos, como las deja la tarea y la web (Sistema → Copias de seguridad): el fichero con
+    su fecha en el nombre y en el disco, y su ``backup_created`` en la auditoría; una descargada."""
+    import os
+    from storageweb import clock
+    from storageweb.core import audit, backups
+    from storageweb.core.backups import archive
+    cfg = runtime.current(conn)
+    for hours, user, detail in ((75, "system", "auto"), (51, "system", "auto"), (30, "ana.garcia", "web"),
+                                (27, "system", "auto"), (3, "system", "auto")):
+        when = clock.utcnow() - timedelta(hours=hours)
+        made = backups.create_backup(cfg, prune=False)
+        path = made.with_name(f"{archive.PREFIX}{when.strftime('%Y%m%d-%H%M%S')}{archive.SUFFIX}")
+        os.replace(made, path)
+        os.utime(path, (when.timestamp(), when.timestamp()))
+        audit.log(conn, "backup_created", path.name, username=user, ip="192.0.2.15" if detail == "web" else None,
+                  detail=detail)
+        conn.execute("UPDATE audit_log SET ts = ? WHERE id = (SELECT MAX(id) FROM audit_log)", (_ago(hours=hours),))
+        if detail == "web":
+            audit.log(conn, "backup_downloaded", path.name, username=user, ip="192.0.2.15")
+            conn.execute("UPDATE audit_log SET ts = ? WHERE id = (SELECT MAX(id) FROM audit_log)",
+                         (_ago(hours=hours - 0.05),))
+    conn.commit()
+
+
 def _demo_maintenance(conn, runtime) -> None:
     """Las tareas de mantenimiento, ya hechas: la última vez, lo que encontraron y un historial de unas cuantas
     vueltas. Así el programador (que la demo sí arranca) no tiene ninguna pendiente mientras se hacen las capturas."""
@@ -323,6 +348,44 @@ def _demo_maintenance(conn, runtime) -> None:
     space.setdefault("locations", {})[NAS_UID] = {"ok": True, "total": total, "free": free,
                                                         "at": _ago(hours=2), "history": history}
     maintenance.put_state(conn, "storage_space", space)
+    # Base de datos: dos semanas de tamaño (la tarea anota uno al día) y una comprobación de integridad
+    from storageweb.core import database
+    from storageweb.db.connection import page_stats
+    pages = page_stats(conn)
+    size = pages["pages"] * pages["page_size"]                        # el archivo (sin el WAL de este momento)
+    maintenance.put_state(conn, database.SIZE_KEY, [
+        {"date": (NOW - timedelta(days=d)).date().isoformat(), "size": int(size * (1 - d * 0.03))} for d in range(13, -1, -1)])
+    database.check_integrity(conn, "ana.garcia")
+    _demo_maintenance_week(conn, cfg)
+
+
+def _demo_maintenance_week(conn, cfg) -> None:
+    """Mantenimiento → Ahora: una semana de ejecuciones (el resumen por tarea y hora), como si el programador llevara
+    días en marcha: las de cada pocos minutos, cada hora; las diarias, a las 03:00. El índice pone al día archivos de
+    vez en cuando, la revisión de las cuentas cambia algún grupo, las vulnerabilidades avisan cada día y la
+    integridad, dos días."""
+    from storageweb.db.repositories import maintenance_hours as hours_repo
+    from storageweb.core import maintenance
+    every = {t.name: t.interval(cfg) for t in maintenance.tasks() if t.interval(cfg)}
+    for day in range(6, 0, -1):
+        for hour in range(24):
+            when = (NOW - timedelta(days=day)).replace(hour=hour, minute=0, second=0, microsecond=0)
+            stamp = when.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:00:00+00:00")
+            for name, minutes in every.items():
+                if minutes > 60 and hour != 3:
+                    continue
+                outcome, figures, seconds = "ok", {}, 0.4
+                if name == "search_index" and hour % 5 == 0:
+                    outcome, figures, seconds = "fixed", {"fixed:changed": 12 + hour}, 6.0
+                elif name == "directory_sync" and hour == 9 and day % 2:
+                    outcome, figures = "fixed", {"fixed:updated": 2}
+                elif name == "dependency_check":
+                    outcome, figures, seconds = "warn", {"warn:behind": 7}, 4.0
+                elif name == "integrity_check" and day in (2, 5):
+                    outcome, figures, seconds = "warn", {"warn:outside": 3}, 12.0
+                elif name == "backup":
+                    seconds = 3.0
+                hours_repo.add(conn, name, stamp, outcome, False, seconds, figures)
 
 
 def _demo_integrity(conn, runtime) -> None:

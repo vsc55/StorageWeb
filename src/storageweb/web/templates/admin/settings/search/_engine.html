@@ -1,0 +1,47 @@
+{# Sistema → Buscador, pestaña Motor: en el momento o con un índice (dos tarjetas con lo bueno y lo malo de cada una),
+   guardar el texto de dentro de los archivos (con el índice) y qué se busca en cada sitio: el disco del servidor en una
+   fila y cada ubicación con lo suyo, lo que cuesta y dónde se cambia (core/finder/page.where_searched) #}
+{% from "admin/settings/_macros.html" import origin, err_class, field_error, lock with context %}
+{% set st = cfg.storage %}
+<div class="stack">
+  <div class="search-engine-pick {{ err_class('storage.search_engine') }}" role="radiogroup" aria-labelledby="f-engine-title">
+    <span class="sr-only" id="f-engine-title">{{ _("Engine") }}</span>
+    {% for e in engines %}
+    <label class="choice-card">
+      <input{{ lock('storage.search_engine') }} type="radio" name="search_engine" value="{{ e.value }}" {% if st.search_engine == e.value %}checked{% endif %}>
+      <span class="search-engine-text"><b>{{ e.label }}</b><small class="muted">{{ e.note }}</small>
+        <span class="search-engine-points">
+          {%- for g in e.good %}<span class="is-ok"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ g }}</span>{% endfor %}
+          {%- for b in e.bad %}<span class="is-warn"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg>{{ b }}</span>{% endfor %}
+        </span></span>
+    </label>
+    {% endfor %}
+  </div>
+  <p class="muted small">{{ origin('storage.search_engine') }}{{ _("Both find the same; with an index, what is not indexed yet is searched at the moment.") }}</p>
+  {{ field_error('storage.search_engine') }}
+  <div class="card form-grid">
+    <label class="check"><input{{ lock('storage.search_index_content') }} type="checkbox" name="search_index_content" {% if st.search_index_content %}checked{% endif %}>
+      {{ _("Keep the text inside the files") }} {{ origin('storage.search_index_content') }}
+      <small class="muted">{{ _("Searching by content is immediate; the database grows (up to 1 MB of text per file).") }}{% if index.stats.text %} {{ _("Now it keeps the one of %(num)s files.", num=index.n.text) }}{% endif %}</small></label>
+  </div>
+  <section class="stack" aria-labelledby="search-where-title">
+    <div class="sec-title-row">
+      <h3 class="sec-title" id="search-where-title">{{ _("What is searched in each place") }}</h3>
+      <span class="muted small">{{ _("each location says it in its form") }}</span>
+    </div>
+    <table class="files" data-table="search-where" data-no-columns>
+      <thead><tr><th>{{ _("Place") }}</th><th>{{ _("What is searched") }}</th><th>{{ _("What it costs") }}</th><th class="actions" data-no-sort><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
+      <tbody>
+        {% for w in where_searched %}
+        <tr>
+          <td>{% if w.kind == 'disk' %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg> <strong>{{ _("The disk of the server") }}</strong> <span class="muted small">· {{ ngettext("%(num)s folder", "%(num)s folders", w.folders) }}</span>
+            {%- else %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-cloud"></use></svg> <strong>{{ w.label }}</strong> <span class="muted small">· {{ w.kind }}</span>{% endif %}</td>
+          <td><span class="badge">{{ location_modes[w.mode] }}</span></td>
+          <td class="muted small">{{ mode_costs[w.mode] }}</td>
+          <td class="actions">{% if w.edit %}<a class="btn btn-small" href="{{ url_for('locations.edit', uid=w.edit) }}">{{ _("Change") }}</a>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>

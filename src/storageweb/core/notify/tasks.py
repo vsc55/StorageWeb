@@ -18,7 +18,7 @@ from .events import CHANNEL_LABELS
 # En maintenance_state: los avisos del Resumen vistos (nivel, desde, último envío). No el nombre de la tarea: con ese
 # apunta el mantenimiento cuándo corrió
 STATE_KEY = "notify_alerts_seen"
-KEEP_DAYS = 30                      # el historial de las notificaciones
+KEEP_DAYS = 30                      # el historial de las notificaciones, de serie (notifications.history_days)
 LINK_DAYS = 2                       # se avisa de un enlace que caduca en menos de tantos días
 QUOTA_DAYS = 7                      # la cuota casi llena se vuelve a avisar, como mucho, cada tantos días
 SEVERITY = {"danger": 2, "warn": 1}
@@ -28,11 +28,11 @@ SEVERITY = {"danger": 2, "warn": 1}
                   group="monitoring", details="notifications",
                   label=_l("Notifications"),
                   hint=_l("Notifies the new warnings of the Overview (and reminds the pending ones) and the share links "
-                          "about to expire, and deletes the notification history older than 30 days."))
+                          "about to expire, and deletes the old notification history (Notifications → history days)."))
 def _watch(conn: Connection, cfg: dict, run) -> None:
     new, worse, reminders, resolved = watch_alerts(conn, cfg)
     expiring = expiring_links(conn)
-    purged = delivery_purge(conn)
+    purged = delivery_purge(conn, int((cfg.get("notifications") or {}).get("history_days", KEEP_DAYS)))
     run.figure("new", new, N_("New warnings notified"))
     run.figure("worse", worse, N_("Warnings that became urgent"))
     run.figure("reminders", reminders, N_("Reminders of pending warnings"))
@@ -115,9 +115,9 @@ def quota_near(conn: Connection, username: str, used: int, limit: int) -> bool:
                                               "percent": min(int(used * 100 / limit), 999), "at": now_iso()}, ref=ref)
 
 
-def delivery_purge(conn: Connection) -> int:
+def delivery_purge(conn: Connection, days: int = KEEP_DAYS) -> int:
     from ...db.repositories import notifications as repo  # noqa: PLC0415
-    return repo.purge(conn, iso_ago(days=KEEP_DAYS))
+    return repo.purge(conn, iso_ago(days=days)) if days else 0
 
 
 @source("notifications", order=36)

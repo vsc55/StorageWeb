@@ -5,7 +5,7 @@ Todo está en *Seguridad → Bloqueos*. Arriba, una banda dice si el bloqueo aut
 frenando el servidor ahora. Debajo, cinco pestañas. La página **se pone al día sola** (cada `storage.live_seconds` mientras está a la vista) con cada intento fallido, cada cuenta frenada y cada cambio en las reglas de IP; si estás a medias de algo (escribiendo, con una ventana abierta o cambios sin guardar), avisa con *Actualizar* en vez de cambiarla.
 
 
-- **Ahora**, de las últimas 24 horas, 7 días o 30 días (se elige arriba y se recuerda; a su izquierda, **Actualizar**
+- **Ahora**, de las últimas 24 horas, 7 días, 30 días o de todo lo apuntado (*Todos*, por días o, con más de tres meses, por semanas; se elige arriba y se recuerda; a su izquierda, **Actualizar**
   vuelve a pedir los datos sin recargar), con la forma de *Inicio de sesión → Ahora*. Cuatro cifras con su desglose:
   intentos fallidos por servicio (web, WebDAV, enlaces), direcciones (bloqueadas, frenadas, por revisar), cuentas
   (bloqueadas, frenadas, nombres probados) y servicios en servicio. A la izquierda, **Activo ahora**: lo que impide

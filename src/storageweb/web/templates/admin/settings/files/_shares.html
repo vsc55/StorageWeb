@@ -1,0 +1,44 @@
+{# Sistema → Archivos, pestaña Carpetas compartidas: crear las que no existan (una fila con interruptor) y cómo están
+   ahora. Solo se miran las del disco del servidor (es inmediato); las de una ubicación no se conectan al abrir la página
+   y una ruta de red no se toca solo para mirarla. core/files/page.shares #}
+{% from "admin/settings/_macros.html" import origin, lock with context %}
+{% from "_ui.html" import empty_state with context %}
+{% set st = cfg.storage %}
+<div class="stack">
+<div class="card form-grid">
+  <label class="check"><input{{ lock('storage.create_shares') }} type="checkbox" name="create_shares" {% if st.create_shares %}checked{% endif %}> {{ _("Create shared folders if they do not exist") }} {{ origin('storage.create_shares') }}</label>
+  <p class="muted small span2">{{ _("When someone enters a shared folder whose folder is not there, it is created empty. Off, it says «Not available» until someone creates it on the server.") }}</p>
+</div>
+<section class="stack" aria-labelledby="files-shares-title">
+  <div class="sec-title-row">
+    <h3 class="sec-title" id="files-shares-title">{{ _("How they are now") }}
+      {%- set missing = files_shares|selectattr('state', 'equalto', 'missing')|list %}
+      <span class="muted small"> · {{ ngettext("%(num)s shared folder", "%(num)s shared folders", files_shares|length) }}{% if missing %} · {{ ngettext("%(num)s missing", "%(num)s missing", missing|length) }}{% endif %}</span></h3>
+    <a class="small" href="{{ url_for('access.index') }}">{{ _("Access → Shared folders") }} →</a>
+  </div>
+  <table class="files" data-table="files-shares">
+    <thead><tr><th>{{ _("Shared folder") }}</th><th>{{ _("Where it is") }}</th><th>{{ _("State") }}</th><th>{{ _("What will happen") }}</th></tr></thead>
+    <tbody>
+      {% for s in files_shares %}
+      <tr>
+        <td><strong>{{ s.label }}</strong></td>
+        <td>{% if s.state == 'remote' %}{{ s.location }} <span class="muted">· /{{ s.path|trim('/') }}</span>{% else %}<code>{{ s.path }}</code>{% endif %}</td>
+        <td>{% if s.state == 'exists' %}<span class="badge badge-ok">{{ _("exists") }}</span>
+          {%- elif s.state == 'missing' %}<span class="badge badge-warn">{{ _("missing") }}</span>
+          {%- elif s.state == 'not_allowed' %}<span class="badge badge-err">{{ _("not allowed") }}</span>
+          {%- else %}<span class="badge">{{ _("not checked") }}</span>{% endif %}</td>
+        <td class="{{ 'muted' if s.state in ('exists', 'remote', 'network') }}">
+          {%- if s.state == 'missing' %}{{ _("it will be created empty when someone enters") if st.create_shares else _("not available for anyone until someone creates it") }}
+          {%- elif s.state == 'not_allowed' %}{{ _("outside the allowed server folders: nobody can enter") }} <a href="{{ url_for('settings.section', name='server_folders') }}">→</a>
+          {%- elif s.state == 'remote' %}{{ _("in a location: seen when it is tested in External storage") }}
+          {%- elif s.state == 'network' %}{{ _("a network path: the server does not connect just to look") }}
+          {%- else %}—{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr class="row-empty"><td colspan="4">{{ empty_state('share', _("There are no shared folders"), None, compact=True) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted small">{{ _("Only the ones on this server's disk are checked (it is immediate); a location is not connected to when the page opens.") }}</p>
+</section>
+</div>

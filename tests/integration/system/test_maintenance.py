@@ -23,7 +23,8 @@ def test_backups_from_the_web(app, admin):
 
 def test_vacuum_purge_and_csv(app, admin):
     client, token = admin
-    assert client.post("/admin/settings/maintenance/vacuum", data={"_csrf": token}).status_code == 302
+    # Compactar: la tarea «Compactar la base de datos» (sin JavaScript, la página dice que está hecha)
+    assert client.post("/admin/settings/maintenance/run", data={"_csrf": token, "task": "db_vacuum"}).status_code == 302
     # Limpiar la auditoría ya: en Seguridad → Auditoría (no en Mantenimiento)
     html = client.post("/admin/audit/purge", data={"_csrf": token}, follow_redirects=True).get_data(as_text=True)
     assert "Define antes la retención" in html
@@ -59,7 +60,7 @@ def test_maintenance_page_and_run_now(app, admin):
     from storageweb.core import maintenance
     from storageweb.db.repositories import audit
     client, token = admin
-    html = client.get("/admin/settings/maintenance").get_data(as_text=True)
+    html = client.get("/admin/settings/maintenance?mtab=tasks").get_data(as_text=True)
     assert "Comprobar la papelera" in html and "Ejecutar ahora" in html and 'id="task-trash_check"' in html
     assert "Compactar la base de datos" in html                  # la base de datos vive aquí, no en Copias
     assert "Compactar la base de datos" not in client.get("/admin/settings/backups").get_data(as_text=True)
@@ -81,7 +82,7 @@ def test_maintenance_page_and_run_now(app, admin):
 
     assert maintenance._claim("trash_check")                    # ya en marcha (la programada, otro clic)
     try:
-        html = client.get("/admin/settings/maintenance").get_data(as_text=True)
+        html = client.get("/admin/settings/maintenance?mtab=tasks").get_data(as_text=True)
         assert "En marcha…" in html
         html = client.post("/admin/settings/maintenance/run", data={"_csrf": token, "task": "trash_check"},
                            follow_redirects=True).get_data(as_text=True)
@@ -93,3 +94,126 @@ def test_maintenance_page_and_run_now(app, admin):
 def test_maintenance_run_needs_admin(app, logged):
     client, token = logged
     assert client.post("/admin/settings/maintenance/run", data={"_csrf": token, "task": "cleanup"}).status_code == 403
+
+
+def test_maintenance_band_background_services_and_database(app, admin):
+    """La banda (en todas las pestañas), En segundo plano (las cifras y una raya por minuto de la última hora),
+    Servicios (un interruptor por servicio y lo que ve quien llega) y Base de datos (la ficha, lo que guarda y cómo
+    ha crecido)."""
+    client, _token = admin
+    page = lambda tab: client.get(f"/admin/settings/maintenance?mtab={tab}").get_data(as_text=True)  # noqa: E731
+    html = page("background")
+    assert 'id="maint-band"' in html and "tareas activas" in html and "servicios abiertos" in html
+    assert html.count('class="mt-pulse-bar') == 60 and "Vueltas del programador" in html
+    html = page("services")
+    assert html.count('<li class="svc-row') == 3 and html.count("data-svc-close=") == 3 and "Lo que ve quien llega" in html
+    html = page("database")
+    assert 'id="maint-db"' in html and "Lo que guarda" in html and "Registro de auditoría" in html
+    assert "Sin comprobar" in html and "Por ahora, solo hoy" in html and 'class="db-growth-bar is-today"' in html
+    html = page("keep")
+    assert "<legend>Cuánto se guarda</legend>" in html and 'name="notify_history_days"' in html
+
+
+def test_database_check_and_compact_without_reloading(app, admin):
+    client, token = admin
+    # Comprobar la integridad es la tarea «Comprobar la base de datos» (con su ventana de progreso: jobs.js)
+    html = client.get("/admin/settings/maintenance?mtab=database").get_data(as_text=True)
+    assert "&#34;task&#34;: &#34;db_check&#34;" in html or '"task": "db_check"' in html
+    client.post("/admin/settings/maintenance/run", data={"_csrf": token, "task": "db_check"})
+    from tests.helpers import last_audit
+    assert "task=db_check" in last_audit(app, "maintenance_run")["detail"]
+    html = client.get("/admin/settings/maintenance?mtab=database").get_data(as_text=True)
+    assert "Correcta" in html and "Sin comprobar" not in html
+    client.post("/admin/settings/maintenance/run", data={"_csrf": token, "task": "db_vacuum"})
+    assert "->" in last_audit(app, "db_vacuum")["detail"]
+    assert "La última vez:" in client.get("/admin/settings/maintenance?mtab=database").get_data(as_text=True)
+
+
+def test_extend_a_closed_service_and_its_history(app, admin):
+    """«Alargar 1 h» suma una hora a lo que le quedaba (con su motivo); el historial lo cuenta como un solo cierre y
+    dice cómo acabó."""
+    client, token = admin
+    json_headers = {"Accept": "application/json"}
+    close = {"_csrf": token, "service": "api", "minutes": "30", "reason": "Cambio de discos"}
+    assert client.post("/admin/settings/maintenance/service/close", data=close, headers=json_headers).get_json()["ok"]
+    from storageweb.clock import parse_iso, utcnow
+    from storageweb.core import ipban
+    with app.app_context():
+        before = parse_iso(ipban.stored(get_db())["api"]["until"])
+    resp = client.post("/admin/settings/maintenance/service/close", headers=json_headers,
+                       data={"_csrf": token, "service": "api", "extend": "1"})
+    assert resp.get_json()["ok"]
+    with app.app_context():
+        entry = ipban.stored(get_db())["api"]
+        assert entry["reason"] == "Cambio de discos"
+        assert 85 <= (parse_iso(entry["until"]) - utcnow()).total_seconds() / 60 <= 91
+        assert parse_iso(entry["until"]) > before
+        history = ipban.closure_history(get_db())
+    assert len(history) == 1 and history[0]["end"] == "open" and history[0]["reason"] == "Cambio de discos"
+    html = client.get("/admin/settings/maintenance?mtab=services").get_data(as_text=True)
+    assert "Alargar 1 h" in html and "Abrir ahora" in html and "sigue cerrado" in html and "Cambio de discos" in html
+    client.post("/admin/settings/maintenance/service/open", data={"_csrf": token, "service": "api"}, headers=json_headers)
+    with app.app_context():
+        assert ipban.closure_history(get_db())[0]["end"] == "manual"
+    # Un servicio sin hora de vuelta no se alarga
+    close.update(minutes="0")
+    client.post("/admin/settings/maintenance/service/close", data=close, headers=json_headers)
+    resp = client.post("/admin/settings/maintenance/service/close", headers=json_headers,
+                       data={"_csrf": token, "service": "api", "extend": "1"})
+    assert resp.get_json()["ok"] is False
+
+
+def test_now_tab_summary_and_grid(app, admin):
+    """Ahora: la misma cabecera (periodo, Resumen | Cuadrícula, las cuatro cifras) en las dos vistas; la vista y el
+    periodo se recuerdan."""
+    client, token = admin
+    client.post("/admin/settings/maintenance/run", data={"_csrf": token, "task": "cleanup"})
+    html = client.get("/admin/settings/maintenance?mperiod=24h&nview=summary").get_data(as_text=True)
+    assert 'id="maint-now"' in html and "Ejecuciones" in html and "Lo que más tiempo lleva" in html
+    assert "Cuadrícula" in html and 'class="mn-cell' not in html
+    html = client.get("/admin/settings/maintenance?nview=grid").get_data(as_text=True)
+    assert "Cada tarea, cada hora" in html and 'class="mn-cell is-' in html and "Para revisar" in html
+    html = client.get("/admin/settings/maintenance").get_data(as_text=True)     # recordadas: 24 horas y la cuadrícula
+    assert "Cada tarea, cada hora" in html
+
+
+def test_how_long_it_is_kept_detail_and_growth(app, admin):
+    """*Cuánto se guarda*, Lista y ficha: cada tema con qué guarda y su página (con la zona); cada límite con lo que
+    hay, su aviso (con «Siempre», lo que se borraría con 365 días) y «Cómo ha ido creciendo», que se pide aparte."""
+    from storageweb.core import audit
+    client, token = admin
+    with app.app_context():
+        conn = get_db()
+        audit.log(conn, "login", username="ana")
+        conn.commit()
+    client.post("/admin/settings/maintenance", data={"_csrf": token, "audit_retention_days": "0"})
+    html = client.get("/admin/settings/maintenance?kview=panels").get_data(as_text=True)
+    assert "Lo que hace cada persona y el sistema" in html and "Seguridad → Auditoría →" in html
+    assert "Ahora hay" in html and "Se guarda todo. Con 365 días, esta noche se borrarían" in html
+    url = "/admin/settings/maintenance/keep/growth?path=maintenance.audit_retention_days"
+    assert f'data-keep-growth="{url}"' in html.replace("&amp;", "&")
+    part = client.get(url).get_data(as_text=True)
+    assert part.count('class="db-growth-bar') == 12 and "is-today" in part
+    assert client.get("/admin/settings/maintenance/keep/growth?path=storage.upload_stale_hours").status_code == 404
+    assert client.get("/admin/settings/maintenance/keep/growth?path=nothing").status_code == 404
+
+
+def test_only_the_open_tab_is_drawn(app, admin):
+    """Solo se pinta entera la pestaña abierta (la pedida con ?mtab=, la de los parámetros de su vista o la última);
+    las demás, un hueco que trae su contenido al abrirla, con sus ajustes cambiados y sus anclas."""
+    client, token = admin
+    html = client.get("/admin/settings/maintenance?mtab=schedule").get_data(as_text=True)
+    assert 'id="mt-schedule"' in html and 'name="scheduler_seconds"' in html and 'data-tab-param="mtab"' in html
+    assert 'id="mt-tasks" data-tab-load="/admin/settings/maintenance?mtab=tasks"' in html and 'id="task-cleanup"' not in html
+    assert 'data-tab-anchors="task-history task-' in html and "f-maintenance-audit_retention_days" in html
+    # La última abierta se recuerda; los parámetros de una vista abren la suya
+    assert 'name="scheduler_seconds"' in client.get("/admin/settings/maintenance").get_data(as_text=True)
+    assert 'id="mt-keep" data-tab-load' not in (html := client.get("/admin/settings/maintenance?kview=table").get_data(as_text=True))
+    assert 'name="notify_history_days"' in html and 'name="scheduler_seconds"' not in html
+    # Un ajuste cambiado de una pestaña sin pintar: su número, en el hueco
+    client.post("/admin/settings/maintenance?mtab=keep", data={"_csrf": token, "notify_history_days": "10"})
+    html = client.get("/admin/settings/maintenance?mtab=now").get_data(as_text=True)
+    assert 'data-tab-changed="notifications.history_days"' in html
+    # Guardar vuelve a la misma pestaña
+    resp = client.post("/admin/settings/maintenance?mtab=keep", data={"_csrf": token, "notify_history_days": "12"})
+    assert resp.headers["Location"].endswith("/admin/settings/maintenance?mtab=keep")

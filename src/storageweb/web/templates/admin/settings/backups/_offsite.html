@@ -1,0 +1,90 @@
+{# Sistema → Copias de seguridad, pestaña Fuera del servidor: adónde se envía cada copia (los ajustes), cómo va el envío
+   (el último, los últimos diez, «Probar la ubicación» sin recargar y «Enviar la última otra vez») y las copias de allí:
+   solo si se pide (?remote=1 cambia solo #bk-remote), porque leerlas es conectar con la ubicación #}
+{% from "admin/settings/_macros.html" import origin, err_class, field_error, lock with context %}
+{% from "admin/_page.html" import location_options with context %}
+{% from "_ui.html" import empty_state with context %}
+{% from "_forms.html" import form_button with context %}
+{% set m = cfg.maintenance %}
+{% set last = bk_band.last_sent %}
+<div class="stack" id="offsite">
+<div class="card-pair">
+  <section class="card stack" aria-labelledby="offsite-title">
+    <h3 class="card-title" id="offsite-title">{{ _("Where to") }}</h3>
+    <p class="muted small">{{ _("If the server is lost, so are the backups in its own disk. Each backup can also go to a storage location (S3, a NAS by SMB, SFTP…).") }}</p>
+    <label class="{{ err_class('maintenance.offsite_location') }}"><span class="label-row">{{ _("Also send backups to") }} {{ origin('maintenance.offsite_location') }}</span>
+      <select{{ lock('maintenance.offsite_location') }} name="offsite_location">
+        <option value="">{{ _("Nowhere else (only this server)") }}</option>
+        {{ location_options(cfg.storage.locations, m.offsite_location) }}
+      </select>
+      {% if not cfg.storage.locations %}<small class="muted"><a href="{{ url_for('locations.index') }}">{{ _("Add a storage location") }}</a></small>{% endif %}
+      {{ field_error('maintenance.offsite_location') }}</label>
+    <div class="bk-offsite-fields">
+      <label class="{{ err_class('maintenance.offsite_path') }}"><span class="label-row">{{ _("Folder in the location") }} {{ origin('maintenance.offsite_path') }}</span>
+        <input{{ lock('maintenance.offsite_path') }} type="text" name="offsite_path" value="{{ m.offsite_path }}" class="mono" placeholder="storageweb-backups"
+               data-browse="{{ url_for('admin.browse', scope='location') }}" data-location-from="select[name=offsite_location]"
+               data-pick-title="{{ _('Folder in the location') }}">
+        {{ field_error('maintenance.offsite_path') }}</label>
+      <label class="{{ err_class('maintenance.offsite_keep') }}"><span class="label-row">{{ _("Backups to keep there") }} {{ origin('maintenance.offsite_keep') }}</span>
+        <input{{ lock('maintenance.offsite_keep') }} type="number" name="offsite_keep" value="{{ m.offsite_keep }}" min="1">{{ field_error('maintenance.offsite_keep') }}</label>
+    </div>
+    <div class="say-box">{{ _("They carry the database and the keys: use a location only the administrators can reach.") }}</div>
+  </section>
+  <section class="card stack" id="bk-sending" aria-labelledby="bk-sending-title">
+    <h3 class="card-title" id="bk-sending-title">{{ _("How it goes") }}</h3>
+    {% if not offsite_where %}
+    {{ empty_state('cloud', _("Backups are not sent outside the server"), _("Choose a location on the left and save."), compact=True) }}
+    {% else %}
+    <div class="bk-state is-{{ 'never' if not last else ('ok' if last.ok else 'bad') }}">
+      <span class="bk-state-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ 'clock' if not last else ('check' if last.ok else 'alert') }}"></use></svg></span>
+      <span>{% if not last %}<strong>{{ _("Nothing has been sent yet") }}</strong><span class="muted small">{{ _("The next backup will go to %(where)s.", where=offsite_where) }}</span>
+        {%- elif last.ok %}<strong>{{ _("The last one, sent %(time)s ago", time=last.at|ago) }}</strong><span class="muted small">{{ last.name }} · {{ offsite_where }}</span>
+        {%- else %}<strong>{{ _("The last one could not be sent (%(time)s ago)", time=last.at|ago) }}</strong><span class="muted small">{{ last.error }}</span>{% endif %}</span>
+    </div>
+    {% if bk_sends %}
+    <div class="bk-sends" aria-hidden="true">{% for x in bk_sends %}<span class="{{ 'is-ok' if x.ok else 'is-bad' }}" title="{{ x.ts|datetime }} · {{ x.name }}"></span>{% endfor %}</div>
+    <p class="muted small">{{ ngettext("The last %(num)s send: %(ok)s fine.", "The last %(num)s sends: %(ok)s fine.", bk_sends|length, ok=bk_sends_ok) }}</p>
+    {% endif %}
+    <div class="inline">
+      {{ form_button('backups-quiet', url_for('locations.test', uid=m.offsite_location), _("Test the location"), btn='btn', icon='sync') }}
+      {% if bk_rows %}{{ form_button('backups-act', url_for('settings.backup_send', name=bk_rows[0].name), _("Send the newest again"), btn='btn', icon='upload') }}{% endif %}
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% if offsite_where %}
+<section class="card stack" id="bk-remote" aria-labelledby="bk-remote-title">
+  {% if remote_backups is defined %}
+  <div class="sec-title-row">
+    <h3 class="card-title" id="bk-remote-title">{{ _("The backups there") }}{% if not remote_error %} <span class="muted">· {{ remote_backups|length }}</span>{% endif %}</h3>
+    <a class="btn btn-small" href="{{ url_for('settings.section', name='backups', remote=1) }}" data-soft-parts="#bk-remote"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Read again") }}</a>
+  </div>
+  {% if remote_error %}
+  <p class="flash flash-error">{{ _("The location could not be read: %(error)s", error=remote_error) }}</p>
+  {% else %}
+  <table class="files small" data-plain>
+    <thead><tr><th>{{ _("File") }}</th><th>{{ _("Date") }}</th><th class="num">{{ _("Size") }}</th><th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
+    <tbody>
+      {% for b in remote_backups %}
+      <tr>
+        <td class="name"><code>{{ b.name }}</code></td>
+        <td class="nowrap">{{ b.created|datetime if b.created else '—' }}</td>
+        <td class="num">{{ b.size|filesize }}</td>
+        <td class="actions">{% if b.here %}<span class="muted small">{{ _("Also in this server") }}</span>
+          {%- else %}{{ form_button('backups-act', url_for('settings.backup_fetch'), _("Bring to this server"), btn='btn btn-small', name='name', value=b.name, icon='download') }}{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr class="row-empty"><td colspan="4">{{ empty_state('box', _("There are no backups there yet"), None, compact=True) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  <p class="muted small">{{ _("To restore one, bring it to this server first: it appears in the Backups tab.") }}</p>
+  {% else %}
+  <h3 class="card-title" id="bk-remote-title">{{ _("The backups there") }}</h3>
+  <p class="muted small">{{ _("Opening the page does not connect with the location: they are read when you ask.") }}</p>
+  <div><a class="btn" href="{{ url_for('settings.section', name='backups', remote=1) }}" data-soft-parts="#bk-remote"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("See the backups there") }}</a></div>
+  {% endif %}
+</section>
+{% endif %}
+</div>

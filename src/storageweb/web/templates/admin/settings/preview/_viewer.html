@@ -1,0 +1,39 @@
+{# Sistema → Vista previa, pestaña Visor: abrir los archivos en el navegador, el tamaño máximo de un texto y los cuatro
+   tipos de medios (imágenes, PDF, vídeo, audio) en una rejilla de 2 × 2, cada uno en su tarjeta con su icono, unas
+   extensiones de ejemplo, cuántos se abrieron en el periodo de Ahora y su interruptor (core/preview/page.media) #}
+{% from "admin/settings/_macros.html" import origin, err_class, field_error, lock with context %}
+{% set pv = cfg.preview %}
+<div class="stack">
+  <section class="card stack" aria-labelledby="pv-enabled-title">
+    <h3 class="card-title" id="pv-enabled-title">{{ _("Viewer") }}</h3>
+    <div class="form-grid">
+      <label class="check span2"><input{{ lock('preview.enabled') }} type="checkbox" name="preview_enabled" {% if pv.enabled %}checked{% endif %}>
+        <span><strong class="pv-row-title">{{ _("Open files in the browser") }}</strong> {{ origin('preview.enabled') }}
+          <small class="muted">{{ _("A double click opens them without downloading them: Markdown with its format, text and code with line numbers, and the images, PDF, videos and audio below. HTML and SVG are always shown as code. Disabled, every file is downloaded.") }}</small></span></label>
+    </div>
+  </section>
+  <div class="pv-viewer">
+    <section class="card stack" aria-labelledby="pv-max-title">
+      <label class="field-stack {{ err_class('preview.max_mb') }}"><span class="label-row"><span class="card-title" id="pv-max-title">{{ _("Largest text to view (MB)") }}</span> {{ origin('preview.max_mb') }}</span>
+        <input{{ lock('preview.max_mb') }} type="number" name="preview_max_mb" value="{{ pv.max_mb }}" min="1" max="20">
+        <small class="muted">{{ _("From 1 to 20 · larger ones are downloaded") }}</small>
+        {{ field_error('preview.max_mb') }}</label>
+      <div class="say-box">{{ _("Large logs (.log) are shown in parts, starting at the end. Markdown, text and code are read whole to show them: that is why they have a limit.") }}</div>
+    </section>
+    <section class="card stack" aria-labelledby="pv-media-title">
+      <h3 class="card-title" id="pv-media-title">{{ _("Images, PDF, video and audio") }}
+        <small class="muted pv-inline">· {{ _("no size limit: the browser asks for them in parts") }}</small></h3>
+      <div class="pv-media">
+        {% for m in pv_media %}
+        <div class="pv-media-card">
+          <label class="check"><input{{ lock(m.path) }} type="checkbox" name="{{ m.field }}" data-needs="preview_enabled" {% if m.on %}checked{% endif %}>
+            <i class="pv-media-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ m.icon }}"></use></svg></i>
+            <span>{{ m.label }} {{ origin(m.path) }}
+              <small class="muted">{{ m.exts|join(', ') }}{% if m.more %}…{% endif %} · {{ ngettext("%(num)s opened", "%(num)s opened", m.opened, num=m.opened|number) }}</small></span></label>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="muted small">{{ _("With a kind off, its files are downloaded. They are shown isolated (nothing can run), never SVG or HTML.") }}</p>
+    </section>
+  </div>
+</div>

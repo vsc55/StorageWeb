@@ -1,0 +1,68 @@
+{# Sistema → Mantenimiento, pestaña En segundo plano (background_context): el pulso del servicio. Arriba, cuatro cifras
+   (el programador, su última vuelta, las tareas en segundo plano y los hilos); debajo, una raya por minuto de la
+   última hora (si el programador hizo alguna tarea, miró y no tocaba nada, o no hubo vuelta); al final, las tareas en
+   segundo plano de todos (en marcha y las que acaban de terminar) con su avance, y los hilos del servicio #}
+{% from "_ui.html" import stat_tile, empty_state with context %}
+{% set bg = background %}
+{% set sc = bg.scheduler %}
+<div class="stack" id="maint-background">
+  <div class="stat-grid security-tiles" role="list">
+    {% call stat_tile(_("Scheduler"), _("Running") if sc.running else _("Not running"), state=None if sc.running else 'warn', icon='clock') -%}
+      {%- if sc.running %}{{ _("started %(time)s", time=sc.started_rel) }} · {{ ngettext("looks every %(num)s second", "looks every %(num)s seconds", sc.every|int) }}
+      {%- else %}{{ _("It runs with the service, not in this process") }}{% endif %}
+    {%- endcall %}
+    {% call stat_tile(_("Last round"), sc.last_rel or '—', icon='sync') -%}
+      {%- if sc.last_ran %}{{ _("it did %(names)s", names=sc.last_ran|join(', ')) }}{% elif sc.last %}{{ _("nothing was due") }}{% else %}{{ _("Not yet") }}{% endif %}
+      {%- if sc.took %} · {{ sc.took }}{% endif %}
+    {%- endcall %}
+    {% call stat_tile(_("In the background"), bg.running|string, icon='panels') -%}
+      {{ _("running") }} · {{ ngettext("%(num)s just finished", "%(num)s just finished", bg.finished) }}
+    {%- endcall %}
+    {% call stat_tile(_("Service threads"), bg.threads|length|string, icon='list') -%}
+      {{ _("the ones StorageWeb started") }}
+    {%- endcall %}
+  </div>
+
+  <section class="card" aria-labelledby="pulse-title">
+    <div class="card-head-row"><h3 class="card-title" id="pulse-title">{{ _("Rounds of the scheduler") }}</h3>
+      <span class="muted small">{{ _("the last hour · one line per minute") }}</span></div>
+    <div class="mt-pulse" role="img" aria-label="{{ ngettext('%(num)s minute with tasks', '%(num)s minutes with tasks', bg.pulse.ran) }}">
+      {%- for b in bg.pulse.bars %}<span class="mt-pulse-bar is-{{ b.state }}" title="{{ b.title }}"></span>{% endfor -%}
+    </div>
+    <div class="mt-pulse-axis muted small"><span>{{ _("60 minutes ago") }}</span>
+      {%- if bg.pulse.tasks %}<span class="mt-pulse-tasks">{{ bg.pulse.tasks|join(', ') }}</span>{% endif %}<span>{{ _("now") }}</span></div>
+    <div class="mt-legend small"><span><span class="mt-key is-ran"></span>{{ ngettext("it did some task (%(num)s)", "it did some task (%(num)s)", bg.pulse.ran) }}</span>
+      <span><span class="mt-key is-idle"></span>{{ ngettext("nothing was due (%(num)s)", "nothing was due (%(num)s)", bg.pulse.idle) }}</span>
+      {%- if not sc.running %}<span class="muted">{{ _("It runs with the service (storageweb serve or the Windows service), not in this process: here the tasks only run with «Run now».") }}</span>{% endif %}</div>
+  </section>
+
+  <div class="mt-columns">
+    <section class="card" aria-labelledby="jobs-title">
+      <h3 class="card-title" id="jobs-title">{{ _("Background tasks") }} <span class="muted mt-note">· {{ _("of everyone, running and just finished") }}</span></h3>
+      {% if bg.jobs %}
+      <ul class="mt-rows">
+        {% for j in bg.jobs %}
+        <li><span class="mt-icon is-{{ j.tone }}" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ j.icon }}"></use></svg></span>
+          <span class="mt-text"><span><strong>{{ j.what }}</strong> <span class="muted">· {{ j.who }}</span></span>
+            <span class="muted small">{{ j.where }}{% if j.where and (j.current or j.progress) %} · {% endif %}{{ j.current or j.progress }}</span>
+            <span class="signin-meter mt-bar" aria-hidden="true"><span class="is-{{ 'failed' if j.tone in ('bad', 'warn') else 'm1' if j.tone == 'run' else 'm2' }}" data-percent="{{ j.percent or 0 }}"></span></span></span>
+          <span class="mt-side"><span class="pill tone-{{ j.tone }}">{{ j.state_label }}</span>
+            <span class="muted small" title="{{ _('Took') }}: {{ j.elapsed }}">{{ j.started }}</span></span></li>
+        {% endfor %}
+      </ul>
+      {% else %}{{ empty_state('list', _("None right now."), _("What people start (delete, move or copy several items, empty the trash, «Run now») shows here while it runs."), compact=True) }}{% endif %}
+    </section>
+    <section class="card" aria-labelledby="threads-title">
+      <h3 class="card-title" id="threads-title">{{ _("Service threads") }}</h3>
+      {% if bg.threads %}
+      <ul class="mt-rows">
+        {% for th in bg.threads %}
+        <li><span class="mt-icon is-ok" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ th.icon }}"></use></svg></span>
+          <span class="mt-text"><strong>{{ th.what }}</strong><span class="muted small">{{ th.detail or th.name }}</span></span>
+          <span class="tone-dot tone-ok" title="{{ th.name }}"></span></li>
+        {% endfor %}
+      </ul>
+      {% else %}{{ empty_state('list', _("No threads right now."), None, compact=True) }}{% endif %}
+    </section>
+  </div>
+</div>

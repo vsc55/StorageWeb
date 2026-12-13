@@ -147,11 +147,11 @@ def test_vulnerability_check_from_the_page(app, admin, monkeypatch):
     monkeypatch.setattr(advisories.job, "check", fake_check)
     # El plazo se guarda en la misma página (de serie 7; 0–365)
     assert 'name="advisories_min_days"' in page and 'value="7"' in page
-    bad = client.post("/admin/settings/vulnerabilities", data={"_csrf": token, "advisories_min_days": "400",
-                                                               "advisories_history_days": "365"})
+    bad = client.post("/admin/settings/vulnerabilities", data={"_csrf": token, "advisories_min_days": "400"})
     assert stored_settings(app).get("advisories", {}).get("min_days") is None, bad.status_code
-    client.post("/admin/settings/vulnerabilities", data={"_csrf": token, "advisories_min_days": "10",
-                                                         "advisories_history_days": "30"})
+    client.post("/admin/settings/vulnerabilities", data={"_csrf": token, "advisories_min_days": "10"})
+    # El historial, en Mantenimiento → Cuánto se guarda
+    client.post("/admin/settings/maintenance", data={"_csrf": token, "advisories_history_days": "30"})
     assert stored_settings(app)["advisories"]["min_days"] == 10
     assert stored_settings(app)["advisories"]["history_days"] == 30
     assert client.get("/admin/settings/system/advisories").status_code == 405        # solo POST (sale a internet)

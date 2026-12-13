@@ -159,6 +159,25 @@ FIELDS: dict[str, Field] = {
         label=_l("Search inside the files too"),
         page="search",
         words="buscar contenido dentro texto pdf word excel search content inside full text"),
+    "storage.search_moves_days": Field(
+        doc=("Cuántos días recuerda el índice del buscador las **mudanzas** que reconoce (un archivo movido o "
+             "renombrado: su historia, en el panel del buscador); de serie `90`, `0` = siempre."),
+        label=_l("Moves remembered (days)"),
+        page="maintenance",
+        words="mudanzas movidos renombrados historia índice buscador días recordar"),
+    "storage.search_gone_hours": Field(
+        doc=("Cuántas horas guarda el índice del buscador lo que deja de estar (de 1 a 720; de serie `48`): si en "
+             "ese tiempo aparece en otro sitio, lo reconoce como **movido o renombrado** y conserva su historia; "
+             "después se olvida."),
+        label=_l("What disappeared, kept (hours)"),
+        page="maintenance",
+        words="índice buscador desaparecido borrado movido renombrado horas gone moved"),
+    "storage.search_history_max": Field(
+        doc=("Cuántas búsquedas recuerda el **historial** de cada persona (*Buscar*), sin contar las fijadas, que "
+             "son aparte (20 como mucho); de serie `20`, de `1` a `500`."),
+        label=_l("Searches remembered per person"),
+        page="maintenance",
+        words="historial búsquedas recordar persona últimas límite"),
     "storage.search_content_max_mb": Field(
         doc="Los archivos más grandes que esto (en MB, de 1 a 200) se buscan solo por el nombre.",
         label=_l("Search inside files of at most (MB)"),
@@ -168,7 +187,7 @@ FIELDS: dict[str, Field] = {
         doc=("Horas sin actividad tras las que se descarta una subida por partes a medias (de 1 a 720): hasta entonces "
              "se puede reanudar; después se borra su `.part`."),
         label=_l("Discard unfinished uploads after (hours)"),
-        page="files",
+        page="maintenance",
         words="subida reanudar abandonada parte part limpieza upload resume stale"),
     "storage.live_seconds": Field(
         doc=("Cada cuántos segundos (de 1 a 600) las páginas abiertas del explorador, *Recientes*, la papelera y la "
@@ -366,6 +385,12 @@ FIELDS: dict[str, Field] = {
         label=_l("Thumbnails: largest image (MB)"),
         page="preview",
         words="miniaturas tamaño máximo imagen"),
+    "preview.thumbnail_unused_days": Field(
+        doc=("Una **miniatura** que nadie ha pedido en tantos días se borra (la tarea *Miniaturas*); de serie `60`, "
+             "`0` = solo se borran por el tamaño de la caché (`preview.thumbnail_cache_mb`)."),
+        label=_l("Thumbnails not used in (days)"),
+        page="maintenance",
+        words="miniaturas caché borrar sin usar días"),
     "preview.thumbnail_cache_mb": Field(
         doc=("Lo que pueden ocupar las miniaturas guardadas, en MB (de `10` a `100000`). Una vez al día se borran las "
              "que nadie ha pedido en 60 días y, si aun así ocupan más, las menos usadas. Cada una ocupa unos 10 KB."),
@@ -439,6 +464,40 @@ FIELDS: dict[str, Field] = {
         label=_l("The scheduler looks every (seconds)"),
         page="maintenance",
         words="programador cada segundos mira vuelta intervalo cron scheduler tick"),
+    "maintenance.history_runs": Field(
+        doc=("Cuántas **ejecuciones enteras** (con lo que encontró cada una) se guardan de cada tarea de "
+             "mantenimiento, para su historial; de serie `200`, `0` = todas. Al apuntar una nueva se borran las que "
+             "sobran de esa tarea. Las que van cada pocos minutos llenan 200 en unas horas: si se quiere su historial "
+             "de días, hay que subirlo (cada una ocupa poco, pero son muchas). La pestaña *Ahora* no depende de esto: "
+             "cuenta con `maintenance.summary_days`."),
+        label=_l("Runs kept of each task"),
+        page="maintenance",
+        words="historial ejecuciones guardar conservar límite 200 tareas mantenimiento vueltas"),
+    "maintenance.db_size_days": Field(
+        doc=("Cuántos días de **tamaño de la base de datos** se guardan (uno por día, de la tarea *Espacio de "
+             "almacenamiento*: *Base de datos → Cómo ha crecido*); de serie `90`, `0` = siempre."),
+        label=_l("Days of database size"),
+        page="maintenance",
+        words="tamaño base datos crecido historia días guardar"),
+    "maintenance.space_history_days": Field(
+        doc=("Cuántos días de **espacio** de los discos del servidor y de cada ubicación de almacenamiento se guardan "
+             "(uno por día, de la tarea *Espacio de almacenamiento*: el *Resumen* y *Almacenamiento externo*, con el "
+             "ritmo y «se llenaría en»); de serie `120`, `0` = siempre."),
+        label=_l("Days of disk and location space"),
+        page="maintenance",
+        words="espacio discos ubicaciones historia días ritmo llenaría guardar"),
+    "maintenance.explorer_sizes": Field(
+        doc=("Cuántas **medidas de carpetas** guarda el explorador de cada ubicación de almacenamiento (las más "
+             "recientes); de serie `500`, de `10` a `100000`."),
+        label=_l("Folder sizes kept per location"),
+        page="maintenance",
+        words="explorador ubicaciones medidas tamaños carpetas guardar"),
+    "maintenance.summary_days": Field(
+        doc=("Cuántos días se guarda el **resumen por tarea y hora** de la pestaña *Ahora* (cuántas veces se ejecutó "
+             "cada tarea y cómo fue); de serie `90`, `0` = siempre. *Todo*, en *Ahora*, es lo que se guarda."),
+        label=_l("Days of the summary"),
+        page="maintenance",
+        words="resumen ahora días guardar conservar historial horas tareas mantenimiento"),
     "maintenance.schedule": Field(
         doc=("Cada cuánto se ejecuta cada tarea de mantenimiento, en minutos, por su nombre (`cleanup`, `trash_check`, "
              "`link_cleanup`…); `0` = nunca (solo con *Ejecutar ahora*). Solo las que se cambian: el resto va cada "
@@ -701,6 +760,12 @@ FIELDS: dict[str, Field] = {
         label=_l("Personal notifications"),
         page="notifications",
         words="notificaciones personales usuarios correo perfil avisos propios"),
+    "notifications.history_days": Field(
+        doc=("Cuántos días se guarda el **historial de envíos** de las notificaciones (la pestaña *Avisos*; lo "
+             "borra la tarea *Notificaciones*); de serie `30`, `0` = siempre."),
+        label=_l("Notification history (days)"),
+        page="maintenance",
+        words="historial envíos notificaciones avisos días guardar borrar"),
     "notifications.personal_off": Field(
         doc="Los avisos personales que no se ofrecen (sus nombres, como `link_download`): nadie los recibe ni los ve "
             "en su perfil.",

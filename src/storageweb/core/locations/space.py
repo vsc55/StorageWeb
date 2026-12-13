@@ -19,12 +19,18 @@ from ...settings import location_types
 from .. import alerts, backends
 
 STATE_KEY = "storage_space"   # en maintenance_state: lo que anotan la tarea y «Probar» (discos, ubicaciones, historia)
-HISTORY_DAYS = 120            # cuántos días de historia se guardan
+HISTORY_DAYS = 120            # cuántos días de historia se guardan, de serie (maintenance.space_history_days)
 LOW_DEFAULT = 10              # se avisa con menos de este % libre (cada ubicación: ``low_space_percent``; 0 = nunca)
 FILLING = 80                  # desde este % usado, la barra en ámbar («se está llenando»)
 RATE_DAYS = 7                 # el ritmo, de lo medido estos días
 OURS_SECONDS = 30.0           # lo que dedica la tarea a medir lo de StorageWeb en cada ubicación
 
+
+
+def keep_days(history: list, cfg: dict) -> list:
+    """Lo último de una historia de un dato por día: ``maintenance.space_history_days`` días (0 = todo)."""
+    days = int((cfg.get("maintenance") or {}).get("space_history_days", HISTORY_DAYS))
+    return history[-days:] if days else history
 
 def low_percent(loc: dict) -> int:
     """Por debajo de qué % libre se avisa de esta ubicación (0 = no avisar)."""
@@ -132,7 +138,7 @@ def note(conn: Connection, cfg: dict, found: dict[str, dict]) -> None:
                 new["last_good"] = good
         if "ours" not in new and old.get("ours"):
             new["ours"] = old["ours"]
-        new["history"] = history[-HISTORY_DAYS:]
+        new["history"] = keep_days(history, cfg)
         known[name] = new
     names = {loc["uid"] for loc in cfg["storage"].get("locations", [])}
     maintenance.put_state(conn, STATE_KEY, {**state, "locations": {k: v for k, v in known.items() if k in names}})

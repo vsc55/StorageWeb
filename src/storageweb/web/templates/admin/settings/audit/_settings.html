@@ -1,3 +1,4 @@
+{% from "admin/settings/_macros.html" import kept_in_db with context %}
 {# Auditoría, pestaña Ajustes: cuánto se guarda (con lo que hay, desde cuándo y cuántas borraría el valor escrito, antes
    de guardar: admin/audit-settings.js pregunta a settings.audit_would_remove), «Limpiar ahora», desde qué nivel se
    guarda y desde cuál lo ve cada persona (Niveles: botones y una barra, con los ejemplos de cada nivel) y Mi
@@ -11,15 +12,8 @@
 <div class="stack" id="audit-settings">
   <section class="card stack" id="audit-retention" aria-labelledby="audit-retention-title">
     <h3 class="card-title" id="audit-retention-title">{{ _("How long it is kept") }}</h3>
-    <label class="{{ err_class('maintenance.audit_retention_days') }}"><span class="label-row">{{ _("Keep the audit log (days)") }} {{ origin('maintenance.audit_retention_days') }}</span>
-      <span class="audit-days">
-        <input{{ lock('maintenance.audit_retention_days') }} form="audit-form" type="number" name="audit_retention_days" value="{{ m.audit_retention_days }}" min="0"
-               data-would-remove="{{ url_for('settings.audit_would_remove') }}">
-        <span class="segmented" role="group" aria-label="{{ _('Quick values') }}">
-          {%- for d, label in [(30, "30"), (90, "90"), (365, "365"), (0, _("Forever"))] %}<button type="button" class="segment{% if m.audit_retention_days == d %} active{% endif %}" data-audit-days="{{ d }}"{% if m.audit_retention_days == d %} aria-pressed="true"{% endif %}>{{ label }}</button>{% endfor -%}
-        </span>
-      </span>
-      <small class="muted">{{ _("0 = forever. Older entries are removed once a day.") }}</small>{{ field_error('maintenance.audit_retention_days') }}</label>
+    <p class="audit-kept"><strong>{% if rt.days %}{{ ngettext("%(num)s day", "%(num)s days", rt.days) }}{% else %}{{ _("Forever") }}{% endif %}</strong></p>
+    {{ kept_in_db('maintenance.audit_retention_days') }}
     {# Lo que hay y lo que se borraría: el texto lo cambia audit-settings.js al escribir otro valor #}
     <div class="audit-meter">
       <span class="audit-meter-bar" aria-hidden="true"><span data-percent="{{ ((rt.total - rt.to_remove) * 100 / (rt.total or 1))|round|int }}"></span></span>

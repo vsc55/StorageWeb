@@ -46,7 +46,7 @@ Nadie pisa lo de otro:
 En la pestaña **Carpetas**, cómo se ven las carpetas en el explorador:
 
 - **Elementos que se muestran de una vez** (`storage.page_size`, de 50 a 5000) y qué pasa con el resto en las **carpetas con muchos elementos** (`storage.listing_mode`): se cargan más al bajar, por páginas, o solo los primeros y el resto con el filtro. En los tres, el filtro de la carpeta busca entre todos. La API y la unidad de red listan siempre la carpeta entera.
-- **Mostrar los archivos ocultos en la web** (`storage.show_hidden`): los que empiezan por punto (`.env`, `.git`…). La unidad de red y la extensión de VS Code los muestran siempre. No es lo mismo que [Ocultos para todos](archivos.md#ocultos-para-todos), que no se ven en ningún sitio.
+- **Mostrar los archivos ocultos en la web** (`storage.show_hidden`): los que empiezan por punto (`.env`, `.git`…). La unidad de red y la extensión de VS Code los muestran siempre. No es lo mismo que [Ocultos para todos](archivos.md#ocultos), que no se ven en ningún sitio.
 
 ### Lo modificado hace poco
 

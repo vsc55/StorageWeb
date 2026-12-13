@@ -76,12 +76,11 @@ def test_vulnerability_open_now_and_retention(db_conn):
     assert len(hist.checks(db_conn, 3650, now=NOW)) == 2
     st = hist.status(db_conn, advisories.with_ripeness({"min_days": 7, "rows": rows}, NOW), 30, now=NOW)
     assert st["figures"]["vulnerable"] == 1 and st["figures"]["open_days"] == 3
-    # Sin la base de vulnerabilidades no se apunta (diría «ninguna»); con 0 días, sin historial
+    # Sin la base de vulnerabilidades no se apunta (diría «ninguna»); con 0 días, siempre: se apunta y no se borra nada
     hist.record(db_conn, {**_check(0, rows), "vulns_ok": False}, 365, now=NOW)
     assert len(hist.checks(db_conn, 3650, now=NOW)) == 2
     hist.record(db_conn, _check(0, rows), 0, now=NOW)
-    assert hist.checks(db_conn, 3650, now=NOW) == []
-    assert hist.status(db_conn, None, 90, now=NOW)["empty"]
+    assert len(hist.checks(db_conn, 3650, now=NOW)) == 3
 
 
 def test_added_and_removed_libraries(db_conn):

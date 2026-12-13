@@ -1,0 +1,89 @@
+{# Sistema → Copias de seguridad, pestaña Copias. Arriba, lo que ocupan frente al disco: una barra con un trozo por copia
+   (del color de su origen), su leyenda por origen y cuántas caben aún. Debajo, la lista por días: filtros por origen y
+   un buscador (admin/backups-page.js, sin recargar), una casilla por copia (del formulario #bk-many, fuera del de los
+   ajustes: al marcar alguna sale la barra con «Descargar» —una tras otra, admin/backups-page.js—, «Enviar fuera»
+   —desactivado sin una ubicación— y «Eliminar» de las marcadas) y, en cada fila, ⤓
+   descargar, ⟲ abrirla en Restaurar (sin recargar), ⓘ todo sobre ella (una ventana: settings.backup_info) y ⋯ (Enviar fuera, Eliminar: #backups-act). Columnas y Exportar.
+   core/backups/page.listing y rows #}
+{% from "_ui.html" import empty_state, export_menu with context %}
+{% from "_forms.html" import form_button with context %}
+{% set sp = bk_list.space %}
+<div class="stack">
+<section class="card stack" id="bk-space" aria-labelledby="bk-space-title">
+  <div class="sec-title-row">
+    <h3 class="card-title" id="bk-space-title">{{ _("What they take") }}</h3>
+    <span class="muted small">{{ ngettext("%(size)s in %(num)s backup", "%(size)s in %(num)s backups", sp.count, size=sp.bytes|filesize) }}{% if sp.free is not none %} · {{ _("%(size)s free on the disk", size=sp.free|filesize) }}{% endif %}</span>
+  </div>
+  <div class="bk-space-bar" role="img" aria-label="{{ ngettext('%(size)s in %(num)s backup', '%(size)s in %(num)s backups', sp.count, size=sp.bytes|filesize) }}">
+    {%- for s in sp.segments %}<span class="is-{{ s.kind or 'none' }}" data-percent="{{ [s.percent, 0.4]|max }}" title="{{ s.created|datetime }} · {{ s.size|filesize }}"></span>{% endfor %}
+  </div>
+  <ul class="bk-space-legend muted small">
+    {% for k in bk_list.kinds %}<li class="is-{{ k.kind or 'none' }}"><span class="bk-space-key" aria-hidden="true"></span>{{ k.label or _("unknown origin") }} {{ k.n }} · {{ k.bytes|filesize }}</li>{% endfor %}
+    {% if sp.keep %}<li>{% if sp.left %}{{ _("%(num)s of %(keep)s kept: %(left)s more fit (about %(size)s)", num=sp.rotating, keep=sp.keep, left=sp.left, size=sp.left_bytes|filesize) }}{% else %}{{ _("%(num)s of %(keep)s kept: the oldest goes with the next one", num=sp.rotating, keep=sp.keep) }}{% endif %}</li>{% endif %}
+  </ul>
+</section>
+
+<section class="card stack" id="backups" aria-labelledby="backups-title" data-bk-list>
+  <div class="bk-list-head">
+    <h3 class="card-title" id="backups-title">{{ _("The copies") }} <span class="muted">· {{ bk_rows|length }} · {{ sp.bytes|filesize }}</span></h3>
+    {% if bk_list.kinds|length > 1 %}
+    <div class="bk-filters" role="group" aria-label="{{ _('Origin') }}">
+      <button type="button" class="bk-filter is-on" data-bk-kind="" aria-pressed="true">{{ _("All the copies") }} {{ bk_rows|length }}</button>
+      {%- for k in bk_list.kinds %}<button type="button" class="bk-filter" data-bk-kind="{{ k.kind or 'none' }}" aria-pressed="false">{{ k.label or _("unknown origin") }} {{ k.n }}</button>{% endfor %}
+    </div>
+    {% endif %}
+    <span class="title-tools"><input type="search" class="bk-list-search" placeholder="{{ _('Search') }}" aria-label="{{ _('Search a backup') }}" data-bk-list-search>
+      <span id="bk-tools" class="table-tools-slot"></span>{{ export_menu(bk_export_options, small=True, empty=None if bk_rows else _('The list is empty: nothing to export')) }}</span>
+  </div>
+  <div class="bk-selection" data-bk-selection hidden>
+    <strong><span data-bk-selected>0</span> · <span data-bk-selected-size></span></strong>
+    <span class="bk-selection-actions">
+      <button class="btn btn-small" type="button" data-bk-download-selected><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download") }}</button>
+      {% if offsite_where %}<button class="btn btn-small" type="submit" form="bk-many" formaction="{{ url_for('settings.backup_send_many') }}" title="{{ _('Send them to %(where)s', where=offsite_where) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>{{ _("Send outside") }}</button>
+      {%- else %}<button class="btn btn-small" type="button" disabled title="{{ _('Choose where to send them in the Outside the server tab.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>{{ _("Send outside") }}</button>{% endif %}
+      <button class="btn btn-small btn-danger" type="submit" form="bk-many" formaction="{{ url_for('settings.backup_delete_many') }}" data-confirm="{{ _('Delete the selected backups? They cannot be recovered.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Delete") }}</button>
+    </span>
+  </div>
+  <table class="files bk-table" data-table="backups" data-tools="#bk-tools">
+    <thead><tr><th class="bk-check"><input type="checkbox" aria-label="{{ _('Select all') }}" data-bk-all></th><th data-no-sort>{{ _("Backup") }}</th><th class="num" data-no-sort>{{ _("Size") }}</th>
+      {%- if offsite_where %}<th data-no-sort>{{ _("Outside") }}</th>{% endif %}<th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
+    <tbody>
+      {% for day in bk_list.groups %}
+      <tr class="bk-day" data-bk-day><td colspan="{{ 5 if offsite_where else 4 }}">{{ _("Today") if day.today else (_("Yesterday") if day.yesterday else day.day|date('medium')) }}</td></tr>
+      {% for b in day['items'] %}
+      <tr data-bk-row data-bk-kind="{{ b.kind or 'none' }}" data-download="{{ url_for('settings.backup_download', name=b.name) }}" data-bk-text="{{ b.name }} {{ b.created|datetime }} {{ bk_kinds[b.kind] if b.kind else '' }} {{ b.user }}" data-size="{{ b.size }}">
+        <td class="bk-check"><input type="checkbox" name="names" value="{{ b.name }}" form="bk-many" aria-label="{{ _('Select %(name)s', name=b.name) }}"></td>
+        <td class="name"><span class="bk-row-head"><strong>{{ b.created|time }}</strong>
+            {%- if b.kind %} <span class="bk-kind is-{{ b.kind }}">{{ bk_kinds[b.kind] }}</span>{% endif %}
+            {%- if b.user %} <span class="muted small">{{ person_name(b.user, uid=b.uid) }}</span>{% endif %}</span>
+          <span class="muted small"><code>{{ b.name }}</code> · {% if b.readable %}{{ b.version }} · {{ _("schema %(num)s", num=b.schema) }}{% else %}{{ _("it cannot be read") }}{% endif %}
+            {%- if not b.rotates %} · {{ _("not deleted by itself") }}{% endif %}</span></td>
+        <td class="num">{{ b.size|filesize }}</td>
+        {%- if offsite_where %}
+        <td>{% if b.offsite == 'sent' %}<span class="text-ok">✓</span>{% if b.resent %} <span class="muted small">{{ _("sent again") }}</span>{% endif %}
+          {%- elif b.offsite == 'failed' %}<span class="is-warn">!</span> <span class="muted small">{{ _("it could not be sent") }}</span>
+          {%- else %}<span class="muted">—</span>{% endif %}</td>
+        {%- endif %}
+        <td class="actions"><span class="bk-actions">
+          <button type="button" class="btn btn-small btn-icon" data-bk-info="{{ url_for('settings.backup_info', name=b.name) }}" title="{{ _('All about this backup') }}" aria-label="{{ _('All about %(name)s', name=b.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg></button>
+          <a class="btn btn-small btn-icon" data-no-soft href="{{ url_for('settings.backup_download', name=b.name) }}" title="{{ _('Download') }}" aria-label="{{ _('Download') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg></a>
+          <a class="btn btn-small btn-icon" href="{{ url_for('settings.section', name='backups', restore=b.name) }}#{{ restore_anchor }}" data-bk-restore="{{ url_for('settings.backups_restore_part', restore=b.name) }}" title="{{ _('Restore') }}" aria-label="{{ _('Restore') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg></a>
+          <details class="popover bk-more">
+            <summary class="btn btn-small btn-icon" title="{{ _('More actions') }}" aria-label="{{ _('More actions') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-more"></use></svg></summary>
+            <div class="popover-body bk-menu">
+              {%- if offsite_where %}{{ form_button('backups-act', url_for('settings.backup_send', name=b.name), _("Send outside"), btn='menu-item', title=_('Send it to %(where)s', where=offsite_where), icon='upload') }}{% endif %}
+              {{ form_button('backups-act', url_for('settings.backup_delete', name=b.name), _("Delete"), btn='menu-item is-danger', confirm=_('Delete the backup %(name)s?', name=b.name), icon='delete') }}
+            </div>
+          </details>
+        </span></td>
+      </tr>
+      {% endfor %}
+      {% else %}
+      <tr class="row-empty"><td colspan="{{ 5 if offsite_where else 4 }}">{{ empty_state('box', _("There are no backups yet"), _("Create one now, or turn on the automatic backups."), compact=True) }}</td></tr>
+      {% endfor %}
+      <tr class="row-empty" data-bk-none hidden><td colspan="{{ 5 if offsite_where else 4 }}">{{ empty_state('search', _("No backup matches"), None, compact=True) }}</td></tr>
+    </tbody>
+  </table>
+  <p class="muted small">{{ _("In %(folder)s · the %(num)s newest are kept (Automatic tab); uploaded ones and those from before restoring stay apart: they are not deleted by themselves.", folder=backup_folder, num=bk_now.keep) }}</p>
+</section>
+</div>

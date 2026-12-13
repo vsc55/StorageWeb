@@ -8,6 +8,11 @@ Una copia es un ``.tar.gz`` con:
     secret_key       la clave de sesiones generada, si existe
     secrets.key      la clave con la que están cifrados los secretos de los ajustes (``settings.secretbox``)
 
+Al lado de cada copia, ``<copia>.tar.gz.json`` (:func:`info`): su manifiesto y lo que ocupa cada fichero de dentro, para
+enseñarla sin abrirla (abrir entera una de 100 MB tarda casi un segundo). Lo de dentro manda: si falta o no es de ese
+fichero (otro tamaño o fecha), se vuelve a sacar de la copia y se guarda. No en la base de datos: restaurar una copia la
+devuelve a como estaba entonces, sin las copias hechas después, que siguen en la carpeta.
+
 Los archivos de los usuarios (homes y carpetas compartidas) NO se incluyen: pueden ocupar mucho
 y se copian mejor con herramientas incrementales (rsync, borg, restic, snapshots del sistema de
 ficheros). Ver docs/administracion/sistema/copias.md.
@@ -26,6 +31,7 @@ from pathlib import Path
 from ... import __version__
 from ...db import available_migrations, connect, init_db, schema_version
 from ...db.connection import integrity_ok
+from ...fsutil import atomic_write
 from ...i18n import _
 from ...settings import secretbox
 from ...clock import file_stamp, now_iso, utcnow
@@ -33,6 +39,7 @@ from ...clock import file_stamp, now_iso, utcnow
 FORMAT = 1
 PREFIX = "storageweb-backup-"
 SUFFIX = ".tar.gz"
+INFO_SUFFIX = ".json"     # el fichero de al lado de cada copia (:func:`info`)
 _MEMBERS = {"manifest.json", "storageweb.db", "config.json", "secret_key", secretbox.KEY_FILE}
 
 
@@ -62,9 +69,11 @@ def _sqlite_copy(src_path: str, dst_path: Path) -> int:
         src.close()
 
 
-def create(cfg: dict, output_dir: Path, keep: int | None = None, label: str = "") -> Path:
+def create(cfg: dict, output_dir: Path, keep: int | None = None, label: str = "", progress=None) -> Path:
     """Crea una copia en ``output_dir`` y, si ``keep`` se indica, borra las más antiguas. ``label`` va en el
-    nombre (``storageweb-backup-<label>-<fecha>``): esas no entran en la rotación."""
+    nombre (``storageweb-backup-<label>-<fecha>``): esas no entran en la rotación. ``progress(texto)``, si se da, se
+    llama al empezar cada paso (la tarea lo enseña en su modal: ``Run.plan`` de la copia automática)."""
+    say = progress or (lambda _text: None)
     if not Path(cfg["database"]).exists():
         raise BackupError(_("The database %(path)s does not exist", path=cfg["database"]))
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -79,7 +88,9 @@ def create(cfg: dict, output_dir: Path, keep: int | None = None, label: str = ""
     with tempfile.TemporaryDirectory(dir=output_dir, prefix=".backup-") as tmp:
         tmp_dir = Path(tmp)
         db_copy = tmp_dir / "storageweb.db"
+        say(_("Copying the database"))
         version = _sqlite_copy(cfg["database"], db_copy)
+        say(_("Adding config.json and the keys"))
         included = ["storageweb.db"]
         extra: list[tuple[Path, str]] = []
         cfg_path = Path(cfg.get("_config_path", ""))
@@ -101,8 +112,12 @@ def create(cfg: dict, output_dir: Path, keep: int | None = None, label: str = ""
         included += [name for _, name in extra]
         manifest = {"format": FORMAT, "storageweb_version": __version__, "schema_version": version,
                     "created_at": now_iso(),
-                    "files": included}
+                    "files": included,
+                    # Lo que ocupa cada fichero, para enseñarlo sin descomprimir la copia (Sistema → Copias de seguridad)
+                    "sizes": {"storageweb.db": db_copy.stat().st_size,
+                              **{name: path.stat().st_size for path, name in extra}}}
 
+        say(_("Compressing the backup"))
         partial = tmp_dir / "backup.tar.gz"
         with tarfile.open(partial, "w:gz") as tar:
             data = json.dumps(manifest, indent=2).encode("utf-8")
@@ -115,8 +130,10 @@ def create(cfg: dict, output_dir: Path, keep: int | None = None, label: str = ""
                 tar.add(path, arcname=name)
         os.chmod(partial, 0o600)  # contiene hashes de contraseñas y secretos
         os.replace(partial, final)
+    write_info(final, manifest)
 
     if keep:
+        say(_("Deleting the oldest backups"))
         prune(output_dir, keep)
     return final
 
@@ -126,10 +143,14 @@ def list_backups(output_dir: Path) -> list[Path]:
     return sorted(output_dir.glob(f"{PREFIX}*{SUFFIX}"), key=lambda p: (p.stat().st_mtime, p.name))
 
 
-def _dated(path: Path) -> bool:
+def in_rotation(name: str) -> bool:
     """Copia con fecha hecha por StorageWeb (``storageweb-backup-20261115-…``): las que entran en la rotación.
     Las de antes de restaurar y las subidas desde la web se quedan hasta que se borren a mano."""
-    return path.name[len(PREFIX):len(PREFIX) + 1].isdigit()
+    return name[len(PREFIX):len(PREFIX) + 1].isdigit()
+
+
+def _dated(path: Path) -> bool:
+    return in_rotation(path.name)
 
 
 def prune(output_dir: Path, keep: int) -> list[Path]:
@@ -137,8 +158,50 @@ def prune(output_dir: Path, keep: int) -> list[Path]:
     backups = [p for p in list_backups(output_dir) if _dated(p)]  # de la más antigua a la más reciente
     removed = backups[:-keep] if keep > 0 else []
     for path in removed:
-        path.unlink()
+        remove(path)
     return removed
+
+
+def info_path(archive: Path) -> Path:
+    """El fichero de al lado de una copia (``<copia>.tar.gz.json``)."""
+    return archive.with_name(archive.name + INFO_SUFFIX)
+
+
+def write_info(archive: Path, manifest: dict, sizes: dict | None = None) -> dict:
+    """Guarda al lado de una copia su manifiesto y lo que ocupa cada fichero (``sizes``; si no, los del manifiesto), con
+    el tamaño y la fecha del fichero para saber luego si sigue siendo de él. Sin poder escribirlo, no pasa nada."""
+    stat = archive.stat()
+    data = {"bytes": stat.st_size, "mtime": int(stat.st_mtime), "manifest": manifest,
+            "sizes": sizes if sizes is not None else (manifest.get("sizes") or {})}
+    try:
+        atomic_write(info_path(archive), json.dumps(data, ensure_ascii=False))
+    except OSError:
+        pass
+    return data
+
+
+def info(archive: Path) -> dict:
+    """Lo que se sabe de una copia sin abrirla (``manifest``, ``sizes``): de su fichero de al lado o, si falta o no es
+    de ese fichero, de la copia (su manifiesto, que va al principio; y lo que ocupa cada fichero, del manifiesto en las
+    nuevas o abriéndola entera en las de antes, una vez), que se vuelve a guardar al lado. :class:`BackupError` si no
+    es una copia."""
+    stat = archive.stat()
+    try:
+        data = json.loads(info_path(archive).read_text(encoding="utf-8"))
+        if (isinstance(data, dict) and data.get("bytes") == stat.st_size and data.get("mtime") == int(stat.st_mtime)
+                and isinstance(data.get("manifest"), dict) and isinstance(data.get("sizes"), dict)):
+            return data
+    except (OSError, ValueError):
+        pass
+    manifest = read_head(archive)
+    sizes = manifest.get("sizes") if isinstance(manifest.get("sizes"), dict) else peek(archive)["sizes"]
+    return write_info(archive, manifest, sizes)
+
+
+def remove(archive: Path) -> None:
+    """Borra una copia y su fichero de al lado."""
+    archive.unlink()
+    info_path(archive).unlink(missing_ok=True)
 
 
 def _open(archive: Path) -> tuple[tarfile.TarFile, dict]:
@@ -160,6 +223,37 @@ def _open(archive: Path) -> tuple[tarfile.TarFile, dict]:
         tar.close()
         raise BackupError(_("Unsupported backup format: %(format)s", format=manifest.get("format")))
     return tar, manifest
+
+
+def read_head(archive: Path) -> dict:
+    """El manifiesto de una copia leyendo solo su principio (es lo primero que lleva: :func:`create`), sin
+    descomprimir el resto (una copia de 100 MB, 0,9 s entera): para enseñarla en una lista. No comprueba lo demás que
+    lleva (eso, :func:`check_restorable`, al restaurar). :class:`BackupError` si no empieza como una copia."""
+    try:
+        with tarfile.open(archive, "r|gz") as tar:
+            first = tar.next()
+            if first is None or first.name != "manifest.json" or not first.isfile() or first.size > 1_000_000:
+                raise BackupError(_("Not a valid backup: %(error)s", error="manifest.json"))
+            manifest = json.load(tar.extractfile(first))
+    except (OSError, tarfile.TarError, ValueError) as exc:
+        raise BackupError(_("Not a valid backup: %(error)s", error=exc)) from exc
+    if not isinstance(manifest, dict) or manifest.get("format") != FORMAT:
+        raise BackupError(_("Unsupported backup format: %(format)s",
+                            format=manifest.get("format") if isinstance(manifest, dict) else "?"))
+    return manifest
+
+
+def check_version(manifest: dict) -> None:
+    """:class:`BackupError` si la copia es de una versión de la base de datos más nueva que la de este servidor."""
+    _check_version(manifest)
+
+
+def peek(archive: Path) -> dict:
+    """El manifiesto de una copia y lo que ocupa cada fichero de dentro (``sizes``), sin comprobar si se puede
+    restaurar aquí (eso es :func:`check_restorable`): para enseñarla. :class:`BackupError` si no es una copia."""
+    tar, manifest = _open(archive)
+    with tar:
+        return {"manifest": manifest, "sizes": {m.name: m.size for m in tar.getmembers()}}
 
 
 def read_manifest(archive: Path) -> dict:

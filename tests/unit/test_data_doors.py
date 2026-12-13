@@ -33,6 +33,7 @@ DOORS = {                                     # repositorio -> la única puerta 
     "favorites": "core/favorites.py",
     "recent": "core/recent.py",
     "maintenance_runs": "core/maintenance.py",
+    "maintenance_hours": "core/maintenance.py",
     "alert_snoozes": "core/alerts.py",
     "integrity": "core/integrity.py",
     "search_index": "core/finder/",               # el índice, sus huellas y los duplicados

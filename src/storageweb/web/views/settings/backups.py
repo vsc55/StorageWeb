@@ -5,7 +5,7 @@ import os
 import tempfile
 from pathlib import Path
 
-from flask import abort, flash, g, redirect, render_template, request, send_file, url_for
+from flask import abort, flash, g, redirect, request, send_file, url_for
 
 from .... import providers
 from ....core import backends, backups, ipban, monitoring, quota
@@ -15,12 +15,13 @@ from ....core.backups.archive import BackupError
 from ....core.permissions import ADMIN
 from ....db import connect
 from ....core import people
-from ....i18n import _, _l
+from ....i18n import _, _l, ngettext
 from ...context import boot_config, close_db, get_db, invalidate_settings, settings
 from ...forms import uploaded
 from ...guards import admin_required, audit_event, clear_session, client_ip, start_session, to_login
 from ... import search
 from . import bp
+from .backups_page import RESTORE_ANCHOR, RESTORE_WORD
 from .common import to_section
 
 
@@ -84,7 +85,6 @@ def backup_download(name: str):
     return send_file(path, as_attachment=True, download_name=name, mimetype="application/gzip")
 
 
-RESTORE_WORD = _l("RESTORE")  # lo que hay que escribir para confirmar
 
 
 @bp.route("/maintenance/backups/upload", methods=["POST"])
@@ -126,44 +126,90 @@ def forget_caches() -> None:
             found.clear_cache()
 
 
+def _restore_tab(name: str):
+    """La pestaña *Restaurar* de la página con esa copia elegida."""
+    return redirect(url_for("settings.section", name="backups", restore=name) + "#" + RESTORE_ANCHOR)
+
+
 @bp.route("/maintenance/backups/<name>/restore", methods=["GET", "POST"])
 @admin_required
 def backup_restore(name: str):
-    """Restaurar una copia con el servicio en marcha (con confirmación fuerte): ver ``backups.restore_backup``."""
+    """Restaurar una copia con el servicio en marcha (con confirmación fuerte): ver ``backups.restore_backup``. Se
+    elige y se confirma en la pestaña *Restaurar* de la página (``GET`` lleva allí con esa copia elegida)."""
     boot = boot_config()
     path = backups.backup_path(boot, name)
     if path is None:
         abort(404)
+    if request.method == "GET":
+        return _restore_tab(name)
     try:
-        manifest, problem = archive.check_restorable(path), None
+        archive.check_restorable(path)
     except BackupError as exc:
-        manifest, problem = None, str(exc)
-    if request.method == "POST" and problem is None:
-        typed = request.form.get("confirm", "").strip().upper()
-        if typed not in {str(RESTORE_WORD).upper(), "RESTORE"}:
-            flash(_("Type %(word)s to confirm.", word=RESTORE_WORD), "error")
-        else:
-            me = dict(g.user)
-            close_db()  # la conexión de esta petición no se queda abierta mientras se sustituye la base de datos
-            try:
-                result = backups.restore_backup(lambda: connect(boot["database"]), boot, name,
-                                                    actor=me["username"], ip=client_ip())
-            except BackupError as exc:
-                flash(_("The backup could not be restored: %(error)s", error=exc), "error")
-                return redirect(url_for("settings.backup_restore", name=name))
-            forget_caches()
-            back = people.get_by_id(get_db(), me["id"])
-            message = _("Backup %(name)s restored. The previous state was saved as %(safety)s, in case you need to "
-                        "go back. Everyone has to sign in again.", name=name, safety=result["safety"])
-            if back is not None and back["username"] == me["username"] and back["enabled"] and back["role"] == ADMIN:
-                start_session(back)  # quien restaura sigue dentro si su cuenta está en la copia
-                flash(message, "info")
-                return to_section("backups")
-            clear_session()
-            flash(message, "info")
-            return to_login()
-    return render_template("admin/settings/backup_restore.html", name=name, manifest=manifest, problem=problem,
-                           current_schema=archive.current_schema(get_db()), word=RESTORE_WORD), (400 if problem else 200)
+        flash(_("This backup cannot be restored here: %(error)s", error=exc), "error")
+        return _restore_tab(name)
+    typed = request.form.get("confirm", "").strip().upper()
+    if typed not in {str(RESTORE_WORD).upper(), "RESTORE"}:
+        flash(_("Type %(word)s to confirm.", word=RESTORE_WORD), "error")
+        return _restore_tab(name)
+    me = dict(g.user)
+    close_db()  # la conexión de esta petición no se queda abierta mientras se sustituye la base de datos
+    try:
+        result = backups.restore_backup(lambda: connect(boot["database"]), boot, name,
+                                            actor=me["username"], ip=client_ip())
+    except BackupError as exc:
+        flash(_("The backup could not be restored: %(error)s", error=exc), "error")
+        return _restore_tab(name)
+    forget_caches()
+    back = people.get_by_id(get_db(), me["id"])
+    message = _("Backup %(name)s restored. The previous state was saved as %(safety)s, in case you need to "
+                "go back. Everyone has to sign in again.", name=name, safety=result["safety"])
+    if back is not None and back["username"] == me["username"] and back["enabled"] and back["role"] == ADMIN:
+        start_session(back)  # quien restaura sigue dentro si su cuenta está en la copia
+        flash(message, "info")
+        return to_section("backups")
+    clear_session()
+    flash(message, "info")
+    return to_login()
+
+
+def _chosen() -> list:
+    """Las copias marcadas en la lista (``names``, solo nombres de copias que existen: nada de rutas)."""
+    boot = boot_config()
+    return [p for p in (backups.backup_path(boot, n) for n in dict.fromkeys(request.form.getlist("names"))) if p]
+
+
+@bp.route("/maintenance/backups/delete-many", methods=["POST"])
+@admin_required
+def backup_delete_many():
+    """Eliminar las copias marcadas en *Copias* (cada una, con su fichero de al lado y su ``backup_deleted``)."""
+    paths = _chosen()
+    for path in paths:
+        archive.remove(path)
+        audit_event("backup_deleted", path.name)
+    flash(ngettext("%(num)s backup deleted.", "%(num)s backups deleted.", len(paths)) if paths
+          else _("Choose at least one backup."), "info" if paths else "error")
+    return to_section("backups")
+
+
+@bp.route("/maintenance/backups/send-many", methods=["POST"])
+@admin_required
+def backup_send_many():
+    """Enviar fuera del servidor las copias marcadas en *Copias* (como «Enviar fuera» de cada una)."""
+    if not offsite.enabled(settings()):
+        abort(404)
+    paths, failed = _chosen(), []
+    for path in paths:
+        error = backups.send_offsite(get_db(), settings(), path, g.user["username"])
+        if error:
+            failed.append(error)
+    if failed:
+        flash(_("It could not be sent outside the server: %(error)s", error=failed[0]), "error")
+    elif paths:
+        flash(ngettext("%(num)s backup sent to %(where)s.", "%(num)s backups sent to %(where)s.", len(paths),
+                       where=offsite.where(settings())), "info")
+    else:
+        flash(_("Choose at least one backup."), "error")
+    return to_section("backups")
 
 
 @bp.route("/maintenance/backups/<name>/delete", methods=["POST"])
@@ -172,7 +218,7 @@ def backup_delete(name: str):
     path = backups.backup_path(boot_config(), name)
     if path is None:
         abort(404)
-    path.unlink()
+    archive.remove(path)     # y su fichero de al lado
     audit_event("backup_deleted", name)
     flash(_("Backup %(name)s deleted.", name=name), "info")
     return to_section("backups")

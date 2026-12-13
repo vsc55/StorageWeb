@@ -14,7 +14,7 @@ from .. import people
 from .query import Query
 
 KEY = "search_history"
-MAX = 20                  # las no fijadas
+MAX = 20                  # las no fijadas, de serie (storage.search_history_max)
 PINNED_MAX = 20           # las fijadas
 REPEAT_SECONDS = 300      # volver a la misma búsqueda (recargar, atrás) en este rato no cuenta otra vez
 
@@ -23,7 +23,9 @@ def _int(value) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
 
 
-def _clean(raw) -> list[dict]:
+def _clean(raw, limit: int | None = None) -> list[dict]:
+    """Lo guardado con la forma que toca: las fijadas (:data:`PINNED_MAX` como mucho) y las demás (``limit`` como
+    mucho; sin él, las que haya: solo al apuntar una nueva se recorta, con ``storage.search_history_max``)."""
     out, loose, pinned = [], 0, 0
     for item in raw if isinstance(raw, list) else []:
         if not (isinstance(item, dict) and isinstance(item.get("q"), str) and item["q"].strip()):
@@ -37,7 +39,7 @@ def _clean(raw) -> list[dict]:
                 continue
             pinned += 1
         else:
-            if loose >= MAX:
+            if limit is not None and loose >= limit:
                 continue
             loose += 1
         out.append(entry)
@@ -64,7 +66,7 @@ def _recent(at: str) -> bool:
         return False
 
 
-def note(conn, user, query: Query) -> list[dict]:
+def note(conn, user, query: Query, limit: int = MAX) -> list[dict]:
     """Apunta la búsqueda (arriba del todo; si ya estaba, sube y cuenta una vez más, guardando si estaba fijada y lo
     que encontró) y devuelve el historial que queda. La misma búsqueda que ya está arriba, hecha hace menos de
     :data:`REPEAT_SECONDS` (recargar la página, volver atrás), no cuenta otra vez."""
@@ -80,7 +82,7 @@ def note(conn, user, query: Query) -> list[dict]:
         item = {**(old or {"found": None, "more": False, "pinned": False, "n": 0}),
                 "q": query.text, "match": query.match, "inside": query.inside, "at": now_iso()}
         item["n"] += 1
-        return _clean([item, *(e for e in items if _key(e) != key)])
+        return _clean([item, *(e for e in items if _key(e) != key)], limit)
 
     return _clean(people.update_ui(conn, user, KEY, change))
 

@@ -49,6 +49,7 @@ count_upload = repo.count_upload
 downloads_by_link = repo.downloads_by_link
 owner_counts = repo.owner_counts
 expiring = repo.expiring                  # los que caducan pronto (el aviso a su dueño)
+last_visit = repo.last_visit              # la última entrada por un enlace público (Mantenimiento → Servicios)
 
 
 class LinkError(UserError):
@@ -382,12 +383,12 @@ def deleted(conn: Connection, user, root: str, rel: str) -> None:
                   hint=_l("Purges the revoked and expired share links, and their old history."))
 def _purge(conn: Connection, cfg: dict, run=None) -> None:
     """Borra las filas de los enlaces quitados o caducados hace más de ``sharing.keep_days`` días (0 = nunca; su
-    historial se queda) y el historial más viejo que ``sharing.history_days`` (0 = la retención de la auditoría,
-    ``maintenance.audit_retention_days``; 0 también = todo se guarda). Lo que borra queda en la auditoría."""
+    historial se queda) y el historial más viejo que ``sharing.history_days`` (0 = siempre). Lo que borra queda en
+    la auditoría."""
     sharing = cfg.get("sharing") or {}
     keep = int(sharing.get("keep_days", KEEP_EXPIRED_DAYS) or 0)
     links_removed = repo.purge_old(conn, iso_ago(days=keep)) if keep else 0
-    days = int(sharing.get("history_days") or 0) or int(((cfg.get("maintenance") or {}).get("audit_retention_days")) or 0)
+    days = int(sharing.get("history_days") or 0)
     events_removed = repo.purge_events(conn, iso_ago(days=days)) if days else 0
     if links_removed or events_removed:
         from . import audit  # noqa: PLC0415

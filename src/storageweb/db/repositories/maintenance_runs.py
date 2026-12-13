@@ -1,5 +1,5 @@
 """Repositorio del historial de las tareas de mantenimiento (tabla ``maintenance_runs``, migración 014): una fila por
-ejecución, las últimas :data:`KEEP` de cada tarea. Las reglas, en ``core/maintenance.py``."""
+ejecución, las últimas de cada tarea (``maintenance.history_runs``). Las reglas, en ``core/maintenance.py``."""
 from __future__ import annotations
 
 import json
@@ -7,20 +7,21 @@ from sqlite3 import Connection
 
 from . import users
 
-KEEP = 200          # las últimas de cada tarea (la de la monitorización va cada 10 minutos: algo más de un día)
+KEEP = 200          # las últimas de cada tarea, de serie (el ajuste maintenance.history_runs; 0 = todas)
 
 
 def add(conn: Connection, task: str, started: str, finished: str, seconds: float, by: str, by_hand: bool,
-        result: dict) -> None:
-    """Apunta una ejecución y deja solo las últimas :data:`KEEP` de esa tarea. ``by``: quién la lanzó (su nombre, o
-    «system»; su cuenta se guarda en ``by_id``)."""
+        result: dict, keep: int = KEEP) -> None:
+    """Apunta una ejecución y deja solo las últimas ``keep`` de esa tarea (0 = todas). ``by``: quién la lanzó (su
+    nombre, o «system»; su cuenta se guarda en ``by_id``)."""
     conn.execute("""INSERT INTO maintenance_runs (task, started, finished, seconds, by_user, by_id, by_hand, result)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
                  (task, started, finished, round(seconds, 3), by, users.id_of(conn, by), int(by_hand),
                   json.dumps(result)))
-    conn.execute("""DELETE FROM maintenance_runs WHERE task = ? AND id <= (
-                        SELECT id FROM maintenance_runs WHERE task = ? ORDER BY id DESC LIMIT 1 OFFSET ?)""",
-                 (task, task, KEEP))
+    if keep:
+        conn.execute("""DELETE FROM maintenance_runs WHERE task = ? AND id <= (
+                            SELECT id FROM maintenance_runs WHERE task = ? ORDER BY id DESC LIMIT 1 OFFSET ?)""",
+                     (task, task, keep))
     conn.commit()
 
 
@@ -28,6 +29,44 @@ def recent(conn: Connection, task: str, limit: int = 50) -> list[dict]:
     """Las últimas ``limit`` de ``task``, la más nueva primero, con ``result`` ya leído."""
     rows = conn.execute("""SELECT * FROM maintenance_runs WHERE task = ? ORDER BY id DESC LIMIT ?""",
                         (task, limit)).fetchall()
+    out = []
+    for row in rows:
+        item = dict(row)
+        try:
+            item["result"] = json.loads(item["result"] or "{}")
+        except ValueError:
+            item["result"] = {}
+        out.append(item)
+    return out
+
+
+def since(conn: Connection, when: str | None, limit: int) -> list[dict]:
+    """Las ejecuciones desde ``when`` (ISO; None = todas), la más nueva primero, como mucho ``limit``, con ``result`` ya
+    leído."""
+    if when:
+        rows = conn.execute("SELECT * FROM maintenance_runs WHERE started >= ? ORDER BY id DESC LIMIT ?", (when, limit))
+    else:
+        rows = conn.execute("SELECT * FROM maintenance_runs ORDER BY id DESC LIMIT ?", (limit,))
+    out = []
+    for row in rows:
+        item = dict(row)
+        try:
+            item["result"] = json.loads(item["result"] or "{}")
+        except ValueError:
+            item["result"] = {}
+        out.append(item)
+    return out
+
+
+def last_of(conn: Connection, tasks) -> list[dict]:
+    """La última de cada una de ``tasks``, de una vez, con ``result`` ya leído."""
+    tasks = list(tasks)
+    if not tasks:
+        return []
+    marks = ",".join("?" * len(tasks))
+    rows = conn.execute(f"""SELECT * FROM maintenance_runs WHERE id IN (
+                               SELECT MAX(id) FROM maintenance_runs WHERE task IN ({marks}) GROUP BY task)""",  # noqa: S608
+                        tasks).fetchall()
     out = []
     for row in rows:
         item = dict(row)

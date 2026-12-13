@@ -1,0 +1,115 @@
+{# Sistema → Papelera, pestaña Ahora, con la forma de los otros Ahora: solo datos del periodo elegido (24 horas, 7 días,
+   30 días o todo: core/periods; cambiarlo renueva solo esta parte). Cuatro cifras (lo que hay; lo borrado, a la
+   papelera o para siempre; lo restaurado; lo que salió para siempre). A la izquierda: las papeleras cerca de su límite,
+   lo que entra y sale por día, por qué sale y quién borra más; a la derecha, la cronología. core/trash/page #}
+{% from "admin/settings/_macros.html" import period_head with context %}
+{% from "_ui.html" import stacked_column, empty_state, stat_tile, who with context %}
+{% from "admin/settings/_timeline.html" import activity_timeline with context %}
+{% set b = bin %}
+{% set t = bin_totals %}
+<div id="bin-now" class="stack">
+  {{ period_head('trash', 'tperiod', period_labels, b.period, '#bin-now') }}
+  <div class="stat-grid security-tiles" role="list">
+    {% call stat_tile(_("In the trash"), t.count|number, href=url_for('trash.index'), icon='delete') -%}
+      {% if t.partial %}≥ {% endif %}{{ t.size|filesize }} · {{ ngettext("in %(num)s folder", "in %(num)s folders", t.folders) }}{% if t.oldest %} · {{ _("the oldest, %(time)s ago", time=t.oldest|ago) }}{% endif %}
+    {%- endcall %}
+    {% call stat_tile(_("Deleted"), b.deleted|number, icon='file') -%}
+      {{ _("to the trash %(num)s", num=b.trashed|number) }} · {{ _("for good %(num)s", num=b.forever|number) }}{% if b.forever %} ({{ _("WebDAV %(dav)s, by hand %(hand)s", dav=b.forever_dav, hand=b.forever_hand) }}){% endif %}
+    {%- endcall %}
+    {% call stat_tile(_("Restored"), b.restored|number, icon='reset') -%}
+      {%- if b.restored_percent is not none %}{{ _("%(num)s %% of what went to the trash", num=b.restored_percent) }}{% else %}{{ _("nothing went to the trash") }}{% endif %}{% if b.elsewhere %} · {{ ngettext("%(num)s in another folder", "%(num)s in another folder", b.elsewhere) }}{% endif %}
+    {%- endcall %}
+    {% call stat_tile(_("Left for good"), b.left|number, state='warn' if b.why.clean_size else None, icon='clock') -%}
+      {{ _("cleanup %(num)s", num=(b.why.clean_days + b.why.clean_size)|number) }} · {{ _("emptied %(num)s", num=b.why.emptied|number) }} · {{ _("by hand %(num)s", num=b.why.purged|number) }}
+    {%- endcall %}
+  </div>
+
+  <div class="signin-cols">
+  <div class="stack">
+    <section class="card stack" id="bin-near" aria-labelledby="bin-near-title">
+      <h3 class="card-title" id="bin-near-title">{{ _("Close to the limit") }}
+        <small class="muted">{{ _("the cleanup will delete the oldest for good") }}</small></h3>
+      {% if bin_near %}
+      <ul class="blk-meters is-two">
+        {% for p in bin_near %}
+        <li><span class="blk-name"><strong>{{ p.label }}</strong>
+            <span class="muted small">{{ ngettext("%(num)s item", "%(num)s items", p.count) }} · {% if p.partial %}≥ {% endif %}{{ _("%(done)s of %(size)s", done=p.size|filesize, size=p.limit|filesize) }}</span></span>
+          <span class="signin-meter" aria-hidden="true"><span class="is-failed" data-percent="{{ [p.percent, 100]|min }}"></span></span>
+          <span class="blk-meters-num">{{ p.percent }} %</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="blk-calm"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("No trash is close to its limit.") }}</p>
+      {% endif %}
+      <p class="muted small">{{ _("Every folder, with its limit, in the Folders tab.") }}</p>
+    </section>
+    <figure class="mini-chart blk-chart is-compact">
+      <figcaption><strong>{{ _("What comes in and what goes out") }}</strong><span class="muted small">{{ _("by hour") if b.step == 'hour' else (_("by week") if b.step == 'week' else _("by day")) }}</span></figcaption>
+      <div class="mini-chart-bars blk-bars" role="img" aria-label="{{ _('What comes in and goes out of the trash in %(period)s', period=period_labels[b.period]) }}">
+        {%- for c in b.columns %}
+        {%- set head = (c.start|time) if c.step == 'hour' else (_("week of %(date)s", date=c.start|date) if c.step == 'week' else c.start|date) %}
+        {{ stacked_column(c, head, flow_labels, series=flow_series) }}
+        {%- endfor %}
+      </div>
+      {%- if b.columns %}
+      <div class="mini-chart-axis muted small"><span>{{ (b.columns[0].start|time) if b.step == 'hour' else b.columns[0].start|date }}</span><span>{{ _("now") if b.step == 'hour' else _("today") }}</span></div>
+      {%- endif %}
+      <ul class="blk-legend">
+        {% for key, n in b.totals.items() %}<li class="is-{{ flow_series[key] }}{% if not n %} is-none{% endif %}"><span class="blk-key" aria-hidden="true"></span>{{ flow_labels[key] }} <strong>{{ n|number }}</strong></li>{% endfor %}
+      </ul>
+    </figure>
+    <div class="blk-pair">
+      <section class="card stack" aria-labelledby="bin-why-title">
+        <h3 class="card-title" id="bin-why-title">{{ _("Why it leaves the trash") }}</h3>
+        <ul class="blk-meters">
+          {% for key, label in why_labels.items() %}{% set n = b.why[key] %}
+          <li><span>{{ label }}</span><span class="signin-meter" aria-hidden="true"><span class="is-{{ why_series[key] }}" data-percent="{{ (n * 100 / b.most)|round|int }}"></span></span><span class="blk-meters-num">{{ n|number }}</span></li>
+          {% endfor %}
+        </ul>
+      </section>
+      <section class="card stack" aria-labelledby="bin-who-title">
+        <h3 class="card-title" id="bin-who-title">{{ _("Who deletes the most") }}</h3>
+        {% if b.people %}
+        <ul class="blk-meters">
+          {% for p in b.people %}
+          <li><span class="blk-name">{{ who(person(p.name, uid=p.uid)) }}</span><span class="signin-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ (p.n * 100 / b.most_people)|round|int }}"></span></span><span class="blk-meters-num">{{ p.n|number }}</span></li>
+          {% endfor %}
+        </ul>
+        <p class="muted small">{{ _("by items deleted in the period") }}</p>
+        {% else %}
+        {{ empty_state('trash', _("Nothing was deleted in this period"), None, compact=True) }}
+        {% endif %}
+      </section>
+    </div>
+  </div>
+  <section class="stack" aria-labelledby="bin-story-title">
+    <div class="sec-title-row">
+      <h3 class="sec-title" id="bin-story-title">{{ _("What happened") }}</h3>
+      <a class="small" href="{{ url_for('settings.section', name='audit') }}#audit-log">{{ _("See the audit log") }} →</a>
+    </div>
+    {% if b.story %}
+    {% call(e) activity_timeline(b.story, {"delete": "delete", "forever": "delete", "restored": "reset", "purged": "delete", "emptied": "delete", "cleaned": "clock", "missing": "alert", "adopted": "check"}, bad=("forever", "missing"), tones={"emptied": "banned"}) -%}
+      {%- if e.kind in ('delete', 'forever') %}
+      <strong>{% if e.n > 1 %}{{ ngettext("%(name)s deleted %(num)s item", "%(name)s deleted %(num)s items", e.n, name=person_name(e.user, uid=e.uid)) }}{% else %}{{ _("%(name)s deleted %(file)s", name=person_name(e.user, uid=e.uid), file=e.name) }}{% endif %}</strong>
+      <span class="muted"> · {{ _("to the trash") if e.kind == 'delete' else _("for good") }}{% if e.dav %} · WebDAV{% endif %}</span>
+      {%- elif e.kind == 'restored' %}
+      <strong>{% if e.n > 1 %}{{ ngettext("%(name)s restored %(num)s item", "%(name)s restored %(num)s items", e.n, name=person_name(e.user, uid=e.uid)) }}{% else %}{{ _("%(name)s restored %(file)s", name=person_name(e.user, uid=e.uid), file=e.name) }}{% endif %}</strong>
+      {%- elif e.kind == 'purged' %}
+      <strong>{{ ngettext("%(name)s deleted %(num)s item of the trash for good", "%(name)s deleted %(num)s items of the trash for good", e.n, name=person_name(e.user, uid=e.uid)) }}</strong>
+      {%- elif e.kind == 'emptied' %}
+      <strong>{{ _("%(name)s emptied the trash", name=person_name(e.user, uid=e.uid)) }}</strong><span class="muted"> · {{ ngettext("%(num)s item", "%(num)s items", e.n) }}</span>
+      {%- elif e.kind == 'cleaned' %}
+      <strong>{{ ngettext("The cleanup deleted %(num)s item", "The cleanup deleted %(num)s items", (e.pairs.days or 0) + (e.pairs.size or 0)) }}</strong>
+      <span class="muted"> · {{ _("for the days %(days)s · for the size %(size)s", days=e.pairs.days or 0, size=e.pairs.size or 0) }}</span>
+      {%- elif e.kind == 'missing' %}
+      <strong>{{ _("The check did not find %(file)s", file=e.name) }}</strong><span class="muted"> · {{ _("someone deleted it by hand: it leaves the trash") }}</span>
+      {%- else %}
+      <strong>{{ _("The check found %(file)s", file=e.name) }}</strong><span class="muted"> · {{ _("it was in the trash without being listed: it comes back as an item") }}</span>
+      {%- endif %}
+    {%- endcall %}
+    {% else %}
+    {{ empty_state('trash', _("Nothing happened in this period"), None, compact=True) }}
+    {% endif %}
+  </section>
+  </div>
+</div>

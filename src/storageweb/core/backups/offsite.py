@@ -125,6 +125,7 @@ def fetch(cfg: dict, name: str, into: Path) -> Path:
             archive.check_restorable(tmp)
             tmp.chmod(0o600)                       # contiene hashes de contraseñas y secretos
             tmp.replace(final)
+            archive.info(final)                    # su fichero de al lado (manifiesto y lo que ocupa), para la página
             return final
     finally:
         tmp.unlink(missing_ok=True)

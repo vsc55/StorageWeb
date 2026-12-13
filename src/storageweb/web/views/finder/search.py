@@ -148,7 +148,7 @@ def search():
         _audit("search", {"name": "*"}, "", f"{query.text} ({len(result.items)})")
     # La página con una consulta la apunta en el historial (y ya sale en su lista); sin consulta, el de la cuenta
     # leída al empezar la petición
-    history = finder.history.note(get_db(), g.user, query) if not api else []
+    history = finder.history.note(get_db(), g.user, query, _history_max(cfg)) if not api else []
     if result is not None and not api:
         finder.history.found(get_db(), g.user, query, len(result.items), result.truncated)
     if api:
@@ -467,10 +467,15 @@ def _summary_view(found: list[finder_dups.Group]) -> dict:
             "top": {**got["top"], "extra_text": format_size(got["top"]["extra"])} if got["top"] else None}
 
 
+def _history_max(cfg: dict) -> int:
+    """Las búsquedas que recuerda el historial de cada persona (``storage.search_history_max``)."""
+    return int(cfg["storage"].get("search_history_max", finder.history.MAX))
+
+
 def _duplicates_query(cfg: dict, query: finder.Query, roots: list[dict]):
     """La consulta con ``duplicados:`` (H1): los grupos que cumplen el resto de la consulta, agrupados por archivo o
     por carpeta (``?group=folder``)."""
-    history = finder.history.note(get_db(), g.user, query)
+    history = finder.history.note(get_db(), g.user, query, _history_max(cfg))
     finder_dups.freshen(get_db(), cfg, roots)
     found = finder_dups.groups(get_db(), cfg, roots, query=query) if finder_dups.available(cfg) else []
     shown = found[:DUP_QUERY_GROUPS]

@@ -1,0 +1,20 @@
+{# Sistema → Mantenimiento: la banda de arriba, en todas las pestañas (web/views/settings/maintenance.band_context).
+   Si el programador está en marcha, cuántas tareas activas, la última vuelta, lo que hay que revisar, los servicios
+   cerrados y lo que ocupa la base de datos (naranja si no está en marcha, hay algo que revisar o un servicio
+   cerrado); a la derecha, «Ejecutar todas» (las activas, una tras otra, en segundo plano) #}
+{% from "admin/settings/_macros.html" import status_band %}
+{% from "_forms.html" import post_button with context %}
+{% set b = maint_band %}
+{% set band_tail %}{{ post_button(url_for('settings.maintenance_run'), _("Run all"), btn='btn btn-small', hidden={'all': '1'}, icon='sync',
+                   title=_("Runs every task that is on (the ones that have an interval), one after the other"),
+                   confirm=ngettext("Run the %(num)s task that is on now?", "Run the %(num)s tasks that are on now, one after the other?", b.active),
+                   confirm_ok=_("Run all"), job={'action': 'maintenance', 'all': True}) }}{% endset %}
+{% call status_band('maint-band', b.tone, tail=band_tail) %}
+  <strong>{% if b.running %}{{ _("The scheduler is running") }}{% else %}{{ _("The scheduler is not running in this process") }}{% endif %}
+    · {{ _("%(num)s of %(total)s tasks on", num=b.active, total=b.total) }}</strong>
+  <span class="muted">
+    {%- if b.last %} · {{ _("last round %(time)s", time=b.last) }}{% endif %}
+    {%- if b.review %} · <span class="is-warn">{{ ngettext("%(num)s to look at (%(names)s)", "%(num)s to look at (%(names)s)", b.review|length, names=b.review_text) }}</span>{% endif %}
+    · {% if b.closed %}<span class="is-warn">{{ _("closed: %(names)s", names=b.closed|join(', ')) }}</span>{% else %}{{ _("services open") }}{% endif %}
+    · {{ _("database %(size)s", size=b.db_size|filesize) }}</span>
+{% endcall %}

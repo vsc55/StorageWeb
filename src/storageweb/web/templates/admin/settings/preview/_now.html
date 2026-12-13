@@ -1,0 +1,111 @@
+{# Sistema → Vista previa, pestaña Ahora, con la forma de los otros Ahora: solo datos del periodo elegido (24 horas,
+   7 días, 30 días o todo: core/periods; cambiarlo renueva solo esta parte). Cuatro cifras (lo abierto en el visor, lo
+   descargado, lo que no se puede ver, las miniaturas). A la izquierda: lo abierto por tipo, lo más descargado que no se
+   puede ver (con «+ Añadir» a la lista: admin/preview-page.js), lo más abierto y quién usa más el visor; a la derecha,
+   la cronología. core/preview/page #}
+{% from "admin/settings/_macros.html" import period_head with context %}
+{% from "_ui.html" import stacked_column, empty_state, stat_tile, who with context %}
+{% from "admin/settings/_timeline.html" import activity_timeline with context %}
+{% set n = pv_now %}
+{% set th = pv_thumbs %}
+<div id="pv-now" class="stack">
+  {{ period_head('preview', 'pperiod', period_labels, n.period, '#pv-now') }}
+  <div class="stat-grid security-tiles" role="list">
+    {% call stat_tile(_("Opened in the viewer"), n.opened|number, icon='eye') -%}
+      {{ ngettext("by %(num)s person", "by %(num)s people", n.people) }} · {{ ngettext("%(num)s different file", "%(num)s different files", n.files) }}
+    {%- endcall %}
+    {% call stat_tile(_("Downloaded"), n.downloaded|number, icon='download') -%}
+      {%- if n.viewable_percent is not none %}{{ _("%(num)s %% could have been seen in the viewer", num=n.viewable_percent) }}{% else %}{{ _("from the web") }}{% endif %}
+    {%- endcall %}
+    {% call stat_tile(_("Cannot be seen"), n.unviewable_n|number, state='warn' if n.unviewable|selectattr('state', 'equalto', 'offer')|list else None, icon='alert') -%}
+      {{ ngettext("downloads of an extension that is not in the list", "downloads of extensions that are not in the list", n.unviewable_n) }} · {{ ngettext("%(num)s extension", "%(num)s extensions", n.unviewable_exts) }}
+    {%- endcall %}
+    {% call stat_tile(_("Thumbnails"), th.count|number if th.available else '—', icon='grid') -%}
+      {%- if th.available %}{{ _("%(done)s of %(size)s", done=th.bytes|filesize, size=th.limit|filesize) }} · Pillow {{ th.version }}{% else %}{{ _("they need Pillow") }}{% endif %}
+    {%- endcall %}
+  </div>
+
+  <div class="signin-cols">
+  <div class="stack">
+    <figure class="mini-chart blk-chart is-compact">
+      <figcaption><strong>{{ _("What opens in the viewer") }}</strong><span class="mini-chart-now">{{ n.opened|number }}</span></figcaption>
+      <div class="mini-chart-bars blk-bars" role="img" aria-label="{{ _('What opens in the viewer in %(period)s', period=period_labels[n.period]) }}">
+        {%- for c in n.columns %}
+        {%- set head = (c.start|time) if c.step == 'hour' else (_("week of %(date)s", date=c.start|date) if c.step == 'week' else c.start|date) %}
+        {{ stacked_column(c, head, kind_labels, series=kind_series) }}
+        {%- endfor %}
+      </div>
+      {%- if n.columns %}
+      <div class="mini-chart-axis muted small"><span>{{ (n.columns[0].start|time) if n.step == 'hour' else n.columns[0].start|date }}</span><span>{{ _("now") if n.step == 'hour' else _("today") }}</span></div>
+      {%- endif %}
+      <ul class="blk-legend">
+        {% for key, num in n.by_kind.items() %}<li class="is-{{ kind_series[key] }}{% if not num %} is-none{% endif %}"><span class="blk-key" aria-hidden="true"></span>{{ kind_labels[key] }} <strong>{{ num|number }}</strong></li>{% endfor %}
+      </ul>
+    </figure>
+    <section class="card stack" aria-labelledby="pv-unviewable-title" data-pv-offers>
+      <h3 class="card-title" id="pv-unviewable-title">{{ _("Most downloaded that cannot be seen") }}
+        <small class="muted">{{ _("its extension is not in the list") }}</small></h3>
+      {% if n.unviewable %}
+      <ul class="pv-offers">
+        {% for u in n.unviewable %}
+        <li><span><code>.{{ u.ext }}</code> <span class="muted small">· {% if u.state == 'blocked' %}{{ _("blocked") }}{% elif u.state == 'binary' %}{{ _("it cannot be seen here") }}{% else %}{{ _("text") }}{% endif %}</span></span>
+          <span class="signin-meter" aria-hidden="true"><span class="is-{{ 'failed' if u.state == 'offer' else 'm4' }}" data-percent="{{ (u.n * 100 / n.most_unviewable)|round|int }}"></span></span>
+          <span class="blk-meters-num">{{ u.n|number }}</span>
+          {% if u.state == 'offer' and not is_locked('preview.extensions') %}<button type="button" class="btn btn-small" data-pv-add="{{ u.ext }}">+ {{ _("Add") }}</button>{% else %}<span class="muted small">—</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+      <p class="muted small">{{ _("«Add» puts it in the list of «Which files» (unsaved). It is only offered for what the viewer can open as text.") }}</p>
+      {% else %}
+      <p class="blk-calm"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Everything downloaded in this period could be seen in the viewer.") }}</p>
+      {% endif %}
+    </section>
+    <div class="blk-pair">
+      <section class="card stack" aria-labelledby="pv-top-title">
+        <h3 class="card-title" id="pv-top-title">{{ _("Most opened") }}</h3>
+        {% if n.top %}
+        <ul class="pair-list">
+          {% for f in n.top %}<li><span>{{ f.name }} <span class="muted small">· {{ f.where }}</span></span><span>{{ f.n|number }}</span></li>{% endfor %}
+        </ul>
+        {% else %}
+        {{ empty_state('search', _("Nothing was opened in this period"), None, compact=True) }}
+        {% endif %}
+      </section>
+      <section class="card stack" aria-labelledby="pv-users-title">
+        <h3 class="card-title" id="pv-users-title">{{ _("Who uses the viewer the most") }}</h3>
+        {% if n.users %}
+        <ul class="blk-meters">
+          {% for u in n.users %}
+          <li><span class="blk-name">{{ who(person(u.name, uid=u.uid)) }}</span><span class="signin-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ (u.n * 100 / n.most_users)|round|int }}"></span></span><span class="blk-meters-num">{{ u.n|number }}</span></li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        {{ empty_state('search', _("Nothing was opened in this period"), None, compact=True) }}
+        {% endif %}
+      </section>
+    </div>
+  </div>
+  <section class="stack" aria-labelledby="pv-story-title">
+    <div class="sec-title-row">
+      <h3 class="sec-title" id="pv-story-title">{{ _("What happened") }}</h3>
+      <a class="small" href="{{ url_for('settings.section', name='audit') }}#audit-log">{{ _("See the audit log") }} →</a>
+    </div>
+    {% if n.story %}
+    {% call(e) activity_timeline(n.story, {"opened": "eye", "unviewable": "download", "settings": "settings", "cleanup": "delete"}, bad=("unviewable",)) -%}
+      {%- if e.kind == 'opened' %}
+      <strong>{% if e.n > 1 %}{{ ngettext("%(name)s opened %(num)s file", "%(name)s opened %(num)s files", e.n, name=person_name(e.user, uid=e.uid)) }}{% else %}{{ _("%(name)s opened %(file)s", name=person_name(e.user, uid=e.uid), file=e.name) }}{% endif %}</strong>
+      <span class="muted"> · {% for k, num in e.parts.items() %}{{ kind_labels[k] }}{% if e.n > 1 %} {{ num }}{% endif %}{{ ' · ' if not loop.last }}{% endfor %}{% if e.folder %} · {{ e.folder }}{% endif %}</span>
+      {%- elif e.kind == 'unviewable' %}
+      <strong>{% if e.n > 1 %}{{ ngettext("%(name)s downloaded %(num)s file", "%(name)s downloaded %(num)s files", e.n, name=person_name(e.user, uid=e.uid)) }}{% else %}{{ _("%(name)s downloaded %(file)s", name=person_name(e.user, uid=e.uid), file=e.name) }}{% endif %}</strong>
+      <span class="muted"> · {{ _("they cannot be seen:") }} {% for k in e.parts %}.{{ k }}{{ ', ' if not loop.last }}{% endfor %}</span>
+      {%- elif e.kind == 'settings' %}
+      <strong>{{ _("%(name)s changed the settings of File preview", name=person_name(e.user, uid=e.uid)) }}</strong>
+      {%- else %}
+      <strong>{{ ngettext("The thumbnail cleanup deleted %(num)s", "The thumbnail cleanup deleted %(num)s", e.n) }}</strong>
+      {%- endif %}
+    {%- endcall %}
+    {% else %}
+    {{ empty_state('search', _("Nothing happened in this period"), None, compact=True) }}
+    {% endif %}
+  </section>
+  </div>
+</div>

@@ -65,3 +65,33 @@ a.chip-detected:hover, .folder-row:hover, .quick-action:hover { text-decoration:
 /* Un campo con su botón Copiar (la macro copy_field de _forms.html; los enlaces de compartir) */
 .copy-row { display: flex; gap: 8px; margin: 8px 0; }
 .copy-row input { flex: 1 1 auto; min-width: 0; }   /* sin min-width, un input no encoge en una columna estrecha */
+
+/* Lo que ha supuesto o lo que cuesta un ajuste, con lo guardado (Sistema → Archivos, Buscador): un recuadro suave, sin
+   borde de color, debajo del campo */
+.say-box { border: 1px solid var(--line-soft); border-radius: 10px; background: var(--bg-soft);
+  padding: 10px 12px; font-size: 13px; line-height: 1.55; }
+
+/* Tarjetas de ajustes lado a lado (Sistema → Archivos, Buscador, Papelera): dos (una debajo de otra si no caben) o
+   tres; de la misma altura, la de más texto manda. Dentro, un campo con su título, el número y la ayuda en columna */
+.card-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; align-items: stretch; }
+.card-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+@media (max-width: 1100px) { .card-trio { grid-template-columns: minmax(0, 1fr); } }
+.field-stack, .card-pair > .card > label { display: flex; flex-direction: column; gap: 6px; }
+:is(.field-stack, .card-pair) input[type=number] { max-width: 180px; }
+/* La línea del título de una tabla: Exportar y los botones de la tabla (tables.js, data-tools), juntos a la derecha */
+.title-tools { display: flex; align-items: center; gap: 6px; }
+/* Una lista de dos columnas: lo que es a la izquierda, su cifra a la derecha (lo más repetido, lo más abierto…) */
+.pair-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 8px 12px; font-size: 13px; }
+.pair-list > li { display: contents; }
+/* Añadir de un clic (botones con borde discontinuo) y la lista de lo probado (Archivos → Ocultos, Vista previa →
+   Qué archivos): cada fila, su marca a la izquierda y lo probado con su por qué */
+.suggest-box { display: flex; flex-direction: column; gap: 6px; }
+.suggest-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.suggest-list .btn { border-style: dashed; }
+.probe-list { list-style: none; margin: 0; padding: 0; }
+.probe-list > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start;
+  padding: 8px 0; border-top: 1px solid var(--line-soft); }
+.probe-list > li:first-child { border-top: 0; }
+.probe-list > li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.probe-list code { overflow-wrap: anywhere; }

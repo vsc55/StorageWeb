@@ -273,7 +273,10 @@ def test_the_finder_settings_page(setup):
     app, _client, _token, _home, _shared = setup
     admin, token = signed_in(app, "root", role="admin")
     html = admin.get("/admin/settings/search").get_data(as_text=True)
-    assert "Con índice" in html and "Detalles" in html and "Indexado" in html and "Última vuelta" in html
+    for tab in ("Ahora", "Motor", "Dentro de los archivos", "Límites", "Huellas y duplicados"):
+        assert f"<legend>{tab}</legend>" in html
+    assert "Con índice" in html and "Indexado" in html and "Última vuelta" in html and 'id="search-band"' in html
+    assert "Cada carpeta" in html and "Lo que hizo la tarea" in html and "Qué se busca en cada sitio" in html
     from tests.helpers import settings_form
     form = settings_form(admin, "search")
     form["search_engine"] = ["index"]
@@ -284,7 +287,7 @@ def test_the_finder_settings_page(setup):
     signed_in(app, "luis")                                     # una cuenta sin carpeta personal en el disco aún
     _index(app)
     html = admin.get("/admin/settings/search").get_data(as_text=True)
-    assert '<b class="search-tile-value">100 %</b>' in html and 'data-index-poll="slow"' in html    # vuelta entera; la tarea ya no está en marcha
+    assert '<span class="stat-value">100 %</span>' in html and 'data-index-poll="slow"' in html    # vuelta entera; la tarea ya no está en marcha
     from storageweb.core import maintenance
     with maintenance.holding("search_index"):                  # la tarea en marcha: no se vacía, se dice que espere
         resp = admin.post("/admin/settings/search/index-clear", headers={"X-CSRF-Token": token, "Accept": "application/json"})
@@ -324,3 +327,35 @@ def test_search_stops_at_the_configured_results(make_app, home):
         (home / f"informe-{i:02d}.txt").write_text("x", encoding="utf-8")
     data = client.get("/search?q=informe", headers={"Accept": "application/json"}).get_json()
     assert len(data["items"]) == 10 and data["truncated"]
+
+
+def test_the_finder_page_story_and_where_it_searches(setup):
+    """*Sistema → Buscador*: la cronología junta las vueltas seguidas de la tarea con lo que hicieron, y dice quién vació el
+    índice, resolvió duplicados o cambió los ajustes (los de otras páginas, no); *Motor* dice qué se busca en cada sitio
+    (el disco del servidor en una fila y cada ubicación)."""
+    from storageweb.core import audit
+    from storageweb.core.finder import page as finder_page
+    app, _client, _token, _home, _shared = setup
+    from storageweb.web.context import get_db
+    _index(app, by_hand=False)
+    _index(app, by_hand=False)
+    with app.test_request_context():
+        conn = get_db()
+        audit.log(conn, "search_index_cleared", None, username="root", detail="120")
+        audit.log(conn, "duplicates_resolved", None, username="ana", detail="groups=3 removed=5 trash=5 errors=0")
+        audit.log(conn, "settings_updated", None, username="root", detail="search")
+        audit.log(conn, "settings_updated", None, username="root", detail="files")        # otra página: no sale
+        from storageweb.web.context import settings
+        story = finder_page.timeline(conn, settings(), 15, "24h")
+        chart = finder_page.task_columns(conn, settings(), "24h")
+        where = finder_page.where_searched(settings(), 3, "content")
+    items = [it for day in story for it in day["items"]]
+    kinds = [it["kind"] for it in items]
+    assert kinds.count("settings") == 1 and "cleared" in kinds and "resolved" in kinds
+    assert next(it for it in items if it["kind"] == "runs")["n"] == 2              # las dos vueltas seguidas, juntas
+    resolved = next(it for it in items if it["kind"] == "resolved")
+    assert resolved["detail"] == {"groups": 3, "removed": 5, "trash": 5, "errors": 0}
+    assert next(it for it in items if it["kind"] == "cleared")["detail"] == {"n": 120}
+    assert chart["runs"] >= 1 and len(chart["columns"]) == 24 and set(chart["totals"]) == set(finder_page.FIGURES)
+    assert sum(c["total"] for c in chart["columns"]) == sum(chart["totals"].values()) and not chart["partial"]
+    assert where[0] == {"label": None, "kind": "disk", "folders": 3, "mode": "content", "edit": None}

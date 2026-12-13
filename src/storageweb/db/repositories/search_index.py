@@ -180,7 +180,7 @@ def moves_since(conn: Connection, since: str) -> int:
 
 def purge_gone(conn: Connection, before: str, keep_moves: str) -> int:
     """Lo que se fue antes de ``before`` y no volvió a aparecer, fuera (con su texto); y las mudanzas apuntadas antes
-    de ``keep_moves``."""
+    de ``keep_moves`` (vacío = ninguna)."""
     ids = [row[0] for row in conn.execute("SELECT id FROM search_files WHERE gone_at IS NOT NULL AND gone_at < ?",
                                           (before,))]
     for start in range(0, len(ids), 500):
@@ -188,7 +188,8 @@ def purge_gone(conn: Connection, before: str, keep_moves: str) -> int:
         marks = ", ".join("?" for _ in part)
         conn.execute(f"DELETE FROM search_text WHERE rowid IN ({marks})", part)
         conn.execute(f"DELETE FROM search_files WHERE id IN ({marks})", part)
-    conn.execute("DELETE FROM search_moves WHERE at < ?", (keep_moves,))
+    if keep_moves:                                  # vacío: las mudanzas se recuerdan siempre
+        conn.execute("DELETE FROM search_moves WHERE at < ?", (keep_moves,))
     return len(ids)
 
 

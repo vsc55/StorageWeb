@@ -1,0 +1,22 @@
+{# Sistema → Copias de seguridad: la banda de arriba. La última copia y cada cuánto se hacen solas, cuántas se guardan
+   y si van fuera del servidor (naranja si las automáticas no se están haciendo o falló el último envío); a la derecha,
+   «Hacer una copia ahora», a mano desde todas las pestañas (sin JavaScript, la ruta backup_create) #}
+{% from "admin/settings/_macros.html" import status_band %}
+{% from "_forms.html" import form_button with context %}
+{% set n = bk_now %}
+{% set s = bk_schedule %}
+{% set last = bk_band.last_sent %}
+{#- «Hacer una copia ahora»: la tarea «Copia automática», en segundo plano con su modal (jobs.js: haciendo la copia,
+    enviándola fuera); al acabar se renuevan las partes de data-jobs-swap (backups.html) #}
+{% set band_tail %}{{ form_button('bk-run-' ~ bk_task.name, url_for('settings.maintenance_run'), _("Create a backup now"), btn='btn btn-small btn-primary', icon='plus') }}{% endset %}
+{% call status_band('bk-band', bk_band.tone, tail=band_tail) %}
+  <strong>{% if n.newest %}{{ _("Last backup %(time)s ago", time=n.newest.created|ago) }}{% else %}{{ _("No backups yet") }}{% endif %}
+    · {% if s.scheduled %}{{ _("automatic: %(every)s", every=s.every_inline) }}{% else %}{{ _("automatic: never") }}{% endif %}</strong>
+  <span class="muted">
+    {%- if s.stale %} · <span class="is-warn">{{ _("they are not being made") }}</span>{% endif %}
+    · {{ _("%(num)s of %(keep)s kept", num=n.rotating, keep=n.keep) }} ({{ n.bytes|filesize }})
+    · {% if not offsite_where %}{{ _("only in this server") }}
+    {%- elif last and not last.ok %}<span class="is-warn">{{ _("the last one could not be sent to %(where)s", where=bk_band.offsite_label) }}</span>
+    {%- elif last %}{{ _("outside the server in %(where)s, sent %(time)s ago", where=bk_band.offsite_label, time=last.at|ago) }}
+    {%- else %}{{ _("outside the server in %(where)s, nothing sent yet", where=bk_band.offsite_label) }}{% endif %}</span>
+{% endcall %}

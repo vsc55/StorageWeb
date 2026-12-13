@@ -405,7 +405,6 @@ AUDIT = [
     (420, "ana.garcia", "user_created", "elena.navarro", "192.0.2.15", None),
     (600, "elena.navarro", "mkdir", "marketing:/Redes sociales", "192.0.2.88", None),
     (1500, None, "ip_banned", "203.0.113.50", None, "automatic"),
-    (2900, "ana.garcia", "backup_created", "storageweb-backup.tar.gz", "192.0.2.15", None),
     (4300, "ana.garcia", "settings_updated", "general", "192.0.2.15", None),
 ]
 

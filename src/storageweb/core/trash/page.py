@@ -1,0 +1,207 @@
+"""Lo que enseña *Sistema → Papelera* además de sus campos, solo datos: *Ahora* (lo borrado, lo restaurado y lo que salió
+para siempre en el periodo, por día; por qué sale de la papelera, quién borra más y la cronología), las papeleras cerca
+de su límite y la de cada carpeta (*Carpetas*), quién la ve (*General*), lo que hicieron las tareas y lo que eliminó la
+limpieza en el último mes (*Limpieza*). Sale de la auditoría (``delete``, ``trash_restored``, ``trash_purged``,
+``trash_emptied``, ``trash_cleaned``, ``trash_missing``, ``trash_adopted``), de las cifras de cada sitio
+(``trash_places``, :func:`limits.summary`) y del historial de las tareas; nunca recorre el almacenamiento."""
+from __future__ import annotations
+
+import re
+from sqlite3 import Connection
+
+from ...clock import iso_ago, parse_iso, utcnow, zone_of
+from ...i18n import _l
+from .. import audit, maintenance, periods, roles
+from . import limits
+from .common import NEAR_LIMIT
+
+ACTIONS = ("delete", "trash_restored", "trash_purged", "trash_emptied", "trash_cleaned", "trash_missing", "trash_adopted")
+ROWS = 20000                  # lo que se lee de la auditoría como mucho para un periodo
+STORY_ITEMS = 12
+RUN_GAP_MINUTES = 15          # los borrados (o restauraciones) de una persona en una carpeta, así de seguidos, en una línea
+TOP_PEOPLE = 5
+CLEANED_DAYS = 30             # *Limpieza*: lo que eliminó cada límite en estos días
+TASKS = ("trash_cleanup", "trash_measure", "trash_check")
+# Lo que entra y sale, por día (el gráfico), en este orden y con el color de su serie
+FLOWS = ("trashed", "forever", "restored", "left")
+FLOW_LABELS = {"trashed": _l("To the trash"), "forever": _l("Straight for good"), "restored": _l("Restored"),
+               "left": _l("Left the trash (cleanup, emptied)")}
+FLOW_SERIES = {"trashed": "m1", "forever": "failed", "restored": "m2", "left": "m4"}
+# Por qué sale algo de la papelera
+WHY = {"restored": _l("Restored"), "clean_days": _l("Cleanup: days"), "clean_size": _l("Cleanup: size"),
+       "emptied": _l("Emptied"), "purged": _l("Deleted by hand"), "missing": _l("It was no longer there")}
+WHY_SERIES = {"restored": "m2", "clean_days": "m4", "clean_size": "failed", "emptied": "m4", "purged": "failed",
+              "missing": "m3"}
+
+_NUMBER = re.compile(r"\d+")
+_PAIR = re.compile(r"(\w+)=(\d+)")
+
+
+def _pairs(detail: str | None) -> dict:
+    return {k: int(v) for k, v in _PAIR.findall(detail or "")}
+
+
+def _first_number(detail: str | None) -> int:
+    found = _NUMBER.search(detail or "")
+    return int(found.group(0)) if found else 0
+
+
+def to_trash(row) -> bool:
+    """Si un ``delete`` mandó lo borrado a la papelera (``trash``, ``webdav:trash``…) y no para siempre."""
+    return "trash" in (row["detail"] or "")
+
+
+def _folder(target: str | None) -> str:
+    root, _sep, rel = (target or "").partition(":/")
+    folder = rel.rpartition("/")[0]
+    return f"{root}:/{folder}"
+
+
+def overview(conn: Connection, cfg: dict, period: str) -> dict:
+    """*Ahora*: el periodo (``period``, ``step``, ``columns`` por :data:`FLOWS`), lo borrado (``deleted``,
+    ``trashed``, ``forever`` y de eso, ``forever_dav`` por WebDAV y ``forever_hand`` a mano), lo restaurado
+    (``restored``, ``elsewhere`` en otra carpeta, ``restored_percent`` de lo que fue a la papelera), lo que salió para siempre (``left``) y por qué (``why``, ``most``),
+    quién borra más (``people``) y la cronología (``story``)."""
+    zone = zone_of(cfg)
+    frame = periods.frame(period, zone)
+    rows = audit.recent(conn, limit=ROWS, actions=ACTIONS, since=frame.since)
+    if frame.period == "all" and rows:
+        frame = periods.frame(period, zone, oldest=rows[-1]["ts"])
+    counts = [dict.fromkeys(FLOWS, 0) for _s in frame.starts]
+    why = dict.fromkeys(WHY, 0)
+    got = {"deleted": 0, "trashed": 0, "forever": 0, "forever_dav": 0, "forever_hand": 0, "restored": 0, "elsewhere": 0}
+    people_n: dict[str, dict] = {}
+    for row in rows:
+        at = frame.place(row["ts"])
+        action, detail = row["action"], row["detail"] or ""
+        flow, n = None, 1
+        if action == "delete":
+            got["deleted"] += 1
+            if to_trash(row):
+                got["trashed"] += 1
+                flow = "trashed"
+            else:
+                got["forever"] += 1
+                got["forever_dav"] += detail.startswith("webdav")
+                got["forever_hand"] += detail == "forever"
+                flow = "forever"
+            who = row["username"] or ""
+            if who:
+                p = people_n.setdefault(who, {"name": who, "uid": row["user_uid"], "n": 0})
+                p["n"] += 1
+        elif action == "trash_restored":
+            got["restored"] += 1
+            got["elsewhere"] += bool(detail)
+            why["restored"] += 1
+            flow = "restored"
+        elif action == "trash_cleaned":
+            pairs = _pairs(detail)
+            why["clean_days"] += pairs.get("days", 0)
+            why["clean_size"] += pairs.get("size", 0)
+            flow, n = "left", pairs.get("days", 0) + pairs.get("size", 0)
+        elif action == "trash_emptied":
+            n = _first_number(detail)
+            why["emptied"] += n
+            flow = "left"
+        elif action == "trash_purged":
+            why["purged"] += 1
+            flow = "left"
+        elif action == "trash_missing":
+            why["missing"] += 1
+        if flow and at is not None:
+            counts[at][flow] += n
+    left = why["clean_days"] + why["clean_size"] + why["emptied"] + why["purged"]
+    top = sorted(people_n.values(), key=lambda p: p["n"], reverse=True)[:TOP_PEOPLE]
+    restored_percent = round(got["restored"] * 100 / got["trashed"]) if got["trashed"] else None
+    return {"period": frame.period, "step": frame.step, "columns": frame.columns(counts), **got, "left": left,
+            "restored_percent": restored_percent,
+            "totals": {k: sum(c[k] for c in counts) for k in FLOWS}, "why": why, "most": max(why.values()) or 1,
+            "people": top, "most_people": (top[0]["n"] if top else 0) or 1,
+            "story": periods.by_day(story(rows), zone)}
+
+
+def story(rows) -> list[dict]:
+    """*Lo que ha pasado*, lo más reciente primero (como mucho :data:`STORY_ITEMS`): los borrados de una persona en una
+    carpeta seguidos (a la papelera o para siempre), en una línea (``delete``/``forever``: ``n``, ``where``); lo
+    restaurado (``restored``, seguidos igual), lo eliminado a mano (``purged``), lo vaciado (``emptied``: ``n``), lo
+    que eliminó la limpieza (``cleaned``: ``days``, ``size``) y lo que encontró la comprobación (``missing``,
+    ``adopted``)."""
+    items: list[dict] = []
+    for row in rows:                                    # lo más reciente primero
+        action = row["action"]
+        if action == "delete":
+            kind = "delete" if to_trash(row) else "forever"
+        else:
+            kind = {"trash_restored": "restored", "trash_purged": "purged", "trash_emptied": "emptied",
+                    "trash_cleaned": "cleaned", "trash_missing": "missing", "trash_adopted": "adopted"}[action]
+        _root, _sep, rel = (row["target"] or "").partition(":/")
+        where = _folder(row["target"])
+        last = items[-1] if items else None
+        if (kind in ("delete", "forever", "restored", "purged") and last and last["kind"] == kind
+                and last["user"] == (row["username"] or "") and last["where"] == where
+                and (parse_iso(last["first"]) - parse_iso(row["ts"])).total_seconds() <= RUN_GAP_MINUTES * 60):
+            last["first"] = row["ts"]
+            last["n"] += 1
+            continue
+        if len(items) >= STORY_ITEMS:
+            break
+        items.append({"kind": kind, "first": row["ts"], "last": row["ts"], "user": row["username"] or "",
+                      "uid": row["user_uid"], "where": where, "rel": rel,
+                      "name": rel.rpartition("/")[2] or rel, "n": _first_number(row["detail"]) if kind == "emptied" else 1,
+                      "pairs": _pairs(row["detail"]), "dav": (row["detail"] or "").startswith("webdav")})
+    return items
+
+
+def places(conn: Connection, cfg: dict) -> list[dict]:
+    """*Carpetas*: la papelera de cada carpeta (:func:`limits.summary`), con lo que lleva la más antigua (``oldest``)
+    y cuándo se irá por los días (``leaves_in``, segundos; ``None`` sin límite de días), si está cerca de su límite
+    (``near``) y su carpeta para abrir la papelera filtrada (``folder``: ``home:<id>`` o la compartida)."""
+    keep_days = int(cfg["trash"].get("keep_days") or 0)
+    now = utcnow()
+    out = []
+    for row in limits.summary(conn, cfg):
+        leaves = None
+        if keep_days and row["oldest"]:
+            leaves = max(0, int(keep_days * 86400 - (now - parse_iso(row["oldest"])).total_seconds()))
+        out.append({**row, "leaves_in": leaves, "near": (row["percent"] or 0) >= NEAR_LIMIT})
+    return sorted(out, key=lambda p: (-(p["percent"] or -1), p["label"].lower()))
+
+
+def who_sees(conn: Connection, cfg: dict) -> list[dict]:
+    """*General → Quién la ve*: cada rol, si tiene el permiso «Ver la papelera» (el administrador, siempre) y cuántas
+    personas y grupos lo tienen."""
+    return [{"key": r["key"], "label": r["label"], "builtin": r["builtin"], "users": r["users"], "groups": r["groups"],
+             "sees": r["key"] == "admin" or "trash" in r["permissions"]} for r in roles.all_roles(conn, cfg)
+            if r["key"] != "none"]
+
+
+def tasks(conn: Connection) -> list[dict]:
+    """*Limpieza → Las tareas que lo hacen*: cada una con su nombre, cada cuánto, cuándo pasó por última vez y lo que
+    encontró (``result``: :func:`maintenance.describe`)."""
+    out = []
+    runs = maintenance.last_runs(conn, TASKS)
+    for name in TASKS:
+        task = maintenance.find_task(name)
+        last = runs.get(name)
+        out.append({"name": name, "label": task.label if task else name, "hint": task.hint if task else "",
+                    "when": (last["finished"] or last["started"]) if last else None,
+                    "result": last["result"] if last else None})
+    return out
+
+
+def cleaned(conn: Connection) -> dict:
+    """Lo que eliminó la limpieza en :data:`CLEANED_DAYS` días (``window``): ``days`` (por los días) y ``size`` (por el
+    tamaño)."""
+    total = {"days": 0, "size": 0, "window": CLEANED_DAYS}
+    for row in audit.recent(conn, limit=ROWS, actions=("trash_cleaned",), since=iso_ago(days=CLEANED_DAYS)):
+        pairs = _pairs(row["detail"])
+        total["days"] += pairs.get("days", 0)
+        total["size"] += pairs.get("size", 0)
+    return total
+
+
+def shares_with_trash(cfg: dict) -> tuple[int, int]:
+    """Cuántas carpetas compartidas tienen papelera (su casilla en la ficha) de cuántas."""
+    shares = cfg["storage"].get("shares") or []
+    return sum(1 for s in shares if s.get("trash", True)), len(shares)
+

@@ -678,9 +678,45 @@ def test_admin_summary_and_the_near_limit_alert(app, tmp_path):
     _delete(client, token, "home", "grande.bin")
     update_settings(app, trash={"max_mb": 1, "keep_days": 30})
     page = client.get("/admin/settings/trash").get_data(as_text=True)
-    assert "1 elemento" in page and 'data-percent="91"' in page and "pasan del 90" in page
+    assert "1 elemento" in page and 'data-percent="91"' in page and "1 papelera cerca de su límite" in page
+    assert 'class="status-bar is-warn" id="bin-band"' in page and "Cerca del límite" in page
     overview = client.get("/admin/").get_data(as_text=True)
     assert "La papelera de 1 carpeta está casi llena" in overview
+
+
+def test_settings_page_now_and_folders(app, tmp_path):
+    """Sistema → Papelera con una pestaña por cosa: Ahora cuenta lo borrado (a la papelera o para siempre), lo
+    restaurado y lo que salió, con la cronología; Carpetas lleva a la papelera de cada carpeta; General dice quién la ve
+    y Limpieza, lo que eliminó cada límite y las tareas."""
+    from storageweb.core import audit
+    from storageweb.core.trash import page as trash_page
+    client, token = signed_in(app, "root", role="admin")
+    home = tmp_path / "data" / "homes" / "root"
+    for name in ("a.txt", "b.txt"):
+        (home / name).write_text("x")
+        _delete(client, token, "home", name)
+    with app.app_context():
+        conn = get_db()
+        audit.log(conn, "delete", "home:/c.txt", username="root", detail="forever")
+        audit.log(conn, "trash_restored", "home:/a.txt", username="root")
+        audit.log(conn, "trash_cleaned", None, detail="days=4 size=1")
+        audit.log(conn, "trash_emptied", None, username="root", detail="3 home:1")
+        found = trash_page.overview(conn, settings(), "24h")
+        places = trash_page.places(conn, settings())
+    assert found["deleted"] == 3 and found["trashed"] == 2 and found["forever"] == 1 and found["forever_hand"] == 1
+    assert found["restored"] == 1 and found["restored_percent"] == 50
+    assert found["why"]["clean_days"] == 4 and found["why"]["clean_size"] == 1 and found["why"]["emptied"] == 3
+    assert found["left"] == 8 and found["people"][0]["n"] == 3
+    kinds = [it["kind"] for day in found["story"] for it in day["items"]]
+    assert {"delete", "forever", "restored", "cleaned", "emptied"} <= set(kinds)
+    assert places and places[0]["folder"].startswith("home:")
+    html = client.get("/admin/settings/trash?tperiod=24h").get_data(as_text=True)
+    for tab in ("Ahora", "General", "Limpieza", "Carpetas"):
+        assert f"<legend>{tab}</legend>" in html
+    assert 'href="/trash?folder=home' in html                      # Abrir: la papelera de esa carpeta
+    assert "Quién la ve" in html and "Las tareas que lo hacen" in html and 'id="bin-run-trash_cleanup"' in html
+    csv = client.get("/admin/settings/trash/places/export?format=csv").get_data(as_text=True)
+    assert csv.lstrip("\ufeff").startswith("folder,items,bytes")          # (con la marca BOM, para Excel)
 
 
 def test_folders_first_and_the_type_column(app, logged, home):

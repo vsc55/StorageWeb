@@ -68,9 +68,9 @@ pestaña, no al cargar la página: con muchas entradas cuesta, y casi siempre se
 
 ![Seguridad → Auditoría, pestaña Ajustes: la retención, los niveles y Mi actividad](../../img/admin/auditoria-ajustes.webp)
 
-- **Cuánto se guarda** (`maintenance.audit_retention_days`): días, con atajos (30, 90, 365, *Siempre* = 0). Mientras
-  escribes dice cuántas entradas **se borrarían** con ese valor, antes de guardar. Lo más antiguo lo borra cada noche la
-  tarea *Retención de la auditoría*.
+- **Cuánto se guarda**: los días de ahora, cuántas entradas hay y desde cuándo, y *Limpiar ahora*. Se cambia en
+  [*Mantenimiento → Cuánto se guarda*](../sistema/mantenimiento.md#cuanto-se-guarda) (`maintenance.audit_retention_days`), con atajos (30, 90, 365, *Siempre* = 0) y, mientras escribes, cuántas
+  entradas **se borrarían** con ese valor. Lo más antiguo lo borra cada noche la tarea *Retención de la auditoría*.
 - **Niveles**, dos filas con los mismos botones (y los del *Desde* del SIEM): cada una cuenta desde el nivel elegido
   hacia arriba, y una barra a su lado pinta los niveles que abarca. Debajo, los ejemplos de cada nivel.
     - **Se guarda** (`audit.min_level`): lo de debajo no se guarda, se descarta al momento. De serie, *Depuración*:

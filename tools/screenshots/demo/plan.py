@@ -216,24 +216,42 @@ def plan(uids: dict) -> list[dict]:
          "js": "[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent.includes('Explorador'))"
                "?.click()", "wait": 600},
         {"file": "admin/ubicaciones.webp", "path": "/admin/storage/", "as": "ana.garcia"},
-        {"file": "admin/papelera.webp", "path": "/admin/settings/trash", "as": "ana.garcia",
-         "js": "[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent.includes('Lo que hay'))"
-               "?.click()", "wait": 600},
+        {"file": "admin/papelera.webp", "path": "/admin/settings/trash", "as": "ana.garcia"},
+        {"file": "admin/vista-previa.webp", "path": "/admin/settings/preview", "as": "ana.garcia"},
         {"file": "admin/copias.webp", "path": "/admin/settings/backups", "as": "ana.garcia"},
-        {"file": "admin/mantenimiento.webp", "path": "/admin/settings/maintenance", "as": "ana.garcia"},
-        {"file": "admin/mantenimiento-tarea.webp", "path": "/admin/settings/maintenance", "as": "ana.garcia",
-         "js": "document.querySelector('#task-trash_check form button').click()", "wait": 2500},
-        {"file": "admin/mantenimiento-programacion.webp", "path": "/admin/settings/maintenance", "as": "ana.garcia",
+        # (Mantenimiento solo pinta la pestaña abierta: cada captura pide la suya, ?mtab=)
+        {"file": "admin/mantenimiento.webp", "path": "/admin/settings/maintenance?mtab=tasks", "as": "ana.garcia",      # la lista de tareas
+         "js": "[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Tareas programadas')?.click()",
+         "wait": 600},
+        {"file": "admin/mantenimiento-tarea.webp", "path": "/admin/settings/maintenance?mtab=tasks", "as": "ana.garcia",
+         "js": "[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Tareas programadas')?.click();"
+               " document.querySelector('#task-trash_check form button').click()", "wait": 2500},
+        {"file": "admin/mantenimiento-programacion.webp", "path": "/admin/settings/maintenance?mtab=schedule", "as": "ana.garcia",
          "js": "document.querySelector('.job-dock')?.remove(); [...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Programación')"
                "?.click()", "wait": 600},
         {"file": "admin/mantenimiento-paneles.webp", "path": "/admin/settings/maintenance?sview=panels&stask=trash_check",
          "as": "ana.garcia",
          "js": "document.querySelector('.job-dock')?.remove(); [...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Programación')"
                "?.click(); document.querySelector('.sched-views').scrollIntoView()", "wait": 900},
-        {"file": "admin/mantenimiento-segundo-plano.webp", "path": "/admin/settings/maintenance", "as": "ana.garcia",
+        {"file": "admin/mantenimiento-segundo-plano.webp", "path": "/admin/settings/maintenance?mtab=background", "as": "ana.garcia",
          "js": "document.querySelector('.job-dock')?.remove(); [...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'En segundo plano')"
                "?.click()", "wait": 600},
-        {"file": "admin/mantenimiento-historial.webp", "path": "/admin/settings/maintenance", "as": "ana.garcia",
+        {"file": "admin/mantenimiento-ahora.webp", "path": "/admin/settings/maintenance?mperiod=7d&nview=summary", "as": "ana.garcia",
+         "js": "document.querySelector('.job-dock')?.remove(); [...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent.trim().startsWith('Ahora'))"
+               "?.click()", "wait": 600},
+        {"file": "admin/mantenimiento-ahora-cuadricula.webp", "path": "/admin/settings/maintenance?mperiod=7d&nview=grid", "as": "ana.garcia",
+         "js": "document.querySelector('.job-dock')?.remove(); [...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent.trim().startsWith('Ahora'))"
+               "?.click()", "wait": 600},
+        {"file": "admin/mantenimiento-servicios.webp", "path": "/admin/settings/maintenance?mtab=services", "as": "ana.garcia",
+         "js": "document.querySelector('.job-dock')?.remove(); [...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent.trim().startsWith('Servicios'))"
+               "?.click()", "wait": 600},
+        {"file": "admin/mantenimiento-base-de-datos.webp", "path": "/admin/settings/maintenance?mtab=database", "as": "ana.garcia",
+         "js": "document.querySelector('.job-dock')?.remove(); [...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Base de datos')"
+               "?.click()", "wait": 600},
+        {"file": "admin/mantenimiento-cuanto-se-guarda.webp", "path": "/admin/settings/maintenance?mtab=keep", "as": "ana.garcia",
+         "js": "document.querySelector('.job-dock')?.remove(); [...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent.trim().startsWith('Cuánto se guarda'))"
+               "?.click()", "wait": 600},
+        {"file": "admin/mantenimiento-historial.webp", "path": "/admin/settings/maintenance?mtab=tasks", "as": "ana.garcia",
          "js": "document.querySelector('.job-dock')?.remove(); [...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Tareas programadas')"
                "?.click(); document.querySelector('#task-trash_check a.task-history').click()", "wait": 1500},
         {"file": "admin/bloqueos.webp", "path": "/admin/settings/security", "as": "ana.garcia"},            # Ahora

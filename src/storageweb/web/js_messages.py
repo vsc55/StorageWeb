@@ -9,6 +9,23 @@ from __future__ import annotations
 from ..i18n import N_, gettext
 
 JS_MESSAGES = [
+    # Sistema → Vista previa → Qué archivos: «¿Se abre este archivo?» (admin/preview-page.js)
+    N_("opens"),
+    N_("is downloaded"),
+    N_("blocked"),
+    N_("as %(kind)s"),
+    N_("as %(kind)s: names like this always open"),
+    N_("the viewer is off"),
+    N_("its kind is off in the Viewer tab"),
+    N_("%(ext)s is not in the list"),
+    N_("%(ext)s is in the blocked ones"),
+    N_("Add it"),
+    # Sistema → Archivos → Ocultos: «Probar una ruta» (admin/files-page.js)
+    N_("hidden"),
+    N_("visible"),
+    N_("no pattern hides it"),
+    N_("inside %(folder)s, hidden by %(pattern)s"),
+    N_("by %(pattern)s"),
     # La lista de carpetas permitidas del servidor (admin/allowed-folders.js)
     N_("In use: %(num)s"),
     N_("unused"),
@@ -311,6 +328,7 @@ JS_MESSAGES = [
     N_("Back to the default"),
     N_("Search"),
     N_("Type to filter, Enter to add"),
+    N_("+ %(num)s more"),
     N_("It is already in the list."),
     N_("None matches: press Enter to add it."),
     N_("Active"),

@@ -6,8 +6,17 @@ import { test } from "node:test";
 import { BASE, noErrors, signedIn } from "./common.mjs";
 
 const page = signedIn("root");
+// Ahora es la primera pestaña: lo de la lista de tareas, con la suya abierta. Solo se pinta entera la pestaña abierta: las
+// demás se traen al abrirlas (data-tab-load), así que se espera a que llegue su contenido
+const loaded = (key) => `!!document.getElementById('mt-${key}') && !document.getElementById('mt-${key}').hasAttribute('data-tab-load')`;
+const openTab = async (label, key) => {
+  await page.evaluate(`[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent.trim().startsWith(${JSON.stringify(label)})).click()`);
+  await page.waitFor(loaded(key));
+};
+const tasksTab = () => openTab("Tareas programadas", "tasks");
 test("mantenimiento: «Ejecutar ahora» abre su ventana: lo que va haciendo, segundo plano, volver a abrirla y el informe", async () => {
   await page.go(`${BASE}/admin/settings/maintenance`);
+  await tasksTab();
   await page.evaluate("document.querySelector('#task-trash_check form button').click()");
   const modal = "document.querySelector('dialog.job-modal[open]')";
   const card = "document.querySelector('.job-dock .job-card')";
@@ -23,7 +32,7 @@ test("mantenimiento: «Ejecutar ahora» abre su ventana: lo que va haciendo, seg
   await page.go(`${BASE}/admin/settings/backups`);
   await page.waitFor(`!!${card}`);
   await page.go(`${BASE}/admin/settings/maintenance`);
-  await page.waitFor(`!!${card}`);
+  await page.waitFor(`!!${card} && ${loaded("tasks")}`);
   await page.evaluate("document.querySelector('#task-cleanup').swMark = 1");   // la tabla no se vuelve a pintar entera
   await page.evaluate(`${card}.querySelector('.job-card-open').click()`);
   await page.waitFor(`!!${modal}`);
@@ -45,6 +54,7 @@ test("mantenimiento: «Ejecutar ahora» abre su ventana: lo que va haciendo, seg
 });
 test("mantenimiento: cambiar de vista o de tarea en Paneles cambia solo la lista, sin volver a montar la página", async () => {
   await page.go(`${BASE}/admin/settings/maintenance?view=compact`);
+  await tasksTab();
   await page.evaluate("window.__misma = 1; document.querySelector('.js-tabs').swMark = 1");
   const segment = (key) => `document.querySelector('.maintenance-views a[href*="view=${key}"]')`;
   await page.evaluate(`${segment("panels")}.click()`);
@@ -67,16 +77,16 @@ test("mantenimiento: cambiar de vista o de tarea en Paneles cambia solo la lista
   // «Cambiar» cada cuánto: la pestaña Programación, con el foco en el desplegable de esa tarea
   await page.evaluate("document.querySelector('.mv-pdetail a[href=\"#f-schedule-ipban_prune\"]').click()");
   await page.waitFor("document.activeElement && document.activeElement.name === 'schedule_ipban_prune'");
-  await page.evaluate("[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Tareas programadas').click()");
+  await tasksTab();
   await page.evaluate(`${segment("compact")}.click()`);
   await page.waitFor("document.querySelector('.maintenance-tasks-view').dataset.view === 'compact'");
   noErrors(page);
 });
 test("mantenimiento: cambiar de diseño en Programación cambia solo su tarjeta y el formulario sigue contando bien", async () => {
   await page.go(`${BASE}/admin/settings/maintenance?sview=table`);
-  await page.evaluate("[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Programación').click()");
+  await openTab("Programación", "schedule");
   const tabs = await page.evaluate("[...document.querySelectorAll('.js-tabs .tabs .tab')].map((b) => b.textContent).join('|')");
-  assert.equal(tabs, "Tareas programadas|Programación|En segundo plano|Servicios|Base de datos");
+  assert.equal(tabs, "Ahora|Tareas programadas|Programación|En segundo plano|Servicios|Base de datos|Cuánto se guarda");
   await page.evaluate("window.__misma = 1");
   const sview = (key) => `document.querySelector('.sched-views a[href*="sview=${key}"]')`;
   await page.evaluate(`${sview("groups")}.click()`);
@@ -146,7 +156,7 @@ test("mantenimiento: cambiar de diseño en Programación cambia solo su tarjeta 
   // Y al revés, desde la tarjeta de Entra ID (navegación sin recargar): «Revisar las cuentas» abre Programación con la
   // tarea a la vista, aunque la pestaña recordada de Mantenimiento sea otra
   await page.go(`${BASE}/admin/settings/maintenance`);
-  await page.evaluate("[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Tareas programadas').click()");
+  await tasksTab();
   await page.go(`${BASE}/admin/settings/auth`);
   await page.evaluate("document.querySelector('a[href*=\"#f-schedule-directory_sync\"]').click()");
   // (las pestañas, ya montadas por forms.js: antes se ven todas y la fila también estaría a la vista)
@@ -154,7 +164,7 @@ test("mantenimiento: cambiar de diseño en Programación cambia solo su tarjeta 
     + " && document.querySelector('.js-tabs .tabs .tab.active')?.textContent === 'Programación'"
     + " && (() => { const r = document.getElementById('f-schedule-directory_sync'); return !!r && r.offsetParent !== null; })()");
   // Elegir otra pestaña quita el ancla de la dirección: F5 se queda en la elegida
-  await page.evaluate("[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Tareas programadas').click()");
+  await tasksTab();
   assert.equal(await page.evaluate("location.hash"), "");
   await page.go(await page.evaluate("location.href"));
   assert.equal(await page.evaluate("document.querySelector('.js-tabs .tabs .tab.active').textContent"), "Tareas programadas");
@@ -162,6 +172,7 @@ test("mantenimiento: cambiar de diseño en Programación cambia solo su tarjeta 
 });
 test("mantenimiento: elegir varias tareas y ejecutarlas juntas, con una línea por tarea en el resultado", async () => {
   await page.go(`${BASE}/admin/settings/maintenance`);
+  await tasksTab();
   const run = "document.getElementById('maintenance-run-selected')";
   assert.ok(await page.evaluate(`${run}.disabled`), "sin elegir ninguna no se puede");
   for (const name of ["cleanup", "ipban_prune"]) await page.evaluate(`document.querySelector('#task-${name} .maintenance-check').click()`);
@@ -187,11 +198,44 @@ test("mantenimiento: elegir varias tareas y ejecutarlas juntas, con una línea p
   await page.waitFor(`!${history}`);
   noErrors(page);
 });
+test("mantenimiento: solo la pestaña abierta viene pintada; las demás llegan al abrirlas y la dirección dice cuál", async () => {
+  await page.go(`${BASE}/admin/settings/maintenance?mtab=now`);
+  assert.ok(await page.evaluate(loaded("now")), "la abierta, entera");
+  assert.ok(await page.evaluate("document.getElementById('mt-keep').hasAttribute('data-tab-load')"), "las demás, un hueco");
+  await page.evaluate("window.__misma = 1");
+  await openTab("Cuánto se guarda", "keep");
+  assert.match(await page.evaluate("location.search"), /mtab=keep/);
+  assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar la web");
+  assert.ok(await page.evaluate("!!document.querySelector('#db-keep input[name=notify_history_days]')"));
+  // Un enlace a un campo de una pestaña sin traer (#f-…) la abre y lleva a él
+  await page.go(`${BASE}/admin/settings/maintenance?mtab=now#f-notifications-history_days`);
+  await page.waitFor(`${loaded("keep")} && document.querySelector('.js-tabs .tabs .tab.active').textContent === 'Cuánto se guarda'`);
+  noErrors(page);
+});
 test("información: versión, servidor, base de datos, carpetas y componentes, sin errores", async () => {
   await page.go(`${BASE}/admin/settings/system`);
   const text = await page.evaluate("document.body.textContent");
   for (const want of ["Esta instalación", "Hora del servidor", "Esquema", "Carpetas", "Componentes"]) {
     assert.ok(text.includes(want), want);
   }
+  noErrors(page);
+});
+test("mantenimiento → Servicios: el interruptor pregunta en una ventana; cerrado, su franja y «Abrir ahora», sin recargar", async () => {
+  await page.go(`${BASE}/admin/settings/maintenance`);
+  await openTab("Servicios", "services");
+  await page.evaluate("window.__misma = 1");
+  const row = (n) => `document.querySelectorAll('#service-closures li.svc-row')[${n}]`;
+  await page.click("#service-closures li.svc-row:first-child summary.svc-switch");
+  const modal = "document.querySelector('dialog.sw-modal[open] .svc-close-box')";
+  await page.waitFor(`!!${modal} && ${modal}.querySelector('.svc-close-title').textContent === 'Cerrar WebDAV'`);
+  assert.ok(await page.evaluate(`!${row(0)}.querySelector('details').open`), "el formulario no se despliega en la fila");
+  await page.evaluate(`(() => { const f = ${modal}.querySelector('form'); f.querySelector('input[name=reason]').value = 'Cambio de discos';
+    f.querySelector('button[type=submit]').click(); })()`);
+  await page.waitFor(`!${modal} && ${row(0)}.classList.contains('is-closed') && ${row(0)}.textContent.includes('Cambio de discos')`);
+  assert.match(await page.evaluate("document.querySelector('#maint-band').textContent"), /cerrado: WebDAV/);
+  await page.evaluate(`[...${row(0)}.querySelectorAll('.svc-strip button')].find((b) => b.textContent.includes('Abrir ahora')).click()`);
+  await page.waitFor(`!${row(0)}.classList.contains('is-closed')`);
+  assert.match(await page.evaluate("document.querySelector('#service-closures table').textContent"), /lo abrió/);
+  assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar la web");
   noErrors(page);
 });

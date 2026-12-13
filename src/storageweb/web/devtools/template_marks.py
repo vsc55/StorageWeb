@@ -1,6 +1,10 @@
 """Las plantillas que se pintan: su tiempo, su contexto y su fichero; y con ``_DevTemplate``, una marca invisible
 (``<!--sw-tpl nombre-->`` … ``<!--/sw-tpl nombre-->``) alrededor de cada plantilla y bloque para que el panel diga
 de dónde sale un elemento.
+
+El contexto de cada plantilla no va en la página: se guardan las variables tal cual (una copia superficial, sin
+convertir) de las últimas :data:`KEPT_REQUESTS` peticiones, y ``/_dev/contexts/<id>?name=`` las convierte y tapa
+cuando el panel las abre. Convertirlas todas en cada página costaba (Mantenimiento: unos 190 ms y 290 KB de HTML).
 """
 from __future__ import annotations
 
@@ -8,12 +12,17 @@ import inspect
 from pathlib import Path
 import time
 
-from flask import current_app
+from collections import OrderedDict
+
+from flask import abort, current_app, jsonify, request
 import jinja2
 import jinja2.runtime
 
-from .common import CONTEXT_KEYS, _notes
+from .common import CONTEXT_KEYS, _lock, _notes, bp
 from .masking import _masked
+
+KEPT_REQUESTS = 10            # las peticiones de las que se guarda el contexto de sus plantillas
+_kept: OrderedDict[int, dict] = OrderedDict()
 
 
 def _marked(func, label: str):
@@ -79,8 +88,8 @@ def _before_template(_app, template, context):
 
 
 def _context_of(context: dict) -> dict:
-    """Las variables que recibe una plantilla (no las funciones ni los módulos), con su forma y los secretos
-    tapados."""
+    """Las variables que recibe una plantilla (no las funciones ni los módulos), tal cual: se convierten y tapan
+    cuando se piden (:func:`context_json`)."""
     out = {}
     for key in sorted(context):
         value = context[key]
@@ -89,8 +98,39 @@ def _context_of(context: dict) -> dict:
         if len(out) >= CONTEXT_KEYS:
             out["…"] = f"{len(context) - CONTEXT_KEYS} más"
             break
-        out[key] = _masked(key, value)
+        out[key] = value
     return out
+
+
+def keep(entry: int, contexts: dict) -> None:
+    """Guarda el contexto de las plantillas de una petición (el registro de la petición, al acabar)."""
+    if not contexts:
+        return
+    with _lock:
+        _kept[entry] = contexts
+        while len(_kept) > KEPT_REQUESTS:
+            _kept.popitem(last=False)
+
+
+def counts(contexts: dict) -> dict[str, int]:
+    """Lo que va en la página: cuántas variables recibe cada plantilla."""
+    return {name: len(found) for name, found in contexts.items()}
+
+
+def context_json(name: str, found: dict) -> dict:
+    """Las variables de una plantilla con su forma y los secretos tapados."""
+    return {key: value if key == "…" else _masked(key, value) for key, value in found.items()}
+
+
+@bp.get("/_dev/contexts/<int:entry>")
+def template_context(entry: int):
+    """Lo que recibió una plantilla (``?name=``) en la petición ``entry`` (de las últimas guardadas)."""
+    name = request.args.get("name", "")
+    with _lock:
+        found = (_kept.get(entry) or {}).get(name)
+    if found is None:
+        abort(404)
+    return jsonify(name=name, vars=context_json(name, found))
 
 
 def _after_template(_app, template, context):

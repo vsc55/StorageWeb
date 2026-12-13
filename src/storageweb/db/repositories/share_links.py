@@ -182,6 +182,14 @@ def log_event(conn: Connection, link, event: str, *, path: str | None = None, ip
     conn.commit()
 
 
+def last_visit(conn: Connection) -> str | None:
+    """Cuándo entró alguien por última vez por un enlace público (abrirlo, descargar, subir): de la más nueva hacia
+    atrás, sin recorrer la tabla."""
+    row = conn.execute("SELECT at FROM share_link_events WHERE event IN ('opened', 'download', 'zip', 'upload', "
+                       "'unlocked') ORDER BY id DESC LIMIT 1").fetchone()
+    return row[0] if row else None
+
+
 def events(conn: Connection, link_uid: str, limit: int = 2000) -> list:
     return conn.execute("SELECT * FROM share_link_events WHERE link_uid = ? ORDER BY at DESC, id DESC LIMIT ?",
                         (link_uid, limit)).fetchall()

@@ -19,6 +19,7 @@ from flask import abort, g, jsonify, request
 
 from .common import (MASKED_TABLES, MAX_SQL, PACKAGE, PROFILE_ROWS, REPEATED, SLOW_SQL_MS, _ids, _lock, _notes,
     _profiling, _recent, bp)
+from .template_marks import keep
 
 
 _MASKED_SQL = re.compile(r"\b(" + "|".join(MASKED_TABLES) + r")\b", re.I)
@@ -213,6 +214,7 @@ def _record(notes: dict, status: int) -> dict:
         record["profile"] = profile
     with _lock:
         _recent.append(record)
+    keep(notes["id"], notes["contexts"])            # el contexto de sus plantillas, para verlo si se pide
     return record
 
 

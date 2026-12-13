@@ -322,6 +322,16 @@ def duration_since(iso: str | None) -> str:
     return "" if when is None else format_duration((utcnow() - when).total_seconds())
 
 
+def duration_since_short(iso: str | None) -> str:
+    """Como :func:`duration_since`, pero corto: «6 h», «3 min» (una cifra grande, como la de *Última copia*)."""
+    from .clock import parse_iso, utcnow  # noqa: PLC0415
+    when = parse_iso(iso)
+    if when is None:
+        return ""
+    seconds = max((utcnow() - when).total_seconds(), 1)
+    return _babel_format_timedelta(timedelta(seconds=seconds), format="short", locale=get_locale())
+
+
 def duration_until(iso: str | None) -> str:
     """Cuánto falta para una fecha guardada (ISO, UTC), sin dirección: «7 días» (para «en %(time)s»); «» sin fecha, si
     no se entiende o si ya pasó."""

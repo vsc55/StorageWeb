@@ -8,11 +8,12 @@ ajustes efectivos (``cfg["service_closures"]``, como los modos de las ubicacione
 consultarlo, y cambiarlo cambia su revisión, que se mira con la de los ajustes."""
 from __future__ import annotations
 
+import json
 from sqlite3 import Connection
 
 from .. import alerts
 from ...settings import store
-from ...clock import iso_in, now_iso
+from ...clock import iso_in, now_iso, parse_iso
 from ...i18n import _, _l, format_datetime
 
 # Los servicios en los que puede valer un bloqueo de IP (``ip_rules.services``, vacío = todos). «api» es todo lo que hace
@@ -105,6 +106,63 @@ def closed_text(service: str, entry: dict) -> str:
     if entry.get("until"):
         text += " " + _("Back around %(time)s.", time=format_datetime(entry["until"]))
     return text
+
+
+HISTORY = 10                 # *Mantenimiento → Servicios*: los últimos cierres
+HISTORY_ROWS = 300           # lo que se lee de la auditoría para juntarlos
+
+
+def _parse(detail: str) -> tuple[str, str | None, str]:
+    """El detalle de ``service_closed`` (:func:`detail`): el servicio, su hora de vuelta y el motivo."""
+    words = (detail or "").split(" ")
+    service, rest = (words[0], words[1:]) if words else ("", [])
+    until = rest[0][len("until="):] if rest and rest[0].startswith("until=") else None
+    return service, until, " ".join(rest[1:] if until else rest)
+
+
+def history(conn: Connection, limit: int = HISTORY) -> list[dict]:
+    """Los últimos cierres, de la auditoría (``service_closed`` y ``service_opened``), lo más reciente primero: cuál,
+    cuándo y quién, el motivo, hasta cuándo, cuánto duró (``lasted``, segundos) y cómo acabó (``end``: ``open`` = en curso, ``manual`` =
+    abierto a mano, por quién, ``timer`` = se abrió solo a su hora). Cerrar uno ya cerrado (alargarlo, cambiar su
+    motivo) sigue siendo el mismo cierre."""
+    from .. import audit  # noqa: PLC0415 (audit importa de aquí al cargar los módulos de core)
+    rows = audit.recent(conn, limit=HISTORY_ROWS, actions=("service_closed", "service_opened"))
+    current: dict[str, dict] = {}
+    out: list[dict] = []
+    now = now_iso()
+    for row in reversed(rows):                 # de la más antigua a la más nueva
+        service = row["target"] or ""
+        if row["action"] == "service_closed":
+            _service, until, reason = _parse(row["detail"] or "")
+            entry = current.get(service)
+            if entry is not None and (not entry["until"] or entry["until"] > row["ts"]):
+                entry.update(until=until, reason=reason or entry["reason"])     # el mismo cierre, alargado
+                continue
+            entry = {"service": service, "label": SERVICE_LABELS.get(service, service), "at": row["ts"],
+                     "by": row["username"] or "", "uid": row["user_uid"], "reason": reason, "until": until,
+                     "end": "open", "ended": None, "opened_by": "", "opened_uid": None}
+            current[service] = entry
+            out.append(entry)
+        else:
+            entry = current.pop(service, None)
+            if entry is not None and not (entry["until"] and entry["until"] <= row["ts"]):
+                entry.update(end="manual", ended=row["ts"], opened_by=row["username"] or "", opened_uid=row["user_uid"])
+    for entry in out:
+        if entry["end"] == "open" and entry["until"] and entry["until"] <= now:
+            entry.update(end="timer", ended=entry["until"])
+        start, end = parse_iso(entry["at"]), parse_iso(entry["ended"]) if entry["ended"] else None
+        entry["lasted"] = (end - start).total_seconds() if start and end else None
+    return list(reversed(out))[:limit]
+
+
+def preview(service: str, entry: dict | None) -> dict:
+    """Lo que ve quien llega a ``service`` cerrado (el de ahora, o uno de ejemplo de una hora si está abierto): el
+    texto (:func:`closed_text`) y cómo llega: una página (los enlaces), texto (WebDAV) o JSON (la API)."""
+    entry = entry or {"reason": "", "until": iso_in(minutes=60)}
+    text = closed_text(service, entry)
+    kind = {"dav": "text", "api": "json", "links": "page"}.get(service, "page")
+    return {"service": service, "label": SERVICE_LABELS[service], "kind": kind, "text": text,
+            "json": json.dumps({"error": text}, ensure_ascii=False), "example": entry.get("at") is None}
 
 
 @alerts.source("service_closures", order=62)

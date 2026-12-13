@@ -4,12 +4,32 @@
 {% import "admin/settings/maintenance/_views.html" as mv with context %}
 {% import "admin/settings/maintenance/_schedule.html" as ms with context %}
 {% block section %}
-{# Sistema → Mantenimiento (web/views/settings/maintenance.py): las tareas programadas (la última vez, lo que
+{# Sistema → Mantenimiento (web/views/settings/maintenance.py): lo que ha hecho el mantenimiento en un periodo
+   (Ahora), las tareas programadas (la última vez, lo que
    encontraron, su historial y «Ejecutar ahora», en segundo plano), cada cuánto se ejecuta cada una (Programación:
-   maintenance.schedule), los servicios que se paran durante un mantenimiento (Servicios) y la base de datos #}
-<div class="js-tabs">
-<fieldset class="tab-panel">
-  <legend>{{ _("Scheduled tasks") }}</legend>
+   maintenance.schedule), lo que corre ahora en el servicio (En segundo plano), los servicios que se paran durante un
+   mantenimiento (Servicios), la base de datos y cuánto se guarda de cada cosa; arriba, en todas, la banda con cómo está todo #}
+{#- Solo la pestaña abierta se pinta entera (views/settings/maintenance.open_tab); las demás, un hueco que trae su
+    contenido al abrirla (admin/forms.js, data-tab-load: esta página con ?mtab=), con lo que su pestaña dice sin
+    pintarla: los ajustes cambiados (data-tab-changed), sus anclas (data-tab-anchors) y su punto. Al abrir una, forms.js
+    pone su ?mtab= en la dirección (data-tab-param): F5 y lo que se renueva sin recargar la piden a ella #}
+{% macro tab_head(key) -%}
+{%- set t = maint_tabs[key] -%}
+<fieldset class="tab-panel" data-tab-key="{{ key }}"{% if t.changed %} data-tab-changed="{{ t.changed }}"{% endif %}{% if t.anchors %} data-tab-anchors="{{ t.anchors }}"{% endif %}{% if t.state %} data-tab-state="warn" data-tab-state-text="{{ t.state }}"{% endif %}>
+  <legend>{{ t.label }}</legend>
+{%- endmacro %}
+{% macro lazy(key) -%}
+<div class="mt-tab" id="mt-{{ key }}" data-tab-load="{{ maint_tabs[key].url }}" aria-busy="true"><p class="muted small mt-tab-loading">{{ _("Loading…") }}</p></div>
+{%- endmacro %}
+{% include "admin/settings/maintenance/_band.html" %}
+<div class="js-tabs maint-tabs" data-tab-param="mtab">
+{{ tab_head('now') }}
+{% if maint_tab == 'now' %}<div class="mt-tab" id="mt-now">
+{% include "admin/settings/maintenance/_now.html" %}
+</div>{% else %}{{ lazy('now') }}{% endif %}
+</fieldset>
+{{ tab_head('tasks') }}
+{% if maint_tab == 'tasks' %}<div class="mt-tab" id="mt-tasks">
 <section class="card" aria-labelledby="tasks-title">
   <h3 class="card-title" id="tasks-title">{{ _("Scheduled tasks") }}</h3>
   <p class="muted small">{{ _("The service runs them by itself, each one when it is due (the scheduler looks every few seconds, also when nobody is using the web); how often, in the Schedule tab. «Run now» does it once without waiting and all the way through, in the background: you see how it is going and what it found, and you can keep working or go to another page meanwhile. The cleanups and checks are safe to repeat.") }}</p>
@@ -64,9 +84,10 @@
   {% else %}<p class="muted">{{ _("It has not run yet.") }}</p>{% endif %}
 </section>
 {% endif %}
+</div>{% else %}{{ lazy('tasks') }}{% endif %}
 </fieldset>
-<fieldset class="tab-panel">
-  <legend>{{ _("Schedule") }}</legend>
+{{ tab_head('schedule') }}
+{% if maint_tab == 'schedule' %}<div class="mt-tab" id="mt-schedule">
 {{ form_start() }}
   <div class="card" id="schedule-card">
     <h3 class="card-title">{{ _("How often each task runs") }} {{ origin('maintenance.schedule') }}</h3>
@@ -102,77 +123,29 @@
   </div>
 {{ save_bar() }}
 </form>
+</div>{% else %}{{ lazy('schedule') }}{% endif %}
 </fieldset>
-<fieldset class="tab-panel">
-  <legend>{{ _("In the background") }}</legend>
-{# Lo que corre ahora en el servicio: el programador, las tareas en segundo plano de todos y los hilos #}
-{% set bg = background %}
-<section class="card" aria-labelledby="scheduler-title">
-  <h3 class="card-title" id="scheduler-title">{{ _("Task scheduler") }}
-    {% if bg.scheduler.running %}<span class="pill tone-ok">{{ _("Running") }}</span>{% else %}<span class="pill tone-off">{{ _("Not running") }}</span>{% endif %}</h3>
-  {% if bg.scheduler.running %}
-  <dl class="kv">
-    <dt>{{ _("Started") }}</dt><dd>{{ bg.scheduler.started_rel }}</dd>
-    <dt>{{ _("Looks every") }}</dt><dd>{{ ngettext("%(num)s second", "%(num)s seconds", bg.scheduler.every|int) }}</dd>
-    <dt>{{ _("Last round") }}</dt><dd>{{ bg.scheduler.last_rel or _("Not yet") }}{% if bg.scheduler.last_ran %} · {{ bg.scheduler.last_ran|join(', ') }}{% elif bg.scheduler.last %} · <span class="muted">{{ _("nothing was due") }}</span>{% endif %}</dd>
-    <dt>{{ _("Next round") }}</dt><dd>{{ bg.scheduler.next_rel }}</dd>
-  </dl>
-  {% else %}
-  <p class="muted small">{{ _("It runs with the service (storageweb serve or the Windows service), not in this process: here the tasks only run with «Run now».") }}</p>
-  {% endif %}
-</section>
-<section class="card section-gap" aria-labelledby="jobs-title">
-  <h3 class="card-title" id="jobs-title">{{ _("Background tasks") }}</h3>
-  <p class="muted small">{{ _("What people started (delete, move or copy several items, the trash, «Run now»): the ones running and the ones that just finished.") }}</p>
-  {% if bg.jobs %}
-  <div class="table-scroll">
-  <table class="files small" data-table="maintenance-jobs">
-    <thead><tr><th>{{ _("What") }}</th><th>{{ _("Who") }}</th><th>{{ _("Status") }}</th><th>{{ _("How it is going") }}</th><th>{{ _("Started") }}</th><th>{{ _("Took") }}</th></tr></thead>
-    <tbody>
-      {% for j in bg.jobs %}
-      <tr><td><strong>{{ j.what }}</strong>{% if j.where %}<br><span class="muted small">{{ j.where }}</span>{% endif %}</td>
-        <td>{{ j.who }}</td>
-        <td><span class="pill tone-{{ {'running': 'run', 'done': 'ok', 'cancelled': 'warn'}.get(j.state, 'bad') }}">{{ j.state_label }}</span></td>
-        <td>{{ j.progress }}{% if j.current %}<br><span class="muted small">{{ j.current }}</span>{% endif %}</td>
-        <td class="nowrap">{{ j.started }}</td><td class="nowrap">{{ j.elapsed }}</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  </div>
-  {% else %}<p class="muted">{{ _("None right now.") }}</p>{% endif %}
-</section>
-<section class="card section-gap" aria-labelledby="threads-title">
-  <h3 class="card-title" id="threads-title">{{ _("Service threads") }}</h3>
-  {% if bg.threads %}
-  <div class="table-scroll">
-  <table class="files small" data-table="maintenance-threads">
-    <thead><tr><th>{{ _("What it does") }}</th><th>{{ _("Status") }}</th><th>{{ _("Name") }}</th></tr></thead>
-    <tbody>{% for th in bg.threads %}<tr><td>{{ th.what }}</td><td class="muted">{{ th.detail or '—' }}</td><td><code>{{ th.name }}</code></td></tr>{% endfor %}</tbody>
-  </table>
-  </div>
-  {% else %}<p class="muted">{{ _("No threads right now.") }}</p>{% endif %}
-</section>
+{{ tab_head('background') }}
+{% if maint_tab == 'background' %}<div class="mt-tab" id="mt-background">
+{% include "admin/settings/maintenance/_background.html" %}
+</div>{% else %}{{ lazy('background') }}{% endif %}
 </fieldset>
-<fieldset class="tab-panel"{% if services_state %} data-tab-state="warn" data-tab-state-text="{{ services_state }}"{% endif %}>
-  <legend>{{ _("Services") }}</legend>
+{{ tab_head('services') }}
+{% if maint_tab == 'services' %}<div class="mt-tab" id="mt-services">
   {% include "admin/settings/maintenance/_services.html" %}
+</div>{% else %}{{ lazy('services') }}{% endif %}
 </fieldset>
-<fieldset class="tab-panel">
-  <legend>{{ _("Database") }}</legend>
-<section class="card" aria-labelledby="db-title">
-  <h3 class="card-title" id="db-title">{{ _("Database") }}</h3>
-  <dl class="kv section-gap">
-    <dt>{{ _("Size") }}</dt><dd>{{ db.size|filesize }}</dd>
-    <dt>{{ _("Audit entries") }}</dt><dd>{{ db.tables.audit_log }}{% if db.audit_oldest %} <span class="muted small">({{ _("since %(date)s", date=db.audit_oldest|datetime) }})</span>{% endif %}</dd>
-    <dt>{{ _("Users") }}</dt><dd>{{ db.tables.users }}</dd>
-    <dt>{{ _("Open sessions") }}</dt><dd>{{ db.tables.sessions }}</dd>
-    <dt>{{ _("API tokens") }}</dt><dd>{{ db.tables.api_tokens }}</dd>
-  </dl>
-  <div class="form-actions section-gap">
-    {{ post_button(url_for('settings.maintenance_vacuum'), _("Compact the database"), icon='package') }}
-  </div>
-</section>
+{{ tab_head('database') }}
+{% if maint_tab == 'database' %}<div class="mt-tab" id="mt-database">
+{% include "admin/settings/maintenance/_database.html" %}
+</div>{% else %}{{ lazy('database') }}{% endif %}
+</fieldset>
+{{ tab_head('keep') }}
+{% if maint_tab == 'keep' %}<div class="mt-tab" id="mt-keep">
+{% include "admin/settings/maintenance/_retention.html" %}
+</div>{% else %}{{ lazy('keep') }}{% endif %}
 </fieldset>
 </div>
 {% endblock %}
-{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/maintenance.js') }}"></script>{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/maintenance.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/audit-settings.js') }}"></script>{% endblock %}

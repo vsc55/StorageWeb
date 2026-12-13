@@ -17,18 +17,20 @@ from datetime import datetime, timedelta
 from babel.dates import get_day_names
 from babel.lists import format_list
 
-from flask import abort, flash, g, jsonify, request
+from flask import abort, flash, g, jsonify, render_template, request, session, url_for
 
-from ....clock import parse_iso, utcnow
-from ....core import ipban, jobs, maintenance, people
+from ....clock import local_today, parse_iso, utcnow, zone_of
+from ....core.audit import page as audit_page
+from ....core import audit, database, ipban, jobs, links, maintenance, maintenance_now, people, periods
 from ....settings import ConfigError, fields
 from ....settings.checks import calendar_spec
-from ....i18n import (_, _l, format_age, format_datetime, format_duration, format_number, format_size, format_until,
-                      get_locale, ngettext)
+from ....i18n import (_, _l, format_age, format_datetime, format_day, format_duration, format_number, format_size,
+                      format_time, format_until, get_locale, ngettext)
 from ... import forms, nav, search
-from ...context import boot_config, get_db, settings
+from ...context import boot_config, get_db, runtime, settings
 from ...guards import admin_required, audit_event, wants_json
 from ..jobs import link_figures, start_maintenance, task_links
+from . import retention
 from . import bp
 from .common import BLOCK_FOR, action_done, form_int, to_section
 
@@ -38,10 +40,69 @@ def _page_of(key: str):
     return next((page for zone in nav.ZONES for page in zone.pages if page.key == key), None)
 
 
-def context(cfg: dict, state: dict) -> dict:
-    """Lo que enseña la página: cada tarea con cada cuánto (horas; 0 = desactivada), la última vez, lo último que
-    encontró y si está en marcha; lo de la pestaña *Programación* (las opciones, o la página del ajuste del que
-    depende); con ``?history=<tarea>``, su historial (sin JavaScript); y la base de datos."""
+# Las pestañas de la página. Solo se pinta entera la abierta (:func:`open_tab`); las demás, un hueco que trae su
+# contenido al abrirla (admin/forms.js, data-tab-load: la página con ``?mtab=<pestaña>``). Cada hueco dice lo que su
+# pestaña necesita sin pintarla: los ajustes cambiados que tiene (el número de la pestaña) y las anclas de dentro
+# (#f-…, #task-…: un enlace de otra página la abre)
+TABS = (("now", _l("Now")), ("tasks", _l("Scheduled tasks")), ("schedule", _l("Schedule")),
+        ("background", _l("In the background")), ("services", _l("Services")), ("database", _l("Database")),
+        ("keep", _l("How long it is kept")))
+TAB_KEYS = tuple(key for key, _label in TABS)
+# Los parámetros de la dirección que son de una pestaña (sus vistas, su periodo): la que se pinta entera
+TAB_ARGS = {"nview": "now", "mperiod": "now", "view": "tasks", "task": "tasks", "history": "tasks", "sview": "schedule",
+            "stask": "schedule", "kview": "keep"}
+TAB_KEY = "maintenance_tab"        # la sesión: la última abierta (sin ?mtab=, al volver a la página)
+
+
+def _tab_of_field(path: str) -> str | None:
+    """La pestaña donde está un ajuste de esta página (un error al guardar abre la suya)."""
+    if path in retention.PATHS:
+        return "keep"
+    return "schedule" if path.startswith("maintenance.") else None
+
+
+def open_tab(error_field: str | None = None) -> str:
+    """La pestaña que se pinta entera: la pedida (``?mtab=``), la de los parámetros de su vista, la del campo con un
+    error o la última abierta (se recuerda en la sesión)."""
+    asked = request.args.get("mtab")
+    if asked not in TAB_KEYS:
+        asked = next((tab for arg, tab in TAB_ARGS.items() if arg in request.args), None)
+    if asked is None and error_field:
+        asked = _tab_of_field(error_field)
+    if asked in TAB_KEYS:
+        session[TAB_KEY] = asked
+        return asked
+    kept = session.get(TAB_KEY)
+    return kept if kept in TAB_KEYS else TAB_KEYS[0]
+
+
+def _tabs(cfg: dict, tab: str, rows: list[dict], services_state: str) -> dict[str, dict]:
+    """Lo de cada pestaña para la plantilla: su nombre, si se pinta entera, la dirección que trae su contenido, los
+    ajustes cambiados que tiene (los guardados desde la web: los que tienen «Restablecer») y sus anclas."""
+    modified = runtime().modified_paths(get_db(), cfg)
+    origins = runtime().origins(get_db(), cfg)
+    own = {f for f in fields.FIELDS if fields.page_of(f) == "maintenance"}
+    changed: dict[str, set[str]] = {}
+    for path in modified:
+        field = next((f for f in own if path == f or path.startswith(f + ".")), None)
+        if field and origins.get(path, "web") == "web":
+            changed.setdefault(_tab_of_field(field) or "", set()).add(field)
+    anchors = {"tasks": ["task-history", *("task-" + r["name"] for r in rows)], "services": ["service-closures"],
+               "schedule": ["f-" + f.replace(".", "-") for f in own if _tab_of_field(f) == "schedule"] +
+               ["f-schedule-" + r["name"] for r in rows],
+               "keep": ["f-" + f.replace(".", "-") for f in retention.PATHS]}
+    return {key: {"key": key, "label": label, "eager": key == tab,
+             "url": url_for("settings.section", name="maintenance", mtab=key),
+             "changed": " ".join(sorted(changed.get(key, ()))), "anchors": " ".join(anchors.get(key, ())),
+             "state": services_state if key == "services" else ""} for key, label in TABS}
+
+
+def context(cfg: dict, state: dict, error_field: str | None = None) -> dict:
+    """Lo que enseña la página: la banda (en todas) y lo de la pestaña abierta (:func:`open_tab`); las demás se traen
+    al abrirlas. Cada tarea con cada cuánto (horas; 0 = desactivada), la última vez, lo último que encontró y si está
+    en marcha (la banda, *Tareas programadas* y *Programación*); con ``?history=<tarea>``, su historial (sin
+    JavaScript); la base de datos, lo que corre, los servicios y cuánto se guarda, solo en su pestaña."""
+    tab = open_tab(error_field)
     results = state.get(maintenance.RESULTS_KEY) or {}
     tones = maintenance.recent_tones(get_db())
     rows = []
@@ -79,8 +140,7 @@ def context(cfg: dict, state: dict) -> dict:
                      "group": t.group,
                      "group_label": GROUPS.get(t.group, GROUPS["other"]), "tones": tones.get(t.name, []),
                      "details": details})
-    boot = boot_config()
-    shown = request.args.get("history", "")
+    shown = request.args.get("history", "") if tab == "tasks" else ""
     history = None
     if shown:
         task = maintenance.find_task(shown)
@@ -94,21 +154,165 @@ def context(cfg: dict, state: dict) -> dict:
     # Paneles: la elegida (también una que se programa en otra página: dice dónde), si no la primera de aquí
     stask = next((r for r in rows if r["name"] == request.args.get("stask")), None) or \
         next((r for r in rows if r["configurable"]), None)
-    if stask and sview == "panels":
+    if stask and sview == "panels" and tab == "schedule":
         stask["timeline"] = _timeline(stask, maintenance.find_task(stask["name"]), cfg)
     # La vista Agenda: lo que viene (por la próxima vez), lo último que corrió y las que solo van a mano
     agenda = {"next": sorted((r for r in rows if r["hours"] or r["running"]), key=lambda r: r["next_at"]),
               "latest": sorted((r for r in rows if r["last"]), key=lambda r: r["last"], reverse=True),
               "off": [r for r in rows if not r["hours"]]}
-    return {"tasks": rows, "agenda": agenda, "active": sum(1 for r in rows if r["hours"]), "history": history,
-            "background": background_context(), "sview": sview, "schedule_views": SCHEDULE_VIEWS,
-            "stask": stask, "week_days": _week_days(), "week_letters": _week_days("narrow"),
-            "server_tz": maintenance.server_tz_label(),
-            "views": VIEWS, "view": view, "chosen": chosen,
-            "chosen_runs": _runs(chosen["name"], 5) if chosen and view == "panels" else [],
-            "groups": [(key, label, [r for r in rows if r["group"] == key]) for key, label in GROUPS.items()
-                       if any(r["group"] == key for r in rows)],
-            "db": maintenance.db_stats(get_db(), boot["database"]), "maint_state": state}
+    db = db_context(cfg, state) if tab == "database" else None
+    services = services_context(cfg) if tab == "services" else \
+        {"services_state": _services_state(ipban.closures(cfg))}
+    out = {"tasks": rows, "agenda": agenda, "db_check_task": database.CHECK_TASK,
+           "db_vacuum_task": database.VACUUM_TASK, "active": sum(1 for r in rows if r["hours"]), "history": history,
+           "sview": sview, "schedule_views": SCHEDULE_VIEWS,
+           "stask": stask, "week_days": _week_days(), "week_letters": _week_days("narrow"),
+           "server_tz": maintenance.server_tz_label(),
+           "views": VIEWS, "view": view, "chosen": chosen,
+           "chosen_runs": _runs(chosen["name"], 5) if chosen and view == "panels" and tab == "tasks" else [],
+           "groups": [(key, label, [r for r in rows if r["group"] == key]) for key, label in GROUPS.items()
+                      if any(r["group"] == key for r in rows)],
+           "db": db, "maint_band": band_context(cfg, rows, db["size"] if db else None), "maint_state": state,
+           "maint_tab": tab, "maint_tabs": _tabs(cfg, tab, rows, services["services_state"]), **services}
+    if tab == "now":
+        out["maint_now"] = now_context(cfg, state)
+    if tab == "background":
+        out["background"] = background_context()
+    if tab == "keep":
+        out.update(keep_context(cfg, state))
+    return out
+
+
+def keep_context(cfg: dict, state: dict | None = None) -> dict:
+    """La pestaña *Cuánto se guarda* (views/settings/retention.py): los temas con sus límites y lo que hay de cada uno
+    (core/database.retention_facts, más las miniaturas del disco), la vista (``kview``: Lista y ficha, Interruptor o
+    Tabla; se recuerda) y lo de la auditoría (cuántas entradas borraría lo escrito)."""
+    from ....core.preview import thumbnails  # noqa: PLC0415
+    conn = get_db()
+    facts = database.retention_facts(conn, cfg, state)
+    thumbs = thumbnails.usage(boot_config()["data_dir"])["count"]
+    facts["preview.thumbnail_unused_days"] = {"count": thumbs, "oldest": None, "would": None,
+                                              "text": ngettext("%(num)s thumbnail", "%(num)s thumbnails", thumbs)}
+    view = forms.remembered("kview", "maintenance_keep_view", list(retention.VIEWS), "panels")
+    groups = retention.rows(cfg, facts)
+    for g in groups:
+        key = retention.PAGES.get(g["icon"], "")
+        zone = next((z for z in nav.ZONES for page in z.pages if page.key == key), None) if key else None
+        page = _page_of(key) if key else None
+        g["url"], g["page_label"] = (page.url(), page.label) if page else ("", "")
+        g["zone_label"] = zone.label if zone else ""
+    return {"retention_groups": groups, "audit_retention": audit_page.retention(conn, cfg),
+            "keep_view": view, "keep_views": retention.VIEW_LABELS, "keep_view_icons": retention.VIEW_ICONS,
+            "keep_icons": retention.NOTE_ICONS}
+
+
+def now_context(cfg: dict, state: dict | None = None) -> dict:
+    """La pestaña *Ahora* (core/maintenance_now): el periodo (``mperiod``) y la vista (``nview``: Resumen o
+    Cuadrícula), los dos recordados, y lo de ese periodo con los textos ya hechos (tiempo, quién)."""
+    period = forms.remembered("mperiod", "maintenance_period", list(periods.PERIODS), periods.DEFAULT)
+    view = forms.remembered("nview", "maintenance_now_view", list(maintenance_now.VIEWS), "summary")
+    found = maintenance_now.overview(get_db(), cfg, period, state)
+    found["view"] = view
+    found["keep_days"] = maintenance.summary_days(cfg)
+    found["work"] = _took(found["totals"]["seconds"])
+    for s in found["slow"]:
+        s["took"] = _took(s["seconds"])
+    for day in found["story"]:
+        for it in day["items"]:
+            it["took"] = _took(it["seconds"])
+    # La cuadrícula: el nombre de cada columna (uno de cada pocos, si son muchas) y lo que dice cada casilla
+    heads = [_column_head(start, found["step"]) for start in found["frame"].starts]
+    every = max(1, -(-len(heads) // 10))
+    found["heads"] = [{"text": h, "show": i % every == 0 or i == len(heads) - 1} for i, h in enumerate(heads)]
+    for row in found["grid"]:
+        for cell, head in zip(row["cells"], heads):
+            cell["title"] = _cell_title(head, cell)
+    found["warned_text"] = " · ".join(f"{t['label']} {t['warn']}" for t in found["warned"][:2])
+    found["failed_text"] = " · ".join(f"{t['label']} {t['failed']}" for t in found["failed_tasks"][:2])
+    found["last_failed_rel"] = _ago(found["last_failed"]) if found["last_failed"] else ""
+    return {**found, "labels": periods.LABELS, "views": maintenance_now.VIEW_LABELS,
+            "view_icons": maintenance_now.VIEW_ICONS, "outcome_labels": maintenance_now.OUTCOME_LABELS,
+            "outcome_series": maintenance_now.OUTCOME_SERIES}
+
+
+def _column_head(start, step: str) -> str:
+    """El nombre de una columna de *Ahora*: la hora, el día o la semana."""
+    if step == "hour":
+        return format_time(start)
+    if step == "week":
+        return _("week of %(date)s", date=format_day(start.isoformat()))
+    return format_day(start.isoformat())
+
+
+def _cell_title(head: str, cell: dict) -> str:
+    """Lo que dice una casilla de la cuadrícula al pasar el ratón: cuándo, cuántas veces y cómo fueron."""
+    if not cell["runs"]:
+        return f"{head} · {_('it did not run')}"
+    parts = [ngettext("%(num)s time", "%(num)s times", cell["runs"])]
+    if cell["fixed"]:
+        parts.append(ngettext("%(num)s with changes", "%(num)s with changes", cell["fixed"]))
+    if cell["warn"]:
+        parts.append(ngettext("%(num)s with warnings", "%(num)s with warnings", cell["warn"]))
+    if cell["failed"]:
+        parts.append(ngettext("%(num)s failed", "%(num)s failed", cell["failed"]))
+    return " · ".join([head, *parts])
+
+
+def band_context(cfg: dict, rows: list[dict], db_size: int | None = None) -> dict:
+    """La banda de arriba (en todas las pestañas): si el programador está en marcha, cuántas tareas activas de cuántas,
+    la última vuelta, las que hay que revisar, los servicios cerrados y lo que ocupa la base de datos."""
+    from flask import current_app  # noqa: PLC0415
+
+    from ...background import scheduler_status  # noqa: PLC0415
+    status = scheduler_status(current_app)
+    review = [str(r["label"]) for r in rows if r["tone"] in ("warn", "bad")]
+    closed = ipban.closures(cfg)
+    return {"running": status["running"], "active": sum(1 for r in rows if r["hours"]), "total": len(rows),
+            "last": _ago(status["last"]) if status["last"] else "", "review": review,
+            "review_text": format_list(review, locale=get_locale()) if review else "",
+            "closed": [str(ipban.SERVICE_LABELS[s]) for s in ipban.CLOSABLE if s in closed],
+            "db_size": database.size(get_db()) if db_size is None else db_size,
+            "tone": "warn" if not status["running"] or review or closed else "ok"}
+
+
+def _sizes_in_backups(cfg: dict) -> dict[str, int]:
+    """Lo que ocupaba la base de datos el día de cada copia de seguridad (fecha → tamaño; la más nueva de cada día),
+    para los días de *Cómo ha crecido* que no tienen nada apuntado. Solo las copias con su ficha al lado (el .json):
+    abrir una copia para leerlo tarda."""
+    from ....core import backups  # noqa: PLC0415
+    from ....core.backups import archive  # noqa: PLC0415
+    from ....core.backups import page as backups_page  # noqa: PLC0415
+    boot = boot_config()
+    folder, zone, out = backups.backup_dir(boot), zone_of(cfg), {}
+    for item in backups.list_backups(boot):                 # la más nueva primero
+        path = folder / item["name"]
+        if not archive.info_path(path).exists():
+            continue
+        size = backups_page.sizes(path).get("storageweb.db")
+        day = parse_iso(item["created"]).astimezone(zone).date().isoformat() if item.get("created") else ""
+        if size and day:
+            out.setdefault(day, int(size))
+    return out
+
+
+def db_context(cfg: dict, state: dict | None = None) -> dict:
+    """La pestaña *Base de datos* (core/database): la ficha, lo que guarda, cómo ha crecido y la última compactación
+    (de la auditoría) con su antes y después."""
+    conn = get_db()
+    last = next(iter(audit.recent(conn, limit=1, action="db_vacuum")), None)
+    vacuum = None
+    if last is not None:
+        sizes = database.describe_vacuum(last["detail"] or "")
+        vacuum = {"ts": last["ts"], "user": last["username"] or "", "uid": last["user_uid"],
+                  "before": sizes[0] if sizes else "", "after": sizes[1] if sizes else ""}
+    found = database.overview(conn, cfg, vacuum, audit.oldest_ts(conn), state, _sizes_in_backups(cfg))
+    for part in found["parts"]["rows"]:
+        page = _page_of(part["page"]) if part["page"] else None
+        part["url"], part["page_label"] = (page.url(), page.label) if page else ("", "")
+    growth = found["growth"]
+    growth["per_day_text"] = (("+" if growth["per_day"] >= 0 else "−") + format_size(abs(round(growth["per_day"]))))\
+        if growth["per_day"] is not None else ""
+    return found
 
 
 # --------------------------------------------------------------------------- Programación: los diseños de prueba
@@ -189,6 +393,8 @@ JOB_LABELS = {"delete": _l("Delete"), "move": _l("Move"), "copy": _l("Copy"), "r
               "purge": _l("Delete for good"), "empty": _l("Empty the trash")}
 JOB_STATES = {jobs.RUNNING: _l("Running"), jobs.DONE: _l("Done"), jobs.CANCELLED: _l("Cancelled"),
               jobs.STOPPED: _l("Stopped"), jobs.FAILED: _l("It failed")}
+JOB_TONES = {jobs.RUNNING: "run", jobs.DONE: "ok", jobs.CANCELLED: "warn", jobs.STOPPED: "warn"}
+JOB_ICONS = {jobs.RUNNING: "sync", jobs.DONE: "check", jobs.CANCELLED: "x", jobs.STOPPED: "x"}
 
 
 def background_context() -> dict:
@@ -215,11 +421,49 @@ def background_context() -> dict:
             (f"{view['source']} → {view['destination']}" if view["destination"] else view["source"])
         progress = (f"{view['percent']} %" if view["percent"] is not None else "") if job.state == jobs.RUNNING else \
             ((view.get("result") or {}).get("headline") or f"{view['done']}/{view['total']}")
+        if job.state == jobs.RUNNING:
+            percent = view["percent"]
+        else:
+            percent = 100 if job.state == jobs.DONE else round(view["done"] * 100 / view["total"]) if view["total"] else 0
         rows.append({"what": what, "where": where, "who": who.name if who else "?", "state": job.state,
                      "state_label": JOB_STATES.get(job.state, job.state), "progress": progress,
-                     "current": view["current"] if job.state == jobs.RUNNING else "",
+                     "tone": JOB_TONES.get(job.state, "bad"), "icon": JOB_ICONS.get(job.state, "alert"),
+                     "percent": percent, "current": view["current"] if job.state == jobs.RUNNING else "",
                      "started": _ago(job.started), "elapsed": _took(view["elapsed"])})
-    return {"scheduler": status, "jobs": rows, "threads": _threads()}
+    last, last_end = parse_iso(status["last"]) if status["last"] else None, \
+        parse_iso(status["last_end"]) if status.get("last_end") else None
+    status["took"] = _took((last_end - last).total_seconds()) if last and last_end and last_end >= last else ""
+    return {"scheduler": status, "jobs": rows, "threads": _threads(), "pulse": _pulse(status["rounds"], labels, now),
+            "running": sum(1 for r in rows if r["state"] == jobs.RUNNING),
+            "finished": sum(1 for r in rows if r["state"] != jobs.RUNNING)}
+
+
+PULSE_MINUTES = 60           # En segundo plano → Vueltas del programador: la última hora, una raya por minuto
+
+
+def _pulse(rounds: list, labels: dict, now: float) -> dict:
+    """Las vueltas del programador de la última hora, una raya por minuto (la más antigua primero): ``ran`` = hizo
+    alguna tarea (con cuáles, para el ``title``), ``idle`` = miró y no tocaba nada, ``none`` = no hubo vuelta (no estaba
+    en marcha); y cuántos minutos de cada."""
+    start = now - PULSE_MINUTES * 60
+    bars = [{"state": "none", "tasks": []} for _i in range(PULSE_MINUTES)]
+    for at, ran in rounds:
+        if at < start:
+            continue
+        bar = bars[min(PULSE_MINUTES - 1, int((at - start) // 60))]
+        if ran:
+            bar["state"] = "ran"
+            bar["tasks"] += [labels.get(name, name) for name in ran if labels.get(name, name) not in bar["tasks"]]
+        elif bar["state"] == "none":
+            bar["state"] = "idle"
+    for i, bar in enumerate(bars):
+        ago = PULSE_MINUTES - i
+        bar["title"] = (format_list(bar["tasks"], locale=get_locale()) if bar["tasks"] else
+                        _("nothing was due") if bar["state"] == "idle" else _("no round")) + \
+            " · " + ngettext("%(num)s minute ago", "%(num)s minutes ago", ago)
+    return {"bars": bars, "ran": sum(1 for b in bars if b["state"] == "ran"),
+            "idle": sum(1 for b in bars if b["state"] == "idle"),
+            "tasks": sorted({t for b in bars for t in b["tasks"]})[:4]}
 
 
 def _threads() -> list[dict]:
@@ -235,6 +479,8 @@ def _threads() -> list[dict]:
         detail = ""
         if key == "scheduler":
             what = _("Task scheduler")
+        elif key == "notify":
+            what = _("Sending notifications")
         elif key == "audit-forward":
             what = _("Sending the audit log to the SIEM")
             forward = siem.FORWARDER.status()
@@ -250,8 +496,13 @@ def _threads() -> list[dict]:
             what = _("A background task (above)")
         else:
             what = key
-        out.append({"name": name, "what": what, "detail": detail})
+        out.append({"name": name, "what": what, "detail": detail, "icon": THREAD_ICONS.get(key.split("-")[0], "sync")})
     return out
+
+
+# El icono de cada hilo del servicio (por el principio de su nombre, storageweb-<clave>)
+THREAD_ICONS = {"scheduler": "clock", "notify": "bell", "audit": "upload", "quota": "package", "advisories": "shield",
+                "maintenance": "sync"}
 
 
 # Las vistas de la lista de tareas (de prueba, para elegir una): clave, nombre, icono
@@ -359,6 +610,20 @@ def _took(seconds: float) -> str:
     if s < 3600:
         return f"{s // 60} min" + (f" {s % 60} s" if s % 60 else "")
     return f"{s // 3600} h" + (f" {s % 3600 // 60} min" if s % 3600 // 60 else "")
+
+
+@bp.route("/maintenance/keep/growth")
+@admin_required
+def maintenance_keep_growth():
+    """*Cuánto se guarda*, ficha de un tema: «Cómo ha ido creciendo» un límite (``?path=``), el trozo de HTML que pide
+    admin/maintenance.js al enseñar su ficha (no se calcula con la página: agrupa por meses toda la tabla)."""
+    path = request.args.get("path", "")
+    if path not in database.AGES:
+        abort(404)
+    chart = database.month_growth(get_db(), path, local_today(settings()))
+    if chart is None:
+        abort(404)
+    return render_template("admin/settings/maintenance/_keep_growth.html", chart=chart)
 
 
 @bp.route("/maintenance/history/<task>")
@@ -475,15 +740,6 @@ def maintenance_run():
     return to_section(section)
 
 
-@bp.route("/maintenance/vacuum", methods=["POST"])
-@admin_required
-def maintenance_vacuum():
-    before, after = maintenance.vacuum(get_db(), boot_config()["database"])
-    audit_event("db_vacuum", None, f"{before}->{after}")
-    flash(_("Database compacted: %(before)s → %(after)s.", before=format_size(before), after=format_size(after)), "info")
-    return to_section("maintenance")
-
-
 search.action("sync", _l("Compact the database"), "settings.section", {"name": "maintenance"},
               words="base datos compactar vacuum", order=100)
 search.action("sync", _l("Check the trash"), "settings.section", {"name": "maintenance"},
@@ -496,10 +752,70 @@ def services_context(cfg: dict) -> dict:
     """La pestaña *Servicios*: WebDAV, la API y los enlaces públicos (core/ipban/services: la web no se cierra), cuáles
     están cerrados ahora y lo que hace falta para la caja de cerrar uno."""
     closures = ipban.closures(cfg)
+    conn = get_db()
+    history = ipban.closure_history(conn)
+    for h in history:
+        h["lasted_text"] = _took(h["lasted"]) if h["lasted"] is not None else ""
+    rows = []
+    for key in ipban.CLOSABLE:
+        entry = closures.get(key)
+        until = parse_iso(entry["until"]) if entry and entry.get("until") else None
+        rows.append({"key": key, "label": ipban.SERVICE_LABELS[key], "short": SERVICE_SHORT.get(key) or ipban.SERVICE_LABELS[key],
+                     "hint": ipban.SERVICE_HINTS[key],
+                     "icon": SERVICE_ICONS[key], "closure": entry, "by_name": _shown_by(conn, entry),
+                     "since_text": _when_short(entry.get("at"), cfg) if entry else "",
+                     "until_text": _when_short(entry.get("until"), cfg) if entry else "",
+                     "left": format_until((until - utcnow()).total_seconds()) if until else "",
+                     "preview": ipban.closure_preview(key, entry), "use": _service_use(conn, key)})
     return {"closures": closures, "closable": ipban.CLOSABLE, "service_labels": ipban.SERVICE_LABELS,
-            "service_hints": ipban.SERVICE_HINTS, "block_for": BLOCK_FOR,
-            "services_state": ngettext("%(num)s service closed", "%(num)s services closed", len(closures))
-            if closures else ""}
+            "service_hints": ipban.SERVICE_HINTS, "block_for": BLOCK_FOR, "svc_rows": rows, "svc_history": history,
+            "services_state": _services_state(closures)}
+
+
+def _services_state(closures: dict) -> str:
+    """El punto de la pestaña *Servicios*: cuántos están cerrados (nada si ninguno)."""
+    return ngettext("%(num)s service closed", "%(num)s services closed", len(closures)) if closures else ""
+
+
+def _when_short(iso: str | None, cfg: dict) -> str:
+    """Un momento en pocas letras (la franja de un servicio cerrado): «hoy 20:59», «ayer 08:00», «mañana 09:00» o
+    «13 dic 20:59», en la zona de StorageWeb."""
+    when = parse_iso(iso) if iso else None
+    if when is None:
+        return ""
+    zone = zone_of(cfg)
+    days = (when.astimezone(zone).date() - utcnow().astimezone(zone).date()).days
+    hour = format_time(iso)
+    if days == 0:
+        return _("today %(time)s", time=hour)
+    if days == -1:
+        return _("yesterday %(time)s", time=hour)
+    if days == 1:
+        return _("tomorrow %(time)s", time=hour)
+    return f"{format_day(when.astimezone(zone).date().isoformat())} {hour}"
+
+
+def _service_use(conn, key: str) -> str:
+    """Una línea con el uso de un servicio, si se sabe: los enlaces públicos (cuántos activos y la última entrada).
+    De WebDAV y la API no se apunta cada petición (los clientes de sincronización preguntan sin parar)."""
+    if key != "links":
+        return ""
+    count, last = links.active_count(conn), links.last_visit(conn)
+    text = ngettext("%(num)s active link", "%(num)s active links", count)
+    return text + (" · " + _("last visit %(time)s", time=_ago(last)) if last else "")
+
+
+def _shown_by(conn, entry: dict | None) -> str:
+    """Quién cerró un servicio, con el nombre con el que se enseña su cuenta (el cierre guarda el usuario)."""
+    if not entry or not entry.get("by"):
+        return ""
+    user = people.get_by_username(conn, entry["by"])
+    return people.shown_name(user) if user else entry["by"]
+
+
+SERVICE_ICONS = {"dav": "server", "api": "code", "links": "link"}
+SERVICE_SHORT = {"links": _l("Links")}    # en los botones de «Lo que ve quien llega»
+EXTEND_MINUTES = 60          # «Alargar 1 h»
 
 
 @bp.route("/maintenance/service/close", methods=["POST"])
@@ -510,9 +826,16 @@ def service_close():
     recargar."""
     service = request.form.get("service", "")
     minutes = max(0, request.form.get("minutes", 0, type=int) or 0)
+    reason = request.form.get("reason", "")
+    if request.form.get("extend"):            # «Alargar 1 h»: lo que le quedaba y una hora más, con su motivo
+        entry = ipban.closed(settings(), service)
+        until = parse_iso(entry["until"]) if entry and entry.get("until") else None
+        if until is None:
+            return action_done("maintenance", "service-closures", _("It is not closed for a set time."), ok=False)
+        minutes = max(1, round((until - utcnow()).total_seconds() / 60)) + EXTEND_MINUTES
+        reason = entry.get("reason") or ""
     try:
-        entry = ipban.close(get_db(), service, by=g.user["username"], reason=request.form.get("reason", ""),
-                            minutes=minutes)
+        entry = ipban.close(get_db(), service, by=g.user["username"], reason=reason, minutes=minutes)
     except ipban.ServiceError as exc:
         return action_done("maintenance", "service-closures", str(exc), ok=False)
     audit_event("service_closed", service, ipban.closure_detail(service, entry))

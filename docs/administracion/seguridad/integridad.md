@@ -145,6 +145,10 @@ Para frenarlo:
   archivos que hace más que no se comprueban, y sigue en la siguiente. Cuándo
   se ejecuta, en [Mantenimiento → Programación](../sistema/mantenimiento.md) (*Verificar integridad*, de serie una vez al
   día; mejor a una hora fija, de madrugada).
+- **Actividad contada** (`integrity.activity_days`, 90 días) y **casos aceptados** (`integrity.closed_days`, 365 días),
+  en [*Mantenimiento → Cuánto se guarda*](../sistema/mantenimiento.md#cuanto-se-guarda):
+  lo que se guarda de la pestaña *Evolución* y de lo ya aceptado; lo más antiguo se borra (`0` = nunca). Los casos
+  abiertos no se borran nunca.
 - **No vigilar** (`integrity.exclude`): lo que cambian otros programas a propósito (una sincronización, un cálculo que deja
   sus resultados en una carpeta, una copia que se restaura cada noche). Un patrón por línea, como en *Ocultos para
   todos*: dentro de cada carpeta (`*.tmp`, `build/`) o con la carpeta de StorageWeb delante, por su nombre o el que se

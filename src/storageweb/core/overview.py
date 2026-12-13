@@ -204,7 +204,8 @@ def quotas(conn: Connection, cfg: dict, limit: int | None = None) -> list[dict]:
 @maintenance.task("storage_usage", minutes=1440, order=63, icon="package", group="monitoring", details="overview",
                   label=_l("Storage space"),
                   hint=_l("Notes once a day how much space is left on the server's disks and in each storage "
-                          "location, for the Overview: how full they are and how fast they fill up."))
+                          "location, for the Overview: how full they are and how fast they fill up; and the size of "
+                          "the database, for Maintenance."))
 def _sample(conn: Connection, cfg: dict, run) -> None:
     disks = local_disks(cfg)
     locations = cfg["storage"].get("locations", [])
@@ -223,8 +224,10 @@ def _sample(conn: Connection, cfg: dict, run) -> None:
     today = local_today(cfg).isoformat()
     history = [h for h in state.get("history") or [] if h.get("date") != today]
     history.append({"date": today, "used": sum(d["used"] for d in disks)})
-    maintenance.put_state(conn, STATE_KEY, {**state, "at": now_iso(), "history": history[-HISTORY_DAYS:]})
+    maintenance.put_state(conn, STATE_KEY, {**state, "at": now_iso(), "history": location_space.keep_days(history, cfg)})
     location_space.note(conn, cfg, found)    # cada ubicación, con su historia y lo último bueno
+    from . import database  # noqa: PLC0415 (lo que ocupa hoy la base de datos: «Cómo ha crecido», en Mantenimiento)
+    database.note_size(conn, cfg)
     if found:            # también es una prueba de cada ubicación (Almacenamiento externo la enseña)
         from . import locations as location_core  # noqa: PLC0415 (locations importa storage, que importa de aquí)
         location_core.note_tests(conn, {name: {"ok": bool(got.get("ok")), "error": got.get("error"), "ms": None,

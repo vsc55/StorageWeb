@@ -1,0 +1,13 @@
+{# Sistema → Vista previa: la banda de arriba. El visor encendido o no y hasta qué tamaño, qué tipos de medios abre,
+   cuántas extensiones y las miniaturas (naranja si están encendidas sin Pillow: no se hace ninguna) #}
+{% from "admin/settings/_macros.html" import status_band %}
+{% set pv = cfg.preview %}
+{% set th = pv_thumbs %}
+{% call status_band('pv-band', pv_band.tone) %}
+  {%- if pv.enabled %}<strong>{{ _("Viewer on · texts of up to %(num)s MB", num=pv.max_mb) }}</strong>
+  {%- else %}<strong>{{ _("Viewer off: every file is downloaded") }}</strong>{% endif %}
+  <span class="muted">
+    {%- if pv.enabled and pv_band.media %} · {% for label in pv_band.media %}{{ label }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}
+    · {{ ngettext("%(num)s extension", "%(num)s extensions", pv.extensions|length) }}
+    · {% if not pv.thumbnails %}{{ _("thumbnails off") }}{% elif th.available %}{{ _("thumbnails with Pillow %(version)s (%(num)s, %(size)s)", version=th.version, num=ngettext("%(num)s thumbnail", "%(num)s thumbnails", th.count), size=th.bytes|filesize) }}{% else %}<span class="is-warn">{{ _("thumbnails need Pillow") }}</span>{% endif %}</span>
+{% endcall %}

@@ -2,6 +2,8 @@
 de una vez dentro de la petición (``SW_SYNC_JOBS``, el de serie con ``app.testing``)."""
 from __future__ import annotations
 
+import re
+
 import pytest
 
 from storageweb.core import jobs, storage
@@ -330,7 +332,7 @@ def test_run_a_maintenance_task_now(app, admin, tmp_path):
         result = maintenance.state(get_db())[maintenance.RESULTS_KEY]["trash_check"]
     assert {f["key"]: f["value"] for f in result["figures"]}["adopted"] == 1
     assert result["by"] == "root" and not result["error"]
-    html = client.get("/admin/settings/maintenance").get_data(as_text=True)
+    html = client.get("/admin/settings/maintenance?mtab=tasks").get_data(as_text=True)
     assert "Huérfanos recuperados: <a href=\"/admin/settings/audit?action=trash_adopted#audit-log\"><b>1</b></a>" in html
     assert "1 cambio hecho" in html and "por root" in html
 
@@ -450,7 +452,7 @@ def test_schedule_each_task_from_the_page(app, admin, elsewhere_task):
     from storageweb.web.context import settings as current
     from tests.helpers import stored_settings
     client, token = admin
-    html = client.get("/admin/settings/maintenance").get_data(as_text=True)
+    html = client.get("/admin/settings/maintenance?mtab=schedule").get_data(as_text=True)
     assert 'name="schedule_cleanup"' in html and 'name="schedule_backup"' in html     # la copia, una más
     assert 'name="schedule_elsewhere"' not in html and "Se programa en" in html     # la de otra página, ahí
     resp = client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_cleanup": "0",
@@ -462,7 +464,7 @@ def test_schedule_each_task_from_the_page(app, admin, elsewhere_task):
         assert maintenance.find_task("cleanup").hours(cfg) == 0
         assert maintenance.find_task("trash_check").hours(cfg) == 6
         assert maintenance.find_task("ipban_prune").hours(cfg) == 1
-    html = client.get("/admin/settings/maintenance").get_data(as_text=True)
+    html = client.get("/admin/settings/maintenance?mtab=schedule").get_data(as_text=True)
     assert "Nunca (solo a mano)" in html
     # Lo que no vale, junto al campo y sin guardar nada
     html = client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_cleanup": "3"},
@@ -556,15 +558,15 @@ def test_the_background_tab(app, admin):
     from storageweb.web import background
     client, token = admin
     _start(client, token, action="maintenance", task="cleanup")
-    html = client.get("/admin/settings/maintenance").get_data(as_text=True)
-    assert "En segundo plano" in html and "Programador de tareas" in html and "Parado" in html
+    html = client.get("/admin/settings/maintenance?mtab=background").get_data(as_text=True)
+    assert "En segundo plano" in html and "Programador" in html and "Parado" in html and "Vueltas del programador" in html
     tab = html[html.index('id="jobs-title"'):html.index('id="threads-title"')]
     assert "Cerrar las sesiones caducadas" in tab and "root" in tab and "Hecho" in tab and "Todo en orden" in tab
     # Con el programador en marcha: desde cuándo y la próxima vuelta
     thread = background.start_scheduler(app, every=3600)
     try:
-        html = client.get("/admin/settings/maintenance").get_data(as_text=True)
-        assert "Mira cada" in html and "Próxima vuelta" in html and "storageweb-scheduler" in html
+        html = client.get("/admin/settings/maintenance?mtab=background").get_data(as_text=True)
+        assert "mira cada 3600 segundos" in html and "Programador de tareas" in html and "storageweb-scheduler" in html
     finally:
         background.stop_scheduler(app)
     thread.join(timeout=5)
@@ -651,7 +653,9 @@ def test_the_link_goes_to_the_setting_it_depends_on(admin, elsewhere_task):
     assert linked["elsewhere"][2] and linked["monitoring"][2]        # de otra página; apagada (sin métricas)
     for name, (url, anchor, shown) in linked.items():
         assert not shown or f'href="{url}#{anchor}"' in html, name
-        assert f'id="{anchor}"' in client.get(url).get_data(as_text=True), name
+        # (en Mantenimiento, en una pestaña aún sin pintar: la que dice tenerla, data-tab-anchors, se abre)
+        page = client.get(url).get_data(as_text=True)
+        assert f'id="{anchor}"' in page or re.search(rf'data-tab-anchors="[^"]*\b{anchor}\b', page), name
 
 
 def test_check_the_accounts_is_scheduled_in_maintenance(app, admin):
@@ -734,12 +738,12 @@ def test_a_task_at_a_time_from_the_page(app, admin):
         html = client.get(f"/admin/settings/maintenance?sview={view}").get_data(as_text=True)
         assert 'name="schedule_backup_mode" value="at" aria-label="A una hora" checked' in html, view
         assert 'name="schedule_backup_wd" value="3" checked' in html and 'value="03:00"' in html, view
-    assert "Lunes, miércoles y viernes a las 03:00" in client.get("/admin/settings/maintenance").get_data(as_text=True)
+    assert "Lunes, miércoles y viernes a las 03:00" in client.get("/admin/settings/maintenance?mtab=tasks").get_data(as_text=True)
     # Cada mes, los días 1 y 15, a dos horas
     post(schedule_backup_mode="at", schedule_backup_cal="monthly", schedule_backup_md="1, 15",
          schedule_backup_times="04:30, 16:00")
     assert stored_settings(app)["maintenance"]["schedule_at"] == {"backup": "m1,15 04:30,16:00"}
-    assert "Cada mes, los días 1 y 15 a las 04:30 y 16:00" in client.get("/admin/settings/maintenance").get_data(as_text=True)
+    assert "Cada mes, los días 1 y 15 a las 04:30 y 16:00" in client.get("/admin/settings/maintenance?mtab=tasks").get_data(as_text=True)
     # Sin hora, o por días sin ninguno: el error y nada cambia
     html = post(schedule_backup_mode="at", schedule_backup_cal="weekly", schedule_backup_times="03:00")
     assert "a una hora: di a qué hora" in html

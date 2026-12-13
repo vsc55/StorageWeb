@@ -91,6 +91,7 @@ def init_templating(app: Flask) -> None:
     app.jinja_env.filters["number"] = i18n.format_number      # 12.345 (los miles, según el idioma)
     app.jinja_env.filters["duration"] = i18n.format_duration
     app.jinja_env.filters["ago"] = i18n.duration_since      # cuánto hace de una fecha guardada: «2 horas»
+    app.jinja_env.filters["ago_short"] = i18n.duration_since_short   # lo mismo, corto: «2 h» (una cifra grande)
     app.jinja_env.filters["days_since"] = versions.days_since   # días enteros desde una fecha ISO (None si no se sabe)
     app.jinja_env.filters["datetime_input"] = i18n.datetime_input
     app.jinja_env.filters["ua_summary"] = ua_summary

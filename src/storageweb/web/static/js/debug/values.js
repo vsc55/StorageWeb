@@ -56,13 +56,33 @@
   }
 
   // ------------------------------------------------------------------ el contexto de las plantillas
+  // La página solo trae cuántas variables recibe cada plantilla: las variables se piden al abrirlo
+  // (/_dev/contexts/<petición>?name=; el servidor guarda las de las últimas peticiones) y se recuerdan, como si
+  // está abierto (el panel se repinta entero)
+  var contextVars = {}, contextOpen = {};
   function contextNode(name, open) {
-    var vars = (D.server().contexts || {})[name];
-    if (!vars) return null;
+    var server = D.server();
+    var count = (server.contexts || {})[name];
+    if (count == null) return null;
+    var key = server.request_id + ":" + name;
     var d = D.el("details", "sw-dev-ctx");
-    if (open) d.open = true;
-    d.appendChild(D.el("summary", null, "Lo que recibe " + name + " (" + Object.keys(vars).length + " variables)"));
-    d.appendChild(jsonView(vars, "ctx:" + name));
+    d.appendChild(D.el("summary", null, "Lo que recibe " + name + " (" + count + " variables)"));
+    function show() {
+      var got = contextVars[key];
+      if (got === undefined) {
+        contextVars[key] = null;
+        D.devGet("/_dev/contexts/" + server.request_id + "?name=" + encodeURIComponent(name))
+          .then(function (data) { contextVars[key] = data.vars; D.renderPanel(); })
+          .catch(function () { contextVars[key] = false; D.renderPanel(); });
+      }
+      if (got) d.appendChild(jsonView(got, "ctx:" + name));
+      else d.appendChild(D.el("p", "sw-dev-note", got === false ? "Ya no está: el servidor guarda las de las últimas peticiones (recarga la página)." : "Cargando…"));
+    }
+    if (open || contextOpen[key]) { d.open = true; show(); }
+    d.addEventListener("toggle", function () {
+      contextOpen[key] = d.open;
+      if (d.open && d.childNodes.length === 1) show();
+    });
     return d;
   }
 

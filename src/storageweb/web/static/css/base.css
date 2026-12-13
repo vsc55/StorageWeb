@@ -29,7 +29,7 @@
   --backdrop: rgba(16, 24, 40, .45);
   /* Series de un gráfico por categorías (los tipos de intento fallido de Bloqueos → Ahora), en este orden y nunca
      repartidas de otra forma; validadas para daltonismo y contraste contra el fondo (dataviz validate_palette) */
-  --series-1: #2563eb; --series-2: #0f8f83; --series-3: #7c4ddb; --series-4: #b06d0a; --series-5: #c7457a;
+  --series-1: #2563eb; --series-2: #0f8f83; --series-3: #7c4ddb; --series-4: #b06d0a; --series-5: #c7457a; --series-6: #6b7a1f;
 }
 [data-theme="dark"] {
   color-scheme: dark;
@@ -43,7 +43,7 @@
   --badge-admin-bg: #4a3313; --badge-admin-fg: #ffd8a0;
   --shadow: 0 10px 30px rgba(0, 0, 0, .5);
   --scroll-thumb: #3a4354; --scroll-thumb-near: #56627a; --scroll-thumb-hover: #5b7fc4;
-  --series-1: #4f8af7; --series-2: #2bb3a3; --series-3: #a479f0; --series-4: #cf8f2a; --series-5: #e0679a;
+  --series-1: #4f8af7; --series-2: #2bb3a3; --series-3: #a479f0; --series-4: #cf8f2a; --series-5: #e0679a; --series-6: #8c9d30;
 }
 @media (prefers-color-scheme: dark) {
   [data-theme="system"] {
@@ -58,7 +58,7 @@
     --badge-admin-bg: #4a3313; --badge-admin-fg: #ffd8a0;
     --shadow: 0 10px 30px rgba(0, 0, 0, .5);
     --scroll-thumb: #3a4354; --scroll-thumb-near: #56627a; --scroll-thumb-hover: #5b7fc4;
-    --series-1: #4f8af7; --series-2: #2bb3a3; --series-3: #a479f0; --series-4: #cf8f2a; --series-5: #e0679a;
+    --series-1: #4f8af7; --series-2: #2bb3a3; --series-3: #a479f0; --series-4: #cf8f2a; --series-5: #e0679a; --series-6: #8c9d30;
   }
 }
 
@@ -298,7 +298,7 @@ input.from-provider { background: var(--surface-head); color: var(--muted); curs
 .jm-pct { flex: none; font-size: 22px; font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; }
 .jm-where { margin: 0; overflow-wrap: anywhere; }
 .jm-steps { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
-.jm-steps[hidden] { display: none; }
+.jm-steps[hidden], .jm-checks[hidden] { display: none; }
 .jm-steps li { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .jm-steps li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .jm-steps .is-done { color: var(--muted); }

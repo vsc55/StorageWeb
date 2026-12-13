@@ -251,7 +251,7 @@ def test_settings_sections_render(admin):
                           ("security", "Minutos de bloqueo"), ("clients", "Permitir tokens de API personales"),
                           ("security", "Direcciones bloqueadas"),
                           ("quotas", "Cuota de las carpetas personales (MB)"),
-                          ("files", "Ocultos para todos"), ("audit", "Conservar la auditoría (días)"),
+                          ("files", "Ocultos para todos"), ("audit", "Mantenimiento → Cuánto se guarda"),
                           ("backups", "Copias que se conservan"), ("monitoring", "Publicar métricas para Prometheus"),
                           ("backups", "Hacer una copia ahora"), ("maintenance", "Comprobar la papelera"),
                           ("sessions", "Sesiones y tokens"), ("system", "Arranque")):

@@ -17,11 +17,11 @@ def create_maintenance(user, tasks: list[maintenance.Task], ip: str | None = Non
     busy = [t for t in tasks if maintenance.is_running(t.name)]
     if busy:
         raise JobError(_("«%(name)s» is already running.", name=busy[0].label), 409)
-    label = str(tasks[0].label) if len(tasks) == 1 else \
+    label = str(tasks[0].shown_hand) if len(tasks) == 1 else \
         ngettext("%(num)s maintenance task", "%(num)s maintenance tasks", len(tasks))
     job = create(user, "maintenance", [t.name for t in tasks], label)
     job.runs = [maintenance.Run(t.name, by=user["username"], by_hand=True, ip=ip) for t in tasks]
-    job.labels = [t.label for t in tasks]
+    job.labels = [t.shown_hand for t in tasks]
     job.stoppable = {t.name for t in tasks if t.cancellable}
     job.cancellable = len(tasks) > 1 or tasks[0].cancellable
     return job

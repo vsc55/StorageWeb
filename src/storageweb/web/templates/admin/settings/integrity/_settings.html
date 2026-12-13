@@ -1,3 +1,4 @@
+{% from "admin/settings/_macros.html" import kept_in_db with context %}
 {# integrity.html, pestaña «Settings»: la incluye la página (con su contexto) #}
 <fieldset class="tab-panel">
   <legend>{{ _("Settings") }}</legend>
@@ -25,6 +26,7 @@
       <label class="{{ err_class('integrity.run_minutes') }}"><span class="label-row">{{ _("Each run, at most (minutes)") }} {{ origin('integrity.run_minutes') }}</span>
         <input{{ lock('integrity.run_minutes') }} type="number" name="integrity_run_minutes" value="{{ ic.run_minutes }}" min="1" max="600" data-needs="integrity_verify">
         {{ field_error('integrity.run_minutes') }}</label>
+      <div class="span2">{{ kept_in_db('integrity.activity_days') }}</div>
       <p class="muted small span2">{{ _("When it runs: in Maintenance → Schedule («Verify integrity»).") }} <a href="{{ url_for('settings.section', name='maintenance') }}#task-integrity_check">{{ _("Schedule") }}</a></p>
     </section>
     <section class="card integrity-exclude">

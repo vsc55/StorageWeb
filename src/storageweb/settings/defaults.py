@@ -208,6 +208,12 @@ DEFAULTS: dict = {
         # las ubicaciones externas, solo en las que lo permiten (search_content en su ficha: leer es descargar)
         "search_content": True,
         "search_content_max_mb": 20,
+        # Las mudanzas reconocidas por el índice que se recuerdan (la historia de un archivo), en días; 0 = siempre
+        "search_moves_days": 90,
+        # Lo que deja de estar se guarda en el índice tantas horas por si aparece en otro sitio (movido o renombrado)
+        "search_gone_hours": 48,
+        # Las búsquedas que recuerda el historial de cada persona (sin contar las fijadas)
+        "search_history_max": 20,
         # Cómo se busca: «live» = en el momento, recorriendo las carpetas; «index» = en el índice de la base de datos
         # (core/finder/index.py, la tarea search_index lo rellena; lo aún no indexado se busca en el momento)
         "search_engine": "live",
@@ -256,7 +262,7 @@ DEFAULTS: dict = {
     # detectarse y retirarse en los primeros días). 0 = cualquiera. Lo mismo que tools/deps.py y tools/vendor.py
     "advisories": {
         "min_days": 7,
-        "history_days": 365,        # el historial de comprobaciones (pestaña Estado); 0 = sin historial
+        "history_days": 365,        # el historial de comprobaciones (pestaña Estado); 0 = siempre
     },
     # Integridad (Seguridad → Integridad, core/integrity.py, core/finder/integrity.py; necesita el índice de búsqueda):
     # avisar de lo cambiado fuera de StorageWeb, verificar las huellas (la tarea integrity_check, una vuelta completa
@@ -272,6 +278,10 @@ DEFAULTS: dict = {
         "mass_minutes": 10,
         "cycle_days": 30,
         "run_minutes": 20,
+        # Lo que se guarda: lo contado por intervalos (la pestaña Evolución) y los casos ya aceptados, en días;
+        # 0 = siempre
+        "activity_days": 90,
+        "closed_days": 365,
         "exclude": [],
     },
     # Papelera (core/trash/): borrar mueve a «.sw-trash/» de la misma carpeta de StorageWeb y se puede deshacer
@@ -304,7 +314,7 @@ DEFAULTS: dict = {
         # Días que se conservan los enlaces quitados o caducados (en la lista, con su filtro) antes de que la limpieza
         # diaria borre su fila; 0 = nunca. Su historial sigue (history_days)
         "keep_days": 30,
-        # Días que se conserva el historial de los enlaces (visitas, descargas…); 0 = lo mismo que la auditoría
+        # Días que se conserva el historial de los enlaces (visitas, descargas…); 0 = siempre
         "history_days": 0,
     },
     # Un apartado por método de inicio de sesión (local, pam, entra…): sus valores los declara cada
@@ -415,6 +425,8 @@ DEFAULTS: dict = {
         "thumbnails": True,
         "thumbnail_max_mb": 30,
         "thumbnail_cache_mb": 500,
+        # Una miniatura que nadie ha pedido en tantos días se borra (0 = solo por el tamaño de la caché)
+        "thumbnail_unused_days": 60,
         # Tamaño máximo de un texto para verse en el navegador; más grande, se descarga
         "max_mb": 2,
         # Las extensiones (sin el punto) que se abren en el visor: la lista entera, editable. Las de Markdown se
@@ -438,6 +450,15 @@ DEFAULTS: dict = {
         "schedule": {},
         # Cada cuántos segundos mira el programador del servicio qué tareas tocan (de 10 a 300)
         "scheduler_seconds": 60,
+        # El historial de las tareas: cuántas ejecuciones enteras se guardan de cada una (0 = todas) y cuántos días el
+        # resumen por tarea y hora de la pestaña Ahora (0 = siempre)
+        "history_runs": 200,
+        "summary_days": 90,
+        # Las historias que guardan las tareas, en días (0 = siempre): el tamaño de la base de datos y el espacio de
+        # los discos y las ubicaciones; y las medidas de carpetas del explorador de ubicaciones, por ubicación
+        "db_size_days": 90,
+        "space_history_days": 120,
+        "explorer_sizes": 500,
         # A qué hora va cada tarea que va cada 6 h, 12 h, día o semana, por su nombre: "03:00", o con el día de la
         # semana delante en las semanales ("1 03:00", 1 = lunes). Sin hora: cada cuánto desde la última vez
         "schedule_at": {},
@@ -509,6 +530,8 @@ DEFAULTS: dict = {
         # Avisos personales (solo por correo, a la dirección de cada cuenta), y los que no se ofrecen
         "personal": True,
         "personal_off": [],
+        # El historial de envíos (la pestaña Avisos), en días; 0 = siempre
+        "history_days": 30,
     },
     # Métricas para Prometheus en /metrics: con el token (Authorization: Bearer …) o desde las redes permitidas;
     # sin ninguno de los dos, solo desde el propio servidor

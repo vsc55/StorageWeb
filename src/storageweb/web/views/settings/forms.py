@@ -5,11 +5,8 @@ import json
 
 from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
 
-from ....core import backups, branding, links, maintenance, passwords, people, server_folders, sessions, tokens, trash
-from ....core.backups import offsite
-from ....core.backups.archive import BackupError
+from ....core import branding, links, maintenance, passwords, people, server_folders, sessions, tokens
 from ....core.permissions import PERMISSION_LABELS, ROLE_LABELS
-from ....core.preview import thumbnails
 from ....i18n import LOCALES, _, _l, format_size, locale_display_name
 from ....providers import local
 from ....settings import PERMISSIONS, ROLES, ConfigError, fields, get_path, mask_secrets, runtime_view
@@ -95,7 +92,8 @@ PARSERS = {**access_forms.PARSERS, **security_forms.PARSERS, **system_forms.PARS
 AFTER_SAVE = {"notifications": lambda before, after: _notifications_saved(before, after),
               "appearance": lambda before, after: _appearance_saved(before, after)}
 # Lo que se conserva de la dirección al volver tras guardar (Apariencia → Explorador: la persona elegida)
-KEEP_ARGS = {"appearance": ("person",), "vscode": ("p", "s")}
+# Lo de la dirección que sigue al volver tras guardar (Mantenimiento: la pestaña abierta, la única que se pinta entera)
+KEEP_ARGS = {"appearance": ("person",), "vscode": ("p", "s"), "maintenance": ("mtab",)}
 
 
 def _appearance_saved(before: dict, after: dict) -> None:
@@ -115,8 +113,14 @@ def _notifications() -> dict:
 
 
 def _maintenance_schedule() -> dict:
-    from .maintenance import parse_schedule  # noqa: PLC0415 (importa este paquete)
-    return parse_schedule()
+    """Mantenimiento: Programación (cada cuánto) y, de la pestaña Base de datos, Cuánto se guarda (ajustes de varias
+    secciones, cada uno en la suya)."""
+    from . import retention  # noqa: PLC0415 (importa este paquete)
+    from .maintenance import parse_schedule  # noqa: PLC0415
+    found = parse_schedule()
+    for section, values in retention.parse().items():
+        found.setdefault(section, {}).update(values)
+    return found
 
 
 def _share_rows(rows) -> list[dict]:
@@ -124,12 +128,6 @@ def _share_rows(rows) -> list[dict]:
     abre los enlaces de los demás desde aquí; los puede quitar)."""
     return [{**{k: row[k] for k in row.keys() if k not in ("token_hash", "token_enc", "password_hash")},
              "has_password": bool(row["password_hash"]), "state": links.state(row)} for row in rows]
-
-
-def _slow_locations() -> list[str]:
-    """Las ubicaciones donde mandar a la papelera copia cada archivo (S3, Azure)."""
-    cfg = settings()
-    return [loc.get("label") or loc["uid"] for loc in cfg["storage"]["locations"] if trash.slow_location(cfg, loc["uid"])]
 
 
 def _display(draft: dict | None) -> dict:
@@ -203,14 +201,11 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
         rows, extra = link_listing(_share_rows(links.all_links(get_db())), "admin_links_show")
         ctx.update(share_links=rows, **extra)
     if section == "trash":
-        places = trash.summary(get_db(), settings())
-        ctx.update(trash_places=places, trash_slow=_slow_locations(), trash_near=trash.NEAR_LIMIT,
-                   trash_totals={"count": sum(p["count"] for p in places), "size": sum(p["size"] for p in places),
-                                 "partial": sum(p["partial"] for p in places), "folders": len(places),
-                                 "near": [p["label"] for p in places if (p["percent"] or 0) >= trash.NEAR_LIMIT]})
+        from .trash_page import context as trash_context  # noqa: PLC0415 (importa este paquete)
+        ctx.update(trash_context(cfg))
     if section == "preview":
-        ctx.update(thumbnails_available=thumbnails.available(), pillow_version=thumbnails.pillow_version(),
-                   thumbnail_usage=thumbnails.usage(boot_config()["data_dir"]))
+        from .preview_page import context as preview_context  # noqa: PLC0415 (importa este paquete)
+        ctx.update(preview_context(cfg))
     if section == "passwords":
         # La lista de comunes y su tarea (Lista de contraseñas comunes): cada cuánto se descarga sola y la próxima
         from .maintenance import how_often, next_text  # noqa: PLC0415 (importa este paquete)
@@ -239,6 +234,9 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
     if section == "vulnerabilities":
         from .vulnerabilities import vulnerabilities_context  # noqa: PLC0415
         ctx.update(vulnerabilities_context())
+    if section == "files":
+        from .files import context as files_context  # noqa: PLC0415 (importa este paquete)
+        ctx.update(files_context(cfg))
     if section == "search":
         from .search import context as search_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(search_context(cfg))
@@ -264,19 +262,11 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
         from .audit import context as audit_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(audit_context(cfg))
     if section == "backups":
-        boot = boot_config()
-        ctx.update(backups=backups.list_backups(boot),
-                   backup_folder=str(backups.backup_dir(boot)), maint_state=maintenance_state(),
-                   offsite_where=offsite.where(settings()) if offsite.enabled(settings()) else "")
-        if offsite.enabled(settings()) and request.args.get("remote") == "1":
-            # Solo si se pide: listar la ubicación es una conexión (no cada vez que se abre la página)
-            try:
-                ctx.update(remote_backups=offsite.list_remote(settings()), remote_error="")
-            except BackupError as exc:
-                ctx.update(remote_backups=[], remote_error=str(exc))
+        from .backups_page import context as backups_context  # noqa: PLC0415 (importa este paquete)
+        ctx.update(backups_context(cfg))
     if section == "maintenance":
-        from .maintenance import context as maintenance_context, services_context  # noqa: PLC0415 (importa este paquete)
-        ctx.update(maintenance_context(settings(), maintenance_state()), **services_context(settings()))
+        from .maintenance import context as maintenance_context  # noqa: PLC0415 (importa este paquete)
+        ctx.update(maintenance_context(settings(), maintenance_state(), error.field if error else None))
     if section == "sessions":
         rows = sessions.list_all(get_db())
         ctx.update(sessions=rows, current_sid=g.get("session_id"), all_tokens=tokens.list_all(get_db()),

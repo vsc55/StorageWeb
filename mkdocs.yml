@@ -133,6 +133,7 @@ nav:
           - Archivos: administracion/sistema/archivos.md
           - Buscador: administracion/sistema/buscador.md
           - Papelera: administracion/sistema/papelera.md
+          - Vista previa: administracion/sistema/vista-previa.md
           - Copias de seguridad: administracion/sistema/copias.md
           - Mantenimiento: administracion/sistema/mantenimiento.md
           - Monitorización: administracion/sistema/monitorizacion.md

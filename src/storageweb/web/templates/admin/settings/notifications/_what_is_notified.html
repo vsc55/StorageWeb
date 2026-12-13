@@ -1,3 +1,4 @@
+{% from "admin/settings/_macros.html" import kept_in_db with context %}
 {# notifications.html, pestaña «What is notified»: la incluye la página (con su contexto) #}
 <fieldset class="tab-panel">
   <legend>{{ _("What is notified") }}</legend>
@@ -57,5 +58,6 @@
     <input{{ lock('notifications.remind_hours') }} type="number" name="notify_remind_hours" value="{{ nt.remind_hours }}" min="0" max="720">
     <small class="muted">{{ _("A warning of the Overview still pending. 0 = never.") }}</small>
     {{ field_error('notifications.remind_hours') }}</label>
+  {{ kept_in_db('notifications.history_days') }}
 </section>
 </fieldset>

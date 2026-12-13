@@ -3,7 +3,7 @@
 {# Seguridad → Vulnerabilidades: la banda con el estado y «Comprobar ahora», fija arriba (_advisories_band.html, con su
    barra de progreso en admin/advisories/check.js), y tres pestañas: Estado (cómo ha ido y qué ha pasado:
    core/advisories/history.py), Bibliotecas (Tabla | Árbol | Diagrama: _advisories.html; la de serie) y Ajustes #}
-{% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock with context %}
+{% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock, kept_in_db with context %}
 {% set adv = advisories %}
 {% set ready = (adv.rows|selectattr('ripe', 'equalto', 'ready')|list|length) if adv else 0 %}
 {% set waiting = (adv.rows|selectattr('ripe', 'equalto', 'wait')|list|length) if adv else 0 %}
@@ -39,10 +39,7 @@
       </section>
       <section class="card section-gap" aria-labelledby="adv-history-title">
         <h3 class="card-title" id="adv-history-title">{{ _("History") }}</h3>
-        <label class="{{ err_class('advisories.history_days') }}"><span class="label-row">{{ _("Keep the history of checks (days)") }} {{ origin('advisories.history_days') }}</span>
-          <input{{ lock('advisories.history_days') }} type="number" name="advisories_history_days" value="{{ cfg.advisories.history_days }}" min="0" max="3650">
-          <small class="muted">{{ _("What the Status tab draws: for each check, its figures and which libraries were installed in which version, ready, waiting or with vulnerabilities (a few KB). 0 = no history (the one there is is deleted).") }}</small>
-          {{ field_error('advisories.history_days') }}</label>
+        {{ kept_in_db('advisories.history_days') }}
       </section>
       {{ save_bar() }}
       </form>

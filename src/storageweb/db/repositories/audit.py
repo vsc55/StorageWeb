@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from sqlite3 import Connection
 
-from ..connection import contains, escape_like, now_iso
+from ..connection import contains, escape_like, folded_like, in_network_sql, now_iso
 from . import users
 from ... import audit_levels, changes, metrics, siem, uids
 
@@ -130,8 +130,9 @@ def _filters(username: str | None, action: str | None, min_level: str | None = N
         where += " AND ts < ?"
         params.append(until)
     if ip and "/" in ip:
-        where += " AND sw_in_net(ip, ?)"
-        params.append(ip)
+        net_sql, net_args = in_network_sql("ip", ip)
+        where += f" AND ({net_sql})"
+        params += net_args
     elif ip:
         where += " AND ip = ?"
         params.append(ip)
@@ -143,9 +144,9 @@ def _filters(username: str | None, action: str | None, min_level: str | None = N
         where += f" AND ({' OR '.join(terms)})"
         params.extend([*exact, *likes])
     if text:
-        where += (" AND (sw_fold(COALESCE(username, '') || ' ' || action || ' ' || COALESCE(target, '') || ' ' || "
-                  "COALESCE(ip, '') || ' ' || COALESCE(detail, '')) LIKE ? ESCAPE '\\')")
-        params.append(contains(text))
+        where += " AND " + folded_like("COALESCE(username, '') || ' ' || action || ' ' || COALESCE(target, '') || ' ' || "
+                                       "COALESCE(ip, '') || ' ' || COALESCE(detail, '')")
+        params += [contains(text)] * 2
     if min_level and min_level != "debug":
         levels = audit_levels.levels_from(min_level)
         # Desde «info» entra casi todo: sin el índice de nivel («+level»), para que lo más reciente se lea por el de la
@@ -213,6 +214,36 @@ def counts_since(conn: Connection, actions: tuple[str, ...], since_iso: str) -> 
     found = dict(conn.execute(f"SELECT action, COUNT(*) FROM audit_log WHERE action IN ({marks}) AND ts >= ? "
                               "GROUP BY action", (*actions, since_iso)).fetchall())
     return {a: int(found.get(a, 0)) for a in actions}
+
+
+def of_actions_since(conn: Connection, actions: tuple[str, ...], since_iso: str, limit: int = 20000) -> list:
+    """Las entradas de ``actions`` desde una fecha, sin orden y solo lo que hace falta para sumar (``action``,
+    ``target``, ``detail``, ``username``, ``user_uid``, ``ts``): va por el índice de acción y fecha, no recorre todo lo
+    del periodo ordenado (``recent`` con un mes de auditoría tardaba 100 ms)."""
+    marks = ",".join("?" * len(actions))
+    return conn.execute(f"SELECT action, target, detail, username, user_uid, ts FROM audit_log "  # noqa: S608
+                        f"WHERE action IN ({marks}) AND ts >= ? LIMIT ?", (*actions, since_iso, limit)).fetchall()
+
+
+# Los bytes de una subida (``upload``) sacados de su detalle en la propia consulta: «123», «webdav:123 …», «api:123 …»
+# (CAST lee el número del principio); el acceso directo y lo que no los dice, NULL. Lo mismo que
+# ``core/files/page.size_of`` para esas formas (las de un enlace, «link=… owner=… 123», las lee aquel)
+_UPLOAD_SIZE = """CASE WHEN detail GLOB '[0-9]*' THEN CAST(detail AS INTEGER)
+    WHEN instr(detail, ':') > 0 AND substr(detail, instr(detail, ':') + 1, 1) GLOB '[0-9]'
+    THEN CAST(substr(detail, instr(detail, ':') + 1) AS INTEGER) END"""
+
+
+def upload_sizes(conn: Connection, since_iso: str, over: int, top: int) -> dict:
+    """Las subidas (``upload``) desde una fecha que dicen sus bytes, sumadas por SQLite (por el índice de acción y
+    fecha, sin traer las filas; aun así lee el detalle de cada una: con decenas de miles, cientos de ms, por eso la
+    página lo pide solo al abrir su pestaña): cuántas (``count``), cuántas pasan de ``over`` bytes (``over``) y las ``top`` más
+    grandes (``largest``: filas ``target``, ``username``, ``user_uid``, ``size``)."""
+    count, bigger = conn.execute(f"SELECT COUNT(s), COALESCE(SUM(s > ?), 0) FROM (SELECT {_UPLOAD_SIZE} AS s "  # noqa: S608
+                                 "FROM audit_log WHERE action = 'upload' AND ts >= ?)", (over, since_iso)).fetchone()
+    largest = conn.execute(f"SELECT target, username, user_uid, {_UPLOAD_SIZE} AS size FROM audit_log "  # noqa: S608
+                           "WHERE action = 'upload' AND ts >= ? AND size IS NOT NULL ORDER BY size DESC LIMIT ?",
+                           (since_iso, top)).fetchall()
+    return {"count": count, "over": bigger, "largest": largest}
 
 
 def details_since(conn: Connection, action: str, since_iso: str) -> list:
@@ -319,8 +350,8 @@ def names_like(conn: Connection, text: str, limit: int = 20) -> list[str]:
     cuenta (un intento con un usuario que no existe, una cuenta borrada). Recorre el índice por nombre."""
     return [r[0] for r in conn.execute(
         "SELECT DISTINCT username FROM audit_log INDEXED BY idx_audit_user_ts WHERE username IS NOT NULL "
-        "AND username <> '' AND sw_fold(username) LIKE ? ESCAPE '\\' ORDER BY username LIMIT ?",
-        (contains(text) if text else "%", int(limit))).fetchall()]
+        f"AND username <> '' AND {folded_like('username')} ORDER BY username LIMIT ?",  # noqa: S608
+        (*([contains(text) if text else "%"] * 2), int(limit))).fetchall()]
 
 
 def oldest(conn: Connection) -> str | None:
@@ -602,8 +633,9 @@ def _mine_filters(mine: Mine, since: str | None, text: str) -> tuple[str, list]:
         args.append(since)
     if text:
         # Sin tildes ni mayúsculas (sw_fold, db/connection) en el destino (la ruta) y el detalle (el nombre nuevo…)
-        sql += " AND (sw_fold(COALESCE(target, '')) LIKE ? ESCAPE '\\' OR sw_fold(COALESCE(detail, '')) LIKE ? ESCAPE '\\')"
-        args += [contains(text), contains(text)]
+        target_like, detail_like = folded_like("COALESCE(target, '')"), folded_like("COALESCE(detail, '')")
+        sql += f" AND ({target_like} OR {detail_like})"
+        args += [contains(text)] * 4
     return sql, args
 
 

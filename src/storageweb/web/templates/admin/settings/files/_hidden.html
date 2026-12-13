@@ -1,0 +1,44 @@
+{# Sistema → Archivos, pestaña Ocultos: los patrones (una etiqueta cada uno, admin/tag-list.js), lo que suelen dejar
+   otros sistemas para añadirlo de un clic (los que ya están no salen: admin/files-page.js), cómo se escriben y, a la
+   derecha, «Probar una ruta»: con lo escrito (aunque no esté guardado), si cada ruta queda oculta y por qué
+   (settings.files_hidden_test, core/files/page.test_paths). Las sugerencias, en ``HIDDEN_SUGGESTIONS`` de la vista #}
+{% from "admin/settings/_macros.html" import origin, err_class, field_error, lock with context %}
+{% set st = cfg.storage %}
+<div class="files-hidden">
+  <div class="stack">
+    <section class="card stack" aria-labelledby="f-hidden-title">
+      <label class="{{ err_class('storage.hidden') }}"><span class="label-row" id="f-hidden-title">{{ _("Hidden for everyone") }} {{ origin('storage.hidden') }}</span>
+        <textarea{{ lock('storage.hidden') }} name="hidden" id="files-hidden" rows="5" class="mono" data-list="pattern" spellcheck="false" placeholder="{{ _('Type a pattern (Thumbs.db, *.tmp, .git/…), Enter to add') }}">{{ st.hidden|join('\n') }}</textarea>
+        <small class="muted">{{ _("They are not listed and cannot be opened or created (web, WebDAV and API); the files stay on disk. Upper and lower case are the same, on every system.") }}</small>
+        {{ field_error('storage.hidden') }}</label>
+      {%- if not is_locked('storage.hidden') %}
+      <div class="suggest-box" data-files-suggest>
+        <span class="muted small">{{ _("Add with one click") }}</span>
+        <div class="suggest-list">
+          {% for s in hidden_suggestions %}<button type="button" class="btn btn-small mono" data-pattern="{{ s.pattern }}" title="{{ s.note }}">+ {{ s.pattern }}</button>{% endfor %}
+        </div>
+        <span class="muted small">{{ _("What Synology, Windows, macOS and download programs usually leave behind; the ones already in the list are not shown.") }}</span>
+      </div>
+      {%- endif %}
+    </section>
+    <section class="card stack" aria-labelledby="files-syntax-title">
+      <h3 class="card-title" id="files-syntax-title">{{ _("How to write them") }}</h3>
+      <dl class="files-syntax">
+        <dt><code>Thumbs.db</code></dt><dd>{{ _("that name, in any folder") }}</dd>
+        <dt><code>*.tmp</code></dt><dd>{{ _("what ends like that, in any folder") }}</dd>
+        <dt><code>.git/</code></dt><dd>{{ _("only folders with that name, and everything inside") }}</dd>
+        <dt><code>/private</code></dt><dd>{{ _("only at the root of each folder (the personal one, each shared one)") }}</dd>
+        <dt><code>docs/*.bak</code></dt><dd>{{ _("with a slash in the middle: that path from the root") }}</dd>
+      </dl>
+      <p class="muted small">{{ _("Exceptions with «!» are not supported.") }}</p>
+    </section>
+  </div>
+  <section class="card stack" aria-labelledby="files-probe-title" data-files-probe="{{ url_for('settings.files_hidden_test') }}">
+    <h3 class="card-title" id="files-probe-title">{{ _("Try a path") }}</h3>
+    <label class="field"><span class="muted small">{{ _("With the patterns on the left, even if they are not saved. End it with «/» for a folder.") }}</span>
+      <input type="text" class="mono" data-files-probe-input autocomplete="off" spellcheck="false" placeholder="{{ _('Projects/web/.git/config') }}"></label>
+    <p class="muted small" data-files-probe-error hidden></p>
+    <ul class="probe-list" data-files-probe-results aria-live="polite"></ul>
+    <p class="muted small">{{ _("The last ones you tried stay here while you are on the page. It answers as you type, without saving or reloading.") }}</p>
+  </section>
+</div>

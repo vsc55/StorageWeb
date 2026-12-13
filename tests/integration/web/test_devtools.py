@@ -300,8 +300,12 @@ def test_template_context_css_version_and_a_sample_notification(dev_app):
     client = dev_app.test_client()
     login(client, "root")
     server = _info(client.get("/admin/users").get_data(as_text=True))["server"]
-    context = server["contexts"]["admin/users/list.html"]
+    # La página solo trae cuántas variables recibe cada plantilla; las variables, al pedirlas
+    assert server["contexts"]["admin/users/list.html"] > 0
+    url = f"/_dev/contexts/{server['request_id']}?name=admin/users/list.html"
+    context = client.get(url, environ_base=LOCAL).get_json()["vars"]
     assert isinstance(context["users"], list) and context["users"][0]["username"] == "root"     # con su forma
+    assert client.get(f"/_dev/contexts/{server['request_id']}?name=nope", environ_base=LOCAL).status_code == 404
     assert client.get("/_dev/css-version", environ_base=LOCAL).get_json()["version"] > 0
     events = client.get("/_dev/notify", environ_base=LOCAL).get_json()["events"]
     assert any(e["key"] == "user_created" for e in events)

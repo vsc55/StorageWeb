@@ -199,6 +199,8 @@ def _integrity(cfg) -> None:
     integ["mass_minutes"] = _int_range(integ.get("mass_minutes", 10), 10, 1440, "integrity.mass_minutes")
     integ["cycle_days"] = _int_range(integ.get("cycle_days", 30), 1, 3650, "integrity.cycle_days")
     integ["run_minutes"] = _int_range(integ.get("run_minutes", 20), 1, 600, "integrity.run_minutes")
+    integ["activity_days"] = _int_range(integ.get("activity_days", 90), 0, 36500, "integrity.activity_days")
+    integ["closed_days"] = _int_range(integ.get("closed_days", 365), 0, 36500, "integrity.closed_days")
     try:
         integ["exclude"] = patterns.normalize(_str_list(integ.get("exclude") or [], "integrity.exclude"))
     except patterns.PatternError as exc:

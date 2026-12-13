@@ -1,146 +1,62 @@
 {% extends "admin/settings/_layout.html" %}
-{% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock with context %}
-{% from "admin/_page.html" import location_options with context %}
-{% from "_ui.html" import empty_state with context %}
-{% from "_forms.html" import form_button with context %}
+{% from "admin/settings/_macros.html" import form_start, save_bar with context %}
 {% block section %}
-{# Sistema → Copias de seguridad: las copias (crear, restaurar, descargar, borrar, subir), cada cuánto se hacen solas
-   y la copia fuera del servidor (la base de datos, en Mantenimiento). Los ajustes (Automáticas, Fuera del servidor) se guardan con la
-   barra; las acciones se hacen al momento: sus botones envían el formulario oculto «backups-act» (form_button), porque
-   la página entera es el formulario de los ajustes y no se pueden anidar #}
-{% set m = cfg.maintenance %}
+{# Sistema → Copias de seguridad: la banda (cómo están, con «Hacer una copia ahora», siempre arriba) y cinco pestañas:
+   Ahora (solo datos: las copias hechas, lo enviado fuera, lo que ocupan, lo que llevan, la cronología), Copias (la
+   lista, subir una), Automáticas (cada cuánto —se programa en Mantenimiento— y cuántas se guardan), Fuera del servidor
+   (adónde, cómo va el envío, las copias de allí) y Restaurar. Un solo formulario para los ajustes de todas; las
+   acciones envían formularios de fuera (no se anidan). web/views/settings/backups_page.py, core/backups/page #}
+{% include "admin/settings/backups/_band.html" %}
 {{ form_start() }}
-  {# Una pestaña por sección (admin/forms.js); el formulario y la barra de guardar, para todas #}
   <div class="js-tabs">
   <fieldset class="tab-panel">
-    <legend>{{ _("Backups") }}</legend>
-  <section class="card" id="backups" aria-labelledby="backups-title">
-    <div class="page-head">
-      <h3 class="card-title" id="backups-title">{{ _("Backups") }}</h3>
-      {{ form_button('backups-act', url_for('settings.backup_create'), _("Create a backup now"), btn='btn btn-primary', icon='plus') }}
-    </div>
-    <p class="muted small">{{ _("Database, config.json and secret_key, in %(folder)s. Files are not included: back them up with your usual tool.", folder=backup_folder) }}</p>
-    <div class="table-scroll">
-    <table class="files small">
-      <thead><tr><th>{{ _("File") }}</th><th>{{ _("Date") }}</th><th class="num">{{ _("Size") }}</th><th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
-      <tbody>
-        {% for b in backups %}
-        <tr>
-          <td class="name"><code>{{ b.name }}</code></td>
-          <td class="nowrap">{{ b.created|datetime }}</td>
-          <td class="num">{{ b.size|filesize }}</td>
-          <td class="actions">
-            <a class="btn btn-small" href="{{ url_for('settings.backup_restore', name=b.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("Restore") }}</a>
-            <a class="btn btn-small" data-no-soft href="{{ url_for('settings.backup_download', name=b.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download") }}</a>
-            {% if offsite_where %}
-            {{ form_button('backups-act', url_for('settings.backup_send', name=b.name), _("Send outside"), btn='btn btn-small',
-                           title=_('Send it to %(where)s', where=offsite_where), icon='upload') }}
-            {% endif %}
-            {{ form_button('backups-act', url_for('settings.backup_delete', name=b.name), _("Delete"), btn='btn btn-small btn-danger',
-                           confirm=_('Delete the backup %(name)s?', name=b.name), icon='delete') }}
-          </td>
-        </tr>
-        {% else %}
-        <tr class="row-empty"><td colspan="4">{{ empty_state('box', _("There are no backups yet"), _("Create one now, or turn on the automatic backups."), compact=True) }}</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    </div>
-    <div class="inline section-gap">
-      <label class="sr-only" for="backup-file">{{ _("Backup file") }}</label>
-      <input type="file" id="backup-file" name="backup" form="backup-upload" accept=".gz,.tar.gz,application/gzip" required>
-      <button class="btn" type="submit" form="backup-upload"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>{{ _("Upload a backup") }}</button>
-    </div>
-    <p class="muted small">{{ _("Restore replaces the database with the one in the backup, with the service running (a copy of the current state is made first). An uploaded backup, for example from another server, is added to the list. From the command line, with the service stopped:") }}
-      <code>sudo storageweb-admin restore {{ backup_folder }}/&lt;{{ _("file") }}&gt;</code></p>
-  </section>
+    <legend>{{ _("Now") }}</legend>
+    {% include "admin/settings/backups/_now.html" %}
   </fieldset>
-
   <fieldset class="tab-panel">
-    <legend>{{ _("Automatic backups") }}</legend>
-  <div class="card form-grid">
-    <h3 class="card-title span2">{{ _("Automatic backups") }}</h3>
-    {# Cada cuánto: una tarea de mantenimiento más (Programación); aquí, lo que es de las copias #}
-    <p class="span2 small muted">{{ _("How often the service makes one is set in") }}
-      <a href="{{ url_for('settings.section', name='maintenance', stask='backup') }}#f-schedule-backup">{{ _("Maintenance → Schedule") }}</a>
-      {{ _("(the task «Automatic backup»; by default, never). If the systemd timer storageweb-backup.timer makes them, leave it on Never.") }}</p>
-    <label class="{{ err_class('maintenance.backup_keep') }}"><span class="label-row">{{ _("Backups to keep") }} {{ origin('maintenance.backup_keep') }}</span>
-      <input{{ lock('maintenance.backup_keep') }} type="number" name="backup_keep" value="{{ m.backup_keep }}" min="1">{{ field_error('maintenance.backup_keep') }}</label>
-  </div>
+    <legend>{{ _("Copies") }}</legend>
+    {% include "admin/settings/backups/_list.html" %}
   </fieldset>
-
-  <fieldset class="tab-panel">
+  <fieldset class="tab-panel"{% if bk_schedule.stale %} data-tab-state="warn" data-tab-state-text="{{ _('Automatic backups are not being made') }}"{% endif %}>
+    <legend>{{ _("Automatic copies") }}</legend>
+    {% include "admin/settings/backups/_auto.html" %}
+  </fieldset>
+  <fieldset class="tab-panel"{% if bk_band.last_sent and not bk_band.last_sent.ok %} data-tab-state="warn" data-tab-state-text="{{ _('The last backup could not be sent outside the server') }}"{% endif %}>
     <legend>{{ _("Outside the server") }}</legend>
-  <section class="card form-grid" id="offsite" aria-labelledby="offsite-title">
-    <h3 class="card-title span2" id="offsite-title">{{ _("Copy outside the server") }}</h3>
-    <p class="muted small span2">{{ _("If the server is lost, so are the backups in its own disk. Each backup can also go to a storage location (S3, a NAS by SMB, SFTP…). They carry the database and the keys: use a location only the administrators can reach.") }}</p>
-    <label class="{{ err_class('maintenance.offsite_location') }}"><span class="label-row">{{ _("Also send backups to") }} {{ origin('maintenance.offsite_location') }}</span>
-      <select{{ lock('maintenance.offsite_location') }} name="offsite_location">
-        <option value="">{{ _("Nowhere else (only this server)") }}</option>
-        {{ location_options(cfg.storage.locations, m.offsite_location) }}
-      </select>
-      {% if not cfg.storage.locations %}<small class="muted"><a href="{{ url_for('locations.index') }}">{{ _("Add a storage location") }}</a></small>{% endif %}
-      {{ field_error('maintenance.offsite_location') }}</label>
-    <label class="{{ err_class('maintenance.offsite_path') }}"><span class="label-row">{{ _("Folder in the location") }} {{ origin('maintenance.offsite_path') }}</span>
-      <input{{ lock('maintenance.offsite_path') }} type="text" name="offsite_path" value="{{ m.offsite_path }}" class="mono" placeholder="storageweb-backups"
-             data-browse="{{ url_for('admin.browse', scope='location') }}" data-location-from="select[name=offsite_location]"
-             data-pick-title="{{ _('Folder in the location') }}">
-      {{ field_error('maintenance.offsite_path') }}</label>
-    <label class="{{ err_class('maintenance.offsite_keep') }}"><span class="label-row">{{ _("Backups to keep in the location") }} {{ origin('maintenance.offsite_keep') }}</span>
-      <input{{ lock('maintenance.offsite_keep') }} type="number" name="offsite_keep" value="{{ m.offsite_keep }}" min="1">{{ field_error('maintenance.offsite_keep') }}</label>
-    {% if offsite_where %}
-    <div class="span2">
-      {% set last = maint_state.offsite if maint_state.offsite is mapping else none %}
-      <p class="small">{{ _("Each backup is also sent to %(where)s.", where=offsite_where) }}
-        {% if last %}{% if last.ok %}<span class="muted">{{ _("Last one sent: %(name)s, %(date)s.", name=last.name, date=last.at|datetime) }}</span>
-        {% else %}<strong class="text-danger">{{ _("The last one could not be sent (%(date)s): %(error)s", date=last.at|datetime, error=last.error) }}</strong>{% endif %}{% endif %}</p>
-      {% if remote_backups is defined %}
-        {% if remote_error %}
-        <p class="flash flash-error">{{ _("The location could not be read: %(error)s", error=remote_error) }}</p>
-        {% else %}
-        <div class="table-scroll">
-        <table class="files small">
-          <thead><tr><th>{{ _("File") }}</th><th>{{ _("Date") }}</th><th class="num">{{ _("Size") }}</th><th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
-          <tbody>
-            {% set here = backups|map(attribute='name')|list %}
-            {% for b in remote_backups %}
-            <tr>
-              <td class="name"><code>{{ b.name }}</code></td>
-              <td class="nowrap">{{ b.created|datetime if b.created else '—' }}</td>
-              <td class="num">{{ b.size|filesize }}</td>
-              <td class="actions">
-                {% if b.name in here %}<span class="muted small">{{ _("Also in this server") }}</span>
-                {% else %}
-                {{ form_button('backups-act', url_for('settings.backup_fetch'), _("Bring to this server"), btn='btn btn-small', name='name', value=b.name, icon='download') }}
-                {% endif %}
-              </td>
-            </tr>
-            {% else %}
-            <tr class="row-empty"><td colspan="4">{{ empty_state('box', _("There are no backups there yet"), None, compact=True) }}</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-        </div>
-        <p class="muted small">{{ _("To restore one, bring it to this server first: it appears in the list above.") }}</p>
-        {% endif %}
-      {% else %}
-      <a class="btn" href="{{ url_for('settings.section', name='backups', remote=1) }}#offsite"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("See the backups there") }}</a>
-      {% endif %}
-    </div>
-    {% endif %}
-  </section>
+    {% include "admin/settings/backups/_offsite.html" %}
   </fieldset>
-
+  <fieldset class="tab-panel">
+    <legend>{{ _("Restore") }}</legend>
+    {% include "admin/settings/backups/_restore.html" %}
+  </fieldset>
   </div>
   {{ save_bar() }}
 </form>
-{# Las acciones (crear, enviar, borrar, traer): cada botón dice adónde (formaction) y, si hace
-   falta, qué pregunta antes (data-confirm, common.js). Subir una copia: su propio formulario, con el archivo #}
+{#- Fuera del formulario de ajustes (no se pueden anidar). Las acciones (crear, enviar, borrar, traer): cada botón dice
+    adónde (formaction) y, si hace falta, qué pregunta antes (data-confirm). «Probar la ubicación»: sin recargar
+    (data-quiet). Las copias marcadas en la lista: #bk-many. «Hacer una copia ahora» y «Ejecutar ahora»: la tarea, un trabajo en segundo plano
+    (jobs.js), que al acabar renueva solo las partes de data-jobs-swap. Subir una copia y restaurar: los suyos #}
 <form id="backups-act" method="post" class="js-confirm" hidden>
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+</form>
+<form id="bk-many" method="post" class="js-confirm" hidden>
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+</form>
+<form id="backups-quiet" method="post" data-quiet hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 <form id="backup-upload" method="post" action="{{ url_for('settings.backup_upload') }}" enctype="multipart/form-data" data-no-soft hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
+<form id="bk-run-{{ bk_task.name }}" method="post" action="{{ url_for('settings.maintenance_run') }}" hidden
+      data-job="{{ {'action': 'maintenance', 'task': bk_task.name}|tojson|forceescape }}"
+      data-jobs-swap="#bk-band, #bk-now, #backups, #task-backup, #bk-sending, #bk-restore">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="task" value="{{ bk_task.name }}"><input type="hidden" name="back" value="backups"></form>
+{% if bk_restore %}
+<form id="bk-restore-form" method="post" action="{{ url_for('settings.backup_restore', name=bk_restore.name) }}" data-no-soft hidden>
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+</form>
+{% endif %}
 {% endblock %}
-{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/path-picker.js') }}"></script>{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/path-picker.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/backups-page.js') }}"></script>{% endblock %}

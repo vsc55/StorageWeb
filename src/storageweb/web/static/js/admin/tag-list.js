@@ -21,6 +21,8 @@
 // se envía y lo que ven los borradores, Descartar y Restablecer de forms.js. Con forms.js se habla por dos
 // propiedades del campo: swRenderTags() (repintar tras recuperar un borrador o Descartar) y swConfirmReset(valor)
 // (antes de Restablecer, un modal con qué se añade y qué se quita).
+// data-fold="N": plegada, se ven las N primeras y «+ X más» (las despliega todas); al escribir o añadir, desplegada
+// del todo (lo que se añade nunca queda escondido). Las extensiones de Sistema → Vista previa.
 (function () {
   "use strict";
   var t = window.SW.t;
@@ -225,11 +227,22 @@
     hint.setAttribute("aria-live", "polite");
     hint.hidden = true;
     box.appendChild(hint);
+    var fold = parseInt(source.dataset.fold || "0", 10) || 0;
+    var unfolded = !fold;
+    var more = null;
+    if (fold) {
+      more = document.createElement("button");
+      more.type = "button";
+      more.className = "tags-more";
+      more.hidden = true;
+      more.addEventListener("click", function () { unfolded = true; filter(); if (input) input.focus(); });
+    }
     var filter = function () {
       var q = input ? (lines ? input.value.trim() : input.value.trim().toLowerCase().replace(/^\./, "")) : "";
       var shown = 0;
       var exact = false;
       Array.prototype.forEach.call(list.children, function (tag) {
+        if (tag === more) return;                     // «+ X más» (data-fold) no es una etiqueta
         var text = tag.dataset.value;
         // En una de correos lo escrito es un nombre que se busca (admin/suggest.js), y en una de identificadores de
         // servidores uno nuevo nunca coincide con los que están: en las dos, las demás no se esconden
@@ -241,6 +254,15 @@
         if (q && same) exact = true;
       });
       // En una lista de correos, lo que no es una dirección es un nombre que se busca (admin/suggest.js): sin pista
+      // Plegada (data-fold) y sin nada escrito: solo las primeras, con «+ X más» detrás
+      if (more) {
+        var tags = Array.prototype.slice.call(list.children).filter(function (el) { return el !== more; });
+        var hide = !unfolded && !q && tags.length > fold;
+        tags.forEach(function (tag, i) { if (hide && i >= fold) tag.hidden = true; });
+        more.hidden = !hide;
+        if (hide) more.textContent = t("+ %(num)s more", { num: tags.length - fold });
+        list.appendChild(more);
+      }
       hint.hidden = !q || (shown > 0 && !exact) || (email && !exact && !EMAIL_ITEM.test(q)) || (serverId && !exact);
       hint.textContent = exact ? t("It is already in the list.") : t("None matches: press Enter to add it.");
     };
@@ -269,6 +291,7 @@
     render();
     if (!input) return;
 
+    if (fold) input.addEventListener("focus", function () { if (!unfolded) { unfolded = true; filter(); } });
     var add = function () {
       var typed = lines ? (input.value.trim() ? [word ? input.value.trim().toLowerCase() : input.value.trim()] : [])
         : listItems(input.value);

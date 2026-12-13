@@ -191,6 +191,9 @@
     var fill = SW.el("span");
     bar.appendChild(fill);
     var steps = SW.el("ul", "jm-steps");
+    // Los pasos de una tarea que los dice de antemano: la lista de comprobación común (la de registrar en Entra ID)
+    var checks = SW.el("ul", "check-list jm-checks");
+    checks.hidden = true;
     var banner = SW.el("div", "jm-banner");
     var bannerIcon = SW.el("span", "jm-banner-icon");
     var bannerText = SW.el("div");
@@ -201,7 +204,7 @@
     banner.appendChild(bannerIcon);
     banner.appendChild(bannerText);
     var report = SW.el("div", "jm-report");
-    [head, where, bar, steps, banner, report].forEach(function (n) { top.appendChild(n); });
+    [head, where, bar, steps, checks, banner, report].forEach(function (n) { top.appendChild(n); });
     var foot = SW.el("div", "jm-foot");
     var time = SW.el("span", "jm-time muted small");
     var actions = SW.el("div", "jm-actions");
@@ -215,7 +218,7 @@
     el.appendChild(foot);
     document.body.appendChild(el);
     modal = { id: card.job.id, el: el, parts: { title: title, pct: pct, where: where, bar: bar, fill: fill, steps: steps,
-      banner: banner, bannerIcon: bannerIcon, headline: headline, sub: sub, report: report, time: time, stop: stop,
+      checks: checks, banner: banner, bannerIcon: bannerIcon, headline: headline, sub: sub, report: report, time: time, stop: stop,
       background: background, close: close } };
     stop.addEventListener("click", function () {
       stop.disabled = true;
@@ -256,9 +259,23 @@
     var indeterminate = run && job.percent === null;
     p.fill.style.width = (indeterminate ? 100 : job.percent) + "%";
     p.fill.classList.toggle("is-indeterminate", indeterminate);
-    // Lo último que hizo (✓) y lo de ahora
+    // Una tarea que dice sus pasos de antemano (job.plan: la copia de seguridad): todos, los hechos con ✓, el de ahora
+    // girando (si falló, ✗) y los que faltan, apagados; también al acabar. Si no, lo último que hizo (✓) y lo de ahora
     p.steps.textContent = "";
-    var shown = run ? card.steps.slice(-4) : [];
+    p.checks.textContent = "";
+    var planned = job.plan && job.plan.length;
+    if (planned) {
+      job.plan.forEach(function (step, i) {
+        var kind = i < job.done || job.state === "done" ? "ok" : (i === job.done ? (run ? "pending" : "fail") : "unknown");
+        var li = SW.el("li", kind);
+        li.appendChild(SW.el("span", "", { ok: "✓", pending: "…", fail: "✕" }[kind] || "–"));
+        li.appendChild(SW.el("span", "", step));
+        p.checks.appendChild(li);
+      });
+    }
+    p.checks.hidden = !planned;
+    p.steps.hidden = true;
+    var shown = run && !planned ? card.steps.slice(-4) : [];
     shown.forEach(function (step, i) {
       var now = i === shown.length - 1 && step === job.current;
       var li = SW.el("li", now ? "is-now" : "is-done");
@@ -266,7 +283,7 @@
       li.appendChild(SW.el("span", "", step));
       p.steps.appendChild(li);
     });
-    p.steps.hidden = !shown.length;
+    if (!planned) p.steps.hidden = !shown.length;
     // Terminada: el titular y el informe
     p.banner.hidden = run;
     p.report.textContent = "";

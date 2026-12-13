@@ -10,7 +10,7 @@ from sqlite3 import Connection
 
 from .. import audit
 from ...i18n import _, _l, format_duration, format_number, ngettext
-from ...clock import iso_ago, local_days, local_today, now_iso, tz_offset, utcnow, zone_of
+from ...clock import iso_ago, local_days, local_today, now_iso, parse_iso, tz_offset, utcnow, zone_of
 
 from ..ipban import (SERVICES, IPBanError, _ip, _rules, banned, is_allowed, list_rules, normalize_network, offense,
                     pending_review, services_of, shared_logins, split_networks)
@@ -20,7 +20,8 @@ from ..ipban import (SERVICES, IPBanError, _ip, _rules, banned, is_allowed, list
 # orden de la leyenda; y los periodos de la pestaña: horas que abarca y horas de cada columna del gráfico
 FAILURE_KINDS = {"login_failed": "password", "webdav": "webdav", "mfa_failed": "code",
                  "link_password_failed": "link", "csrf_rejected": "csrf"}
-PERIODS = {"24h": (24, 1), "7d": (168, 6), "30d": (720, 24)}
+PERIODS = {"24h": (24, 1), "7d": (168, 6), "30d": (720, 24), "all": (None, None)}
+WEEKLY_AFTER_DAYS = 92      # con todo: más días que estos, una columna por semana (como core/periods)
 # *Ahora → Últimos bloqueos*: lo que pone o quita un bloqueo (direcciones, cuentas, servicios, frenos), y de qué tipo es
 # cada uno (su icono y su color en la cronología)
 BLOCK_ACTIONS = {"ip_banned": "block", "account_blocked": "block", "service_closed": "block",
@@ -52,7 +53,7 @@ LABELS = {
         "link": _l("Link password"),
         "csrf": _l("Rejected form (CSRF)"),
     },
-    "periods": {"24h": _l("24 hours"), "7d": _l("7 days"), "30d": _l("30 days")},
+    "periods": {"24h": _l("24 hours"), "7d": _l("7 days"), "30d": _l("30 days"), "all": _l("All")},
     # *Ahora → Por qué se bloquea*: cada motivo (why_blocked), en este orden
     "why": {"offenses": _l("Offenses (automatic)"), "trap": _l("Trap name"), "names": _l("Many names"),
             "manual": _l("By hand"), "slowed": _l("Slowdowns after failures")},
@@ -112,18 +113,23 @@ def _origin(conn: Connection, ip: str) -> str:
     return "private" if any(addr.version == n.version and addr in n for n in PRIVATE_NETWORKS) else "internet"
 
 
+def _since(period: str) -> str:
+    """Desde cuándo cuenta un periodo (:data:`PERIODS`), en ISO; con todo, vacío (desde siempre)."""
+    hours = PERIODS.get(period, PERIODS["24h"])[0]
+    return iso_ago(hours=hours) if hours else ""
+
+
 def recent_blocks(conn: Connection, period: str = "24h") -> list:
     """Los últimos sucesos que pusieron o quitaron un bloqueo en el periodo (:data:`BLOCK_ACTIONS`), lo más reciente
     primero, como mucho :data:`RECENT_BLOCKS`."""
-    hours = PERIODS.get(period, PERIODS["24h"])[0]
-    since = iso_ago(hours=hours)
+    since = _since(period)
     return [r for r in audit.recent_of(conn, BLOCK_ACTIONS, RECENT_BLOCKS) if r["ts"] >= since]
 
 
 def failed_rows(conn: Connection, period: str = "24h") -> list:
     """Los intentos fallidos y los rechazados por un freno del periodo (:data:`STORY_FAILED`), lo más reciente primero:
     una lectura para :func:`story` y :func:`why_blocked`."""
-    since = iso_ago(hours=PERIODS.get(period, PERIODS["24h"])[0])
+    since = _since(period)
     return audit.recent(conn, limit=5000, actions=STORY_FAILED, since=since)
 
 
@@ -133,7 +139,7 @@ def story(conn: Connection, period: str = "24h", failed: list | None = None) -> 
     ``failed``/``refused`` cuántos fallaron y cuántos rechazó un freno, ``first``/``last``, ``row`` el último,
     ``banned`` si su dirección acabó bloqueada), y lo que puso o quitó un bloqueo (``kind`` de :data:`BLOCK_ACTIONS`,
     con su ``row``)."""
-    since = iso_ago(hours=PERIODS.get(period, PERIODS["24h"])[0])
+    since = _since(period)
     runs: list[dict] = []
     for row in (failed_rows(conn, period) if failed is None else failed):     # lo más reciente primero
         refused = row["action"] in STORY_REFUSED
@@ -161,7 +167,7 @@ def why_blocked(conn: Connection, period: str = "24h", failed: list | None = Non
     """*Ahora → Por qué se bloquea*: lo que se bloqueó en el periodo, por motivo (``rows``: clave → cuántos, en el orden
     de :data:`LABELS` ``why``: los bloqueos de IP por su motivo y los frenos —cada cuenta o dirección rechazada por el
     limitador de intentos—) y cuántos bloqueos automáticos fueron de reincidentes (``repeat``)."""
-    since = iso_ago(hours=PERIODS.get(period, PERIODS["24h"])[0])
+    since = _since(period)
     rows = dict.fromkeys(LABELS["why"], 0)
     repeat = 0
     for detail, n in audit.details_since(conn, "ip_banned", since):
@@ -195,7 +201,8 @@ def by_service(kinds: dict, frozen: list[dict], rules: list, closures: dict) -> 
 
 
 def activity(conn: Connection, cfg: dict, period: str = "24h") -> dict:
-    """Lo que ha pasado en el periodo (``PERIODS``: 24 h por horas, 7 días de 6 en 6 horas, 30 días por días), solo
+    """Lo que ha pasado en el periodo (``PERIODS``: 24 h por horas, 7 días de 6 en 6 horas, 30 días por días; todo, por
+    días o, si son muchos, por semanas), solo
     datos: los intentos fallidos por columna y por tipo (``FAILURE_KINDS``; ``blocks``: direcciones bloqueadas en esa
     columna), las direcciones con más fallos (si ahora están bloqueadas o permitidas) y de dónde vienen
     (``ORIGINS``), los nombres con que más se intentó entrar (si la cuenta existe), los fallos de las últimas 24 horas
@@ -203,6 +210,12 @@ def activity(conn: Connection, cfg: dict, period: str = "24h") -> dict:
     :func:`pending_review`—, permitidas) y sus filas (``ban_rules``, ``allow_rules``: las listas de la página)."""
     from .. import people  # noqa: PLC0415 (people no hace falta para bloquear: solo para esta página)
     hours, step = PERIODS.get(period, PERIODS["24h"])
+    if hours is None:
+        # Todo: desde el primer intento fallido o bloqueo apuntado, por días (o por semanas si son muchos)
+        oldest = audit.recent(conn, limit=1, actions=(*audit.FAILED_ACTIONS, "ip_banned"), descending=False)
+        span = (utcnow() - parse_iso(oldest[0]["ts"])).total_seconds() // 3600 + 1 if oldest else 24
+        step = 24 if span <= WEEKLY_AFTER_DAYS * 24 else 168
+        hours = max(24, int(-(-span // step)) * step)
     zone = zone_of(cfg)
     first = (utcnow() - timedelta(hours=hours - 1)).replace(minute=0, second=0, microsecond=0)
     starts = [first + timedelta(hours=n) for n in range(hours)]

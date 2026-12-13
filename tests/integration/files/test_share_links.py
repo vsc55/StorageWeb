@@ -297,6 +297,10 @@ def test_filters_deleted_history_and_retention(app, sharer):
         old = (datetime.now(timezone.utc) - timedelta(days=100)).isoformat()
         get_db().execute("UPDATE share_link_events SET at = ? WHERE link_uid = ?", (old, gone["uid"]))
         get_db().commit()
+        # 0 = siempre (antes: lo que la auditoría): nada se borra, aunque la auditoría tenga días
+        links._purge(get_db(), {"sharing": {"keep_days": 30, "history_days": 0},  # noqa: SLF001
+                                "maintenance": {"audit_retention_days": 30}})
+        assert links.events(get_db(), gone["uid"])
         links._purge(get_db(), {"sharing": {"keep_days": 30, "history_days": 60}})  # noqa: SLF001
         assert links.events(get_db(), gone["uid"]) == [] and links.events(get_db(), live["uid"])
     assert client.get(f"/links/{gone['uid']}/activity").status_code == 404
@@ -304,13 +308,13 @@ def test_filters_deleted_history_and_retention(app, sharer):
 
 def test_retention_settings_are_checked(app, admin):
     client, token = admin
-    resp = client.post("/admin/settings/sharing", data={"_csrf": token, "sharing_default_days": "7",
-                                                         "sharing_max_days": "30", "sharing_keep_days": "30",
-                                                         "sharing_history_days": "10"})
+    # Se cambian en Mantenimiento → Cuánto se guarda (la página de Enlaces enlaza allí)
+    assert "#f-sharing-keep_days" in client.get("/admin/settings/sharing").get_data(as_text=True)
+    resp = client.post("/admin/settings/maintenance", data={"_csrf": token, "sharing_keep_days": "30",
+                                                            "sharing_history_days": "10"})
     assert "no puede ser menor" in resp.get_data(as_text=True)
-    resp = client.post("/admin/settings/sharing", data={"_csrf": token, "sharing_default_days": "7",
-                                                         "sharing_max_days": "30", "sharing_keep_days": "15",
-                                                         "sharing_history_days": "90"}, follow_redirects=True)
+    resp = client.post("/admin/settings/maintenance", data={"_csrf": token, "sharing_keep_days": "15",
+                                                            "sharing_history_days": "90"}, follow_redirects=True)
     assert resp.status_code == 200
     with app.app_context():
         from storageweb.web.context import settings

@@ -208,3 +208,28 @@ test("general: el buscador de la zona horaria calcula en el navegador la diferen
   await page.evaluate(`${input}.blur()`);
   noErrors(page);
 });
+test("archivos → ocultos: añadir un patrón de un clic y probar una ruta con lo escrito, sin guardar", async () => {
+  await page.go(`${BASE}/admin/settings/files`);
+  await page.evaluate("localStorage.clear()");
+  await page.go(`${BASE}/admin/settings/files`);
+  await page.evaluate("[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent.trim().startsWith('Ocultos')).click()");
+  await page.waitFor("!!document.querySelector('[data-files-suggest] button[data-pattern=\"@eaDir/\"]')");
+  // De un clic: pasa a la lista (sin guardar) y el botón desaparece
+  await page.evaluate("document.querySelector('[data-files-suggest] button[data-pattern=\"@eaDir/\"]').click()");
+  await page.waitFor("[...document.querySelectorAll('.tags .tag')].some((t) => t.firstChild.textContent === '@eaDir/')");
+  assert.ok(await page.evaluate("document.querySelector('[data-files-suggest] button[data-pattern=\"@eaDir/\"]').hidden"));
+  assert.ok(await page.evaluate("!!document.querySelector('.is-dirty')"), "la lista queda sin guardar");
+  // Probar una ruta: con el patrón recién añadido (aún sin guardar) la ruta queda oculta, y dice por qué
+  await page.evaluate(`(() => { const i = document.querySelector('[data-files-probe-input]');
+                               i.value = 'Fotos/@eaDir/miniatura.jpg'; i.dispatchEvent(new Event('input', {bubbles: true})); })()`);
+  await page.waitFor("document.querySelectorAll('[data-files-probe-results] li').length === 1");
+  const line = await page.evaluate("document.querySelector('[data-files-probe-results] li').textContent");
+  assert.match(line, /oculto/);
+  assert.match(line, /@eaDir\//);
+  // Intro la deja en la lista de probadas y vacía la caja (no envía el formulario de los ajustes)
+  await page.evaluate(`document.querySelector('[data-files-probe-input]').dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}))`);
+  await page.waitFor("document.querySelector('[data-files-probe-input]').value === ''");
+  assert.equal(await page.evaluate("location.pathname"), "/admin/settings/files");
+  await page.evaluate("localStorage.clear()");
+  noErrors(page);
+});

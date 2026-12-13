@@ -311,6 +311,14 @@
   };
   window.SW.getJSON = function (url, options) { return window.SW.fetch(url, options).then(window.SW.json); };
 
+  // Un tamaño para leerlo, como el filtro «filesize» del servidor: «96,1 MB» (los decimales, en el idioma de la página)
+  window.SW.formatSize = function (bytes) {
+    var units = ["B", "KB", "MB", "GB", "TB"], i = 0, n = Number(bytes) || 0;
+    while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
+    var digits = i ? 1 : 0;
+    return n.toLocaleString(document.documentElement.lang || undefined,
+      { minimumFractionDigits: digits, maximumFractionDigits: digits }) + " " + units[i];
+  };
   // Sin mayúsculas ni tildes, como text.fold del servidor: «Informe Año» → «informe ano» (para comparar lo escrito
   // con un data-fold que pinta la página)
   window.SW.fold = function (text) {
@@ -976,6 +984,8 @@
         document.querySelectorAll(form.dataset.quietRemove).forEach(function (el) { el.remove(); });
       }
       if (form.dataset.quietSwap) swapParts(form.dataset.quietSwap);
+      // Quien la abrió puede querer saber que fue bien (cerrar su ventana): «sw:quiet-done» en el formulario
+      if (data.ok !== false && !data.error) form.dispatchEvent(new CustomEvent("sw:quiet-done", { bubbles: true, detail: data }));
     }).catch(function () { done(); fallback(); });
   }, true);
 

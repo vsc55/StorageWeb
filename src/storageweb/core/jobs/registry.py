@@ -98,8 +98,8 @@ class Job:
         (``percent`` ``None``: la barra va y viene); con varias tareas, ``total`` y ``done`` son tareas, ``current``
         la que va y el porcentaje, el de todas. Al acabar, ``result`` (``maintenance.describe``: titular, tono y
         cifras; con varias, ``describe_many``: una línea por tarea). ``elapsed``: segundos desde que empezó (hasta
-        que acabó)."""
-        result = None
+        que acabó). ``plan``: los pasos de una tarea que los sabe de antemano (``Run.plan``; el de ahora, ``done``)."""
+        result, plan = None, []
         if self.runs:
             run, many = self.runs[min(self.at, len(self.runs) - 1)], len(self.runs) > 1
             if self.state != RUNNING:
@@ -117,6 +117,7 @@ class Job:
             else:
                 total, done = run.total, min(run.done, run.total) if run.total else run.done
                 current = run.current if self.state == RUNNING else ""
+                plan = [str(step) for step in run.plan]
         else:
             total, done, current = self.total, self.done, self.current
             handled = self.done + len(self.errors)
@@ -126,7 +127,7 @@ class Job:
                 "current": current, "percent": percent, "source": self.src_label, "destination": self.dest_label,
                 "reason": self.reason, "started": self.started, "finished": self.finished,
                 "cancellable": self.cancellable, "summary": self.summary, "result": result,
-                "tasks": [run.task for run in self.runs],
+                "tasks": [run.task for run in self.runs], "plan": plan,
                 "elapsed": round((self.ended_at or time.monotonic()) - self.t0)}
 
 

@@ -40,7 +40,7 @@ TASK_SECONDS = 120.0            # lo que dura como mucho cada vuelta programada 
 REFRESH_FOLDERS = 40            # carpetas cambiadas que se repasan antes de buscar en un sitio
 TEXT_MAX = 1024 * 1024          # el texto que se guarda de cada archivo
 BATCH = 500                     # filas que se piden de cada vez al buscar
-GONE_HOURS = 48                 # lo que ya no está se guarda tanto por si aparece en otro sitio (movido)
+GONE_HOURS = 48                 # lo que ya no está se guarda tanto por si aparece en otro sitio (storage.search_gone_hours)
 MOVES_DAYS = 90                 # las mudanzas reconocidas que se recuerdan (la historia de un archivo)
 HEAD_BYTES = 64 * 1024          # el principio de un archivo: la primera huella, barata
 CHUNK = 1024 * 1024
@@ -550,7 +550,9 @@ def _index_task(conn: Connection, cfg: dict, run) -> None:
         listed, changed, removed, moved = list_round(conn, cfg, roots, deadline, run)
     texts = _read_texts(conn, cfg, roots, deadline if not run.by_hand else float("inf"), run)
     hashed = _hash_files(conn, cfg, roots, deadline if not run.by_hand else float("inf"), run)
-    repo.purge_gone(conn, iso_ago(hours=GONE_HOURS), iso_ago(days=MOVES_DAYS))
+    moves_days = int(cfg["storage"].get("search_moves_days", MOVES_DAYS))
+    gone_hours = int(cfg["storage"].get("search_gone_hours", GONE_HOURS))
+    repo.purge_gone(conn, iso_ago(hours=gone_hours), iso_ago(days=moves_days) if moves_days else "")
     conn.commit()
     after_round(conn, cfg, roots)
     run.figure("listed", listed, N_("Folders looked at"))

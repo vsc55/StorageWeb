@@ -109,6 +109,19 @@ def matcher(patterns: Iterable[str]) -> Callable[[str, bool], bool]:
     return hidden
 
 
+def explain(patterns: Iterable[str], rel: str, is_dir: bool = False) -> tuple[str, str] | None:
+    """Por qué está oculta una ruta (*Sistema → Archivos → Probar una ruta*): ``(patrón, ruta)`` del primer patrón
+    que la tapa, con la parte de la ruta que tapa (ella o una carpeta de encima), o ``None`` si ninguno."""
+    parts = [p for p in rel.split("/") if p]
+    for line in patterns:
+        hidden = matcher((line,))
+        for i in range(1, len(parts) + 1):
+            path = "/".join(parts[:i])
+            if hidden(path, is_dir or i < len(parts)):
+                return line, path
+    return None
+
+
 def follows_path(line: str) -> bool:
     """Si lo que oculta el patrón depende de dónde está (``/privado``, ``docs/*.bak``), y no solo de su nombre
     (``*.tmp``, ``.git/``, ``**/Thumbs.db``): lo que oculta deja de estarlo si se mueve la carpeta de encima."""

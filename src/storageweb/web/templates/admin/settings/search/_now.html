@@ -1,0 +1,138 @@
+{# Sistema → Buscador, pestaña Ahora (solo datos, salvo «Actualizar ahora» y «Vaciar»): el estado del índice (sus cifras
+   y, en #search-places, cada carpeta con lo mirado, el texto leído y lo que tiene huella; los dos se renuevan solos:
+   admin/search-settings.js), lo que hizo la tarea en sus últimas vueltas, lo que se lee por dentro, lo más repetido y
+   la cronología. web/views/settings/search.py, core/finder/page #}
+{% from "admin/settings/_macros.html" import period_head with context %}
+{% from "_ui.html" import stacked_column, empty_state, stat_tile, who with context %}
+{% from "admin/settings/_timeline.html" import activity_timeline with context %}
+{% set st = cfg.storage %}
+{% set ix = index %}
+{% set on_index = st.search_engine == 'index' %}
+{% set tc = task_chart %}
+<div class="stack" id="search-now">
+  {# data-index-poll: cada cuánto se renueva (rápido mientras indexa; despacio con el motor de índice, para enterarse de
+     cuándo empieza la tarea programada; nada con el otro motor) #}
+  <div class="stack" id="search-index-state"{% if ix.running or ix.clearing %} data-index-poll="fast"{% elif on_index %} data-index-poll="slow"{% endif %}>
+    {{ period_head('search', 'speriod', period_labels, tc.period, '#search-now') }}
+    <div class="stat-grid security-tiles" role="list">
+      {{ stat_tile(_("Indexed so far"), ix.percent ~ " %", _("%(ready)s of %(total)s folders ready", ready=ix.ready, total=ix.places|length), icon='gauge') }}
+      {% call stat_tile(_("Files"), ix.n.files, icon='file') -%}
+        {{ _("%(num)s with their text", num=ix.n.text) }}{% if ix.stats.text_pending %} · {{ _("%(num)s to read", num=ix.n.text_pending) }}{% endif %}
+      {%- endcall %}
+      {% call stat_tile(_("Duplicates"), _("%(num)s groups", num=fp.groups), href='#search-fp-tiles', state='warn' if fp.groups_n else None, icon='copy') -%}
+        {{ _("%(size)s more", size=fp.extra) }}{% if fp.moved_n %} · {{ ngettext("%(num)s moved, not read again", "%(num)s moved, not read again", fp.moved_n, num=fp.moved) }}{% endif %}
+      {%- endcall %}
+      {% call stat_tile(_("Last round"), _("%(time)s ago", time=ix.last) if ix.last else _("Never"), icon='clock') -%}
+        {{ _("every %(num)s minutes", num=ix.task_minutes) if ix.task_minutes else _("the task is off") }}
+      {%- endcall %}
+    </div>
+  </div>
+
+  <div class="signin-cols">
+  <div class="stack">
+    <section class="card stack" id="search-places" aria-labelledby="search-places-title">
+      <h3 class="card-title" id="search-places-title">{{ _("Each folder") }}
+        <small class="muted">{{ _("what is looked at, the text read and what has its fingerprint") }}</small></h3>
+      {% if not on_index %}<p class="muted small">{{ _("The engine is «At the moment»: the index is neither used nor filled.") }}</p>{% endif %}
+      {% if ix.places %}
+      {%- macro place_row(p) %}
+        <li>
+          <div class="search-place-what"><span><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'cloud' if p.remote else 'folder' }}"></use></svg> <strong>{{ p.label }}</strong>
+              <span class="muted small">· {% if p.kind %}{{ p.kind }} · {% endif %}{{ ngettext("%(num)s file", "%(num)s files", p.n_files, num=p.files) }}</span></span>
+            <span class="muted small">{{ location_modes[p.mode] }}{% if p.edit %} · <a href="{{ p.edit }}">{{ _("Change") }}</a>{% endif %}
+              {%- if not p.ready %} · {{ _("searched at the moment") if p.started else _("not started") }}{% endif %}</span></div>
+          <div class="search-place-bars">
+            <span class="search-place-bar"><small>{{ _("Looked at") }} · {{ p.percent }} %</small><span class="signin-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ p.percent }}"></span></span></span>
+            {% if p.keeps_text %}<span class="search-place-bar"><small>{{ _("Text read") }} · {{ p.text_percent }} %</small><span class="signin-meter" aria-hidden="true"><span class="is-m2" data-percent="{{ p.text_percent }}"></span></span></span>
+            {% else %}<span class="search-place-bar"><small>{{ _("Text read") }} · {{ _("not kept") }}</small></span>{% endif %}
+            {% if not p.hashes %}<span class="search-place-bar"><small>{{ _("Fingerprint") }} · {{ _("Not computed") }}</small></span>
+            {% elif p.hash_percent is none %}<span class="search-place-bar"><small>{{ _("Fingerprint") }} · {{ _("Nothing to look at") }}</small></span>
+            {% else %}<span class="search-place-bar"><small>{{ _("Fingerprint") }} · {{ p.hash_percent }} %</small><span class="signin-meter" aria-hidden="true"><span class="is-m3" data-percent="{{ p.hash_percent }}"></span></span></span>{% endif %}
+          </div>
+        </li>
+      {%- endmacro %}
+      <ul class="search-places">
+        {% for p in ix.places[:6] %}{{ place_row(p) }}{% endfor %}
+      </ul>
+      {% if ix.places|length > 6 %}
+      <details class="search-places-more">
+        <summary class="small">{{ ngettext("See the other %(num)s", "See the other %(num)s", ix.places|length - 6) }}</summary>
+        <ul class="search-places">{% for p in ix.places[6:] %}{{ place_row(p) }}{% endfor %}</ul>
+      </details>
+      {% endif %}
+      {% else %}
+      {{ empty_state('search', _("Nothing to index"), None, compact=True) }}
+      {% endif %}
+      {% if ix.off %}<p class="muted small">{{ _("Not searched at all:") }} {% for o in ix.off %}<a href="{{ o.edit }}">{{ o.label }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+      <p class="muted small">{{ _("A folder not ready yet is searched at the moment until it is.") }}</p>
+    </section>
+    {# Columnas apiladas: una por vuelta de la tarea (las últimas), cada cosa que hizo de un color #}
+    <figure class="mini-chart blk-chart is-compact">
+      <figcaption><strong>{{ _("What the task did") }}</strong><span class="muted small">{{ ngettext("%(num)s round", "%(num)s rounds", tc.runs) }}</span></figcaption>
+      <div class="mini-chart-bars blk-bars" role="img" aria-label="{{ _('What the index task did in %(period)s', period=period_labels[tc.period]) }}">
+        {%- for c in tc.columns %}
+        {%- set head = (c.start|time) if c.step == 'hour' else (_("week of %(date)s", date=c.start|date) if c.step == 'week' else c.start|date) %}
+        {{ stacked_column(c, head, figure_labels, series=figure_series) }}
+        {%- endfor %}
+      </div>
+      {%- if tc.columns %}
+      <div class="mini-chart-axis muted small"><span>{{ (tc.columns[0].start|time) if tc.step == 'hour' else tc.columns[0].start|date }}</span><span>{{ _("now") if tc.step == 'hour' else _("today") }}</span></div>
+      {%- endif %}
+      <ul class="blk-legend">
+        {% for key, n in tc.totals.items() %}<li class="is-{{ figure_series[key] }}{% if not n %} is-none{% endif %}"><span class="blk-key" aria-hidden="true"></span>{{ figure_labels[key] }} <strong>{{ n|number }}</strong></li>{% endfor %}
+        {% if tc.moved %}<li class="is-none">{{ _("Moved, not read again") }} <strong>{{ tc.moved|number }}</strong></li>{% endif %}
+      </ul>
+      {% if tc.partial %}<p class="muted small">{{ _("The history of the task keeps its last %(num)s rounds: since %(date)s.", num=history_keep, date=tc.kept_since|datetime) }}</p>{% endif %}
+    </figure>
+    <div class="blk-pair">
+      <section class="card stack" aria-labelledby="search-read-title">
+        <h3 class="card-title" id="search-read-title">{{ _("What is read inside") }}</h3>
+        {% if st.search_content %}
+        <ul class="pair-list">
+          <li><span>{{ _("Text and code") }}</span><span class="is-ok">{{ _("yes") }}</span></li>
+          <li><span>{{ _("Word, Excel, PowerPoint, OpenDocument") }}</span><span class="is-ok">{{ _("yes") }}</span></li>
+          <li><span>PDF</span>{% if ix.pdf %}<span class="is-ok">{{ _("yes") }}</span>{% else %}<span class="is-warn">{{ _("missing pypdf") }}</span>{% endif %}</li>
+          <li><span>{{ _("Up to") }}</span><span>{{ st.search_content_max_mb }} MB</span></li>
+        </ul>
+        {% else %}
+        <p class="muted small">{{ _("Searching inside the files is off: only by name.") }}</p>
+        {% endif %}
+      </section>
+      <section class="card stack" aria-labelledby="search-dups-title">
+        <h3 class="card-title" id="search-dups-title">{{ _("Most repeated") }}</h3>
+        {% if top_dups %}
+        <ul class="pair-list">
+          {% for d in top_dups %}<li><span>{{ d.name }} <span class="muted small">· {{ ngettext("%(num)s copy", "%(num)s copies", d.copies) }}</span></span><span>{{ d.extra|filesize }}</span></li>{% endfor %}
+        </ul>
+        <p class="small"><a href="{{ url_for('files.search_duplicates') }}">{{ _("See them all in Search → Duplicates") }} →</a></p>
+        {% else %}
+        <p class="muted small">{{ _("No duplicates found.") if on_index else _("Fingerprints and duplicates need the engine «With an index».") }}</p>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+  <section class="stack" aria-labelledby="search-story-title">
+    <div class="sec-title-row">
+      <h3 class="sec-title" id="search-story-title">{{ _("What happened") }}</h3>
+      <a class="small" href="{{ url_for('settings.section', name='maintenance') }}#task-search_index">{{ _("History of the task") }} →</a>
+    </div>
+    {% if search_story %}
+    {% call(e) activity_timeline(search_story, {"runs": "sync", "hand": "sync", "cleared": "delete", "resolved": "copy", "settings": "settings"}, tones={"cleared": "banned"}) -%}
+      {%- if e.kind in ('runs', 'hand') %}
+      <strong>{% if e.kind == 'hand' %}{{ _("%(name)s updated the index by hand", name=person_name(e.by)) }}{% else %}{{ ngettext("%(num)s round of the task", "%(num)s rounds of the task", e.n) }}{% endif %}</strong>
+      <span class="muted"> · {% for key, n in e.done %}{{ story_labels[key]|lower }} {{ n|number }}{{ ' · ' if not loop.last }}{% else %}{{ _("no changes") }}{% endfor %}</span>
+      {%- elif e.kind == 'cleared' %}
+      <strong>{{ _("%(name)s emptied the index", name=person_name(e.user, uid=e.uid)) }}</strong>{% if e.detail.n %}<span class="muted"> · {{ ngettext("%(num)s row", "%(num)s rows", e.detail.n) }}</span>{% endif %}
+      {%- elif e.kind == 'resolved' %}
+      <strong>{{ ngettext("%(name)s resolved %(num)s group of duplicates", "%(name)s resolved %(num)s groups of duplicates", e.detail.groups or 0, name=person_name(e.user, uid=e.uid)) }}</strong>
+      {%- if e.detail.trash %}<span class="muted"> · {{ ngettext("%(num)s copy to the trash", "%(num)s copies to the trash", e.detail.trash) }}</span>{% endif %}
+      {%- else %}
+      <strong>{{ _("%(name)s changed the settings of the Finder", name=person_name(e.user, uid=e.uid)) }}</strong>
+      {%- endif %}
+    {%- endcall %}
+    {% else %}
+    {{ empty_state('search', _("Nothing happened these days"), None, compact=True) }}
+    {% endif %}
+  </section>
+  </div>
+</div>

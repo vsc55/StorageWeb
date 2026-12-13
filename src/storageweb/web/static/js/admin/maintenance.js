@@ -70,6 +70,8 @@
     if (select) window.setTimeout(function () { select.focus({ preventScroll: true }); }, 50);
   }
   SW.pageOn(window, "hashchange", toSchedule);
+  // (la pestaña Programación se trae al abrirla: cuando llega, el foco va al de la dirección)
+  SW.pageOn(document, "sw:content", function (e) { if (e.detail && e.detail.id === "mt-schedule") toSchedule(); });
 
   SW.pageOn(document, "click", function (e) {
     var change = e.target.closest && e.target.closest('a[href^="#f-schedule-"]');
@@ -226,6 +228,109 @@
       if (u && minutes) u.value = unit[0];
     }
     form.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+
+  // Servicios: apagar el interruptor de un servicio pregunta cuánto tiempo y el motivo en una ventana (sin JavaScript,
+  // el formulario se despliega debajo, <details>). La ventana lleva una copia del formulario (data-quiet: al ir bien
+  // se renuevan la tabla y la banda, y «sw:quiet-done» la cierra)
+  SW.component("[data-svc-close]", function (details, scope) {
+    var summary = details.querySelector("summary");
+    scope.on(summary, "click", function (e) {
+      e.preventDefault();
+      var form = details.querySelector("form").cloneNode(true);
+      var title = SW.el("h2", "svc-close-title");
+      title.id = "svc-close-title";
+      title.textContent = details.getAttribute("data-svc-close");
+      var box = SW.el("div", "svc-close-box");
+      box.appendChild(title);
+      box.appendChild(form);
+      form.querySelectorAll("[data-close][hidden]").forEach(function (b) { b.hidden = false; });
+      var modal = SW.dialog({ content: box, label: "svc-close-title", focus: summary });
+      form.addEventListener("sw:quiet-done", function () { modal.close(); });
+      var reason = form.querySelector("input[name=reason]");
+      if (reason) reason.focus();
+    });
+  });
+
+  // Ahora → Cuadrícula: un clic en una casilla abre el historial de su tarea (la misma ventana que en la lista)
+  SW.component("#maint-now", function (now, scope) {
+    scope.on(now, "click", function (e) {
+      var link = e.target.closest && e.target.closest("a.task-history");
+      if (!link) return;
+      e.preventDefault();
+      SW.getJSON(link.href).then(showHistory, function () { SW.error(SW.t("Network error.")); });
+    });
+  });
+
+  // Base de datos → Cómo ha crecido: la altura de cada día (la CSP no deja style= en la página)
+  SW.component(".db-growth", function (chart) {
+    chart.querySelectorAll("[data-height]").forEach(function (bar) {
+      bar.style.height = Math.max(2, Math.min(100, Number(bar.getAttribute("data-height")) || 0)) + "%";
+    });
+  });
+
+  // Cuánto se guarda: los atajos de un campo de días (30 · 90 · 365 · Siempre) ponen su número como si se hubiera
+  // escrito (la barra de guardar lo ve) y se marca el que coincide
+  function setValue(input, value) {
+    input.value = value;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  SW.component(".keep-field", function (field, scope) {
+    var input = field.querySelector("input[type=number]");
+    if (!input) return;
+    function mark() {
+      var value = String(parseInt(input.value, 10) || 0);
+      field.querySelectorAll("[data-keep-days]").forEach(function (b) {
+        var on = b.getAttribute("data-keep-days") === value;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    }
+    scope.on(input, "input", mark);
+    scope.on(field, "click", function (e) {
+      var button = e.target.closest && e.target.closest("[data-keep-days]");
+      if (!button || input.disabled) return;
+      e.preventDefault();
+      setValue(input, button.getAttribute("data-keep-days"));
+    });
+    mark();
+  });
+
+  // Cuánto se guarda, vista Lista y ficha: elegir un tema enseña su ficha (sin JavaScript, todas una debajo de otra)
+  // y pide sus gráficas
+  SW.component("[data-keep-panels]", function (panels, scope) {
+    function show(key) {
+      panels.querySelectorAll("[data-keep-topic]").forEach(function (b) {
+        var on = b.getAttribute("data-keep-topic") === key;
+        b.classList.toggle("active", on);
+        if (on) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+      });
+      panels.querySelectorAll("[data-keep-detail]").forEach(function (d) {
+        d.hidden = d.getAttribute("data-keep-detail") !== key;
+        if (!d.hidden) d.querySelectorAll("[data-keep-growth]").forEach(load);
+      });
+    }
+    // «Cómo ha ido creciendo» de cada límite: se pide al enseñar su ficha, una vez (agrupa toda la tabla por meses)
+    function load(box) {
+      var url = box.getAttribute("data-keep-growth");
+      if (!url) return;
+      box.removeAttribute("data-keep-growth");
+      SW.fetch(url).then(SW.text).then(function (html) {
+        if (box.isConnected) SW.fill(box, html);
+      }).catch(function () { if (box.isConnected) box.textContent = ""; });
+    }
+    scope.on(panels, "click", function (e) {
+      var topic = e.target.closest && e.target.closest("[data-keep-topic]");
+      if (!topic) return;
+      e.preventDefault();
+      show(topic.getAttribute("data-keep-topic"));
+    });
+    // Llegar por un enlace a un campo (#f-…): su tema; si no, el primero
+    var target = location.hash && location.hash.indexOf("#f-") === 0 ? document.getElementById(location.hash.slice(1)) : null;
+    var detail = target && target.closest("[data-keep-detail]");
+    var first = panels.querySelector("[data-keep-topic]");
+    show(detail ? detail.getAttribute("data-keep-detail") : (first ? first.getAttribute("data-keep-topic") : ""));
   });
 
 })();

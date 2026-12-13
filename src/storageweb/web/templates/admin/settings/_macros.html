@@ -61,6 +61,13 @@
 {% if error_field and (error_field == path or error_field.startswith(path ~ '.')) %}<span class="field-error" role="alert">{{ error }}</span>{% endif %}
 {%- endmacro %}
 
+{# «Cuánto se guarda» de un tema se edita en Mantenimiento → Base de datos (views/settings/retention.py): la página del
+   tema lo dice con un enlace a su campo (``path``: el primero; la pestaña se abre sola) #}
+{% macro kept_in_db(path) -%}
+<p class="muted small kept-in-db"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>
+  <span>{{ _("How long it is kept:") }} <a href="{{ url_for('settings.section', name='maintenance') }}#f-{{ path|replace('.', '-') }}">{{ _("Maintenance → How long it is kept") }}</a></span></p>
+{%- endmacro %}
+
 {% macro form_start() -%}
 <form method="post" class="settings-form" data-watch>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
@@ -141,10 +148,15 @@
 {# La cabecera de una pestaña *Ahora*: a la izquierda, Actualizar (vuelve a pedir el bloque ``part`` con el mismo periodo, sin
    recargar la página: data-soft-parts) y los periodos (``labels``: clave → texto; ``current``, el elegido), cada uno un
    enlace a la página ``name`` con ``arg=<clave>`` que cambia solo ese bloque #}
+{# Con «{% call %}», lo de dentro (los botones propios de la página: Abrir la papelera, Actualizar ahora…) va a la
+   derecha de Actualizar; el periodo, siempre al otro lado #}
 {% macro period_head(name, arg, labels, current, part) -%}
 <div class="blk-now-head">
-  <a class="btn btn-small blk-now-refresh" href="{{ url_for('settings.section', name=name, **{arg: current}) }}" data-soft-parts="{{ part }}"
+  <span class="blk-now-left">
+  <a class="btn btn-small" href="{{ url_for('settings.section', name=name, **{arg: current}) }}" data-soft-parts="{{ part }}"
      ><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Refresh") }}</a>
+  {%- if caller %}{{ caller() }}{% endif %}
+  </span>
   <span class="muted small">{{ _("Period") }}</span>
   <span class="segmented" role="group" aria-label="{{ _('Period') }}">
     {%- for key, label in labels.items() %}<a class="segment{% if current == key %} active{% endif %}" href="{{ url_for('settings.section', name=name, **{arg: key}) }}" data-soft-parts="{{ part }}"{% if current == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}

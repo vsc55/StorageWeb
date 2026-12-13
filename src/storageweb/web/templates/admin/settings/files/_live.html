@@ -1,0 +1,31 @@
+{# Sistema → Archivos, pestaña Al día: cómo se pone al día una página abierta (cuatro pasos) y los dos intervalos, cada
+   uno con lo que cuesta (con lo guardado: ``live_per_minute`` de la vista). storageweb/changes.py, web/live.py,
+   static/js/live.js #}
+{% from "admin/settings/_macros.html" import origin, err_class, field_error, lock with context %}
+{% set st = cfg.storage %}
+<div class="stack">
+<ol class="files-flow" aria-label="{{ _('How an open page is kept up to date') }}">
+  <li><strong>{{ _("Something changes") }}</strong><span class="muted small">{{ _("through the web, WebDAV or VS Code, the API, a background job or the trash") }}</span></li>
+  <li><strong>{{ _("The server notes it") }}</strong><span class="muted small">{{ _("a counter in memory per folder; it stores nothing and walks no folder") }}</span></li>
+  <li><strong>{{ _("The page asks") }}</strong><span class="muted small">{{ _("every few seconds, only while the tab is visible") }}</span></li>
+  <li><strong>{{ _("It updates itself") }}</strong><span class="muted small">{{ _("or, if you are in the middle of something (typing, choosing, dragging), an «Update» notice") }}</span></li>
+</ol>
+<div class="card-pair">
+  <section class="card stack" aria-labelledby="files-live-title">
+    <label class="{{ err_class('storage.live_seconds') }}"><span class="label-row" id="files-live-title">{{ _("Keep open pages up to date (every … seconds)") }} {{ origin('storage.live_seconds') }}</span>
+      <input{{ lock('storage.live_seconds') }} type="number" name="live_seconds" value="{{ st.live_seconds }}" min="0" max="600">
+      <small class="muted">{{ _("From 0 to 600 · 0 = never") }}</small>
+      {{ field_error('storage.live_seconds') }}</label>
+    <p class="muted small">{{ _("The file browser, Recent, the trash and My activity.") }}</p>
+    <div class="say-box">{% if st.live_seconds %}<strong>{{ _("What it costs:") }}</strong> {{ _("%(num)s questions a minute per visible tab, of a few bytes each. A tiny question that does not walk any folder.", num=live_per_minute|number) }}{% else %}{{ _("Off: open pages only change when they are reloaded.") }}{% endif %}</div>
+  </section>
+  <section class="card stack" aria-labelledby="files-scan-title">
+    <label class="{{ err_class('storage.live_scan_seconds') }}"><span class="label-row" id="files-scan-title">{{ _("Look for changes made outside StorageWeb (every … seconds)") }} {{ origin('storage.live_scan_seconds') }}</span>
+      <input{{ lock('storage.live_scan_seconds') }} type="number" name="live_scan_seconds" value="{{ st.live_scan_seconds }}" min="0" max="3600">
+      <small class="muted">{{ _("From 0 to 3600 · 0 = never") }}</small>
+      {{ field_error('storage.live_scan_seconds') }}</label>
+    <p class="muted small">{{ _("Changes made directly on the server disk: the open folders on local disk are compared now and then. Not on remote locations (walking them often is expensive).") }}</p>
+    <div class="say-box">{% if st.live_scan_seconds %}<strong>{{ _("What it costs:") }}</strong> {{ _("reading an open folder at most once every %(num)s seconds, even if several people look at it at once.", num=st.live_scan_seconds) }}{% else %}{{ _("Off: what is changed directly on the disk is seen when the page is reloaded.") }}{% endif %}</div>
+  </section>
+</div>
+</div>

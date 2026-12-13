@@ -453,3 +453,6 @@ button.vsc-grip:disabled { cursor: not-allowed; opacity: .4; }
   .vsc-panel { position: static; }
   .vsc-tier-arrow { display: none; }
 }
+/* «Cuánto se guarda: Mantenimiento → Base de datos» en la página de un tema (kept_in_db) */
+.kept-in-db { display: flex; align-items: center; gap: 6px; margin: 0; }
+.kept-in-db .icon { flex: none; color: var(--muted); }

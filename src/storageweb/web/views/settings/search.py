@@ -1,20 +1,22 @@
-"""Sistema → Buscador: lo que la página enseña además de sus campos —el estado del índice con su % y sus cifras y, en
-*Detalles*, cada carpeta con lo suyo y qué se busca en ella; las huellas (diseño H5: con huella, duplicados, movidos
-sin releer y lo que da cada carpeta)— y vaciar el índice. Los campos los lee ``system_forms._search``."""
+"""Sistema → Buscador: lo que la página enseña además de sus campos —la banda; *Ahora* (el estado del índice con su %,
+sus cifras y cada carpeta con lo mirado, el texto leído y lo que tiene huella; lo que hizo la tarea en sus últimas
+vueltas, lo más repetido y la cronología: ``core/finder/page``); en *Motor*, qué se busca en cada sitio; y las huellas
+(con huella, duplicados, movidos sin releer y lo que da cada carpeta)— y vaciar el índice. Los campos los lee
+``system_forms._search``."""
 from __future__ import annotations
 
 from flask import url_for
 
-from ....core import backends, finder, jobs, maintenance, storage
+from ....core import backends, finder, jobs, maintenance, periods, storage
 from ....core.finder import duplicates, index
-from ....i18n import _, _l, duration_since, format_number, format_size
+from ....core.finder import page as finder_page
+from ....i18n import _, duration_since, format_number, format_size
 from ...context import get_db
+from ...forms import remembered
 from ...guards import admin_required
 from . import bp
 from .common import action_done
 
-MODES = {"off": _l("Nothing"), "names": _l("Names only"), "content": _l("Also what is inside"),
-         "hash": _l("Inside and fingerprint")}
 # Lo que da el disco del servidor al listar (las ubicaciones lo dicen en su esquema: LocationSchema)
 DISK_CAPS = {"change_token": "date", "stable_id": "yes", "own_hash": "no"}
 
@@ -51,8 +53,11 @@ def _mode(cfg: dict, root: dict) -> str:
 
 def context(cfg: dict) -> dict:
     conn = get_db()
+    # El periodo de Ahora (24 h, 7 días, 30 días o todo: core/periods), recordado como el de los otros Ahora
+    period = remembered("speriod", "search_period", list(periods.PERIODS), periods.DEFAULT)
     roots = index.index_roots(conn, cfg)
     per_place = index.place_stats(conn)
+    hashed = duplicates.place_coverage(conn, cfg, list(roots))
     places = []
     folders = listed = texts = text_total = 0
     for place, root in roots.items():
@@ -67,16 +72,17 @@ def context(cfg: dict) -> dict:
         # El texto: sin nada que leer, todo leído (si ya se miraron sus carpetas)
         text_percent = (_percent(got["text"], to_read) if to_read else (100 if listed_all else 0)) if keeps else None
         loc_uid = root.get("location") or ""
-        places.append({"label": _place_label(root), "remote": bool(loc_uid), "files": format_number(got["files"]),
+        places.append({"label": _place_label(root), "remote": bool(loc_uid), "files": format_number(got["files"]), "n_files": got["files"],
                        "percent": _percent(done, got["folders"]), "started": bool(got["folders"]),
                        "ready": listed_all, "keeps_text": keeps, "text_percent": text_percent,
                        # Lista del todo: sus carpetas miradas y, si guarda el texto, todo él leído
                        "complete": listed_all and (not keeps or got["text_pending"] == 0),
-                       "mode": _mode(cfg, root),
+                       "mode": _mode(cfg, root), "kind": _caps(cfg, root)["kind"],
+                       # Lo que tiene huella (de lo que comparte tamaño con otro): None = nada que mirar
+                       "hashes": index.hash_allowed(cfg, root), "hash_percent": hashed.get(place),
                        "edit": url_for("locations.edit", uid=loc_uid) if loc_uid else None})
     places.sort(key=lambda p: (p["remote"], p["label"].lower()))
     stats = index.stats(conn)
-    hashed = duplicates.place_coverage(conn, cfg, list(roots))
     caps = []
     for place, root in sorted(roots.items(), key=lambda kv: (bool(kv[1].get("location")), _place_label(kv[1]).lower())):
         loc_uid = root.get("location") or ""
@@ -87,7 +93,11 @@ def context(cfg: dict) -> dict:
     found = duplicates.groups(conn, cfg, list(roots.values())) if index.enabled(cfg) else []
     dup = duplicates.summary(found)
     coverage = duplicates.coverage(conn, cfg, list(roots.values()))
+    moved = duplicates.moved_lately(conn)
     task = maintenance.find_task("search_index")
+    task_minutes = task.interval(cfg) if task else 0
+    disk = [root for root in roots.values() if not root.get("location")]
+    disk_mode = _mode(cfg, disk[0]) if disk else ("content" if cfg["storage"].get("search_content") else "names")
     off = [{"label": loc.get("label") or loc["uid"], "edit": url_for("locations.edit", uid=loc["uid"])}
            for loc in cfg["storage"].get("locations") or [] if (loc.get("search") or "names") == "off"]
     return {
@@ -96,15 +106,25 @@ def context(cfg: dict) -> dict:
                   "percent": _percent(listed + texts, folders + text_total),
                   "places": places, "ready": sum(1 for p in places if p["complete"]), "off": off,
                   "last": duration_since(stats["last"]) if stats["last"] else "",
-                  "pdf": finder.content.pdf_available(), "task_minutes": task.interval(cfg) if task else 0,
+                  "pdf": finder.content.pdf_available(), "task_minutes": task_minutes,
                   # La tarea en marcha ahora (programada o «Actualizar ahora»): el botón espera y la página se pone
                   # al día cada poco (admin/search-settings.js)
                   "running": maintenance.is_running("search_index") and not index.clearing(),
                   "clearing": index.clearing()},
-        "location_modes": {k: str(v) for k, v in MODES.items()},
+        # La banda: naranja si el motor es el índice y la tarea que lo rellena está apagada
+        "search_band": {"tone": "warn" if index.enabled(cfg) and not task_minutes else "ok"},
+        "location_modes": {k: str(v) for k, v in finder_page.MODES.items()},
+        "mode_costs": finder_page.MODE_COST, "engines": finder_page.ENGINES,
+        # Ahora: lo que hizo la tarea en sus últimas vueltas, lo más repetido y la cronología; Motor: qué se busca
+        "task_chart": finder_page.task_columns(conn, cfg, period), "figure_labels": finder_page.FIGURE_LABELS,
+        "figure_series": finder_page.FIGURE_SERIES, "story_labels": finder_page.STORY_LABELS, "top_dups": finder_page.top_duplicates(found),
+        "search_story": finder_page.timeline(conn, cfg, task_minutes, period),
+        "period_labels": periods.LABELS, "history_keep": maintenance.HISTORY_KEEP,
+        "where_searched": finder_page.where_searched(cfg, len(disk), disk_mode),
         "fp": {"caps": caps, "coverage": coverage, "min_mb": int(cfg["storage"].get("search_hash_min_mb") or 0), "hashed": format_number(coverage["hashed"]),
                "candidates": format_number(coverage["candidates"]), "groups": format_number(dup["groups"]),
-               "extra": format_size(dup["extra"]), "moved": format_number(duplicates.moved_lately(conn))},
+               "extra": format_size(dup["extra"]), "moved": format_number(moved),
+               "groups_n": dup["groups"], "moved_n": moved},
     }
 
 

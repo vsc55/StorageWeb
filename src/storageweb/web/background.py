@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import threading
 import time
+from collections import deque
 
 from flask import current_app, url_for
 
@@ -17,6 +18,7 @@ SCHEDULER_SECONDS = 60       # cada cuánto mira el programador qué tareas toca
 FIRST_WAIT = 15              # la primera vuelta, poco después de arrancar (sin frenar el arranque)
 NOTIFY_IDLE = 60             # el hilo de las notificaciones, sin nada pendiente: mira la cola (lo de la CLI) cada tanto
 NOTIFY_BUSY = 5              # con algo esperando a juntarse o a su reintento
+ROUNDS_KEPT = 400            # las últimas vueltas del programador (Mantenimiento → En segundo plano: la última hora)
 
 
 def apply_process_settings() -> None:
@@ -80,10 +82,13 @@ def start_scheduler(app, every: float | None = None) -> threading.Thread | None:
                 finally:
                     conn.close()
                     state["last_end"] = now_iso()
+                    # Cada vuelta, con lo que hizo (en memoria: el pulso de la última hora)
+                    state["rounds"].append((time.time(), tuple(state["last_ran"])))
 
         thread = threading.Thread(target=loop, name="storageweb-scheduler", daemon=True)
         state["thread"], state["stop"], state["started"] = thread, stop, now_iso()
         state["every"] = every or SCHEDULER_SECONDS
+        state["rounds"] = deque(maxlen=ROUNDS_KEPT)
         notifier = threading.Thread(target=_notifier_loop, args=(app, stop), name="storageweb-notify", daemon=True)
         state["notifier"] = notifier
     thread.start()
@@ -139,13 +144,14 @@ def _notifier_loop(app, stop: threading.Event) -> None:
 
 def scheduler_status(app) -> dict:
     """Cómo va el programador (Sistema → Mantenimiento → En segundo plano): si está en marcha en este proceso, cuándo
-    arrancó, la última vuelta (cuándo, cuánto tardó y qué tareas hizo) y cuándo toca la siguiente."""
+    arrancó, la última vuelta (cuándo, cuánto tardó y qué tareas hizo), cuándo toca la siguiente y las últimas vueltas
+    (``rounds``: ``(cuándo, tareas)``, para el pulso de la última hora)."""
     state = app.extensions["storageweb.maintenance"]
     thread = state.get("thread")
     return {"running": bool(thread is not None and thread.is_alive() and not state["stop"].is_set()),
             "started": state.get("started"), "last": state.get("last"), "last_end": state.get("last_end"),
             "last_ran": list(state.get("last_ran") or []), "next": state.get("next"),
-            "every": state.get("every") or SCHEDULER_SECONDS}
+            "every": state.get("every") or SCHEDULER_SECONDS, "rounds": list(state.get("rounds") or ())}
 
 
 def stop_scheduler(app) -> None:

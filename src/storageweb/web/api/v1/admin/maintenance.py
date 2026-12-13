@@ -11,9 +11,9 @@ from __future__ import annotations
 
 from flask import abort
 
-from .....core import jobs, maintenance
+from .....core import database, jobs, maintenance
 from .....i18n import _
-from ....context import boot_config, get_db, settings
+from ....context import get_db, settings
 from ....guards import audit_event
 from ..common import _int_arg, _json
 from .common import admin_bp
@@ -56,6 +56,6 @@ def maintenance_run():
 
 @admin_bp.route("/maintenance/vacuum", methods=["POST"])
 def maintenance_vacuum():
-    before, after = maintenance.vacuum(get_db(), boot_config()["database"])
+    before, after = database.vacuum(get_db())
     audit_event("db_vacuum", None, f"{before}->{after}")
     return {"before": before, "after": after}

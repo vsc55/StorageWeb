@@ -1,0 +1,14 @@
+{# Sistema → Archivos: la banda de arriba. El tamaño máximo y lo de las últimas 24 horas en una línea (subidas, a medias,
+   rechazadas), los patrones ocultos y cada cuánto se ponen al día las páginas. La renuevan las acciones de la tabla de
+   subidas a medias (data-quiet-swap) #}
+{% from "admin/settings/_macros.html" import status_band %}
+{% set b = files_band %}
+{% set st = cfg.storage %}
+{% call status_band('files-band', b.tone) %}
+    <strong>{% if st.max_file_size_mb %}{{ _("Uploads up to %(size)s per file", size=(st.max_file_size_mb * 1048576)|filesize) }}{% else %}{{ _("Uploads without a size limit") }}{% endif %}</strong>
+    <span class="muted"> · {{ ngettext("%(num)s upload in 24 h", "%(num)s uploads in 24 h", b.uploads) }}
+      {%- if b.pending %} · <a href="#files-pending">{{ ngettext("%(num)s unfinished (%(size)s)", "%(num)s unfinished (%(size)s)", b.pending, size=b.pending_bytes|filesize) }}</a>{% endif %}
+      {%- if b.refused %} · {{ ngettext("%(num)s refused", "%(num)s refused", b.refused) }}{% endif %}
+      · {{ ngettext("%(num)s hidden pattern", "%(num)s hidden patterns", st.hidden|length) }}
+      · {% if st.live_seconds %}{{ _("pages up to date every %(num)s s", num=st.live_seconds) }}{% else %}{{ _("pages do not update by themselves") }}{% endif %}</span>
+{% endcall %}

@@ -71,8 +71,6 @@ def _files() -> dict:
         "create_shares": checked("create_shares"),
         "max_file_size_mb": form_int("max_file_size_mb", "storage.max_file_size_mb", _("Maximum size per file")),
         "hidden": split_lines("hidden"),
-        "upload_stale_hours": form_int("upload_stale_hours", "storage.upload_stale_hours",
-                                       _("Discard unfinished uploads after (hours)")),
         "live_seconds": form_int("live_seconds", "storage.live_seconds",
                                  _("Keep open pages up to date (every … seconds)")),
         "live_scan_seconds": form_int("live_scan_seconds", "storage.live_scan_seconds",

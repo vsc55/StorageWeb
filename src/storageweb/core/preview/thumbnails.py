@@ -251,7 +251,8 @@ def usage(data_dir: str | os.PathLike) -> dict:
                   label=_l("Thumbnails"),
                   hint=_l("Deletes old thumbnails when their cache is full."))
 def _cleanup_task(conn, cfg: dict, run) -> None:
-    removed = cleanup(cfg["data_dir"], int(cfg["preview"].get("thumbnail_cache_mb") or 0))
+    removed = cleanup(cfg["data_dir"], int(cfg["preview"].get("thumbnail_cache_mb") or 0),
+                      int(cfg["preview"].get("thumbnail_unused_days", UNUSED_DAYS)))
     if removed:
         log.info("Thumbnails removed: %s", removed)
     run.figure("removed", removed, N_("Old or unused thumbnails deleted"), "fixed")

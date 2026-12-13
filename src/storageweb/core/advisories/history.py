@@ -71,15 +71,13 @@ def snapshot(result: dict, now: datetime | None = None) -> tuple[dict, dict]:
 
 def record(conn: Connection, result: dict | None, keep_days: int, now: datetime | None = None) -> None:
     """Apunta una comprobación (si salió bien: sin la base de vulnerabilidades, las cifras dirían «ninguna») y borra lo
-    de hace más de ``keep_days`` días (0 = sin historial: se borra todo)."""
+    de hace más de ``keep_days`` días (0 = siempre: no se borra nada)."""
     now = now or utcnow()
-    if not keep_days:
-        repo.purge_all(conn)
-        return
     if result and result.get("rows") and result.get("vulns_ok", True):
         counts, data = snapshot(result, now)
         repo.add(conn, str(result.get("at") or now.isoformat()), data=data, **counts)
-    repo.purge_before(conn, (now - timedelta(days=int(keep_days))).isoformat())
+    if keep_days:
+        repo.purge_before(conn, (now - timedelta(days=int(keep_days))).isoformat())
 
 
 def checks(conn: Connection, days: int, now: datetime | None = None) -> list[dict]:

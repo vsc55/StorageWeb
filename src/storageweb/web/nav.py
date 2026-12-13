@@ -43,6 +43,13 @@ class Page:
         siempre."""
         return SHORT_LABELS.get(self.key) or self.label
 
+    @property
+    def menu_label(self):
+        """Su nombre en el menú de la zona: el de siempre si cabe en una línea junto a sus marcas (hasta
+        :data:`MENU_CHARS` letras, en el idioma de ahora); si no, el corto (el título de la página no cambia y el
+        enlace lleva el nombre entero en ``title``)."""
+        return self.label if len(str(self.label)) <= MENU_CHARS else self.short_label
+
     def matches(self, endpoint: str, view_args: dict) -> bool:
         if endpoint == self.endpoint and all(view_args.get(k) == v for k, v in self.args.items()):
             return True
@@ -199,7 +206,7 @@ HELP = {
     "files": "administracion/sistema/archivos.md",
     "search": "administracion/sistema/buscador.md",
     "trash": "administracion/sistema/papelera.md",
-    "preview": "uso/archivos.md#ver-archivos-en-el-navegador",
+    "preview": "administracion/sistema/vista-previa.md",
     "backups": "administracion/sistema/copias.md",
     "maintenance": "administracion/sistema/mantenimiento.md",
     "monitoring": "administracion/sistema/monitorizacion.md",
@@ -240,6 +247,10 @@ SHORT_LABELS = {"sessions": _l("Sessions"), "folders": _l("Folders"), "matrix": 
                 "auth": _l("Log-in"), "network": _l("Network"),
                 "locations": _l("Locations"), "server_folders": _l("On the server"), "preview": _l("Preview"),
                 "backups": _l("Copies"), "system": _l("Info")}
+
+# Hasta cuántas letras cabe un nombre en una línea del menú de la zona (220 px) con un número o un candado al lado:
+# «Matriz de accesos» sí; «Copias de seguridad», «Almacenamiento externo» no (se enseña :data:`SHORT_LABELS`)
+MENU_CHARS = 18
 
 
 def page_for_path(path: str) -> str:

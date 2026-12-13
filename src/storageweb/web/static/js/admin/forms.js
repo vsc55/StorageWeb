@@ -735,16 +735,33 @@
     };
     // Lo que una pestaña trae al abrirla (data-tab-load="url" con su id: la parte con ese id de esa página, SW.swapParts):
     // lo que cuesta calcular y casi nunca se mira (el Resumen de la Auditoría) no retrasa la página
+    // Una pestaña entera así (Mantenimiento): al llegar, si la dirección lleva a algo de dentro (#f-…), se va allí
     var loadLazy = function (panel) {
       if (!panel) return;
       panel.querySelectorAll("[data-tab-load][id]").forEach(function (el) {
         if (el.dataset.tabLoading) return;
         el.dataset.tabLoading = "1";
-        window.SW.swapParts("#" + el.id, el.dataset.tabLoad).catch(function () { delete el.dataset.tabLoading; });
+        window.SW.swapParts("#" + el.id, el.dataset.tabLoad).then(function () {
+          var target = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
+          if (target && panel.contains(target) && !panel.hidden) window.SW.reveal(target, true);
+        }).catch(function () { delete el.dataset.tabLoading; });
       });
+    };
+    // La pestaña abierta, en la dirección (data-tab-param="mtab" en la caja + data-tab-key en cada panel): el servidor
+    // pinta entera solo esa (Mantenimiento), y así F5 y lo que se renueva sin recargar (que pide esta dirección) la
+    // piden a ella
+    var param = box.getAttribute("data-tab-param");
+    var putInAddress = function (panel) {
+      var key = param && panel && panel.getAttribute("data-tab-key");
+      if (!key) return;
+      var url = new URL(location.href);
+      if (url.searchParams.get(param) === key) return;
+      url.searchParams.set(param, key);
+      history.replaceState(history.state, "", url.pathname + url.search + url.hash);
     };
     var show = function (index) {
       panels.forEach(function (p, i) { p.hidden = i !== index; });
+      putInAddress(panels[index]);
       loadLazy(panels[index]);
       nav.querySelectorAll("button.tab").forEach(function (b, i) {
         b.classList.toggle("active", i === index);
@@ -817,7 +834,9 @@
       // Cuántos de los ajustes cambiados de la página (el número del menú) están en esta pestaña: los que tienen su
       // «Restablecer» (solo los guardados desde la web; los bloqueados, no), contando las pestañas de dentro
       var changed = new Set();
-      panel.querySelectorAll(".js-reset-field").forEach(function (r) { changed.add(r.value); });
+      panel.querySelectorAll(".js-reset-field:not([data-always])").forEach(function (r) { changed.add(r.value); });
+      // Una pestaña que aún no se ha traído (data-tab-load) los dice en data-tab-changed (rutas separadas por espacios)
+      (panel.getAttribute("data-tab-changed") || "").split(" ").forEach(function (path) { if (path) changed.add(path); });
       // (lo pinta css/admin/05-pestanas.css desde el atributo: el texto de la pestaña sigue siendo solo su nombre)
       if (changed.size) {
         b.setAttribute("data-changed", String(changed.size));
@@ -842,9 +861,14 @@
     if (bar) box.appendChild(bar);
     var withError = panels.findIndex(function (p) { return p.querySelector(".has-error, .field-error"); });
     // El buscador lleva a un campo (#f-…): se abre la pestaña que lo contiene
+    // (o una pestaña que aún no se ha traído y dice que la tiene: data-tab-anchors, los ids separados por espacios)
     var byHash = function () {
-      var target = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
-      return target ? panels.findIndex(function (p) { return p.contains(target); }) : -1;
+      var id = location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : "";
+      var target = id ? document.getElementById(id) : null;
+      if (target) return panels.findIndex(function (p) { return p.contains(target); });
+      return id ? panels.findIndex(function (p) {
+        return (" " + (p.getAttribute("data-tab-anchors") || "") + " ").indexOf(" " + id + " ") >= 0;
+      }) : -1;
     };
     // Primero la que tiene un error; luego la del campo al que lleva el buscador; luego la que estaba abierta
     var hashed = byHash();

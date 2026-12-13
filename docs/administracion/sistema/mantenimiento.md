@@ -21,7 +21,7 @@ sobra, comprobar la papelera, hacer la copia automática, revisar las cuentas co
 | Vulnerabilidades | Comprueba las bibliotecas instaladas contra las vulnerabilidades conocidas (sale a internet) | cada día | | *Seguridad → Vulnerabilidades* |
 | Medidas de la monitorización | Mide las carpetas compartidas y prueba las ubicaciones para las métricas | cada 10 minutos | `metrics.enabled` ([monitorización](monitorizacion.md)) | *Sistema → Almacenamiento externo* |
 | Uso de las cuotas | Vuelve a medir cuánto usa cada carpeta con cuota (las que llevan más sin medirse primero, como mucho 5 minutos por vez), para recoger lo que otros cambien directamente en el almacenamiento; su intervalo es también cuándo una medida se considera vieja | cada hora | | *Acceso → Cuotas* |
-| Miniaturas | Borra las miniaturas antiguas cuando su caché está llena | cada día | `preview.thumbnails` | *Sistema → Vista previa* |
+| Miniaturas | Borra las miniaturas antiguas cuando su caché está llena | cada día | `preview.thumbnails` | [*Sistema → Vista previa*](vista-previa.md#miniaturas) |
 | Espacio del almacenamiento | Anota cuánto espacio queda en los discos del servidor y en cada ubicación (se conecta a ellas), y guarda la historia de lo usado para el Resumen | cada día | | *Resumen → Espacio* |
 | Enlaces para compartir | Purga los enlaces revocados y caducados, y su historial antiguo | cada día | | *Acceso → Enlaces para compartir* |
 | Limpieza de la papelera | Elimina para siempre lo que pasa de los días o del tamaño de la papelera | cada hora | | *Sistema → Papelera* |
@@ -126,7 +126,7 @@ sequenceDiagram
     T->>T: hace su trabajo y cuenta lo que encontró<br/>(cifras y notas)
     T-->>P: termina (o falla con su error)
     P->>BD: maintenance_state: cuándo terminó<br/>y lo último que encontró
-    P->>BD: maintenance_runs: una fila del historial<br/>(se guardan las 200 últimas de cada tarea)
+    P->>BD: maintenance_runs: una fila del historial<br/>(las últimas de cada tarea: maintenance.history_runs, 200 de serie)
     P->>A: maintenance_scheduled (usuario system)<br/>o maintenance_failed
 ```
 
@@ -183,7 +183,32 @@ lo que encontró y en la tabla solo cambian sus filas.
 
 ## La página
 
-*Sistema → Mantenimiento* tiene cinco pestañas.
+*Sistema → Mantenimiento* tiene siete pestañas y, encima de todas, una **banda** con cómo está todo: si el
+programador está en marcha, cuántas tareas están activas, la última vuelta, las que hay que revisar, los servicios
+cerrados y lo que ocupa la base de datos (en naranja si el programador no está en marcha en este proceso, hay algo que
+revisar o un servicio cerrado), con **Ejecutar todas** a la derecha.
+
+### Ahora
+
+Lo que ha hecho el mantenimiento en un periodo (24 horas, 7 días, 30 días o todo lo que se guarda), solo datos. Arriba,
+**Actualizar**, la vista (**Resumen** o **Cuadrícula**: se recuerda, como el periodo) y cuatro cifras: las
+**ejecuciones** (cuántas a mano y el tiempo de trabajo), las que hicieron **cambios** (y cuántas cosas arreglaron o
+pusieron al día), las que dejaron **avisos** (de qué tareas) y las **fallidas** (o cuándo fue la última).
+
+- **Resumen:** las ejecuciones por hora o por día, apiladas según cómo fueron (en orden, con cambios, con avisos,
+  fallidas); lo que más tiempo lleva; y **Lo que ha pasado**, la cronología de lo que cambió algo, avisó, falló o se
+  lanzó a mano (las de rutina no salen).
+- **Cuadrícula:** cada tarea en cada hora o día, del color del peor resultado (al pasar el ratón, cuántas veces y
+  cómo fueron; un clic abre su historial); al lado, **Para revisar** (las tareas con avisos o fallos y lo que dijeron)
+  y **Lo que hizo** (lo arreglado, sumado: archivos puestos al día, sesiones cerradas, grupos actualizados…).
+
+Cuenta todas las ejecuciones, también las de rutina que no dejan nada en el historial: al terminar cada una se suma a
+un resumen por tarea y hora que se guarda 90 días (`maintenance.summary_days`); el historial de cada tarea, en cambio,
+guarda sus últimas 200 ejecuciones enteras (`maintenance.history_runs`). Los dos se cambian en *Cuánto se guarda*.
+
+![Ahora, vista Resumen: las cifras, las ejecuciones por día y lo que ha pasado](../../img/admin/mantenimiento-ahora.webp)
+
+![Ahora, vista Cuadrícula: cada tarea en cada día, lo que quedó para revisar y lo que hizo](../../img/admin/mantenimiento-ahora-cuadricula.webp)
 
 ### Tareas programadas
 
@@ -232,14 +257,18 @@ agrupadas) y **Paneles**: la lista de tareas y, al lado, la elegida con
 
 ### En segundo plano
 
-Lo que corre ahora en el servicio:
+El pulso del servicio, de lo que corre ahora en él:
 
-- el **programador**: si está en marcha en este proceso, desde cuándo, la última vuelta (cuándo, cuánto tardó y qué
-  tareas hizo) y la próxima;
+- cuatro cifras: el **programador** (en marcha o no, desde cuándo y cada cuánto mira), su **última vuelta** (cuándo,
+  qué tareas hizo y cuánto tardó), las **tareas en segundo plano** que van y las que acaban de terminar, y los
+  **hilos del servicio**;
+- **Vueltas del programador**: una raya por minuto de la última hora, alta si hizo alguna tarea (al pasar el ratón,
+  cuáles), baja si miró y no tocaba nada, y vacía si no hubo vuelta. Se guarda en memoria: tras reiniciar empieza de
+  cero;
 - las **tareas en segundo plano** de todas las personas (eliminar, mover o copiar varios, restaurar o vaciar la
-  papelera, *Ejecutar ahora*): las que van y las que acaban de terminar, con quién, cómo van y cuánto tardaron;
-- los **hilos del servicio**: el reenvío de la auditoría al SIEM con su cola, las mediciones de cuotas, la
-  comprobación de vulnerabilidades.
+  papelera, *Ejecutar ahora*), con quién, su barra de avance, cómo van y cuándo empezaron;
+- los **hilos del servicio**: el programador, el envío de las notificaciones, el reenvío de la auditoría al SIEM con
+  su cola, las mediciones de cuotas, la comprobación de vulnerabilidades.
 
 Si el programador no está en marcha (por ejemplo, la web corre en un servidor de otro tipo sin `storageweb serve`),
 las tareas solo se hacen a mano.
@@ -248,18 +277,84 @@ las tareas solo se hacen a mano.
 
 ### Servicios
 
-Parar un servicio entero durante un mantenimiento, para todos y desde cualquier dirección: WebDAV, la API o los enlaces públicos, 1 hora, 1 día, 1 semana o hasta abrirlo, con un motivo («Mantenimiento programado», «Cambio de discos»). La tabla enseña los tres, *En servicio* o *Cerrado* (con su motivo, quién y hasta cuándo) y *Abrir*. Quien llega recibe `503` [`service_closed`](../../referencia/codigos-de-error.md) con el motivo y la hora de vuelta (la extensión de VS Code lo dice y lo reintenta más tarde, sin avisos). La web, la API de administración (con ella se abre: `PUT`/`DELETE /api/v1/admin/services/{servicio}/closed`), `/metrics` y `/healthz` no se cierran nunca. Mientras esté cerrado, la pestaña lleva su punto naranja y lo dicen el *Resumen* y [*Seguridad → Bloqueos → Ahora*](../seguridad/intentos.md); *Abrir* lo abre al momento y, llegada su hora, se abre solo. Queda en la auditoría (`service_closed`, `service_opened`) y se guarda en la base de datos: vale igual tras reiniciar.
+Parar un servicio entero durante un mantenimiento, para todos y desde cualquier dirección: WebDAV, la API o los
+enlaces públicos. Cada uno tiene su **interruptor**: apagarlo abre una ventana con cuánto tiempo (1 hora, 1 día, 1
+semana o hasta abrirlo) y el motivo, que lee quien llega («Mantenimiento programado», «Cambio de discos»). Cerrado,
+una franja dice desde cuándo y quién, cuándo vuelve y el motivo, con **Alargar 1 h** (una hora más sobre lo que le
+quedaba, con el mismo motivo) y **Abrir ahora**; volver a encender el interruptor también lo abre. Nada de esto
+recarga la página.
+
+Al lado, **Lo que ve quien llega** a cada uno cerrado: la página de los enlaces públicos y la respuesta que reciben la
+unidad de red o VS Code (texto) y un programa con un token (JSON), con el texto de ahora o, si está abierto, el de un
+cierre de una hora sin motivo. Quien llega recibe `503`
+[`service_closed`](../../referencia/codigos-de-error.md) con el motivo y la hora de vuelta (la extensión de VS Code lo
+dice y lo reintenta más tarde, sin avisos). Debajo, los **cierres anteriores** sacados de la auditoría: cuál, cuándo,
+cuánto duró, el motivo, quién y cómo acabó (sigue cerrado, lo abrió alguien o se abrió solo); alargar uno sigue
+siendo el mismo cierre.
+
+La web, la API de administración (con ella se abre: `PUT`/`DELETE /api/v1/admin/services/{servicio}/closed`),
+`/metrics` y `/healthz` no se cierran nunca. Mientras esté cerrado, la pestaña lleva su punto naranja y lo dicen la
+banda, el *Resumen* y [*Seguridad → Bloqueos → Ahora*](../seguridad/intentos.md); llegada su hora, se abre solo. Queda
+en la auditoría (`service_closed`, `service_opened`) y se guarda en la base de datos: vale igual tras reiniciar.
+
+![Servicios: el interruptor de cada uno, lo que ve quien llega y los cierres anteriores](../../img/admin/mantenimiento-servicios.webp)
 
 ### Base de datos
 
-Su tamaño y lo que hay, y compactarla (a mano: mientras dura, la base de datos no se puede usar). Limpiar la
-auditoría antigua y exportarla a CSV están en *Seguridad → Auditoría*.
+La ficha de la base de datos:
+
+- cuatro cifras: lo que **ocupa** (el archivo y su registro WAL), lo que **se puede recuperar** al compactar (las
+  páginas libres y si compensa: a partir del 20 %), la última comprobación de **integridad** y el **esquema** (con
+  el modo del diario y la versión de SQLite);
+- **Lo que guarda** cada parte (la auditoría, el índice del buscador, las ejecuciones de tareas, la integridad, la
+  papelera, los enlaces, las notificaciones, las cuentas), con un enlace a su página. La barra va por lo que ocupa
+  cada parte si el SQLite del servidor trae `dbstat` (el de muchas distribuciones de Linux); si no (el de Python para
+  Windows), por filas;
+- **Cómo ha crecido**: lo que ocupaba cada día de los últimos 30 y cuánto crece al día de media. Lo anota una vez al
+  día la tarea *Espacio de almacenamiento*; la gráfica sale a partir del segundo día;
+- **Compactar** (reescribe el archivo sin el espacio libre; mientras dura, la web espera unos segundos; sin recargar,
+  auditoría `db_vacuum`) y **Comprobar la integridad**: la tarea *Comprobar la base de datos* (`PRAGMA integrity_check`,
+  lee el archivo entero), con la misma ventana de progreso que *Ejecutar ahora*; de serie no se ejecuta sola, pero se
+  puede programar en *Programación*. Lo que encuentra sale en la ficha y en el historial de la tarea. *Compactar* es
+  igual: la tarea *Compactar la base de datos*, que pregunta antes y abre la misma ventana.
+
+![Base de datos: lo que ocupa, lo que guarda cada parte, cómo ha crecido y compactar](../../img/admin/mantenimiento-base-de-datos.webp)
+
+Limpiar la auditoría antigua y exportarla a CSV están en *Seguridad → Auditoría*.
+
+### Cuánto se guarda
+
+En un solo sitio, todo lo que se borra solo, por temas (cada página de tema lo dice con un
+enlace aquí): la auditoría (`maintenance.audit_retention_days`, con sus atajos y cuántas entradas se borrarían), los
+enlaces quitados o caducados y su historial (`sharing.keep_days`, `sharing.history_days`), los envíos de las
+notificaciones (`notifications.history_days`), lo contado y los casos aceptados de Integridad
+(`integrity.activity_days`, `integrity.closed_days`), las búsquedas recordadas, las mudanzas y lo desaparecido del
+buscador (`storage.search_history_max`, `storage.search_moves_days`, `storage.search_gone_hours`, en horas), las
+subidas a medias (`storage.upload_stale_hours`, en horas: lo que llevaban está en el disco), las miniaturas sin usar
+(`preview.thumbnail_unused_days`), el historial de comprobaciones de vulnerabilidades (`advisories.history_days`) y
+lo que apuntan las tareas (`maintenance.history_runs`, `summary_days`, `db_size_days`, `space_history_days`,
+`explorer_sizes`). Tiene su propio *Guardar*.
+
+Se ve de dos formas (arriba a la derecha; se recuerda): **Tabla** (cada límite con sus atajos 30 · 90 · 365 ·
+*Siempre*, lo que hay, lo más antiguo y lo que se borraría esta noche —los de horas, en la limpieza siguiente, cada
+hora—) y **Lista y ficha**, con las piezas de los paneles de *Usuarios*: los temas a la izquierda con sus valores y,
+a la derecha, la ficha del elegido, con qué guarda y un enlace a su página. De cada límite, lo que hay ahora, lo más
+antiguo y lo que ocupa (solo si el SQLite trae `dbstat`, como en *Base de datos*), su campo, un aviso (lo que se
+borraría con el valor escrito; con *Siempre*, lo que se borraría con 365 días) y **Cómo ha crecido**: lo que hay,
+acumulado por su fecha, al final de cada uno de los últimos 12 meses (se pide al abrir la ficha).
+
+![Cuánto se guarda: lo que se borra solo, tema a tema](../../img/admin/mantenimiento-cuanto-se-guarda.webp)
 
 ## Ajustes
 
 | Ajuste | Qué es |
 |---|---|
 | `maintenance.schedule` | Cada cuánto va cada tarea, en minutos (`0` = *Nunca*); solo las que no van como de serie. Por ejemplo `{"trash_check": 360}` |
+| `maintenance.history_runs` | Cuántas ejecuciones enteras se guardan de cada tarea, para su historial (el reloj de cada una); `200` de serie, `0` = todas. En *Cuánto se guarda* |
+| `maintenance.summary_days` | Cuántos días se guarda el resumen por tarea y hora de *Ahora*; `90` de serie, `0` = siempre. En *Cuánto se guarda* |
+| `maintenance.db_size_days` | Cuántos días de tamaño de la base de datos se guardan (*Base de datos → Cómo ha crecido*); `90` de serie, `0` = siempre |
+| `maintenance.space_history_days` | Cuántos días de espacio de discos y ubicaciones se guardan (el *Resumen* y *Almacenamiento externo*); `120` de serie, `0` = siempre |
+| `maintenance.explorer_sizes` | Cuántas medidas de carpetas guarda el explorador de cada ubicación; `500` de serie |
 | `maintenance.scheduler_seconds` | Cada cuántos segundos mira el programador qué toca (10–300; de serie, 60) |
 | `maintenance.schedule_at` | Las tareas que van a una hora: `"03:00"` (todos los días), `"1,3,5 03:00"` (esos días de la semana, 1 = lunes), `"m1,15 04:30"` (esos días del mes); una o varias horas (`"03:00,15:00"`). Por ejemplo `{"backup": "1,3,5 03:00"}` |
 | `timezone` | La zona horaria de StorageWeb, en *Sistema → General* (de serie, `Europe/Madrid`); vacía, la del sistema (`TZ`). Con variable de entorno: `STORAGEWEB_TIMEZONE` |

@@ -1,0 +1,54 @@
+{# Sistema → Mantenimiento → Cuánto se guarda: las piezas de las tres vistas (_retention.html). Un campo con su ayuda,
+   los atajos de los de días (30 · 90 · 365 · Siempre: admin/maintenance.js los pone en el número) y, en la auditoría,
+   cuántas entradas borraría lo escrito (audit-settings.js); el valor en palabras; lo que hay de cada uno #}
+{% from "admin/settings/_macros.html" import origin, err_class, field_error, lock with context %}
+
+{#- El valor en palabras: «Siempre», «90 días», «200 ejecuciones» #}
+{% macro keep_value(f) -%}
+{%- if f.days and not f.value %}{{ _("Forever") }}{% elif f.days %}{{ ngettext("%(num)s day", "%(num)s days", f.value) }}{% else %}{{ f.value|number }} {{ f.unit }}{% endif -%}
+{%- endmacro %}
+
+{#- Lo mismo, corto (la lista de Lista y ficha): «90 d», «Siempre», «20 búsquedas» #}
+{% macro keep_short(f) -%}
+{%- if f.days and not f.value %}{{ _("Forever") }}{% elif f.days %}{{ _("%(num)s d", num=f.value) }}{% else %}{{ f.value|number }} {{ f.unit }}{% endif -%}
+{%- endmacro %}
+
+{#- Lo que hay: «76.015 entradas · desde el 6 dic 2024» #}
+{% macro keep_fact(f) -%}
+{%- if f.fact.text %}{{ f.fact.text }}{% if f.fact.oldest %} · {{ _("since %(date)s", date=f.fact.oldest|date('medium')) }}{% endif %}{% endif -%}
+{%- endmacro %}
+
+{#- Lo que borraría esta noche la limpieza con el valor de ahora (los de horas: la próxima, cada hora) #}
+{% macro keep_would(f) -%}
+{%- if f.fact.would and not f.days %}<span class="keep-would">{{ _("%(num)s at the next cleanup", num=f.fact.would|number) }}</span>
+{%- elif f.fact.would %}<span class="keep-would">{{ _("%(num)s tonight", num=f.fact.would|number) }}</span>{% elif f.days and not f.value %}<span class="muted">{{ _("nothing: forever") }}</span>{% else %}<span class="muted">—</span>{% endif -%}
+{%- endmacro %}
+
+{#- El número y, en los de días, sus atajos. ``hint``: con la ayuda debajo; ``label``: con su etiqueta encima;
+    ``would``: en la auditoría, cuántas borraría (la ficha lo pone aparte, en su aviso) #}
+{% macro keep_input(f, hint=True, label=True, would=True) -%}
+<label class="field-stack keep-field {{ err_class(f.path) }}">
+  {%- if label %}<span class="label-row">{{ f.label }} {{ origin(f.path) }}</span>{% else %}<span class="sr-only">{{ f.label }}</span>{% endif %}
+  <span class="keep-control">
+    <input{{ lock(f.path) }} type="number" name="{{ f.name }}" value="{{ f.value }}" min="{{ f.min }}"{% if f.max %} max="{{ f.max }}"{% endif %}
+      {%- if f.path == 'maintenance.audit_retention_days' %} data-would-remove="{{ url_for('settings.audit_would_remove') }}"{% endif %}>
+    {%- if f.days %}
+    <span class="segmented keep-quick" role="group" aria-label="{{ _('Quick values') }}">
+      {%- for d, text in [(30, "30"), (90, "90"), (365, "365"), (0, _("Forever"))] %}<button type="button" class="segment{% if f.value == d %} active{% endif %}" data-keep-days="{{ d }}"{% if f.value == d %} aria-pressed="true"{% endif %}>{{ text }}</button>{% endfor -%}
+    </span>
+    {%- else %}<span class="muted small">{{ f.unit }}</span>{% endif %}
+    {%- if not label %}<span class="keep-marks">{{ origin(f.path) }}</span>{% endif %}
+  </span>
+  {%- if hint %}<small class="muted">{{ f.hint }}</small>{% endif %}
+  {%- if hint and would and f.path == 'maintenance.audit_retention_days' %}{{ audit_would() }}{% endif %}
+  {{ field_error(f.path) }}</label>
+{%- endmacro %}
+
+{#- La auditoría: cuántas borraría lo escrito (audit-settings.js cambia el texto al escribir); ``first``: lo que dice
+    al abrir con «Siempre» (la ficha: lo que se borraría con 365 días) #}
+{% macro audit_would(first=None) -%}
+{%- set rt = audit_retention -%}
+<small class="small audit-would" data-would-text data-none="{{ _('Nothing would be removed: everything is newer.') }}"
+       data-forever="{{ _('Everything is kept.') }}" data-some="{{ _('The nightly cleanup would remove %(num)s (older than %(days)s days).', num='%(num)s', days='%(days)s') }}">
+  {%- if not rt.days %}{{ first or _("Everything is kept.") }}{% elif rt.to_remove %}{{ _("The nightly cleanup would remove %(num)s (older than %(days)s days).", num=rt.to_remove|number, days=rt.days) }}{% else %}{{ _("Nothing would be removed: everything is newer.") }}{% endif %}</small>
+{%- endmacro %}

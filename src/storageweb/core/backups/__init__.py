@@ -45,9 +45,10 @@ def backup_path(cfg: dict, name: str) -> Path | None:
     return path if path in archive.list_backups(backup_dir(cfg)) else None
 
 
-def create_backup(cfg: dict, prune: bool = True) -> Path:
+def create_backup(cfg: dict, prune: bool = True, progress=None) -> Path:
+    """Hace una copia (y, con ``prune``, borra las más antiguas de la rotación). ``progress(texto)``: cada paso."""
     keep = cfg["maintenance"]["backup_keep"] if prune else None
-    return archive.create(cfg, backup_dir(cfg), keep=keep or None)
+    return archive.create(cfg, backup_dir(cfg), keep=keep or None, progress=progress)
 
 
 def backup_made(conn: Connection, cfg: dict, path: Path, actor: str, detail: str, *, ip: str | None = None,
@@ -102,6 +103,7 @@ def add_backup(cfg: dict, upload: Path, filename: str) -> Path:
         n += 1
     shutil.copyfile(upload, target)
     os.chmod(target, 0o600)  # contiene hashes de contraseñas y secretos
+    archive.info(target)     # su fichero de al lado (manifiesto y lo que ocupa), para la página
     return target
 
 
@@ -146,20 +148,34 @@ def restore_backup(conn_factory: Callable[[], Connection], cfg: dict, name: str,
 
 # De serie, nunca: dónde y cuántas se guardan es de *Copias de seguridad*; el timer de systemd puede hacerlas en su lugar
 @maintenance.task("backup", minutes=0, order=30, icon="save", group="records", details="backups",
-                  label=_l("Automatic backup"),
+                  label=_l("Automatic backup"), hand_label=_l("Backup"),
                   hint=_l("Makes a backup (and sends it outside the server if set up)."))
 def _automatic_backup(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
-    run.current = _("Making the backup")
+    # Cada paso, en su modal (jobs.js los va marcando): copiar la base de datos, la configuración y las claves,
+    # comprimir, borrar las más antiguas y, si se envían fuera, enviarla
+    run.plan = [_("Copying the database"), _("Adding config.json and the keys"), _("Compressing the backup")]
+    if cfg["maintenance"].get("backup_keep"):
+        run.plan.append(_("Deleting the oldest backups"))
+    if offsite.enabled(cfg):
+        run.plan.append(_("Sending it outside the server"))
+    run.total = len(run.plan)
+    started = []
+
+    def progress(text: str) -> None:
+        run.step(text, done=1 if started else 0)
+        started.append(text)
+
     try:
-        path = create_backup(cfg)
+        path = create_backup(cfg, progress=progress)
     except Exception as exc:  # noqa: BLE001 (se registra y se reintenta en el siguiente intervalo)
         _log.exception("Automatic backup failed")
         audit.log(conn, "backup_failed", None, username=run.by, ip=run.ip, detail=str(exc)[:200])
         run.error = str(exc)[:200] or type(exc).__name__
         return
     if offsite.enabled(cfg):
-        run.current = _("Sending it outside the server")
+        run.step(_("Sending it outside the server"))
     error = backup_made(conn, cfg, path, run.by, "web" if run.by_hand else "auto", ip=run.ip)
+    run.done = run.total
     size = path.stat().st_size if path.exists() else 0
     run.note(N_("Backup %(name)s made (%(size)s)."), name=path.name, size=format_size(size))
     if error:

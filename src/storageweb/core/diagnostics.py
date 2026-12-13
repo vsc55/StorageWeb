@@ -292,6 +292,14 @@ def components() -> dict:
             "stale": stale}
 
 
+def vendored_versions(vendor_dir: Path) -> dict[str, str]:
+    """La versión de cada biblioteca copiada en ``static/vendor`` (``vendor.json``), sin comprobar sus ficheros (eso
+    es :func:`vendored`): para decirla en una página. Sin el manifiesto, ``{}``."""
+    import json  # noqa: PLC0415
+    data = _safe(lambda: json.loads((vendor_dir / "vendor.json").read_text(encoding="utf-8")), default={})
+    return {name: str(lib.get("version") or "") for name, lib in (data or {}).items() if isinstance(lib, dict)}
+
+
 def vendored(vendor_dir: Path) -> list[dict]:
     """Las bibliotecas de JavaScript copiadas en ``static/vendor`` (``vendor.json``, lo escribe ``tools/vendor.py``):
     nombre, paquete, versión, el ajuste que las usa y ``status``: ``ok``, ``modified`` (algún fichero no es el

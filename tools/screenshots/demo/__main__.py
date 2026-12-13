@@ -130,6 +130,26 @@ def _node() -> str:
     return node
 
 
+def _demo_rounds(app) -> None:
+    """La última hora de vueltas del programador (En segundo plano), como si llevara rato en marcha: una por minuto,
+    con las tareas que tocan cada pocos minutos y, a la media hora, las de cada hora."""
+    import time
+    from storageweb.core import maintenance
+    from storageweb.db import connect
+    conn = connect(app.config["SW"]["database"])
+    try:
+        cfg = app.extensions["storageweb.runtime"].current(conn)
+    finally:
+        conn.close()
+    every = {t.name: t.interval(cfg) for t in maintenance.tasks() if t.configurable and t.interval(cfg)}
+    now = time.time()
+    rounds = app.extensions["storageweb.maintenance"]["rounds"]
+    for ago in range(60, 0, -1):
+        minute = 60 - ago
+        ran = tuple(name for name, minutes in every.items() if minutes <= 60 and minute % minutes == 0)
+        rounds.append((now - ago * 60, ran))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--serve", action="store_true", help="solo dejar la demo en marcha (Ctrl+C para salir)")
@@ -168,6 +188,7 @@ def main() -> int:
         app = create_app(str(config))
         from storageweb.web.background import start_scheduler
         start_scheduler(app)                    # como «serve»: En segundo plano lo enseña en marcha
+        _demo_rounds(app)
         from storageweb.cli.server import waitress_options
         server = create_server(app, host="127.0.0.1", port=port, **waitress_options(app.config["SW"]["server"]))
         threading.Thread(target=server.run, daemon=True).start()

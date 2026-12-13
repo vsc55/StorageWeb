@@ -14,11 +14,7 @@
 
   // ------------------------------------------------------------------ utilidades
 
-  function fmt(bytes) {
-    var units = ["B", "KB", "MB", "GB", "TB"], i = 0;
-    while (bytes >= 1024 && i < units.length - 1) { bytes /= 1024; i++; }
-    return (i ? bytes.toFixed(1) : bytes) + " " + units[i];
-  }
+  function fmt(bytes) { return window.SW.formatSize(bytes); }
 
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 

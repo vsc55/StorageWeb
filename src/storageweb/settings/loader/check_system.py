@@ -156,6 +156,7 @@ def _notifications(section: dict) -> dict:
         raise ConfigError(_("notifications.personal_off must be a list of notification names"),
                           "notifications.personal_off")
     out["personal_off"] = sorted(set(off))
+    out["history_days"] = _int_range(out.get("history_days", 30), 0, 36500, "notifications.history_days")
     return out
 
 
@@ -176,6 +177,12 @@ def _maintenance(cfg) -> None:
     maint["offsite_keep"] = _positive_int(maint.get("offsite_keep", 14), "maintenance.offsite_keep")
     maint["schedule"] = _schedule(maint.get("schedule"))
     maint["scheduler_seconds"] = _int_range(maint.get("scheduler_seconds", 60), 10, 300, "maintenance.scheduler_seconds")
+    maint["history_runs"] = _non_negative_int(maint.get("history_runs", 200), "maintenance.history_runs")
+    maint["summary_days"] = _non_negative_int(maint.get("summary_days", 90), "maintenance.summary_days")
+    maint["db_size_days"] = _int_range(maint.get("db_size_days", 90), 0, 36500, "maintenance.db_size_days")
+    maint["space_history_days"] = _int_range(maint.get("space_history_days", 120), 0, 36500,
+                                             "maintenance.space_history_days")
+    maint["explorer_sizes"] = _int_range(maint.get("explorer_sizes", 500), 10, 100000, "maintenance.explorer_sizes")
     maint["schedule_at"] = _schedule_at(maint.get("schedule_at"))
 
 
@@ -190,6 +197,8 @@ def _preview(cfg) -> None:
     view["thumbnail_max_mb"] = _int_range(view.get("thumbnail_max_mb", 30), 1, 500, "preview.thumbnail_max_mb")
     view["thumbnail_cache_mb"] = _int_range(view.get("thumbnail_cache_mb", 500), 10, 100000,
                                             "preview.thumbnail_cache_mb")
+    view["thumbnail_unused_days"] = _int_range(view.get("thumbnail_unused_days", 60), 0, 36500,
+                                               "preview.thumbnail_unused_days")
     view["max_mb"] = _positive_int(view.get("max_mb"), "preview.max_mb")
     if view["max_mb"] > PREVIEW_MAX_MB:
         raise ConfigError(_("preview.max_mb cannot be more than %(num)s", num=PREVIEW_MAX_MB), "preview.max_mb")

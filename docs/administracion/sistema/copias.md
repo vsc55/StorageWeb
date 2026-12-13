@@ -19,18 +19,89 @@ sudo storageweb-admin backup-list
 - **Contenido:** `manifest.json` (versión y esquema), `storageweb.db`, `config.json`, `secret_key` y `secrets.key` (la [clave de los secretos](../seguridad/secretos.md) de los ajustes).
 - **Permisos `0600`:** contiene hashes de contraseñas y, con la clave, los secretos de los ajustes (el `client_secret`, contraseñas de ubicaciones), así que guárdala cifrada fuera del servidor.
 - **Rotación:** `--keep N` conserva las N más recientes de la carpeta. Con `--output DIR` eliges otra carpeta.
+- **Al lado de cada copia**, `<copia>.tar.gz.json`: su manifiesto y lo que ocupa cada fichero de dentro, para que la
+  página la enseñe sin abrirla (abrir entera una copia grande tarda). Lo que manda es lo de dentro de la copia: si ese
+  fichero falta o no corresponde a la copia (otro tamaño o fecha), se vuelve a sacar de ella y se guarda; al borrar la
+  copia se borra con ella. No va en la base de datos a propósito: restaurar una copia la devolvería a como estaba
+  entonces, sin las copias hechas después.
 
 ## Desde la web
 
-*Sistema → Copias de seguridad* (pestaña *Copias*) lista las copias de `<data_dir>/backups`, crea una al momento, las descarga, las borra, **las restaura** y permite **subir** una copia (de este u otro servidor) para restaurarla. Compactar la base de datos y limpiar la auditoría antigua están en *Sistema → Mantenimiento*.
-
-La **copia automática** la hace el propio servicio con la tarea *Copia automática*, que se programa como las demás en [*Sistema → Mantenimiento → Programación*](mantenimiento.md) (`maintenance.schedule.backup`, en minutos; de serie, *Nunca*). Es una alternativa al timer de systemd: no actives los dos. En esta página, la pestaña *Automáticas* dice cuántas se conservan (`backup_keep`) y *Fuera del servidor* configura la [copia fuera del servidor](#copia-fuera-del-servidor). La retención de la auditoría está en *Seguridad → Auditoría → Ajustes*.
+*Sistema → Copias de seguridad* tiene arriba una banda que dice cómo están en una línea: cuándo se hizo la última, cada
+cuánto se hacen solas, cuántas se guardan y lo que ocupan, y si van fuera del servidor (en naranja si las automáticas no
+se están haciendo o falló el último envío). A su derecha, **Hacer una copia ahora**: hace la copia en segundo plano, con
+un modal que va marcando cada paso (copiar la base de datos, añadir `config.json` y las claves, comprimir, borrar las
+más antiguas y, si se envían fuera, enviarla). Debajo, cinco pestañas.
 
 ![Sistema → Copias de seguridad](../../img/admin/copias.webp)
 
+### Ahora
+
+Solo datos, del periodo elegido (24 horas, 7 días, 30 días o todo), sacados de la [auditoría](../../referencia/auditoria.md)
+(`backup_*`):
+
+- **Las cifras**: la última copia (de dónde salió, lo que ocupa y si se envió fuera); las **guardadas aquí** frente a
+  las que se conservan, lo que ocupan, la más antigua y si se irá con la próxima; lo **enviado fuera** en el periodo
+  (con los fallos); y las **restauraciones**.
+- **Copias hechas**: un gráfico por hora o por día según quién las hizo (automáticas, desde la web, desde la línea de
+  comandos) y las fallidas.
+- **Lo que ocupa cada copia** (las últimas, con lo que queda libre en el disco) y **lo que lleva** la más nueva: la base
+  de datos (con su versión del esquema), `config.json` y las claves. Los archivos de los usuarios no van.
+- **Lo que ha pasado**: cada copia (con su envío fuera, si fue a la vez), lo descargado, subido, borrado, traído y
+  restaurado, y los fallos.
+
+### Copias
+
+Arriba, **lo que ocupan**: una barra con un trozo por copia (del color de su origen) frente a lo que queda libre en el
+disco, cuánto ocupa cada origen y cuántas caben aún (de las que se conservan, con lo que ocuparían).
+
+Debajo, **la lista por días** (Hoy, Ayer, la fecha), la más nueva primero:
+
+- **Filtros por origen** (todas, automáticas, desde la web, línea de comandos, subidas, traídas, de antes de restaurar),
+  con cuántas hay de cada uno, y un **buscador** (fecha, nombre, origen o quién).
+- Cada copia: la hora, su **origen** y quién, el fichero, la versión de StorageWeb y del esquema con que se hizo, lo que
+  ocupa y, si se envían fuera, si también está allí. A la derecha, **ⓘ** (una ventana con todo lo que se sabe de ella
+  sin abrirla, en dos columnas: su origen, su manifiesto y si se puede restaurar aquí; lo que lleva fichero a fichero y
+  sus últimos sucesos, con un enlace a la auditoría para el resto),
+  **descargar**, **restaurar** (la abre en la pestaña *Restaurar*) y **⋯** (*Enviar fuera*, *Eliminar*).
+- **Marcar varias**: aparece una barra con cuántas y lo que ocupan, y **Descargar** (una tras otra), **Enviar fuera**
+  (sin una ubicación elegida en *Fuera del servidor*, desactivado) y **Eliminar**.
+- **Exportar** da la lista en CSV o JSON.
+
+### Automáticas
+
+- **Cada cuánto**: la copia automática la hace el propio servicio con la tarea *Copia automática*, que se programa como
+  las demás en [*Sistema → Mantenimiento → Programación*](mantenimiento.md) (`maintenance.schedule.backup`, de serie
+  *Nunca*). La pestaña dice cada cuánto y cuándo toca la próxima, con *Ejecutar ahora*. Es una alternativa al timer de
+  systemd: no actives los dos. Si pasa el doble de ese tiempo sin una copia, el *Resumen* avisa.
+- **Copias que se conservan** (`maintenance.backup_keep`), con una casilla por copia: la que se borrará con la próxima,
+  en rojo. Las de antes de restaurar y las subidas no cuentan ni se borran solas.
+- **Las últimas vueltas de la tarea**, con lo que hizo cada una.
+
+### Fuera del servidor
+
+Adónde se envían (ver [Copia fuera del servidor](#copia-fuera-del-servidor)), **cómo va** el envío (la última, los
+últimos diez, *Probar la ubicación* y *Enviar la última otra vez*) y **las copias de allí**, que solo se leen al pedirlo.
+
+### Restaurar
+
+En paneles, como *Usuarios*: un panel del alto de la ventana con, a la izquierda, la **lista de copias** (con su propio
+scroll y un buscador), cada una con un icono de su origen, quién la hizo, lo que ocupa y un punto verde o rojo según se
+pueda restaurar aquí (una que no se lee o de una versión más nueva, no); al pie, fija, **subir una copia** de este u otro
+servidor (soltándola o eligiéndola), que se comprueba antes de añadirla. A la derecha, la **ficha** de la elegida (de
+serie, la más nueva): el nombre del fichero (con copiar), *Descargar*, *Enviar fuera* y *Eliminar*, una franja con su
+origen, la versión de StorageWeb y del esquema, lo que ocupa, si está fuera y si se puede restaurar, y tres pestañas:
+
+- **Restaurar**: lo que pasará y la confirmación; debajo, la última restauración desde la web y cómo se hace
+  [desde la línea de comandos](#restaurar-desde-la-linea-de-comandos).
+- **Qué lleva**: cada fichero de la copia con lo que ocupa.
+- **Historial**: lo que se ha hecho con ella (hecha, subida, traída, descargada, enviada fuera o no, restaurada).
+
+Elegir otra copia o pestaña cambia solo el panel, sin recargar.
+
 ### Restaurar desde la web
 
-El botón **Restaurar** de cada copia lleva a una página con lo que contiene la copia (fecha, versión) y lo que va a pasar. Hay que escribir **RESTAURAR** para confirmarlo. Entonces, con el servicio en marcha:
+En la pestaña **Restaurar**, con la copia elegida, hay que escribir **RESTAURAR** para confirmarlo. Entonces, con el servicio en marcha:
 
 ```mermaid
 sequenceDiagram
@@ -95,9 +166,9 @@ StorageWeb puede enviar cada copia, además, a una [ubicación de almacenamiento
 
 - **Enviar también las copias a** (`maintenance.offsite_location`): la ubicación; vacío = solo en este servidor.
 - **Carpeta en la ubicación** (`maintenance.offsite_path`, `storageweb-backups` por defecto): se crea si no existe.
-- **Copias que se conservan en la ubicación** (`maintenance.offsite_keep`, 14): las más antiguas se borran allí al enviar otra. Las de *antes de restaurar* y las subidas a mano no se borran solas.
+- **Copias que se guardan allí** (`maintenance.offsite_keep`, 14): las más antiguas se borran allí al enviar otra. Las de *antes de restaurar* y las subidas a mano no se borran solas.
 
-Se envían todas: la automática del servicio, la de *Crear una copia ahora* y la de `storageweb backup` (también la del timer de systemd o de cron, que lee la ubicación aunque se haya elegido desde la web; `--no-offsite` para no enviarla). Si el envío falla, la copia del servidor se queda igualmente, el *Resumen* lo avisa y en *Copias de seguridad* cada copia tiene **Enviar fuera** para reintentarlo. En la auditoría quedan `backup_offsite` y `backup_offsite_failed`.
+Se envían todas: la automática del servicio, la de *Hacer una copia ahora* y la de `storageweb backup` (también la del timer de systemd o de cron, que lee la ubicación aunque se haya elegido desde la web; `--no-offsite` para no enviarla). Si el envío falla, la copia del servidor se queda igualmente, el *Resumen* lo avisa y en *Copias de seguridad* cada copia tiene **Enviar fuera** para reintentarlo. En la auditoría quedan `backup_offsite` y `backup_offsite_failed`.
 
 !!! warning "Llevan la base de datos y las claves"
     Una copia contiene los hashes de las contraseñas, `secret_key` y `secrets.key` (con la que se descifran los secretos de los ajustes). Usa una ubicación a la que solo lleguen los administradores, con su propio usuario y, si el servicio lo permite, cifrado en reposo y versiones (S3 *Object Lock*, instantáneas del NAS) para que un atacante que entre en el servidor no pueda borrarlas.

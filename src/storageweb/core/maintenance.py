@@ -1,5 +1,5 @@
-"""Mantenimiento: las tareas periódicas (declararlas, cuándo toca cada una, ejecutarlas, su historial) y la base de
-datos (su tamaño y compactarla).
+"""Mantenimiento: las tareas periódicas (declararlas, cuándo toca cada una, ejecutarlas, su historial). La base de
+datos (su ficha, compactarla), en ``core/database``.
 
 Las tareas se declaran con el decorador :func:`task` en el módulo que sabe de cada cosa (las sesiones en
 ``sessions``, la retención de la auditoría en ``audit``, las copias en ``backups``, los bloqueos de IP en ``ipban``…). ``run_due`` ejecuta las que
@@ -16,15 +16,16 @@ from calendar import monthrange
 from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from sqlite3 import Connection
 
 from . import state as state_core
 from .. import registry
 from ..clock import now_iso, parse_iso, utcnow, zone_of
-from ..db.connection import db_size, row_counts
-from ..db.connection import vacuum as compact
+from ..db.repositories import maintenance_hours as hours_repo
 from ..db.repositories import maintenance_runs as runs_repo
+
+HISTORY_KEEP = runs_repo.KEEP      # las vueltas de cada tarea que guarda su historial, de serie (history_runs)
 from ..i18n import _, format_number, ngettext
 from ..settings.checks import schedule_calendar
 
@@ -50,19 +51,6 @@ def _put_state(conn: Connection, key: str, value) -> None:
 def put_state(conn: Connection, key: str, value) -> None:
     """Guarda ``value`` en ``maintenance_state`` (lo leen la página que lo enseña y los avisos del Resumen)."""
     _put_state(conn, key, value)
-
-
-def db_stats(conn: Connection, database: str) -> dict:
-    from . import audit  # noqa: PLC0415 (audit declara sus tareas con este módulo)
-    tables = row_counts(conn, ("users", "audit_log", "sessions", "api_tokens", "ip_rules", "groups"))
-    return {"size": db_size(database), "tables": tables, "audit_oldest": audit.oldest_ts(conn)}
-
-
-def vacuum(conn: Connection, database: str) -> tuple[int, int]:
-    """Compacta la base de datos. Devuelve (tamaño antes, tamaño después)."""
-    before = db_stats(conn, database)["size"]
-    compact(conn)
-    return before, db_stats(conn, database)["size"]
 
 
 # --------------------------------------------------------------------------- tareas periódicas
@@ -95,6 +83,12 @@ class Task:
     details: str = ""           # la página de la administración donde se ve lo que encontró (clave de web/nav.py)
     audit_links: dict = field(default_factory=dict)   # cifra → la acción de la auditoría que apunta cada caso
     setting: object = ""        # la ruta del ajuste del que depende, o fn(cfg) → ruta
+    hand_label: object = ""     # cómo se llama lanzada a mano, si no es como la programada («Copia de seguridad»)
+
+    @property
+    def shown_hand(self):
+        """El nombre de una vuelta lanzada a mano (el título de su modal): ``hand_label`` o, si no, ``label``."""
+        return self.hand_label or self.label
 
     def setting_path(self, cfg: dict) -> str:
         """La ruta del ajuste del que depende (``""`` si no se sabe)."""
@@ -239,7 +233,9 @@ class Run:
     sabe cuánto falta) y lo que encontró: cifras con nombre y tipo (:meth:`figure`) y, si hace falta, una nota
     (:meth:`note`). Los nombres van marcados con ``N_`` y se traducen al enseñarlos (:func:`describe`); las cifras
     van a la auditoría como ``clave=valor``. ``by_hand``: «Ejecutar ahora» (la tarea hace la vuelta entera, sin el
-    límite de tiempo de la programada). ``cancel`` lo pone «Cancelar» (solo las ``cancellable``)."""
+    límite de tiempo de la programada). ``cancel`` lo pone «Cancelar» (solo las ``cancellable``). ``plan``: los pasos
+    que va a dar, si se saben de antemano (la copia de seguridad): su modal los enseña todos, el de ahora es el
+    ``done``-ésimo (cada :meth:`step` pasa al siguiente)."""
     task: str
     by: str = "system"
     by_hand: bool = False
@@ -247,6 +243,7 @@ class Run:
     total: int = 0
     done: int = 0
     current: str = ""
+    plan: list = field(default_factory=list)
     figures: list = field(default_factory=list)
     notes: list = field(default_factory=list)
     error: str = ""
@@ -346,6 +343,46 @@ def tone(result: dict | None) -> str | None:
     return _tone_of({k: sum(f["value"] for f in figures if f["kind"] == k) for k in FIGURE_KINDS})
 
 
+def outcome(result: dict | None) -> str:
+    """Cómo fue una ejecución, para contarla (*Ahora*): ``failed`` (un error), ``warn`` (cancelada o alguna cifra de
+    aviso), ``fixed`` (alguna cifra de arreglo) u ``ok``."""
+    result = result or {}
+    if result.get("error"):
+        return "failed"
+    figures = [f for f in result.get("figures") or [] if f.get("value")]
+    if result.get("cancelled") or any(f["kind"] in ("warn", "bad") for f in figures):
+        return "warn"
+    return "fixed" if any(f["kind"] == "fixed" for f in figures) else "ok"
+
+
+# El resumen por tarea y hora (Mantenimiento → Ahora): todas las ejecuciones, los últimos días
+hours_since = hours_repo.since
+hours_oldest = hours_repo.oldest
+hours_last_failed = hours_repo.last_failed
+runs_since = runs_repo.since              # las ejecuciones enteras de un periodo (lo que ha pasado)
+runs_last_of = runs_repo.last_of          # la última ejecución entera de cada tarea (los nombres de sus cifras)
+
+
+def history_runs(cfg: dict) -> int:
+    """Cuántas ejecuciones enteras se guardan de cada tarea (``maintenance.history_runs``; 0 = todas)."""
+    return int((cfg.get("maintenance") or {}).get("history_runs", HISTORY_KEEP))
+
+
+def summary_days(cfg: dict) -> int:
+    """Cuántos días se guarda el resumen por tarea y hora (``maintenance.summary_days``; 0 = siempre)."""
+    return int((cfg.get("maintenance") or {}).get("summary_days", hours_repo.KEEP_DAYS))
+
+
+def _note_hour(conn: Connection, run: Run, seconds: float, keep_days: int) -> None:
+    """Suma la ejecución a su hora (todas, también las que no dejan nada en el historial)."""
+    result = run.result()
+    when = parse_iso(run.started or now_iso()).astimezone(timezone.utc)
+    figures = {f"{f['kind']}:{f['key']}": f["value"] for f in result.get("figures") or []
+               if f.get("value") and f["kind"] != "info"}         # la clase con cada cifra (migración 043)
+    hours_repo.add(conn, run.task, when.strftime("%Y-%m-%dT%H:00:00+00:00"), outcome(result), run.by_hand, seconds,
+                   figures, keep_days)
+
+
 def describe_many(done: list) -> dict:
     """Lo que encontraron varias tareas ejecutadas juntas (``done``: ``(nombre, Run)`` en orden): un titular con
     todas sus cifras, ``sub`` (cuántas) y ``tasks``, cada una con su nombre, su titular y su tono."""
@@ -378,17 +415,19 @@ RESULTS_KEY = "task_results"        # en maintenance_state: lo último que encon
 def task(name: str, every: Callable[[dict], float | None] | None = None, order: int = 50, label=None, hint=None,
          cancellable: bool = False, icon: str = "settings", minutes: int | None = None,
          needs: Callable[[dict], bool] | None = None, page: str = "", group: str = "other", details: str = "",
-         audit_links: dict | None = None, setting: object = ""):
+         audit_links: dict | None = None, setting: object = "", hand_label=None):
     """Registra ``fn(conn, cfg)`` o ``fn(conn, cfg, run)`` (:class:`Run`) como tarea periódica. ``name`` es la clave
     en ``maintenance_state`` y en ``maintenance.schedule``; ``label`` y ``hint`` (``_l``), cómo se llama y qué hace,
-    para la página de Mantenimiento; ``minutes`` o ``every``, cada cuánto (:class:`Task`)."""
+    para la página de Mantenimiento (``hand_label``: el de una vuelta lanzada a mano, si no es el mismo: la copia
+    automática, hecha a mano, es «Copia de seguridad»); ``minutes`` o ``every``, cada cuánto (:class:`Task`)."""
     if (minutes is None) == (every is None):
         raise ValueError(f"{name}: minutes or every, one of them")
 
     def decorate(fn):
         takes_run = len(inspect.signature(fn).parameters) >= 3
         _TASKS.setdefault(name, Task(name, every, fn, order, label or name, hint or "", takes_run, cancellable, icon,
-                                     minutes, needs, page, group, details, dict(audit_links or {}), setting))
+                                     minutes, needs, page, group, details, dict(audit_links or {}), setting,
+                                     hand_label or ""))
         return fn
     return decorate
 
@@ -465,13 +504,13 @@ def run_task(conn: Connection, cfg: dict, t: Task, run: Run | None = None) -> Ru
             _log.exception("Maintenance task %s failed", t.name)
             conn.rollback()
             run.error = (str(exc) or type(exc).__name__)[:200]
-        _finish(conn, run)
+        _finish(conn, run, cfg)
     finally:
         _release(t.name)
     return run
 
 
-def _finish(conn: Connection, run: Run) -> None:
+def _finish(conn: Connection, run: Run, cfg: dict) -> None:
     from . import audit  # noqa: PLC0415 (audit declara sus tareas con este módulo)
     """Cuándo se hizo y lo que encontró, de una vez (una sola escritura de ``maintenance_state``)."""
     current = state(conn)
@@ -481,9 +520,11 @@ def _finish(conn: Connection, run: Run) -> None:
         results[run.task] = {"at": current[run.task], **run.result(), "by": run.by}
         current[RESULTS_KEY] = results
     state_core.put(conn, STATE_KEY, current, "system")
+    seconds = time.monotonic() - run.t0 if run.t0 else 0
+    _note_hour(conn, run, seconds, summary_days(cfg))
     if run.figures or run.notes or run.error or run.by_hand:
-        runs_repo.add(conn, run.task, run.started or current[run.task], current[run.task],
-                      time.monotonic() - run.t0 if run.t0 else 0, run.by, run.by_hand, run.result())
+        runs_repo.add(conn, run.task, run.started or current[run.task], current[run.task], seconds, run.by,
+                      run.by_hand, run.result(), history_runs(cfg))
     if run.by_hand:
         audit.log(conn, "maintenance_failed" if run.error else "maintenance_run", None, username=run.by, ip=run.ip,
                   detail=run.detail())
@@ -510,10 +551,20 @@ def history(conn: Connection, task: str, limit: int = 50) -> list[dict]:
     """Las últimas ejecuciones de ``task`` (la más nueva primero) para enseñarlas: cuándo, quién (``by``: su nombre
     de entonces, ``system`` la programada; ``by_id``: su cuenta), si fue a mano, cuánto tardó y lo que encontró
     (:func:`describe`)."""
-    return [{"started": row["started"], "finished": row["finished"], "seconds": row["seconds"], "by": row["by_user"],
-             "by_id": row["by_id"], "by_hand": bool(row["by_hand"]),
-             "result": describe(row["result"]) or describe({"notes": []})}
-            for row in runs_repo.recent(conn, task, limit)]
+    return [_shown(row) for row in runs_repo.recent(conn, task, limit)]
+
+
+def last_runs(conn: Connection, names) -> dict[str, dict]:
+    """La última ejecución de cada una de ``names`` (como en :func:`history`), de una vez: tarea → ejecución (las que
+    no han pasado nunca no están)."""
+    return {row["task"]: _shown(row) for row in runs_repo.last_of(conn, names)}
+
+
+def _shown(row) -> dict:
+    """Una ejecución guardada para enseñarla (:func:`history`)."""
+    return {"started": row["started"], "finished": row["finished"], "seconds": row["seconds"], "by": row["by_user"],
+            "by_id": row["by_id"], "by_hand": bool(row["by_hand"]),
+            "result": describe(row["result"]) or describe({"notes": []})}
 
 
 def run_due(conn: Connection, cfg: dict) -> list[str]:

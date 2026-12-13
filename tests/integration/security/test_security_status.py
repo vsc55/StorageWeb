@@ -42,7 +42,8 @@ def test_the_dashboard_and_the_checklist(app, admin):
     # En pestañas (Estado, Bibliotecas de serie, Ajustes) y solo sus ajustes: el plazo y el historial
     assert 'class="js-tabs adv-tabs"' in vuln and 'data-tabs-row' not in vuln and vuln.count('class="settings-form"') == 1
     assert "<legend>Estado</legend>" in vuln and "<legend>Bibliotecas</legend>" in vuln and "data-tab-default" in vuln
-    assert set(re.findall(r'data-field="([^"]+)"', vuln)) == {"advisories.min_days", "advisories.history_days"}
+    assert set(re.findall(r'data-field="([^"]+)"', vuln)) == {"advisories.min_days"}
+    assert "#f-advisories-history_days" in vuln                 # el historial, en Mantenimiento → Cuánto se guarda
     # root es administrador con contraseña y sin verificación en dos pasos, y la política no la exige: a corregir
     assert "Verificación en dos pasos de los administradores" in page and "root" in page
     assert "posture-bad" in page

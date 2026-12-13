@@ -138,6 +138,8 @@ pre.code { background: var(--bg-soft); border: 1px solid var(--line); border-rad
   border-radius: 10px; background: var(--bg-soft); }
 .status-bar > .icon { flex: none; color: var(--primary); }
 .status-bar-text { flex: 1; min-width: 240px; }
+/* Un botón al final de la banda (Abrir la papelera, Limpiar ahora): no la hace más alta que una línea de texto */
+.status-bar > :is(.btn, form) { margin-block: -5px; }
 .status-bar.is-ok { border-color: color-mix(in srgb, var(--ok-fg) 35%, var(--line)); box-shadow: inset 3px 0 0 var(--ok-fg); background: var(--ok-bg); }
 .status-bar.is-ok > .icon { color: var(--ok-fg); }
 .status-bar.is-warn { border-color: color-mix(in srgb, var(--warn-bar) 40%, var(--line)); box-shadow: inset 3px 0 0 var(--warn-bar);

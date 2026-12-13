@@ -67,12 +67,16 @@ def _enforce_size(conn: Connection, cfg: dict, root: dict, seconds: float | None
 
 def summary(conn: Connection, cfg: dict) -> list[dict]:
     """Cada carpeta con algo en la papelera (para *Sistema → Papelera*): ``label``, ``count``, ``size``, ``oldest``,
-    ``limit`` (bytes, 0 = sin límite) y ``percent`` del límite."""
+    ``folder`` (la de ``/trash?folder=``), ``location`` (su ubicación, o vacío en el disco), ``limit`` (bytes, 0 = sin
+    límite) y ``percent`` del límite."""
     rows = []
     for place in repo.places(conn):
         limit = size_limit(cfg, listing.place_root(conn, cfg, place))
         size = int(place["size"] or 0)
         rows.append({"label": listing.folder_label(cfg, place), "count": place["items"], "size": size, "oldest": place["oldest"],
+                     # La carpeta, como la pide la papelera (?folder=): la personal de alguien o la compartida
+                     "folder": f"home:{place['owner_id']}" if place["root"] == HOME else place["root"],
+                     "location": place["location"] or "",
                      "partial": int(place["partial"] or 0), "limit": limit,
                      "percent": round(size * 100 / limit) if limit else None})
     return rows
