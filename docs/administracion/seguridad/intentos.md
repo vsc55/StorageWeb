@@ -5,16 +5,35 @@ Todo está en *Seguridad → Bloqueos*. Arriba, una banda dice si el bloqueo aut
 frenando el servidor ahora. Debajo, cinco pestañas. La página **se pone al día sola** (cada `storage.live_seconds` mientras está a la vista) con cada intento fallido, cada cuenta frenada y cada cambio en las reglas de IP; si estás a medias de algo (escribiendo, con una ventana abierta o cambios sin guardar), avisa con *Actualizar* en vez de cambiarla.
 
 
-- **Ahora**, solo datos, de las últimas 24 horas, 7 días o 30 días (se elige arriba y se recuerda; a su izquierda,
-  **Actualizar** vuelve a pedir los datos sin recargar): las cifras; los
-  intentos fallidos en columnas apiladas **por tipo** (contraseña, unidad de red, código de dos pasos, contraseña de un
-  enlace, formulario rechazado), con una raya roja donde se bloqueó una dirección; las **cuentas más intentadas** (con
-  qué nombres se intentó entrar: uno que no existe dice *no existe*, alguien está probando nombres); las direcciones
-  con más intentos (bloqueadas o permitidas) y **de dónde vienen** (internet, redes privadas, permitidas, este equipo);
-  y las cuentas que el servidor está frenando y cuánto les queda. Sale de la auditoría y, las cuentas frenadas, de la
-  memoria del servidor (al reiniciar se olvidan).
-- **Bloqueadas** y **Permitidas**: las listas, con [bloquear, permitir y quitar](#bloqueo-de-ips) al momento, sin
-  recargar la página. Un bloqueo **automático** queda *por revisar* (el punto de la pestaña y la cifra de *Ahora*) hasta
+- **Ahora**, de las últimas 24 horas, 7 días o 30 días (se elige arriba y se recuerda; a su izquierda, **Actualizar**
+  vuelve a pedir los datos sin recargar), con la forma de *Inicio de sesión → Ahora*. Cuatro cifras con su desglose:
+  intentos fallidos por servicio (web, WebDAV, enlaces), direcciones (bloqueadas, frenadas, por revisar), cuentas
+  (bloqueadas, frenadas, nombres probados) y servicios en servicio. A la izquierda, **Activo ahora**: lo que impide
+  entrar en este momento, lo más grave primero (servicios cerrados, cuentas bloqueadas, cuentas y direcciones frenadas,
+  direcciones bloqueadas), cada cosa con lo que le queda y su acción (*Abrir*, *Desbloquear*, *Quitar el freno*; las
+  direcciones bloqueadas, en su pestaña); los intentos fallidos en columnas apiladas **por tipo** (contraseña, WebDAV,
+  código de dos pasos, contraseña de un enlace, formulario rechazado), con una raya roja donde se bloqueó una dirección;
+  y, lado a lado, **Por qué se bloquea** (las direcciones bloqueadas en el periodo por faltas, por un nombre trampa,
+  por probar muchos nombres o a mano, las cuentas o direcciones que frenó el limitador, y cuántos reincidentes) y **Por
+  servicio** (de la web, WebDAV, la API y los enlaces: sus fallos en el periodo y lo que lo bloquea ahora; la API no
+  apunta sus tokens no válidos uno a uno); y debajo, lado a lado, las **cuentas más intentadas** (un nombre que no
+  existe dice *no existe*: alguien está probando nombres; la casilla *Mostrar las que no existen* los oculta, y se
+  recuerda en el navegador) y las **direcciones con más intentos**, cada una con su origen,
+  y arriba el reparto de **de dónde vienen** (internet, redes privadas, permitidas, este equipo), que también sale como
+  segunda línea de la leyenda del gráfico. A la derecha, **Lo que ha pasado**: los fallos seguidos de la misma cuenta y
+  dirección en una línea, con lo que provocaron (la dirección acabó bloqueada, los intentos que luego rechazó un
+  freno), y cada bloqueo que se puso o quitó, con su motivo. Sale de la auditoría y de lo bloqueado ahora.
+- **Direcciones** y **Cuentas**: lo que ahora impide entrar, cada cosa en su pestaña, con su caja de
+  añadir arriba, su tabla debajo y sus acciones al momento, sin recargar la página; la pestaña lleva un punto naranja
+  cuando hay algo. *Direcciones*: las bloqueadas ([bloquear y quitar](#bloqueo-de-ips)) y, arriba, las **frenadas por
+  intentos fallidos**: las que llegaron a `security.max_login_failures` fallos (desde ellas nadie puede intentarlo un
+  rato, con ninguna cuenta: por eso una conexión con un token revocado puede frenar a las demás del mismo equipo), en
+  qué entrada (web, WebDAV, contraseñas de enlaces), cuántos fallos y hasta cuándo. *Cuentas*: las
+  [bloqueadas](#bloquear-una-cuenta) y las frenadas, con su espera o su bloqueo. **Quitar el freno** olvida los fallos al momento (queda en
+  la auditoría como `login_throttle_released`); lo frenado no lo puso nadie: se pasa solo, y los fallos se guardan en
+  la base de datos (un reinicio no los olvida).
+- **Permitidas**: la lista blanca, con permitir y quitar al momento, sin recargar la página.
+- En las listas de direcciones, un bloqueo **automático** queda *por revisar* (el punto de la pestaña y la cifra de *Ahora*) hasta
   que pulsas **Revisado**: sigue bloqueado, pero deja de avisar, y la fila dice quién lo revisó y cuándo (queda en la auditoría como `ip_ban_reviewed`) (si la misma
   dirección se vuelve a bloquear sola, vuelve a estar por revisar). Los que pones a mano nunca avisan: ya los conoces.
   Para añadir una, la caja de arriba dice **mientras escribes** qué va a pasar: si tu dirección está dentro (entonces
@@ -33,7 +52,7 @@ frenando el servidor ahora. Debajo, cinco pestañas. La página **se pone al dí
 
 ![Seguridad → Bloqueos, pestaña Ahora: las cifras, los intentos por hora y las direcciones con más fallos](../../img/admin/bloqueos.webp)
 
-![Seguridad → Bloqueos, pestaña Bloqueadas: la caja de añadir avisando mientras se escribe, la lista y el desplegable Exportar](../../img/admin/bloqueos-bloqueadas.webp)
+![Seguridad → Bloqueos, pestaña Direcciones: la caja de añadir avisando mientras se escribe, la lista y el desplegable Exportar](../../img/admin/bloqueos-bloqueadas.webp)
 
 ![Las estadísticas de una dirección: cifras, fallos por día y tipo con los días bloqueada, con qué nombres y su historial de bloqueos](../../img/admin/bloqueos-estadisticas-ip.webp)
 
@@ -55,16 +74,17 @@ frenando el servidor ahora. Debajo, cinco pestañas. La página **se pone al dí
 !!! note "Por qué la cuenta espera en vez de bloquearse"
     Si una cuenta se bloquease a los 5 fallos, **cualquiera, desde cualquier sitio, podría dejar fuera a una persona** (por ejemplo, a un administrador) mandando 5 contraseñas malas a su nombre cada 15 minutos. Con las esperas, quien prueba contraseñas de una cuenta desde muchas IPs va como mucho a un intento por cada espera más larga (uno por minuto, de serie), y bloquearla a propósito le cuesta unos 12 minutos de intentos seguidos. Subir la espera más larga frena más a quien adivina; bajar el límite deja bloquearla antes. Desde una sola IP, el límite por IP lo para mucho antes.
 
-El bloqueo está en memoria: un reinicio del servicio lo vacía. Si ves a todo el mundo bloqueado a la vez, mira [Solución de problemas](../../operacion/solucion-problemas.md).
+Los fallos se guardan en la base de datos (`login_failures`): un reinicio del servicio no los olvida, y los que ya no cuentan se borran solos. Para quitarlos antes de tiempo, *Quitar el freno* en *Ahora* o, si no puedes entrar, `storageweb-admin throttle-release <ip o cuenta>` (`--all`, todos). Si ves a todo el mundo bloqueado a la vez, mira [Solución de problemas](../../operacion/solucion-problemas.md).
 
 ## Bloqueo de IPs
 
-*Seguridad → Bloqueos*: las reglas, en la pestaña *Reglas* (tarjeta *Bloqueo automático de IPs*); las listas, en *Bloqueadas* y *Permitidas*; a quién llegan los avisos, en *Avisos*:
+*Seguridad → Bloqueos*: las reglas, en la pestaña *Reglas* (tarjeta *Bloqueo automático de IPs*); las listas, en *Direcciones*, *Cuentas* y *Permitidas*; a quién llegan los avisos, en *Avisos*:
 
 - **Automático:** con `security.ipban_threshold` infracciones (contraseña errónea, CSRF no válido, token de API no válido) en `ipban_window_minutes`, la IP queda bloqueada `ipban_minutes` (0 = hasta que la quites). Las direcciones de loopback nunca se bloquean: sin `server.behind_proxy`, todo el tráfico de un proxy local llega como 127.0.0.1. Una IPv4 que llega como IPv6 (`::ffff:203.0.113.7`, un servidor que escucha en `::` con doble pila) cuenta como su IPv4: los bloqueos, la lista blanca, las redes permitidas y la auditoría la ven igual.
-- **Manual:** bloquea una IP o una red CIDR, con duración. No puedes bloquear la dirección que estás usando. Se pueden poner varias de una vez, separadas por comas, espacios o líneas (lo mismo en las permitidas); las que no valen se dicen y el resto se añaden. El reloj de cada fila cambia **cuánto dura** un bloqueo, contando desde ahora (1 hora, 1 día, 1 semana o siempre); queda en la auditoría como `ip_ban_changed`.
+- **Manual:** bloquea una IP o una red CIDR, con duración, **en todo o solo en unos servicios** (la línea *En*, debajo de la caja: la web, WebDAV —`/dav`—, la API —`/api/v1`, el canje de `/connect` (donde VS Code consigue su token) y cualquier petición con un token— y los enlaces públicos —`/s/…`—; todos marcados, de serie, es en todo). Bloqueada solo en unos, en los demás entra; la fila lo dice («solo en: WebDAV») y la auditoría lleva ` services=dav,…`. Si el bloqueo automático salta con una dirección bloqueada solo en unos servicios, la bloquea en todos. No puedes bloquear la dirección que estás usando en la web (en los demás sí: sirve para probar cómo se ve la unidad de red bloqueada). Se pueden poner varias de una vez, separadas por comas, espacios o líneas (lo mismo en las permitidas); las que no valen se dicen y el resto se añaden. El reloj de cada fila cambia **cuánto dura** un bloqueo, contando desde ahora (1 hora, 1 día, 1 semana o siempre); queda en la auditoría como `ip_ban_changed`.
+- **Servicios cerrados:** parar WebDAV, la API o los enlaces públicos durante un mantenimiento está en [Mantenimiento](../sistema/mantenimiento.md#servicios). Mientras uno está cerrado, *Ahora* lo dice (en *Activo ahora*, con *Abrir*, y en *Por servicio*) y la banda también.
 - **Desbloquear** pide el motivo (queda en la auditoría y en el historial de la dirección) y deja añadirla a la vez a las permitidas, con su nota, para que no se vuelva a bloquear.
-- **Lista blanca:** redes que nunca se bloquean (la oficina, la VPN). Si tu dirección no está, la pestaña *Permitidas* lo avisa y la añade de un clic (*Añadirla*, con la nota «Mi dirección»). Las dos listas se descargan (el desplegable *Exportar*, a la derecha de la paginación: CSV o JSON).
+- **Lista blanca:** redes que nunca se bloquean (la oficina, la VPN): ni a mano, ni solas, ni frenadas por intentos fallidos (sus cuentas sí siguen con su espera y su bloqueo: nadie prueba contraseñas sin límite contra una cuenta, ni desde una permitida). Una frenada que se añade deja de estarlo al momento. Si tu dirección no está, la pestaña *Permitidas* lo avisa y la añade de un clic (*Añadirla*, con la nota «Mi dirección»). Las dos listas se descargan (el desplegable *Exportar*, a la derecha de la paginación: CSV o JSON).
 - **Reincidentes** (`security.ipban_escalate`, encendido de serie): cada bloqueo automático de la misma dirección en 30 días dura más que el anterior: el de `ipban_minutes`, luego 1 día, 1 semana y para siempre. El motivo dice «reincidente» y el detalle de la auditoría lleva `:repeat<n>`.
 - **Muchos nombres que no existen** (`ipban_names_threshold`, 10, en `ipban_names_window_minutes`, 60): una dirección que prueba tantos nombres de cuenta distintos que no existen queda bloqueada (`auto:names:<n>`). Solo cuentan los nombres que no existen: quien prueba cuentas reales sigue las reglas de arriba. 0 = no se mira.
 - **Nombres trampa** (`ipban_trap_names`: admin, root, test, oracle…): si ninguna cuenta se llama así, la dirección que lo prueba queda bloqueada en el acto (`auto:trap:<nombre>`). Si una cuenta real tiene ese nombre, deja de ser trampa.
@@ -72,6 +92,10 @@ El bloqueo está en memoria: un reinicio del servicio lo vacía. Si ves a todo e
 - **Un proxy que no es de confianza:** si casi todos los fallos (el 80 %, con al menos 20) vienen de una sola dirección de la red local, la banda lo avisa: probablemente es un proxy inverso que StorageWeb no reconoce, ve su dirección en lugar de la de cada persona y bloquearla dejaría fuera a todo el mundo. Revisa *Sistema → Red y HTTPS* (los proxies de confianza).
 - **Avisos:** la pestaña *Avisos* es de solo lectura (los canales se eligen en [Notificaciones](../sistema/notificaciones.md), con el botón *Cambiar en Notificaciones*). *Por dónde llegan*: el aviso de una IP bloqueada (`ip_banned`) y el de una entrada bloqueada (`account_locked`) con sus canales (tachado, un canal apagado que no envía nada); cada aviso lleva a su fila de *Notificaciones*. Tres cifras: avisos enviados en 7 días (de cuántos sucesos), fallidos (el último, con su canal) y cuándo salió el último. Y *Lo que salió*, en línea de tiempo: un suceso por línea (qué dirección o cuenta, por qué: automático —cuántas faltas, el nombre trampa, reincidente— o a mano) con cómo salió por cada canal (enviado, falló, en espera). Si no le llegan a ningún canal encendido, la pestaña lleva el punto naranja. Al pie de *Reglas*, los enlaces a lo que vive en otras páginas: la tarea de mantenimiento que quita los bloqueos caducados, la retención de la auditoría (de ella depende hasta dónde llega el historial) y los proxies de confianza.
 - **Rescate** si te bloqueas: `sudo storageweb-admin ip-unban --all` (o `ip-unban <ip>`); `ip-list` muestra las reglas.
+
+## Bloquear una cuenta
+
+En la pestaña *Cuentas*, la caja de arriba (su nombre, 1 hora, 1 día, 1 semana o siempre, y un motivo: «Contraseña filtrada», «En revisión») la desactiva con su hora de vuelta: no entra por ningún sitio (la web, la unidad de red, sus tokens de API —contestan `401` `account_disabled`—, sus enlaces), se cierran sus sesiones abiertas y sus subidas a medias. Al intentar entrar se le dice **hasta cuándo y por qué** («Tu cuenta está bloqueada hasta el …»). Llegada su hora, **vuelve sola**: si intenta entrar (con contraseña, SSO, un token o la unidad de red) en el momento y, si no, la tarea de mantenimiento *Cuentas bloqueadas* (`account_unblock`, cada 5 minutos). *Desbloquear* la deja entrar ya. No puedes bloquear tu propia cuenta ni al último administrador. Las bloqueadas salen en la tabla de *Cuentas* (con las frenadas, por páginas, y el desplegable *Exportar*: CSV o JSON) con su motivo y su hora, y la banda las cuenta; en la ficha de la persona sale como desactivada (activarla o desactivarla a mano borra el bloqueo). Queda en la auditoría (`account_blocked`, `account_unblocked`; `expired` cuando vuelve sola). También desde la API de administración (`PUT`/`DELETE /api/v1/admin/users/{uid}/blocked`) y, como rescate, `storageweb-admin user-enable <cuenta>`.
 
 ![Seguridad → Bloqueos, pestaña Reglas: la escalera de una cuenta con los valores de serie y el bloqueo automático](../../img/admin/bloqueos-reglas.webp)
 

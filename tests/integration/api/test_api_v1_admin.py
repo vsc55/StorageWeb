@@ -346,6 +346,12 @@ def test_ip_rules(api):
     assert rule["network"] == "203.0.113.0/24" and rule["expires_at"] and rule["automatic"] is False
     assert api("POST", "/ip-rules", js={"kind": "ban", "network": "127.0.0.1"}).status_code == 400  # la propia
     assert api("POST", "/ip-rules", js={"kind": "nada", "network": "10.0.0.1"}).status_code == 400
+    only = api("POST", "/ip-rules", js={"kind": "ban", "network": "203.0.113.5", "services": ["dav"]})
+    assert only.status_code == 201 and only.get_json()["services"] == ["dav"]
+    assert api("POST", "/ip-rules", js={"kind": "ban", "network": "203.0.113.6", "services": ["nada"]}).status_code == 400
+    mine = api("POST", "/ip-rules", js={"kind": "ban", "network": "127.0.0.1", "services": ["dav"]})
+    assert mine.status_code == 201                                       # la propia, fuera de la web: sí
+    assert api("DELETE", f"/ip-rules/{mine.get_json()['id']}").status_code == 204
     assert api("POST", "/ip-rules", js={"kind": "allow", "network": "10.1.2.3"}).status_code == 201
     assert {r["kind"] for r in api("GET", "/ip-rules").get_json()["rules"]} == {"ban", "allow"}
     assert [r["kind"] for r in api("GET", "/ip-rules?kind=allow").get_json()["rules"]] == ["allow"]

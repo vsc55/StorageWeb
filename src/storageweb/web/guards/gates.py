@@ -1,5 +1,5 @@
-"""Lo primero de cada petición: las direcciones IP bloqueadas (``ip_gate``) y el modo mantenimiento mientras se
-restaura una copia (``maintenance_gate``: 503).
+"""Lo primero de cada petición: las direcciones IP bloqueadas (``ip_gate``), los servicios cerrados
+(``service_gate``: 503) y el modo mantenimiento mientras se restaura una copia (``maintenance_gate``: 503).
 """
 from __future__ import annotations
 
@@ -7,18 +7,56 @@ from flask import Response, g, request
 
 from ...core import backups, ipban
 from ...i18n import _
-from ..context import get_db, static_request
+from ..context import get_db, settings, static_request
 from .common import client_ip, deny, wants_json
 from .current_user import DAV_BLUEPRINT
 
 
+# Lo que va a programas (la API, el canje de /connect y cualquier petición con un token): el servicio «api»
+PROGRAM_PATHS = ("/api/v1", "/connect/token", "/connect/desktop")
+
+
+def request_service() -> str:
+    """A qué servicio va esta petición (core/ipban.SERVICES), para los bloqueos de IP de un servicio: ``dav`` (la
+    unidad de red), ``api`` (la API, el canje de /connect y cualquier petición con un token Bearer), ``links`` (los
+    enlaces públicos, /s/…) o ``web`` (lo demás: la web con su sesión, también /api/uploads desde el navegador)."""
+    path = request.path
+    if request.blueprint == DAV_BLUEPRINT or path == "/dav" or path.startswith("/dav/"):
+        return "dav"
+    if path.startswith(PROGRAM_PATHS) or request.headers.get("Authorization", "").lower().startswith("bearer "):
+        return "api"
+    if path.startswith("/s/"):
+        return "links"
+    return "web"
+
+
 def ip_gate() -> None:
     """Primer filtro: una IP bloqueada no llega a nada más (salvo los ficheros de static/, públicos: sin consultar la
-    base de datos por cada uno)."""
+    base de datos por cada uno). Un bloqueo de solo unos servicios, solo en ellos (:func:`request_service`)."""
     if static_request():
         return
-    if ipban.banned(get_db(), client_ip()):
-        deny(403, "ip_banned", _("Your IP address is blocked. Contact the administrator."))
+    rule = ipban.banned(get_db(), client_ip(), request_service())
+    if rule:
+        deny(403, "ip_banned", _("Your IP address is blocked for this service. Contact the administrator.")
+             if ipban.services_of(rule) else _("Your IP address is blocked. Contact the administrator."))
+
+
+# Lo que un servicio cerrado no corta: la API de administración (con ella se vuelve a abrir), las métricas y la salud
+OPEN_ALWAYS = ("health.healthz", "metrics.metrics_page")
+ADMIN_API = "/api/v1/admin"
+
+
+def service_gate() -> None:
+    """Un servicio cerrado (``core/ipban/services``: la unidad de red, la API, los enlaces públicos) contesta 503
+    ``service_closed`` con su motivo y su hora de vuelta, a todos. Las peticiones de la web no consultan nada."""
+    if static_request() or request.endpoint in OPEN_ALWAYS or request.path.startswith(ADMIN_API):
+        return
+    service = request_service()
+    if service not in ipban.CLOSABLE:
+        return
+    entry = ipban.closed(settings(), service)       # de los ajustes efectivos: sin consultar nada
+    if entry:
+        deny(503, "service_closed", ipban.closed_text(service, entry))
 
 
 def maintenance_gate():

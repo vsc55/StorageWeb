@@ -35,7 +35,7 @@ o todo, como en *Bloqueos* e *Inicio de sesión*). A la izquierda, **Actualizar*
   equipo con lo que hizo seguido en una línea (de cuándo a cuándo, cuántos de cada tipo) y cómo entra (navegador,
   cuenta del equipo o token hecho a mano), cuándo se conectó y cuándo se revocó su token.
 
-La página **se pone al día sola** (cada `storage.live_seconds` mientras está a la vista), como *Aplicaciones y API*, con
+La página **se pone al día sola** (cada `storage.live_seconds` mientras está a la vista), como *API y WebDAV*, con
 lo que hace la extensión y los tokens que se crean o revocan; si estás a medias de algo (escribiendo, con una ventana
 abierta o cambios sin guardar), avisa con *Actualizar* en vez de cambiarla.
 

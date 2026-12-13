@@ -160,7 +160,7 @@ SYSTEM_SENTENCES = {
     "role_changed": N_("Your role changed automatically: %(name)s"),
 }
 ROLE_SENTENCE = N_("An administrator changed your role to %(name)s")
-VIA_LABELS = {"web": _l("Web"), "drive": _l("Network drive"), "api": _l("API"), "vscode": _l("VS Code"),
+VIA_LABELS = {"web": _l("Web"), "drive": _l("WebDAV"), "api": _l("API"), "vscode": _l("VS Code"),
               "link": _l("Share link"), "admin": _l("Administration"), "system": _l("Automatic")}
 
 

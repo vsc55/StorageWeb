@@ -102,10 +102,10 @@ def read_roles(conn: Connection) -> dict:
             "group_roles": roles_repo.group_roles(conn)}
 
 
-def revisions(conn: Connection, profile: str = DEFAULT_PROFILE) -> tuple[int, int, int]:
-    """Las revisiones de las que dependen los ajustes efectivos (los del perfil, los roles y los modos de las
-    ubicaciones), en una sola consulta: ``RuntimeSettings.current`` las mira en cada petición."""
-    return repo.revisions(conn, profile, (ROLES_STATE, LOCATION_MODES))
+def revisions(conn: Connection, profile: str = DEFAULT_PROFILE) -> tuple[int, ...]:
+    """Las revisiones de las que dependen los ajustes efectivos (los del perfil, los roles, los modos de las ubicaciones
+    y los servicios cerrados), en una sola consulta: ``RuntimeSettings.current`` las mira en cada petición."""
+    return repo.revisions(conn, profile, (ROLES_STATE, LOCATION_MODES, SERVICE_CLOSURES))
 
 
 def roles_revision(conn: Connection) -> int:
@@ -134,6 +134,21 @@ def location_modes_revision(conn: Connection) -> int:
 
 def put_location_modes(conn: Connection, modes: dict, username: str | None = None) -> None:
     state_repo.put(conn, LOCATION_MODES, modes, username)
+
+
+# --------------------------------------------------------------------------- servicios cerrados
+
+# WebDAV, la API o los enlaces públicos cerrados para todos un tiempo (core/ipban/services): como los modos de las
+# ubicaciones, va en los ajustes efectivos (``cfg["service_closures"]``), así cada petición lo sabe sin consultarlo
+SERVICE_CLOSURES = "state:service_closures"
+
+
+def read_service_closures(conn: Connection) -> dict:
+    return state_repo.get(conn, SERVICE_CLOSURES) or {}
+
+
+def put_service_closures(conn: Connection, closures: dict, username: str | None = None) -> None:
+    state_repo.put(conn, SERVICE_CLOSURES, closures, username)
 
 
 # --------------------------------------------------------------------------- carpetas, ubicaciones y cuotas de grupo

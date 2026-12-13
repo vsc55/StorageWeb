@@ -19,7 +19,7 @@ def init_web(app: Flask) -> None:
     from .context import close_db
     from .errors import register_error_handlers
     from .guards import (check_csrf, ip_gate, load_current_user, maintenance_gate, reset_request_locale,
-                         select_locale, set_security_headers)
+                         select_locale, service_gate, set_security_headers)
     from .templating import init_templating
     from .static_files import init_static
     from .views.metrics import count_request, start_timer
@@ -29,6 +29,7 @@ def init_web(app: Flask) -> None:
     app.before_request(maintenance_gate)
     app.before_request(apply_process_settings)
     app.before_request(ip_gate)
+    app.before_request(service_gate)        # antes de autenticar: un servicio cerrado no comprueba contraseñas
     app.before_request(load_current_user)
     app.before_request(select_locale)
     app.before_request(check_csrf)

@@ -144,12 +144,16 @@
       b.textContent = t("Update");
       b.addEventListener("click", update);
       notice.appendChild(b);
-      // En desarrollo (serve --dev: #sw-debug), por qué no se puso al día sola (texto del panel DEV, sin traducir)
+      // En desarrollo (serve --dev: #sw-debug), por qué no se puso al día sola (texto del panel DEV, sin traducir): un icono
+      // de información junto a «Actualizar» que lo dice al pasar por encima (o con el teclado), sin más texto en el aviso
       if (why && document.getElementById("sw-debug")) {
-        var dev = document.createElement("small");
-        dev.className = "live-notice-why";
-        dev.textContent = "DEV · no se actualizó sola: " + why;
-        notice.appendChild(dev);
+        var info = document.createElement("span");
+        info.className = "live-notice-info";
+        info.tabIndex = 0;
+        info.title = "DEV · no se actualizó sola: " + why;
+        info.setAttribute("aria-label", info.title);
+        info.appendChild(window.SW.icon("info", "icon-sm"));
+        notice.appendChild(info);
       }
       var close = document.createElement("button");
       close.type = "button";

@@ -34,6 +34,7 @@ storageweb [--config RUTA] <comando> [opciones]
 | [`ip-unban`](#ip-unban) | Desbloquea una IP o red (rescate si te has bloqueado) |
 | [`ip-allow`](#ip-allow) | Añade una IP o red a la lista blanca (nunca se bloquea) |
 | [`sessions-close`](#sessions-close) | Cierra las sesiones abiertas de un usuario (o de todos) |
+| [`throttle-release`](#throttle-release) | Dejar que una dirección o una cuenta frenadas por intentos fallidos vuelvan a intentarlo (rescate) |
 | [`mfa-reset`](#mfa-reset) | Quitar la verificación en dos pasos de un usuario (perdió el móvil y los códigos de recuperación) |
 | [`mfa-status`](#mfa-status) | Listar qué cuentas tienen la verificación en dos pasos |
 | [`password-list`](#password-list) | Ver, descargar o cambiar la lista de contraseñas comunes |
@@ -247,6 +248,19 @@ storageweb sessions-close <username> [--all]
 |---|---|
 | `username` | Usuario |
 | `--all` | Cerrar todas las sesiones |
+
+### `throttle-release` {#throttle-release}
+
+Dejar que una dirección o una cuenta frenadas por intentos fallidos vuelvan a intentarlo (rescate).
+
+```
+storageweb throttle-release <target> [--all]
+```
+
+| Argumento | Descripción |
+|---|---|
+| `target` | Dirección IP o nombre de la cuenta |
+| `--all` | Olvidar todos los intentos fallidos |
 
 ### `mfa-reset` {#mfa-reset}
 

@@ -77,6 +77,8 @@ from .file_access import (  # noqa: F401
 from .gates import (  # noqa: F401
     ip_gate,
     maintenance_gate,
+    request_service,
+    service_gate,
 )
 from .headers import (  # noqa: F401
     FRAMED_BY_PROVIDER,

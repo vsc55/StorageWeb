@@ -106,12 +106,12 @@ test("lo que fija el servidor (clientSettings): la API con el token como Bearer,
   const seen = [];
   const fetch = async (url, init) => {
     seen.push([String(url), init.headers.Authorization]);
-    return new Response(JSON.stringify({ client: "vscode", server_id: "srv-0001-a", defaults: { pollSeconds: 120 }, locked: {},
-      servers: { exclusive: true, allowed: ["srv-0002-b"] }, revision: "abc" }),
+    return new Response(JSON.stringify({ client: "vscode", server_id: "srv-0001-a", user: { uid: "u-ana-1", username: "ana" },
+      defaults: { pollSeconds: 120 }, locked: {}, servers: { exclusive: true, allowed: ["srv-0002-b"] }, revision: "abc" }),
       { status: 200, headers: { "Content-Type": "application/json" } });
   };
   const client = new DavClient("https://files.example.com/sw", "ana", "sw_x", { fetch: /** @type {any} */ (fetch) });
-  assert.deepEqual(await client.clientSettings(), { serverId: "srv-0001-a", defaults: { pollSeconds: 120 }, locked: {},
+  assert.deepEqual(await client.clientSettings(), { serverId: "srv-0001-a", userUid: "u-ana-1", defaults: { pollSeconds: 120 }, locked: {},
     revision: "abc", servers: { exclusive: true, allowed: ["srv-0002-b"] } });
   assert.equal(client.serverId, "srv-0001-a");
   assert.deepEqual(seen, [["https://files.example.com/sw/api/v1/clients/vscode/settings", "Bearer sw_x"]]);
@@ -130,4 +130,23 @@ test("se presenta en el User-Agent y en su cabecera (otras extensiones cambian e
   assert.equal(seen[0]["User-Agent"], "StorageWeb-Sync/9.9.9 (Code 1.99; PC-ANA)");
   assert.equal(seen[0][AGENT_HEADER], "StorageWeb-Sync/9.9.9 (Code 1.99; PC-ANA)");
   setAgent("");
+});
+
+test("credenciales rechazadas (token revocado): no se vuelven a enviar; frenado (throttled): sí", async () => {
+  let calls = 0, reason = "token_invalid";
+  const fetch = async () => { calls++; return new Response("", { status: 401, headers: { "X-StorageWeb-Reason": reason } }); };
+  const client = new DavClient("https://files.example.com", "ana", "sw_viejo", { fetch: /** @type {any} */ (fetch) });
+  await assert.rejects(client.request("PROPFIND", "/"), (e) => e instanceof DavError && e.code === "token_invalid");
+  assert.equal(client.refused, "token_invalid");
+  // Ni WebDAV ni la API: el mismo error sin preguntar (cada intento cuenta como un fallo de esta IP en el servidor)
+  await assert.rejects(client.request("PROPFIND", "/"), (e) => e.status === 401 && e.code === "token_invalid");
+  await assert.rejects(client.clientSettings(), (e) => e.status === 401 && e.code === "token_invalid");
+  assert.equal(calls, 1);
+  // Frenado: pasa solo, se sigue preguntando
+  reason = "throttled";
+  const other = new DavClient("https://files.example.com", "ana", "sw_bueno", { fetch: /** @type {any} */ (fetch) });
+  await assert.rejects(other.request("PROPFIND", "/"));
+  await assert.rejects(other.request("PROPFIND", "/"));
+  assert.equal(other.refused, "");
+  assert.equal(calls, 3);
 });

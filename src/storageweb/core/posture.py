@@ -239,10 +239,10 @@ def _webdav(ctx: Context) -> dict | None:
     if not sec.get("webdav"):
         return None
     if sec.get("webdav_passwords"):
-        return result("webdav", "warn", _("Network drive"),
+        return result("webdav", "warn", _("WebDAV"),
                       _("It accepts the account password (saved by Windows, macOS or rclone, and without two-step "
                         "verification). Better API tokens only."), "clients")
-    return result("webdav", "ok", _("Network drive"), _("Only with API tokens."), "clients")
+    return result("webdav", "ok", _("WebDAV"), _("Only with API tokens."), "clients")
 
 
 @check(60)

@@ -86,7 +86,7 @@
 
   {# Lo que significa estar por revisar (con el bloqueo): debajo de la lista; en Carpetas, encima (sus paneles se
      quedan arriba al bajar y miden la ventana: nada debajo que los empuje) #}
-  {% set quarantine_note %}{% if ig.settings.block %}<p class="foot-note section-gap"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg><span>{{ _("While they are to review, those files are in quarantine: nobody, administrators included, can open, download, edit, move, copy, rename or delete them, from the web, the network drive, the API, VS Code or a share link. «It is correct» releases them; for one that no longer matches, its fingerprint of now becomes the good one.") }}</span></p>{% endif %}{% endset %}
+  {% set quarantine_note %}{% if ig.settings.block %}<p class="foot-note section-gap"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg><span>{{ _("While they are to review, those files are in quarantine: nobody, administrators included, can open, download, edit, move, copy, rename or delete them, from the web, WebDAV, the API, VS Code or a share link. «It is correct» releases them; for one that no longer matches, its fingerprint of now becomes the good one.") }}</span></p>{% endif %}{% endset %}
   {# Por páginas (Lista y Por tipo): el paginador común arriba y abajo; cambiar de página cambia solo esta parte #}
   {% set paged = ig.rows and not (ig.view == 'folders' and ig.folders) %}
   {% set pg = ig.pager %}

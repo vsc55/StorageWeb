@@ -10,16 +10,16 @@
   {% call tab(_("General")) %}
     <label class="check span2"><input{{ lock('trash.enabled') }} type="checkbox" name="trash_enabled" {% if tr.enabled %}checked{% endif %}>
       <span>{{ _("Trash") }} {{ origin('trash.enabled') }}
-        <small class="muted">{{ _("Deleting (web, network drive, VS Code) moves the file or the folder to the trash of its folder, in the same storage and invisible, and it can be restored. Off, deleting is for good at once (what is already in the trash stays until it expires).") }}</small></span></label>
+        <small class="muted">{{ _("Deleting (web, WebDAV, VS Code) moves the file or the folder to the trash of its folder, in the same storage and invisible, and it can be restored. Off, deleting is for good at once (what is already in the trash stays until it expires).") }}</small></span></label>
     <label class="check span2"><input{{ lock('trash.home') }} type="checkbox" name="trash_home" {% if tr.home %}checked{% endif %}>
       <span>{{ _("Trash in personal folders") }} {{ origin('trash.home') }}
         <small class="muted">{{ _("Each shared folder has its own switch in its record.") }} <a href="{{ url_for('access.folders') }}">{{ _("Shared folders") }}</a></small></span></label>
     <label class="check span2"><input{{ lock('trash.counts_quota') }} type="checkbox" name="trash_counts_quota" {% if tr.counts_quota %}checked{% endif %}>
       <span>{{ _("The trash counts for the quota") }} {{ origin('trash.counts_quota') }}
         <small class="muted">{{ _("Off: deleting frees the quota at once and restoring needs it to fit.") }}</small></span></label>
-    {# Reemplazar carpetas solo pasa por la unidad de red: su ajuste vive en Aplicaciones y API → Unidad de red #}
-    <p class="span2 muted small">{{ _("What happens to a folder replaced through the network drive (it goes to the trash or not) is set in") }}
-      <a href="{{ url_for('settings.section', name='clients') }}#f-trash-replaced_folders">{{ _("Applications and API") }}</a>.</p>
+    {# Reemplazar carpetas solo pasa por la unidad de red: su ajuste vive en API y WebDAV → Unidad de red #}
+    <p class="span2 muted small">{{ _("What happens to a folder replaced through WebDAV (it goes to the trash or not) is set in") }}
+      <a href="{{ url_for('settings.section', name='clients') }}#f-trash-replaced_folders">{{ _("API and WebDAV") }}</a>.</p>
     {% if not cfg.permissions.user.trash %}
     <p class="span2 muted small">{{ _("The «User» role cannot see the trash now: only administrators restore. Give the permission «See the trash» to a role (and that role to a group) so that its people see what they deleted.") }}
       <a href="{{ url_for('roles.index') }}">{{ _("Roles") }}</a></p>

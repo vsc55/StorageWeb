@@ -12,7 +12,7 @@ from storageweb.core import groups as group_core
 from storageweb.db.repositories import users
 from storageweb.settings import ConfigError, vscode_client
 from storageweb.web.context import get_db, settings
-from tests.helpers import add_user, api_token, get_csrf, signed_in
+from tests.helpers import add_user, api_token, get_csrf, get_user, signed_in
 
 PAGE = "/admin/settings/vscode"
 API = "/api/v1/clients/vscode/settings"
@@ -232,6 +232,8 @@ def test_only_this_server_by_identifier(app):
     assert vs["defaults"] == {"pollSeconds": 90}                              # lo de Ajustes, intacto
     got = _api(app, "ana")
     assert got["server_id"] == own and got["servers"] == {"exclusive": True, "allowed": ["otro-servidor-1", "nas.oficina_2"]}
+    with app.app_context():                         # y la cuenta, por su uid (la extensión la guarda con su conexión)
+        assert got["user"] == {"uid": get_user(app, "ana")["uid"], "username": "ana"}
     bad = admin.post(PAGE, data={**form, "vscode_allowed_servers": "https://files.empresa.es"})
     assert bad.status_code == 400 and "identificador de un servidor" in bad.get_data(as_text=True)
     admin.post(PAGE, data={**form, "vscode_exclusive": "any"})

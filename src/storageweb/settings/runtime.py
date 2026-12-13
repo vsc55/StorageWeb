@@ -192,9 +192,11 @@ class RuntimeSettings:
                 except ConfigError:
                     _log.exception("Ajustes web no válidos; se usan solo config.json y el entorno")
                     cfg = self._normalize()
-                # Los roles propios y los de los grupos (no son ajustes: core/roles.py), para calcular permisos; y
-                # cómo está ahora cada ubicación (solo lectura, en mantenimiento: core/locations/modes)
-                self._cfg = {**cfg, **store.read_roles(conn), "location_modes": store.read_location_modes(conn)}
+                # Los roles propios y los de los grupos (no son ajustes: core/roles.py), para calcular permisos; cómo
+                # está ahora cada ubicación (solo lectura, en mantenimiento: core/locations/modes) y los servicios
+                # cerrados (core/ipban/services)
+                self._cfg = {**cfg, **store.read_roles(conn), "location_modes": store.read_location_modes(conn),
+                             "service_closures": store.read_service_closures(conn)}
                 self._rev = rev
             return self._cfg
 

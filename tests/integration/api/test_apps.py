@@ -1,4 +1,4 @@
-"""Seguridad → Aplicaciones y API (la sección ``clients``): la página (banda, Ahora, API, Unidad de red,
+"""Seguridad → API y WebDAV (la sección ``clients``): la página (banda, Ahora, API, Unidad de red,
 Aplicaciones), la política de tokens nueva (alcance máximo, cuántos por persona, el segundo paso para crearlos), la
 unidad de red de solo lectura y por redes, conectar desde el navegador, «Probar la conexión», desconectar un equipo
 con VS Code (revocar su token) y lo que cuenta *Ahora* (``core/apps``)."""
@@ -24,10 +24,10 @@ def test_the_page(admin, app):
     client, _token = admin
     html = client.get(URL).get_data(as_text=True)
     page = visible(html)
-    assert "<h1>Aplicaciones y API</h1>" in html
-    for tab in ("Ahora", "API", "Unidad de red", "Aplicaciones"):
+    assert "<h1>API y WebDAV</h1>" in html
+    for tab in ("Ahora", "API", "WebDAV", "Aplicaciones"):
         assert f"<legend>{tab}</legend>" in html
-    assert 'id="apps-band"' in html and "API y unidad de red encendidas" in page
+    assert 'id="apps-band"' in html and "API y WebDAV encendidas" in page
     assert "Tokens vigentes" in page and "Última actividad" in page and "Probar la conexión" in page
     assert "Visual Studio Code tiene su propia página" in page and 'href="/admin/settings/vscode"' in html
     vsc = client.get(VSC).get_data(as_text=True)          # lo de VS Code, en su página (pestaña Conexión)
@@ -77,7 +77,7 @@ def test_saving_the_new_settings(admin, app):
 
 def test_connect_from_the_browser_is_on_the_vscode_page(admin, app):
     """«Conectar desde el navegador» se guarda en Seguridad → VS Code (pestaña Conexión, su formulario);
-    guardar Aplicaciones y API ya no lo toca."""
+    guardar API y WebDAV ya no lo toca."""
     client, token = admin
     assert client.post(VSC, data={"_csrf": token, "vscode_part": "connect"}).status_code == 302
     assert stored_settings(app)["security"]["app_connect"] is False
@@ -269,7 +269,7 @@ def test_drive_check(admin, app, monkeypatch):
     got = client.post("/admin/settings/clients/drive-check", headers={**JSON, "X-CSRF-Token": token}).get_json()
     assert got["ok"] is False and "connection refused" in got["message"]
     html = client.get(URL).get_data(as_text=True)
-    assert 'data-tab-state-text="La última prueba de la unidad de red falló"' in html
+    assert 'data-tab-state-text="La última prueba de la WebDAV falló"' in html
 
 
 def test_revoke_a_computers_token(admin, app):

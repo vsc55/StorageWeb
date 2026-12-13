@@ -26,6 +26,10 @@ from ...db.repositories import ip_rules as repo
 from ...i18n import N_, _, _l, ngettext
 from ..maintenance import task
 from ...clock import iso_ago, iso_in, now_iso
+# Los servicios (en cuáles vale un bloqueo de IP) y los cerrados del todo: core/ipban/services.py
+from .services import (CLOSABLE, SERVICE_HINTS, SERVICE_LABELS, SERVICES, ServiceError, clean_services, close, closed, closed_text,
+                       closures, reopen, services_of, services_text, stored)
+from .services import detail as closure_detail
 
 CACHE_SECONDS = 30
 list_rules = repo.list_rules              # la lista de bloqueos y permitidas (la web, la API, la CLI)
@@ -88,14 +92,24 @@ def _rules(conn: Connection) -> list[tuple[str, object, str | None, dict]]:
     return rules
 
 
-def _match(conn: Connection, ip: str, kind: str) -> dict | None:
+def manual_detail(reason: str, services=()) -> str:
+    """El detalle de auditoría de un bloqueo puesto a mano (``ip_banned``): ``manual:<motivo>`` y sus servicios."""
+    only = clean_services(services)
+    return (f"manual:{reason}" + (f" services={','.join(only)}" if only else ""))[:200]
+
+
+def _match(conn: Connection, ip: str, kind: str, service: str | None = None, everywhere: bool = False) -> dict | None:
+    """La regla de ``kind`` que cubre ``ip`` (y, si se dice, que valga en ``service``: una sin servicios vale en todos;
+    con ``everywhere``, solo una que valga en todos)."""
     addr = _ip(ip)
     if addr is None:
         return None
     now = now_iso()
     for rule_kind, net, expires_at, row in _rules(conn):
         if rule_kind == kind and addr.version == net.version and addr in net and (not expires_at or expires_at > now):
-            return row
+            only = services_of(row)
+            if not only or (not everywhere and (service is None or service in only)):
+                return row
     return None
 
 
@@ -103,11 +117,18 @@ def is_allowed(conn: Connection, ip: str) -> bool:
     return _match(conn, ip, "allow") is not None
 
 
-def banned(conn: Connection, ip: str) -> dict | None:
-    """La regla que bloquea ``ip`` (None si no está bloqueada o está en la lista blanca)."""
+def banned(conn: Connection, ip: str, service: str | None = None) -> dict | None:
+    """La regla que bloquea ``ip`` (None si no está bloqueada o está en la lista blanca); con ``service``, solo una que
+    valga en ese servicio (las de todos, también)."""
     if is_allowed(conn, ip):
         return None
-    return _match(conn, ip, "ban")
+    return _match(conn, ip, "ban", service)
+
+
+def banned_everywhere(conn: Connection, ip: str) -> bool:
+    """Si ``ip`` ya está bloqueada en todos los servicios (una bloqueada solo en unos aún puede bloquearla el
+    automático, en todos)."""
+    return not is_allowed(conn, ip) and _match(conn, ip, "ban", everywhere=True) is not None
 
 
 def offense(conn: Connection, cfg: dict, ip: str, kind: str) -> bool:
@@ -208,7 +229,7 @@ def _on_failed_sign_in(conn: Connection, event: dict) -> None:
     trap = name.lower() in (sec.get("ipban_trap_names") or ())
     threshold = int(sec.get("ipban_names_threshold") or 0)
     ip = str(addr)
-    if not (trap or threshold) or is_allowed(conn, ip) or banned(conn, ip):
+    if not (trap or threshold) or is_allowed(conn, ip) or banned_everywhere(conn, ip):
         return
     from .. import people  # noqa: PLC0415 (people no hace falta para bloquear: solo aquí)
     if people.get_by_username(conn, name) is not None or is_shared(conn, _config, ip):
@@ -226,14 +247,17 @@ def _on_failed_sign_in(conn: Connection, event: dict) -> None:
 
 
 def ban(conn: Connection, network: str, *, by: str, reason: str = "", minutes: int = 0,
-        current_ip: str | None = None) -> str:
+        current_ip: str | None = None, services=()) -> str:
+    """Bloquea una dirección o red, en todos los servicios o solo en ``services`` (:data:`SERVICES`). La tuya, solo si
+    no te deja sin la web (en otro servicio, sí: p. ej. probar la unidad de red bloqueada)."""
     net = normalize_network(network)
+    chosen = clean_services(services)
     addr = _ip(current_ip or "")
     if addr is not None and addr.version == ipaddress.ip_network(net, strict=False).version \
-            and addr in ipaddress.ip_network(net, strict=False):
+            and addr in ipaddress.ip_network(net, strict=False) and (not chosen or "web" in chosen):
         raise IPBanError(_("You cannot block the address you are using (%(ip)s).", ip=current_ip))
     expires = iso_in(minutes=minutes) if minutes else None
-    repo.add(conn, "ban", net, reason=reason.strip(), created_by=by, expires_at=expires)
+    repo.add(conn, "ban", net, reason=reason.strip(), created_by=by, expires_at=expires, services=",".join(chosen))
     invalidate()
     return net
 

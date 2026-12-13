@@ -141,7 +141,7 @@ def _admin_token_allowed(code_in_form: bool = True) -> bool:
     quien lo hace confirma antes su segundo paso, si lo tiene (una sesión abierta en un equipo ajeno no basta): con un
     código en el formulario (al crearlo) o confirmado hace poco en *Seguridad*."""
     if not settings()["security"]["admin_tokens"]:
-        flash(_("Administration tokens are turned off (Security → Applications and API)."), "error")
+        flash(_("Administration tokens are turned off (Security → API and WebDAV)."), "error")
         return False
     return _token_proof_ok(code_in_form)
 

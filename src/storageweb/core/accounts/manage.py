@@ -28,6 +28,11 @@ def _check_role(conn: Connection, role: str) -> None:
         raise AccountError(_("Invalid role: %(role)s", role=role))
 
 
+# Lo de un bloqueo de una cuenta (core/accounts/blocks): activarla o desactivarla a mano lo borra
+BLOCK_CLEARED = {"disabled_reason": None, "disabled_until": None, "disabled_note": None, "disabled_at": None,
+                 "disabled_by_id": None}
+
+
 def _guard_last_admin(conn: Connection, user, new_role: str, new_enabled: bool) -> None:
     losing_admin = user["role"] == ADMIN and (new_role != ADMIN or not new_enabled)
     if losing_admin and group_core.is_last_admin(conn, user):
@@ -141,7 +146,7 @@ def update_account(conn: Connection, user, actor, *, role: str, enabled: bool, d
         check_home_path(cfg, home_path)     # la que ya tenía no se vuelve a mirar: se puede editar lo demás
     fields = {"role": role, "enabled": enabled, "home_path": home_path or None}
     if bool(enabled) != bool(user["enabled"]):
-        fields["disabled_reason"] = None  # lo decide un admin: el directorio ya no la reactiva sola
+        fields.update(BLOCK_CLEARED)  # lo decide un admin: el directorio ya no la reactiva sola, ni un bloqueo con su hora
     if not profile_from_provider(user["source"]):
         fields.update(display_name=display_name or None, email=email or None)
     if quota_mb is not KEEP:  # None = la de por defecto; 0 = sin cuota
@@ -200,7 +205,7 @@ def set_enabled(conn: Connection, user, actor, enabled: bool) -> None:
     with write_lock(conn):
         if actor is not None:
             _guard_last_admin(conn, user, user["role"], enabled)
-        people.update(conn, user["id"], enabled=enabled, disabled_reason=None)
+        people.update(conn, user["id"], enabled=enabled, **BLOCK_CLEARED)
     if not enabled:
         sessions.delete_for_user(conn, user["id"])
         uploads.discard_for_user(conn, user["id"])   # sus subidas a medias: ya no puede seguirlas

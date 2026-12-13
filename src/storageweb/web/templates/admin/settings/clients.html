@@ -3,7 +3,7 @@
 {% from "_ui.html" import stat_tile, empty_state, who with context %}
 {% from "_forms.html" import form_button, copy_field with context %}
 {% block section %}
-{# Seguridad → Aplicaciones y API: cómo entran los programas. La banda (cómo está, siempre arriba) y cuatro pestañas:
+{# Seguridad → API y WebDAV: cómo entran los programas. La banda (cómo está, siempre arriba) y cuatro pestañas:
    Ahora (solo datos: tokens, uso por día y vía, con qué se conectan), API (tokens personales, la de administración y
    el explorador), Unidad de red (cómo se conecta, probarla y sus ajustes) y Aplicaciones (VS Code: conectar desde el
    navegador, la cuenta del sistema, los equipos; lo que necesitan; otros programas). Los ajustes, un formulario con la
@@ -23,8 +23,8 @@
   <legend>{{ _("API") }}</legend>
   {% include "admin/settings/apps/_api.html" %}
 </fieldset>
-<fieldset class="tab-panel"{% if sec.webdav and drive_check and not drive_check.ok %} data-tab-state="warn" data-tab-state-text="{{ _('The last test of the network drive failed') }}"{% endif %}>
-  <legend>{{ _("Network drive") }}</legend>
+<fieldset class="tab-panel"{% if sec.webdav and drive_check and not drive_check.ok %} data-tab-state="warn" data-tab-state-text="{{ _('The last test of WebDAV failed') }}"{% endif %}>
+  <legend>{{ _("WebDAV") }}</legend>
   {% include "admin/settings/apps/_drive.html" %}
 </fieldset>
 <fieldset class="tab-panel"{% if missing %} data-tab-state="warn" data-tab-state-text="{{ ngettext('%(num)s thing the applications need is missing', '%(num)s things the applications need are missing', missing|length) }}"{% endif %}>

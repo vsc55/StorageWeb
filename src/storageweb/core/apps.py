@@ -1,4 +1,4 @@
-"""*Seguridad → Aplicaciones y API*: lo que enseña la página y no tiene otra casa. Cómo entran los programas (los
+"""*Seguridad → API y WebDAV*: lo que enseña la página y no tiene otra casa. Cómo entran los programas (los
 tokens, de :mod:`core.tokens`; lo que hicieron, de la auditoría) y con qué se conectan (el último programa de cada
 token, ``api_tokens.last_agent``); los equipos con la extensión de VS Code; lo que necesitan las aplicaciones (la
 dirección pública, HTTPS, la unidad de red…) y la prueba de la unidad de red (``check_drive``: una petición a la propia
@@ -38,7 +38,7 @@ PROGRAMS = (
     ("browser", _l("A browser"), ("mozilla/",)),
 )
 PROGRAM_LABELS = {key: label for key, label, _words in PROGRAMS} | {"other": _l("Another program")}
-VIA_LABELS = {"api": _l("API"), "webdav": _l("Network drive"), "vscode": _l("VS Code")}
+VIA_LABELS = {"api": _l("API"), "webdav": _l("WebDAV"), "vscode": _l("VS Code")}
 
 
 # Lo que cambia la página aunque no lo haga un programa: tokens nuevos, revocados o rotados, aplicaciones que se
@@ -420,7 +420,7 @@ def needs(cfg: dict, external: str) -> list[dict]:
                else _("Connections are encrypted."))},
         {"key": "api_tokens", "ok": bool(sec["api_tokens"]), "page": "clients", "title": _("API tokens"),
          "text": _("Allowed.") if sec["api_tokens"] else _("Off: no application can connect.")},
-        {"key": "webdav", "ok": bool(sec["webdav"]), "page": "clients", "title": _("Network drive"),
+        {"key": "webdav", "ok": bool(sec["webdav"]), "page": "clients", "title": _("WebDAV"),
          "text": _("On: VS Code and the other programs use it.") if sec["webdav"]
          else _("Off: VS Code and the other programs cannot reach the files.")},
     ]
@@ -442,7 +442,7 @@ def check_drive(conn: Connection, url: str) -> dict:
         dav = {k.lower(): v for k, v in answer.headers.items()}.get("dav", "")
         found["ok"] = answer.status < 400 and "1" in dav
         if not found["ok"]:
-            found["error"] = (_("It answers, but not as a network drive (HTTP %(status)s): a proxy in between may "
+            found["error"] = (_("It answers, but not as WebDAV (HTTP %(status)s): a proxy in between may "
                                 "be stopping it.", status=answer.status))
     maintenance.put_state(conn, CHECK_KEY, found)
     return found

@@ -144,7 +144,7 @@
           <span class="home-step-title"><span class="home-num" aria-hidden="true">2</span><strong>{{ _("Connect it to this server") }}</strong></span>
           <span class="muted small">{{ _("VS Code opens with this server already filled in; you confirm here, in the browser, and that is it. No token to copy.") }}</span>
           <a class="btn btn-primary" href="{{ d.vscode_link }}" data-no-soft>
-            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("Open in VS Code") }}</a>
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-vscode"></use></svg>{{ _("Open in VS Code") }}</a>
           {% if d.connected %}
           <span class="home-ok small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>
             {% set names = d.connected|map(attribute='device')|select|list %}
@@ -304,7 +304,7 @@
       {% elif w.base == 'connect' %}{% set d = data.dev %}
       <div class="home-connect">
         {% if d.webdav %}
-        <a class="home-mini" href="{{ url_for('profile.section', section='drive') }}"><strong>{{ _("Network drive") }}</strong>
+        <a class="home-mini" href="{{ url_for('profile.section', section='drive') }}"><strong>{{ _("WebDAV") }}</strong>
           <span class="muted small">{{ _("In the Windows Explorer, the Finder or Linux") }}</span></a>
         {% endif %}
         {% if d.tokens_on %}

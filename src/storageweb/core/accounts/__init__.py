@@ -9,6 +9,7 @@ Un módulo por tema; este, solo reexporta lo que se usa desde fuera (``accounts.
 * ``password.py``       — entrar con usuario y contraseña (local, PAM, LDAP…)
 * ``sso.py``            — entrar con un proveedor (OIDC, Entra ID, SAML): la cuenta, su rol, sus grupos, renombrarla
 * ``manage.py``         — crear, cambiar, eliminar cuentas (el administrador, la CLI): las reglas y el último admin
+* ``blocks.py``         — bloquear una cuenta un tiempo (Seguridad → Bloqueos) y activarla sola a su hora
 * ``directory.py``      — importar del directorio de un proveedor y revisar las cuentas contra él
 * ``page.py``           — lo que enseña la página de la administración
 * ``signin_state.py``   — lo que mandó cada proveedor en la última entrada
@@ -48,6 +49,12 @@ from .sso import (  # noqa: F401
     Renamed,
     try_sso,
 )
+from .blocks import (  # noqa: F401
+    block,
+    is_blocked,
+    unblock,
+)
+from .blocks import detail as block_detail  # noqa: F401
 from .manage import (  # noqa: F401
     _guard_last_admin,
     check_folder,

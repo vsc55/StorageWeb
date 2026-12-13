@@ -53,7 +53,7 @@
 <fieldset class="tab-panel">
   <legend>VS Code</legend>
   <section class="card stack">
-    {#- El ancla de «Cambiar» de Aplicaciones y API (entrar con la cuenta del equipo): abre esta pestaña #}
+    {#- El ancla de «Cambiar» de API y WebDAV (entrar con la cuenta del equipo): abre esta pestaña #}
     <span class="field-anchor" id="f-{{ k }}-desktop_sign_in"></span>
     <div class="form-grid">{{ switch('desktop_sign_in', _("Sign in from VS Code with the Windows account"), s.desktop_sign_in,
                                      help=_("The StorageWeb extension for VS Code gets in with the Windows account (computers joined to Entra ID), without a browser. The application in Entra ID must expose its API to VS Code: the automatic registration does it, and «Repair the application» adds it to an existing one.")) }}</div>

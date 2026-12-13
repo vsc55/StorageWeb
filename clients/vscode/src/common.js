@@ -150,7 +150,7 @@ function trace(message) {
  * @param {vscode.WorkspaceConfiguration} cfg @returns {import("./policy").ServerLayer | undefined}
  */
 function serverLayerOf(cfg) {
-  const url = normalizeUrl(String(cfg.get("server") || ""));
+  const url = resolve(cfg).server;
   const found = url ? exports.serverSettings.get(url) : undefined;
   return found ? found.layer : undefined;
 }
@@ -237,14 +237,53 @@ function effectiveSettings(uri) {
   return own;
 }
 
-/** @param {vscode.WorkspaceFolder} folder */
+/**
+ * Con qué sincroniza una carpeta. En su `.vscode/settings.json` va su vínculo: `storageweb.connection` (el `id` de
+ * una conexión de este equipo: servers.js), `storageweb.server` (el identificador del servidor de StorageWeb, el de
+ * X-StorageWeb-Server: el mismo aunque cambie su dirección) y `storageweb.remoteFolder`; la dirección, el usuario y el
+ * token son de la conexión. Si la conexión no está (la carpeta viene de otro equipo, o se quitó y se volvió a
+ * añadir), vale la de ese servidor si hay una sola (`problem` `choose` si hay varias: se pregunta cuál; `unknown`
+ * si ninguna, o si le falta el servidor: se ofrece elegir una de las conexiones o añadir el servidor). Una conexión que ahora es de otro servidor no se usa (`other_server`). La forma de antes (la dirección
+ * en `storageweb.server` y `storageweb.username`) se sigue leyendo (`legacy`): startup.js la pasa a la nueva.
+ * @typedef {{server: string, username: string, remoteFolder: string, connection: string, serverId: string,
+ *   legacy: boolean, problem: "" | "unknown" | "choose" | "other_server",
+ *   candidates: import("./servers").ServerProfile[]}} Binding
+ * @param {vscode.WorkspaceConfiguration} cfg @returns {Binding}
+ */
+function resolve(cfg) {
+  const raw = String(cfg.get("server") || "").trim();
+  const remoteFolder = String(cfg.get("remoteFolder") || "").replace(/^\/+|\/+$/g, "");
+  const all = exports.store ? exports.store.list() : [];
+  /** @type {Binding} */
+  const out = { server: "", username: "", remoteFolder, connection: "", serverId: "", legacy: false, problem: "",
+    candidates: [] };
+  const url = normalizeUrl(raw);
+  if (url) {                                        // la forma de antes: la dirección y el usuario
+    const username = String(cfg.get("username") || "");
+    const profile = all.find((p) => p.url === url && p.username.toLowerCase() === username.toLowerCase());
+    return { ...out, server: url, username, legacy: true, connection: profile ? profile.id : "",
+      serverId: profile ? profile.serverId : "" };
+  }
+  out.serverId = raw;
+  out.connection = String(cfg.get("connection") || "");
+  let profile = all.find((p) => p.id === out.connection);
+  if (profile && raw && profile.serverId && profile.serverId !== raw) return { ...out, problem: "other_server" };
+  if (!profile) {
+    out.candidates = raw ? all.filter((p) => p.serverId === raw) : [];
+    if (out.candidates.length !== 1) return { ...out, problem: out.candidates.length ? "choose" : "unknown" };
+    profile = out.candidates[0];
+  }
+  return { ...out, server: profile.url, username: profile.username, connection: profile.id };
+}
+
+/** El vínculo de una carpeta (:func:`resolve`), o `null` si no está vinculada. @param {vscode.WorkspaceFolder} folder */
 function binding(folder) {
   if (folder.uri.scheme !== "file") return null;  // una carpeta del servidor añadida al espacio de trabajo
   const cfg = vscode.workspace.getConfiguration(SECTION, folder.uri);
-  const server = (cfg.get("server") || "").toString().replace(/\/+$/, "");
-  const username = (cfg.get("username") || "").toString();
-  const remoteFolder = (cfg.get("remoteFolder") || "").toString().replace(/^\/+|\/+$/g, "");
-  return server && username && remoteFolder ? { server, username, remoteFolder } : null;
+  const found = resolve(cfg);
+  if (!found.remoteFolder) return null;
+  if (found.legacy) return found.username ? found : null;
+  return found;          // sin servidor ni conexión, o con unos que no están aquí: `problem`, se puede reparar (startup.js)
 }
 
 /** @param {unknown} err */

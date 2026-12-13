@@ -10,10 +10,10 @@ from sqlite3 import Connection
 
 from .. import audit
 from ...i18n import _, _l, format_duration, format_number, ngettext
-from ...clock import local_days, local_today, now_iso, tz_offset, utcnow, zone_of
+from ...clock import iso_ago, local_days, local_today, now_iso, tz_offset, utcnow, zone_of
 
-from ..ipban import (IPBanError, _ip, _rules, banned, is_allowed, list_rules, normalize_network, offense,
-                    pending_review, shared_logins, split_networks)
+from ..ipban import (SERVICES, IPBanError, _ip, _rules, banned, is_allowed, list_rules, normalize_network, offense,
+                    pending_review, services_of, shared_logins, split_networks)
 
 
 # Cada tipo de intento fallido (la acción de la auditoría; ``webdav``: una contraseña de la unidad de red), en el
@@ -21,6 +21,24 @@ from ..ipban import (IPBanError, _ip, _rules, banned, is_allowed, list_rules, no
 FAILURE_KINDS = {"login_failed": "password", "webdav": "webdav", "mfa_failed": "code",
                  "link_password_failed": "link", "csrf_rejected": "csrf"}
 PERIODS = {"24h": (24, 1), "7d": (168, 6), "30d": (720, 24)}
+# *Ahora → Últimos bloqueos*: lo que pone o quita un bloqueo (direcciones, cuentas, servicios, frenos), y de qué tipo es
+# cada uno (su icono y su color en la cronología)
+BLOCK_ACTIONS = {"ip_banned": "block", "account_blocked": "block", "service_closed": "block",
+                 "ip_unbanned": "unblock", "account_unblocked": "unblock", "service_opened": "unblock",
+                 "login_throttle_released": "unblock", "ip_allowed": "change", "ip_allow_removed": "change",
+                 "ip_ban_changed": "change", "ip_ban_reviewed": "change"}
+RECENT_BLOCKS = 25          # cuántos enseña
+# *Ahora → Lo que ha pasado*: los intentos fallidos (y los rechazados por un freno) que se juntan en una línea cuando son
+# de la misma cuenta y dirección y seguidos, y cuánto después cuenta un bloqueo de su dirección como lo que provocaron
+STORY_FAILED = ("login_failed", "mfa_failed", "link_password_failed", "csrf_rejected", "login_blocked", "login_wait")
+STORY_REFUSED = ("login_blocked", "login_wait")
+STORY_GAP = timedelta(minutes=30)
+STORY_OUTCOME = timedelta(minutes=15)
+STORY_ITEMS = 30
+# A qué servicio va cada tipo de intento fallido (*Ahora → Por servicio*; la API no apunta sus tokens no válidos uno a
+# uno: solo cuentan como falta de su dirección) y cada entrada del limitador de intentos (``scope``)
+KIND_SERVICE = {"password": "web", "code": "web", "csrf": "web", "webdav": "dav", "link": "links"}
+SCOPE_SERVICE = {"": "web", "dav": "dav", "link": "links"}
 ORIGINS = ("internet", "private", "allowed", "local")      # de dónde vienen, de lo más a lo menos preocupante
 # Los nombres de lo que enseña la página Bloqueos (periodos, orígenes, tipos de intento, sucesos), para sus plantillas
 # (``blk_labels``): aquí, junto a las claves que nombran, y no repetidos en cada plantilla
@@ -29,12 +47,19 @@ LABELS = {
     "event_notes": {"ip_banned": _l("When an address is blocked, by hand or on its own"), "account_locked": _l("When an account or an address reaches the limit of attempts")},
     "failure": {
         "password": _l("Password"),
-        "webdav": _l("Network drive"),
+        "webdav": _l("WebDAV"),
         "code": _l("Two-step code"),
         "link": _l("Link password"),
         "csrf": _l("Rejected form (CSRF)"),
     },
     "periods": {"24h": _l("24 hours"), "7d": _l("7 days"), "30d": _l("30 days")},
+    # *Ahora → Por qué se bloquea*: cada motivo (why_blocked), en este orden
+    "why": {"offenses": _l("Offenses (automatic)"), "trap": _l("Trap name"), "names": _l("Many names"),
+            "manual": _l("By hand"), "slowed": _l("Slowdowns after failures")},
+    # … y el color de su barra (--series-N: automático, a mano, frenos)
+    "why_series": {"offenses": "m1", "trap": "m1", "names": "m1", "manual": "m2", "slowed": "m4"},
+    # Dónde se frenó una dirección (core/throttle: el scope de cada contador)
+    "throttle_scopes": {"": _l("web sign-in"), "dav": _l("WebDAV"), "link": _l("link passwords")},
     "origins": {
         "internet": _l("Internet"),
         "private": _l("Private networks"),
@@ -87,6 +112,88 @@ def _origin(conn: Connection, ip: str) -> str:
     return "private" if any(addr.version == n.version and addr in n for n in PRIVATE_NETWORKS) else "internet"
 
 
+def recent_blocks(conn: Connection, period: str = "24h") -> list:
+    """Los últimos sucesos que pusieron o quitaron un bloqueo en el periodo (:data:`BLOCK_ACTIONS`), lo más reciente
+    primero, como mucho :data:`RECENT_BLOCKS`."""
+    hours = PERIODS.get(period, PERIODS["24h"])[0]
+    since = iso_ago(hours=hours)
+    return [r for r in audit.recent_of(conn, BLOCK_ACTIONS, RECENT_BLOCKS) if r["ts"] >= since]
+
+
+def failed_rows(conn: Connection, period: str = "24h") -> list:
+    """Los intentos fallidos y los rechazados por un freno del periodo (:data:`STORY_FAILED`), lo más reciente primero:
+    una lectura para :func:`story` y :func:`why_blocked`."""
+    since = iso_ago(hours=PERIODS.get(period, PERIODS["24h"])[0])
+    return audit.recent(conn, limit=5000, actions=STORY_FAILED, since=since)
+
+
+def story(conn: Connection, period: str = "24h", failed: list | None = None) -> list[dict]:
+    """*Ahora → Lo que ha pasado*, lo más reciente primero (como mucho :data:`STORY_ITEMS`): los intentos fallidos de la
+    misma cuenta y dirección seguidos (a menos de :data:`STORY_GAP`), juntos en una línea (``kind`` ``failed``:
+    ``failed``/``refused`` cuántos fallaron y cuántos rechazó un freno, ``first``/``last``, ``row`` el último,
+    ``banned`` si su dirección acabó bloqueada), y lo que puso o quitó un bloqueo (``kind`` de :data:`BLOCK_ACTIONS`,
+    con su ``row``)."""
+    since = iso_ago(hours=PERIODS.get(period, PERIODS["24h"])[0])
+    runs: list[dict] = []
+    for row in (failed_rows(conn, period) if failed is None else failed):     # lo más reciente primero
+        refused = row["action"] in STORY_REFUSED
+        last = runs[-1] if runs else None
+        if (last and last["user"] == row["username"] and last["ip"] == row["ip"]
+                and datetime.fromisoformat(last["first"]) - datetime.fromisoformat(row["ts"]) <= STORY_GAP):
+            last["first"] = row["ts"]
+            last["refused" if refused else "failed"] += 1
+            if not refused and last["row"]["action"] in STORY_REFUSED:
+                last["row"] = row                       # el detalle que enseña: el de un fallo, no el de un rechazo
+            continue
+        runs.append({"kind": "failed", "first": row["ts"], "last": row["ts"], "row": row, "user": row["username"],
+                     "ip": row["ip"], "failed": 0 if refused else 1, "refused": 1 if refused else 0, "banned": None})
+    bans = audit.recent(conn, limit=500, actions=("ip_banned",), since=since)
+    for run in runs:
+        start, end = datetime.fromisoformat(run["first"]), datetime.fromisoformat(run["last"])
+        run["banned"] = next((b["ts"] for b in bans if run["ip"] and b["target"] == run["ip"]
+                              and start <= datetime.fromisoformat(b["ts"]) <= end + STORY_OUTCOME), None)
+    blocks = [{"kind": BLOCK_ACTIONS[r["action"]], "first": r["ts"], "last": r["ts"], "row": r}
+              for r in recent_blocks(conn, period)]
+    return sorted(runs + blocks, key=lambda it: it["last"], reverse=True)[:STORY_ITEMS]
+
+
+def why_blocked(conn: Connection, period: str = "24h", failed: list | None = None) -> dict:
+    """*Ahora → Por qué se bloquea*: lo que se bloqueó en el periodo, por motivo (``rows``: clave → cuántos, en el orden
+    de :data:`LABELS` ``why``: los bloqueos de IP por su motivo y los frenos —cada cuenta o dirección rechazada por el
+    limitador de intentos—) y cuántos bloqueos automáticos fueron de reincidentes (``repeat``)."""
+    since = iso_ago(hours=PERIODS.get(period, PERIODS["24h"])[0])
+    rows = dict.fromkeys(LABELS["why"], 0)
+    repeat = 0
+    for detail, n in audit.details_since(conn, "ip_banned", since):
+        found = ban_detail(detail)
+        key = "manual" if not found["auto"] else {"trap": "trap", "names": "names"}.get(found["offense"], "offenses")
+        rows[key] += n
+        repeat += n if found["auto"] and found.get("repeat") else 0
+    # Los frenos: cada cuenta o dirección que el limitador de intentos rechazó en el periodo, una vez
+    rows["slowed"] = len({(r["username"], r["ip"]) for r in (failed_rows(conn, period) if failed is None else failed)
+                          if r["action"] == "login_blocked"})
+    return {"rows": rows, "repeat": repeat, "most": max(rows.values()) or 1}
+
+
+def by_service(kinds: dict, frozen: list[dict], rules: list, closures: dict) -> dict:
+    """*Ahora → Por servicio*: de cada servicio (core/ipban/services.SERVICES), los intentos fallidos del periodo
+    (``failed``; la API no los apunta: ``None``) y lo que lo bloquea ahora (``blocked``: las reglas de IP en vigor que
+    valen en él, las direcciones frenadas en esa entrada y, si está cerrado, ``closed``)."""
+    now = now_iso()
+    out = {s: {"failed": 0, "blocked": 0, "closed": s in closures} for s in SERVICES}
+    out["api"]["failed"] = None
+    for kind, n in kinds.items():
+        out[KIND_SERVICE.get(kind, "web")]["failed"] += n
+    for rule in rules:
+        if rule["kind"] == "ban" and not (rule["expires_at"] and rule["expires_at"] <= now):
+            for s in services_of(rule) or SERVICES:
+                out[s]["blocked"] += 1
+    for f in frozen:
+        out[SCOPE_SERVICE.get(f["scope"], "web")]["blocked"] += 1
+    most = max([v["failed"] or 0 for v in out.values()] + [1])
+    return {"rows": out, "most": most}
+
+
 def activity(conn: Connection, cfg: dict, period: str = "24h") -> dict:
     """Lo que ha pasado en el periodo (``PERIODS``: 24 h por horas, 7 días de 6 en 6 horas, 30 días por días), solo
     datos: los intentos fallidos por columna y por tipo (``FAILURE_KINDS``; ``blocks``: direcciones bloqueadas en esa
@@ -123,14 +230,15 @@ def activity(conn: Connection, cfg: dict, period: str = "24h") -> dict:
     since = first.isoformat()
     ips = audit.failures_by_ip(conn, since)
     origins = dict.fromkeys(ORIGINS, 0)
+    origin_of = {row["ip"]: _origin(conn, row["ip"]) for row in ips}
     for row in ips:
-        origins[_origin(conn, row["ip"])] += row["n"]
+        origins[origin_of[row["ip"]]] += row["n"]
     top_ips = []
     need = int(cfg["security"].get("ipban_shared_accounts", 3) or 0)
     people_in = shared_logins(conn, [row["ip"] for row in ips[:8]]) if need else {}
     for row in ips[:8]:
         rule = banned(conn, row["ip"])
-        top_ips.append({"ip": row["ip"], "n": row["n"], "last": row["last"],
+        top_ips.append({"ip": row["ip"], "n": row["n"], "last": row["last"], "origin": origin_of[row["ip"]],
                         "state": "allowed" if is_allowed(conn, row["ip"]) else ("blocked" if rule else ""),
                         "automatic": bool(rule and rule["automatic"]),
                         "shared": people_in.get(row["ip"], 0) if people_in.get(row["ip"], 0) >= need else 0})
@@ -148,7 +256,8 @@ def activity(conn: Connection, cfg: dict, period: str = "24h") -> dict:
                          "exists": person is not None, "uid": person["uid"] if person else None,
                          "id": person["id"] if person else None})
     now = now_iso()
-    ban_rules, allow_rules = list_rules(conn, "ban"), list_rules(conn, "allow")
+    rules = list_rules(conn)                                            # una consulta: las dos listas
+    ban_rules, allow_rules = [r for r in rules if r["kind"] == "ban"], [r for r in rules if r["kind"] == "allow"]
     bans = [r for r in ban_rules if not r["expires_at"] or r["expires_at"] > now]
     return {"period": period, "step": step, "columns": columns, "kinds": totals,
             "failed": sum(totals.values()), "failed_day": sum(sum(per[k].values()) for k in keys[-24:]),

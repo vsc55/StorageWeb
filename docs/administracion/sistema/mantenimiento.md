@@ -183,7 +183,7 @@ lo que encontró y en la tabla solo cambian sus filas.
 
 ## La página
 
-*Sistema → Mantenimiento* tiene cuatro pestañas.
+*Sistema → Mantenimiento* tiene cinco pestañas.
 
 ### Tareas programadas
 
@@ -245,6 +245,10 @@ Si el programador no está en marcha (por ejemplo, la web corre en un servidor d
 las tareas solo se hacen a mano.
 
 ![En segundo plano: el programador, las tareas y los hilos del servicio](../../img/admin/mantenimiento-segundo-plano.webp)
+
+### Servicios
+
+Parar un servicio entero durante un mantenimiento, para todos y desde cualquier dirección: WebDAV, la API o los enlaces públicos, 1 hora, 1 día, 1 semana o hasta abrirlo, con un motivo («Mantenimiento programado», «Cambio de discos»). La tabla enseña los tres, *En servicio* o *Cerrado* (con su motivo, quién y hasta cuándo) y *Abrir*. Quien llega recibe `503` [`service_closed`](../../referencia/codigos-de-error.md) con el motivo y la hora de vuelta (la extensión de VS Code lo dice y lo reintenta más tarde, sin avisos). La web, la API de administración (con ella se abre: `PUT`/`DELETE /api/v1/admin/services/{servicio}/closed`), `/metrics` y `/healthz` no se cierran nunca. Mientras esté cerrado, la pestaña lleva su punto naranja y lo dicen el *Resumen* y [*Seguridad → Bloqueos → Ahora*](../seguridad/intentos.md); *Abrir* lo abre al momento y, llegada su hora, se abre solo. Queda en la auditoría (`service_closed`, `service_opened`) y se guarda en la base de datos: vale igual tras reiniciar.
 
 ### Base de datos
 

@@ -9,41 +9,33 @@
 
   // ------------------------------------------------------------------ ver como
   function viewTab() {
-    var box = D.el("div", "sw-dev-view");
-    function group(title, buttons) {
-      var row = D.el("div", "sw-dev-bar");
-      row.appendChild(D.el("span", "sw-dev-note", title));
-      buttons.forEach(function (b) {
-        var btn = D.el("button", "sw-dev-btn" + (b.on ? " is-on" : ""), b.label);
-        btn.type = "button";
-        btn.addEventListener("click", b.go);
-        row.appendChild(btn);
-      });
-      box.appendChild(row);
-    }
+    var box = D.el("div", "sw-dev-blocks");
+    function buttons(list) { return list.map(function (b) { return D.button(b.label, b.go, b.on ? "is-on" : null); }); }
     var theme = document.documentElement.getAttribute("data-theme");
-    group("Tema (solo esta página, sin guardar):", ["light", "dark", "system"].map(function (code) {
-      return { label: { light: "Claro", dark: "Oscuro", system: "Del sistema" }[code], on: theme === code,
-               go: function () { document.documentElement.setAttribute("data-theme", code); D.renderPanel(); } };
-    }));
+    var THEMES = { light: "Claro", dark: "Oscuro", system: "Del sistema" };
+    box.appendChild(D.block("Tema", THEMES[theme] || theme, false, "Solo esta página, sin guardar.", [buttons(["light", "dark", "system"].map(function (code) {
+      return { label: THEMES[code], on: theme === code, go: function () { document.documentElement.setAttribute("data-theme", code); D.renderPanel(); } };
+    }))]));
     function lang(code) {
       var url = new URL(location.href);
       url.searchParams.set("_lang", code);
       location.href = url.toString();
     }
     var forced = D.server().view_as_lang;
-    group("Idioma (se recuerda hasta quitarlo):", [
-      { label: "Español", on: forced === "es", go: function () { lang("es"); } },
-      { label: "English", on: forced === "en", go: function () { lang("en"); } },
-      { label: "Pseudo-idioma", on: forced === "pseudo", go: function () { lang("pseudo"); } },
-      { label: "El de siempre", on: !forced, go: function () { lang("off"); } },
-    ]);
+    var LANGS = { es: "Español", en: "English", pseudo: "Pseudo-idioma" };
+    box.appendChild(D.block("Idioma", forced ? LANGS[forced] || forced : "El de siempre", !!forced,
+      "Se recuerda hasta quitarlo. El pseudo-idioma alarga los textos y marca los que no están traducidos.", [buttons([
+        { label: "Español", on: forced === "es", go: function () { lang("es"); } },
+        { label: "English", on: forced === "en", go: function () { lang("en"); } },
+        { label: "Pseudo-idioma", on: forced === "pseudo", go: function () { lang("pseudo"); } },
+        { label: "El de siempre", on: !forced, go: function () { lang("off"); } },
+      ])]));
     box.appendChild(peopleBox());
     function sized(w, h) { return function () { window.open(location.href, "sw-dev-" + w, "width=" + w + ",height=" + h); }; }
-    group("Ancho (en una ventana aparte):", [
+    box.appendChild(D.block("Ancho", "", false, "Esta página en una ventana aparte, de ese tamaño.", [buttons([
       { label: "Móvil 390×844", go: sized(390, 844) }, { label: "Tablet 820×1180", go: sized(820, 1180) },
       { label: "Portátil 1280×800", go: sized(1280, 800) },
-    ]);
+    ])]));
     return box;
   }
 
@@ -109,15 +101,16 @@
   }
   function outboxTab() {
     var box = D.el("div");
-    var bar = D.el("div", "sw-dev-bar");
-    bar.appendChild(D.button(D.outbox.capture ? "Correo de prueba: activado" : "Correo de prueba: apagado (se envía de verdad)", function () {
-      D.devPost("/_dev/outbox/capture", { on: !D.outbox.capture }).then(loadOutbox);
-    }, D.outbox.capture ? "is-on" : null));
-    bar.appendChild(D.button("Actualizar", loadOutbox));
-    bar.appendChild(D.button("Vaciar", function () { D.devPost("/_dev/outbox/clear").then(loadOutbox); }));
-    box.appendChild(bar);
-    box.appendChild(D.sampleBar());
-    box.appendChild(D.el("p", "sw-dev-note", "Con el correo de prueba, las notificaciones no salen del equipo: aquí se ve cómo quedaría cada una (correo, Microsoft 365, Teams, Telegram, webhook)."));
+    var grid = D.el("div", "sw-dev-blocks");
+    grid.appendChild(D.block("Correo de prueba", D.outbox.capture ? "Activado: no sale nada" : "Apagado: se envía de verdad", !D.outbox.capture,
+      "Con él, las notificaciones no salen del equipo: aquí se ve cómo quedaría cada una (correo, Microsoft 365, Teams, Telegram, webhook).", [
+        [D.button(D.outbox.capture ? "Apagar (enviar de verdad)" : "Activar", function () {
+          D.devPost("/_dev/outbox/capture", { on: !D.outbox.capture }).then(loadOutbox);
+        }, D.outbox.capture ? "is-on" : null),
+         D.button("Actualizar", loadOutbox),
+         D.button("Vaciar", function () { D.devPost("/_dev/outbox/clear").then(loadOutbox); })],
+        [D.sampleBar()]]));
+    box.appendChild(grid);
     if (!D.outbox.messages.length) { box.appendChild(D.el("p", "sw-dev-empty", "Nada todavía.")); return box; }
     D.outbox.messages.slice().reverse().forEach(function (m) {
       var d = D.el("details", "sw-dev-req");
@@ -136,64 +129,54 @@
   }
 
   // ------------------------------------------------------------------ simular: lentitud, fallos y el reloj
+  // Un bloque por simulación (D.block, en la rejilla .sw-dev-blocks)
+  var simBlock = function () { return D.block.apply(null, arguments); };
   function simulateTab() {
-    var box = D.el("div"), dev = D.devState(), sim = dev.simulate || {};
+    var box = D.el("div", "sw-dev-blocks"), dev = D.devState(), sim = dev.simulate || {};
     function arm(body) { D.devPost("/_dev/simulate", body).then(function (d) { D.info.server.dev.simulate = d.simulate; D.pill(); D.renderPanel(); }); }
-    var row = D.el("div", "sw-dev-bar");
-    row.appendChild(D.el("span", "sw-dev-note", "Las siguientes peticiones al servidor (no las del panel):"));
-    row.appendChild(D.button("+3 s a la siguiente", function () { arm({ delay_ms: 3000, times: 1 }); }));
-    row.appendChild(D.button("+3 s a las 5 siguientes", function () { arm({ delay_ms: 3000, times: 5 }); }));
-    [500, 503, 404, 403, 409].forEach(function (status) {
-      row.appendChild(D.button(status + " en la siguiente", function () { arm({ status: status, times: 1 }); }));
-    });
-    row.appendChild(D.button("Quitar", function () { arm({ times: 0 }); }));
-    box.appendChild(row);
-    box.appendChild(D.el("p", "sw-dev-note", sim.times ? "Pendiente: " + sim.times + " peticiones" + (sim.delay_ms ? " · +" + sim.delay_ms + " ms" : "") + (sim.status ? " · error " + sim.status : "") : "Nada simulado."));
-    var clockRow = D.el("div", "sw-dev-bar");
-    clockRow.appendChild(D.el("span", "sw-dev-note", "Reloj de la aplicación:"));
-    [1, 7, 30, 90, 365].forEach(function (days) {
-      clockRow.appendChild(D.button("+" + days + " d", function () {
-        D.devPost("/_dev/clock", { days: (dev.clock_days || 0) + days }).then(function (d) { D.info.server.dev.clock_days = d.days; D.pill(); D.renderPanel(); });
-      }));
-    });
-    clockRow.appendChild(D.button("Hora real", function () {
-      D.devPost("/_dev/clock", { days: 0 }).then(function (d) { D.info.server.dev.clock_days = d.days; D.pill(); D.renderPanel(); });
-    }, !dev.clock_days ? "is-on" : null));
-    box.appendChild(clockRow);
-    box.appendChild(D.el("p", "sw-dev-note", (dev.clock_days ? "Adelantado " + dev.clock_days + " días. " : "") +
-      "Recarga la página para verlo. Ojo: con el reloj adelantado caducan las sesiones, los enlaces y los códigos; solo afecta a este servidor de desarrollo."));
+    // Peticiones lentas o que fallan (/_dev/simulate): las siguientes del servidor, no las del panel
+    box.appendChild(simBlock("Peticiones lentas o con error",
+      sim.times ? "Pendiente: " + sim.times + (sim.delay_ms ? " · +" + sim.delay_ms + " ms" : "") + (sim.status ? " · error " + sim.status : "") : "Nada simulado",
+      !!sim.times, "Las siguientes peticiones al servidor (no las de este panel) tardan más o contestan con un error.", [
+        [D.button("+3 s a la siguiente", function () { arm({ delay_ms: 3000, times: 1 }); }),
+         D.button("+3 s a las 5 siguientes", function () { arm({ delay_ms: 3000, times: 5 }); })],
+        [500, 503, 404, 403, 409].map(function (status) {
+          return D.button(status + " en la siguiente", function () { arm({ status: status, times: 1 }); });
+        }).concat([D.button("Quitar", function () { arm({ times: 0 }); })])]));
+    // El reloj de la aplicación (/_dev/clock: clock.set_offset)
+    function clock(days) {
+      D.devPost("/_dev/clock", { days: days }).then(function (d) { D.info.server.dev.clock_days = d.days; D.pill(); D.renderPanel(); });
+    }
+    box.appendChild(simBlock("Reloj de la aplicación", dev.clock_days ? "Adelantado " + dev.clock_days + " días" : "Hora real",
+      !!dev.clock_days, "Adelántalo para ver lo que caduca (sesiones, enlaces, códigos). Solo este servidor de desarrollo; recarga la página para verlo.", [
+        [1, 7, 30, 90, 365].map(function (days) {
+          return D.button("+" + days + " d", function () { clock((dev.clock_days || 0) + days); });
+        }).concat([D.button("Hora real", function () { clock(0); }, !dev.clock_days ? "is-on" : null)])]));
     // Vulnerabilidades (CVE) inventadas en varias bibliotecas (/_dev/advisories): en las comprobaciones siguientes y,
     // al momento, en el último resultado (Seguridad → Vulnerabilidades, el Resumen, el modal al acabar)
     var adv = dev.advisories || {};
     function advSim(body) {
       D.devPost("/_dev/advisories", body).then(function (d) { D.info.server.dev.advisories = d.advisories; D.pill(); D.renderPanel(); });
     }
-    var advRow = D.el("div", "sw-dev-bar");
-    advRow.appendChild(D.el("span", "sw-dev-note", "Vulnerabilidades (CVE) y versiones nuevas simuladas en varias bibliotecas:"));
-    advRow.appendChild(D.button("En las comprobaciones", function () { advSim({ on: !adv.on }); }, adv.on ? "is-on" : null));
-    advRow.appendChild(D.button("Ya, en el último resultado", function () { advSim({ apply: true }); }, adv.applied ? "is-on" : null));
-    advRow.appendChild(D.button("Quitarlas", function () { advSim({ on: false, apply: false }); }));
-    box.appendChild(advRow);
-    box.appendChild(D.el("p", "sw-dev-note", (adv.on ? "Cada comprobación (el botón o la tarea) saldrá con ellas. " : "") +
-      (adv.applied ? "El último resultado las lleva (el real se guarda para «Quitarlas»). " : "") +
-      "Una crítica, dos altas, una moderada y una baja (con su CVE), y versiones nuevas en otras cuatro; en lo que pide StorageWeb, un extra, una dependencia de otra y una de JavaScript. Recarga Seguridad → Vulnerabilidades para verlas."));
+    box.appendChild(simBlock("Vulnerabilidades y versiones nuevas",
+      adv.on && adv.applied ? "En las comprobaciones y en el último resultado" : adv.on ? "En las comprobaciones" : adv.applied ? "En el último resultado" : "Nada simulado",
+      !!(adv.on || adv.applied), "Una crítica, dos altas, una moderada y una baja (con su CVE) y versiones nuevas en otras cuatro bibliotecas. Recarga Seguridad → Vulnerabilidades para verlas.", [
+        [D.button("En las comprobaciones", function () { advSim({ on: !adv.on }); }, adv.on ? "is-on" : null),
+         D.button("Ya, en el último resultado", function () { advSim({ apply: true }); }, adv.applied ? "is-on" : null),
+         D.button("Quitarlas", function () { advSim({ on: false, apply: false }); })]]));
     // PAM simulado (/_dev/pam, providers/pam.simulate): disponible aunque el servidor sea Windows, con cuentas de
     // ejemplo, para ver su pestaña, «Probar una cuenta» y entrar con ellas. Sigue al reiniciar; al apagarlo, PAM se apaga
-    var pamRow = D.el("div", "sw-dev-bar");
-    pamRow.appendChild(D.el("span", "sw-dev-note", "PAM (cuentas del sistema) en este servidor:"));
-    pamRow.appendChild(D.button(dev.pam ? "Simulado: apagar" : "Simular", function () {
-      D.devPost("/_dev/pam", { on: !dev.pam }).then(function (d) {
-        if (d.error) { console.warn("[dev] PAM: " + d.error); return; }
-        D.info.server.dev.pam = d.on; D.pill(); D.renderPanel();
-        // La página se pone al día sola (lo de PAM cambia en Inicio de sesión, la entrada, las alertas): recarga suave
-        // si la página la tiene (softnav), y si no, normal
-        if (SW.nav && SW.nav.reload && document.querySelector(".app-main[data-soft]")) SW.nav.reload(); else location.reload();
-      });
-    }, dev.pam ? "is-on" : null));
-    box.appendChild(pamRow);
-    box.appendChild(D.el("p", "sw-dev-note", (dev.pam ? "Simulado: PAM cuenta como disponible (también en Windows). " : "") +
-      "Cuentas de ejemplo, contraseña «demo»: juan (users, developers), admin (users, wheel, sudo) e invitado (guests). " +
-      "La página se recarga sola al cambiarlo. Sigue tras reiniciar el servidor; al apagarlo, si PAM estaba encendido se apaga."));
+    box.appendChild(simBlock("PAM (cuentas del sistema)", dev.pam ? "Simulado" : "Apagado", !!dev.pam,
+      "Cuentas de ejemplo, contraseña «demo»: juan (users, developers), admin (users, wheel, sudo) e invitado (guests). Sigue tras reiniciar; la página se recarga sola al cambiarlo.", [
+        [D.button(dev.pam ? "Apagar" : "Simular", function () {
+          D.devPost("/_dev/pam", { on: !dev.pam }).then(function (d) {
+            if (d.error) { console.warn("[dev] PAM: " + d.error); return; }
+            D.info.server.dev.pam = d.on; D.pill(); D.renderPanel();
+            // La página se pone al día sola (lo de PAM cambia en Inicio de sesión, la entrada, las alertas): recarga
+            // suave si la página la tiene (softnav), y si no, normal
+            if (SW.nav && SW.nav.reload && document.querySelector(".app-main[data-soft]")) SW.nav.reload(); else location.reload();
+          });
+        }, dev.pam ? "is-on" : null)]]));
     return box;
   }
 
@@ -248,7 +231,7 @@
     return input;
   }
   function proxyCheck(label, checked, onChange, title) {
-    var box = D.el("label", "sw-dev-note");
+    var box = D.el("label", "sw-dev-check");
     var input = D.el("input");
     input.type = "checkbox";
     input.checked = !!checked;
@@ -266,67 +249,55 @@
       return box;
     }
     var s = D.proxyState, d = proxyDraft;
-    box.appendChild(D.el("p", "sw-dev-note", "Cada petición de esta pestaña del navegador (no las del panel ni los ficheros) llega como si pasara por estos " +
-      "proxies, de fuera hacia dentro: el último es el que conecta con StorageWeb. La aplicación tiene ahora " + s.hops + " proxy(s) " +
-      "encadenado(s) y " + (s.trusted || []).length + " red(es) de confianza (Red y HTTPS → Proxy y HTTPS)."));
-    var presets = D.el("div", "sw-dev-bar");
-    presets.appendChild(D.el("span", "sw-dev-note", "Escenario:"));
-    PROXY_PRESETS.forEach(function (preset) {
-      presets.appendChild(D.button(preset.label, function () {
+    box.className = "sw-dev-blocks";
+    // La simulación: si está puesta, aplicar o quitarla
+    box.appendChild(D.block("Simulación", s.on ? "Simulando " + s.proxies.length + " proxy(s)" + (s.behind ? " · behind_proxy" : "") : "Sin simular", !!s.on,
+      "Cada petición de esta pestaña del navegador (no las del panel ni los ficheros) llega como si pasara por estos proxies. " +
+      "La aplicación tiene ahora " + s.hops + " proxy(s) encadenado(s) y " + (s.trusted || []).length + " red(es) de confianza (Red y HTTPS → Proxy y HTTPS)." +
+      (s.on ? " Recarga la página para verlo; con la IP de usuario que pongas pueden saltar los bloqueos por intentos fallidos." : ""), [
+        [D.button(s.on ? "Aplicar los cambios" : "Simular", function () { d.on = true; proxyApply(d); }, "is-on"),
+         s.on ? D.button("Quitar la simulación", function () { var off = proxyCopy(d); off.on = false; proxyApply(off); }) : null,
+         D.button("Ver Red y HTTPS → Comprobar", function () { location.href = "/admin/settings/network"; })],
+        proxyError ? [D.el("span", "sw-dev-note sw-dev-warn", proxyError)] : null].filter(Boolean)));
+    // Un punto de partida
+    box.appendChild(D.block("Escenario", "", false, "Un punto de partida; luego cambia lo que quieras abajo.", [PROXY_PRESETS.map(function (preset) {
+      return D.button(preset.label, function () {
         d.proxies = preset.proxies.map(function (p) { return { name: p.name, ip: p.ip }; });
         d.on = true;
         D.renderPanel();
-      }));
-    });
-    box.appendChild(presets);
-    var who = D.el("div", "sw-dev-bar");
-    who.appendChild(D.el("span", "sw-dev-note", "Usuario (su IP):"));
-    who.appendChild(proxyField(d.client, "client", function (v) { d.client = v; }, "203.0.113.50"));
-    box.appendChild(who);
+      });
+    })]));
+    // La cadena: el usuario y los proxies, de fuera hacia dentro (el último conecta con StorageWeb)
+    var chain = [[D.el("span", "sw-dev-label", "Usuario (su IP)"), proxyField(d.client, "client", function (v) { d.client = v; }, "203.0.113.50")]];
     d.proxies.forEach(function (p, i) {
-      var row = D.el("div", "sw-dev-bar");
-      row.appendChild(D.el("span", "sw-dev-note", (i + 1) + (i === d.proxies.length - 1 ? " · conecta:" : " ·")));
-      row.appendChild(proxyField(p.name, "name" + i, function (v) { p.name = v; }, "nombre"));
-      row.appendChild(proxyField(p.ip, "ip" + i, function (v) { p.ip = v; }, "IP"));
-      if (i > 0) row.appendChild(D.button("↑", function () { d.proxies.splice(i - 1, 0, d.proxies.splice(i, 1)[0]); D.renderPanel(); }));
-      row.appendChild(D.button("Quitar", function () { d.proxies.splice(i, 1); D.renderPanel(); }));
-      box.appendChild(row);
+      chain.push([D.el("span", "sw-dev-label", (i + 1) + (i === d.proxies.length - 1 ? " · conecta" : "")),
+                  proxyField(p.name, "name" + i, function (v) { p.name = v; }, "nombre"),
+                  proxyField(p.ip, "ip" + i, function (v) { p.ip = v; }, "IP"),
+                  i > 0 ? D.button("↑", function () { d.proxies.splice(i - 1, 0, d.proxies.splice(i, 1)[0]); D.renderPanel(); }) : null,
+                  D.button("Quitar", function () { d.proxies.splice(i, 1); D.renderPanel(); })]);
     });
-    var add = D.el("div", "sw-dev-bar");
-    add.appendChild(D.button("+ Añadir un proxy delante", function () { d.proxies.unshift({ name: "proxy " + (d.proxies.length + 1), ip: "10.0.0." + (d.proxies.length + 5) }); D.renderPanel(); }));
-    add.appendChild(D.button("+ Añadir uno detrás", function () { d.proxies.push({ name: "proxy " + (d.proxies.length + 1), ip: "127.0.0.1" }); D.renderPanel(); }));
-    box.appendChild(add);
-    var options = D.el("div", "sw-dev-bar");
-    options.appendChild(proxyCheck("El navegador manda una X-Forwarded-For falsa", !!d.spoof,
-      function (on) { d.spoof = on ? "1.2.3.4" : ""; }, "Lo que haría alguien que intenta hacerse pasar por otra IP: va delante de todo"));
-    if (d.spoof) options.appendChild(proxyField(d.spoof, "spoof", function (v) { d.spoof = v; }, "1.2.3.4"));
-    options.appendChild(proxyCheck("Llegan como HTTPS", d.https, function (on) { d.https = on; },
-      "X-Forwarded-Proto: https. Ojo: las direcciones que genere la aplicación irán a https:// y este servidor de desarrollo es http"));
+    chain.push([D.button("+ Añadir un proxy delante", function () { d.proxies.unshift({ name: "proxy " + (d.proxies.length + 1), ip: "10.0.0." + (d.proxies.length + 5) }); D.renderPanel(); }),
+                D.button("+ Añadir uno detrás", function () { d.proxies.push({ name: "proxy " + (d.proxies.length + 1), ip: "127.0.0.1" }); D.renderPanel(); })]);
+    box.appendChild(D.block("Cadena", d.proxies.length + " proxy(s)", false, "De fuera hacia dentro: el último es el que conecta con StorageWeb.", chain));
+    // Opciones: cabeceras falsas, HTTPS, behind_proxy
+    var options = [[proxyCheck("El navegador manda una X-Forwarded-For falsa", !!d.spoof,
+      function (on) { d.spoof = on ? "1.2.3.4" : ""; }, "Lo que haría alguien que intenta hacerse pasar por otra IP: va delante de todo"),
+      d.spoof ? proxyField(d.spoof, "spoof", function (v) { d.spoof = v; }, "1.2.3.4") : null],
+      [proxyCheck("Llegan como HTTPS", d.https, function (on) { d.https = on; },
+        "X-Forwarded-Proto: https. Ojo: las direcciones que genere la aplicación irán a https:// y este servidor de desarrollo es http")]];
     if (!s.real_behind) {
-      options.appendChild(proxyCheck("Como si server.behind_proxy estuviera activado", d.behind, function (on) { d.behind = on; },
-        "Solo en este proceso: se quita al reiniciar. Sin esto, la aplicación ignora las cabeceras (es lo que hace sin proxy)"));
+      options.push([proxyCheck("Como si server.behind_proxy estuviera activado", d.behind, function (on) { d.behind = on; },
+        "Solo en este proceso: se quita al reiniciar. Sin esto, la aplicación ignora las cabeceras (es lo que hace sin proxy)")]);
+      if (!d.behind) options.push([D.el("span", "sw-dev-note sw-dev-warn", "Este servidor arrancó sin server.behind_proxy: sin la casilla de arriba " +
+        "la aplicación ignora las cabeceras (como haría de verdad) y Red y HTTPS sigue diciendo «Sin proxy».")]);
     }
-    box.appendChild(options);
-    if (!s.real_behind && !d.behind) {
-      box.appendChild(D.el("p", "sw-dev-note sw-dev-warn", "Este servidor arrancó sin server.behind_proxy: sin la casilla de arriba la aplicación " +
-        "ignora las cabeceras (como haría de verdad) y Red y HTTPS sigue diciendo «Sin proxy»."));
-    }
+    box.appendChild(D.block("Opciones", "", false, "", options));
+    // Lo que verá la aplicación con lo de arriba
     var preview = proxyPreview(d);
-    if (Object.keys(preview).length) box.appendChild(D.kv(preview));
-    if (d.proxies.length > 1) {
-      box.appendChild(D.el("p", "sw-dev-note", "Un proxy de delante con IP pública (una CDN) no se distingue de un usuario: Comprobar solo reconoce como " +
-        "proxies los de las redes de confianza, así que ahí no puede avisar de los saltos (se ponen a mano)."));
-    }
-    if (proxyError) box.appendChild(D.el("p", "sw-dev-note sw-dev-warn", proxyError));
-    var actions = D.el("div", "sw-dev-bar");
-    actions.appendChild(D.button(s.on ? "Aplicar los cambios" : "Simular", function () { d.on = true; proxyApply(d); }, "is-on"));
-    if (s.on) actions.appendChild(D.button("Quitar la simulación", function () { var off = proxyCopy(d); off.on = false; proxyApply(off); }));
-    actions.appendChild(D.button("Ver Red y HTTPS → Comprobar", function () { location.href = "/admin/settings/network"; }));
-    box.appendChild(actions);
-    box.appendChild(D.el("p", "sw-dev-note", s.on
-      ? "Simulando " + s.proxies.length + " proxy(s)" + (s.behind ? ", como si behind_proxy estuviera activado" : "") + ". Recarga la página para verlo; " +
-        "con la IP de usuario que pongas pueden saltar los bloqueos por intentos fallidos."
-      : "Sin simular: las peticiones llegan tal cual."));
+    var seen = D.block("Lo que verá la aplicación", "", false, d.proxies.length > 1 ? "Un proxy de delante con IP pública (una CDN) no se distingue de un usuario: " +
+      "Comprobar solo reconoce como proxies los de las redes de confianza, así que ahí no puede avisar de los saltos (se ponen a mano)." : "", []);
+    seen.appendChild(Object.keys(preview).length ? D.kv(preview) : D.el("p", "sw-dev-empty", "Sin proxies: las peticiones llegan tal cual."));
+    box.appendChild(seen);
     return box;
   }
 
@@ -338,32 +309,22 @@
     location.href = url.toString();
   }
   function peopleBox() {
-    var box = D.el("div");
     var current = D.server().view_as;
-    var row = D.el("div", "sw-dev-bar");
-    row.appendChild(D.el("span", "sw-dev-note", "Persona o rol (solo si entraste como administrador):"));
-    if (current) row.appendChild(D.button("Volver a " + current.real, function () { viewAs("off"); }, "is-on"));
-    box.appendChild(row);
-    if (current) box.appendChild(D.el("p", "sw-dev-note", "Viendo como " + current.label + " (tú eres " + current.real + "): lo que hagas, lo haces como esa persona."));
+    var desc = "Solo si entraste como administrador: lo que hagas, lo haces como esa persona" + (current ? " (tú eres " + current.real + ")." : ".");
+    var back = current ? [D.button("Volver a " + current.real, function () { viewAs("off"); }, "is-on")] : null;
     if (!people) {
       D.devGet("/_dev/people").then(function (d) { people = d; D.renderPanel(); }).catch(function () { people = { people: [], roles: [] }; });
-      box.appendChild(D.el("p", "sw-dev-empty", "Cargando…"));
-      return box;
+      return D.block("Persona o rol", current ? "Viendo como " + current.label : "Tú", !!current, desc,
+                     [back, [D.el("span", "sw-dev-empty", "Cargando…")]].filter(Boolean));
     }
-    var roles = D.el("div", "sw-dev-bar");
-    roles.appendChild(D.el("span", "sw-dev-note", "Rol:"));
-    people.roles.forEach(function (r) {
-      roles.appendChild(D.button(r.label, function () { viewAs("role:" + r.key); }, current && current.spec === "role:" + r.key ? "is-on" : null));
-    });
-    box.appendChild(roles);
-    var who = D.el("div", "sw-dev-bar");
-    who.appendChild(D.el("span", "sw-dev-note", "Persona:"));
-    people.people.forEach(function (p) {
-      who.appendChild(D.button(p.username + " (" + p.role + ")" + (p.enabled ? "" : " ✗"), function () { viewAs("user:" + p.uid); },
-                             current && current.spec === "user:" + p.uid ? "is-on" : null));
-    });
-    box.appendChild(who);
-    return box;
+    var roles = [D.el("span", "sw-dev-label", "Rol")].concat(people.roles.map(function (r) {
+      return D.button(r.label, function () { viewAs("role:" + r.key); }, current && current.spec === "role:" + r.key ? "is-on" : null);
+    }));
+    var who = [D.el("span", "sw-dev-label", "Persona")].concat(people.people.map(function (p) {
+      return D.button(p.username + " (" + p.role + ")" + (p.enabled ? "" : " ✗"), function () { viewAs("user:" + p.uid); },
+                      current && current.spec === "user:" + p.uid ? "is-on" : null);
+    }));
+    return D.block("Persona o rol", current ? "Viendo como " + current.label : "Tú", !!current, desc, [back, roles, who].filter(Boolean));
   }
 
   // ------------------------------------------------------------------ lo que corre por detrás
@@ -681,8 +642,81 @@
     return box;
   }
 
+  // Frenos (/_dev/throttle, devtools/throttle_sim.py): direcciones y cuentas frenadas por el límite de intentos sin
+  // fallar de verdad, para probar Seguridad → Bloqueos → Ahora y el «Demasiados intentos fallidos» de los clientes.
+  // Lo escrito se guarda aquí (el panel se vuelve a pintar a menudo)
+  var throttleDraft = null;
+  var THROTTLE_SCOPES = [["", "la web"], ["dav", "la unidad de red"], ["link", "los enlaces"]];
+  function loadThrottle() {
+    return D.devGet("/_dev/throttle").then(function (d) { D.throttleState = d; noteThrottle(d); D.renderPanel(); })
+      .catch(function () { D.throttleState = { error: true }; });
+  }
+  function noteThrottle(d) {        // la píldora avisa mientras haya algo frenado
+    if (D.info.server && D.info.server.dev) D.info.server.dev.throttle = { frozen: d.frozen.length, waiting: d.waiting.length };
+    D.pill();
+  }
+  function throttleTab() {
+    var box = D.el("div"), st = D.throttleState;
+    if (!throttleDraft) throttleDraft = { ip: "127.0.0.1", username: D.info.user ? D.info.user.username : "", scope: "dav" };
+    if (!st) { loadThrottle(); box.appendChild(D.el("p", "sw-dev-empty", "Cargando…")); return box; }
+    if (st.error) { box.appendChild(D.el("p", "sw-dev-empty", "No se pudo preguntar al servidor (/_dev/throttle).")); return box; }
+    function field(key, placeholder, label) {
+      var input = D.el("input", "sw-dev-input");
+      input.value = throttleDraft[key] || "";
+      input.placeholder = placeholder;
+      input.setAttribute("aria-label", label);
+      input.dataset.focusKey = "throttle:" + key;
+      input.addEventListener("input", function () { throttleDraft[key] = input.value.trim(); });
+      return input;
+    }
+    function act(action, body) {
+      D.devPost("/_dev/throttle", Object.assign({ action: action, scope: throttleDraft.scope }, body)).then(function (d) {
+        if (d.error) { SW.notify(d.error, "error"); return; }
+        D.throttleState = d;
+        noteThrottle(d);
+        D.renderPanel();
+        // Seguridad → Bloqueos: se pone al día (lo frenado está en «Ahora»)
+        if (location.pathname.indexOf("/admin/settings/security") === 0 && SW.nav && SW.nav.reload) SW.nav.reload();
+      });
+    }
+    var lim = st.limits || {};
+    var sel = D.el("select", "sw-dev-select");
+    sel.setAttribute("aria-label", "Entrada");
+    THROTTLE_SCOPES.forEach(function (s) {
+      var o = D.el("option", null, s[1]); o.value = s[0]; o.selected = throttleDraft.scope === s[0]; sel.appendChild(o);
+    });
+    sel.addEventListener("change", function () { throttleDraft.scope = sel.value; });
+    var held = st.frozen.length + st.waiting.length;
+    var grid = D.el("div", "sw-dev-blocks");
+    grid.appendChild(D.block("Frenar a mano", held ? st.frozen.length + " direcciones · " + st.waiting.length + " cuentas" : "Nada frenado", !!held,
+      "Con los límites de ahora: la dirección, " + lim.max_failures + " fallos y frenada " + Math.round((lim.lockout || 0) / 60) +
+      " min (con cualquier cuenta); la cuenta espera hasta " + lim.max_delay + " s y se bloquea con " + lim.account_failures +
+      ". Como un fallo de verdad (en la base de datos) y sin auditoría; sale en Seguridad → Bloqueos → Direcciones y Cuentas.", [
+        [D.el("span", "sw-dev-label", "Dirección"), field("ip", "127.0.0.1", "Dirección"),
+         D.el("span", "sw-dev-label", "Cuenta"), field("username", "ana", "Cuenta"),
+         D.el("span", "sw-dev-label", "Entrada"), sel],
+        [D.button("Frenar la dirección", function () { act("freeze_ip", { ip: throttleDraft.ip }); }),
+         D.button("Cuenta esperando", function () { act("slow_account", { username: throttleDraft.username }); }),
+         D.button("Cuenta bloqueada", function () { act("block_account", { username: throttleDraft.username }); })],
+        [D.button("Quitar", function () { act("release", { ip: throttleDraft.ip, username: throttleDraft.username }); }),
+         D.button("Quitar todos", function () { act("clear", {}); }),
+         D.button("Volver a mirar", loadThrottle)]]));
+    box.appendChild(grid);
+    function left(s) { return s >= 60 ? Math.ceil(s / 60) + " min" : s + " s"; }
+    var scopeName = {}; THROTTLE_SCOPES.forEach(function (s) { scopeName[s[0]] = s[1]; });
+    box.appendChild(D.el("h4", null, "Direcciones frenadas ahora"));
+    box.appendChild(D.table(st.frozen.map(function (f) {
+      return { "dirección": f.ip, entrada: scopeName[f.scope] || f.scope, fallos: f.failures, queda: left(f.seconds) };
+    })));
+    box.appendChild(D.el("h4", null, "Cuentas frenadas ahora"));
+    box.appendChild(D.table(st.waiting.map(function (w) {
+      return { cuenta: w.username, estado: w.blocked ? "bloqueada" : "esperando", queda: left(w.seconds) };
+    })));
+    return box;
+  }
+
   // Lo de aquí que usan los otros archivos (por D, al llamarlo)
   Object.assign(D, { backgroundTab, badCount, cachesTab, checkAllPlans, checkStatics, compared, consoleTab, curlOf, fullScans,
     headersOf, loadBackground, loadOutbox, outboxTab, planCell, planNode, plans, profileTab, proxyTab, reloadCss,
-    serverErrors, simulateTab, staticsTab, traceNode, viewAs, viewTab });
+    loadThrottle, serverErrors, simulateTab, staticsTab, throttleTab, traceNode, viewAs, viewTab });
 })();

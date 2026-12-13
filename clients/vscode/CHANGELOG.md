@@ -1,5 +1,22 @@
 # Cambios
 
+## 0.8.6
+
+- Si un administrador cierra la unidad de red o la API un tiempo (*Seguridad → Bloqueos*, código `service_closed`), la carpeta lo dice y vuelve a intentarlo más tarde, sin avisos, como con el mantenimiento.
+
+## 0.8.5
+
+- **Unas credenciales que el servidor rechazó (token revocado o caducado, cuenta desactivada) no se vuelven a enviar** hasta que cambien (iniciar sesión otra vez): el panel, los archivos abiertos y las consultas periódicas seguían probándolas, y cada intento cuenta en el servidor como un fallo de la dirección de este equipo, así que acababa frenando también las conexiones que sí valen («Demasiados intentos fallidos»).
+
+## 0.8.4
+
+- Si no se puede reescribir el vínculo de una carpeta en sus ajustes (VS Code lo rechaza), la carpeta sigue sincronizando con el que tenía y el motivo completo queda en el panel *Salida*; antes se quedaba sin sincronizar.
+
+## 0.8.3
+
+- **El vínculo de cada carpeta nombra su conexión y su servidor, no la dirección:** el `.vscode/settings.json` guarda `storageweb.connection` (la conexión de este equipo: con varias cuentas del mismo servidor, cuál), `storageweb.server` (el identificador del servidor, el mismo aunque cambie su dirección) y `storageweb.remoteFolder`; la dirección, el usuario y el token son de la conexión, que vale para todas las carpetas. Cambiar la dirección de una conexión ya no toca las carpetas. Si la conexión no está en el equipo, se usa la de ese servidor (si hay varias, se pregunta); si lleva a otro servidor o su usuario es otra cuenta, no sincroniza. Una carpeta sin conexión se repara eligiendo una (*StorageWeb: Cambiar la conexión de una carpeta…*, o al pulsarla en *Sincronización*). Las carpetas vinculadas antes pasan solas a la forma nueva, y el token, a la clave de su conexión.
+- **Información de la conexión** (menú de cada servidor en *Servidores*): su dirección y usuario, sus identificadores (de la conexión, del servidor y de tu cuenta), si hay token en el equipo (nunca su valor), si entra con la cuenta de Windows, las carpetas de la ventana que la usan y lo que fija el servidor; al elegir una línea se copia su valor.
+
 ## 0.8.2
 
 - **Se presenta también en una cabecera suya** (`X-StorageWeb-Agent`), además del `User-Agent`: otras extensiones del mismo VS Code (como AI Toolkit) cambian el `User-Agent` de todo lo que se pide, y el servidor no reconocía el equipo. Con ella, el servidor marca en su auditoría lo que hace la extensión, y su historia sigue en *Seguridad → VS Code → Ahora* aunque se revoque el token.

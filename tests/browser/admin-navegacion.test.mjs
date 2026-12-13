@@ -92,7 +92,7 @@ test("rutas: Examinar abre las carpetas para elegir y al escribir se autocomplet
 });
 test("ajustes y operaciones sin recargar la web entera: bloquear y desbloquear una IP, cambiar de página", async () => {
   await page.go(`${BASE}/admin/settings/security`);
-  await page.evaluate("[...document.querySelectorAll('button.tab')].find((b) => b.textContent.includes('Bloqueadas')).click()");
+  await page.evaluate("[...document.querySelectorAll('button.tab')].find((b) => b.textContent.includes('Direcciones')).click()");
   // Columnas y Recargar, en la última cabecera de la tabla
   await page.waitFor("document.querySelectorAll('table[data-table=ip-bans] thead button').length >= 2");
   await page.evaluate("window.__misma = 1");

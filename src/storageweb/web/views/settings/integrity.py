@@ -204,7 +204,7 @@ GROUP_MINUTES = 15        # los mismos (acción y persona) seguidos en este rato
 def _via(detail: str) -> str:
     """Por dónde fue un intento denegado (el principio del detalle de ``integrity_refused``)."""
     via = (detail or "").split(":", 1)[0]
-    return {"web": _("web"), "webdav": _("network drive"), "api": "API", "link": _("share links")}.get(via, _("tasks"))
+    return {"web": _("web"), "webdav": _("WebDAV"), "api": "API", "link": _("share links")}.get(via, _("tasks"))
 
 
 def _latest_text(action: str, n: int, row, labels: dict[str, str]) -> str:

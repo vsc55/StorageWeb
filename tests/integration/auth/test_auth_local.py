@@ -245,7 +245,7 @@ def test_account_waits_longer_from_many_addresses(make_app, monkeypatch):
     antes de tiempo ni se mira ni cuenta) y al llegar a security.account_lockout_failures, bloqueo."""
     from storageweb.core import throttle
     now = [1000.0]
-    monkeypatch.setattr(throttle.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(throttle, "_now", lambda: now[0])
     app = make_app({"security": {"account_lockout_failures": 4, "ipban_enabled": False}})
     add_user(app, "ana")
 

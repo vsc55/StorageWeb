@@ -166,10 +166,10 @@ def _load_dav_user(header: str) -> None:
     cfg = settings()
     if not cfg["security"]["webdav"]:
         abort(404)
-    # Solo desde sus redes (Aplicaciones y API → Unidad de red): desde otra, ni se miran las credenciales (no cuenta
+    # Solo desde sus redes (API y WebDAV → Unidad de red): desde otra, ni se miran las credenciales (no cuenta
     # como intento fallido: es la oficina o la VPN de alguien que se olvidó)
     if not network_ok(cfg["security"].get("webdav_networks") or [], client_ip()):
-        deny(403, "network_not_allowed", _("The network drive is not available from this address."))
+        deny(403, "network_not_allowed", _("WebDAV is not available from this address."))
     if header[:7].lower() == "bearer ":
         _load_token_user(header[7:].strip())
         return

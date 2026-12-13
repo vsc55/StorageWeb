@@ -234,7 +234,7 @@ FIELDS: dict[str, Field] = {
         doc=("Unidad de red: servidor WebDAV en `/dav/` (Windows, macOS, Linux, rclone…). Se entra con el nombre "
              "de usuario y un token de API como contraseña. Necesita `api_tokens` salvo que se admita la "
              "contraseña de la cuenta."),
-        label=_l("Network drive (WebDAV)"),
+        label=_l("WebDAV"),
         page="clients",
         words="webdav unidad red network drive dav rclone mapear windows finder"),
     "security.api_explorer": Field(

@@ -5,7 +5,7 @@ const { test } = require("node:test");
 
 const { DavError } = require("../src/dav");
 const { RemoteFs, RemoteFsError, cleanPath, translate } = require("../src/remotefs");
-const { ServerStore, normalizeUrl, secretKey } = require("../src/servers");
+const { ServerStore, legacySecretKey, normalizeUrl, secretKey } = require("../src/servers");
 
 function memory() {
   const state = new Map(), secrets = new Map();
@@ -34,8 +34,8 @@ test("varios servidores: añadir, buscar, renombrar, cambiar de dirección y qui
   assert.deepEqual(store.list().map((p) => store.title(p)), ["Casa", "files.example.com"]);
   assert.equal(store.find("https://FILES.example.com", "ana").id, a.id, "dirección y usuario sin distinguir mayúsculas");
   assert.equal(await store.token(a), "sw_a");
-  // la misma clave que usaban las carpetas sincronizadas antes del panel
-  assert.equal(secrets.get(secretKey("https://files.example.com", "Ana")), "sw_a");
+  // el token va con la conexión (su id), no con la dirección
+  assert.equal(secrets.get(secretKey(a.id)), "sw_a");
 
   // Añadir otra vez el mismo servidor y usuario: no se duplica, se actualiza el token
   const again = await store.add({ url: "https://files.example.com", username: "ana" }, "sw_a2");
@@ -46,11 +46,11 @@ test("varios servidores: añadir, buscar, renombrar, cambiar de dirección y qui
   await store.update(a.id, { label: "Trabajo" });
   assert.equal(store.title(store.get(a.id)), "Trabajo");
 
-  // Cambiar la dirección: el token pasa a la clave nueva
+  // Cambiar la dirección: la misma conexión (su id) y su token
   const moved = await store.update(a.id, { url: "https://nuevo.example.com" });
   assert.equal(moved.url, "https://nuevo.example.com");
+  assert.equal(moved.id, a.id);
   assert.equal(await store.token(moved), "sw_a2");
-  assert.equal(secrets.get(secretKey("https://files.example.com", "Ana")), undefined);
   await assert.rejects(store.update(a.id, { url: "https://otro.example.com" }), /already/, "no se pisa otro servidor");
   await assert.rejects(store.update(a.id, { url: "no es una url" }), /Invalid/);
 
@@ -59,6 +59,26 @@ test("varios servidores: añadir, buscar, renombrar, cambiar de dirección y qui
   assert.equal(await store.token(b), undefined, "el token se borra al quitarlo");
   await assert.rejects(store.add({ url: "ftp://x", username: "y" }), /Invalid/);
   await assert.rejects(store.add({ url: "https://x", username: " " }), /user/);
+});
+
+test("conexiones: quién es cada una (servidor y cuenta) y el token de antes (por dirección) pasa a la suya", async () => {
+  const { store, secrets } = memory();
+  const a = await store.add({ url: "https://files.example.com", username: "ana" });
+  const b = await store.add({ url: "https://files.example.com", username: "luis" });
+  assert.deepEqual([a.serverId, a.userUid], ["", ""]);
+  assert.equal(await store.identify(a.id, { serverId: "srv-1", userUid: "u-ana" }), true);
+  assert.equal(await store.identify(a.id, { serverId: "srv-1", userUid: "u-ana" }), false, "sin cambios");
+  await store.identify(b.id, { serverId: "srv-1" });
+  assert.deepEqual(store.ofServer("srv-1").map((p) => p.username).sort(), ["ana", "luis"]);
+  assert.deepEqual(store.ofServer("otro"), []);
+  assert.equal(store.get(a.id).userUid, "u-ana");
+  // Un token guardado aún por dirección y usuario (antes de las conexiones) pasa a la suya al leerlo
+  secrets.set(legacySecretKey("https://files.example.com", "luis"), "sw_old");
+  assert.equal(await store.token(b), "sw_old");
+  assert.equal(secrets.get(secretKey(b.id)), "sw_old");
+  assert.equal(secrets.get(legacySecretKey("https://files.example.com", "luis")), undefined);
+  await store.remove(b.id);
+  assert.equal(secrets.get(secretKey(b.id)), undefined, "quitarla borra su token");
 });
 
 test("remotefs: rutas limpias y errores de WebDAV con los códigos de VS Code", async () => {

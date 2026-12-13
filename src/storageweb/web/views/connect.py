@@ -119,7 +119,7 @@ def desktop():
 @login_required
 def authorize(client: str):
     require_api_tokens()
-    if not settings()["security"]["app_connect"]:      # Aplicaciones y API → «Conectar desde el navegador», apagado
+    if not settings()["security"]["app_connect"]:      # API y WebDAV → «Conectar desde el navegador», apagado
         abort(404)
     values = request.values
     redirect_uri, state = values.get("redirect_uri", ""), values.get("state", "")

@@ -1,4 +1,4 @@
-{# Seguridad → Bloqueos, pestaña Bloqueadas: bloquear una dirección (arriba) y las bloqueadas, por páginas (el
+{# Seguridad → Bloqueos, pestaña Direcciones: bloquear una dirección (arriba) y las bloqueadas, por páginas (el
    paginador común con ?bpage= y ?bper_page=, que cambia solo esta parte). Sin tarjeta, como Bibliotecas de
    Vulnerabilidades. Sin recargar: cada acción renueva esta lista, la de Ahora y la banda (y el punto de la pestaña:
    data-tab-state-part, solo con bloqueos automáticos sin ver; los puestos a mano nunca: son decisión de quien los puso) #}
@@ -18,14 +18,31 @@
     <div class="add-box-fields">
       <label class="add-box-field is-wide">{{ _("Address or network") }}
         <input type="text" name="network" required placeholder="{{ _('203.0.113.7 or 198.51.100.0/24; several, with commas') }}" class="mono" autocomplete="off" spellcheck="false"></label>
-      <fieldset class="add-box-field">
-        <legend>{{ _("For") }}</legend>
+      <div class="add-box-field" role="group">
+        <span>{{ _("For") }}</span>
         <span class="segmented is-radio" role="radiogroup" aria-label="{{ _('Duration') }}">
-          {%- for value, label in [(60, _("1 hour")), (1440, _("1 day")), (10080, _("1 week")), (0, _("Always"))] %}
+          {%- for value, label in block_for %}
           <label class="segment"><input type="radio" name="minutes" value="{{ value }}"{% if value == 0 %} checked{% endif %}>{{ label }}</label>
           {%- endfor %}
         </span>
-      </fieldset>
+      </div>
+      {#- En qué servicios (core/ipban.SERVICES): un desplegable que dice «Todos» (todos marcados = en todo, el bloqueo de
+          siempre) o los elegidos (admin/blocking.js lo pone al día al marcar) #}
+      <div class="add-box-field" role="group" aria-labelledby="ip-services-in">
+        <span id="ip-services-in">{{ _("In") }}</span>
+        <input type="hidden" name="services_sent" value="1">
+        <details class="popover ip-services-pick" data-services-pick>
+          <summary class="btn"><span data-services-label data-all="{{ _('All') }}">{{ _("All") }}</span><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary>
+          <div class="popover-body ip-services-body">
+            {%- for key, label in service_labels.items() %}
+            <label class="ip-services-opt"><input type="checkbox" name="services" value="{{ key }}" checked> <span>{{ label }}</span></label>
+            {%- endfor %}
+            {#- Al final, separado: volver a marcarlos todos (en todo) de una vez #}
+            <hr class="ip-services-sep">
+            <button type="button" class="btn btn-small btn-primary ip-services-all" data-services-all>{{ _("All") }}</button>
+          </div>
+        </details>
+      </div>
       <label class="add-box-field is-wide">{{ _("Reason (optional)") }}
         <input type="text" name="reason" placeholder="{{ _('Port scan, abuse…') }}"></label>
       <button class="btn btn-danger" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Block") }}</button>
@@ -42,10 +59,32 @@
     <tbody>
       {# Alineados entre filas: con alguna por revisar en la página, las demás guardan el hueco de «Revisado» #}
       {% set any_review = pg.rows|selectattr('automatic')|rejectattr('reviewed_at')|list|length > 0 %}
+      {#- Las frenadas por intentos fallidos (core/throttle: nadie las puso y se pasan solas), arriba de la primera
+          página: «Quitar el freno» olvida sus fallos (settings.throttle_release, auditado) #}
+      {% set slowed = frozen if pg.page == 1 else [] %}
+      {% for f in slowed %}
+      <tr class="is-slowed">
+        <td><code>{{ f.ip }}</code> <span class="badge badge-warn">{{ _("slowed down") }}</span>
+          <br><span class="muted small">{{ _("only in: %(services)s", services=blk_labels.throttle_scopes.get(f.scope, f.scope)) }}</span></td>
+        <td>{{ ngettext("%(num)s failed attempt", "%(num)s failed attempts", f.failures) }}
+          <br><span class="muted small">{{ _("It passes by itself; nobody put it.") }}</span></td>
+        <td><span class="badge">{{ _("failed attempts") }}</span></td>
+        <td class="nowrap">{{ f.since|datetime }}</td>
+        <td class="nowrap">{{ f.until|datetime }}</td>
+        <td class="actions"><span class="row-buttons">
+          <button type="button" class="btn btn-small btn-ghost btn-icon" data-ip-stats="{{ url_for('settings.ip_stats', network=f.ip) }}" data-title="{{ f.ip }}" title="{{ _('Statistics of this address') }}" aria-label="{{ _('Statistics of %(network)s', network=f.ip) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trend"></use></svg></button>
+          <form method="post" action="{{ url_for('settings.throttle_release') }}" class="inline" data-quiet data-quiet-swap="{{ swap }}">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="ip" value="{{ f.ip }}">
+            <button class="btn btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-unlock"></use></svg>{{ _("Remove the slowdown") }}</button>
+          </form></span></td>
+      </tr>
+      {% endfor %}
       {% for r in pg.rows %}
       {% set to_review = r['automatic'] and not r['reviewed_at'] and not (r['expires_at'] and r['expires_at'] < now) %}
       <tr{% if r['expires_at'] and r['expires_at'] < now %} class="row-disabled"{% endif %}>
-        <td><code>{{ r['network'] }}</code>{% if to_review %} <span class="badge badge-warn">{{ _("to review") }}</span>{% endif %}</td>
+        <td><code>{{ r['network'] }}</code>{% if to_review %} <span class="badge badge-warn">{{ _("to review") }}</span>{% endif %}
+          {%- set only = services_text(r) %}
+          {%- if only %}<br><span class="muted small">{{ _("only in: %(services)s", services=only) }}</span>{% endif %}</td>
         <td>{{ r['reason'] or '—' }}
           {%- if r['reviewed_at'] %}<br><span class="muted small">{{ _("Reviewed by %(who)s, %(when)s", who=who(person(r['reviewed_by'], id=r['reviewed_by_id'])), when=r['reviewed_at']|datetime) }}</span>{% endif %}</td>
         <td>{% if r['automatic'] %}<span class="badge">{{ _("automatic") }}</span>{% elif r['created_by'] %}{{ who(person(r['created_by'], id=r['created_by_id'])) }}{% else %}<span class="muted">—</span>{% endif %}</td>
@@ -73,9 +112,10 @@
                     data-facts="{{ facts|tojson|forceescape }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-unlock"></use></svg>{{ _("Unblock") }}</button>
           </form></span></td>
       </tr>
-      {% else %}
-      <tr class="row-empty"><td colspan="6">{{ empty_state('shield', _("No address is blocked"), _("They are blocked here by hand or automatically after too many failed sign-ins or offenses (Rules tab)."), compact=True) }}</td></tr>
       {% endfor %}
+      {% if not pg.rows and not slowed %}
+      <tr class="row-empty"><td colspan="6">{{ empty_state('shield', _("No address is blocked"), _("They are blocked here by hand or automatically after too many failed sign-ins or offenses (Rules tab)."), compact=True) }}</td></tr>
+      {% endif %}
     </tbody>
   </table>
   </div>
@@ -86,7 +126,7 @@
   <template id="duration-template">
     <div class="stack">
       <span class="segmented is-radio" role="radiogroup" aria-label="{{ _('Duration') }}">
-        {%- for value, label in [(60, _("1 hour")), (1440, _("1 day")), (10080, _("1 week")), (0, _("Always"))] %}
+        {%- for value, label in block_for %}
         <label class="segment"><input type="radio" name="duration" value="{{ value }}"{% if value == 1440 %} checked{% endif %}>{{ label }}</label>
         {%- endfor %}
       </span>

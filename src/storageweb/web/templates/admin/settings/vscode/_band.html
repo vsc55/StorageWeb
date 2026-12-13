@@ -4,7 +4,7 @@
 {% from "admin/settings/_macros.html" import status_band %}
 {% set b = vscode_band %}
 {% call status_band('vsc-band', b.tone) %}
-    <strong>{% if not b.webdav %}{{ _("Network drive off: the extension cannot synchronize") }}
+    <strong>{% if not b.webdav %}{{ _("WebDAV off: the extension cannot synchronize") }}
       {%- elif b.says %}{{ _("This server manages the extension") }}
       {%- else %}{{ _("Each person decides in their VS Code") }}{% endif %}</strong>
     <span class="muted"> · {{ ngettext("%(num)s setting proposed", "%(num)s settings proposed", b.proposed) }}
@@ -12,6 +12,6 @@
       {%- if b.groups %} · {{ ngettext("%(num)s group with its own settings", "%(num)s groups with their own settings", b.groups) }}{% endif %}
       · {% if b.exclusive == 'only' %}{{ _("only with this server") }}{% elif b.exclusive == 'list' %}{{ ngettext("this server and %(num)s listed one", "this server and %(num)s listed ones", b.allowed) }}{% else %}{{ _("together with any other server") }}{% endif %}
       · {{ ngettext("%(num)s computer with VS Code", "%(num)s computers with VS Code", b.devices) }}
-      {%- if not b.webdav %} · <a href="{{ url_for('settings.section', name='clients') }}">{{ _("Turn it on in Applications and API") }} →</a>{% endif %}
+      {%- if not b.webdav %} · <a href="{{ url_for('settings.section', name='clients') }}">{{ _("Turn it on in API and WebDAV") }} →</a>{% endif %}
       {%- if not b.known %} · {{ _("this installation does not include the extension: its settings cannot be listed") }}{% endif %}</span>
 {% endcall %}

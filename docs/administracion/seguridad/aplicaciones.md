@@ -1,11 +1,11 @@
-# Aplicaciones y API
+# API y WebDAV
 
-*Seguridad → Aplicaciones y API* reúne cómo entran los programas: los **tokens de API** (scripts, la unidad de red,
-VS Code), la **API de administración**, la **unidad de red** (WebDAV) y las **aplicaciones conectadas** como la
-extensión de Visual Studio Code. Arriba, una banda dice si la API y la unidad de red están encendidas, cuántos tokens
-valen (y cuántos de administración), cuántos equipos tienen VS Code conectado y cuántas operaciones se hicieron por la
-unidad de red en 24 horas; se pone naranja si a las aplicaciones les falta algo o si la última prueba de la unidad de
-red falló. Debajo, cuatro pestañas. La página **se pone al día sola** (cada `storage.live_seconds` mientras está a la vista) con lo que hacen los programas (por la unidad de red o con un token), los tokens que se crean, revocan o rotan y las aplicaciones que se conectan; si estás a medias de algo (escribiendo, con una ventana abierta o cambios sin guardar), avisa con *Actualizar* en vez de cambiarla.
+*Seguridad → API y WebDAV* reúne cómo entran los programas: los **tokens de API** (scripts, WebDAV, VS Code), la
+**API de administración**, **WebDAV** y lo que necesitan **otras aplicaciones** (rclone, Cyberduck, WinSCP…); la
+extensión de Visual Studio Code tiene su propia página, [VS Code](vscode.md). Arriba, una banda dice si la API y WebDAV
+están encendidos, cuántos tokens
+valen (y cuántos de administración), cuántos equipos tienen VS Code conectado y cuántas operaciones se hicieron por
+WebDAV en 24 horas; se pone naranja si a las aplicaciones les falta algo o si la última prueba de WebDAV falló. Debajo, cuatro pestañas. La página **se pone al día sola** (cada `storage.live_seconds` mientras está a la vista) con lo que hacen los programas (por WebDAV o con un token), los tokens que se crean, revocan o rotan y las aplicaciones que se conectan; si estás a medias de algo (escribiendo, con una ventana abierta o cambios sin guardar), avisa con *Actualizar* en vez de cambiarla.
 
 Los tokens de cada persona y sus acciones (revocar) siguen en [*Personas → Sesiones y tokens*](../personas/sesiones.md);
 cómo se crean, en [*Mi perfil → Tokens de API*](../../uso/api.md).
@@ -54,7 +54,7 @@ Solo datos, nada se cambia. Arriba se elige el **periodo** (24 horas, 7 días �
 - **Explorador de la API** (`/api/v1/docs`, `security.api_explorer`): cada operación con ejemplos y un botón para
   probarla, con los permisos de quien la prueba. El botón *Abrir* lleva a él.
 
-## Unidad de red
+## WebDAV
 
 - **Cómo se conecta:** la dirección para copiar, los pasos de Windows, macOS, Linux y rclone, y **Probar la
   conexión**: StorageWeb pregunta a esa dirección como lo haría un cliente (`OPTIONS`) y dice si contesta como una
@@ -84,4 +84,4 @@ Más detalles para quien la usa, en [Unidad de red](../../uso/unidad-de-red.md).
 - **Otros programas:** la dirección para Cyberduck o WinSCP y un ejemplo de `curl` contra la API, listos para copiar.
 
 
-![Seguridad → Aplicaciones y API, pestaña Ahora: el periodo, las cifras de los tokens, el uso, con qué se conectan y la última actividad](../../img/admin/aplicaciones.webp)
+![Seguridad → API y WebDAV, pestaña Ahora: el periodo, las cifras de los tokens, el uso, con qué se conectan y la última actividad](../../img/admin/aplicaciones.webp)

@@ -106,7 +106,7 @@ def test_profile_update_local_user(app, logged):
     u = get_user(app, "ana")
     assert (u["display_name"], u["email"], u["locale"], u["theme"]) == ("Ana María", "ana@x.com", "en", "dark")
     html = client.get("/profile").get_data(as_text=True)
-    assert '<html lang="en" data-theme="dark">' in html and "Ana María" in html
+    assert '<html lang="en" data-theme="dark"' in html and "Ana María" in html
     assert "profile_updated" in audit_actions(app)
 
 

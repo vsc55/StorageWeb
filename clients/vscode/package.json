@@ -2,7 +2,7 @@
   "name": "storageweb-sync",
   "displayName": "StorageWeb",
   "description": "%description%",
-  "version": "0.8.2",
+  "version": "0.8.6",
   "license": "GPL-3.0-or-later",
   "publisher": "storageweb",
   "private": true,
@@ -32,6 +32,7 @@
   },
   "storageweb": {
     "folderBinding": [
+      "connection",
       "server",
       "username",
       "remoteFolder"
@@ -78,6 +79,16 @@
       {
         "command": "storageweb.signOut",
         "title": "%cmd.signOut%",
+        "category": "StorageWeb"
+      },
+      {
+        "command": "storageweb.changeConnection",
+        "title": "%cmd.changeConnection%",
+        "category": "StorageWeb"
+      },
+      {
+        "command": "storageweb.connectionInfo",
+        "title": "%cmd.connectionInfo%",
         "category": "StorageWeb"
       },
       {
@@ -352,6 +363,11 @@
           "group": "inline@1"
         },
         {
+          "command": "storageweb.connectionInfo",
+          "when": "view == storageweb.servers && viewItem == server",
+          "group": "1_edit@0"
+        },
+        {
           "command": "storageweb.editServer",
           "when": "view == storageweb.servers && viewItem == server",
           "group": "1_edit@1"
@@ -497,6 +513,11 @@
           "group": "2_config@1"
         },
         {
+          "command": "storageweb.changeConnection",
+          "when": "view == storageweb.syncs && viewItem =~ /^sync/",
+          "group": "2_config@0"
+        },
+        {
           "command": "storageweb.resetSync",
           "when": "view == storageweb.syncs && viewItem =~ /^sync/",
           "group": "2_config@2"
@@ -520,6 +541,12 @@
         "title": "%cfg.group.folder%",
         "order": 1,
         "properties": {
+          "storageweb.connection": {
+            "type": "string",
+            "default": "",
+            "scope": "resource",
+            "markdownDescription": "%cfg.connection%"
+          },
           "storageweb.server": {
             "type": "string",
             "default": "",
@@ -530,7 +557,8 @@
             "type": "string",
             "default": "",
             "scope": "resource",
-            "markdownDescription": "%cfg.username%"
+            "markdownDescription": "%cfg.username%",
+            "markdownDeprecationMessage": "%cfg.username.deprecated%"
           },
           "storageweb.remoteFolder": {
             "type": "string",

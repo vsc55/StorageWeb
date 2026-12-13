@@ -4,7 +4,6 @@
 const crypto = require("crypto");
 const path = require("path");
 const vscode = require("vscode");
-const { secretKey } = require("./servers");
 const t = vscode.l10n.t;
 const common = require("./common");
 const folderSync = require("./folder-sync");
@@ -111,10 +110,9 @@ async function syncOf(/** @type {vscode.WorkspaceFolder} */ folder) {
   const running_ = common.running.get(folder.uri.toString());
   if (running_) return running_;
   const bind = common.binding(folder);
-  if (!bind) return null;
-  let token = await common.ctx.secrets.get(secretKey(bind.server, bind.username));
-  const profile = common.store.find(bind.server, bind.username);
-  if (!token && profile) token = await common.store.token(profile);
+  if (!bind || bind.problem) return null;
+  const profile = common.store.get(bind.connection);
+  const token = profile ? await common.store.token(profile) : undefined;
   return token ? new folderSync.FolderSync(folder, bind, token) : null;
 }
 

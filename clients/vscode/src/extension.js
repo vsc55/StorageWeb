@@ -137,6 +137,8 @@ function activate(context) {
     command("storageweb.link", linking.linkCommand),
     command("storageweb.unlink", linking.unlinkCommand),
     command("storageweb.signOut", linking.signOutCommand),
+    command("storageweb.changeConnection", startup.changeConnectionCommand),
+    command("storageweb.connectionInfo", serverCommands.connectionInfoCommand),
     command("storageweb.syncNow", linking.syncNowCommand),
     command("storageweb.openInBrowser", linking.openInBrowserCommand),
     command("storageweb.showLog", () => common.output.show()),

@@ -155,8 +155,14 @@ async function addChecked(url, username, token, client) {
   const label = (common.policies.managed(url) || { label: "" }).label;
   const profile = await common.store.add({ url, username, ...(label && !common.store.find(url, username) ? { label } : {}) }, token);
   await serverSettings.remember(url, got, client.serverId);
+  // Quién es (su servidor y su cuenta): una carpeta que espera ese servidor ya la encuentra (common.binding)
+  await common.store.identify(profile.id, { serverId: candidate.id, userUid: (got && got.userUid) || "" });
   serverChanged(profile.id);
   common.log(t("Server added: {0} ({1})", url, username));
+  for (const folder of vscode.workspace.workspaceFolders || []) {     // las que lo esperaban, ya con su conexión
+    const bind = common.binding(folder);
+    if (bind && bind.problem && bind.serverId === candidate.id) await startup.startFolder(folder);
+  }
   return profile;
 }
 
@@ -230,7 +236,7 @@ async function pickProfile(allowAdd = false) {
 function foldersOf(profile) {
   return (vscode.workspace.workspaceFolders || []).filter((f) => {
     const bind = common.binding(f);
-    return bind && normalizeUrl(bind.server) === profile.url && bind.username.toLowerCase() === profile.username.toLowerCase();
+    return bind && bind.connection === profile.id;
   });
 }
 
@@ -338,11 +344,56 @@ async function editServerCommand(/** @type {any} */ node) {
     common.showError(err);
     return;
   }
-  for (const folder of linked) {  // las carpetas sincronizadas siguen con él
-    await vscode.workspace.getConfiguration(common.SECTION, folder.uri).update("server", cleanUrl,
-      vscode.ConfigurationTarget.WorkspaceFolder);
+  // Las carpetas sincronizadas siguen con él: su vínculo nombra la conexión, no la dirección (common.binding); las que
+  // aún tenían la forma de antes pasan a la nueva
+  const moved = common.store.get(profile.id) || profile;
+  for (const folder of linked) {
+    const bind = common.binding(folder);
+    if (bind && bind.legacy) await linking.writeBinding(folder, moved, bind.remoteFolder);
+    await startup.startFolder(folder);
   }
   serverChanged(profile.id);
+}
+
+/**
+ * «Información de la conexión»: lo que se sabe de una conexión, en una lista (al elegir una línea, su valor se
+ * copia): su nombre, dirección y usuario, sus identificadores (el de la conexión en este equipo, el del servidor y el
+ * de la cuenta: los que guardan las carpetas, common.binding), si hay token en este equipo (nunca su valor), si entra
+ * con la cuenta de Windows, las carpetas de esta ventana que la usan y lo que dice su servidor.
+ */
+async function connectionInfoCommand(/** @type {any} */ node) {
+  const profile = await profileArg(node);
+  if (!profile) return;
+  const unknown = t("not known yet (when the server answers)");
+  const token = await common.store.token(profile);
+  const pinned = Boolean((common.ctx.globalState.get(common.WINDOWS_PINS) || {})[profile.url]);
+  const folders = foldersOf(profile).map((f) => f.name);
+  const said = common.serverSettings.get(profile.url);
+  /** @type {{label: string, description: string, copy?: string}[]} */
+  const rows = [
+    { label: t("Name"), description: common.store.title(profile), copy: common.store.title(profile) },
+    { label: t("Address"), description: profile.url, copy: profile.url },
+    { label: t("User"), description: profile.username, copy: profile.username },
+    { label: t("Connection id (this computer)"), description: profile.id, copy: profile.id },
+    { label: t("Server id"), description: profile.serverId || unknown, copy: profile.serverId || undefined },
+    { label: t("Account id"), description: profile.userUid || unknown, copy: profile.userUid || undefined },
+    { label: t("Token"), description: token ? t("kept on this computer (secret storage)") : t("none on this computer") },
+    { label: t("Windows account"), description: pinned ? t("signs in with it") : t("no") },
+    { label: t("Folders in this window"), description: folders.length ? folders.join(", ") : t("none"),
+      copy: folders.length ? folders.join(", ") : undefined },
+  ];
+  if (said) {
+    rows.push({ label: t("What the server sets"), description: t("{0} proposed · {1} required{2}",
+      Object.keys(said.layer.defaults).length, Object.keys(said.layer.locked).length,
+      said.servers.exclusive ? ` · ${t("only this server")}` : "") });
+  }
+  const picked = await vscode.window.showQuickPick(rows.map((r) => ({ ...r, detail: undefined })), {
+    title: t("StorageWeb: connection «{0}»", common.store.title(profile)),
+    placeHolder: t("Choose a line to copy its value"), matchOnDescription: true });
+  if (picked && picked.copy) {
+    await vscode.env.clipboard.writeText(picked.copy);
+    vscode.window.showInformationMessage(t("Copied: {0}", picked.label));
+  }
 }
 
 async function removeServerCommand(/** @type {any} */ node) {
@@ -368,6 +419,7 @@ exports.addServerCommand = addServerCommand;
 exports.allowedOrSay = allowedOrSay;
 exports.connectFromLink = connectFromLink;
 exports.editServerCommand = editServerCommand;
+exports.connectionInfoCommand = connectionInfoCommand;
 exports.pickProfile = pickProfile;
 exports.removeServerCommand = removeServerCommand;
 exports.serverChanged = serverChanged;

@@ -110,7 +110,7 @@
             <p class="muted small">{{ _("Besides your password, signing in will ask for a code from an app on your phone (Microsoft Authenticator, Google Authenticator…) or a passkey (Windows Hello, Touch ID, your phone or a security key). Someone who learns your password still cannot get in.") }}</p>
             {% if mfa_required %}<p class="text-danger small">{{ _("Your organization requires it: you will be asked to set it up on your next sign-in.") }}</p>{% endif %}
             {% endif %}
-            {% if webdav and webdav_passwords and own_password %}<p class="muted small">{{ _("With two-step verification on, the network drive only accepts API tokens, not your password.") }}</p>{% endif %}
+            {% if webdav and webdav_passwords and own_password %}<p class="muted small">{{ _("With two-step verification on, WebDAV only accepts API tokens, not your password.") }}</p>{% endif %}
           </div>
           {% if not mfa.enrolled %}
           <div class="mfa-actions">
@@ -251,7 +251,7 @@
               <td class="muted">{% set exp = token_expiry(t) %}{{ exp|datetime if exp else _("never") }}</td>
               <td class="cell-end"><div class="token-actions">
                 {{ post_button(url_for('profile.token_rotate', token_id=t['id']), _("Rotate"), btn='link-btn small',
-                               confirm=_('Rotate the token «%(name)s»? You get a new secret with the same name, scope and expiry, and the current one stops working at once: whatever uses it (scripts, network drive, VS Code) needs the new one.', name=t['name'])) }}
+                               confirm=_('Rotate the token «%(name)s»? You get a new secret with the same name, scope and expiry, and the current one stops working at once: whatever uses it (scripts, WebDAV, VS Code) needs the new one.', name=t['name'])) }}
                 {{ post_button(url_for('profile.token_delete', token_id=t['id']), _("Revoke"), btn='link-btn small text-danger',
                                confirm=_('Revoke the token «%(name)s»?', name=t['name'])) }}
               </div></td>
@@ -261,7 +261,7 @@
         </table>
       </div>
       {% else %}
-      <div class="card">{{ empty_state('key', _("You have no tokens yet"), _("A token lets a script, the network drive or VS Code use your account without your password. Create one below."), compact=True) }}</div>
+      <div class="card">{{ empty_state('key', _("You have no tokens yet"), _("A token lets a script, WebDAV or VS Code use your account without your password. Create one below."), compact=True) }}</div>
       {% endif %}
       <form method="post" action="{{ url_for('profile.token_create') }}" class="card profile-inline-form">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
@@ -324,7 +324,7 @@
           <dt>{{ _("User") }}</dt><dd><code>{{ user['username'] }}</code></dd>
           <dt>{{ _("Password") }}</dt>
           <dd>{% if tokens_enabled %}{{ _("an API token") }} (<a href="{{ url_for('profile.section', section='tokens') }}">{{ _("create one in API tokens") }}</a>; {{ _("«read only» if you only need to read") }}){% endif %}
-            {% if webdav_passwords and own_password %}{% if mfa_blocks_password %}<span class="muted small">{{ _("With two-step verification on, the network drive only accepts API tokens, not your password.") }}</span>{% else %}{{ _("You can also use your password.") }}{% endif %}{% endif %}</dd>
+            {% if webdav_passwords and own_password %}{% if mfa_blocks_password %}<span class="muted small">{{ _("With two-step verification on, WebDAV only accepts API tokens, not your password.") }}</span>{% else %}{{ _("You can also use your password.") }}{% endif %}{% endif %}</dd>
           <dt>Windows</dt><dd>{{ _("File Explorer → This PC → Map network drive → paste the address.") }}</dd>
           <dt>macOS</dt><dd>{{ _("Finder → Go → Connect to Server.") }}</dd>
         </dl>

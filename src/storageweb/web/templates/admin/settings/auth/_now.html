@@ -62,11 +62,7 @@
     {#- Por día (Hoy, Ayer, la fecha) y lo seguido junto: varios fallos de la misma cuenta y dirección en poco tiempo
         son una línea con cuántos, de cuándo a cuándo y cómo acabó (bloqueada, frenada o entró después).
         core/accounts/page.py._timeline #}
-    {%- set reasons = {"bad_password": _("wrong password"), "account_disabled": _("disabled account"),
-                       "network_not_allowed": _("from a network that is not allowed"),
-                       "password_not_allowed": _("account password not allowed (API tokens only)"),
-                       "mfa_requires_token": _("with two-step verification only API tokens work"), "": _("wrong password")} %}
-    {%- set vias = {"webdav": _("network drive")} %}
+    {%- set reasons, vias = failure_reasons, failure_vias %}
     {% if sg.timeline %}
     {% call(it) activity_timeline(sg.timeline, {"ok": "login", "passkey": "key", "failed": "alert"}, bad=("failed",), tones={"passkey": "passkey"}) %}{% set r = it.row %}
           {%- if it.kind == 'failed' %}

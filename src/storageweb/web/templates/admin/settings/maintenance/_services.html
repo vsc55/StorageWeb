@@ -1,0 +1,55 @@
+{# Sistema → Mantenimiento, pestaña Servicios: parar un servicio entero para todos durante un mantenimiento (arriba;
+   core/ipban/services: WebDAV, la API, los enlaces públicos; la web no) un tiempo o hasta abrirlo, y la tabla con los
+   tres, en servicio o cerrados («Abrir»). Sin recargar: cada acción renueva esta parte (y el punto de su pestaña) #}
+{% set swap = "#service-closures" %}
+<section class="list-section" id="service-closures" aria-label="{{ _('Services') }}"
+         data-tab-state-part="{{ 'warn' if closures else '' }}" data-tab-state-text="{{ services_state }}">
+  <form method="post" action="{{ url_for('settings.service_close') }}" class="add-box" data-quiet data-quiet-swap="{{ swap }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="add-box-fields">
+      <div class="add-box-field" role="group">
+        <span>{{ _("Service") }}</span>
+        <span class="segmented is-radio" role="radiogroup" aria-label="{{ _('Service') }}">
+          {%- for key in closable %}
+          <label class="segment"><input type="radio" name="service" value="{{ key }}"{% if loop.first %} checked{% endif %}>{{ service_labels[key] }}</label>
+          {%- endfor %}
+        </span>
+      </div>
+      <div class="add-box-field" role="group">
+        <span>{{ _("For") }}</span>
+        <span class="segmented is-radio" role="radiogroup" aria-label="{{ _('Duration') }}">
+          {%- for value, label in block_for %}
+          <label class="segment"><input type="radio" name="minutes" value="{{ value }}"{% if value == 60 %} checked{% endif %}>{{ label }}</label>
+          {%- endfor %}
+        </span>
+      </div>
+      <label class="add-box-field is-wide">{{ _("Reason (optional)") }}
+        <input type="text" name="reason" maxlength="200" placeholder="{{ _('Scheduled maintenance, an attack…') }}"></label>
+      <button class="btn btn-danger" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Close") }}</button>
+    </div>
+  </form>
+  <div class="table-scroll">
+  <table class="files small" data-table="service-closures">
+    <thead><tr><th>{{ _("Service") }}</th><th>{{ _("State") }}</th><th>{{ _("Reason") }}</th><th>{{ _("Closed by") }}</th><th>{{ _("Until") }}</th><th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
+    <tbody>
+      {% for key in closable %}
+      {% set e = closures.get(key) %}
+      <tr>
+        <td><strong>{{ service_labels[key] }}</strong><br><span class="muted small">{{ service_hints[key] }}</span></td>
+        <td>{% if e %}<span class="badge badge-err">{{ _("Closed") }}</span>{% else %}<span class="badge badge-ok">{{ _("In service") }}</span>{% endif %}</td>
+        <td>{{ (e.reason or '—') if e else '—' }}</td>
+        <td>{% if e %}{{ e.by }}<br><span class="muted small">{{ e.at|datetime }}</span>{% else %}—{% endif %}</td>
+        <td class="nowrap">{% if e %}{{ e.until|datetime if e.until else _("until you open it") }}{% else %}—{% endif %}</td>
+        <td class="actions">{% if e %}<span class="row-buttons">
+          <form method="post" action="{{ url_for('settings.service_open') }}" class="inline" data-quiet data-quiet-swap="{{ swap }}">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="service" value="{{ key }}">
+            <button class="btn btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-unlock"></use></svg>{{ _("Open") }}</button>
+          </form></span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="foot-note section-gap"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>
+    <span>{{ _("Closed for everyone, from any address: whoever arrives gets 503 with the reason and when it is back; at its time it opens by itself. The web, the administration API, /metrics and /healthz are never closed.") }}</span></p>
+</section>

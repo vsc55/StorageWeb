@@ -92,6 +92,7 @@
     outbox: ["Correo de prueba", D.outboxTab],
     simulate: ["Simular", D.simulateTab],
     proxy: ["Proxy inverso", D.proxyTab],
+    throttle: ["Frenos", D.throttleTab],
     background: ["Segundo plano", D.backgroundTab],
     caches: ["Cachés", D.cachesTab],
     statics: ["Estáticos", D.staticsTab],
@@ -148,6 +149,11 @@
     outbox: function () { return D.outbox.messages.map(function (m) { return { hora: m.at, canal: m.channel, para: (m.to || []).join(", "), asunto: m.subject || "" }; }); },
     simulate: function () { return [D.devState()]; },
     proxy: function () { return D.proxyState ? (D.proxyState.proxies || []).map(function (p, i) { return { orden: i + 1, nombre: p.name, ip: p.ip }; }) : []; },
+    throttle: function () {
+      var t = D.throttleState || {};
+      return (t.frozen || []).map(function (f) { return { "dirección": f.ip, entrada: f.scope || "web", fallos: f.failures, segundos: f.seconds }; })
+        .concat((t.waiting || []).map(function (w) { return { cuenta: w.username, bloqueada: w.blocked, segundos: w.seconds }; }));
+    },
     background: function () { return D.bg ? D.bg.tasks : []; },
     caches: function () { return D.caches || []; },
     statics: function () {
@@ -171,7 +177,7 @@
     { key: "page", label: "Esta página", tabs: ["page", "styles", "components", "texts", "a11y", "data"] },
     { key: "server", label: "Servidor", tabs: ["sql", "console", "profile", "server", "session", "settings", "background", "caches"] },
     { key: "browser", label: "Navegador", tabs: ["requests", "nav", "errors", "live", "statics", "store", "sw"] },
-    { key: "test", label: "Probar", tabs: ["view", "simulate", "proxy", "outbox"] },
+    { key: "test", label: "Probar", tabs: ["view", "simulate", "proxy", "throttle", "outbox"] },
   ];
   function groupOf(tab) {
     for (var i = 0; i < GROUPS.length; i++) if (GROUPS[i].tabs.indexOf(tab) >= 0) return GROUPS[i];
@@ -192,6 +198,7 @@
     view: "persona rol idioma tema ancho móvil pseudo traducción", simulate: "lento lentitud error fallo reloj fecha días caducar cve vulnerabilidad vulnerabilidades seguridad osv pam sistema linux cuentas inicio sesión",
     proxy: "proxy inverso reverse nginx cdn balanceador traefik x-forwarded-for ip real saltos cabeceras behind_proxy",
     outbox: "correo email notificación telegram teams webhook prueba ejemplo aviso",
+    throttle: "frenos frenado frenada bloqueo bloqueada bloqueos cuenta dirección ip intentos fallidos demasiados throttle esperar espera",
   };
   function plain(text) { return String(text).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase(); }
 
@@ -258,6 +265,10 @@
                  sub: (dev.simulate && dev.simulate.times ? dev.simulate.times + " peticiones · " : "") + (dev.clock_days ? "reloj +" + dev.clock_days + " d" : "hora real") +
                       (advOn ? " · CVE simuladas" : "") + (dev.pam ? " · PAM simulado" : ""),
                  tone: on ? "warn" : null };
+      case "throttle":
+        var th = dev.throttle || {}, held = (th.frozen || 0) + (th.waiting || 0);
+        return { count: held || null, value: held ? held + (held === 1 ? " frenada" : " frenadas") : "Nada",
+                 sub: held ? (th.frozen || 0) + " direcciones · " + (th.waiting || 0) + " cuentas" : "nadie frenado", tone: held ? "warn" : null };
       case "proxy":
         var px = dev.proxy || {};
         return { count: px.on ? px.count : null, value: px.on ? px.count + " proxy(s)" : "Sin simular",
@@ -640,6 +651,7 @@
     var s = D.server(), warns = D.warnings(), dev = s.dev || {}, onNow = [];
     if (s.view_as) onNow.push("como " + s.view_as.label);
     if (dev.simulate && dev.simulate.times) onNow.push("simulando");
+    if (dev.throttle && (dev.throttle.frozen || dev.throttle.waiting)) onNow.push("frenos");
     if (dev.proxy && dev.proxy.on) onNow.push("proxy ×" + dev.proxy.count);
     if (dev.clock_days) onNow.push("reloj " + (dev.clock_days > 0 ? "+" : "") + dev.clock_days + " d");
     var bad = D.badCount();

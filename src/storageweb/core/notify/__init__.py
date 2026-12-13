@@ -91,12 +91,22 @@ def routes(cfg: dict, key: str) -> list[dict]:
     return [{"channel": c, "on": enabled(cfg, c)} for c in channels_for(cfg.get("notifications") or {}, event)]
 
 
-def sent_of(conn: Connection, keys: tuple[str, ...], limit: int = 10, scan: int = 500) -> list[dict]:
+HISTORY_SCAN = 2000     # cuántos envíos lee la pestaña Avisos (una vez: sent_of y figures_of los comparten)
+
+
+def history_of(conn: Connection, keys: tuple[str, ...], scan: int = HISTORY_SCAN) -> list:
+    """Los últimos envíos de los avisos ``keys``, el más nuevo primero: una lectura para :func:`sent_of` y
+    :func:`figures_of`."""
+    return repo.history(conn, scan, events=keys)
+
+
+def sent_of(conn: Connection, keys: tuple[str, ...], limit: int = 10, scan: int = 500, rows: list | None = None) -> list[dict]:
     """Lo último que salió de los avisos ``keys``, **un suceso por línea** (lo mismo que salió por varios canales:
     misma clave y mismo contenido), el más nuevo primero: ``{event, created_at, payload, channels: [fila…]}``, cada
-    fila con su ``channel``, ``state``, ``error`` y ``tries`` (la pestaña Avisos de Seguridad → Bloqueos)."""
+    fila con su ``channel``, ``state``, ``error`` y ``tries`` (la pestaña Avisos de Seguridad → Bloqueos). ``rows``: los
+    de :func:`history_of`, si ya se leyeron."""
     found: dict[tuple, dict] = {}
-    for row in repo.history(conn, scan, events=keys):
+    for row in (repo.history(conn, scan, events=keys) if rows is None else rows[:scan]):
         key = (row["event"], json.dumps(row["payload"], sort_keys=True, default=str))
         item = found.get(key)
         if item is None:
@@ -110,12 +120,12 @@ def sent_of(conn: Connection, keys: tuple[str, ...], limit: int = 10, scan: int 
     return list(found.values())
 
 
-def figures_of(conn: Connection, keys: tuple[str, ...], days: int = 7) -> dict:
+def figures_of(conn: Connection, keys: tuple[str, ...], days: int = 7, rows: list | None = None) -> dict:
     """Las tres cifras de unos avisos en los últimos ``days`` días: ``sent`` (envíos que salieron) de ``events``
     sucesos, ``failed`` (y ``last_failed``, la fila del último que falló) y ``last`` (el último que salió, de
     cuando sea)."""
     since = iso_ago(days=days)
-    rows = repo.history(conn, 2000, events=keys)
+    rows = history_of(conn, keys) if rows is None else rows
     recent = [r for r in rows if r["created_at"] >= since]
     failed = [r for r in recent if r["state"] == "failed"]
     sent = [r for r in rows if r["state"] == "sent"]

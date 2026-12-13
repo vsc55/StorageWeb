@@ -115,8 +115,8 @@ ZONES: tuple[Zone, ...] = (
         _settings("security", _l("Blocking"), hint=_l("Failed sign-ins, blocked addresses and the allow list"),
                   words="bloqueo bloqueos intentos fallidos contraseña ip automático lockout bloqueadas desbloquear "
                         "ban unban lista permitidas allow"),
-        _settings("clients", _l("Applications and API"),
-                  hint=_l("API tokens, the network drive (WebDAV) and connected applications such as VS Code"),
+        _settings("clients", _l("API and WebDAV"),
+                  hint=_l("API tokens, the administration API, WebDAV and other applications"),
                   words="tokens api webdav unidad red rclone scripts aplicaciones network drive"),
         _settings("vscode", _l("VS Code"),
                   hint=_l("What the server sets in the VS Code extension of whoever synchronizes with it"),
@@ -229,7 +229,7 @@ PAGE_ICONS = {"users": "user", "groups": "users", "folders": "share", "matrix": 
               "locations": "nas",
               "sessions": "clock", "sharing": "link", "storage": "home", "quotas": "gauge",
               "security_status": "shield", "vulnerabilities": "alert", "integrity": "fingerprint", "auth": "login", "passwords": "key",
-              "security": "ban", "clients": "monitor", "audit": "audit", "general": "settings",
+              "security": "ban", "clients": "monitor", "vscode": "vscode", "audit": "audit", "general": "settings",
               "appearance": "eye", "network": "globe", "server_folders": "server", "files": "folder", "search": "search", "trash": "delete",
               "preview": "file", "backups": "restore", "maintenance": "wrench", "monitoring": "trend",
               "notifications": "bell", "system": "info"}
@@ -237,7 +237,7 @@ PAGE_ICONS = {"users": "user", "groups": "users", "folders": "share", "matrix": 
 # El nombre de cada página en el menú de la zona plegado (debajo de su icono, en ~90 px): solo las que no caben
 SHORT_LABELS = {"sessions": _l("Sessions"), "folders": _l("Folders"), "matrix": _l("Matrix"), "sharing": _l("Links"),
                 "storage": _l("Personal"), "security_status": _l("Status"), "vulnerabilities": _l("Vulns."),
-                "auth": _l("Log-in"), "clients": _l("Apps & API"), "network": _l("Network"),
+                "auth": _l("Log-in"), "network": _l("Network"),
                 "locations": _l("Locations"), "server_folders": _l("On the server"), "preview": _l("Preview"),
                 "backups": _l("Copies"), "system": _l("Info")}
 

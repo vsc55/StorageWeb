@@ -21,7 +21,7 @@ DEBUG = frozenset({"favorite_added", "favorite_removed", "preference_changed", "
                    "alert_unsnoozed"})
 WARNING = frozenset({"login_failed", "login_wait", "link_password_failed", "mfa_failed", "login_denied", "password_change_failed", "user_rename_failed",
                      "entra_app_register_failed", "access_denied", "csrf_rejected", "mfa_disabled", "passkey_removed", "password_reset_by_admin",
-                     "quota_exceeded", "download_cut", "trash_missing", "upload_failed", "location_maintenance",
+                     "quota_exceeded", "download_cut", "trash_missing", "upload_failed", "location_maintenance", "service_closed", "account_blocked",
                      "location_folder_deleted", "integrity_changed", "integrity_download",
                      "integrity_blocked", "integrity_refused"})
 ERROR = frozenset({"backup_failed", "backup_offsite_failed", "maintenance_failed", "integrity_mismatch"})

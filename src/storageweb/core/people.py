@@ -29,6 +29,7 @@ from ..uids import ACTORS
 NOT_ACCOUNTS = repo.NOT_ACCOUNTS        # «cli» y «system»: quien lo hizo no es una cuenta
 _ACTOR_OF = {uid: name for name, uid in ACTORS.items()}     # su uid fijo (uids.py) -> «system» / «cli»
 DIRECTORY = repo.DIRECTORY              # disabled_reason: la desactivó la revisión contra su proveedor
+BLOCKED = repo.BLOCKED                  # disabled_reason: bloqueada un tiempo (core/accounts/blocks)
 
 # --------------------------------------------------------------------------- leer cuentas (la fila entera o None)
 
@@ -46,6 +47,8 @@ counts = repo.counts                                # cuántas: en total, activa
 count_by_source = repo.count_by_source              # cuántas de cada origen
 count_by_state = repo.count_by_state                # cuántas de cada origen y estado (las métricas)
 count_admins = repo.count_admins                    # cuántos administradores (el último no se quita)
+blocked = repo.blocked                              # las bloqueadas un tiempo (Seguridad → Bloqueos)
+blocks_due = repo.blocks_due                        # las bloqueadas cuya hora de vuelta ya pasó
 groups_of = repo.groups_of                          # los grupos efectivos de una cuenta (su columna ``groups``)
 
 

@@ -6,7 +6,7 @@
 {% block section %}
 {# Sistema → Mantenimiento (web/views/settings/maintenance.py): las tareas programadas (la última vez, lo que
    encontraron, su historial y «Ejecutar ahora», en segundo plano), cada cuánto se ejecuta cada una (Programación:
-   maintenance.schedule) y la base de datos #}
+   maintenance.schedule), los servicios que se paran durante un mantenimiento (Servicios) y la base de datos #}
 <div class="js-tabs">
 <fieldset class="tab-panel">
   <legend>{{ _("Scheduled tasks") }}</legend>
@@ -152,6 +152,10 @@
   </div>
   {% else %}<p class="muted">{{ _("No threads right now.") }}</p>{% endif %}
 </section>
+</fieldset>
+<fieldset class="tab-panel"{% if services_state %} data-tab-state="warn" data-tab-state-text="{{ services_state }}"{% endif %}>
+  <legend>{{ _("Services") }}</legend>
+  {% include "admin/settings/maintenance/_services.html" %}
 </fieldset>
 <fieldset class="tab-panel">
   <legend>{{ _("Database") }}</legend>

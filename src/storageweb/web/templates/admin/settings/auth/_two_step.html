@@ -17,7 +17,7 @@
         {%- for code, label in mfa_policies %}<label class="segment" title="{{ label }}"><input{{ lock('security.mfa_required') }} type="radio" name="mfa_required" value="{{ code }}" data-field="security.mfa_required"{% if cfg.security.mfa_required == code %} checked{% endif %}>{{ short.get(code, label) }}</label>{% endfor -%}
       </span>
       {{ field_error('security.mfa_required') }}
-      <p class="muted small">{{ _("A code from an authenticator app (TOTP) or a passkey besides the password, for local and system (PAM) accounts; Microsoft Entra ID accounts use Microsoft's own. Whoever has it on uses it always; whoever must have it and does not sets it up on their next sign-in, so turning this on never locks anyone out. With it, the network drive only accepts API tokens.") }}</p>
+      <p class="muted small">{{ _("A code from an authenticator app (TOTP) or a passkey besides the password, for local and system (PAM) accounts; Microsoft Entra ID accounts use Microsoft's own. Whoever has it on uses it always; whoever must have it and does not sets it up on their next sign-in, so turning this on never locks anyone out. With it, WebDAV only accepts API tokens.") }}</p>
       {% if ts.owed %}<p class="small"><strong>{{ _("They owe it:") }}</strong> {% for u in ts.owed %}<a href="{{ url_for('admin.user_edit', user_uid=u['uid']) }}">{{ u|shown_name }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
     </section>
     <section class="card stack" aria-labelledby="mfa-keys-title">

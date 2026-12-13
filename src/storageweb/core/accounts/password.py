@@ -11,7 +11,7 @@ from ...providers import AuthMethod
 from ...providers.local import burn_time
 from .. import audit, mfa, people
 from .. import groups as group_core
-from . import signin_state
+from . import blocks, signin_state
 from .common import AccountError
 from .manage import check_folder
 from .roles import _group_rows, password_role
@@ -55,9 +55,11 @@ def authenticate_password(conn: Connection, cfg: dict, username: str, password: 
                                                       role=password_role(cfg, used, identity, None)[0],
                                                       home_path=identity.home, display_name=identity.display_name,
                                                       email=identity.email))
+    user = blocks.lift_if_due(conn, user)
     if not user["enabled"]:
-        # La contraseña es buena: quien la escribe es esa persona, así que se le dice por qué no entra
-        raise AccountError(_("Your account is disabled."), "disabled")
+        # La contraseña es buena: quien la escribe es esa persona, así que se le dice por qué no entra (bloqueada: hasta
+        # cuándo y por qué)
+        raise AccountError(blocks.message(user) if blocks.is_blocked(user) else _("Your account is disabled."), "disabled")
     role = password_role(cfg, used, identity, user)[0]
     if role != user["role"]:
         audit.log(conn, "role_changed", username=user["username"], detail=f"{user['role']}->{role} ({used.key})")

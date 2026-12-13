@@ -68,8 +68,8 @@
   <svg class="icon integrity-mass-icon" aria-hidden="true"><use href="#i-alert"></use></svg>
   <div class="integrity-mass-body">
     <b>{{ _("Possible encryption of files (ransomware) in «%(name)s»", name=m.label) }}</b>
-    <span>{{ ngettext("Between %(window)s, %(num)s file changed, appeared or disappeared outside StorageWeb: none went through the web, the network drive or the API.",
-                      "Between %(window)s, %(num)s files changed, appeared or disappeared outside StorageWeb: none went through the web, the network drive or the API.",
+    <span>{{ ngettext("Between %(window)s, %(num)s file changed, appeared or disappeared outside StorageWeb: none went through the web, WebDAV or the API.",
+                      "Between %(window)s, %(num)s files changed, appeared or disappeared outside StorageWeb: none went through the web, WebDAV or the API.",
                       m.count, num=m.count_text, window=m.window) }}{% if m.exts %} {{ _("New extensions: %(exts)s.", exts=m.exts) }}{% endif %}</span>
     {% if m.sample %}<details class="integrity-sample"><summary>{{ _("Some of them") }}</summary>
       <ul>{% for rel in m.sample %}<li><code>{{ rel }}</code></li>{% endfor %}</ul></details>{% endif %}

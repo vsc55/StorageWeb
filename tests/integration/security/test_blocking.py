@@ -1,5 +1,5 @@
 """Seguridad → Bloqueos: la página que junta las reglas de bloqueo y las IPs bloqueadas. La banda, las cuatro pestañas
-(Ahora, Bloqueadas, Permitidas, Reglas), los datos de Ahora (``core/ipban/page.activity``: intentos por hora, direcciones con
+(Ahora, Direcciones, Cuentas, Permitidas, Reglas), los datos de Ahora (``core/ipban/page.activity``: intentos por hora, direcciones con
 más fallos y si están bloqueadas o permitidas), las cuentas que el limitador frena ahora (``LoginThrottle.waiting``) y
 las acciones sin recargar."""
 from __future__ import annotations
@@ -8,12 +8,13 @@ import re
 
 import pytest
 
-from storageweb.core import audit, ipban
+from storageweb.core import audit, ipban, state
+from storageweb.settings import store
 from storageweb.core.ipban import page as ipban_page
 from storageweb.core.throttle import LoginThrottle
 from storageweb.db.repositories import ip_rules
-from storageweb.web.context import get_db, settings
-from tests.helpers import add_user, get_csrf, update_settings, visible
+from storageweb.web.context import get_db, login_limiter, settings
+from tests.helpers import U, add_user, api_token, get_csrf, last_audit, last_detail, login, update_settings, visible
 
 
 def test_the_page(admin, app):
@@ -23,7 +24,7 @@ def test_the_page(admin, app):
     # Exportar, siempre en la línea del paginador; con las listas vacías, desactivado
     assert html.count('disabled title="La lista está vacía: no hay nada que exportar"') == 2
     assert 'class="popover export-menu"' not in html
-    for tab in ("Ahora", "Bloqueadas", "Permitidas", "Reglas"):
+    for tab in ("Ahora", "Direcciones", "Cuentas", "Permitidas", "Reglas"):
         assert f"<legend>{tab}</legend>" in html
     assert 'class="status-bar is-ok" id="blk-band"' in html and "Bloqueo automático encendido" in page
     assert "data-ladder" in html and "Intentos fallidos por tipo" in page and "por revisar" not in html
@@ -64,7 +65,7 @@ def test_now_counts_the_failed_sign_ins(admin, app):
     accounts = {a["username"]: a for a in got["accounts"]}
     assert accounts["ana"]["n"] == 4 and accounts["ana"]["ips"] == 2 and accounts["nadie"]["exists"] is False
     page = visible(client.get("/admin/settings/security").get_data(as_text=True))
-    assert "203.0.113.9" in page and "6 intentos fallidos en 24 h" in page and "Unidad de red" in page
+    assert "203.0.113.9" in page and "6 intentos fallidos en 24 h" in page and "WebDAV" in page
     assert "no existe" in page and "De dónde vienen" in page
     page = visible(client.get("/admin/settings/security?period=30d").get_data(as_text=True))
     assert "en 30 días" in page
@@ -94,10 +95,10 @@ def test_the_add_box_warns(admin, app):
     assert client.post("/admin/settings/security/ip/check", data={"network": ""}, headers=h).get_json() == {"lines": []}
 
 
-def test_waiting_accounts():
+def test_waiting_accounts(db_conn):
     """Las cuentas que ahora no pueden intentarlo: esperando tras sus fallos libres, o bloqueadas; de cualquier
     ``scope``; las IP no son cuentas."""
-    t = LoginThrottle(max_failures=100, lockout_seconds=900, account_failures=5, account_free=2, max_delay=60)
+    t = LoginThrottle(db_conn, max_failures=100, lockout_seconds=900, account_failures=5, account_free=2, max_delay=60)
     for _ in range(2):
         t.failure("203.0.113.1", "Ana")
     assert t.waiting() == []                                    # las libres: no espera
@@ -111,6 +112,52 @@ def test_waiting_accounts():
     assert first["username"] == "luis" and first["blocked"] and first["seconds"] > 60
     t.success("203.0.113.1", "Ana")
     assert [w["username"] for w in t.waiting()] == ["luis"]
+
+
+def test_frozen_addresses_and_release(db_conn):
+    """Las direcciones frenadas (las que llegaron a ``max_failures`` fallos), con su entrada, sus fallos y lo que les
+    falta; quitar el freno olvida sus fallos en todas las entradas (y el de una cuenta, el suyo)."""
+    t = LoginThrottle(db_conn, max_failures=3, lockout_seconds=900, account_failures=50)
+    for _ in range(2):
+        t.failure("203.0.113.9", "ana", scope="dav")
+    assert t.frozen_addresses() == []                           # aún no llega al límite
+    t.failure("203.0.113.9", "luis", scope="dav")               # con otra cuenta: cuenta igual para la dirección
+    [frozen] = t.frozen_addresses()
+    assert (frozen["ip"], frozen["scope"], frozen["failures"]) == ("203.0.113.9", "dav", 3) and frozen["seconds"] > 800
+    assert t.is_blocked("203.0.113.9", "admin", scope="dav")    # frena a cualquier cuenta desde ella
+    assert t.release(ip="203.0.113.9") == 1
+    assert t.frozen_addresses() == [] and not t.is_blocked("203.0.113.9", "admin", scope="dav")
+    assert t.release(ip="203.0.113.9") == 0                     # ya no estaba
+    t.failure("203.0.113.1", "pepa")
+    assert t.release(username="PEPA") == 1                      # la cuenta (sin tocar la dirección)
+
+
+def test_release_a_slowed_address_from_the_page(admin, app):
+    """Las direcciones frenadas salen en la tabla de *Direcciones* (con las bloqueadas, arriba) y «Quitar el freno» lo
+    quita sin recargar, auditado."""
+    client, token = admin
+    with app.test_request_context():
+        for _ in range(int(settings_of(app)["max_login_failures"])):
+            login_limiter().failure("198.51.100.77", "jpastor", scope="dav")
+    page = visible(client.get("/admin/settings/security").get_data(as_text=True))
+    assert "198.51.100.77" in page and "solo en: WebDAV" in page and "frenada" in page    # en la tabla de Direcciones
+    assert "1 dirección frenada ahora" in page
+    got = client.post("/admin/settings/security/throttle/release", data={"ip": "198.51.100.77"},
+                      headers={"Accept": "application/json", "X-CSRF-Token": token}).get_json()
+    assert got["ok"] and "198.51.100.77" in got["message"]
+    with app.test_request_context():
+        assert not login_limiter().is_blocked("198.51.100.77", "admin", scope="dav")
+    with app.app_context():
+        row = audit.recent(get_db(), limit=5)[0]
+    assert (row["action"], row["target"], row["detail"]) == ("login_throttle_released", "198.51.100.77", "ip")
+    page = client.get("/admin/settings/security").get_data(as_text=True)
+    assert "<code>198.51.100.77</code>" not in page                          # la dirección ya no está frenada
+    assert "quitó el freno de 198.51.100.77" in page                         # y sale en Ahora → Últimos bloqueos
+
+
+def settings_of(app):
+    with app.app_context():
+        return settings()["security"]
 
 
 def test_actions_answer_in_place(admin):
@@ -131,7 +178,7 @@ def test_actions_answer_in_place(admin):
 
 
 def test_automatic_blocks_to_review(admin, app):
-    """El punto de Bloqueadas y la cifra de Ahora: solo los bloqueos automáticos sin ver. «Revisado» los quita de ahí y
+    """El punto de Direcciones y la cifra de Ahora: solo los bloqueos automáticos sin ver. «Revisado» los quita de ahí y
     siguen bloqueados; si la misma red se bloquea otra vez, vuelve a estar por revisar."""
     client, token = admin
     cfg = {"security": {"ipban_enabled": True, "ipban_threshold": 2, "ipban_window_minutes": 10, "ipban_minutes": 0}}
@@ -577,6 +624,186 @@ def test_cannot_block_own_address(app, admin):
     assert "No puedes bloquear la dirección que estás usando" in html
 
 
+def test_block_only_in_some_services(app, admin):
+    """Una dirección bloqueada solo en la unidad de red y la API: ahí 403 (``ip_banned``), en la web y en los enlaces
+    entra. La tuya puedes bloquearla así (no te deja sin la web); sin ningún servicio marcado, nada."""
+    client, token = admin
+    form = {"_csrf": token, "kind": "ban", "network": "203.0.113.50", "minutes": "0", "reason": "solo dav",
+            "services_sent": "1"}
+    resp = client.post("/admin/settings/security/ip", data={**form, "services": ["dav", "api"]})
+    assert resp.status_code == 302
+    other = app.test_client()
+    dav = other.open("/dav/", method="PROPFIND", environ_base=OTHER_IP)
+    assert dav.status_code == 403 and dav.headers["X-StorageWeb-Reason"] == "ip_banned"
+    assert other.get("/api/v1/roots", environ_base=OTHER_IP).status_code == 403
+    assert other.get("/login", environ_base=OTHER_IP).status_code == 200
+    assert other.get("/s/no-existe", environ_base=OTHER_IP).status_code == 404
+    with app.app_context():
+        rule = ip_rules.list_rules(get_db(), "ban")[0]
+        assert ipban.services_of(rule) == ("dav", "api") and ipban.services_text(rule) == "WebDAV, API"
+        assert not ipban.banned_everywhere(get_db(), "203.0.113.50")
+    assert last_detail(app, "ip_banned") == "manual:solo dav services=dav,api"
+    html = client.get("/admin/settings/security").get_data(as_text=True)
+    assert "solo en: WebDAV, API" in html
+    # La tuya, en la unidad de red sí; en la web no
+    assert client.post("/admin/settings/security/ip",
+                       data={**form, "network": "127.0.0.1", "services": ["dav"]}).status_code == 302
+    with app.app_context():
+        assert ipban.banned(get_db(), "127.0.0.1", "dav") and not ipban.banned(get_db(), "127.0.0.1", "web")
+    html = client.post("/admin/settings/security/ip", data={**form, "network": "127.0.0.1", "services": ["web"]},
+                       follow_redirects=True).get_data(as_text=True)
+    assert "No puedes bloquear la dirección que estás usando" in html
+    html = client.post("/admin/settings/security/ip", data={**form, "network": "203.0.113.8"},
+                       follow_redirects=True).get_data(as_text=True)
+    assert "Elige al menos un servicio" in html
+    # Todos marcados = en todos (la regla no guarda servicios)
+    client.post("/admin/settings/security/ip", data={**form, "network": "203.0.113.9", "services": list(ipban.SERVICES)})
+    with app.app_context():
+        assert ipban.banned_everywhere(get_db(), "203.0.113.9")
+
+
+def test_automatic_block_widens_a_partial_one(app):
+    """El bloqueo automático de una dirección bloqueada solo en unos servicios la bloquea en todos."""
+    update_settings(app, security={"ipban_names_threshold": 0})
+    with app.app_context():
+        conn = get_db()
+        ipban.ban(conn, "198.51.100.70", by="root", services=["dav"])
+        ipban.configure(settings())
+        _failed(conn, "admin", "198.51.100.70")                     # nombre trampa
+        assert ipban.banned_everywhere(conn, "198.51.100.70")
+        ipban.configure(None)
+
+
+def test_close_a_service_for_everyone(app, admin):
+    """Cerrar la unidad de red: 503 ``service_closed`` con su motivo a todos (también desde aquí), la web y la API de
+    administración siguen; la banda y el Resumen lo dicen; abrirla la deja como estaba. La web no se cierra."""
+    client, token = admin
+    resp = client.post("/admin/settings/maintenance/service/close",
+                       data={"_csrf": token, "service": "dav", "minutes": "0", "reason": "Cambio de discos"},
+                       headers={"Accept": "application/json"})
+    assert resp.status_code == 200 and resp.get_json()["ok"]
+    dav = app.test_client().open("/dav/", method="PROPFIND")
+    assert dav.status_code == 503 and dav.headers["X-StorageWeb-Reason"] == "service_closed"
+    assert "Cambio de discos" in dav.get_data(as_text=True)
+    assert client.get("/home").status_code == 200
+    listed = client.get("/api/v1/admin/services").get_json()["services"]
+    assert [s["service"] for s in listed if s["closed"]] == ["dav"] and listed[0]["reason"] == "Cambio de discos"
+    html = client.get("/admin/settings/security").get_data(as_text=True)
+    assert "servicio cerrado: WebDAV" in html                                     # la banda de Bloqueos lo dice
+    assert "hasta que lo abras" in client.get("/admin/settings/maintenance").get_data(as_text=True)   # se cierra allí
+    with app.test_request_context():
+        from storageweb.web.context import admin_alerts
+        shown = {a["key"]: a["title"] for a in admin_alerts()}
+        assert shown["service_closed_dav"] == "Servicio cerrado: WebDAV"
+    assert last_detail(app, "service_closed") == "dav Cambio de discos"
+    client.post("/admin/settings/maintenance/service/open", data={"_csrf": token, "service": "dav"})
+    assert app.test_client().open("/dav/", method="PROPFIND").status_code != 503
+    assert last_detail(app, "service_opened") is None and last_audit(app, "service_opened")["target"] == "dav"
+    html = client.post("/admin/settings/maintenance/service/close", data={"_csrf": token, "service": "web"},
+                       follow_redirects=True).get_data(as_text=True)
+    assert "Ese servicio no se puede cerrar" in html
+
+
+def test_closed_api_links_and_the_time_back(app, admin):
+    """La API cerrada corta /api/v1 (no la de administración); los enlaces, /s/…; con su hora de vuelta pasada, abiertos."""
+    client, token = admin
+    csrf = {"X-CSRF-Token": token}
+    assert client.put("/api/v1/admin/services/api/closed", json={"minutes": 5, "reason": "ataque"}, headers=csrf).status_code == 200
+    assert client.put("/api/v1/admin/services/web/closed", json={}, headers=csrf).status_code == 404
+    other = app.test_client()
+    api = other.get("/api/v1/roots", headers={"Authorization": "Bearer sw_nada"})
+    assert api.status_code == 503 and api.headers["X-StorageWeb-Reason"] == "service_closed"
+    assert client.get("/api/v1/admin/services").status_code == 200
+    client.put("/api/v1/admin/services/links/closed", json={}, headers=csrf)
+    assert other.get("/s/no-existe").status_code == 503
+    with app.app_context():
+        conn = get_db()
+        saved = store.read_service_closures(conn)
+        saved["api"]["until"] = "2000-01-01T00:00:00+00:00"              # ya pasó: abierta otra vez sola
+        store.put_service_closures(conn, saved)
+        assert set(ipban.stored(conn)) == {"links"} and set(ipban.closures(settings())) == {"links"}
+    assert other.get("/api/v1/roots", headers={"Authorization": "Bearer sw_nada"}).status_code == 401
+    assert client.delete("/api/v1/admin/services/links/closed", headers=csrf).status_code == 204
+    assert other.get("/s/no-existe").status_code == 404
+
+
+def test_block_an_account_for_a_while(app, admin):
+    """Bloquear una cuenta: no entra (se le dice hasta cuándo y por qué), sus sesiones se cierran y sus tokens no valen;
+    la lista y la banda lo dicen; «Desbloquear» la deja entrar. No la propia."""
+    from storageweb.core import people
+    client, token = admin
+    add_user(app, "ana")
+    ana = app.test_client()
+    login(ana, "ana")
+    plain = api_token(app, "ana")
+    got = client.post("/admin/settings/security/account/block",
+                      data={"_csrf": token, "username": "ana", "minutes": "60", "reason": "Contraseña filtrada"},
+                      headers={"Accept": "application/json"}).get_json()
+    assert got["ok"] and "ana" in got["message"]
+    with app.app_context():
+        row = people.get_by_username(get_db(), "ana")
+        assert not row["enabled"] and row["disabled_reason"] == "blocked" and row["disabled_until"]
+    assert last_detail(app, "account_blocked") == "minutes=60 Contraseña filtrada"
+    assert last_audit(app, "account_blocked")["target_uid"] == U(row)
+    assert ana.get("/home").status_code == 302                                     # su sesión, cerrada
+    other = app.test_client()
+    login(other, "ana")
+    page = other.get("/login?manual=1").get_data(as_text=True)                    # el aviso, tras la vuelta
+    assert "Tu cuenta está bloqueada hasta el" in page and "Contraseña filtrada" in page
+    dav = app.test_client().open("/dav/", method="PROPFIND", headers={"Authorization": f"Bearer {plain}"})
+    assert dav.status_code == 401 and dav.headers["X-StorageWeb-Reason"] == "account_disabled"
+    html = visible(client.get("/admin/settings/security").get_data(as_text=True))
+    assert "1 cuenta bloqueada" in html and "Contraseña filtrada" in html
+    assert client.get("/api/v1/admin/users/" + U(row)).get_json()["blocked_reason"] == "Contraseña filtrada"
+    got = client.get("/admin/settings/security/account/export?format=json").get_json()          # Exportar
+    assert [(r["account"], r["state"], r["reason"], r["by"]) for r in got] == [("ana", "blocked", "Contraseña filtrada", "root")]
+    assert last_detail(app, "download") == "accounts-blocked.json"
+    client.post(f"/admin/settings/security/account/{U(row)}/unblock", data={"_csrf": token})
+    assert login(app.test_client(), "ana").status_code == 302
+    assert last_audit(app, "account_unblocked")["target"] == "ana"
+    html = client.post("/admin/settings/security/account/block", data={"_csrf": token, "username": "root"},
+                       follow_redirects=True).get_data(as_text=True)
+    assert "No puedes bloquear tu propia cuenta" in html
+    html = client.post("/admin/settings/security/account/block", data={"_csrf": token, "username": "nadie"},
+                       follow_redirects=True).get_data(as_text=True)
+    assert "No hay ninguna cuenta que se llame nadie" in html
+
+
+def test_a_block_ends_by_itself(app, admin):
+    """Pasada su hora, la cuenta vuelve sola: la tarea ``account_unblock`` o, si intenta entrar antes, en el momento.
+    Una desactivada a mano no la toca; activarla a mano borra el bloqueo. Y por la API."""
+    from storageweb.core import maintenance, people
+    from storageweb.core.accounts import blocks
+    client, token = admin
+    csrf = {"X-CSRF-Token": token}
+    for name in ("ana", "luis", "eva"):
+        add_user(app, name)
+    with app.app_context():
+        conn = get_db()
+        for name in ("ana", "luis"):
+            blocks.block(conn, people.get_by_username(conn, name), None, minutes=5)
+            people.update(conn, people.get_by_username(conn, name)["id"], disabled_until="2000-01-01T00:00:00+00:00")
+        people.update(conn, people.get_by_username(conn, "eva")["id"], enabled=False)
+        maintenance.run_task(conn, settings(), maintenance.find_task("account_unblock"))
+        assert people.get_by_username(conn, "ana")["enabled"] and people.get_by_username(conn, "luis")["enabled"]
+        assert not people.get_by_username(conn, "eva")["enabled"]
+        assert not blocks.unblock(conn, people.get_by_username(conn, "eva"))       # no estaba bloqueada
+        blocks.block(conn, people.get_by_username(conn, "ana"), None, minutes=5)
+        people.update(conn, people.get_by_username(conn, "ana")["id"], disabled_until="2000-01-01T00:00:00+00:00")
+    assert login(app.test_client(), "ana").status_code == 302                    # entra: ya pasó su hora
+    assert last_detail(app, "account_unblocked") == "expired"
+    with app.app_context():
+        assert people.get_by_username(get_db(), "ana")["disabled_until"] is None
+    uid = client.get("/api/v1/admin/users?q=luis").get_json()["users"][0]["uid"]
+    answer = client.put(f"/api/v1/admin/users/{uid}/blocked", json={"reason": "revisión"}, headers=csrf)
+    blocked = answer.get_json()
+    assert answer.status_code == 200, blocked
+    assert blocked["disabled_reason"] == "blocked" and blocked["blocked_until"] is None
+    assert client.put(f"/api/v1/admin/users/{uid}/blocked", json={"minutes": -1}, headers=csrf).status_code == 400
+    assert client.delete(f"/api/v1/admin/users/{uid}/blocked", headers=csrf).status_code == 204
+    assert client.get(f"/api/v1/admin/users/{uid}").get_json()["enabled"] is True
+
+
 def test_automatic_ban_from_failed_logins(make_app):
     app = make_app({"security": {"ipban_threshold": 3, "max_login_failures": 50}})
     add_user(app, "ana")
@@ -603,6 +830,24 @@ def test_cli_ip_unban(app, make_app):
         assert ip_rules.list_rules(get_db(), "ban") == []
     assert cli.main(["--config", cfg_path, "ip-allow", "10.0.0.0/8"]) == 0
     assert cli.main(["--config", cfg_path, "ip-list"]) == 0
+
+
+def test_cli_throttle_release(app):
+    """El rescate sin entrar: los fallos están en la base de datos (reiniciar no los olvida), la CLI los quita."""
+    from storageweb import cli
+
+    with app.test_request_context():
+        for _ in range(int(settings_of(app)["max_login_failures"])):
+            login_limiter().failure("198.51.100.8", "ana")
+    cfg_path = app.config["SW"]["_config_path"]
+    assert cli.main(["--config", cfg_path, "throttle-release", "198.51.100.8"]) == 0
+    with app.test_request_context():
+        assert not login_limiter().is_blocked("198.51.100.8", None)
+        assert [w["username"] for w in login_limiter().waiting()] == ["ana"]
+    assert last_detail(app, "login_throttle_released") == "ip"
+    assert cli.main(["--config", cfg_path, "throttle-release", "--all"]) == 0
+    with app.test_request_context():
+        assert login_limiter().waiting() == []
 
 
 def test_an_ipv4_seen_as_ipv6_is_the_same_address(make_app):

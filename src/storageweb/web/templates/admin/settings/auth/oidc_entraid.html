@@ -87,7 +87,7 @@
         {#- Los grupos que pueden entrar y el mapeo a roles; con JS (admin/group-picker.js), una sola tabla #}
         {{ group_roles(k, s, base, off, e.group_picker, entra=true) }}
         <div class="form-grid">{{ switch('sync_role_on_login', _("Recalculate the role on every sign-in according to the mapping"), s.sync_role_on_login) }}</div>
-        <p class="small muted">{{ _("Accounts that can get in without going through Microsoft (open session, API tokens, network drive, VS Code) are checked by the maintenance task") }}
+        <p class="small muted">{{ _("Accounts that can get in without going through Microsoft (open session, API tokens, WebDAV, VS Code) are checked by the maintenance task") }}
           <a href="{{ url_for('settings.section', name='maintenance', stask='directory_sync') }}#f-schedule-directory_sync">{{ _("Check the accounts") }}</a>{{ _(": removed or disabled ones, or ones outside the allowed groups, are disabled (and enabled again when they come back), and their groups and role are refreshed. Needs the User.Read.All application permission.") }}</p>
       </section>
     </fieldset>

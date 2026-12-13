@@ -116,6 +116,8 @@ La especificación completa está en [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1
 | [Una cuenta](#adminUsersGet) | `GET /api/v1/admin/users/{uid}` | administración | — |
 | [Cambiar una cuenta](#adminUsersUpdate) | `PATCH /api/v1/admin/users/{uid}` | administración | — |
 | [Eliminar una cuenta](#adminUsersDelete) | `DELETE /api/v1/admin/users/{uid}` | administración | — |
+| [Bloquear una cuenta un tiempo](#adminUsersBlock) | `PUT /api/v1/admin/users/{uid}/blocked` | administración | — |
+| [Desbloquear una cuenta](#adminUsersUnblock) | `DELETE /api/v1/admin/users/{uid}/blocked` | administración | — |
 | [Poner una contraseña nueva](#adminUsersPassword) | `PUT /api/v1/admin/users/{uid}/password` | administración | — |
 | [Quitar la verificación en dos pasos](#adminUsersMfaReset) | `DELETE /api/v1/admin/users/{uid}/mfa` | administración | — |
 | [Los grupos](#adminGroupsList) | `GET /api/v1/admin/groups` | administración | — |
@@ -162,6 +164,9 @@ La especificación completa está en [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1
 | [Revocar un token](#adminTokensRevoke) | `DELETE /api/v1/admin/tokens/{token_id}` | administración | — |
 | [Las IP bloqueadas y las permitidas](#adminIpRulesList) | `GET /api/v1/admin/ip-rules` | administración | — |
 | [Bloquear o permitir una IP o red](#adminIpRulesAdd) | `POST /api/v1/admin/ip-rules` | administración | — |
+| [Los servicios que se pueden cerrar y si lo están](#adminServicesList) | `GET /api/v1/admin/services` | administración | — |
+| [Cerrar un servicio para todos](#adminServicesClose) | `PUT /api/v1/admin/services/{service}/closed` | administración | — |
+| [Abrir un servicio cerrado](#adminServicesOpen) | `DELETE /api/v1/admin/services/{service}/closed` | administración | — |
 | [Quitar un bloqueo o un permiso](#adminIpRulesRemove) | `DELETE /api/v1/admin/ip-rules/{rule_id}` | administración | — |
 | [El registro de auditoría](#adminAuditList) | `GET /api/v1/admin/audit` | administración | — |
 | [Exportar la auditoría en CSV](#adminAuditCsv) | `GET /api/v1/admin/audit.csv` | administración | — |
@@ -997,7 +1002,7 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `201` | La cuenta — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login`, `mfa` |
+| `201` | La cuenta — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login`, `mfa` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
@@ -1016,7 +1021,7 @@ Token: **administración**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | La cuenta — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login`, `mfa` |
+| `200` | La cuenta — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login`, `mfa` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
@@ -1050,7 +1055,7 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | La cuenta, cambiada — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login`, `mfa` |
+| `200` | La cuenta, cambiada — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login`, `mfa` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
@@ -1072,6 +1077,52 @@ Token: **administración**
 |---|---|
 | `204` | Eliminada |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Bloquear una cuenta un tiempo {#adminUsersBlock}
+
+`PUT /api/v1/admin/users/{uid}/blocked`
+
+Desactivada con su motivo y su hora de vuelta (`minutes`; 0 o sin él = hasta desbloquearla): no entra por ningún sitio, se cierran sus sesiones y sus tokens contestan `401` `account_disabled` mientras dure. Llegada su hora, se activa sola. Ya bloqueada, cambia su hora y su motivo. No a la propia ni al último administrador (`400`).
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `uid` * | ruta | El `uid` de la cuenta |
+
+Cuerpo (`application/json`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `minutes` | integer | Cuánto (0 o sin él = hasta desbloquearla) |
+| `reason` | string | Lo que lee al intentar entrar |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | La cuenta — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login`, `mfa` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Desbloquear una cuenta {#adminUsersUnblock}
+
+`DELETE /api/v1/admin/users/{uid}/blocked`
+
+Solo una bloqueada (una desactivada por otra cosa se activa con `PATCH`).
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `uid` * | ruta | El `uid` de la cuenta |
+
+| Respuesta | Descripción |
+|---|---|
+| `204` | Desbloqueada (o no lo estaba) |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
@@ -1840,13 +1891,74 @@ Cuerpo (`application/json`):
 | `network` * | string | Una IP o una red CIDR (`203.0.113.0/24`) |
 | `reason` | string |  |
 | `minutes` | integer | Solo `ban`: cuánto dura (0 = hasta quitarlo) |
+| `services` | lista de string | Solo `ban`: en qué servicios (sin ella, en todos). Tu propia dirección puedes bloquearla en los que no son la web |
 
 | Respuesta | Descripción |
 |---|---|
-| `201` | La regla — `id`, `kind`, `network`, `reason`, `automatic`, `created_by`, `created_at`, `expires_at` |
+| `201` | La regla — `id`, `kind`, `network`, `reason`, `automatic`, `created_by`, `created_at`, `expires_at`, `services` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+
+### Los servicios que se pueden cerrar y si lo están {#adminServicesList}
+
+`GET /api/v1/admin/services`
+
+WebDAV (`dav`), la API (`api`: `/api/v1`, el canje de `/connect`, cualquier petición con un token) y los enlaces públicos (`links`). La web y esta API de administración no se cierran nunca.
+
+Token: **administración**
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | `services` — `services` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+
+### Cerrar un servicio para todos {#adminServicesClose}
+
+`PUT /api/v1/admin/services/{service}/closed`
+
+Desde ese momento contesta `503` (`service_closed`) con el motivo y la hora de vuelta, a todos y desde cualquier dirección. Ya cerrado, cambia su motivo y su hora.
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `service` * | ruta |  |
+
+Cuerpo (`application/json`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `minutes` | integer | Cuánto (0 o sin él = hasta abrirlo) |
+| `reason` | string | Lo que lee quien llega |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | El servicio — `service`, `label`, `closed`, `reason`, `until`, `closed_by`, `closed_at` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Abrir un servicio cerrado {#adminServicesOpen}
+
+`DELETE /api/v1/admin/services/{service}/closed`
+
+
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `service` * | ruta |  |
+
+| Respuesta | Descripción |
+|---|---|
+| `204` | Abierto (o ya lo estaba) |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
 
 ### Quitar un bloqueo o un permiso {#adminIpRulesRemove}
 
@@ -2114,7 +2226,7 @@ Token: **lectura**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | Lo que propone y obliga (vacíos = nada) — `client`, `server_id`, `servers`, `defaults`, `locked`, `revision` |
+| `200` | Lo que propone y obliga (vacíos = nada) — `client`, `server_id`, `user`, `servers`, `defaults`, `locked`, `revision` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
 

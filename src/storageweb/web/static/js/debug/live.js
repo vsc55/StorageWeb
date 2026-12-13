@@ -35,18 +35,17 @@
       D.section(box, "Lo que pasó en las páginas de antes", log.map(liveRow));
       return box;
     }
-    var bar = D.el("div", "sw-dev-bar");
-    bar.appendChild(D.button("Preguntar ya", function () { SW.live.ask(); }, "is-on"));
-    bar.appendChild(D.button("Simular un cambio aquí", function () {
-      D.devPost("/_dev/live/bump", { ids: st.ids }).then(function (d) { liveServer = d; SW.live.ask(); });
-    }));
-    if (st.scan) {
-      bar.appendChild(D.button("Mirar el disco ya", function () {
-        D.devPost("/_dev/live/rescan", { ids: st.ids }).then(function (d) { liveServer = d; SW.live.ask(); });
-      }));
-    }
-    bar.appendChild(D.el("span", "sw-dev-note", "«Simular un cambio»: la próxima pregunta la pone al día (o avisa, si estás a medias)."));
-    box.appendChild(bar);
+    var grid = D.el("div", "sw-dev-blocks");
+    grid.appendChild(D.block("Esta página se pone al día sola", st.busy ? "A medias: " + st.busy : "Cada " + st.every + " s", !!st.busy,
+      "«Simular un cambio»: la próxima pregunta la pone al día (o avisa con «Actualizar», si estás a medias).", [
+        [D.button("Preguntar ya", function () { SW.live.ask(); }, "is-on"),
+         D.button("Simular un cambio aquí", function () {
+           D.devPost("/_dev/live/bump", { ids: st.ids }).then(function (d) { liveServer = d; SW.live.ask(); });
+         }),
+         st.scan ? D.button("Mirar el disco ya", function () {
+           D.devPost("/_dev/live/rescan", { ids: st.ids }).then(function (d) { liveServer = d; SW.live.ask(); });
+         }) : null]]));
+    box.appendChild(grid);
     var last = st.last;
     box.appendChild(D.kv({
       "Vigila": st.ids.length + " (" + st.ids.join(", ") + ")",

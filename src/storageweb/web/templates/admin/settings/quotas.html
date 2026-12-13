@@ -11,7 +11,7 @@
       {{ field_error('storage.home_quota_mb') }}</label>
     <label class="check span2"><input{{ lock('storage.quota_enforce') }} type="checkbox" name="quota_enforce" {% if st.quota_enforce %}checked{% endif %}>
       <span>{{ _("Block uploads that do not fit in the quota") }} {{ origin('storage.quota_enforce') }}
-        <small class="muted">{{ _("Personal and shared folders: what does not fit cannot be uploaded, copied or moved there (web, API, network drive). Unchecked, quotas only warn.") }}</small></span></label>
+        <small class="muted">{{ _("Personal and shared folders: what does not fit cannot be uploaded, copied or moved there (web, API, WebDAV). Unchecked, quotas only warn.") }}</small></span></label>
     {# Volver a medir el uso: la tarea de mantenimiento «Uso de las cuotas» (Programación) #}
     <p class="span2 small muted">{{ _("What StorageWeb writes counts at once. What others change directly in the storage is picked up when the usage is measured again: the task «Quota usage», scheduled in") }}
       <a href="{{ url_for('settings.section', name='maintenance', stask='quota_measure') }}#f-schedule-quota_measure">{{ _("Maintenance → Schedule") }}</a>.</p>

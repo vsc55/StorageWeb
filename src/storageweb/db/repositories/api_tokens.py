@@ -75,7 +75,7 @@ def count_valid_for(conn: Connection, user_id: int, now: str) -> int:
 
 
 def used_since(conn: Connection, since: str) -> list:
-    """Los tokens usados desde ``since``, con su persona: con qué programa se conectan (Aplicaciones y API → Ahora)."""
+    """Los tokens usados desde ``since``, con su persona: con qué programa se conectan (API y WebDAV → Ahora)."""
     return conn.execute("""SELECT t.*, u.username, u.uid AS user_uid FROM api_tokens t JOIN users u ON u.id = t.user_id
                            WHERE t.last_used_at >= ? ORDER BY t.last_used_at DESC""", (since,)).fetchall()
 

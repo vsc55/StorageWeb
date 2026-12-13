@@ -1,4 +1,4 @@
-// Tests en un navegador de verdad: Seguridad → Bloqueos y Aplicaciones y API. Lo lanza tests/integration/web/test_browser.py contra
+// Tests en un navegador de verdad: Seguridad → Bloqueos y API y WebDAV. Lo lanza tests/integration/web/test_browser.py contra
 // un servidor real (STORAGEWEB_TEST_URL), como el resto de la administración (admin-*.test.mjs).
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -27,7 +27,7 @@ test("bloqueos: la escalera de una cuenta sigue a los valores del formulario, si
 });
 test("bloqueos: la caja de añadir avisa mientras se escribe y las estadísticas de una dirección se abren en una ventana", async () => {
   await page.go(`${BASE}/admin/settings/security`);
-  await page.evaluate("[...document.querySelectorAll('button.tab')].find((b) => b.textContent.includes('Bloqueadas')).click()");
+  await page.evaluate("[...document.querySelectorAll('button.tab')].find((b) => b.textContent.includes('Direcciones')).click()");
   const input = "document.querySelector('#ip-rules input[name=network]')";
   const button = "document.querySelector('#ip-rules form.add-box button[type=submit]')";
   // La dirección de este navegador: no se puede bloquear (aviso en rojo y el botón desactivado)
@@ -110,7 +110,7 @@ test("bloqueos: cada aviso de la pestaña Avisos lleva a su fila de Notificacion
 });
 test("aplicaciones y API: probar la unidad de red contesta en su sitio, sin recargar", async () => {
   await page.go(`${BASE}/admin/settings/clients`);
-  await page.evaluate("[...document.querySelectorAll('button.tab')].find((b) => b.textContent.includes('Unidad de red')).click()");
+  await page.evaluate("[...document.querySelectorAll('button.tab')].find((b) => b.textContent.includes('WebDAV')).click()");
   await page.evaluate("window.__misma = 1");
   await page.evaluate("[...document.querySelectorAll('#apps-drive button')].find((b) => /Probar la conexión/.test(b.textContent)).click()");
   await page.waitFor("/Probada hace/.test(document.getElementById('apps-drive-check')?.textContent || '')");

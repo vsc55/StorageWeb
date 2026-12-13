@@ -45,7 +45,7 @@
                href=url_for('settings.section', name='security') ~ '#ip-rules', icon='ban') }}
   {{ stat_tile(_("Open sessions"), tl.sessions.value, ngettext("%(num)s of an administrator", "%(num)s of administrators", tl.sessions.admins),
                href=url_for('settings.section', name='sessions'), icon='monitor') }}
-  {{ stat_tile(_("Valid API tokens"), tl.tokens.value, _("scripts, apps and network drives"), href=url_for('settings.section', name='sessions'), icon='key') }}
+  {{ stat_tile(_("Valid API tokens"), tl.tokens.value, _("scripts, apps and WebDAV"), href=url_for('settings.section', name='sessions'), icon='key') }}
   {% call stat_tile(_("Backup"), (_("%(time)s ago", time=tl.backup.last|ago) if tl.backup.last else '—'), href=url_for('settings.section', name='backups'), state=tl.backup.state, icon='save') -%}
     {% if not tl.backup.hours %}{{ _("no automatic backup") }}
     {% elif tl.backup.last %}{{ _("automatic, every %(num)s h", num=tl.backup.hours|round|int) }}

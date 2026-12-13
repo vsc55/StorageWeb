@@ -4,7 +4,7 @@ StorageWeb también es un servidor **WebDAV**: tus carpetas (la personal y las c
 
 | | |
 |---|---|
-| **Dirección** | `https://<servidor>/dav/` (en *Mi perfil → Unidad de red* está la tuya, lista para copiar) |
+| **Dirección** | `https://<servidor>/dav/` (en *Mi perfil → WebDAV* está la tuya, lista para copiar) |
 | **Usuario** | tu nombre de usuario de StorageWeb |
 | **Contraseña** | un **token de API** (*Mi perfil → Tokens de API*). Con alcance *solo lectura* la unidad no deja cambiar nada. Si el administrador lo permite, también tu contraseña (usuarios locales y del sistema) |
 
@@ -100,7 +100,7 @@ En las carpetas de solo lectura, y con un token de solo lectura, solo se puede v
 
 ## Para el administrador
 
-- *Seguridad → [Aplicaciones y API](../administracion/seguridad/aplicaciones.md)* activa o desactiva el servidor (`security.webdav`), si se admite la contraseña de la cuenta (`security.webdav_passwords`, desactivado por defecto), si es de **solo lectura para todos** (`security.webdav_read_only`) y desde qué **redes** se puede usar (`security.webdav_networks`); y tiene **Probar la conexión**. Con `security.api_tokens` desactivado y sin contraseñas, nadie puede entrar.
+- *Seguridad → [API y WebDAV](../administracion/seguridad/aplicaciones.md)* activa o desactiva el servidor (`security.webdav`), si se admite la contraseña de la cuenta (`security.webdav_passwords`, desactivado por defecto), si es de **solo lectura para todos** (`security.webdav_read_only`) y desde qué **redes** se puede usar (`security.webdav_networks`); y tiene **Probar la conexión**. Con `security.api_tokens` desactivado y sin contraseñas, nadie puede entrar.
 - El **explorador de la API** (`/api/v1/docs`, `security.api_explorer`, encendido de serie) enseña a quien ha iniciado sesión cada operación con ejemplos y un botón para probarla contra este servidor, siempre con sus propios permisos. No llama a nada fuera del servidor (Scalar viaja con StorageWeb y la página solo puede conectar con él). Apagado, la dirección da 404.
 - La pestaña **API de administración** de esa página activa los tokens de alcance *Administración* (`security.admin_tokens`, **apagado de serie**), con los que un programa usa la [API de administración](api.md#administracion), y limita desde qué redes valen (`security.admin_token_networks`). Solo los crean administradores (confirmando su verificación en dos pasos si la tienen), duran como mucho 30 días y el *Resumen* avisa mientras haya alguno. Si no se va a automatizar la administración, déjalo apagado.
 - Los tokens o contraseñas erróneos cuentan para el bloqueo por intentos (con su **propio contador**: una unidad mal configurada, que reintenta sola, no bloquea el inicio de sesión en la web) y para el bloqueo automático de IPs. Usar la contraseña de la cuenta sin estar admitida no cuenta: queda en la auditoría como `webdav:password_not_allowed`, que es lo primero que hay que mirar si alguien no consigue conectar.

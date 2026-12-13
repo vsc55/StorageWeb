@@ -298,7 +298,7 @@ def test_profile_and_settings(make_app):
     client = app.test_client()
     login(client, "ana")
     page = client.get("/profile/drive").get_data(as_text=True)
-    assert "Unidad de red" in page and "http://localhost/dav/" in page and "<code>ana</code>" in page
+    assert "WebDAV" in page and "http://localhost/dav/" in page and "<code>ana</code>" in page
     admin = app.test_client()
     login(admin, "root")
     page = admin.get("/admin/settings/clients").get_data(as_text=True)     # Seguridad → API y unidad de red
@@ -309,7 +309,7 @@ def test_profile_without_webdav(make_app):
     from tests.helpers import login
     app = make_app({"security": {"webdav": False}})
     client, _ = signed_in(app, "ana", csrf_url=None)
-    assert "Unidad de red" not in client.get("/profile").get_data(as_text=True)
+    assert 'href="/profile/drive"' not in client.get("/profile").get_data(as_text=True)    # sin su apartado WebDAV
 
 
 def test_failures_do_not_lock_the_web_login(make_app):

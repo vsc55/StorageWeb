@@ -92,32 +92,30 @@ def invalidate_settings() -> None:
     g.pop("sw_settings", None)
 
 
-def throttle() -> LoginThrottle:
-    return current_app.extensions["storageweb.throttle"]
-
-
-def login_limiter() -> LoginThrottle:
-    """El limitador de intentos (contraseñas, códigos, contraseñas de enlaces, la unidad de red) con los ajustes de
-    ahora: ``security.max_login_failures`` fallos por IP, ``security.account_lockout_failures`` por cuenta y
+def login_limiter(conn: Connection | None = None) -> LoginThrottle:
+    """El limitador de intentos (contraseñas, códigos, contraseñas de enlaces, la unidad de red) sobre la base de datos
+    de esta petición (u otra conexión: la de solo lectura de las herramientas de desarrollo), con los ajustes de ahora:
+    ``security.max_login_failures`` fallos por IP, ``security.account_lockout_failures`` por cuenta y
     ``security.lockout_minutes`` de bloqueo."""
     sec = settings()["security"]
-    limiter = throttle()
-    limiter.configure(sec["max_login_failures"], sec["lockout_minutes"] * 60, sec["account_lockout_failures"],
-                      sec["account_free_failures"], sec["account_max_wait_seconds"])
-    return limiter
+    return LoginThrottle(conn or get_db(), sec["max_login_failures"], sec["lockout_minutes"] * 60,
+                         sec["account_lockout_failures"], sec["account_free_failures"], sec["account_max_wait_seconds"])
+
+
+throttle = login_limiter       # lo frenado ahora (Seguridad → Bloqueos), con los mismos ajustes
 
 
 def throttle_action(wait: int) -> str:
     """La acción de la auditoría de un intento que llega antes de tiempo: ``login_wait`` (aviso) si es la espera de
     la cuenta tras unos fallos (alguien que se equivoca y vuelve a probar enseguida), ``login_blocked`` (crítico) si
     es un bloqueo."""
-    return "login_blocked" if wait > throttle().max_delay else "login_wait"
+    return "login_blocked" if wait > settings()["security"]["account_max_wait_seconds"] else "login_wait"
 
 
 def throttle_message(wait: int) -> str:
     """Qué decir a quien lo intenta antes de tiempo (``wait`` de :meth:`LoginThrottle.wait`): los segundos que faltan
     si es la espera de la cuenta; si es un bloqueo, que espere unos minutos."""
-    if wait > throttle().max_delay:
+    if wait > settings()["security"]["account_max_wait_seconds"]:
         return _("Too many failed attempts. Wait a few minutes.")
     return ngettext("Too many failed attempts: try again in %(num)d second.",
                     "Too many failed attempts: try again in %(num)d seconds.", wait)

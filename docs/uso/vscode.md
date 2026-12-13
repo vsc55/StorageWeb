@@ -77,7 +77,7 @@ sequenceDiagram
 ```
 
 !!! note "Iniciar sesión en el navegador"
-    Necesita que StorageWeb tenga los tokens de API activados (*Seguridad → Aplicaciones y API*, vienen así) y un servidor con esta versión o posterior; si no, la extensión lo dice y puedes usar usuario y token. No funciona en VS Code en el navegador (vscode.dev) ni en conexiones remotas. El intercambio es seguro aunque otro programa vea la vuelta a VS Code: el código solo vale una vez, durante 5 minutos, y solo con un secreto que la extensión nunca envía al navegador (PKCE).
+    Necesita que StorageWeb tenga los tokens de API activados (*Seguridad → API y WebDAV*, vienen así) y un servidor con esta versión o posterior; si no, la extensión lo dice y puedes usar usuario y token. No funciona en VS Code en el navegador (vscode.dev) ni en conexiones remotas. El intercambio es seguro aunque otro programa vea la vuelta a VS Code: el código solo vale una vez, durante 5 minutos, y solo con un secreto que la extensión nunca envía al navegador (PKCE).
 
 ### Entrar con la cuenta de Windows
 
@@ -228,7 +228,7 @@ La extensión apunta lo que hace en el registro **StorageWeb** del panel *Salida
 
 | Ajuste | Por defecto | |
 |---|---|---|
-| `storageweb.server`, `storageweb.username`, `storageweb.remoteFolder` | | Los pone *Sincronizar*, en los ajustes de la carpeta (`.vscode/settings.json`) |
+| `storageweb.connection`, `storageweb.server`, `storageweb.remoteFolder` | | El vínculo de la carpeta: su conexión, el identificador de su servidor y la carpeta del servidor. Los pone *Sincronizar*, en los ajustes de la carpeta (`.vscode/settings.json`); más abajo, cómo funcionan |
 | `storageweb.autoSync` | `true` | Subir al guardar, crear, renombrar o borrar |
 | `storageweb.pollSeconds` | `60` | Segundos entre sincronizaciones completas (mínimo 15) |
 | `storageweb.refreshSeconds` | `30` | Segundos entre comprobaciones de los archivos del servidor abiertos (`storageweb://`); `0` = nunca, mínimo 5 |
@@ -242,7 +242,21 @@ La extensión apunta lo que hace en el registro **StorageWeb** del panel *Salida
 | `storageweb.logLevel` | `info` | Cuánto apunta el registro: `error`, `warn`, `info`, `debug` o `trace` (ver [El registro](#el-registro-buscar-un-problema)) |
 | `storageweb.logFile` | *(vacío)* | Opcional: escribir el registro también en este archivo (`~` = tu carpeta personal); vacío, solo el panel *Salida* |
 
-La **lista de servidores** se guarda en este equipo (en los datos de la extensión, no en los ajustes) y el **token** de cada uno en el almacén de secretos de VS Code (el del sistema operativo), nunca en los ajustes ni en el proyecto. *Quitar servidor* o *StorageWeb: Olvidar el token* lo quitan de este equipo; para anularlo del todo, revócalo en *Mi perfil*. Las carpetas que ya sincronizabas con la versión 0.1 aparecen solas en *Servidores*.
+La **lista de servidores** (cada una, una **conexión**: dirección, usuario y, en cuanto el servidor contesta, su identificador y el de tu cuenta) se guarda en tu perfil de VS Code de este equipo (en los datos de la extensión, no en los ajustes), y vale para todas las carpetas. El **token** de cada conexión va en el almacén de secretos de VS Code (el del sistema operativo), nunca en los ajustes ni en el proyecto. *Quitar servidor* o *StorageWeb: Olvidar el token* lo quitan de este equipo; para anularlo del todo, revócalo en *Mi perfil*.
+
+Cada carpeta sincronizada guarda en su `.vscode/settings.json` solo su **vínculo**, sin dirección, usuario ni token:
+
+```json
+"storageweb.connection": "3f2a9c41b7d0",
+"storageweb.server": "7c539533706085b38b88183962a03606",
+"storageweb.remoteFolder": "compartido/Codigo"
+```
+
+- `connection` es el identificador de la conexión en **este** equipo: con varias cuentas del mismo servidor, dice cuál. Si cambias la dirección de la conexión (*Cambiar la dirección*), sus carpetas siguen igual.
+- `server` es el identificador del servidor de StorageWeb (el mismo aunque cambie su dirección). Si la conexión no está (la carpeta viene de otro equipo, o la quitaste y la volviste a añadir), se usa la de ese servidor; si hay varias, te pregunta cuál y lo guarda. Si su conexión lleva ahora a otro servidor, o tu usuario es ahora otra cuenta, no sincroniza y lo dice.
+- Si falta el servidor, o no tienes ninguna conexión suya, la carpeta aparece **sin conexión** en *Sincronización*: al pulsarla (o con *StorageWeb: Cambiar la conexión de una carpeta…*) eliges una de tus conexiones o añades el servidor.
+- Las carpetas vinculadas con versiones anteriores (con la dirección y el usuario) pasan solas a esta forma la primera vez que se sincronizan.
+- **Información de la conexión** (clic derecho en un servidor de *Servidores*) enseña todo eso de una conexión: sus identificadores, si hay token en el equipo (nunca su valor), si entra con la cuenta de Windows, qué carpetas de la ventana la usan y lo que fija el servidor. Al elegir una línea se copia su valor.
 
 ## Directivas de la organización
 
@@ -308,7 +322,7 @@ La lógica está en módulos sin VS Code que se prueban con Node:
 | `src/dav.js` | Cliente WebDAV (el motivo de `X-StorageWeb-Reason` en `DavError.code`; descargas cortadas = error de red) |
 | `src/messages.js` | Qué decir según el motivo que da el servidor (lo usan los avisos, los paneles y `storageweb://`) |
 | `src/remotefs.js` | Los archivos de un servidor como sistema de archivos |
-| `src/servers.js` | Lista de servidores (tokens en el almacén de secretos) |
+| `src/servers.js` | Las conexiones (servidor, usuario, sus identificadores; tokens en el almacén de secretos) |
 | `src/connect.js` | Iniciar sesión en el navegador (PKCE, [ADR 0016](../arquitectura/decisiones/0016-conectar-aplicaciones-con-el-navegador.md)) y canjear el token de Microsoft de la cuenta de Windows (`/connect/desktop`) |
 | `src/glob.js`, `src/localfs.js` | Exclusiones (`.storagewebignore`, `.gitignore`) y disco local |
 

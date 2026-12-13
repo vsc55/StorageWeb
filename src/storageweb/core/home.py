@@ -48,7 +48,7 @@ WIDGETS = {w.key: w for w in (
     Widget("fav", _l("Favorites"), _l("your folders at hand"), 1, "star"),
     Widget("trash", _l("Trash"), _l("what you deleted"), 1, "delete"),
     Widget("devices", _l("Where you are signed in"), _l("sessions and tokens"), 1, "monitor"),
-    Widget("connect", _l("Your files, also outside the browser"), _l("network drive, VS Code, API"), 3, "globe"),
+    Widget("connect", _l("Your files, also outside the browser"), _l("WebDAV, VS Code, API"), 3, "globe"),
     Widget("searches", _l("My searches"), _l("the pinned ones and the last ones"), 1, "search", ("all", "pinned")),
     Widget("tidy", _l("Tidy up your space"), _l("what takes most and where to make room"), 2, "gauge"),
     Widget("uploads", _l("Unfinished uploads"), _l("large uploads that were cut"), 1, "upload"),

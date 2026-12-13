@@ -95,9 +95,43 @@
 .blk-origin-part.is-private, .blk-legend .is-private .blk-key { background: var(--warn-bar); }
 .blk-origin-part.is-allowed, .blk-legend .is-allowed .blk-key { background: var(--ok-dot); }
 .blk-origin-part.is-local, .blk-legend .is-local .blk-key { background: var(--scroll-thumb-near); }
-.blk-waiting { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.blk-waiting li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 7px 0; border-top: 1px solid var(--line); }
-.blk-waiting li:first-child { border-top: 0; }
+/* Ahora → Activo ahora: una línea por cosa (su icono, su nombre, lo que le queda) con su acción a la derecha; sin nada,
+   una línea tranquila. Y en las barras de Por servicio, lo que lo bloquea ahora */
+.blk-active { list-style: none; margin: 0; padding: 0; }
+.blk-active li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 10px;
+  padding: 9px 0; border-top: 1px solid var(--line); }
+.blk-active li:first-child { border-top: 0; }
+.blk-what { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
+/* Ahora: el gráfico más bajo que en Inicio de sesión y las dos tarjetas de barras lado a lado (una debajo de otra si no
+   caben), filas compactas sin separadores: nombre, barra y cifra */
+.signin-cols .blk-chart.is-compact .mini-chart-bars { height: 120px; }
+.blk-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+/* Las de dos líneas (las cuentas y direcciones con más fallos): el nombre con su botón y, debajo, cómo está y cuándo */
+.blk-meters.is-two { row-gap: 12px; }
+.blk-name { display: flex; flex-direction: column; min-width: 0; }
+.blk-name .blk-cell { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.blk-name .is-warn { color: var(--warn-bar); } .blk-name .is-bad { color: var(--danger); } .blk-name .is-ok { color: var(--ok-fg); }
+.blk-meters { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) 70px max-content;
+  gap: 8px 12px; align-items: center; font-size: 13px; }
+.blk-meters > li { display: contents; }
+.blk-meters-num { color: var(--muted); text-align: right; white-space: nowrap; }
+.blk-active .icon.is-bad, .signin-ways-num .is-bad { color: var(--danger); }
+.blk-active .icon.is-warn, .blk-active strong.is-warn, .signin-ways-num .is-warn { color: var(--warn-bar); }
+.blk-legend-from { margin-top: 2px; }
+.blk-legend-title { font-weight: 600; color: var(--fg); }
+/* Cuentas más intentadas: su cabecera con la casilla de los nombres que no existen; desmarcada, esas filas no salen */
+.blk-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.card:has(input[data-blk-unknown]:not(:checked)) .blk-meters > li.is-unknown { display: none; }
+/* Direcciones → bloquear: «En», un desplegable en la primera línea (Todos, o los servicios elegidos), del alto de los campos */
+.ip-services-pick { display: block; margin: 0; line-height: 1; }
+.ip-services-pick > summary { box-sizing: border-box; height: 38px; min-width: 120px; justify-content: space-between; }
+.ip-services-body { padding: 6px; gap: 2px; min-width: 200px; }
+.ip-services-opt { display: flex; flex-direction: row; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px;
+  color: var(--fg); font-size: 14px; cursor: pointer; }
+.ip-services-opt:hover { background: var(--bg-hover); }
+.ip-services-sep { margin: 4px 0; border: 0; border-top: 1px solid var(--line); }
+.ip-services-all { justify-content: center; }
+.blk-calm { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ok-fg); font-size: 13.5px; }
 /* Reglas: la escalera de una cuenta, fallo tras fallo (admin/blocking.js): libres en verde, con espera en naranja y el
    bloqueo en rojo, en una caja algo más oscura */
 .blk-ladder { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px;

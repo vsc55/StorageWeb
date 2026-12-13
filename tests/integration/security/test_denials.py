@@ -121,7 +121,7 @@ def test_banned_ip_and_maintenance(app, monkeypatch):
     add_user(app, "ana")
     client = app.test_client()
     with monkeypatch.context() as m:
-        m.setattr(ipban, "banned", lambda conn, ip: {"network": ip})
+        m.setattr(ipban, "banned", lambda conn, ip, service=None: {"network": ip, "services": ""})
         resp = client.get("/login")
         assert resp.status_code == 403 and resp.headers[REASON] == "ip_banned"
     backups.RESTORING.set()

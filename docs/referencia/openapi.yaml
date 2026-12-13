@@ -190,7 +190,9 @@ components:
         source: {type: string, description: "`local`, `pam`, `entra`…"}
         role: {type: string}
         enabled: {type: boolean}
-        disabled_reason: {type: [string, "null"], description: "`directory` = la desactivó la revisión del directorio"}
+        disabled_reason: {type: [string, "null"], description: "`directory` = la desactivó la revisión del directorio; `blocked` = bloqueada un tiempo (`blocked_until`)"}
+        blocked_until: {type: [string, "null"], description: "Bloqueada: cuándo vuelve a poder entrar (sola); `null` = hasta desbloquearla"}
+        blocked_reason: {type: [string, "null"], description: "Bloqueada: el motivo, lo que lee al intentar entrar"}
         groups: {type: array, items: {type: string}, description: "Sus grupos efectivos: el uid de los dados de alta y el identificador externo de los del proveedor que no lo están"}
         quota_mb: {type: [integer, "null"]}
         home_path: {type: [string, "null"]}
@@ -266,6 +268,20 @@ components:
         created_by: {type: [string, "null"]}
         created_at: {type: string}
         expires_at: {type: [string, "null"]}
+        services:
+          type: array
+          items: {type: string, enum: [web, dav, api, links]}
+          description: "Solo `ban`: los servicios en los que vale (vacía = en todos): la web, WebDAV (`/dav`), la API (`/api/v1`, el canje de `/connect`, cualquier petición con un token), los enlaces públicos (`/s/`)"
+    ServiceClosure:
+      type: object
+      properties:
+        service: {type: string, enum: [dav, api, links]}
+        label: {type: string}
+        closed: {type: boolean}
+        reason: {type: string}
+        until: {type: [string, "null"], description: "La hora de vuelta (`null` = hasta abrirlo)"}
+        closed_by: {type: [string, "null"]}
+        closed_at: {type: [string, "null"]}
     AuditEvent:
       type: object
       properties:
@@ -378,10 +394,16 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [client, server_id, defaults, locked, servers, revision]
+                required: [client, server_id, user, defaults, locked, servers, revision]
                 properties:
                   client: {type: string, example: vscode}
                   server_id: {type: string, description: "El identificador de este servidor (`X-StorageWeb-Server`).", example: 9f2c41d0a7b84e3c}
+                  user:
+                    type: object
+                    description: "La cuenta del token: `uid` es la misma aunque se renombre (la extensión la guarda con su conexión)."
+                    properties:
+                      uid: {type: string, example: 3f0b8a62-1c4d-4e8b-9a71-2d5c6e7f8a90}
+                      username: {type: string, example: ana}
                   servers:
                     type: object
                     description: "Si se usa solo (`vscode.exclusive`): la extensión no lo usa junto a otros servidores salvo los de `allowed` (sus identificadores), si una directiva de la organización no dice qué servidores se usan."
@@ -1304,6 +1326,43 @@ paths:
         "403": {$ref: "#/components/responses/AdminForbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
 
+  /api/v1/admin/users/{uid}/blocked:
+    parameters:
+      - {name: uid, in: path, required: true, schema: {type: string}, description: "El `uid` de la cuenta"}
+    put:
+      operationId: adminUsersBlock
+      tags: [Personas]
+      x-scope: admin
+      summary: Bloquear una cuenta un tiempo
+      description: "Desactivada con su motivo y su hora de vuelta (`minutes`; 0 o sin él = hasta desbloquearla): no entra por ningún sitio, se cierran sus sesiones y sus tokens contestan `401` `account_disabled` mientras dure. Llegada su hora, se activa sola. Ya bloqueada, cambia su hora y su motivo. No a la propia ni al último administrador (`400`)."
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                minutes: {type: integer, description: "Cuánto (0 o sin él = hasta desbloquearla)"}
+                reason: {type: string, description: Lo que lee al intentar entrar}
+      responses:
+        "200":
+          description: La cuenta
+          content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    delete:
+      operationId: adminUsersUnblock
+      tags: [Personas]
+      x-scope: admin
+      summary: Desbloquear una cuenta
+      description: Solo una bloqueada (una desactivada por otra cosa se activa con `PATCH`).
+      responses:
+        "204": {description: Desbloqueada (o no lo estaba)}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
   /api/v1/admin/users/{uid}/password:
     parameters:
       - {name: uid, in: path, required: true, schema: {type: string}, description: "El `uid` de la cuenta"}
@@ -2049,6 +2108,10 @@ paths:
                 network: {type: string, description: "Una IP o una red CIDR (`203.0.113.0/24`)"}
                 reason: {type: string}
                 minutes: {type: integer, description: "Solo `ban`: cuánto dura (0 = hasta quitarlo)"}
+                services:
+                  type: array
+                  items: {type: string, enum: [web, dav, api, links]}
+                  description: "Solo `ban`: en qué servicios (sin ella, en todos). Tu propia dirección puedes bloquearla en los que no son la web"
       responses:
         "201":
           description: La regla
@@ -2056,6 +2119,61 @@ paths:
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
+
+  /api/v1/admin/services:
+    get:
+      operationId: adminServicesList
+      tags: [Seguridad]
+      x-scope: admin
+      summary: Los servicios que se pueden cerrar y si lo están
+      description: "WebDAV (`dav`), la API (`api`: `/api/v1`, el canje de `/connect`, cualquier petición con un token) y los enlaces públicos (`links`). La web y esta API de administración no se cierran nunca."
+      responses:
+        "200":
+          description: "`services`"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  services: {type: array, items: {$ref: "#/components/schemas/ServiceClosure"}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+
+  /api/v1/admin/services/{service}/closed:
+    parameters:
+      - {name: service, in: path, required: true, schema: {type: string, enum: [dav, api, links]}}
+    put:
+      operationId: adminServicesClose
+      tags: [Seguridad]
+      x-scope: admin
+      summary: Cerrar un servicio para todos
+      description: "Desde ese momento contesta `503` (`service_closed`) con el motivo y la hora de vuelta, a todos y desde cualquier dirección. Ya cerrado, cambia su motivo y su hora."
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                minutes: {type: integer, description: "Cuánto (0 o sin él = hasta abrirlo)"}
+                reason: {type: string, description: Lo que lee quien llega}
+      responses:
+        "200":
+          description: El servicio
+          content: {application/json: {schema: {$ref: "#/components/schemas/ServiceClosure"}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    delete:
+      operationId: adminServicesOpen
+      tags: [Seguridad]
+      x-scope: admin
+      summary: Abrir un servicio cerrado
+      responses:
+        "204": {description: Abierto (o ya lo estaba)}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
 
   /api/v1/admin/ip-rules/{rule_id}:
     parameters:

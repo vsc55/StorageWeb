@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-12 22:39+0100\n"
+"POT-Creation-Date: 2026-12-13 02:16+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -315,10 +315,12 @@ msgid "There are no blocked or allowed addresses."
 msgstr "No hay direcciones bloqueadas ni permitidas."
 
 #: storageweb/cli/security.py storageweb/web/templates/admin/settings/blocking/_bans.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
 msgid "indefinitely"
 msgstr "indefinidamente"
 
 #: storageweb/cli/security.py storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
 #: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
 #: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
 #: storageweb/web/templates/admin/settings/blocking/_now.html
@@ -349,6 +351,36 @@ msgstr "Desbloquea una IP o red (rescate si te has bloqueado)"
 #, python-format
 msgid "%(num)s block(s) removed (the service notices within 30 seconds)."
 msgstr "%(num)s bloqueo(s) quitado(s) (el servicio lo nota en menos de 30 segundos)."
+
+#: storageweb/cli/security.py
+msgid "IP address or account name"
+msgstr "Dirección IP o nombre de la cuenta"
+
+#: storageweb/cli/security.py
+msgid "Forget every failed attempt"
+msgstr "Olvidar todos los intentos fallidos"
+
+#: storageweb/cli/security.py
+msgid "Let an address or an account slowed down by failed attempts try again (rescue)"
+msgstr "Dejar que una dirección o una cuenta frenadas por intentos fallidos vuelvan a intentarlo (rescate)"
+
+#: storageweb/cli/security.py
+msgid "Every failed attempt forgotten: nobody is slowed down."
+msgstr "Todos los intentos fallidos olvidados: no queda nadie frenado."
+
+#: storageweb/cli/security.py
+msgid "Say which address or account, or --all."
+msgstr "Di qué dirección o cuenta, o --all."
+
+#: storageweb/cli/security.py storageweb/web/views/settings/ips.py
+#, python-format
+msgid "%(name)s can try again."
+msgstr "%(name)s ya puede intentarlo otra vez."
+
+#: storageweb/cli/security.py storageweb/web/views/settings/ips.py
+#, python-format
+msgid "%(name)s was no longer slowed down."
+msgstr "%(name)s ya no estaba frenada."
 
 #: storageweb/cli/security.py storageweb/web/templates/admin/settings/blocking/_allows.html
 msgid "Note"
@@ -805,6 +837,7 @@ msgstr "(plantilla)"
 
 #: storageweb/core/activity.py storageweb/core/audit/page.py storageweb/core/periods.py
 #: storageweb/web/templates/admin/_panels.html
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
 #: storageweb/web/templates/admin/settings/integrity/_pending_review.html
 #: storageweb/web/templates/admin/settings/vscode.html storageweb/web/templates/files/recent.html
 #: storageweb/web/templates/files/trash.html storageweb/web/templates/links/_at_activity.html
@@ -1065,18 +1098,21 @@ msgstr "Tu rol cambió automáticamente: %(name)s"
 msgid "An administrator changed your role to %(name)s"
 msgstr "Un administrador cambió tu rol a %(name)s"
 
-#: storageweb/core/activity.py
+#: storageweb/core/activity.py storageweb/core/ipban/services.py
 msgid "Web"
 msgstr "Web"
 
-#: storageweb/core/activity.py storageweb/core/apps.py storageweb/core/ipban/page.py
-#: storageweb/core/posture.py storageweb/web/templates/admin/overview/security.html
-#: storageweb/web/templates/admin/settings/clients.html storageweb/web/templates/home.html
-#: storageweb/web/views/profile/common.py
-msgid "Network drive"
-msgstr "Unidad de red"
+#: storageweb/core/accounts/page.py storageweb/core/activity.py storageweb/core/apps.py
+#: storageweb/core/ipban/page.py storageweb/core/ipban/services.py storageweb/core/posture.py
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/overview/security.html
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+#: storageweb/web/templates/admin/settings/clients.html
+#: storageweb/web/templates/files/_trash_list_rows.html storageweb/web/templates/home.html
+#: storageweb/web/views/profile/common.py storageweb/web/views/settings/integrity.py
+msgid "WebDAV"
+msgstr "WebDAV"
 
-#: storageweb/core/activity.py storageweb/core/apps.py
+#: storageweb/core/activity.py storageweb/core/apps.py storageweb/core/ipban/services.py
 #: storageweb/web/templates/admin/settings/clients.html
 msgid "API"
 msgstr "API"
@@ -1379,10 +1415,8 @@ msgstr "Sin respuesta."
 
 #: storageweb/core/apps.py
 #, python-format
-msgid "It answers, but not as a network drive (HTTP %(status)s): a proxy in between may be stopping it."
-msgstr ""
-"Contesta, pero no como una unidad de red (HTTP %(status)s): puede que un proxy de por medio la "
-"esté parando."
+msgid "It answers, but not as WebDAV (HTTP %(status)s): a proxy in between may be stopping it."
+msgstr "Contesta, pero no como WebDAV (HTTP %(status)s): puede que un proxy de por medio lo esté parando."
 
 #: storageweb/core/branding.py
 msgid "Violet"
@@ -1807,8 +1841,8 @@ msgid "Your files, also outside the browser"
 msgstr "Tus archivos, también fuera del navegador"
 
 #: storageweb/core/home.py
-msgid "network drive, VS Code, API"
-msgstr "unidad de red, VS Code, API"
+msgid "WebDAV, VS Code, API"
+msgstr "WebDAV, VS Code, API"
 
 #: storageweb/core/home.py
 msgid "My searches"
@@ -2690,8 +2724,8 @@ msgstr "Escribe una ruta absoluta (empieza por / o por una letra de unidad)."
 msgid "Outside the allowed server folders: only what is inside them is listed."
 msgstr "Fuera de las carpetas del servidor permitidas: solo se lista lo que hay dentro de ellas."
 
-#: storageweb/core/people.py storageweb/web/templates/admin/access/folder.html
-#: storageweb/web/templates/admin/settings/auth/_now.html
+#: storageweb/core/accounts/page.py storageweb/core/people.py
+#: storageweb/web/templates/admin/access/folder.html
 msgid "disabled account"
 msgstr "cuenta deshabilitada"
 
@@ -3405,6 +3439,36 @@ msgstr "Borra los trozos de las subidas grandes que nunca se terminaron."
 msgid "Uploads unfinished for more than %(hours)s hours deleted"
 msgstr "Subidas a medias de hace más de %(hours)s horas borradas"
 
+#: storageweb/core/accounts/blocks.py
+msgid "You cannot block your own account."
+msgstr "No puedes bloquear tu propia cuenta."
+
+#: storageweb/core/accounts/blocks.py
+#, python-format
+msgid "%(name)s is already disabled."
+msgstr "%(name)s ya está desactivada."
+
+#: storageweb/core/accounts/blocks.py
+#, python-format
+msgid "Your account is blocked until %(time)s."
+msgstr "Tu cuenta está bloqueada hasta el %(time)s."
+
+#: storageweb/core/accounts/blocks.py
+msgid "Your account is blocked."
+msgstr "Tu cuenta está bloqueada."
+
+#: storageweb/core/accounts/blocks.py storageweb/web/templates/admin/settings/blocking/_accounts.html
+msgid "Blocked accounts"
+msgstr "Cuentas bloqueadas"
+
+#: storageweb/core/accounts/blocks.py
+msgid "Enables again the accounts whose block has ended."
+msgstr "Vuelve a activar las cuentas cuyo bloqueo ha terminado."
+
+#: storageweb/core/accounts/blocks.py
+msgid "Accounts unblocked"
+msgstr "Cuentas desbloqueadas"
+
 #: storageweb/core/accounts/directory.py
 msgid "StorageWeb account"
 msgstr "Cuenta de StorageWeb"
@@ -3538,6 +3602,26 @@ msgstr "Con un proveedor (SSO)"
 #: storageweb/core/accounts/page.py
 msgid "With a user name and password"
 msgstr "Con usuario y contraseña"
+
+#: storageweb/core/accounts/page.py
+msgid "wrong password"
+msgstr "contraseña incorrecta"
+
+#: storageweb/core/accounts/page.py
+msgid "invalid API token"
+msgstr "token de API no válido"
+
+#: storageweb/core/accounts/page.py
+msgid "from a network that is not allowed"
+msgstr "desde una red no permitida"
+
+#: storageweb/core/accounts/page.py
+msgid "account password not allowed (API tokens only)"
+msgstr "contraseña de la cuenta no permitida (solo tokens de API)"
+
+#: storageweb/core/accounts/page.py
+msgid "with two-step verification only API tokens work"
+msgstr "con verificación en dos pasos solo valen tokens de API"
 
 #: storageweb/core/accounts/page.py storageweb/web/templates/admin/settings/auth.html
 msgid "Coming soon"
@@ -3934,6 +4018,51 @@ msgstr "bloqueó la IP %(target)s"
 #, python-format
 msgid "reviewed the block of %(target)s (it stays blocked)"
 msgstr "revisó el bloqueo de %(target)s (sigue bloqueada)"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "unblocked the IP %(target)s"
+msgstr "desbloqueó la IP %(target)s"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "changed how long %(target)s is blocked"
+msgstr "cambió cuánto dura el bloqueo de %(target)s"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "added %(target)s to the allow list"
+msgstr "añadió %(target)s a las permitidas"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "removed %(target)s from the allow list"
+msgstr "quitó %(target)s de las permitidas"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "blocked the account %(target)s"
+msgstr "bloqueó la cuenta %(target)s"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "unblocked the account %(target)s"
+msgstr "desbloqueó la cuenta %(target)s"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "closed %(target)s for everyone"
+msgstr "cerró %(target)s para todos"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "opened %(target)s again"
+msgstr "volvió a abrir %(target)s"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "removed the slowdown of %(target)s"
+msgstr "quitó el freno de %(target)s"
 
 #: storageweb/core/audit/page.py
 msgid "made a backup"
@@ -4494,7 +4623,6 @@ msgstr "En Nextcloud y ownCloud, mejor una contraseña de aplicación (Configura
 
 #: storageweb/core/backends/webdav.py storageweb/web/templates/admin/locations/_views.html
 #: storageweb/web/templates/admin/settings/blocking/_account_stats.html
-#: storageweb/web/templates/admin/settings/blocking/_now.html
 #: storageweb/web/templates/admin/settings/system/_network.html
 #: storageweb/web/templates/profile/profile.html
 msgid "Address"
@@ -4779,7 +4907,8 @@ msgstr "Quedan por comprobar en esta vuelta (hasta 1000)"
 msgid "Extension"
 msgstr "Extensión"
 
-#: storageweb/core/finder/query.py storageweb/web/templates/files/search_duplicates.html
+#: storageweb/core/finder/query.py storageweb/web/templates/admin/settings/blocking/_bans.html
+#: storageweb/web/templates/files/search_duplicates.html
 msgid "In"
 msgstr "En"
 
@@ -5015,6 +5144,34 @@ msgid "Rejected form (CSRF)"
 msgstr "Formulario rechazado (CSRF)"
 
 #: storageweb/core/ipban/page.py
+msgid "Offenses (automatic)"
+msgstr "Faltas (automático)"
+
+#: storageweb/core/ipban/page.py
+msgid "Trap name"
+msgstr "Nombre trampa"
+
+#: storageweb/core/ipban/page.py
+msgid "Many names"
+msgstr "Muchos nombres"
+
+#: storageweb/core/ipban/page.py
+msgid "By hand"
+msgstr "A mano"
+
+#: storageweb/core/ipban/page.py
+msgid "Slowdowns after failures"
+msgstr "Frenos por fallos"
+
+#: storageweb/core/ipban/page.py
+msgid "web sign-in"
+msgstr "entrada en la web"
+
+#: storageweb/core/ipban/page.py
+msgid "link passwords"
+msgstr "contraseñas de enlaces"
+
+#: storageweb/core/ipban/page.py
 msgid "Internet"
 msgstr "Internet"
 
@@ -5165,6 +5322,54 @@ msgstr "Coincide con la lista de permitidas (%(network)s): esas direcciones no s
 #, python-format
 msgid "It undoes a block that is in force: %(network)s."
 msgstr "Deja sin efecto un bloqueo en vigor: %(network)s."
+
+#: storageweb/core/ipban/services.py
+msgid "Public share links"
+msgstr "Enlaces públicos"
+
+#: storageweb/core/ipban/services.py
+msgid "The pages, with the session"
+msgstr "Las páginas, con la sesión"
+
+#: storageweb/core/ipban/services.py
+msgid "/dav: VS Code, mapped drives, rclone"
+msgstr "/dav: VS Code, unidades mapeadas, rclone"
+
+#: storageweb/core/ipban/services.py
+msgid "/api/v1, connecting VS Code, any token"
+msgstr "/api/v1, la conexión de VS Code, cualquier token"
+
+#: storageweb/core/ipban/services.py
+msgid "/s/…: the share links"
+msgstr "/s/…: los enlaces para compartir"
+
+#: storageweb/core/ipban/services.py
+msgid "That service cannot be closed."
+msgstr "Ese servicio no se puede cerrar."
+
+#: storageweb/core/ipban/services.py
+#, python-format
+msgid "%(service)s is closed for now."
+msgstr "Servicio cerrado por ahora: %(service)s."
+
+#: storageweb/core/ipban/services.py storageweb/core/locations/modes.py
+#, python-format
+msgid "Back around %(time)s."
+msgstr "Vuelve hacia el %(time)s."
+
+#: storageweb/core/ipban/services.py storageweb/core/locations/modes.py
+#, python-format
+msgid "Since %(time)s."
+msgstr "Desde el %(time)s."
+
+#: storageweb/core/ipban/services.py
+#, python-format
+msgid "%(service)s is closed"
+msgstr "Servicio cerrado: %(service)s"
+
+#: storageweb/core/ipban/services.py
+msgid "Open it"
+msgstr "Abrirlo"
 
 #: storageweb/core/jobs/dedupe.py storageweb/core/jobs/maintenance.py storageweb/core/jobs/registry.py
 #: storageweb/web/js_messages.py
@@ -5317,6 +5522,7 @@ msgid "Write the name of the folder to confirm."
 msgstr "Escribe el nombre de la carpeta para confirmar."
 
 #: storageweb/core/locations/modes.py storageweb/web/templates/admin/locations/_status.html
+#: storageweb/web/templates/admin/settings/maintenance/_services.html
 msgid "In service"
 msgstr "En servicio"
 
@@ -5336,11 +5542,6 @@ msgid "«%(label)s» is read only for now"
 msgstr "«%(label)s» está en solo lectura por ahora"
 
 #: storageweb/core/locations/modes.py
-#, python-format
-msgid "Back around %(time)s."
-msgstr "Vuelve hacia el %(time)s."
-
-#: storageweb/core/locations/modes.py
 msgid "The return time is not valid."
 msgstr "La hora de vuelta no es válida."
 
@@ -5352,11 +5553,6 @@ msgstr "La hora de vuelta ya ha pasado."
 #, python-format
 msgid "Unknown state: %(mode)s"
 msgstr "Estado desconocido: %(mode)s"
-
-#: storageweb/core/locations/modes.py
-#, python-format
-msgid "Since %(time)s."
-msgstr "Desde el %(time)s."
 
 #: storageweb/core/locations/modes.py storageweb/core/locations/space.py
 msgid "Open the location"
@@ -5415,7 +5611,9 @@ msgstr "Webhook"
 
 #: storageweb/core/notify/events.py storageweb/web/templates/admin/settings/auth/_ways.html
 #: storageweb/web/templates/admin/settings/auth/pam.html
-#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html storageweb/web/views/admin/audit.py
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#: storageweb/web/templates/admin/settings/security.html storageweb/web/views/admin/audit.py
 msgid "Accounts"
 msgstr "Cuentas"
 
@@ -6029,7 +6227,8 @@ msgstr "Sigue pendiente: %(title)s"
 msgid "Now urgent: %(title)s"
 msgstr "Ahora es urgente: %(title)s"
 
-#: storageweb/core/notify/render.py storageweb/web/templates/admin/settings/blocking/_bans.html
+#: storageweb/core/notify/render.py storageweb/web/templates/admin/settings/blocking/_accounts.html
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
 msgid "Since"
 msgstr "Desde"
 
@@ -8510,10 +8709,6 @@ msgstr "Dirección compartida: personas que entraron desde ella (7 días)"
 msgid "Allow personal API tokens"
 msgstr "Permitir tokens de API personales"
 
-#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_drive.html
-msgid "Network drive (WebDAV)"
-msgstr "Unidad de red (WebDAV)"
-
 #: storageweb/settings/fields/security.py storageweb/web/templates/admin/overview/security.html
 #: storageweb/web/templates/admin/settings/apps/_api.html storageweb/web/templates/api_docs.html
 #: storageweb/web/templates/home.html
@@ -10573,6 +10768,7 @@ msgstr "Todavía no coinciden."
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_field_info.html
 #: storageweb/web/templates/admin/settings/_state.html
 #: storageweb/web/templates/admin/settings/auth/sso_test_done.html
+#: storageweb/web/templates/admin/settings/maintenance/_services.html
 #: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/settings/sessions.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/base.html
@@ -11215,6 +11411,7 @@ msgid "Copy the address"
 msgstr "Copiar la dirección"
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
 #: storageweb/web/templates/admin/settings/blocking/_allows.html
 #: storageweb/web/templates/admin/settings/blocking/_bans.html
 #: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
@@ -11479,6 +11676,7 @@ msgstr "Ya existe en el destino"
 #: storageweb/web/templates/admin/overview/zones.html
 #: storageweb/web/templates/admin/settings/auth/_now.html
 #: storageweb/web/templates/admin/settings/auth/_two_step.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
 #: storageweb/web/templates/admin/settings/notifications/_personal.html
 #, python-format
 msgid "%(num)s of %(total)s"
@@ -11754,12 +11952,12 @@ msgstr "Intentos fallidos, direcciones bloqueadas y las permitidas"
 
 #: storageweb/web/nav.py storageweb/web/templates/admin/overview/security.html
 #: storageweb/web/templates/admin/settings/trash.html
-msgid "Applications and API"
-msgstr "Aplicaciones y API"
+msgid "API and WebDAV"
+msgstr "API y WebDAV"
 
 #: storageweb/web/nav.py
-msgid "API tokens, the network drive (WebDAV) and connected applications such as VS Code"
-msgstr "Tokens de API, la unidad de red (WebDAV) y las aplicaciones conectadas como VS Code"
+msgid "API tokens, the administration API, WebDAV and other applications"
+msgstr "Tokens de API, la API de administración, WebDAV y otras aplicaciones"
 
 #: storageweb/web/nav.py
 msgid "What the server sets in the VS Code extension of whoever synchronizes with it"
@@ -11893,10 +12091,6 @@ msgstr "Vulnerab."
 msgid "Log-in"
 msgstr "Entrada"
 
-#: storageweb/web/nav.py
-msgid "Apps & API"
-msgstr "Apps y API"
-
 #: storageweb/web/nav.py storageweb/web/templates/admin/settings/system/_network.html
 msgid "Network"
 msgstr "Red"
@@ -11923,8 +12117,10 @@ msgstr "Info"
 #: storageweb/web/templates/admin/locations/_views.html storageweb/web/templates/admin/roles/list.html
 #: storageweb/web/templates/admin/settings/auth/_ways.html
 #: storageweb/web/templates/admin/settings/backups.html
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
 #: storageweb/web/templates/admin/settings/blocking/_allows.html
 #: storageweb/web/templates/admin/settings/blocking/_bans.html
+#: storageweb/web/templates/admin/settings/maintenance/_services.html
 #: storageweb/web/templates/admin/settings/maintenance/_views.html
 #: storageweb/web/templates/admin/settings/sessions.html
 #: storageweb/web/templates/admin/settings/sharing.html
@@ -12206,9 +12402,15 @@ msgstr "Carpeta compartida no encontrada: %(name)s"
 msgid "«kind» must be «ban» or «allow»."
 msgstr "«kind» tiene que ser «ban» o «allow»."
 
-#: storageweb/web/api/v1/admin/ip_rules.py
+#: storageweb/web/api/v1/admin/ip_rules.py storageweb/web/api/v1/admin/services.py
+#: storageweb/web/api/v1/admin/users.py
 msgid "«minutes» must be a whole number (0 = until removed)."
 msgstr "«minutes» tiene que ser un número entero (0 = hasta quitarlo)."
+
+#: storageweb/web/api/v1/admin/ip_rules.py
+#, python-format
+msgid "«services» must be a list of: %(services)s."
+msgstr "«services» tiene que ser una lista de: %(services)s."
 
 #: storageweb/web/api/v1/admin/maintenance.py
 msgid "«tasks» must be a list of task names."
@@ -12287,8 +12489,12 @@ msgid "API tokens can only be used to list, download and upload files."
 msgstr "Los tokens de API solo sirven para listar, descargar y subir archivos."
 
 #: storageweb/web/guards/current_user.py
-msgid "The network drive is not available from this address."
-msgstr "La unidad de red no está disponible desde esta dirección."
+msgid "WebDAV is not available from this address."
+msgstr "WebDAV no está disponible desde esta dirección."
+
+#: storageweb/web/guards/gates.py
+msgid "Your IP address is blocked for this service. Contact the administrator."
+msgstr "Tu dirección IP está bloqueada para este servicio. Ponte en contacto con el administrador."
 
 #: storageweb/web/guards/gates.py
 msgid "Your IP address is blocked. Contact the administrator."
@@ -12400,7 +12606,6 @@ msgid "Next"
 msgstr "Siguiente"
 
 #: storageweb/web/templates/_pager.html storageweb/web/templates/admin/settings/auth/_ways.html
-#: storageweb/web/templates/admin/settings/blocking/_now.html
 msgid "Last"
 msgstr "Última"
 
@@ -12577,6 +12782,7 @@ msgstr "Volver al inicio"
 #: storageweb/web/templates/admin/settings/auth/local.html
 #: storageweb/web/templates/admin/settings/blocking/_account_stats.html
 #: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
 #: storageweb/web/templates/admin/settings/blocking/_warnings.html
 #: storageweb/web/templates/admin/settings/security_status.html
 #: storageweb/web/templates/admin/settings/vscode/_connect.html
@@ -12670,6 +12876,8 @@ msgstr "Mis tokens"
 
 #: storageweb/web/templates/admin/groups/_import_rows.html
 #: storageweb/web/templates/admin/overview/space.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#: storageweb/web/templates/admin/settings/maintenance/_services.html
 #: storageweb/web/templates/admin/users/_import_rows.html
 #: storageweb/web/templates/files/_search_peek.html storageweb/web/templates/files/_trash_explorer.html
 #: storageweb/web/templates/files/browse.html storageweb/web/templates/home.html
@@ -13554,6 +13762,7 @@ msgstr "Descripción"
 #: storageweb/web/templates/admin/settings/auth/oidc.html
 #: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
 #: storageweb/web/templates/admin/settings/auth/saml.html
+#: storageweb/web/templates/admin/settings/maintenance/_services.html
 #: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/settings/notifications/_email.html
 #: storageweb/web/templates/admin/settings/notifications/_history_tab.html
@@ -15060,7 +15269,6 @@ msgstr "IPs bloqueadas"
 
 #: storageweb/web/templates/admin/overview/security.html
 #: storageweb/web/templates/admin/settings/blocking/_band.html
-#: storageweb/web/templates/admin/settings/blocking/_now.html
 #: storageweb/web/templates/admin/settings/security_status.html
 #, python-format
 msgid "%(num)s automatic"
@@ -15489,6 +15697,7 @@ msgid "Block an IP address"
 msgstr "Bloquear una dirección IP"
 
 #: storageweb/web/templates/admin/overview/zones.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
 #, python-format
 msgid "%(num)s blocked"
 msgid_plural "%(num)s blocked"
@@ -16347,8 +16556,8 @@ msgid "See the backups there"
 msgstr "Ver las copias de allí"
 
 #: storageweb/web/templates/admin/settings/clients.html
-msgid "The last test of the network drive failed"
-msgstr "La última prueba de la unidad de red falló"
+msgid "The last test of WebDAV failed"
+msgstr "La última prueba de WebDAV falló"
 
 #: storageweb/web/templates/admin/settings/clients.html
 #, python-format
@@ -16373,13 +16582,13 @@ msgstr "Escribe un patrón (Thumbs.db, *.tmp, .git/…) y pulsa Intro"
 msgid ""
 "Patterns like those of .gitignore, one per tag (type it and press Enter): «Thumbs.db» or «*.tmp» "
 "anywhere, «.git/» only folders, «/private» from the root of each folder. Upper and lower case are"
-" the same, on every system. They are not listed and cannot be opened or created (web, network "
-"drive and API); the files stay on disk."
+" the same, on every system. They are not listed and cannot be opened or created (web, WebDAV and "
+"API); the files stay on disk."
 msgstr ""
 "Patrones como los de .gitignore, uno por etiqueta (escríbelo y pulsa Intro): «Thumbs.db» o "
 "«*.tmp» en cualquier sitio, «.git/» solo carpetas, «/privado» desde la raíz de cada carpeta. Da "
 "igual mayúsculas que minúsculas, en todos los sistemas. No se listan ni se pueden abrir ni crear "
-"(web, unidad de red y API); los archivos siguen en el disco."
+"(web, WebDAV y API); los archivos siguen en el disco."
 
 #: storageweb/web/templates/admin/settings/files.html
 msgid ""
@@ -16396,13 +16605,12 @@ msgstr "Al día"
 #: storageweb/web/templates/admin/settings/files.html
 msgid ""
 "Open pages of the file browser, Recent and the trash update themselves when something changes: "
-"through the web, the network drive (the VS Code extension), the API or a background job. Only "
-"while the tab is visible; if the person is in the middle of something, they get a notice instead."
+"through the web, WebDAV (the VS Code extension), the API or a background job. Only while the tab "
+"is visible; if the person is in the middle of something, they get a notice instead."
 msgstr ""
 "Las páginas abiertas del explorador, Recientes y la papelera se ponen al día solas cuando algo "
-"cambia: por la web, la unidad de red (la extensión de VS Code), la API o un trabajo en segundo "
-"plano. Solo con la pestaña a la vista; si la persona está a medias de algo, en vez de eso le sale"
-" un aviso."
+"cambia: por la web, WebDAV (la extensión de VS Code), la API o un trabajo en segundo plano. Solo "
+"con la pestaña a la vista; si la persona está a medias de algo, en vez de eso le sale un aviso."
 
 #: storageweb/web/templates/admin/settings/files.html
 msgid "A tiny question that does not walk any folder. 0 = never."
@@ -16502,16 +16710,16 @@ msgstr "Ir al Buscador"
 #, python-format
 msgid ""
 "Between %(window)s, %(num)s file changed, appeared or disappeared outside StorageWeb: none went "
-"through the web, the network drive or the API."
+"through the web, WebDAV or the API."
 msgid_plural ""
 "Between %(window)s, %(num)s files changed, appeared or disappeared outside StorageWeb: none went "
-"through the web, the network drive or the API."
+"through the web, WebDAV or the API."
 msgstr[0] ""
 "Entre las %(window)s, %(num)s archivo cambió, apareció o desapareció fuera de StorageWeb: ninguno"
-" pasó por la web, la unidad de red ni la API."
+" pasó por la web, WebDAV ni la API."
 msgstr[1] ""
 "Entre las %(window)s, %(num)s archivos cambiaron, aparecieron o desaparecieron fuera de "
-"StorageWeb: ninguno pasó por la web, la unidad de red ni la API."
+"StorageWeb: ninguno pasó por la web, WebDAV ni la API."
 
 #: storageweb/web/templates/admin/settings/integrity.html
 #, python-format
@@ -16745,6 +16953,12 @@ msgstr "Qué hace"
 #: storageweb/web/templates/admin/settings/maintenance.html
 msgid "No threads right now."
 msgstr "Ningún hilo ahora mismo."
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#: storageweb/web/templates/admin/settings/maintenance.html
+#: storageweb/web/templates/admin/settings/maintenance/_services.html
+msgid "Services"
+msgstr "Servicios"
 
 #: storageweb/web/templates/admin/settings/maintenance.html
 msgid "Audit entries"
@@ -17097,12 +17311,12 @@ msgstr "las etiquetas del servicio storageweb"
 #: storageweb/web/templates/admin/settings/network.html
 msgid ""
 "Traefik itself needs the entry points web and websecure, the certificate resolver «le», "
-"readTimeout=0 for large uploads through the network drive and the encoded characters allowed: the"
-" full file is packaging/docker/compose.traefik.yaml in the repository."
+"readTimeout=0 for large uploads through WebDAV and the encoded characters allowed: the full file "
+"is packaging/docker/compose.traefik.yaml in the repository."
 msgstr ""
 "Traefik necesita además los puntos de entrada web y websecure, el resolvedor de certificados "
-"«le», readTimeout=0 para las subidas grandes por la unidad de red y los caracteres codificados "
-"permitidos: el fichero completo es packaging/docker/compose.traefik.yaml, en el repositorio."
+"«le», readTimeout=0 para las subidas grandes por WebDAV y los caracteres codificados permitidos: "
+"el fichero completo es packaging/docker/compose.traefik.yaml, en el repositorio."
 
 #: storageweb/web/templates/admin/settings/network.html
 msgid "for the caddy service, next to compose.yaml"
@@ -17596,10 +17810,10 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/quotas.html
 msgid ""
 "Personal and shared folders: what does not fit cannot be uploaded, copied or moved there (web, "
-"API, network drive). Unchecked, quotas only warn."
+"API, WebDAV). Unchecked, quotas only warn."
 msgstr ""
 "Carpetas personales y compartidas: lo que no quepa no se puede subir, copiar ni mover a ellas "
-"(web, API, unidad de red). Desmarcado, las cuotas solo avisan."
+"(web, API, WebDAV). Desmarcado, las cuotas solo avisan."
 
 #: storageweb/web/templates/admin/settings/quotas.html
 msgid ""
@@ -17952,11 +18166,12 @@ msgid_plural "%(num)s automatic blocks to review"
 msgstr[0] "%(num)s bloqueo automático por revisar"
 msgstr[1] "%(num)s bloqueos automáticos por revisar"
 
-#: storageweb/web/templates/admin/settings/security.html
-msgid "Blocked"
-msgstr "Bloqueadas"
-
+#: storageweb/web/templates/admin/settings/audit/_summary.html
 #: storageweb/web/templates/admin/settings/blocking/_now.html
+#: storageweb/web/templates/admin/settings/security.html
+msgid "Addresses"
+msgstr "Direcciones"
+
 #: storageweb/web/templates/admin/settings/security.html
 #: storageweb/web/templates/admin/settings/server_folders.html
 msgid "Allowed"
@@ -18140,8 +18355,8 @@ msgid "Valid API tokens"
 msgstr "Tokens de API vigentes"
 
 #: storageweb/web/templates/admin/settings/security_status.html
-msgid "scripts, apps and network drives"
-msgstr "scripts, aplicaciones y unidades de red"
+msgid "scripts, apps and WebDAV"
+msgstr "scripts, aplicaciones y WebDAV"
 
 #: storageweb/web/templates/admin/settings/security_status.html
 msgid "Backup"
@@ -18174,12 +18389,14 @@ msgstr "Ir"
 msgid "Latest security events"
 msgstr "Últimos sucesos de seguridad"
 
+#: storageweb/web/templates/admin/settings/blocking/_now.html
 #: storageweb/web/templates/admin/settings/security_status.html
 msgid "See the audit log"
 msgstr "Ver la auditoría"
 
 #: storageweb/web/templates/admin/settings/apps/_now.html
 #: storageweb/web/templates/admin/settings/auth/_now.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
 #: storageweb/web/templates/admin/settings/blocking/_warnings.html
 #: storageweb/web/templates/admin/settings/security_status.html
 #, python-format
@@ -18412,18 +18629,15 @@ msgstr "¿Cerrar las sesiones sin actividad desde hace ese tiempo?"
 msgid "Close sessions without activity for more than"
 msgstr "Cerrar las sesiones sin actividad desde hace más de"
 
-#: storageweb/web/templates/admin/settings/blocking/_bans.html
-#: storageweb/web/templates/admin/settings/sessions.html
+#: storageweb/web/templates/admin/settings/sessions.html storageweb/web/views/settings/common.py
 msgid "1 hour"
 msgstr "1 hora"
 
-#: storageweb/web/templates/admin/settings/blocking/_bans.html
-#: storageweb/web/templates/admin/settings/sessions.html
+#: storageweb/web/templates/admin/settings/sessions.html storageweb/web/views/settings/common.py
 msgid "1 day"
 msgstr "1 día"
 
-#: storageweb/web/templates/admin/settings/blocking/_bans.html
-#: storageweb/web/templates/admin/settings/sessions.html
+#: storageweb/web/templates/admin/settings/sessions.html storageweb/web/views/settings/common.py
 msgid "1 week"
 msgstr "1 semana"
 
@@ -18478,8 +18692,8 @@ msgid "Users create them in their profile. Revoking one stops it at once."
 msgstr "Los usuarios los crean en su perfil. Revocar uno lo detiene al momento."
 
 #: storageweb/web/templates/admin/settings/sessions.html
-msgid "Allow or forbid tokens in Security → Applications and API"
-msgstr "Permitir o prohibir tokens en Seguridad → Aplicaciones y API"
+msgid "Allow or forbid tokens in Security → API and WebDAV"
+msgstr "Permitir o prohibir tokens en Seguridad → API y WebDAV"
 
 #: storageweb/web/templates/admin/settings/sessions.html storageweb/web/templates/profile/profile.html
 msgid "Last used"
@@ -18501,8 +18715,8 @@ msgid "There are no API tokens"
 msgstr "No hay tokens de API"
 
 #: storageweb/web/templates/admin/settings/sessions.html
-msgid "People create them in My profile → API tokens, for scripts, the network drive or VS Code."
-msgstr "Cada persona los crea en Mi perfil → Tokens de API, para scripts, la unidad de red o VS Code."
+msgid "People create them in My profile → API tokens, for scripts, WebDAV or VS Code."
+msgstr "Cada persona los crea en Mi perfil → Tokens de API, para scripts, WebDAV o VS Code."
 
 #: storageweb/web/templates/admin/settings/auth/_two_step.html
 #: storageweb/web/templates/admin/settings/sharing.html storageweb/web/templates/links/_filter.html
@@ -18638,13 +18852,13 @@ msgstr "Registros (servicio de Windows)"
 
 #: storageweb/web/templates/admin/settings/trash.html
 msgid ""
-"Deleting (web, network drive, VS Code) moves the file or the folder to the trash of its folder, "
-"in the same storage and invisible, and it can be restored. Off, deleting is for good at once "
-"(what is already in the trash stays until it expires)."
+"Deleting (web, WebDAV, VS Code) moves the file or the folder to the trash of its folder, in the "
+"same storage and invisible, and it can be restored. Off, deleting is for good at once (what is "
+"already in the trash stays until it expires)."
 msgstr ""
-"Borrar (web, unidad de red, VS Code) mueve el archivo o la carpeta a la papelera de su carpeta, "
-"en el mismo almacenamiento e invisible, y se puede restaurar. Desactivada, borrar elimina para "
-"siempre al momento (lo que ya está en la papelera se queda hasta que caduca)."
+"Borrar (web, WebDAV, VS Code) mueve el archivo o la carpeta a la papelera de su carpeta, en el "
+"mismo almacenamiento e invisible, y se puede restaurar. Desactivada, borrar elimina para siempre "
+"al momento (lo que ya está en la papelera se queda hasta que caduca)."
 
 #: storageweb/web/templates/admin/settings/trash.html
 msgid "Each shared folder has its own switch in its record."
@@ -18655,10 +18869,8 @@ msgid "Off: deleting frees the quota at once and restoring needs it to fit."
 msgstr "Desactivado: borrar libera la cuota al momento y para restaurar tiene que caber."
 
 #: storageweb/web/templates/admin/settings/trash.html
-msgid ""
-"What happens to a folder replaced through the network drive (it goes to the trash or not) is set "
-"in"
-msgstr "Qué pasa con una carpeta reemplazada por la unidad de red (si va a la papelera o no) se elige en"
+msgid "What happens to a folder replaced through WebDAV (it goes to the trash or not) is set in"
+msgstr "Qué pasa con una carpeta reemplazada por WebDAV (si va a la papelera o no) se elige en"
 
 #: storageweb/web/templates/admin/settings/trash.html
 msgid ""
@@ -19260,10 +19472,10 @@ msgstr "Carpetas grandes"
 #: storageweb/web/templates/admin/settings/appearance/_folders.html
 msgid ""
 "How many items are drawn at once and what happens with the rest. In all three, the filter of the "
-"folder searches among all of them; the API and the network drive always list the whole folder."
+"folder searches among all of them; the API and WebDAV always list the whole folder."
 msgstr ""
 "Cuántos elementos se pintan de una vez y qué pasa con el resto. En los tres, el filtro de la "
-"carpeta busca entre todos; la API y la unidad de red listan siempre la carpeta entera."
+"carpeta busca entre todos; la API y WebDAV listan siempre la carpeta entera."
 
 #: storageweb/web/templates/admin/settings/appearance/_folders.html
 msgid "At once"
@@ -19348,11 +19560,11 @@ msgstr "Archivos con punto"
 
 #: storageweb/web/templates/admin/settings/appearance/_folders.html
 msgid ""
-"Those that start with a dot (.env, .git…), on the web. The network drive and VS Code always show "
-"them. Not to be confused with «Hidden for everyone», which are seen nowhere."
+"Those that start with a dot (.env, .git…), on the web. WebDAV and VS Code always show them. Not "
+"to be confused with «Hidden for everyone», which are seen nowhere."
 msgstr ""
-"Los que empiezan por punto (.env, .git…), en la web. La unidad de red y VS Code los muestran "
-"siempre. No es lo mismo que «Ocultos para todos», que no se ven en ningún sitio."
+"Los que empiezan por punto (.env, .git…), en la web. WebDAV y VS Code los muestran siempre. No es"
+" lo mismo que «Ocultos para todos», que no se ven en ningún sitio."
 
 #: storageweb/web/templates/admin/settings/appearance/_folders.html
 msgid "Show them on the web"
@@ -19522,14 +19734,12 @@ msgid "Personal tokens"
 msgstr "Tokens personales"
 
 #: storageweb/web/templates/admin/settings/apps/_api.html
-msgid ""
-"Each person creates them in My profile → API tokens for their scripts, the network drive or VS "
-"Code."
-msgstr "Cada persona los crea en Mi perfil → Tokens de API para sus scripts, la unidad de red o VS Code."
+msgid "Each person creates them in My profile → API tokens for their scripts, WebDAV or VS Code."
+msgstr "Cada persona los crea en Mi perfil → Tokens de API para sus scripts, WebDAV o VS Code."
 
 #: storageweb/web/templates/admin/settings/apps/_api.html
-msgid "Off, no token works: neither scripts, nor the network drive with a token, nor VS Code."
-msgstr "Apagado, no vale ningún token: ni los scripts, ni la unidad de red con token, ni VS Code."
+msgid "Off, no token works: neither scripts, nor WebDAV with a token, nor VS Code."
+msgstr "Apagado, no vale ningún token: ni los scripts, ni WebDAV con token, ni VS Code."
 
 #: storageweb/web/templates/admin/settings/apps/_api.html
 msgid ""
@@ -19667,20 +19877,20 @@ msgid "The folders the token can enter; the rest of the API, in the explorer."
 msgstr "Las carpetas en las que puede entrar el token; el resto de la API, en el explorador."
 
 #: storageweb/web/templates/admin/settings/apps/_band.html
-msgid "API and network drive on"
-msgstr "API y unidad de red encendidas"
+msgid "API and WebDAV on"
+msgstr "API y WebDAV encendidos"
 
 #: storageweb/web/templates/admin/settings/apps/_band.html
-msgid "API on, network drive off"
-msgstr "API encendida, unidad de red apagada"
+msgid "API on, WebDAV off"
+msgstr "API encendida, WebDAV apagado"
 
 #: storageweb/web/templates/admin/settings/apps/_band.html
-msgid "Network drive on, API tokens off"
-msgstr "Unidad de red encendida, tokens de API apagados"
+msgid "WebDAV on, API tokens off"
+msgstr "WebDAV encendido, tokens de API apagados"
 
 #: storageweb/web/templates/admin/settings/apps/_band.html
-msgid "API tokens and network drive off"
-msgstr "Tokens de API y unidad de red apagados"
+msgid "API tokens and WebDAV off"
+msgstr "Tokens de API y WebDAV apagados"
 
 #: storageweb/web/templates/admin/settings/apps/_band.html
 #, python-format
@@ -19706,14 +19916,14 @@ msgstr[1] "%(num)s equipos con VS Code"
 
 #: storageweb/web/templates/admin/settings/apps/_band.html
 #, python-format
-msgid "%(num)s operation through the network drive in 24 h"
-msgid_plural "%(num)s operations through the network drive in 24 h"
-msgstr[0] "%(num)s operación por la unidad de red en 24 h"
-msgstr[1] "%(num)s operaciones por la unidad de red en 24 h"
+msgid "%(num)s operation through WebDAV in 24 h"
+msgid_plural "%(num)s operations through WebDAV in 24 h"
+msgstr[0] "%(num)s operación por WebDAV en 24 h"
+msgstr[1] "%(num)s operaciones por WebDAV en 24 h"
 
 #: storageweb/web/templates/admin/settings/apps/_band.html
-msgid "the last test of the network drive failed"
-msgstr "la última prueba de la unidad de red falló"
+msgid "the last test of WebDAV failed"
+msgstr "la última prueba de WebDAV falló"
 
 #: storageweb/web/templates/admin/settings/apps/_band.html
 #: storageweb/web/templates/admin/settings/system/_components.html
@@ -19734,8 +19944,8 @@ msgid "Test the connection"
 msgstr "Probar la conexión"
 
 #: storageweb/web/templates/admin/settings/apps/_drive.html
-msgid "Address of the network drive"
-msgstr "Dirección de la unidad de red"
+msgid "Address of WebDAV"
+msgstr "Dirección de WebDAV"
 
 #: storageweb/web/templates/admin/settings/apps/_drive.html
 msgid "File Explorer → This PC → Map network drive."
@@ -19815,10 +20025,8 @@ msgstr ""
 " limitar a lectura, y los usuarios de Entra ID solo tienen tokens."
 
 #: storageweb/web/templates/admin/settings/apps/_drive.html
-msgid ""
-"Through the network drive things are seen and downloaded, but nothing changes (the web stays the "
-"same)."
-msgstr "Por la unidad de red se ve y se descarga, pero no se cambia nada (la web sigue igual)."
+msgid "Through WebDAV things are seen and downloaded, but nothing changes (the web stays the same)."
+msgstr "Por WebDAV se ve y se descarga, pero no se cambia nada (la web sigue igual)."
 
 #: storageweb/web/templates/admin/settings/apps/_drive.html
 msgid ""
@@ -19830,13 +20038,13 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/apps/_drive.html
 msgid ""
-"Moving or copying onto a folder with the same name and choosing Replace (network drive, VS Code) "
-"removes it with everything inside. On: it goes to the trash; off: it is deleted for good. "
-"Overwritten files never go to the trash."
+"Moving or copying onto a folder with the same name and choosing Replace (WebDAV, VS Code) removes"
+" it with everything inside. On: it goes to the trash; off: it is deleted for good. Overwritten "
+"files never go to the trash."
 msgstr ""
-"Mover o copiar encima de una carpeta con el mismo nombre y elegir Reemplazar (unidad de red, VS "
-"Code) la quita con todo lo que tiene dentro. Encendido: va a la papelera; apagado: se elimina "
-"para siempre. Los archivos sobrescritos no van nunca a la papelera."
+"Mover o copiar encima de una carpeta con el mismo nombre y elegir Reemplazar (WebDAV, VS Code) la"
+" quita con todo lo que tiene dentro. Encendido: va a la papelera; apagado: se elimina para "
+"siempre. Los archivos sobrescritos no van nunca a la papelera."
 
 #: storageweb/web/templates/admin/settings/apps/_now.html
 msgid "Valid tokens"
@@ -19940,11 +20148,11 @@ msgstr "Nadie usó un token en este periodo."
 
 #: storageweb/web/templates/admin/settings/apps/_now.html
 msgid ""
-"By the program each token was used with last (only tokens: an account password on the network "
-"drive does not count)."
+"By the program each token was used with last (only tokens: an account password on WebDAV does not"
+" count)."
 msgstr ""
 "Por el programa con el que se usó cada token la última vez (solo tokens: la contraseña de una "
-"cuenta en la unidad de red no cuenta)."
+"cuenta en WebDAV no cuenta)."
 
 #: storageweb/web/templates/admin/settings/apps/_now.html
 #: storageweb/web/templates/admin/settings/vscode/_now.html
@@ -19956,8 +20164,8 @@ msgid "All of them in People → Sessions and tokens"
 msgstr "Todos en Personas → Sesiones y tokens"
 
 #: storageweb/web/templates/admin/settings/apps/_now.html
-msgid "network drive with the account password"
-msgstr "unidad de red con la contraseña de la cuenta"
+msgid "WebDAV with the account password"
+msgstr "WebDAV con la contraseña de la cuenta"
 
 #: storageweb/web/templates/admin/settings/apps/_now.html
 msgid "token created from the browser"
@@ -19996,11 +20204,11 @@ msgstr "Lo de VS Code, en su página"
 
 #: storageweb/web/templates/admin/settings/apps/_now.html
 msgid ""
-"Only data: the tokens and the audit log (what the programs did; listing folders through the "
-"network drive is not recorded). Nothing here changes anything."
+"Only data: the tokens and the audit log (what the programs did; listing folders through WebDAV is"
+" not recorded). Nothing here changes anything."
 msgstr ""
-"Solo datos: los tokens y la auditoría (lo que hicieron los programas; listar carpetas por la "
-"unidad de red no se apunta). Nada de aquí cambia nada."
+"Solo datos: los tokens y la auditoría (lo que hicieron los programas; listar carpetas por WebDAV "
+"no se apunta). Nada de aquí cambia nada."
 
 #: storageweb/web/templates/admin/settings/audit/_band.html
 #: storageweb/web/templates/admin/settings/audit/_settings.html
@@ -20121,6 +20329,7 @@ msgid "With the filters you have on."
 msgstr "Con los filtros que tengas puestos."
 
 #: storageweb/web/templates/admin/settings/audit/_log.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
 #: storageweb/web/templates/admin/settings/integrity/_pending_review.html
 #: storageweb/web/templates/admin/settings/vulnerabilities/_status.html
 #: storageweb/web/views/admin/audit.py
@@ -20453,11 +20662,6 @@ msgstr[1] "%(num)s errores o más"
 #, python-format
 msgid "the most: %(name)s (%(num)s)"
 msgstr "quien más: %(name)s (%(num)s)"
-
-#: storageweb/web/templates/admin/settings/audit/_summary.html
-#: storageweb/web/templates/admin/settings/blocking/_now.html
-msgid "Addresses"
-msgstr "Direcciones"
 
 #: storageweb/web/templates/admin/settings/audit/_summary.html
 #, python-format
@@ -20896,32 +21100,12 @@ msgstr "Últimas entradas"
 msgid "See them in the audit log"
 msgstr "Verlas en la auditoría"
 
-#: storageweb/web/templates/admin/settings/auth/_now.html
-msgid "wrong password"
-msgstr "contraseña incorrecta"
-
-#: storageweb/web/templates/admin/settings/auth/_now.html
-msgid "from a network that is not allowed"
-msgstr "desde una red no permitida"
-
-#: storageweb/web/templates/admin/settings/auth/_now.html
-msgid "account password not allowed (API tokens only)"
-msgstr "contraseña de la cuenta no permitida (solo tokens de API)"
-
-#: storageweb/web/templates/admin/settings/auth/_now.html
-msgid "with two-step verification only API tokens work"
-msgstr "con verificación en dos pasos solo valen tokens de API"
-
-#: storageweb/web/templates/admin/settings/auth/_now.html
-#: storageweb/web/templates/files/_trash_list_rows.html storageweb/web/views/settings/integrity.py
-msgid "network drive"
-msgstr "unidad de red"
-
-#: storageweb/web/templates/admin/settings/auth/_now.html
+#: storageweb/web/templates/admin/settings/auth/_now.html storageweb/web/views/settings/ips.py
 msgid "wrong code"
 msgstr "código incorrecto"
 
 #: storageweb/web/templates/admin/settings/auth/_now.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
 #, python-format
 msgid "%(name)s failed once"
 msgid_plural "%(name)s failed %(num)s times"
@@ -20929,11 +21113,13 @@ msgstr[0] "%(name)s falló una vez"
 msgstr[1] "%(name)s falló %(num)s veces"
 
 #: storageweb/web/templates/admin/settings/auth/_now.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
 #, python-format
 msgid "Failed attempt as %(name)s"
 msgstr "Intento fallido como %(name)s"
 
 #: storageweb/web/templates/admin/settings/auth/_now.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
 #, python-format
 msgid "the address ended up blocked at %(time)s"
 msgstr "la dirección terminó bloqueada a las %(time)s"
@@ -21523,13 +21709,13 @@ msgid ""
 "A code from an authenticator app (TOTP) or a passkey besides the password, for local and system "
 "(PAM) accounts; Microsoft Entra ID accounts use Microsoft's own. Whoever has it on uses it "
 "always; whoever must have it and does not sets it up on their next sign-in, so turning this on "
-"never locks anyone out. With it, the network drive only accepts API tokens."
+"never locks anyone out. With it, WebDAV only accepts API tokens."
 msgstr ""
 "Un código de una aplicación de autenticación (TOTP) o una passkey además de la contraseña, para "
 "las cuentas locales y del sistema (PAM); las de Microsoft Entra ID usan la de Microsoft. Quien la"
 " tiene activada la usa siempre; quien debe tenerla y no la tiene la configura al iniciar sesión "
-"la próxima vez, así que activar esto nunca deja fuera a nadie. Con ella, la unidad de red solo "
-"acepta tokens de API."
+"la próxima vez, así que activar esto nunca deja fuera a nadie. Con ella, WebDAV solo acepta "
+"tokens de API."
 
 #: storageweb/web/templates/admin/settings/auth/_two_step.html
 msgid "They owe it:"
@@ -22414,11 +22600,11 @@ msgstr "si se desactiva, solo entran usuarios de Entra dados de alta antes por u
 
 #: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
 msgid ""
-"Accounts that can get in without going through Microsoft (open session, API tokens, network "
-"drive, VS Code) are checked by the maintenance task"
+"Accounts that can get in without going through Microsoft (open session, API tokens, WebDAV, VS "
+"Code) are checked by the maintenance task"
 msgstr ""
-"Las cuentas que pueden entrar sin pasar por Microsoft (sesión abierta, tokens de API, unidad de "
-"red, VS Code) se revisan con la tarea de mantenimiento"
+"Las cuentas que pueden entrar sin pasar por Microsoft (sesión abierta, tokens de API, WebDAV, VS "
+"Code) se revisan con la tarea de mantenimiento"
 
 #: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
 msgid ""
@@ -22784,7 +22970,7 @@ msgid "Someone is guessing user names"
 msgstr "Alguien está probando nombres de usuario"
 
 #: storageweb/web/templates/admin/settings/blocking/_account_stats.html
-#: storageweb/web/templates/admin/settings/blocking/_now.html
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
 #, python-format
 msgid "blocked: %(num)s minute left"
 msgid_plural "blocked: %(num)s minutes left"
@@ -22792,7 +22978,7 @@ msgstr[0] "bloqueada: le queda %(num)s minuto"
 msgstr[1] "bloqueada: le quedan %(num)s minutos"
 
 #: storageweb/web/templates/admin/settings/blocking/_account_stats.html
-#: storageweb/web/templates/admin/settings/blocking/_now.html
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
 #, python-format
 msgid "waits %(num)s second before the next attempt"
 msgid_plural "waits %(num)s seconds before the next attempt"
@@ -22827,6 +23013,7 @@ msgid "From which addresses"
 msgstr "Desde qué direcciones"
 
 #: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
 #: storageweb/web/templates/admin/settings/vscode/_device.html
 #, python-format
 msgid "%(num)s address"
@@ -22836,7 +23023,6 @@ msgstr[1] "%(num)s direcciones"
 
 #: storageweb/web/templates/admin/settings/blocking/_account_stats.html
 #: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
-#: storageweb/web/templates/admin/settings/blocking/_now.html
 msgid "Failures"
 msgstr "Fallos"
 
@@ -22867,6 +23053,138 @@ msgstr[1] "%(num)s intentos mientras estaba bloqueada"
 msgid "Nothing about its security in the audit log"
 msgstr "Nada sobre su seguridad en la auditoría"
 
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#: storageweb/web/templates/admin/settings/notifications/_email.html
+#: storageweb/web/templates/admin/users/form.html storageweb/web/views/profile/common.py
+msgid "Account"
+msgstr "Cuenta"
+
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
+msgid "Its user name"
+msgstr "Su nombre de usuario"
+
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+#: storageweb/web/templates/admin/settings/maintenance/_services.html
+#: storageweb/web/templates/admin/settings/system/_components.html
+msgid "For"
+msgstr "Para"
+
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+#: storageweb/web/templates/admin/settings/maintenance/_services.html
+msgid "Duration"
+msgstr "Duración"
+
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+#: storageweb/web/templates/admin/settings/maintenance/_services.html
+msgid "Reason (optional)"
+msgstr "Motivo (opcional)"
+
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
+msgid "Leaked password, under review…"
+msgstr "Contraseña filtrada, en revisión…"
+
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "Block"
+msgstr "Bloquear"
+
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
+#: storageweb/web/templates/admin/settings/blocking/_allows.html
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "The list is empty: nothing to export"
+msgstr "La lista está vacía: no hay nada que exportar"
+
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+#: storageweb/web/templates/admin/settings/maintenance/_services.html
+msgid "Reason"
+msgstr "Motivo"
+
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "Blocked by"
+msgstr "Puesta por"
+
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+#: storageweb/web/templates/admin/settings/maintenance/_services.html
+msgid "Until"
+msgstr "Hasta"
+
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "slowed down"
+msgstr "frenada"
+
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#, python-format
+msgid "%(num)s failed attempt"
+msgid_plural "%(num)s failed attempts"
+msgstr[0] "%(num)s intento fallido"
+msgstr[1] "%(num)s intentos fallidos"
+
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "It passes by itself; nobody put it."
+msgstr "Se pasa solo; nadie lo puso."
+
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "failed attempts"
+msgstr "intentos fallidos"
+
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "Statistics of this account"
+msgstr "Estadísticas de esta cuenta"
+
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "Remove the slowdown"
+msgstr "Quitar el freno"
+
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "until it is unblocked"
+msgstr "hasta que la desbloqueen"
+
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "Unblock"
+msgstr "Desbloquear"
+
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
+msgid "No account is blocked"
+msgstr "No hay ninguna cuenta bloqueada"
+
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
+msgid ""
+"Block one above for a while, or it is slowed down here by itself after too many failed attempts "
+"(Rules tab)."
+msgstr ""
+"Bloquea una arriba un tiempo, o se frena aquí sola tras demasiados intentos fallidos (pestaña "
+"Reglas)."
+
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
+msgid ""
+"A blocked account cannot sign in anywhere (web, WebDAV, its API tokens, its share links) and is "
+"told why and until when; it comes back by itself at its time. Rescue from the server: storageweb-"
+"admin user-enable or throttle-release"
+msgstr ""
+"Una cuenta bloqueada no entra por ningún sitio (la web, WebDAV, sus tokens de API, sus enlaces) y"
+" se le dice por qué y hasta cuándo; vuelve sola a su hora. Rescate desde el servidor: storageweb-"
+"admin user-enable o throttle-release"
+
 #: storageweb/web/templates/admin/settings/blocking/_allows.html
 #: storageweb/web/templates/admin/settings/blocking/_bans.html
 msgid "Address or network"
@@ -22896,11 +23214,6 @@ msgstr "Mi dirección"
 #: storageweb/web/templates/admin/settings/blocking/_allows.html
 msgid "Add it"
 msgstr "Añadirla"
-
-#: storageweb/web/templates/admin/settings/blocking/_allows.html
-#: storageweb/web/templates/admin/settings/blocking/_bans.html
-msgid "The list is empty: nothing to export"
-msgstr "La lista está vacía: no hay nada que exportar"
 
 #: storageweb/web/templates/admin/settings/blocking/_allows.html
 msgid "Added by"
@@ -22990,10 +23303,29 @@ msgstr[1] "%(num)s intentos fallidos en 24 h"
 
 #: storageweb/web/templates/admin/settings/blocking/_band.html
 #, python-format
+msgid "%(num)s address slowed down now"
+msgid_plural "%(num)s addresses slowed down now"
+msgstr[0] "%(num)s dirección frenada ahora"
+msgstr[1] "%(num)s direcciones frenadas ahora"
+
+#: storageweb/web/templates/admin/settings/blocking/_band.html storageweb/web/views/settings/ips.py
+#, python-format
 msgid "%(num)s account slowed down now"
 msgid_plural "%(num)s accounts slowed down now"
 msgstr[0] "%(num)s cuenta frenada ahora"
 msgstr[1] "%(num)s cuentas frenadas ahora"
+
+#: storageweb/web/templates/admin/settings/blocking/_band.html storageweb/web/views/settings/ips.py
+#, python-format
+msgid "%(num)s account blocked"
+msgid_plural "%(num)s accounts blocked"
+msgstr[0] "%(num)s cuenta bloqueada"
+msgstr[1] "%(num)s cuentas bloqueadas"
+
+#: storageweb/web/templates/admin/settings/blocking/_band.html
+#, python-format
+msgid "%(service)s closed"
+msgstr "servicio cerrado: %(service)s"
 
 #: storageweb/web/templates/admin/settings/blocking/_band.html
 msgid "addresses with many offenses are not blocked by themselves: turn it on in the Rules tab"
@@ -23008,42 +23340,14 @@ msgid "203.0.113.7 or 198.51.100.0/24; several, with commas"
 msgstr "203.0.113.7 o 198.51.100.0/24; varias, con comas"
 
 #: storageweb/web/templates/admin/settings/blocking/_bans.html
-#: storageweb/web/templates/admin/settings/system/_components.html
-msgid "For"
-msgstr "Para"
-
-#: storageweb/web/templates/admin/settings/blocking/_bans.html
-msgid "Duration"
-msgstr "Duración"
-
-#: storageweb/web/templates/admin/settings/blocking/_bans.html
-#: storageweb/web/templates/admin/settings/vulnerabilities/_libraries.html
-msgid "Always"
-msgstr "Siempre"
-
-#: storageweb/web/templates/admin/settings/blocking/_bans.html
-msgid "Reason (optional)"
-msgstr "Motivo (opcional)"
-
-#: storageweb/web/templates/admin/settings/blocking/_bans.html
 msgid "Port scan, abuse…"
 msgstr "Escaneo de puertos, abuso…"
 
 #: storageweb/web/templates/admin/settings/blocking/_bans.html
-msgid "Block"
-msgstr "Bloquear"
-
-#: storageweb/web/templates/admin/settings/blocking/_bans.html
-msgid "Reason"
-msgstr "Motivo"
-
-#: storageweb/web/templates/admin/settings/blocking/_bans.html
-msgid "Blocked by"
-msgstr "Puesta por"
-
-#: storageweb/web/templates/admin/settings/blocking/_bans.html
-msgid "Until"
-msgstr "Hasta"
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#, python-format
+msgid "only in: %(services)s"
+msgstr "solo en: %(services)s"
 
 #: storageweb/web/templates/admin/settings/blocking/_bans.html
 #: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
@@ -23057,7 +23361,7 @@ msgstr "Revisada por %(who)s, %(when)s"
 
 #: storageweb/web/templates/admin/settings/blocking/_bans.html
 #: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
-#: storageweb/web/templates/admin/settings/blocking/_now.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html storageweb/web/views/settings/ips.py
 msgid "automatic"
 msgstr "automático"
 
@@ -23091,10 +23395,6 @@ msgstr "automáticamente"
 #, python-format
 msgid "Unblock %(network)s"
 msgstr "Desbloquear %(network)s"
-
-#: storageweb/web/templates/admin/settings/blocking/_bans.html
-msgid "Unblock"
-msgstr "Desbloquear"
 
 #: storageweb/web/templates/admin/settings/blocking/_bans.html
 msgid "No address is blocked"
@@ -23227,20 +23527,8 @@ msgstr[0] "%(num)s nombre probado"
 msgstr[1] "%(num)s nombres probados"
 
 #: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
-#: storageweb/web/templates/admin/settings/blocking/_now.html
-#: storageweb/web/templates/admin/settings/notifications/_email.html
-#: storageweb/web/templates/admin/users/form.html storageweb/web/views/profile/common.py
-msgid "Account"
-msgstr "Cuenta"
-
-#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
 msgid "Point at it to see its failures in the chart"
 msgstr "Pasa por encima para ver sus fallos en el gráfico"
-
-#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
-#: storageweb/web/templates/admin/settings/blocking/_now.html
-msgid "Statistics of this account"
-msgstr "Estadísticas de esta cuenta"
 
 #: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
 #: storageweb/web/templates/admin/settings/blocking/_now.html
@@ -23307,27 +23595,84 @@ msgid "It was never blocked or allowed"
 msgstr "Nunca se bloqueó ni se permitió"
 
 #: storageweb/web/templates/admin/settings/blocking/_now.html
-msgid "Blocked now"
-msgstr "Bloqueadas ahora"
+#, python-format
+msgid "web %(web)s · WebDAV %(dav)s · links %(links)s"
+msgstr "web %(web)s · WebDAV %(dav)s · enlaces %(links)s"
 
 #: storageweb/web/templates/admin/settings/blocking/_now.html
 #, python-format
-msgid "in %(period)s · from %(num)s address"
-msgid_plural "in %(period)s · from %(num)s addresses"
-msgstr[0] "en %(period)s · desde %(num)s dirección"
-msgstr[1] "en %(period)s · desde %(num)s direcciones"
+msgid "%(num)s slowed down"
+msgid_plural "%(num)s slowed down"
+msgstr[0] "%(num)s frenada"
+msgstr[1] "%(num)s frenadas"
 
 #: storageweb/web/templates/admin/settings/blocking/_now.html
-msgid "Accounts slowed down now"
-msgstr "Cuentas frenadas ahora"
+#, python-format
+msgid "%(num)s closed"
+msgid_plural "%(num)s closed"
+msgstr[0] "%(num)s cerrado"
+msgstr[1] "%(num)s cerrados"
 
 #: storageweb/web/templates/admin/settings/blocking/_now.html
-msgid "none: everyone can try"
-msgstr "ninguna: todas pueden intentarlo"
+msgid "all in service"
+msgstr "todos en servicio"
 
 #: storageweb/web/templates/admin/settings/blocking/_now.html
-msgid "never blocked"
-msgstr "nunca se bloquean"
+msgid "Active now"
+msgstr "Activo ahora"
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "What keeps anyone from signing in at this moment"
+msgstr "Lo que impide entrar en este momento"
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#: storageweb/web/templates/admin/settings/maintenance/_services.html
+msgid "Closed"
+msgstr "Cerrado"
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#, python-format
+msgid "back around %(time)s"
+msgstr "vuelve hacia el %(time)s"
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#: storageweb/web/templates/admin/settings/maintenance/_services.html
+msgid "until you open it"
+msgstr "hasta que lo abras"
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#, python-format
+msgid "until %(time)s"
+msgstr "hasta el %(time)s"
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#, python-format
+msgid "%(num)s minute left"
+msgid_plural "%(num)s minutes left"
+msgstr[0] "queda %(num)s minuto"
+msgstr[1] "quedan %(num)s minutos"
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#, python-format
+msgid "%(num)s second left"
+msgid_plural "%(num)s seconds left"
+msgstr[0] "queda %(num)s segundo"
+msgstr[1] "quedan %(num)s segundos"
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#, python-format
+msgid "and %(num)s more, in their tabs"
+msgid_plural "and %(num)s more, in their tabs"
+msgstr[0] "y %(num)s más, en su pestaña"
+msgstr[1] "y %(num)s más, en sus pestañas"
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid ""
+"Nothing keeps anyone from signing in now: no address or account blocked or slowed down, and every"
+" service in service."
+msgstr ""
+"Nada impide entrar ahora: ninguna dirección ni cuenta bloqueada o frenada, y todos los servicios "
+"en servicio."
 
 #: storageweb/web/templates/admin/settings/blocking/_now.html
 msgid "Failed sign-ins by type"
@@ -23343,8 +23688,45 @@ msgid "an address was blocked"
 msgstr "se bloqueó una dirección"
 
 #: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "From:"
+msgstr "De dónde:"
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "Why it blocks"
+msgstr "Por qué se bloquea"
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#, python-format
+msgid "Repeat offenders: %(num)s"
+msgstr "Reincidentes: %(num)s"
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "By service"
+msgstr "Por servicio"
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "closed"
+msgstr "cerrado"
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "failures in the period · blocks or slowdowns now"
+msgstr "fallos en el periodo · bloqueos o frenos ahora"
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
 msgid "Accounts tried the most"
 msgstr "Cuentas más intentadas"
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "Show the names that do not exist"
+msgstr "Mostrar los nombres que no existen"
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "Showing all"
+msgstr "Mostrando todas"
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "Showing only the ones that exist"
+msgstr "Mostrando solo las que existen"
 
 #: storageweb/web/templates/admin/settings/blocking/_now.html
 msgid "Nobody failed to sign in"
@@ -23353,6 +23735,10 @@ msgstr "Nadie ha fallado al entrar"
 #: storageweb/web/templates/admin/settings/blocking/_now.html
 msgid "Addresses with most failed sign-ins"
 msgstr "Direcciones con más intentos fallidos"
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "Where they come from"
+msgstr "De dónde vienen"
 
 #: storageweb/web/templates/admin/settings/blocking/_now.html
 msgid "People signed in well from it: the stricter rules do not apply to it"
@@ -23370,16 +23756,34 @@ msgid "No failed sign-ins in this period"
 msgstr "Ningún intento fallido en este periodo"
 
 #: storageweb/web/templates/admin/settings/blocking/_now.html
-msgid "Where they come from"
-msgstr "De dónde vienen"
+#, python-format
+msgid "%(name)s: %(num)s attempt refused by a slowdown"
+msgid_plural "%(name)s: %(num)s attempts refused by a slowdown"
+msgstr[0] "%(name)s: %(num)s intento rechazado por un freno"
+msgstr[1] "%(name)s: %(num)s intentos rechazados por un freno"
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#, python-format
+msgid "then %(num)s attempt refused by a slowdown"
+msgid_plural "then %(num)s attempts refused by a slowdown"
+msgstr[0] "luego %(num)s intento rechazado por un freno"
+msgstr[1] "luego %(num)s intentos rechazados por un freno"
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "Nothing happened in this period"
+msgstr "No pasó nada en este periodo"
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "No failed sign-ins and nothing was blocked or unblocked."
+msgstr "Ningún intento fallido y nada se bloqueó ni desbloqueó."
 
 #: storageweb/web/templates/admin/settings/blocking/_now.html
 msgid ""
-"Only data: the audit log of the period and the accounts the server is slowing down now (kept in "
-"memory: a restart forgets them). Nothing here changes anything."
+"Only data, except the buttons of «Active now»: the audit log of the period and what is blocked or"
+" slowed down now."
 msgstr ""
-"Solo datos: la auditoría del periodo y las cuentas que el servidor está frenando ahora (en "
-"memoria: al reiniciar se olvidan). Aquí no se cambia nada."
+"Solo datos, salvo los botones de «Activo ahora»: la auditoría del periodo y lo que está bloqueado"
+" o frenado ahora."
 
 #: storageweb/web/templates/admin/settings/blocking/_warnings.html
 #, python-format
@@ -23625,14 +24029,14 @@ msgstr "Es correcto"
 #: storageweb/web/templates/admin/settings/integrity/_pending_review.html
 msgid ""
 "While they are to review, those files are in quarantine: nobody, administrators included, can "
-"open, download, edit, move, copy, rename or delete them, from the web, the network drive, the "
-"API, VS Code or a share link. «It is correct» releases them; for one that no longer matches, its "
-"fingerprint of now becomes the good one."
+"open, download, edit, move, copy, rename or delete them, from the web, WebDAV, the API, VS Code "
+"or a share link. «It is correct» releases them; for one that no longer matches, its fingerprint "
+"of now becomes the good one."
 msgstr ""
 "Mientras estén por revisar, esos archivos están en cuarentena: nadie, tampoco los "
 "administradores, los puede abrir, descargar, editar, mover, copiar, renombrar ni borrar, ni por "
-"la web, ni por la unidad de red, la API, VS Code o un enlace compartido. «Es correcto» los "
-"libera; de uno que ya no coincidía, su huella de ahora pasa a ser la buena."
+"la web, ni por WebDAV, la API, VS Code o un enlace compartido. «Es correcto» los libera; de uno "
+"que ya no coincidía, su huella de ahora pasa a ser la buena."
 
 #: storageweb/web/templates/admin/settings/integrity/_pending_review.html
 msgid "Nothing to review."
@@ -23685,10 +24089,8 @@ msgid "What is watched"
 msgstr "Qué se vigila"
 
 #: storageweb/web/templates/admin/settings/integrity/_settings.html
-msgid ""
-"What changes on the disk or the storage without going through the web, the network drive or the "
-"API"
-msgstr "Lo que cambia en el disco o en el almacenamiento sin pasar por la web, la unidad de red ni la API"
+msgid "What changes on the disk or the storage without going through the web, WebDAV or the API"
+msgstr "Lo que cambia en el disco o en el almacenamiento sin pasar por la web, WebDAV ni la API"
 
 #: storageweb/web/templates/admin/settings/integrity/_settings.html
 msgid "Read each file again and compare it with its saved fingerprint: finds faults of the disk"
@@ -24027,6 +24429,28 @@ msgstr "Las últimas %(num)s (de la más antigua a la más nueva)"
 #: storageweb/web/templates/admin/settings/maintenance/_schedule.html
 msgid "How the last runs went"
 msgstr "Cómo fueron las últimas ejecuciones"
+
+#: storageweb/web/templates/admin/settings/maintenance/_services.html
+msgid "Service"
+msgstr "Servicio"
+
+#: storageweb/web/templates/admin/settings/maintenance/_services.html
+msgid "Scheduled maintenance, an attack…"
+msgstr "Mantenimiento programado, un ataque…"
+
+#: storageweb/web/templates/admin/settings/maintenance/_services.html
+msgid "Closed by"
+msgstr "Cerrado por"
+
+#: storageweb/web/templates/admin/settings/maintenance/_services.html
+msgid ""
+"Closed for everyone, from any address: whoever arrives gets 503 with the reason and when it is "
+"back; at its time it opens by itself. The web, the administration API, /metrics and /healthz are "
+"never closed."
+msgstr ""
+"Cerrado para todos, desde cualquier dirección: quien llega recibe 503 con el motivo y cuándo "
+"vuelve; a su hora se abre solo. La web, la API de administración, /metrics y /healthz no se "
+"cierran nunca."
 
 #: storageweb/web/templates/admin/settings/maintenance/_views.html
 msgid "done or fixed"
@@ -25164,8 +25588,8 @@ msgstr[0] "%(num)s campo"
 msgstr[1] "%(num)s campos"
 
 #: storageweb/web/templates/admin/settings/vscode/_band.html
-msgid "Network drive off: the extension cannot synchronize"
-msgstr "Unidad de red apagada: la extensión no puede sincronizar"
+msgid "WebDAV off: the extension cannot synchronize"
+msgstr "WebDAV apagado: la extensión no puede sincronizar"
 
 #: storageweb/web/templates/admin/settings/vscode/_band.html
 msgid "This server manages the extension"
@@ -25212,8 +25636,8 @@ msgid "together with any other server"
 msgstr "junto a cualquier otro servidor"
 
 #: storageweb/web/templates/admin/settings/vscode/_band.html
-msgid "Turn it on in Applications and API"
-msgstr "Enciéndela en Aplicaciones y API"
+msgid "Turn it on in API and WebDAV"
+msgstr "Enciéndelo en API y WebDAV"
 
 #: storageweb/web/templates/admin/settings/vscode/_band.html
 msgid "this installation does not include the extension: its settings cannot be listed"
@@ -25989,6 +26413,11 @@ msgstr "ya arriba"
 #: storageweb/web/templates/admin/settings/vulnerabilities/_libraries.html
 msgid "further down"
 msgstr "más abajo"
+
+#: storageweb/web/templates/admin/settings/vulnerabilities/_libraries.html
+#: storageweb/web/views/settings/common.py
+msgid "Always"
+msgstr "Siempre"
 
 #: storageweb/web/templates/admin/settings/vulnerabilities/_libraries.html
 msgid "Included with StorageWeb (JavaScript)"
@@ -27718,11 +28147,11 @@ msgstr "Editando %(name)s"
 
 #: storageweb/web/templates/files/edit.html
 msgid ""
-"Someone changed this file since you opened it (from the web, the network drive or VS Code). What "
-"you wrote is still here: saving now replaces their changes."
+"Someone changed this file since you opened it (from the web, WebDAV or VS Code). What you wrote "
+"is still here: saving now replaces their changes."
 msgstr ""
-"Alguien cambió este archivo desde que lo abriste (desde la web, la unidad de red o VS Code). Lo "
-"que escribiste sigue aquí: si guardas ahora, sustituye sus cambios."
+"Alguien cambió este archivo desde que lo abriste (desde la web, WebDAV o VS Code). Lo que "
+"escribiste sigue aquí: si guardas ahora, sustituye sus cambios."
 
 #: storageweb/web/templates/files/edit.html
 msgid "Open the current version in another tab to compare"
@@ -27807,11 +28236,11 @@ msgstr "Finales de línea con los que se guarda: pulsa para cambiarlos"
 
 #: storageweb/web/templates/files/recent.html
 msgid ""
-"What you opened, downloaded or uploaded lately from the web. The network drive and the VS Code "
-"sync do not count."
+"What you opened, downloaded or uploaded lately from the web. WebDAV and the VS Code sync do not "
+"count."
 msgstr ""
-"Lo último que has abierto, descargado o subido desde la web. La unidad de red y la sincronización"
-" de VS Code no cuentan."
+"Lo último que has abierto, descargado o subido desde la web. WebDAV y la sincronización de VS "
+"Code no cuentan."
 
 #: storageweb/web/templates/files/recent.html
 msgid "Recent view"
@@ -29145,10 +29574,8 @@ msgid "Your organization requires it: you will be asked to set it up on your nex
 msgstr "Tu organización la exige: se te pedirá que la configures la próxima vez que entres."
 
 #: storageweb/web/templates/profile/profile.html
-msgid "With two-step verification on, the network drive only accepts API tokens, not your password."
-msgstr ""
-"Con la verificación en dos pasos activada, la unidad de red solo admite tokens de API, no tu "
-"contraseña."
+msgid "With two-step verification on, WebDAV only accepts API tokens, not your password."
+msgstr "Con la verificación en dos pasos activada, WebDAV solo admite tokens de API, no tu contraseña."
 
 #: storageweb/web/templates/profile/profile.html
 msgid "Use an authenticator app"
@@ -29261,24 +29688,21 @@ msgstr "Rotar"
 #, python-format
 msgid ""
 "Rotate the token «%(name)s»? You get a new secret with the same name, scope and expiry, and the "
-"current one stops working at once: whatever uses it (scripts, network drive, VS Code) needs the "
-"new one."
+"current one stops working at once: whatever uses it (scripts, WebDAV, VS Code) needs the new one."
 msgstr ""
 "¿Rotar el token «%(name)s»? Recibes un secreto nuevo con el mismo nombre, alcance y caducidad, y "
-"el actual deja de funcionar en el acto: lo que lo use (scripts, unidad de red, VS Code) "
-"necesitará el nuevo."
+"el actual deja de funcionar en el acto: lo que lo use (scripts, WebDAV, VS Code) necesitará el "
+"nuevo."
 
 #: storageweb/web/templates/profile/profile.html
 msgid "You have no tokens yet"
 msgstr "Todavía no tienes tokens"
 
 #: storageweb/web/templates/profile/profile.html
-msgid ""
-"A token lets a script, the network drive or VS Code use your account without your password. "
-"Create one below."
+msgid "A token lets a script, WebDAV or VS Code use your account without your password. Create one below."
 msgstr ""
-"Un token deja que un script, la unidad de red o VS Code usen tu cuenta sin tu contraseña. Crea "
-"uno aquí debajo."
+"Un token deja que un script, WebDAV o VS Code usen tu cuenta sin tu contraseña. Crea uno aquí "
+"debajo."
 
 #: storageweb/web/templates/profile/profile.html
 msgid "e.g. nightly backup"
@@ -29536,8 +29960,8 @@ msgid "This is a WebDAV folder of StorageWeb: connect it as a network drive or w
 msgstr "Esta es una carpeta WebDAV de StorageWeb: conéctala como unidad de red o con un cliente WebDAV."
 
 #: storageweb/web/views/dav.py
-msgid "The network drive is read-only."
-msgstr "La unidad de red es de solo lectura."
+msgid "WebDAV is read-only."
+msgstr "WebDAV es de solo lectura."
 
 #: storageweb/web/views/editor.py
 msgid "This file cannot be edited here: it is too large, it is not text or it is not in UTF-8."
@@ -30298,8 +30722,8 @@ msgstr[0] "%(num)s sesión cerrada."
 msgstr[1] "%(num)s sesiones cerradas."
 
 #: storageweb/web/views/profile/account.py
-msgid "Administration tokens are turned off (Security → Applications and API)."
-msgstr "Los tokens de administración están apagados (Seguridad → Aplicaciones y API)."
+msgid "Administration tokens are turned off (Security → API and WebDAV)."
+msgstr "Los tokens de administración están apagados (Seguridad → API y WebDAV)."
 
 #: storageweb/web/views/profile/account.py
 msgid "Confirm your two-step verification first (Security), then try again."
@@ -30432,22 +30856,22 @@ msgid "administration"
 msgstr "administración"
 
 #: storageweb/web/views/settings/apps.py
-msgid "The network drive is off: turn it on and save first."
-msgstr "La unidad de red está apagada: enciéndela y guarda antes."
+msgid "WebDAV is off: turn it on and save first."
+msgstr "WebDAV está apagado: enciéndelo y guarda antes."
 
 #: storageweb/web/views/settings/apps.py
 #, python-format
-msgid "The network drive answers (%(ms)s ms)."
-msgstr "La unidad de red contesta (%(ms)s ms)."
+msgid "WebDAV answers (%(ms)s ms)."
+msgstr "WebDAV contesta (%(ms)s ms)."
 
 #: storageweb/web/views/settings/apps.py
 #, python-format
-msgid "The network drive does not answer: %(error)s"
-msgstr "La unidad de red no contesta: %(error)s"
+msgid "WebDAV does not answer: %(error)s"
+msgstr "WebDAV no contesta: %(error)s"
 
 #: storageweb/web/views/settings/apps.py
-msgid "Test the network drive"
-msgstr "Probar la unidad de red"
+msgid "Test WebDAV"
+msgstr "Probar WebDAV"
 
 #: storageweb/web/views/settings/audit.py
 msgid "Priority: facility × 8 + severity"
@@ -31018,11 +31442,11 @@ msgstr ""
 
 #: storageweb/web/views/settings/forms.py
 msgid ""
-"How programs get in: API tokens, the administration API, the network drive (WebDAV) and connected"
-" applications such as Visual Studio Code."
+"How programs get in: API tokens, the administration API, WebDAV and what other applications need "
+"(rclone, Cyberduck, WinSCP…). VS Code has its own page."
 msgstr ""
-"Cómo entran los programas: los tokens de API, la API de administración, la unidad de red (WebDAV)"
-" y las aplicaciones conectadas como Visual Studio Code."
+"Cómo entran los programas: los tokens de API, la API de administración, WebDAV y lo que necesitan"
+" otras aplicaciones (rclone, Cyberduck, WinSCP…). VS Code tiene su propia página."
 
 #: storageweb/web/views/settings/forms.py
 msgid ""
@@ -31332,6 +31756,14 @@ msgid "«%(name)s» is now read only: nobody can change anything in it until you
 msgstr "«%(name)s» está en solo lectura: nadie puede cambiar nada en ella hasta que lo deshagas."
 
 #: storageweb/web/views/settings/ips.py
+msgid "its time was up"
+msgstr "llegó su hora"
+
+#: storageweb/web/views/settings/ips.py
+msgid "Choose at least one service to block it in."
+msgstr "Elige al menos un servicio en el que bloquearla."
+
+#: storageweb/web/views/settings/ips.py
 #, python-format
 msgid "%(network)s added to the allow list: it will never be blocked."
 msgstr "%(network)s añadida a las permitidas: nunca se bloqueará."
@@ -31370,6 +31802,30 @@ msgstr[1] "%(num)s no eran válidas:"
 #: storageweb/web/views/settings/ips.py
 msgid "For programs: every rule with all its data"
 msgstr "Para programas: cada regla con todos sus datos"
+
+#: storageweb/web/views/settings/ips.py
+#, python-format
+msgid "There is no account called %(name)s."
+msgstr "No hay ninguna cuenta que se llame %(name)s."
+
+#: storageweb/web/views/settings/ips.py
+#, python-format
+msgid "%(name)s blocked for %(time)s."
+msgstr "%(name)s, bloqueada durante %(time)s."
+
+#: storageweb/web/views/settings/ips.py
+#, python-format
+msgid "%(name)s blocked until an administrator unblocks it."
+msgstr "%(name)s, bloqueada hasta que un administrador la desbloquee."
+
+#: storageweb/web/views/settings/ips.py
+#, python-format
+msgid "%(name)s can sign in again."
+msgstr "%(name)s ya puede volver a entrar."
+
+#: storageweb/web/views/settings/ips.py
+msgid "For programs: every account with all its data"
+msgstr "Para programas: cada cuenta con todos sus datos"
 
 #: storageweb/web/views/settings/ips.py
 #, python-format
@@ -31596,6 +32052,28 @@ msgstr "«%(name)s» no terminó: %(reason)s"
 #, python-format
 msgid "Database compacted: %(before)s → %(after)s."
 msgstr "Base de datos compactada: %(before)s → %(after)s."
+
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "%(num)s service closed"
+msgid_plural "%(num)s services closed"
+msgstr[0] "%(num)s servicio cerrado"
+msgstr[1] "%(num)s servicios cerrados"
+
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "%(service)s closed for %(time)s."
+msgstr "Servicio cerrado durante %(time)s: %(service)s."
+
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "%(service)s closed until you open it."
+msgstr "Servicio cerrado hasta que lo abras: %(service)s."
+
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "%(service)s is open."
+msgstr "Servicio abierto: %(service)s."
 
 #: storageweb/web/views/settings/notifications.py
 msgid "Pending"

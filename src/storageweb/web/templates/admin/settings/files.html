@@ -15,7 +15,7 @@
       {{ field_error('storage.max_file_size_mb') }}</label>
     <label class="span2 {{ err_class('storage.hidden') }}"><span class="label-row">{{ _("Hidden for everyone") }} {{ origin('storage.hidden') }}</span>
       <textarea{{ lock('storage.hidden') }} name="hidden" rows="5" class="mono" data-list="pattern" spellcheck="false" placeholder="{{ _('Type a pattern (Thumbs.db, *.tmp, .git/…), Enter to add') }}">{{ st.hidden|join('\n') }}</textarea>
-      <small class="muted">{{ _("Patterns like those of .gitignore, one per tag (type it and press Enter): «Thumbs.db» or «*.tmp» anywhere, «.git/» only folders, «/private» from the root of each folder. Upper and lower case are the same, on every system. They are not listed and cannot be opened or created (web, network drive and API); the files stay on disk.") }}</small>
+      <small class="muted">{{ _("Patterns like those of .gitignore, one per tag (type it and press Enter): «Thumbs.db» or «*.tmp» anywhere, «.git/» only folders, «/private» from the root of each folder. Upper and lower case are the same, on every system. They are not listed and cannot be opened or created (web, WebDAV and API); the files stay on disk.") }}</small>
       {{ field_error('storage.hidden') }}</label>
     <label class="{{ err_class('storage.upload_stale_hours') }}"><span class="label-row">{{ _("Discard unfinished uploads after (hours)") }} {{ origin('storage.upload_stale_hours') }}</span>
       <input{{ lock('storage.upload_stale_hours') }} type="number" name="upload_stale_hours" value="{{ st.upload_stale_hours }}" min="1" max="720">
@@ -26,7 +26,7 @@
   </div>
   </fieldset>
   {% call tab(_("Live updates")) %}
-    <p class="muted small span2">{{ _("Open pages of the file browser, Recent and the trash update themselves when something changes: through the web, the network drive (the VS Code extension), the API or a background job. Only while the tab is visible; if the person is in the middle of something, they get a notice instead.") }}</p>
+    <p class="muted small span2">{{ _("Open pages of the file browser, Recent and the trash update themselves when something changes: through the web, WebDAV (the VS Code extension), the API or a background job. Only while the tab is visible; if the person is in the middle of something, they get a notice instead.") }}</p>
     <label class="{{ err_class('storage.live_seconds') }}"><span class="label-row">{{ _("Keep open pages up to date (every … seconds)") }} {{ origin('storage.live_seconds') }}</span>
       <input{{ lock('storage.live_seconds') }} type="number" name="live_seconds" value="{{ st.live_seconds }}" min="0" max="600">
       <small class="muted">{{ _("A tiny question that does not walk any folder. 0 = never.") }}</small>

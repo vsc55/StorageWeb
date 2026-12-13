@@ -4,7 +4,8 @@
 {% from "_forms.html" import post_button with context %}
 {% block section %}
 {# Seguridad → Bloqueos: quién intenta entrar a la fuerza. La banda (cómo está, siempre arriba) y cinco pestañas:
-   Ahora (solo datos: cifras, intentos por hora, direcciones y cuentas), Bloqueadas y Permitidas (acciones al momento,
+   Ahora (solo datos: cifras, intentos por hora, direcciones y cuentas), Direcciones y Cuentas (lo bloqueado o frenado de
+   cada cosa, con su caja de añadir arriba) y Permitidas (acciones al momento,
    sin recargar: web/views/settings/ips.py) y Reglas (el formulario, con la barra de guardar y la escalera de lo que le
    pasa a una cuenta fallo tras fallo: admin/blocking.js) y Avisos (a quién llegan y los últimos enviados: solo se ve) #}
 {% set sec = cfg.security %}
@@ -17,8 +18,12 @@
   {% include "admin/settings/blocking/_now.html" %}
 </fieldset>
 <fieldset class="tab-panel"{% if blocking.pending %} data-tab-state="warn" data-tab-state-text="{{ ngettext('%(num)s automatic block to review', '%(num)s automatic blocks to review', blocking.pending) }}"{% endif %}>
-  <legend>{{ _("Blocked") }}</legend>
+  <legend>{{ _("Addresses") }}</legend>
   {% include "admin/settings/blocking/_bans.html" %}
+</fieldset>
+<fieldset class="tab-panel"{% if accounts_state %} data-tab-state="warn" data-tab-state-text="{{ accounts_state }}"{% endif %}>
+  <legend>{{ _("Accounts") }}</legend>
+  {% include "admin/settings/blocking/_accounts.html" %}
 </fieldset>
 <fieldset class="tab-panel">
   <legend>{{ _("Allowed") }}</legend>

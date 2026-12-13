@@ -150,6 +150,16 @@ def _two_step(detail: str | None, password_methods: set[str], sso_methods: set[s
     return "sso" if method in sso_methods else None
 
 
+# Por qué falló un intento (la segunda parte de su detalle, :func:`failure_reason`), en palabras: las cronologías de
+# *Inicio de sesión → Ahora* y de *Bloqueos → Ahora*; y por dónde, cuando no es un método de entrar
+FAILURE_REASONS = {"bad_password": _l("wrong password"), "bad_token": _l("invalid API token"),
+                   "account_disabled": _l("disabled account"),
+                   "network_not_allowed": _l("from a network that is not allowed"),
+                   "password_not_allowed": _l("account password not allowed (API tokens only)"),
+                   "mfa_requires_token": _l("with two-step verification only API tokens work"), "": _l("wrong password")}
+FAILURE_VIAS = {"webdav": _l("WebDAV")}
+
+
 def failure_reason(detail: str | None) -> tuple[str, str]:
     """De un fallo, ``(por dónde, por qué)`` con las claves tal cual: ``webdav:bad_password`` → (``webdav``,
     ``bad_password``); ``oidc-contoso:not_allowed`` → (``oidc-contoso``, ``not_allowed``); vacío → (``""``, ``""``: el formulario)."""

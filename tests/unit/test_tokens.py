@@ -77,7 +77,7 @@ def test_an_admin_acting_with_a_file_token_keeps_its_files_but_not_the_administr
 
 
 def test_one_validity_for_every_page():
-    """Lo que vale un token (Inicio, *Aplicaciones y API*, la fecha que enseñan las páginas) aplica a uno de
+    """Lo que vale un token (Inicio, *API y WebDAV*, la fecha que enseñan las páginas) aplica a uno de
     administración su límite propio aunque la política general no ponga ninguno."""
     old = {"scope": "admin", "expires_at": None, "created_at": "2000-01-01T00:00:00+00:00"}
     assert tokens.expiry(old, 0) == "2000-01-31T00:00:00+00:00"

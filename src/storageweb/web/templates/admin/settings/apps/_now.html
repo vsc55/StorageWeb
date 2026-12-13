@@ -1,4 +1,4 @@
-{# Aplicaciones y API, pestaña Ahora: solo datos (core/apps.overview). Las cifras de los tokens (de ahora: los de
+{# API y WebDAV, pestaña Ahora: solo datos (core/apps.overview). Las cifras de los tokens (de ahora: los de
    administración y los que nadie usa, en naranja) y, del periodo elegido (24 horas, 7 días, 30 días o todo:
    core/periods; cambiarlo renueva solo esta pestaña, #apps-now), el uso por vía (API, unidad de red, VS Code; por hora,
    día o semana, de la auditoría), con qué programa se conecta la gente (el último User-Agent de cada token) y la
@@ -57,7 +57,7 @@
       {% else %}
       {{ empty_state('key', _("Nobody used a token in this period."), None, compact=True) }}
       {% endif %}
-      <p class="muted small">{{ _("By the program each token was used with last (only tokens: an account password on the network drive does not count).") }}</p>
+      <p class="muted small">{{ _("By the program each token was used with last (only tokens: an account password on WebDAV does not count).") }}</p>
     </section>
   </div>
   {#- La cronología, como «Últimas entradas» de Inicio de sesión: cada token (o la unidad de red con la contraseña de una
@@ -70,7 +70,7 @@
     {% if a.timeline %}
     {% call(it) activity_timeline(a.timeline, {"sync": "sync", "created": "key", "rotated": "reset", "revoked": "x"}, bad=("revoked",)) -%}
       {%- set r = it.row %}
-      <strong>{{ person(r['username'], uid=r['user_uid']).name }} · {% if it.password %}{{ _("network drive with the account password") }}{% else %}{{ it.token }}{% endif %}</strong>
+      <strong>{{ person(r['username'], uid=r['user_uid']).name }} · {% if it.password %}{{ _("WebDAV with the account password") }}{% else %}{{ it.token }}{% endif %}</strong>
       {%- if it.program %} <span class="badge">{{ PROGRAM_LABELS[it.program] }}</span>{% endif %}
       <span class="muted"> ·
       {%- if it.kind == 'created' %} {{ _("token created from the browser") if it.how == 'connect' else (_("token created with the computer's account") if it.how == 'connect-desktop' else _("token created")) }}
@@ -85,5 +85,5 @@
   </section>
   </div>
   <p class="foot-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>
-    <span>{{ _("Only data: the tokens and the audit log (what the programs did; listing folders through the network drive is not recorded). Nothing here changes anything.") }}</span></p>
+    <span>{{ _("Only data: the tokens and the audit log (what the programs did; listing folders through WebDAV is not recorded). Nothing here changes anything.") }}</span></p>
 </div>

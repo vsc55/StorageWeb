@@ -3,7 +3,7 @@
    reciente y los archivos con punto, cada uno con unas filas de ejemplo que siguen a lo elegido (admin/appearance.js) #}
 <section class="brand-zone" aria-labelledby="fz-big" data-big-zone>
   <header class="brand-zone-head"><h3 id="fz-big">{{ _("Large folders") }}</h3>
-    <small class="muted">{{ _("How many items are drawn at once and what happens with the rest. In all three, the filter of the folder searches among all of them; the API and the network drive always list the whole folder.") }}</small></header>
+    <small class="muted">{{ _("How many items are drawn at once and what happens with the rest. In all three, the filter of the folder searches among all of them; the API and WebDAV always list the whole folder.") }}</small></header>
   <div class="fz-big">
     <div class="fz-big-controls">
   <div class="fz-count{{ err_class('storage.page_size') }}">
@@ -55,7 +55,7 @@
   </section>
   <section class="brand-zone" aria-labelledby="fz-dot" data-dotfiles-zone>
     <header class="brand-zone-head"><h3 id="fz-dot">{{ _("Files with a dot") }}</h3>
-      <small class="muted">{{ _("Those that start with a dot (.env, .git…), on the web. The network drive and VS Code always show them. Not to be confused with «Hidden for everyone», which are seen nowhere.") }}</small></header>
+      <small class="muted">{{ _("Those that start with a dot (.env, .git…), on the web. WebDAV and VS Code always show them. Not to be confused with «Hidden for everyone», which are seen nowhere.") }}</small></header>
     <label class="check"><input{{ lock('storage.show_hidden') }} type="checkbox" name="show_hidden" {% if st.show_hidden %}checked{% endif %}>
       <span>{{ _("Show them on the web") }} {{ origin('storage.show_hidden') }}</span></label>
     {{ sample_rows(recent=False) }}

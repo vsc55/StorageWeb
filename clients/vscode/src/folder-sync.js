@@ -545,7 +545,9 @@ class FolderSync {
         ? t("the server is in maintenance (restoring a backup): it will try again shortly")
         : code === "location_maintenance"
           ? t("the storage of this folder is under maintenance: it will try again later")
-          : t("the server is not responding (HTTP {0}): it will try again shortly", err.status);
+          : code === "service_closed"
+            ? t("the server has closed the network drive for now: it will try again later")
+            : t("the server is not responding (HTTP {0}): it will try again shortly", err.status);
       return true;
     }
     if (err.status === 0 && code === "interrupted") {

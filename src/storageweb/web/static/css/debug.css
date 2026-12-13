@@ -105,6 +105,19 @@
 .sw-dev-table tr.has-targets:hover td { background: #1f2937; }
 .sw-dev-note { color: #9ca3af; margin: 8px 0 4px; }
 .sw-dev-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 6px; }
+/* Probar → Simular: un bloque por simulación, en una rejilla; el estado a la derecha del título, resaltado si hay algo */
+.sw-dev-blocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 10px; }
+.sw-dev-block { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid #1f2937; border-radius: 8px; }
+.sw-dev-block.is-active { border-color: #92400e; }
+.sw-dev-block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.sw-dev-block-title { color: #e5e7eb; }
+.sw-dev-state { padding: 1px 7px; border-radius: 4px; background: #1f2937; color: #9ca3af; white-space: nowrap; }
+.sw-dev-state.is-on { background: #78350f; color: #fde68a; }
+.sw-dev-block-desc { margin: 0; color: #9ca3af; }
+.sw-dev-block-bar { margin: 0; }
+.sw-dev-label { color: #9ca3af; }
+.sw-dev-check { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; color: #d1d5db; cursor: pointer; }
+.sw-dev-blocks + * { margin-top: 10px; }
 .sw-dev-btn { border: 1px solid #374151; background: #1f2937; color: #e5e7eb; font: inherit; padding: 3px 10px;
   border-radius: 6px; cursor: pointer; }
 .sw-dev-btn:hover { border-color: #4f8af7; }

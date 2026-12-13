@@ -61,8 +61,8 @@ SECTION_DESCRIPTIONS = {
                           "where to change it) and the latest security events."),
     "vulnerabilities": _l("Known vulnerabilities and new versions of the installed libraries (Python and JavaScript), "
                           "checked with the button or automatically."),
-    "clients": _l("How programs get in: API tokens, the administration API, the network drive (WebDAV) and connected "
-                  "applications such as Visual Studio Code."),
+    "clients": _l("How programs get in: API tokens, the administration API, WebDAV and what other applications "
+                  "need (rclone, Cyberduck, WinSCP…). VS Code has its own page."),
     "vscode": _l("What the server sets in the Visual Studio Code extension of whoever synchronizes with it, for "
                  "those folders: it wins over what each person has; a policy of their organization wins over it."),
     "trash": _l("What is deleted goes to the trash of its folder and can be restored. How long it is kept, how much it "
@@ -275,8 +275,8 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
             except BackupError as exc:
                 ctx.update(remote_backups=[], remote_error=str(exc))
     if section == "maintenance":
-        from .maintenance import context as maintenance_context  # noqa: PLC0415 (importa este paquete)
-        ctx.update(maintenance_context(settings(), maintenance_state()))
+        from .maintenance import context as maintenance_context, services_context  # noqa: PLC0415 (importa este paquete)
+        ctx.update(maintenance_context(settings(), maintenance_state()), **services_context(settings()))
     if section == "sessions":
         rows = sessions.list_all(get_db())
         ctx.update(sessions=rows, current_sid=g.get("session_id"), all_tokens=tokens.list_all(get_db()),

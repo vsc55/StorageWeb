@@ -3,16 +3,19 @@
 /**
  * Los servidores de StorageWeb que conoce la extensión (varios, cada uno con su usuario).
  *
- * La lista va en el almacén global de la extensión (`globalState`, en este equipo); el token de cada uno,
- * en el almacén de secretos (el del sistema operativo), con la misma clave que usan las carpetas
- * sincronizadas. Sin VS Code: recibe un `memento` ({get, update}) y unos `secrets` ({get, store, delete}).
+ * La lista va en el almacén global de la extensión (`globalState`, en este equipo): cada conexión con su `id` (de
+ * este equipo, no cambia aunque cambie la dirección), su dirección, su usuario y, en cuanto el servidor contesta, el
+ * identificador del servidor (`serverId`) y el de la cuenta (`userUid`). Las carpetas sincronizadas guardan el `id`
+ * de su conexión y el del servidor (common.binding). El token de cada una, en el almacén de secretos (el del sistema
+ * operativo), con la clave de su `id`. Sin VS Code: recibe un `memento` ({get, update}) y unos `secrets` ({get,
+ * store, delete}).
  */
 
 const crypto = require("crypto");
 
 const KEY = "storageweb.servers";
 
-/** @typedef {{id: string, url: string, username: string, label: string}} ServerProfile */
+/** @typedef {{id: string, url: string, username: string, label: string, serverId: string, userUid: string}} ServerProfile */
 
 /** "https://files.empresa.es/" → "https://files.empresa.es" (null si no es una dirección http/https). */
 function normalizeUrl(value) {
@@ -27,8 +30,13 @@ function normalizeUrl(value) {
   return `${url.protocol}//${url.host}${url.pathname.replace(/\/+$/, "")}`;
 }
 
-/** @param {string} url @param {string} username */
-function secretKey(url, username) {
+/** La clave del token de una conexión en el almacén de secretos. @param {string} id */
+function secretKey(id) {
+  return `storageweb.token:${id}`;
+}
+
+/** La de antes (por dirección y usuario): un token guardado así pasa a la de su conexión al leerlo. */
+function legacySecretKey(/** @type {string} */ url, /** @type {string} */ username) {
   return `storageweb.token:${url}|${username.toLowerCase()}`;
 }
 
@@ -59,7 +67,7 @@ class ServerStore {
     const raw = this.memento.get(KEY);
     const all = Array.isArray(raw) ? raw.filter((p) => p && p.id && p.url && p.username) : [];
     return all.map((p) => ({ id: String(p.id), url: String(p.url), username: String(p.username),
-      label: String(p.label || "") }))
+      label: String(p.label || ""), serverId: String(p.serverId || ""), userUid: String(p.userUid || "") }))
       .sort((a, b) => this.title(a).localeCompare(this.title(b)));
   }
 
@@ -72,6 +80,28 @@ class ServerStore {
   find(url, username) {
     const clean = normalizeUrl(url);
     return this.list().find((p) => p.url === clean && p.username.toLowerCase() === username.toLowerCase());
+  }
+
+  /** Las conexiones de un servidor (por su identificador). @param {string} serverId @returns {ServerProfile[]} */
+  ofServer(serverId) {
+    return serverId ? this.list().filter((p) => p.serverId === serverId) : [];
+  }
+
+  /**
+   * Apunta lo que dijo el servidor de una conexión: su identificador y el de la cuenta. `true` si cambió algo.
+   * @param {string} id @param {{serverId?: string, userUid?: string}} ids
+   */
+  async identify(id, ids) {
+    const all = this.list();
+    const profile = all.find((p) => p.id === id);
+    if (!profile) return false;
+    const serverId = String(ids.serverId || profile.serverId);
+    const userUid = String(ids.userUid || profile.userUid);
+    if (serverId === profile.serverId && userUid === profile.userUid) return false;
+    profile.serverId = serverId;
+    profile.userUid = userUid;
+    await this.memento.update(KEY, all);
+    return true;
   }
 
   /** El nombre que se muestra: el puesto a mano o la dirección sin «https://». @param {ServerProfile} p */
@@ -94,7 +124,8 @@ class ServerStore {
     if (profile) {
       if (data.label !== undefined) profile.label = data.label.trim();
     } else {
-      profile = { id: crypto.randomBytes(6).toString("hex"), url, username, label: (data.label || "").trim() };
+      profile = { id: crypto.randomBytes(6).toString("hex"), url, username, label: (data.label || "").trim(),
+        serverId: "", userUid: "" };
       all.push(profile);
     }
     await this.memento.update(KEY, all);
@@ -103,8 +134,8 @@ class ServerStore {
   }
 
   /**
-   * Cambia el nombre o la dirección (el usuario no: otra cuenta es otro servidor). Al cambiar la dirección,
-   * el token pasa a la clave nueva. @param {string} id @param {{label?: string, url?: string}} changes
+   * Cambia el nombre o la dirección (el usuario no: otra cuenta es otra conexión). El token va con la conexión (su
+   * `id`), no con la dirección: sigue valiendo. @param {string} id @param {{label?: string, url?: string}} changes
    * @returns {Promise<ServerProfile>} el perfil actualizado
    */
   async update(id, changes) {
@@ -119,10 +150,8 @@ class ServerStore {
         if (all.some((p) => p.id !== id && p.url === url && p.username.toLowerCase() === profile.username.toLowerCase())) {
           throw new Error("There is already a server with that address and user");
         }
-        const token = await this.token(profile);
-        await this.secrets.delete(secretKey(profile.url, profile.username));
+        await this.token(profile);       // uno guardado aún por dirección, a la clave de la conexión antes de cambiarla
         profile.url = url;
-        if (token) await this.secrets.store(secretKey(url, profile.username), token);
       }
     }
     await this.memento.update(KEY, all);
@@ -135,26 +164,33 @@ class ServerStore {
     const profile = all.find((p) => p.id === id);
     if (!profile) return;
     await this.memento.update(KEY, all.filter((p) => p.id !== id));
-    if (!all.some((p) => p.id !== id && p.url === profile.url
-        && p.username.toLowerCase() === profile.username.toLowerCase())) {
-      await this.secrets.delete(secretKey(profile.url, profile.username));
-    }
+    await this.forgetToken(profile);
   }
 
-  /** @param {ServerProfile} profile @returns {Promise<string | undefined>} */
+  /**
+   * El token de una conexión. Uno guardado aún con la clave de antes (dirección y usuario) pasa a la suya.
+   * @param {ServerProfile} profile @returns {Promise<string | undefined>}
+   */
   async token(profile) {
-    return (await this.secrets.get(secretKey(profile.url, profile.username))) || undefined;
+    const found = await this.secrets.get(secretKey(profile.id));
+    if (found) return found;
+    const legacy = await this.secrets.get(legacySecretKey(profile.url, profile.username));
+    if (!legacy) return undefined;
+    await this.secrets.store(secretKey(profile.id), legacy);
+    await this.secrets.delete(legacySecretKey(profile.url, profile.username));
+    return legacy;
   }
 
   /** @param {ServerProfile} profile @param {string} token */
   async setToken(profile, token) {
-    await this.secrets.store(secretKey(profile.url, profile.username), token.trim());
+    await this.secrets.store(secretKey(profile.id), token.trim());
   }
 
   /** @param {ServerProfile} profile */
   async forgetToken(profile) {
-    await this.secrets.delete(secretKey(profile.url, profile.username));
+    await this.secrets.delete(secretKey(profile.id));
+    await this.secrets.delete(legacySecretKey(profile.url, profile.username));
   }
 }
 
-module.exports = { ServerStore, normalizeUrl, secretKey, hostOf };
+module.exports = { ServerStore, normalizeUrl, secretKey, legacySecretKey, hostOf };

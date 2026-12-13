@@ -541,3 +541,46 @@ def test_end_session_shows_the_signed_out_notice(dev_app):
     assert got.status_code == 200 and got.get_json()["ok"] is True
     answer = client.get("/jobs", headers={"Accept": "application/json"}, environ_base=local)
     assert answer.status_code == 401 and answer.headers["X-StorageWeb-Reason"] == "signed_out"
+
+
+def test_simulated_throttle_of_addresses_and_accounts(dev_app):
+    """La pestaña Frenos: deja el limitador de intentos como lo dejarían los fallos de verdad, sin auditoría."""
+    from storageweb.web.context import throttle
+    client = dev_app.test_client()
+    with dev_app.test_request_context():       # su conexión ve lo que escriben las peticiones (la misma base de datos)
+        limiter = throttle()
+        limiter.clear()
+        state = client.get("/_dev/throttle", environ_base=LOCAL).get_json()
+        assert state["frozen"] == [] and state["waiting"] == []
+        assert state["limits"]["max_failures"] == limiter.max_failures
+
+        frozen = _post(client, "/_dev/throttle", {"action": "freeze_ip", "ip": "203.0.113.7", "scope": "dav"}).get_json()
+        assert [(f["ip"], f["scope"]) for f in frozen["frozen"]] == [("203.0.113.7", "dav")]
+        assert limiter.is_blocked("203.0.113.7", None, "dav") and not limiter.is_blocked("203.0.113.7", None)
+
+        slow = _post(client, "/_dev/throttle", {"action": "slow_account", "username": "ana"}).get_json()
+        assert [(w["username"], w["blocked"]) for w in slow["waiting"]] == [("ana", False)]
+        assert 1 < limiter.wait("192.0.2.1", "ana") <= limiter.max_delay      # espera, no bloqueada
+        blocked = _post(client, "/_dev/throttle", {"action": "block_account", "username": "eva", "scope": "link"}).get_json()
+        assert ("eva", True) in [(w["username"], w["blocked"]) for w in blocked["waiting"]]
+        assert limiter.wait("192.0.2.1", "eva", "link") > limiter.max_delay and not limiter.is_blocked("192.0.2.1", "eva")
+        assert len(blocked["frozen"]) == 1                      # las cuentas no frenan otras direcciones
+
+        released = _post(client, "/_dev/throttle", {"action": "release", "username": "ana"}).get_json()
+        assert [w["username"] for w in released["waiting"]] == ["eva"]
+        released = _post(client, "/_dev/throttle", {"action": "release", "ip": "203.0.113.7"}).get_json()
+        assert released["frozen"] == []
+        cleared = _post(client, "/_dev/throttle", {"action": "clear"}).get_json()
+        assert cleared["frozen"] == [] and cleared["waiting"] == [] and not limiter.frozen_addresses()
+
+        for body, error in (({"action": "freeze_ip", "ip": "1.2.3.4", "scope": "ftp"}, "entrada"),
+                            ({"action": "nope"}, "acción"), ({"action": "freeze_ip"}, "dirección"),
+                            ({"action": "block_account"}, "cuenta"), ({"action": "release"}, "dirección")):
+            answer = _post(client, "/_dev/throttle", body)
+            assert answer.status_code == 400 and error in answer.get_json()["error"], body
+
+
+def test_simulated_throttle_only_in_dev(make_app):
+    app = make_app()
+    devtools.init_devtools(app)
+    assert app.test_client().get("/_dev/throttle", environ_base=LOCAL).status_code == 404

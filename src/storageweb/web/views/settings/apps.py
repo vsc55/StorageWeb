@@ -1,4 +1,4 @@
-"""Seguridad → Aplicaciones y API (la sección ``clients``): lo que pasa ahora (*Ahora*, solo datos), los ajustes de
+"""Seguridad → API y WebDAV (la sección ``clients``): lo que pasa ahora (*Ahora*, solo datos), los ajustes de
 la API y de la unidad de red (el formulario de ``security_forms._clients``) y lo que necesitan las aplicaciones (VS Code
 tiene su propia página: *Seguridad → VS Code*). Las acciones (probar la unidad de red) contestan sin
 recargar (``action_done``)."""
@@ -52,14 +52,14 @@ def drive_check():
     """«Probar la conexión» de la unidad de red: una petición a su dirección, como un cliente (``apps.check_drive``).
     Sin recargar: el aviso y la línea del resultado."""
     if not settings()["security"]["webdav"]:
-        return action_done("clients", "apps-drive", _("The network drive is off: turn it on and save first."), False)
+        return action_done("clients", "apps-drive", _("WebDAV is off: turn it on and save first."), False)
     found = apps.check_drive(get_db(), external_url("dav.root"))
     audit_event("webdav_checked", found["url"], "ok" if found["ok"] else f"error={found['error'][:120]}")
     if found["ok"]:
-        return action_done("clients", "apps-drive", _("The network drive answers (%(ms)s ms).", ms=found["ms"]))
-    return action_done("clients", "apps-drive", _("The network drive does not answer: %(error)s", error=found["error"]),
+        return action_done("clients", "apps-drive", _("WebDAV answers (%(ms)s ms).", ms=found["ms"]))
+    return action_done("clients", "apps-drive", _("WebDAV does not answer: %(error)s", error=found["error"]),
                        False)
 
 
-search.action("monitor", _l("Test the network drive"), "settings.section", {"name": "clients"}, "apps-drive",
+search.action("monitor", _l("Test WebDAV"), "settings.section", {"name": "clients"}, "apps-drive",
               words="probar unidad red webdav conexión test")

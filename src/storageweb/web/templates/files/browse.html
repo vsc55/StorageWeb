@@ -130,7 +130,7 @@
               aria-pressed="{{ 'true' if layout.details else 'false' }}" title="{{ _('Details panel') }}" aria-label="{{ _('Details panel') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-panels"></use></svg></button>
       {# Abre la extensión de VS Code para sincronizar esta carpeta con una del equipo (handleUri /sync) #}
       {% if vscode_sync %}<a class="btn btn-icon" href="{{ vscode_sync }}" title="{{ _('Synchronize this folder with VS Code') }}"
-         aria-label="{{ _('Synchronize this folder with VS Code') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-code"></use></svg></a>{% endif %}
+         aria-label="{{ _('Synchronize this folder with VS Code') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-vscode"></use></svg></a>{% endif %}
       <div class="toolbar-spacer"></div>
       <form class="filter-form" method="get" action="{{ url_for('files.search') }}" role="search">
         <label class="filter">

@@ -12,7 +12,7 @@ Cuando StorageWeb deniega algo a un programa (la [unidad de red](../uso/unidad-d
 | `mfa_requires_token` | 401 | La cuenta tiene verificación en dos pasos: solo valen tokens |
 | `throttled` | 401 | Demasiados intentos fallidos: hay que esperar unos minutos |
 | `signed_out` | 401 | (El JavaScript de la web) la sesión ha terminado |
-| `ip_banned` | 403 | La IP está bloqueada |
+| `ip_banned` | 403 | La IP está bloqueada (en todo o en ese servicio) |
 | `read_only` | 403 | La carpeta es de solo lectura para esa persona, o la unidad de red es de solo lectura para todos (`security.webdav_read_only`) |
 | `token_read_only` | 403 | El token solo permite leer |
 | `no_permission` | 403 | Su rol no permite eso (subir, borrar…) |
@@ -24,6 +24,7 @@ Cuando StorageWeb deniega algo a un programa (la [unidad de red](../uso/unidad-d
 | `integrity_blocked` | 423 | El archivo cambió o apareció fuera de StorageWeb o ya no coincide con su huella ([Integridad](../administracion/seguridad/integridad.md#bloqueados)): nadie, tampoco un administrador, lo descarga, abre, cambia, mueve, copia ni borra hasta que un administrador lo libere. Un enlace para compartir no lo dice: contesta 404 con la página genérica y la referencia `Q423` |
 | `too_large` | 413 | Supera el tamaño máximo de archivo (`storage.max_file_size_mb`) |
 | `maintenance` | 503 | Se está restaurando una copia de seguridad: reintentar en un momento (`Retry-After`) |
+| `service_closed` | 503 | Un administrador cerró ese servicio para todos (la unidad de red, la API o los enlaces públicos; *Seguridad → Bloqueos*): el texto dice por qué y hasta cuándo; reintentar más tarde |
 | `location_maintenance` | 503 | La ubicación donde está esa carpeta está en mantenimiento (*Sistema → Almacenamiento externo*): el texto dice por qué y hasta cuándo; reintentar más tarde |
 
 Una ruta a la que no se tiene acceso, o que no existe, es un 404 sin motivo (no se dice cuál de las dos). Una descarga larga que se corta a mitad (ver [Desactivar en lugar de eliminar](../administracion/personas/usuarios.md#desactivar-en-lugar-de-eliminar)) cierra la conexión antes de enviar todo el `Content-Length`.

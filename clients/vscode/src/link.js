@@ -5,7 +5,7 @@ const path = require("path");
 const vscode = require("vscode");
 const { SCHEME } = require("./provider");
 const { parentOf } = require("./remotefs");
-const { hostOf, secretKey } = require("./servers");
+const { hostOf } = require("./servers");
 const t = vscode.l10n.t;
 const common = require("./common");
 const folderState = require("./folder-state");
@@ -65,13 +65,26 @@ async function pickRemoteFolder(client) {
   }
 }
 
+/**
+ * Guarda el vínculo de una carpeta (common.binding): su conexión (el `id`, de este equipo), el identificador de su
+ * servidor (si ya se sabe; si no, startup.js lo pone en cuanto contesta) y la carpeta del servidor; ni dirección ni
+ * usuario (son de la conexión). Va donde estaba (la carpeta o el espacio de trabajo) o, nuevo, en la carpeta.
+ * @param {vscode.WorkspaceFolder} folder @param {import("./servers").ServerProfile} profile @param {string} remoteFolder
+ */
+async function writeBinding(folder, profile, remoteFolder) {
+  const cfg = vscode.workspace.getConfiguration(common.SECTION, folder.uri);
+  const where = cfg.inspect("server");
+  const target = where && where.workspaceFolderValue === undefined && where.workspaceValue !== undefined
+    ? vscode.ConfigurationTarget.Workspace : vscode.ConfigurationTarget.WorkspaceFolder;
+  await cfg.update("connection", profile.id, target);
+  await cfg.update("server", profile.serverId || undefined, target);
+  await cfg.update("remoteFolder", remoteFolder, target);
+  if (cfg.get("username") !== undefined) await cfg.update("username", undefined, target);   // la forma de antes
+}
+
 /** @param {vscode.WorkspaceFolder} folder @param {import("./servers").ServerProfile} profile @param {string} remoteFolder */
 async function applyLink(folder, profile, remoteFolder) {
-  const cfg = vscode.workspace.getConfiguration(common.SECTION, folder.uri);
-  const target = vscode.ConfigurationTarget.WorkspaceFolder;
-  await cfg.update("server", profile.url, target);
-  await cfg.update("username", profile.username, target);
-  await cfg.update("remoteFolder", remoteFolder, target);
+  await writeBinding(folder, profile, remoteFolder);
   common.log(t("{0}: linked to {1}/f/{2}", folder.name, profile.url, remoteFolder));
   await startup.startFolder(folder);
   vscode.window.showInformationMessage(t("StorageWeb: «{0}» is synchronized with «{1}».", folder.name, remoteFolder));
@@ -157,7 +170,7 @@ async function unlinkCommand(/** @type {any} */ given) {
   if (bind) await folderState.forgetState(folder, bind);
   common.running.delete(folder.uri.toString());
   const cfg = vscode.workspace.getConfiguration(common.SECTION, folder.uri);
-  for (const key of ["server", "username", "remoteFolder"]) {
+  for (const key of ["connection", "server", "username", "remoteFolder"]) {
     await cfg.update(key, undefined, vscode.ConfigurationTarget.WorkspaceFolder);
   }
   statusView.updateStatus();
@@ -168,15 +181,14 @@ async function signOutCommand(/** @type {any} */ given) {
   if (!folder) return;
   const bind = common.binding(folder);
   if (!bind) return;
-  await common.ctx.secrets.delete(secretKey(bind.server, bind.username));
-  const profile = common.store.find(bind.server, bind.username);
+  const profile = common.store.get(bind.connection);
   if (profile) {
     await common.store.forgetToken(profile);
     serverCommands.serverChanged(profile.id);
   }
   for (const f of vscode.workspace.workspaceFolders || []) {
     const b = common.binding(f);
-    if (b && b.server === bind.server && b.username === bind.username) await startup.startFolder(f);
+    if (b && b.connection === bind.connection) await startup.startFolder(f);
   }
   vscode.window.showInformationMessage(t("StorageWeb: the token was removed from this computer."));
 }
@@ -257,6 +269,7 @@ async function menuCommand() {
 
 // Cada nombre en el objeto de exports (sin reasignarlo): así funciona aunque dos piezas se requieran entre sí
 exports.applyLink = applyLink;
+exports.writeBinding = writeBinding;
 exports.linkCommand = linkCommand;
 exports.menuCommand = menuCommand;
 exports.openInBrowserCommand = openInBrowserCommand;

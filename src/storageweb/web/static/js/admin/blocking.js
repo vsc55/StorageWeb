@@ -1,4 +1,4 @@
-// Seguridad → Bloqueos. En Bloqueadas y Permitidas, la caja de añadir avisa de lo que va a pasar mientras se escribe
+// Seguridad → Bloqueos. En Direcciones y Permitidas, la caja de añadir avisa de lo que va a pasar mientras se escribe
 // (form[data-ip-check]: pregunta a settings.ip_check: si tu dirección está dentro —bloquearla no se puede: el botón se
 // desactiva—, si es una red enorme, si choca con las permitidas o ya está, qué bloqueos deja sin efecto).
 // En la pestaña Reglas, la escalera de lo que le pasa a una cuenta fallo tras fallo con los valores
@@ -218,6 +218,36 @@
         })
         .catch(function () { button.disabled = false; window.SW.error(t("Network error.")); });
     });
+  });
+
+  // Direcciones → bloquear: el desplegable «En» dice «Todos» con los cuatro marcados, si no los elegidos. Nunca se queda
+  // sin ninguno (no hay nada que bloquear en ningún sitio): la última marcada no se puede desmarcar
+  window.SW.component("details[data-services-pick]", function (pick, scope) {
+    var label = pick.querySelector("[data-services-label]");
+    var boxes = Array.prototype.slice.call(pick.querySelectorAll("input[type=checkbox]"));
+    var all = pick.querySelector("[data-services-all]");
+    var paint = function () {
+      var on = boxes.filter(function (b) { return b.checked; });
+      boxes.forEach(function (b) { b.disabled = on.length === 1 && b.checked; });
+      if (all) all.disabled = on.length === boxes.length;
+      label.textContent = on.length === boxes.length ? label.getAttribute("data-all")
+        : on.map(function (b) { return b.parentNode.textContent.trim(); }).join(", ");
+    };
+    paint();
+    scope.on(pick, "change", paint);
+    // «Todos», al final del desplegable: marca los cuatro (en todo)
+    if (all) scope.on(all, "click", function () { boxes.forEach(function (b) { b.checked = true; }); paint(); });
+  });
+
+  // Ahora → Cuentas más intentadas: la casilla de los nombres que no existen (el CSS oculta sus filas); se recuerda en
+  // este navegador, también tras cambiar el periodo (la parte se renueva)
+  window.SW.component("input[data-blk-unknown]", function (box, scope) {
+    var key = "sw.blocking-unknown";
+    var saved = window.SW.store(key);
+    var paint = function () { box.title = box.getAttribute(box.checked ? "data-title-on" : "data-title-off"); };
+    if (saved !== null && saved !== undefined) box.checked = saved === "1";
+    paint();
+    scope.on(box, "change", function () { window.SW.store(key, box.checked ? "1" : "0"); paint(); });
   });
 
   window.SW.component("[data-ladder]", function (box, scope) {

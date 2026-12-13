@@ -19,7 +19,7 @@
   <div class="viewer-code editor-body">
     {% if conflict %}
     <div class="flash flash-error" role="alert">
-      <p>{{ _("Someone changed this file since you opened it (from the web, the network drive or VS Code). What you wrote is still here: saving now replaces their changes.") }}</p>
+      <p>{{ _("Someone changed this file since you opened it (from the web, WebDAV or VS Code). What you wrote is still here: saving now replaces their changes.") }}</p>
       <p><a href="{{ view_url }}" target="_blank" rel="noopener">{{ _("Open the current version in another tab to compare") }}</a></p>
     </div>
     {% endif %}

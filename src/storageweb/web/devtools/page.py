@@ -70,5 +70,18 @@ def page_info() -> dict:
                    "proxy": {"on": _proxy_sim["on"], "count": len(_proxy_sim["proxies"]), "behind": _proxy_sim["behind"]},
                    "outbox": len(_outbox), "unmasked_until": _unmasked_until(),
                    "advisories": {"on": _adv_sim["on"], "applied": _adv_sim["saved"] is not None},
-                   "pam": _pam_status()["on"]}
+                   "pam": _pam_status()["on"], "throttle": _throttle_counts()}
     return data
+
+
+def _throttle_counts() -> dict:
+    """Cuántas direcciones y cuentas frena ahora el límite de intentos (la pestaña Frenos y la píldora, que avisa). Por
+    una conexión aparte, de solo lectura: sus consultas no son de la página (no salen en su SQL ni en su cuenta)."""
+    from ..context import login_limiter  # noqa: PLC0415
+    from .sql_console import _readonly  # noqa: PLC0415
+    conn = _readonly()
+    try:
+        limiter = login_limiter(conn)
+        return {"frozen": len(limiter.frozen_addresses()), "waiting": len(limiter.waiting())}
+    finally:
+        conn.close()

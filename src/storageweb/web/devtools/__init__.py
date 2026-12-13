@@ -46,6 +46,7 @@ Un módulo por herramienta; este, solo reexporta lo que usan ``serve --dev``, ``
 * ``notify_sample.py`` — una notificación de ejemplo de cualquier evento
 * ``unmasking.py``    — ver lo tapado, con el PIN del depurador
 * ``live_pages.py``   — las páginas al día (``changes``)
+* ``throttle_sim.py`` — direcciones y cuentas frenadas simuladas (``/_dev/throttle``)
 * ``install.py``      — instalar y desinstalar las herramientas
 """
 from __future__ import annotations
@@ -147,6 +148,10 @@ from .live_pages import (  # noqa: F401
     live_bump,
     live_rescan,
     live_state,
+)
+from .throttle_sim import (  # noqa: F401
+    throttle_sim,
+    throttle_state,
 )
 from .install import (  # noqa: F401
     init_devtools,

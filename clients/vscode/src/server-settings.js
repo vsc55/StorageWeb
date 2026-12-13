@@ -19,8 +19,23 @@ const signin = require("./signin");
 const KEY = "storageweb.serverSettings";
 /** Cuánto se espera al servidor al arrancar una carpeta (luego vale lo guardado). */
 const TIMEOUT_MS = 8000;
-/** Servidores ya preguntados en esta sesión: al arrancar otra carpeta del mismo no se vuelve a preguntar. */
+/** Servidores y cuentas ya preguntados en esta sesión (`dirección|usuario`): al arrancar otra carpeta no se vuelve a preguntar. */
 const asked = new Set();
+/** Quién es cada cuenta (`dirección|usuario` → {serverId, userUid}, lo último que dijo el servidor): startup.js lo apunta en su conexión. */
+const identities = new Map();
+
+/** @param {string} url @param {string} username */
+function accountKey(url, username) {
+  return `${url}|${String(username || "").toLowerCase()}`;
+}
+
+/**
+ * Lo que dijo el servidor de una cuenta en esta sesión: su identificador y el de la cuenta (vacíos si aún no contestó).
+ * @param {string} url @param {string} username @returns {{serverId: string, userUid: string}}
+ */
+function identity(url, username) {
+  return identities.get(accountKey(normalizeUrl(url) || url, username)) || { serverId: "", userUid: "" };
+}
 
 /**
  * Lo que se guarda de un servidor a partir de lo que dijo (`got`, de `DavClient.clientSettings`).
@@ -59,7 +74,6 @@ function describe(info) {
  * @param {import("./dav").ClientSettings | null} got @param {string} [serverId]
  */
 async function remember(url, got, serverId = "") {
-  asked.add(url);
   const { entry, problems } = infoOf(got, serverId);
   for (const problem of problems) common.warn(t("{0} sends a setting the extension does not accept: {1}", hostOf(url), problem));
   const old = common.serverSettings.get(url);
@@ -90,6 +104,9 @@ async function fetchFrom(server, client) {
     common.debug(`${hostOf(url)}: cannot read the settings it sets (${err instanceof Error ? err.message : err}); using the last ones`);
     return false;
   }
+  asked.add(accountKey(url, client.username));
+  identities.set(accountKey(url, client.username), { serverId: (got && got.serverId) || client.serverId,
+    userUid: (got && got.userUid) || "" });
   return remember(url, got, client.serverId);
 }
 
@@ -99,7 +116,7 @@ async function fetchFrom(server, client) {
  */
 async function ensure(bind, token) {
   const url = normalizeUrl(bind.server);
-  if (!url || asked.has(url)) return false;
+  if (!url || asked.has(accountKey(url, bind.username))) return false;
   return fetchFrom(url, new DavClient(url, bind.username, token, { timeoutMs: TIMEOUT_MS }));
 }
 
@@ -108,19 +125,30 @@ async function ensure(bind, token) {
  * hace falta saber si piden estar solos. `true` si algo cambió.
  */
 async function refresh() {
-  /** @type {Map<string, DavClient>} */
+  /** Una vez por cuenta (`dirección|usuario`): cada una dice quién es. @type {Map<string, {url: string, client: DavClient}>} */
   const clients = new Map();
   for (const sync of common.running.values()) {
     const url = normalizeUrl(sync.bind.server);
-    if (url && !clients.has(url)) clients.set(url, sync.client);
+    if (url && !clients.has(accountKey(url, sync.bind.username))) {
+      clients.set(accountKey(url, sync.bind.username), { url, client: sync.client });
+    }
   }
   for (const profile of common.store.list()) {
-    if (clients.has(profile.url)) continue;
+    if (clients.has(accountKey(profile.url, profile.username))) continue;
     const client = await signin.clientFor(profile);
-    if (client) clients.set(profile.url, client);
+    if (client && !client.refused) {    // ni una cuyo token ya rechazó el servidor (DavClient.refused)
+      clients.set(accountKey(profile.url, profile.username), { url: profile.url, client });
+    }
   }
   let changed = false;
-  for (const [url, client] of clients) if (await fetchFrom(url, client)) changed = true;
+  for (const { url, client } of clients.values()) if (await fetchFrom(url, client)) changed = true;
+  // Quién es cada conexión (su servidor y su cuenta), también las que no tienen carpetas abiertas: lo enseña
+  // «Información de la conexión» y una carpeta de otro equipo encuentra la suya por su servidor (common.binding)
+  let identified = false;
+  for (const profile of common.store.list()) {
+    if (await common.store.identify(profile.id, identity(profile.url, profile.username))) identified = true;
+  }
+  if (identified) common.serversTree.refresh();
   return changed;
 }
 
@@ -131,6 +159,7 @@ exports.request = (client) => client.clientSettings("vscode");
 
 // Cada nombre en el objeto de exports (sin reasignarlo): así funciona aunque dos piezas se requieran entre sí
 exports.ensure = ensure;
+exports.identity = identity;
 exports.load = load;
 exports.refresh = refresh;
 exports.remember = remember;

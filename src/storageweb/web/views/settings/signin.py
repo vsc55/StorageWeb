@@ -41,7 +41,8 @@ def context(cfg: dict, ctx: dict) -> dict:
                                      for r in g["rows"]],
             "signin_band": auth_page.band(cfg, data, factors, _urgent_secret(cfg, ctx.get("entra_items") or {})),
             "period_labels": periods.LABELS, "method_of": auth_page.method_of,
-            "failure_reason": auth_page.failure_reason, "default_role_key": default_role(cfg),
+            "failure_reason": auth_page.failure_reason, "failure_reasons": auth_page.FAILURE_REASONS,
+            "failure_vias": auth_page.FAILURE_VIAS, "default_role_key": default_role(cfg),
             "signin_testable": providers.testable(), "signin_group_roles": group_roles(cfg),
             "sso_testable": [m for m in providers.methods() if m.sso and not m.unavailable()],
             "sso_tests": sso_tests_of(g.user["uid"], request.args.get("sso_test", ""))}

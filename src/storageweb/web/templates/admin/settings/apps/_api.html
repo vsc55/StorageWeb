@@ -1,14 +1,14 @@
-{# Aplicaciones y API, pestaña API: los tokens personales (permitir, qué alcance pueden pedir, cuánto duran, cuántos por
+{# API y WebDAV, pestaña API: los tokens personales (permitir, qué alcance pueden pedir, cuánto duran, cuántos por
    persona, cuándo avisar de los que nadie usa y pedir la verificación en dos pasos), la API de administración (con el
    token que vale ahora) y el explorador. Campos del formulario de la página (la barra de guardar) #}
 {% set a = apps %}
 <div class="stack">
 <section class="card form-grid" aria-labelledby="apps-personal-title">
   <h3 class="card-title span2" id="apps-personal-title">{{ _("Personal tokens") }}
-    <small class="muted">{{ _("Each person creates them in My profile → API tokens for their scripts, the network drive or VS Code.") }}</small></h3>
+    <small class="muted">{{ _("Each person creates them in My profile → API tokens for their scripts, WebDAV or VS Code.") }}</small></h3>
   <label class="check span2"><input{{ lock('security.api_tokens') }} type="checkbox" name="api_tokens" data-field="security.api_tokens" {% if sec.api_tokens %}checked{% endif %}>
     <span>{{ _("Allow personal API tokens") }} {{ origin('security.api_tokens') }}
-      <small class="muted">{{ _("Off, no token works: neither scripts, nor the network drive with a token, nor VS Code.") }}</small></span></label>
+      <small class="muted">{{ _("Off, no token works: neither scripts, nor WebDAV with a token, nor VS Code.") }}</small></span></label>
   <fieldset class="span2 {{ err_class('security.api_token_max_scope') }}">
     <legend class="label-row">{{ _("What personal tokens can ask for") }} {{ origin('security.api_token_max_scope') }}</legend>
     <span class="segmented is-radio" role="radiogroup" aria-label="{{ _('What personal tokens can ask for') }}">

@@ -53,7 +53,7 @@ SECTIONS = (
     ("account", _l("Account"), _l("Your name, your email and how the application looks.")),
     ("security", _l("Security"), _l("How you sign in and where you have a session open.")),
     ("tokens", _l("API tokens"), _l("To use your files from scripts and programs without your password.")),
-    ("drive", _l("Network drive"),
+    ("drive", _l("WebDAV"),
      _l("Your folders as a drive in the file explorer (Windows, macOS, Linux) or with rclone, Cyberduck or WinSCP.")),
     ("space", _l("Space"), _l("What your personal folder takes up.")),
     ("links", _l("Share links"), _l("What you have shared with people outside: copy a link again or stop sharing.")),

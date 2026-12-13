@@ -7,7 +7,6 @@ from datetime import timedelta
 
 from flask import Flask
 
-from .core.throttle import LoginThrottle
 from .db import init_db
 from .settings import ensure_secret_key, fields
 from .settings.runtime import open_runtime
@@ -35,11 +34,6 @@ def create_app(config_path: str | None = None) -> Flask:
     runtime.labeler = fields.label
     app.extensions["storageweb.runtime"] = runtime
     app.extensions["storageweb.maintenance"] = {"next": 0.0, "lock": threading.Lock()}
-    app.extensions["storageweb.throttle"] = LoginThrottle(cfg["security"]["max_login_failures"],
-                                                          cfg["security"]["lockout_minutes"] * 60,
-                                                          cfg["security"]["account_lockout_failures"],
-                                                          cfg["security"]["account_free_failures"],
-                                                          cfg["security"]["account_max_wait_seconds"])
 
     if cfg["server"]["behind_proxy"]:
         # X-Forwarded-*, solo de network.trusted_proxies; los valores efectivos se ponen abajo (los guardados desde

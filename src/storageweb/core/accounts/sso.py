@@ -14,7 +14,7 @@ from ...providers import AuthDenied, Identity, SSOError
 from .. import audit, people, storage
 from .. import groups as group_core
 from ..permissions import default_role
-from . import signin_state
+from . import blocks, signin_state
 from .common import AccountError, _log
 from .manage import check_folder, folder_owner
 from .signin_methods import profile_from_provider
@@ -92,8 +92,9 @@ def login_sso(conn: Connection, cfg: dict, key: str, identity: Identity, ip: str
         people.update(conn, user["id"], enabled=True, disabled_reason=None)
         audit.log(conn, "user_enabled", username=user["username"], ip=ip, detail=f"{key}:signin")
         user = people.get_by_id(conn, user["id"])
+    user = blocks.lift_if_due(conn, user)
     if not user["enabled"]:
-        raise AccountError(_("Your account is disabled."), "disabled")
+        raise AccountError(blocks.message(user) if blocks.is_blocked(user) else _("Your account is disabled."), "disabled")
     if username != user["username"]:
         user = rename_account(conn, cfg, user, username, ip=ip, on_rename=on_rename)
     if identity.groups is None:  # no se pudieron leer: se conservan los de antes

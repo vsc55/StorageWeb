@@ -45,11 +45,11 @@ list_all = repo.list_all
 list_for_user = repo.list_for_user
 unused_for = repo.unused_for
 count_valid = repo.count_valid            # cuántos no han caducado (las métricas)
-used_since = repo.used_since              # los usados desde una fecha (Aplicaciones y API → Ahora)
+used_since = repo.used_since              # los usados desde una fecha (API y WebDAV → Ahora)
 
 
 def policy(cfg: dict) -> dict:
-    """La política de los tokens de ``cfg`` (Aplicaciones y API → API), lista para :func:`create`: ``max_days``,
+    """La política de los tokens de ``cfg`` (API y WebDAV → API), lista para :func:`create`: ``max_days``,
     ``max_scope`` (lo más que pide uno personal o de una aplicación) y ``per_user`` (cuántos vigentes a la vez)."""
     sec = cfg["security"]
     return {"max_days": sec["api_token_max_days"], "max_scope": sec.get("api_token_max_scope", "write"),
@@ -144,7 +144,7 @@ def expiry(token, max_days: int = 0) -> str | None:
 
 def valid(token, max_days: int = 0, now: str | None = None) -> bool:
     """Si ``token`` sigue valiendo ahora (``now``: el mismo instante para una lista entera) por su fecha y su
-    política: los tokens «vigentes» de las páginas (Inicio, *Aplicaciones y API*)."""
+    política: los tokens «vigentes» de las páginas (Inicio, *API y WebDAV*)."""
     expires = expiry(token, max_days)
     return not (expires and expires <= (now or now_iso()))
 
@@ -190,7 +190,10 @@ def check(conn: Connection, plain: str, ip: str | None = None, max_days: int = 0
     if user is None:
         return None, "token_invalid"
     if not user["enabled"]:
-        return None, "account_disabled"
+        from .accounts.blocks import lift_if_due  # noqa: PLC0415 (accounts está por encima de tokens)
+        user = lift_if_due(conn, user)          # bloqueada y ya pasó su hora: entra sin esperar a la tarea
+        if not user["enabled"]:
+            return None, "account_disabled"
     repo.touch(conn, token["id"], ip, (agent or "")[:200] or None)
     return (user, token), ""
 

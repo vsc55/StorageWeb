@@ -7,13 +7,18 @@ from flask import flash, g, jsonify, redirect, request, url_for
 
 from .... import providers
 from ....core import mfa, network
-from ....i18n import _
+from ....i18n import _, _l
 from ....settings import ConfigError, merge_overrides, runtime_view
 from ....settings.layers import get_path, set_path
 from ...context import (boot_config, external_url, get_db, invalidate_settings, network_diagnosis, runtime, settings,
                         vscode_link)
 from ...forms import back, checked, split_list  # noqa: F401  (las usan los módulos de ajustes)
 from ...guards import wants_json
+
+
+# Cuánto dura un bloqueo de una dirección o de una cuenta, o el cierre de un servicio (minutos; 0 = hasta quitarlo): los
+# botones «Para» de Seguridad → Bloqueos y de Sistema → Mantenimiento → Servicios
+BLOCK_FOR = ((60, _l("1 hour")), (1440, _l("1 day")), (10080, _l("1 week")), (0, _l("Always")))
 
 
 def form_int(name: str, field: str, label: str) -> int:

@@ -5,18 +5,20 @@ from __future__ import annotations
 
 from flask import abort, g, jsonify, render_template, request
 
-from ....clock import now_iso
-from ....core import ipban, notify
+from ....clock import now_iso, zone_of
+from ....core import accounts, ipban, notify, people, periods
+from ....core.audit import page as audit_page
+from ....core.accounts import page as auth_page
 from ....core.notify.events import CHANNEL_ICONS
 from ....core.ipban import page as ipban_page
 from ....i18n import _, _l, format_duration, ngettext
-from ...context import get_db, settings, throttle
-from ...guards import admin_required, audit_event, client_ip
+from ...context import get_db, known_people, settings, throttle
+from ...guards import admin_required, audit_event, client_ip, user_or_404
 from .... import changes
 from ... import downloads, live, search
 from ...forms import page_of, per_page, remembered
 from . import bp
-from .common import action_done
+from .common import BLOCK_FOR, action_done
 from .notifications import history_labels
 
 NOTIFY_EVENTS = ("ip_banned", "account_locked")   # los avisos de esta página (la pestaña Avisos)
@@ -41,22 +43,125 @@ def context(cfg: dict) -> dict:
     allows = _paged(blocking["allow_rules"], "ip_allows_per_page", "apage", "aper_page")
     # De cada permitida de la página, los bloqueos en vigor que la tocan (se aplicarían al quitarla: la ventana lo dice)
     allows["bans_over"] = {r["id"]: ipban_page.bans_over(get_db(), r["network"]) for r in allows["rows"]}
+    closures = ipban.closures(cfg)
+    blocked_accounts = people.blocked(get_db())
+    frozen, waiting = throttle().held()
+    failed = ipban_page.failed_rows(get_db(), period)            # una lectura: la cronología y por qué se bloquea
+    notify_history = notify.history_of(get_db(), NOTIFY_EVENTS)   # una lectura: lo que salió y sus cifras (Avisos)
+    active, active_total = _active_now(frozen, waiting, blocked_accounts, closures, blocking["ban_rules"])
     return {"ip_bans": _paged(blocking["ban_rules"], "ip_bans_per_page", "bpage", "bper_page"),
             "ip_allows": allows,
-            "my_ip": client_ip(), "now": now_iso(), "blocking": blocking, "waiting": throttle().waiting(),
+            "my_ip": client_ip(), "now": now_iso(), "blocking": blocking, "waiting": waiting,
+            "frozen": frozen, "service_labels": ipban.SERVICE_LABELS,
+            "services_text": ipban.services_text, "block_for": BLOCK_FOR,
+            # Los servicios cerrados ahora (core/ipban/services) y los que se pueden cerrar
+            "closures": closures, "closable": ipban.CLOSABLE,
+            # Ahora: lo que impide entrar en este momento, lo que ha pasado (fallos seguidos y bloqueos), por qué se
+            # bloquea y lo de cada servicio
+            "active_now": active, "active_total": active_total, "story": _story(cfg, period, failed),
+            "why_blocked": ipban_page.why_blocked(get_db(), period, failed),
+            "by_service": ipban_page.by_service(blocking["kinds"], frozen, blocking["ban_rules"], closures),
+            # Las cuentas bloqueadas un tiempo (core/accounts/blocks) y lo que dicen los puntos de las pestañas
+            # Cuentas y Servicios
+            "blocked_accounts": blocked_accounts,
+            # La tabla de la pestaña Cuentas, por páginas (las frenadas primero, luego las bloqueadas)
+            "account_rows": _paged([{"kind": "slowed", **w} for w in waiting] + [{"kind": "blocked", "row": u} for u in blocked_accounts],
+                                   "account_blocks_per_page", "cpage", "cper_page"),
+            "accounts_state": _accounts_state(blocked_accounts, waiting),
             "blk_labels": ipban_page.LABELS, "channel_icons": CHANNEL_ICONS,
-            # La banda: verde con el bloqueo automático encendido y sin un proxy sospechoso delante
-            "blk_band": {"tone": "ok" if cfg["security"]["ipban_enabled"] and not blocking.get("suspect_proxy") else "warn"},
+            # La banda: verde con el bloqueo automático encendido, sin un proxy sospechoso delante ni servicios cerrados
+            "blk_band": {"tone": "ok" if cfg["security"]["ipban_enabled"] and not blocking.get("suspect_proxy")
+                         and not closures else "warn"},
             # La pestaña Avisos: a quién llegan los de esta página (se eligen en Sistema → Notificaciones) y los
             # últimos que salieron
             "notify_routes": {key: notify.routes(cfg, key) for key in NOTIFY_EVENTS},
-            "notify_sent": notify.sent_of(get_db(), NOTIFY_EVENTS, NOTIFY_ROWS),
-            "notify_figures": notify.figures_of(get_db(), NOTIFY_EVENTS), "ban_detail": ipban_page.ban_detail,
+            "notify_sent": notify.sent_of(get_db(), NOTIFY_EVENTS, NOTIFY_ROWS, rows=notify_history),
+            "notify_figures": notify.figures_of(get_db(), NOTIFY_EVENTS, rows=notify_history), "ban_detail": ipban_page.ban_detail,
             **history_labels(),
             "my_ip_allowed": ipban.is_allowed(get_db(), client_ip()),
             # Se pone al día sola con cada intento fallido o bloqueo (core/ipban._live, static/js/live.js)
             "live": live.config([changes.BLOCKING]),
-            "export_options": export_options}
+            "export_options": export_options, "account_export_options": account_export_options}
+
+
+ACTIVE_SHOWN = 8       # Ahora → Activo ahora: cuántas cosas enseña (el resto, en su pestaña)
+
+
+def _active_now(frozen: list, waiting: list, blocked: list, closures: dict, rules: list) -> tuple[list[dict], int]:
+    """*Ahora → Activo ahora*: lo que impide entrar en este momento, lo más grave primero (servicios cerrados, cuentas
+    bloqueadas, cuentas y direcciones frenadas, direcciones bloqueadas), cada cosa con lo que le queda (``seconds`` o
+    ``until``) y lo que hace falta para su acción; como mucho :data:`ACTIVE_SHOWN`, y cuántas son en total."""
+    now = now_iso()
+    items = [{"kind": "service", "key": s, "name": str(ipban.SERVICE_LABELS[s]), "note": e.get("reason") or "",
+              "until": e.get("until")} for s, e in closures.items()]
+    items += [{"kind": "account", "uid": u["uid"], "name": u["username"], "note": u["disabled_note"] or "",
+               "until": u["disabled_until"]} for u in blocked]
+    items += [{"kind": "slowed_account", "name": w["username"], "seconds": w["seconds"], "blocked": w["blocked"],
+               "failures": w["failures"]} for w in waiting]
+    items += [{"kind": "slowed_ip", "name": f["ip"], "seconds": f["seconds"], "failures": f["failures"],
+               "where": str(ipban_page.LABELS["throttle_scopes"].get(f["scope"], f["scope"]))} for f in frozen]
+    items += [{"kind": "ip", "name": r["network"], "note": r["reason"] or "", "until": r["expires_at"],
+               "only": ipban.services_text(r), "automatic": bool(r["automatic"])}
+              for r in rules if r["kind"] == "ban" and not (r["expires_at"] and r["expires_at"] <= now)]
+    return items[:ACTIVE_SHOWN], len(items)
+
+
+def _story(cfg: dict, period: str, failed: list | None = None) -> list[dict]:
+    """*Ahora → Lo que ha pasado* (core/ipban/page.story) por días (admin/settings/_timeline.html): los fallos seguidos,
+    con por dónde y por qué en palabras (``how``), y cada bloqueo que se puso o quitó en una frase (como en el Resumen;
+    un servicio, con su nombre) con su nota."""
+    items = ipban_page.story(get_db(), period, failed)
+    rows = [it["row"] for it in items]
+    found = people.of_rows(get_db(), rows, uid="user_uid", into=known_people())
+    out = []
+    for it in items:
+        r = it["row"]
+        if it["kind"] == "failed":
+            out.append({**it, "how": _failure_how(r)})
+            continue
+        row = dict(r)
+        if row["action"].startswith("service_") and row["target"] in ipban.SERVICE_LABELS:
+            row["target"] = str(ipban.SERVICE_LABELS[row["target"]])
+        out.append({**it, **audit_page.sentence(row, found.get(r["username"], uid=r["user_uid"])),
+                    "kind": it["kind"], "note": _block_note(r)})
+    return periods.by_day(out, zone_of(cfg))
+
+
+def _failure_how(row) -> str:
+    """Por dónde y por qué falló (la línea de unos fallos seguidos): «WebDAV · token de API no válido», «código
+    incorrecto», «contraseña de un enlace»…"""
+    action = row["action"]
+    if action == "mfa_failed":
+        return str(_("wrong code"))
+    if action == "link_password_failed":
+        return str(ipban_page.LABELS["failure"]["link"])
+    if action == "csrf_rejected":
+        return str(ipban_page.LABELS["failure"]["csrf"])
+    via, why = auth_page.failure_reason(row["detail"])
+    parts = [str(auth_page.FAILURE_VIAS[via])] if via in auth_page.FAILURE_VIAS else []
+    parts.append(str(auth_page.FAILURE_REASONS.get(why, why)))
+    return " · ".join(p for p in parts if p)
+
+
+def _block_note(row) -> str:
+    """Lo que añade una línea de *Últimos bloqueos*: si un bloqueo de IP fue automático o su motivo, y si una cuenta
+    volvió sola."""
+    if row["action"] == "ip_banned":
+        found = ipban_page.ban_detail(row["detail"])
+        return str(_("automatic")) if found["auto"] else found["reason"].split(" services=")[0]
+    if row["action"] == "account_unblocked" and row["detail"] == "expired":
+        return str(_("its time was up"))
+    return ""
+
+
+def _accounts_state(blocked: list, waiting: list) -> str:
+    """El texto del punto de la pestaña Cuentas: cuántas bloqueadas y cuántas frenadas ahora (vacío = nada)."""
+    parts = []
+    if blocked:
+        parts.append(ngettext("%(num)s account blocked", "%(num)s accounts blocked", len(blocked)))
+    if waiting:
+        parts.append(ngettext("%(num)s account slowed down now", "%(num)s accounts slowed down now", len(waiting)))
+    return " · ".join(parts)
 
 
 @bp.route("/security/ip", methods=["POST"])
@@ -71,13 +176,18 @@ def ip_add():
     items, reason = ipban.split_networks(request.form.get("network", "")), request.form.get("reason", "")
     anchor = "ip-rules" if kind == "ban" else "ip-allow"
     minutes = request.form.get("minutes", 0, type=int) or 0
+    # En qué servicios (todos marcados = en todos; sin el campo services_sent, como antes: en todos). Sin ninguno
+    # marcado no hay nada que bloquear
+    services = request.form.getlist("services") if request.form.get("services_sent") else list(ipban.SERVICES)
+    if kind == "ban" and not any(s in ipban.SERVICES for s in services):
+        return action_done("security", anchor, _("Choose at least one service to block it in."), ok=False)
     done, failed = [], []
     for item in items or [""]:
         try:
             if kind == "ban":
                 net = ipban.ban(get_db(), item, by=g.user["username"], reason=reason, minutes=minutes,
-                                current_ip=client_ip())
-                audit_event("ip_banned", net, f"manual:{reason}"[:200])
+                                current_ip=client_ip(), services=services)
+                audit_event("ip_banned", net, ipban.manual_detail(reason, services))
             else:
                 net = ipban.allow(get_db(), item, by=g.user["username"], reason=reason)
                 audit_event("ip_allowed", net, reason[:200] or None)
@@ -111,6 +221,55 @@ def export_options(kind: str) -> list[dict]:
     return downloads.export_options("settings.ip_export", _l("For programs: every rule with all its data"), kind=kind)
 
 
+@bp.route("/security/throttle/release", methods=["POST"])
+@admin_required
+def throttle_release():
+    """Quitar el freno de una dirección (``ip``) o de una cuenta (``username``) en todas sus entradas: el contador de
+    intentos fallidos, en memoria (no es un bloqueo guardado). Sin recargar."""
+    ip, username = request.form.get("ip", "").strip(), request.form.get("username", "").strip()
+    if not ip and not username:
+        abort(400)
+    released = throttle().release(ip=ip or None, username=username or None)
+    if released:
+        audit_event("login_throttle_released", ip or username, "ip" if ip else "account")
+    message = (_("%(name)s can try again.", name=ip or username) if released
+               else _("%(name)s was no longer slowed down.", name=ip or username))
+    return action_done("security", "ip-rules" if ip else "account-blocks", message)
+
+
+@bp.route("/security/account/block", methods=["POST"])
+@admin_required
+def account_block():
+    """Bloquear una cuenta (``username``) ``minutes`` (0 = hasta desbloquearla), con un motivo que lee al intentar
+    entrar: sus sesiones se cierran y sus tokens dejan de valer. Ya bloqueada, cambia su hora y su motivo. Sin
+    recargar."""
+    name = request.form.get("username", "").strip()
+    minutes = max(0, request.form.get("minutes", 0, type=int) or 0)
+    reason = request.form.get("reason", "")
+    user = people.get_by_username(get_db(), name) if name else None
+    if user is None:
+        return action_done("security", "account-blocks", _("There is no account called %(name)s.", name=name or "—"),
+                           ok=False)
+    try:
+        accounts.block(get_db(), user, g.user, minutes=minutes, reason=reason)
+    except accounts.AccountError as exc:
+        return action_done("security", "account-blocks", exc.message, ok=False)
+    audit_event("account_blocked", user["username"], accounts.block_detail(minutes, reason))
+    return action_done("security", "account-blocks",
+                       _("%(name)s blocked for %(time)s.", name=user["username"], time=format_duration(minutes * 60))
+                       if minutes else _("%(name)s blocked until an administrator unblocks it.", name=user["username"]))
+
+
+@bp.route("/security/account/<user_uid>/unblock", methods=["POST"])
+@admin_required
+def account_unblock(user_uid: str):
+    """Desbloquear una cuenta bloqueada (una desactivada por otra cosa, no). Sin recargar."""
+    user = user_or_404(user_uid)
+    if accounts.unblock(get_db(), user):
+        audit_event("account_unblocked", user["username"])
+    return action_done("security", "account-blocks", _("%(name)s can sign in again.", name=user["username"]))
+
+
 @bp.route("/security/ip/export")
 @admin_required
 def ip_export():
@@ -125,6 +284,32 @@ def ip_export():
     name = f"ip-{'blocked' if kind == 'ban' else 'allowed'}"
     audit_event("download", None, f"{name}.{fmt}")
     return downloads.table_response(fmt, EXPORT_COLUMNS, rows, name)
+
+
+ACCOUNT_EXPORT_COLUMNS = ("account", "state", "reason", "by", "since", "until")
+
+
+def account_export_options() -> list[dict]:
+    """Las opciones del desplegable Exportar de la pestaña Cuentas: CSV y JSON."""
+    return downloads.export_options("settings.account_export", _l("For programs: every account with all its data"))
+
+
+@bp.route("/security/account/export")
+@admin_required
+def account_export():
+    """La tabla de la pestaña Cuentas en CSV o JSON (``?format=``): las frenadas por intentos fallidos (``slowed``) y
+    las bloqueadas (``blocked``), con el motivo, quién, desde y hasta cuándo."""
+    fmt = request.args.get("format", "csv")
+    if fmt not in downloads.EXPORT_FORMATS:
+        abort(404)
+    _frozen, waiting = throttle().held()
+    rows = [[w["username"], "slowed", f"failures={w['failures']}", "", w["since"], w["until"]] for w in waiting]
+    for u in people.blocked(get_db()):
+        by = people.get_by_id(get_db(), u["disabled_by_id"]) if u["disabled_by_id"] else None
+        rows.append([u["username"], "blocked", u["disabled_note"] or "", by["username"] if by else "",
+                     u["disabled_at"] or "", u["disabled_until"] or ""])
+    audit_event("download", None, f"accounts-blocked.{fmt}")
+    return downloads.table_response(fmt, ACCOUNT_EXPORT_COLUMNS, rows, "accounts-blocked")
 
 
 @bp.route("/security/ip/<int:rule_id>/duration", methods=["POST"])
@@ -210,7 +395,7 @@ def ip_remove(rule_id: int):
 @bp.route("/security/ip/<int:rule_id>/review", methods=["POST"])
 @admin_required
 def ip_review(rule_id: int):
-    """«Revisado»: un bloqueo automático deja de estar por revisar (el punto de Bloqueadas, la cifra de Ahora); sigue
+    """«Revisado»: un bloqueo automático deja de estar por revisar (el punto de Direcciones, la cifra de Ahora); sigue
     bloqueado."""
     rule = ipban.review(get_db(), rule_id, by=g.user["username"])
     if not rule:

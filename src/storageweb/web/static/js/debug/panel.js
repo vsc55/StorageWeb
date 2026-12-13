@@ -263,6 +263,23 @@
     b.addEventListener("click", onClick);
     return b;
   }
+  // Un bloque de una pestaña de herramientas (Simular, Ver como, Proxy, Frenos, Correo, Al día), en la rejilla
+  // .sw-dev-blocks: su título y, a la derecha, cómo está ahora (resaltado si hay algo activo); debajo, para qué sirve, y
+  // sus controles en grupos (cada grupo, una fila: botones, campos o lo que sea)
+  function block(title, state, active, desc, groups) {
+    var box = el("section", "sw-dev-block" + (active ? " is-active" : ""));
+    var head = el("div", "sw-dev-block-head");
+    head.appendChild(el("strong", "sw-dev-block-title", title));
+    if (state) head.appendChild(el("span", "sw-dev-state" + (active ? " is-on" : ""), state));
+    box.appendChild(head);
+    if (desc) box.appendChild(el("p", "sw-dev-block-desc", desc));
+    (groups || []).forEach(function (nodes) {
+      var bar = el("div", "sw-dev-bar sw-dev-block-bar");
+      nodes.forEach(function (n) { if (n) bar.appendChild(n); });
+      box.appendChild(bar);
+    });
+    return box;
+  }
   function iconButton(icon, label, onClick, cls) {
     var b = el("button", "sw-dev-btn sw-dev-icon-btn" + (cls ? " " + cls : ""));
     b.type = "button";
@@ -321,7 +338,7 @@
   }
 
   // Lo de aquí que usan los otros archivos (por D, al llamarlo)
-  Object.assign(D, { breakdown, button, componentsTab, copyFromIcon, describe, devGet, devPost, devState, el,
+  Object.assign(D, { block, breakdown, button, componentsTab, copyFromIcon, describe, devGet, devPost, devState, el,
     iconButton, kv, loadServer, outline, section, server, serverRequests, serverTab, settingsTab, sqlTab, table,
     templateLink, templatesText, unoutline, vscode, warningItems, warnings, whyNode });
 })();

@@ -32,7 +32,7 @@ PERSON_IN_TARGET = frozenset({
     "user_created", "user_updated", "user_enabled", "user_disabled", "user_imported", "role_changed",
     "password_reset_by_admin", "mfa_reset_by_admin", "sessions_closed", "session_closed", "api_token_revoked",
     "favorite_added_by_admin", "favorite_removed_by_admin", "favorites_cleared_by_admin",
-    "browse_layout_reset", "browse_layout_changed"})
+    "browse_layout_reset", "browse_layout_changed", "account_blocked", "account_unblocked"})
 PERSON_IN_DETAIL = frozenset({"group_member_added", "group_member_removed"})
 _OWNER_RE = re.compile(r"(?:^| )owner=(\S+)")
 
@@ -341,7 +341,7 @@ EXTENSION_MARK = "app=vscode"
 def via_per_day(conn: Connection, offset: str, since_iso: str) -> list:
     """Lo hecho por los programas desde una fecha, por día (``d``, en la zona de ``offset``) y por vía (``via``):
     ``vscode`` (lo hizo la extensión: su marca o un token suyo, «token=Visual Studio Code…»), ``webdav`` (la unidad de red) o ``api``
-    (cualquier otro token). Los intentos fallidos, aparte (Seguridad → Bloqueos). Aplicaciones y API → Ahora."""
+    (cualquier otro token). Los intentos fallidos, aparte (Seguridad → Bloqueos). API y WebDAV → Ahora."""
     return conn.execute(
         "SELECT date(ts, ?) AS d, CASE WHEN detail LIKE '%token=Visual Studio Code%' OR detail LIKE ? THEN 'vscode' "
         "WHEN detail LIKE 'webdav%' THEN 'webdav' ELSE 'api' END AS via, COUNT(*) AS n FROM audit_log "
@@ -352,7 +352,7 @@ def via_per_day(conn: Connection, offset: str, since_iso: str) -> list:
 def program_activity(conn: Connection, since_iso: str | None, limit: int = 100000) -> list:
     """Lo hecho por los programas (con un token: ``detail`` con «token=<nombre>»; o por la unidad de red con la
     contraseña de la cuenta: «webdav…»), sin los intentos fallidos, y cuándo se crearon y se revocaron tokens, desde
-    una fecha (``None``: desde siempre), lo más reciente primero: el *Ahora* de Aplicaciones y API y de Extensión de
+    una fecha (``None``: desde siempre), lo más reciente primero: el *Ahora* de API y WebDAV y de Extensión de
     VS Code (que se queda con los de la extensión)."""
     where = "ts >= ? AND " if since_iso else ""
     args = [since_iso] if since_iso else []

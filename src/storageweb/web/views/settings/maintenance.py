@@ -17,20 +17,20 @@ from datetime import datetime, timedelta
 from babel.dates import get_day_names
 from babel.lists import format_list
 
-from flask import abort, flash, jsonify, request
+from flask import abort, flash, g, jsonify, request
 
 from ....clock import parse_iso, utcnow
-from ....core import jobs, maintenance, people
+from ....core import ipban, jobs, maintenance, people
 from ....settings import ConfigError, fields
 from ....settings.checks import calendar_spec
-from ....i18n import (_, _l, format_age, format_datetime, format_number, format_size, format_until, get_locale,
-                      ngettext)
+from ....i18n import (_, _l, format_age, format_datetime, format_duration, format_number, format_size, format_until,
+                      get_locale, ngettext)
 from ... import forms, nav, search
 from ...context import boot_config, get_db, settings
 from ...guards import admin_required, audit_event, wants_json
 from ..jobs import link_figures, start_maintenance, task_links
 from . import bp
-from .common import form_int, to_section
+from .common import BLOCK_FOR, action_done, form_int, to_section
 
 
 def _page_of(key: str):
@@ -488,3 +488,47 @@ search.action("sync", _l("Compact the database"), "settings.section", {"name": "
               words="base datos compactar vacuum", order=100)
 search.action("sync", _l("Check the trash"), "settings.section", {"name": "maintenance"},
               words="papelera comprobar huérfanos orphan sw-trash mantenimiento tareas", order=101)
+
+
+# --------------------------------------------------------------------------- servicios (pestaña Servicios)
+
+def services_context(cfg: dict) -> dict:
+    """La pestaña *Servicios*: WebDAV, la API y los enlaces públicos (core/ipban/services: la web no se cierra), cuáles
+    están cerrados ahora y lo que hace falta para la caja de cerrar uno."""
+    closures = ipban.closures(cfg)
+    return {"closures": closures, "closable": ipban.CLOSABLE, "service_labels": ipban.SERVICE_LABELS,
+            "service_hints": ipban.SERVICE_HINTS, "block_for": BLOCK_FOR,
+            "services_state": ngettext("%(num)s service closed", "%(num)s services closed", len(closures))
+            if closures else ""}
+
+
+@bp.route("/maintenance/service/close", methods=["POST"])
+@admin_required
+def service_close():
+    """Cerrar un servicio para todos (``service``: WebDAV, la API o los enlaces públicos) ``minutes`` (0 = hasta
+    abrirlo), con un motivo que lee quien llega: para un mantenimiento. Ya cerrado, cambia su motivo y su hora. Sin
+    recargar."""
+    service = request.form.get("service", "")
+    minutes = max(0, request.form.get("minutes", 0, type=int) or 0)
+    try:
+        entry = ipban.close(get_db(), service, by=g.user["username"], reason=request.form.get("reason", ""),
+                            minutes=minutes)
+    except ipban.ServiceError as exc:
+        return action_done("maintenance", "service-closures", str(exc), ok=False)
+    audit_event("service_closed", service, ipban.closure_detail(service, entry))
+    name = ipban.SERVICE_LABELS[service]
+    return action_done("maintenance", "service-closures",
+                       _("%(service)s closed for %(time)s.", service=name, time=format_duration(minutes * 60))
+                       if minutes else _("%(service)s closed until you open it.", service=name))
+
+
+@bp.route("/maintenance/service/open", methods=["POST"])
+@admin_required
+def service_open():
+    """Abrir un servicio cerrado (desde aquí o desde *Bloqueos → Ahora*). Sin recargar."""
+    service = request.form.get("service", "")
+    if service not in ipban.CLOSABLE:
+        abort(400)
+    if ipban.reopen(get_db(), service, by=g.user["username"]):
+        audit_event("service_opened", service)
+    return action_done("maintenance", "service-closures", _("%(service)s is open.", service=ipban.SERVICE_LABELS[service]))

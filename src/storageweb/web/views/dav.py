@@ -580,8 +580,8 @@ def dav(sub: str = ""):
         return _hidden_response(403 if method in ("PUT", "MKCOL") else 404)
     root = _root(root_name)
     if method in WRITE_METHODS and settings()["security"].get("webdav_read_only"):
-        # Aplicaciones y API → Unidad de red → «Solo lectura para todos»: se ve y se descarga, nada más
-        deny(403, "read_only", _("The network drive is read-only."))
+        # API y WebDAV → Unidad de red → «Solo lectura para todos»: se ve y se descarga, nada más
+        deny(403, "read_only", _("WebDAV is read-only."))
     if method == "PROPFIND":
         return _propfind(root, rel)
     if method in ("GET", "HEAD"):

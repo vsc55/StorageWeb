@@ -293,7 +293,7 @@ services:
             <ol class="net-steps">
               {% call step(1, _("Configure the proxy"), sub_proxy) %}
                 {% call file_block('ex-traefik', 'compose.yaml', _("the labels of the storageweb service"), ['docker compose up -d']) %}{{ ex_traefik() }}{% endcall %}
-                <p class="muted small">{{ _("Traefik itself needs the entry points web and websecure, the certificate resolver «le», readTimeout=0 for large uploads through the network drive and the encoded characters allowed: the full file is packaging/docker/compose.traefik.yaml in the repository.") }}</p>
+                <p class="muted small">{{ _("Traefik itself needs the entry points web and websecure, the certificate resolver «le», readTimeout=0 for large uploads through WebDAV and the encoded characters allowed: the full file is packaging/docker/compose.traefik.yaml in the repository.") }}</p>
               {% endcall %}
               {{ enable_steps('docker', 'traefik') }}
             </ol>

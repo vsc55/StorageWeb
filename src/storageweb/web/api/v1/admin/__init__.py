@@ -10,6 +10,7 @@ dirección), cada uno con sus rutas:
     sessions.py     /admin/sessions…      las sesiones abiertas de todos
     tokens.py       /admin/tokens…        los tokens de API de todos
     ip_rules.py     /admin/ip-rules…      las IP bloqueadas y las permitidas
+    services.py     /admin/services…      los servicios cerrados para todos (la unidad de red, la API, los enlaces)
     audit.py        /admin/audit…         la auditoría: leerla, exportarla, purgarla
     maintenance.py  /admin/maintenance…   las tareas de mantenimiento y compactar la base de datos
     backups.py      /admin/backups…       las copias de seguridad
@@ -20,7 +21,7 @@ las mismas funciones del núcleo que su página y deja la misma auditoría (con 
 web/api/openapi.yaml; guía en docs/uso/api.md; por qué, en la ADR 0020.
 """
 from .common import admin_bp
-from . import (audit, backups, groups, ip_rules, links, maintenance, roles, sessions,  # noqa: F401,E402 (sus rutas)
-               settings, shares, tokens, users)
+from . import (audit, backups, groups, ip_rules, links, maintenance, roles, services,  # noqa: F401,E402 (sus rutas)
+               sessions, settings, shares, tokens, users)
 
 __all__ = ["admin_bp"]

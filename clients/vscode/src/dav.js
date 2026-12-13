@@ -10,6 +10,13 @@
 
 /** Qué servidor es (core/identity.py del servidor): el mismo aunque cambie su dirección o su puerto */
 const SERVER_HEADER = "X-StorageWeb-Server";
+/**
+ * Los motivos (X-StorageWeb-Reason de un 401) por los que unas credenciales no valen hasta que se cambien: con ellos el
+ * cliente no las vuelve a enviar (`DavClient.refused`). Cada intento cuenta en el servidor como un fallo de la
+ * dirección de este equipo y, repetido (el panel, los archivos abiertos, las consultas periódicas), la frena también
+ * para las otras conexiones. Un 401 `throttled` no está aquí: pasa solo.
+ */
+const REFUSED = new Set(["token_invalid", "token_expired", "account_disabled", "password_not_allowed", "mfa_requires_token"]);
 
 class DavError extends Error {
   /**
@@ -193,7 +200,7 @@ function traceLine(method, url, opts, resp, ms) {
 
 /**
  * Lo que un servidor dice a la extensión (`clientSettings`).
- * @typedef {{serverId: string, defaults: unknown, locked: unknown, revision: string,
+ * @typedef {{serverId: string, userUid: string, defaults: unknown, locked: unknown, revision: string,
  *            servers: {exclusive: boolean, allowed: string[]}}} ClientSettings
  */
 
@@ -208,12 +215,15 @@ class DavClient {
     const url = new URL(server.replace(/\/+$/, "") + "/dav/");
     this.base = url.pathname;  // "/dav/" (o "/archivos/dav/" con subruta)
     this.root = url.toString();
+    this.username = username;
     this.auth = "Basic " + Buffer.from(`${username}:${token}`, "utf8").toString("base64");
     this.bearer = `Bearer ${token}`;  // la API (/api/v1) solo acepta el token así
     this.fetch = options.fetch || fetch;
     this.timeoutMs = options.timeoutMs || 60000;
     /** El identificador del servidor (X-StorageWeb-Server), en cuanto contesta: el mismo aunque cambie su dirección */
     this.serverId = "";
+    /** El motivo con que el servidor rechazó estas credenciales (REFUSED): ya no se envían. Vacío: valen. */
+    this.refused = "";
   }
 
   /**
@@ -240,7 +250,15 @@ class DavClient {
    * @param {string} method @param {string} path
    * @param {{headers?: Record<string, string>, body?: any, ok?: number[]}} [opts]
    */
+  /** Con unas credenciales ya rechazadas (`refused`), el mismo error sin preguntar al servidor. */
+  notRefused() {
+    if (this.refused) {
+      throw new DavError(401, `The server refused these credentials (${this.refused}): not sent again`, false, "", this.refused);
+    }
+  }
+
   async request(method, path, opts = {}) {
+    this.notRefused();
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
     const started = Date.now();
@@ -266,6 +284,7 @@ class DavClient {
     if (!ok.includes(resp.status)) {
       const hidden = resp.headers.get(HIDDEN_HEADER) === "1";
       const code = (resp.headers.get(REASON_HEADER) || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 64);
+      if (resp.status === 401 && REFUSED.has(code)) this.refused = code;
       const err = new DavError(resp.status,
         `${method} ${path}: HTTP ${resp.status}${code ? ` (${code})` : ""}${hidden ? " (hidden on the server)" : ""}`,
         hidden, await reasonOf(resp), code);
@@ -283,6 +302,7 @@ class DavClient {
    * @param {string} [client] @returns {Promise<ClientSettings | null>}
    */
   async clientSettings(client = "vscode") {
+    this.notRefused();
     const url = new URL(`../api/v1/clients/${encodeURIComponent(client)}/settings`, this.root).toString();
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
@@ -302,6 +322,7 @@ class DavClient {
     if (resp.status === 404) return null;
     if (resp.status !== 200) {
       const code = (resp.headers.get(REASON_HEADER) || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 64);
+      if (resp.status === 401 && REFUSED.has(code)) this.refused = code;
       throw new DavError(resp.status, `GET ${url}: HTTP ${resp.status}${code ? ` (${code})` : ""}`, false, "", code);
     }
     const body = /** @type {any} */ (await resp.json().catch(() => null));
@@ -309,7 +330,9 @@ class DavClient {
     const servers = body.servers && typeof body.servers === "object" ? body.servers : {};
     const id = String(body.server_id || resp.headers.get(SERVER_HEADER) || "").trim().slice(0, 64);
     if (id) this.serverId = id;
-    return { serverId: id, defaults: body.defaults, locked: body.locked, revision: String(body.revision || ""),
+    const user = body.user && typeof body.user === "object" ? body.user : {};
+    return { serverId: id, userUid: String(user.uid || "").trim().slice(0, 64), defaults: body.defaults, locked: body.locked,
+      revision: String(body.revision || ""),
       servers: { exclusive: servers.exclusive === true,
         allowed: Array.isArray(servers.allowed) ? servers.allowed.map(String).filter(Boolean).slice(0, 200) : [] } };
   }

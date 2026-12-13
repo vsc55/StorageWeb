@@ -576,7 +576,7 @@ def test_the_watch_tab_shows_now_coverage_and_the_latest(setup):
     page = visible(admin.get("/admin/settings/integrity").get_data(as_text=True))
     watch = page[page.index("Vigilancia"):]
     assert "En cuarentena" in watch and "archivos bloqueados ahora" in watch and "el más antiguo, hace" in watch
-    assert "Intentos bloqueados" in watch and ("web 1 · unidad de red 1" in watch or "unidad de red 1 · web 1" in watch)
+    assert "Intentos bloqueados" in watch and ("web 1 · WebDAV 1" in watch or "WebDAV 1 · web 1" in watch)
     assert "Con huella" in watch and "se pueden verificar" in watch
     assert "doc.txt quedó en cuarentena" in watch
     assert "2 intentos de usar archivos en cuarentena (ana)" in watch                 # seguidos: en una línea

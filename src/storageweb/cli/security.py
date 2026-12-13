@@ -1,4 +1,4 @@
-"""Comandos de rescate: IPs bloqueadas y sesiones."""
+"""Comandos de rescate: IPs bloqueadas, lo frenado por intentos fallidos y sesiones."""
 from __future__ import annotations
 
 import os
@@ -6,7 +6,7 @@ import os
 
 from ..core import audit
 from ..i18n import _, _l, ngettext
-from .common import _fail, _get, command
+from .common import _fail, _get, command, effective
 
 
 @command("ip-list", _l("List blocked and allowed IP addresses"), order=130)
@@ -38,6 +38,41 @@ def cmd_ip_unban(cfg, conn, args):
         _fail(str(exc))
     audit.log(conn, "ip_unbanned", args.network or "*", username="cli", detail=str(removed))
     print(_("%(num)s block(s) removed (the service notices within 30 seconds).", num=removed))
+
+
+def _throttle_release_args(p):
+    p.add_argument("target", nargs="?", help=_("IP address or account name"))
+    p.add_argument("--all", action="store_true", help=_("Forget every failed attempt"))
+
+
+@command("throttle-release", _l("Let an address or an account slowed down by failed attempts try again (rescue)"),
+         _throttle_release_args, order=133)
+def cmd_throttle_release(cfg, conn, args):
+    """Lo mismo que *Quitar el freno* de Seguridad → Bloqueos → Ahora: los fallos están en la base de datos, así que
+    reiniciar el servicio ya no los olvida."""
+    import ipaddress
+
+    from ..core.throttle import LoginThrottle
+
+    sec = effective(cfg, conn, args)["security"]
+    limiter = LoginThrottle(conn, sec["max_login_failures"], sec["lockout_minutes"] * 60)
+    if args.all:
+        limiter.clear()
+        audit.log(conn, "login_throttle_released", "*", username="cli", detail="all")
+        print(_("Every failed attempt forgotten: nobody is slowed down."))
+        return
+    if not args.target:
+        _fail(_("Say which address or account, or --all."))
+    try:
+        ipaddress.ip_address(args.target)
+        kind = "ip"
+    except ValueError:
+        kind = "account"
+    released = limiter.release(ip=args.target) if kind == "ip" else limiter.release(username=args.target)
+    if released:
+        audit.log(conn, "login_throttle_released", args.target, username="cli", detail=kind)
+    print(_("%(name)s can try again.", name=args.target) if released
+          else _("%(name)s was no longer slowed down.", name=args.target))
 
 
 def _ip_allow_args(p):
