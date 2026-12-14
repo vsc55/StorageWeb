@@ -253,7 +253,7 @@ def test_settings_sections_render(admin):
                           ("quotas", "Cuota de las carpetas personales (MB)"),
                           ("files", "Ocultos para todos"), ("audit", "Mantenimiento → Cuánto se guarda"),
                           ("backups", "Copias que se conservan"), ("monitoring", "Publicar métricas para Prometheus"),
-                          ("backups", "Hacer una copia ahora"), ("maintenance", "Comprobar la papelera"),
+                          ("backups", "Hacer una copia ahora"), ("maintenance", "tareas activas"),   # (la banda: en todas sus pestañas)
                           ("sessions", "Sesiones y tokens"), ("system", "Arranque")):
         resp = client.get(f"/admin/settings/{section}")
         assert resp.status_code == 200 and text in resp.get_data(as_text=True), section
