@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-13 23:28+0100\n"
+"POT-Creation-Date: 2026-12-14 20:57+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -26592,12 +26592,21 @@ msgstr "Próximo intento: %(when)s"
 
 #: storageweb/web/templates/admin/settings/notifications/_history_tab.html
 #, python-format
-msgid ""
-"Last 7 days: %(sent)s sent, %(pending)s waiting, %(failed)s failed, %(skipped)s not sent. Kept "
-"for 30 days."
+msgid "Last 7 days: %(sent)s sent, %(pending)s waiting, %(failed)s failed, %(skipped)s not sent."
 msgstr ""
 "Últimos 7 días: %(sent)s enviadas, %(pending)s esperando, %(failed)s fallidas, %(skipped)s sin "
-"enviar. Se guardan 30 días."
+"enviar."
+
+#: storageweb/web/templates/admin/settings/notifications/_history_tab.html
+#, python-format
+msgid "Kept for %(num)s day."
+msgid_plural "Kept for %(num)s days."
+msgstr[0] "Se guarda %(num)s día."
+msgstr[1] "Se guarda %(num)s días."
+
+#: storageweb/web/templates/admin/settings/notifications/_history_tab.html
+msgid "Kept forever."
+msgstr "Se guarda siempre."
 
 #: storageweb/web/templates/admin/settings/notifications/_history_tab.html
 #: storageweb/web/templates/profile/profile.html

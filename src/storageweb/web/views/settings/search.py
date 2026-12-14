@@ -119,7 +119,7 @@ def context(cfg: dict) -> dict:
         "task_chart": finder_page.task_columns(conn, cfg, period), "figure_labels": finder_page.FIGURE_LABELS,
         "figure_series": finder_page.FIGURE_SERIES, "story_labels": finder_page.STORY_LABELS, "top_dups": finder_page.top_duplicates(found),
         "search_story": finder_page.timeline(conn, cfg, task_minutes, period),
-        "period_labels": periods.LABELS, "history_keep": maintenance.HISTORY_KEEP,
+        "period_labels": periods.LABELS, "history_keep": maintenance.history_runs(cfg),
         "where_searched": finder_page.where_searched(cfg, len(disk), disk_mode),
         "fp": {"caps": caps, "coverage": coverage, "min_mb": int(cfg["storage"].get("search_hash_min_mb") or 0), "hashed": format_number(coverage["hashed"]),
                "candidates": format_number(coverage["candidates"]), "groups": format_number(dup["groups"]),

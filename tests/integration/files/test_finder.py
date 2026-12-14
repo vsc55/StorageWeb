@@ -164,10 +164,10 @@ def test_search_history_counts_found_and_reloads(setup):
     assert "nada encontrado" in visible(client.get("/search/history").get_data(as_text=True))
 
 
-def test_search_history_pinned(setup, monkeypatch):
-    from storageweb.core.finder import history
-    monkeypatch.setattr(history, "MAX", 3)
-    _app, client, token, _home, _shared = setup
+def test_search_history_pinned(setup):
+    from tests.helpers import update_settings
+    app, client, token, _home, _shared = setup
+    update_settings(app, storage={"search_history_max": 3})      # las no fijadas que se recuerdan
     headers = {"X-CSRF-Token": token, "Accept": "application/json"}
     client.get("/search?q=presupuesto")
     answer = client.post("/search/history/pin", json={"q": "presupuesto", "on": True}, headers=headers).get_json()

@@ -1,7 +1,7 @@
 """Lo que enseña *Sistema → Buscador* además de sus campos y del estado del índice (que calcula su vista): lo que hizo la
 tarea del índice en sus últimas vueltas (*Ahora → Lo que hizo la tarea*), la cronología (*Lo que ha pasado*: las
 vueltas seguidas juntas, el índice vaciado, los duplicados resueltos, los cambios de estos ajustes), lo más repetido y
-qué se busca en cada sitio (*Motor*). Sale del historial de la tarea (``maintenance_runs``: sus últimas ``KEEP``
+qué se busca en cada sitio (*Motor*). Sale del historial de la tarea (``maintenance_runs``: sus últimas ``maintenance.history_runs``
 vueltas, unos días con la de serie) y de la auditoría; nunca recorre carpetas ni se conecta a una ubicación."""
 from __future__ import annotations
 
@@ -48,9 +48,10 @@ def task_columns(conn: Connection, cfg: dict, period: str) -> dict:
     """*Lo que hizo la tarea* en el periodo (``core/periods``: por horas, días o semanas, como los otros *Ahora*): las
     columnas (``parts`` por :data:`FIGURES`), los totales (``totals``), los movidos reconocidos sin releer (``moved``),
     cuántas vueltas (``runs``) y si el historial no llega a todo el periodo (``partial``: guarda solo las últimas
-    ``maintenance.HISTORY_KEEP`` vueltas; ``kept_since``, desde cuándo)."""
+    ``maintenance.history_runs`` vueltas —0 = todas—; ``kept_since``, desde cuándo)."""
     zone = zone_of(cfg)
-    kept = list(reversed(maintenance.history(conn, TASK, maintenance.HISTORY_KEEP)))     # la más antigua primero
+    keep = maintenance.history_runs(cfg)
+    kept = list(reversed(maintenance.history(conn, TASK, keep or -1)))     # la más antigua primero (-1: todas)
     frame = periods.frame(period, zone)
     runs = [r for r in kept if not frame.since or (r["started"] or "") >= frame.since]
     if frame.period == "all" and runs:
@@ -64,7 +65,7 @@ def task_columns(conn: Connection, cfg: dict, period: str) -> dict:
         if at is not None:
             for k in FIGURES:
                 counts[at][k] += int(got.get(k, 0) or 0)
-    full = len(kept) >= maintenance.HISTORY_KEEP
+    full = bool(keep) and len(kept) >= keep
     return {"period": frame.period, "step": frame.step, "columns": frame.columns(counts), "runs": len(runs),
             "totals": {k: sum(c[k] for c in counts) for k in FIGURES}, "moved": moved,
             "partial": bool(full and kept and (not frame.since or kept[0]["started"] > frame.since)),
@@ -79,7 +80,7 @@ def timeline(conn: Connection, cfg: dict, interval_minutes: int = 0, period: str
     since = periods.frame(period, zone_of(cfg)).since or ""
     gap = max(1, interval_minutes) * 3 * 60
     items: list[dict] = []
-    for run in maintenance.history(conn, TASK, maintenance.HISTORY_KEEP):     # lo más reciente primero
+    for run in maintenance.history(conn, TASK, maintenance.history_runs(cfg) or -1):     # lo más reciente primero
         when = run["finished"] or run["started"]
         if not when or when < since:
             continue

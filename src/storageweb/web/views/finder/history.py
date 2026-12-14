@@ -10,11 +10,11 @@ from flask import g, jsonify, redirect, render_template, request, url_for
 from ....core import finder
 from ....i18n import _
 from ....text import fold
-from ...context import get_db
+from ...context import get_db, settings
 from ...forms import query_arg
 from ...guards import login_required, wants_json
 from ..files import bp
-from .search import _tabs, history_view
+from .search import _history_max, _tabs, history_view
 
 
 def _yes(value) -> bool:
@@ -76,4 +76,4 @@ def search_history():
         days[-1]["items"].append(h)
     loose = sum(1 for h in items if not h["pinned"])
     return render_template("files/search_history.html", tabs=_tabs("history"), q=q, total=len(items), loose=loose,
-                           most=finder.history.MAX, pinned=[h for h in shown if h["pinned"]], days=days)
+                           most=_history_max(settings()), pinned=[h for h in shown if h["pinned"]], days=days)
