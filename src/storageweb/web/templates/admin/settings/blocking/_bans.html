@@ -3,7 +3,7 @@
    Vulnerabilidades. Sin recargar: cada acción renueva esta lista, la de Ahora y la banda (y el punto de la pestaña:
    data-tab-state-part, solo con bloqueos automáticos sin ver; los puestos a mano nunca: son decisión de quien los puso) #}
 {% from "_pager.html" import pager with context %}
-{% from "_ui.html" import export_menu with context %}
+{% from "_ui.html" import export_menu, stamp_heads, stamp_cells with context %}
 {% set swap = "#blk-band, #blk-now, #ip-rules" %}
 {% set pending = blocking.pending %}
 {% set pg = ip_bans %}
@@ -55,7 +55,7 @@
   {% endcall %}
   <div class="table-scroll">
   <table class="files small" data-table="ip-bans">
-    <thead><tr><th>{{ _("Address or network") }}</th><th>{{ _("Reason") }}</th><th>{{ _("Blocked by") }}</th><th>{{ _("Since") }}</th><th>{{ _("Until") }}</th><th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
+    <thead><tr><th>{{ _("Address or network") }}</th><th>{{ _("Reason") }}</th><th>{{ _("Blocked by") }}</th><th>{{ _("Since") }}</th><th>{{ _("Until") }}</th>{{ stamp_heads() }}<th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
     <tbody>
       {# Alineados entre filas: con alguna por revisar en la página, las demás guardan el hueco de «Revisado» #}
       {% set any_review = pg.rows|selectattr('automatic')|rejectattr('reviewed_at')|list|length > 0 %}
@@ -71,6 +71,7 @@
         <td><span class="badge">{{ _("failed attempts") }}</span></td>
         <td class="nowrap">{{ f.since|datetime }}</td>
         <td class="nowrap">{{ f.until|datetime }}</td>
+        {{ stamp_cells(f) }}
         <td class="actions"><span class="row-buttons">
           <button type="button" class="btn btn-small btn-ghost btn-icon" data-ip-stats="{{ url_for('settings.ip_stats', network=f.ip) }}" data-title="{{ f.ip }}" title="{{ _('Statistics of this address') }}" aria-label="{{ _('Statistics of %(network)s', network=f.ip) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trend"></use></svg></button>
           <form method="post" action="{{ url_for('settings.throttle_release') }}" class="inline" data-quiet data-quiet-swap="{{ swap }}">
@@ -90,6 +91,7 @@
         <td>{% if r['automatic'] %}<span class="badge">{{ _("automatic") }}</span>{% elif r['created_by'] %}{{ who(person(r['created_by'], id=r['created_by_id'])) }}{% else %}<span class="muted">—</span>{% endif %}</td>
         <td class="nowrap">{{ r['created_at']|datetime }}</td>
         <td class="nowrap">{{ r['expires_at']|datetime if r['expires_at'] else _("indefinitely") }}</td>
+        {{ stamp_cells(r) }}
         <td class="actions"><span class="row-buttons">
           <button type="button" class="btn btn-small btn-ghost btn-icon" data-ip-stats="{{ url_for('settings.ip_stats', network=r['network']) }}" data-title="{{ r['network'] }}" title="{{ _('Statistics of this address') }}" aria-label="{{ _('Statistics of %(network)s', network=r['network']) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trend"></use></svg></button>
           {%- if to_review %}{{ post_button(url_for('settings.ip_review', rule_id=r['id']), _("Reviewed"), btn='btn btn-small', icon='check', quiet=swap,
@@ -114,7 +116,7 @@
       </tr>
       {% endfor %}
       {% if not pg.rows and not slowed %}
-      <tr class="row-empty"><td colspan="6">{{ empty_state('shield', _("No address is blocked"), _("They are blocked here by hand or automatically after too many failed sign-ins or offenses (Rules tab)."), compact=True) }}</td></tr>
+      <tr class="row-empty"><td colspan="10">{{ empty_state('shield', _("No address is blocked"), _("They are blocked here by hand or automatically after too many failed sign-ins or offenses (Rules tab)."), compact=True) }}</td></tr>
       {% endif %}
     </tbody>
   </table>

@@ -3,7 +3,7 @@
 * **De serie**: ``admin`` (todo, también la administración), ``user`` (los permisos del ajuste
   ``permissions.user``, que se editan en su ficha como los demás) y ``none`` (ninguno: el de las cuentas nuevas
   de serie). No se borran ni cambian de nombre.
-* **Propios** (tabla ``roles``, migración 007): un nombre y un conjunto de permisos de ``PERMISSIONS`` (subir,
+* **Propios** (tabla ``roles``): un nombre y un conjunto de permisos de ``PERMISSIONS`` (subir,
   descargar, crear carpetas, renombrar, eliminar, editar textos, compartir con enlaces).
 
 Se asignan a una **persona** (``users.role``: el suyo, uno solo) y a un **grupo** (``groups.role``: lo reciben sus

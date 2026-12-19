@@ -8,6 +8,7 @@ import secrets
 from flask import request, session
 
 from ...core import sessions
+from ...db.connection import acting_as
 from ..context import get_db
 from .common import client_ip
 
@@ -25,7 +26,8 @@ def start_session(user, provider_sid: str | None = None) -> None:
     session.permanent = True
     session["uid"] = user["id"]
     session["src"] = user["source"]
-    session["sid"] = _new_session(user["id"], provider_sid)
+    with acting_as(user["id"], user["username"]):        # la abre quien entra (aún no es g.user)
+        session["sid"] = _new_session(user["id"], provider_sid)
 
 
 def _new_session(user_id: int, provider_sid: str | None = None) -> str:

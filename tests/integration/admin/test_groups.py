@@ -322,7 +322,7 @@ def test_builtin_admins_group_pages(app, admin):
     assert "no se puede eliminar" in html
     # Su nombre visible y su descripción se cambian (vacíos: los de serie, traducidos); su rol y su origen, nunca
     with app.app_context():
-        assert repo.get_builtin(get_db())["label"] == ""              # migración 024
+        assert repo.get_builtin(get_db())["label"] == ""              # vacío: lo de serie, traducido
     client.post(f"/admin/groups/{G(admins['id'])}", data={"_csrf": token, "label": "Equipo de TI", "description": "Los de IT",
                                                          "source": ENTRA_KEY, "external_id": "x", "role": "user"})
     with app.app_context():

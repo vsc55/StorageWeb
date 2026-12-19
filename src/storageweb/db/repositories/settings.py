@@ -35,11 +35,13 @@ def info(conn: Connection, key: str):
 
 def put(conn: Connection, key: str, value: dict, username: str | None = None) -> int:
     conn.execute(
-        """INSERT INTO settings (key, value, revision, updated_at, updated_by, updated_by_id) VALUES (?, ?, 1, ?, ?, ?)
+        """INSERT INTO settings (key, value, revision, updated_at, updated_by, updated_by_id, created_by, created_by_id)
+           VALUES (?, ?, 1, ?, ?, ?, ?, ?)
            ON CONFLICT(key) DO UPDATE SET value = excluded.value, revision = settings.revision + 1,
                                           updated_at = excluded.updated_at, updated_by = excluded.updated_by,
                                           updated_by_id = excluded.updated_by_id""",
-        (key, json.dumps(value, ensure_ascii=False), now_iso(), username, users.id_of(conn, username)),
+        (key, json.dumps(value, ensure_ascii=False), now_iso(), username, users.id_of(conn, username),
+         username, users.id_of(conn, username)),
     )
     conn.commit()
     return revision(conn, key)

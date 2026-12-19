@@ -43,7 +43,7 @@ En una misma página puede haber ajustes y acciones:
 - **Las acciones se aplican al momento** (cerrar sesiones, bloquear una IP, crear una copia, ejecutar una tarea de mantenimiento, descargar la lista de contraseñas comunes…), sin recargar la página: responden con un aviso o, si tardan, con una ventana de progreso.
 - Las páginas que solo enseñan llevan **Solo lectura** junto al título: el *Resumen*, *Estado de la seguridad*, *Información* y *Auditoría*.
 
-Las direcciones de las secciones de ajustes no cambian (`/admin/settings/auth`, `/admin/settings/security`…); `/admin/settings/shares` redirige a *Acceso → Carpetas compartidas*.
+Cada página de ajustes tiene su dirección (`/admin/settings/auth`, `/admin/settings/security`…).
 
 ![El Resumen en la vista Por zonas: la línea de lo que necesita atención, una tarjeta por zona con su estado, tareas frecuentes y la actividad reciente en frases](../img/admin/resumen.webp)
 

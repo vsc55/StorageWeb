@@ -17,6 +17,7 @@ import sys
 
 from .. import audit_levels, i18n, registry, siem
 from ..db import connect, init_db
+from ..db.connection import acting_as
 from ..i18n import _
 from ..settings import ConfigError, load_config
 from .common import Command, COMMANDS, config_error, effective
@@ -50,6 +51,16 @@ def main(argv: list[str] | None = None) -> int:
 def _main(argv: list[str] | None) -> int:
     args = build_parser().parse_args(argv)
     cmd = COMMANDS[args.cmd]
+    if args.cmd in SERVERS:
+        return cmd.run(args)                   # cada petición, a nombre de su persona (no «cli»)
+    with acting_as(None, "cli"):               # lo que cambie la orden, a nombre de la línea de órdenes (autoría)
+        return _run(cmd, args)
+
+
+SERVERS = ("serve", "service")              # arrancan el servidor (o el servicio de Windows): no son «cli»
+
+
+def _run(cmd, args) -> int:
     if not cmd.needs_db:
         return cmd.run(args)
     try:

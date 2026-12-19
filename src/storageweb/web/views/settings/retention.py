@@ -30,6 +30,11 @@ GROUPS = (
         ("notifications.history_days", "notify_history_days", _l("Notification history (days)"),
          _l("What was sent, in the Notices tab; older is deleted. 0 = never."), 0, 36500),
     )),
+    (_l("Monitoring"), _l("Metrics"), _l("Who read the metrics for Prometheus, hour by hour"), "trend", (
+        ("metrics.reads_days", "metrics_reads_days", _l("Metrics reads kept (days)"),
+         _l("When, from where and how each read of /metrics came in (the Now tab of Monitoring). 0 = forever."),
+         0, 3650),
+    )),
     (_l("Integrity"), _l("Integrity"), _l("What changed outside StorageWeb, counted, and its cases"), "fingerprint", (
         ("integrity.activity_days", "integrity_activity_days", _l("Counted activity (days)"),
          _l("What the Evolution tab shows; older is deleted. 0 = never."), 0, 36500),
@@ -44,6 +49,10 @@ GROUPS = (
         ("storage.search_gone_hours", "search_gone_hours", _l("What disappeared, kept (hours)"),
          _l("If it shows up elsewhere in this time, it is a move or a rename and keeps its history. From 1 to 720."),
          1, 720),
+    )),
+    (_l("Recent"), _l("Recent"), _l("What each person opened, downloaded, uploaded or edited"), "clock", (
+        ("storage.recent_days", "recent_days", _l("Recent files kept (days)"),
+         _l("Older entries leave everyone's Recent once a day; the files are not touched. 0 = forever."), 0, 36500),
     )),
     (_l("Files"), _l("Uploads"), _l("Large uploads left halfway"), "upload", (
         ("storage.upload_stale_hours", "upload_stale_hours", _l("Discard unfinished uploads after (hours)"),
@@ -82,7 +91,7 @@ UNITS = {"storage.search_history_max": _l("searches"), "maintenance.history_runs
          "storage.upload_stale_hours": _l("hours"), "storage.search_gone_hours": _l("hours"),
          "maintenance.explorer_sizes": _l("measures")}
 # La página de cada tema (nav), para «Ir a su página» en la ficha
-PAGES = {"audit": "audit", "link": "sharing", "bell": "notifications", "fingerprint": "integrity", "search": "search",
+PAGES = {"audit": "audit", "link": "sharing", "bell": "notifications", "fingerprint": "integrity", "search": "search", "trend": "monitoring",
          "upload": "files", "image": "preview", "shield": "vulnerabilities", "wrench": ""}
 # El icono del aviso de cada límite, por su tono (core/database.retention_facts: ``note``)
 NOTE_ICONS = {"forever": "infinity", "would": "delete", "none": "check"}

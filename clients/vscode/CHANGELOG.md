@@ -1,5 +1,9 @@
 # Cambios
 
+## 0.8.7
+
+- Fuera lo que solo servía para pasar a la forma nueva lo de versiones anteriores: el vínculo de carpeta con la dirección en `storageweb.server` y el usuario en `storageweb.username` (el ajuste ya no existe), el token guardado con la clave «dirección|usuario» y los estados `state-*.json` (por dirección). Solo valen el vínculo con `storageweb.connection` + identificador del servidor, el token de cada conexión y el estado `sync-*.json`.
+
 ## 0.8.6
 
 - Si un administrador cierra la unidad de red o la API un tiempo (*Seguridad → Bloqueos*, código `service_closed`), la carpeta lo dice y vuelve a intentarlo más tarde, sin avisos, como con el mantenimiento.

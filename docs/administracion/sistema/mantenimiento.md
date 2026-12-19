@@ -13,6 +13,7 @@ sobra, comprobar la papelera, hacer la copia automática, revisar las cuentas co
 |---|---|---|---|---|
 | Cerrar las sesiones caducadas | Quita las sesiones que pasaron de su duración: sin actividad (`session.lifetime_hours`) o desde que se iniciaron (`session.max_hours`) | cada hora | | *Personas → Sesiones y tokens* |
 | Subidas a medias | Borra los trozos de las subidas grandes que nunca se terminaron | cada hora | | |
+| Recientes antiguos | Quita de los *Recientes* de todos lo de hace más de `storage.recent_days` días (los archivos no se tocan) | cada día | `storage.recent_days` no es 0 | |
 | Lista de contraseñas comunes | Vuelve a descargar la lista de contraseñas comunes de `security.password_list_urls` (sale a internet) | nunca | la comprobación de contraseñas comunes está activa y hay direcciones | *Seguridad → Contraseñas* |
 | Revisar las cuentas | Deshabilita las cuentas borradas o deshabilitadas donde inician sesión, las vuelve a habilitar cuando vuelven y actualiza sus grupos y su rol | cada hora | hay un método de inicio de sesión con directorio activado (hoy, [Entra ID](../personas/entra-id.md#cuentas-al-dia-con-entra-id)) | *Personas → Usuarios* |
 | Bloqueos de IP caducados | Quita los bloqueos de IP que ya caducaron | cada hora | | *Seguridad → Bloqueos* |
@@ -330,7 +331,9 @@ enlaces quitados o caducados y su historial (`sharing.keep_days`, `sharing.histo
 notificaciones (`notifications.history_days`), lo contado y los casos aceptados de Integridad
 (`integrity.activity_days`, `integrity.closed_days`), las búsquedas recordadas, las mudanzas y lo desaparecido del
 buscador (`storage.search_history_max`, `storage.search_moves_days`, `storage.search_gone_hours`, en horas), las
-subidas a medias (`storage.upload_stale_hours`, en horas: lo que llevaban está en el disco), las miniaturas sin usar
+subidas a medias (`storage.upload_stale_hours`, en horas: lo que llevaban está en el disco), lo de *Recientes* de cada
+persona (`storage.recent_days`, 365 días de serie), las lecturas de las métricas para Prometheus
+(`metrics.reads_days`, 30 días de serie), las miniaturas sin usar
 (`preview.thumbnail_unused_days`), el historial de comprobaciones de vulnerabilidades (`advisories.history_days`) y
 lo que apuntan las tareas (`maintenance.history_runs`, `summary_days`, `db_size_days`, `space_history_days`,
 `explorer_sizes`). Tiene su propio *Guardar*.

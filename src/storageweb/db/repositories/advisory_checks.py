@@ -1,4 +1,4 @@
-"""Repositorio del historial de las comprobaciones de vulnerabilidades (tabla ``advisory_checks``, migración 031): una
+"""Repositorio del historial de las comprobaciones de vulnerabilidades (tabla ``advisory_checks``): una
 fila por comprobación con sus cifras y lo de cada biblioteca (``data``, JSON). Las reglas, en
 ``core/advisories/history.py`` (su única puerta)."""
 from __future__ import annotations

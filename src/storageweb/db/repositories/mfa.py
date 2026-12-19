@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from sqlite3 import Connection
 
-from ..connection import now_iso
+from ..connection import created, now_iso, updated_sql
 
 
 def factor(conn: Connection, user_id: int):
@@ -25,14 +25,16 @@ def begin(conn: Connection, user_id: int, sealed_secret: str) -> None:
     if not passkey_count(conn, user_id):
         conn.execute("DELETE FROM mfa_recovery WHERE user_id = ?", (user_id,))
     conn.execute("INSERT OR REPLACE INTO mfa_factors (user_id, method, secret, confirmed, last_step, created_at, "
-                 "updated_at) VALUES (?, 'totp', ?, 0, -1, ?, ?)", (user_id, sealed_secret, now, now))
+                 "updated_at, created_by, created_by_id) VALUES (?, 'totp', ?, 0, -1, ?, ?, ?, ?)",
+                 (user_id, sealed_secret, now, now, *created().values()))
     conn.commit()
 
 
 def confirm(conn: Connection, user_id: int, step: int) -> bool:
     """Activa un alta comprobada; ``step`` (el del código que la comprobó) ya queda gastado."""
-    cur = conn.execute("UPDATE mfa_factors SET confirmed = 1, last_step = ?, updated_at = ? "
-                       "WHERE user_id = ? AND confirmed = 0", (step, now_iso(), user_id))
+    stamp, values = updated_sql()
+    cur = conn.execute(f"UPDATE mfa_factors SET confirmed = 1, last_step = ?, {stamp} "
+                       "WHERE user_id = ? AND confirmed = 0", (step, *values, user_id))
     conn.commit()
     return cur.rowcount == 1
 
@@ -40,8 +42,9 @@ def confirm(conn: Connection, user_id: int, step: int) -> bool:
 def note_step(conn: Connection, user_id: int, step: int) -> bool:
     """Gasta el paso ``step``. Solo cambia la fila si su último paso es ANTERIOR: de dos peticiones con el mismo código
     que leyeron el factor a la vez, solo una gana (la otra no cambia nada y no es un sí)."""
-    cur = conn.execute("UPDATE mfa_factors SET last_step = ?, updated_at = ? "
-                       "WHERE user_id = ? AND confirmed = 1 AND last_step < ?", (step, now_iso(), user_id, step))
+    stamp, values = updated_sql()
+    cur = conn.execute(f"UPDATE mfa_factors SET last_step = ?, {stamp} "
+                       "WHERE user_id = ? AND confirmed = 1 AND last_step < ?", (step, *values, user_id, step))
     conn.commit()
     return cur.rowcount == 1
 
@@ -99,8 +102,9 @@ def credential_taken(conn: Connection, credential_id: str) -> bool:
 def add_passkey(conn: Connection, user_id: int, *, credential_id: str, public_key: str, alg: int, sign_count: int,
                 name: str, aaguid: str) -> int:
     cur = conn.execute("INSERT INTO mfa_passkeys (user_id, credential_id, public_key, alg, sign_count, name, aaguid, "
-                       "created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                       (user_id, credential_id, public_key, alg, sign_count, name, aaguid, now_iso()))
+                       "created_at, created_by, created_by_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                       (user_id, credential_id, public_key, alg, sign_count, name, aaguid, now_iso(),
+                        *created().values()))
     conn.commit()
     return cur.lastrowid
 
@@ -109,14 +113,17 @@ def note_passkey_use(conn: Connection, passkey_id: int, last_count: int, new_cou
     """Apunta el uso y el contador. Solo si el contador sigue siendo el que se comprobó: de dos aserciones a la vez
     con la misma credencial que lleva contador, una sola gana. Con contador 0 (sin contador) las dos casan aquí: lo
     que impide repetir una aserción es el challenge gastado (:func:`core.mfa.spend_challenge`), no esto."""
-    cur = conn.execute("UPDATE mfa_passkeys SET sign_count = ?, last_used_at = ? WHERE id = ? AND sign_count = ?",
-                       (new_count, now_iso(), passkey_id, last_count))
+    stamp, values = updated_sql()
+    cur = conn.execute(f"UPDATE mfa_passkeys SET sign_count = ?, last_used_at = ?, {stamp} WHERE id = ? AND sign_count = ?",
+                       (new_count, now_iso(), *values, passkey_id, last_count))
     conn.commit()
     return cur.rowcount == 1
 
 
 def rename_passkey(conn: Connection, user_id: int, passkey_id: int, name: str) -> bool:
-    cur = conn.execute("UPDATE mfa_passkeys SET name = ? WHERE id = ? AND user_id = ?", (name, passkey_id, user_id))
+    stamp, values = updated_sql()
+    cur = conn.execute(f"UPDATE mfa_passkeys SET name = ?, {stamp} WHERE id = ? AND user_id = ?",
+                       (name, *values, passkey_id, user_id))
     conn.commit()
     return cur.rowcount == 1
 
@@ -132,7 +139,9 @@ def remove_passkey(conn: Connection, user_id: int, passkey_id: int) -> bool:
 def set_recovery(conn: Connection, user_id: int, code_hashes: list[str]) -> None:
     """Sustituye entero el juego de códigos (nunca se añaden: regenerar es lo que se hace si se filtró la lista)."""
     conn.execute("DELETE FROM mfa_recovery WHERE user_id = ?", (user_id,))
-    conn.executemany("INSERT INTO mfa_recovery (user_id, code_hash) VALUES (?, ?)", [(user_id, h) for h in code_hashes])
+    who = tuple(created().values())
+    conn.executemany("INSERT INTO mfa_recovery (user_id, code_hash, created_by, created_by_id) VALUES (?, ?, ?, ?)",
+                     [(user_id, h, *who) for h in code_hashes])
     conn.commit()
 
 
@@ -148,7 +157,9 @@ def recovery_left(conn: Connection, user_id: int) -> int:
 
 def consume_recovery(conn: Connection, code_id: int) -> bool:
     """Gasta un código. Solo cambia una fila que seguía sin usar: dos peticiones con el mismo código, un solo sí."""
-    cur = conn.execute("UPDATE mfa_recovery SET used_at = ? WHERE id = ? AND used_at IS NULL", (now_iso(), code_id))
+    stamp, values = updated_sql()
+    cur = conn.execute(f"UPDATE mfa_recovery SET used_at = ?, {stamp} WHERE id = ? AND used_at IS NULL",
+                       (now_iso(), *values, code_id))
     conn.commit()
     return cur.rowcount == 1
 
@@ -165,4 +176,5 @@ def secrets(conn: Connection) -> list:
 
 
 def set_secret(conn: Connection, user_id: int, sealed_secret: str) -> None:
-    conn.execute("UPDATE mfa_factors SET secret = ? WHERE user_id = ?", (sealed_secret, user_id))
+    stamp, values = updated_sql()
+    conn.execute(f"UPDATE mfa_factors SET secret = ?, {stamp} WHERE user_id = ?", (sealed_secret, *values, user_id))

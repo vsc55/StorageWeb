@@ -79,7 +79,6 @@ async function writeBinding(folder, profile, remoteFolder) {
   await cfg.update("connection", profile.id, target);
   await cfg.update("server", profile.serverId || undefined, target);
   await cfg.update("remoteFolder", remoteFolder, target);
-  if (cfg.get("username") !== undefined) await cfg.update("username", undefined, target);   // la forma de antes
 }
 
 /** @param {vscode.WorkspaceFolder} folder @param {import("./servers").ServerProfile} profile @param {string} remoteFolder */
@@ -170,7 +169,7 @@ async function unlinkCommand(/** @type {any} */ given) {
   if (bind) await folderState.forgetState(folder, bind);
   common.running.delete(folder.uri.toString());
   const cfg = vscode.workspace.getConfiguration(common.SECTION, folder.uri);
-  for (const key of ["connection", "server", "username", "remoteFolder"]) {
+  for (const key of ["connection", "server", "remoteFolder"]) {
     await cfg.update(key, undefined, vscode.ConfigurationTarget.WorkspaceFolder);
   }
   statusView.updateStatus();

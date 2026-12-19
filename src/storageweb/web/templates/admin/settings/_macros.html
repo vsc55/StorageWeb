@@ -173,3 +173,25 @@
 {% macro plate_item(label, wide=False) -%}
 <div class="info-plate-item{% if wide %} is-wide{% endif %}"><span class="info-plate-label">{{ label }}</span><div class="info-plate-value">{{ caller() }}</div></div>
 {%- endmacro %}
+
+{# Un fichero que hay que escribir en otro sitio (las recetas de Red y HTTPS, Conectar de Monitorización):
+   su nombre, dónde va, Copiar (y Descargar, si se da ``download``), el contenido y los comandos de después
+   (css/admin/07-ajustes-red.css) #}
+{% macro file_block(id, path, where, after=(), download=None) -%}
+<div class="net-file">
+  <div class="net-file-head"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-file"></use></svg><code>{{ path }}</code>
+    <span class="muted small">{{ where }}</span>
+    {%- if download %}
+    <a class="btn btn-small" href="{{ download }}" data-no-soft><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download") }}</a>
+    {%- endif %}
+    <button type="button" class="btn btn-small js-copy" data-copy="#{{ id }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Copy") }}</button></div>
+  <pre class="code" id="{{ id }}">{{ caller() }}</pre>
+  {% if after %}<div class="net-file-after">{% for line in after %}<code>{{ line }}</code>{% endfor %}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{# Un paso numerado de una receta (dentro de un ``ol.net-steps``): su número, el título, una línea y lo de dentro #}
+{% macro step(n, title, sub='') -%}
+<li class="net-step"><span class="net-step-n" aria-hidden="true">{{ n }}</span>
+  <div class="net-step-body"><strong>{{ title }}</strong>{% if sub %}<span class="muted small">{{ sub }}</span>{% endif %}{{ caller() }}</div></li>
+{%- endmacro %}

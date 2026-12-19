@@ -14,6 +14,7 @@
 * ``notifications`` — Notificaciones: probar un canal (la página y su formulario, en ``forms``)
 * ``system``   — Información: versión, proceso, máquina, base de datos, carpetas, componentes y su informe
 * ``vulnerabilities`` — Vulnerabilidades: el último resultado, sus vistas y la comprobación en segundo plano
+* ``monitoring_page`` — Monitorización: sus pestañas, el token, «Probar desde…» y los archivos para Prometheus
 * ``common``   — guardar un cambio parcial, leer el formulario, diagnóstico de red de la petición
 
 Cada sección guarda solo sus campos: se combinan sobre los ajustes efectivos y ``RuntimeSettings.save``
@@ -27,7 +28,7 @@ from flask import Blueprint
 
 bp = Blueprint("settings", __name__, url_prefix="/admin/settings")
 
-from . import apps, audit, backups, backups_page, signin, branding, browse, entraid, entraid_saml, field_info, files, forms, integrity, ips, maintenance, notifications, notifications_m365, notifications_telegram, ldap, oidc, passwords, preview_page, saml, search, security_status, sessions, system, trash_page, vscode, vulnerabilities  # noqa: E402,F401,E501  (registran sus rutas)
+from . import apps, audit, backups, backups_page, signin, branding, browse, entraid, entraid_saml, field_info, files, forms, integrity, ips, maintenance, monitoring_page, notifications, notifications_m365, notifications_telegram, ldap, oidc, passwords, preview_page, saml, search, security_status, sessions, system, trash_page, vscode, vulnerabilities  # noqa: E402,F401,E501  (registran sus rutas)
 from .common import save_partial  # noqa: E402,F401
 
 

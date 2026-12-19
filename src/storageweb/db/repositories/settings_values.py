@@ -23,13 +23,21 @@ def values(conn: Connection, profile: str) -> dict:
 
 
 def upsert(conn: Connection, profile: str, path: str, value, *, secret: bool, username: str | None) -> None:
-    conn.execute("""INSERT INTO settings_values (profile, path, value, secret, updated_at, updated_by, updated_by_id)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
+    who = users.id_of(conn, username)
+    conn.execute("""INSERT INTO settings_values (profile, path, value, secret, updated_at, updated_by, updated_by_id,
+                                                 created_by, created_by_id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(profile, path) DO UPDATE SET value = excluded.value, secret = excluded.secret,
                         updated_at = excluded.updated_at, updated_by = excluded.updated_by,
                         updated_by_id = excluded.updated_by_id""",
-                 (profile, path, json.dumps(value, ensure_ascii=False), int(secret), now_iso(), username,
-                  users.id_of(conn, username)))
+                 (profile, path, json.dumps(value, ensure_ascii=False), int(secret), now_iso(), username, who,
+                  username, who))
+
+
+def stamp(conn: Connection, profile: str, path: str):
+    """Quién y cuándo de un campo guardado (``updated_at``, ``updated_by``, ``updated_by_id``) o ``None``."""
+    return conn.execute("SELECT updated_at, updated_by, updated_by_id FROM settings_values WHERE profile = ? AND path = ?",
+                        (profile, path)).fetchone()
 
 
 def delete(conn: Connection, profile: str, path: str) -> None:
@@ -37,12 +45,14 @@ def delete(conn: Connection, profile: str, path: str) -> None:
 
 
 def bump(conn: Connection, profile: str, username: str | None) -> None:
-    conn.execute("""INSERT INTO settings_profiles (name, revision, updated_at, updated_by, updated_by_id)
-                    VALUES (?, 1, ?, ?, ?)
+    who = users.id_of(conn, username)
+    conn.execute("""INSERT INTO settings_profiles (name, revision, updated_at, updated_by, updated_by_id, created_by,
+                                                   created_by_id)
+                    VALUES (?, 1, ?, ?, ?, ?, ?)
                     ON CONFLICT(name) DO UPDATE SET revision = settings_profiles.revision + 1,
                         updated_at = excluded.updated_at, updated_by = excluded.updated_by,
                         updated_by_id = excluded.updated_by_id""",
-                 (profile, now_iso(), username, users.id_of(conn, username)))
+                 (profile, now_iso(), username, who, username, who))
 
 
 def revisions(conn: Connection, profile: str, state_keys) -> tuple[int, ...]:

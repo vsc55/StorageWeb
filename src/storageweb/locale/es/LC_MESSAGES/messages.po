@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-14 20:57+0100\n"
+"POT-Creation-Date: 2026-12-19 16:21+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -1619,6 +1619,7 @@ msgstr "El fichero no es una imagen %(type)s válida."
 #: storageweb/core/browse.py storageweb/core/finder/query.py storageweb/web/js_messages.py
 #: storageweb/web/templates/admin/locations/_views.html
 #: storageweb/web/templates/admin/settings/integrity/_pending_review.html
+#: storageweb/web/templates/admin/settings/monitoring/_published.html
 #: storageweb/web/templates/admin/settings/system/_components.html
 #: storageweb/web/templates/admin/settings/vulnerabilities/_libraries.html
 #: storageweb/web/templates/files/_trash_explorer.html storageweb/web/templates/files/_trash_list.html
@@ -1645,7 +1646,7 @@ msgid "Size"
 msgstr "Tamaño"
 
 #: storageweb/core/browse.py storageweb/core/finder/query.py storageweb/web/js_messages.py
-#: storageweb/web/templates/admin/locations/explore.html
+#: storageweb/web/templates/_ui.html storageweb/web/templates/admin/locations/explore.html
 #: storageweb/web/templates/admin/settings/integrity/_watch.html
 #: storageweb/web/templates/files/browse.html storageweb/web/templates/files/search.html
 #: storageweb/web/templates/links/share.html
@@ -1951,6 +1952,13 @@ msgstr[1] "%(num)s comprobaciones"
 
 #: storageweb/core/database.py
 #, python-format
+msgid "%(num)s hour and address"
+msgid_plural "%(num)s hours and addresses"
+msgstr[0] "%(num)s hora y dirección"
+msgstr[1] "%(num)s horas y direcciones"
+
+#: storageweb/core/database.py
+#, python-format
 msgid "%(num)s hour"
 msgid_plural "%(num)s hours"
 msgstr[0] "%(num)s hora"
@@ -2132,6 +2140,7 @@ msgstr "cambios en lo que compartes"
 
 #: storageweb/core/home.py storageweb/web/templates/base.html
 #: storageweb/web/templates/files/recent.html storageweb/web/views/settings/general.py
+#: storageweb/web/views/settings/retention.py
 msgid "Recent"
 msgstr "Recientes"
 
@@ -2502,7 +2511,8 @@ msgstr "Caducado"
 msgid "No downloads left"
 msgstr "Sin descargas"
 
-#: storageweb/core/links.py storageweb/web/templates/admin/settings/sharing.html
+#: storageweb/core/links.py storageweb/web/templates/_ui.html
+#: storageweb/web/templates/admin/settings/sharing.html
 #: storageweb/web/templates/admin/settings/vscode/_connect.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/files/_file_about.html
 msgid "Created"
@@ -2521,6 +2531,7 @@ msgid "Right password"
 msgstr "Contraseña correcta"
 
 #: storageweb/core/links.py storageweb/core/permissions.py
+#: storageweb/web/templates/admin/settings/_macros.html
 #: storageweb/web/templates/admin/settings/backups/_info.html
 #: storageweb/web/templates/admin/settings/backups/_list.html
 #: storageweb/web/templates/admin/settings/backups/_restore.html
@@ -2540,7 +2551,9 @@ msgstr "Descargar como ZIP"
 msgid "Upload"
 msgstr "Subir"
 
-#: storageweb/core/links.py storageweb/web/templates/links/activity.html
+#: storageweb/core/links.py storageweb/core/monitoring/reads.py
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+#: storageweb/web/templates/links/activity.html
 msgid "Refused"
 msgstr "Rechazado"
 
@@ -2711,26 +2724,6 @@ msgstr "Resumen"
 #: storageweb/core/maintenance_now.py
 msgid "Task grid"
 msgstr "Cuadrícula"
-
-#: storageweb/core/monitoring.py
-msgid "Monitoring measures"
-msgstr "Medidas de la monitorización"
-
-#: storageweb/core/monitoring.py
-msgid "Measures the shared folders and tests the storage locations for the metrics."
-msgstr "Mide las carpetas compartidas y prueba las ubicaciones de almacenamiento para las métricas."
-
-#: storageweb/core/monitoring.py
-msgid "Shared folders measured"
-msgstr "Carpetas compartidas medidas"
-
-#: storageweb/core/monitoring.py
-msgid "Storage locations tested"
-msgstr "Ubicaciones de almacenamiento probadas"
-
-#: storageweb/core/monitoring.py
-msgid "Storage locations not answering"
-msgstr "Ubicaciones de almacenamiento que no responden"
 
 #: storageweb/core/named.py
 #, python-format
@@ -3539,6 +3532,23 @@ msgstr "Cerca de su cuota"
 msgid "Over their quota"
 msgstr "Por encima de su cuota"
 
+#: storageweb/core/recent.py
+msgid "Old recent files"
+msgstr "Recientes antiguos"
+
+#: storageweb/core/recent.py
+msgid ""
+"Removes from everyone's Recent what was opened, downloaded, uploaded or edited too long ago (the "
+"files are not touched)."
+msgstr ""
+"Quita de los Recientes de todos lo que se abrió, descargó, subió o editó hace demasiado (los "
+"archivos no se tocan)."
+
+#: storageweb/core/recent.py
+#, python-format
+msgid "Entries older than %(days)s days removed from Recent"
+msgstr "Entradas de hace más de %(days)s días quitadas de Recientes"
+
 #: storageweb/core/roles.py
 msgid "Write a name for the role."
 msgstr "Escribe un nombre para el rol."
@@ -3612,6 +3622,7 @@ msgstr[0] "%(num)s con problemas"
 msgstr[1] "%(num)s con problemas"
 
 #: storageweb/core/server_folders.py storageweb/web/templates/admin/settings/general.html
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
 #: storageweb/web/templates/links/_macros.html
 msgid "None"
 msgstr "Ninguna"
@@ -4177,10 +4188,10 @@ msgstr "Ver los ajustes"
 msgid "Sharing"
 msgstr "Compartir"
 
-#: storageweb/core/audit/page.py storageweb/core/notify/events.py storageweb/providers/ldap/method.py
-#: storageweb/web/nav.py storageweb/web/templates/admin/overview/zones.html
-#: storageweb/web/templates/admin/users/panel.html storageweb/web/views/admin/overview.py
-#: storageweb/web/views/profile/common.py
+#: storageweb/core/audit/page.py storageweb/core/monitoring/catalog.py storageweb/core/notify/events.py
+#: storageweb/providers/ldap/method.py storageweb/web/nav.py
+#: storageweb/web/templates/admin/overview/zones.html storageweb/web/templates/admin/users/panel.html
+#: storageweb/web/views/admin/overview.py storageweb/web/views/profile/common.py
 msgid "Security"
 msgstr "Seguridad"
 
@@ -5060,7 +5071,8 @@ msgstr "Todavía no hay ninguna copia."
 msgid "See the backups"
 msgstr "Ver las copias"
 
-#: storageweb/core/backups/__init__.py storageweb/web/templates/admin/settings/backups.html
+#: storageweb/core/backups/__init__.py storageweb/core/monitoring/recipes.py
+#: storageweb/web/templates/admin/settings/backups.html
 msgid "The last backup could not be sent outside the server"
 msgstr "La última copia no se ha podido enviar fuera del servidor"
 
@@ -5478,7 +5490,7 @@ msgstr "Duplicados"
 msgid "Documents"
 msgstr "Documentos"
 
-#: storageweb/core/finder/query.py
+#: storageweb/core/finder/query.py storageweb/core/monitoring/recipes.py
 msgid "Spreadsheets"
 msgstr "Hojas de cálculo"
 
@@ -6126,6 +6138,453 @@ msgstr "Al ritmo de los últimos días (%(rate)s al día) se llenaría en unos %
 #, python-format
 msgid "Little space left in «%(label)s»"
 msgstr "Queda poco espacio en «%(label)s»"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Requests"
+msgstr "Peticiones"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Accounts and access"
+msgstr "Cuentas y accesos"
+
+#: storageweb/core/monitoring/catalog.py storageweb/web/templates/admin/overview/space.html
+msgid "Storage"
+msgstr "Almacenamiento"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Maintenance and backups"
+msgstr "Mantenimiento y copias"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Alerts and audit"
+msgstr "Avisos y auditoría"
+
+#: storageweb/core/monitoring/catalog.py storageweb/web/templates/admin/settings/auth/ldap.html
+msgid "The server"
+msgstr "El servidor"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "counter"
+msgstr "contador"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "gauge"
+msgstr "indicador"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "summary"
+msgstr "resumen"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Requests by route, method and status code"
+msgstr "Peticiones por ruta, método y código"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "What each route takes to answer"
+msgstr "Lo que tarda cada ruta en responder"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Actions of the audit log (sign-ins, uploads, downloads…)"
+msgstr "Acciones de la auditoría (entradas, subidas, descargas…)"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Bytes uploaded, by way: web, API, WebDAV"
+msgstr "Bytes subidos, por vía: web, API, WebDAV"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Bytes downloaded, by way: web, WebDAV"
+msgstr "Bytes descargados, por vía: web, WebDAV"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Writes that did not fit in the quota"
+msgstr "Escrituras que no cabían en la cuota"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Accounts by origin and state"
+msgstr "Cuentas por origen y estado"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Open web sessions"
+msgstr "Sesiones web abiertas"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "API tokens in force"
+msgstr "Tokens de API vigentes"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Blocked addresses in force"
+msgstr "Direcciones bloqueadas en vigor"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Space used by each shared folder (every 10 minutes)"
+msgstr "Espacio de cada carpeta compartida (cada 10 minutos)"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Quota of each shared folder (0 = none)"
+msgstr "Cuota de cada carpeta compartida (0 = sin cuota)"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Free space where each shared folder is stored"
+msgstr "Espacio libre donde está cada carpeta compartida"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Whether each storage location answered its last test"
+msgstr "Si cada ubicación respondió en su última prueba"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "When each location was last tested"
+msgstr "Cuándo se probó cada ubicación por última vez"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Items in the trash of each folder (home: all personal folders)"
+msgstr "Elementos en la papelera de cada carpeta (home: todas las personales)"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "What the trash of each folder takes (home: all personal folders)"
+msgstr "Lo que ocupa la papelera de cada carpeta (home: todas las personales)"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "When each maintenance task last ran"
+msgstr "Cuándo se ejecutó cada tarea de mantenimiento"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "How each task went last time: 0 fine, 1 warnings, 2 problems"
+msgstr "Cómo fue cada tarea la última vez: 0 bien, 1 avisos, 2 problemas"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Tasks whose last run failed"
+msgstr "Tareas cuya última ejecución falló"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Backups kept in this server"
+msgstr "Copias guardadas en este servidor"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "When the newest backup was made"
+msgstr "Cuándo se hizo la copia más reciente"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Whether the last backup sent outside the server arrived"
+msgstr "Si llegó la última copia enviada fuera del servidor"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "When a backup was last sent outside the server"
+msgstr "Cuándo se envió fuera del servidor la última copia"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "The database, with its WAL"
+msgstr "La base de datos, con su WAL"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Open cases of Integrity, by kind"
+msgstr "Casos abiertos de Integridad, por tipo"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Vulnerabilities of the last check, by severity"
+msgstr "Vulnerabilidades de la última comprobación, por gravedad"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Libraries with a newer version to install"
+msgstr "Bibliotecas con una versión más nueva que instalar"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "When the vulnerabilities were last checked"
+msgstr "Cuándo se comprobaron las vulnerabilidades"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "The alerts of the Overview, by level"
+msgstr "Los avisos del Resumen, por nivel"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Notifications waiting or failed for good, by channel"
+msgstr "Notificaciones en espera o fallidas del todo, por canal"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Whether the last delivery of each channel arrived"
+msgstr "Si llegó el último envío de cada canal"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Audit events that could not be forwarded"
+msgstr "Sucesos de la auditoría que no se pudieron reenviar"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Audit events dropped: the queue was full"
+msgstr "Sucesos de la auditoría descartados: la cola estaba llena"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "The StorageWeb version"
+msgstr "La versión de StorageWeb"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "When this process started"
+msgstr "Cuándo arrancó este proceso"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "When this process started (the usual name)"
+msgstr "Cuándo arrancó este proceso (el nombre de siempre)"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "CPU spent by the process"
+msgstr "CPU gastada por el proceso"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Memory the process takes now"
+msgstr "Memoria que ocupa ahora el proceso"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "The most memory the process has taken"
+msgstr "Lo más que ha llegado a ocupar el proceso"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Files and connections the process has open"
+msgstr "Archivos y conexiones que tiene abiertos el proceso"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Threads of the process"
+msgstr "Hilos del proceso"
+
+#: storageweb/core/monitoring/measure.py
+msgid "Monitoring measures"
+msgstr "Medidas de la monitorización"
+
+#: storageweb/core/monitoring/measure.py
+msgid "Measures the shared folders and tests the storage locations for the metrics."
+msgstr "Mide las carpetas compartidas y prueba las ubicaciones de almacenamiento para las métricas."
+
+#: storageweb/core/monitoring/measure.py
+msgid "Shared folders measured"
+msgstr "Carpetas compartidas medidas"
+
+#: storageweb/core/monitoring/measure.py
+msgid "Storage locations tested"
+msgstr "Ubicaciones de almacenamiento probadas"
+
+#: storageweb/core/monitoring/measure.py
+msgid "Storage locations not answering"
+msgstr "Ubicaciones de almacenamiento que no responden"
+
+#: storageweb/core/monitoring/reads.py
+msgid "With the token"
+msgstr "Con el token"
+
+#: storageweb/core/monitoring/reads.py
+msgid "From an allowed network"
+msgstr "Desde una red permitida"
+
+#: storageweb/core/monitoring/reads.py
+msgid "From this server"
+msgstr "Desde este servidor"
+
+#: storageweb/core/monitoring/reads.py
+msgid "wrong token"
+msgstr "token equivocado"
+
+#: storageweb/core/monitoring/reads.py
+msgid "not allowed from there"
+msgstr "no permitida desde ahí"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "On another computer"
+msgstr "En otra máquina"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "On this server"
+msgstr "En este servidor"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "In Docker Compose"
+msgstr "En Docker Compose"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "Grafana Alloy"
+msgstr "Grafana Alloy"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "Grafana, without Prometheus"
+msgstr "Grafana, sin Prometheus"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "reads through the network"
+msgstr "lee por la red"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "reads from 127.0.0.1"
+msgstr "lee desde 127.0.0.1"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "next to StorageWeb, through its network"
+msgstr "junto a StorageWeb, por su red"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "or any agent that reads Prometheus"
+msgstr "o cualquier agente que lea Prometheus"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "with the Infinity plugin: only the values of now"
+msgstr "con el plugin Infinity: solo los valores de ahora"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "Everything that is published, as a table"
+msgstr "Todo lo que se publica, en una tabla"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "Open sessions and API tokens"
+msgstr "Sesiones abiertas y tokens de API"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "Alerts of the Overview, by level"
+msgstr "Avisos del Resumen, por nivel"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "Storage locations answering"
+msgstr "Ubicaciones que responden"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "How each maintenance task went"
+msgstr "Cómo fue cada tarea de mantenimiento"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "Space of the shared folders"
+msgstr "Espacio de las carpetas compartidas"
+
+#: storageweb/core/monitoring/recipes.py storageweb/web/templates/admin/settings/trash/_places.html
+msgid "The trash of each folder"
+msgstr "La papelera de cada carpeta"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "Memory and CPU of the process"
+msgstr "Memoria y CPU del proceso"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "only the token, nothing else"
+msgstr "solo el token, nada más"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "in the configuration of Alloy"
+msgstr "en la configuración de Alloy"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "in prometheus.yml, inside the prometheus service"
+msgstr "en prometheus.yml, dentro del servicio prometheus"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "in prometheus.yml"
+msgstr "en prometheus.yml"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "the token, from an environment variable of Grafana"
+msgstr "el token, de una variable de entorno de Grafana"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "in the provisioning/datasources folder of Grafana"
+msgstr "en la carpeta provisioning/datasources de Grafana"
+
+#: storageweb/core/monitoring/recipes.py
+#, python-brace-format
+msgid "The one Prometheus (and Grafana Alloy) reads: name{label=\"value\"} number"
+msgstr "El que lee Prometheus (y Grafana Alloy): nombre{etiqueta=\"valor\"} número"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "The standard version of the same text (OpenMetrics 1.0): newer Prometheus, Alloy, other agents"
+msgstr "La versión estándar del mismo texto (OpenMetrics 1.0): Prometheus nuevos, Alloy, otros agentes"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "Each metric with its type, help and samples, for scripts and other tools"
+msgstr "Cada métrica con su tipo, su ayuda y sus muestras, para scripts y otras herramientas"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "The same in XML: metric, sample and label elements"
+msgstr "Lo mismo en XML: elementos metric, sample y label"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "The same as JSON, in YAML: for reading it or for configuration tools"
+msgstr "Lo mismo que JSON, en YAML: para leerlo o para herramientas de configuración"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "A flat row per sample (metric, value and a column per label): Grafana Infinity"
+msgstr "Una fila plana por muestra (metric, value y una columna por etiqueta): Grafana Infinity"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "The same rows as a table: Excel, LibreOffice, scripts"
+msgstr "Las mismas filas en una tabla: Excel, LibreOffice, scripts"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "A line per sample with its time (InfluxDB line protocol): InfluxDB, Telegraf, VictoriaMetrics"
+msgstr "Una línea por muestra con su hora (line protocol de InfluxDB): InfluxDB, Telegraf, VictoriaMetrics"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "Prometheus and compatible"
+msgstr "Prometheus y compatibles"
+
+#: storageweb/core/monitoring/recipes.py
+msgid ""
+"Prometheus, Grafana Alloy, VictoriaMetrics, Datadog and Elastic agents: they read it every few "
+"seconds and keep the history."
+msgstr ""
+"Prometheus, Grafana Alloy, VictoriaMetrics y los agentes de Datadog y Elastic: la leen cada pocos"
+" segundos y guardan la historia."
+
+#: storageweb/core/monitoring/recipes.py
+msgid "With the Infinity plugin: only the values of now, a panel per address (the Connect tab has some)."
+msgstr ""
+"Con el plugin Infinity: solo los valores de ahora, un panel por dirección (la pestaña Conectar "
+"trae unos cuantos)."
+
+#: storageweb/core/monitoring/recipes.py
+msgid "Time series databases"
+msgstr "Bases de datos de series temporales"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "They store each read with its time: InfluxDB directly, or Telegraf reading this address."
+msgstr "Guardan cada lectura con su hora: InfluxDB directamente, o Telegraf leyendo esta dirección."
+
+#: storageweb/core/monitoring/recipes.py storageweb/web/templates/home.html
+msgid "Programs and scripts"
+msgstr "Programas y scripts"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "Everything with its type, help and labels, to process it however you like."
+msgstr "Todo con su tipo, su ayuda y sus etiquetas, para tratarlo como quieras."
+
+#: storageweb/core/monitoring/recipes.py
+msgid "A row per value, to open it as a table or keep a copy of how it was."
+msgstr "Una fila por valor, para abrirlo como tabla o guardar una copia de cómo estaba."
+
+#: storageweb/core/monitoring/recipes.py
+msgid "StorageWeb does not answer"
+msgstr "StorageWeb no responde"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "The storage location {{ $labels.label }} does not answer"
+msgstr "La ubicación {{ $labels.label }} no responde"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "The last backup is more than 2 days old"
+msgstr "La última copia tiene más de 2 días"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "The Overview of StorageWeb has a severe alert"
+msgstr "El Resumen de StorageWeb tiene un aviso grave"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "The maintenance task {{ $labels.task }} failed"
+msgstr "Falló la tarea de mantenimiento {{ $labels.task }}"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "The notifications by {{ $labels.channel }} are not arriving"
+msgstr "Las notificaciones por {{ $labels.channel }} no llegan"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "StorageWeb is answering with server errors"
+msgstr "StorageWeb está respondiendo con errores del servidor"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "The shared folder {{ $labels.folder }} is almost full: over 90 percent of its quota"
+msgstr "La carpeta compartida {{ $labels.folder }} está casi llena: más del 90 por ciento de su cuota"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "next to prometheus.yml, listed in its rule_files"
+msgstr "junto a prometheus.yml, en su lista rule_files"
 
 #: storageweb/core/notify/delivery.py
 #, python-format
@@ -9581,6 +10040,10 @@ msgid "Search inside files of at most (MB)"
 msgstr "Buscar dentro de los archivos de hasta (MB)"
 
 #: storageweb/settings/fields/system.py storageweb/web/views/settings/retention.py
+msgid "Recent files kept (days)"
+msgstr "Recientes que se guardan (días)"
+
+#: storageweb/settings/fields/system.py storageweb/web/views/settings/retention.py
 msgid "Discard unfinished uploads after (hours)"
 msgstr "Descartar las subidas a medias tras (horas)"
 
@@ -9958,17 +10421,22 @@ msgstr "Historial de envíos (días)"
 msgid "Personal notifications not offered"
 msgstr "Notificaciones personales que no se ofrecen"
 
-#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/monitoring.html
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/monitoring/_access.html
+#: storageweb/web/templates/admin/settings/monitoring/_off.html
 msgid "Publish metrics for Prometheus"
 msgstr "Publicar métricas para Prometheus"
 
-#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/monitoring.html
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/monitoring/_access.html
 msgid "Metrics token"
 msgstr "Token de las métricas"
 
-#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/monitoring.html
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/monitoring/_access.html
 msgid "Networks allowed to read the metrics"
 msgstr "Redes que pueden leer las métricas"
+
+#: storageweb/settings/fields/system.py storageweb/web/views/settings/retention.py
+msgid "Metrics reads kept (days)"
+msgstr "Lecturas de las métricas que se guardan (días)"
 
 #: storageweb/settings/fields/system.py
 msgid "Use my own main color"
@@ -11566,9 +12034,9 @@ msgstr "Cualquiera con este enlace puede abrirlo:"
 
 #: storageweb/web/js_messages.py storageweb/web/templates/_forms.html
 #: storageweb/web/templates/admin/settings/_field_info.html
+#: storageweb/web/templates/admin/settings/_macros.html
 #: storageweb/web/templates/admin/settings/apps/_apps.html
 #: storageweb/web/templates/admin/settings/apps/_drive.html
-#: storageweb/web/templates/admin/settings/network.html
 #: storageweb/web/templates/admin/settings/network/_check.html
 #: storageweb/web/templates/admin/settings/system/_installation.html
 #: storageweb/web/templates/auth/mfa_codes.html storageweb/web/templates/files/_file_about.html
@@ -12059,6 +12527,7 @@ msgstr "Cambiado: guarda para conservarlo"
 #: storageweb/web/templates/admin/settings/maintenance/_now.html
 #: storageweb/web/templates/admin/settings/maintenance/_schedule.html
 #: storageweb/web/templates/admin/settings/maintenance/_views.html
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
 #: storageweb/web/templates/admin/settings/preview/_now.html
 #: storageweb/web/templates/admin/settings/search/_now.html
 #: storageweb/web/templates/admin/settings/trash/_now.html
@@ -12066,14 +12535,16 @@ msgstr "Cambiado: guarda para conservarlo"
 msgid "now"
 msgstr "ahora"
 
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/network.html
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/monitoring/_published.html
+#: storageweb/web/templates/admin/settings/network.html
 #: storageweb/web/templates/admin/settings/search/_fingerprints.html
 #: storageweb/web/templates/admin/settings/system/_network.html
 #: storageweb/web/templates/admin/settings/system/_startup.html
 msgid "Yes"
 msgstr "Sí"
 
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/network.html
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/monitoring/_published.html
+#: storageweb/web/templates/admin/settings/network.html
 #: storageweb/web/templates/admin/settings/system/_network.html
 #: storageweb/web/templates/admin/settings/system/_startup.html
 msgid "No"
@@ -12144,7 +12615,8 @@ msgstr "%(value)s no es un nombre de grupo"
 msgid "%(value)s is not an https:// address"
 msgstr "%(value)s no es una dirección https://"
 
-#: storageweb/web/js_messages.py storageweb/web/templates/links/_macros.html
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/monitoring/_band.html
+#: storageweb/web/templates/links/_macros.html
 msgid "Copy the address"
 msgstr "Copiar la dirección"
 
@@ -12418,6 +12890,7 @@ msgstr "Ya existe en el destino"
 #: storageweb/web/templates/admin/settings/auth/_now.html
 #: storageweb/web/templates/admin/settings/auth/_two_step.html
 #: storageweb/web/templates/admin/settings/blocking/_now.html
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
 #: storageweb/web/templates/admin/settings/notifications/_personal.html
 #, python-format
 msgid "%(num)s of %(total)s"
@@ -12602,6 +13075,8 @@ msgid "Who is signed in and which API tokens exist"
 msgstr "Quién está conectado y qué tokens de API existen"
 
 #: storageweb/web/nav.py storageweb/web/templates/admin/overview/zones.html
+#: storageweb/web/templates/admin/settings/monitoring.html
+#: storageweb/web/templates/admin/settings/monitoring/_endpoints.html
 #: storageweb/web/templates/admin/users/form.html
 msgid "Access"
 msgstr "Acceso"
@@ -12787,6 +13262,7 @@ msgid "Scheduled tasks: how often, run them now, history; the database"
 msgstr "Tareas programadas: cada cuánto, ejecutarlas ahora, historial; la base de datos"
 
 #: storageweb/web/nav.py storageweb/web/views/settings/maintenance.py
+#: storageweb/web/views/settings/retention.py
 msgid "Monitoring"
 msgstr "Monitorización"
 
@@ -13425,6 +13901,14 @@ msgid "Go back"
 msgstr "Atrás"
 
 #: storageweb/web/templates/_ui.html
+msgid "Creator"
+msgstr "Creado por"
+
+#: storageweb/web/templates/_ui.html
+msgid "Modified by"
+msgstr "Modificado por"
+
+#: storageweb/web/templates/_ui.html
 #, python-format
 msgid "Back to %(place)s"
 msgstr "Volver a %(place)s"
@@ -13522,6 +14006,8 @@ msgstr "Volver al inicio"
 #: storageweb/web/templates/admin/settings/blocking/_now.html
 #: storageweb/web/templates/admin/settings/blocking/_warnings.html
 #: storageweb/web/templates/admin/settings/files/_uploads.html
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+#: storageweb/web/templates/admin/settings/monitoring/_published.html
 #: storageweb/web/templates/admin/settings/search/_now.html
 #: storageweb/web/templates/admin/settings/security_status.html
 #: storageweb/web/templates/admin/settings/trash/_places.html
@@ -13733,7 +14219,7 @@ msgstr "Pruébalo:"
 msgid "Command to try the token"
 msgstr "Orden para probar el token"
 
-#: storageweb/web/templates/home.html
+#: storageweb/web/templates/admin/settings/monitoring/_access.html storageweb/web/templates/home.html
 msgid "Create another"
 msgstr "Crear otro"
 
@@ -13938,10 +14424,6 @@ msgstr "Conectada"
 #: storageweb/web/templates/home.html
 msgid "Open it with this server filled in"
 msgstr "Ábrela con este servidor ya puesto"
-
-#: storageweb/web/templates/home.html
-msgid "Programs and scripts"
-msgstr "Programas y scripts"
 
 #: storageweb/web/templates/home.html
 msgid "API tokens and the API explorer"
@@ -15871,6 +16353,8 @@ msgstr "No hay avisos. Si algo necesita tu atención, saldrá aquí."
 #: storageweb/web/templates/admin/settings/clients.html
 #: storageweb/web/templates/admin/settings/files.html
 #: storageweb/web/templates/admin/settings/integrity/_watch.html
+#: storageweb/web/templates/admin/settings/monitoring.html
+#: storageweb/web/templates/admin/settings/monitoring/_published.html
 #: storageweb/web/templates/admin/settings/preview.html
 #: storageweb/web/templates/admin/settings/search.html
 #: storageweb/web/templates/admin/settings/security.html
@@ -16001,6 +16485,7 @@ msgstr[0] "%(num)s automática"
 msgstr[1] "%(num)s automáticas"
 
 #: storageweb/web/templates/admin/overview/security.html
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
 #: storageweb/web/templates/admin/settings/security_status.html
 #: storageweb/web/templates/admin/settings/sessions.html storageweb/web/templates/profile/profile.html
 msgid "Open sessions"
@@ -16097,10 +16582,6 @@ msgstr "Comprobado"
 #, python-format
 msgid "%(num)s%% of the round"
 msgstr "%(num)s %% de la vuelta"
-
-#: storageweb/web/templates/admin/overview/space.html
-msgid "Storage"
-msgstr "Almacenamiento"
 
 #: storageweb/web/templates/admin/overview/space.html
 #, python-format
@@ -16702,6 +17183,7 @@ msgstr "Se escribe"
 
 #: storageweb/web/templates/admin/settings/_field_info.html
 #: storageweb/web/templates/admin/settings/_macros.html
+#: storageweb/web/templates/admin/settings/monitoring/_published.html
 msgid "What it is"
 msgstr "Qué es"
 
@@ -17314,54 +17796,24 @@ msgid "Change it in General"
 msgstr "Cambiarla en General"
 
 #: storageweb/web/templates/admin/settings/monitoring.html
-msgid "Metrics for monitoring"
-msgstr "Métricas para monitorización"
+msgid "Nobody has read them for a while"
+msgstr "Hace rato que nadie las lee"
 
 #: storageweb/web/templates/admin/settings/monitoring.html
-#, python-format
-msgid ""
-"At %(url)s: requests and errors by route, uploads and downloads, sign-ins and failures, blocked "
-"IPs, space of the shared folders, remote locations, backups and alerts."
-msgstr ""
-"En %(url)s: peticiones y errores por ruta, subidas y descargas, inicios de sesión y fallos, IPs "
-"bloqueadas, espacio de las carpetas compartidas, ubicaciones remotas, copias y avisos."
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+msgid "What is published"
+msgstr "Qué se publica"
 
-#: storageweb/web/templates/admin/settings/auth/_generic.html
-#: storageweb/web/templates/admin/settings/auth/oidc.html
-#: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
+#: storageweb/web/templates/admin/settings/audit/_summary.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
 #: storageweb/web/templates/admin/settings/monitoring.html
-#: storageweb/web/templates/admin/settings/notifications/_email.html
-#: storageweb/web/templates/admin/settings/notifications/_telegram.html
-#: storageweb/web/templates/admin/settings/notifications/_webhook.html
-msgid "•••••••• (configured, leave empty to keep it)"
-msgstr "•••••••• (configurado, dejar vacío para conservar)"
-
-#: storageweb/web/templates/admin/settings/auth/_generic.html
-#: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
-#: storageweb/web/templates/admin/settings/monitoring.html
-#: storageweb/web/templates/admin/settings/notifications/_email.html
-#: storageweb/web/templates/admin/settings/notifications/_webhook.html
-msgid "Not configured"
-msgstr "No configurado"
+#: storageweb/web/templates/admin/settings/security.html
+msgid "Addresses"
+msgstr "Direcciones"
 
 #: storageweb/web/templates/admin/settings/monitoring.html
-msgid "Prometheus sends it as «Authorization: Bearer …» (bearer_token). At least 16 characters."
-msgstr "Prometheus lo envía como «Authorization: Bearer …» (bearer_token). Al menos 16 caracteres."
-
-#: storageweb/web/templates/admin/settings/apps/_api.html
-#: storageweb/web/templates/admin/settings/apps/_drive.html
-#: storageweb/web/templates/admin/settings/monitoring.html
-#: storageweb/web/templates/admin/settings/network.html
-msgid "Add an address or network…"
-msgstr "Añadir una dirección o red…"
-
-#: storageweb/web/templates/admin/settings/monitoring.html
-msgid ""
-"An address or a network (CIDR) and Enter to add it. Without the token. With neither a token nor "
-"networks, only from this server."
-msgstr ""
-"Una dirección o una red (CIDR) e Intro para añadirla. Sin el token. Sin token ni redes, solo "
-"desde este servidor."
+msgid "Connect"
+msgstr "Conectar"
 
 #: storageweb/web/templates/admin/settings/network.html
 msgid "Proxy and HTTPS"
@@ -17378,6 +17830,13 @@ msgstr "al reiniciar"
 #: storageweb/web/templates/admin/settings/network.html
 msgid "when saving"
 msgstr "al guardar"
+
+#: storageweb/web/templates/admin/settings/apps/_api.html
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+#: storageweb/web/templates/admin/settings/network.html
+msgid "Add an address or network…"
+msgstr "Añadir una dirección o red…"
 
 #: storageweb/web/templates/admin/settings/network.html
 #: storageweb/web/templates/admin/settings/system/_origin_of_each_value.html
@@ -17977,6 +18436,7 @@ msgstr "Si está, la contraseña se rechaza."
 msgid "It goes out to the internet, so it is off by default."
 msgstr "Sale a internet, por eso viene apagado de serie."
 
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
 #: storageweb/web/templates/admin/settings/passwords.html
 msgid "Try"
 msgstr "Probar"
@@ -18112,12 +18572,6 @@ msgid "%(num)s automatic block to review"
 msgid_plural "%(num)s automatic blocks to review"
 msgstr[0] "%(num)s bloqueo automático por revisar"
 msgstr[1] "%(num)s bloqueos automáticos por revisar"
-
-#: storageweb/web/templates/admin/settings/audit/_summary.html
-#: storageweb/web/templates/admin/settings/blocking/_now.html
-#: storageweb/web/templates/admin/settings/security.html
-msgid "Addresses"
-msgstr "Direcciones"
 
 #: storageweb/web/templates/admin/settings/security.html
 #: storageweb/web/templates/admin/settings/server_folders.html
@@ -18346,6 +18800,7 @@ msgstr "Ver la auditoría"
 #: storageweb/web/templates/admin/settings/auth/_now.html
 #: storageweb/web/templates/admin/settings/blocking/_now.html
 #: storageweb/web/templates/admin/settings/blocking/_warnings.html
+#: storageweb/web/templates/admin/settings/monitoring/_band.html
 #: storageweb/web/templates/admin/settings/security_status.html
 #, python-format
 msgid "from %(ip)s"
@@ -19914,6 +20369,7 @@ msgstr "Operaciones de los programas por vía"
 #: storageweb/web/templates/admin/settings/backups/_now.html
 #: storageweb/web/templates/admin/settings/files/_now.html
 #: storageweb/web/templates/admin/settings/maintenance/_now.html
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
 #: storageweb/web/templates/admin/settings/preview/_now.html
 #: storageweb/web/templates/admin/settings/search/_now.html
 #: storageweb/web/templates/admin/settings/trash/_now.html
@@ -19938,6 +20394,7 @@ msgstr[1] "%(num)s operaciones"
 #: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
 #: storageweb/web/templates/admin/settings/files/_now.html
 #: storageweb/web/templates/admin/settings/maintenance/_now.html
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
 #: storageweb/web/templates/admin/settings/preview/_now.html
 #: storageweb/web/templates/admin/settings/search/_now.html
 #: storageweb/web/templates/admin/settings/trash/_now.html
@@ -20452,6 +20909,7 @@ msgstr "Entradas"
 
 #: storageweb/web/templates/admin/settings/audit/_summary.html
 #: storageweb/web/templates/admin/settings/auth/_now.html
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
 #, python-format
 msgid "in %(period)s"
 msgstr "en %(period)s"
@@ -20730,6 +21188,24 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/auth/_ways.html
 msgid "Configure"
 msgstr "Configurar"
+
+#: storageweb/web/templates/admin/settings/auth/_generic.html
+#: storageweb/web/templates/admin/settings/auth/oidc.html
+#: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+#: storageweb/web/templates/admin/settings/notifications/_email.html
+#: storageweb/web/templates/admin/settings/notifications/_telegram.html
+#: storageweb/web/templates/admin/settings/notifications/_webhook.html
+msgid "•••••••• (configured, leave empty to keep it)"
+msgstr "•••••••• (configurado, dejar vacío para conservar)"
+
+#: storageweb/web/templates/admin/settings/auth/_generic.html
+#: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+#: storageweb/web/templates/admin/settings/notifications/_email.html
+#: storageweb/web/templates/admin/settings/notifications/_webhook.html
+msgid "Not configured"
+msgstr "No configurado"
 
 #: storageweb/web/templates/admin/settings/auth/_group_roles.html
 msgid "Allowed groups / App Roles"
@@ -21690,10 +22166,6 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/auth/ldap.html
 msgid "The directories are set in config.json or the environment: they are changed there."
 msgstr "Los directorios se fijan en config.json o en el entorno: se cambian allí."
-
-#: storageweb/web/templates/admin/settings/auth/ldap.html
-msgid "The server"
-msgstr "El servidor"
 
 #: storageweb/web/templates/admin/settings/auth/ldap.html
 msgid "One or several, separated by spaces: the first one that answers."
@@ -23181,6 +23653,7 @@ msgstr ""
 "antes de restaurar, aparte: no se borran solas."
 
 #: storageweb/web/templates/admin/settings/backups/_now.html
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
 msgid "Last backup"
 msgstr "Última copia"
 
@@ -23952,6 +24425,7 @@ msgid "addresses with many offenses are not blocked by themselves: turn it on in
 msgstr "las direcciones con muchas faltas no se bloquean solas: enciéndelo en la pestaña Reglas"
 
 #: storageweb/web/templates/admin/settings/blocking/_bans.html
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
 msgid "Blocked addresses"
 msgstr "Direcciones bloqueadas"
 
@@ -24567,6 +25041,8 @@ msgstr[1] "%(num)s a medias (%(size)s)"
 
 #: storageweb/web/templates/admin/settings/files/_band.html
 #: storageweb/web/templates/admin/settings/files/_now.html
+#: storageweb/web/templates/admin/settings/monitoring/_band.html
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
 #, python-format
 msgid "%(num)s refused"
 msgid_plural "%(num)s refused"
@@ -25776,6 +26252,7 @@ msgid "the last one, %(time)s"
 msgstr "la última, %(time)s"
 
 #: storageweb/web/templates/admin/settings/maintenance/_now.html
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
 msgid "none in what is kept"
 msgstr "ninguna en lo que se guarda"
 
@@ -26227,6 +26704,630 @@ msgstr "Las últimas 12"
 #: storageweb/web/templates/admin/settings/maintenance/_views.html
 msgid "Last / next"
 msgstr "Última / próxima"
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+#, python-format
+msgid "At %(url)s. Off, the address answers 404, as if it did not exist."
+msgstr "En %(url)s. Apagadas, la dirección responde 404, como si no existiera."
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+msgid "Who can read them"
+msgstr "Quién puede leerlas"
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+msgid "Either is enough: the token or one of the networks. With neither, only from this server."
+msgstr "Basta con una de las dos: el token o una de las redes. Sin ninguna, solo desde este servidor."
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+msgid "What applies now."
+msgstr "Lo que vale ahora."
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+msgid "configured"
+msgstr "configurado"
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+msgid "not configured"
+msgstr "sin configurar"
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+#: storageweb/web/templates/profile/profile.html
+msgid "Copy it now: it will not be shown again."
+msgstr "Cópialo ahora: no se volverá a mostrar."
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+msgid "New metrics token"
+msgstr "Token nuevo de las métricas"
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+msgid ""
+"Save it in a file next to Prometheus (credentials_file) and nowhere else. The previous token no "
+"longer works."
+msgstr ""
+"Guárdalo en un archivo junto a Prometheus (credentials_file) y en ningún otro sitio. El token "
+"anterior ya no vale."
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+#, python-format
+msgid "saved %(time)s ago by %(name)s"
+msgstr "guardado hace %(time)s por %(name)s"
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+msgid "from config.json or the environment"
+msgstr "de config.json o del entorno"
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+msgid ""
+"No token yet: without it, only the allowed networks or this server can read them. Creating one is"
+" the simplest way to let a Prometheus on another computer in."
+msgstr ""
+"Todavía no hay token: sin él, solo pueden leerlas las redes permitidas o este servidor. Generar "
+"uno es lo más sencillo para dejar entrar a un Prometheus de otra máquina."
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+msgid "Create a token"
+msgstr "Generar un token"
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+msgid "The current token will stop working: Prometheus will need the new one. Create another?"
+msgstr "El token actual dejará de valer: Prometheus necesitará el nuevo. ¿Generar otro?"
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+msgid "Write one by hand"
+msgstr "Escribir uno a mano"
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+msgid "Remove the token"
+msgstr "Quitar el token"
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+msgid "Without the token, only the allowed networks (or this server) can read them. Remove it?"
+msgstr "Sin token, solo podrán leerlas las redes permitidas (o este servidor). ¿Quitarlo?"
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+msgid ""
+"Prometheus sends it as «Authorization: Bearer …» (bearer_token). Created here it is shown only "
+"once; written by hand, at least 16 characters. A wrong token counts for the blocking of IPs."
+msgstr ""
+"Prometheus lo envía como «Authorization: Bearer …» (bearer_token). Generado aquí se muestra una "
+"sola vez; escrito a mano, al menos 16 caracteres. Un token equivocado cuenta para el bloqueo de "
+"IPs."
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+msgid "Who uses it:"
+msgstr "Quién lo usa:"
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+#, python-format
+msgid "%(ip)s · last read %(time)s ago"
+msgstr "%(ip)s · última lectura hace %(time)s"
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+msgid "Nobody has read them with it in this period."
+msgstr "Nadie las ha leído con él en este periodo."
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+msgid "Networks allowed to read them without a token"
+msgstr "Redes que pueden leerlas sin token"
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+msgid "You are connecting from"
+msgstr "Tú entras desde"
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+#, python-format
+msgid "Add %(ip)s"
+msgstr "Añadir %(ip)s"
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+msgid ""
+"An address or a network (CIDR) and Enter to add it. Behind a proxy the real address counts "
+"(Network and HTTPS → Proxy)."
+msgstr ""
+"Una dirección o una red (CIDR) e Intro para añadirla. Detrás de un proxy cuenta la dirección real"
+" (Red y HTTPS → Proxy)."
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+msgid "Try from…"
+msgstr "Probar desde…"
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+msgid "Address to try"
+msgstr "Dirección que probar"
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+msgid "with the token"
+msgstr "con el token"
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+msgid "It would get in"
+msgstr "Entraría"
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+msgid "It would not get in"
+msgstr "No entraría"
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+msgid "Whether it would get in, with what is saved now. It reads nothing."
+msgstr "Si entraría, con lo que está guardado ahora. No lee nada."
+
+#: storageweb/web/templates/admin/settings/monitoring/_band.html
+msgid "See what is published"
+msgstr "Ver lo que se publica"
+
+#: storageweb/web/templates/admin/settings/monitoring/_band.html
+msgid "Not published"
+msgstr "Sin publicar"
+
+#: storageweb/web/templates/admin/settings/monitoring/_band.html
+msgid "/metrics answers 404, as if it did not exist"
+msgstr "/metrics responde 404, como si no existiera"
+
+#: storageweb/web/templates/admin/settings/monitoring/_band.html
+msgid "Published in /metrics"
+msgstr "Publicadas en /metrics"
+
+#: storageweb/web/templates/admin/settings/monitoring/_band.html
+msgid "nobody has read them yet"
+msgstr "nadie las ha leído todavía"
+
+#: storageweb/web/templates/admin/settings/monitoring/_band.html
+#, python-format
+msgid "Published, but nobody has read them for %(time)s"
+msgstr "Publicadas, pero nadie las lee desde hace %(time)s"
+
+#: storageweb/web/templates/admin/settings/monitoring/_band.html
+#, python-format
+msgid "Published · read %(time)s ago"
+msgstr "Publicadas · leídas hace %(time)s"
+
+#: storageweb/web/templates/admin/settings/monitoring/_band.html
+#, python-format
+msgid "%(num)s read in %(period)s"
+msgid_plural "%(num)s reads in %(period)s"
+msgstr[0] "%(num)s lectura en %(period)s"
+msgstr[1] "%(num)s lecturas en %(period)s"
+
+#: storageweb/web/templates/admin/settings/monitoring/_band.html
+msgid "none refused"
+msgstr "ninguna rechazada"
+
+#: storageweb/web/templates/admin/settings/monitoring/_connect.html
+msgid "What will read them?"
+msgstr "¿Con qué las vas a leer?"
+
+#: storageweb/web/templates/admin/settings/monitoring/_connect.html
+msgid "Install the Infinity plugin in Grafana"
+msgstr "Instala el plugin Infinity en Grafana"
+
+#: storageweb/web/templates/admin/settings/monitoring/_connect.html
+msgid "It reads JSON from an address: StorageWeb gives it a row per value."
+msgstr "Lee JSON de una dirección: StorageWeb le da una fila por valor."
+
+#: storageweb/web/templates/admin/settings/monitoring/_connect.html
+msgid "In Grafana"
+msgstr "En Grafana"
+
+#: storageweb/web/templates/admin/settings/monitoring/_connect.html
+msgid "once, on the computer of Grafana; with Docker, the environment variable instead"
+msgstr "una vez, en la máquina de Grafana; con Docker, la variable de entorno"
+
+#: storageweb/web/templates/admin/settings/monitoring/_connect.html
+msgid "Add StorageWeb as a data source"
+msgstr "Añade StorageWeb como fuente de datos"
+
+#: storageweb/web/templates/admin/settings/monitoring/_connect.html
+#, python-format
+msgid ""
+"Grafana reads the token from its environment variable %(name)s (the one of the Access tab). Or "
+"add it by hand: Connections → Data sources → Infinity, header Authorization = Bearer and the "
+"token."
+msgstr ""
+"Grafana lee el token de su variable de entorno %(name)s (el de la pestaña Acceso). O añádelo a "
+"mano: Connections → Data sources → Infinity, cabecera Authorization = Bearer y el token."
+
+#: storageweb/web/templates/admin/settings/monitoring/_connect.html
+msgid "From another computer it needs the token or an allowed network: set one of them in the Access tab."
+msgstr ""
+"Desde otra máquina hace falta el token o una red permitida: pon uno de los dos en la pestaña "
+"Acceso."
+
+#: storageweb/web/templates/admin/settings/monitoring/_connect.html
+msgid "Make the panels"
+msgstr "Haz los paneles"
+
+#: storageweb/web/templates/admin/settings/monitoring/_connect.html
+msgid ""
+"In each panel: Infinity, type JSON, source URL, format Table, and one of these addresses; each "
+"one brings only its metrics (?metric=)."
+msgstr ""
+"En cada panel: Infinity, tipo JSON, origen URL, formato Table y una de estas direcciones; cada "
+"una trae solo sus métricas (?metric=)."
+
+#: storageweb/web/templates/admin/settings/monitoring/_connect.html
+msgid ""
+"Each row has metric, value and a column per label. Grafana only sees the values of now: for "
+"graphs over time you need Prometheus or Grafana Alloy (the other cards)."
+msgstr ""
+"Cada fila lleva metric, value y una columna por etiqueta. Grafana solo ve los valores de ahora: "
+"para gráficas en el tiempo hace falta Prometheus o Grafana Alloy (las otras tarjetas)."
+
+#: storageweb/web/templates/admin/settings/monitoring/_connect.html
+msgid "Tell it where to read"
+msgstr "Dile dónde leer"
+
+#: storageweb/web/templates/admin/settings/monitoring/_connect.html
+msgid "The token goes alone in that file (the one of the Access tab), never written in the configuration."
+msgstr "El token va solo en ese archivo (el de la pestaña Acceso), nunca escrito en la configuración."
+
+#: storageweb/web/templates/admin/settings/monitoring/_connect.html
+msgid "Alert rules, if you want it to warn"
+msgstr "Reglas de alerta, si quieres que avise"
+
+#: storageweb/web/templates/admin/settings/monitoring/_connect.html
+msgid "The same things the Overview warns about, for those who already watch Alertmanager."
+msgstr "Lo mismo de lo que avisa el Resumen, para quien ya mira Alertmanager."
+
+#: storageweb/web/templates/admin/settings/monitoring/_connect.html
+msgid "Check that it arrives"
+msgstr "Comprueba que llega"
+
+#: storageweb/web/templates/admin/settings/monitoring/_connect.html
+msgid "Prometheus already reads them"
+msgstr "Prometheus ya las lee"
+
+#: storageweb/web/templates/admin/settings/monitoring/_connect.html
+#, python-format
+msgid "the last read came %(time)s ago from %(ip)s"
+msgstr "la última lectura llegó hace %(time)s desde %(ip)s"
+
+#: storageweb/web/templates/admin/settings/monitoring/_connect.html
+msgid "When it reads them, the band at the top and the Now tab say so: from where, how and when."
+msgstr "Cuando las lea, lo dirán la banda de arriba y la pestaña Ahora: desde dónde, cómo y cuándo."
+
+#: storageweb/web/templates/admin/settings/monitoring/_endpoints.html
+msgid ""
+"The same metrics in several formats, with the same access (the token or the networks of the "
+"Access tab); each request counts as a read. Prometheus only understands the first group."
+msgstr ""
+"Las mismas métricas en varios formatos, con el mismo acceso (el token o las redes de la pestaña "
+"Acceso); cada petición cuenta como una lectura. Prometheus solo entiende el primer grupo."
+
+#: storageweb/web/templates/admin/settings/monitoring/_endpoints.html
+msgid "See it now, as it comes out"
+msgstr "Verlo ahora, tal como sale"
+
+#: storageweb/web/templates/admin/settings/monitoring/_endpoints.html
+msgid "See"
+msgstr "Ver"
+
+#: storageweb/web/templates/admin/settings/monitoring/_endpoints.html
+msgid "to try it from another computer"
+msgstr "para probarlo desde otra máquina"
+
+#: storageweb/web/templates/admin/settings/monitoring/_endpoints.html
+msgid "Parameters and access"
+msgstr "Parámetros y acceso"
+
+#: storageweb/web/templates/admin/settings/monitoring/_endpoints.html
+msgid ""
+"The format: prometheus (the default), openmetrics, json, xml, yaml, rows, csv or influx. Any "
+"other answers 400."
+msgstr ""
+"El formato: prometheus (el de serie), openmetrics, json, xml, yaml, rows, csv o influx. Cualquier"
+" otro responde 400."
+
+#: storageweb/web/templates/admin/settings/monitoring/_endpoints.html
+msgid ""
+"Only those metrics, in any format: several separated by commas, the name of a summary brings its "
+"two halves and name* all the ones that start like that."
+msgstr ""
+"Solo esas métricas, en cualquier formato: varias separadas por comas, el nombre de un resumen "
+"trae sus dos mitades y nombre* todas las que empiezan así."
+
+#: storageweb/web/templates/admin/settings/monitoring/_endpoints.html
+msgid ""
+"Header Authorization: Bearer <token>, or from an allowed network; wrong: 403 (it counts for the "
+"blocking of IPs); not published: 404; unknown format: 400."
+msgstr ""
+"Cabecera Authorization: Bearer <token>, o desde una red permitida; si no vale: 403 (cuenta para "
+"el bloqueo de IPs); sin publicar: 404; formato desconocido: 400."
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+msgid "Reads"
+msgstr "Lecturas"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+#: storageweb/web/templates/files/_search_macros.html
+#, python-format
+msgid "%(size)s each"
+msgstr "%(size)s cada uno"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+msgid "none in this period"
+msgstr "ninguna en este periodo"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+msgid "Last read"
+msgstr "Última lectura"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+#, python-format
+msgid "answered in %(ms)s ms"
+msgstr "respondida en %(ms)s ms"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+msgid "Nobody has read them yet"
+msgstr "Nadie las ha leído todavía"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+#, python-format
+msgid "the last one, %(time)s ago: %(why)s from %(ip)s"
+msgstr "la última, hace %(time)s: %(why)s desde %(ip)s"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+#: storageweb/web/templates/admin/settings/monitoring/_published.html
+#, python-format
+msgid "%(num)s series"
+msgid_plural "%(num)s series"
+msgstr[0] "%(num)s serie"
+msgstr[1] "%(num)s series"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+#, python-format
+msgid "in %(num)s metric"
+msgid_plural "in %(num)s metrics"
+msgstr[0] "en %(num)s métrica"
+msgstr[1] "en %(num)s métricas"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+#, python-format
+msgid "answered in %(ms)s ms on average"
+msgstr "responde en %(ms)s ms de media"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+#, python-format
+msgid "Reads of /metrics in %(period)s"
+msgstr "Lecturas de /metrics en %(period)s"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+msgid "What Prometheus will see now"
+msgstr "Lo que verá Prometheus ahora"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+msgid "Requests answered"
+msgstr "Peticiones respondidas"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+#, python-format
+msgid "%(num)s with a server error"
+msgid_plural "%(num)s with a server error"
+msgstr[0] "%(num)s con error del servidor"
+msgstr[1] "%(num)s con error del servidor"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+#, python-format
+msgid "since %(time)s ago"
+msgstr "desde hace %(time)s"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+#, python-format
+msgid "and %(num)s API token"
+msgid_plural "and %(num)s API tokens"
+msgstr[0] "y %(num)s token de API"
+msgstr[1] "y %(num)s tokens de API"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+msgid "Locations answering"
+msgstr "Ubicaciones que responden"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+msgid "in their last test"
+msgstr "en su última prueba"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+msgid "not tested yet"
+msgstr "sin probar todavía"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+#, python-format
+msgid "%(num)s kept"
+msgid_plural "%(num)s kept"
+msgstr[0] "%(num)s guardada"
+msgstr[1] "%(num)s guardadas"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+msgid "Alerts of the Overview"
+msgstr "Avisos del Resumen"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+#, python-format
+msgid "%(num)s severe"
+msgid_plural "%(num)s severe"
+msgstr[0] "%(num)s grave"
+msgstr[1] "%(num)s graves"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+#, python-format
+msgid "%(num)s warning"
+msgid_plural "%(num)s warnings"
+msgstr[0] "%(num)s aviso"
+msgstr[1] "%(num)s avisos"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+#, python-format
+msgid "and %(num)s warning"
+msgid_plural "and %(num)s warnings"
+msgstr[0] "y %(num)s aviso"
+msgstr[1] "y %(num)s avisos"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+msgid "in force"
+msgstr "en vigor"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+msgid "Who reads them"
+msgstr "Quién las lee"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+#, python-format
+msgid "%(num)s read"
+msgid_plural "%(num)s reads"
+msgstr[0] "%(num)s lectura"
+msgstr[1] "%(num)s lecturas"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+msgid "See the refused addresses in Blocking"
+msgstr "Ver las direcciones rechazadas en Bloqueos"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+msgid "A wrong token counts for the blocking of IPs."
+msgstr "Un token equivocado cuenta para el bloqueo de IPs."
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+msgid "Nobody has read them in this period"
+msgstr "Nadie las ha leído en este periodo"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+msgid "When Prometheus reads them, it appears here: from where, how and when."
+msgstr "Cuando Prometheus las lea, saldrá aquí: desde dónde, cómo y cuándo."
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+msgid "They are not published: turn them on in the Access tab."
+msgstr "No están publicadas: enciéndelas en la pestaña Acceso."
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+msgid "Only when, from where and how it got in is kept, hour by hour: never the token."
+msgstr "Solo se guarda cuándo, desde dónde y cómo entró, hora a hora: nunca el token."
+
+#: storageweb/web/templates/admin/settings/monitoring/_off.html
+msgid "Let Prometheus watch this server"
+msgstr "Que Prometheus vigile este servidor"
+
+#: storageweb/web/templates/admin/settings/monitoring/_off.html
+msgid ""
+"StorageWeb publishes in /metrics what it does and how it is: requests and errors, uploads and "
+"downloads, sign-ins, the space of each folder, whether the locations answer, the backups and the "
+"alerts. Prometheus reads it every few seconds and Grafana draws it."
+msgstr ""
+"StorageWeb publica en /metrics lo que hace y cómo está: peticiones y errores, subidas y "
+"descargas, entradas, el espacio de cada carpeta, si las ubicaciones responden, las copias y los "
+"avisos. Prometheus lo lee cada pocos segundos y Grafana lo dibuja."
+
+#: storageweb/web/templates/admin/settings/monitoring/_off.html
+msgid "At first, only from this server: then you choose who else."
+msgstr "Al principio, solo desde este servidor: luego eliges quién más."
+
+#: storageweb/web/templates/admin/settings/monitoring/_off.html
+msgid ""
+"Without Prometheus you do not need it: the Overview and its alerts already tell you the same "
+"inside StorageWeb."
+msgstr "Sin Prometheus no hace falta: el Resumen y sus avisos ya te cuentan lo mismo dentro de StorageWeb."
+
+#: storageweb/web/templates/admin/settings/monitoring/_off.html
+msgid "What you will have, in three steps"
+msgstr "Lo que tendrás, en tres pasos"
+
+#: storageweb/web/templates/admin/settings/monitoring/_off.html
+msgid "Publish them"
+msgstr "Publicarlas"
+
+#: storageweb/web/templates/admin/settings/monitoring/_off.html
+msgid ""
+"A switch. Nothing is measured while reading: space and locations come from the «Monitoring "
+"measures» task of Maintenance, every 10 minutes."
+msgstr ""
+"Un interruptor. Nada se mide al leer: el espacio y las ubicaciones salen de la tarea «Medidas de "
+"la monitorización» de Mantenimiento, cada 10 minutos."
+
+#: storageweb/web/templates/admin/settings/monitoring/_off.html
+msgid "Decide who reads them"
+msgstr "Decidir quién las lee"
+
+#: storageweb/web/templates/admin/settings/monitoring/_off.html
+msgid ""
+"A token that Prometheus sends, some networks, or only this server. A wrong token counts for the "
+"blocking of IPs."
+msgstr ""
+"Un token que Prometheus envía, unas redes, o solo este servidor. Un token equivocado cuenta para "
+"el bloqueo de IPs."
+
+#: storageweb/web/templates/admin/settings/monitoring/_off.html
+msgid "Connect what reads them"
+msgstr "Conectar lo que las lee"
+
+#: storageweb/web/templates/admin/settings/monitoring/_off.html
+msgid ""
+"Prometheus, Grafana Alloy or Grafana by itself: what to write in each one comes ready in the "
+"Connect tab, with the alert rules."
+msgstr ""
+"Prometheus, Grafana Alloy o Grafana solo: lo que hay que escribir en cada uno sale hecho en la "
+"pestaña Conectar, con las reglas de alerta."
+
+#: storageweb/web/templates/admin/settings/monitoring/_off.html
+msgid ""
+"The other tabs can be looked at and prepared before publishing: nothing is seen outside until the"
+" switch is on."
+msgstr ""
+"Las otras pestañas se pueden mirar y preparar antes de publicar: nada se ve fuera hasta encender "
+"el interruptor."
+
+#: storageweb/web/templates/admin/settings/monitoring/_published.html
+#, python-format
+msgid "%(num)s metric"
+msgid_plural "%(num)s metrics"
+msgstr[0] "%(num)s métrica"
+msgstr[1] "%(num)s métricas"
+
+#: storageweb/web/templates/admin/settings/monitoring/_published.html
+msgid ""
+"Counters start at 0 every time the server starts, as Prometheus expects (it uses rate()). Nothing"
+" is measured while reading: space and locations come from the «Monitoring measures» task of "
+"Maintenance."
+msgstr ""
+"Los contadores empiezan en 0 cada vez que arranca el servidor, como espera Prometheus (usa "
+"rate()). Nada se mide al leer: el espacio y las ubicaciones salen de la tarea «Medidas de la "
+"monitorización» de Mantenimiento."
+
+#: storageweb/web/templates/admin/settings/monitoring/_published.html
+msgid "See /metrics as it is"
+msgstr "Ver /metrics tal cual"
+
+#: storageweb/web/templates/admin/settings/monitoring/_published.html
+msgid "Another format"
+msgstr "Otro formato"
+
+#: storageweb/web/templates/admin/settings/monitoring/_published.html
+msgid "Metric"
+msgstr "Métrica"
+
+#: storageweb/web/templates/admin/settings/monitoring/_published.html
+msgid "Series"
+msgstr "Series"
+
+#: storageweb/web/templates/admin/settings/monitoring/_published.html
+#, python-format
+msgid "%(ms)s ms on average"
+msgstr "%(ms)s ms de media"
+
+#: storageweb/web/templates/admin/settings/monitoring/_published.html
+#, python-format
+msgid "%(num)s of %(total)s answer"
+msgstr "responden %(num)s de %(total)s"
+
+#: storageweb/web/templates/admin/settings/monitoring/_published.html
+#, python-format
+msgid "%(num)s of %(total)s fine"
+msgstr "%(num)s de %(total)s bien"
+
+#: storageweb/web/templates/admin/settings/monitoring/_published.html
+#, python-format
+msgid "%(num)s s"
+msgstr "%(num)s s"
+
+#: storageweb/web/templates/admin/settings/monitoring/_published.html
+msgid "Nothing is published yet"
+msgstr "Todavía no se publica nada"
 
 #: storageweb/web/templates/admin/settings/network/_check.html
 msgid "Check"
@@ -28556,10 +29657,6 @@ msgid "it was in the trash without being listed: it comes back as an item"
 msgstr "estaba en la papelera sin apuntar: vuelve como elemento"
 
 #: storageweb/web/templates/admin/settings/trash/_places.html
-msgid "The trash of each folder"
-msgstr "La papelera de cada carpeta"
-
-#: storageweb/web/templates/admin/settings/trash/_places.html
 msgid "Items"
 msgstr "Elementos"
 
@@ -29125,6 +30222,7 @@ msgid "as before"
 msgstr "como hasta ahora"
 
 #: storageweb/web/templates/admin/settings/vscode/_servers.html
+#: storageweb/web/views/settings/monitoring_page.py
 msgid "Only this server"
 msgstr "Solo este servidor"
 
@@ -30840,11 +31938,6 @@ msgstr "↑↓ elegir · Intro buscar · Supr quitar"
 #: storageweb/web/templates/files/_search_macros.html
 msgid "Keep one…"
 msgstr "Quedarme con una…"
-
-#: storageweb/web/templates/files/_search_macros.html
-#, python-format
-msgid "%(size)s each"
-msgstr "%(size)s cada uno"
 
 #: storageweb/web/templates/files/_search_macros.html
 #, python-format
@@ -32628,10 +33721,6 @@ msgstr ""
 #: storageweb/web/templates/profile/profile.html
 msgid "Close the other sessions"
 msgstr "Cerrar las demás sesiones"
-
-#: storageweb/web/templates/profile/profile.html
-msgid "Copy it now: it will not be shown again."
-msgstr "Cópialo ahora: no se volverá a mostrar."
 
 #: storageweb/web/templates/profile/profile.html
 msgid "New token"
@@ -34433,8 +35522,8 @@ msgstr ""
 " SIEM."
 
 #: storageweb/web/views/settings/forms.py
-msgid "Metrics for Prometheus: who can read them and how."
-msgstr "Métricas para Prometheus: quién puede leerlas y cómo."
+msgid "Metrics for Prometheus: what is published, who reads them and how to connect it."
+msgstr "Métricas para Prometheus: qué se publica, quién las lee y cómo conectarlo."
 
 #: storageweb/web/views/settings/forms.py
 msgid ""
@@ -35162,6 +36251,72 @@ msgstr "Servicio cerrado hasta que lo abras: %(service)s."
 msgid "%(service)s is open."
 msgstr "Servicio abierto: %(service)s."
 
+#: storageweb/web/views/settings/monitoring_page.py
+msgid "With the token, or without it from the allowed networks"
+msgstr "Con el token, o sin él desde las redes permitidas"
+
+#: storageweb/web/views/settings/monitoring_page.py
+msgid "Only with the token, from anywhere"
+msgstr "Solo con el token, desde cualquier sitio"
+
+#: storageweb/web/views/settings/monitoring_page.py
+msgid "Only from the allowed networks, without a token"
+msgstr "Solo desde las redes permitidas, sin token"
+
+#: storageweb/web/views/settings/monitoring_page.py
+msgid "Only from this server: there is neither a token nor networks"
+msgstr "Solo desde este servidor: no hay token ni redes"
+
+#: storageweb/web/views/settings/monitoring_page.py
+msgid "Neither a token nor networks. For a Prometheus on the same computer."
+msgstr "Sin token ni redes. Para un Prometheus en la misma máquina."
+
+#: storageweb/web/views/settings/monitoring_page.py
+msgid "With a token"
+msgstr "Con un token"
+
+#: storageweb/web/views/settings/monitoring_page.py
+msgid "From anywhere, if it sends it."
+msgstr "Desde cualquier sitio, si lo envía."
+
+#: storageweb/web/views/settings/monitoring_page.py
+msgid "From some networks"
+msgstr "Desde unas redes"
+
+#: storageweb/web/views/settings/monitoring_page.py
+msgid "Without a token, only from those addresses."
+msgstr "Sin token, solo desde esas direcciones."
+
+#: storageweb/web/views/settings/monitoring_page.py
+msgid "New token created: copy it now, it will not be shown again. The previous one no longer works."
+msgstr "Token nuevo generado: cópialo ahora, no se volverá a mostrar. El anterior ya no vale."
+
+#: storageweb/web/views/settings/monitoring_page.py
+msgid "There is no token."
+msgstr "No hay token."
+
+#: storageweb/web/views/settings/monitoring_page.py
+msgid "Token removed: it no longer works."
+msgstr "Token quitado: ya no vale."
+
+#: storageweb/web/views/settings/monitoring_page.py
+#, python-format
+msgid "«%(ip)s» is not an IP address."
+msgstr "«%(ip)s» no es una dirección IP."
+
+#: storageweb/web/views/settings/monitoring_page.py
+msgid "They are not published: /metrics answers 404 to everyone."
+msgstr "No están publicadas: /metrics responde 404 a todos."
+
+#: storageweb/web/views/settings/monitoring_page.py
+msgid "It is not in any allowed network and does not send the token: it would get a 403."
+msgstr "No está en ninguna red permitida y no lleva el token: respondería 403."
+
+#: storageweb/web/views/settings/monitoring_page.py
+#, python-format
+msgid "It would get in %(how)s."
+msgstr "Entraría %(how)s."
+
 #: storageweb/web/views/settings/notifications.py
 msgid "Pending"
 msgstr "Pendiente"
@@ -35421,6 +36576,20 @@ msgid "What was sent, in the Notices tab; older is deleted. 0 = never."
 msgstr "Lo enviado, en la pestaña Avisos; lo más antiguo se borra. 0 = nunca."
 
 #: storageweb/web/views/settings/retention.py
+msgid "Metrics"
+msgstr "Métricas"
+
+#: storageweb/web/views/settings/retention.py
+msgid "Who read the metrics for Prometheus, hour by hour"
+msgstr "Quién leyó las métricas para Prometheus, hora a hora"
+
+#: storageweb/web/views/settings/retention.py
+msgid "When, from where and how each read of /metrics came in (the Now tab of Monitoring). 0 = forever."
+msgstr ""
+"Cuándo, desde dónde y cómo llegó cada lectura de /metrics (la pestaña Ahora de Monitorización). 0"
+" = siempre."
+
+#: storageweb/web/views/settings/retention.py
 msgid "What changed outside StorageWeb, counted, and its cases"
 msgstr "Lo cambiado fuera de StorageWeb, contado, y sus casos"
 
@@ -35451,6 +36620,14 @@ msgid ""
 msgstr ""
 "Si aparece en otro sitio en ese tiempo, es que se movió o renombró y conserva su historia. De 1 a"
 " 720."
+
+#: storageweb/web/views/settings/retention.py
+msgid "What each person opened, downloaded, uploaded or edited"
+msgstr "Lo que cada persona abrió, descargó, subió o editó"
+
+#: storageweb/web/views/settings/retention.py
+msgid "Older entries leave everyone's Recent once a day; the files are not touched. 0 = forever."
+msgstr "Lo anterior sale de los Recientes de todos una vez al día; los archivos no se tocan. 0 = siempre."
 
 #: storageweb/web/views/settings/retention.py
 msgid "Large uploads left halfway"

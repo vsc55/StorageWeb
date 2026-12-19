@@ -4,7 +4,7 @@ from __future__ import annotations
 from sqlite3 import Connection
 from typing import Iterable
 
-from ..connection import now_iso, update_row
+from ..connection import created, now_iso, update_row, updated_sql
 from ...text import clean_names, csv_names
 from ... import uids
 
@@ -87,7 +87,8 @@ def names(conn: Connection) -> list:
 
 
 def rename(conn: Connection, user_id: int, username: str) -> None:
-    conn.execute("UPDATE users SET username = ? WHERE id = ?", (username, user_id))
+    stamp, values = updated_sql()
+    conn.execute(f"UPDATE users SET username = ?, {stamp} WHERE id = ?", (username, *values, user_id))
     conn.commit()
 
 
@@ -158,10 +159,10 @@ def create(conn: Connection, *, username: str, source: str, role: str = "user",
            enabled: bool = True) -> int:
     cur = conn.execute(
         """INSERT INTO users (username, display_name, email, source, role, password_hash,
-                              external_id, groups, home_path, enabled, created_at, uid)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                              external_id, groups, home_path, enabled, created_at, uid, created_by, created_by_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (username, display_name, email, source, role, password_hash, external_id,
-         _join_groups(groups), home_path or None, 1 if enabled else 0, now_iso(), uids.new()),
+         _join_groups(groups), home_path or None, 1 if enabled else 0, now_iso(), uids.new(), *created().values()),
     )
     conn.commit()
     return cur.lastrowid

@@ -1,0 +1,105 @@
+{# Sistema → Monitorización, pestaña Ahora (sin publicar, _off.html), con la forma de los otros Ahora: solo datos del periodo elegido (24 horas,
+   7 días, 30 días o todo: core/periods; cambiarlo renueva solo esta parte). Cuatro cifras (las lecturas, la última,
+   las rechazadas, lo que se publica). A la izquierda: las lecturas por hora o día según cómo entraron y lo que verá
+   Prometheus ahora; a la derecha, quién las lee. core/monitoring/reads, core/monitoring/catalog #}
+{% from "admin/settings/_macros.html" import period_head, kept_in_db with context %}
+{% from "_ui.html" import stacked_column, empty_state, stat_tile with context %}
+{% set n = mt_now %}
+<div id="mt-now" class="stack">
+  {% if not cfg.metrics.enabled %}
+  {% include "admin/settings/monitoring/_off.html" %}
+  {% else %}
+  {{ period_head('monitoring', 'mperiod', period_labels, n.period, '#mt-now') }}
+  <div class="stat-grid security-tiles" role="list">
+    {% call stat_tile(_("Reads"), n.total|number, icon='trend') -%}
+      {%- if n.total %}{{ _("in %(period)s", period=period_labels[n.period]|lower) }}{% if n.bytes %} · {{ _("%(size)s each", size=n.bytes|filesize) }}{% endif %}
+      {%- else %}{{ _("none in this period") }}{% endif %}
+    {%- endcall %}
+    {% call stat_tile(_("Last read"), (_("%(time)s ago", time=n.last.last_at|ago_short) if n.last else '—'), state='warn' if mt_band.state == 'quiet' else None, icon='clock') -%}
+      {%- if n.last %}{{ n.last.ip }} · {{ mt_labels[n.last.way]|lower }}{% if n.last.ms is not none %} · {{ _("answered in %(ms)s ms", ms=n.last.ms) }}{% endif %}
+      {%- else %}{{ _("Nobody has read them yet") }}{% endif %}
+    {%- endcall %}
+    {% call stat_tile(_("Refused"), n.refused|number, state='warn' if n.refused else None, icon='shield') -%}
+      {%- if n.last_refused %}{{ _("the last one, %(time)s ago: %(why)s from %(ip)s", time=n.last_refused.last_at|ago, why=mt_reasons[n.last_refused.reason] if n.last_refused.reason in mt_reasons else n.last_refused.reason, ip=n.last_refused.ip) }}
+      {%- else %}{{ _("none in what is kept") }}{% endif %}
+    {%- endcall %}
+    {% call stat_tile(_("What is published"), ngettext("%(num)s series", "%(num)s series", mt_counts.series), icon='list') -%}
+      {{ ngettext("in %(num)s metric", "in %(num)s metrics", mt_counts.metrics) }}{% if n.ms is not none %} · {{ _("answered in %(ms)s ms on average", ms=n.ms) }}{% endif %}
+    {%- endcall %}
+  </div>
+
+  <div class="signin-cols">
+  <div class="stack">
+    <figure class="mini-chart blk-chart is-compact">
+      <figcaption><strong>{{ _("Reads") }}</strong><span class="mini-chart-now">{{ (n.total + n.refused)|number }}</span></figcaption>
+      <div class="mini-chart-bars blk-bars" role="img" aria-label="{{ _('Reads of /metrics in %(period)s', period=period_labels[n.period]|lower) }}">
+        {%- for c in n.columns %}
+        {%- set head = (c.start|time) if c.step == 'hour' else (_("week of %(date)s", date=c.start|date) if c.step == 'week' else c.start|date) %}
+        {{ stacked_column(c, head, mt_labels, series=mt_series) }}
+        {%- endfor %}
+      </div>
+      {%- if n.columns %}
+      <div class="mini-chart-axis muted small"><span>{{ (n.columns[0].start|time) if n.step == 'hour' else n.columns[0].start|date }}</span><span>{{ _("now") if n.step == 'hour' else _("today") }}</span></div>
+      {%- endif %}
+      <ul class="blk-legend">
+        {% for key, num in n.made.items() %}<li class="is-{{ mt_series[key] }}{% if not num %} is-none{% endif %}"><span class="blk-key" aria-hidden="true"></span>{{ mt_labels[key] }} <strong>{{ num|number }}</strong></li>{% endfor %}
+      </ul>
+    </figure>
+    <section class="card stack" aria-labelledby="mt-glance-title">
+      <h3 class="card-title" id="mt-glance-title">{{ _("What Prometheus will see now") }}</h3>
+      <div class="mt-glance">
+        {% for g in mt_glance %}
+        {% set tag = 'a' if g.url else 'div' %}
+        <{{ tag }} class="mt-figure{% if g.tone %} is-{{ g.tone }}{% endif %}"{% if g.url %} href="{{ g.url }}"{% endif %}>
+          {%- if g.key == 'requests' %}
+          <span class="muted small">{{ _("Requests answered") }}</span><strong>{{ g.value|number }}</strong>
+          <span class="muted small">{{ ngettext("%(num)s with a server error", "%(num)s with a server error", g.errors) }} · {{ _("since %(time)s ago", time=g.since|ago) }}</span>
+          {%- elif g.key == 'sessions' %}
+          <span class="muted small">{{ _("Open sessions") }}</span><strong>{{ g.value|number }}</strong>
+          <span class="muted small">{{ ngettext("and %(num)s API token", "and %(num)s API tokens", g.tokens) }}</span>
+          {%- elif g.key == 'locations' %}
+          <span class="muted small">{{ _("Locations answering") }}</span><strong>{% if g.of %}{{ _("%(num)s of %(total)s", num=g.value, total=g.of) }}{% else %}—{% endif %}</strong>
+          <span class="muted small">{% if g.of %}{{ _("in their last test") }}{% else %}{{ _("not tested yet") }}{% endif %}</span>
+          {%- elif g.key == 'backups' %}
+          <span class="muted small">{{ _("Last backup") }}</span><strong>{% if g.value %}{{ _("%(time)s ago", time=g.value|ago_short) }}{% else %}—{% endif %}</strong>
+          <span class="muted small">{{ ngettext("%(num)s kept", "%(num)s kept", g.kept) }}</span>
+          {%- elif g.key == 'alerts' %}
+          <span class="muted small">{{ _("Alerts of the Overview") }}</span><strong>{% if g.danger %}{{ ngettext("%(num)s severe", "%(num)s severe", g.danger) }}{% elif g.warn %}{{ ngettext("%(num)s warning", "%(num)s warnings", g.warn) }}{% else %}{{ _("None") }}{% endif %}</strong>
+          <span class="muted small">{% if g.danger and g.warn %}{{ ngettext("and %(num)s warning", "and %(num)s warnings", g.warn) }}{% else %}{{ _("now") }}{% endif %}</span>
+          {%- else %}
+          <span class="muted small">{{ _("Blocked addresses") }}</span><strong>{{ g.value|number }}</strong>
+          <span class="muted small">{{ _("in force") }}</span>
+          {%- endif %}
+        </{{ tag }}>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+  <section class="card stack" aria-labelledby="mt-who-title">
+    <h3 class="card-title" id="mt-who-title">{{ _("Who reads them") }}</h3>
+    {% if n.who %}
+    <ul class="mt-who">
+      {% for w in n.who %}
+      <li class="{{ 'is-refused' if not w.reads }}">
+        <span class="mt-who-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ 'key' if w.way == 'token' else ('server' if w.way == 'local' else ('ban' if w.way == 'refused' else 'globe')) }}"></use></svg></span>
+        <span class="mt-who-main"><strong>{{ w.ip }}</strong>
+          <span class="muted small">
+            {%- if w.reads %}{{ w.ways|join(', ')|lower }} · {{ ngettext("%(num)s read", "%(num)s reads", w.reads) }}{% endif %}
+            {%- if w.refused %}{{ ' · ' if w.reads }}<span class="is-warn">{{ ngettext("%(num)s refused", "%(num)s refused", w.refused) }}{% if w.reason_label %}: {{ w.reason_label }}{% endif %}</span>{% endif %}
+            {%- if w.agent %} · <span class="mt-agent" title="{{ w.agent }}">{{ w.agent }}</span>{% endif %}</span></span>
+        <span class="muted small mt-who-when">{{ _("%(time)s ago", time=w.last_at|ago_short) }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if n.who|selectattr('refused')|list %}
+    <p class="muted small"><a href="{{ url_for('settings.section', name='security') }}">{{ _("See the refused addresses in Blocking") }} →</a> {{ _("A wrong token counts for the blocking of IPs.") }}</p>
+    {% endif %}
+    {% else %}
+    {{ empty_state('shield', _("Nobody has read them in this period"), _("When Prometheus reads them, it appears here: from where, how and when.") if cfg.metrics.enabled else _("They are not published: turn them on in the Access tab."), compact=True) }}
+    {% endif %}
+    <p class="muted small">{{ _("Only when, from where and how it got in is kept, hour by hour: never the token.") }}</p>
+    {{ kept_in_db('metrics.reads_days') }}
+  </section>
+  </div>
+  {% endif %}
+</div>

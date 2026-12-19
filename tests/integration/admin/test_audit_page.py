@@ -27,9 +27,6 @@ def test_one_page_and_the_old_addresses(admin):
     for tab in ("Registro", "Resumen", "Ajustes", "SIEM"):
         assert f"<legend>{tab}</legend>" in html
     assert 'id="audit-band"' in html and 'id="audit-form"' in html and 'form="audit-form"' in html
-    old = client.get("/admin/audit?action=login&user=ana")
-    assert old.status_code == 302 and old.headers["Location"].endswith("/admin/settings/audit?action=login&user=ana#audit-log")
-    assert client.get("/admin/settings/audit_settings").status_code == 301
 
 
 def test_new_filters(admin, app):

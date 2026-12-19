@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from sqlite3 import Connection
 
-from ..connection import now_iso
+from ..connection import now_iso, updated_sql
 from . import users
 
 
@@ -29,7 +29,8 @@ def add(conn: Connection, kind: str, network: str, *, reason: str = "", automati
            ON CONFLICT(kind, network) DO UPDATE SET reason = excluded.reason, automatic = excluded.automatic,
                created_at = excluded.created_at, created_by = excluded.created_by,
                created_by_id = excluded.created_by_id, expires_at = excluded.expires_at, services = excluded.services,
-               reviewed_at = NULL, reviewed_by = NULL, reviewed_by_id = NULL""",
+               reviewed_at = NULL, reviewed_by = NULL, reviewed_by_id = NULL, updated_at = excluded.created_at,
+               updated_by = excluded.created_by, updated_by_id = excluded.created_by_id""",
         (kind, network, reason, 1 if automatic else 0, now_iso(), created_by, users.id_of(conn, created_by),
          expires_at, services))
     conn.commit()
@@ -39,15 +40,18 @@ def add(conn: Connection, kind: str, network: str, *, reason: str = "", automati
 def mark_reviewed(conn: Connection, rule_id: int, by: str | None) -> bool:
     """Un bloqueo automático, visto por ``by`` (su nombre; su cuenta, en ``reviewed_by_id``): deja de estar por
     revisar. False si no existe o ya estaba visto."""
-    cur = conn.execute("UPDATE ip_rules SET reviewed_at = ?, reviewed_by = ?, reviewed_by_id = ? "
-                       "WHERE id = ? AND reviewed_at IS NULL", (now_iso(), by, users.id_of(conn, by), rule_id))
+    now, who = now_iso(), users.id_of(conn, by)
+    cur = conn.execute("UPDATE ip_rules SET reviewed_at = ?, reviewed_by = ?, reviewed_by_id = ?, updated_at = ?, "
+                       "updated_by = ?, updated_by_id = ? WHERE id = ? AND reviewed_at IS NULL",
+                       (now, by, who, now, by, who, rule_id))
     conn.commit()
     return cur.rowcount > 0
 
 
 def set_expires(conn: Connection, rule_id: int, expires_at: str | None) -> None:
     """Cuándo acaba una regla (None = nunca)."""
-    conn.execute("UPDATE ip_rules SET expires_at = ? WHERE id = ?", (expires_at, rule_id))
+    stamp, values = updated_sql()
+    conn.execute(f"UPDATE ip_rules SET expires_at = ?, {stamp} WHERE id = ?", (expires_at, *values, rule_id))
     conn.commit()
 
 

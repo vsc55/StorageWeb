@@ -32,9 +32,7 @@ class FolderSync {
     this.client = new DavClient(bind.server, bind.username, token);
     // El estado es de la carpeta (local y remota), no de la dirección del servidor: cambiar el puerto no lo pierde.
     // Dentro va qué servidor era (su identificador y su dirección): otro servidor no lo usa (ver checkServer)
-    const uris = folderState.stateUris(folder, bind);
-    this.stateUri = uris.state;
-    this.legacyUri = uris.legacy;
+    this.stateUri = folderState.stateUri(folder, bind);
     /** @type {{id: string, url: string} | null} el servidor del estado */
     this.stateServer = null;
     this.serverChecked = false;
@@ -94,7 +92,7 @@ class FolderSync {
   }
 
   async loadState() {
-    const raw = await folderState.readJson(this.stateUri) || await folderState.migrateLegacyState(this.folder, this.bind);
+    const raw = await folderState.readJson(this.stateUri);
     this.stateServer = raw && raw.server ? raw.server : null;
     return new Map(Object.entries(raw && raw.files ? raw.files : {}));
   }
@@ -113,7 +111,7 @@ class FolderSync {
    */
   async checkServer() {
     if (this.serverChecked) return true;
-    const raw = await folderState.readJson(this.stateUri) || await folderState.migrateLegacyState(this.folder, this.bind);
+    const raw = await folderState.readJson(this.stateUri);
     const before = raw && raw.server ? raw.server : { id: "", url: "" };
     const remembered = raw && raw.files ? Object.keys(raw.files).length : 0;
     this.serverChecked = true;

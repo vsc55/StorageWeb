@@ -11,17 +11,13 @@ const linking = require("./link");
 const startup = require("./startup");
 
 /**
- * Dónde se guarda lo que se recuerda de la última sincronización de una carpeta: `state`, el de la carpeta (local y
- * remota; dentro, de qué servidor es) y `legacy`, el de antes (llevaba la dirección del servidor en el nombre: al
- * cambiar el puerto se perdía y todo salía como conflicto).
- * @param {vscode.WorkspaceFolder} folder @param {{server: string, remoteFolder: string}} bind
+ * Dónde se guarda lo que se recuerda de la última sincronización de una carpeta: el de la carpeta (local y remota,
+ * no la dirección del servidor: cambiar el puerto no lo pierde; dentro, de qué servidor es).
+ * @param {vscode.WorkspaceFolder} folder @param {{remoteFolder: string}} bind @returns {vscode.Uri}
  */
-function stateUris(folder, bind) {
-  const sha = (/** @type {string} */ text) => crypto.createHash("sha1").update(text).digest("hex");
-  return {
-    state: vscode.Uri.joinPath(common.ctx.globalStorageUri, `sync-${sha(`${folder.uri}|${bind.remoteFolder}`)}.json`),
-    legacy: vscode.Uri.joinPath(common.ctx.globalStorageUri, `state-${sha(`${folder.uri}|${bind.server}|${bind.remoteFolder}`)}.json`),
-  };
+function stateUri(folder, bind) {
+  const sha = crypto.createHash("sha1").update(`${folder.uri}|${bind.remoteFolder}`).digest("hex");
+  return vscode.Uri.joinPath(common.ctx.globalStorageUri, `sync-${sha}.json`);
 }
 
 /** @param {vscode.Uri} uri @returns {Promise<any>} */
@@ -39,27 +35,9 @@ async function writeJson(uri, value) {
   await vscode.workspace.fs.writeFile(uri, Buffer.from(JSON.stringify(value), "utf8"));
 }
 
-/**
- * El estado de antes (con la dirección en el nombre), al de la carpeta; lo devuelve, o null si no había ninguno o
- * ya hay uno nuevo. @param {vscode.WorkspaceFolder} folder @param {{server: string, remoteFolder: string}} bind
- */
-async function migrateLegacyState(folder, bind) {
-  const uris = stateUris(folder, bind);
-  if (await readJson(uris.state)) return null;
-  const old = await readJson(uris.legacy);
-  if (!old) return null;
-  const moved = { version: 2, server: { id: "", url: bind.server }, files: old.files || {} };
-  await writeJson(uris.state, moved);
-  try { await vscode.workspace.fs.delete(uris.legacy); } catch { /* ya no estaba */ }
-  return moved;
-}
-
-/** Olvidar lo que se recuerda de una carpeta (los dos estados). */
+/** Olvidar lo que se recuerda de una carpeta. @param {vscode.WorkspaceFolder} folder @param {{remoteFolder: string}} bind */
 async function forgetState(folder, bind) {
-  const uris = stateUris(folder, bind);
-  for (const uri of [uris.state, uris.legacy]) {
-    try { await vscode.workspace.fs.delete(uri); } catch { /* no estaba */ }
-  }
+  try { await vscode.workspace.fs.delete(stateUri(folder, bind)); } catch { /* no estaba */ }
 }
 
 /** «3 días», «5 horas», «20 minutos». @param {number} ms */
@@ -215,12 +193,11 @@ async function resetSyncCommand(/** @type {any} */ given) {
 // Cada nombre en el objeto de exports (sin reasignarlo): así funciona aunque dos piezas se requieran entre sí
 exports.askConflicts = askConflicts;
 exports.forgetState = forgetState;
-exports.migrateLegacyState = migrateLegacyState;
 exports.pausedFor = pausedFor;
 exports.previewCommand = previewCommand;
 exports.readJson = readJson;
 exports.resetSyncCommand = resetSyncCommand;
 exports.resolveConflictsCommand = resolveConflictsCommand;
 exports.showPreview = showPreview;
-exports.stateUris = stateUris;
+exports.stateUri = stateUri;
 exports.writeJson = writeJson;

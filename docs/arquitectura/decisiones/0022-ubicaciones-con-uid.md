@@ -19,7 +19,7 @@ Por el tercer papel, si se borraba «nas» y se creaba otra «nas», la nueva he
 
 - **En la web lo crea el servidor al guardarla** (UUID v4, aleatorio). El formulario solo pide la **etiqueta**, que es lo que ve la gente, es obligatoria y se puede cambiar.
 - **En `config.json` (y en `STORAGEWEB_STORAGE__LOCATIONS`) se escribe uno**, junto a su `label`. No hay campo `name`; un fichero con el formato anterior da error al cargar.
-- **Todo va por el `uid`:** las referencias (`location`, `home_location`, `offsite_location`), las URL (`/admin/storage/<uid>`), el estado guardado y los avisos. En el código, el campo de cada ubicación es `uid` (la columna de la tabla `locations` también, desde la migración 022), y `settings/layers.ENTITY_ID` dice la clave de cada entidad: las carpetas compartidas siguen yendo por su nombre, que es también su URL (`/f/<nombre>/`).
+- **Todo va por el `uid`:** las referencias (`location`, `home_location`, `offsite_location`), las URL (`/admin/storage/<uid>`), el estado guardado y los avisos. En el código, el campo de cada ubicación es `uid` (la columna de la tabla `locations` también), y `settings/layers.ENTITY_ID` dice la clave de cada entidad: las carpetas compartidas siguen yendo por su nombre, que es también su URL (`/f/<nombre>/`).
 - **Lo que se enseña a la gente es la etiqueta:** listas, avisos, el buscador y la auditoría (su *target* es la etiqueta, como el nombre de la persona en los sucesos de cuentas).
 
 ## Alternativas consideradas
@@ -33,5 +33,5 @@ Por el tercer papel, si se borraba «nas» y se creaba otra «nas», la nueva he
 - Una ubicación nueva nunca hereda nada de una borrada, aunque tenga la misma etiqueta.
 - Desaparecen los nombres reservados: un UUID no coincide con ninguna página ni con ningún id fijo.
 - Escribir una ubicación en `config.json` pide un UUID. Se saca con `python -c "import uuid; print(uuid.uuid4())"`, y el ejemplo de la ⓘ de una ubicación nueva ya trae uno.
-- No hay conversión de los `config.json` antiguos (con `name`): no hay instalaciones en producción. La migración 022 sí da un `uid` a las ubicaciones ya guardadas en una base de datos, con sus referencias, para que una base de desarrollo siga arrancando.
+- No hay conversión de los `config.json` antiguos (con `name`): no hay instalaciones en producción. Tampoco de bases de datos: al fundirse las migraciones en una (ADR 0007) se quitó la que daba un `uid` a las ya guardadas.
 - Las pruebas nombran sus ubicaciones con `tests/helpers.L("nas")`, que da siempre el mismo UUID para cada nombre, como `U()` y `G()` para personas y grupos.

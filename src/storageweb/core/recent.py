@@ -9,6 +9,8 @@
 - **Al día**: renombrar o mover lo arrastra (:func:`moved`), eliminar para siempre lo quita (:func:`deleted`); como
   los favoritos, en la carpeta personal solo las filas de su dueño.
 - **Quitar uno o limpiar la lista** (:func:`remove`, :func:`clear`) es solo de la lista: el archivo y la auditoría no se tocan.
+- **Lo antiguo se borra** (tarea diaria *Recientes antiguos*): lo de hace más de ``storage.recent_days`` días
+  (``0`` = nunca), en *Mantenimiento → Cuánto se guarda*.
 - **Cuatro vistas** (:data:`VIEWS`) sobre lo mismo: por días (:func:`by_day`), por carpeta (:func:`by_folder`), en
   frases (por días, contado) y el calendario del mes (:func:`month`, :func:`calendar`, :func:`day`); todas con el
   buscador y el filtro por acción (``what``: :data:`ACTIONS`).
@@ -19,11 +21,11 @@ import time
 from datetime import date, datetime, timedelta
 from sqlite3 import Connection
 
-from ..clock import day_start, local_today, now_iso, tz_offset, zone_of
+from ..clock import day_start, iso_ago, local_today, now_iso, tz_offset, zone_of
 from ..db.repositories import recent as repo
-from ..i18n import _, format_date
+from ..i18n import N_, _, _l, format_date
 from ..text import fold
-from . import backends, storage
+from . import backends, maintenance, storage
 
 times_of = repo.times_of          # cuándo usó la persona cada ruta (columna «Abierto por ti» del explorador)
 
@@ -230,3 +232,22 @@ def purged(conn: Connection, root: str, owner_id: int | None, rel: str) -> None:
     """Lo mismo que :func:`deleted` desde la papelera, donde se sabe el dueño de la carpeta personal pero no hay cuenta
     (la limpieza, la comprobación)."""
     repo.removed(conn, root, rel, owner_id if root == storage.HOME else None)
+
+
+DAYS = 365                 # lo que se guarda, de serie (storage.recent_days; 0 = siempre)
+
+
+def keep_days(cfg: dict) -> int:
+    """Cuántos días se guarda lo apuntado en «Recientes» (``storage.recent_days``; 0 = siempre)."""
+    return int((cfg.get("storage") or {}).get("recent_days", DAYS) or 0)
+
+
+@maintenance.task("recent_cleanup", minutes=1440, order=13, icon="clock", group="files",
+                  needs=lambda cfg: bool(keep_days(cfg)), page="maintenance", setting="storage.recent_days",
+                  label=_l("Old recent files"),
+                  hint=_l("Removes from everyone's Recent what was opened, downloaded, uploaded or edited too long ago "
+                          "(the files are not touched)."))
+def _cleanup_task(conn: Connection, cfg: dict, run) -> None:
+    days = keep_days(cfg)
+    removed = repo.purge_before(conn, iso_ago(days=days)) if days else 0
+    run.figure("removed", removed, N_("Entries older than %(days)s days removed from Recent"), "fixed", days=days)

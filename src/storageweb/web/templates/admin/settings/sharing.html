@@ -1,5 +1,5 @@
 {% extends "admin/settings/_layout.html" %}
-{% from "_ui.html" import empty_state with context %}
+{% from "_ui.html" import empty_state, stamp_heads, stamp_cells with context %}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock, kept_in_db with context %}
 {% from "links/_filter.html" import link_filter, deleted_table, link_state, link_kind, link_expires, link_uses, link_visits, revoke_link with context %}
 {% block section %}
@@ -18,7 +18,7 @@
     <table class="files small js-sortable">
       <thead><tr><th data-sort="text">{{ _("Person") }}</th><th data-sort="text">{{ _("What") }}</th><th data-sort="text">{{ _("Kind") }}</th>
         <th data-sort="text">{{ _("Status") }}</th><th data-sort="text">{{ _("Expires") }}</th><th class="num" data-sort="number">{{ _("Downloads") }}</th>
-        <th data-sort="text">{{ _("Created") }}</th><th data-sort="number">{{ _("Activity") }}</th><th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
+        <th data-sort="text">{{ _("Created") }}</th><th data-sort="number">{{ _("Activity") }}</th>{{ stamp_heads(created=False) }}<th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
       <tbody>
         {% for l in share_links %}
         <tr>
@@ -30,6 +30,7 @@
           {{ link_uses(l, sortable=True) }}
           <td class="muted" data-sort-value="{{ l.created_at }}">{{ l.created_at|datetime }}</td>
           {{ link_visits(l.uid, link_activity.get(l.uid, {}), sortable=True) }}
+          {{ stamp_cells(l, created=False) }}
           <td class="cell-end">{{ revoke_link(l, _("Remove"), _('Remove this link of %(name)s? It stops working at once.', name=l.owner)) }}</td>
         </tr>
         {% endfor %}

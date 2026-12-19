@@ -1,10 +1,8 @@
 """Auditoría: la página es *Seguridad → Auditoría* (la sección ``audit`` de los ajustes, web/views/settings/audit.py);
-aquí, los filtros del registro (los mismos en la página y en la exportación), exportar, «Limpiar ahora» y la dirección
-de antes (``/admin/audit``), que lleva a la página con los mismos filtros."""
+aquí, los filtros del registro (los mismos en la página y en la exportación), exportar y «Limpiar ahora»."""
 from __future__ import annotations
 
-
-from flask import abort, redirect, request, url_for
+from flask import abort, request
 from ... import downloads
 from ...forms import query_arg
 
@@ -19,8 +17,6 @@ from ... import search
 from ..settings.common import action_done
 from . import bp
 
-# Los argumentos de los filtros del registro (la página, el paginador, la exportación y los enlaces de cada fila)
-FILTER_ARGS = ("q", "period", "from", "to", "t", "level", "u", "user", "action", "ip")
 
 
 def _who_filter() -> tuple[str | None, str | None, str]:
@@ -122,16 +118,6 @@ def audit_people():
     groups = {"accounts": str(_("Accounts")), "system": str(_("From the system")),
               "loose": str(_("Only in the audit log"))}
     return {"options": found, "more": max(0, len(accounts) - 20), "groups": groups}
-
-
-@bp.route("/audit")
-@admin_required
-def audit_log():
-    """La dirección de antes: a *Seguridad → Auditoría* con los mismos filtros (los enlaces del Resumen, de la ficha
-    de una persona…)."""
-    return redirect(url_for("settings.section", name="audit", _anchor="audit-log",
-                            **{k: v for k, v in request.args.items() if k in (*FILTER_ARGS, "page", "per_page",
-                                                                              "sort", "order")}))
 
 
 def detail_names() -> dict:

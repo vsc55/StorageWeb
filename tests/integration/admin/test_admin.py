@@ -258,10 +258,6 @@ def test_settings_sections_render(admin):
         resp = client.get(f"/admin/settings/{section}")
         assert resp.status_code == 200 and text in resp.get_data(as_text=True), section
     assert client.get("/admin/settings/nada").status_code == 404
-    # La antigua sección de carpetas compartidas ahora está en Acceso
-    assert client.get("/admin/settings/shares").location.endswith("/admin/access/folders")
-    assert client.get("/admin/settings/auto_backups").location.endswith("/admin/settings/backups")   # unidas en una
-    assert client.get("/admin/settings/permissions").location.endswith("/admin/access/roles/")   # Roles, su página
     token = get_csrf(client, "/admin/settings/system")
     assert client.post("/admin/settings/system", data={"_csrf": token}).status_code == 405
 

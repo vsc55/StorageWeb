@@ -48,7 +48,7 @@ def test_create_validates(db_conn):
     gid = gc.create_group(db_conn, label="Recursos Humanos")
     group = repo.get_by_id(db_conn, gid)
     assert group["label"] == "Recursos Humanos" and group["source"] == "local" and group["external_id"] is None
-    assert "name" not in group.keys()                        # se nombra por su uid (migración 025)
+    assert "name" not in group.keys()                        # se nombra por su uid
     assert not uids.is_reserved(group["uid"])
     other = gc.create_group(db_conn, label="Recursos Humanos")  # el nombre visible se puede repetir: otro uid
     assert repo.get_by_id(db_conn, other)["uid"] != group["uid"]

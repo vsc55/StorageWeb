@@ -1,4 +1,4 @@
-"""Acceso → Roles (core/roles.py, migración 007): los permisos de serie de cada rol, y los roles propios con sus
+"""Acceso → Roles (core/roles.py): los permisos de serie de cada rol, y los roles propios con sus
 permisos, asignados a personas y a grupos."""
 from __future__ import annotations
 

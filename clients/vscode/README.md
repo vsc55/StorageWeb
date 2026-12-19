@@ -58,7 +58,7 @@ Desde entonces, el icono de la nube en la barra de estado indica si está sincro
 
 | Ajuste | Por defecto | |
 |---|---|---|
-| `storageweb.server`, `storageweb.username`, `storageweb.remoteFolder` | | Los pone *Sincronizar* (en `.vscode/settings.json`) |
+| `storageweb.connection`, `storageweb.server`, `storageweb.remoteFolder` | | Los pone *Sincronizar* (en `.vscode/settings.json`) |
 | `storageweb.autoSync` | `true` | Subir al guardar, crear, renombrar o borrar |
 | `storageweb.pollSeconds` | `60` | Segundos entre sincronizaciones completas |
 | `storageweb.exclude` | `[]` | Más patrones que no se sincronizan (`dist/**`, `*.log`) |

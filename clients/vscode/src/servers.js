@@ -35,11 +35,6 @@ function secretKey(id) {
   return `storageweb.token:${id}`;
 }
 
-/** La de antes (por dirección y usuario): un token guardado así pasa a la de su conexión al leerlo. */
-function legacySecretKey(/** @type {string} */ url, /** @type {string} */ username) {
-  return `storageweb.token:${url}|${username.toLowerCase()}`;
-}
-
 /** @param {string} url */
 function hostOf(url) {
   try {
@@ -150,7 +145,6 @@ class ServerStore {
         if (all.some((p) => p.id !== id && p.url === url && p.username.toLowerCase() === profile.username.toLowerCase())) {
           throw new Error("There is already a server with that address and user");
         }
-        await this.token(profile);       // uno guardado aún por dirección, a la clave de la conexión antes de cambiarla
         profile.url = url;
       }
     }
@@ -167,18 +161,9 @@ class ServerStore {
     await this.forgetToken(profile);
   }
 
-  /**
-   * El token de una conexión. Uno guardado aún con la clave de antes (dirección y usuario) pasa a la suya.
-   * @param {ServerProfile} profile @returns {Promise<string | undefined>}
-   */
+  /** El token de una conexión. @param {ServerProfile} profile @returns {Promise<string | undefined>} */
   async token(profile) {
-    const found = await this.secrets.get(secretKey(profile.id));
-    if (found) return found;
-    const legacy = await this.secrets.get(legacySecretKey(profile.url, profile.username));
-    if (!legacy) return undefined;
-    await this.secrets.store(secretKey(profile.id), legacy);
-    await this.secrets.delete(legacySecretKey(profile.url, profile.username));
-    return legacy;
+    return (await this.secrets.get(secretKey(profile.id))) || undefined;
   }
 
   /** @param {ServerProfile} profile @param {string} token */
@@ -189,8 +174,7 @@ class ServerStore {
   /** @param {ServerProfile} profile */
   async forgetToken(profile) {
     await this.secrets.delete(secretKey(profile.id));
-    await this.secrets.delete(legacySecretKey(profile.url, profile.username));
   }
 }
 
-module.exports = { ServerStore, normalizeUrl, secretKey, legacySecretKey, hostOf };
+module.exports = { ServerStore, normalizeUrl, secretKey, hostOf };

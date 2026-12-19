@@ -85,7 +85,7 @@ def shard_of(uid: str) -> str:
 
 
 def _folder(item) -> str:
-    return backends.join_rel(TRASH_DIR, item["folder"] or item["uid"])
+    return backends.join_rel(TRASH_DIR, item["folder"])
 
 
 def _in_trash(item) -> str:

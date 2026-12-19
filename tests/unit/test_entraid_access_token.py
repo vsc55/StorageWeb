@@ -69,14 +69,15 @@ def test_microsoft_unreachable_is_not_asked_again_at_once(monkeypatch):
     ({"alg": "HS256"}, "invalid_token"),
     ({"aud": "otra-aplicacion"}, "version"),
     ({"iss": "https://login.example.com/v2.0"}, "version"),
-    ({"exp": int(time.time()) - 3600}, "expired"),
-    ({"nbf": int(time.time()) + 3600}, "expired"),
+    ({"exp": -3600}, "expired"),                                     # segundos desde ahora, al ejecutarlo:
+    ({"nbf": 3600}, "expired"),                                      # la batería entera dura más de una hora
     ({"scp": "User.Read"}, "invalid_token"),                         # no es para entrar en StorageWeb
     ({"azp": "otra-app-0000"}, "client"),                            # no lo pidió VS Code
     ({"tid": "99999999-2222-3333-4444-555555555555"}, "tenant"),     # otra organización
     ({"tid": "../../evil"}, "tenant"),                               # nunca en la dirección de las claves
 ])
 def test_what_is_refused(microsoft, change, code):
+    change = {k: int(time.time()) + v if k in ("exp", "nbf") else v for k, v in change.items()}
     _denied(code, desktop_token(**change))
 
 

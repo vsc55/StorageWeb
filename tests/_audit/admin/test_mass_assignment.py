@@ -8,7 +8,7 @@ import json
 import pytest
 
 from storageweb import create_app, uids
-from tests._audit.admin.conftest import bearer, diff, snapshot
+from tests._audit.admin.conftest import STAMPS, bearer, diff, snapshot
 from tests.helpers import add_user, api_token, get_user
 from tests.sso_helpers import ENTRA_KEY
 
@@ -41,7 +41,7 @@ def test_user_patch_ignores_unexpected_columns(api):
     assert resp.status_code == 200, resp.get_data(as_text=True)
     after = get_user(api.app, "ana")
     changed = {k for k in after.keys() if after[k] != ana[k]}
-    assert changed <= {"display_name"}, changed
+    assert changed - STAMPS <= {"display_name"}, changed
 
 
 def test_user_create_ignores_unexpected_columns(api):

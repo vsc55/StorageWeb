@@ -1,11 +1,11 @@
-"""Repositorio de los enlaces para compartir (tabla ``share_links``, migración 006). Las reglas, en
+"""Repositorio de los enlaces para compartir (tabla ``share_links``). Las reglas, en
 ``core/links.py``."""
 from __future__ import annotations
 
 import uuid
 from sqlite3 import Connection
 
-from ..connection import now_iso, owner_filter, subtree, update_row
+from ..connection import created, now_iso, owner_filter, subtree, update_row, updated_sql
 from ... import changes
 from . import users
 
@@ -18,10 +18,10 @@ def create(conn: Connection, *, user_id: int, token_hash: str, token_enc: str, r
            note: str | None) -> int:
     cur = conn.execute(
         """INSERT INTO share_links (uid, user_id, token_hash, token_enc, root, rel, is_dir, mode, password_hash,
-                                    expires_at, max_downloads, note, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                    expires_at, max_downloads, note, created_at, created_by, created_by_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (str(uuid.uuid4()), user_id, token_hash, token_enc, root, rel, int(bool(is_dir)), mode, password_hash,
-         expires_at, max_downloads, note, now_iso()))
+         expires_at, max_downloads, note, now_iso(), *created().values()))
     conn.commit()
     _around(root, rel, user_id)
     return int(cur.lastrowid)
@@ -67,20 +67,24 @@ def delete(conn: Connection, link_id: int) -> None:
 def count_download(conn: Connection, link_id: int) -> bool:
     """Suma una descarga si quedan (``max_downloads``): False si ya no quedaban. Atómico: dos a la vez no pasan
     del máximo."""
-    cur = conn.execute("""UPDATE share_links SET downloads = downloads + 1, last_used_at = ?
-                          WHERE id = ? AND (max_downloads IS NULL OR downloads < max_downloads)""",
-                       (now_iso(), link_id))
+    stamp, values = updated_sql()
+    cur = conn.execute(f"""UPDATE share_links SET downloads = downloads + 1, last_used_at = ?, {stamp}
+                           WHERE id = ? AND (max_downloads IS NULL OR downloads < max_downloads)""",
+                       (now_iso(), *values, link_id))
     conn.commit()
     return cur.rowcount == 1
 
 
 def count_upload(conn: Connection, link_id: int) -> None:
-    conn.execute("UPDATE share_links SET uploads = uploads + 1, last_used_at = ? WHERE id = ?", (now_iso(), link_id))
+    stamp, values = updated_sql()
+    conn.execute(f"UPDATE share_links SET uploads = uploads + 1, last_used_at = ?, {stamp} WHERE id = ?",
+                 (now_iso(), *values, link_id))
     conn.commit()
 
 
 def touch(conn: Connection, link_id: int) -> None:
-    conn.execute("UPDATE share_links SET last_used_at = ? WHERE id = ?", (now_iso(), link_id))
+    stamp, values = updated_sql()
+    conn.execute(f"UPDATE share_links SET last_used_at = ?, {stamp} WHERE id = ?", (now_iso(), *values, link_id))
     conn.commit()
 
 
@@ -88,8 +92,9 @@ def moved(conn: Connection, root: str, old: str, new_root: str, new: str, user_i
     """``old`` (y lo que haya dentro) pasa a ser ``new`` (en ``new_root``). Con ``user_id``, solo los suyos."""
     owner, args = owner_filter(user_id)
     inside, paths = subtree("rel", old)
-    conn.execute(f"UPDATE share_links SET root = ?, rel = ? || SUBSTR(rel, ?) WHERE root = ? AND {inside}{owner}",
-                 (new_root, new, len(old) + 1, root, *paths, *args))
+    stamp, values = updated_sql()
+    conn.execute(f"UPDATE share_links SET root = ?, rel = ? || SUBSTR(rel, ?), {stamp} WHERE root = ? AND {inside}{owner}",
+                 (new_root, new, len(old) + 1, *values, root, *paths, *args))
     conn.commit()
 
 
@@ -156,8 +161,10 @@ def update(conn: Connection, link_id: int, **fields) -> None:
 def revoke(conn: Connection, link_id: int, by: str | None, reason: str) -> None:
     """Lo deja de compartir sin borrarlo: deja de funcionar y conserva su historial. ``by``: quién (su nombre; su
     cuenta se guarda en ``revoked_by_id``)."""
-    conn.execute("UPDATE share_links SET revoked_at = ?, revoked_by = ?, revoked_by_id = ?, revoke_reason = ? "
-                 "WHERE id = ? AND revoked_at IS NULL", (now_iso(), by, users.id_of(conn, by), reason, link_id))
+    now, who = now_iso(), users.id_of(conn, by)
+    conn.execute("UPDATE share_links SET revoked_at = ?, revoked_by = ?, revoked_by_id = ?, revoke_reason = ?, "
+                 "updated_at = ?, updated_by = ?, updated_by_id = ? WHERE id = ? AND revoked_at IS NULL",
+                 (now, by, who, reason, now, by, who, link_id))
     conn.commit()
     _around_of(conn, link_id)
 
@@ -175,10 +182,10 @@ def purge_old(conn: Connection, before: str) -> int:
 def log_event(conn: Connection, link, event: str, *, path: str | None = None, ip: str | None = None,
               user_agent: str | None = None, detail: str | None = None) -> None:
     conn.execute("""INSERT INTO share_link_events (link_uid, owner, owner_id, target, event, path, ip, user_agent,
-                                                   detail, at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                                   detail, at, created_by, created_by_id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                  (link["uid"], link["owner"], link["user_id"], f"{link['root']}:/{link['rel']}", event, path, ip,
-                  (user_agent or "")[:400] or None, detail, now_iso()))
+                  (user_agent or "")[:400] or None, detail, now_iso(), *created().values()))
     conn.commit()
 
 

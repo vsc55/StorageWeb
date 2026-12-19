@@ -1,5 +1,5 @@
 {% extends "admin/settings/_layout.html" %}
-{% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock, tab_state, plate_item with context %}
+{% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock, tab_state, plate_item, file_block, step with context %}
 {% block section %}
 {# Red y HTTPS (core/network.diagnose + tabs, web/views/settings/common.network_context): el nombre público (el
    formulario), la comprobación de esta petición (una lista: lo que se comprueba, qué pasa y cómo arreglarlo; la de
@@ -179,20 +179,6 @@ services:
       - "traefik.http.middlewares.storageweb-noprefix.headers.customrequestheaders.X-Forwarded-Prefix="{% if example.prefix %}
       - "traefik.http.middlewares.storageweb-prefix.stripprefix.prefixes={{ example.prefix }}"{% endif %}
       - "traefik.http.services.storageweb.loadbalancer.server.port={{ example.port }}"
-  {%- endmacro %}
-  {# Un fichero: su nombre, dónde va, Copiar, el contenido y los comandos de después #}
-  {% macro file_block(id, path, where, after=()) -%}
-  <div class="net-file">
-    <div class="net-file-head"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-file"></use></svg><code>{{ path }}</code>
-      <span class="muted small">{{ where }}</span>
-      <button type="button" class="btn btn-small js-copy" data-copy="#{{ id }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Copy") }}</button></div>
-    <pre class="code" id="{{ id }}">{{ caller() }}</pre>
-    {% if after %}<div class="net-file-after">{% for line in after %}<code>{{ line }}</code>{% endfor %}</div>{% endif %}
-  </div>
-  {%- endmacro %}
-  {% macro step(n, title, sub='') -%}
-  <li class="net-step"><span class="net-step-n" aria-hidden="true">{{ n }}</span>
-    <div class="net-step-body"><strong>{{ title }}</strong>{% if sub %}<span class="muted small">{{ sub }}</span>{% endif %}{{ caller() }}</div></li>
   {%- endmacro %}
   {# Los pasos 2 y 3 (solo sin proxy): activarlo en StorageWeb y comprobarlo #}
   {% macro enable_steps(kind, suffix) -%}

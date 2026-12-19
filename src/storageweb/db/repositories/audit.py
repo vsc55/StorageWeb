@@ -27,7 +27,7 @@ def listen(fn: Callable[[Connection, dict], None]) -> Callable[[Connection, dict
 
 # La persona a la que se refiere una acción (``target_uid``) cuando quien llama no la da: dónde está su nombre. En el
 # objetivo, las acciones sobre una cuenta; en el detalle, las altas y bajas en grupos (el objetivo es el grupo); y
-# ``owner=<nombre>`` en el detalle, lo que pasa con un enlace (su dueño). La migración 023 usó las mismas.
+# ``owner=<nombre>`` en el detalle, lo que pasa con un enlace (su dueño).
 PERSON_IN_TARGET = frozenset({
     "user_created", "user_updated", "user_enabled", "user_disabled", "user_imported", "role_changed",
     "password_reset_by_admin", "mfa_reset_by_admin", "sessions_closed", "session_closed", "api_token_revoked",
@@ -66,12 +66,17 @@ def log(conn: Connection, action: str, target: str | None = None, *, username: s
     if not audit_levels.recorded(level):
         return
     ts = now_iso()
+    user_id = None                     # su cuenta, para created_by_id (la misma que user_uid)
     try:
         if user_uid is None and username in uids.ACTORS:          # «system», «cli»: su uid fijo (uids.py)
             user_uid = uids.ACTORS[username]
         elif user_uid is None and username:
             account = users.account_of(conn, username)
             user_uid = account["uid"] if account is not None else None
+            user_id = account["id"] if account is not None else None
+        elif user_uid and user_uid not in uids.ACTORS.values():
+            found = users.who_by(conn, "uid", [user_uid])
+            user_id = found[0]["id"] if found else None
         if target_uid is None:
             target_uid = _affected(conn, action, target, detail)
     except sqlite3.Error:
@@ -80,9 +85,9 @@ def log(conn: Connection, action: str, target: str | None = None, *, username: s
     siem.emit(event)   # a la cola del SIEM, si lo hay
     try:
         conn.execute(
-            "INSERT INTO audit_log (ts, username, user_uid, action, target, target_uid, ip, detail, level) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (ts, username, user_uid, action, target, target_uid, ip, detail, level),
+            "INSERT INTO audit_log (ts, username, user_uid, action, target, target_uid, ip, detail, level, created_by, "
+            "created_by_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (ts, username, user_uid, action, target, target_uid, ip, detail, level, username, user_id),
         )
         conn.commit()
         # La página de la auditoría y la «Mi actividad» de quien lo hizo y de a quién le pasa, abiertas, se ponen al
@@ -596,7 +601,7 @@ class Mine:
     """Qué es «lo de» una persona en la auditoría (lo arma ``core/activity``), por el uid de su cuenta (así no se pierde
     al renombrarla): lo que hizo ella (``own``: ``user_uid``), lo que hizo otro sobre su cuenta (``about``) y sus altas
     y bajas en grupos (``member``: ``target_uid``, quien lo hizo es otro) y lo que pasó con sus enlaces (``links``:
-    ``target_uid``, el dueño). Va por los índices de la migración 023."""
+    ``target_uid``, el dueño). Va por sus índices (``idx_audit_user_uid_ts``, ``idx_audit_target_uid_ts``)."""
     own: tuple = ()
     about: tuple = ()
     member: tuple = ()

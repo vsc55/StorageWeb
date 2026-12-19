@@ -1,7 +1,7 @@
 {# Seguridad → Bloqueos, pestaña Permitidas: añadir una dirección (arriba) y las que nunca se bloquean, por páginas
    (?apage= y ?aper_page=). Sin tarjeta, como Direcciones. Sin recargar #}
 {% from "_pager.html" import pager with context %}
-{% from "_ui.html" import export_menu with context %}
+{% from "_ui.html" import export_menu, stamp_heads, stamp_cells with context %}
 {% set swap = "#blk-band, #blk-now, #ip-allow" %}
 {% set pg = ip_allows %}
 <section class="list-section" id="ip-allow" aria-label="{{ _('Allow list') }}">
@@ -35,7 +35,7 @@
   {% endcall %}
   <div class="table-scroll">
   <table class="files small" data-table="ip-allows">
-    <thead><tr><th>{{ _("Address or network") }}</th><th>{{ _("Note") }}</th><th>{{ _("Added by") }}</th><th>{{ _("Added") }}</th>
+    <thead><tr><th>{{ _("Address or network") }}</th><th>{{ _("Note") }}</th><th>{{ _("Added by") }}</th><th>{{ _("Added") }}</th>{{ stamp_heads() }}
       <th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
     <tbody>
       {% for r in pg.rows %}
@@ -44,6 +44,7 @@
         <td>{{ r['reason'] or '—' }}</td>
         <td>{% if r['created_by'] %}{{ who(person(r['created_by'], id=r['created_by_id'])) }}{% else %}<span class="muted">—</span>{% endif %}</td>
         <td class="nowrap">{{ r['created_at']|datetime }}</td>
+        {{ stamp_cells(r) }}
         <td class="actions"><span class="row-buttons"><button type="button" class="btn btn-small btn-ghost btn-icon" data-ip-stats="{{ url_for('settings.ip_stats', network=r['network']) }}" data-title="{{ r['network'] }}" title="{{ _('Statistics of this address') }}" aria-label="{{ _('Statistics of %(network)s', network=r['network']) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trend"></use></svg></button>{#- Quitar pregunta antes, en una ventana con lo que se quita y lo que pasará (admin/blocking.js, data-confirm-remove;
            sin JavaScript, la pregunta de siempre) #}
           {% set facts = {"since": r['created_at']|datetime, "by": person(r['created_by'], id=r['created_by_id']).name if r['created_by'] else '—',
@@ -56,7 +57,7 @@
           </form></span></td>
       </tr>
       {% else %}
-      <tr class="row-empty"><td colspan="5">{{ empty_state('check', _("The allow list is empty"), _("Add the office network or your VPN so they are never blocked."), compact=True) }}</td></tr>
+      <tr class="row-empty"><td colspan="9">{{ empty_state('check', _("The allow list is empty"), _("Add the office network or your VPN so they are never blocked."), compact=True) }}</td></tr>
       {% endfor %}
     </tbody>
   </table>

@@ -17,6 +17,7 @@ import ipaddress
 import re
 import sqlite3
 from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 from .. import clock
 from ..text import fold
@@ -27,6 +28,71 @@ FK_OFF_MARKER = "-- foreign_keys: off"
 
 
 now_iso = clock.now_iso      # los repositorios lo importan de aquí
+
+
+# --------------------------------------------------------------------------- quién actúa (columnas de autoría)
+# Cada tabla lleva created_at/updated_at y, las que crea o cambia una persona, created_by(_id)/updated_by(_id)
+# (001_initial.sql, cabecera). Quién es lo dice, por orden: lo puesto con :func:`acting_as` (un trabajo en segundo
+# plano con quien lo lanzó, la línea de órdenes «cli»), si no la fuente que registra la web (:func:`set_actor_source`:
+# la persona de la petición, se lea por sesión, token o WebDAV) y, si no, «system» (el programador, el envío de
+# notificaciones). Los repositorios lo leen con :func:`created`, :func:`updated_sql` y :func:`touched_sql`: las
+# firmas de sus funciones no cambian.
+SYSTEM = "system"
+_ACTOR: ContextVar[tuple[int | None, str] | None] = ContextVar("storageweb_actor", default=None)
+_SOURCE = None                # () -> (id, nombre) | None: la web (web/__init__) lo pone con la persona de la petición
+
+
+def set_actor_source(fn) -> None:
+    """Quién actúa cuando nadie lo ha dicho con :func:`acting_as`: ``fn()`` → ``(id, nombre)`` o ``None``."""
+    global _SOURCE
+    _SOURCE = fn
+
+
+def actor() -> tuple[int | None, str]:
+    """Quién actúa ahora: ``(id de su cuenta o None, nombre)``."""
+    explicit = _ACTOR.get()
+    if explicit is not None:
+        return explicit
+    found = _SOURCE() if _SOURCE is not None else None
+    return found if found else (None, SYSTEM)
+
+
+def set_actor(user_id: int | None, name: str | None):
+    """Pone quién actúa en este contexto (una petición, un hilo); devuelve la marca para :func:`reset_actor`."""
+    return _ACTOR.set((user_id, name or SYSTEM))
+
+
+def reset_actor(token) -> None:
+    _ACTOR.reset(token)
+
+
+@contextmanager
+def acting_as(user_id: int | None, name: str | None):
+    """Lo de dentro, hecho por ``user_id``/``name`` (un trabajo en segundo plano, la línea de órdenes)."""
+    token = set_actor(user_id, name)
+    try:
+        yield
+    finally:
+        reset_actor(token)
+
+
+def created() -> dict:
+    """Las columnas de quién crea una fila (``created_by``, ``created_by_id``), para el INSERT de una tabla de
+    personas; ``created_at`` lo pone la base (de serie, ahora)."""
+    user_id, name = actor()
+    return {"created_by": name, "created_by_id": user_id}
+
+
+def updated_sql() -> tuple[str, tuple]:
+    """``("updated_at = ?, updated_by = ?, updated_by_id = ?", valores)``: lo que añade al SET el UPDATE de una tabla
+    de personas."""
+    user_id, name = actor()
+    return "updated_at = ?, updated_by = ?, updated_by_id = ?", (clock.now_iso(), name, user_id)
+
+
+def touched_sql() -> tuple[str, tuple]:
+    """``("updated_at = ?", (ahora,))``: lo que añade al SET el UPDATE de una tabla del sistema (solo la fecha)."""
+    return "updated_at = ?", (clock.now_iso(),)
 
 
 def db_size(path: str) -> int:
@@ -69,14 +135,16 @@ def owner_filter(user_id: int | None, column: str = "user_id") -> tuple[str, tup
 
 def update_row(conn: sqlite3.Connection, table: str, row_id: int, fields: dict, allowed: set[str]) -> None:
     """``UPDATE <table> SET … WHERE id = ?`` con ``fields`` (ya preparados por el repositorio). Las columnas salen de
-    ``allowed`` (nunca de quien llama: ``ValueError`` si pide otra); ``table`` es siempre un literal del repositorio."""
+    ``allowed`` (nunca de quien llama: ``ValueError`` si pide otra); ``table`` es siempre un literal del repositorio.
+    Pone también quién y cuándo (:func:`updated_sql`)."""
     unknown = set(fields) - allowed
     if unknown:
         raise ValueError(f"Campos no actualizables: {', '.join(sorted(unknown))}")
     if not fields:
         return
     sets = ", ".join(f"{k} = ?" for k in fields)  # claves validadas contra ``allowed``
-    conn.execute(f"UPDATE {table} SET {sets} WHERE id = ?", (*fields.values(), row_id))  # noqa: S608
+    stamp, values = updated_sql()               # quién y cuándo (todas las que usan esto son de personas)
+    conn.execute(f"UPDATE {table} SET {sets}, {stamp} WHERE id = ?", (*fields.values(), *values, row_id))  # noqa: S608
     conn.commit()
 
 

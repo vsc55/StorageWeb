@@ -58,7 +58,7 @@ def test_run_due_cleans_and_backs_up(db_conn, tmp_path):
     done = maintenance.run_due(db_conn, cfg)
     # Más las de cada día que no dependen de nada (espacio del almacenamiento, miniaturas de serie encendidas,
     # enlaces caducados, papelera)
-    assert done == ["cleanup", "upload_cleanup", "ipban_prune", "account_unblock", "audit_purge", "backup", "quota_measure",
+    assert done == ["cleanup", "upload_cleanup", "recent_cleanup", "ipban_prune", "account_unblock", "audit_purge", "backup", "quota_measure",
                     "storage_usage", "thumbnail_cleanup", "link_cleanup", "trash_cleanup", "trash_check", "trash_measure"]
     assert sessions.get(db_conn, "viejo") is None and len(backups.list_backups(cfg)) == 1
     assert maintenance.run_due(db_conn, cfg) == []                    # nada pendiente hasta la próxima
@@ -144,3 +144,20 @@ def test_retention_settings_reach_their_code(db_conn, tmp_path):
         db_core.note_size(db_conn, {"timezone": "UTC", "maintenance": {"db_size_days": 1}})
     assert len(maintenance.state(db_conn)[db_core.SIZE_KEY]) == 1
     assert notify_tasks.delivery_purge(db_conn, 0) == 0                  # 0 = no se borra nada
+
+
+def test_old_recent_entries_leave_the_list(db_conn):
+    """*Recientes antiguos*: lo de hace más de ``storage.recent_days`` días sale de los Recientes de todos; lo nuevo
+    se queda. Con 0 (siempre), la tarea no tiene nada que hacer (no se ejecuta)."""
+    from storageweb.clock import iso_ago, now_iso
+    from storageweb.core import maintenance
+    from storageweb.db.repositories import recent as repo
+    user = db_user(db_conn)
+    repo.touch(db_conn, user["id"], "home", "viejo.txt", "viejo.txt", "download", iso_ago(days=400))
+    repo.touch(db_conn, user["id"], "home", "nuevo.txt", "nuevo.txt", "download", now_iso())
+    task = maintenance.find_task("recent_cleanup")
+    assert not task.available({"storage": {"recent_days": 0}})
+    run = maintenance.run_task(db_conn, {"storage": {"recent_days": 365}}, task)
+    assert {f["key"]: f["value"] for f in run.figures}["removed"] == 1
+    left = [r["rel"] for r in db_conn.execute("SELECT rel FROM recent").fetchall()]
+    assert left == ["nuevo.txt"]

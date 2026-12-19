@@ -46,7 +46,7 @@ SECTION_DESCRIPTIONS = {
                  "(much faster); its limits, what is read inside the files and the state of the index."),
     "audit": _l("Who did what and when: the log, a summary of what happens, how long it is kept and sending it to a "
                 "SIEM."),
-    "monitoring": _l("Metrics for Prometheus: who can read them and how."),
+    "monitoring": _l("Metrics for Prometheus: what is published, who reads them and how to connect it."),
     "notifications": _l("Notices by email, Microsoft Teams, Telegram or a webhook when something needs attention, "
                         "and the personal ones each person gets by email or Telegram about their own things."),
     "auth": _l("How users sign in. Several methods can be enabled at the same time."),
@@ -77,9 +77,6 @@ SECTION_DESCRIPTIONS = {
     "system": _l("This installation (version, server, database, folders and components) with a report to download, "
                  "the startup settings and where each value comes from: default, web, config.json or environment."),
 }
-# Antiguas direcciones de secciones que ahora están en otra página
-# Las que ya no existen, a la suya: Roles (roles.index), Registro de auditoría (unida a Auditoría)
-MOVED = {"shares": "folders", "auto_backups": "backups", "permissions": "permissions", "audit_settings": "audit"}
 
 
 # Lo que lee cada página de su formulario (el dict parcial que guarda save_partial): los de cada zona en su módulo
@@ -261,6 +258,9 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
     if section == "audit":
         from .audit import context as audit_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(audit_context(cfg))
+    if section == "monitoring":
+        from .monitoring_page import context as monitoring_context  # noqa: PLC0415 (importa este paquete)
+        ctx.update(monitoring_context(cfg))
     if section == "backups":
         from .backups_page import context as backups_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(backups_context(cfg))
@@ -293,8 +293,6 @@ def index():
 @bp.route("/<name>", methods=["GET", "POST"])
 @admin_required
 def section(name: str):
-    if name in MOVED and request.method == "GET":
-        return redirect(nav.PAGES[MOVED[name]].url(), code=301)
     if name not in SECTIONS:
         abort(404)
     if request.method == "POST":

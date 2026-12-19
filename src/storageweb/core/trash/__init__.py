@@ -1,8 +1,8 @@
 """Papelera: borrar se puede deshacer.
 
 Borrar (web, unidad de red, VS Code) **mueve** el archivo o la carpeta, con todo lo de dentro, a
-``.sw-trash/<uid>/<nombre>`` en la misma carpeta de StorageWeb (personal o compartida) y lo apunta en la tabla
-``trash`` (migración 011). En el disco, SMB, SFTP, FTP y WebDAV es un renombrado; en S3 y Azure, copiar y borrar cada
+``.sw-trash/<ab>/<uid>/<nombre>`` en la misma carpeta de StorageWeb (personal o compartida) y lo apunta en la tabla
+``trash``. En el disco, SMB, SFTP, FTP y WebDAV es un renombrado; en S3 y Azure, copiar y borrar cada
 objeto (``Backend.slow_move``: se avisa). ``.sw-trash`` no existe para nadie: ``storage.is_hidden`` la trata como
 oculta (ni se lista, ni se abre, ni se crea), también por la unidad de red y los enlaces.
 
@@ -22,7 +22,7 @@ oculta (ni se lista, ni se abre, ni se crea), también por la unidad de red y lo
   que hay en ``.sw-trash/`` sin apuntar (p. ej. tras restaurar una copia de la base de datos) se recupera como una
   entrada más. Si el almacenamiento no responde o la carpeta no está, no se toca nada.
 - **Muchos elementos**: ``.sw-trash/<ab>/<uid>`` (por los dos primeros caracteres del uid: nunca millones de carpetas
-  en un mismo sitio; en las primeras pruebas, ``.sw-trash/<uid>``, que se sigue leyendo); la página va por trozos ordenados en la
+  en un mismo sitio); la página va por trozos ordenados en la
   base de datos; los totales de cada sitio están en ``trash_places`` (disparadores); la limpieza va por tandas con un
   tiempo máximo; y una carpeta enorme se mide al borrarla como mucho :data:`MEASURE_SECONDS` (``size_complete`` = 0:
   «al menos») y la tarea ``trash_measure`` termina de medirla.
@@ -49,7 +49,7 @@ from .common import (ADOPT_AFTER, BATCH, CHECK_HOURS, CHECK_STATE, HOME, KEEP, M
                      MEASURE_TASK_SECONDS, NEAR_LIMIT, PREFIXES, PURGE_REASONS, REPLACE, TASK_SECONDS, TrashConflict,
                      TrashError, _late, counts_quota, enabled_for, kind_of, section, shard_of, slow, slow_location)
 from .deleting import can_skip, delete_item, discard
-from .limits import _cheap_limit, _enforce_size, cleanup, overview, size_limit, summary
+from .limits import _cheap_limit, _enforce_size, cleanup, overview, size_limit, summary, totals_by_root
 from .listing import (browse, can_download, can_see, clean_sub, describe, download_target, each_visible, find,
                       folder_label, folders, place_folders, place_root, roots_cache, scope, sort_entries, visible,
                       SORTS)
@@ -63,5 +63,5 @@ __all__ = [
     "can_replace", "can_see", "can_skip", "check", "clean_sub", "cleanup", "counts_quota", "delete_item", "describe", "discard",
     "download_target", "each_visible", "enabled_for", "find", "folder_label", "folders", "kind_of", "place_folders", "measure_pending",
     "overview", "place_root", "purge", "recent_states", "restore", "restore_to", "restored_label", "roots_cache",
-    "scope", "section", "shard_of", "size_limit", "slow", "slow_location", "sort_entries", "summary", "visible",
+    "scope", "section", "shard_of", "size_limit", "slow", "totals_by_root", "slow_location", "sort_entries", "summary", "visible",
 ]

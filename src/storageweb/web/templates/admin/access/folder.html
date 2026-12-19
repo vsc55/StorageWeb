@@ -1,5 +1,5 @@
 {% extends "admin/_layout.html" %}
-{% from "_ui.html" import back_link with context %}
+{% from "_ui.html" import back_link, stamp_line with context %}
 {% from "admin/_page.html" import page_kind, locked_notice, remove_card, location_options with context %}
 {% from "admin/settings/_macros.html" import save_bar with context %}
 {# Una vía de acceso en la tabla de «Quién entra»: avatar, nombre, de qué tipo y el detalle, quiénes entran por ella
@@ -42,6 +42,7 @@
     {% if original %}<p class="muted small">/f/{{ share.name }} ·
       {% if exists is none %}<span>{{ _("in %(where)s", where=where) }}</span>
       {% elif exists %}<span>{{ _("the folder exists on the server") }}</span>{% else %}<span class="text-danger">{{ _("It does not exist on the server.") }}</span>{% endif %}</p>{% endif %}
+    {{ stamp_line(stamps) }}
   </div>
 </div>
 {{ locked_notice(locked_message) }}

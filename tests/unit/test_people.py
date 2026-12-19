@@ -77,7 +77,7 @@ def test_a_deleted_account_shows_the_saved_name(db_conn):
     row = audit.recent(db_conn, 1)[0]
     gone = people.resolve(db_conn, uids=[row["user_uid"]]).get(row["username"], uid=row["user_uid"])
     assert gone.name == "beto" and not gone.exists and gone.title == "beto (cuenta eliminada)"
-    # Un nombre guardado sin cuenta (lo de antes de la migración 023): tal cual, sin decir que se eliminó
+    # Un nombre guardado sin cuenta: tal cual, sin decir que se eliminó
     plain = people.People().get("carla")
     assert plain.exists and plain.title == "carla"
 

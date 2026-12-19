@@ -13,7 +13,7 @@ Lo de serie (el grupo *Administradores* y quien firma la auditoría sin ser una 
 
 ## Decisión
 
-- **Un grupo se nombra por su `uid`** (UUID v4 que pone StorageWeb al darlo de alta) en las carpetas compartidas, las cuotas por grupo, `users.groups` y `config.json`. La columna `groups.name` desaparece (migración 025, que pasa a uid lo que ya hubiera guardado). El alta solo pide el nombre visible, que es obligatorio y se puede cambiar.
+- **Un grupo se nombra por su `uid`** (UUID v4 que pone StorageWeb al darlo de alta) en las carpetas compartidas, las cuotas por grupo, `users.groups` y `config.json`. La tabla `groups` no tiene columna de nombre. El alta solo pide el nombre visible, que es obligatorio y se puede cambiar.
 - **Un grupo de un proveedor que no está dado de alta** se sigue nombrando por su identificador externo (Object ID o App Role de Entra ID, grupo del sistema con PAM): así funciona antes de darlo de alta y después (`core/groups.refs`).
 - **Lo de serie tiene uid fijos de un rango reservado** (`storageweb/uids.py`): el grupo *Administradores* es `00000000-0000-5000-8000-000000000001`; `system` y `cli`, `00000000-0000-1000-8000-000000000001` y `…0002` (la auditoría los guarda en `user_uid`). Son iguales en todas las instalaciones, así que se pueden escribir en un `config.json`.
 - **El rango no choca con los generados:** empieza por `00000000-0000-` y lleva un `1` (cuentas) o un `5` (grupos) donde un UUID v4 lleva siempre un `4`. Lo que llega de fuera sí se comprueba: un uid del rango que no sea de serie es un error al cargar los ajustes.
@@ -31,4 +31,4 @@ Lo de serie (el grupo *Administradores* y quien firma la auditoría sin ser una 
 - Un grupo nuevo nunca hereda el acceso de uno borrado, y el nombre de cualquier grupo, el de serie incluido, se cambia cuando haga falta.
 - Escribir un grupo en `config.json` pide su uid, que se copia desde la cabecera de su ficha.
 - La CLI (`user-add --groups`) acepta el uid o el nombre visible de un grupo; uno que no existe se crea como grupo local con ese nombre.
-- No hay conversión de `config.json` antiguos: no hay instalaciones en producción. La migración 025 sí convierte una base de datos de desarrollo.
+- No hay conversión de `config.json` antiguos: no hay instalaciones en producción. Tampoco de bases de datos: al fundirse las migraciones en una (ADR 0007) se quitó la que convertía las de desarrollo.

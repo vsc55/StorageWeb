@@ -1,5 +1,5 @@
 """Seguridad → Integridad: lo cambiado fuera de StorageWeb, lo que no coincide con su huella y los cambios masivos
-(posible ransomware). La única puerta al repositorio ``integrity`` (migración 029).
+(posible ransomware). La única puerta al repositorio ``integrity``.
 
 - **Los casos** (``integrity_events``): ``modified`` (el índice vio un archivo cambiado sin que pasara por StorageWeb:
   ``core/finder/integrity._listed``), ``mismatch`` (la tarea *Verificar integridad* lo leyó y su huella no coincide

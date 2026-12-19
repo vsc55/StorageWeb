@@ -69,10 +69,8 @@ quién entra y los asistentes: *Registrar en Entra ID*, *Probar conexión*, *Rep
 entrar desde VS Code con la cuenta de Windows y el aviso del secreto que caduca, cada uno con sus ajustes. Su clave es `oidc-<uid>`, como la de cualquier proveedor de la lista: su dirección de vuelta es
 `/auth/oidc-<uid>/callback` (el registro y *Reparar la aplicación* la ponen en Entra ID).
 
-Más, en [Microsoft Entra ID](entra-id.md). Si venías del Entra ID de antes (`auth.entraid`, un método aparte), la
-migración 036 lo pasó a la lista con su configuración, sus cuentas y sus grupos (ver el registro de cambios); uno que
-tuvieras en `config.json` o en el entorno (`STORAGEWEB_AUTH__ENTRAID__…`) se escribe ahora como elemento de la lista con
-su `uid` (la migración 037 le dio uno: la ⓘ de cada campo de su pestaña da el nombre de su variable):
+Más, en [Microsoft Entra ID](entra-id.md). En `config.json` o en el entorno, un Entra ID es un elemento de la lista con
+su `uid` (la ⓘ de cada campo de su pestaña da el nombre de su variable):
 `STORAGEWEB_AUTH__OIDC__PROVIDERS__<UID>__CLIENT_ID=…`.
 
 ## La pestaña de cada proveedor

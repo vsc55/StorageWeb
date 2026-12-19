@@ -16,7 +16,7 @@ Al principio el esquema se creaba con `CREATE TABLE IF NOT EXISTS` y los cambios
 
 ## Historia
 
-Antes de la primera instalación en producción (noviembre de 2026), las doce migraciones que había se fundieron en una sola `001_initial.sql` con el esquema completo y comentado: no había ninguna base de datos que actualizar, y así el esquema se lee de un vistazo. Desde entonces solo se añaden migraciones nuevas, y la regla de no tocar una ya aplicada vale desde ese momento.
+Antes de la primera instalación en producción (noviembre de 2026), las doce migraciones que había se fundieron en una sola `001_initial.sql` con el esquema completo y comentado: no había ninguna base de datos que actualizar, y así el esquema se lee de un vistazo. En diciembre de 2026, todavía sin producción, se volvió a hacer con las 44 que había (con sus conversiones de datos, que ya no hacían falta): una base de desarrollo con el mismo esquema solo cambia su `user_version` a 1. Desde entonces solo se añaden migraciones nuevas, y la regla de no tocar una ya aplicada vale desde ese momento.
 
 ## Alternativas consideradas
 

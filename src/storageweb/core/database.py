@@ -143,10 +143,12 @@ AGES = {
     "storage.search_moves_days": ("search_moves", "at", "1", lambda n: ngettext("%(num)s move", "%(num)s moves", n), "days"),
     "storage.search_gone_hours": ("search_files", "gone_at", "gone_at IS NOT NULL",
                                   lambda n: ngettext("%(num)s file gone", "%(num)s files gone", n), "hours"),
+    "storage.recent_days": ("recent", "ts", "1", lambda n: ngettext("%(num)s entry", "%(num)s entries", n), "days"),
     "storage.upload_stale_hours": ("uploads", "updated_at", "1",
                                    lambda n: ngettext("%(num)s unfinished upload", "%(num)s unfinished uploads", n), "hours"),
     "advisories.history_days": ("advisory_checks", "at", "1", lambda n: ngettext("%(num)s check", "%(num)s checks", n), "days"),
     "maintenance.history_runs": ("maintenance_runs", "started", "1", lambda n: ngettext("%(num)s run", "%(num)s runs", n), None),
+    "metrics.reads_days": ("metrics_reads", "hour", "1", lambda n: ngettext("%(num)s hour and address", "%(num)s hours and addresses", n), "days"),
     "maintenance.summary_days": ("maintenance_hours", "hour", "1", lambda n: ngettext("%(num)s hour", "%(num)s hours", n), "days"),
 }
 

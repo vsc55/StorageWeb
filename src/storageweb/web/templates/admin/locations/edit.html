@@ -1,6 +1,6 @@
 {% extends "admin/_layout.html" %}
 {% from "admin/_page.html" import page_kind, locked_notice, remove_card with context %}
-{% from "_ui.html" import who, back_link with context %}
+{% from "_ui.html" import who, back_link, stamp_line with context %}
 {% from "admin/settings/_macros.html" import origin with context %}
 {% from "admin/locations/_status.html" import type_tile, test_badge, space_box, use_link, test_button, mode_badge, mode_dialog,
     reactivate_button, state_menu with context %}
@@ -42,6 +42,7 @@
     <div class="settings-title">{{ back_link(url_for('locations.index'), _("Storage locations")) }}<h1>{{ title }}</h1>{{ page_kind() }}</div>
     <p class="muted small">{{ schema.label }}{% if original %} ·
       {% if used_by %}{{ _("Used by: %(names)s", names=used_by|join(", ")) }}{% else %}{{ _("No folder uses it yet.") }}{% endif %}{% endif %}</p>
+    {{ stamp_line(stamps) }}
   </div>
   {% if original %}<a class="btn" href="{{ url_for('locations.explore', uid=original) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Explore") }}</a>{% endif %}
 </div>

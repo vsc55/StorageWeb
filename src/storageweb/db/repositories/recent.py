@@ -1,18 +1,18 @@
-"""Repositorio de «Recientes» (tabla ``recent``, migración 012): una fila por persona y archivo con la última vez que lo
+"""Repositorio de «Recientes» (tabla ``recent``): una fila por persona y archivo con la última vez que lo
 abrió, descargó, subió o editó desde la web. Las reglas, en ``core/recent.py``."""
 from __future__ import annotations
 
 from sqlite3 import Connection
 
 from ... import changes
-from ..connection import contains, owner_filter, subtree
+from ..connection import contains, created, owner_filter, subtree, updated_sql
 
 
 def touch(conn: Connection, user_id: int, root: str, rel: str, fold: str, action: str, ts: str) -> None:
     """Apunta (o pone al día) ``rel`` en los recientes de ``user_id``. ``REPLACE`` (borrar e insertar) le da un rowid
     nuevo: es el desempate de :func:`page` entre lo del mismo segundo (lo último que se tocó, primero)."""
-    conn.execute("REPLACE INTO recent (user_id, root, rel, fold, action, ts) VALUES (?, ?, ?, ?, ?, ?)",
-                 (user_id, root, rel, fold, action, ts))
+    conn.execute("REPLACE INTO recent (user_id, root, rel, fold, action, ts, created_by, created_by_id) "
+                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (user_id, root, rel, fold, action, ts, *created().values()))
     conn.commit()
     changes.bump(changes.recent_of(user_id))    # sus Recientes abiertos se ponen al día
 
@@ -116,6 +116,16 @@ def remove_many(conn: Connection, user_id: int, items) -> int:
     return cur.rowcount
 
 
+def purge_before(conn: Connection, before: str) -> int:
+    """Borra de los recientes de todos lo apuntado antes de ``before`` (la tarea diaria, ``storage.recent_days``).
+    Devuelve cuántos quitó."""
+    cur = conn.execute("DELETE FROM recent WHERE ts < ?", (before,))
+    conn.commit()
+    if cur.rowcount:
+        changes.bump(changes.RECENT)                # los Recientes abiertos de todos se ponen al día
+    return cur.rowcount
+
+
 def clear(conn: Connection, user_id: int) -> int:
     """Limpia los recientes de ``user_id``. Devuelve cuántos quitó."""
     cur = conn.execute("DELETE FROM recent WHERE user_id = ?", (user_id,))
@@ -133,10 +143,13 @@ def moved(conn: Connection, root: str, old: str, new_root: str, new: str, fold_o
     conn.execute(f"DELETE FROM recent WHERE root = ? AND {inside}{owner}", (root, *paths, *args))
     for row in rows:
         rel = new + row["rel"][len(old):]
-        conn.execute("""INSERT INTO recent (user_id, root, rel, fold, action, ts) VALUES (?, ?, ?, ?, ?, ?)
-                        ON CONFLICT (user_id, root, rel) DO UPDATE SET action = excluded.action, ts = excluded.ts
-                        WHERE excluded.ts > recent.ts""",
-                     (row["user_id"], new_root, rel, fold_of(rel), row["action"], row["ts"]))
+        stamp, values = updated_sql()
+        conn.execute(f"""INSERT INTO recent (user_id, root, rel, fold, action, ts, created_by, created_by_id)
+                         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                         ON CONFLICT (user_id, root, rel) DO UPDATE SET action = excluded.action, ts = excluded.ts, {stamp}
+                         WHERE excluded.ts > recent.ts""",
+                     (row["user_id"], new_root, rel, fold_of(rel), row["action"], row["ts"], *created().values(),
+                      *values))
     conn.commit()
     changes.bump(changes.RECENT)                # mover o borrar toca los recientes de todos
 

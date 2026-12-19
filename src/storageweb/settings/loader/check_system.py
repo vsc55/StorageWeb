@@ -219,6 +219,7 @@ def _metrics(cfg) -> None:
     if metrics["token"] and len(metrics["token"]) < 16:
         raise ConfigError(_("metrics.token must be at least 16 characters long"), "metrics.token")
     metrics["allowed_networks"] = _networks(metrics.get("allowed_networks") or [], "metrics.allowed_networks")
+    metrics["reads_days"] = _int_range(metrics.get("reads_days", 30), 0, 3650, "metrics.reads_days")
 
 
 def _branding(cfg) -> None:

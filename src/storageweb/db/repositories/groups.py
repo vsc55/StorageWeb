@@ -1,12 +1,12 @@
 """Repositorio de grupos y pertenencias (tablas ``groups`` y ``user_groups``). Un grupo se nombra por su ``uid``
-(migración 025: no hay columna de nombre); el de serie tiene uno fijo (``uids.GROUP_ADMINS``)."""
+(no hay columna de nombre); el de serie tiene uno fijo (``uids.GROUP_ADMINS``)."""
 from __future__ import annotations
 
 import json
 from sqlite3 import Connection
 from typing import Iterable
 
-from ..connection import now_iso, update_row
+from ..connection import created, now_iso, update_row, updated_sql
 from ... import uids
 
 _UPDATABLE = {"label", "description", "source", "external_id", "role", "enabled"}
@@ -66,8 +66,9 @@ def list_all(conn: Connection, search: str = "", source: str | None = None, stat
 def create(conn: Connection, *, label: str, description: str = "", source: str = "local",
            external_id: str | None = None) -> int:
     cur = conn.execute(
-        "INSERT INTO groups (label, description, source, external_id, created_at, uid) VALUES (?, ?, ?, ?, ?, ?)",
-        (label, description or "", source, external_id or None, now_iso(), uids.new()))
+        "INSERT INTO groups (label, description, source, external_id, created_at, uid, created_by, created_by_id) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (label, description or "", source, external_id or None, now_iso(), uids.new(), *created().values()))
     conn.commit()
     return cur.lastrowid
 
@@ -98,7 +99,7 @@ def admins(conn: Connection) -> list:
 
 def members(conn: Connection, group_id: int) -> list:
     return conn.execute(
-        """SELECT u.*, ug.origin, ug.added_at FROM user_groups ug JOIN users u ON u.id = ug.user_id
+        """SELECT u.*, ug.origin, ug.created_at AS added_at FROM user_groups ug JOIN users u ON u.id = ug.user_id
            WHERE ug.group_id = ? ORDER BY ug.origin, u.username""", (group_id,)).fetchall()
 
 
@@ -136,13 +137,17 @@ def get_membership(conn: Connection, user_id: int, group_id: int):
 
 def add_member(conn: Connection, user_id: int, group_id: int, origin: str) -> None:
     """Añade la pertenencia. Una manual nunca se degrada a 'sync'."""
+    who = tuple(created().values())
     if origin == "manual":
+        stamp, values = updated_sql()
         conn.execute(
-            """INSERT INTO user_groups (user_id, group_id, origin, added_at) VALUES (?, ?, 'manual', ?)
-               ON CONFLICT(user_id, group_id) DO UPDATE SET origin = 'manual'""", (user_id, group_id, now_iso()))
+            f"""INSERT INTO user_groups (user_id, group_id, origin, created_at, created_by, created_by_id)
+                VALUES (?, ?, 'manual', ?, ?, ?)
+                ON CONFLICT(user_id, group_id) DO UPDATE SET origin = 'manual', {stamp}""",
+            (user_id, group_id, now_iso(), *who, *values))
     else:
-        conn.execute("INSERT OR IGNORE INTO user_groups (user_id, group_id, origin, added_at) VALUES (?, ?, ?, ?)",
-                     (user_id, group_id, origin, now_iso()))
+        conn.execute("INSERT OR IGNORE INTO user_groups (user_id, group_id, origin, created_at, created_by, created_by_id) "
+                     "VALUES (?, ?, ?, ?, ?, ?)", (user_id, group_id, origin, now_iso(), *who))
     conn.commit()
 
 
@@ -157,10 +162,10 @@ def replace_sync(conn: Connection, user_id: int, source: str, group_ids: Iterabl
     conn.execute(
         """DELETE FROM user_groups WHERE user_id = ? AND origin = 'sync'
            AND group_id IN (SELECT id FROM groups WHERE source = ?)""", (user_id, source))
-    now = now_iso()
+    now, who = now_iso(), tuple(created().values())
     conn.executemany(
-        "INSERT OR IGNORE INTO user_groups (user_id, group_id, origin, added_at) VALUES (?, ?, 'sync', ?)",
-        [(user_id, gid, now) for gid in sorted(ids)])
+        "INSERT OR IGNORE INTO user_groups (user_id, group_id, origin, created_at, created_by, created_by_id) "
+        "VALUES (?, ?, 'sync', ?, ?, ?)", [(user_id, gid, now, *who) for gid in sorted(ids)])
     conn.commit()
 
 

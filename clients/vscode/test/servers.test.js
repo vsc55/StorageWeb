@@ -5,7 +5,7 @@ const { test } = require("node:test");
 
 const { DavError } = require("../src/dav");
 const { RemoteFs, RemoteFsError, cleanPath, translate } = require("../src/remotefs");
-const { ServerStore, legacySecretKey, normalizeUrl, secretKey } = require("../src/servers");
+const { ServerStore, normalizeUrl, secretKey } = require("../src/servers");
 
 function memory() {
   const state = new Map(), secrets = new Map();
@@ -61,7 +61,7 @@ test("varios servidores: añadir, buscar, renombrar, cambiar de dirección y qui
   await assert.rejects(store.add({ url: "https://x", username: " " }), /user/);
 });
 
-test("conexiones: quién es cada una (servidor y cuenta) y el token de antes (por dirección) pasa a la suya", async () => {
+test("conexiones: quién es cada una (servidor y cuenta) y su token, solo con la clave de la conexión", async () => {
   const { store, secrets } = memory();
   const a = await store.add({ url: "https://files.example.com", username: "ana" });
   const b = await store.add({ url: "https://files.example.com", username: "luis" });
@@ -72,11 +72,11 @@ test("conexiones: quién es cada una (servidor y cuenta) y el token de antes (po
   assert.deepEqual(store.ofServer("srv-1").map((p) => p.username).sort(), ["ana", "luis"]);
   assert.deepEqual(store.ofServer("otro"), []);
   assert.equal(store.get(a.id).userUid, "u-ana");
-  // Un token guardado aún por dirección y usuario (antes de las conexiones) pasa a la suya al leerlo
-  secrets.set(legacySecretKey("https://files.example.com", "luis"), "sw_old");
-  assert.equal(await store.token(b), "sw_old");
-  assert.equal(secrets.get(secretKey(b.id)), "sw_old");
-  assert.equal(secrets.get(legacySecretKey("https://files.example.com", "luis")), undefined);
+  // Solo vale la clave de la conexión (su id), nunca una por dirección y usuario
+  secrets.set("storageweb.token:https://files.example.com|luis", "sw_other");
+  assert.equal(await store.token(b), undefined);
+  await store.setToken(b, " sw_b ");
+  assert.equal(await store.token(b), "sw_b");
   await store.remove(b.id);
   assert.equal(secrets.get(secretKey(b.id)), undefined, "quitarla borra su token");
 });

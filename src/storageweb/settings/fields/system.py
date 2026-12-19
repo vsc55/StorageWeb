@@ -183,6 +183,13 @@ FIELDS: dict[str, Field] = {
         label=_l("Search inside files of at most (MB)"),
         page="search",
         words="buscar contenido tamaño máximo grande search content size limit"),
+    "storage.recent_days": Field(
+        doc=("Cuántos días se guarda lo que cada persona abrió, descargó, subió o editó desde la web (*Recientes*): la "
+             "tarea diaria *Recientes antiguos* borra lo anterior de la lista (los archivos no se tocan). De serie "
+             "`365`; `0` = siempre."),
+        label=_l("Recent files kept (days)"),
+        page="maintenance",
+        words="recientes historial abiertos descargados lista días recent history"),
     "storage.upload_stale_hours": Field(
         doc=("Horas sin actividad tras las que se descarta una subida por partes a medias (de 1 a 720): hasta entonces "
              "se puede reanudar; después se borra su `.part`."),
@@ -780,7 +787,8 @@ FIELDS: dict[str, Field] = {
         words="métricas prometheus grafana monitorización metrics monitoring"),
     "metrics.token": Field(
         doc="Token que tiene que enviar Prometheus (`Authorization: Bearer <token>`, `bearer_token` en su "
-            "configuración); al menos 16 caracteres. Nunca se muestra en la web.",
+            "configuración); al menos 16 caracteres. Generado desde la página, se muestra una sola vez; nunca se vuelve a "
+            "mostrar.",
         label=_l("Metrics token"),
         page="monitoring",
         words="métricas token prometheus"),
@@ -790,6 +798,13 @@ FIELDS: dict[str, Field] = {
         label=_l("Networks allowed to read the metrics"),
         page="monitoring",
         words="métricas redes permitidas ip prometheus"),
+    "metrics.reads_days": Field(
+        doc=("Cuántos días se guardan las lecturas de `/metrics` (cuándo, desde qué dirección, cómo entró, lo que "
+             "tardó), sumadas por hora: la pestaña *Ahora* de Monitorización. Lo anterior se borra al empezar cada "
+             "hora. De serie `30`; `0` = siempre."),
+        label=_l("Metrics reads kept (days)"),
+        page="maintenance",
+        words="métricas lecturas prometheus historial días guardar metrics reads"),
     "branding.primary_color": Field(
         doc="Color principal de la interfaz (`#rrggbb`). Vacío = el de serie.",
         label=_l("Use my own main color"),

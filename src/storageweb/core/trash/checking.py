@@ -117,8 +117,8 @@ def _skip(run, steps: int = len(PREFIXES)) -> None:
 
 
 def _check_part(conn: Connection, root: dict, prefix: str, names: set[str], local: bool, found: dict) -> None:
-    """Un trozo de :func:`check`: lo apuntado con uid ``prefix…`` frente a ``.sw-trash/<prefix>/`` y lo de antes de
-    repartirlo (``.sw-trash/<uid>``, en ``names``: lo de primer nivel, que ya no se crea).
+    """Un trozo de :func:`check`: lo apuntado con uid ``prefix…`` frente a ``.sw-trash/<prefix>/`` (``names``: lo de
+    primer nivel de ``.sw-trash``, para no listar un trozo que no está).
 
     Contra los borrados y restauraciones que pasan a la vez: primero las filas y después el disco (borrar mueve y
     luego apunta: una fila leída antes tiene ya su carpeta), cada caso se vuelve a mirar justo antes de decidir, lo
@@ -127,7 +127,7 @@ def _check_part(conn: Connection, root: dict, prefix: str, names: set[str], loca
     backend = root["backend"]
     location, base = root.get("location") or "", _base(root)
     known = {row["uid"]: row for row in repo.uid_range(conn, location, base, prefix)}
-    present = {n: None for n in names if _UID.match(n) and n.startswith(prefix)}      # lo de antes: «<uid>»
+    present: dict[str, object] = {}
     shard = backends.join_rel(TRASH_DIR, prefix)
     if (prefix in names or known) and _SHARD.match(prefix) and backend.is_dir(shard):
         for e in backend.listdir(shard):
@@ -137,7 +137,7 @@ def _check_part(conn: Connection, root: dict, prefix: str, names: set[str], loca
         if row["state"] != repo.TRASH:
             continue
         found["checked"] += 1
-        there = (row["folder"] or row["uid"]) in present
+        there = row["folder"] in present
         if not there or (local and backend.stat(_in_trash(row)) is None):
             _missing(conn, backend, row, local, found)
     for where, mtime in sorted(present.items()):
@@ -180,7 +180,7 @@ def _recent(mtime) -> bool:
 
 
 def _adopt(conn: Connection, root: dict, where: str) -> int:
-    """Una carpeta ``.sw-trash/<where>`` (``ab/<uid>`` o, lo de antes, ``<uid>``) sin fila: si tiene dentro
+    """Una carpeta ``.sw-trash/<where>`` (``ab/<uid>``) sin fila: si tiene dentro
     exactamente lo borrado y nada se tocó hace poco (un borrado a medias), vuelve a la papelera (como borrado ahora,
     en la raíz de la carpeta: no se sabe de dónde era)."""
     backend = root["backend"]

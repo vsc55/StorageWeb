@@ -1,4 +1,4 @@
-"""Repositorio del historial de las tareas de mantenimiento (tabla ``maintenance_runs``, migración 014): una fila por
+"""Repositorio del historial de las tareas de mantenimiento (tabla ``maintenance_runs``): una fila por
 ejecución, las últimas de cada tarea (``maintenance.history_runs``). Las reglas, en ``core/maintenance.py``."""
 from __future__ import annotations
 
@@ -13,8 +13,9 @@ KEEP = 200          # las últimas de cada tarea, de serie (el ajuste maintenanc
 def add(conn: Connection, task: str, started: str, finished: str, seconds: float, by: str, by_hand: bool,
         result: dict, keep: int = KEEP) -> None:
     """Apunta una ejecución y deja solo las últimas ``keep`` de esa tarea (0 = todas). ``by``: quién la lanzó (su
-    nombre, o «system»; su cuenta se guarda en ``by_id``)."""
-    conn.execute("""INSERT INTO maintenance_runs (task, started, finished, seconds, by_user, by_id, by_hand, result)
+    nombre, o «system»; su cuenta se guarda en ``created_by_id``)."""
+    conn.execute("""INSERT INTO maintenance_runs (task, started, finished, seconds, created_by, created_by_id, by_hand,
+                                                  result)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
                  (task, started, finished, round(seconds, 3), by, users.id_of(conn, by), int(by_hand),
                   json.dumps(result)))

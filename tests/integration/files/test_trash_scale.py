@@ -139,7 +139,7 @@ def test_the_list_is_filtered_by_when_it_was_deleted(app, logged, home):
 
 
 def test_totals_are_kept_without_reading_the_table(app, logged, home):
-    """trash_places (disparadores de la migración 013): cuántos y cuánto en cada sitio, al borrar, restaurar y
+    """trash_places (sus disparadores): cuántos y cuánto en cada sitio, al borrar, restaurar y
     eliminar."""
     client, token = logged
     for name in ("a.txt", "b.txt", "c.txt"):

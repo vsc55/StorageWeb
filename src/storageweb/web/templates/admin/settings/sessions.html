@@ -1,5 +1,5 @@
 {% extends "admin/settings/_layout.html" %}
-{% from "_ui.html" import empty_state with context %}
+{% from "_ui.html" import empty_state, stamp_heads, stamp_cells with context %}
 {% from "_forms.html" import post_button with context %}
 {% block section %}
 {# Una pestaña por sección (admin/forms.js) #}
@@ -44,7 +44,7 @@
   <div class="table-scroll">
   <table class="files">
     <thead><tr><th class="col-check">{% if others %}<input type="checkbox" id="bulk-all" aria-label="{{ _('Select all') }}">{% endif %}</th>
-               <th>{{ _("User") }}</th><th>{{ _("Browser") }}</th><th>IP</th><th>{{ _("Signed in") }}</th><th>{{ _("Last activity") }}</th>
+               <th>{{ _("User") }}</th><th>{{ _("Browser") }}</th><th>IP</th><th>{{ _("Signed in") }}</th><th>{{ _("Last activity") }}</th>{{ stamp_heads() }}
                <th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
     <tbody>
       {% for s in sessions %}
@@ -57,6 +57,7 @@
         <td><code>{{ s['ip'] or '—' }}</code></td>
         <td class="nowrap small">{{ s['created_at']|datetime }}</td>
         <td class="nowrap small">{{ s['last_seen']|datetime }}</td>
+        {{ stamp_cells(s) }}
         <td class="actions">
           {% if s['id'] != current_sid %}
           {{ post_button(url_for('settings.session_close', sid=s['id']), _("Close"), btn='btn btn-small', next=request.path, icon='logout') }}
@@ -70,7 +71,7 @@
         </td>
       </tr>
       {% else %}
-      <tr><td colspan="7" class="muted">{{ _("No open sessions.") }}</td></tr>
+      <tr><td colspan="11" class="muted">{{ _("No open sessions.") }}</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -86,7 +87,7 @@
     <a href="{{ url_for('settings.section', name='clients') }}">{{ _("Allow or forbid tokens in Security → API and WebDAV") }}</a></p>
   <div class="table-scroll">
   <table class="files small">
-    <thead><tr><th>{{ _("User") }}</th><th>{{ _("Name") }}</th><th>{{ _("Scope") }}</th><th>{{ _("Last used") }}</th><th>{{ _("Expires") }}</th>
+    <thead><tr><th>{{ _("User") }}</th><th>{{ _("Name") }}</th><th>{{ _("Scope") }}</th><th>{{ _("Last used") }}</th><th>{{ _("Expires") }}</th>{{ stamp_heads() }}
                <th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
     <tbody>
       {% for t in all_tokens %}
@@ -96,13 +97,14 @@
         <td>{{ t['scope'] }}</td>
         <td class="nowrap">{{ t['last_used_at']|datetime }}{% if t['last_ip'] %} <span class="muted">· {{ t['last_ip'] }}</span>{% endif %}</td>
         <td class="nowrap">{% set exp = token_expiry(t) %}{{ exp|datetime if exp else _("never") }}</td>
+        {{ stamp_cells(t) }}
         <td class="actions">
           {{ post_button(url_for('settings.user_token_delete', user_uid=t['user_uid'], token_id=t['id']), _("Revoke"), btn='btn btn-small btn-danger',
                          next=request.path, confirm=_('Revoke the token «%(name)s»?', name=t['name']), icon='x') }}
         </td>
       </tr>
       {% else %}
-      <tr class="row-empty"><td colspan="6">{{ empty_state('key', _("There are no API tokens"), _("People create them in My profile → API tokens, for scripts, WebDAV or VS Code."), compact=True) }}</td></tr>
+      <tr class="row-empty"><td colspan="10">{{ empty_state('key', _("There are no API tokens"), _("People create them in My profile → API tokens, for scripts, WebDAV or VS Code."), compact=True) }}</td></tr>
       {% endfor %}
     </tbody>
   </table>

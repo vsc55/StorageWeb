@@ -9,7 +9,6 @@ const { hostOf, normalizeUrl } = require("./servers");
 const t = vscode.l10n.t;
 const exclusive = require("./exclusive");
 const common = require("./common");
-const folderState = require("./folder-state");
 const linking = require("./link");
 const serverSettings = require("./server-settings");
 const signin = require("./signin");
@@ -332,26 +331,14 @@ async function editServerCommand(/** @type {any} */ node) {
   const token = await common.store.token(profile);
   if (token && !(await signin.checkAccess(new DavClient(cleanUrl, profile.username, token)))) return;
   const linked = foldersOf(profile);
-  // El estado de antes (que llevaba la dirección en el nombre del archivo) se pasa ya al de la carpeta: con la
-  // dirección nueva no se encontraría
-  for (const folder of linked) {
-    const bind = common.binding(folder);
-    if (bind) await folderState.migrateLegacyState(folder, bind);
-  }
   try {
     await common.store.update(profile.id, { url: cleanUrl });
   } catch (err) {
     common.showError(err);
     return;
   }
-  // Las carpetas sincronizadas siguen con él: su vínculo nombra la conexión, no la dirección (common.binding); las que
-  // aún tenían la forma de antes pasan a la nueva
-  const moved = common.store.get(profile.id) || profile;
-  for (const folder of linked) {
-    const bind = common.binding(folder);
-    if (bind && bind.legacy) await linking.writeBinding(folder, moved, bind.remoteFolder);
-    await startup.startFolder(folder);
-  }
+  // Las carpetas sincronizadas siguen con él: su vínculo nombra la conexión, no la dirección (common.binding)
+  for (const folder of linked) await startup.startFolder(folder);
   serverChanged(profile.id);
 }
 

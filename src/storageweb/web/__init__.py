@@ -10,7 +10,16 @@
 """
 from __future__ import annotations
 
-from flask import Flask
+from flask import Flask, g, has_request_context
+
+
+def request_actor():
+    """Quién actúa en esta petición (las columnas de autoría, db/connection): la persona cargada por la sesión, un token
+    o WebDAV; ``None`` si no hay ninguna (una página pública, el inicio de sesión antes de entrar)."""
+    if not has_request_context():
+        return None
+    user = g.get("user")
+    return (user["id"], user["username"]) if user else None
 
 
 def init_web(app: Flask) -> None:
@@ -23,6 +32,9 @@ def init_web(app: Flask) -> None:
     from .templating import init_templating
     from .static_files import init_static
     from .views.metrics import count_request, start_timer
+    from ..db.connection import set_actor_source
+
+    set_actor_source(request_actor)
 
     # El orden importa: primero el usuario y su idioma, para que hasta el error de CSRF salga traducido
     app.before_request(start_timer)

@@ -243,10 +243,9 @@ function effectiveSettings(uri) {
  * X-StorageWeb-Server: el mismo aunque cambie su dirección) y `storageweb.remoteFolder`; la dirección, el usuario y el
  * token son de la conexión. Si la conexión no está (la carpeta viene de otro equipo, o se quitó y se volvió a
  * añadir), vale la de ese servidor si hay una sola (`problem` `choose` si hay varias: se pregunta cuál; `unknown`
- * si ninguna, o si le falta el servidor: se ofrece elegir una de las conexiones o añadir el servidor). Una conexión que ahora es de otro servidor no se usa (`other_server`). La forma de antes (la dirección
- * en `storageweb.server` y `storageweb.username`) se sigue leyendo (`legacy`): startup.js la pasa a la nueva.
+ * si ninguna, o si le falta el servidor: se ofrece elegir una de las conexiones o añadir el servidor). Una conexión que ahora es de otro servidor no se usa (`other_server`).
  * @typedef {{server: string, username: string, remoteFolder: string, connection: string, serverId: string,
- *   legacy: boolean, problem: "" | "unknown" | "choose" | "other_server",
+ *   problem: "" | "unknown" | "choose" | "other_server",
  *   candidates: import("./servers").ServerProfile[]}} Binding
  * @param {vscode.WorkspaceConfiguration} cfg @returns {Binding}
  */
@@ -255,17 +254,8 @@ function resolve(cfg) {
   const remoteFolder = String(cfg.get("remoteFolder") || "").replace(/^\/+|\/+$/g, "");
   const all = exports.store ? exports.store.list() : [];
   /** @type {Binding} */
-  const out = { server: "", username: "", remoteFolder, connection: "", serverId: "", legacy: false, problem: "",
-    candidates: [] };
-  const url = normalizeUrl(raw);
-  if (url) {                                        // la forma de antes: la dirección y el usuario
-    const username = String(cfg.get("username") || "");
-    const profile = all.find((p) => p.url === url && p.username.toLowerCase() === username.toLowerCase());
-    return { ...out, server: url, username, legacy: true, connection: profile ? profile.id : "",
-      serverId: profile ? profile.serverId : "" };
-  }
-  out.serverId = raw;
-  out.connection = String(cfg.get("connection") || "");
+  const out = { server: "", username: "", remoteFolder, connection: String(cfg.get("connection") || ""),
+    serverId: raw, problem: "", candidates: [] };
   let profile = all.find((p) => p.id === out.connection);
   if (profile && raw && profile.serverId && profile.serverId !== raw) return { ...out, problem: "other_server" };
   if (!profile) {
@@ -282,7 +272,6 @@ function binding(folder) {
   const cfg = vscode.workspace.getConfiguration(SECTION, folder.uri);
   const found = resolve(cfg);
   if (!found.remoteFolder) return null;
-  if (found.legacy) return found.username ? found : null;
   return found;          // sin servidor ni conexión, o con unos que no están aquí: `problem`, se puede reparar (startup.js)
 }
 

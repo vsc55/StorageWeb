@@ -4,14 +4,16 @@ from __future__ import annotations
 from sqlite3 import Connection
 
 from ...clock import iso_ago
-from ..connection import now_iso
+from ..connection import created, now_iso, updated_sql
 
 
 def create(conn: Connection, *, user_id: int, name: str, token_hash: str, prefix: str, scope: str,
            expires_at: str | None) -> int:
     cur = conn.execute(
-        """INSERT INTO api_tokens (user_id, name, token_hash, prefix, scope, created_at, expires_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?)""", (user_id, name, token_hash, prefix, scope, now_iso(), expires_at))
+        """INSERT INTO api_tokens (user_id, name, token_hash, prefix, scope, created_at, expires_at, created_by,
+                                   created_by_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (user_id, name, token_hash, prefix, scope, now_iso(), expires_at, *created().values()))
     conn.commit()
     return cur.lastrowid
 
@@ -44,8 +46,9 @@ def unused_for(conn: Connection, days: int) -> int:
 
 def touch(conn: Connection, token_id: int, ip: str | None, agent: str | None = None) -> None:
     """Apunta el último uso: cuándo, desde dónde y con qué programa (``agent``; sin él, se queda el que había)."""
-    conn.execute("UPDATE api_tokens SET last_used_at = ?, last_ip = ?, last_agent = COALESCE(?, last_agent) WHERE id = ?",
-                 (now_iso(), ip, agent, token_id))
+    stamp, values = updated_sql()
+    conn.execute(f"UPDATE api_tokens SET last_used_at = ?, last_ip = ?, last_agent = COALESCE(?, last_agent), {stamp} "
+                 "WHERE id = ?", (now_iso(), ip, agent, *values, token_id))
     conn.commit()
 
 

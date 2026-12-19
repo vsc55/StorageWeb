@@ -188,3 +188,7 @@ def _cleanup_task(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
                   detail=f"days={found['days']} size={found['size']}")
     run.figure("days", found["days"], N_("Deleted for good for their age"), "fixed")
     run.figure("size", found["size"], N_("Deleted for good to stay under the size limit"), "fixed")
+
+
+# Lo de cada raíz, de los totales de cada sitio (las métricas para Prometheus: nunca por persona)
+totals_by_root = repo.totals_by_root

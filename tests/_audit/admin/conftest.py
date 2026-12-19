@@ -8,7 +8,9 @@ import pytest
 from tests.helpers import add_user, api_token, signed_in
 
 ADMIN_BLUEPRINTS = {"admin", "access", "roles", "groups", "settings", "locations", "api_v1_admin"}
-VOLATILE = {"sessions": {"last_seen", "ip"}, "api_tokens": {"last_used_at", "last_ip", "last_agent"}}   # al usarse (last_agent: migración 033)
+VOLATILE = {"sessions": {"last_seen", "ip"}, "api_tokens": {"last_used_at", "last_ip", "last_agent"}}   # al usarse
+# Quién y cuándo (001_initial.sql): cambian con cualquier escritura, también al usar una sesión o un token
+STAMPS = {"updated_at", "updated_by", "updated_by_id"}
 SKIP_TABLES = {"audit_log", "ip_offenses", "sqlite_sequence"}
 
 
@@ -23,7 +25,7 @@ def snapshot(app) -> dict:
             if t in SKIP_TABLES:
                 continue
             rows = conn.execute(f"SELECT * FROM {t}").fetchall()  # noqa: S608
-            drop = VOLATILE.get(t, set())
+            drop = VOLATILE.get(t, set()) | STAMPS
             out[t] = sorted(json.dumps({k: r[k] for k in r.keys() if k not in drop}, sort_keys=True, default=str)
                             for r in rows)
     return out

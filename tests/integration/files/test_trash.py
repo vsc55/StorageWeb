@@ -422,13 +422,14 @@ def test_check_removes_what_is_gone_and_adopts_what_is_not_listed(app, logged, h
     gone = _items(app, name="borrado-a-mano.txt")[0]
     import shutil
     shutil.rmtree(home / TRASH_DIR / gone["folder"])
-    # Una carpeta de la papelera sin fila (p. ej. tras restaurar una copia de la base de datos)
-    (home / TRASH_DIR / "0123456789abcdef0123456789abcdef" / "recuperado.txt").parent.mkdir(parents=True)
-    (home / TRASH_DIR / "0123456789abcdef0123456789abcdef" / "recuperado.txt").write_text("r")
+    # Una carpeta de la papelera sin fila (p. ej. tras restaurar una copia de la base de datos), en su trozo «01/<uid>»
+    orphan = home / TRASH_DIR / "01" / "0123456789abcdef0123456789abcdef"
+    (orphan / "recuperado.txt").parent.mkdir(parents=True)
+    (orphan / "recuperado.txt").write_text("r")
     stamp = __import__("time").time() - 7200                  # de hace un rato (lo recién llegado no se adopta)
-    for p in (home / TRASH_DIR / "0123456789abcdef0123456789abcdef").rglob("*"):
+    for p in orphan.rglob("*"):
         __import__("os").utime(p, (stamp, stamp))
-    __import__("os").utime(home / TRASH_DIR / "0123456789abcdef0123456789abcdef", (stamp, stamp))
+    __import__("os").utime(orphan, (stamp, stamp))
     # Algo puesto ahí a mano con otro nombre (no es de StorageWeb): no se toca
     (home / TRASH_DIR / "de-otro" / "suyo.txt").parent.mkdir()
     (home / TRASH_DIR / "de-otro" / "suyo.txt").write_text("s")

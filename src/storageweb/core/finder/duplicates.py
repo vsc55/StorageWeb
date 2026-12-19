@@ -1,8 +1,7 @@
 """Duplicados: el mismo contenido en más de un sitio de las carpetas de una persona (*Buscar → Duplicados* y la consulta
 ``duplicados:``), las copias de un archivo y su historia (el panel de detalles del explorador).
 
-Dos archivos son el mismo contenido si tienen la misma huella del mismo tipo (``search_files.hash``/``hash_kind``,
-migración 028): el SHA-256 que calcula la tarea del índice (``core/finder/index._hash_files``) o la que da el propio
+Dos archivos son el mismo contenido si tienen la misma huella del mismo tipo (``search_files.hash``/``hash_kind``): el SHA-256 que calcula la tarea del índice (``core/finder/index._hash_files``) o la que da el propio
 servicio (MD5 de Azure, ETag de S3, la de Nextcloud), que solo se compara con otras de su tipo. Nunca por el nombre.
 
 Cada persona ve solo lo de sus carpetas (``storage.available_roots``): un grupo es lo que ella ve, aunque haya más

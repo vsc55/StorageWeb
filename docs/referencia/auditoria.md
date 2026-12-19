@@ -175,6 +175,8 @@ ecurso`) |
 | `branding_share_image_updated` | `info` | Foto propia del fondo de la página de un enlace para compartir subida | Fichero |
 | `branding_share_image_removed` | `info` | Foto propia del fondo de la página de un enlace para compartir quitada |  |
 | `settings_field_reset` | `info` | Un ajuste vuelve a su valor predeterminado (*Restablecer*) | Ruta del ajuste |
+| `metrics_token_created` | `info` | Token nuevo de las métricas para Prometheus, generado en *Sistema → Monitorización → Acceso* (el de antes deja de valer; el token no se guarda en la auditoría) |  |
+| `metrics_token_removed` | `info` | Token de las métricas quitado: desde entonces solo leen las redes permitidas o, sin ellas, el propio servidor |  |
 | `browse_layout_reset` | `info` | Un administrador devuelve el explorador de una persona (o de todas) a lo de serie, desde *Sistema → Archivos → Explorador* | La persona; para todas, sin persona y `all=<cuántas>` |
 | `browse_layout_changed` | `info` | Un administrador cambia el explorador de una persona (columnas, su orden, anchos, panel de detalles) desde *Sistema → Archivos → Explorador* | La persona; `browse=<columnas, en orden>`, ` details=off` si plegó el panel y ` widths=<cuántos anchos propios>` |
 | `settings_reset` | `critical` | Ajustes web descartados (web o `settings-reset`) | |

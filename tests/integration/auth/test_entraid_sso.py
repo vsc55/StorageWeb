@@ -97,15 +97,16 @@ def test_strip_domain(entra_app, token_endpoint):
     {"aud": "otra-app"},
     {"iss": "https://login.microsoftonline.com/otro-tenant/v2.0"},
     {"tid": "otro-tenant"},
-    {"exp": int(time.time()) - 3600},
-    {"nbf": int(time.time()) + 3600},
+    {"exp": -3600},                     # segundos desde ahora, al ejecutarlo: la batería dura más de una hora
+    {"nbf": 3600},
     {"nonce": "nonce-falso"},
     {"oid": None, "sub": None},
     {"preferred_username": None, "email": None},
 ])
 def test_invalid_tokens_rejected(entra_app, token_endpoint, bad_claims):
     client = entra_app().test_client()
-    token_endpoint.claims_extra = bad_claims
+    token_endpoint.claims_extra = {k: int(time.time()) + v if k in ("exp", "nbf") else v
+                                   for k, v in bad_claims.items()}
     _, q = start_login(client, token_endpoint)
     resp = finish_login(client, q["state"])
     assert resp.status_code == 302 and "/login" in resp.location

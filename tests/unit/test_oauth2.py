@@ -25,12 +25,13 @@ def test_valid_token():
 @pytest.mark.parametrize("bad", [
     {"aud": "otra-app"},
     {"iss": "https://login.microsoftonline.com/otro/v2.0"},
-    {"exp": int(time.time()) - 3600},
+    {"exp": -3600},                     # segundos desde ahora, al ejecutarlo: la batería dura más de una hora
     {"exp": "nunca"},
-    {"nbf": int(time.time()) + 3600},
+    {"nbf": 3600},
     {"nonce": "otro"},
 ])
 def test_invalid_claims(bad):
+    bad = {k: int(time.time()) + v if k in ("exp", "nbf") and isinstance(v, int) else v for k, v in bad.items()}
     with pytest.raises(SSOError):
         oauth2.validate_id_token(make_jwt(base_claims("n", **bad)), entra_cfg(), "n")
 

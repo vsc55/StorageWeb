@@ -4,11 +4,9 @@ from __future__ import annotations
 
 import io
 import re
-import sqlite3
 
 import pytest
 
-from storageweb.db.connection import available_migrations
 from storageweb.web.context import get_db
 from tests.helpers import api_token, basic_auth, get_csrf, last_audit, login, signed_in, update_settings
 
@@ -169,66 +167,6 @@ def test_go_marks_the_file_in_its_folder(app, logged, home):
         browse = client.get(go).get_data(as_text=True)
         assert 'class="file-row is-focus" data-name="f110.txt"' in browse, mode
         assert check(browse), mode
-
-
-def test_migration_brings_what_the_audit_had(tmp_path):
-    """La 012 rellena «Recientes» con lo que enseñaba antes (de la auditoría): la última vez de cada archivo, sin la
-    unidad de red, los tokens, los ZIP ni lo descargado de la papelera."""
-    conn = sqlite3.connect(tmp_path / "m.db")
-    conn.row_factory = sqlite3.Row
-    for version, path in available_migrations():
-        if version == 12:
-            break
-        conn.executescript(path.read_text(encoding="utf-8"))
-    conn.execute("INSERT INTO users (uid, username, source, role, created_at) "
-                 "VALUES ('u1', 'ana', 'local', 'user', '2026-01-01T00:00:00+00:00')")
-    rows = [("2026-01-01T10:00:00+00:00", "download", "home:/Año.txt", None),
-            ("2026-01-02T10:00:00+00:00", "edit", "home:/Año.txt", "12"),
-            ("2026-01-03T10:00:00+00:00", "download", "home:/dav.txt", "webdav"),
-            ("2026-01-03T10:00:00+00:00", "download", "home:/token.txt", "token=1"),
-            ("2026-01-03T10:00:00+00:00", "download", "home:/Carpeta", "zip"),
-            ("2026-01-03T10:00:00+00:00", "login", None, None)]
-    for ts, action, target, detail in rows:
-        conn.execute("INSERT INTO audit_log (ts, username, action, target, detail) VALUES (?, 'ana', ?, ?, ?)",
-                     (ts, action, target, detail))
-    conn.commit()
-    conn.executescript(available_migrations()[11][1].read_text(encoding="utf-8"))
-    got = [tuple(r) for r in conn.execute("SELECT root, rel, fold, action, ts FROM recent")]
-    assert got == [("home", "Año.txt", "año.txt", "edit", "2026-01-02T10:00:00+00:00")]
-
-
-def test_migration_013_drops_what_was_deleted_for_good(tmp_path):
-    """La 013 quita lo que la 012 trajo y ya estaba eliminado para siempre (el archivo o una carpeta que lo tenía,
-    después de abrirlo); lo abierto de nuevo después, lo que sigue en la papelera y lo de otras personas, no."""
-    conn = sqlite3.connect(tmp_path / "m.db")
-    conn.row_factory = sqlite3.Row
-    for version, path in available_migrations():
-        if version == 13:
-            break
-        conn.executescript(path.read_text(encoding="utf-8"))
-    for uid, name in (("u1", "ana"), ("u2", "luis")):
-        conn.execute("INSERT INTO users (uid, username, source, role, created_at) VALUES (?, ?, 'local', 'user', ?)",
-                     (uid, name, "2026-01-01T00:00:00+00:00"))
-    ana, luis = (r["id"] for r in conn.execute("SELECT id FROM users ORDER BY username"))
-    t1, t2, t3 = "2026-01-01T10:00:00+00:00", "2026-01-02T10:00:00+00:00", "2026-01-03T10:00:00+00:00"
-    for user, root, rel, ts in ((ana, "home", "solo.txt", t1), (ana, "home", "Carpeta/dentro.txt", t1),
-                                (ana, "home", "Carpeta-vieja/x.txt", t1), (ana, "home", "otra-vez.txt", t3),
-                                (ana, "home", "en-papelera.txt", t1), (luis, "home", "solo.txt", t1),
-                                (ana, "equipo", "comun.txt", t1)):
-        conn.execute("INSERT INTO recent (user_id, root, rel, fold, action, ts) VALUES (?, ?, ?, ?, 'download', ?)",
-                     (user, root, rel, rel.lower(), ts))
-    for i, (root, owner, rel, state) in enumerate((("home", ana, "solo.txt", "purged"),
-                                                   ("home", ana, "Carpeta", "purged"),
-                                                   ("home", ana, "otra-vez.txt", "purged"),
-                                                   ("home", ana, "en-papelera.txt", "trash"),
-                                                   ("equipo", None, "comun.txt", "purged"))):
-        conn.execute("""INSERT INTO trash (uid, root, owner_id, base, rel, name, deleted_at, state)
-                        VALUES (?, ?, ?, '/b', ?, ?, ?, ?)""", (f"{i:032x}", root, owner, rel, rel, t2, state))
-    conn.commit()
-    conn.executescript(available_migrations()[12][1].read_text(encoding="utf-8"))
-    left = {(r["user_id"], r["root"], r["rel"]) for r in conn.execute("SELECT * FROM recent")}
-    assert left == {(ana, "home", "Carpeta-vieja/x.txt"), (ana, "home", "otra-vez.txt"),
-                    (ana, "home", "en-papelera.txt"), (luis, "home", "solo.txt")}
 
 
 def _noted(app, rel, action, days_ago=0, user="ana", root="home"):

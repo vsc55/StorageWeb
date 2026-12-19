@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from tests._audit.admin.conftest import bearer, diff, snapshot
+from tests._audit.admin.conftest import STAMPS, bearer, diff, snapshot
 from tests.helpers import get_user
 from tests.sso_helpers import ENTRA_KEY
 
@@ -24,7 +24,7 @@ def test_profile_post_ignores_privileged_fields(world):
     assert resp.status_code == 302
     after = _row(w.app, "ana")
     changed = {k for k in after if after[k] != before[k]}
-    assert changed <= {"display_name", "email", "locale", "theme"}, changed
+    assert changed - STAMPS <= {"display_name", "email", "locale", "theme"}, changed
     assert after["role"] == "user" and after["source"] == "local" and after["username"] == "ana"
 
 

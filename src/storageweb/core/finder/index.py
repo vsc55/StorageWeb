@@ -1,5 +1,5 @@
 """El índice de Buscar (``storage.search_engine = "index"``): lo que hay en cada carpeta (nombre, extensión, tamaño,
-fecha) y, si se permite, su texto, en la base de datos (migración 027; la única puerta a ``search_index``).
+fecha) y, si se permite, su texto, en la base de datos (la única puerta a ``search_index``).
 
 - **Sitios** (:func:`place_of`): cada almacenamiento una vez (``tipo|descripción``, como ``changes.folder_key``), así
   la carpeta personal de cada persona y cada compartida está una sola vez aunque lleguen varias personas a ella.
@@ -12,7 +12,7 @@ fecha) y, si se permite, su texto, en la base de datos (migración 027; la únic
 - **Buscar** (:func:`matches`): la base de datos filtra lo que puede (nombre, extensión, tipo, tamaño, fecha y el
   texto, con trigramas) y :meth:`Query.check` decide. Un sitio que aún no se ha listado entero se busca en el momento
   (:func:`ready`): nunca falta nada.
-- **Lo movido o renombrado** (migración 028): lo que deja de estar se guarda :data:`GONE_HOURS` (``gone_at``); si
+- **Lo movido o renombrado**: lo que deja de estar se guarda ``storage.search_gone_hours`` horas (``gone_at``); si
   aparece en otro sitio con el mismo id (``Entry.file_id``: inodo, File ID de SMB…) o, sin id, el mismo tamaño, fecha
   y marca y el mismo nombre o carpeta, es el mismo: se cambia su ruta y no se vuelve a leer (``search_moves``).
 - **Huellas** (:func:`_hash_files`): el SHA-256 de lo que comparte tamaño con otro (primero los 64 KB del principio,

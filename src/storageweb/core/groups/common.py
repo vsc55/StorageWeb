@@ -48,7 +48,7 @@ def description(group) -> str:
     return (group["description"] or str(BUILTIN_DESCRIPTION)) if group["builtin"] else group["description"]
 
 
-# Lo de serie del grupo admins, en el idioma de cada uno (migración 024: vacío en la base = esto)
+# Lo de serie del grupo admins, en el idioma de cada uno (vacío en la base = esto)
 BUILTIN_LABEL = _l("Administrators")
 
 

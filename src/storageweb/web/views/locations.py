@@ -66,6 +66,7 @@ def _render(loc: dict, original: str | None, status: int = 200, error: str | Non
         from ...core.finder import duplicates  # noqa: PLC0415
         cost = duplicates.location_cost(get_db(), settings(), original)
     return render_template("admin/locations/edit.html", loc=loc, schema=schema, original=original, title=title,
+                           stamps=runtime().entity_stamps(get_db(), "locations", original) if original else None,
                            error=error, used_by=[u["label"] for u in uses], uses=uses,
                            search_cost={**cost, "bytes_text": format_size(cost["bytes"])} if cost else None,
                            where=core.describe(loc) if original else "",

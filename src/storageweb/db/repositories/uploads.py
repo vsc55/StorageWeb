@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from sqlite3 import Connection
 
-from ..connection import now_iso
+from ..connection import created, now_iso, updated_sql
 from ...clock import iso_ago
 
 
@@ -11,9 +11,11 @@ def create(conn: Connection, *, upload_id: str, user_id: int, root: str, dir_rel
            dir_path: str, filename: str, size: int) -> None:
     now = now_iso()
     conn.execute(
-        """INSERT INTO uploads (id, user_id, root, dir_rel, dir_path, filename, size, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-        (upload_id, user_id, root, dir_rel, dir_path, filename, size, now, now),
+        """INSERT INTO uploads (id, user_id, root, dir_rel, dir_path, filename, size, created_at, updated_at, created_by,
+                                created_by_id, updated_by, updated_by_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (upload_id, user_id, root, dir_rel, dir_path, filename, size, now, now, *created().values(),
+         *created().values()),
     )
     conn.commit()
 
@@ -23,7 +25,8 @@ def get(conn: Connection, upload_id: str):
 
 
 def touch(conn: Connection, upload_id: str) -> None:
-    conn.execute("UPDATE uploads SET updated_at = ? WHERE id = ?", (now_iso(), upload_id))
+    stamp, values = updated_sql()
+    conn.execute(f"UPDATE uploads SET {stamp} WHERE id = ?", (*values, upload_id))
     conn.commit()
 
 

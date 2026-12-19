@@ -378,7 +378,7 @@ def _note_hour(conn: Connection, run: Run, seconds: float, keep_days: int) -> No
     result = run.result()
     when = parse_iso(run.started or now_iso()).astimezone(timezone.utc)
     figures = {f"{f['kind']}:{f['key']}": f["value"] for f in result.get("figures") or []
-               if f.get("value") and f["kind"] != "info"}         # la clase con cada cifra (migración 043)
+               if f.get("value") and f["kind"] != "info"}         # la clase con cada cifra
     hours_repo.add(conn, run.task, when.strftime("%Y-%m-%dT%H:00:00+00:00"), outcome(result), run.by_hand, seconds,
                    figures, keep_days)
 
@@ -562,8 +562,8 @@ def last_runs(conn: Connection, names) -> dict[str, dict]:
 
 def _shown(row) -> dict:
     """Una ejecución guardada para enseñarla (:func:`history`)."""
-    return {"started": row["started"], "finished": row["finished"], "seconds": row["seconds"], "by": row["by_user"],
-            "by_id": row["by_id"], "by_hand": bool(row["by_hand"]),
+    return {"started": row["started"], "finished": row["finished"], "seconds": row["seconds"], "by": row["created_by"],
+            "by_id": row["created_by_id"], "by_hand": bool(row["by_hand"]),
             "result": describe(row["result"]) or describe({"notes": []})}
 
 

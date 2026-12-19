@@ -4,7 +4,7 @@ from __future__ import annotations
 from sqlite3 import Connection
 
 from ... import changes
-from ..connection import now_iso, owner_filter, subtree
+from ..connection import created, now_iso, owner_filter, subtree, updated_sql
 
 
 def list_for_user(conn: Connection, user_id: int) -> list:
@@ -18,8 +18,8 @@ def is_favorite(conn: Connection, user_id: int, root: str, rel: str) -> bool:
 
 
 def add(conn: Connection, user_id: int, root: str, rel: str, is_dir: bool) -> None:
-    conn.execute("INSERT OR IGNORE INTO favorites (user_id, root, rel, is_dir, created_at) VALUES (?, ?, ?, ?, ?)",
-                 (user_id, root, rel, 1 if is_dir else 0, now_iso()))
+    conn.execute("INSERT OR IGNORE INTO favorites (user_id, root, rel, is_dir, created_at, created_by, created_by_id) "
+                 "VALUES (?, ?, ?, ?, ?, ?, ?)", (user_id, root, rel, 1 if is_dir else 0, now_iso(), *created().values()))
     conn.commit()
     changes.item_around(root, rel, user_id)     # la columna «Favorito» de esa carpeta, al día (para esa persona)
 
@@ -40,8 +40,9 @@ def moved(conn: Connection, root: str, old: str, new_root: str, new: str, user_i
     """``old`` (y lo que haya dentro) pasa a ser ``new`` (en ``new_root``)."""
     owner, args = owner_filter(user_id)
     inside, paths = subtree("rel", old)
-    conn.execute(f"UPDATE OR IGNORE favorites SET root = ?, rel = ? || SUBSTR(rel, ?) WHERE root = ? AND {inside}{owner}",
-                 (new_root, new, len(old) + 1, root, *paths, *args))
+    stamp, values = updated_sql()
+    conn.execute(f"UPDATE OR IGNORE favorites SET root = ?, rel = ? || SUBSTR(rel, ?), {stamp} "
+                 f"WHERE root = ? AND {inside}{owner}", (new_root, new, len(old) + 1, *values, root, *paths, *args))
     conn.execute(f"DELETE FROM favorites WHERE root = ? AND {inside}{owner}",
                  (root, *paths, *args))   # los que chocaban con uno que ya había
     conn.commit()

@@ -3,7 +3,7 @@
 // Arrancar la sincronización de las carpetas de la ventana y las vinculaciones pendientes.
 const path = require("path");
 const vscode = require("vscode");
-const { hostOf, legacySecretKey, normalizeUrl } = require("./servers");
+const { hostOf } = require("./servers");
 const t = vscode.l10n.t;
 const common = require("./common");
 const folderSync = require("./folder-sync");
@@ -44,18 +44,8 @@ async function startFolder(/** @type {vscode.WorkspaceFolder} */ folder) {
     statusView.updateStatus();
     return;
   }
-  let profile = bind.connection ? common.store.get(bind.connection) : undefined;
-  let token = profile ? await common.store.token(profile) : undefined;
-  if (!profile && bind.legacy && normalizeUrl(bind.server)) {
-    // Vinculada (con la forma de antes) sin una conexión en el panel: con su token, la conexión aparece en Servidores
-    const legacy = await common.ctx.secrets.get(legacySecretKey(bind.server, bind.username));
-    if (legacy) {
-      profile = await common.store.add({ url: bind.server, username: bind.username }, legacy);
-      await common.ctx.secrets.delete(legacySecretKey(bind.server, bind.username));
-      token = legacy;
-      common.serversTree.refresh();
-    }
-  }
+  const profile = bind.connection ? common.store.get(bind.connection) : undefined;
+  const token = profile ? await common.store.token(profile) : undefined;
   if (common.starts.get(key) !== generation) return;  // llegó otra orden de arranque mientras tanto: manda esa
   stopOld();
   if (statusView.isPaused(folder)) {
@@ -92,7 +82,8 @@ async function startFolder(/** @type {vscode.WorkspaceFolder} */ folder) {
 
 /**
  * Lo que dijo el servidor de la conexión de una carpeta: se apunta en la conexión (su identificador y el de la cuenta)
- * y en el vínculo de la carpeta, que pasa a la forma nueva (conexión + servidor). `false` si no debe sincronizar: la
+ * y en el vínculo de la carpeta (la conexión, si se eligió sola por su servidor, y el identificador del servidor, en
+ * cuanto se sabe). `false` si no debe sincronizar: la
  * dirección de la conexión lleva ahora a otro servidor, o su usuario es ahora otra cuenta (con lo de antes en la
  * carpeta, se subiría a otro sitio o como otra persona).
  * @param {vscode.WorkspaceFolder} folder @param {import("./common").Binding} bind
@@ -114,11 +105,11 @@ async function checkIdentity(folder, bind, profile) {
   if (await common.store.identify(profile.id, said)) common.serversTree.refresh();
   const fresh = common.store.get(profile.id) || profile;
   const cfg = vscode.workspace.getConfiguration(common.SECTION, folder.uri);
-  if (bind.legacy || cfg.get("connection") !== fresh.id || (fresh.serverId && cfg.get("server") !== fresh.serverId)) {
+  if (cfg.get("connection") !== fresh.id || (fresh.serverId && cfg.get("server") !== fresh.serverId)) {
     try {
       await linking.writeBinding(folder, fresh, bind.remoteFolder);
-      common.log(t("{0}: its link now names the connection and the server ({1}), not the address.", folder.name,
-        fresh.serverId || hostOf(fresh.url)));
+      common.log(t("{0}: its link now names the connection «{1}» and the server ({2}).", folder.name,
+        common.store.title(fresh), fresh.serverId || hostOf(fresh.url)));
     } catch (err) {
       // No se pudo escribir en sus ajustes (VS Code lo explica): sigue sincronizando con el vínculo que tiene
       common.logError(`${folder.name}: ${err instanceof Error ? err.message : String(err)}`);

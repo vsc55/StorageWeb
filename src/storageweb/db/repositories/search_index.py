@@ -1,5 +1,5 @@
-"""Repositorio del índice de Buscar (tablas ``search_folders``, ``search_files`` y ``search_text``, migración 027; las
-huellas, lo que se fue y ``search_moves``, migración 028). Las reglas (qué se indexa, cuándo, cómo se busca, qué es un
+"""Repositorio del índice de Buscar (tablas ``search_folders``, ``search_files`` y ``search_text``; las
+huellas, lo que se fue y ``search_moves``). Las reglas (qué se indexa, cuándo, cómo se busca, qué es un
 duplicado), en ``core/finder/index.py`` y ``core/finder/duplicates.py``: su única puerta (``core/finder``)."""
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ def dirty(conn: Connection, place: str, rel: str) -> None:
     nunca listadas (NULL) y no cuenta como «sin indexar» (:func:`never_listed`). Solo una que ya se listó: la que
     aún no (NULL o sin fila) se lista igual en su turno, y marcarla haría creer a Integridad que lo que ya tenía es
     nuevo (core/finder/index._list_folder: «0» = conocida)."""
-    conn.execute("UPDATE search_folders SET listed_at = '0' WHERE place = ? AND rel = ? AND listed_at IS NOT NULL",
+    conn.execute("UPDATE search_folders SET listed_at = '0', updated_at = strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now') WHERE place = ? AND rel = ? AND listed_at IS NOT NULL",
                  (place, rel))
 
 
@@ -28,7 +28,7 @@ def fresh(conn: Connection, place: str, rel: str) -> None:
     """Una carpeta que acaba de aparecer dentro de otra ya conocida: se lista cuanto antes y lo que tiene es nuevo
     para Integridad (como :func:`dirty`, pero también si aún no se había listado)."""
     conn.execute("INSERT INTO search_folders (place, rel, listed_at) VALUES (?, ?, '0') "
-                 "ON CONFLICT (place, rel) DO UPDATE SET listed_at = '0'", (place, rel))
+                 "ON CONFLICT (place, rel) DO UPDATE SET listed_at = '0', updated_at = excluded.created_at", (place, rel))
 
 
 def dirty_folders(conn: Connection, place: str, limit: int) -> list:
@@ -46,7 +46,7 @@ def next_folders(conn: Connection, places: list[str], limit: int) -> list:
 
 
 def mark_listed(conn: Connection, place: str, rel: str, at: str) -> None:
-    conn.execute("UPDATE search_folders SET listed_at = ? WHERE place = ? AND rel = ?", (at, place, rel))
+    conn.execute("UPDATE search_folders SET listed_at = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now') WHERE place = ? AND rel = ?", (at, place, rel))
 
 
 def never_listed(conn: Connection, place: str) -> int | None:
@@ -74,7 +74,7 @@ def upsert_file(conn: Connection, place: str, rel: str, parent: str, name: str, 
     """Nuevo o cambiado: con lo que dio el almacenamiento; su huella, la del servicio o ninguna (por calcular)."""
     conn.execute("INSERT INTO search_files (place, rel, parent, name, fold, ext, is_dir, size, mtime, text_state, etag, "
                  "file_id, hash, hash_kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
-                 "ON CONFLICT (place, rel) DO UPDATE SET name = excluded.name, fold = excluded.fold, ext = excluded.ext, "
+                 "ON CONFLICT (place, rel) DO UPDATE SET updated_at = excluded.created_at, name = excluded.name, fold = excluded.fold, ext = excluded.ext, "
                  "is_dir = excluded.is_dir, size = excluded.size, mtime = excluded.mtime, text_state = excluded.text_state, "
                  "etag = excluded.etag, file_id = excluded.file_id, head = '', hash = excluded.hash, "
                  "hash_kind = excluded.hash_kind, gone_at = NULL",
@@ -84,12 +84,12 @@ def upsert_file(conn: Connection, place: str, rel: str, parent: str, name: str, 
 
 def set_facts(conn: Connection, file_id: int, etag: str, ident: str, mtime: float | None) -> None:
     """Lo que no cambia el contenido (la marca, el id, la fecha de un archivo con la misma marca): sin releerlo."""
-    conn.execute("UPDATE search_files SET etag = ?, file_id = ?, mtime = ? WHERE id = ?", (etag, ident, mtime, file_id))
+    conn.execute("UPDATE search_files SET etag = ?, file_id = ?, mtime = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now') WHERE id = ?", (etag, ident, mtime, file_id))
 
 
 def set_service_hash(conn: Connection, file_id: int, value: str, kind: str) -> None:
     """La huella que dio el servicio, si aún no tiene una nuestra (sha256)."""
-    conn.execute("UPDATE search_files SET hash = ?, hash_kind = ? WHERE id = ? AND hash_kind != 'sha256'",
+    conn.execute("UPDATE search_files SET hash = ?, hash_kind = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now') WHERE id = ? AND hash_kind != 'sha256'",
                  (value, kind, file_id))
 
 
@@ -100,7 +100,7 @@ def mark_gone(conn: Connection, place: str, rel: str, at: str) -> None:
     """``rel`` (y lo de dentro) ya no está: se guarda un rato (``gone_at``) por si aparece en otro sitio; sus
     carpetas dejan de estar por listar."""
     cond, args = subtree("rel", rel)
-    conn.execute(f"UPDATE search_files SET gone_at = ? WHERE place = ? AND {cond} AND gone_at IS NULL", (at, place, *args))
+    conn.execute(f"UPDATE search_files SET gone_at = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now') WHERE place = ? AND {cond} AND gone_at IS NULL", (at, place, *args))
     conn.execute(f"DELETE FROM search_folders WHERE place = ? AND {cond}", (place, *args))
 
 
@@ -150,11 +150,11 @@ def delete_file(conn: Connection, file_id: int) -> None:
 def move_row(conn: Connection, place: str, old: str, new: str, parent: str, name: str, fold: str, ext: str) -> None:
     """``old`` (que se fue, o está) pasa a ser ``new``, con lo de dentro si es una carpeta: lo leído se queda. Sus
     carpetas, por listar otra vez (lo de dentro no se relee si no cambió)."""
-    conn.execute("UPDATE search_files SET rel = ?, parent = ?, name = ?, fold = ?, ext = ?, gone_at = NULL "
+    conn.execute("UPDATE search_files SET rel = ?, parent = ?, name = ?, fold = ?, ext = ?, gone_at = NULL, updated_at = strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now') "
                  "WHERE place = ? AND rel = ?", (new, parent, name, fold, ext, place, old))
     rest = len(old) + 2                         # substr (desde 1): lo que va detrás de «old/»
     conn.execute("UPDATE search_files SET rel = ? || substr(rel, ?), "
-                 "parent = CASE WHEN parent = ? THEN ? ELSE ? || substr(parent, ?) END, gone_at = NULL "
+                 "parent = CASE WHEN parent = ? THEN ? ELSE ? || substr(parent, ?) END, gone_at = NULL, updated_at = strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now') "
                  "WHERE place = ? AND rel LIKE ? ESCAPE '\\'",
                  (new + "/", rest, old, new, new + "/", rest, place, escape_like(old) + "/%"))
     cond, args = subtree("rel", new)
@@ -237,12 +237,12 @@ def rest_pending(conn: Connection, places: list[str], min_size: int, limit: int)
 
 
 def set_head(conn: Connection, file_id: int, head: str) -> None:
-    conn.execute("UPDATE search_files SET head = ? WHERE id = ?", (head, file_id))
+    conn.execute("UPDATE search_files SET head = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now') WHERE id = ?", (head, file_id))
 
 
 def set_hash(conn: Connection, file_id: int, head: str, value: str, at: str | None = None) -> None:
     """La huella calculada: es también su primera comprobación (``verified_at``)."""
-    conn.execute("UPDATE search_files SET head = ?, hash = ?, hash_kind = 'sha256', verified_at = ? WHERE id = ?",
+    conn.execute("UPDATE search_files SET head = ?, hash = ?, hash_kind = 'sha256', verified_at = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now') WHERE id = ?",
                  (head, value, at, file_id))
 
 
@@ -264,7 +264,7 @@ def due_for_verify(conn: Connection, places: list[str], before: str, limit: int)
 
 
 def set_verified(conn: Connection, file_id: int, at: str) -> None:
-    conn.execute("UPDATE search_files SET verified_at = ? WHERE id = ?", (at, file_id))
+    conn.execute("UPDATE search_files SET verified_at = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now') WHERE id = ?", (at, file_id))
 
 
 def verify_stats(conn: Connection, places: list[str], since: str) -> dict:
@@ -402,23 +402,23 @@ def set_text(conn: Connection, file_id: int, body: str, raw: str) -> None:
     conn.execute("DELETE FROM search_text WHERE rowid = ?", (file_id,))
     if body:
         conn.execute("INSERT INTO search_text (rowid, body, raw) VALUES (?, ?, ?)", (file_id, body, raw))
-    conn.execute("UPDATE search_files SET text_state = ? WHERE id = ?", ("done" if body else "none", file_id))
+    conn.execute("UPDATE search_files SET text_state = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now') WHERE id = ?", ("done" if body else "none", file_id))
 
 
 def set_text_state(conn: Connection, file_id: int, state: str) -> None:
-    conn.execute("UPDATE search_files SET text_state = ? WHERE id = ?", (state, file_id))
+    conn.execute("UPDATE search_files SET text_state = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now') WHERE id = ?", (state, file_id))
 
 
 def skip_text(conn: Connection, places: list[str]) -> None:
     """En esos sitios el texto no se guarda (no se permite o el índice no lo lleva): lo pendiente pasa a «skip»."""
     for place in places:
-        conn.execute("UPDATE search_files SET text_state = 'skip' WHERE place = ? AND text_state = ''", (place,))
+        conn.execute("UPDATE search_files SET text_state = 'skip', updated_at = strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now') WHERE place = ? AND text_state = ''", (place,))
 
 
 def unskip_text(conn: Connection, places: list[str]) -> None:
     """Ahora sí se guarda: lo saltado vuelve a estar pendiente."""
     for place in places:
-        conn.execute("UPDATE search_files SET text_state = '' WHERE place = ? AND text_state = 'skip'", (place,))
+        conn.execute("UPDATE search_files SET text_state = '', updated_at = strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now') WHERE place = ? AND text_state = 'skip'", (place,))
 
 
 # --- buscar --------------------------------------------------------------------------------------------------------------

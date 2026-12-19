@@ -227,6 +227,8 @@ DEFAULTS: dict = {
         "search_hashes": True,
         "search_service_hashes": True,
         "search_hash_min_mb": 0,
+        # Lo que se guarda en «Recientes» de cada persona, en días (la tarea diaria borra lo anterior); 0 = siempre
+        "recent_days": 365,
         # Horas sin actividad tras las que se descarta una subida por partes a medias (y su .part)
         "upload_stale_hours": 24,
         # Las páginas abiertas (el explorador, Recientes, la papelera) preguntan cada tantos segundos si algo cambió
@@ -539,6 +541,7 @@ DEFAULTS: dict = {
         "enabled": False,
         "token": "",
         "allowed_networks": [],
+        "reads_days": 30,          # las lecturas de /metrics que se guardan, por hora (Ahora); 0 = siempre
     },
     # Lo que el servidor propone (el valor de serie, que cada persona puede cambiar) y obliga a la extensión de VS Code
     # de quien sincroniza con él, ajuste → valor (los de cada carpeta de la extensión, settings/vscode_client.py); lo

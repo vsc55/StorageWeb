@@ -37,6 +37,7 @@ NEW_ADDRESS_DAYS = 120                  # «inicio de sesión desde una direcci�
 # La puerta al historial de avisos (db/repositories/notifications): nada fuera de core/notify lo importa
 history = repo.history                  # lo enviado, por páginas (Sistema → Notificaciones)
 counts = repo.counts                    # cuántos por estado desde una fecha
+queue_counts = repo.queue_counts        # las que esperan y las fallidas, por canal (métricas)
 watch = repo.watch                      # quien quiere saber de cada aviso encolado (las herramientas de desarrollo)
 
 

@@ -163,6 +163,18 @@ ENTITY_PATHS = ("storage.shares", "storage.locations", "storage.group_quotas")
 _SHARES, _LOCATIONS, _QUOTAS = "shares", "locations", "group_quotas"
 
 
+def field_stamp(conn: Connection, profile: str, path: str):
+    """Quién y cuándo se guardó por última vez un campo desde la web (``updated_at``, ``updated_by``,
+    ``updated_by_id``); ``None`` si no está guardado (de serie, config.json o entorno)."""
+    return repo.stamp(conn, profile, path)
+
+
+def entity_stamps(conn: Connection, profile: str, kind: str, key: str):
+    """Quién y cuándo de una carpeta compartida (``kind`` = ``shares``, por su nombre) o una ubicación (``locations``,
+    por su uid) guardada desde la web; ``None`` si no está en la base (config.json, entorno)."""
+    return catalog.stamps(conn, profile, kind, key)
+
+
 def read_entities(conn: Connection, profile: str = DEFAULT_PROFILE) -> dict:
     """``{"shares": [...], "locations": [...], "group_quotas": {...}}`` guardadas desde la web (los secretos de
     las ubicaciones, tal cual: cifrados)."""

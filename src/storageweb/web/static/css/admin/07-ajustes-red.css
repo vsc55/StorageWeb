@@ -63,6 +63,7 @@
   background: var(--surface-head); border-bottom: 1px solid var(--line); }
 .net-file-head > code { font-weight: 600; overflow-wrap: anywhere; }
 .net-file-head > .btn { margin-left: auto; }
+.net-file-head > .btn ~ .btn { margin-left: 0; }   /* Descargar y Copiar, juntos a la derecha */
 .net-file > pre.code { margin: 0; border: 0; border-radius: 0; }
 .net-file-after { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-top: 1px solid var(--line);
   font-size: 12.5px; }

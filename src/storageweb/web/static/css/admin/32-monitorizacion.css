@@ -1,0 +1,102 @@
+/* --- Sistema → Monitorización (admin/settings/monitoring/): lo que verá Prometheus (cifras que llevan a su página),
+   quién lee /metrics (una lista), el token recién generado, «Probar desde…», la tabla de lo que se publica por grupos y
+   «ya llegan» de Conectar Prometheus. Las cifras de arriba, el gráfico y su leyenda son las de los Ahora de Seguridad
+   (22-seguridad.css; rechazadas = is-failed); los archivos y los pasos, los de Red y HTTPS (07-ajustes-red.css) */
+#mt-band .is-warn, #mt-now .is-warn, .mt-metrics .is-warn, .mt-try .is-warn { color: var(--badge-admin-fg); font-weight: 600; }
+.mt-glance { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.mt-figure { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface); color: inherit; text-decoration: none; }
+a.mt-figure:hover { border-color: var(--primary); }
+.mt-figure > strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.mt-figure.is-warn > strong { color: var(--badge-admin-fg); }
+.mt-figure.is-bad > strong { color: var(--danger); }
+.mt-who { list-style: none; margin: 0; padding: 0; }
+.mt-who > li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 0;
+  border-top: 1px solid var(--line-soft); }
+.mt-who > li:first-child { border-top: 0; padding-top: 0; }
+.mt-who-icon { width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); }
+.mt-who > li.is-refused .mt-who-icon { background: color-mix(in srgb, var(--warn-bar) 18%, transparent); color: var(--warn-bar); }
+.mt-who-main { display: flex; flex-direction: column; min-width: 0; }
+.mt-who-main > .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mt-who-when { white-space: nowrap; }
+/* Acceso: las tres formas de leerlas (no se eligen: marcada la que vale ahora), el token, tu dirección, «Probar desde…» */
+.mt-ways { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.mt-way { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface); }
+.mt-way.is-on { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, var(--surface)); }
+.mt-way-mark { flex: none; width: 18px; color: var(--muted); font-weight: 600; text-align: center; line-height: 20px; }
+.mt-way.is-on .mt-way-mark { color: var(--primary); }
+.mt-way-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mt-state { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.mt-state::before { content: "●"; margin-right: 5px; }
+.mt-state.is-on { color: var(--ok-fg); }
+.mt-token-box { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 9px 12px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--bg-soft); }
+.mt-token-box > code { flex: 1 1 auto; color: var(--muted); }
+.mt-token-box.is-none { border-style: dashed; background: transparent; }
+.mt-new-token { padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--ok-fg) 35%, var(--line)); border-radius: 10px;
+  background: var(--ok-bg); }
+.mt-token-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.mt-by-hand { display: flex; flex-direction: column; gap: 6px; }
+.mt-uses, .mt-tried { display: flex; gap: 8px; align-items: center; margin: 0; padding: 9px 12px; border-radius: 8px; font-size: 13px;
+  border: 1px solid color-mix(in srgb, var(--ok-fg) 35%, var(--line)); background: var(--ok-bg); }
+.mt-tried.is-bad { border-color: var(--danger-line); background: var(--err-bg); }
+.mt-tried > .icon { flex: none; color: var(--ok-fg); }
+.mt-tried.is-bad > .icon { color: var(--danger); }
+.mt-you { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; font-size: 13px; }
+.mt-try { padding-top: 12px; border-top: 1px solid var(--line-soft); }
+#mt-try .mt-try-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#mt-try .mt-try-row > input[type=text] { flex: 1 1 160px; max-width: 260px; }
+#mt-try .mt-try-row > label.mt-try-check { display: inline-flex; flex-direction: row; gap: 6px; align-items: center; margin: 0; }
+.mt-metrics tr.mt-group > th { padding-top: 14px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted);
+  text-align: left; background: var(--line-soft); }
+.mt-metrics td.num, .mt-metrics th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.mt-metrics code { white-space: nowrap; }
+.mt-value { white-space: nowrap; }
+.mt-arrives { display: flex; gap: 8px; align-items: center; margin: 0; padding: 10px 14px; border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--ok-fg) 35%, var(--line)); background: var(--ok-bg); }
+.mt-arrives > .icon { color: var(--ok-fg); flex: none; }
+/* Ahora sin publicar (_off.html): qué dan y cómo empezar; «Publicar…» es un botón con la forma del interruptor */
+.mt-off { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; align-items: start; }
+.mt-off-main { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; padding: 28px; }
+.mt-off-main > p { margin: 0; line-height: 1.55; }
+.mt-off-art { color: var(--muted); }
+.mt-off-line { stroke: var(--primary); }
+.mt-off-dot { fill: var(--surface); stroke: var(--primary); }
+.mt-off-title { margin: 0; font-size: 19px; }
+.mt-turn-on { display: flex; gap: 14px; align-items: center; width: 100%; padding: 12px 16px; border: 1px solid var(--primary);
+  border-radius: 10px; background: color-mix(in srgb, var(--primary) 10%, var(--surface)); color: var(--fg); font: inherit;
+  text-align: left; text-decoration: none; cursor: pointer; }
+.mt-turn-on:hover { background: color-mix(in srgb, var(--primary) 16%, var(--surface)); text-decoration: none; }
+.mt-turn-on.is-locked { opacity: .5; cursor: not-allowed; }
+.mt-turn-on-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.mt-switch { position: relative; flex: none; width: 38px; height: 22px; border-radius: 11px; background: var(--line); }
+.mt-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); }
+.mt-turn-on.is-on .mt-switch { background: var(--primary); }
+.mt-turn-on.is-on .mt-switch::after { left: auto; right: 3px; background: #fff; }
+.mt-off-steps { display: flex; flex-direction: column; gap: 16px; padding: 8px 4px; }
+.mt-off-steps-title { margin: 0; font-size: 15px; }
+.mt-off-steps ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.mt-off-steps li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: start; }
+.mt-off-steps li > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.mt-off-icon { width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); }
+.mt-off-note { margin: 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 10px; }
+/* Conectar Prometheus → Grafana, sin Prometheus: cada panel de ejemplo, su nombre y su dirección para copiar */
+.mt-panels { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 14px; align-items: center; }
+.mt-panels > li { display: contents; }
+.mt-panels > li > span { font-size: 13px; }
+@media (max-width: 760px) { .mt-panels { grid-template-columns: minmax(0, 1fr); } }
+/* Direcciones: un grupo por lo que las lee, cada dirección con su formato, para qué sirve y su URL para copiar */
+.mt-endpoint-head { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: start; }
+.mt-endpoint-head p { margin: 2px 0 0; }
+.mt-endpoint-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.mt-endpoint-list > li { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-top: 1px solid var(--line-soft); }
+.mt-endpoint-list > li:first-child { border-top: 0; padding-top: 0; }
+.mt-endpoint-list p { margin: 0; }
+.mt-endpoint-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
+.mt-format { font-weight: 600; }
+.mt-endpoint-url { display: flex; gap: 8px; align-items: center; }
+.mt-endpoint-url > .copy-row { flex: 1; min-width: 0; }

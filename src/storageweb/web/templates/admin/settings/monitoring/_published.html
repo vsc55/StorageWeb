@@ -1,0 +1,52 @@
+{# Sistema → Monitorización, pestaña Qué se publica: cada métrica en su grupo, con su tipo, cuántas series, lo que vale
+   ahora y lo que es (core/monitoring/catalog: de lo mismo que se envía). «Ver /metrics tal cual»: el texto entero,
+   también sin publicar; «Otro formato», el mismo texto en los demás (las direcciones, en su pestaña) #}
+{% from "_ui.html" import empty_state with context %}
+<div class="stack" id="mt-published">
+  <div class="sec-title-row">
+    <p class="muted small">{{ ngettext("%(num)s metric", "%(num)s metrics", mt_counts.metrics) }} · {{ ngettext("%(num)s series", "%(num)s series", mt_counts.series) }}.
+      {{ _("Counters start at 0 every time the server starts, as Prometheus expects (it uses rate()). Nothing is measured while reading: space and locations come from the «Monitoring measures» task of Maintenance.") }}</p>
+    <span class="inline">
+      <a class="btn btn-small" href="{{ url_for('settings.metrics_preview') }}" target="_blank" rel="noopener" data-no-soft><svg class="icon icon-sm" aria-hidden="true"><use href="#i-eye"></use></svg>{{ _("See /metrics as it is") }}</a>
+      <details class="popover export-menu">
+        <summary class="btn btn-small">{{ _("Another format") }}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary>
+        <div class="popover-body export-menu-body">
+          {% for e in mt_endpoints if e.format != 'prometheus' %}<a data-no-soft target="_blank" rel="noopener" href="{{ url_for('settings.metrics_preview', format=e.format) }}"><strong>{{ e.format }}</strong><span class="muted small">{{ e.about }}</span></a>{% endfor %}
+        </div>
+      </details></span>
+  </div>
+  {% if mt_table %}
+  <div class="table-scroll">
+  <table class="files mt-metrics" data-plain>
+    <thead><tr><th>{{ _("Metric") }}</th><th>{{ _("Type") }}</th><th class="num">{{ _("Series") }}</th><th>{{ _("Now") }}</th><th>{{ _("What it is") }}</th></tr></thead>
+    {% for g in mt_table %}
+    <tbody>
+      <tr class="mt-group"><th colspan="5" scope="colgroup">{{ g.label }}</th></tr>
+      {% for m in g['items'] %}
+      <tr>
+        <td><code>{{ m.name }}</code></td>
+        <td><span class="chip">{{ m.kind }}</span></td>
+        <td class="num">{{ m.series|number }}</td>
+        <td class="mt-value">
+          {%- if m.value is none %}<span class="muted">—</span>
+          {%- elif m.unit == 'bytes' %}{{ m.value|filesize }}
+          {%- elif m.unit == 'time' %}{{ _("%(time)s ago", time=m.value|ago) }}
+          {%- elif m.unit == 'duration' %}{{ _("%(ms)s ms on average", ms=m.value) }}
+          {%- elif m.unit == 'up' %}<span class="{{ 'is-warn' if m.value.up < m.value.of }}">{{ _("%(num)s of %(total)s answer", num=m.value.up, total=m.value.of) }}</span>
+          {%- elif m.unit in ('ok', 'fine') %}<span class="{{ 'is-warn' if m.value.up < m.value.of }}">{{ _("%(num)s of %(total)s fine", num=m.value.up, total=m.value.of) }}</span>
+          {%- elif m.unit == 'flag' %}<span class="{{ '' if m.value else 'is-warn' }}">{{ _("Yes") if m.value else _("No") }}</span>
+          {%- elif m.unit == 'seconds' %}{{ _("%(num)s s", num=m.value|number) }}
+          {%- elif m.unit == 'info' %}{{ m.value }}
+          {%- else %}{{ m.value|number }}{% endif %}</td>
+        <td class="muted">{{ m.about }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    {% endfor %}
+  </table>
+  </div>
+  {% else %}
+  {{ empty_state('list', _("Nothing is published yet"), None, compact=True) }}
+  {% endif %}
+
+</div>

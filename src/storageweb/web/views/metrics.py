@@ -2,6 +2,9 @@
 
 Acceso con el token (``Authorization: Bearer <metrics.token>``), desde las redes de ``metrics.allowed_networks``
 o, si no hay ninguno de los dos, solo desde el propio servidor. Desactivadas responde 404 (como si no existiera).
+Cada lectura, también las rechazadas, se apunta (``core/monitoring/reads``: nunca el token). ``?format=json``
+, ``xml`` o ``rows`` (una fila por muestra: el plugin Infinity de Grafana): lo mismo para otras herramientas
+(Prometheus solo entiende el de serie); ``?metric=nombre[,otro|prefijo*]``: solo esas.
 No usa la sesión ni los tokens de API (``guards.load_current_user`` se salta esta ruta). También cuenta aquí
 cada petición (``storageweb_http_requests_total`` y el tiempo de respuesta por ruta).
 """
@@ -13,6 +16,7 @@ from flask import Blueprint, Response, abort, current_app, g, request
 
 from ... import metrics
 from ...core import ipban, monitoring
+from ...core.monitoring import reads
 from ..context import boot_config, get_db, settings
 from ..guards import client_ip
 
@@ -28,12 +32,37 @@ def metrics_page():
         abort(404)
     header = request.headers.get("Authorization", "")
     bearer = header[7:].strip() if header[:7].lower() == "bearer " else None
-    if not monitoring.allowed(cfg, client_ip(), bearer):
+    started, ip, agent = time.perf_counter(), client_ip(), request.headers.get("User-Agent", "")
+    way = monitoring.access(cfg, ip, bearer)
+    if way is None:
         if bearer:  # un token equivocado cuenta para el bloqueo de IPs, como los de la API
-            ipban.offense(get_db(), cfg, client_ip(), "bad_token")
+            ipban.offense(get_db(), cfg, ip, "bad_token")
+        reads.note(get_db(), cfg, ip, "refused", monitoring.refusal(bearer), time.perf_counter() - started, 0, agent)
         return Response("403 Forbidden\n", 403, mimetype="text/plain")
-    body = monitoring.render(get_db(), cfg, {**boot_config(), "maintenance": cfg["maintenance"]})
-    return Response(body, 200, headers={"Content-Type": CONTENT_TYPE, "Cache-Control": "no-store"})
+    fmt = format_of(request.args.get("format"))
+    if fmt is None:
+        return unknown_format()
+    body, content_type = monitoring.export(get_db(), cfg, {**boot_config(), "maintenance": cfg["maintenance"]}, fmt,
+                                           wanted())
+    # Cada lectura, sumada por hora (Sistema → Monitorización → Ahora): cuándo, desde dónde, cómo entró, lo que tardó
+    reads.note(get_db(), cfg, ip, way, "", time.perf_counter() - started, len(body.encode()), agent)
+    return Response(body, 200, headers={"Content-Type": content_type, "Cache-Control": "no-store"})
+
+
+def format_of(asked: str | None) -> str | None:
+    """El formato pedido con ``?format=`` (sin él, el de Prometheus), o None si no es uno de ``metrics.FORMATS``."""
+    fmt = (asked or metrics.DEFAULT_FORMAT).strip().lower()
+    return fmt if fmt in metrics.FORMATS else None
+
+
+def wanted() -> tuple[str, ...]:
+    """Las métricas pedidas con ``?metric=`` (varias, separadas por comas o repitiendo el parámetro; ``nombre*`` = las
+    que empiezan así). Sin él, todas."""
+    return tuple(name for value in request.args.getlist("metric") for name in value.split(",") if name.strip())
+
+
+def unknown_format() -> Response:
+    return Response(f"400 Bad Request: format = {', '.join(metrics.FORMATS)}\n", 400, mimetype="text/plain")
 
 
 # --------------------------------------------------------------------------- recuento de peticiones

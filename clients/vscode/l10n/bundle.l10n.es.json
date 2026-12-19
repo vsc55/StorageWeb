@@ -302,7 +302,7 @@
   "{0}: not synchronized: {1}": "{0}: no se sincroniza: {1}",
   "{0}: not synchronized: the connection «{1}» now leads to another StorageWeb (it was {2}, now {3}).": "{0}: no se sincroniza: la conexión «{1}» lleva ahora a otro StorageWeb (era {2}, ahora {3}).",
   "{0}: not synchronized: the user «{1}» of the connection «{2}» is now another account. Sign in again in Servers.": "{0}: no se sincroniza: el usuario «{1}» de la conexión «{2}» es ahora otra cuenta. Inicia sesión otra vez en Servidores.",
-  "{0}: its link now names the connection and the server ({1}), not the address.": "{0}: su vínculo nombra ahora la conexión y el servidor ({1}), no la dirección.",
+  "{0}: its link now names the connection «{1}» and the server ({2}).": "{0}: su vínculo nombra ahora la conexión «{1}» y el servidor ({2}).",
   "another server": "otro servidor",
   "StorageWeb: «{0}»": "StorageWeb: «{0}»",
   "Use it": "Usarla",

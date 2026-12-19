@@ -1,11 +1,11 @@
-"""Repositorio de las notificaciones (tabla ``notifications``, migración 019): la cola de lo que hay que enviar y su
+"""Repositorio de las notificaciones (tabla ``notifications``): la cola de lo que hay que enviar y su
 historial. Las reglas (qué se avisa, a quién, cómo se escribe y se envía), en ``core/notify/``."""
 from __future__ import annotations
 
 import json
 from sqlite3 import Connection
 
-from ..connection import now_iso
+from ..connection import now_iso, touched_sql
 
 STATES = ("pending", "sent", "failed", "skipped")
 
@@ -65,10 +65,11 @@ def mark(conn: Connection, ids: list[int], state: str, *, error: str | None = No
     if not ids:
         return
     marks = ", ".join("?" * len(ids))
+    stamp, values = touched_sql()
     conn.execute(f"""UPDATE notifications SET state = ?, error = ?, recipient = COALESCE(?, recipient), next_try = ?,
-                         tries = tries + ?, sent_at = CASE WHEN ? = 'sent' THEN ? ELSE sent_at END
+                         tries = tries + ?, sent_at = CASE WHEN ? = 'sent' THEN ? ELSE sent_at END, {stamp}
                      WHERE id IN ({marks})""",  # noqa: S608 (solo marcadores)
-                 (state, error, recipient, next_try, 1 if tried else 0, state, now_iso(), *ids))
+                 (state, error, recipient, next_try, 1 if tried else 0, state, now_iso(), *values, *ids))
     conn.commit()
 
 
@@ -102,6 +103,13 @@ def counts(conn: Connection, since: str, audience: str | None = None) -> dict[st
     found = {state: 0 for state in STATES}
     found.update({state: num for state, num in rows.fetchall()})
     return found
+
+
+def queue_counts(conn: Connection) -> list[tuple[str, str, int]]:
+    """``(canal, estado, cuántas)`` de las que esperan (``pending``) y las que fallaron del todo (``failed``) de lo que
+    se guarda: las métricas para Prometheus."""
+    return [tuple(row) for row in conn.execute("""SELECT channel, state, COUNT(*) FROM notifications
+                                                 WHERE state IN ('pending', 'failed') GROUP BY channel, state""")]
 
 
 def last_by_channel(conn: Connection) -> dict[str, dict]:

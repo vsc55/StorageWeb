@@ -1,5 +1,5 @@
 {% extends "admin/_layout.html" %}
-{% from "_ui.html" import group_avatar with context %}
+{% from "_ui.html" import group_avatar, stamp_heads, stamp_cells with context %}
 {% from "admin/groups/_macros.html" import source_badge, page_head, filters_form with context %}
 {% from "admin/users/_macros.html" import status with context %}
 {% block title %}{{ _("Groups") }} · {{ app_name }}{% endblock %}
@@ -11,7 +11,7 @@
 <table class="files">
   <thead>
     <tr><th>{{ _("Group") }}</th><th>{{ _("Source") }}</th><th>{{ _("Status") }}</th><th>{{ _("Linked to") }}</th><th class="num">{{ _("Members") }}</th>
-        <th>{{ _("Shared folders") }}</th><th><span class="sr-only">{{ _("Actions") }}</span></th></tr>
+        <th>{{ _("Shared folders") }}</th>{{ stamp_heads() }}<th><span class="sr-only">{{ _("Actions") }}</span></th></tr>
   </thead>
   <tbody>
     {% for gr in groups %}
@@ -24,10 +24,11 @@
       <td class="muted small">{% if gr['external_id'] %}{% if names.get(gr['external_id']) %}{{ names[gr['external_id']] }}<br>{% endif %}<code>{{ gr['external_id'] }}</code>{% else %}—{% endif %}</td>
       <td class="num">{{ gr['members'] }}{% if gr['source'] != 'local' and gr['manual_members'] %} <span class="muted small">({{ _("+%(num)s manual", num=gr['manual_members']) }})</span>{% endif %}</td>
       <td class="small">{{ shares_by_group[gr['id']] | map(attribute='label') | join(', ') or '—' }}</td>
+      {{ stamp_cells(gr) }}
       <td class="actions"><a class="btn btn-small" href="{{ url_for('groups.edit', group_uid=gr['uid']) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rename"></use></svg>{{ _("Edit") }}</a></td>
     </tr>
     {% else %}
-    <tr><td colspan="7" class="muted">{{ _("No groups.") }}</td></tr>
+    <tr><td colspan="11" class="muted">{{ _("No groups.") }}</td></tr>
     {% endfor %}
   </tbody>
 </table>

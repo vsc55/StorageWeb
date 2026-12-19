@@ -3,15 +3,16 @@ from __future__ import annotations
 
 from sqlite3 import Connection
 
-from ..connection import now_iso
+from ..connection import created, now_iso, updated_sql
 
 
 def create(conn: Connection, session_id: str, user_id: int, ip: str | None, user_agent: str | None,
            provider_sid: str | None = None) -> None:
     now = now_iso()
-    conn.execute("INSERT INTO sessions (id, user_id, created_at, last_seen, ip, user_agent, provider_sid) "
-                 "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                 (session_id, user_id, now, now, ip, (user_agent or "")[:300], provider_sid or None))
+    conn.execute("INSERT INTO sessions (id, user_id, created_at, last_seen, ip, user_agent, provider_sid, created_by, "
+                 "created_by_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                 (session_id, user_id, now, now, ip, (user_agent or "")[:300], provider_sid or None,
+                  *created().values()))
     conn.commit()
 
 
@@ -30,7 +31,8 @@ def get(conn: Connection, session_id: str):
 
 
 def touch(conn: Connection, session_id: str, ip: str | None) -> None:
-    conn.execute("UPDATE sessions SET last_seen = ?, ip = ? WHERE id = ?", (now_iso(), ip, session_id))
+    stamp, values = updated_sql()
+    conn.execute(f"UPDATE sessions SET last_seen = ?, ip = ?, {stamp} WHERE id = ?", (now_iso(), ip, *values, session_id))
     conn.commit()
 
 

@@ -1,9 +1,9 @@
-"""Repositorio de los roles propios (tabla ``roles``, migración 007). Las reglas, en ``core/roles.py``."""
+"""Repositorio de los roles propios (tabla ``roles``). Las reglas, en ``core/roles.py``."""
 from __future__ import annotations
 
 from sqlite3 import Connection
 
-from ..connection import now_iso
+from ..connection import created, now_iso, updated_sql
 
 
 def _perms(text: str) -> list[str]:
@@ -26,14 +26,16 @@ def get(conn: Connection, key: str) -> dict | None:
 
 def create(conn: Connection, key: str, label: str, description: str, permissions: list[str]) -> None:
     now = now_iso()
-    conn.execute("INSERT INTO roles (key, label, description, permissions, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
-                 (key, label, description, ",".join(permissions), now, now))
+    conn.execute("INSERT INTO roles (key, label, description, permissions, created_at, updated_at, created_by, "
+                 "created_by_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                 (key, label, description, ",".join(permissions), now, now, *created().values()))
     conn.commit()
 
 
 def update(conn: Connection, key: str, label: str, description: str, permissions: list[str]) -> None:
-    conn.execute("UPDATE roles SET label = ?, description = ?, permissions = ?, updated_at = ? WHERE key = ?",
-                 (label, description, ",".join(permissions), now_iso(), key))
+    stamp, values = updated_sql()
+    conn.execute(f"UPDATE roles SET label = ?, description = ?, permissions = ?, {stamp} WHERE key = ?",
+                 (label, description, ",".join(permissions), *values, key))
     conn.commit()
 
 
@@ -59,13 +61,15 @@ def counts(conn: Connection) -> dict[str, dict]:
 
 
 def move_users(conn: Connection, key: str, to: str) -> int:
-    cur = conn.execute("UPDATE users SET role = ? WHERE role = ?", (to, key))
+    stamp, values = updated_sql()
+    cur = conn.execute(f"UPDATE users SET role = ?, {stamp} WHERE role = ?", (to, *values, key))
     conn.commit()
     return cur.rowcount
 
 
 def clear_groups(conn: Connection, key: str) -> int:
-    cur = conn.execute("UPDATE groups SET role = NULL WHERE role = ?", (key,))
+    stamp, values = updated_sql()
+    cur = conn.execute(f"UPDATE groups SET role = NULL, {stamp} WHERE role = ?", (*values, key))
     conn.commit()
     return cur.rowcount
 

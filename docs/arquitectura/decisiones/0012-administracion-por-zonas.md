@@ -19,7 +19,7 @@ La administración había crecido por capas: *Usuarios*, *Grupos* y *Auditoría*
 - **Acceso por carpeta** (`web/views/access.py`): cada carpeta con sus entradas «quién entra» (todos, usuario o grupo) y su nivel. Para que los usuarios también puedan ser de solo lectura se añade `read_only_users`. La regla es la misma para todas las vías: se escribe si **alguna** permite escribir (`core.storage.share_access`).
 - **Resumen** como portada, con los avisos de `core/alerts.py` y un contador en la barra lateral.
 - **Buscador** (Ctrl+K) sobre páginas, ajustes con ancla al campo, acciones, usuarios, grupos y carpetas. Sin JavaScript es una página de resultados.
-- Las URLs de las secciones de ajustes se mantienen. `/admin/settings/shares` redirige a la página de carpetas.
+- Las URLs de las secciones de ajustes se mantienen (`/admin/settings/<sección>`); las carpetas compartidas tienen la suya en *Acceso*.
 
 ## Alternativas consideradas
 

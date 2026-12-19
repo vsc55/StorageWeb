@@ -8,6 +8,27 @@
 {%- if p is none %}{{ empty }}{% else %}<span class="person-name{% if not p.exists %} is-gone{% endif %}"{% if p.title %} title="{{ p.title }}"{% endif %}>{{ p.name }}</span>{% endif -%}
 {%- endmacro %}
 
+{# Quién y cuándo de una fila (las columnas de autoría de la base: created_at/created_by(_id) y
+   updated_at/updated_by(_id)): cuatro columnas ocultas de serie, que enseña «Columnas» (tables.js, th[data-hidden]).
+   La persona, con su nombre de ahora o, si la cuenta ya no está, el de entonces (``who``). ``created=False``: sin la
+   fecha de creación (la tabla ya la enseña) #}
+{% macro stamp_heads(created=True) -%}
+{% if created %}<th data-hidden data-sort="date">{{ _("Created") }}</th>{% endif %}<th data-hidden>{{ _("Creator") }}</th><th data-hidden data-sort="date">{{ _("Modified") }}</th><th data-hidden>{{ _("Modified by") }}</th>
+{%- endmacro %}
+{% macro stamp_cells(row, created=True) -%}
+{% if created %}<td class="nowrap">{% if row.created_at %}{{ row.created_at|datetime }}{% else %}—{% endif %}</td>{% endif %}
+<td>{% if row.created_by %}{{ who(person(row.created_by, id=row.created_by_id)) }}{% else %}—{% endif %}</td>
+<td class="nowrap">{% if row.updated_at %}{{ row.updated_at|datetime }}{% else %}—{% endif %}</td>
+<td>{% if row.updated_by %}{{ who(person(row.updated_by, id=row.updated_by_id)) }}{% else %}—{% endif %}</td>
+{%- endmacro %}
+{# Lo mismo en una línea, para la ficha de lo que no va en una tabla (una carpeta compartida, una ubicación) #}
+{% macro stamp_line(row) -%}
+{%- if row and (row.created_at or row.updated_at) %}<p class="muted small stamp-line">
+  {%- if row.created_at %}{{ _("Created") }} {{ row.created_at|datetime }}{% if row.created_by %} · {{ who(person(row.created_by, id=row.created_by_id)) }}{% endif %}{% endif %}
+  {%- if row.updated_at %}{% if row.created_at %} — {% endif %}{{ _("Modified") }} {{ row.updated_at|datetime }}{% if row.updated_by %} · {{ who(person(row.updated_by, id=row.updated_by_id)) }}{% endif %}{% endif %}</p>
+{%- endif %}
+{%- endmacro %}
+
 {# Volver a la página de la que cuelga esta (la lista de usuarios, la de ubicaciones…): un botón de solo icono con la
    flecha, a la izquierda del título (o del avatar), en su misma fila; a dónde vuelve, al pasar el ratón y para los
    lectores de pantalla («Volver a Usuarios») #}

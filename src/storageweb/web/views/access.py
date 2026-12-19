@@ -157,6 +157,7 @@ def _render_folder(share: dict, original: str | None, status: int = 200, error: 
     title = (share.get("label") or share["name"]) if original else _("New shared folder")
     people = _people(share)
     return render_template("admin/access/folder.html", share=share, original=original, title=title,
+                           stamps=runtime().entity_stamps(get_db(), "shares", original) if original else None,
                            cfg_quota_enforce=settings()["storage"]["quota_enforce"],
                            entries=_describe(share, directory, people), people=people, directory=directory,
                            has_directory=group_core.has_directories(settings()),

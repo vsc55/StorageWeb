@@ -1,5 +1,5 @@
 """El historial de las comprobaciones de vulnerabilidades (*Seguridad → Vulnerabilidades → Estado*): cómo ha ido y qué ha
-pasado. Única puerta al repositorio ``advisory_checks`` (migración 031).
+pasado. Única puerta al repositorio ``advisory_checks``.
 
 Cada comprobación deja una fila (:func:`record`) con sus cifras y, por biblioteca (su clave de
 ``dependencies.key_of``), la versión instalada, si estaba lista para actualizar o esperando al plazo (con

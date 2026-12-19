@@ -1,7 +1,9 @@
-"""Repositorio de los avisos pospuestos por cada administrador (tabla ``alert_snoozes``, migración 016)."""
+"""Repositorio de los avisos pospuestos por cada administrador (tabla ``alert_snoozes``)."""
 from __future__ import annotations
 
 from sqlite3 import Connection
+
+from ..connection import created, updated_sql
 
 
 def active(conn: Connection, user_id: int, now: str) -> dict[str, str]:
@@ -11,8 +13,10 @@ def active(conn: Connection, user_id: int, now: str) -> dict[str, str]:
 
 
 def put(conn: Connection, user_id: int, key: str, until: str) -> None:
-    conn.execute("INSERT INTO alert_snoozes (user_id, key, until) VALUES (?, ?, ?) "
-                 "ON CONFLICT(user_id, key) DO UPDATE SET until = excluded.until", (user_id, key, until))
+    who, (stamp, values) = created(), updated_sql()
+    conn.execute(f"INSERT INTO alert_snoozes (user_id, key, until, created_by, created_by_id) VALUES (?, ?, ?, ?, ?) "
+                 f"ON CONFLICT(user_id, key) DO UPDATE SET until = excluded.until, {stamp}",
+                 (user_id, key, until, who["created_by"], who["created_by_id"], *values))
     conn.commit()
 
 

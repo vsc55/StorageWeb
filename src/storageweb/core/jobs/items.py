@@ -7,9 +7,9 @@ from __future__ import annotations
 import time
 
 from ...clock import now_iso, zone_of
-from ...db.connection import connect
+from ...db.connection import connect, reset_actor, set_actor
 from ...i18n import _, get_locale, reset_locale, reset_timezone, set_locale, set_timezone
-from .. import backends, trash
+from .. import backends, people, trash
 from .. import files as files_core
 from .dedupe import _dedupe
 from .empty import _empty
@@ -41,6 +41,8 @@ def run(job: Job, database: str, cfg: dict, src: dict | None, items: list[str], 
     token = set_locale(locale or get_locale())
     zone = set_timezone(zone_of(cfg))                    # las fechas de lo que cuente, en la zona de StorageWeb
     conn = connect(database)
+    starter = people.get_by_id(conn, job.user_id)        # lo que cambie, a nombre de quien la lanzó (autoría)
+    who = set_actor(job.user_id if starter else None, starter["username"] if starter else None)
     try:
         if job.action == "empty":
             _empty(conn, cfg, job, items[0] if items and items[0] != "*" else "", ip)
@@ -100,6 +102,7 @@ def run(job: Job, database: str, cfg: dict, src: dict | None, items: list[str], 
         job.finished = now_iso()
         job.ended_at = time.monotonic()
         conn.close()
+        reset_actor(who)
         reset_locale(token)
         reset_timezone(zone)
     return job

@@ -131,6 +131,14 @@ class RuntimeSettings:
         """El mensaje de bloqueo si el campo está bloqueado; vacío si se puede cambiar."""
         return self.lock_message(dotted) if self.lock_of(dotted) else ""
 
+    def field_stamp(self, conn: Connection, path: str):
+        """Quién y cuándo se guardó un campo de este perfil desde la web (``store.field_stamp``)."""
+        return store.field_stamp(conn, self.profile, path)
+
+    def entity_stamps(self, conn: Connection, kind: str, key: str):
+        """Quién y cuándo de una carpeta compartida o una ubicación de este perfil (``store.entity_stamps``)."""
+        return store.entity_stamps(conn, self.profile, kind, key)
+
     def modified_paths(self, conn: Connection, cfg: dict | None = None) -> set[str]:
         """Campos cuyo valor efectivo no es el predeterminado (las entidades tienen sus propias páginas). ``cfg``: los
         ajustes que ya tiene quien llama (la petición: sin volver a la base de datos). Se calcula una vez por versión

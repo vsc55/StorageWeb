@@ -1,4 +1,4 @@
-"""Repositorio de Seguridad → Integridad (tablas ``integrity_events`` e ``integrity_activity``, migración 029). Las
+"""Repositorio de Seguridad → Integridad (tablas ``integrity_events`` e ``integrity_activity``). Las
 reglas (qué es un cambio fuera de StorageWeb, qué se bloquea, el aviso de cambio masivo), en ``core/integrity.py``: su
 única puerta."""
 from __future__ import annotations
@@ -6,7 +6,7 @@ from __future__ import annotations
 from sqlite3 import Connection
 
 from ... import changes
-from ..connection import escape_like, subtree
+from ..connection import created, escape_like, now_iso, subtree, updated_sql
 from . import users
 
 BLOCKING = ("modified", "created", "mismatch", "review")   # los casos que bloquean su archivo mientras siguen abiertos
@@ -24,11 +24,11 @@ def add_event(conn: Connection, kind: str, place: str, root: str, label: str, re
     before, after = before or {}, after or {}
     cur = conn.execute(
         "INSERT INTO integrity_events (kind, place, root, label, rel, seen_at, changed_at, before_size, before_mtime, "
-        "before_hash, before_at, after_size, after_mtime, after_hash, count, detail) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "before_hash, before_at, after_size, after_mtime, after_hash, count, detail, created_by, created_by_id) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (kind, place, root, label, rel, seen_at, changed_at, before.get("size"), before.get("mtime"),
          before.get("hash") or "", before.get("at"), after.get("size"), after.get("mtime"), after.get("hash") or "",
-         count, detail))
+         count, detail, *created().values()))
     changes.bump(changes.INTEGRITY)            # la página de Integridad se pone al día sola (live.js)
     return cur.lastrowid
 
@@ -40,9 +40,10 @@ def open_for(conn: Connection, place: str, rel: str, kind: str):
 
 
 def update_after(conn: Connection, event_id: int, seen_at: str, changed_at: str | None, after: dict) -> None:
-    conn.execute("UPDATE integrity_events SET seen_at = ?, changed_at = ?, after_size = ?, after_mtime = ?, "
-                 "after_hash = ? WHERE id = ?", (seen_at, changed_at, after.get("size"), after.get("mtime"),
-                                                 after.get("hash") or "", event_id))
+    stamp, values = updated_sql()
+    conn.execute(f"UPDATE integrity_events SET seen_at = ?, changed_at = ?, after_size = ?, after_mtime = ?, "
+                 f"after_hash = ?, {stamp} WHERE id = ?", (seen_at, changed_at, after.get("size"), after.get("mtime"),
+                                                           after.get("hash") or "", *values, event_id))
     changes.bump(changes.INTEGRITY)
 
 
@@ -142,8 +143,10 @@ def close(conn: Connection, event_ids: list[int], at: str, by: str | None) -> in
     if not event_ids:
         return 0
     marks = ", ".join("?" for _ in event_ids)
-    cur = conn.execute(f"UPDATE integrity_events SET state = 'accepted', closed_at = ?, closed_by = ?, closed_by_id = ? "
-                       f"WHERE state = 'open' AND id IN ({marks})", (at, by, users.id_of(conn, by), *event_ids))
+    who = users.id_of(conn, by)
+    cur = conn.execute(f"UPDATE integrity_events SET state = 'accepted', closed_at = ?, closed_by = ?, closed_by_id = ?, "
+                       f"updated_at = ?, updated_by = ?, updated_by_id = ? WHERE state = 'open' AND id IN ({marks})",
+                       (at, by, who, now_iso(), by, who, *event_ids))
     if cur.rowcount:
         changes.bump(changes.INTEGRITY)
     return cur.rowcount
@@ -199,12 +202,14 @@ def moved(conn: Connection, place: str, old: str, new: str) -> None:
     casos lo siguen, también los de lo que hay dentro de la carpeta (un archivo bloqueado sigue bloqueado donde esté);
     uno que se cerró porque ya no estaba (:func:`close_gone`) se vuelve a abrir: no se había ido, se había movido."""
     cond, args = subtree("rel", old)
-    conn.execute(f"UPDATE integrity_events SET rel = ? || substr(rel, ?), "  # noqa: S608
+    stamp, values = updated_sql()
+    conn.execute(f"UPDATE integrity_events SET rel = ? || substr(rel, ?), {stamp}, "  # noqa: S608
                  f"state = CASE WHEN detail = '{GONE}' THEN 'open' ELSE state END, "
                  f"closed_at = CASE WHEN detail = '{GONE}' THEN NULL ELSE closed_at END, "
                  f"closed_by = CASE WHEN detail = '{GONE}' THEN NULL ELSE closed_by END, "
+                 f"closed_by_id = CASE WHEN detail = '{GONE}' THEN NULL ELSE closed_by_id END, "
                  f"detail = CASE WHEN detail = '{GONE}' THEN '' ELSE detail END "
-                 f"WHERE place = ? AND {cond}", (new, len(old) + 1, place, *args))
+                 f"WHERE place = ? AND {cond}", (new, len(old) + 1, *values, place, *args))
     changes.bump(changes.INTEGRITY)
 
 
@@ -252,8 +257,10 @@ def close_gone(conn: Connection, event_ids: list[int], at: str) -> int:
     if not event_ids:
         return 0
     marks = ", ".join("?" for _ in event_ids)
+    stamp, values = updated_sql()
     closed = conn.execute(f"UPDATE integrity_events SET state = 'accepted', closed_at = ?, closed_by = 'system', "  # noqa: S608
-                          f"detail = '{GONE}' WHERE state = 'open' AND id IN ({marks})", (at, *event_ids)).rowcount
+                          f"detail = '{GONE}', {stamp} WHERE state = 'open' AND id IN ({marks})",
+                          (at, *values, *event_ids)).rowcount
     if closed:
         changes.bump(changes.INTEGRITY)
     return closed
@@ -268,7 +275,8 @@ def purge_closed(conn: Connection, before: str) -> int:
 
 def add_activity(conn: Connection, place: str, bucket: str, what: str, n: int = 1) -> None:
     conn.execute("INSERT INTO integrity_activity (place, bucket, what, n) VALUES (?, ?, ?, ?) "
-                 "ON CONFLICT (place, bucket, what) DO UPDATE SET n = n + excluded.n", (place, bucket, what, n))
+                 "ON CONFLICT (place, bucket, what) DO UPDATE SET n = n + excluded.n, updated_at = excluded.created_at",
+                 (place, bucket, what, n))
 
 
 def activity_since(conn: Connection, since: str, whats: tuple[str, ...]) -> list:
