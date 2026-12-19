@@ -1,5 +1,5 @@
 """Proxies inversos simulados delante (``/_dev/proxy``, :class:`_ProxySim`): cada petición del propio equipo llega
-como si pasara por ellos, para probar *Red y HTTPS → Comprobar*, la IP real y los bloqueos sin montar un nginx.
+como si pasara por ellos, para probar *Red y HTTPS → Ahora*, la IP real y los bloqueos sin montar un nginx.
 """
 from __future__ import annotations
 

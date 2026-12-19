@@ -1,0 +1,20 @@
+{# Red y HTTPS: la banda de arriba (core/network.band). Todo bien: la dirección pública y cómo llega; algo que revisar
+   (naranja): cuántas cosas y la primera; sin proxy (gris): que llegan directos, sin HTTPS. A la derecha, copiar la
+   dirección (sin proxy: cómo ponerlo) #}
+{% from "admin/settings/_macros.html" import status_band %}
+{% set b = net_band %}
+{% set band_tail %}<input type="hidden" id="net-address" value="{{ b.address }}">
+  {%- if b.state == 'direct' %}<a class="btn btn-small" href="#f-proxy-setup">{{ _("Set up the proxy") }}</a>{% endif %}
+  <button type="button" class="btn btn-small js-copy" data-copy="#net-address"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Copy the address") }}</button>{% endset %}
+{% call status_band('net-band', b.tone, tail=band_tail) %}
+  {%- if b.state == 'problems' %}
+  <strong>{% if not b.public %}{{ _("No public name") }} · {% endif %}{{ ngettext("%(num)s thing to review", "%(num)s things to review", b.count) }}</strong>
+  <span class="muted">· {{ b.first }}</span>
+  {%- elif b.state == 'direct' %}
+  <strong>{{ _("Without a proxy:") }} <code>{{ b.address }}</code></strong>
+  <span class="muted">· {{ _("without HTTPS, fine for testing; to use it for real, a proxy in front") }}</span>
+  {%- else %}
+  <strong><code>{{ b.address }}</code> · {% if b.https %}{{ _("through a proxy, with HTTPS") }}{% else %}{{ _("through a proxy, without HTTPS") }}{% endif %}</strong>
+  <span class="muted">· {{ _("this request arrives fine: the real address, the name and the secure cookie") }}</span>
+  {%- endif %}
+{% endcall %}

@@ -23,7 +23,7 @@ las pide en ``/_dev/requests``. Y para probar sin montar el escenario a mano:
 * simular vulnerabilidades conocidas (CVE) y versiones nuevas en varias bibliotecas (``/_dev/advisories``): en las
   comprobaciones que se hagan mientras está encendido y, al momento, en el último resultado guardado (y quitarlas);
 * simular uno o varios proxies inversos delante (``/_dev/proxy``, :class:`_ProxySim`): cada petición llega como si
-  pasara por ellos, para probar *Red y HTTPS → Comprobar*, la IP real y los bloqueos sin montar un nginx;
+  pasara por ellos, para probar *Red y HTTPS → Ahora*, la IP real y los bloqueos sin montar un nginx;
 * lo que corre por detrás (el programador, los trabajos, las tareas) y las cachés del proceso, con un botón para
   vaciarlas.
 

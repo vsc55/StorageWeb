@@ -58,7 +58,7 @@ FIELDS: dict[str, Field] = {
         doc=("Con `server.behind_proxy`, número de proxies inversos encadenados delante del servicio (nginx = `1`; una "
              "CDN o un balanceador más nginx = `2`). Se confía en ese número de valores de `X-Forwarded-*`, incluido "
              "`X-Forwarded-Prefix` para servir bajo una subruta: decide qué valor de `X-Forwarded-For` es la dirección "
-             "del usuario (*Red y HTTPS → Comprobar* dice si cuadra). Se puede cambiar desde la web y vale sin "
+             "del usuario (*Red y HTTPS → Ahora* dice si cuadra). Se puede cambiar desde la web y vale sin "
              "reiniciar; para que no se pueda, ponlo en config.json o en el entorno."),
         label=_l("Chained proxies"),
         page="network",

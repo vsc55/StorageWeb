@@ -418,7 +418,7 @@ def test_simulated_reverse_proxies(dev_app):
     assert client.get("/_dev/proxy", environ_base=LOCAL).status_code == 200   # el panel llega tal cual
     assert "error" in _post(client, "/_dev/proxy", {**body, "client": "no-es-una-ip"}).get_json()
     assert _post(client, "/_dev/proxy", {"on": False}).get_json()["on"] is False
-    assert "data-set-value" not in client.get("/admin/settings/network").get_data(as_text=True)
+    assert 'data-set-field="proxy_hops"' not in client.get("/admin/settings/network").get_data(as_text=True)
 
 
 def test_simulated_proxies_as_if_behind_proxy(make_app):

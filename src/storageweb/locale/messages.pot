@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-19 16:21+0100\n"
+"POT-Creation-Date: 2026-12-19 16:41+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -198,7 +198,8 @@ msgstr ""
 msgid "(host of each request)"
 msgstr ""
 
-#: storageweb/cli/config.py
+#: storageweb/cli/config.py storageweb/web/templates/admin/settings/network.html
+#: storageweb/web/templates/admin/settings/network/_now.html
 msgid "Proxy"
 msgstr ""
 
@@ -1359,7 +1360,7 @@ msgstr ""
 msgid "Not set: the «Open in VS Code» links and the passkeys use the address of each request."
 msgstr ""
 
-#: storageweb/core/apps.py
+#: storageweb/core/apps.py storageweb/core/network.py
 msgid "HTTPS"
 msgstr ""
 
@@ -2888,6 +2889,18 @@ msgstr[1] ""
 
 #: storageweb/core/network.py
 msgid "Without a proxy"
+msgstr ""
+
+#: storageweb/core/network.py
+msgid "The address"
+msgstr ""
+
+#: storageweb/core/network.py
+msgid "The proxy"
+msgstr ""
+
+#: storageweb/core/network.py
+msgid "The session and the sign-in"
 msgstr ""
 
 #: storageweb/core/network.py
@@ -11751,7 +11764,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/_macros.html
 #: storageweb/web/templates/admin/settings/apps/_apps.html
 #: storageweb/web/templates/admin/settings/apps/_drive.html
-#: storageweb/web/templates/admin/settings/network/_check.html
+#: storageweb/web/templates/admin/settings/network/_now.html
 #: storageweb/web/templates/admin/settings/system/_installation.html
 #: storageweb/web/templates/auth/mfa_codes.html storageweb/web/templates/files/_file_about.html
 #: storageweb/web/templates/links/share.html storageweb/web/views/settings/maintenance.py
@@ -12330,6 +12343,7 @@ msgid "%(value)s is not an https:// address"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/monitoring/_band.html
+#: storageweb/web/templates/admin/settings/network/_band.html
 #: storageweb/web/templates/links/_macros.html
 msgid "Copy the address"
 msgstr ""
@@ -12978,7 +12992,7 @@ msgstr ""
 msgid "Monitoring"
 msgstr ""
 
-#: storageweb/web/nav.py
+#: storageweb/web/nav.py storageweb/web/views/settings/common.py
 msgid "Metrics for Prometheus"
 msgstr ""
 
@@ -15993,6 +16007,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/integrity/_watch.html
 #: storageweb/web/templates/admin/settings/monitoring.html
 #: storageweb/web/templates/admin/settings/monitoring/_published.html
+#: storageweb/web/templates/admin/settings/network/_now.html
 #: storageweb/web/templates/admin/settings/preview.html
 #: storageweb/web/templates/admin/settings/search.html
 #: storageweb/web/templates/admin/settings/security.html
@@ -16972,12 +16987,10 @@ msgid "Not available on this server."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_macros.html
-#: storageweb/web/templates/admin/settings/network/_check.html
 msgid "Fine"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_macros.html
-#: storageweb/web/templates/admin/settings/network/_check.html
 msgid "Worth a look"
 msgstr ""
 
@@ -17408,10 +17421,6 @@ msgid "Proxy and HTTPS"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network.html
-msgid "Reverse proxy and HTTPS"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/network.html
 msgid "on restart"
 msgstr ""
 
@@ -17451,9 +17460,54 @@ msgid "Applies"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network.html
+msgid "What is changed here"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "It applies when saving, without restarting (unless config.json or the environment set it)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network.html
+#: storageweb/web/templates/admin/settings/network/_now.html
+msgid "Where this request went through"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network.html
+#: storageweb/web/templates/admin/settings/network/_now.html
+msgid "You"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+#: storageweb/web/templates/admin/settings/network.html
+#, python-format
+msgid "Add %(ip)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "The proxy this request comes through, to the trusted ones: save to apply it."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network.html
 msgid ""
-"StorageWeb serves plain HTTP; HTTPS and the certificate are handled by the reverse proxy (nginx, "
-"Apache, Caddy…)."
+"How many reverse proxies there are in front: nginx alone = 1; a CDN or a load balancer plus nginx"
+" = 2. It decides which X-Forwarded-For value is the user's address: the Now tab says whether it "
+"fits."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid ""
+"Addresses or networks. The X-Forwarded-* headers are accepted only from these; they are removed "
+"from everyone else, so nobody can claim to be another address. If you know your proxy's exact "
+"address, put that one; a whole network trusts everyone in it."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "What is set at start-up"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network.html
+#, python-format
+msgid "In %(path)s or environment variables: it applies when StorageWeb restarts."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network.html
@@ -17467,6 +17521,10 @@ msgid "Listens on"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network.html
+msgid "better 127.0.0.1 if the proxy is on this computer: nobody gets in without it"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network.html
 msgid "Secure cookie"
 msgstr ""
 
@@ -17476,17 +17534,8 @@ msgid "Maximum per request"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network.html
-msgid ""
-"How many reverse proxies there are in front: nginx alone = 1; a CDN or a load balancer plus nginx"
-" = 2. It decides which X-Forwarded-For value is the user's address: the Check tab says whether it"
-" fits this request."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/network.html
-msgid ""
-"Addresses or networks. The X-Forwarded-* headers are accepted only from these; they are removed "
-"from everyone else, so nobody can claim to be another address. If you know your proxy's exact "
-"address, put only that."
+#, python-format
+msgid "the proxy has to let a bit more through (%(mb)s MB in the examples)"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network.html
@@ -17496,8 +17545,21 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network.html
-#, python-format
-msgid "Without a proxy: browsers reach StorageWeb directly (%(addr)s)."
+msgid "Today they arrive directly, without HTTPS"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "unencrypted"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid ""
+"StorageWeb serves HTTP. To get in from outside with HTTPS and a certificate, a reverse proxy goes"
+" in front (nginx, Apache, Caddy or Traefik)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "Set up the proxy, step by step"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network.html
@@ -17509,9 +17571,37 @@ msgid "The session cookie cannot be secure."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network.html
+msgid "Passkeys and Microsoft sign-in need HTTPS (or localhost)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "With the proxy in place, this tab will show"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "How many proxies there are in front"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "So that StorageWeb sees each person's real address (blocking, audit), with the path drawn."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "The trusted proxies"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "The X-Forwarded headers are accepted only from them: nobody can claim to be another address."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "What config.json sets"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network.html
 msgid ""
-"It is fine for testing on this computer; to use it on the network, put it behind a proxy (how, in"
-" «Set up the proxy»)."
+"Behind a proxy, where it listens, the secure cookie and the most per request, with when each one "
+"applies."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network.html
@@ -17552,8 +17642,8 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/network.html
 #, python-format
 msgid ""
-"Open it through %(url)s and look at the Check tab: it says whether the proxy, HTTPS and the "
-"user's address fit."
+"Open it through %(url)s and look at the Now tab: it says whether the proxy, HTTPS and the user's "
+"address fit."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network.html
@@ -17577,6 +17667,7 @@ msgid "To have HTTPS: set up the proxy, enable it in StorageWeb and check it, st
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network.html
+#: storageweb/web/templates/admin/settings/network/_band.html
 msgid "Set up the proxy"
 msgstr ""
 
@@ -17696,6 +17787,26 @@ msgstr ""
 msgid ""
 "on the computer that runs Docker; publish the port only on 127.0.0.1 (ports: "
 "\"127.0.0.1:%(port)s:%(port)s\")"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network.html
+#: storageweb/web/templates/admin/settings/network/_band.html
+#, python-format
+msgid "%(num)s thing to review"
+msgid_plural "%(num)s things to review"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "This request arrives fine"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "through the proxy, with the real address"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "See it in Now"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/notifications.html
@@ -25974,11 +26085,6 @@ msgid "You are connecting from"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/monitoring/_access.html
-#, python-format
-msgid "Add %(ip)s"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/monitoring/_access.html
 msgid ""
 "An address or a network (CIDR) and Enter to add it. Behind a proxy the real address counts "
 "(Network and HTTPS → Proxy)."
@@ -26456,86 +26562,128 @@ msgstr ""
 msgid "Nothing is published yet"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/network/_check.html
-msgid "Check"
+#: storageweb/web/templates/admin/settings/network/_band.html
+msgid "No public name"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/network/_check.html
-msgid "Check of this request"
+#: storageweb/web/templates/admin/settings/network/_band.html
+msgid "Without a proxy:"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/network/_check.html
-msgid "Checks"
+#: storageweb/web/templates/admin/settings/network/_band.html
+msgid "without HTTPS, fine for testing; to use it for real, a proxy in front"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/network/_check.html
-#: storageweb/web/templates/admin/settings/system/_network.html
-msgid "Problems"
+#: storageweb/web/templates/admin/settings/network/_band.html
+msgid "through a proxy, with HTTPS"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/network/_check.html
-msgid "X-Forwarded-For chain"
+#: storageweb/web/templates/admin/settings/network/_band.html
+msgid "through a proxy, without HTTPS"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/network/_check.html
-msgid "connects (last proxy)"
+#: storageweb/web/templates/admin/settings/network/_band.html
+msgid "this request arrives fine: the real address, the name and the secure cookie"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/network/_check.html
-msgid "the user"
+#: storageweb/web/templates/admin/settings/network/_now.html
+msgid "Chained proxies is set in config.json or the environment: change it there and restart."
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/network/_check.html
-msgid "proxy"
+#: storageweb/web/templates/admin/settings/network/_now.html
+#, python-format
+msgid "Count %(num)s proxy"
+msgid_plural "Count %(num)s proxies"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/network/_now.html
+msgid "It goes to Chained proxies (Proxy and HTTPS): save to apply it, without restarting."
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/network/_check.html
+#: storageweb/web/templates/admin/settings/network/_now.html
+#, python-format
+msgid "Use %(name)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network/_now.html
+msgid "The name this request arrives through. It goes to Public name: save to apply it."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network/_now.html
+msgid "How this request arrives"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network/_now.html
+msgid "Check again"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network/_now.html
+msgid "Proxy (connects)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network/_now.html
+msgid "sees"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network/_now.html
 msgid "taken now · the real one"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/network/_check.html
+#: storageweb/web/templates/admin/settings/network/_now.html
 msgid "taken now"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/network/_check.html
+#: storageweb/web/templates/admin/settings/network/_now.html
 msgid "the real one"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/network/_check.html
+#: storageweb/web/templates/admin/settings/network/_now.html
 #, python-format
 msgid ""
 "From left to right, where the request went through. StorageWeb trusts as many values from the "
 "right as Chained proxies (%(num)s now) and takes the one before them as the user's address."
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/network/_check.html
-msgid "Chained proxies is set in config.json or the environment: change it there and restart."
+#: storageweb/web/templates/admin/settings/network/_now.html
+msgid "What to review, most important first"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/network/_check.html
+#: storageweb/web/templates/admin/settings/network/_now.html
+msgid "What is checked"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network/_now.html
 #, python-format
-msgid "Use %(num)s"
+msgid "%(ok)s fine · %(look)s to look at · %(bad)s problems"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/network/_check.html
-msgid "It goes to Chained proxies (Proxy and HTTPS): save to apply it, without restarting."
+#: storageweb/web/templates/admin/settings/network/_now.html
+#, python-format
+msgid "%(num)s more that is fine or only for information"
+msgid_plural "%(num)s more that are fine or only for information"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/network/_now.html
+msgid "What StorageWeb sees"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/network/_check.html
-msgid "What arrives in the headers"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/network/_check.html
+#: storageweb/web/templates/admin/settings/network/_now.html
 msgid "The application sees"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/network/_check.html
+#: storageweb/web/templates/admin/settings/network/_now.html
 msgid "Client address"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/network/_check.html
+#: storageweb/web/templates/admin/settings/network/_now.html
 #, python-format
 msgid "through %(peer)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network/_now.html
+msgid "The headers of this request, as they arrive."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network/_public_name.html
@@ -26543,7 +26691,15 @@ msgid "Public name"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network/_public_name.html
-msgid "Public name (FQDN)"
+msgid "The name people type in the browser"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network/_public_name.html
+#, python-format
+msgid ""
+"Only the name, e.g. files.example.com (HTTPS is assumed). Add a port or a path if needed: "
+"files.example.com/files. Write http:// in front only for local tests. Used for the Entra ID "
+"return address and other external links. Empty = the host of each request (now %(base)s)."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network/_public_name.html
@@ -26573,15 +26729,11 @@ msgid "arrives through %(host)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network/_public_name.html
-#, python-format
-msgid ""
-"Only the name, e.g. files.example.com (HTTPS is assumed). Add a port or a path if needed: "
-"files.example.com/files. Write http:// in front only for local tests. Used for the Entra ID "
-"return address and other external links. Empty = the host of each request (now %(base)s)."
+msgid "Where it is used"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network/_public_name.html
-msgid "Where it is used"
+msgid "Changing it changes all of these at once"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/notifications/_email.html
@@ -28198,6 +28350,10 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/system/_network.html
 msgid "Your address"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/system/_network.html
+msgid "Problems"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/system/_origin_of_each_value.html

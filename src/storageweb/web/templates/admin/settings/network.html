@@ -1,20 +1,22 @@
 {% extends "admin/settings/_layout.html" %}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock, tab_state, plate_item, file_block, step with context %}
 {% block section %}
-{# Red y HTTPS (core/network.diagnose + tabs, web/views/settings/common.network_context): el nombre público (el
-   formulario), la comprobación de esta petición (una lista: lo que se comprueba, qué pasa y cómo arreglarlo; la de
-   la dirección del usuario dibuja la cadena de proxies) y el proxy (lo de config.json y los ejemplos) #}
+{# Red y HTTPS (core/network.diagnose, band, path, grouped, tabs; web/views/settings/common.network_context): la banda
+   (la dirección pública, cómo llega y si encaja, siempre arriba) y cuatro pestañas: Ahora (cómo llega esta petición,
+   dibujado, lo que hay que revisar con su arreglo y lo demás por temas: network/_now.html), Nombre público (el
+   formulario y dónde se usa), Proxy y HTTPS (lo que se cambia aquí y lo que se fija al arrancar; sin proxy, qué pasa y
+   cómo ponerlo) y Configurar el proxy (la receta) #}
 {% set pub = cfg.network.public_url %}
 {% set levels = checks|map(attribute='level')|list %}
 {% set hops_locked = is_locked('network.proxy_hops') %}
+{% include "admin/settings/network/_band.html" %}
 {{ form_start() }}
 <div class="js-tabs">
+{% include "admin/settings/network/_now.html" %}
 {% include "admin/settings/network/_public_name.html" %}
-{% include "admin/settings/network/_check.html" %}
 <fieldset class="tab-panel"{{ tab_state(*net_tabs.proxy) }}>
   <legend>{{ _("Proxy and HTTPS") }}</legend>
-<div class="card stack">
-  <h3 class="card-title">{{ _("Reverse proxy and HTTPS") }}</h3>
+<div class="stack">
   {% set behind = boot_server.behind_proxy %}
   {% set hops_origin = origins.get('network.proxy_hops') %}
   {% set nets_origin = origins.get('network.trusted_proxies') %}
@@ -41,43 +43,84 @@
   {%- endmacro %}
 
   {% if behind %}
-  {# Detrás de un proxy: una tabla con cada ajuste, su valor, dónde se cambia y cuándo se aplica #}
-  <p class="muted small">{{ _("StorageWeb serves plain HTTP; HTTPS and the certificate are handled by the reverse proxy (nginx, Apache, Caddy…).") }}</p>
-  <div class="table-scroll">
-  <table class="files net-settings" data-plain>
-    {{ table_head() }}
-    <tbody>
-      {% call row(_("Behind a proxy"), 'file', _("on restart")) %}<span title="server.behind_proxy">{{ _("Yes") }}</span>{% endcall %}
-      {{ proxy_rows() }}
-      {% call row(_("Listens on"), 'file', _("on restart")) %}<code title="server.host : server.port">{{ boot_server.host }}:{{ boot_server.port }}</code>{% endcall %}
-      {% call row(_("Secure cookie"), 'file', _("on restart")) %}<span title="session.cookie_secure">{{ _("Yes") if cookie_secure else _("No") }}</span>{% endcall %}
-      {% call row(_("Maximum per request"), 'file', _("on restart")) %}<span title="server.max_upload_mb">{{ boot_server.max_upload_mb }} MB</span>{% endcall %}
-    </tbody>
-  </table>
-  </div>
-  <dl class="kv net-settings-help small">
-    <dt>{{ _("Chained proxies") }}</dt><dd class="muted">{{ _("How many reverse proxies there are in front: nginx alone = 1; a CDN or a load balancer plus nginx = 2. It decides which X-Forwarded-For value is the user's address: the Check tab says whether it fits this request.") }}</dd>
-    <dt>{{ _("Trusted proxies") }}</dt><dd class="muted">{{ _("Addresses or networks. The X-Forwarded-* headers are accepted only from these; they are removed from everyone else, so nobody can claim to be another address. If you know your proxy's exact address, put only that.") }}</dd>
-  </dl>
-  <p class="muted small">{{ _("The ones that apply when saving can be locked: set them in config.json or in the environment so that only whoever manages the server can change them.") }}</p>
+  {# Detrás de un proxy: lo que se cambia aquí (al guardar) y lo que se fija al arrancar (config.json o el entorno), cada
+     uno en su tarjeta, con dónde se cambia y cuándo se aplica #}
+  <section class="card stack" aria-labelledby="net-here-title">
+    <div><h3 class="card-title" id="net-here-title">{{ _("What is changed here") }}</h3>
+      <p class="muted small">{{ _("It applies when saving, without restarting (unless config.json or the environment set it).") }}</p></div>
+    <div class="table-scroll">
+    <table class="files net-settings" data-plain>
+      {{ table_head() }}
+      <tbody>{{ proxy_rows() }}</tbody>
+    </table>
+    </div>
+    {% if chain.values %}
+    <div class="net-path is-small" role="list" aria-label="{{ _('Where this request went through') }}">
+      {% for n in net_path.nodes %}
+      {% if not loop.first %}<span class="net-path-link" aria-hidden="true"><span class="net-path-line"></span></span>{% endif %}
+      <span class="net-path-node is-{{ n.kind }}" role="listitem"><small class="muted">{% if n.kind == 'user' %}{{ _("You") }}{% elif n.kind == 'app' %}StorageWeb{% else %}{{ _("Proxy") }}{% endif %}</small><code>{{ n.ip }}</code></span>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% if not net_peer.trusted and not is_locked('network.trusted_proxies') %}
+    <p class="inline"><button type="button" class="btn btn-small" data-set-field="trusted_proxies" data-set-add data-set-value="{{ net_peer.ip }}">{{ _("Add %(ip)s", ip=net_peer.ip) }}</button>
+      <span class="muted small">{{ _("The proxy this request comes through, to the trusted ones: save to apply it.") }}</span></p>
+    {% endif %}
+    <dl class="kv net-settings-help small">
+      <dt>{{ _("Chained proxies") }}</dt><dd class="muted">{{ _("How many reverse proxies there are in front: nginx alone = 1; a CDN or a load balancer plus nginx = 2. It decides which X-Forwarded-For value is the user's address: the Now tab says whether it fits.") }}</dd>
+      <dt>{{ _("Trusted proxies") }}</dt><dd class="muted">{{ _("Addresses or networks. The X-Forwarded-* headers are accepted only from these; they are removed from everyone else, so nobody can claim to be another address. If you know your proxy's exact address, put that one; a whole network trusts everyone in it.") }}</dd>
+    </dl>
+  </section>
+  <section class="card stack" aria-labelledby="net-boot-title">
+    <div><h3 class="card-title" id="net-boot-title">{{ _("What is set at start-up") }}</h3>
+      <p class="muted small">{{ _("In %(path)s or environment variables: it applies when StorageWeb restarts.", path=config_path) }}</p></div>
+    <div class="table-scroll">
+    <table class="files net-settings" data-plain>
+      {{ table_head() }}
+      <tbody>
+        {% call row(_("Behind a proxy"), 'file', _("on restart")) %}<span title="server.behind_proxy">{{ _("Yes") }}</span>{% endcall %}
+        {% call row(_("Listens on"), 'file', _("on restart")) %}<code title="server.host : server.port">{{ boot_server.host }}:{{ boot_server.port }}</code>
+          {%- if boot_server.host in ('0.0.0.0', '::') %} <span class="muted small">{{ _("better 127.0.0.1 if the proxy is on this computer: nobody gets in without it") }}</span>{% endif %}{% endcall %}
+        {% call row(_("Secure cookie"), 'file', _("on restart")) %}<span title="session.cookie_secure"{% if not cookie_secure %} class="text-warn"{% endif %}>{{ _("Yes") if cookie_secure else _("No") }}</span>{% endcall %}
+        {% call row(_("Maximum per request"), 'file', _("on restart")) %}<span title="server.max_upload_mb">{{ boot_server.max_upload_mb }} MB</span> <span class="muted small">{{ _("the proxy has to let a bit more through (%(mb)s MB in the examples)", mb=example.body_mb) }}</span>{% endcall %}
+      </tbody>
+    </table>
+    </div>
+    <p class="muted small">{{ _("The ones that apply when saving can be locked: set them in config.json or in the environment so that only whoever manages the server can change them.") }}</p>
+  </section>
   {% else %}
-  {# Sin proxy: qué significa. Los ajustes del proxy no se enseñan (no se usan): se conservan para cuando lo haya #}
-  <div class="net-direct is-warn" role="note">
-    <svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg>
-    <div class="stack-tight">
-      <strong>{{ _("Without a proxy: browsers reach StorageWeb directly (%(addr)s).", addr=boot_server.host ~ ':' ~ boot_server.port) }}</strong>
-      <ul>
+  {# Sin proxy: qué pasa hoy (llegan directos, sin cifrar), cómo ponerlo y lo que saldrá aquí entonces. Los ajustes del
+     proxy no se enseñan (no se usan): se conservan para cuando lo haya #}
+  <div class="net-direct-cols">
+    <section class="card stack net-direct-main" aria-labelledby="net-direct-title">
+      <h3 class="net-direct-title" id="net-direct-title">{{ _("Today they arrive directly, without HTTPS") }}</h3>
+      <div class="net-path" role="list" aria-label="{{ _('Where this request went through') }}">
+        <span class="net-path-node is-user" role="listitem"><small class="muted">{{ _("You") }}</small><code>{{ seen.client }}</code></span>
+        <span class="net-path-link is-plain" aria-hidden="true"><span>{{ seen.scheme|upper }}</span><span class="net-path-line"></span><span>{{ _("unencrypted") if seen.scheme == 'http' else '' }}</span></span>
+        <span class="net-path-node is-app" role="listitem"><small class="muted">StorageWeb</small><code>{{ boot_server.host }}:{{ boot_server.port }}</code></span>
+      </div>
+      <p>{{ _("StorageWeb serves HTTP. To get in from outside with HTTPS and a certificate, a reverse proxy goes in front (nginx, Apache, Caddy or Traefik).") }}</p>
+      <a class="btn btn-primary net-direct-go" href="#f-proxy-setup">{{ _("Set up the proxy, step by step") }}</a>
+      <ul class="muted small">
         <li>{{ _("There is no HTTPS: passwords and files travel unencrypted.") }}</li>
         <li>{{ _("The session cookie cannot be secure.") }}</li>
-        <li>{{ _("It is fine for testing on this computer; to use it on the network, put it behind a proxy (how, in «Set up the proxy»).") }}</li>
+        <li>{{ _("Passkeys and Microsoft sign-in need HTTPS (or localhost).") }}</li>
       </ul>
-    </div>
-  </div>
-  <div class="info-plate">
-    {% call plate_item(_("Behind a proxy")) %}<strong>{{ _("No") }}</strong>{% endcall %}
-    {% call plate_item(_("Listening on")) %}<strong>{{ boot_server.host }}:{{ boot_server.port }}</strong>{% endcall %}
-    {% call plate_item(_("Secure cookie")) %}<strong{% if not cookie_secure %} class="text-warn"{% endif %}>{{ _("Yes") if cookie_secure else _("No") }}</strong>{% endcall %}
-    {% call plate_item(_("Maximum per request")) %}<strong>{{ boot_server.max_upload_mb }} MB</strong>{% endcall %}
+    </section>
+    <section class="net-direct-next" aria-labelledby="net-direct-next-title">
+      <h3 class="sec-title" id="net-direct-next-title">{{ _("With the proxy in place, this tab will show") }}</h3>
+      <ol>
+        <li><strong>{{ _("How many proxies there are in front") }}</strong><span class="muted small">{{ _("So that StorageWeb sees each person's real address (blocking, audit), with the path drawn.") }}</span></li>
+        <li><strong>{{ _("The trusted proxies") }}</strong><span class="muted small">{{ _("The X-Forwarded headers are accepted only from them: nobody can claim to be another address.") }}</span></li>
+        <li><strong>{{ _("What config.json sets") }}</strong><span class="muted small">{{ _("Behind a proxy, where it listens, the secure cookie and the most per request, with when each one applies.") }}</span></li>
+      </ol>
+      <div class="info-plate">
+        {% call plate_item(_("Behind a proxy")) %}<strong>{{ _("No") }}</strong>{% endcall %}
+        {% call plate_item(_("Listening on")) %}<strong>{{ boot_server.host }}:{{ boot_server.port }}</strong>{% endcall %}
+        {% call plate_item(_("Secure cookie")) %}<strong{% if not cookie_secure %} class="text-warn"{% endif %}>{{ _("Yes") if cookie_secure else _("No") }}</strong>{% endcall %}
+        {% call plate_item(_("Maximum per request")) %}<strong>{{ boot_server.max_upload_mb }} MB</strong>{% endcall %}
+      </div>
+    </section>
   </div>
   {% endif %}
 
@@ -210,7 +253,7 @@ services:
   {% endcall %}
   {% endif %}
   {% call step(3, _("Check it")) %}
-    <span class="small">{{ _("Open it through %(url)s and look at the Check tab: it says whether the proxy, HTTPS and the user's address fit.", url=public_url) }}</span>
+    <span class="small">{{ _("Open it through %(url)s and look at the Now tab: it says whether the proxy, HTTPS and the user's address fit.", url=public_url) }}</span>
   {% endcall %}
   {% endif %}
   {%- endmacro %}
@@ -307,6 +350,13 @@ services:
       </fieldset>
     </div>
   </section>
+  {% if behind %}
+  {# Con el proxy ya puesto: si esta petición encaja (lo de Ahora en una línea) #}
+  <p class="net-arrives{% if net_checks.problems %} is-warn{% endif %}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'alert' if net_checks.problems else 'check-circle' }}"></use></svg>
+    <span>{% if net_checks.problems %}<strong>{{ ngettext("%(num)s thing to review", "%(num)s things to review", net_checks.problems|length) }}</strong> <span class="muted">· {{ net_checks.problems[0].title }}</span>
+      {%- else %}<strong>{{ _("This request arrives fine") }}</strong> <span class="muted">· {{ _("through the proxy, with the real address") }}</span>{% endif %}</span>
+    <a href="#f-net-now">{{ _("See it in Now") }} →</a></p>
+  {% endif %}
 </div>
 </fieldset>
 </div>

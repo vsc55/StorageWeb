@@ -73,18 +73,25 @@ def network_context(cfg: dict) -> dict:
     """*Red y HTTPS*: el diagnóstico de esta petición, el estado de cada pestaña y dónde se usa la dirección pública."""
     diagnosis = network_diagnosis(cfg)
     base = external_url("home.index").rsplit("/home", 1)[0]
-    uses = [(_("Share links"), f"{base}/s/…"),
-            (_("Notifications (email, Teams, Telegram)"), external_url("home.index")),
-            (_("VS Code extension"), vscode_link())]
+    # (lo que la usa, su dirección, su icono)
+    uses = [(_("Share links"), f"{base}/s/…", "link"),
+            (_("Notifications (email, Teams, Telegram)"), external_url("home.index"), "bell"),
+            (_("VS Code extension"), vscode_link(), "code")]
     for method in providers.methods():   # la dirección de vuelta de cada inicio de sesión por redirección
         if method.sso and method.enabled(cfg):
             uses.append((_("Return address of %(name)s", name=method.label),
-                         external_url("auth.sso_callback", method=method.key)))
+                         external_url("auth.sso_callback", method=method.key), "key"))
+    if cfg["metrics"].get("enabled"):
+        uses.append((_("Metrics for Prometheus"), external_url("metrics.metrics_page"), "trend"))
     if cfg["security"].get("passkeys"):
-        uses.append((_("Passkeys (their domain)"), urlsplit(base).hostname or ""))
+        uses.append((_("Passkeys (their domain)"), urlsplit(base).hostname or "", "lock"))
     config_path = boot_config().get("_config_path") or "config.json"
     return {**diagnosis, "net_tabs": network.tabs(diagnosis, cfg), "public_uses": uses, "public_base": base,
-            "config_path": config_path}
+            "config_path": config_path, "net_band": network.band(diagnosis, cfg), "net_path": network.path(diagnosis),
+            "net_checks": network.grouped(diagnosis["checks"]),
+            # El proxy que conecta: si ya es de confianza (si no, «Añadir» en Proxy y HTTPS)
+            "net_peer": {"ip": diagnosis["seen"]["peer"],
+                         "trusted": network.trusted(diagnosis["seen"]["peer"], cfg["network"].get("trusted_proxies") or [])}}
 
 
 def to_section(name: str, anchor: str = "", **args):

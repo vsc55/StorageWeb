@@ -8,7 +8,7 @@ import ipaddress
 from urllib.parse import urlsplit
 
 from .. import providers
-from ..i18n import _, ngettext
+from ..i18n import _, _l, ngettext
 from .alerts import alert, source
 
 FORWARDED_HEADERS = ("X-Forwarded-For", "X-Forwarded-Proto", "X-Forwarded-Host", "X-Forwarded-Port",
@@ -211,6 +211,60 @@ def tabs(diagnosis: dict, cfg: dict) -> dict:
                               cfg["network"]["proxy_hops"])
              if diagnosis["boot_server"]["behind_proxy"] else _("Without a proxy"))
     return {"public": public_tab, "check": check, "proxy": proxy}
+
+
+# Las comprobaciones de *Ahora*, por temas (la clave de cada una → su tema); las de los inicios de sesión (la clave
+# de su método) van a «la sesión»
+GROUPS = {"address": ("ip", "host", "public"), "https": ("https", "public_https"), "proxy": ("trusted", "direct")}
+GROUP_LABELS = {"address": _l("The address"), "https": _l("HTTPS"), "proxy": _l("The proxy"),
+                "session": _l("The session and the sign-in")}
+PROBLEMS = ("warn", "danger")
+
+
+def grouped(checks: list[dict]) -> dict:
+    """*Ahora*: ``problems`` (lo que hay que revisar, lo más grave primero) y ``groups`` (lo demás por temas:
+    ``key``, ``label``, ``items``), con las cuentas (``ok``, ``look``, ``bad``)."""
+    of = {key: group for group, keys in GROUPS.items() for key in keys}
+    problems = sorted((c for c in checks if c["level"] in PROBLEMS), key=lambda c: c["level"] != "danger")
+    groups: dict[str, dict] = {key: {"key": key, "label": label, "items": []} for key, label in GROUP_LABELS.items()}
+    for check in checks:
+        if check["level"] not in PROBLEMS:
+            groups[of.get(check["key"], "session")]["items"].append(check)
+    levels = [c["level"] for c in checks]
+    return {"problems": problems, "groups": [g for g in groups.values() if g["items"]],
+            "ok": levels.count("ok") + levels.count("info"), "look": levels.count("warn"), "bad": levels.count("danger")}
+
+
+def path(diagnosis: dict) -> dict:
+    """*Ahora*: por dónde ha pasado esta petición, para dibujarla: ``nodes`` (``kind`` user | proxy | app, ``ip``,
+    ``real`` —la dirección del usuario que parece la buena—, ``taken`` —la que StorageWeb toma ahora—, ``connects``
+    —el último proxy, el que conecta—) y lo que va entre cada dos (``links``: el protocolo)."""
+    seen, chain, server = diagnosis["seen"], diagnosis["chain"], diagnosis["boot_server"]
+    proto = (diagnosis["forwarded"].get("X-Forwarded-Proto") or seen["scheme"] or "http").upper()
+    app = {"kind": "app", "ip": f"{server['host']}:{server['port']}", "real": False, "taken": False, "connects": False}
+    if not server["behind_proxy"] or not chain["values"]:
+        user = {"kind": "user", "ip": seen["client"], "real": True, "taken": True, "connects": True}
+        return {"nodes": [user, app], "links": [seen["scheme"].upper()], "fits": True}
+    nodes = [{**n, "kind": "user" if i == 0 else "proxy"} for i, n in enumerate(chain["nodes"][:-1])]
+    nodes.append({**chain["nodes"][-1], "kind": "proxy"})
+    links = [proto] + [""] * (len(nodes) - 2) + ["HTTP"]
+    return {"nodes": [*nodes, app], "links": links, "fits": chain["fits"]}
+
+
+def band(diagnosis: dict, cfg: dict) -> dict:
+    """La banda de arriba: ``tone`` (ok, warn u off —sin proxy—), ``state`` y lo que dice: la dirección pública (o la
+    de esta petición), cuántas cosas revisar y la primera."""
+    public = cfg["network"]["public_url"]
+    behind = diagnosis["boot_server"]["behind_proxy"]
+    problems = [c for c in diagnosis["checks"] if c["level"] in PROBLEMS]
+    address = public or diagnosis["seen"]["base"]
+    https = (diagnosis["forwarded"].get("X-Forwarded-Proto") or diagnosis["seen"]["scheme"]) == "https"
+    if problems:
+        return {"tone": "warn", "state": "problems", "address": address, "public": bool(public),
+                "count": len(problems), "first": problems[0]["title"]}
+    if not behind:
+        return {"tone": "off", "state": "direct", "address": address, "public": bool(public), "https": https}
+    return {"tone": "ok", "state": "fine", "address": address, "public": bool(public), "https": https}
 
 
 def warnings(diagnosis: dict) -> list[tuple[str, str]]:

@@ -195,10 +195,14 @@ def test_the_check_tab_draws_the_chain_and_proposes_the_hops(make_app):
     headers = {"X-Forwarded-For": "192.0.2.15, 10.0.0.5", "X-Forwarded-Proto": "https"}
     html = client.get("/admin/settings/network", headers=headers, base_url="https://localhost").get_data(as_text=True)
     assert "La dirección del usuario es la real" in html and "parece un proxy" in html
-    assert 'class="net-hop is-taken"' in html and 'class="net-hop is-real"' in html
-    assert 'data-set-field="proxy_hops" data-set-value="2"' in html and "Usar 2" in html
-    # La dirección del usuario y otra más de esta instalación de pruebas: dos cosas a revisar en Comprobar
-    assert re.findall(r'data-tab-state="(\w+)" data-tab-note="([^"]*)"', html)[1] == ("warn", "2 para revisar")
+    # El camino dibujado (Ahora): la que toma ahora (la del proxy) y la que parece la real (la del usuario)
+    now = html[html.index('id="net-now"'):]
+    assert "la que se toma ahora" in now and "la real" in now and "<code>192.0.2.15</code>" in now
+    assert 'data-set-field="proxy_hops" data-set-value="2"' in html and "Contar 2 proxies" in html
+    # La dirección del usuario y otra más de esta instalación de pruebas: dos cosas a revisar, en Ahora (la primera
+    # pestaña) y en la banda
+    assert re.findall(r'data-tab-state="(\w+)" data-tab-note="([^"]*)"', html)[0] == ("warn", "2 para revisar")
+    assert 'id="net-band"' in html and "2 cosas que revisar" in html
     assert 'name="proxy_hops" value="1"' in html and "10.0.0.0/8" in html and 'name="trusted_proxies"' in html
 
 
@@ -225,7 +229,7 @@ def test_the_hops_locked_by_config_json(write_config):
     headers = {"X-Forwarded-For": "192.0.2.15, 10.0.0.5"}
     html = client.get("/admin/settings/network", headers=headers, base_url="https://localhost").get_data(as_text=True)
     assert 'name="proxy_hops" value="1" min="1" max="10"' not in html or "disabled" in html
-    assert "data-set-field" not in html and '"proxy_hops": 2' in html     # bloqueado: el trozo de config.json
+    assert 'data-set-field="proxy_hops"' not in html and '"proxy_hops": 2' in html   # bloqueado: el trozo de config.json
 
 
 def test_the_recipe_without_a_proxy(make_app):
@@ -234,7 +238,8 @@ def test_the_recipe_without_a_proxy(make_app):
     app = make_app({"server": {"behind_proxy": False}, "network": {"proxy_hops": 2}})
     client = _admin(app)
     html = client.get("/admin/settings/network").get_data(as_text=True)
-    assert "net-direct is-warn" in html and 'name="proxy_hops"' not in html and 'name="trusted_proxies"' not in html
+    assert "Hoy llegan directos, sin HTTPS" in html and 'name="proxy_hops"' not in html and 'name="trusted_proxies"' not in html
+    assert "Sin proxy:" in html and "Configurar el proxy, paso a paso" in html             # la banda y la pestaña
     assert "Actívalo en StorageWeb" in html and "Compruébalo" in html
     assert 'STORAGEWEB_BEHIND_PROXY: "true"' in html and '"behind_proxy": true' in html
     assert app.config["SW"]["_config_path"] in html                       # el config.json de verdad, con su ruta
