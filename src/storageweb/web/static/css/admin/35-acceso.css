@@ -1,0 +1,55 @@
+/* Acceso → Carpetas personales, Cuotas, Enlaces para compartir y Roles (admin/settings/storage.html, quotas.html,
+   sharing.html y sus homes/, quotas/, sharing/; admin/roles/): la banda y las pestañas de siempre (.status-bar,
+   .js-tabs); aquí, las filas de una persona o una carpeta (.homes-row), la tabla de las que más ocupan, el ejemplo de la
+   plantilla, cómo de llenas están, de dónde sale la cuota, «Probar con una persona», las series del gráfico de los
+   enlaces y los permisos de un rol por temas. (Carpetas compartidas: 34-carpetas.css.) */
+
+/* Una persona o una carpeta en una lista corta: icono o punto, nombre, la ruta o la cifra al final */
+.homes-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--surface); font-size: 13px; }
+.homes-row > .icon { color: var(--muted); }
+.homes-row > code { overflow-wrap: anywhere; }
+.homes-row-end { margin-left: auto; }
+.homes-row .tab-state { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.homes-row .tab-state.is-warn { background: var(--warn-bar); }
+.homes-row .tab-state.is-err { background: var(--danger); }
+
+/* Las que más ocupan: la barra frente a su cuota (.loc-mini-bar, con sus colores en 34-carpetas.css) */
+.homes-top .homes-use { min-width: 220px; }
+.homes-top .homes-use .loc-mini-bar { margin: 0 0 4px; }
+.homes-example { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+/* Cuotas: cómo de llenas están (un tramo por línea) */
+.quota-hist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.quota-hist > li { display: grid; grid-template-columns: 90px minmax(0, 1fr) 40px; align-items: center; gap: 12px; }
+.quota-hist .loc-mini-bar { margin: 0; height: 10px; border-radius: 5px; }
+.quota-hist > li > :last-child { text-align: right; }
+
+/* De dónde sale la cuota: tres pasos en fila, con una flecha entre ellos */
+.quota-chain { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; counter-reset: none; }
+.quota-chain > li { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--surface); }
+.quota-chain > li + li::before { content: "›"; position: absolute; left: -20px; top: 50%; transform: translateY(-50%); color: var(--muted);
+  font-size: 20px; }
+@media (max-width: 760px) { .quota-chain { grid-template-columns: minmax(0, 1fr); gap: 10px; } .quota-chain > li + li::before { content: none; } }
+.quota-try { display: flex; gap: 8px; }
+.quota-try input { flex: 1 1 auto; }
+.quota-try-result { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--primary-soft); color: var(--primary-ink); }
+
+/* Acceso → Enlaces para compartir, Ahora: las series del gráfico (stacked_column, core/link_page.SERIES_LABELS) */
+.blk-seg.is-download, .blk-legend .is-download .blk-key { background: var(--series-1); }
+.blk-seg.is-opened, .blk-legend .is-opened .blk-key { background: var(--series-2); }
+.blk-seg.is-upload, .blk-legend .is-upload .blk-key { background: var(--series-3); }
+.blk-seg.is-failed, .blk-legend .is-failed .blk-key { background: var(--danger); }
+
+/* Acceso → Roles: los permisos por tema (una tarjeta por tema, en dos columnas) y Comparar */
+.role-perm-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+@media (max-width: 900px) { .role-perm-groups { grid-template-columns: minmax(0, 1fr); } }
+.role-perm-group { display: flex; flex-direction: column; gap: 6px; padding: 12px 16px; }
+.role-perm-head { margin: 0 0 4px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.role-perm-group .check > span { display: flex; flex-direction: column; }
+.role-perms .row-note { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; }
+.role-compare tr.is-diff td { background: color-mix(in srgb, var(--warn-bar) 10%, transparent); }
+.role-compare td:not(:first-child), .role-compare th:not(:first-child) { text-align: center; }
+.role-compare .text-ok { color: var(--ok-fg); }
+#roles-band { margin-bottom: 14px; }

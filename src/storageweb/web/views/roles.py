@@ -10,7 +10,7 @@ from __future__ import annotations
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
 from ...core import roles
-from ...core.permissions import ADMIN, PERMISSION_LABELS, ROLE_LABELS, USER, default_role
+from ...core.permissions import ADMIN, PERMISSION_GROUPS, PERMISSION_HELP, PERMISSION_LABELS, ROLE_LABELS, USER, default_role
 from ...i18n import _, ngettext
 from ...settings import PERMISSIONS
 from ...text import fold
@@ -45,7 +45,8 @@ def _render(role: dict | None, form: dict, status: int = 200):
     builtin = bool(role and role.get("builtin"))
     usage = roles.usage(get_db(), role["key"]) if role and not builtin else {"users": [], "groups": []}
     return render_template("admin/roles/form.html", role=role, form=form, usage=usage, permissions=PERMISSIONS,
-                           PERMISSION_LABELS=PERMISSION_LABELS, locked=_locked(role)), status
+                           PERMISSION_LABELS=PERMISSION_LABELS, PERMISSION_GROUPS=PERMISSION_GROUPS,
+                           PERMISSION_HELP=PERMISSION_HELP, locked=_locked(role)), status
 
 
 def _filters() -> dict:
@@ -63,6 +64,8 @@ def _filtered(all_roles: list[dict], f: dict) -> list[dict]:
 
 def _common(cfg: dict, all_roles: list[dict], f: dict) -> dict:
     return {"filters": f, "default_key": default_role(cfg), "PERMISSION_LABELS": PERMISSION_LABELS,
+            "PERMISSION_GROUPS": PERMISSION_GROUPS, "PERMISSION_HELP": PERMISSION_HELP,
+            "roles_band": roles.band(get_db(), cfg, all_roles),
             "permissions": PERMISSIONS, "default_locked": bool(runtime().lock_of("permissions.default_role")),
             "counts": {"all": len(all_roles), "custom": sum(1 for r in all_roles if not r["builtin"])}}
 
@@ -90,6 +93,7 @@ def _tabs(role: dict) -> list[tuple[str, str]]:
     perms = len(PERMISSIONS) if role["key"] == ADMIN else len(role["permissions"])
     tabs.append(("permissions", _("Permissions (%(count)s)", count=perms)))
     tabs.append(("members", _("Who has it (%(count)s)", count=role["users"] + role["groups"])))
+    tabs.append(("compare", _("Compare")))
     return tabs
 
 
@@ -116,8 +120,13 @@ def panel_view():
         else:
             form = {"label": current["label"], "description": current["description"],
                     "permissions": current["permissions"]}
+    comparison = None
+    if current is not None and tab == "compare":
+        other = request.args.get("with") or next((r["key"] for r in all_roles if r["key"] != current["key"]), "")
+        comparison = roles.compare(all_roles, current["key"], other)
     return render_template("admin/roles/panel.html", roles_list=shown, current=current, form=form, usage=usage,
-                           tabs=tabs, tab=tab, locked=_locked(current), **_common(cfg, all_roles, f))
+                           tabs=tabs, tab=tab, locked=_locked(current), comparison=comparison, all_roles=all_roles,
+                           **_common(cfg, all_roles, f))
 
 
 @bp.route("/<key>/default", methods=["POST"])

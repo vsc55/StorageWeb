@@ -1,10 +1,11 @@
-"""*Acceso → Matriz de acceso*: qué grupo entra en qué carpeta compartida y con qué nivel, en una tabla que se
-cambia de una vez (core/groups.apply_access). Una página aparte en la zona Acceso, con las rutas del blueprint
-``groups`` (``groups.matrix_view``: /admin/groups/matrix): sus direcciones no cambian.
+"""*Acceso → Carpetas compartidas*, vista *Matriz*: qué grupo entra en qué carpeta compartida y con qué nivel, en una
+tabla que se cambia de una vez (core/groups.apply_access). La otra vista de la página es la Lista (``access.folders``);
+la elegida se recuerda (``access.FOLDER_VIEW_KEY``). Sigue con las rutas del blueprint ``groups``
+(``groups.matrix_view``: /admin/groups/matrix): sus direcciones no cambian.
 """
 from __future__ import annotations
 
-from flask import flash, redirect, render_template, request, url_for
+from flask import flash, redirect, render_template, request, session, url_for
 
 from ...core import groups as group_core
 from ...i18n import _
@@ -12,6 +13,7 @@ from ...settings import runtime_view
 from ...settings.layers import CONFIG_ORIGINS
 from ..context import get_db, settings
 from ..guards import admin_required
+from .access import FOLDER_VIEW_KEY, page_rows
 from .groups import _audit, _shares, bp
 from .settings.common import save_partial
 
@@ -52,8 +54,11 @@ def matrix_view():
         else:
             flash(_("There were no changes."), "info")
         return redirect(url_for("groups.matrix_view"))
+    session[FOLDER_VIEW_KEY] = "matrix"
     shares = _shares()
     names = group_core.refs(rows)
     unregistered = sorted({ref for s in shares for ref in s["groups"] if ref not in names})
+    items, band = page_rows()
     return render_template("admin/groups/matrix.html", shares=shares, matrix=_matrix(rows, shares),
+                           columns={r["share"]["name"]: r for r in items}, band=band,
                            unregistered=unregistered, locked_message="")

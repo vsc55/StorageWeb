@@ -549,3 +549,22 @@ def test_the_look_of_the_public_page_is_chosen_in_appearance(app, sharer):
     assert "img/login-mosaic.svg" in html or "img/login-layers.svg" in html
     update_settings(app, branding={"share_layout": "brand", "share_art": [], "login_art": "sync"})
     assert "img/login-sync.svg" in public.get(url).get_data(as_text=True)      # ninguno: el del inicio de sesión
+
+
+def test_the_admin_page_has_its_band_and_now(app, sharer):
+    """*Acceso → Enlaces para compartir*: la banda (activos, buzones, descargas) y *Ahora* del periodo, con lo de
+    cada día, los que más se usan y lo que ha pasado; naranja si un enlace recibe contraseñas fallidas seguidas."""
+    client, token = sharer
+    _code, data = _share(client, token, "Docs/plan.txt", password="Clave-larga-1")
+    anon = app.test_client()
+    t = _token(data["url"])
+    csrf = get_csrf(anon, f"/s/{t}")
+    for _ in range(3):
+        anon.post(f"/s/{t}", data={"_csrf": csrf, "password": "mal"})
+    with app.app_context():
+        users.update(get_db(), users.get_by_username(get_db(), "ana")["id"], role="admin")
+    html = visible(client.get("/admin/settings/sharing?lperiod=24h").get_data(as_text=True))
+    assert 'class="status-bar is-warn" id="links-band"' in html and "1 enlace activo" in html
+    assert "3 contraseñas mal hoy" in html
+    assert 'id="links-now"' in html and "Los que más se usan" in html and "Contraseña equivocada" in html
+    assert "<legend>Ahora</legend>" in html and "<legend>Enlaces</legend>" in html and "<legend>Ajustes</legend>" in html

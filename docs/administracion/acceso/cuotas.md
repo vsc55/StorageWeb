@@ -2,7 +2,19 @@
 
 Las cuotas **impiden escribir lo que no quepa** (`storage.quota_enforce`, activado por defecto): no se puede subir, copiar ni mover a una carpeta lo que la deje por encima de su cuota. La web lo explica en cada archivo rechazado, la unidad de red y la API responden `507 Insufficient Storage` con el motivo, y la extensión de VS Code para y lo avisa. Desactivado, las cuotas solo avisan. En los dos casos se ven en el explorador (barra en el panel de la carpeta y un aviso encima de la lista a partir del 90 %, `storage.quota_warn_percent`, y al superarla), en *Mi perfil* y en la administración.
 
-![Acceso → Cuotas: la de las carpetas personales, por grupo y si se aplica](../../img/admin/cuotas.webp)
+*Acceso → Cuotas* tiene arriba una **banda** (la cuota de todos, si se rechaza lo que no cabe y cuántas pasan del
+aviso) y cuatro pestañas:
+
+- **Ahora** (solo datos, de lo último medido): **cómo de llenas están** las carpetas personales con cuota, por tramos; las
+  que **pasan del aviso**, personales y compartidas; **de dónde sale la cuota de cada persona** —la suya, si tiene una
+  puesta a mano; si no, la mayor de sus grupos (`0` en un grupo = sin límite); si no, la de todos—, con cuántas personas
+  tienen cada una; y **Probar con una persona**: qué cuota tiene alguien y por qué.
+- **Ajustes**: la cuota de todos, desde cuándo avisar, si se bloquea lo que no cabe y cuándo se vuelve a medir.
+- **Grupos y personas**: las cuotas puestas a mano, con cuántas personas usan la de cada grupo; se cambian en el grupo o en
+  la persona.
+- **Carpetas compartidas**: la cuota de cada una; se cambia en su ficha (pestaña *Ajustes*).
+
+![Acceso → Cuotas, pestaña Ahora: cómo de llenas están y de dónde sale la cuota de cada persona](../../img/admin/cuotas.webp)
 
 ```mermaid
 flowchart TD

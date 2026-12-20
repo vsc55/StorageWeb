@@ -1,26 +1,80 @@
 {% extends "admin/settings/_layout.html" %}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock with context %}
 {% block section %}
-{# Acceso → Cuotas: la de las carpetas personales, aplicarlas y cada cuánto se mide el uso #}
+{# Acceso → Cuotas: la banda (quotas/_band.html) y cuatro pestañas: Ahora (solo datos: core/home_folders, sin recorrer
+   nada), Ajustes (la de todos, bloquear lo que no cabe, desde cuándo avisar, cada cuánto se mide), Grupos y personas
+   (las puestas a mano: se cambian en su grupo o en su ficha) y Carpetas compartidas (la de cada una, en su ficha) #}
 {% set st = cfg.storage %}
+{% set q = quotas_now %}
+{% include "admin/settings/quotas/_band.html" %}
 {{ form_start() }}
-  <div class="card form-grid">
-    <label class="{{ err_class('storage.home_quota_mb') }}"><span class="label-row">{{ _("Quota of personal folders (MB)") }} {{ origin('storage.home_quota_mb') }}</span>
-      <input{{ lock('storage.home_quota_mb') }} type="number" name="home_quota_mb" value="{{ st.home_quota_mb }}" min="0">
-      <small class="muted">{{ _("0 = no quota. Each user can have another one in their profile, and each group one for its members (in the group).") }}</small>
-      {{ field_error('storage.home_quota_mb') }}</label>
-    <label class="check span2"><input{{ lock('storage.quota_enforce') }} type="checkbox" name="quota_enforce" {% if st.quota_enforce %}checked{% endif %}>
-      <span>{{ _("Block uploads that do not fit in the quota") }} {{ origin('storage.quota_enforce') }}
-        <small class="muted">{{ _("Personal and shared folders: what does not fit cannot be uploaded, copied or moved there (web, API, WebDAV). Unchecked, quotas only warn.") }}</small></span></label>
-    {# Volver a medir el uso: la tarea de mantenimiento «Uso de las cuotas» (Programación) #}
-    <p class="span2 small muted">{{ _("What StorageWeb writes counts at once. What others change directly in the storage is picked up when the usage is measured again: the task «Quota usage», scheduled in") }}
-      <a href="{{ url_for('settings.section', name='maintenance', stask='quota_measure') }}#f-schedule-quota_measure">{{ _("Maintenance → Schedule") }}</a>.</p>
-    <label class="{{ err_class('storage.quota_warn_percent') }}"><span class="label-row">{{ _("Warn from (percent of the quota)") }} {{ origin('storage.quota_warn_percent') }}</span>
-      <input{{ lock('storage.quota_warn_percent') }} type="number" name="quota_warn_percent" value="{{ st.quota_warn_percent }}" min="50" max="99">
-      <small class="muted">{{ _("From that much used, the bar turns amber and the Overview warns. From 50 to 99.") }}</small>
-      {{ field_error('storage.quota_warn_percent') }}</label>
+  <div class="js-tabs">
+  <fieldset class="tab-panel"{% if q.over %} data-tab-state="warn" data-tab-state-text="{{ ngettext('%(num)s above the warning', '%(num)s above the warning', q.over|length) }}"{% endif %}>
+    <legend>{{ _("Now") }}</legend>
+    {% include "admin/settings/quotas/_now.html" %}
+  </fieldset>
+
+  <fieldset class="tab-panel">
+    <legend>{{ _("Settings") }}</legend>
+    <div class="card form-grid">
+      <label class="{{ err_class('storage.home_quota_mb') }}"><span class="label-row">{{ _("Quota of personal folders (MB)") }} {{ origin('storage.home_quota_mb') }}</span>
+        <input{{ lock('storage.home_quota_mb') }} type="number" name="home_quota_mb" value="{{ st.home_quota_mb }}" min="0">
+        <small class="muted">{{ _("0 = no quota. Each user can have another one in their profile, and each group one for its members (in the group).") }}</small>
+        {{ field_error('storage.home_quota_mb') }}</label>
+      <label class="{{ err_class('storage.quota_warn_percent') }}"><span class="label-row">{{ _("Warn from (percent of the quota)") }} {{ origin('storage.quota_warn_percent') }}</span>
+        <input{{ lock('storage.quota_warn_percent') }} type="number" name="quota_warn_percent" value="{{ st.quota_warn_percent }}" min="50" max="99">
+        <small class="muted">{{ _("From that much used, the bar turns amber and the Overview warns. From 50 to 99.") }}</small>
+        {{ field_error('storage.quota_warn_percent') }}</label>
+      <label class="check span2"><input{{ lock('storage.quota_enforce') }} type="checkbox" name="quota_enforce" {% if st.quota_enforce %}checked{% endif %}>
+        <span>{{ _("Block uploads that do not fit in the quota") }} {{ origin('storage.quota_enforce') }}
+          <small class="muted">{{ _("Personal and shared folders: what does not fit cannot be uploaded, copied or moved there (web, API, WebDAV). Unchecked, quotas only warn.") }}</small></span></label>
+      {# Volver a medir el uso: la tarea de mantenimiento «Uso de las cuotas» (Programación) #}
+      <p class="span2 small muted">{{ _("What StorageWeb writes counts at once. What others change directly in the storage is picked up when the usage is measured again: the task «Quota usage», scheduled in") }}
+        <a href="{{ url_for('settings.section', name='maintenance', stask='quota_measure') }}#f-schedule-quota_measure">{{ _("Maintenance → Schedule") }}</a>.</p>
+    </div>
+  </fieldset>
+
+  <fieldset class="tab-panel">
+    <legend>{{ _("Groups and people") }}</legend>
+    <div class="card stack">
+      <h3 class="card-title">{{ _("Set by hand") }}</h3>
+      <p class="muted small">{{ _("The quota of a group is for its members (the largest of their groups counts); the one of a person, only for them. They are changed in the group or in the person.") }}</p>
+      {% if q.groups or q.own %}
+      <table class="files" data-plain>
+        <thead><tr><th>{{ _("Who") }}</th><th>{{ _("Quota") }}</th><th>{{ _("Applies to") }}</th><th><span class="sr-only">{{ _("Change") }}</span></th></tr></thead>
+        <tbody>
+        {% for g in q.groups %}
+        <tr><td><svg class="icon icon-sm" aria-hidden="true"><use href="#i-users"></use></svg> <strong>{{ g.label }}</strong> <span class="muted small">· {{ _("group") }}</span></td>
+          <td>{% if g.mb %}{{ (g.mb * 1048576)|filesize }}{% else %}{{ _("No limit") }}{% endif %}</td>
+          <td class="small muted">{{ ngettext("%(num)s person uses it", "%(num)s people use it", g.using) }}{% if g.members is not none %} · {{ ngettext("%(num)s member", "%(num)s members", g.members) }}{% endif %}</td>
+          <td class="actions">{% if g.uid %}<a class="btn btn-small" href="{{ url_for('groups.edit', group_uid=g.uid) }}">{{ _("Change") }}</a>{% endif %}</td></tr>
+        {% endfor %}
+        {% for r in q.own %}
+        <tr><td><svg class="icon icon-sm" aria-hidden="true"><use href="#i-user"></use></svg> <strong>{{ r.user|shown_name }}</strong></td>
+          <td>{% if r.quota.mb %}{{ (r.quota.mb * 1048576)|filesize }}{% else %}{{ _("No limit") }}{% endif %}</td>
+          <td class="small muted">{{ _("their personal folder") }}</td>
+          <td class="actions"><a class="btn btn-small" href="{{ url_for('admin.user_edit', user_uid=r.user.uid) }}">{{ _("Change") }}</a></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<p class="muted small">{{ _("None: everyone has the one of everyone.") }}</p>{% endif %}
+    </div>
+  </fieldset>
+
+  <fieldset class="tab-panel">
+    <legend>{{ _("Shared folders") }}</legend>
+    <div class="card stack">
+      <h3 class="card-title">{{ _("The quota of each shared folder") }}</h3>
+      <p class="muted small">{{ ngettext("%(num)s of %(total)s has one: it is set in the folder (its Settings tab).", "%(num)s of %(total)s have one: it is set in the folder (its Settings tab).", q.shares_with_quota, total=q.shares_total) }}</p>
+      {% for s in cfg.storage.shares %}
+      <div class="homes-row"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-share"></use></svg><a href="{{ url_for('access.folder', name=s.name, ftab='settings') }}">{{ s.label or s.name }}</a>
+        <span class="small muted homes-row-end">{% if s.quota_mb %}{{ (s.quota_mb * 1048576)|filesize }}{% else %}{{ _("no quota") }}{% endif %}</span></div>
+      {% else %}<p class="muted small">{{ _("There are no shared folders.") }}</p>{% endfor %}
+    </div>
+  </fieldset>
   </div>
-  <p class="muted small section-gap">{{ _("The quota of each shared folder is set in its page (Shared folders); the one of a group, in the group; the one of a user, in the user.") }}</p>
   {{ save_bar() }}
 </form>
+{#- «Probar con una persona» (Ahora): fuera del formulario de ajustes, que no se puede anidar #}
+<form id="quota-try" method="get" action="{{ url_for('settings.section', name='quotas') }}" hidden></form>
 {% endblock %}

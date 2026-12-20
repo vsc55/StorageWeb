@@ -260,3 +260,19 @@ def test_download_permission(make_app, home):
     (home / "a.txt").write_text("x")
     assert client.get("/download/home/a.txt").status_code == 403
     assert "Descargar" not in visible(client.get("/f/home/").get_data(as_text=True))
+
+
+def test_band_groups_compare_and_alert(app, admin):
+    """La banda de Roles, los permisos por tema, Comparar y el aviso de cuentas nuevas administradoras."""
+    from tests.helpers import update_settings
+    client, _ = admin
+    html = visible(client.get("/admin/access/roles/panel?r=user&tab=permissions").get_data(as_text=True))
+    assert 'id="roles-band"' in html and "las cuentas nuevas reciben" in html
+    assert "Archivos" in html and "Papelera" in html and "abrir archivos y bajarlos" in html
+    compare = visible(client.get("/admin/access/roles/panel?r=user&tab=compare&with=admin").get_data(as_text=True))
+    assert "Comparar con" in compare and 'class="files role-compare"' in compare
+    update_settings(app, permissions={"default_role": "admin"})
+    html = client.get("/admin/access/roles/list").get_data(as_text=True)
+    assert 'class="status-bar is-warn" id="roles-band"' in html
+    zone = client.get("/admin/settings/storage").get_data(as_text=True)
+    assert 'href="/admin/access/roles/' in zone and "dot-warn" in zone.split('href="/admin/access/roles/')[1][:600]

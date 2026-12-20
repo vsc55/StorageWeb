@@ -36,8 +36,8 @@ Hay tres vistas para elegir, con el selector *Lista · Paneles · Sin dar de alt
 
 ![Personas → Grupos: locales y de Entra ID, con sus miembros y carpetas](../../img/admin/grupos.webp)
 
-La **matriz de accesos** está en *Acceso → Matriz de accesos*: una fila por grupo y una columna por carpeta compartida; cada celda es *—*, *Lectura* o *Escritura*. Guarda los cambios en los ajustes de las carpetas (`groups` y `read_only_groups`). Las carpetas abiertas a todos (`users: ["*"]`) no dependen de los grupos.
+La **matriz de accesos** es la vista *Matriz* de *Acceso → Carpetas compartidas*: una fila por grupo y una columna por carpeta compartida; cada celda es *—*, *Lectura* o *Escritura*. Guarda los cambios en los ajustes de las carpetas (`groups` y `read_only_groups`). Las carpetas abiertas a todos (`users: ["*"]`) no dependen de los grupos.
 
-![Acceso → Matriz de accesos: una fila por grupo y una columna por carpeta](../../img/admin/matriz.webp)
+![Acceso → Carpetas compartidas, vista Matriz: una fila por grupo y una columna por carpeta](../../img/admin/matriz.webp)
 
 Eliminar un grupo quita el acceso que da (también lo borra de las carpetas compartidas guardadas desde la web; las de `config.json` conservan su identificador, que ya no da acceso a nadie); no toca usuarios ni archivos. La [decisión 0011](../../arquitectura/decisiones/0011-grupos-gestionados.md) explica el modelo.

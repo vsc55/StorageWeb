@@ -1,0 +1,149 @@
+"""Lo que enseña *Acceso → Carpetas compartidas* (la lista, la matriz y la ficha de cada una) sin recorrer nada ni
+conectarse: dónde está cada carpeta, si existe, lo que ocupa (lo último medido, ``quota.peek``) frente a su cuota, su
+estado, lo último que pasó dentro (la auditoría), los filtros de la lista, la banda y «Lo que ha pasado»."""
+from __future__ import annotations
+
+from sqlite3 import Connection
+
+from ...clock import parse_iso, utcnow, zone_of
+from ...i18n import _l
+from ...settings import location_types
+from ...text import fold
+from .. import audit, locations, people, quota, storage
+
+# Los filtros de la lista (``?show=``): la clave, su nombre y si una fila entra
+BUCKETS = {
+    "all": _l("All folders"),
+    "problems": _l("With problems"),
+    "full": _l("Almost full"),
+    "read_only": _l("Read only"),
+    "open": _l("Open to everyone"),
+}
+STATE_TEXT = {"ok": _l("In order"), "warn": _l("Almost full"), "bad": _l("It does not exist on the server")}
+DOTS = {"ok": "is-ok", "warn": "is-warn", "bad": "is-err"}
+# Lo que se cuenta como actividad dentro de una carpeta (la última, en la lista) y lo de la carpeta misma (su ficha)
+SHARE_ACTIONS = ("share_created", "share_updated", "share_deleted", "group_access_updated")
+STORY = 40
+# Lo que hizo quien sale en «Lo que ha pasado» («ana subió informe.pdf»); lo que no está aquí sale con su código
+ACTION_TEXT = {"upload": _l("uploaded"), "download": _l("downloaded"), "delete": _l("deleted"), "rename": _l("renamed"),
+               "move": _l("moved"), "copy": _l("copied"), "mkdir": _l("created the folder"), "edit": _l("edited"),
+               "restore": _l("restored"), "share_created": _l("created the shared folder"),
+               "share_updated": _l("changed the shared folder"), "group_access_updated": _l("changed who enters")}
+# La cronología común (admin/settings/_timeline.html): el icono de cada suceso
+ICONS = {"upload": "upload", "download": "download", "delete": "delete", "rename": "rename", "move": "rename",
+         "copy": "copy", "mkdir": "folder", "edit": "rename", "share_created": "plus", "share_updated": "settings",
+         "group_access_updated": "users", "restore": "restore"}
+
+
+def _usage_key(share: dict) -> dict:
+    """Lo que ``quota`` necesita para leer lo medido de una carpeta sin crear su root (que, en una ubicación remota,
+    podría conectar)."""
+    return {"where": f"{share.get('location', '')}:{share['path']}", "quota_mb": share.get("quota_mb", 0)}
+
+
+def where_of(cfg: dict, share: dict) -> dict:
+    """Dónde está: ``kind`` disk|location, su nombre, el icono de su tipo y la ruta tal como se enseña."""
+    loc = locations.find(cfg["storage"].get("locations", []), share.get("location", "")) if share.get("location") else None
+    schema = location_types.get(loc["type"]) if loc else None
+    return {"kind": "location" if loc else "disk", "label": (loc.get("label") or loc["uid"]) if loc else "",
+            "icon": (schema.icon if schema else "nas") if loc else "server",
+            "text": locations.where(cfg, share.get("location", ""), share["path"])}
+
+
+def row_of(cfg: dict, share: dict, last=None) -> dict:
+    """Una carpeta, lista para la página: dónde está, si existe, lo que ocupa frente a su cuota (``percent`` y
+    ``level`` ok|warn|over, o sin cuota), su estado (ok, warn casi llena, bad no existe) y lo último que pasó."""
+    exists = locations.local_exists(share.get("location", ""), share["path"])
+    key = _usage_key(share)
+    seen = quota.peek(key)
+    limit = quota.limit_bytes(key)
+    used = seen[0] if seen else None
+    percent = round(used * 100 / limit) if used is not None and limit else None
+    level = None
+    if percent is not None:
+        level = "over" if used > limit else "warn" if percent >= quota.warn_percent() else "ok"
+    missing = exists is False and not cfg["storage"].get("create_shares")
+    state = "bad" if missing else "warn" if level in ("warn", "over") else "ok"
+    return {"share": share, "where": where_of(cfg, share), "exists": exists, "missing": missing,
+            "used": used, "complete": seen[1] if seen else True, "limit": limit, "percent": percent, "level": level,
+            "state": state, "dot": DOTS[state], "state_text": STATE_TEXT[state],
+            "open": "*" in share.get("users", []), "read_only": bool(share.get("read_only")),
+            "last": {"ts": last["ts"], "user": last["username"], "uid": last["user_uid"], "action": last["action"]}
+            if last is not None else None}
+
+
+def rows(conn: Connection, cfg: dict) -> list[dict]:
+    """Todas las carpetas (:func:`row_of`), con lo último que pasó dentro de cada una (una consulta por carpeta)."""
+    shares = cfg["storage"]["shares"]
+    lasts = audit.last_under(conn, [f"{s['name']}:/" for s in shares])
+    return [row_of(cfg, s, lasts.get(f"{s['name']}:/")) for s in shares]
+
+
+def bucket_of(row: dict, key: str) -> bool:
+    return {"all": True, "problems": row["state"] == "bad", "full": row["level"] in ("warn", "over"),
+            "read_only": row["read_only"], "open": row["open"]}[key]
+
+
+def buckets(items: list[dict]) -> list[dict]:
+    """Los filtros con cuántas entran en cada uno (los vacíos, salvo «Todas», no se enseñan)."""
+    out = []
+    for key, label in BUCKETS.items():
+        n = sum(1 for r in items if bucket_of(r, key))
+        if n or key == "all":
+            out.append({"key": key, "label": label, "count": n})
+    return out
+
+
+def filtered(items: list[dict], show: str, query: str) -> list[dict]:
+    """Las del filtro ``show`` cuyo nombre, dirección, ruta o quién entra contiene ``query`` (sin acentos ni
+    mayúsculas; quién entra viene en cada fila como ``who_text``)."""
+    q = fold(query or "")
+    return [r for r in items if bucket_of(r, show if show in BUCKETS else "all")
+            and (not q or q in fold(" ".join(str(x) for x in (r["share"].get("label"), r["share"]["name"],
+                                                               r["where"]["text"], r.get("who_text", "")))))]
+
+
+def people_inside(conn: Connection, cfg: dict) -> int:
+    """Cuántas cuentas habilitadas entran en alguna carpeta compartida."""
+    shares = cfg["storage"]["shares"]
+    count = 0
+    for user in people.list_all(conn, status="active"):
+        name, groups = user["username"].lower(), storage.effective_groups(user)
+        if any(storage.share_access(s, name, groups) != "none" for s in shares):
+            count += 1
+    return count
+
+
+def band(items: list[dict], inside: int) -> dict:
+    """La banda: ``tone`` (bad si alguna no existe, warn si alguna está casi llena, ok; off sin ninguna), las cifras
+    y la primera con problemas (``first``), para «Ver la que falla»."""
+    if not items:
+        return {"tone": "off", "total": 0}
+    bad = [r for r in items if r["state"] == "bad"]
+    full = [r for r in items if r["level"] in ("warn", "over")]
+    on_disk = sum(1 for r in items if r["where"]["kind"] == "disk")
+    return {"tone": "bad" if bad else "warn" if full else "ok", "total": len(items), "bad": len(bad),
+            "full": len(full), "on_disk": on_disk, "elsewhere": len(items) - on_disk, "inside": inside,
+            "used": sum(r["used"] or 0 for r in items), "first": (bad or full or [None])[0]}
+
+
+def story(conn: Connection, cfg: dict, share: dict) -> list[dict]:
+    """«Lo que ha pasado» en la carpeta: lo último de la auditoría dentro de ella y en la carpeta misma (crearla,
+    cambiar quién entra), por días, para la cronología común (``admin/settings/_timeline.html``)."""
+    zone = zone_of(cfg)
+    groups: dict = {}
+    order = []
+    today = utcnow().astimezone(zone).date()
+    for row in audit.under(conn, f"{share['name']}:/", share["name"], STORY):
+        day = parse_iso(row["ts"]).astimezone(zone).date()
+        target = row["target"] or ""
+        item = {"kind": row["action"], "first": row["ts"], "last": row["ts"], "user": row["username"],
+                "uid": row["user_uid"], "path": target.partition(":/")[2] if ":/" in target else "",
+                "detail": row["detail"] or ""}
+        if day not in groups:
+            groups[day] = {"day": day.isoformat(), "today": day == today, "yesterday": (today - day).days == 1,
+                           "items": []}
+            order.append(day)
+        groups[day]["items"].append(item)
+    return [groups[d] for d in order]
+

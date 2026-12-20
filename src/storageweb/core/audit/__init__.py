@@ -93,6 +93,8 @@ last_of = repo.last_of
 last_on_targets = repo.last_on_targets
 count_on_targets = repo.count_on_targets
 on_targets = repo.on_targets
+last_under = repo.last_under
+under = repo.under
 touched_since = repo.touched_since
 by_others_in_roots = repo.by_others_in_roots
 

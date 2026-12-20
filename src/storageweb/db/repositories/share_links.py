@@ -152,6 +152,13 @@ def events_since(conn: Connection, uids: list[str], since_iso: str, events) -> l
                         f"AND event IN ({kinds}) AND at >= ?", (*uids, *events, since_iso)).fetchall()
 
 
+def all_events_since(conn: Connection, since_iso: str | None, limit: int) -> list:
+    """Lo que ha pasado con todos los enlaces desde ``since_iso`` (``None`` = desde siempre), lo más nuevo primero,
+    hasta ``limit`` (por el índice ``at``): la pestaña *Ahora* de *Acceso → Enlaces para compartir*."""
+    return conn.execute("SELECT link_uid, owner, owner_id, target, event, path, ip, detail, at FROM share_link_events "
+                        "WHERE at >= ? ORDER BY at DESC, id DESC LIMIT ?", (since_iso or "", limit)).fetchall()
+
+
 def update(conn: Connection, link_id: int, **fields) -> None:
     """Cambia cuánto dura, el límite de descargas, la contraseña (su hash) o el mensaje de un enlace."""
     update_row(conn, "share_links", link_id, fields, {"expires_at", "max_downloads", "password_hash", "note"})

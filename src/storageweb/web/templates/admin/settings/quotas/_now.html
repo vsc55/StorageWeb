@@ -1,0 +1,55 @@
+{# Acceso → Cuotas, pestaña Ahora: solo datos (core/home_folders.quota_overview), sin recorrer nada: cómo de llenas
+   están las personales con cuota, las que pasan del aviso (personales y compartidas), de dónde sale la cuota de cada
+   persona —la suya, la de sus grupos, la de todos— y «Probar con una persona» (?who=, un formulario de fuera: el de
+   ajustes no se puede anidar) #}
+{% set q = quotas_now %}
+<div class="stack">
+  <div class="signin-cols">
+    <section class="card stack" aria-labelledby="q-hist-title">
+      <h3 class="card-title" id="q-hist-title">{{ _("How full they are") }} <small class="muted">{{ ngettext("%(num)s personal folder with a quota, measured", "%(num)s personal folders with a quota, measured", q.measured) }}</small></h3>
+      {% if q.measured %}
+      <ul class="quota-hist">
+        {% for b in q.histogram %}
+        <li><span class="small muted">{{ b.label }}</span>
+          <span class="loc-mini-bar{% if b.tone != 'ok' %} is-{{ 'err' if b.tone == 'over' else 'warn' }}{% endif %}" aria-hidden="true"><span data-percent="{{ b.height }}"></span></span>
+          <span class="small">{{ b.count }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="muted small">{{ _("Nothing measured yet: the task «Quota usage» measures them.") }}</p>{% endif %}
+    </section>
+    <section class="card stack" aria-labelledby="q-over-title">
+      <h3 class="card-title" id="q-over-title">{{ _("Above the warning") }} <small class="muted">{{ _("from %(percent)s %%", percent=warn_percent) }}</small></h3>
+      {% for o in q.over %}
+      <div class="homes-row"><span class="tab-state is-{{ 'err' if o.level == 'over' else 'warn' }}" aria-hidden="true"></span>
+        {% if o.kind == 'home' %}<a href="{{ url_for('admin.user_edit', user_uid=o.uid) }}">{{ o.label }}</a> <span class="muted small">· {{ _("personal") }}</span>
+        {% else %}<a href="{{ url_for('access.folder', name=o.name, ftab='settings') }}">{{ o.label }}</a> <span class="muted small">· {{ _("shared") }}</span>{% endif %}
+        <span class="small muted homes-row-end">{{ _("%(used)s of %(limit)s", used=o.used|filesize, limit=o.limit|filesize) }}</span></div>
+      {% else %}<p class="muted small">{{ _("None: every folder is below the warning.") }}</p>{% endfor %}
+    </section>
+  </div>
+
+  <section class="card stack" aria-labelledby="q-chain-title">
+    <h3 class="card-title" id="q-chain-title">{{ _("Where the quota of each person comes from") }}</h3>
+    <ol class="quota-chain">
+      <li><span class="small muted">{{ _("1 · Their own") }}</span><strong>{{ _("If one is set by hand") }}</strong>
+        <span class="small muted">{{ ngettext("%(num)s person", "%(num)s people", q.own|length) }}</span></li>
+      <li><span class="small muted">{{ _("2 · The one of their groups") }}</span><strong>{{ _("The largest of their groups") }}</strong>
+        <span class="small muted">{{ _("0 in a group = no limit") }} · {{ ngettext("%(num)s group", "%(num)s groups", q.groups|length) }}</span></li>
+      <li><span class="small muted">{{ _("3 · The one of everyone") }}</span><strong>{% if q.default_mb %}{{ (q.default_mb * 1048576)|filesize }}{% else %}{{ _("No limit") }}{% endif %}</strong>
+        <span class="small muted">{{ ngettext("%(num)s person has it", "%(num)s people have it", q.default_using) }}</span></li>
+    </ol>
+    <div class="quota-try">
+      <input type="search" name="who" form="quota-try" value="{{ quota_query }}" placeholder="{{ _('Try with a person: which quota and why?') }}" aria-label="{{ _('Try with a person') }}">
+      <button class="btn" type="submit" form="quota-try">{{ _("Try") }}</button>
+    </div>
+    {% if quota_tried %}
+    <p class="small quota-try-result" role="status">
+      {%- if not quota_tried.user %}{{ _("Nobody matches «%(text)s».", text=quota_query) }}
+      {%- else %}<strong>{{ quota_tried.user|shown_name }}</strong>:
+        {% if quota_tried.quota.mb %}{{ (quota_tried.quota.mb * 1048576)|filesize }}{% else %}{{ _("no limit") }}{% endif %} ·
+        {%- if quota_tried.quota.source == 'own' %} {{ _("their own, set by hand") }}
+        {%- elif quota_tried.quota.source == 'group' %} {{ _("the one of the group «%(group)s»", group=quota_tried.group_label) }}
+        {%- else %} {{ _("the one of everyone") }}{% endif %}{% endif %}</p>
+    {% endif %}
+  </section>
+</div>

@@ -24,8 +24,8 @@ from ..i18n import _
 from ..settings import store
 from ..settings.defaults import PERMISSIONS
 from ..text import slug
-from . import named
-from .permissions import ADMIN, NONE, ROLE_LABELS, USER, role_permissions
+from . import alerts, named
+from .permissions import ADMIN, NONE, ROLE_LABELS, USER, default_role, permissions_for, role_permissions
 from ..settings.errors import UserError
 
 BUILTIN = (ADMIN, USER, NONE)
@@ -160,3 +160,36 @@ def delete(conn: Connection, key: str, username: str | None = None) -> dict:
 
 def usage(conn: Connection, key: str) -> dict:
     return repo.usage(conn, key)
+
+
+def band(conn: Connection, cfg: dict, roles: list[dict]) -> dict:
+    """La banda de *Acceso → Roles* (las dos vistas): cuántos, el de las cuentas nuevas, cuántas personas no pueden
+    hacer nada con los archivos y los propios que no tiene nadie; naranja si las cuentas nuevas son administradoras
+    (lo dice también *Estado de la seguridad*)."""
+    from . import people  # noqa: PLC0415 (people importa este módulo a través de permissions)
+    key = default_role(cfg)
+    nothing = sum(1 for u in people.list_all(conn, status="active") if not permissions_for(u, cfg))
+    unused = [r for r in roles if not r["builtin"] and not r["users"] and not r["groups"]]
+    return {"tone": "warn" if key == ADMIN else "ok", "total": len(roles), "default": key,
+            "default_admin": key == ADMIN, "nothing": nothing, "unused": len(unused)}
+
+
+@alerts.source("roles", order=66)
+def _alerts(ctx: alerts.Context) -> list[dict]:
+    """Las cuentas nuevas reciben el rol Administrador: lo que pone en naranja la banda de *Acceso → Roles*."""
+    if (ctx.cfg.get("permissions") or {}).get("default_role") != ADMIN:
+        return []
+    return [alerts.alert("info", "default_role_admin", _("New accounts are administrators"),
+                         _("Everyone who gets an account can do everything, also the administration."), "permissions",
+                         _("Change it"), mark=True)]
+
+
+def compare(roles: list[dict], key: str, other: str) -> dict | None:
+    """«Comparar»: los permisos de ``key`` y de ``other`` lado a lado (``rows``: permiso, si lo tiene cada uno)."""
+    by = {r["key"]: r for r in roles}
+    if key not in by or other not in by or key == other:
+        return None
+    mine, theirs = set(by[key]["permissions"]), set(by[other]["permissions"])
+    rows = [{"key": p, "mine": p in mine, "theirs": p in theirs} for p in PERMISSIONS]
+    return {"other": by[other], "rows": rows, "only_mine": sum(1 for r in rows if r["mine"] and not r["theirs"]),
+            "only_theirs": sum(1 for r in rows if r["theirs"] and not r["mine"])}

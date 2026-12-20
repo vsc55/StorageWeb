@@ -13,10 +13,10 @@ from __future__ import annotations
 
 import copy
 
-from ..i18n import _, _l
-from . import locations, named
-from .alerts import alert, source
-from ..settings.errors import UserError
+from ...i18n import _, _l
+from .. import locations, named
+from ..alerts import alert, source
+from ...settings.errors import UserError
 
 ENTRY_KINDS = ("all", "user", "group")
 ENTRY_LEVELS = ("write", "read")

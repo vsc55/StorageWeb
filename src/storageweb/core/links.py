@@ -49,6 +49,7 @@ count_upload = repo.count_upload
 downloads_by_link = repo.downloads_by_link
 owner_counts = repo.owner_counts
 expiring = repo.expiring                  # los que caducan pronto (el aviso a su dueño)
+all_events_since = repo.all_events_since   # todos, de un periodo (Ahora)
 last_visit = repo.last_visit              # la última entrada por un enlace público (Mantenimiento → Servicios)
 
 

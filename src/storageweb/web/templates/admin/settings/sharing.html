@@ -3,10 +3,16 @@
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock, kept_in_db with context %}
 {% from "links/_filter.html" import link_filter, deleted_table, link_state, link_kind, link_expires, link_uses, link_visits, revoke_link with context %}
 {% block section %}
-{# Acceso → Enlaces para compartir: los ajustes y todos los enlaces de todos, para revocarlos #}
+{# Acceso → Enlaces para compartir: la banda (sharing/_band.html) y tres pestañas (admin/forms.js): Ahora (solo datos
+   del periodo: core/link_page), Enlaces (todos los de todos, para quitarlos) y Ajustes (el formulario, con cuánto se
+   guardan: un solo formulario, para que guardar uno no borre las casillas del otro) #}
 {% set sh = cfg.sharing %}
-{# Una pestaña por sección (admin/forms.js): todos los enlaces y los ajustes (el formulario) #}
+{% include "admin/settings/sharing/_band.html" %}
 <div class="js-tabs">
+<fieldset class="tab-panel"{% if link_band.tone == 'warn' %} data-tab-state="warn" data-tab-state-text="{{ ngettext('%(num)s wrong password today', '%(num)s wrong passwords today', link_band.failed_today) }}"{% endif %}>
+  <legend>{{ _("Now") }}</legend>
+  {% include "admin/settings/sharing/_now.html" %}
+</fieldset>
 <fieldset class="tab-panel">
   <legend>{{ _("Links") }}</legend>
 <div class="card stack">

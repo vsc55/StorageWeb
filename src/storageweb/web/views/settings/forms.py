@@ -13,7 +13,7 @@ from ....settings import PERMISSIONS, ROLES, ConfigError, fields, get_path, mask
 from ....settings import store as settings_store
 from ... import nav
 from ...context import boot_config, external_url, get_db, invalidate_settings, maintenance_state, runtime, settings
-from ...forms import next_url
+from ...forms import next_url, remembered
 from ...guards import admin_required, audit_event, wants_json
 from ..links import listing_context as link_listing
 from . import access_forms, auth_forms, bp, security_forms, system_forms
@@ -195,9 +195,17 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
     if section == "sharing":
         rows, extra = link_listing(_share_rows(links.all_links(get_db())), "admin_links_show")
         ctx.update(share_links=rows, **extra)
+        from ....core import link_page, periods  # noqa: PLC0415
+        period = remembered("lperiod", "links_period", list(link_page.PERIODS), "7d")
+        ctx.update(link_band=link_page.band(get_db(), cfg), link_now=link_page.now(get_db(), cfg, period),
+                   link_period_labels={k: periods.LABELS[k] for k in link_page.PERIODS}, period_labels=periods.LABELS,
+                   link_series=link_page.SERIES_LABELS, link_icons=link_page.ICONS, link_event_labels=links.EVENT_LABELS)
     if section == "trash":
         from .trash_page import context as trash_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(trash_context(cfg))
+    if section in ("storage", "quotas"):
+        from .homes_page import context as homes_context  # noqa: PLC0415 (importa este paquete)
+        ctx.update(homes_context(section, cfg))
     if section == "preview":
         from .preview_page import context as preview_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(preview_context(cfg))

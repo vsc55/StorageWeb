@@ -6,11 +6,24 @@
 {% from "_forms.html" import post_button with context %}
 
 {# La cabecera de las dos vistas: título, resumen, vista y «Nuevo rol» #}
+{% from "admin/settings/_macros.html" import status_band %}
 {% macro page_head(view) -%}
 {% set summary %}{{ ngettext("%(num)s role", "%(num)s roles", counts.all) }} · {{ ngettext("%(num)s of your own", "%(num)s of your own", counts.custom) }}
   · {{ _("new accounts: %(role)s", role=role_label(default_key)) }}{% endset %}
 {% call panels.page_head(_("Roles"), summary, panels.view_switch(view, _('Roles view'), ('roles.list_view', 'roles.panel_view'))) %}
   <a class="btn btn-primary" href="{{ url_for('roles.new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New role") }}</a>
+{% endcall %}
+{{ band(roles_band) }}
+{%- endmacro %}
+
+{# La banda (core/roles.band): cuántos, el de las cuentas nuevas, quién no puede hacer nada con los archivos y los
+   propios que no tiene nadie; naranja si las cuentas nuevas son administradoras #}
+{% macro band(b) -%}
+{% call status_band('roles-band', b.tone) %}
+  <strong>{{ ngettext("%(num)s role", "%(num)s roles", b.total) }} · {{ _("new accounts get «%(role)s»", role=role_label(b.default)) }}</strong>
+  <span class="muted">
+    {%- if b.nothing %} · {{ ngettext("%(num)s person can do nothing with the files", "%(num)s people can do nothing with the files", b.nothing) }}{% endif %}
+    {%- if b.unused %} · {{ ngettext("%(num)s role of your own that nobody has", "%(num)s roles of your own that nobody has", b.unused) }}{% endif %}</span>
 {% endcall %}
 {%- endmacro %}
 
@@ -72,18 +85,26 @@
 
 {# Los permisos: los bloqueados por config.json o el entorno, desactivados; ``fixed``: todos (Administrador y Sin
    permisos, que no se cambian) #}
+{# Los permisos por tema (core/permissions.PERMISSION_GROUPS), cada uno con lo que hace: una tarjeta por tema, una
+   fila con su interruptor por permiso. ``fixed``: los de Administrador y Sin permisos, que no se cambian #}
 {% macro perm_fields(form, locked, fixed=False, title=None) -%}
-<div class="card">
 <fieldset class="plain-fieldset role-perms">
-  <legend class="{{ 'card-title' if title else 'label-row' }}">{{ title or _("It can") }}</legend>
-  <div class="checks">
-    {% for p in permissions %}
-    <label class="check"><input type="checkbox" name="permissions" value="{{ p }}" {% if p in form.permissions %}checked{% endif %}{% if p in locked or fixed %} disabled{% endif %}> {{ PERMISSION_LABELS[p] }}{% if p in locked %} <span class="badge" title="{{ _('Set in config.json or an environment variable: it cannot be changed from the web.') }}">{{ _("locked") }}</span>{% endif %}</label>
+  <legend class="{{ 'card-title' if title else 'sr-only' }}">{{ title or _("It can") }}</legend>
+  <div class="role-perm-groups">
+    {% for key, label, icon, keys in PERMISSION_GROUPS %}
+    <div class="card role-perm-group">
+      <h3 class="role-perm-head"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ label }}</h3>
+      {% for p in keys %}
+      <label class="check"><input type="checkbox" name="permissions" value="{{ p }}" {% if p in form.permissions %}checked{% endif %}{% if p in locked or fixed %} disabled{% endif %}>
+        <span><strong>{{ PERMISSION_LABELS[p] }}</strong>{% if p in locked %} <span class="badge" title="{{ _('Set in config.json or an environment variable: it cannot be changed from the web.') }}">{{ _("locked") }}</span>{% endif %}
+          <small class="muted">{{ PERMISSION_HELP[p] }}</small></span></label>
+      {% endfor %}
+    </div>
     {% endfor %}
   </div>
-  <small class="muted">{{ _("In read-only folders only downloading and sharing to download are allowed, whatever the role says.") }}</small>
+  <p class="row-note small muted"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-shield"></use></svg>{{ _("In read-only folders only downloading and sharing to download are allowed, whatever the role says.") }}
+    <a href="{{ url_for('access.folders') }}">{{ _("Shared folders") }}</a></p>
 </fieldset>
-</div>
 {%- endmacro %}
 
 {# La ficha completa de un rol (admin/roles/form.html): el propio (nombre, descripción y permisos) o Usuario (solo

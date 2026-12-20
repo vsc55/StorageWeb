@@ -35,6 +35,9 @@ JS_MESSAGES = [
     N_("no pattern hides it"),
     N_("inside %(folder)s, hidden by %(pattern)s"),
     N_("by %(pattern)s"),
+    # La matriz de accesos (admin/matrix.js): el nivel de cada celda
+    N_("Read"),
+    N_("Write"),
     # La lista de carpetas permitidas del servidor (admin/allowed-folders.js)
     N_("In use: %(num)s"),
     N_("unused"),

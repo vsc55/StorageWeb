@@ -18,6 +18,7 @@ from .roots import (  # noqa: F401
     home_owner,
     home_path_for,
     home_quota_mb,
+    home_quota_source,
     home_template_of,
     make_root,
     RootNotFound,

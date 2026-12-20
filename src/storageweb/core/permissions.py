@@ -25,8 +25,25 @@ PERMISSION_LABELS = {
     "quarantine": _l("Download what is in quarantine, to analyse it (administrators)"),
 }
 QUARANTINE = "quarantine"
+# Los permisos por tema, con lo que hace cada uno (la ficha de un rol, Acceso → Roles)
+PERMISSION_GROUPS = (("files", _l("Files"), "folder", ("download", "upload", "mkdir", "rename", "delete", "edit")),
+                     ("share", _l("Sharing"), "link", ("share",)),
+                     ("trash", _l("Trash"), "delete", ("trash",)),
+                     ("integrity", _l("Integrity"), "shield", ("quarantine",)))
+PERMISSION_HELP = {
+    "download": _l("open files and download them"),
+    "upload": _l("files and folders, also by the network drive"),
+    "mkdir": _l("new folders where it can write"),
+    "rename": _l("and move inside what it can write"),
+    "delete": _l("what is deleted goes to the trash, if it is on"),
+    "edit": _l("text files, in the browser"),
+    "share": _l("links for people without an account and drop boxes"),
+    "trash": _l("its own deletions, to restore them"),
+    "quarantine": _l("to analyse what Integrity has blocked"),
+}
 ADMIN_PERMISSIONS = frozenset(p for p in PERMISSIONS if p not in BY_ROLE_ONLY)   # lo que da ser administrador
-assert set(ROLE_LABELS) == set(ROLES) and set(PERMISSION_LABELS) == set(PERMISSIONS)
+assert set(ROLE_LABELS) == set(ROLES) and set(PERMISSION_LABELS) == set(PERMISSIONS) == set(PERMISSION_HELP)
+assert sorted(p for g in PERMISSION_GROUPS for p in g[3]) == sorted(PERMISSIONS)
 
 
 class WithoutAdmin(dict):

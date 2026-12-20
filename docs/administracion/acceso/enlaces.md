@@ -4,6 +4,19 @@ Un enlace (`/s/<token>`) deja a alguien **sin cuenta** descargar un archivo o un
 carpeta (un **buzón**), sin ver nada más. Cómo se crea y se usa está en la guía:
 [Compartir con un enlace](../../uso/compartir.md). Aquí, lo que controla el administrador.
 
+## La página
+
+*Acceso → Enlaces para compartir* tiene arriba una **banda** con cuántos enlaces funcionan, los que caducan esta semana,
+los buzones, las descargas de 14 días y las contraseñas fallidas de hoy (en naranja si un enlace recibe varias seguidas
+en 24 horas; en gris con los enlaces apagados). Debajo, tres pestañas:
+
+- **Ahora** (solo datos del periodo: 24 horas, 7 o 30 días, que se recuerda): los activos (con cuántos son buzones y
+  cuántos llevan contraseña), las descargas, las subidas a buzones y las contraseñas fallidas; lo de cada día (o cada
+  hora) por serie —descargas, aperturas, subidas, rechazadas o contraseña mal—; los que más se usan y lo que ha pasado
+  (creados, quitados, descargas, subidas, contraseñas mal), cada uno con un enlace a su actividad.
+- **Enlaces**: todos los de todos, para quitar el que haga falta (abajo).
+- **Ajustes**: los de abajo y cuánto se guardan.
+
 ## Ajustes y todos los enlaces
 
 *Acceso → Enlaces para compartir* (`sharing.*`) decide si se pueden compartir archivos y carpetas con gente sin
@@ -17,7 +30,7 @@ Cada enlace funciona con los permisos **de ahora** de quien lo creó: si se desa
 o el permiso, deja de funcionar al momento. Sigue al archivo si se renombra o se mueve desde StorageWeb y se borra
 con él. Los de cada persona están en *Mi perfil → Enlaces*.
 
-![Acceso → Enlaces para compartir: los ajustes y los enlaces de todos, para quitarlos](../../img/admin/compartir.webp)
+![Acceso → Enlaces para compartir, pestaña Ahora: cifras, lo de cada día, los que más se usan y lo que ha pasado](../../img/admin/compartir.webp)
 
 ## Actividad de cada enlace
 

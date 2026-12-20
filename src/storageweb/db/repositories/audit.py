@@ -748,6 +748,35 @@ def last_on_targets(conn: Connection, targets, actions, user_uid: str | None = N
     return rows
 
 
+def _under(prefix: str) -> tuple[str, str]:
+    """El intervalo de ``target`` de lo que hay bajo ``prefix`` (``proyectos:/``): ``[prefix, prefix con su último
+    carácter siguiente)``, que el índice ``(target, ts)`` recorre sin leer la tabla."""
+    return prefix, prefix[:-1] + chr(ord(prefix[-1]) + 1)
+
+
+def last_under(conn: Connection, prefixes) -> dict[str, sqlite3.Row]:
+    """La última fila de la auditoría bajo cada uno de ``prefixes`` (``<raíz>:/``: lo último que pasó dentro de una
+    carpeta compartida), con quién y qué: ``{prefijo: fila (target, ts, username, user_uid, action)}``. Una consulta
+    por prefijo, por el índice ``(target, ts)``."""
+    out = {}
+    for prefix in prefixes:
+        low, high = _under(prefix)
+        row = conn.execute("SELECT target, ts, username, user_uid, action FROM audit_log INDEXED BY idx_audit_target_ts "
+                           "WHERE target >= ? AND target < ? ORDER BY ts DESC LIMIT 1", (low, high)).fetchone()
+        if row is not None:
+            out[prefix] = row
+    return out
+
+
+def under(conn: Connection, prefix: str, exact: str = "", limit: int = 50) -> list:
+    """Lo último bajo ``prefix`` (``<raíz>:/``) y lo que tiene ``exact`` por destino (la carpeta misma: crearla,
+    cambiarla), lo más reciente primero, hasta ``limit``: filas ``(target, ts, username, user_uid, action, detail)``."""
+    low, high = _under(prefix)
+    return conn.execute("SELECT target, ts, username, user_uid, action, detail FROM audit_log "
+                        "WHERE (target >= ? AND target < ?) OR target = ? ORDER BY ts DESC, id DESC LIMIT ?",
+                        (low, high, exact, limit)).fetchall()
+
+
 def on_targets(conn: Connection, targets, actions, limit: int = 50, user_uid: str | None = None) -> list:
     """Las ``actions`` sobre ``targets`` (``<raíz>:/<ruta>``), la más reciente primero, hasta ``limit``; con
     ``user_uid``, solo las de esa cuenta (la historia de un archivo en el explorador). Filas ``(target, ts, username,

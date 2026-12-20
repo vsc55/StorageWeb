@@ -79,6 +79,11 @@ def configure(refresh_minutes: int, warn_percent: int = WARN_PERCENT) -> None:
     _warn_percent = int(warn_percent or WARN_PERCENT)
 
 
+def warn_percent() -> int:
+    """Desde qué porcentaje de la cuota se avisa (``storage.quota_warn_percent``, aplicado por :func:`configure`)."""
+    return _warn_percent
+
+
 def _key(root: dict) -> str:
     return str(root.get("where") or f"{root.get('location', '')}:{root.get('path')}")
 

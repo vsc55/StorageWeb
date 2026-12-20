@@ -1,0 +1,62 @@
+/* Acceso → Carpetas compartidas (admin/access/*.html, admin/groups/matrix.html): la banda y la cabecera de sus dos
+   vistas; la Lista (filtros, búsqueda y una fila por carpeta en rejilla: la carpeta y dónde está, quién entra, el
+   espacio, lo último que pasó); la Matriz (su barra de filtros y las celdas como botones, admin/matrix.js) y la ficha
+   de una carpeta, que usa las piezas de la de una ubicación (.loc-page, .loc-head, .loc-tabs: 26-ubicaciones.css). */
+
+/* El punto de estado fuera de las pestañas (la fila de la lista, la cabecera de la matriz), como .tab-state */
+.share-row .tab-state, .matrix-col .tab-state { display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+  flex: none; background: var(--line); vertical-align: middle; margin-right: 6px; }
+.share-row .tab-state.is-ok, .matrix-col .tab-state.is-ok { background: var(--ok-dot); }
+.share-row .tab-state.is-warn, .matrix-col .tab-state.is-warn { background: var(--warn-bar); }
+.share-row .tab-state.is-err, .matrix-col .tab-state.is-err { background: var(--danger); }
+
+/* Lista: los filtros (?show=) y la búsqueda */
+.share-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 0 10px; }
+.share-buckets { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 auto; }
+.share-bucket { display: inline-flex; align-items: center; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px;
+  font-size: 13px; color: var(--fg); text-decoration: none; }
+.share-bucket:hover { border-color: var(--primary); text-decoration: none; }
+.share-bucket.active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-ink); font-weight: 600; }
+.share-search input { width: 280px; max-width: 100%; }
+
+/* Lista: una fila por carpeta, en rejilla (la cabecera, .is-head, con los mismos huecos) */
+.share-list { display: flex; flex-direction: column; gap: 8px; }
+.share-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.5fr) 190px 150px 16px; gap: 16px;
+  align-items: center; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+  color: var(--fg); text-decoration: none; }
+a.share-row:hover { border-color: var(--primary); text-decoration: none; }
+.share-row:target { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-soft); }
+.share-row.is-bad { border-color: var(--danger-line); background: color-mix(in srgb, var(--err-bg) 45%, var(--surface)); }
+.share-row.is-head { padding-top: 0; padding-bottom: 0; border: 0; background: none; font-size: 12px; color: var(--muted); }
+.share-row.row-empty { display: block; text-align: center; }
+.share-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.share-name { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.share-where { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.share-where code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; }
+.share-who { display: flex; flex-wrap: wrap; gap: 6px; }
+.share-space { display: flex; flex-direction: column; min-width: 0; }
+.share-space .loc-mini-bar { margin: 0 0 4px; }
+.loc-mini-bar.is-warn > span { background: var(--warn-bar); }
+.loc-mini-bar.is-err > span { background: var(--danger); }
+@media (max-width: 1100px) {
+  .share-row { grid-template-columns: minmax(0, 1fr) 16px; }
+  .share-row > :not(.share-main):not(svg) { grid-column: 1; }
+  .share-row.is-head { display: none; }
+}
+
+/* Matriz: la barra (leyenda, «Solo grupos con algún acceso», filtrar) y las celdas como botones */
+.matrix-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 14px 0 10px; }
+.matrix-bar .matrix-legend { margin: 0; flex: 1 1 auto; }
+.matrix-bar .matrix-only { width: auto; }
+.matrix-filter { width: 240px; max-width: 100%; }
+.matrix-col a { color: var(--fg); font-weight: 600; text-decoration: none; }
+.matrix-col a:hover { color: var(--primary); }
+.matrix-btn { min-width: 110px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); font: inherit; font-size: 13px;
+  cursor: pointer; }
+.matrix-btn.access-none { background: none; color: var(--muted); border-style: dashed; font-weight: 400; }
+.matrix-btn.changed { box-shadow: 0 0 0 2px var(--warn-bar); }
+.matrix-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* La ficha: la carpeta con su color en la cabecera */
+.share-page { margin-top: 16px; }
+.share-tag { color: #d4a017; }

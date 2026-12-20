@@ -1,6 +1,34 @@
 # Carpetas compartidas
 
-*Acceso → Carpetas compartidas* muestra cada carpeta con quién entra y con qué permiso, y avisa si la ruta no existe en el servidor. En la ficha de cada carpeta se cambian el nombre, la etiqueta, la ruta y *Solo lectura para todos*, y se da o se quita el acceso a **todos los usuarios**, a un **usuario** o a un **grupo**, cada uno con *Lectura y escritura* o *Solo lectura*. Quitar una carpeta no borra sus archivos. La *Matriz de accesos* es la misma información vista por grupos.
+*Acceso → Carpetas compartidas* tiene arriba una **banda** que dice cómo están todas en una línea: cuántas hay, la
+que no existe en el servidor (en rojo, con *Ver la que falla*) o la que se está llenando (en naranja), cuántas están en
+el disco del servidor y cuántas en ubicaciones, lo que ocupan y cuántas personas entran en alguna. Debajo, dos vistas,
+que se eligen arriba y se recuerdan:
+
+- **Lista**: una fila por carpeta con su punto (verde, naranja si pasa del aviso de su cuota, rojo si no existe), dónde
+  está (el disco del servidor o la ubicación, con su icono, y la ruta), quién entra y con qué nivel, lo que ocupa frente
+  a su cuota (lo último medido: la página no recorre las carpetas) y lo último que pasó dentro, con quién. Encima, los
+  filtros *Todas*, *Con problemas*, *Casi llenas*, *Solo lectura* y *Abiertas a todos* (salen los que tienen alguna;
+  el elegido se recuerda) y una búsqueda por nombre, dirección, ruta o quién entra.
+- **Matriz**: la misma información vista por grupos: una fila por grupo y una columna por carpeta (con su punto y dónde
+  está). Cada celda es un botón que pasa por *—*, *Lectura* y *Escritura* (en una carpeta de solo lectura, sin
+  *Escritura*); lo cambiado queda marcado hasta guardar con la barra de siempre. Arriba, filtrar grupos o carpetas y
+  *Solo grupos con algún acceso*. Ver también [Grupos](../personas/grupos.md).
+
+Al pulsar una carpeta se abre su **ficha**, como la de una [ubicación](../sistema/ubicaciones.md): todas las carpetas a
+la izquierda, con su punto, y la ficha a lo ancho, con su cabecera (*Abrir* en el explorador, *Clonar* —la misma
+carpeta con otro nombre y otra dirección, para cambiar la ruta— y *Quitar*, que no borra sus archivos) y cinco pestañas:
+
+- **Resumen**: el espacio frente a su cuota, cuántas personas entran (con escritura y solo lectura), lo último que pasó
+  dentro, y en una tarjeta dónde está, si es de solo lectura, si está abierta a todos, si tiene papelera y quién entra.
+- **Quién entra**: abajo.
+- **Dónde está**: la etiqueta, el nombre de la dirección (`/f/<nombre>`), dónde viven sus archivos (el disco del
+  servidor o una ubicación) y la ruta; en rojo si no existe.
+- **Ajustes**: *Solo lectura para todos*, la papelera de esta carpeta y su cuota (con lo que ocupa ahora).
+- **Lo que ha pasado**: lo último de la [auditoría](../seguridad/auditoria.md) dentro de la carpeta y en la carpeta
+  misma (crearla, cambiar quién entra), por días.
+
+Una carpeta nueva tiene solo *Quién entra*, *Dónde está* y *Ajustes*, y se crea al guardar. Guardar deja en su ficha.
 
 ![Acceso → Carpetas compartidas: cada carpeta con quién entra y con qué permiso](../../img/admin/carpetas.webp)
 
@@ -8,7 +36,7 @@
 
 ## Quién entra y con qué permiso
 
-En la ficha de la carpeta, la tarjeta **Quién entra**:
+En la ficha de la carpeta, la pestaña **Quién entra**:
 
 - **Un solo buscador** para grupos y personas, por nombre, usuario, descripción o correo, sin tildes ni mayúsculas: no hay que elegir antes si es un grupo o un usuario. Cada resultado lleva su avatar, cuántos miembros tiene o su correo, y si ya entra (sale marcado y no se puede elegir otra vez) o está deshabilitado (un grupo o una cuenta deshabilitados no dan acceso). Con un proveedor con directorio (Entra ID), también salen los grupos del directorio que aún no están en StorageWeb, y un Object ID escrito tal cual se puede añadir como grupo.
 - Lo elegido entra en la tabla **al momento**, marcado *nuevo · sin guardar*, con el permiso que se haya elegido al lado del buscador; se aplica al guardar (*Descartar* lo quita).

@@ -2,30 +2,64 @@
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock with context %}
 {% from "admin/_page.html" import location_options with context %}
 {% block section %}
-{# Acceso → Carpetas personales: dónde viven y cómo se crean (las cuotas, en Cuotas) #}
+{# Acceso → Carpetas personales: la banda (homes/_band.html) y cuatro pestañas: Ahora (solo datos: core/home_folders,
+   sin recorrer ninguna carpeta), Dónde viven (el disco o una ubicación y la plantilla de cada sitio), Cómo se crean y
+   Propias (las de ruta propia, fuera de la plantilla). Las cuotas, en Cuotas #}
 {% set st = cfg.storage %}
+{% include "admin/settings/homes/_band.html" %}
 {{ form_start() }}
-  <div class="card form-grid">
-    <label class="span2{{ err_class('storage.home_location') }}"><span class="label-row">{{ _("Where personal folders live") }} {{ origin('storage.home_location') }}</span>
-      <select{{ lock('storage.home_location') }} name="home_location">
-        <option value="">{{ _("Disk of the server") }}</option>
-        {{ location_options(st.locations, st.home_location) }}
-      </select>
-      <small class="muted">{% if st.locations %}{{ _("In a storage location the template is a folder inside it, for example homes/{username}.") }}
-        <a href="{{ url_for('locations.index') }}">{{ _("Storage locations") }}</a>
-        {% else %}{{ _("Mounted folders (NFS, SMB, rclone) are on the disk. For S3 or SMB without mounting,") }} <a href="{{ url_for('locations.index') }}">{{ _("add a storage location") }}</a>.{% endif %}</small>
-      {{ field_error('storage.home_location') }}</label>
-    {# Una plantilla por sitio: la del disco del servidor y la de dentro de la ubicación; se ve la de lo elegido arriba
-       (08-ajustes-campos.css, :has). Las dos se guardan: cambiar de sitio no pierde la otra #}
-    <label class="span2 home-for-disk{{ err_class('storage.home_template') }}"><span class="label-row">{{ _("Personal folder template") }} {{ origin('storage.home_template') }}</span>
-      <input{{ lock('storage.home_template') }} type="text" name="home_template" value="{{ st.home_template }}" class="mono">
-      <small class="muted">{{ _("Path on the disk of the server. Must contain {username}, which is replaced by the user name.") }}</small>
-      {{ field_error('storage.home_template') }}</label>
-    <label class="span2 home-for-location{{ err_class('storage.home_location_template') }}"><span class="label-row">{{ _("Template inside the location") }} {{ origin('storage.home_location_template') }}</span>
-      <input{{ lock('storage.home_location_template') }} type="text" name="home_location_template" value="{{ st.home_location_template }}" class="mono" placeholder="homes/{username}">
-      <small class="muted">{{ _("Folder inside the storage location, relative to it (for example homes/{username}). Must contain {username}.") }}</small>
-      {{ field_error('storage.home_location_template') }}</label>
-    <label class="check"><input{{ lock('storage.create_home') }} type="checkbox" name="create_home" {% if st.create_home %}checked{% endif %}> {{ _("Create the personal folder on first access") }} {{ origin('storage.create_home') }}</label>
+  <div class="js-tabs">
+  <fieldset class="tab-panel">
+    <legend>{{ _("Now") }}</legend>
+    {% include "admin/settings/homes/_now.html" %}
+  </fieldset>
+
+  <fieldset class="tab-panel">
+    <legend>{{ _("Where they live") }}</legend>
+    <div class="card form-grid">
+      <label class="span2{{ err_class('storage.home_location') }}"><span class="label-row">{{ _("Where personal folders live") }} {{ origin('storage.home_location') }}</span>
+        <select{{ lock('storage.home_location') }} name="home_location">
+          <option value="">{{ _("Disk of the server") }}</option>
+          {{ location_options(st.locations, st.home_location) }}
+        </select>
+        <small class="muted">{% if st.locations %}{{ _("In a storage location the template is a folder inside it, for example homes/{username}.") }}
+          <a href="{{ url_for('locations.index') }}">{{ _("Storage locations") }}</a>
+          {% else %}{{ _("Mounted folders (NFS, SMB, rclone) are on the disk. For S3 or SMB without mounting,") }} <a href="{{ url_for('locations.index') }}">{{ _("add a storage location") }}</a>.{% endif %}</small>
+        {{ field_error('storage.home_location') }}</label>
+      {# Una plantilla por sitio: la del disco del servidor y la de dentro de la ubicación; se ve la de lo elegido arriba
+         (08-ajustes-campos.css, :has). Las dos se guardan: cambiar de sitio no pierde la otra #}
+      <label class="span2 home-for-disk{{ err_class('storage.home_template') }}"><span class="label-row">{{ _("Personal folder template") }} {{ origin('storage.home_template') }}</span>
+        <input{{ lock('storage.home_template') }} type="text" name="home_template" value="{{ st.home_template }}" class="mono">
+        <small class="muted">{{ _("Path on the disk of the server. Must contain {username}, which is replaced by the user name.") }}</small>
+        {{ field_error('storage.home_template') }}</label>
+      <label class="span2 home-for-location{{ err_class('storage.home_location_template') }}"><span class="label-row">{{ _("Template inside the location") }} {{ origin('storage.home_location_template') }}</span>
+        <input{{ lock('storage.home_location_template') }} type="text" name="home_location_template" value="{{ st.home_location_template }}" class="mono" placeholder="homes/{username}">
+        <small class="muted">{{ _("Folder inside the storage location, relative to it (for example homes/{username}). Must contain {username}.") }}</small>
+        {{ field_error('storage.home_location_template') }}</label>
+      {% if homes_example %}<p class="span2 small muted homes-example"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow-right"></use></svg>{{ _("For example: %(user)s →", user=homes_example.user) }} <code>{{ homes_example.path }}</code></p>{% endif %}
+    </div>
+  </fieldset>
+
+  <fieldset class="tab-panel"{% if homes_band.bad_missing %} data-tab-state="warn" data-tab-state-text="{{ ngettext('%(num)s not created yet', '%(num)s not created yet', homes_band.missing) }}"{% endif %}>
+    <legend>{{ _("How they are created") }}</legend>
+    <div class="card form-grid">
+      <label class="check span2"><input{{ lock('storage.create_home') }} type="checkbox" name="create_home" {% if st.create_home %}checked{% endif %}>
+        <span>{{ _("Create the personal folder on first access") }} {{ origin('storage.create_home') }}
+          <small class="muted">{{ _("The first time each person enters, their folder is created with the template. Off, it has to exist already: whoever has none sees an error instead of their folder.") }}</small></span></label>
+    </div>
+  </fieldset>
+
+  <fieldset class="tab-panel">
+    <legend>{{ _("Their own") }}</legend>
+    <div class="card stack">
+      <h3 class="card-title">{{ _("Their own, outside the template") }}</h3>
+      <p class="muted small">{{ _("A person can have their folder somewhere else (the field «Personal folder» of the person): then the template does not count for them.") }}</p>
+      {% for r in homes.rows if r.own %}
+      <div class="homes-row"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-home"></use></svg><a href="{{ url_for('admin.user_edit', user_uid=r.user.uid) }}">{{ r.user|shown_name }}</a>
+        <code class="small muted">{{ r.path }}</code>{% if r.exists is sameas false %} <span class="small text-danger">{{ _("does not exist") }}</span>{% endif %}</div>
+      {% else %}<p class="muted small">{{ _("Nobody: every personal folder follows the template.") }}</p>{% endfor %}
+    </div>
+  </fieldset>
   </div>
   {{ save_bar() }}
 </form>

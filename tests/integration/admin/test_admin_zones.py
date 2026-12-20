@@ -63,9 +63,14 @@ def test_zone_subnav_and_page_kind(admin):
     assert client.get("/admin/settings/ips").status_code == 404           # unida a Bloqueos
     html = client.get("/admin/settings/security_status").get_data(as_text=True)
     assert 'class="head-chip"' in html and "Solo lectura" in html
-    # Acceso: la matriz de grupos cuenta como página de la zona
+    # Acceso: la matriz de grupos es una vista de Carpetas compartidas (su entrada del menú, activa) y se recuerda
     html = client.get("/admin/groups/matrix").get_data(as_text=True)
-    assert 'class="zone-link active" href="/admin/groups/matrix"' in html and "Carpetas compartidas" in html
+    assert 'class="zone-link active" href="/admin/access/folders"' in html and "Carpetas compartidas" in html
+    assert 'href="/admin/groups/matrix" aria-current="page"' in html                 # el cambio de vista
+    assert 'href="/admin/groups/matrix"' not in html.split('class="zone-nav"')[1].split("</nav>")[0]
+    assert client.get("/admin/access/folders").headers["Location"].endswith("/admin/groups/matrix")
+    assert client.get("/admin/access/folders?view=list").status_code == 200
+    assert client.get("/admin/access/folders").status_code == 200                    # ahora, la lista
 
 
 
@@ -126,7 +131,8 @@ def test_search_is_admin_only(app, logged):
 def test_folder_list_and_detail(admin):
     client, _ = admin
     html = visible(client.get("/admin/access/folders").get_data(as_text=True))
-    assert "Software" in html and "Facturas" in html and "No existe en el servidor." in html
+    assert "Software" in html and "Facturas" in html and "No existe en el servidor: créala o cambia su ruta." in html
+    assert 'class="status-bar is-bad" id="shares-band"' in html and "no existe en el servidor" in html   # la banda
     html = client.get("/admin/access/folders/software").get_data(as_text=True)
     assert 'name="entry_ref" value="ana"' in html and 'name="entry_ref" value="it"' in html
     assert client.get("/admin/access/folders/nada").status_code == 404
@@ -139,7 +145,7 @@ def test_folder_access_levels(app, admin, tmp_path):
     data["entry_level"] = ["read", "none"]          # ana solo lectura; se quita el grupo it
     data.update({"add_kind": ["group"], "add_ref": ["Fin"], "add_level": ["read"]})
     resp = client.post("/admin/access/folders/software", data=data)
-    assert resp.status_code == 302 and resp.location.endswith("/admin/access/folders#share-software")
+    assert resp.status_code == 302 and resp.location.endswith("/admin/access/folders/software")    # su ficha
     with app.test_request_context():
         share = settings()["storage"]["shares"][0]
         assert share["users"] == ["ana"] and share["read_only_users"] == ["ana"]

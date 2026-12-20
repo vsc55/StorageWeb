@@ -1,7 +1,15 @@
 {% extends "admin/_layout.html" %}
-{% from "_ui.html" import back_link, stamp_line with context %}
-{% from "admin/_page.html" import page_kind, locked_notice, remove_card, location_options with context %}
+{% from "_ui.html" import stamp_line with context %}
+{% from "_forms.html" import form_button with context %}
+{% from "admin/_page.html" import origin_badge, locked_notice, location_options with context %}
 {% from "admin/settings/_macros.html" import save_bar with context %}
+{% from "admin/settings/_timeline.html" import activity_timeline with context %}
+{% from "admin/access/_head.html" import folders_head, folders_band with context %}
+{# Acceso → Carpetas compartidas, la ficha de una carpeta (como la de una ubicación): la lista de todas a la izquierda
+   (su punto: core/shares/page.row_of) y la ficha a lo ancho, con su cabecera (Abrir, Clonar, Quitar) y pestañas en
+   fila (?ftab=): Resumen (espacio, quién entra, lo último), Quién entra (admin/share-access.js), Dónde está,
+   Ajustes (solo lectura, papelera, cuota) y Lo que ha pasado (la auditoría dentro de ella). Una nueva: solo Dónde
+   está, Quién entra y Ajustes. Todo es un formulario (settings-form) con la barra de guardar de siempre #}
 {# Una vía de acceso en la tabla de «Quién entra»: avatar, nombre, de qué tipo y el detalle, quiénes entran por ella
    (desplegable) y el permiso. ``new``: la plantilla de lo que se añade con el buscador (sin guardar todavía) #}
 {% macro who_row(e, new=False) -%}
@@ -36,59 +44,87 @@
 {%- endmacro %}
 {% block title %}{{ title }} · {{ _("Shared folders") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
-<div class="page-head">
-  <div>
-    <div class="settings-title">{{ back_link(url_for('access.folders'), _("Shared folders")) }}<h1>{{ title }}</h1>{{ page_kind() }}</div>
-    {% if original %}<p class="muted small">/f/{{ share.name }} ·
-      {% if exists is none %}<span>{{ _("in %(where)s", where=where) }}</span>
-      {% elif exists %}<span>{{ _("the folder exists on the server") }}</span>{% else %}<span class="text-danger">{{ _("It does not exist on the server.") }}</span>{% endif %}</p>{% endif %}
-    {{ stamp_line(stamps) }}
-  </div>
-</div>
+{{ folders_head('list', locked_message) }}
+{{ folders_band(band) }}
 {{ locked_notice(locked_message) }}
 {% if error %}<div class="flash flash-error" role="alert">{{ _("The changes were not saved: %(error)s", error=error) }}</div>{% endif %}
 
-<form method="post" class="settings-form" data-watch>
+<div class="loc-page side-tabs share-page">
+  <nav class="tabs" id="share-nav" aria-label="{{ _('Shared folders') }}">
+    <a class="tab" href="{{ url_for('access.folders', view='list') }}" data-label="{{ _('All folders') }}">{{ _("All folders") }}<span class="tab-note">{{ ngettext("%(num)s folder", "%(num)s folders", rows|length) }}{% if band.used %} · {{ band.used|filesize }}{% endif %}</span></a>
+    <div class="loc-sub">
+      {% for r in rows %}
+      <a class="tab is-sub{% if r.share.name == original %} active{% endif %}" href="{{ url_for('access.folder', name=r.share.name) }}"{% if r.share.name == original %} aria-current="page"{% endif %} data-label="{{ r.share.label or r.share.name }}">
+        <span class="tab-state {{ r.dot }}" aria-hidden="true"></span>{{ r.share.label or r.share.name }}<span class="sr-only"> · {{ r.state_text }}</span>
+        <span class="tab-note">{{ r.where.label or _("disk") }}{% if r.percent is not none %} · {{ r.percent }} %{% elif r.used is not none %} · {{ r.used|filesize }}{% endif %}</span></a>
+      {% endfor %}
+      {% if not original %}<span class="tab is-sub active" aria-current="page">{{ title }}<span class="tab-note">{{ _("not saved yet") }}</span></span>{% endif %}
+    </div>
+  </nav>
+
+  <div class="loc-main side-main">
+  <section class="loc-edit stack" aria-labelledby="share-title">
+    <div class="card loc-head" id="share-head">
+      <span class="loc-tag is-large share-tag" aria-hidden="true"><svg class="icon"><use href="#i-folder"></use></svg></span>
+      <div class="loc-head-text"><h2 id="share-title">{{ title }}{% if original %} <span class="muted small">/f/{{ share.name }}</span>{% endif %}
+          {%- if share.origin in ('file', 'env') %} {{ origin_badge(share.origin) }}{% endif %}</h2>
+        <span class="muted small">{% if original %}{{ where }}{% if exists is sameas false %} · <span class="text-danger">{{ _("It does not exist on the server.") }}</span>{% endif %}
+          {%- else %}{{ _("Where it is, who enters and its settings: it is created when saved.") }}{% endif %}</span>
+        {{ stamp_line(stamps) }}</div>
+      {% if original %}
+      <a class="btn btn-small" href="{{ url_for('files.browse', root=share.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Open") }}</a>
+      {% if not locked_message %}<a class="btn btn-small" href="{{ url_for('access.folder_new', copy=share.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Clone") }}</a>
+      {{ form_button('share-delete-form', url_for('access.folder_delete', name=original), _("Remove"), btn='btn btn-small btn-danger', icon='delete',
+                     confirm=_('Remove the shared folder %(name)s? Its files stay on the server.', name=share.label or share.name)) }}{% endif %}
+      {% else %}
+      <a class="btn btn-small btn-danger" href="{{ url_for('access.folders', view='list') }}">{{ _("Cancel") }}</a>
+      {% endif %}
+    </div>
+
+  <form method="post" class="settings-form" data-watch>
   <fieldset class="plain-fieldset"{% if locked_message %} disabled{% endif %}>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-  <div class="card form-grid">
-    <label><span class="label-row">{{ _("Label") }}</span>
-      <input type="text" name="label" value="{{ share.label }}" placeholder="{{ _('Accounting') }}"></label>
-    <label><span class="label-row">{{ _("Name (URL)") }}</span>
-      <input type="text" name="name" value="{{ share.name }}" required pattern="[A-Za-z0-9_\-]+" maxlength="64" placeholder="accounting">
-      <small class="muted">{{ _("Letters, digits, _ and -. Changing it changes the address of the folder.") }}</small></label>
-    {# Siempre visible: sin ubicaciones solo está el disco del servidor y un enlace para añadir una #}
-    <label><span class="label-row">{{ _("Where the files live") }}</span>
-      <select name="location">
-        <option value="">{{ _("Disk of the server") }}</option>
-        {{ location_options(locations, share.location) }}
-      </select>
-      <small class="muted">{% if locations %}<a href="{{ url_for('locations.index') }}">{{ _("Storage locations") }}</a>
-        {% else %}{{ _("Mounted folders (NFS, SMB, rclone) are on the disk. For S3 or SMB without mounting,") }} <a href="{{ url_for('locations.index') }}">{{ _("add a storage location") }}</a>.{% endif %}</small></label>
-    <label><span class="label-row">{{ _("Path") }}</span>
-      <input type="text" name="path" value="{{ share.path }}"{% if not locations %} required{% endif %} class="mono" placeholder="/srv/storageweb/shares/accounting"
-             data-browse="{{ url_for('admin.browse', scope='location') }}" data-location-from="select[name=location]"
-             data-start="{{ pick_start().data }}" data-pick-title="{{ _('Path') }}">
-      <small class="muted">{{ _("On the disk of the server: absolute path or relative to the folder of config.json. In a storage location: folder inside it (empty = its root).") }}</small></label>
-    <label class="check span2"><input type="checkbox" name="read_only" {% if share.read_only %}checked{% endif %}>
-      <span>{{ _("Read only for everyone") }}
-        <small class="muted">{{ _("Only downloading is allowed, administrators included, whatever the permission of each entry.") }}</small></span></label>
-    {# Papelera de esta carpeta (storage.shares[].trash); una carpeta nueva la tiene #}
-    <label class="check span2"><input type="checkbox" name="trash" {% if share.trash is not defined or share.trash %}checked{% endif %}>
-      <span>{{ _("Trash in this folder") }}
-        <small class="muted">{% if trash_enabled %}{{ _("What is deleted here can be restored. Off, it is deleted for good at once.") }}{% else %}{{ _("The trash is off for all folders (System → Trash).") }}{% endif %}{% if trash_slow %} {{ _("In this storage moving is copying and deleting each file: sending a large folder to the trash takes a while.") }}{% endif %}</small></span></label>
-    <label>{{ _("Quota (MB)") }}
-      <input type="number" name="quota_mb" min="0" value="{{ share.quota_mb or 0 }}">
-      <small class="muted">{{ _("0 = no quota.") }} {% if cfg_quota_enforce %}{{ _("What does not fit cannot be uploaded.") }}{% else %}{{ _("It only warns (from 90%% and when exceeded).") }}{% endif %}</small></label>
-    {% if usage %}
-    <div class="field">
-      <span class="label">{{ _("In use") }}</span>
-      <span>{{ ('≥ ' if not usage.complete else '') ~ usage.used }}{% if usage.quota %} · {{ _("%(percent)s%% of the quota", percent=usage.quota.percent) }}{% endif %}</span>
-      {% if usage.quota and usage.quota.level == 'over' %}<span class="text-danger small">{{ _("Quota exceeded") }}</span>{% endif %}
-    </div>
+  <div class="js-tabs loc-tabs" data-tabs-row data-tab-param="ftab">
+    {% if original %}
+    {# ── Resumen ── #}
+    <fieldset class="tab-panel" data-tab-key="summary"{% if row and row.state != 'ok' %} data-tab-state="{{ 'err' if row.state == 'bad' else 'warn' }}" data-tab-state-text="{{ row.state_text }}"{% endif %}>
+      <legend>{{ _("Summary") }}</legend>
+      <div class="stack">
+      <div class="loc-figs is-three">
+        <div class="card loc-fig{% if row and row.level in ('warn', 'over') %} is-warn{% endif %}"><span class="muted small">{{ _("Space") }}</span>
+          <strong class="loc-fig-value">{% if usage %}{{ ('≥ ' if not usage.complete else '') ~ usage.used }}{% else %}—{% endif %}</strong>
+          {% if usage and usage.quota %}<span class="loc-mini-bar{% if usage.quota.level != 'ok' %} is-{{ 'err' if usage.quota.level == 'over' else 'warn' }}{% endif %}" aria-hidden="true"><span data-percent="{{ [usage.quota.percent, 100]|min }}"></span></span>
+          <span class="muted small">{{ _("of %(limit)s · %(percent)s %%", limit=usage.quota.limit_text, percent=usage.quota.percent) }}</span>
+          {% else %}<span class="muted small">{{ _("no quota") }}</span>{% endif %}</div>
+        <div class="card loc-fig"><span class="muted small">{{ _("Who enters") }}</span>
+          <strong class="loc-fig-value">{{ ngettext("%(num)s person", "%(num)s people", people.write + people.read) }}</strong>
+          <span class="muted small">{{ _("%(write)s with write access, %(read)s read only", write=people.write, read=people.read) }}</span></div>
+        <div class="card loc-fig"><span class="muted small">{{ _("Last activity") }}</span>
+          <strong class="loc-fig-value">{% if row and row.last %}{{ _("%(time)s ago", time=row.last.ts|ago) }}{% else %}{{ _("never") }}{% endif %}</strong>
+          <span class="muted small">{% if row and row.last %}{{ person_name(row.last.user, uid=row.last.uid) }}{% else %}{{ _("nothing done inside yet") }}{% endif %}</span></div>
+      </div>
+      <div class="card stack loc-what">
+        <h3 class="card-title">{{ _("What it is") }}</h3>
+        <div class="loc-pills">
+          <span class="loc-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ row.where.icon if row else 'server' }}"></use></svg>{{ row.where.label if row and row.where.label else _("The disk of this server") }}</span>
+          {% if share.read_only %}<span class="loc-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("Read only for everyone") }}</span>{% endif %}
+          {% if '*' in share.users %}<span class="loc-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-globe"></use></svg>{{ _("Open to every user") }}</span>{% endif %}
+          <span class="loc-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("With trash") if trash_enabled and (share.trash is not defined or share.trash) else _("Without trash") }}</span>
+        </div>
+        <span class="muted small">{{ _("Who enters") }}</span>
+        <div class="share-who">
+          {% for e in entries %}
+          <span class="access-chip{% if e.level == 'read' or share.read_only %} is-read{% endif %}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ {'group': 'users', 'user': 'user'}.get(e.kind, 'globe') }}"></use></svg>{{ e.label }}{% if e.level == 'read' and not share.read_only %} · {{ _("read") }}{% endif %}</span>
+          {% else %}<span class="muted small">{{ _("Nobody has access yet.") }}</span>{% endfor %}
+        </div>
+      </div>
+      </div>
+    </fieldset>
     {% endif %}
-  </div>
 
+    {# ── Quién entra ── #}
+    <fieldset class="tab-panel" data-tab-key="who"{% if not original %} data-tab-default{% endif %}>
+      <legend>{{ _("Who enters") }}</legend>
   {# Quién entra (admin/share-access.js): un buscador de grupos, personas y grupos de Entra ID (lo elegido sale en la
      tabla al momento, «nuevo · sin guardar»), la tabla con quiénes entran por cada vía y «Comprobar a una persona».
      Sin JavaScript, el tipo y el identificador a mano (add_kind/add_ref) #}
@@ -131,15 +167,81 @@
     </div>
     <p class="muted small">{{ _("Groups: the identifier of a group in People → Groups, a system group or an Entra ID Object ID.") }}</p>
   </section>
+    </fieldset>
+
+    {# ── Dónde está ── #}
+    <fieldset class="tab-panel" data-tab-key="where"{% if original and exists is sameas false %} data-tab-state="err" data-tab-state-text="{{ _('It does not exist on the server') }}"{% endif %}>
+      <legend>{{ _("Where it is") }}</legend>
+      <div class="card form-grid">
+        <label><span class="label-row">{{ _("Label") }}</span>
+          <input type="text" name="label" value="{{ share.label }}" placeholder="{{ _('Accounting') }}"></label>
+        <label><span class="label-row">{{ _("Name (URL)") }}</span>
+          <input type="text" name="name" value="{{ share.name }}" required pattern="[A-Za-z0-9_\-]+" maxlength="64" placeholder="accounting">
+          <small class="muted">{{ _("Letters, digits, _ and -. Changing it changes the address of the folder.") }}</small></label>
+        {# Siempre visible: sin ubicaciones solo está el disco del servidor y un enlace para añadir una #}
+        <label><span class="label-row">{{ _("Where the files live") }}</span>
+          <select name="location">
+            <option value="">{{ _("Disk of the server") }}</option>
+            {{ location_options(locations, share.location) }}
+          </select>
+          <small class="muted">{% if locations %}<a href="{{ url_for('locations.index') }}">{{ _("Storage locations") }}</a>
+            {% else %}{{ _("Mounted folders (NFS, SMB, rclone) are on the disk. For S3 or SMB without mounting,") }} <a href="{{ url_for('locations.index') }}">{{ _("add a storage location") }}</a>.{% endif %}</small></label>
+        <label><span class="label-row">{{ _("Path") }}</span>
+          <input type="text" name="path" value="{{ share.path }}"{% if not locations %} required{% endif %} class="mono" placeholder="/srv/storageweb/shares/accounting"
+                 data-browse="{{ url_for('admin.browse', scope='location') }}" data-location-from="select[name=location]"
+                 data-start="{{ pick_start().data }}" data-pick-title="{{ _('Path') }}">
+          <small class="muted">{{ _("On the disk of the server: absolute path or relative to the folder of config.json. In a storage location: folder inside it (empty = its root).") }}</small></label>
+      </div>
+    </fieldset>
+
+    {# ── Ajustes ── #}
+    <fieldset class="tab-panel" data-tab-key="settings"{% if usage and usage.quota and usage.quota.level != 'ok' %} data-tab-state="warn" data-tab-state-text="{{ _('%(percent)s%% of the quota', percent=usage.quota.percent) }}"{% endif %}>
+      <legend>{{ _("Settings") }}</legend>
+      <div class="card form-grid">
+        <label class="check span2"><input type="checkbox" name="read_only" {% if share.read_only %}checked{% endif %}>
+          <span>{{ _("Read only for everyone") }}
+            <small class="muted">{{ _("Only downloading is allowed, administrators included, whatever the permission of each entry.") }}</small></span></label>
+        {# Papelera de esta carpeta (storage.shares[].trash); una carpeta nueva la tiene #}
+        <label class="check span2"><input type="checkbox" name="trash" {% if share.trash is not defined or share.trash %}checked{% endif %}>
+          <span>{{ _("Trash in this folder") }}
+            <small class="muted">{% if trash_enabled %}{{ _("What is deleted here can be restored. Off, it is deleted for good at once.") }}{% else %}{{ _("The trash is off for all folders (System → Trash).") }}{% endif %}{% if trash_slow %} {{ _("In this storage moving is copying and deleting each file: sending a large folder to the trash takes a while.") }}{% endif %}</small></span></label>
+        <label>{{ _("Quota (MB)") }}
+          <input type="number" name="quota_mb" min="0" value="{{ share.quota_mb or 0 }}">
+          <small class="muted">{{ _("0 = no quota.") }} {% if cfg_quota_enforce %}{{ _("What does not fit cannot be uploaded.") }}{% else %}{{ _("It only warns (from 90%% and when exceeded).") }}{% endif %}</small></label>
+        {% if usage %}
+        <div class="field">
+          <span class="label">{{ _("In use") }}</span>
+          <span>{{ ('≥ ' if not usage.complete else '') ~ usage.used }}{% if usage.quota %} · {{ _("%(percent)s%% of the quota", percent=usage.quota.percent) }}{% endif %}</span>
+          {% if usage.quota and usage.quota.level == 'over' %}<span class="text-danger small">{{ _("Quota exceeded") }}</span>{% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </fieldset>
+
+    {% if original %}
+    {# ── Lo que ha pasado ── #}
+    <fieldset class="tab-panel" data-tab-key="story">
+      <legend>{{ _("What happened") }}</legend>
+      <div class="card stack">
+        <h3 class="card-title">{{ _("What happened") }}</h3>
+        {% if story %}
+        {% call(it) activity_timeline(story, story_icons) -%}
+          <strong>{{ person_name(it.user, uid=it.uid) }}</strong> {{ action_labels.get(it.kind, it.kind) }}{% if it.path %} <code>{{ it.path }}</code>{% endif %}
+        {%- endcall %}
+        {% else %}<p class="muted small">{{ _("Nothing has happened in this folder yet.") }}</p>{% endif %}
+      </div>
+    </fieldset>
+    {% endif %}
+  </div>
   </fieldset>
   {% if not locked_message %}{{ save_bar() }}{% endif %}
+  </form>
+  </section>
+  </div>
+</div>
+<form id="share-delete-form" method="post" class="js-confirm" hidden>
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
-
-{% if original and not locked_message %}
-{{ remove_card(url_for('access.folder_delete', name=original), _("Remove the folder"),
-               _("Users stop seeing it. The files are not deleted from the server."), _("Remove shared folder"),
-               _('Remove the shared folder %(name)s? Its files stay on the server.', name=share.label)) }}
-{% endif %}
 {% endblock %}
 {% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/path-picker.js') }}"></script>
 <script src="{{ url_for('static', filename='js/admin/combo.js') }}"></script><script src="{{ url_for('static', filename='js/admin/share-access.js') }}"></script>{% endblock %}

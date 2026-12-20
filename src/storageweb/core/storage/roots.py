@@ -138,22 +138,28 @@ def disk_folders(conn, cfg: dict, allowed: list[str] | None = None) -> list[dict
     return found
 
 
-def home_quota_mb(user, cfg: dict) -> int:
-    """Cuota de la carpeta personal (0 = sin cuota): la del usuario si tiene; si no, la de sus grupos
-    (``storage.group_quotas``: si alguno no tiene límite, ninguno; si no, la mayor); si no, la de por defecto."""
+def home_quota_source(user, cfg: dict) -> dict:
+    """De dónde sale la cuota de la carpeta personal de ``user``: ``{mb, source, ref}`` con ``source`` own (la suya,
+    puesta a mano), group (la de sus grupos —``storage.group_quotas``: si alguno no tiene límite, ninguno; si no, la
+    mayor—; ``ref``, el grupo que la da) o default (``storage.home_quota_mb``). ``mb`` 0 = sin cuota."""
     try:
         value = user["quota_mb"]
     except (KeyError, IndexError):
         value = None
     if value is not None:
-        return int(value)
+        return {"mb": int(value), "source": "own", "ref": ""}
     by_group = cfg["storage"].get("group_quotas") or {}
     if by_group:
-        names = effective_groups(user)
-        found = [int(by_group[n]) for n in names if n in by_group]
+        found = {n: int(by_group[n]) for n in effective_groups(user) if n in by_group}
         if found:
-            return 0 if 0 in found else max(found)
-    return int(cfg["storage"].get("home_quota_mb", 0) or 0)
+            ref = next((n for n, mb in found.items() if mb == 0), None) or max(found, key=found.get)
+            return {"mb": found[ref], "source": "group", "ref": ref}
+    return {"mb": int(cfg["storage"].get("home_quota_mb", 0) or 0), "source": "default", "ref": ""}
+
+
+def home_quota_mb(user, cfg: dict) -> int:
+    """Cuota de la carpeta personal (0 = sin cuota): :func:`home_quota_source`."""
+    return home_quota_source(user, cfg)["mb"]
 
 
 def available_roots(user, cfg: dict) -> list[dict]:

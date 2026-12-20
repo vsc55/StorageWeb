@@ -112,6 +112,7 @@ nav:
           - LDAP y Active Directory: administracion/personas/ldap.md
       - Acceso:
           - Carpetas compartidas: administracion/acceso/carpetas.md
+          - Carpetas personales: administracion/acceso/carpetas-personales.md
           - Enlaces para compartir: administracion/acceso/enlaces.md
           - Cuotas: administracion/acceso/cuotas.md
       - Seguridad:

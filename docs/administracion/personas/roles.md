@@ -39,6 +39,8 @@ Los permisos del rol `user` se cambian en *Acceso → Roles*, en la ficha de *Us
 
 *Acceso → Roles* tiene dos vistas, como *Personas → Usuarios* y *Grupos*: **Lista** (una tabla con los permisos, cuántas personas y grupos tienen cada rol y sus acciones) y **Paneles** (los roles a la izquierda y la ficha del elegido a la derecha), con una búsqueda por nombre o descripción y por tipo (de serie o propios). Se recuerda la última vista; al crear un rol se vuelve a ella. **Clonar** abre *Nuevo rol* con los permisos y la descripción de otro (también de *Usuario* o *Sin permisos*, no de *Administrador*) y el nombre «X (copia)»: se cambia lo que haga falta y se crea, sin tocar el original. *Administrador* y *Sin permisos* no se editan.
 
+Arriba, una **banda** dice cuántos roles hay, cuál reciben las cuentas nuevas, cuántas personas no pueden hacer nada con los archivos y los roles propios que no tiene nadie; en naranja si las cuentas nuevas son administradoras (lo avisa también el Resumen, con el punto en el menú). En la ficha de un rol, los **permisos van por temas** (Archivos, Compartir, Papelera, Integridad), cada uno con lo que hace, y la pestaña **Comparar** lo pone al lado de otro rol, permiso a permiso, con las diferencias marcadas.
+
 ### Roles propios
 
 En *Acceso → Roles* se crean **roles propios**: un nombre y los permisos de la tabla de arriba que quieras (por

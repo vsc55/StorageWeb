@@ -1,0 +1,13 @@
+{# Acceso → Carpetas personales: la banda de arriba (core/home_folders.homes_band). Cuántas, dónde viven, lo que ocupan
+   (lo medido), las que pasan del aviso de su cuota y las que aún no se han creado; naranja si alguna pasa del aviso o,
+   sin crearlas al entrar, alguna no existe #}
+{% from "admin/settings/_macros.html" import status_band %}
+{% set h = homes %}
+{% call status_band('homes-band', homes_band.tone) %}
+  <strong>{{ ngettext("%(num)s personal folder", "%(num)s personal folders", h.total) }} ·
+    {%- if h.where.kind == 'disk' %} {{ _("on the disk of the server") }}{% else %} {{ _("in %(location)s", location=h.where.label) }}{% endif %}</strong>
+  <span class="muted">
+    {%- if h.measured %} · {% if h.measured < h.total %}≥ {% endif %}{{ h.used|filesize }}{% endif %}
+    {%- if homes_band.near %} · {{ ngettext("%(num)s above the warning of its quota", "%(num)s above the warning of their quota", homes_band.near) }}{% endif %}
+    {%- if homes_band.missing %} · {{ ngettext("%(num)s not created yet", "%(num)s not created yet", homes_band.missing) }}{% endif %}</span>
+{% endcall %}

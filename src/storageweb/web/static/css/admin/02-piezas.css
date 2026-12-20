@@ -9,7 +9,7 @@
 .chip-detected { border-style: dashed; background: var(--bg); color: var(--muted); }
 .chip-detected code { color: var(--fg); }
 /* Tarjetas y filas que son un enlace: el borde del color principal al pasar */
-a.chip-detected:hover, .folder-row:hover, .quick-action:hover { text-decoration: none; border-color: var(--primary); }
+a.chip-detected:hover, .quick-action:hover { text-decoration: none; border-color: var(--primary); }
 .chip-remove { border: 0; background: transparent; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer;
                width: 24px; height: 24px; border-radius: 50%; padding: 0; }
 .chip-remove:hover { background: var(--bg-hover); color: var(--danger); }

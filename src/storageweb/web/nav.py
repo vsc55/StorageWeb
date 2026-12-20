@@ -88,9 +88,9 @@ ZONES: tuple[Zone, ...] = (
     Zone("access", _l("Access"), "key", (
         Page("folders", _l("Shared folders"), "access.folders",
              hint=_l("Each folder, who enters and with which permission"),
-             also=("access.*",), words="carpetas compartidas shares acceso permiso folders"),
-        Page("matrix", _l("Access matrix"), "groups.matrix_view", hint=_l("Groups × folders in one table"),
-             words="matriz accesos grupos carpetas"),
+             # Dos vistas (Lista | Matriz, la de grupos × carpetas): la matriz sigue en /admin/groups/matrix
+             also=("access.*", "groups.matrix_view"),
+             words="carpetas compartidas shares acceso permiso folders matriz accesos grupos matrix"),
         _settings("sharing", _l("Share links"), hint=_l("Links for people without an account and drop boxes"),
                   words="enlaces compartir fuera público buzón subir link share drop box caducidad"),
         # Roles (web/views/roles.py): vistas Lista y Paneles como Usuarios y Grupos; la clave sigue siendo
@@ -186,10 +186,9 @@ HELP = {
     "groups": "administracion/personas/grupos.md",
     "sessions": "administracion/personas/sesiones.md",
     "folders": "administracion/acceso/carpetas.md",
-    "matrix": "administracion/acceso/carpetas.md#quien-entra-y-con-que-permiso",
     "sharing": "administracion/acceso/enlaces.md",
     "permissions": "administracion/personas/roles.md",
-    "storage": "administracion/acceso/carpetas.md#quien-entra-y-con-que-permiso",
+    "storage": "administracion/acceso/carpetas-personales.md",
     "quotas": "administracion/acceso/cuotas.md",
     "security_status": "administracion/seguridad/estado.md",
     "vulnerabilities": "administracion/seguridad/vulnerabilidades.md",
@@ -234,7 +233,7 @@ ZONE_OF: dict[str, Zone] = {p.key: z for z in ZONES for p in z.pages}
 KIND_LABELS = {"info": _l("Read only")}
 KIND_CHIPS = {"info": (_l("Read only"), "eye")}
 # El icono de cada página de ajustes en su cabecera (los de _icons.html); sin él, el de su zona
-PAGE_ICONS = {"users": "user", "groups": "users", "folders": "share", "matrix": "grid", "permissions": "lock",
+PAGE_ICONS = {"users": "user", "groups": "users", "folders": "share", "permissions": "lock",
               "locations": "nas",
               "sessions": "clock", "sharing": "link", "storage": "home", "quotas": "gauge",
               "security_status": "shield", "vulnerabilities": "alert", "integrity": "fingerprint", "auth": "login", "passwords": "key", "credentials": "vault",
@@ -244,7 +243,7 @@ PAGE_ICONS = {"users": "user", "groups": "users", "folders": "share", "matrix": 
               "notifications": "bell", "system": "info"}
 
 # El nombre de cada página en el menú de la zona plegado (debajo de su icono, en ~90 px): solo las que no caben
-SHORT_LABELS = {"sessions": _l("Sessions"), "folders": _l("Folders"), "matrix": _l("Matrix"), "sharing": _l("Links"),
+SHORT_LABELS = {"sessions": _l("Sessions"), "folders": _l("Folders"), "sharing": _l("Links"),
                 "storage": _l("Personal"), "security_status": _l("Status"), "vulnerabilities": _l("Vulns."),
                 "auth": _l("Log-in"), "network": _l("Network"),
                 "locations": _l("Storage"), "preview": _l("Preview"),

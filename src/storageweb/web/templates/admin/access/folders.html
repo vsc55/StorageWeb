@@ -1,52 +1,65 @@
 {% extends "admin/_layout.html" %}
-{% from "admin/_page.html" import page_kind, origin_badge, locked_notice with context %}
+{% from "admin/_page.html" import origin_badge, locked_notice with context %}
+{% from "admin/access/_head.html" import folders_head, folders_band with context %}
 {% from "_ui.html" import empty_state with context %}
+{# Acceso → Carpetas compartidas, vista Lista: la banda, los filtros (?show=, se recuerda) con la búsqueda (?q=) y una
+   fila por carpeta (core/shares/page.row_of): su punto, dónde está (el disco o la ubicación, con su icono), quién entra
+   con su nivel, lo que ocupa frente a su cuota (lo último medido) y lo último que pasó dentro #}
 {% block title %}{{ _("Shared folders") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
-<div class="page-head">
-  <div>
-    <div class="settings-title"><h1>{{ _("Shared folders") }}</h1>{{ page_kind() }}
-      {{ origin_badge(shares_origin) }}</div>
-    <p class="muted small">{{ _("Each folder, who enters and with which permission. Click a folder to change it.") }}</p>
-  </div>
-  <div class="inline">
-    <a class="btn btn-ghost" href="{{ url_for('groups.matrix_view') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"></use></svg>{{ _("Access matrix") }}</a>
-    {% if not locked_message %}<a class="btn btn-primary" href="{{ url_for('access.folder_new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New shared folder") }}</a>{% endif %}
-  </div>
-</div>
+{{ folders_head('list', locked_message, shares_origin) }}
+{{ folders_band(band) }}
 {{ locked_notice(locked_message) }}
 
-{% if not rows %}
+{% if not total %}
 {% call empty_state('share', _("There are no shared folders"), _("Every user only sees their personal folder. A shared folder is one place for a team, with read or write access per group or person.")) %}
   {% if not locked_message %}<a class="btn btn-primary" href="{{ url_for('access.folder_new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New shared folder") }}</a>{% endif %}
 {% endcall %}
 {% else %}
-<div class="folder-list">
-  {% for row in rows %}
-  {% set s = row.share %}
-  <a class="folder-row{% if row.exists is sameas false and not create_shares %} is-missing{% endif %}" id="share-{{ s.name }}"
-     href="{{ url_for('access.folder', name=s.name) }}">
-    <span class="folder-main">
-      <strong>{{ s.label }} <span class="muted small">/f/{{ s.name }}</span>{% if s.origin in ('file', 'env') %} {{ origin_badge(s.origin) }}{% endif %}</strong>
-      <span class="small muted"><code>{{ row.where }}</code>
-        {% if row.exists is sameas false %}· <span class="text-danger">{{ _("It does not exist on the server.") if not create_shares else _("It will be created on first use.") }}</span>{% endif %}</span>
+<div class="share-filters">
+  <nav class="share-buckets" aria-label="{{ _('Show') }}">
+    {%- for b in buckets %}
+    <a class="share-bucket{% if b.key == show %} active{% endif %}" href="{{ url_for('access.folders', view='list', show=b.key, q=query or None) }}"{% if b.key == show %} aria-current="true"{% endif %}>{{ b.label }} · {{ b.count }}</a>
+    {%- endfor %}
+  </nav>
+  <form method="get" action="{{ url_for('access.folders') }}" class="share-search" role="search">
+    <input type="hidden" name="view" value="list"><input type="hidden" name="show" value="{{ show }}">
+    <input type="search" name="q" value="{{ query }}" placeholder="{{ _('Search a folder or who enters') }}" aria-label="{{ _('Search a folder or who enters') }}">
+  </form>
+</div>
+
+<div class="share-list" role="list">
+  <div class="share-row is-head" aria-hidden="true"><span>{{ _("Folder and where it is") }}</span><span>{{ _("Who enters") }}</span><span>{{ _("Space") }}</span><span>{{ _("Last activity") }}</span><span></span></div>
+  {% for r in rows %}
+  {% set s = r.share %}
+  <a class="share-row{% if r.state == 'bad' %} is-bad{% endif %}" role="listitem" id="share-{{ s.name }}" href="{{ url_for('access.folder', name=s.name) }}">
+    <span class="share-main">
+      <span class="share-name"><span class="tab-state {{ r.dot }}" aria-hidden="true"></span><strong>{{ s.label or s.name }}</strong>
+        <span class="muted small">/f/{{ s.name }}</span>{% if s.origin in ('file', 'env') %} {{ origin_badge(s.origin) }}{% endif %}
+        <span class="sr-only"> · {{ r.state_text }}</span></span>
+      <span class="share-where small muted"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ r.where.icon }}"></use></svg><code>{{ r.where.text }}</code></span>
+      {% if r.missing %}<span class="small text-danger">{{ _("It does not exist on the server: create it or change its path.") }}</span>
+      {% elif r.exists is sameas false %}<span class="small muted">{{ _("It will be created on first use.") }}</span>{% endif %}
     </span>
-    <span class="folder-who">
+    <span class="share-who">
       {% if s.read_only %}<span class="badge">{{ _("read-only folder") }}</span>{% endif %}
-      {% for e in row.entries %}
-      <span class="access-chip{% if e.level == 'read' or s.read_only %} is-read{% endif %}"
-            title="{{ LEVEL_LABELS['read' if s.read_only else e.level] }}">
-        {% if e.kind == 'group' %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-users"></use></svg>
-        {% elif e.kind == 'user' %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-user"></use></svg>
-        {% else %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-globe"></use></svg>{% endif %}
-        {{ e.label }}{% if e.level == 'read' and not s.read_only %} · {{ _("read") }}{% endif %}
-      </span>
+      {% for e in r.entries %}
+      <span class="access-chip{% if e.level == 'read' or s.read_only %} is-read{% endif %}" title="{{ LEVEL_LABELS['read' if s.read_only else e.level] }}">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ {'group': 'users', 'user': 'user'}.get(e.kind, 'globe') }}"></use></svg>
+        {{ e.label }}{% if e.level == 'read' and not s.read_only %} · {{ _("read") }}{% endif %}</span>
       {% else %}
       <span class="muted small">{{ _("Nobody has access yet.") }}</span>
       {% endfor %}
     </span>
+    <span class="share-space">
+      {% if r.percent is not none %}<span class="loc-mini-bar{% if r.level != 'ok' %} is-{{ 'err' if r.level == 'over' else 'warn' }}{% endif %}" aria-hidden="true"><span data-percent="{{ [r.percent, 100]|min }}"></span></span>{% endif %}
+      <span class="small muted">{% if r.used is none %}{{ _("not measured yet") }}{% else %}{{ ('≥ ' if not r.complete else '') ~ r.used|filesize }}{% if r.limit %} {{ _("of %(limit)s", limit=r.limit|filesize) }} · {{ r.percent }} %{% else %} · {{ _("no quota") }}{% endif %}{% endif %}</span>
+    </span>
+    <span class="share-last small muted">{% if r.last %}{{ _("%(time)s ago", time=r.last.ts|ago) }} · {{ person_name(r.last.user, uid=r.last.uid) }}{% else %}{{ _("never") }}{% endif %}</span>
     <svg class="icon icon-sm muted" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
   </a>
+  {% else %}
+  <p class="share-row row-empty muted">{{ _("No folder matches.") }}</p>
   {% endfor %}
 </div>
 {% endif %}

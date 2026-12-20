@@ -82,8 +82,8 @@ def plan(uids: dict) -> list[dict]:
         {"file": "admin/grupos.webp", "path": "/admin/groups/", "as": "ana.garcia"},
         {"file": "admin/roles.webp", "path": "/admin/access/roles/list", "as": "ana.garcia"},
         {"file": "admin/matriz.webp", "path": "/admin/groups/matrix", "as": "ana.garcia"},
-        {"file": "admin/carpetas.webp", "path": "/admin/access/folders", "as": "ana.garcia"},
-        {"file": "admin/carpeta.webp", "path": "/admin/access/folders/contabilidad", "as": "ana.garcia"},
+        {"file": "admin/carpetas.webp", "path": "/admin/access/folders?view=list", "as": "ana.garcia"},
+        {"file": "admin/carpeta.webp", "path": "/admin/access/folders/contabilidad?ftab=who", "as": "ana.garcia"},
         # Seguridad → Inicio de sesión: una por pestaña (Ahora, Formas de entrar, Verificación en dos pasos, Local, Entra ID)
         {"file": "admin/inicio-sesion.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 1000,
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[0].click()", "wait": 500},
@@ -187,6 +187,7 @@ def plan(uids: dict) -> list[dict]:
         {"file": "admin/carpetas-servidor.webp", "path": "/admin/storage/server?ltab=allowed", "as": "ana.garcia"},
         {"file": "admin/compartir.webp", "path": "/admin/settings/sharing", "as": "ana.garcia"},
         {"file": "admin/cuotas.webp", "path": "/admin/settings/quotas", "as": "ana.garcia"},
+        {"file": "admin/personales.webp", "path": "/admin/settings/storage", "as": "ana.garcia"},
         {"file": "admin/archivos.webp", "path": "/admin/settings/files", "as": "ana.garcia"},
         {"file": "admin/red.webp", "path": "/admin/settings/network", "as": "ana.garcia"},
         {"file": "admin/monitorizacion.webp", "path": "/admin/settings/monitoring", "as": "ana.garcia"},

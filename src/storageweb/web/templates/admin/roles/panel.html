@@ -62,6 +62,31 @@
           {{ perm_fields(form, locked) }}
         {% endcall %}
       {% endif %}
+    {% elif tab == 'compare' %}
+      {# Comparar: este rol al lado de otro (?with=), permiso a permiso (core/roles.compare) #}
+      <div class="card stack">
+        <form method="get" action="{{ url_for('roles.panel_view') }}" class="inline role-compare-form">
+          <input type="hidden" name="r" value="{{ current.key }}"><input type="hidden" name="tab" value="compare">
+          <label class="inline"><span>{{ _("Compare with") }}</span>
+            <select name="with" class="js-autosubmit">
+              {% for r in all_roles if r.key != current.key %}<option value="{{ r.key }}"{% if comparison and comparison.other.key == r.key %} selected{% endif %}>{{ r.label }}</option>{% endfor %}
+            </select></label>
+          <noscript><button class="btn btn-small" type="submit">{{ _("Compare") }}</button></noscript>
+        </form>
+        {% if comparison %}
+        <table class="files role-compare" data-plain>
+          <thead><tr><th>{{ _("Permission") }}</th><th>{{ current.label }}</th><th>{{ comparison.other.label }}</th></tr></thead>
+          <tbody>
+          {% for row in comparison.rows %}
+          <tr{% if row.mine != row.theirs %} class="is-diff"{% endif %}><td>{{ PERMISSION_LABELS[row.key] }}</td>
+            {% for on in (row.mine, row.theirs) %}<td>{% if on %}<svg class="icon icon-sm text-ok" aria-label="{{ _('Yes') }}"><use href="#i-check"></use></svg>{% else %}<span class="muted" aria-label="{{ _('No') }}">—</span>{% endif %}</td>{% endfor %}</tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        <p class="muted small">{% if not comparison.only_mine and not comparison.only_theirs %}{{ _("They give exactly the same.") }}
+          {%- else %}{{ ngettext("%(num)s permission only in «%(role)s»", "%(num)s permissions only in «%(role)s»", comparison.only_mine, role=current.label) }} · {{ ngettext("%(num)s permission only in «%(role)s»", "%(num)s permissions only in «%(role)s»", comparison.only_theirs, role=comparison.other.label) }}{% endif %}</p>
+        {% endif %}
+      </div>
     {% else %}
       {{ who_has(current, usage) }}
     {% endif %}

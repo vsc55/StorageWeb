@@ -5,20 +5,23 @@ aplica al guardar). La vista por grupos de lo mismo es la matriz de accesos (``g
 """
 from __future__ import annotations
 
-from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
+import copy
+
+from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for
 
 from ...core import groups as group_core
 from ...core import locations as location_core
 from ...core import people as people_core
-from ...core import quota, storage
+from ...core import named, quota, storage
 from ...core import shares as share_core
+from ...core.shares import page as share_page
 from ...core import trash as trash_core
 from ...i18n import _, _l, format_size, ngettext
 from ...text import fold, initials
 from ..context import get_db, runtime, settings
 from ..guards import admin_required, audit_event
 from .. import search
-from ..forms import MAX_QUERY
+from ..forms import MAX_QUERY, query_arg, remembered
 from .settings.common import save_partial
 from ...settings.layers import CONFIG_ORIGINS
 
@@ -156,7 +159,12 @@ def _render_folder(share: dict, original: str | None, status: int = 200, error: 
     directory = _directory()
     title = (share.get("label") or share["name"]) if original else _("New shared folder")
     people = _people(share)
+    items, band = page_rows()
+    row = next((r for r in items if r["share"]["name"] == original), None)
     return render_template("admin/access/folder.html", share=share, original=original, title=title,
+                           rows=items, band=band, row=row,
+                           story=share_page.story(get_db(), settings(), share) if original else [],
+                           story_icons=share_page.ICONS, action_labels=share_page.ACTION_TEXT,
                            stamps=runtime().entity_stamps(get_db(), "shares", original) if original else None,
                            cfg_quota_enforce=settings()["storage"]["quota_enforce"],
                            entries=_describe(share, directory, people), people=people, directory=directory,
@@ -194,7 +202,7 @@ def _store(original: str | None):
     else:
         _audit("share_updated", share["name"], _entries_detail(share))
         flash(_("Shared folder «%(label)s» saved.", label=share["label"] or share["name"]), "info")
-    return redirect(url_for("access.folders") + f"#share-{share['name']}")
+    return redirect(url_for("access.folder", name=share["name"]))      # la ficha, como la de una ubicación
 
 
 def _entries_detail(share: dict) -> str:
@@ -208,15 +216,35 @@ def index():
     return redirect(url_for("access.folders"))
 
 
+FOLDER_VIEW_KEY = "folders_view"        # la vista de Carpetas compartidas que se recuerda: list | matrix
+
+
 @bp.route("/folders")
 @admin_required
 def folders():
+    """Las carpetas en Lista (la banda, los filtros ``?show=`` —se recuerda— y la búsqueda ``?q=``). Sin ``?view=``, la
+    última vista elegida (la Matriz, ``groups.matrix_view``, va aparte)."""
+    asked = request.args.get("view")
+    if asked == "matrix" or (asked is None and session.get(FOLDER_VIEW_KEY) == "matrix"):
+        return redirect(url_for("groups.matrix_view"))
+    session[FOLDER_VIEW_KEY] = "list"
+    items, band = page_rows()
+    show = remembered("show", "folders_show", list(share_page.BUCKETS), "all")
+    query = query_arg()
+    return render_template("admin/access/folders.html", rows=share_page.filtered(items, show, query), total=len(items),
+                           buckets=share_page.buckets(items), show=show, query=query, band=band,
+                           LEVEL_LABELS=share_core.LEVEL_LABELS, **_lock_context())
+
+
+def page_rows() -> tuple[list[dict], dict]:
+    """Las carpetas de la página (core/shares/page.rows) con quién entra en cada una (``entries``, y en texto para la
+    búsqueda) y la banda: lo comparten la Lista, la Matriz y la ficha."""
     directory = _directory()
-    cfg = settings()
-    rows = [{"share": s, "entries": _describe(s, directory), "where": location_core.where(cfg, s["location"], s["path"]),
-             "exists": location_core.local_exists(s["location"], s["path"])} for s in _shares()]
-    return render_template("admin/access/folders.html", rows=rows, LEVEL_LABELS=share_core.LEVEL_LABELS,
-                           **_lock_context(), create_shares=settings()["storage"]["create_shares"])
+    items = share_page.rows(get_db(), settings())
+    for r in items:
+        r["entries"] = _describe(r["share"], directory)
+        r["who_text"] = " ".join(str(e["label"]) for e in r["entries"])
+    return items, share_page.band(items, share_page.people_inside(get_db(), settings()))
 
 
 # --------------------------------------------------------------------------- «Quién entra»: buscar y comprobar
@@ -304,8 +332,15 @@ def check_person():
 def folder_new():
     if request.method == "POST":
         return _store(None)
-    return _render_folder({"name": "", "label": "", "location": "", "path": "", "read_only": False, "users": [],
-                           "read_only_users": [], "groups": [], "read_only_groups": []}, None)
+    blank = {"name": "", "label": "", "location": "", "path": "", "read_only": False, "users": [],
+             "read_only_users": [], "groups": [], "read_only_groups": []}
+    source = share_core.find(_shares(), request.args.get("copy", ""))
+    if source is not None:                  # Clonar: lo mismo, con otro nombre y otra dirección (la ruta, a cambiar)
+        taken = {s["name"].lower() for s in _shares()}
+        name = next(f"{source['name']}-{n}" for n in range(2, 1000) if f"{source['name']}-{n}".lower() not in taken)
+        blank = {**copy.deepcopy({k: v for k, v in source.items() if k != "origin"}), "name": name,
+                 "label": named.copy_label(source.get("label") or source["name"], [s.get("label") or s["name"] for s in _shares()])}
+    return _render_folder(blank, None)
 
 
 @bp.route("/folders/<name>", methods=["GET", "POST"])

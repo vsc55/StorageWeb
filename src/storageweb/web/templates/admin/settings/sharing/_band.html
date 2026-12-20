@@ -1,0 +1,16 @@
+{# Acceso → Enlaces para compartir: la banda de arriba (core/link_page.band). Cuántos activos, los que caducan pronto,
+   los buzones, las descargas de 14 días y las contraseñas fallidas de hoy; naranja si un enlace recibe muchas
+   contraseñas fallidas seguidas, gris con los enlaces apagados #}
+{% from "admin/settings/_macros.html" import status_band %}
+{% set b = link_band %}
+{% call status_band('links-band', b.tone) %}
+  {%- if not b.enabled %}
+  <strong>{{ _("Share links are off") }}</strong> <span class="muted">· {{ _("none works, not even the ones already created") }}</span>
+  {%- else %}
+  <strong>{{ ngettext("%(num)s active link", "%(num)s active links", b.active) }}
+    {%- if b.soon %} · {{ ngettext("%(num)s expires this week", "%(num)s expire this week", b.soon) }}{% endif %}</strong>
+  <span class="muted">· {{ ngettext("%(num)s drop box", "%(num)s drop boxes", b.boxes) }}
+    · {{ ngettext("%(num)s download in 14 days", "%(num)s downloads in 14 days", b.downloads) }}
+    {%- if b.failed_today %} · {{ ngettext("%(num)s wrong password today", "%(num)s wrong passwords today", b.failed_today) }}{% endif %}</span>
+  {%- endif %}
+{% endcall %}
