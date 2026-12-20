@@ -197,7 +197,9 @@
     {# ── Ajustes ── #}
     <fieldset class="tab-panel" data-tab-key="settings"{% if usage and usage.quota and usage.quota.level != 'ok' %} data-tab-state="warn" data-tab-state-text="{{ _('%(percent)s%% of the quota', percent=usage.quota.percent) }}"{% endif %}>
       <legend>{{ _("Settings") }}</legend>
+      {#- Una tarjeta con título por tema: escribir y borrar (solo lectura, papelera) y la cuota con lo que ocupa #}
       <div class="card form-grid">
+        <h3 class="card-title span2">{{ _("Writing and the trash") }}</h3>
         <label class="check span2"><input type="checkbox" name="read_only" {% if share.read_only %}checked{% endif %}>
           <span>{{ _("Read only for everyone") }}
             <small class="muted">{{ _("Only downloading is allowed, administrators included, whatever the permission of each entry.") }}</small></span></label>
@@ -205,6 +207,9 @@
         <label class="check span2"><input type="checkbox" name="trash" {% if share.trash is not defined or share.trash %}checked{% endif %}>
           <span>{{ _("Trash in this folder") }}
             <small class="muted">{% if trash_enabled %}{{ _("What is deleted here can be restored. Off, it is deleted for good at once.") }}{% else %}{{ _("The trash is off for all folders (System → Trash).") }}{% endif %}{% if trash_slow %} {{ _("In this storage moving is copying and deleting each file: sending a large folder to the trash takes a while.") }}{% endif %}</small></span></label>
+      </div>
+      <div class="card form-grid section-gap">
+        <h3 class="card-title span2">{{ _("Quota") }}</h3>
         <label>{{ _("Quota (MB)") }}
           <input type="number" name="quota_mb" min="0" value="{{ share.quota_mb or 0 }}">
           <small class="muted">{{ _("0 = no quota.") }} {% if cfg_quota_enforce %}{{ _("What does not fit cannot be uploaded.") }}{% else %}{{ _("It only warns (from 90%% and when exceeded).") }}{% endif %}</small></label>

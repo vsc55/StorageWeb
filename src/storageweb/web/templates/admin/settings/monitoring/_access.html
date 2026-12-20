@@ -9,7 +9,8 @@
 {% set mt = cfg.metrics %}
 {% set token_locked = is_locked('metrics.token') %}
 <div class="stack">
-  <section class="card form-grid" aria-label="{{ _('Publish metrics for Prometheus') }}">
+  <section class="card form-grid" aria-labelledby="mt-on-title">
+    <h3 class="card-title span2" id="mt-on-title">{{ _("Availability") }}</h3>
     <label class="check span2"><input{{ lock('metrics.enabled') }} type="checkbox" name="metrics_enabled" data-field="metrics.enabled" {% if mt.enabled %}checked{% endif %}>
       <span>{{ _("Publish metrics for Prometheus") }} {{ origin('metrics.enabled') }}
         <small class="muted">{{ _("At %(url)s. Off, the address answers 404, as if it did not exist.", url=metrics_url) }}</small></span></label>

@@ -4,7 +4,7 @@
 {% set st = cfg.storage %}
 <div class="card-pair">
   <section class="card stack" aria-labelledby="search-inside-title">
-    <span class="sr-only" id="search-inside-title">{{ _("Inside the files") }}</span>
+    <h3 class="card-title" id="search-inside-title">{{ _("Reading the content") }}</h3>
     <div class="form-grid">
       <label class="check"><input{{ lock('storage.search_content') }} type="checkbox" name="search_content" {% if st.search_content %}checked{% endif %}>
         {{ _("Search inside the files too") }} {{ origin('storage.search_content') }}

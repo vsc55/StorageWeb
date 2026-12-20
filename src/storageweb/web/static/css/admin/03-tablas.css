@@ -33,6 +33,34 @@ table[data-resize].is-sized { table-layout: fixed; width: 100%; }
 /* La cabecera, referencia del borde que se arrastra (en las páginas de administración van «static», 01-paginas.css) */
 .page table[data-resize] th { position: relative; }
 table[data-resize].is-sized td { overflow: hidden; text-overflow: ellipsis; }
+/* Botones de icono pequeños en una fila (Quitar…): sin hacerla más alta que las demás */
+.files td .btn-small.btn-icon { width: 24px; height: 24px; min-height: 24px; margin: -4px 0; vertical-align: middle; }
+.files td form.inline { margin: 0; }
+.files td .row-actions { display: inline-flex; align-items: center; gap: 2px; }
+/* Quitar algo de una fila (un enlace…): discreto, en rojo al pasar por encima */
+.row-remove { color: var(--muted); }
+.row-remove:hover, .row-remove:focus-visible { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+/* La de las acciones (tables.js: la última, sin título): pegada a la derecha, siempre a la vista aunque la tabla se
+   desplace (no la de una fila de una sola celda) */
+/* «clip» y no «hidden» (01-paginas.css, por las esquinas): con hidden la tabla sería el contenedor de lo pegado y no
+   se pegaría al que se desplaza */
+.page table.has-actions-end { overflow: clip; }
+table.has-actions-end tr > :last-child:not([colspan]) { position: sticky; right: 0; z-index: 1; background: var(--surface); }
+table.has-actions-end thead tr > :last-child { background: var(--surface-head); z-index: 3; }
+/* La cabecera que se queda arriba al bajar por la página (table.is-sticky-head, p. ej. los enlaces de Acceso): sin
+   caja de desplazamiento alrededor (.table-scroll) ni «overflow: hidden» (también «clip», por lo mismo de arriba);
+   «separate» porque con «collapse» la raya de debajo de la cabecera no viaja con ella */
+.page table.is-sticky-head { overflow: clip; border-collapse: separate; border-spacing: 0; }
+.page table.is-sticky-head thead th { position: sticky; top: 0; z-index: 2; }
+.page table.is-sticky-head.has-actions-end thead tr > :last-child { z-index: 3; }
+/* Su caja (en vez de .table-scroll): se desplaza a lo ancho solo cuando ni a su mínimo cabe (tables.js, is-wide, con
+   th[data-fill]); entonces la cabecera ya no se queda arriba: el navegador no deja las dos cosas a la vez */
+.table-fit.is-wide { overflow-x: auto; }
+/* Columnas que se mueven (tables.js, table[data-reorder]): la cabecera se arrastra; la raya dice dónde caerá */
+table[data-reorder] th.col-movable { cursor: grab; }
+table[data-reorder] th.is-dragging { opacity: .5; }
+table[data-reorder] th.is-drop-before { box-shadow: inset 3px 0 0 var(--primary); }
+table[data-reorder] th.is-drop-after { box-shadow: inset -3px 0 0 var(--primary); }
 /* Tablas (tables.js): el botón Columnas encima y las columnas ocultas, por su posición */
 .table-tools { display: flex; justify-content: flex-end; margin: 0 0 6px; }
 /* En la última cabecera (tables.js): el botón a la derecha, su lista fija sobre la página */
@@ -52,4 +80,12 @@ th.has-columns { white-space: nowrap; }
 .table-columns-body .check { font-size: 13px; }
 .table-columns-body .btn { align-self: flex-start; margin-top: 4px; }
 .hide-col-1 tr > :nth-child(1), .hide-col-2 tr > :nth-child(2), .hide-col-3 tr > :nth-child(3), .hide-col-4 tr > :nth-child(4), .hide-col-5 tr > :nth-child(5), .hide-col-6 tr > :nth-child(6), .hide-col-7 tr > :nth-child(7), .hide-col-8 tr > :nth-child(8), .hide-col-9 tr > :nth-child(9), .hide-col-10 tr > :nth-child(10), .hide-col-11 tr > :nth-child(11), .hide-col-12 tr > :nth-child(12), .hide-col-13 tr > :nth-child(13), .hide-col-14 tr > :nth-child(14), .hide-col-15 tr > :nth-child(15), .hide-col-16 tr > :nth-child(16), .hide-col-17 tr > :nth-child(17), .hide-col-18 tr > :nth-child(18), .hide-col-19 tr > :nth-child(19), .hide-col-20 tr > :nth-child(20) { display: none; }
+/* Filas de detalle (tables.js, tr[data-detail]): las de una sola celda (colspan) y lo que llevan dentro no las oculta
+   lo de Columnas; las de tantas celdas como la cabecera, sí (son filas como las demás) */
+.files tr[data-detail] > td[colspan], .files tr[data-detail] > td[colspan] tr > * { display: table-cell; }
+.row-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--fg);
+  font: inherit; cursor: pointer; text-align: left; min-width: 0; }
+.row-toggle > .row-chevron { color: var(--muted); flex: none; transition: transform .15s; }
+.row-toggle[aria-expanded="true"] > .row-chevron { transform: rotate(90deg); }
+.row-toggle:hover strong { text-decoration: underline; }
 

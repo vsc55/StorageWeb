@@ -10,7 +10,7 @@
 <div class="stack">
 <div class="card-pair">
   <section class="card stack" aria-labelledby="files-max-title">
-    <label class="{{ err_class('storage.max_file_size_mb') }}"><span class="label-row" id="files-max-title">{{ _("Maximum size per file (MB)") }} {{ origin('storage.max_file_size_mb') }}</span>
+    <label class="{{ err_class('storage.max_file_size_mb') }}"><span class="label-row"><span class="card-title" id="files-max-title">{{ _("Maximum size per file (MB)") }}</span> {{ origin('storage.max_file_size_mb') }}</span>
       <input{{ lock('storage.max_file_size_mb') }} type="number" name="max_file_size_mb" value="{{ st.max_file_size_mb }}" min="0">
       <small class="muted">{% if st.max_file_size_mb %}= {{ (st.max_file_size_mb * 1048576)|filesize }} · {% endif %}{{ _("0 = no limit; uploads are sent in parts") }}</small>
       {{ field_error('storage.max_file_size_mb') }}</label>

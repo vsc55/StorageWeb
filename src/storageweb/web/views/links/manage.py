@@ -12,7 +12,7 @@ from flask import abort, flash, g, jsonify, make_response, redirect, render_temp
 
 from .... import qr
 from ....clock import iso_ago, iso_in, local_today, utcnow, zone_of
-from ....core import backends, links, storage
+from ....core import backends, links, people, storage
 from ....core.permissions import is_admin
 from ....core.security import PathError
 from ....i18n import _, duration_since, duration_until, format_datetime, ngettext
@@ -82,14 +82,19 @@ def at():
     explorador (static/js/files/link-list.js), con su dirección para quien lo creó y cambiar o quitar los suyos (o
     cualquiera, un administrador)."""
     cfg = settings()
+    key, admin, db = runtime().secrets_key, is_admin(g.user), get_db()
+    # ?owner=<uid> (solo un administrador, desde Acceso → Enlaces para compartir): las carpetas de quien creó el enlace
+    # (su carpeta personal, no la del administrador; una compartida en la que el administrador no entra)
+    owner = g.user
+    if admin and request.args.get("owner"):
+        owner = people.get_by_uid(db, request.args["owner"]) or abort(404)
     try:
-        root = storage.find_root(g.user, cfg, request.args.get("root", ""))
+        root = storage.find_root(owner, cfg, request.args.get("root", ""))
         rel = backends.clean_rel(request.args.get("path", ""))
     except (storage.RootNotFound, PathError):
         abort(404)
-    key, admin, db = runtime().secrets_key, is_admin(g.user), get_db()
     # Los activos y también los caducados y los quitados (sus pestañas)
-    every = links.at(db, g.user, root, rel, every=True)
+    every = links.at(db, owner, root, rel, every=True, viewer=g.user)
     acts = links.activity(db, [i["uid"] for i in every])
     soon = iso_in(days=2)
     for item in every:
@@ -125,7 +130,7 @@ def at():
         for e in links.latest_events(db, [i["uid"] for i in every], 12):
             events.setdefault(e["link_uid"], []).append(e)
         ctx["events"] = events
-    ctx["summary"] = _links_summary(cfg, db, items)
+    ctx["summary"] = _links_summary(cfg, db, items, every)
     return render_template("links/_at.html", **ctx)
 
 
@@ -178,20 +183,22 @@ def _life(cfg: dict, link: dict) -> dict:
     return {"soon_text": when, "life_blocks": [i >= blocks - lit for i in range(blocks)], "life_text": rest}
 
 
-def _links_summary(cfg: dict, db, items: list[dict]) -> dict:
-    """La cabecera de «Resumen y actividad»: cuántos, sus accesos y descargas, el último acceso, los que caducan esta
-    semana y, de cada uno de los últimos 14 días (en la zona horaria de StorageWeb), los accesos y las descargas."""
+def _links_summary(cfg: dict, db, items: list[dict], every: list[dict]) -> dict:
+    """La cabecera de «Resumen y actividad»: cuántos activos (``items``) y cuántos de ellos caducan esta semana; los
+    accesos, las descargas, el último acceso y, de cada uno de los últimos 14 días (en la zona horaria de StorageWeb),
+    los accesos y las descargas, de todos sus enlaces (``every``: también los caducados y los quitados, que tuvieron su
+    actividad; si no, un archivo con solo un enlace caducado diría 0 visitas)."""
     today, zone = local_today(cfg), zone_of(cfg)
     days = {today - timedelta(days=n): {"opened": 0, "downloads": 0} for n in range(14)}
-    for at, event in links.events_since(db, [i["uid"] for i in items], iso_ago(days=15), ("opened", "download", "zip")):
+    for at, event in links.events_since(db, [i["uid"] for i in every], iso_ago(days=15), ("opened", "download", "zip")):
         day = datetime.fromisoformat(at).astimezone(zone).date()
         if day in days:
             days[day]["opened" if event == "opened" else "downloads"] += 1
     top = max((max(v.values()) for v in days.values()), default=0) or 1
     week = iso_in(days=7)
-    return {"count": len(items), "downloads": sum(i["downloads"] for i in items),
-            "visits": sum(i["act"].get("opened", 0) for i in items),
-            "last": max((i["act"].get("last") or "" for i in items), default=""),
+    return {"count": len(items), "downloads": sum(i["downloads"] for i in every),
+            "visits": sum(i["act"].get("opened", 0) for i in every),
+            "last": max((i["act"].get("last") or "" for i in every), default=""),
             "expiring": sum(1 for i in items if i["expires_at"] and i["expires_at"] <= week),
             "soon": sum(1 for i in items if i["soon"]),
             "bars": [{"day": d, "opened": v["opened"], "downloads": v["downloads"], "opened_pct": round(100 * v["opened"] / top),

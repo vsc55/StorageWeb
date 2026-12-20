@@ -11,7 +11,8 @@ elige un archivo o una carpeta y pulsa **Compartir enlace** (en la barra de sele
 
 Al crearlo sale la dirección para copiarla. Quien la abra no necesita cuenta: ve el archivo, o el contenido de la
 carpeta (puede entrar en sus subcarpetas y descargarlo todo en un ZIP), y quién lo comparte. En **Mi perfil →
-Enlaces** están todos los tuyos: vuelve a copiar uno o **deja de compartir** (deja de funcionar al momento). En el
+Enlaces** están todos los tuyos, cada uno con la raya del color de su estado: el icono de enlace abre una ventana con
+su dirección para **copiarla** y la ✕ **deja de compartir** (deja de funcionar al momento). En el
 explorador, la columna **Compartido** (actívala en *Columnas*) dice cuántos enlaces activos tiene cada cosa. Al
 pulsarla se abre su ventana: cuántos hay, sus visitas y descargas, el último acceso y los que caducan esta semana; las
 visitas y descargas de los últimos 14 días; y, en pestañas, los **activos**, los **caducados** y los **quitados**.

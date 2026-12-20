@@ -13,6 +13,8 @@
                      padding: 12px 14px; margin-bottom: 16px; border-radius: 10px; background: var(--primary-soft); }
 .register-shortcut p { margin: 2px 0 0; }
 /* El inicio de sesión con Microsoft (código de dispositivo) en su modal: admin/settings/_device_flow.html */
+/* La raya de arriba (base.css, .sw-modal::before), al borde de su contenido (24 px) */
+.sw-modal.device-modal::before { margin-left: 24px; margin-right: 24px; }
 .device-modal .device-modal-body { display: flex; flex-direction: column; gap: 16px; padding: 22px 24px 6px; }
 .device-modal-head { display: flex; align-items: center; gap: 12px; }
 .device-modal-head .sw-modal-title, .device-modal-head p { margin: 0; }

@@ -16,11 +16,17 @@
 
   <fieldset class="tab-panel">
     <legend>{{ _("Settings") }}</legend>
+    {#- Una tarjeta con título por tema: la cuota de las carpetas personales y lo que pasa cuando una cuota se llena
+        (todas: personales y compartidas); cómo se mide el uso, una nota (se programa en Mantenimiento) #}
     <div class="card form-grid">
+      <h3 class="card-title span2">{{ _("Personal folders") }}</h3>
       <label class="{{ err_class('storage.home_quota_mb') }}"><span class="label-row">{{ _("Quota of personal folders (MB)") }} {{ origin('storage.home_quota_mb') }}</span>
         <input{{ lock('storage.home_quota_mb') }} type="number" name="home_quota_mb" value="{{ st.home_quota_mb }}" min="0">
         <small class="muted">{{ _("0 = no quota. Each user can have another one in their profile, and each group one for its members (in the group).") }}</small>
         {{ field_error('storage.home_quota_mb') }}</label>
+    </div>
+    <div class="card form-grid section-gap">
+      <h3 class="card-title span2">{{ _("When a quota fills up") }}</h3>
       <label class="{{ err_class('storage.quota_warn_percent') }}"><span class="label-row">{{ _("Warn from (percent of the quota)") }} {{ origin('storage.quota_warn_percent') }}</span>
         <input{{ lock('storage.quota_warn_percent') }} type="number" name="quota_warn_percent" value="{{ st.quota_warn_percent }}" min="50" max="99">
         <small class="muted">{{ _("From that much used, the bar turns amber and the Overview warns. From 50 to 99.") }}</small>
@@ -28,8 +34,10 @@
       <label class="check span2"><input{{ lock('storage.quota_enforce') }} type="checkbox" name="quota_enforce" {% if st.quota_enforce %}checked{% endif %}>
         <span>{{ _("Block uploads that do not fit in the quota") }} {{ origin('storage.quota_enforce') }}
           <small class="muted">{{ _("Personal and shared folders: what does not fit cannot be uploaded, copied or moved there (web, API, WebDAV). Unchecked, quotas only warn.") }}</small></span></label>
-      {# Volver a medir el uso: la tarea de mantenimiento «Uso de las cuotas» (Programación) #}
-      <p class="span2 small muted">{{ _("What StorageWeb writes counts at once. What others change directly in the storage is picked up when the usage is measured again: the task «Quota usage», scheduled in") }}
+    </div>
+    {# Volver a medir el uso: la tarea de mantenimiento «Uso de las cuotas» (Programación) #}
+    <div class="settings-note">
+      <p class="small muted">{{ _("What StorageWeb writes counts at once. What others change directly in the storage is picked up when the usage is measured again: the task «Quota usage», scheduled in") }}
         <a href="{{ url_for('settings.section', name='maintenance', stask='quota_measure') }}#f-schedule-quota_measure">{{ _("Maintenance → Schedule") }}</a>.</p>
     </div>
   </fieldset>

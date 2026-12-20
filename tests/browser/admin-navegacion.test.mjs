@@ -220,3 +220,181 @@ test("una confirmación con data-confirm-points: la pregunta de título y lo que
   await page.waitFor("!document.querySelector('dialog.sw-modal[open]')");
   noErrors(page);
 });
+test("tablas data-reorder: el orden guardado, las filas que llegan después y «Restablecer el orden»", async () => {
+  await page.go(`${BASE}/admin`);
+  // Una tabla de cinco columnas (la última, la de Columnas, no se mueve) con Persona y Archivo cambiadas de sitio
+  await page.evaluate("SW.store('sw-cols:t-orden:order', JSON.stringify([1, 0, 2, 3, 4]))");
+  await page.evaluate(`(() => {
+    const div = document.createElement('div');
+    div.innerHTML = '<table class="files" data-table="t-orden" data-reorder data-resize><thead><tr><th>Persona</th><th>Archivo</th><th>Carpeta</th><th>Tipo</th><th>Estado</th></tr></thead>'
+      + '<tbody><tr><td>p1</td><td>a1</td><td>c1</td><td>t1</td><td>e1</td></tr><tr><td colspan="5">vacía</td></tr></tbody></table>';
+    div.id = 't-orden-box';
+    document.querySelector('.page').appendChild(div);
+  })()`);
+  await page.waitFor("document.querySelector('table[data-table=t-orden]').dataset.tableReady === '1'");
+  const heads = "[...document.querySelector('table[data-table=t-orden]').tHead.rows[0].cells].map((th) => th.dataset.colId + ':' + th.textContent.trim().slice(0, 7).trim())";
+  const cells = "[...document.querySelector('table[data-table=t-orden] tbody').rows[0].cells].map((c) => c.textContent)";
+  assert.deepEqual(await page.evaluate(heads), ["1:Archivo", "0:Persona", "2:Carpeta", "3:Tipo", "4:Estado"]);
+  assert.deepEqual(await page.evaluate(cells), ["a1", "p1", "c1", "t1", "e1"]);
+  assert.equal(await page.evaluate("document.querySelector('table[data-table=t-orden] tbody').rows[1].cells.length"), 1, "la fila de una celda, igual");
+  assert.deepEqual(await page.evaluate("[...document.querySelector('table[data-table=t-orden]').tHead.rows[0].cells].map((th) => th.draggable)"),
+                   [true, true, true, true, false], "la última no se arrastra");
+  // Filas nuevas (recargar, otra página), en el orden de la plantilla: se colocan como las de ahora
+  await page.evaluate(`(() => {
+    const table = document.querySelector('table[data-table=t-orden]');
+    const body = document.createElement('tbody');
+    body.innerHTML = '<tr><td>p2</td><td>a2</td><td>c2</td><td>t2</td><td>e2</td></tr>';
+    SW.swap(table.tBodies[0], body);
+  })()`);
+  assert.deepEqual(await page.evaluate(cells), ["a2", "p2", "c2", "t2", "e2"]);
+  // Restablecer: el de la plantilla, olvidado
+  await page.evaluate("[...document.querySelectorAll('table[data-table=t-orden] .table-columns-body .btn')].find((b) => /orden/.test(b.textContent)).click()");
+  assert.deepEqual(await page.evaluate(cells), ["p2", "a2", "c2", "t2", "e2"]);
+  assert.equal(await page.evaluate("SW.store('sw-cols:t-orden:order')"), null);
+  await page.evaluate("document.getElementById('t-orden-box').remove()");
+  noErrors(page);
+});
+test("tablas: las filas de detalle se abren con su botón (o todas a la vez) y van siempre detrás de la suya al ordenar", async () => {
+  await page.go(`${BASE}/admin`);
+  await page.evaluate(`(() => {
+    const div = document.createElement('div');
+    div.id = 't-detalle-box';
+    const cells = (a, b) => '<td>' + a + '</td><td>' + b + '</td><td>x</td><td>y</td><td>z</td>';
+    div.innerHTML = '<table class="files" data-table="t-detalle"><thead><tr><th>Nombre</th><th>Número</th><th>C</th><th>D</th><th>E</th></tr></thead><tbody>'
+      + '<tr>' + cells('<button type="button" data-detail-toggle aria-expanded="false">b</button>', 2) + '</tr>'
+      + '<tr data-detail hidden>' + cells('de b', 9) + '</tr><tr data-detail hidden><td colspan="5">más de b</td></tr>'
+      + '<tr>' + cells('<button type="button" data-detail-toggle aria-expanded="false">a</button>', 1) + '</tr>'
+      + '<tr data-detail hidden><td colspan="5">de a</td></tr>'
+      + '</tbody></table>';
+    document.querySelector('.page').appendChild(div);
+  })()`);
+  await page.waitFor("document.querySelector('table[data-table=t-detalle]').dataset.tableReady === '1'");
+  const order = "[...document.querySelector('table[data-table=t-detalle] tbody').rows].map((r) => r.cells[0].textContent.trim())";
+  const hidden = "[...document.querySelectorAll('table[data-table=t-detalle] tr[data-detail]')].map((r) => r.hidden)";
+  await page.evaluate("document.querySelector('table[data-table=t-detalle] th .sort-btn').click()");
+  assert.deepEqual(await page.evaluate(order), ["a", "de a", "b", "de b", "más de b"]);
+  // La segunda fila (b) tiene dos: se abren las dos
+  await page.evaluate("document.querySelectorAll('table[data-table=t-detalle] [data-detail-toggle]')[1].click()");
+  assert.deepEqual(await page.evaluate(hidden), [true, false, false]);
+  assert.equal(await page.evaluate("document.querySelectorAll('table[data-table=t-detalle] [data-detail-toggle]')[1].getAttribute('aria-expanded')"), "true");
+  // Todas: con alguna cerrada, las abre; luego las cierra
+  const all = "document.querySelector('table[data-table=t-detalle] .table-details')";
+  assert.equal(await page.evaluate(`${all}.title`), "Desplegar todo");
+  await page.evaluate(`${all}.click()`);
+  assert.deepEqual(await page.evaluate(hidden), [false, false, false]);
+  assert.equal(await page.evaluate(`${all}.title`), "Plegar todo");
+  await page.evaluate(`${all}.click()`);
+  assert.deepEqual(await page.evaluate(hidden), [true, true, true]);
+  await page.evaluate("document.getElementById('t-detalle-box').remove()");
+  noErrors(page);
+});
+test("tablas data-resize: los anchos guardados de una tabla en una pestaña cerrada se ponen al abrirla", async () => {
+  await page.go(`${BASE}/admin`);
+  await page.evaluate("SW.store('sw-cols:t-anchos:widths', JSON.stringify({ 1: 260 }))");
+  await page.evaluate(`(() => {
+    const div = document.createElement('div');
+    div.id = 't-anchos-box';
+    div.hidden = true;                                  // como una pestaña cerrada: mide 0
+    div.innerHTML = '<table class="files" data-table="t-anchos" data-resize><thead><tr><th>Uno</th><th>Dos</th><th>Tres</th></tr></thead>'
+      + '<tbody><tr><td>a</td><td>b</td><td>c</td></tr></tbody></table>';
+    document.querySelector('.page').appendChild(div);
+  })()`);
+  await page.waitFor("document.querySelector('table[data-table=t-anchos]').dataset.tableReady === '1'");
+  await page.evaluate("document.getElementById('t-anchos-box').hidden = false");
+  await page.waitFor("Math.round(document.querySelector('table[data-table=t-anchos] th:nth-child(2)').getBoundingClientRect().width) === 260");
+  await page.evaluate("SW.store('sw-cols:t-anchos:widths', null); document.getElementById('t-anchos-box').remove()");
+  noErrors(page);
+});
+test("tablas data-resize con th[data-fill]: caben sin desplazarse, la elástica cede y las acciones se quedan a la vista", async () => {
+  await page.go(`${BASE}/admin`);
+  await page.evaluate("SW.store('sw-cols:t-cabe:widths', null)");
+  await page.evaluate(`(() => {
+    const div = document.createElement('div');
+    div.id = 't-cabe-box';
+    div.innerHTML = '<div class="table-scroll"><table class="files" data-table="t-cabe" data-resize><thead><tr>'
+      + '<th>Persona</th><th data-fill>Archivo</th><th>Carpeta muy larga de verdad</th><th>Tipo de enlace</th><th>Estado</th><th>Creado</th>'
+      + '<th><span class="sr-only">Acciones</span></th></tr></thead><tbody><tr><td>Ana García</td>'
+      + '<td>un-nombre-de-archivo-larguisimo-que-no-cabe-de-ninguna-manera-en-la-columna.txt</td>'
+      + '<td>compartido:/Proyectos/Clientes/2026/Diciembre</td><td>Ver y descargar · con contraseña</td><td>Activo</td>'
+      + '<td>20/12/26, 17:54</td><td><button class="link-btn">Quitar</button></td></tr></tbody></table></div>';
+    div.querySelector('.table-scroll').style.width = '620px';   // estrecha (con style= en el HTML, la CSP lo rechaza)
+    document.querySelector('.page').appendChild(div);
+  })()`);
+  await page.waitFor("document.querySelector('table[data-table=t-cabe]').classList.contains('is-sized')");
+  const box = await page.evaluate(`(() => {
+    const scroll = document.querySelector('#t-cabe-box .table-scroll');
+    const table = scroll.querySelector('table');
+    const end = table.tHead.rows[0].cells[6];
+    return { overflow: scroll.scrollWidth - scroll.clientWidth, sticky: getComputedStyle(end).position,
+             debug: JSON.stringify({ sw: scroll.scrollWidth, cw: scroll.clientWidth, tw: table.offsetWidth, min: table.style.minWidth,
+                                     ths: [...table.tHead.rows[0].cells].map((th) => th.style.width + '/' + Math.round(th.getBoundingClientRect().width)) }),
+             grips: [...table.tHead.rows[0].cells].map((th) => !!th.querySelector('.col-resize')) };
+  })()`);
+  assert.equal(box.overflow, 0, "sin barra horizontal: " + box.debug);
+  assert.equal(box.sticky, "sticky", "las acciones, pegadas a la derecha");
+  assert.deepEqual(box.grips, [true, false, true, true, true, true, false], "ni la elástica ni las acciones tienen borde");
+  // Más estrecha de lo que cabe: se desplaza, pero las acciones siguen pegadas al borde derecho (no se salen)
+  await page.evaluate("document.querySelector('#t-cabe-box .table-scroll').style.width = '360px'");
+  await page.waitFor(`(() => {
+    const scroll = document.querySelector('#t-cabe-box .table-scroll');
+    const cell = scroll.querySelector('tbody tr').lastElementChild;
+    return scroll.scrollWidth > scroll.clientWidth && Math.abs(cell.getBoundingClientRect().right - scroll.getBoundingClientRect().right) <= 2;
+  })()`);
+  await page.evaluate("document.getElementById('t-cabe-box').remove()");
+  noErrors(page);
+});
+test("tablas is-sticky-head: la cabecera se queda arriba al bajar; en una caja estrecha, desplazamiento a lo ancho", async () => {
+  await page.go(`${BASE}/admin`);
+  await page.evaluate("SW.store('sw-cols:t-fija:widths', null)");
+  await page.evaluate(`(() => {
+    const div = document.createElement('div');
+    div.id = 't-fija-box';
+    let rows = '';
+    for (let i = 0; i < 80; i++) rows += '<tr><td>Ana</td><td>archivo-' + i + '.txt</td><td>home:/Docs</td><td>Activo</td><td><button class="link-btn">Quitar</button></td></tr>';
+    div.innerHTML = '<div class="table-fit"><table class="files is-sticky-head" data-table="t-fija" data-resize><thead><tr>'
+      + '<th>Persona</th><th data-fill>Archivo</th><th>Carpeta</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr></thead>'
+      + '<tbody>' + rows + '</tbody></table></div>';
+    document.querySelector('.page').appendChild(div);
+  })()`);
+  await page.waitFor("document.querySelector('table[data-table=t-fija]').classList.contains('is-sized')");
+  await page.evaluate("document.querySelector('table[data-table=t-fija]').tBodies[0].rows[40].scrollIntoView({block: 'center'})");
+  const at = await page.evaluate(`(() => {
+    const table = document.querySelector('table[data-table=t-fija]');
+    const head = table.tHead.rows[0].cells[1].getBoundingClientRect();
+    return { table: table.getBoundingClientRect().top, head: head.top, row: table.tBodies[0].rows[40].getBoundingClientRect().top,
+             wide: table.parentElement.classList.contains('is-wide') };
+  })()`);
+  assert.equal(at.wide, false, "cabe: sin caja que se desplace a lo ancho");
+  assert.ok(at.table < -100, "la página ha bajado más allá del principio de la tabla: " + JSON.stringify(at));
+  assert.ok(at.head >= -1 && at.head < at.row, "la cabecera, arriba a la vista: " + JSON.stringify(at));
+  // Más estrecha de lo que cabe: la caja se desplaza a lo ancho
+  await page.evaluate("document.querySelector('#t-fija-box .table-fit').style.width = '260px'");
+  await page.waitFor(`(() => {
+    const box = document.querySelector('#t-fija-box .table-fit');
+    return box.classList.contains('is-wide') && box.scrollWidth > box.clientWidth;
+  })()`);
+  await page.evaluate("document.getElementById('t-fija-box').remove()");
+  noErrors(page);
+});
+test("tablas: un texto que no cabe ([data-clip]) se corta con «…», que lo enseña entero; uno que cabe, sin botón", async () => {
+  await page.go(`${BASE}/admin`);
+  await page.evaluate(`(() => {
+    const div = document.createElement('div');
+    div.id = 't-clip-box';
+    div.innerHTML = '<p><strong data-clip>corto</strong></p><p><strong data-clip>un-nombre-de-archivo-larguisimo-que-no-cabe-de-ninguna-manera.txt</strong></p>';
+    div.style.width = '200px';
+    document.querySelector('.page').appendChild(div);
+  })()`);
+  await page.waitFor("document.querySelectorAll('#t-clip-box .clip-more').length === 2");
+  const state = "[...document.querySelectorAll('#t-clip-box [data-clip]')].map((c) => [c.querySelector('.clip-more').hidden, c.classList.contains('is-open'), Math.round(c.getBoundingClientRect().height)])";
+  const before = await page.evaluate(state);
+  assert.equal(before[0][0], true, "el que cabe, sin «…»");
+  assert.equal(before[1][0], false, "el que no cabe, con «…»");
+  await page.evaluate("document.querySelectorAll('#t-clip-box .clip-more')[1].click()");
+  const after = await page.evaluate(state);
+  assert.equal(after[1][1], true, "abierto");
+  assert.ok(after[1][2] > before[1][2], "entero, en varias líneas: " + JSON.stringify([before, after]));
+  assert.equal(await page.evaluate("document.querySelectorAll('#t-clip-box .clip-more')[1].getAttribute('aria-label')"), "Ver menos");
+  await page.evaluate("document.getElementById('t-clip-box').remove()");
+  noErrors(page);
+});

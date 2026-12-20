@@ -5,6 +5,9 @@
 .link-pick { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 8px; border: 0; background: none; color: inherit;
              font: inherit; text-align: left; cursor: pointer; }
 .link-pick:hover, .link-pick.is-on { background: var(--bg-hover); }
+/* El enlace desde el que se abrió la ventana (la fila pulsada en Acceso → Enlaces para compartir) */
+.link-pick.is-marked { background: color-mix(in srgb, var(--primary) 14%, transparent);
+                       box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 45%, transparent); }
 .link-pick-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .link-pick-text b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .link-pick > .icon { color: var(--muted); flex: none; }
@@ -40,6 +43,16 @@
    también sin ver los colores) y un bloque por día de lo que dura. El texto, un poco más oscuro (o claro) para que se
    lea en los dos temas */
 .links-modal { --u1: #eab308; --u2: var(--warn-bar); --u3: var(--danger); }
+/* La raya corta de arriba, la de todas las ventanas (.sw-modal::before, base.css), pero encima de su título: la ventana
+   tiene alto fijo y la de serie empujaría su contenido. Del color del estado del enlace desde el que se abrió
+   (data-state del botón, el de la raya de su fila en Acceso → Enlaces para compartir); los de todo un archivo (el
+   explorador, la vista por archivo), el de serie */
+.links-modal::before { content: none; }
+.links-frame-title::before { content: ""; display: block; width: 36px; height: 4px; margin-bottom: 14px; border-radius: 2px;
+  background: var(--modal-mark); }
+.links-modal.is-ok { --modal-mark: var(--ok-fg); }
+.links-modal.is-expired, .links-modal.is-used_up { --modal-mark: var(--danger); }
+.links-modal.is-revoked, .links-modal.is-deleted { --modal-mark: var(--series-3); }
 .link-pick.links-act-row { position: relative; }
 .link-pick.is-u1::before, .link-pick.is-u2::before, .link-pick.is-u3::before, .link-pick.is-bad::before {
   content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; }
@@ -72,3 +85,19 @@
   .links-act-row { grid-template-columns: minmax(0, 1fr) 90px 16px; }
   .links-act-row .links-spark { display: none; }
 }
+/* La actividad de un enlace (links/activity.html, core/link_story): la barra de lo descargado frente al límite, bajo
+   su cifra; cada línea de «Lo que ha pasado» con quién (IP · navegador) a la derecha; y el aviso de «parece un
+   programa» (muchas visitas seguidas en muy poco tiempo), en el naranja de la aplicación */
+.link-act-meter { display: block; height: 5px; margin-top: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.link-act-meter > span { display: block; height: 100%; border-radius: 3px; background: var(--ok-dot); }
+.link-activity .signin-what { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+.link-act-who { margin-left: auto; white-space: nowrap; }
+.link-act-program { color: var(--badge-admin-fg); }
+.link-activity .blk-chart { margin: 0; }
+/* «Qué ha pasado»: una tarjeta hundida, más oscura que las de arriba y que la página (--surface-sunk, base.css: casi
+   negra en el tema oscuro, un gris suave en el claro), para que la cronología se lea como un fondo y no como otra
+   tarjeta más */
+.link-activity .link-story-card { background: var(--surface-sunk); }
+/* Mi perfil → Enlaces: la ventana con la dirección de un enlace y Copiar (static/js/profile/link-url.js) */
+.link-url-box { display: flex; flex-direction: column; gap: 12px; padding: 20px 22px 18px; }
+.link-url-box > .sw-modal-title, .link-url-box > p { margin: 0; overflow-wrap: anywhere; }

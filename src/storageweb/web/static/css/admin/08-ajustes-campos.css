@@ -160,6 +160,10 @@ label.choice, .choice-row { display: flex; flex-direction: row; align-items: cen
 /* Depende de otro (data-needs, admin/forms.js): apagado el otro, atenuada, sin poder cambiarla y diciendo por qué */
 label.check.is-needs-off { opacity: .6; cursor: not-allowed; }
 label.check.is-needs-off > input { pointer-events: none; }
+/* Un campo de escribir que depende de una casilla (needs.js: en solo lectura): atenuado igual, su nota debajo */
+label.is-needs-off:not(.check) { opacity: .6; }
+label.is-needs-off:not(.check) > input { cursor: not-allowed; }
+label:not(.check) > .needs-note { display: block; }
 .needs-note { flex-basis: 100%; font-size: 12px; color: var(--muted); }
 
 /* Con qué entra (admin/forms/credential-choice.js): «Una credencial guardada» o «Escrita aquí»; solo se ve la parte

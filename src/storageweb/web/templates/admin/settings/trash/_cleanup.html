@@ -9,21 +9,21 @@
   <p class="muted small">{{ _("Every hour the cleanup deletes for good what has been in the trash too long and, while the trash of a folder holds more than its limit, the oldest. 0 = without that limit; all three at 0 = nothing is deleted on its own.") }}</p>
   <div class="card-trio">
     <section class="card stack" aria-labelledby="bin-days-title">
-      <label class="field-stack {{ err_class('trash.keep_days') }}"><span class="label-row" id="bin-days-title">{{ _("Keep deleted items (days)") }} {{ origin('trash.keep_days') }}</span>
+      <label class="field-stack {{ err_class('trash.keep_days') }}"><span class="label-row"><span class="card-title" id="bin-days-title">{{ _("Keep deleted items (days)") }}</span> {{ origin('trash.keep_days') }}</span>
         <input{{ lock('trash.keep_days') }} type="number" name="trash_keep_days" value="{{ tr.keep_days }}" min="0" max="3650">
         <small class="muted">{{ _("From 0 to 3650 · 0 = for ever") }}</small>
         {{ field_error('trash.keep_days') }}</label>
       <div class="say-box"><strong>{{ ngettext("In %(num)s day", "In %(num)s days", cl.window) }}</strong> {{ ngettext("it deleted %(num)s item for this.", "it deleted %(num)s items for this.", cl.days) }}{% if bin_totals.oldest %} {{ _("The oldest one now has been there %(time)s.", time=bin_totals.oldest|ago) }}{% endif %}</div>
     </section>
     <section class="card stack" aria-labelledby="bin-pct-title">
-      <label class="field-stack {{ err_class('trash.max_percent') }}"><span class="label-row" id="bin-pct-title">{{ _("Largest trash (percent)") }} {{ origin('trash.max_percent') }}</span>
+      <label class="field-stack {{ err_class('trash.max_percent') }}"><span class="label-row"><span class="card-title" id="bin-pct-title">{{ _("Largest trash (percent)") }}</span> {{ origin('trash.max_percent') }}</span>
         <input{{ lock('trash.max_percent') }} type="number" name="trash_max_percent" value="{{ tr.max_percent }}" min="0" max="100">
         <small class="muted">{{ _("Of the quota of the folder; without a quota, of the size of its storage (unknown in S3 and Azure).") }}</small>
         {{ field_error('trash.max_percent') }}</label>
       <div class="say-box"><strong>{{ ngettext("In %(num)s day", "In %(num)s days", cl.window) }}</strong> {{ ngettext("it deleted %(num)s item for the size.", "it deleted %(num)s items for the size.", cl.size) }}{% if bin_near %} {{ ngettext("%(num)s trash is above %(pct)s %%.", "%(num)s trashes are above %(pct)s %%.", bin_near|length, pct=bin_near_limit) }}{% endif %}</div>
     </section>
     <section class="card stack" aria-labelledby="bin-mb-title">
-      <label class="field-stack {{ err_class('trash.max_mb') }}"><span class="label-row" id="bin-mb-title">{{ _("Largest trash (MB)") }} {{ origin('trash.max_mb') }}</span>
+      <label class="field-stack {{ err_class('trash.max_mb') }}"><span class="label-row"><span class="card-title" id="bin-mb-title">{{ _("Largest trash (MB)") }}</span> {{ origin('trash.max_mb') }}</span>
         <input{{ lock('trash.max_mb') }} type="number" name="trash_max_mb" value="{{ tr.max_mb }}" min="0">
         <small class="muted">{{ _("For the trash of each folder.") }} {{ _("0 = no limit") }}</small>
         {{ field_error('trash.max_mb') }}</label>

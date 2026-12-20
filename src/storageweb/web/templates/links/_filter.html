@@ -50,8 +50,12 @@
 {{ MODE_LABELS[mode] }}{% if password %} · {{ _("with password") }}{% endif %}
 {%- endmacro %}
 
+{# Cuándo caduca, en relativo («en 3 días», «hace 8 días»); la fecha entera, al pasar el ratón #}
 {% macro link_expires(l, sortable=False) -%}
-<td class="muted"{% if sortable %} data-sort-value="{{ l.expires_at or '9999' }}"{% endif %}>{{ l.expires_at|datetime if l.expires_at else _("never") }}</td>
+<td class="muted"{% if sortable %} data-sort-value="{{ l.expires_at or '9999' }}"{% endif %}{% if l.expires_at %} title="{{ l.expires_at|datetime }}"{% endif %}>
+  {%- if not l.expires_at %}{{ _("never") }}
+  {%- elif l.expires_at|until %}{{ _("in %(time)s", time=l.expires_at|until) }}
+  {%- else %}{{ _("%(time)s ago", time=l.expires_at|ago) }}{% endif %}</td>
 {%- endmacro %}
 
 {# Descargas (con el límite) o archivos recibidos (buzones) #}
@@ -65,7 +69,11 @@
   {%- if last and act.get('last') %}<br><span class="muted">{{ act.get('last')|datetime }}</span>{% endif %}</td>
 {%- endmacro %}
 
-{# Quitar el enlace (si no está quitado ya): vuelve a la misma lista #}
-{% macro revoke_link(l, label, confirm) -%}
-{% if l.state != 'revoked' %}{{ post_button(url_for('links.revoke', uid=l.uid), label, btn='link-btn small text-danger', confirm=confirm, next=request.full_path) }}{% endif %}
+{# Quitar el enlace (solo uno que funciona: quitar uno caducado o agotado no cambia nada): vuelve a la misma lista.
+   ``icon``: solo el icono (el texto, al pasar el ratón y para los lectores de pantalla), en tablas anchas #}
+{% macro revoke_link(l, label, confirm, icon=False) -%}
+{% if l.state == 'ok' %}
+{%- if icon %}{{ post_button(url_for('links.revoke', uid=l.uid), '', btn='btn btn-small btn-icon btn-ghost row-remove', confirm=confirm, next=request.full_path, icon='x', title=label, aria_label=label, confirm_ok=label) }}
+{%- else %}{{ post_button(url_for('links.revoke', uid=l.uid), label, btn='link-btn small text-danger', confirm=confirm, next=request.full_path) }}{% endif %}
+{%- endif %}
 {%- endmacro %}

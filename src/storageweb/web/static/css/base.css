@@ -7,6 +7,7 @@
   --bg: #ffffff; --bg-soft: #f7f8fa; --bg-hover: #f1f3f6; --fg: #1b2230; --muted: #4f5869;
   --line: #e4e7ec; --line-soft: #eff1f4;
   --surface: #ffffff; --surface-head: #f4f6f9; --surface-hover: #f5f8ff;
+  --surface-sunk: #f2f4f7;   /* una tarjeta hundida: más oscura que las demás (la actividad de un enlace) */
   --primary: #2563eb; --primary-fg: #ffffff; --primary-soft: #e8efff; --primary-ink: #1e3a8a;
   --danger: #b42318; --danger-line: #f3d3d3;
   /* Rellenos con letra blanca encima (botones, globos, pestañas activas): --primary y --danger son para texto y en
@@ -35,7 +36,7 @@
   color-scheme: dark;
   --bg: #14171d; --bg-soft: #1a1e26; --bg-hover: #222833; --fg: #e6e9ef; --muted: #a3acbb;
   --line: #363f4f; --line-soft: #2b323e;
-  --surface: #1c212b; --surface-head: #252c38; --surface-hover: #262f3d;
+  --surface: #1c212b; --surface-head: #252c38; --surface-hover: #262f3d; --surface-sunk: #0f1217;
   --primary: #4f8af7; --primary-soft: #1c2a47; --primary-ink: #c7d7fb;
   --danger: #f97066; --danger-line: #5b2622; --ok-bg: #16301f; --ok-fg: #5fd38d; --err-bg: #3a1a1a;
   --primary-solid: #3a6fdc; --danger-solid: #d92d20;
@@ -50,7 +51,7 @@
     color-scheme: dark;
     --bg: #14171d; --bg-soft: #1a1e26; --bg-hover: #222833; --fg: #e6e9ef; --muted: #a3acbb;
     --line: #363f4f; --line-soft: #2b323e;
-    --surface: #1c212b; --surface-head: #252c38; --surface-hover: #262f3d;
+    --surface: #1c212b; --surface-head: #252c38; --surface-hover: #262f3d; --surface-sunk: #0f1217;
     --primary: #4f8af7; --primary-soft: #1c2a47; --primary-ink: #c7d7fb;
     --danger: #f97066; --danger-line: #5b2622; --ok-bg: #16301f; --ok-fg: #5fd38d; --err-bg: #3a1a1a;
     --primary-solid: #3a6fdc; --danger-solid: #d92d20;
@@ -232,16 +233,18 @@ input.from-provider { background: var(--surface-head); color: var(--muted); curs
 /* Lo que pasará al confirmar, punto por punto (data-confirm-points, common.js): debajo de la pregunta */
 .sw-modal-points { margin: 12px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px;
   font-size: 14px; line-height: 1.5; color: var(--muted); }
-.sw-modal.is-danger .sw-modal-message::before, .sw-modal.is-warn .sw-modal-message::before,
-.sw-modal.is-info .sw-modal-message::before { content: ""; display: block;
-  width: 36px; height: 4px; margin-bottom: 14px; border-radius: 2px; background: var(--danger); }
-/* is-warn: lo que no destruye nada pero conviene pensarlo (desbloquear una dirección): la raya, en naranja */
-.sw-modal.is-warn .sw-modal-message::before { background: var(--warn-bar); }
-/* is-info: editar algo (el nombre de una ubicación): la raya y el icono, en azul */
-.sw-modal.is-info .sw-modal-message::before { background: var(--primary); }
-/* Con icono (``icon``): el icono a la izquierda del texto, en su cuadro del color de la raya; la raya, encima de los dos */
+/* La raya corta de arriba a la izquierda, en todas las ventanas (también las que no son de confirmar): delante de su
+   contenido, que empieza con 20 px de relleno (el margen negativo deja 14 px entre raya y texto). Su color es
+   --modal-mark: azul de serie (también is-info: elegir o editar algo, como el nombre de una ubicación), rojo con
+   is-danger (borra algo, o un error, ``opts.error``), naranja con is-warn (no destruye nada pero conviene pensarlo,
+   como desbloquear una dirección); una ventana puede dar el suyo (la de enlaces, el del estado del enlace) */
+.sw-modal { --modal-mark: var(--primary); }
+.sw-modal.is-danger { --modal-mark: var(--danger); }
+.sw-modal.is-warn { --modal-mark: var(--warn-bar); }
+.sw-modal::before { content: ""; display: block; position: relative; width: 36px; height: 4px; margin: 20px 22px -6px;
+  border-radius: 2px; background: var(--modal-mark); }     /* relative: por encima de un contenido con fondo */
+/* Con icono (``icon``): el icono a la izquierda del texto, en su cuadro del color de la raya */
 .sw-modal-message.has-icon { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-items: center; }
-.sw-modal-message.has-icon::before { grid-column: 1 / -1; }
 .sw-modal-icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px;
   background: var(--bg-hover); color: var(--muted); align-self: start; }
 .sw-modal-icon .icon { width: 18px; height: 18px; }

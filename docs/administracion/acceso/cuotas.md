@@ -9,7 +9,8 @@ aviso) y cuatro pestañas:
   que **pasan del aviso**, personales y compartidas; **de dónde sale la cuota de cada persona** —la suya, si tiene una
   puesta a mano; si no, la mayor de sus grupos (`0` en un grupo = sin límite); si no, la de todos—, con cuántas personas
   tienen cada una; y **Probar con una persona**: qué cuota tiene alguien y por qué.
-- **Ajustes**: la cuota de todos, desde cuándo avisar, si se bloquea lo que no cabe y cuándo se vuelve a medir.
+- **Ajustes**: *Carpetas personales* (la cuota de todos) y *Cuando una cuota se llena* (desde cuándo avisar y si se
+  bloquea lo que no cabe); al pie, cuándo se vuelve a medir.
 - **Grupos y personas**: las cuotas puestas a mano, con cuántas personas usan la de cada grupo; se cambian en el grupo o en
   la persona.
 - **Carpetas compartidas**: la cuota de cada una; se cambia en su ficha (pestaña *Ajustes*).

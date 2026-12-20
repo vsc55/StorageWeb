@@ -288,12 +288,15 @@
       {% if link_show == 'deleted' %}
       <div class="card stack">{{ deleted_table(deleted_links) }}</div>
       {% elif my_links %}
-      <div class="table-scroll">
-        <table class="files small share-links">
-          <thead><tr><th>{{ _("What") }}</th><th>{{ _("Kind") }}</th><th>{{ _("Status") }}</th><th>{{ _("Expires") }}</th><th class="num">{{ _("Downloads") }}</th><th>{{ _("Activity") }}</th><th>{{ _("Link") }}</th><th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
+      {#- Como la tabla de Acceso → Enlaces: la raya del color de su estado, las columnas que caben («Qué» es la que cede)
+          y, en vez de la dirección con Copiar (ocupaba media tabla), dos iconos: el de enlace abre una ventana con esa
+          dirección y Copiar (su <template>: static/js/profile/link-url.js) y la × deja de compartir #}
+      <div class="table-fit">
+        <table class="files small share-links link-list" data-table="my-links" data-resize data-link-urls>
+          <thead><tr><th data-fill>{{ _("What") }}</th><th>{{ _("Kind") }}</th><th data-keep-width>{{ _("Status") }}</th><th>{{ _("Expires") }}</th><th class="num">{{ _("Downloads") }}</th><th>{{ _("Activity") }}</th><th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
           <tbody>
             {% for l in my_links %}
-            <tr>
+            <tr class="is-{{ l.state }}">
               <td><strong>{{ l.rel.split('/')[-1] if l.rel else l.folder }}</strong><br><span class="muted">{{ l.folder }}{% if l.rel %}: /{{ l.rel }}{% endif %}</span>
                 {% if l.note %}<br><span class="muted">«{{ l.note }}»</span>{% endif %}</td>
               <td>{{ link_kind(l.mode, l.password_hash) }}</td>
@@ -301,8 +304,14 @@
               {{ link_expires(l) }}
               {{ link_uses(l) }}
               {{ link_visits(l.uid, link_activity.get(l.uid, {}), last=True) }}
-              <td>{% if l.url and l.state == 'ok' %}{{ copy_field('link-' ~ l.uid, l.url, _('Link'), small=True) }}{% else %}—{% endif %}</td>
-              <td class="cell-end">{{ revoke_link(l, _("Stop sharing"), _('Stop sharing? The link stops working at once.')) }}</td>
+              <td class="cell-end"><span class="row-actions">
+                {%- if l.url and l.state == 'ok' %}<button type="button" class="btn btn-small btn-icon btn-ghost" data-link-url="link-url-{{ l.uid }}"
+                  title="{{ _('Copy the link') }}" aria-label="{{ _('Copy the link') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"></use></svg></button>
+                <template id="link-url-{{ l.uid }}"><h2 class="sw-modal-title">{{ l.rel.split('/')[-1] if l.rel else l.folder }}</h2>
+                  <p class="muted small">{{ _("Whoever has this address can open it, without an account.") }}</p>
+                  {{ copy_field('link-' ~ l.uid, l.url, _('Link')) }}</template>
+                {%- else %}<span></span>{% endif %}
+                {{- revoke_link(l, _("Stop sharing"), _('Stop sharing? The link stops working at once.'), icon=True) }}</span></td>
             </tr>
             {% endfor %}
           </tbody>
@@ -433,7 +442,7 @@
   </div>
 </div>
 {% endblock %}
-{% block scripts %}{% if section == 'security' and mfa_applies %}<script src="{{ url_for('static', filename='js/auth/passkeys.js') }}"></script>{% endif %}
+{% block scripts %}{% if section == 'security' and mfa_applies %}<script src="{{ url_for('static', filename='js/auth/passkeys.js') }}"></script>{% endif %}{% if section == 'links' %}<script src="{{ url_for('static', filename='js/profile/link-url.js') }}"></script>{% endif %}
 {% if section == 'security' %}<script src="{{ url_for('static', filename='js/auth/password-meter.js') }}"></script>{% endif %}
 {% if section == 'notifications' %}<script src="{{ url_for('static', filename='js/profile/telegram.js') }}"></script>{% endif %}
 {% if section == 'activity' %}<script src="{{ url_for('static', filename='js/profile/activity.js') }}"></script>{% endif %}{% endblock %}

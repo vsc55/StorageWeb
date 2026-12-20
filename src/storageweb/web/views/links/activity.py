@@ -4,11 +4,11 @@ contraseña, descargas, subidas, rechazos); también los de un enlace ya purgado
 """
 from __future__ import annotations
 
-from flask import abort, g, render_template, url_for
+from flask import abort, g, render_template, request, url_for
 
-from ....core import links
+from ....core import link_story, links
 from ....core.permissions import is_admin
-from ...context import get_db
+from ...context import get_db, settings
 from ...downloads import csv_response
 from ...forms import next_url
 from ...guards import audit_event, login_required
@@ -33,17 +33,20 @@ def _own_link(uid: str):
 @bp.route("/links/<uid>/activity")
 @login_required
 def activity(uid: str):
-    """Todo lo que ha pasado con un enlace: cuándo, qué, desde qué IP y con qué navegador."""
+    """Todo lo que ha pasado con un enlace (core/link_story): cuatro cifras, los últimos 30 días y, por días, lo que ha
+    pasado con lo repetido seguido en una línea; ``?what=`` = solo visitas, descargas o rechazos (cambia solo esa
+    parte: #link-story)."""
     link = _own_link(uid)
-    events = links.events(get_db(), uid)
-    summary = links.activity(get_db(), [uid]).get(uid, {"opened": 0, "downloads": 0, "uploads": 0, "refused": 0,
-                                                       "last": ""})
-    return render_template("links/activity.html", link=link, events=events, summary=summary,
+    what = link_story.what_of(request.args.get("what"))
+    data = link_story.page(get_db(), settings(), link, uid, what)
+    return render_template("links/activity.html", link=link, story=data,
                            state=links.state(link), STATE_LABELS=links.STATE_LABELS, MODE_LABELS=links.MODE_LABELS,
-                           EVENT_LABELS=links.EVENT_LABELS, REFUSED_LABELS=links.REFUSED_LABELS,
+                           WHATS=link_story.WHATS, ICONS=link_story.ICONS, BAD=link_story.BAD,
+                           # La flecha: a la página de la que se vino (?next=: Acceso → Enlaces, Mi perfil…), también
+                           # con un enlace que existe (una fila, no un dict: antes solo los borrados lo miraban); si
+                           # no, a Mi perfil → Enlaces (los borrados, en su filtro)
                            back=next_url(url_for("profile.section", section="links",
-                                                 show="deleted" if link.get("deleted") else None))
-                           if isinstance(link, dict) else url_for("profile.section", section="links"))
+                                                 show="deleted" if isinstance(link, dict) and link.get("deleted") else None)))
 
 
 @bp.route("/links/<uid>/activity.csv")

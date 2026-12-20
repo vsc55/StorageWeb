@@ -95,3 +95,11 @@ a.chip-detected:hover, .quick-action:hover { text-decoration: none; border-color
 .probe-list > li:first-child { border-top: 0; }
 .probe-list > li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .probe-list code { overflow-wrap: anywhere; }
+/* Textos que se cortan (common.js, [data-clip]): en una línea; «…» enseña el texto entero */
+[data-clip] { display: inline-flex; align-items: baseline; min-width: 0; max-width: 100%; }
+[data-clip] > .clip-text { min-width: 0; overflow: hidden; white-space: nowrap; }
+[data-clip].is-open > .clip-text { white-space: normal; overflow-wrap: anywhere; }
+.clip-more { flex: none; margin-left: 1px; padding: 0 3px; border: 0; border-radius: 4px; background: none; color: var(--primary);
+  font: inherit; font-weight: 700; line-height: 1; cursor: pointer; }
+.clip-more:hover { background: var(--primary-soft); }
+.clip-more[hidden] { display: none; }

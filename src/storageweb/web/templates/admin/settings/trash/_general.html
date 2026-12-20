@@ -5,6 +5,7 @@
 {% set tr = cfg.trash %}
 <div class="stack">
   <div class="card form-grid">
+    <h3 class="card-title span2">{{ _("Where there is a trash") }}</h3>
     <label class="check span2"><input{{ lock('trash.enabled') }} type="checkbox" name="trash_enabled" {% if tr.enabled %}checked{% endif %}>
       <span>{{ _("Trash") }} {{ origin('trash.enabled') }}
         <small class="muted">{{ _("Deleting (web, WebDAV, VS Code) moves the file or the folder to the trash of its folder, in the same storage and invisible, and it can be restored. Off, deleting is for good at once (what is already in the trash stays until it expires).") }}</small></span></label>

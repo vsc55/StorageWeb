@@ -143,13 +143,15 @@ latest_events = repo.latest_events
 events_since = repo.events_since
 
 
-def at(conn: Connection, user, root: dict, rel: str, *, every: bool = False) -> list[dict]:
-    """Los enlaces activos de ``rel`` en ``root`` (la columna «Compartido» del explorador; con ``every``, también los
-    caducados y quitados): en la carpeta personal, los suyos; en una compartida, los de todos. Cada uno con ``mine``
-    (lo puede cambiar y ver su dirección) y su ``state``."""
+def at(conn: Connection, user, root: dict, rel: str, *, every: bool = False, viewer=None) -> list[dict]:
+    """Los enlaces activos de ``rel`` en ``root`` de ``user`` (la columna «Compartido» del explorador; con ``every``,
+    también los caducados y quitados): en la carpeta personal, los suyos; en una compartida, los de todos. Cada uno con
+    ``mine`` (lo puede cambiar y ver su dirección: de ``viewer``, de serie ``user``; un administrador que mira la
+    carpeta personal de otro) y su ``state``."""
     mine_only = storage.home_owner(user, root["name"]) is not None
     rows = repo.on_path(conn, root["name"], rel, now_iso(), user["id"] if mine_only else None, every=every)
-    return [{**dict(r), "mine": r["user_id"] == user["id"], "state": state(r)} for r in rows]
+    who = (viewer or user)["id"]
+    return [{**dict(r), "mine": r["user_id"] == who, "state": state(r)} for r in rows]
 
 
 KEEP = object()          # update(): lo que no se manda se queda como estaba
@@ -222,7 +224,8 @@ EVENT_LABELS = {"created": _l("Created"), "opened": _l("Opened"), "password_fail
 REFUSED_LABELS = {"revoked": _l("it was removed"), "expired": _l("it had expired"),
                   "used_up": _l("no downloads left"), "unavailable": _l("its owner can no longer share it"),
                   "off": _l("share links are turned off"), "locked": _l("too many wrong passwords"),
-                  "too_large": _l("the file was too large"), "quota": _l("no space left in the quota")}
+                  "too_large": _l("the file was too large"), "quota": _l("no space left in the quota"),
+                  "integrity": _l("the file is blocked by Integrity")}
 
 
 def record(conn: Connection, link, event: str, *, path: str | None = None, ip: str | None = None,

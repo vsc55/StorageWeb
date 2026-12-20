@@ -6,14 +6,15 @@ import json
 from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
 
 from ....core import branding, links, maintenance, passwords, people, sessions, tokens
+from ....core.storage import HOME
 from ....core.permissions import PERMISSION_LABELS, ROLE_LABELS
 from ....i18n import LOCALES, _, _l, format_size, locale_display_name
 from ....providers import local
 from ....settings import PERMISSIONS, ROLES, ConfigError, fields, get_path, mask_secrets, runtime_view
 from ....settings import store as settings_store
 from ... import nav
-from ...context import boot_config, external_url, get_db, invalidate_settings, maintenance_state, runtime, settings
-from ...forms import next_url, remembered
+from ...context import boot_config, external_url, get_db, invalidate_settings, maintenance_state, person_name, runtime, settings
+from ...forms import next_url, page_of, per_page, query_arg, remembered
 from ...guards import admin_required, audit_event, wants_json
 from ..links import listing_context as link_listing
 from . import access_forms, auth_forms, bp, security_forms, system_forms
@@ -121,8 +122,91 @@ def _maintenance_schedule() -> dict:
 def _share_rows(rows) -> list[dict]:
     """Los enlaces para la tabla de la administración: con su estado, sin el token (ni cifrado: un administrador no
     abre los enlaces de los demás desde aquí; los puede quitar)."""
-    return [{**{k: row[k] for k in row.keys() if k not in ("token_hash", "token_enc", "password_hash")},
-             "has_password": bool(row["password_hash"]), "state": links.state(row)} for row in rows]
+    out = []
+    for row in rows:
+        folder, _slash, name = (row["rel"] or "").rpartition("/")
+        out.append({**{k: row[k] for k in row.keys() if k not in ("token_hash", "token_enc", "password_hash")},
+                    "has_password": bool(row["password_hash"]), "state": links.state(row),
+                    "name": name or row["rel"] or row["root"], "folder": f"{row['root']}:/{folder}"})
+    return out
+
+
+# Acceso → Enlaces, pestaña Enlaces: el filtro de tipo (?lkind=, se recuerda) además del de estado
+LINK_KINDS = {"all": _l("All kinds"), "download": _l("To download"), "upload": _l("Drop boxes"),
+              "password": _l("With a password"), "soon": _l("Expire this week")}
+
+
+# … y cómo se ven: un enlace por fila o un archivo por fila (?lview=, se recuerda)
+LINK_VIEWS = {"links": _l("Links"), "files": _l("By file")}
+
+
+def _link_kind_ok(row: dict, kind: str, soon: str) -> bool:
+    return {"all": True, "download": row["mode"] == "download", "upload": row["mode"] == "upload",
+            "password": row["has_password"],
+            "soon": row["state"] == "ok" and bool(row["expires_at"]) and row["expires_at"] <= soon}[kind]
+
+
+def _admin_links(every) -> tuple[list[dict], dict]:
+    """Los enlaces de la pestaña Enlaces con la búsqueda (?q=: el archivo, la carpeta o quién lo compartió, sin
+    acentos ni mayúsculas), el tipo (?lkind=), los de un solo archivo (?file=raíz:/ruta y, en una carpeta personal,
+    ?fowner=<uid de su dueño>: «home:/» es de cada uno) y
+    lo de la lista por estado (link_listing); con la vista por archivo (?lview=files, se recuerda), también sus filas
+    (``link_files``: link_page.by_file)."""
+    from ....clock import iso, utcnow  # noqa: PLC0415
+    from ....core import link_page  # noqa: PLC0415
+    from ....text import fold  # noqa: PLC0415
+    from datetime import timedelta  # noqa: PLC0415
+    query = query_arg()
+    kind = remembered("lkind", "admin_links_kind", list(LINK_KINDS), "all")
+    one = (request.args.get("file") or "").strip()
+    one_owner = (request.args.get("fowner") or "").strip()
+    view = "links" if one else remembered("lview", "admin_links_view", list(LINK_VIEWS), "links")
+    soon = iso(utcnow() + timedelta(days=7))
+    q = fold(query)
+    names = {}
+    owners: dict = {}            # el uid de cada dueño: la ventana de sus enlaces (links.at) y su carpeta personal
+    rows = []
+    for r in _share_rows(every):
+        if r["user_id"] not in owners:
+            person = people.get_by_id(get_db(), r["user_id"]) if r["user_id"] else None
+            owners[r["user_id"]] = person["uid"] if person else None
+        r["owner_uid"] = owners[r["user_id"]]
+        r["fowner"] = r["owner_uid"] if r["root"] == HOME else None
+        if not _link_kind_ok(r, kind, soon):
+            continue
+        if one and (f"{r['root']}:/{r['rel']}" != one or (r["fowner"] or "") != one_owner):
+            continue
+        if q:
+            who = names.setdefault(r["user_id"], person_name(r["owner"], id=r["user_id"]))
+            if q not in fold(f"{r['root']}:/{r['rel']} {r['owner']} {who}"):
+                continue
+        rows.append(r)
+    listed, extra = link_listing(rows, "admin_links_show")
+    files = link_page.by_file(listed, extra["link_activity"]) if view == "files" else []
+    # Por páginas (?lpage=, ?lper=, se recuerda), ordenada entera en el servidor (?sort=&order=, tables.js)
+    sorts = link_page.FILE_SORTS if view == "files" else link_page.LINK_SORTS
+    sort = request.args.get("sort", "")
+    sort = sort if sort in sorts else ""
+    descending = request.args.get("order") == "desc"
+    shown = link_page.sort_rows(files if view == "files" else listed, sorts, sort, descending,
+                                name_of=lambda r: names.setdefault(r["user_id"], person_name(r["owner"], id=r["user_id"])),
+                                activity=extra["link_activity"])
+    size, sizes = per_page("admin_links_per_page", arg="lper")
+    page, pages = page_of(len(shown), size, arg="lpage")
+    pager = {"page": page, "pages": pages, "total": len(shown), "size": size, "sizes": sizes,
+             "sort": sort, "order": "desc" if descending else "asc"}
+    shown = shown[(page - 1) * size:page * size]
+    if view == "files":
+        files = shown
+    else:
+        listed = shown
+    one_root, _sep, one_rel = one.partition(":/")
+    one_folder, _slash, one_name = one_rel.rpartition("/")
+    # «link_type»: «link_kind» es ya una macro de links/_filter.html, que la taparía en la plantilla
+    return listed, {**extra, "link_query": query, "link_type": kind, "link_types": LINK_KINDS, "link_view": view,
+                    "link_views": LINK_VIEWS, "link_files": files, "link_pager": pager, "link_file": one, "link_file_owner": one_owner,
+                    "link_file_name": one_name or one,
+                    "link_file_where": f"{one_root}:/{one_folder}", "link_narrowed": bool(q or one or kind != "all")}
 
 
 def _display(draft: dict | None) -> dict:
@@ -193,11 +277,13 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
     if section == "network":
         ctx.update(network_context(cfg))
     if section == "sharing":
-        rows, extra = link_listing(_share_rows(links.all_links(get_db())), "admin_links_show")
+        every = links.all_links(get_db())                 # una lectura: la tabla, la banda y Ahora
+        rows, extra = _admin_links(every)
         ctx.update(share_links=rows, **extra)
         from ....core import link_page, periods  # noqa: PLC0415
         period = remembered("lperiod", "links_period", list(link_page.PERIODS), "7d")
-        ctx.update(link_band=link_page.band(get_db(), cfg), link_now=link_page.now(get_db(), cfg, period),
+        link_band, link_now = link_page.context(get_db(), cfg, period, every)
+        ctx.update(link_band=link_band, link_now=link_now,
                    link_period_labels={k: periods.LABELS[k] for k in link_page.PERIODS}, period_labels=periods.LABELS,
                    link_series=link_page.SERIES_LABELS, link_icons=link_page.ICONS, link_event_labels=links.EVENT_LABELS)
     if section == "trash":

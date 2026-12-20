@@ -640,6 +640,43 @@
     var h = Math.max(0, Math.min(100, parseFloat(bar.getAttribute("data-h")) || 0));
     bar.style.height = (bar.classList.contains("is-zero") || bar.classList.contains("is-gap") ? 0 : Math.max(h, 3)) + "%";
   }, { global: true });
+  // Textos que se cortan ([data-clip]: nombres largos en una columna estrecha): en una línea y, solo si no caben, un botón
+  // «…» al final que enseña el texto entero (y otro para volver a cortarlo). Se vuelve a mirar si cabe al cambiar el
+  // ancho de lo que lo contiene (una columna que se ensancha). Lo que tenga dentro (un enlace) sigue igual
+  window.SW.component("[data-clip]", function (el, scope) {
+    var text = window.SW.el("span", "clip-text");
+    while (el.firstChild) text.appendChild(el.firstChild);
+    el.appendChild(text);
+    var more = window.SW.el("button", "clip-more");
+    more.type = "button";
+    el.appendChild(more);
+    function paint() {
+      var open = el.classList.contains("is-open");
+      var label = window.SW.t(open ? "Show less" : "Show the whole text");
+      more.title = label;
+      more.setAttribute("aria-label", label);
+      more.setAttribute("aria-expanded", open ? "true" : "false");
+      more.textContent = open ? "‹" : "…";
+      more.hidden = !open && text.scrollWidth <= text.clientWidth + 1;
+    }
+    scope.on(more, "click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      el.classList.toggle("is-open");
+      paint();
+    });
+    if (window.ResizeObserver) {
+      // En el fotograma siguiente: enseñar u ocultar «…» puede cambiar lo que se vigila (un bucle que el navegador
+      // corta con «ResizeObserver loop completed…»)
+      var frame = 0;
+      var watch = new ResizeObserver(function () {
+        if (!frame) frame = window.requestAnimationFrame(function () { frame = 0; paint(); });
+      });
+      watch.observe(el.parentElement || el);
+      scope.later(function () { watch.disconnect(); });
+    }
+    paint();
+  }, { global: true });
   // Desplegables que envían su formulario al cambiar (p. ej. registros por página)
   window.SW.component("select.js-autosubmit", function (s) {
     s.addEventListener("change", function () {

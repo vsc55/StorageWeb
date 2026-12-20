@@ -9,7 +9,7 @@
 <section class="card" aria-labelledby="sessions-title">
   <div class="page-head">
     <div>
-      <h3 class="card-title" id="sessions-title">{{ _("Open sessions") }}</h3>
+      <h3 class="sr-only" id="sessions-title">{{ _("Open sessions") }}</h3>
       <p class="muted small">{{ ngettext("%(num)s session", "%(num)s sessions", sessions|length) }} · {{ ngettext("%(num)s user", "%(num)s users", session_users) }} ·
         {{ _("A session ends after %(hours)s hours without activity (session.lifetime_hours in config.json).", hours=lifetime_hours) }}
         {% if max_hours %}{{ _("And, however much it is used, %(hours)s hours after it started (session.max_hours).", hours=max_hours) }}{% endif %}</p>
@@ -41,10 +41,12 @@
       <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-logout"></use></svg>{{ _("Close") }}</button>
     </form>
   </div>
-  <div class="table-scroll">
-  <table class="files">
+  {#- Cabe en su sitio (tables.js data-resize: «Navegador» se estira o encoge; si ni a su mínimo cabe, .table-fit se
+      desplaza a lo ancho), las acciones como iconos pegadas a la derecha y la cabecera arriba al bajar #}
+  <div class="table-fit">
+  <table class="files is-sticky-head sessions-table" data-table="admin-sessions" data-resize>
     <thead><tr><th class="col-check">{% if others %}<input type="checkbox" id="bulk-all" aria-label="{{ _('Select all') }}">{% endif %}</th>
-               <th>{{ _("User") }}</th><th>{{ _("Browser") }}</th><th>IP</th><th>{{ _("Signed in") }}</th><th>{{ _("Last activity") }}</th>{{ stamp_heads() }}
+               <th>{{ _("User") }}</th><th data-fill data-fill-min="110">{{ _("Browser") }}</th><th data-keep-width>IP</th><th>{{ _("Signed in") }}</th><th>{{ _("Last activity") }}</th>{{ stamp_heads() }}
                <th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
     <tbody>
       {% for s in sessions %}
@@ -54,21 +56,23 @@
         <td class="name"><a href="{{ url_for('admin.user_edit', user_uid=s['user_uid']) }}">{{ s|shown_name }}</a>
           {% if s['display_name'] and s['display_name'] != s['username'] %}<div class="muted small">{{ s['username'] }}</div>{% endif %}</td>
         <td title="{{ s['user_agent'] or '' }}">{{ s['user_agent']|ua_summary }}{% if s['id'] == current_sid %} <span class="badge">{{ _("this one") }}</span>{% endif %}</td>
-        <td><code>{{ s['ip'] or '—' }}</code></td>
+        <td class="nowrap"><code>{{ s['ip'] or '—' }}</code></td>
         <td class="nowrap small">{{ s['created_at']|datetime }}</td>
         <td class="nowrap small">{{ s['last_seen']|datetime }}</td>
         {{ stamp_cells(s) }}
-        <td class="actions">
-          {% if s['id'] != current_sid %}
-          {{ post_button(url_for('settings.session_close', sid=s['id']), _("Close"), btn='btn btn-small', next=request.path, icon='logout') }}
-          {{ post_button(url_for('settings.user_sessions_close', user_uid=s['user_uid']), _("All of the user"), btn='btn btn-small btn-ghost',
-                         next=request.path, title=_('Close all the sessions of %(name)s', name=s['username']), icon='logout') }}
-          {% else %}
-          {# La propia también se puede cerrar: es salir de la aplicación #}
-          {{ post_button(url_for('auth.logout'), _("Close (sign out)"), btn='btn btn-small btn-danger',
-                         confirm=_('Close your own session? You will have to sign in again.'), icon='logout') }}
-          {% endif %}
-        </td>
+        <td class="cell-end"><span class="row-actions">
+          {%- if s['id'] != current_sid %}
+          {{- post_button(url_for('settings.session_close', sid=s['id']), '', btn='btn btn-small btn-icon btn-ghost', next=request.path, icon='logout',
+                         title=_("Close"), aria_label=_("Close")) }}
+          {{- post_button(url_for('settings.user_sessions_close', user_uid=s['user_uid']), '', btn='btn btn-small btn-icon btn-ghost',
+                         next=request.path, icon='users', title=_('Close all the sessions of %(name)s', name=s['username']),
+                         aria_label=_('Close all the sessions of %(name)s', name=s['username'])) }}
+          {%- else %}
+          {#- La propia también se puede cerrar: es salir de la aplicación #}
+          {{- post_button(url_for('auth.logout'), '', btn='btn btn-small btn-icon btn-ghost row-remove', icon='logout',
+                         title=_("Close (sign out)"), aria_label=_("Close (sign out)"), confirm_ok=_("Close (sign out)"),
+                         confirm=_('Close your own session? You will have to sign in again.')) }}
+          {%- endif %}</span></td>
       </tr>
       {% else %}
       <tr><td colspan="11" class="muted">{{ _("No open sessions.") }}</td></tr>
@@ -82,7 +86,7 @@
 <fieldset class="tab-panel">
   <legend>{{ _("API tokens") }}</legend>
 <section class="card" aria-labelledby="tokens-title">
-  <h3 class="card-title" id="tokens-title">{{ _("API tokens") }}</h3>
+  <h3 class="sr-only" id="tokens-title">{{ _("API tokens") }}</h3>
   <p class="muted small">{{ _("Users create them in their profile. Revoking one stops it at once.") }}
     <a href="{{ url_for('settings.section', name='clients') }}">{{ _("Allow or forbid tokens in Security → API and WebDAV") }}</a></p>
   <div class="table-scroll">

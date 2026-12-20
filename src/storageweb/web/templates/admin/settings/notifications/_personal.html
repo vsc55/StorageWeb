@@ -6,7 +6,7 @@
 <section class="card" id="notify-personal" aria-labelledby="notify-personal-title">
   <div class="state-split">
   <div class="state-main">
-    <h3 class="card-title" id="notify-personal-title">{{ _("Personal notifications") }}</h3>
+    <h3 class="sr-only" id="notify-personal-title">{{ _("Personal notifications") }}</h3>
     <p class="muted small">{{ _("What is offered to each person in My profile → Notifications: each one chooses which ones and by which channel. What you take out is sent to no one.") }}</p>
     <fieldset class="plain-fieldset notify-offer"{% if is_locked('notifications.personal_off') %} disabled{% endif %}>
       <legend class="label-row">{{ _("Which ones are offered") }} {{ origin('notifications.personal_off') }}</legend>

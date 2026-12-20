@@ -1,5 +1,6 @@
 // Explorador: la columna «Compartido» (cuántos enlaces activos tiene cada archivo o carpeta). Al pulsar el número se
-// abre la ventana de sus enlaces (links.at, un trozo de HTML: links/_at.html): su resumen y actividad. Dentro: «pantallas»
+// abre la ventana de sus enlaces (también desde las tablas de Acceso → Enlaces para compartir, table[data-links-modal]:
+// al cerrarla, si algo cambió, la página se vuelve a pedir: allí no hay live-merge.js) (links.at, un trozo de HTML: links/_at.html): su resumen y actividad. Dentro: «pantallas»
 // (data-screen; data-go="<pantalla>" enseña esa y esconde sus hermanas) y los formularios (data-link-form) que se
 // mandan aquí en JSON; después la ventana se vuelve a pedir (en la misma pantalla) y la lista de detrás se pone al
 // día sola (live.js + live-merge.js).
@@ -45,8 +46,13 @@
     body.appendChild(head);
     body.appendChild(content);
     // Esc, irse sin recargar y la ✕ la cierran (SW.dialog); con ella, la pregunta periódica
-    var modal = SW.dialog({ cls: "links-modal", label: title.id, content: body, open: false,
-                            onClose: function () { clearInterval(timer); } });
+    var dirty = false;           // algo cambiado desde la ventana (para la página de detrás sin live-merge.js)
+    var host = button.closest("[data-links-modal]");
+    var modal = SW.dialog({ cls: "links-modal" + (button.dataset.state ? " is-" + button.dataset.state : ""), label: title.id, content: body, open: false,
+                            onClose: function () {
+                              clearInterval(timer);
+                              if (dirty && host && SW.nav) SW.nav.reload();
+                            } });
     var dialog = modal.dialog;
 
     function url() { return button.dataset.linksAt; }
@@ -81,6 +87,7 @@
             if (top) box.scrollTop = top;
           });
           bars();
+          mark();
         })
         .catch(function () { if (!quiet) SW.error(t("Network error.")); });
     }
@@ -117,6 +124,13 @@
       if (focus) focus.focus();
     }
 
+    // La fila del enlace desde el que se abrió (data-link), marcada también tras ponerse al día; la devuelve
+    function mark() {
+      var pick = button.dataset.link && content.querySelector('.link-pick[data-go="link-' + button.dataset.link + '"]');
+      if (pick) pick.classList.add("is-marked");
+      return pick;
+    }
+
     // Las barras de «Resumen y actividad»: su alto (la CSP no deja style= en el HTML)
     function bars() {
       Array.prototype.forEach.call(content.querySelectorAll(".links-bar[data-height]"), function (b) {
@@ -124,7 +138,10 @@
       });
     }
 
-    function changed() { if (SW.live) SW.live.ask(); }      // la columna, al día detrás de la ventana (live-merge.js)
+    function changed() {                 // la columna, al día detrás de la ventana (live-merge.js)
+      dirty = true;
+      if (SW.live) SW.live.ask();
+    }
 
     function finish() { modal.close(); }
 
@@ -184,12 +201,22 @@
     load().then(function () {
       if (!dialog.isConnected) return;
       dialog.showModal();
+      // Desde la fila de un enlace (data-link, Acceso → Enlaces para compartir): el resumen en su pestaña
+      // (Caducados, Quitados…) con su fila marcada y a la vista
+      var pick = mark();
+      var list = pick && pick.closest("[data-screen]");
+      if (list) {
+        go(list.dataset.screen, true);
+        pick.scrollIntoView({ block: "nearest" });
+        pick.focus();
+        return;
+      }
       var first = content.querySelector("[data-screen]:not([hidden]) .link-pick");
       (first || close).focus();
     });
   }
 
-  SW.component("#file-table", function (table, scope) {
+  SW.component("#file-table, table[data-links-modal]", function (table, scope) {
     scope.on(table, "click", function (e) {
       var button = e.target.closest("button[data-links-at]");
       if (!button) return;

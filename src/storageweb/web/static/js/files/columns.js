@@ -113,16 +113,8 @@
       return true;
     }
 
-    // Mueve la columna ``from`` delante (o detrás) de ``to`` en la cabecera y en cada fila, sin volver a pedir nada
-    // (las filas que lleguen luego ya vienen en el orden guardado); las que ocupan toda la fila (vacía, «más»), no
-    function moveCells(from, to, behind) {
-      var count = table.tHead.rows[0].cells.length;
-      Array.prototype.forEach.call(table.rows, function (row) {
-        if (row.cells.length !== count) return;
-        var cell = row.cells[from], ref = row.cells[to];
-        row.insertBefore(cell, behind ? ref.nextSibling : ref);
-      });
-    }
+    // Mover las celdas: SW.moveColumn (tables.js), sin volver a pedir nada (las filas que lleguen luego ya vienen en el
+    // orden guardado)
 
     // Arrastrar una cabecera delante o detrás de otra (la pieza común, common.js; la raya, .is-drop-before/-after):
     // se ordena el menú y se mueven las celdas de cada fila
@@ -131,7 +123,7 @@
       key: function (th) { return th.dataset.col; },
       place: function (th, at) {
         var from = th.cellIndex, to = at.over.cellIndex;
-        if (place(th.dataset.col, at.over.dataset.col, at.after)) moveCells(from, to, at.after);
+        if (place(th.dataset.col, at.over.dataset.col, at.after)) SW.moveColumn(table, from, to, at.after);
       },
       moved: function () { save(null, false); },
     });

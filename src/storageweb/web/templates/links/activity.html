@@ -4,7 +4,8 @@
 {% block title %}{{ _("Link activity") }} · {{ app_name }}{% endblock %}
 {% from "links/_filter.html" import link_state, link_kind with context %}
 {% from "_ui.html" import who, back_link with context %}
-{% from "_ui.html" import stat_tile with context %}
+{% from "_ui.html" import stat_tile, stacked_column with context %}
+{% from "admin/settings/_timeline.html" import activity_timeline with context %}
 {% block content %}
 <div class="page link-activity stack">
   <div class="page-head">
@@ -27,43 +28,77 @@
     {% if link['revoke_reason'] == 'deleted' %}{{ _("What it shared was deleted.") }}{% endif %}</p>
   {% endif %}
 
+  {#- Cuatro cifras que dicen algo (core/link_story.page): de cuántas personas distintas, cuánto del límite, por qué
+      se rechazó y cuándo fue lo último #}
+  {% set f = story.figures %}
   <div class="stat-grid" role="list">
-    {{ stat_tile(_("Visits"), summary.opened, icon='globe') }}
+    {% call stat_tile(_("Visits"), f.visits|number, icon='globe') -%}
+      {{ ngettext("from %(num)s visitor", "from %(num)s different visitors", f.visitors) if f.visits else _("nobody has opened it yet") }}
+    {%- endcall %}
     {% if link['mode'] == 'upload' %}
-    {{ stat_tile(_("Files received"), summary.uploads, icon='upload') }}
+    {% call stat_tile(_("Files received"), f.downloads|number, icon='upload') %}{{ _("in the drop box") }}{% endcall %}
     {% else %}
-    {{ stat_tile(_("Downloads"), summary.downloads, _("of %(num)s allowed", num=link['max_downloads']) if link['max_downloads'] else None, icon='download') }}
+    {% call stat_tile(_("Downloads"), f.downloads|number, icon='download') -%}
+      {% if f.limit %}{{ _("of %(num)s allowed", num=f.limit) }}<span class="link-act-meter" aria-hidden="true"><span data-percent="{{ f.limit_pct }}"></span></span>
+      {%- else %}{{ _("no limit") }}{% endif %}
+    {%- endcall %}
     {% endif %}
-    {{ stat_tile(_("Refused"), summary.refused, state='warn' if summary.refused else None, icon='ban') }}
-    {{ stat_tile(_("Last access"), note=summary.last|datetime if summary.last else '—', icon='clock') }}
+    {% call stat_tile(_("Refused"), f.refused|number, state='warn' if f.refused else None, icon='ban') -%}
+      {{ f.why if f.refused else _("none") }}
+    {%- endcall %}
+    {% call stat_tile(_("Last access"), (_("%(time)s ago", time=f.last|ago) if f.last else '—'), icon='clock') -%}
+      {{ f.last|datetime if f.last else _("never") }}
+    {%- endcall %}
   </div>
 
-  <div class="card stack">
-    <h2 class="card-title">{{ _("History") }}</h2>
-    {% if events %}
-    <div class="table-scroll">
-      <table class="files small js-sortable">
-        <thead><tr><th data-sort="text">{{ _("When") }}</th><th data-sort="text">{{ _("What") }}</th><th data-sort="text">{{ _("File or folder") }}</th>
-          <th data-sort="text">IP</th><th data-sort="text">{{ _("Browser") }}</th></tr></thead>
-        <tbody>
-          {% for e in events %}
-          <tr>
-            <td class="nowrap" data-sort-value="{{ e['at'] }}">{{ e['at']|datetime }}</td>
-            <td>{{ EVENT_LABELS.get(e['event'], e['event']) }}
-              {% if e['event'] == 'refused' and e['detail'] %}<span class="muted">· {{ REFUSED_LABELS.get(e['detail'], e['detail']) }}</span>
-              {% elif e['event'] in ('download', 'upload') and (e['detail'] or '').isdigit() %}<span class="muted">· {{ e['detail']|int|filesize }}</span>
-              {% elif e['event'] in ('created', 'revoked') and e['detail'] %}<span class="muted">· {{ e['detail'] }}</span>{% endif %}</td>
-            <td class="mono">{{ e['path'] or '' }}</td>
-            <td class="mono nowrap">{{ e['ip'] or '' }}</td>
-            <td title="{{ e['user_agent'] or '' }}">{{ e['user_agent']|ua_summary if e['user_agent'] else '' }}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+  {#- Los últimos 30 días, por serie (las mismas piezas que la pestaña Ahora de Acceso → Enlaces) #}
+  <figure class="mini-chart blk-chart card">
+    <figcaption><strong>{{ _("Last 30 days") }}</strong><span class="mini-chart-now">{{ (story.totals.values()|sum)|number }}</span></figcaption>
+    <div class="mini-chart-bars blk-bars" role="img" aria-label="{{ _('What happened with the link, day by day') }}">
+      {%- for c in story.columns %}{{ stacked_column(c, c.start|date, story.series) }}{% endfor %}
     </div>
-    {% else %}
-    <p class="muted">{{ _("Nothing yet: nobody has opened it.") }}</p>
-    {% endif %}
-  </div>
+    {%- if story.columns %}
+    <div class="mini-chart-axis muted small"><span>{{ story.columns[0].start|date }}</span><span>{{ _("today") }}</span></div>
+    {%- endif %}
+    <ul class="blk-legend">
+      {% for key, num in story.totals.items() %}<li class="is-{{ key }}{% if not num %} is-none{% endif %}"><span class="blk-key" aria-hidden="true"></span>{{ story.series[key] }} <strong>{{ num|number }}</strong></li>{% endfor %}
+    </ul>
+  </figure>
+
+  {#- Lo que ha pasado, por días, en una tarjeta más oscura que las de arriba: lo repetido seguido (misma IP y
+      navegador) en una línea, «Abierto 79 veces»; los filtros (?what=) cambian solo esta parte. El CSV lleva cada suceso suelto #}
+  <section class="card stack link-story-card" id="link-story" aria-labelledby="link-story-title">
+    <div class="sec-title-row">
+      <h2 class="card-title" id="link-story-title">{{ _("What happened") }}</h2>
+      <nav class="segmented" aria-label="{{ _('Show') }}">
+        {% for key, label in WHATS.items() %}
+        <a class="segment{% if key == story.what %} active{% endif %}" href="{{ url_for('links.activity', uid=link['uid'], what=key if key != 'all' else None, next=request.args.get('next')) }}"
+           data-soft-parts="#link-story"{% if key == story.what %} aria-current="true"{% endif %}>{{ label }} <span class="muted">{{ story.counts[key]|number }}</span></a>
+        {% endfor %}
+      </nav>
+    </div>
+    {% if story.story %}
+    {% call(e) activity_timeline(story.story, ICONS, bad=BAD, tones={'revoked': 'banned'}) -%}
+      {%- set n = e.n %}
+      {%- if e.kind == 'opened' %}<strong>{{ ngettext("Opened once", "Opened %(num)s times", n) }}</strong>
+      {%- elif e.kind == 'unlocked' %}<strong>{{ ngettext("Right password once", "Right password %(num)s times", n) }}</strong>
+      {%- elif e.kind == 'password_failed' %}<strong>{{ ngettext("Wrong password once", "Wrong password %(num)s times", n) }}</strong>
+      {%- elif e.kind == 'download' %}<strong>{{ ngettext("Downloaded once", "Downloaded %(num)s times", n) }}</strong>{% if e.path and link['is_dir'] %} <span class="mono">{{ e.path }}</span>{% endif %}
+      {%- elif e.kind == 'zip' %}<strong>{{ ngettext("Downloaded as ZIP once", "Downloaded as ZIP %(num)s times", n) }}</strong>
+      {%- elif e.kind == 'upload' %}<strong>{{ ngettext("%(num)s file received", "%(num)s files received", n) }}</strong>{% if e.names %} <span class="muted">· {{ e.names[:3]|join(', ') }}{% if e.names|length > 3 %}…{% endif %}</span>{% endif %}
+      {%- elif e.kind == 'refused' %}<strong>{{ ngettext("Refused once", "Refused %(num)s times", n) }}</strong>{% if e.why %} <span class="muted">· {{ e.why }}</span>{% endif %}
+      {%- elif e.kind == 'created' %}<strong>{{ _("Created") }}</strong>{% if e.who %} <span class="muted">· {{ _("by %(name)s", name=person_name(e.who)) }}</span>{% endif %}{% if e.said %} <span class="muted">· {{ e.said|join(', ') }}</span>{% endif %}
+      {%- elif e.kind == 'revoked' %}<strong>{{ _("Removed") }}</strong>{% if e.who %} <span class="muted">· {{ _("by %(name)s", name=person_name(e.who)) }}</span>{% endif %}{% if e.said %} <span class="muted">· {{ e.said|join(', ') }}</span>{% endif %}
+      {%- elif e.kind == 'changed' %}<strong>{{ _("Changed") }}</strong>{% if e.who %} <span class="muted">· {{ _("by %(name)s", name=person_name(e.who)) }}</span>{% endif %}{% if e.said %} <span class="muted">· {{ e.said|join(', ') }}</span>{% endif %}
+      {%- else %}<strong>{{ e.kind }}</strong>{% endif %}
+      {%- if e.bytes %} <span class="muted">· {{ e.bytes|filesize }}</span>{% endif %}
+      {%- if e.program %} <span class="link-act-program">· {{ _("it looks like a program") }}
+        {%- if is_admin %} · <a href="{{ url_for('settings.section', name='security') }}">{{ _("Blocking") }}</a>{% endif %}</span>{% endif %}
+      {%- if e.ip or e.ua %}<span class="muted small link-act-who">{{ e.ip or '' }}{% if e.ip and e.ua %} · {% endif %}{{ e.ua|ua_summary if e.ua else '' }}</span>{% endif %}
+    {%- endcall %}
+    {% if story.cut %}<p class="muted small">{{ _("Only the most recent ones are shown: the CSV has all of it.") }}</p>{% endif %}
+    {% elif story.what != 'all' %}<p class="muted">{{ _("Nothing of this kind.") }}</p>
+    {% else %}<p class="muted">{{ _("Nothing yet: nobody has opened it.") }}</p>{% endif %}
+  </section>
 </div>
 {% endblock %}

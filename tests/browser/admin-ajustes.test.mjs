@@ -188,6 +188,16 @@ test("ajustes: ⓘ abre la ficha (diálogo o panel), el nombre del campo enfoca 
   assert.equal(await page.evaluate("document.querySelector('input[name=preview_images]').checked"), before, "no cambia");
   await page.evaluate("document.querySelector('input[name=preview_enabled]').click()");
   await page.waitFor("!document.querySelector('input[name=preview_images]').closest('label').classList.contains('is-needs-off')");
+  // Un campo de número que depende de una casilla (Enlaces → Ajustes, los días): atenuado, en solo lectura (se envía)
+  await page.go(`${BASE}/admin/settings/sharing`);
+  const days = "document.querySelector('input[name=sharing_default_days]')";
+  const links = "document.querySelector('input[name=sharing_links]')";
+  if (!(await page.evaluate(`${links}.checked`))) await page.evaluate(`${links}.click()`);
+  await page.waitFor(`!${days}.readOnly && !${days}.closest('label').classList.contains('is-needs-off')`);
+  await page.evaluate(`${links}.click()`);
+  await page.waitFor(`${days}.readOnly && ${days}.closest('label').classList.contains('is-needs-off') && !${days}.disabled`);
+  await page.evaluate(`${links}.click()`);
+  await page.waitFor(`!${days}.readOnly`);
   noErrors(page);
 });
 

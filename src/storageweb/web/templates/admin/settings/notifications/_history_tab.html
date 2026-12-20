@@ -2,7 +2,7 @@
 <fieldset class="tab-panel">
   <legend>{{ _("History") }}</legend>
 <section class="card" id="notify-history" aria-labelledby="notify-history-title">
-  <h3 class="card-title" id="notify-history-title">{{ _("History") }}</h3>
+  <h3 class="sr-only" id="notify-history-title">{{ _("History") }}</h3>
   <p class="muted small">{{ _("Last 7 days: %(sent)s sent, %(pending)s waiting, %(failed)s failed, %(skipped)s not sent.", sent=notify_counts.sent, pending=notify_counts.pending, failed=notify_counts.failed, skipped=notify_counts.skipped) }}
     {% if notify_kept_days %}{{ ngettext("Kept for %(num)s day.", "Kept for %(num)s days.", notify_kept_days) }}{% else %}{{ _("Kept forever.") }}{% endif %}</p>
   <div class="table-scroll">

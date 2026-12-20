@@ -53,7 +53,7 @@
 <fieldset class="tab-panel">
   <legend>{{ _("Personal folder") }}</legend>
   <section class="card form-grid" aria-labelledby="sec-folder">
-    <h2 id="sec-folder" class="card-title span2">{{ _("Personal folder") }}</h2>
+    <h2 id="sec-folder" class="sr-only">{{ _("Personal folder") }}</h2>
     <label class="span2">{{ _("Path") }} <small class="muted">({{ _("empty = default template") }})</small>
       <input form="user-form" type="text" name="home_path" value="{{ form.home_path or '' }}" placeholder="/srv/storageweb/homes/{{ _('user') }}" class="mono"{{ home_picker() }}>
     </label>
@@ -63,7 +63,7 @@
 <fieldset class="tab-panel">
   <legend>{{ _("Sign-in and security") }}</legend>
   <section class="card stack" aria-labelledby="sec-signin">
-    <h2 id="sec-signin" class="card-title">{{ _("Sign-in and security") }}</h2>
+    <h2 id="sec-signin" class="sr-only">{{ _("Sign-in and security") }}</h2>
     {{ signin_security(user, mfa, mfa_applies, mfa_required, user_sessions, user_tokens, request.path) }}
   </section>
 </fieldset>
@@ -81,7 +81,7 @@
 <fieldset class="tab-panel">
   <legend>{{ _("Effective access") }}</legend>
   <section class="card" aria-labelledby="access-title">
-    <h2 id="access-title" class="card-title">{{ _("Effective access") }}</h2>
+    <h2 id="access-title" class="sr-only">{{ _("Effective access") }}</h2>
     <p class="muted small">{{ _("What they see when they sign in, and why.") }}</p>
     {{ access_list(user, access, role_permissions) }}
   </section>
@@ -89,7 +89,7 @@
 <fieldset class="tab-panel">
   <legend>{{ _("Recent activity") }}</legend>
   <section class="card" aria-labelledby="activity-title">
-    <h2 id="activity-title" class="card-title">{{ _("Recent activity") }}</h2>
+    <h2 id="activity-title" class="sr-only">{{ _("Recent activity") }}</h2>
     {{ activity_list(user, activity) }}
   </section>
 </fieldset>

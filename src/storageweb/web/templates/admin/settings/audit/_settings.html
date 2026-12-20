@@ -64,8 +64,8 @@
     </dl>
   </div>
 </section>
-<section class="card section-gap" aria-labelledby="audit-mine-title">
-  <h3 class="sr-only" id="audit-mine-title">{{ _("My activity") }}</h3>
+<section class="card stack section-gap" aria-labelledby="audit-mine-title">
+  <h3 class="card-title" id="audit-mine-title">{{ _("My activity") }}</h3>
   <label class="check"><input{{ lock('audit.own_activity') }} form="audit-form" type="checkbox" name="audit_own_activity" data-field="audit.own_activity" {% if au.own_activity %}checked{% endif %}>
     <span>{{ _("Each person sees their own activity") }} {{ origin('audit.own_activity') }}
       <small class="muted">{{ _("In My profile → My activity: what they did with files, links and their account, and what an administrator did on their account (without saying who). They can export it. Off: the row «Each person sees it» does not apply.") }}</small></span></label>

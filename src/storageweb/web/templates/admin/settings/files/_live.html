@@ -12,7 +12,7 @@
 </ol>
 <div class="card-pair">
   <section class="card stack" aria-labelledby="files-live-title">
-    <label class="{{ err_class('storage.live_seconds') }}"><span class="label-row" id="files-live-title">{{ _("Keep open pages up to date (every … seconds)") }} {{ origin('storage.live_seconds') }}</span>
+    <label class="{{ err_class('storage.live_seconds') }}"><span class="label-row"><span class="card-title" id="files-live-title">{{ _("Keep open pages up to date (every … seconds)") }}</span> {{ origin('storage.live_seconds') }}</span>
       <input{{ lock('storage.live_seconds') }} type="number" name="live_seconds" value="{{ st.live_seconds }}" min="0" max="600">
       <small class="muted">{{ _("From 0 to 600 · 0 = never") }}</small>
       {{ field_error('storage.live_seconds') }}</label>
@@ -20,7 +20,7 @@
     <div class="say-box">{% if st.live_seconds %}<strong>{{ _("What it costs:") }}</strong> {{ _("%(num)s questions a minute per visible tab, of a few bytes each. A tiny question that does not walk any folder.", num=live_per_minute|number) }}{% else %}{{ _("Off: open pages only change when they are reloaded.") }}{% endif %}</div>
   </section>
   <section class="card stack" aria-labelledby="files-scan-title">
-    <label class="{{ err_class('storage.live_scan_seconds') }}"><span class="label-row" id="files-scan-title">{{ _("Look for changes made outside StorageWeb (every … seconds)") }} {{ origin('storage.live_scan_seconds') }}</span>
+    <label class="{{ err_class('storage.live_scan_seconds') }}"><span class="label-row"><span class="card-title" id="files-scan-title">{{ _("Look for changes made outside StorageWeb (every … seconds)") }}</span> {{ origin('storage.live_scan_seconds') }}</span>
       <input{{ lock('storage.live_scan_seconds') }} type="number" name="live_scan_seconds" value="{{ st.live_scan_seconds }}" min="0" max="3600">
       <small class="muted">{{ _("From 0 to 3600 · 0 = never") }}</small>
       {{ field_error('storage.live_scan_seconds') }}</label>

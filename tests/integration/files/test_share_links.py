@@ -184,6 +184,8 @@ def test_who_removes_them(app, sharer):
     t = _token(data["url"])
     page = client.get("/profile/links").get_data(as_text=True)
     assert data["url"] in page and "Dejar de compartir" in page               # su dueño lo vuelve a copiar
+    # La dirección ya no ocupa la tabla: un icono abre una ventana con ella y Copiar (su <template>, profile/link-url.js)
+    assert f'data-link-url="link-url-{data["uid"]}"' in page and f'<template id="link-url-{data["uid"]}">' in page
     luis, _ = signed_in(app, "luis", csrf_url=None)
     assert luis.post(f"/links/{data['uid']}/revoke", data={"_csrf": get_csrf(luis, "/f/home/")}).status_code == 404
     root, _ = signed_in(app, "root", role="admin", csrf_url=None)
@@ -417,6 +419,39 @@ def test_links_and_favorites_wake_the_open_folder(app, sharer):
     assert len(set(seen)) == 4                                   # cada paso, un cambio
 
 
+def test_the_activity_page_joins_what_repeats_and_filters_it(app, sharer):
+    """La actividad de un enlace (core/link_story): las cifras con algo que decir, los últimos 30 días y, por días,
+    lo repetido seguido en una línea («Abierto 3 veces»); ?what= deja solo un tipo."""
+    client, token = sharer
+    data = _share(client, token, "Docs/plan.txt", max_downloads="50")[1]
+    anon = app.test_client()
+    for _n in range(3):
+        anon.get(f"/s/{_token(data['url'])}")
+    anon.get(f"/s/{_token(data['url'])}/download")
+    page = visible(client.get(f"/links/{data['uid']}/activity").get_data(as_text=True))
+    assert "Abierto 3 veces" in page and "Descargado" in page and "Creado" in page
+    assert "de 1 visitante" in page and "de 50 permitidas" in page and "Últimos 30 días" in page
+    assert 'data-soft-parts="#link-story"' in page                        # los filtros cambian solo esa parte
+    only = visible(client.get(f"/links/{data['uid']}/activity?what=refused").get_data(as_text=True))
+    assert "Nada de este tipo." in only and "Abierto 3 veces" not in only
+
+
+def test_the_links_window_counts_the_activity_of_expired_links_too(app, sharer):
+    """Las visitas, las descargas y las barras de la ventana suman también los enlaces caducados (tuvieron su
+    actividad); «enlaces activos», solo los que funcionan."""
+    client, token = sharer
+    data = _share(client, token, "Docs/plan.txt", days="7")[1]
+    anon = app.test_client()
+    for _n in range(3):
+        anon.get(f"/s/{_token(data['url'])}")
+    with app.app_context():
+        repo.update(get_db(), links.get(get_db(), data["uid"])["id"], expires_at="2000-01-01T00:00:00+00:00")
+    page = client.get("/links/at?root=home&path=Docs/plan.txt").get_data(as_text=True)
+    tiles = page.split('class="links-tiles', 1)[1].split("links-bars-box", 1)[0]
+    assert "<b>0</b><span class=\"muted small\">enlaces activos" in tiles
+    assert "<b>3</b><span class=\"muted small\">visitas" in tiles
+
+
 def test_the_links_window_has_tabs_by_state_and_extending_keeps_the_rest(app, sharer):
     """La ventana de la columna «Compartido» con los activos, los caducados y los quitados en sus pestañas; ampliar
     manda solo los días: el límite y el mensaje se quedan; uno caducado vuelve a funcionar al ampliarlo; uno quitado,
@@ -566,5 +601,132 @@ def test_the_admin_page_has_its_band_and_now(app, sharer):
     html = visible(client.get("/admin/settings/sharing?lperiod=24h").get_data(as_text=True))
     assert 'class="status-bar is-warn" id="links-band"' in html and "1 enlace activo" in html
     assert "3 contraseñas mal hoy" in html
-    assert 'id="links-now"' in html and "Los que más se usan" in html and "Contraseña equivocada" in html
+    assert 'id="links-now"' in html and "Los que más se usan" in html and "3 contraseñas mal en" in html and "plan.txt" in html
     assert "<legend>Ahora</legend>" in html and "<legend>Enlaces</legend>" in html and "<legend>Ajustes</legend>" in html
+
+
+def test_the_most_used_go_by_file_not_by_link():
+    """«Los que más se usan»: tres enlaces al mismo archivo son una fila, con lo de todos y cuántos enlaces tiene."""
+    from storageweb.core import link_page
+    rows = [{"root": "compartido", "rel": "Codigo/CHANGELOG.md", "is_dir": 0, "mode": "download"} for _ in range(3)]
+    rows.append({"root": "home", "rel": "ToDo.txt", "is_dir": 0, "mode": "download"})
+    used = {"compartido:/Codigo/CHANGELOG.md": {"target": "compartido:/Codigo/CHANGELOG.md", "owner": "javi",
+                                                "owner_id": 1, "uid": "a", "downloads": 5, "uploads": 0, "last": ""},
+            "home:/ToDo.txt": {"target": "home:/ToDo.txt", "owner": "javi", "owner_id": 1, "uid": "b",
+                               "downloads": 2, "uploads": 0, "last": ""}}
+    top = link_page.most_used(rows, used)
+    assert [t["name"] for t in top] == ["CHANGELOG.md", "ToDo.txt"]
+    assert top[0]["links"] == 3 and top[0]["where"] == "compartido:/Codigo" and top[0]["down_pct"] == 100
+    assert top[1]["down_pct"] == 40 and top[1]["where"] == "home:/"
+
+
+def test_the_admin_table_searches_filters_and_says_when(app, sharer):
+    """La tabla de todos los enlaces: el nombre de quien lo compartió, el archivo con su carpeta, la búsqueda, el tipo,
+    la última visita, la caducidad en relativo y «Quitar» solo en los que funcionan."""
+    client, token = sharer
+    _share(client, token, "Docs/plan.txt")
+    _share(client, token, "fuera.txt")
+    with app.app_context():
+        ana = users.get_by_username(get_db(), "ana")
+        users.update(get_db(), ana["id"], role="admin")
+        gone = links.for_user(get_db(), ana)[0]
+        repo.update(get_db(), gone["id"], expires_at="2020-01-01T00:00:00+00:00")
+    html = visible(client.get("/admin/settings/sharing?show=all").get_data(as_text=True))
+    assert "Ana López" in html and "<strong>plan.txt</strong>" in html and "home:/Docs" in html
+    assert "Última visita" in html and "en 1 semana" in html and "hace " in html
+    assert html.count('aria-label="Quitar"') == 1                        # el caducado ya no se quita (un icono)
+    found = visible(client.get("/admin/settings/sharing?show=all&q=plan").get_data(as_text=True))
+    assert "<strong>plan.txt</strong>" in found and "<strong>fuera.txt</strong>" not in found   # en la tabla
+    boxes = visible(client.get("/admin/settings/sharing?show=all&q=&lkind=upload").get_data(as_text=True))
+    assert "<strong>plan.txt</strong>" not in boxes and "<strong>fuera.txt</strong>" not in boxes
+    assert '<option value="upload" selected>' in boxes                    # el elegido sale marcado (y se recuerda)
+    again = client.get("/admin/settings/sharing").get_data(as_text=True)
+    assert '<option value="upload" selected>' in again
+
+
+def test_the_admin_table_groups_by_file_and_opens_its_links(app, sharer):
+    """La vista por archivo (?lview=files, se recuerda): una fila por archivo con lo de todos sus enlaces junto; su
+    nombre lleva a solo los enlaces de ese archivo (?file=), que vuelven a la vista de enlaces."""
+    client, token = sharer
+    _share(client, token, "Docs/plan.txt")
+    _share(client, token, "Docs/plan.txt")
+    _share(client, token, "fuera.txt")
+    with app.app_context():
+        ana = users.get_by_username(get_db(), "ana")
+        users.update(get_db(), ana["id"], role="admin")
+        ana_uid = ana["uid"]
+    html = visible(client.get("/admin/settings/sharing?show=all&lview=files").get_data(as_text=True))
+    assert 'data-table="admin-link-files"' in html and "Compartido por" in html
+    assert html.count("<strong data-clip>plan.txt</strong>") == 1      # dos enlaces, una fila
+    assert html.count("data-detail-toggle") == 2                       # su desplegable: un enlace por fila, en sus
+    assert html.count('<tr data-detail class="link-child is-ok"') == 3  # columnas, con la raya de su estado,
+    assert html.count('<tr data-detail class="link-child"') == 2          # y «Solo los enlaces de…»
+    assert "file=home:/Docs/plan.txt" in html and "· 2 activos" not in html  # todos funcionan: sin «· N activos»
+    again = client.get("/admin/settings/sharing?show=all").get_data(as_text=True)
+    assert 'data-table="admin-link-files"' in again                     # se recuerda
+    one = visible(client.get(f"/admin/settings/sharing?show=all&file=home:/Docs/plan.txt&fowner={ana_uid}").get_data(as_text=True))
+    assert 'data-table="admin-links"' in one and "Solo los enlaces de plan.txt" in one
+    assert one.count("<strong>plan.txt</strong>") == 2 and "<strong>fuera.txt</strong>" not in one
+    assert "data-reorder" in one and "data-resize" in one
+    assert one.count('<tr class="is-ok">') == 2                        # la raya del color de su estado
+    assert "home:/Docs</span>" in one                                 # el chip: el archivo y su carpeta
+    none = visible(client.get("/admin/settings/sharing?show=all&file=home:/no.txt").get_data(as_text=True))
+    assert "Ningún enlace coincide" in none and "Nadie ha compartido" not in none
+
+
+def test_the_admin_table_goes_by_pages_sorted_on_the_server(app, sharer):
+    """La tabla de Acceso → Enlaces va por páginas (?lpage=, ?lper=) y se ordena entera en el servidor (?sort=&order=,
+    th[data-sort-server]): la página 2 sigue el orden de la lista entera; lo que no tiene valor, al final."""
+    client, token = sharer
+    for path in ("Docs/plan.txt", "fuera.txt", "Docs/sub/dentro.txt"):
+        assert _share(client, token, path)[0] == 200
+    update_settings(app, tables={"page_sizes": [2, 25], "per_page": 25})
+    from tests.helpers import add_user
+    add_user(app, "jefa", role="admin")
+    boss, _boss_token = signed_in(app, "jefa", create=False, csrf_url=None)
+    names = lambda html: re.findall(r"<strong>([^<]+)</strong></a>", html)        # noqa: E731
+    base = "/admin/settings/sharing?show=all&lview=links&lper=2"
+    first = visible(boss.get(f"{base}&sort=file&order=asc").get_data(as_text=True))
+    assert names(first) == ["dentro.txt", "fuera.txt"]
+    assert 'data-sort-server="file"' in first and 'data-page-arg="lpage"' in first and "is-sticky-head" in first
+    assert "1–2 de 3" in first and 'id="admin-links"' in first
+    second = visible(boss.get(f"{base}&sort=file&order=asc&lpage=2").get_data(as_text=True))
+    assert names(second) == ["plan.txt"]
+    assert names(visible(boss.get(f"{base}&sort=file&order=desc").get_data(as_text=True))) == ["plan.txt", "fuera.txt"]
+    # Por archivo, igual (una fila por archivo)
+    files = visible(boss.get("/admin/settings/sharing?show=all&lview=files&lper=2&sort=file&order=desc").get_data(as_text=True))
+    assert re.findall(r"<strong data-clip>([^<]+)</strong>", files) == ["plan.txt", "fuera.txt"]
+
+
+def test_an_admin_opens_the_links_window_of_someone_elses_file(app, sharer):
+    """Desde Acceso → Enlaces para compartir, la ventana de los enlaces de un archivo (links.at, la del explorador)
+    con ?owner=<uid>: la carpeta personal es la de quien lo compartió, no la del administrador; sin ?owner, la suya
+    (vacía). Solo un administrador puede pedir la de otro."""
+    from tests.helpers import add_user
+    client, token = sharer
+    data = _share(client, token, "Docs/plan.txt")[1]
+    with app.app_context():
+        ana_uid = users.get_by_username(get_db(), "ana")["uid"]
+    add_user(app, "jefa", role="admin")
+    boss, _boss_token = signed_in(app, "jefa", create=False, csrf_url=None)
+    page = boss.get("/admin/settings/sharing?show=all&lview=links").get_data(as_text=True)
+    assert "data-links-modal" in page and f"owner={ana_uid}" in page
+    assert f'data-link="{data["uid"]}"' in page                                       # abierta en ese enlace
+    # Su actividad (la columna Actividad) vuelve aquí con la flecha, no a Mi perfil (?next=; antes solo los borrados)
+    import html as _html
+    act_href = _html.unescape(re.search(r'href="(/links/[^"]+/activity\?next=[^"]+)"', page).group(1))
+    back = re.search(r'class="back-link" href="([^"]+)"', boss.get(act_href).get_data(as_text=True)).group(1)
+    assert _html.unescape(back).startswith("/admin/settings/sharing")
+    base = "/links/at?root=home&path=Docs/plan.txt"
+    modal = boss.get(f"{base}&owner={ana_uid}").get_data(as_text=True)
+    assert "Ver y descargar" in modal and f'/links/{data["uid"]}/edit' in modal      # un administrador lo cambia
+    assert data["url"] not in modal                                                   # pero no ve su dirección
+    assert "no tiene enlaces activos" in boss.get(base).get_data(as_text=True)        # su propia carpeta
+    files = boss.get("/admin/settings/sharing?show=all&lview=files").get_data(as_text=True)
+    assert f"fowner={ana_uid}" in files                                               # home:/ es de cada uno
+    one = visible(boss.get(f"/admin/settings/sharing?show=all&file=home:/Docs/plan.txt&fowner={ana_uid}").get_data(as_text=True))
+    assert one.count("<strong>plan.txt</strong>") == 1
+    other = visible(boss.get("/admin/settings/sharing?show=all&file=home:/Docs/plan.txt&fowner=x").get_data(as_text=True))
+    assert "Ningún enlace coincide" in other                                          # el mismo nombre, de otro
+    # Quien no es administrador no pide la de otro: ?owner no cuenta
+    assert "no tiene enlaces activos" not in client.get(f"{base}&owner=nadie").get_data(as_text=True)

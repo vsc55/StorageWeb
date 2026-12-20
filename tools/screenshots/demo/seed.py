@@ -526,16 +526,39 @@ def _demo_links(app, conn, runtime, ids) -> None:
                                note="Las maquetas y el briefing de la web nueva. Cualquier duda, me escribes.")
     DEMO_LINK["token"] = token
     # Uno a un archivo, con límite de descargas y mensaje (la página de un archivo: tiempo, descargas y huella)
-    _row, token = links.create(conn, cfg, key, ana, proyectos, "Web corporativa/Briefing web.pdf", days=7, max_downloads=10,
-                               note="Te paso el briefing revisado: mira el apartado de plazos.")
+    brief, token = links.create(conn, cfg, key, ana, proyectos, "Web corporativa/Briefing web.pdf", days=7, max_downloads=10,
+                                note="Te paso el briefing revisado: mira el apartado de plazos.")
     DEMO_LINK["file"] = token
     conn.execute("UPDATE share_links SET downloads = 3 WHERE rel = 'Web corporativa/Briefing web.pdf'")
+    _link_story(conn, links, brief)
     links.create(conn, cfg, key, ana, home, "Informe trimestral T3.pdf", days=7, password="cliente-norte-2026",
                  max_downloads=5)
     links.create(conn, cfg, key, ana, home, "Documentos/Contratos", mode="upload", days=30,
                  note="Sube aquí el contrato firmado.")
     conn.execute("UPDATE share_links SET downloads = 3 WHERE max_downloads = 5")
     conn.commit()
+
+
+def _link_story(conn, links, link) -> None:
+    """Lo que ha pasado con el enlace del briefing (la página de su actividad): visitas en tramos desde dos sitios a lo
+    largo de unos días, sus tres descargas, un tramo largo que parece un programa y un intento ya caducado de otro."""
+    firefox = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0"
+    iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1"
+    story = []                       # (hace cuántos minutos, suceso, ip, navegador, detalle)
+    for minute in range(4):
+        story.append((5 * 1440 + 30 - minute, "opened", "203.0.113.24", firefox, None))
+    story.append((5 * 1440 + 25, "download", "203.0.113.24", firefox, "1843200"))
+    story += [(4 * 1440 + 600 - s // 20, "opened", "198.51.100.40", iphone, None) for s in range(0, 2 * 60 * 20, 60)][:2]
+    story.append((3 * 1440 + 200, "password_failed", "192.0.2.77", firefox, None))
+    story += [(2 * 1440 + 300 - s / 6, "opened", "192.0.2.77", firefox, None) for s in range(36)]        # un programa
+    story.append((1440 + 90, "opened", "203.0.113.24", firefox, None))
+    story.append((1440 + 88, "download", "203.0.113.24", firefox, "1843200"))
+    story.append((95, "opened", "198.51.100.40", iphone, None))
+    story.append((93, "download", "198.51.100.40", iphone, "1843200"))
+    for minutes, event, ip, agent, detail in sorted(story, key=lambda item: -item[0]):
+        links.record(conn, link, event, ip=ip, user_agent=agent, detail=detail)
+        when = (NOW - timedelta(minutes=minutes)).isoformat(timespec="seconds")
+        conn.execute("UPDATE share_link_events SET at = ? WHERE id = (SELECT MAX(id) FROM share_link_events)", (when,))
 
 
 def _demo_history(conn, result: dict) -> None:

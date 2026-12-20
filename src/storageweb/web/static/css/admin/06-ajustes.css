@@ -479,3 +479,10 @@ button.vsc-grip:disabled { cursor: not-allowed; opacity: .4; }
 /* «Cuánto se guarda: Mantenimiento → Base de datos» en la página de un tema (kept_in_db) */
 .kept-in-db { display: flex; align-items: center; gap: 6px; margin: 0; }
 .kept-in-db .icon { flex: none; color: var(--muted); }
+/* Una nota al pie de los ajustes de una pestaña, fuera de las tarjetas (lo que se cambia en otra página: cuánto se
+   conserva algo, con su kept_in_db): sin tarjeta ni título; separada como una tarjeta más (.section-gap) */
+.settings-note { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; padding: 0 4px; }
+.settings-note > p { margin: 0; }
+/* Dentro del formulario de ajustes el hueco entre tarjetas ya lo da él (.settings-form, gap): sin el suyo, que lo
+   doblaría */
+.settings-form > .section-gap, .settings-form > .settings-note { margin-top: 0; }

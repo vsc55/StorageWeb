@@ -24,7 +24,8 @@ carpeta con otro nombre y otra dirección, para cambiar la ruta— y *Quitar*, q
 - **Quién entra**: abajo.
 - **Dónde está**: la etiqueta, el nombre de la dirección (`/f/<nombre>`), dónde viven sus archivos (el disco del
   servidor o una ubicación) y la ruta; en rojo si no existe.
-- **Ajustes**: *Solo lectura para todos*, la papelera de esta carpeta y su cuota (con lo que ocupa ahora).
+- **Ajustes**: *Escritura y papelera* (*Solo lectura para todos* y la papelera de esta carpeta) y *Cuota* (con lo que
+  ocupa ahora).
 - **Lo que ha pasado**: lo último de la [auditoría](../seguridad/auditoria.md) dentro de la carpeta y en la carpeta
   misma (crearla, cambiar quién entra), por días.
 
