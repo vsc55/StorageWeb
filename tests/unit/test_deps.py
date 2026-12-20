@@ -59,6 +59,25 @@ def test_a_recent_newest_recommends_the_settled_one():
     assert deps.target_of({"new": "3.3.0"}, False) == "3.3.0"
 
 
+def test_an_old_version_that_only_fits_with_a_recent_one_is_not_recommended(monkeypatch):
+    """python-dateutil 4.0.0 llevaba 49 días, pero solo cabía con una botocore de ayer: con la botocore recomendada
+    no se podía fijar y «r» se paraba entero. Ahora no entra en «r» y dice quién lo impide."""
+    newest = {"botocore": {"version": "1.45.5"}, "python-dateutil": {"version": "4.0.0"}}
+    settled = {"botocore": {"version": "1.44.23"}, "python-dateutil": {"version": "2.9.0.post0"}}
+    monkeypatch.setattr(deps, "targets", lambda proj: {"dev": ["boto3"]})
+    monkeypatch.setattr(deps, "resolve_all", lambda proj, days, keep=None: (settled if days else newest, {}))
+    monkeypatch.setattr(deps, "released_days", lambda name, version: {"1.45.5": 1}.get(version, 30))
+    monkeypatch.setattr(deps, "newer", lambda proj, pinned: [])
+    monkeypatch.setattr(deps, "limits", lambda proj, pins, name, version:
+                        [f"botocore {pins['botocore']} pide python-dateutil<3.0.0,>=2.1"])
+    rows, _blocked, _targets = deps.python_rows({}, {"botocore": "1.44.18", "python-dateutil": "2.9.0.post0"}, 7)
+    by = {r["name"]: r for r in rows}
+    assert by["botocore"]["recommended"] and by["botocore"]["mature"] == "1.44.23"
+    assert not by["python-dateutil"]["recommended"]
+    assert by["python-dateutil"]["held"] == "botocore 1.44.23 pide python-dateutil<3.0.0,>=2.1"
+    assert deps.chosen("r", rows) == [(1, False)]                     # solo botocore
+
+
 def test_markers_are_built_from_where_a_package_is_needed():
     every = {(p, v) for p in ("win32", "linux", "darwin") for v in ("3.13", "3.14")}
     assert deps.marker_for(every, every) == ""

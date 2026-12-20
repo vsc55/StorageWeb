@@ -27,7 +27,7 @@ Se instalan con `pip install 'storageweb[<extra>]'`; la imagen Docker lleva `s3`
 
 | Paquete | Para qué | Rango (`pyproject.toml`) | Fijada |
 |---|---|---|---|
-| [boto3](https://pypi.org/project/boto3/) | Ubicaciones de tipo S3 (Amazon S3, MinIO, Wasabi, Backblaze B2…). **Sin ella:** las ubicaciones S3 dicen que falta la biblioteca; lo demás funciona igual. | `>=1.28` | 1.44.18 |
+| [boto3](https://pypi.org/project/boto3/) | Ubicaciones de tipo S3 (Amazon S3, MinIO, Wasabi, Backblaze B2…). **Sin ella:** las ubicaciones S3 dicen que falta la biblioteca; lo demás funciona igual. | `>=1.28` | 1.44.23 |
 
 ### `smb`
 
@@ -57,7 +57,7 @@ Se instalan con `pip install 'storageweb[<extra>]'`; la imagen Docker lleva `s3`
 
 | Paquete | Para qué | Rango (`pyproject.toml`) | Fijada |
 |---|---|---|---|
-| [pypdf](https://pypi.org/project/pypdf/) | Leer el texto de los PDF para buscar dentro de ellos en la página Buscar (y los tests que lo prueban). **Sin ella:** los PDF se buscan solo por el nombre, el tamaño y la fecha. | `>=6` | 7.2.0 |
+| [pypdf](https://pypi.org/project/pypdf/) | Leer el texto de los PDF para buscar dentro de ellos en la página Buscar (y los tests que lo prueban). **Sin ella:** los PDF se buscan solo por el nombre, el tamaño y la fecha. | `>=6` | 7.3.1 |
 
 ### `saml`
 
@@ -80,7 +80,7 @@ Solo para trabajar en StorageWeb: `dev` (tests), `docs` (esta documentación) y 
 | [pytest](https://pypi.org/project/pytest/) | Los tests. | `>=8,<10` | 9.2.0 |
 | [pyyaml](https://pypi.org/project/pyyaml/) | Leer la especificación OpenAPI (tools/gen_docs.py y los tests) y la configuración de MkDocs. | `>=6` | 6.0.4 |
 | [Pillow](https://pypi.org/project/Pillow/) | Las miniaturas de las imágenes en el explorador de archivos (y los tests que las prueban). **Sin ella:** no hay miniaturas: se ve el icono del tipo de archivo. | `>=11` | 13.0.0 |
-| [pypdf](https://pypi.org/project/pypdf/) | Leer el texto de los PDF para buscar dentro de ellos en la página Buscar (y los tests que lo prueban). **Sin ella:** los PDF se buscan solo por el nombre, el tamaño y la fecha. | `>=6` | 7.2.0 |
+| [pypdf](https://pypi.org/project/pypdf/) | Leer el texto de los PDF para buscar dentro de ellos en la página Buscar (y los tests que lo prueban). **Sin ella:** los PDF se buscan solo por el nombre, el tamaño y la fecha. | `>=6` | 7.3.1 |
 | [signxml](https://pypi.org/project/signxml/) | Comprobar la firma XML (XML-DSig) de las respuestas de los proveedores SAML 2.0 (AD FS…) al entrar. Usa lxml. **Sin ella:** los proveedores SAML salen como no disponibles; los OAuth2 / OIDC funcionan igual. | `>=4,<5` | 4.5.1 |
 | [ldap3](https://pypi.org/project/ldap3/) | Entrar con un directorio LDAP o Active Directory: enlazar con la cuenta de servicio y la de la persona, buscarla y leer sus grupos (LDAPS o StartTLS), importar personas y grupos y la revisión periódica. Usa pyasn1. **Sin ella:** los directorios LDAP salen como no disponibles; lo demás funciona igual. | `>=2.9,<3` | 2.9.1 |
 | [mkdocs](https://pypi.org/project/mkdocs/) | Construir esta documentación. | `>=1.6,<2` | 1.6.1 |
@@ -98,14 +98,14 @@ No las pide StorageWeb directamente: las necesita otra dependencia. También est
 | [backrefs](https://pypi.org/project/backrefs/) | 8.3.1 | mkdocs-material | — |
 | [bcrypt](https://pypi.org/project/bcrypt/) | 5.1.0 | paramiko | — |
 | [blinker](https://pypi.org/project/blinker/) | 1.9.0 | flask | — |
-| [botocore](https://pypi.org/project/botocore/) | 1.44.18 | boto3, s3transfer | — |
+| [botocore](https://pypi.org/project/botocore/) | 1.44.23 | boto3, s3transfer | — |
 | [certifi](https://pypi.org/project/certifi/) | 2026.11.20 | requests, signxml | — |
 | [cffi](https://pypi.org/project/cffi/) | 2.1.1 | cryptography, pynacl | — |
 | [charset-normalizer](https://pypi.org/project/charset-normalizer/) | 3.5.3 | requests | — |
 | [click](https://pypi.org/project/click/) | 8.5.1 | flask, mkdocs, properdocs | — |
 | [colorama](https://pypi.org/project/colorama/) | 0.4.6 | mkdocs, mkdocs-material, properdocs, pytest | — |
 | [ghp-import](https://pypi.org/project/ghp-import/) | 2.1.0 | mkdocs, properdocs | — |
-| [idna](https://pypi.org/project/idna/) | 3.21 | requests | — |
+| [idna](https://pypi.org/project/idna/) | 3.22 | requests | — |
 | [iniconfig](https://pypi.org/project/iniconfig/) | 2.3.1 | pytest | — |
 | [invoke](https://pypi.org/project/invoke/) | 3.0.3 | paramiko | — |
 | [isodate](https://pypi.org/project/isodate/) | 0.7.2 | azure-storage-blob | — |
@@ -121,7 +121,7 @@ No las pide StorageWeb directamente: las necesita otra dependencia. También est
 | [packaging](https://pypi.org/project/packaging/) | 26.4 | mkdocs, properdocs, pytest | — |
 | [paginate](https://pypi.org/project/paginate/) | 0.5.7 | mkdocs-material | — |
 | [pathspec](https://pypi.org/project/pathspec/) | 1.1.1 | mkdocs, properdocs | — |
-| [platformdirs](https://pypi.org/project/platformdirs/) | 4.14.9 | mkdocs-get-deps, properdocs | — |
+| [platformdirs](https://pypi.org/project/platformdirs/) | 4.14.10 | mkdocs-get-deps, properdocs | — |
 | [pluggy](https://pypi.org/project/pluggy/) | 1.7.0 | pytest | — |
 | [properdocs](https://pypi.org/project/properdocs/) | 1.6.7 | mkdocs-redirects | — |
 | [pyasn1](https://pypi.org/project/pyasn1/) | 0.6.5 | ldap3 | — |
@@ -149,4 +149,4 @@ Copiadas en `static/vendor/` sin npm (`tools/vendor.py`): versión fija, huella 
 |---|---|---|---|---|
 | [highlight.js](https://www.npmjs.com/package/@highlightjs/cdn-assets) | Los colores del código en el visor y en el editor de texto. | 11.12.0 | `preview.highlight` | BSD-3-Clause |
 | [mermaid](https://www.npmjs.com/package/mermaid) | Dibuja los diagramas de los Markdown (bloques de código «mermaid») en el visor, dentro de un marco aislado. | 12.4.1 | `preview.diagrams` | MIT |
-| [scalar](https://www.npmjs.com/package/@scalar/api-reference) | El explorador de la API (/api/v1/docs): la referencia de openapi.yaml con ejemplos y «probar». | 1.87.0 | `security.api_explorer` | MIT |
+| [scalar](https://www.npmjs.com/package/@scalar/api-reference) | El explorador de la API (/api/v1/docs): la referencia de openapi.yaml con ejemplos y «probar». | 1.88.0 | `security.api_explorer` | MIT |

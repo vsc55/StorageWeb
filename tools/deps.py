@@ -528,12 +528,22 @@ def python_rows(proj: dict, current: dict[str, str], min_days: int) -> tuple[lis
             rows.append({"kind": "python", "name": name, "current": current[name], "new": new, "days": days,
                          "recommended": days is not None and days >= min_days,
                          "note": "directa" if name in direct else "dependencia de otro paquete"})
-    if min_days and any(not r["recommended"] for r in rows):
+    if min_days and rows:
+        # Lo recomendado tiene que poder fijarse junto: la versión de cada uno sale de lo que se resuelve con el plazo
+        # (todo a la vez), no de sus días por separado. python-dateutil 4.0.0 era antigua, pero solo cabía con una
+        # botocore de ayer: recomendarla paraba «r» entero («No se puede fijar eso con lo demás»)
         settled, _files = resolve_all(proj, min_days)
+        pins = {n: v["version"] for n, v in settled.items()}
         for row in rows:
             ok = settled.get(row["name"], {}).get("version")
-            if not row["recommended"] and ok and Version(row["current"]) < Version(ok) < Version(row["new"]):
+            if ok == row["new"]:
+                continue
+            if ok and Version(row["current"]) < Version(ok) < Version(row["new"]):
                 row.update(mature=ok, mature_days=released_days(row["name"], ok), recommended=True)
+            elif row["recommended"]:
+                # Lleva sus días, pero con lo demás en lo recomendado no cabe: quién lo impide
+                row.update(recommended=False, held="; ".join(limits(proj, pins, row["name"], row["new"]))
+                           or "la impide otra versión recomendada")
     proposed = {r["name"]: r["new"] for r in rows}
     blocked = [f"{name} {cur} → {last}: " + ("; ".join(why) or "la impide otra versión fijada")
                for name, cur, last, _days, why in newer(proj, current) if proposed.get(name) != last]
@@ -601,6 +611,9 @@ def cmd_review(args) -> int:
             flag = f"  ⚠ reciente (menos de {args.min_days} días)" if recent and args.min_days else ""
             print(f"  {i:>3}. {row['name']:<{width}}  {row['current']} → {row['new']}  "
                   f"({_age(row['days'])}; {row['note']}){flag}")
+            if row.get("held"):
+                print(f"       {'':<{width}}  ⚠ no entra en «r»: con lo recomendado no cabe ({row['held']}); "
+                      f"«{i}» la fija con lo que pida")
     answer = args.only
     while answer is None:
         raw = ask(f"\n¿Cuáles actualizar? r = las recomendadas (publicadas hace {args.min_days} días o más), "
@@ -629,9 +642,7 @@ def cmd_review(args) -> int:
     changed_python = False
     if py_names:
         changed_python = update_python(proj, current, wanted, py_names, rows, interactive=args.only is None)
-        if changed_python is None:
-            return 1
-    if js_picks:
+    if js_picks:                     # lo de JavaScript no depende de lo de Python: se hace aunque eso no se pudiera
         import vendor  # noqa: PLC0415
         print("\nBibliotecas JavaScript:")
         for row, last in js_picks:
@@ -641,10 +652,12 @@ def cmd_review(args) -> int:
             for line in vendor.update(item["name"], version, use["tarball"], use["integrity"]):
                 print("  " + line)
         regenerate_docs()            # la referencia de las dependencias también dice sus versiones
+    if changed_python is None and not js_picks:
+        return 1
     print("\nRevisa el CHANGELOG de lo actualizado, pasa los tests y haz commit de requirements/, "
           "static/vendor/ y tools/vendor.py.")
     if not changed_python or args.no_sync:
-        return 0
+        return 1 if changed_python is None else 0
     args.target = "dev"
     return cmd_sync(args)
 

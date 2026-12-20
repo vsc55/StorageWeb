@@ -67,13 +67,13 @@ PACKAGES = {
         "setting": "security.api_explorer",
         "purpose": "El explorador de la API (/api/v1/docs): la referencia de openapi.yaml con ejemplos y «probar».",
         "license": "MIT",
-        "version": "1.87.0",
-        "tarball": "https://registry.npmjs.org/@scalar/api-reference/-/api-reference-1.87.0.tgz",
-        "integrity": "sha512-nJCqFZI/tP3zkcfLeBOikyMzrYsOSg4Ra17bfqM5anHRE61HjsnEWcyonSon9doyZ1ML0RxcdEMiGV1SaclLXw==",
+        "version": "1.88.0",
+        "tarball": "https://registry.npmjs.org/@scalar/api-reference/-/api-reference-1.88.0.tgz",
+        "integrity": "sha512-YCsuG/t1H2oHbbngjCa+cv1bXCMc4EHewQOEhrTSLnu7G4bZ3ZCaSCwbbwh0leqK2aE6NbNyF1fU8H3vwouPCg==",
         "files": {"package/dist/browser/standalone.js": "scalar/standalone.js",
                   "package/package.json": "scalar/package.json"},
-        "sha256": {"scalar/standalone.js": "3741576b93012c57dea6454651bd9f008ef015ff1ffa899d25c86060898b5502",
-                   "scalar/package.json": "dab21969ac0f89a7777533e4ef5c7f67f0b434be070a0b0345d0eda9469fc08c"},
+        "sha256": {"scalar/standalone.js": "48304cd12df6acc37f06fd9ba49b8c7099f1cc37663fa2c0be2c510413fd6537",
+                   "scalar/package.json": "3a76c6fbd673adc4da686efd8285122045830adc2e1aa2a7c8842ed8b03b90ae"},
     },
     # Colores del código en el visor (viewer.js): el paquete preparado para el navegador, con los lenguajes comunes
     # y unos pocos más que suelen estar en un servidor de archivos
