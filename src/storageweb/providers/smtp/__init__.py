@@ -74,5 +74,28 @@ def send(server: dict, name: str, to: list[str], subject: str, text: str, html: 
     return ", ".join(to)
 
 
+def check_login(server: dict) -> None:
+    """Entra en el servidor (cifrado como diga ``security``) y sale, sin enviar nada: para probar un usuario y su
+    contraseña (*Seguridad → Credenciales*). :class:`SMTPError` si no puede."""
+    host, port = server["host"], server["port"]
+    context = client_context(server.get("tls_verify", True))
+    try:
+        if server["security"] == "tls":
+            client = smtplib.SMTP_SSL(host, port, timeout=TIMEOUT, context=context)
+        else:
+            client = smtplib.SMTP(host, port, timeout=TIMEOUT)
+        with client:
+            if server["security"] == "starttls":
+                client.starttls(context=context)
+            if server.get("username"):
+                client.login(server["username"], server.get("password") or "")
+    except smtplib.SMTPAuthenticationError as exc:
+        raise SMTPError(f"SMTP authentication failed ({exc.smtp_code})") from exc
+    except smtplib.SMTPResponseException as exc:
+        raise SMTPError(f"SMTP {exc.smtp_code}: {_text(exc.smtp_error)}") from exc
+    except (smtplib.SMTPException, OSError, ssl.SSLError) as exc:
+        raise SMTPError(f"SMTP {host}:{port}: {exc or type(exc).__name__}") from exc
+
+
 def _text(value) -> str:
     return value.decode("utf-8", "replace") if isinstance(value, bytes) else str(value)

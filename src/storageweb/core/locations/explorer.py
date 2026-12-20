@@ -1,4 +1,4 @@
-"""Explorar una ubicación (Sistema → Almacenamiento externo → Explorar): lo que hay en ella y para qué es cada carpeta.
+"""Explorar una ubicación (Sistema → Almacenamiento → Explorar): lo que hay en ella y para qué es cada carpeta.
 
 Solo para ver: los archivos se abren desde su carpeta compartida, con sus permisos. Cada carpeta de la ubicación es
 de algo de StorageWeb (una carpeta compartida, la carpeta personal de alguien, las copias fuera del servidor), la
@@ -172,7 +172,7 @@ def measure(conn: Connection, cfg: dict, loc: dict, rels: list[str], seconds: fl
     """Mide las carpetas ``rels`` (se conecta y las recorre, entre todas como mucho ``seconds``) y lo guarda."""
     import time  # noqa: PLC0415
     from .. import quota  # noqa: PLC0415
-    backend = backends.backend_for(loc, "", backends.staging_dir(cfg))
+    backend = backends.backend_for(backends.connectable(cfg, loc), "", backends.staging_dir(cfg))
     deadline = time.monotonic() + seconds
     found = {}
     for rel in rels:
@@ -201,7 +201,7 @@ def listing(conn: Connection, cfg: dict, state: dict, loc: dict, rel: str = "") 
     if not can_enter(m, rel):
         raise ExplorerError(_("Personal folders show only their name and what they take: their content is not shown."),
                             403)
-    backend = backends.backend_for(loc, "", backends.staging_dir(cfg))
+    backend = backends.backend_for(backends.connectable(cfg, loc), "", backends.staging_dir(cfg))
     if backend.kind == "unavailable":
         raise ExplorerError(str(backend.message), 502)
     try:
@@ -234,21 +234,37 @@ def _rows(cfg: dict, state: dict, loc: dict, m: Map, backend, rel: str, folders_
     return rows
 
 
-GROUPS = ("share", "contains", "homes", "offsite", "orphan", "files")
+GROUPS = ("share", "homes", "offsite", "contains", "orphan", "files")
 
 
 def grouped(rows: list[dict], homes: list[dict] | None = None) -> dict[str, list[dict]]:
-    """La raíz, por para qué es: compartidas, las que las contienen, personales, copias, sin usar y archivos. Con
-    ``homes`` (las carpetas personales una a una), esas en vez de la carpeta que las contiene."""
+    """La raíz, por para qué es: compartidas, personales (la carpeta que las contiene, en una fila), copias, las que
+    contienen carpetas de StorageWeb, sin usar y archivos. Con ``homes`` (las carpetas personales una a una), las que
+    no son de ninguna cuenta van con las que no usa nadie: se pueden borrar."""
     out = {key: [] for key in GROUPS}
-    if homes:
-        rows = [r for r in rows if not (r["purpose"] and r["purpose"]["kind"] == "homes")]
-        out["homes"].extend(homes)
-    for row in rows:
+    for row in rows + [h for h in homes or [] if h["purpose"]["deletable"]]:
         kind = row["purpose"]["kind"] if row["purpose"] else "files"
-        key = {"home": "homes", "home_orphan": "homes", "inside": "contains", "trash": "contains"}.get(kind, kind)
+        key = {"home": "homes", "home_orphan": "orphan", "inside": "contains", "trash": "contains"}.get(kind, kind)
         out[key].append(row)
     return out
+
+
+def figures(rows: list[dict], homes: list[dict] | None = None, people: int = 0) -> dict:
+    """Las cifras de arriba del explorador (en la raíz): lo de StorageWeb (compartidas y personales, con lo que se
+    sabe de su tamaño; ``people``: cuántas personales), las copias fuera del servidor y lo que no usa nadie (cuántas
+    y cuánto: se puede borrar)."""
+    def total(items: list[dict]) -> dict:
+        sizes = [r["size"] for r in items]
+        return {"used": sum(s["used"] for s in sizes if s), "complete": all(s and s["complete"] for s in sizes),
+                "known": any(sizes)}
+    folders = [r for r in rows if r["is_dir"]]
+    shares = [r for r in folders if r["purpose"]["kind"] == "share"]
+    home_rows = [r for r in folders if r["purpose"]["kind"] in ("homes", "home")]
+    offsite = [r for r in folders if r["purpose"]["kind"] == "offsite"]
+    orphans = [r for r in folders + [h for h in homes or [] if h["purpose"]["deletable"]] if r["purpose"]["deletable"]]
+    return {"ours": {**total(shares + home_rows), "shares": len(shares), "people": people},
+            "offsite": {**total(offsite), "count": len(offsite), "rel": offsite[0]["rel"] if offsite else ""},
+            "orphans": {**total(orphans), "count": len(orphans)}}
 
 
 # --------------------------------------------------------------------------- borrar una huérfana
@@ -277,7 +293,7 @@ def delete_orphan(conn: Connection, cfg: dict, loc: dict, rel: str, confirm: str
     rel = check_orphan(conn, cfg, loc, rel, confirm)
     from .. import maintenance  # noqa: PLC0415
     size = sizes(maintenance.state(conn), loc["uid"]).get(rel)
-    backend = backends.backend_for(loc, "", backends.staging_dir(cfg))
+    backend = backends.backend_for(backends.connectable(cfg, loc), "", backends.staging_dir(cfg))
     try:
         if not backend.is_dir(rel):
             raise ExplorerError(_("Folder not found"), 404)

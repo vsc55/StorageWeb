@@ -2,7 +2,7 @@
 prepararla y qué recortar—. Una captura nueva es una línea más."""
 from __future__ import annotations
 
-from .data import ADFS_UID, ENTRA_SAML_UID
+from .data import ADFS_UID, CRED_UID, ENTRA_SAML_UID, NAS_UID
 from .seed import DEMO_LINK
 
 
@@ -184,7 +184,7 @@ def plan(uids: dict) -> list[dict]:
         {"file": "admin/integridad-evolucion.webp", "path": "/admin/settings/integrity?days=30", "as": "ana.garcia"},   # Vigilancia
         {"file": "admin/integridad-ajustes.webp", "path": "/admin/settings/integrity", "as": "ana.garcia",
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[2].click()", "wait": 600},
-        {"file": "admin/carpetas-servidor.webp", "path": "/admin/settings/server_folders", "as": "ana.garcia"},
+        {"file": "admin/carpetas-servidor.webp", "path": "/admin/storage/server?ltab=allowed", "as": "ana.garcia"},
         {"file": "admin/compartir.webp", "path": "/admin/settings/sharing", "as": "ana.garcia"},
         {"file": "admin/cuotas.webp", "path": "/admin/settings/quotas", "as": "ana.garcia"},
         {"file": "admin/archivos.webp", "path": "/admin/settings/files", "as": "ana.garcia"},
@@ -216,6 +216,9 @@ def plan(uids: dict) -> list[dict]:
          "js": "[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent.includes('Explorador'))"
                "?.click()", "wait": 600},
         {"file": "admin/ubicaciones.webp", "path": "/admin/storage/", "as": "ana.garcia"},
+        {"file": "admin/ubicaciones-ficha.webp", "path": f"/admin/storage/{NAS_UID}?ltab=summary", "as": "ana.garcia"},
+        {"file": "admin/credenciales.webp", "path": "/admin/credentials/", "as": "ana.garcia"},
+        {"file": "admin/credenciales-ficha.webp", "path": f"/admin/credentials/{CRED_UID}", "as": "ana.garcia"},
         {"file": "admin/papelera.webp", "path": "/admin/settings/trash", "as": "ana.garcia"},
         {"file": "admin/vista-previa.webp", "path": "/admin/settings/preview", "as": "ana.garcia"},
         {"file": "admin/copias.webp", "path": "/admin/settings/backups", "as": "ana.garcia"},

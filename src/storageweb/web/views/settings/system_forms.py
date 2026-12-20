@@ -61,11 +61,6 @@ def _tables() -> dict:
     return tables
 
 
-def _server_folders() -> dict:
-    # Una por línea (una ruta puede tener espacios); el loader las valida y las deja absolutas
-    return {"storage": {"allowed_folders": split_lines("allowed_folders")}}
-
-
 def _files() -> dict:
     return {"storage": {
         "create_shares": checked("create_shares"),
@@ -165,4 +160,4 @@ def _monitoring() -> dict:
 
 
 # Página → lo que se lee de su formulario (forms.PARSERS los junta)
-PARSERS = {"general": _general, "appearance": _appearance, "server_folders": _server_folders, "files": _files, "search": _search, "trash": _trash, "network": _network, "preview": _preview, "backups": _backups, "monitoring": _monitoring}
+PARSERS = {"general": _general, "appearance": _appearance, "files": _files, "search": _search, "trash": _trash, "network": _network, "preview": _preview, "backups": _backups, "monitoring": _monitoring}

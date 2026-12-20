@@ -188,10 +188,12 @@ def _parse_quota(xml: bytes) -> dict | None:
 class WebDAVBackend(RemoteBackend):
     kind = "webdav"
     schema = LocationSchema(
+        credential_kinds=("password",),
         kind="webdav",
         windows_option=True,
         label=_l("WebDAV (Nextcloud, ownCloud, SharePoint, NAS…)"),
         short_label="WebDAV",
+        badge="DAV",
         icon="globe",
         space="volume",
         description=_l("A folder of another server over WebDAV (https)."),

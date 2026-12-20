@@ -84,7 +84,7 @@ Cada evento tiene un nivel, según su acción (columna *Nivel* de la tabla de ac
 | `share_created` | `info` | Carpeta compartida creada en *Acceso → Carpetas compartidas* (*target* = carpeta) | Ruta |
 | `share_updated` | `info` | Carpeta compartida guardada (nombre, ruta o quién entra) | `quién=nivel, …` |
 | `share_deleted` | `info` | Carpeta compartida quitada (los archivos se quedan en el servidor) | Ruta |
-| `location_created` | `info` | Ubicación de almacenamiento creada en *Sistema → Almacenamiento externo* (*target* = ubicación) | Dirección (`s3://…`, `\servidor
+| `location_created` | `info` | Ubicación de almacenamiento creada en *Sistema → Almacenamiento* (*target* = ubicación) | Dirección (`s3://…`, `\servidor
 ecurso`) |
 | `location_updated` | `info` | Ubicación de almacenamiento guardada | Dirección |
 | `location_tested` | `info` (`warning` si falla) | Prueba de conexión de una ubicación | `ok` o el error |
@@ -93,6 +93,12 @@ ecurso`) |
 | `location_read_only` | `info` | Ubicación puesta en solo lectura por ahora | El mensaje y `until=`, si los hay |
 | `location_browsed` | `info` | Un administrador abre una carpeta de una ubicación en *Almacenamiento externo → Explorar* (*target* = ubicación) | La ruta (`/` = la raíz) |
 | `location_folder_deleted` | `warning` | Carpeta de una ubicación que no usaba ninguna carpeta de StorageWeb, borrada para siempre desde *Explorar* (*target* = `ubicación:ruta`) | Lo que se sabía que ocupaba (`+` = al menos) |
+| `credential_created` | `info` | Credencial creada en *Seguridad → Credenciales* (también *Guardarla como credencial* desde una ubicación; *target* = credencial) | Su tipo (`password`, `ssh_key`…) y `from=` la ubicación de la que salió |
+| `credential_changed` | `info` | Credencial guardada | `secret` si cambió lo que la hace entrar; `details` si solo el nombre, la descripción o la fecha |
+| `credential_deleted` | `info` | Credencial quitada (no la usaba nada) | Su tipo |
+| `credential_linked` | `info` | Un sitio pasa a entrar con la credencial | `location=`, `ldap=`, `smtp=`, `oidc=` o `m365=` y su nombre |
+| `credential_tested` | `info` (`warning` si no entra en alguno) | *Probar en todas* o *Probar con lo escrito* (sin guardar: `draft:`) | `ok` o `N/M fail` |
+| `disk_browsed` | `info` | Un administrador abre una carpeta del disco del servidor en *Almacenamiento → Disco del servidor → Explorar* (solo lectura; *target* = la carpeta) | |
 | `location_enabled` | `info` | Ubicación activa otra vez (a mano; pasada la hora de vuelta lo está sola, sin entrada) | |
 | `profile_updated` | `info` | El usuario guarda su perfil | Campos guardados |
 | `preference_changed` | `debug` | Cambio de tema o de idioma (desde el menú; también antes de entrar), de las piezas del Inicio o de los avisos personales | `theme=<tema>` o `locale=<idioma>`; las piezas del [Inicio](../uso/inicio.md), `home=<piezas, en orden>` o `home=default` (*Restablecer*); las [notificaciones](../uso/cuenta.md#notificaciones) que quiere, por canal: `email=<avisos> telegram=<avisos> via=<canales encendidos>` (`-` si ninguno) |

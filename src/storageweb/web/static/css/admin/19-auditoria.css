@@ -11,6 +11,8 @@
 @media (prefers-color-scheme: dark) { [data-theme="system"] .level-warning { background: #4a3510; color: #f2c14e; } }
 .flash-locked { display: flex; align-items: center; gap: 8px; background: var(--surface-head); color: var(--fg); }
 .plain-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+/* Un fieldset sin marco que además es una rejilla de campos (.form-grid): la rejilla, no la columna */
+.plain-fieldset.form-grid { display: grid; gap: 14px 18px; }
 .alert-info { padding: 8px 16px; background: var(--surface-head); border-color: transparent; }
 .save-also a { color: inherit; font-weight: 600; text-decoration: underline; }
 .save-bar.is-busy { opacity: .6; pointer-events: none; }

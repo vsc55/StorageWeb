@@ -16,7 +16,7 @@ from .. import httpclient, providers
 from ..clock import iso_ago, iso_in, now_iso, parse_iso, tz_offset, zone_of
 from ..i18n import _, _l
 from .. import changes
-from . import audit, connect, maintenance, periods, tokens
+from . import alerts, audit, connect, maintenance, periods, tokens
 
 CHECK_KEY = "webdav_check"             # maintenance_state: la última «Probar la conexión»
 SOON_DAYS = 30                         # «caducan pronto»
@@ -446,3 +446,34 @@ def check_drive(conn: Connection, url: str) -> dict:
                                 "be stopping it.", status=answer.status))
     maintenance.put_state(conn, CHECK_KEY, found)
     return found
+
+
+@alerts.source("apps", order=82)
+def _alerts(ctx: alerts.Context) -> list[dict]:
+    """Lo que pone en naranja *Seguridad → API y WebDAV* y *Seguridad → Extensión de VS Code*, un aviso informativo con
+    punto por cosa: lo que les falta a las aplicaciones (:func:`needs`, con la dirección pública: sin ella, si es HTTPS
+    no se sabe), la última prueba de la unidad de red fallida, WebDAV apagado para VS Code o esta instalación sin la
+    extensión."""
+    from ..settings import vscode_client  # noqa: PLC0415
+    sec = ctx.cfg.get("security")
+    if not sec or "webdav" not in sec:
+        return []
+    public = (ctx.cfg.get("network") or {}).get("public_url") or ""
+    missing = [n for n in needs(ctx.cfg, public) if not n["ok"] and (n["key"] != "https" or public)]
+    out = []
+    if missing:
+        out.append(alerts.alert("info", "apps_missing", _("The applications are missing something"),
+                                ", ".join(str(n["title"]) for n in missing), "clients", _("See what"), mark=True))
+    check = (ctx.maint_state or {}).get(CHECK_KEY)
+    if sec["webdav"] and check and not check.get("ok"):
+        out.append(alerts.alert("info", "webdav_check_failed", _("The last test of WebDAV failed"),
+                                str(check.get("error") or ""), "clients", _("Test it again"),
+                                mark=True))
+    if not sec["webdav"]:
+        out.append(alerts.alert("info", "vscode_no_webdav", _("VS Code cannot synchronize: WebDAV is off"),
+                                _("The extension reaches the files through WebDAV."), "vscode", _("See it"), mark=True))
+    elif not vscode_client.known():
+        out.append(alerts.alert("info", "vscode_unknown", _("This installation does not have the VS Code extension"),
+                                _("What the server proposes and requires cannot be checked here."), "vscode",
+                                _("See it"), mark=True))
+    return out

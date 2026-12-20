@@ -3,6 +3,7 @@
 {% from "admin/settings/notifications/_history.html" import history_row with context %}
 {% from "_ui.html" import empty_state, who with context %}
 {% from "admin/settings/_state.html" import check_summary, check_dialog, secret_meter with context %}
+{% from "admin/_credential_choice.html" import credential_choice with context %}
 {% block section %}
 {# Sistema → Notificaciones: los canales (cada uno con su prueba), qué se avisa y a dónde, los avisos personales y el
    historial. Las pruebas son formularios aparte (fuera del de ajustes, señalados con form=): probar no guarda nada #}

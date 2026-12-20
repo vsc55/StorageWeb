@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import functools
 import hashlib
+import importlib.util
 import io
 import json
 import logging
@@ -30,7 +31,7 @@ import warnings
 from pathlib import Path
 
 from ...i18n import N_, _, _l
-from .. import backends, maintenance, preview
+from .. import alerts, backends, maintenance, preview
 from ...settings.errors import UserError
 from ...fsutil import atomic_write
 
@@ -256,3 +257,14 @@ def _cleanup_task(conn, cfg: dict, run) -> None:
     if removed:
         log.info("Thumbnails removed: %s", removed)
     run.figure("removed", removed, N_("Old or unused thumbnails deleted"), "fixed")
+
+
+@alerts.source("thumbnails", order=84)
+def _alerts(ctx: alerts.Context) -> list[dict]:
+    """Miniaturas encendidas sin Pillow (no se hace ninguna): lo que pone en naranja *Sistema → Vista previa*."""
+    pv = ctx.cfg.get("preview")
+    if not pv or not pv.get("thumbnails") or importlib.util.find_spec("PIL") is not None:
+        return []
+    return [alerts.alert("info", "thumbnails_unavailable", _("Thumbnails are on, but none can be made"),
+                         _("Pillow is not installed: install the «thumbnails» extra or turn them off."), "preview",
+                         _("See it"), mark=True)]

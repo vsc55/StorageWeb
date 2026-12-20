@@ -38,6 +38,9 @@ Carpeta compartida
 Ubicación
 :   Una conexión con nombre a un almacenamiento que no es el disco del servidor: S3, SMB, SFTP, WebDAV, FTP o Azure Blob Storage. Una carpeta compartida, o las personales, pueden guardar sus archivos en ella. Ver [Almacenamiento y ubicaciones](../administracion/sistema/ubicaciones.md).
 
+Credencial
+:   Un usuario con su contraseña (o una clave SSH, una clave de acceso de S3, una cuenta de Azure) guardado una vez en *Seguridad → Credenciales* y elegido por las ubicaciones que entran con él: cambiarla allí la cambia en todas. Ver [Credenciales](../administracion/seguridad/credenciales.md).
+
 Cuota
 :   Lo que puede ocupar una carpeta (la personal de cada persona, por persona o por grupo, o una compartida). Ver [Cuotas](../administracion/acceso/cuotas.md).
 

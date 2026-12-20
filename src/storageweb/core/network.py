@@ -274,5 +274,12 @@ def warnings(diagnosis: dict) -> list[tuple[str, str]]:
 
 @source("network", order=40)
 def _network_alerts(ctx):
-    return [alert(level, "network", text, "", "network", _("Review the network"))
-            for level, text in (warnings(ctx.network) if ctx.network else [])]
+    """Los avisos del diagnóstico de la petición (también los enseña la pestaña *Red* de *Sistema → Información*) y,
+    sin dirección pública, uno informativo con punto (la pestaña *Nombre público* en naranja)."""
+    out = [alert(level, "network", text, "", "network", _("Review the network"), also=("system",))
+           for level, text in (warnings(ctx.network) if ctx.network else [])]
+    if "network" in ctx.cfg and not (ctx.cfg["network"] or {}).get("public_url"):
+        out.append(alert("info", "public_url_missing", _("There is no public address"),
+                         _("Links in notifications, «Open in VS Code» and the passkeys use the name of each request."),
+                         "network", _("Set it"), "f-network-public_url", mark=True))
+    return out

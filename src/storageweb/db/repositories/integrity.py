@@ -125,6 +125,14 @@ def count(conn: Connection, *, state: str = "open", kind: str = "", root: str = 
     return conn.execute(f"SELECT COUNT(*) FROM integrity_events {where}", args).fetchone()[0]
 
 
+def open_in_places(conn: Connection, places: list[str]) -> int:
+    """Cuántos casos abiertos hay en unos sitios (los de una ubicación)."""
+    if not places:
+        return 0
+    return conn.execute(f"SELECT COUNT(*) FROM integrity_events WHERE state = 'open' AND place IN "
+                        f"({','.join('?' * len(places))})", places).fetchone()[0]
+
+
 def counts_by_kind(conn: Connection, state: str = "open", root: str = "") -> dict[str, int]:
     """Cuántos de cada tipo (de la carpeta ``root``, si se da)."""
     extra, args = (" AND root = ?", (state, root)) if root else ("", (state,))

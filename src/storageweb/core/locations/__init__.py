@@ -18,7 +18,7 @@ from pathlib import Path
 from ...i18n import _
 from ...settings import location_types
 from ...settings.location_types import LocationSchema
-from .. import backends, named
+from .. import alerts, backends, named
 from ...settings.errors import UserError
 
 
@@ -42,11 +42,64 @@ def schemas() -> list[LocationSchema]:
     return location_types.all_schemas()
 
 
+def type_cards() -> list[dict]:
+    """*Nueva ubicación*: una tarjeta por tipo, con lo que da (``gives``: ``(texto, sí o no)``: si dice su espacio, si
+    trae su huella al listar, si mover es rápido), lo que va a hacer falta (``needs``: sus datos obligatorios y las
+    credenciales), lo que costará (``costs``) y ``missing``: los paquetes de su extra que no están instalados."""
+    from .. import diagnostics  # noqa: PLC0415 (lee los metadatos instalados: solo esta página)
+    absent: dict[str, list[str]] = {}
+    for row in diagnostics.components().get("optional") or []:
+        if row["status"] == "missing":
+            absent.setdefault(row["extra"], []).append(row["name"])
+    out = []
+    for s in schemas():
+        gives = [{"volume": (_("tells its space"), True), "unlimited": (_("no space limit"), True)}.get(
+                     s.space, (_("does not tell its space"), False)),
+                 {"yes": (_("fingerprint when listing"), True), "sometimes": (_("fingerprint (sometimes)"), True)}.get(
+                     s.own_hash, (_("no fingerprint"), False)),
+                 (_("moving is copying"), False) if getattr(backends.TYPES.get(s.kind), "slow_move", False)
+                 else (_("fast moves"), True)]
+        needs = [str(o.label) for o in s.options if o.required and o.section == "place"]
+        credentials = [str(o.label) for o in s.options if o.section == "credentials"]
+        lines = [", ".join(needs)] if needs else []
+        if credentials:
+            lines.append(_("Credentials: %(what)s (better an account only for StorageWeb)", what=", ".join(credentials)))
+        if s.windows_option:
+            lines.append(_("If the server is Windows: names it does not take as they are are refused"))
+        costs = [_("Searching inside the files downloads each file read"),
+                 _("The fingerprints for the duplicates come free when listing") if s.own_hash == "yes"
+                 else _("The fingerprint is computed by reading the file")]
+        if s.extra:
+            costs.append(_("The optional package storageweb[%(extra)s]", extra=s.extra))
+        out.append({"schema": s, "gives": gives, "needs": lines, "costs": costs, "missing": absent.get(s.extra, [])})
+    return out
+
+
 def blank(kind: str) -> dict:
     """Una ubicación nueva de ese tipo: sus opciones y las comunes (cuota, aviso de poco espacio)."""
     from .space import LOW_DEFAULT  # noqa: PLC0415
     return {**schema(kind).blank(), "description": "", "quota_exempt": False, "search": "names",
-            "low_space_percent": LOW_DEFAULT}
+            "low_space_percent": LOW_DEFAULT, "credential": ""}
+
+
+def credential_options(kind: str) -> tuple[str, ...]:
+    """Las opciones de un tipo que puede poner una credencial guardada (usuario, contraseña, claves): las de los
+    tipos de credencial que acepta."""
+    from ...settings import credentials  # noqa: PLC0415
+    names: list[str] = []
+    for key in schema(kind).credential_kinds:
+        names += [n for n in credentials.kind(key).names if n not in names]
+    return tuple(names)
+
+
+def clone(locations: list[dict], loc: dict) -> dict:
+    """*Clonar*: una ubicación nueva como ``loc`` (su tipo y sus opciones), con la etiqueta de copia y sin sus
+    secretos ni su uid (se escriben y se prueba antes de guardarla)."""
+    out = {**blank(loc["type"]), **{k: copy.deepcopy(v) for k, v in loc.items() if k not in ("uid", "origin")}}
+    for name in schema(loc["type"]).secrets:
+        out[name] = ""
+    out["label"] = named.copy_label(loc.get("label") or loc["uid"], (x.get("label") or "" for x in locations))
+    return out
 
 
 # Las opciones que dicen a dónde y con quién se conecta (servidor, dirección, puerto, usuario, cuenta…): si cambia
@@ -65,7 +118,7 @@ def from_form(form: dict, original: dict | None) -> dict:
     # Su uid: el de siempre, o uno nuevo y aleatorio (nunca se reusa: una ubicación nueva no hereda nada de otra)
     loc["uid"] = original["uid"] if original else str(uuid.uuid4())
     loc["label"] = str(form.get("label", "")).strip()
-    loc["description"] = str(form.get("description", "")).strip()
+    loc["description"] = " ".join(str(form.get("description", "")).split())      # un párrafo (la ventana: un cuadro)
     loc["quota_exempt"] = form.get("quota_exempt") == "on"
     loc["search"] = str(form.get("search") or "names")
     # El aviso de poco espacio (solo en los tipos que lo dicen; vacío o sin el campo = el de antes o el de serie); lo
@@ -73,8 +126,15 @@ def from_form(form: dict, original: dict | None) -> dict:
     low = str(form.get("low_space_percent", "")).strip()
     loc["low_space_percent"] = (int(low) if low.isdigit() else low) if low else         (original or {}).get("low_space_percent", blank(kind)["low_space_percent"])
     loc["windows_server"] = schema(kind).windows_option and form.get("windows_server") == "on"
+    # Con qué entra: una credencial guardada (su uid; sus campos los pone ella) o lo escrito aquí
+    saved = form.get("credential_mode") == "saved" and str(form.get("credential") or "").strip()
+    loc["credential"] = str(form.get("credential")).strip().lower() if saved else ""
+    from_credential = credential_options(kind) if saved else ()
     kept = []                                   # los secretos que venían en blanco: se reusa el guardado
     for option in schema(kind).options:
+        if option.name in from_credential:
+            loc[option.name] = option.empty
+            continue
         if option.kind == "bool":
             loc[option.name] = form.get(option.name) == "on"
         else:
@@ -117,12 +177,16 @@ def replace(locations: list[dict], original: str | None, loc: dict) -> list[dict
 
 
 def uses(cfg: dict, name: str) -> list[dict]:
-    """Qué la usa, cada cosa con su tipo (``home``, ``share`` con su ``name``, ``offsite``): para enlazarla."""
-    found = [{"kind": "home", "label": str(_("Personal folders"))}] if cfg["storage"].get("home_location") == name else []
-    found += [{"kind": "share", "name": s["name"], "label": s["label"] or s["name"]}
+    """Qué la usa, cada cosa con su tipo (``home``, ``share`` con su ``name``, ``offsite``) y su ruta dentro: para
+    enlazarla."""
+    found = ([{"kind": "home", "label": str(_("Personal folders")),
+               "path": cfg["storage"].get("home_location_template") or ""}]
+             if cfg["storage"].get("home_location") == name else [])
+    found += [{"kind": "share", "name": s["name"], "label": s["label"] or s["name"], "path": s.get("path") or ""}
               for s in cfg["storage"]["shares"] if s.get("location") == name]
     if (cfg.get("maintenance") or {}).get("offsite_location") == name:
-        found.append({"kind": "offsite", "label": str(_("Copy of the backups outside the server"))})
+        found.append({"kind": "offsite", "label": str(_("Copy of the backups outside the server")),
+                      "path": (cfg.get("maintenance") or {}).get("offsite_path") or ""})
     return found
 
 
@@ -145,6 +209,30 @@ def describe(loc: dict, path: str = "") -> str:
         return backends.address(loc, path)
     except backends.BackendError:
         return f"{loc.get('type')}://{loc.get('label') or loc.get('uid')}/{path}".rstrip("/")
+
+
+def address_of_form(form: dict) -> str:
+    """La dirección como queda con lo escrito en el formulario (la pestaña Conexión, mientras se escribe): sin
+    secretos, sin validar y sin conectarse; vacía si el tipo no existe o no se puede componer todavía."""
+    try:
+        kind = schema(str(form.get("type", "")))
+    except LocationError:
+        return ""
+    loc = blank(kind.kind)
+    for option in kind.options:
+        if option.secret:
+            continue
+        value = str(form.get(option.name, "")).strip()
+        if option.kind == "bool":
+            loc[option.name] = form.get(option.name) == "on"
+        elif option.kind == "port":
+            loc[option.name] = int(value) if value.isdigit() else loc.get(option.name)
+        else:
+            loc[option.name] = value
+    try:
+        return backends.address(loc, "")
+    except Exception:  # noqa: BLE001 (a medio escribir: lo que falte no es un error que enseñar)
+        return ""
 
 
 def where(cfg: dict, location: str, path: str) -> str:
@@ -174,7 +262,7 @@ def check(cfg: dict, loc: dict, draft: bool = False) -> dict:
     client = None
     try:
         if draft:
-            client = backends.new_client(loc)
+            client = backends.new_client(backends.connectable(cfg, loc))
         error = test(cfg, loc, client)
     except Exception as exc:  # noqa: BLE001 (crear el cliente: una biblioteca que falta, una opción mala…)
         error = backends.error_text(exc)
@@ -212,12 +300,29 @@ def note_probes(conn, cfg: dict, found: dict[str, tuple[dict, dict | None]]) -> 
         location_space.note(conn, cfg, spaces)
 
 
+LOG_HOURS = 31 * 24                 # las horas con prueba que se guardan de cada una (la rejilla de *Ahora*: 30 días)
+CHANGES_KEPT = 30                   # los cambios de conecta a falla (y vuelta) que se guardan de cada una
+
+
 def note_tests(conn, found: dict[str, dict]) -> None:
     """Apunta la última prueba de cada ubicación (``{nombre: {ok, error, ms, at, by}}``): la anotan el botón
-    *Probar*, la tarea de monitorización y la del espacio; la enseñan la lista y la ficha sin conectarse."""
+    *Probar*, la tarea de monitorización y la del espacio; la enseñan la lista y la ficha sin conectarse. Con ella,
+    ``log`` (cada hora con pruebas, en UTC ``AAAA-MM-DDTHH``: ``ok`` o ``bad`` si alguna falló esa hora; la rejilla
+    «Las pruebas de cada día») y ``changes`` (cuándo dejó de conectar y cuándo volvió, con el error y quién probó:
+    «Lo que ha pasado»)."""
     from .. import maintenance  # noqa: PLC0415 (maintenance importa, a través de offsite, este módulo)
     current = maintenance.state(conn).get(TESTS_KEY) or {}
-    current.update(found)
+    for uid, test in found.items():
+        before = current.get(uid) or {}
+        log = dict(before.get("log") or {})
+        hour = str(test.get("at") or "")[:13]
+        if hour and log.get(hour) != "bad":
+            log[hour] = "ok" if test.get("ok") else "bad"
+        changes = list(before.get("changes") or [])
+        if before and "ok" in before and bool(before["ok"]) != bool(test.get("ok")):
+            changes.append({"at": test.get("at"), "ok": bool(test.get("ok")), "error": test.get("error"),
+                            "by": test.get("by")})
+        current[uid] = {**test, "log": dict(sorted(log.items())[-LOG_HOURS:]), "changes": changes[-CHANGES_KEPT:]}
     maintenance.put_state(conn, TESTS_KEY, current)
 
 
@@ -226,11 +331,30 @@ def last_tests(state: dict) -> dict[str, dict]:
     return state.get(TESTS_KEY) or {}
 
 
+@alerts.source("location_tests", order=61)
+def _test_alerts(ctx: alerts.Context) -> list[dict]:
+    """Una ubicación cuya última prueba falló (la ficha la pone en rojo y la banda de *Almacenamiento* en naranja); las
+    que están en mantenimiento no se prueban y ya tienen el suyo. De lo guardado: nunca se conecta."""
+    from . import modes  # noqa: PLC0415
+    tests = last_tests(ctx.maint_state or {})
+    out = []
+    for loc in (ctx.cfg.get("storage") or {}).get("locations", []):
+        found = tests.get(loc["uid"])
+        mode = modes.of(ctx.cfg, loc["uid"])
+        if not found or found.get("ok") or (mode and mode.get("mode") == modes.MAINTENANCE):
+            continue
+        out.append(alerts.alert("warn", f"location_failing_{loc['uid']}",
+                                _("«%(label)s» does not connect", label=loc.get("label") or loc["uid"]),
+                                str(found.get("error") or ""), "locations", _("Open the location"),
+                                f"loc-{loc['uid']}"))
+    return out
+
+
 def test(cfg: dict, loc: dict, client=None) -> str | None:
     """Comprueba la conexión y el acceso. Devuelve el error o ``None`` si todo va bien. ``client``: uno propio
     (:func:`storageweb.core.backends.new_client`) en vez del de la caché."""
     try:
-        backends.backend_for(loc, "", backends.staging_dir(cfg), client).check()
+        backends.backend_for(backends.connectable(cfg, loc), "", backends.staging_dir(cfg), client).check()
     except Exception as exc:  # noqa: BLE001 (red, DNS, certificados…: se muestra tal cual)
         return backends.error_text(exc)
     return None

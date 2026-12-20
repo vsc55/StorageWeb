@@ -31,7 +31,7 @@ def context(cfg: dict) -> dict:
               "partial": sum(p["partial"] for p in places), "folders": len(places),
               "oldest": min((p["oldest"] for p in places if p["oldest"]), default=None)}
     near = [p for p in places if p["near"]]
-    only_admins = not any(r["sees"] for r in who if r["key"] != "admin")
+    only_admins = trash_page.only_admins(who)
     # La banda: naranja si hay papeleras cerca de su límite o solo los administradores la ven (nadie más restaura)
     band = {"tone": "warn" if cfg["trash"]["enabled"] and (near or only_admins) else "ok", "only_admins": only_admins}
     return {"bin": trash_page.overview(conn, cfg, period), "bin_places": places, "bin_near": near, "bin_totals": totals,

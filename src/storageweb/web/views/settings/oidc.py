@@ -57,6 +57,11 @@ def parse(cfg: dict) -> dict:
             item[name] = f.get(f"{key}_{name}", "").strip()
         for name in FLAGS:
             item[name] = checked(f"{key}_{name}")
+        # El secreto: una credencial guardada de aplicación (Seguridad → Credenciales) o lo escrito aquí
+        if f.get(f"{key}_client_mode") == "saved":
+            item["client_credential"] = f.get(f"{key}_client_credential", "").strip().lower()
+        elif f.get(f"{key}_client_mode") == "here":
+            item["client_credential"] = ""
         secret = f.get(f"{key}_client_secret", "").strip()
         if secret:
             item["client_secret"] = secret

@@ -49,7 +49,7 @@ def _backend(cfg: dict, write: bool = False) -> backends.Backend:
     paused = location_modes.of(cfg, loc["uid"])
     if paused and (paused["mode"] == location_modes.MAINTENANCE or write):
         raise BackupError(location_modes.text(paused, loc.get("label") or loc["uid"]))
-    return backends.backend_for(loc, cfg["maintenance"]["offsite_path"], backends.staging_dir(cfg))
+    return backends.backend_for(backends.connectable(cfg, loc), cfg["maintenance"]["offsite_path"], backends.staging_dir(cfg))
 
 
 @contextmanager

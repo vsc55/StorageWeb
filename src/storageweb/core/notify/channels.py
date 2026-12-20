@@ -9,6 +9,7 @@ servicio está en el suyo. Cada uno recibe un mensaje ya escrito (:class:`~.rend
 from __future__ import annotations
 
 from ...providers import msteams, smtp, telegram, webhook
+from ...settings import credentials
 
 CHANNELS = ("email", "teams", "telegram", "webhook")
 
@@ -31,7 +32,8 @@ def configured(cfg: dict, channel: str) -> bool:
             if section.get("graph_auth") == "user":
                 return True             # la cuenta conectada se mira al enviar (está en la base de datos)
             return bool(section.get("graph_tenant") and section.get("graph_client_id")
-                        and section.get("graph_client_secret") and section.get("sender"))
+                        and (section.get("graph_client_secret") or section.get("graph_credential"))
+                        and section.get("sender"))
         return bool(section.get("host") and section.get("sender"))
     if channel == "telegram":
         return bool(section.get("token") and section.get("chats"))
@@ -62,7 +64,8 @@ def send_email(cfg: dict, to: list[str], subject: str, text: str, html: str) -> 
     """Envía un correo con texto y HTML a ``to`` (en copia oculta si son varios) por el SMTP de los ajustes
     (:func:`storageweb.providers.smtp.send`). Devuelve a quién fue."""
     try:
-        return smtp.send(cfg["notifications"]["email"], cfg.get("app_name") or "StorageWeb", to, subject, text, html)
+        server = credentials.with_login(cfg, cfg["notifications"]["email"], "credential", "username", "password")
+        return smtp.send(server, cfg.get("app_name") or "StorageWeb", to, subject, text, html)
     except smtp.SMTPError as exc:
         raise NotifyError(str(exc)) from exc
 

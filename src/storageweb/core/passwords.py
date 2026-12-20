@@ -17,7 +17,7 @@ from urllib.parse import unquote, urlsplit
 
 from sqlite3 import Connection
 
-from . import audit
+from . import alerts, audit
 from ..i18n import N_, _, _l
 from ..providers import local, wordlists
 from . import maintenance
@@ -194,3 +194,14 @@ def _words_hash(data_dir) -> str:
         return ""
     lines = [line for line in path.read_text(encoding="utf-8").splitlines() if not line.startswith("#")]
     return hashlib.sha256("\n".join(lines).encode()).hexdigest()
+
+
+@alerts.source("password_check", order=30)
+def _alerts(ctx: alerts.Context) -> list[dict]:
+    """La comprobación de contraseñas comunes apagada: lo que pone en naranja *Seguridad → Contraseñas*."""
+    sec = ctx.cfg.get("security")
+    if not sec or "password_check" not in sec or sec["password_check"]:
+        return []
+    return [alerts.alert("info", "password_check_off", _("Common passwords are not checked"),
+                         _("Anyone can choose «123456» or «password» as long as it follows the other rules."),
+                         "passwords", _("Turn it on"), "f-security-password_check", mark=True)]

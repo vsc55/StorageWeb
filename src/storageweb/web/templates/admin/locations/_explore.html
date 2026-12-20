@@ -1,0 +1,91 @@
+{# La pestaña Explorar de la ficha (edit.html), con el explorador ya dentro (``explore``: views/locations._explore). La
+   pide la pestaña al abrirla (data-tab-load): solo entonces se conecta a la ubicación. Arriba dónde está y «Medir
+   todo» / «Actualizar»; en la raíz, tres cifras (lo de StorageWeb, las copias, lo que no usa nadie) y una tabla
+   agrupada por para qué es cada carpeta; dentro de una carpeta, la misma tabla sin grupos. Sin formularios propios
+   (está dentro del de la ficha): «Medir» y «Medir todo» envían #ex-form (fuera) con formaction, y se renueva
+   #loc-explore. Borrar lo que no usa nadie abre #orphan-dialog (fuera también: admin/location-explore.js) #}
+{% from "_ui.html" import empty_state with context %}
+{% set x = explore %}
+{% set uid = loc.uid %}
+{% macro go(path) -%}{{ url_for('locations.explore', uid=uid, p=path) }}#loc-explore{%- endmacro %}
+{% macro size_of(size) -%}{{ size.used|filesize if size.complete else _("at least %(size)s", size=size.used|filesize) }}{%- endmacro %}
+{# Para qué es una carpeta: una pastilla (core/locations/explorer.purpose); las que no usa nadie, en ámbar #}
+{% macro purpose_pill(p) -%}
+{%- if p and p.kind == 'orphan' %}<span class="ex-pill is-orphan">{{ _("Not used") }}</span>
+{%- elif p and p.label %}<span class="ex-pill{% if p.deletable %} is-orphan{% endif %}">{{ p.label }}</span>
+  {%- if p.kind == 'homes' %} <span class="muted small">{{ _("only their name and what they take") }}</span>{% endif %}
+{%- endif -%}
+{%- endmacro %}
+{% macro row_of(row) -%}
+<tr id="{{ row.id }}"{% if row.is_dir and row.purpose.deletable %} class="is-orphan"{% endif %}>
+  <td class="ex-ic"><svg class="icon icon-sm{% if not row.is_dir %} is-file{% endif %}{% if row.is_dir and row.purpose.kind == 'home' %} is-locked{% endif %}" aria-hidden="true"><use href="#i-{{ 'lock' if row.is_dir and row.purpose.kind == 'home' else ('folder' if row.is_dir else 'file') }}"></use></svg></td>
+  <td class="ex-name">{% if row.is_dir and row.purpose.enterable %}<a href="{{ go(row.rel) }}">{{ row.name }}</a>{% else %}<span>{{ row.name }}</span>{% endif %}</td>
+  <td>{{ purpose_pill(row.purpose) if row.is_dir else '' }}</td>
+  <td class="ex-size">{% if row.size %}{{ size_of(row.size) }}{% if row.bar is not none %}<span class="ex-bar-mini" aria-hidden="true"><span data-percent="{{ row.bar }}"></span></span>{% endif %}
+    {%- elif row.is_dir %}<span class="muted">{{ _("not measured") }}</span>{% endif %}</td>
+  <td class="muted small">{{ _("%(time)s ago", time=row.modified|ago) if row.modified else '' }}</td>
+  <td class="actions">
+    {%- if row.is_dir and not row.size %}<button class="btn btn-small" type="submit" form="ex-form" formaction="{{ url_for('locations.explore_measure', uid=uid) }}" name="p" value="{{ row.rel }}">{{ _("Measure") }}</button>{% endif %}
+    {%- if row.is_dir and row.purpose.deletable %}<button class="btn btn-small btn-danger" type="button" data-orphan="{{ row.rel }}" data-orphan-name="{{ row.name }}"
+        data-orphan-size="{{ size_of(row.size) if row.size else '' }}" data-orphan-modified="{{ row.modified|datetime if row.modified else '' }}">{{ _("Delete…") }}</button>{% endif -%}
+  </td>
+</tr>
+{%- endmacro %}
+<div class="loc-explore stack" id="loc-explore" data-jobs-reload-page>
+{% if x.error and x.error.maintenance %}
+<div class="card ex-state is-maintenance"><svg class="icon" aria-hidden="true"><use href="#i-wrench"></use></svg>
+  <div><strong>{{ x.error.message }}</strong><p class="muted small">{{ _("While it is under maintenance it is not explored: StorageWeb does not connect to it.") }}</p></div></div>
+{% elif x.error %}
+<div class="card ex-state is-bad"><svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg>
+  <div><strong>{{ _("It could not be listed: %(error)s", error=x.error.message) }}</strong>
+    <p><a class="btn btn-small" href="{{ go(x.rel) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Try again") }}</a></p></div></div>
+{% else %}
+<div class="ex-bar">
+  <nav class="ex-crumbs" aria-label="{{ _('Folder') }}">
+    {% for label, path in x.crumbs %}{% if not loop.last %}<a href="{{ go(path) }}">{{ label }}</a><span class="muted">/</span>{% else %}<strong>{{ label }}</strong>{% endif %}{% endfor %}
+    <span class="muted">/</span> <code>{{ x.where }}</code>
+  </nav>
+  <span class="inline">
+    {% if x.unmeasured %}<button class="btn btn-small" type="submit" form="ex-form" formaction="{{ url_for('locations.explore_measure', uid=uid) }}" name="p_list" value="{{ x.unmeasured|join('\n') }}">{{ _("Measure all") }}</button>{% endif %}
+    <a class="btn btn-small" href="{{ go(x.rel) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Refresh") }}</a>
+  </span>
+</div>
+{% if x.figures %}
+{% set f = x.figures %}
+<div class="loc-figs is-three">
+  <div class="card loc-fig"><span class="muted small">{{ _("Of StorageWeb") }}</span>
+    <strong class="loc-fig-value">{{ (f.ours.used|filesize if f.ours.complete else _("at least %(size)s", size=f.ours.used|filesize)) if f.ours.known else '—' }}</strong>
+    <span class="muted small">{{ ngettext("%(num)s shared", "%(num)s shared", f.ours.shares) }}{% if f.ours.people %} {{ ngettext("and %(num)s personal", "and %(num)s personal", f.ours.people) }}{% endif %}</span></div>
+  <div class="card loc-fig"><span class="muted small">{{ _("Copies outside the server") }}</span>
+    <strong class="loc-fig-value">{{ (f.offsite.used|filesize if f.offsite.complete else _("at least %(size)s", size=f.offsite.used|filesize)) if f.offsite.known else '—' }}</strong>
+    <span class="muted small">{% if f.offsite.count %}{{ _("in %(path)s", path='') }}<code>/{{ f.offsite.rel }}</code>{% else %}{{ _("none here") }}{% endif %}</span></div>
+  <div class="card loc-fig{% if f.orphans.count %} is-warn{% endif %}"><span class="muted small">{{ _("Nobody uses them") }}</span>
+    <strong class="loc-fig-value{% if f.orphans.count %} is-warn{% endif %}">{{ f.orphans.count }}{% if f.orphans.known %} · {{ f.orphans.used|filesize }}{% endif %}</strong>
+    <span class="muted small">{{ _("they can be deleted, for good") if f.orphans.count else _("everything here is used") }}</span></div>
+</div>
+{% endif %}
+<section class="card ex-card">
+  <table class="ex-table">
+    <thead><tr><th class="ex-ic"><span class="sr-only">{{ _("Type") }}</span></th><th>{{ _("Name") }}</th><th>{{ _("What it is for") }}</th><th>{{ _("Size") }}</th><th>{{ _("Modified") }}</th><th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
+    {% if x.groups is not none %}
+    {% set titles = {'share': _("Shared folders"), 'homes': _("Personal folders"), 'offsite': _("Copy of the backups outside the server"),
+                     'contains': _("Containing folders of StorageWeb"), 'orphan': _("No folder of StorageWeb uses them"), 'files': _("Files")} %}
+    {% for key, items in x.groups.items() if items %}
+    <tbody class="ex-group is-{{ key }}">
+      <tr class="ex-grp"><th colspan="6" scope="rowgroup">{{ titles[key] }}</th></tr>
+      {% for row in items %}{{ row_of(row) }}{% endfor %}
+    </tbody>
+    {% endfor %}
+    {% if not x.rows %}<tbody><tr class="row-empty"><td colspan="6">{{ empty_state('folder', _("The location is empty"), _("Nothing has been saved in it yet."), compact=True) }}</td></tr></tbody>{% endif %}
+    {% else %}
+    <tbody>
+      {% for row in x.rows %}{{ row_of(row) }}
+      {% else %}<tr class="row-empty"><td colspan="6">{{ empty_state('folder', _("This folder is empty"), "", compact=True) }}</td></tr>
+      {% endfor %}
+    </tbody>
+    {% endif %}
+  </table>
+</section>
+<p class="muted small">{{ _("Only to look: files open from their shared folder, with its permissions. Personal folders show only their name and what they take. Every folder opened is kept in the audit log. What nobody uses does not go to the trash: it is deleted for good, writing its name to confirm.") }}</p>
+{% endif %}
+</div>

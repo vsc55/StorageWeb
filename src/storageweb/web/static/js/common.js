@@ -30,7 +30,9 @@
       var dialog = document.createElement("dialog");
       // is-danger: la raya roja de arriba (también en los avisos de error, ``opts.error``, que no destruyen nada)
       // is-warn: la raya en naranja (lo que no destruye nada pero conviene pensarlo, como desbloquear una dirección)
+      // is-info: la raya y el icono en azul (elegir o editar algo: una carpeta, el nombre de una ubicación)
       dialog.className = "sw-modal" + (opts.danger || opts.error ? " is-danger" : "") + (opts.warn ? " is-warn" : "") +
+        (opts.info ? " is-info" : "") +
         (opts.wide ? " is-wide" : "") + (opts.large ? " is-large" : "");
       dialog.setAttribute("role", opts.cancel === false ? "alertdialog" : "dialog");
       var form = document.createElement("form");
@@ -128,11 +130,12 @@
     // Algo que no salió (error de red, no se pudo subir…): el mismo modal con la raya roja de los avisos de peligro
     error: function (message) { return modal({ message: message, cancel: false, ok: t("OK"), error: true, icon: "alert" }); },
     // Un modal solo para mirar: ``title`` arriba, el elemento ``content`` debajo y un botón de cerrar (``opts.ok``:
-    // otro texto para él; ``opts.large``: más ancho, para cifras y gráficos). Para cerrarlo desde fuera:
+    // otro texto para él; ``opts.large``: más ancho, para cifras y gráficos; ``opts.icon`` + ``opts.info``: con su
+    // icono y la raya azul, como las demás ventanas de elegir o editar). Para cerrarlo desde fuera:
     // ``content.closest("dialog").close()``
     show: function (title, content, opts) {
       return modal({ message: title, content: content, cancel: false, ok: (opts && opts.ok) || t("Close"), wide: true,
-                     large: opts && opts.large });
+                     large: opts && opts.large, icon: opts && opts.icon, info: opts && opts.info });
     }
   };
 

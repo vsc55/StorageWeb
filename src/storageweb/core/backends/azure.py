@@ -36,9 +36,11 @@ def _error(exc: Exception) -> BackendError:
 class AzureBlobBackend(ObjectStoreBackend):
     kind = "azure"
     schema = LocationSchema(
+        credential_kinds=("azure",),
         kind="azure",
         label=_l("Azure Blob Storage"),
         short_label="Azure",
+        badge="AZ",
         icon="cloud",
         space="unlimited",
         description=_l("A container of an Azure storage account."),

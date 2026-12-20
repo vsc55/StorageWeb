@@ -26,7 +26,7 @@ from pathlib import Path
 from sqlite3 import Connection
 
 from ..i18n import _
-from . import location_types
+from . import credentials, location_types
 from .defaults import SECRET_FIELDS
 from .errors import ConfigError
 from .layers import _get, _set
@@ -135,6 +135,10 @@ def _map(doc: dict, fn: Callable[[str], str]) -> dict:
             for name in conf.item_secrets if isinstance(item, dict) else ():
                 if isinstance(item.get(name), str) and item[name]:
                     item[name] = fn(item[name])
+    for item in (out.get("security") or {}).get("credentials") or []:   # las credenciales guardadas
+        for name in credentials.SECRETS if isinstance(item, dict) else ():
+            if isinstance(item.get(name), str) and item[name]:
+                item[name] = fn(item[name])
     for loc in (out.get("storage") or {}).get("locations") or []:
         if not isinstance(loc, dict):
             continue

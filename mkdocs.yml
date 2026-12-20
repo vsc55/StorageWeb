@@ -30,6 +30,7 @@ plugins:
   - search
   - redirects:
       redirect_maps:
+        administracion/sistema/carpetas-del-servidor.md: administracion/sistema/ubicaciones.md
         administracion/instalacion.md: instalacion/index.md
         administracion/docker.md: instalacion/docker.md
         administracion/gentoo.md: instalacion/gentoo.md
@@ -117,6 +118,7 @@ nav:
           - Estado de la seguridad: administracion/seguridad/estado.md
           - Inicio de sesión: administracion/seguridad/inicio-sesion.md
           - Contraseñas: administracion/seguridad/contrasenas.md
+          - Credenciales: administracion/seguridad/credenciales.md
           - Verificación en dos pasos: administracion/seguridad/verificacion.md
           - Intentos fallidos y bloqueo de IPs: administracion/seguridad/intentos.md
           - API y WebDAV: administracion/seguridad/aplicaciones.md
@@ -129,7 +131,6 @@ nav:
           - General: administracion/sistema/general.md
           - Apariencia: administracion/sistema/apariencia.md
           - Almacenamiento y ubicaciones: administracion/sistema/ubicaciones.md
-          - Carpetas del servidor: administracion/sistema/carpetas-del-servidor.md
           - Archivos: administracion/sistema/archivos.md
           - Buscador: administracion/sistema/buscador.md
           - Papelera: administracion/sistema/papelera.md

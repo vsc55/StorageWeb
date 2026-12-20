@@ -9,7 +9,7 @@ from pathlib import Path
 from flask import current_app, request
 from ...downloads import attachment
 
-from ....core import backends, backups, diagnostics, identity
+from ....core import diagnostics, identity
 from ....i18n import _, format_duration, ngettext
 from ....settings import fields
 from ...context import boot_config, get_db, network_diagnosis, settings
@@ -18,19 +18,6 @@ from . import bp
 from ....clock import now_iso
 
 FORMATS = {"txt": ("text/plain; charset=utf-8", "txt"), "json": ("application/json", "json")}
-
-
-def _folders(boot: dict, cfg: dict) -> list[dict]:
-    """Las carpetas donde escribe StorageWeb en este servidor. Las que se crean al hacer falta, ``on_demand``."""
-    data_dir = boot["data_dir"]
-    rows = [{"key": "data", "path": data_dir},
-            {"key": "backups", "path": str(backups.backup_dir(boot)), "on_demand": True},
-            {"key": "uploads", "path": str(backends.staging_dir(boot)), "on_demand": True},
-            {"key": "logs", "path": str(backends.staging_dir(boot).parent / "logs"), "on_demand": True}]
-    if not cfg["storage"].get("home_location"):         # en una ubicación remota no hay carpeta en este disco
-        rows.insert(1, {"key": "homes", "path": diagnostics.home_base(cfg["storage"]["home_template"]),
-                        "on_demand": True})
-    return diagnostics.folders(rows)
 
 
 def collect() -> dict:
@@ -43,7 +30,7 @@ def collect() -> dict:
                    # El identificador de este servidor (core/identity.py) y de dónde sale
                    "server_id": current_app.config.get("SW_SERVER_ID", ""), "server_id_origin": identity.origin(boot)},
         "database": diagnostics.database(get_db(), boot["database"]),
-        "folders": _folders(boot, cfg),
+        "folders": diagnostics.data_folders(boot, cfg),
         "components": diagnostics.components(),
         # Las bibliotecas de JavaScript copiadas (Mermaid, highlight.js), con el nombre del ajuste que las usa
         "javascript": [{**lib, "feature": str(fields.label(lib["setting"])) if lib["setting"] else ""}

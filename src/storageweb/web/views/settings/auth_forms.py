@@ -18,7 +18,7 @@ from flask import g, request, session
 from .... import providers, uids
 from ....core.mfa import webauthn
 from ....core import groups as group_core
-from ....core import mfa, people
+from ....core import credentials as saved_credentials, mfa, people
 from ....i18n import _, _l
 from ....settings.errors import ConfigError
 from ....providers import AuthMethod
@@ -239,8 +239,13 @@ def context(cfg: dict) -> dict:
     ctx: dict = {"auth_methods": providers.methods(), "mfa_policies": list(MFA_POLICY_LABELS.items()),
                  # Los ajustes de cada método (los de un proveedor de una familia, su elemento de la lista) y las
                  # familias, con su pestaña de dar de alta (auth/<familia>_add.html)
-                 "auth_sections": {m.key: m.section(cfg) for m in providers.methods()},
+                 # Lo guardado de cada uno (``stored`` en los de una lista: sin lo que añade para usarlo)
+                 "auth_sections": {m.key: getattr(m, "stored", m.section)(cfg) for m in providers.methods()},
                  "auth_families": providers.families(),
+                 # Las credenciales guardadas de aplicación que puede elegir cada OIDC / Entra ID (las de su aplicación)
+                 "app_credentials": {m.key: saved_credentials.offered(cfg, ("app_secret",),
+                                                                      m.stored(cfg).get("client_id") or "")
+                                     for m in providers.methods() if getattr(m, "family", "") == "oidc"},
                  "passkey_rp": webauthn.scope_from(cfg["network"].get("public_url", ""))[0],
                  "mfa_counts": {"total": len(with_password),
                                 "enrolled": sum(1 for r in with_password if r["id"] in enrolled)}}

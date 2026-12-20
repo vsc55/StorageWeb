@@ -105,6 +105,11 @@ class ListMethod(AuthMethod):
         return self.key[len(self.family) + 1:]
 
     def section(self, cfg: dict) -> dict:
+        return self.stored(cfg)
+
+    def stored(self, cfg: dict) -> dict:
+        """Su elemento tal cual se guarda (lo que enseña y vuelve a guardar su pestaña). :meth:`section` puede añadirle
+        lo que haga falta para usarlo (LDAP: la cuenta de servicio de su credencial guardada)."""
         found = find_item(cfg, self.family, self.key)
         return found if found is not None else self.blank_item()
 

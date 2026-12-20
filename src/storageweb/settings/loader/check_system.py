@@ -58,6 +58,8 @@ def _notifications(section: dict) -> dict:
         if mail[key] not in values:
             raise ConfigError(_("notifications.email.%(key)s must be one of: %(values)s", key=key,
                                 values=", ".join(values)), f"notifications.email.{key}")
+    mail["credential"] = str(mail.get("credential") or "").strip().lower()   # que exista: _credential_refs
+    mail["graph_credential"] = str(mail.get("graph_credential") or "").strip().lower()
     for key in ("host", "username", "password", "sender", "graph_tenant", "graph_client_id", "graph_client_secret",
                 "graph_user_tenant", "graph_user_client_id", "graph_user_app_name"):
         mail[key] = str(mail.get(key) or "").strip()

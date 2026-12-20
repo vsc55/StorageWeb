@@ -232,10 +232,13 @@ input.from-provider { background: var(--surface-head); color: var(--muted); curs
 /* Lo que pasará al confirmar, punto por punto (data-confirm-points, common.js): debajo de la pregunta */
 .sw-modal-points { margin: 12px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px;
   font-size: 14px; line-height: 1.5; color: var(--muted); }
-.sw-modal.is-danger .sw-modal-message::before, .sw-modal.is-warn .sw-modal-message::before { content: ""; display: block;
+.sw-modal.is-danger .sw-modal-message::before, .sw-modal.is-warn .sw-modal-message::before,
+.sw-modal.is-info .sw-modal-message::before { content: ""; display: block;
   width: 36px; height: 4px; margin-bottom: 14px; border-radius: 2px; background: var(--danger); }
 /* is-warn: lo que no destruye nada pero conviene pensarlo (desbloquear una dirección): la raya, en naranja */
 .sw-modal.is-warn .sw-modal-message::before { background: var(--warn-bar); }
+/* is-info: editar algo (el nombre de una ubicación): la raya y el icono, en azul */
+.sw-modal.is-info .sw-modal-message::before { background: var(--primary); }
 /* Con icono (``icon``): el icono a la izquierda del texto, en su cuadro del color de la raya; la raya, encima de los dos */
 .sw-modal-message.has-icon { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-items: center; }
 .sw-modal-message.has-icon::before { grid-column: 1 / -1; }
@@ -244,6 +247,7 @@ input.from-provider { background: var(--surface-head); color: var(--muted); curs
 .sw-modal-icon .icon { width: 18px; height: 18px; }
 .sw-modal.is-warn .sw-modal-icon { background: color-mix(in srgb, var(--warn-bar) 16%, transparent); color: var(--warn-bar); }
 .sw-modal.is-danger .sw-modal-icon { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+.sw-modal.is-info .sw-modal-icon { background: var(--primary-soft); color: var(--primary-ink); }
 .sw-modal-input { width: 100%; }
 .sw-modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .btn-danger-solid { background: var(--danger-solid); border-color: var(--danger-solid); color: #fff; }

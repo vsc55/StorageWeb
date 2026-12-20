@@ -13,7 +13,7 @@ from ..defaults import DEFAULTS, RUNTIME_SECTIONS
 from ..errors import ConfigError
 from ..layers import CONFIG_ORIGINS, _set, entity_id, merge_overrides
 from .check_access import _permissions, _sharing, _trash
-from .check_security import _advisories, _audit, _auth, _integrity, _network, _security, _vscode
+from .check_security import _advisories, _audit, _auth, _credential_refs, _credentials, _integrity, _network, _security, _vscode
 from .check_startup import _startup
 from .check_storage import _storage
 from .check_system import _branding, _general, _maintenance, _metrics, _preview
@@ -84,8 +84,8 @@ def _without_incomplete(path: str, found: list) -> list:
     dice se valida como siempre. Con la web (la configuración que se usa), todos."""
     kept = []
     for item in found:
-        if isinstance(item, dict) and item.get("uid") and not item.get("preset"):
-            _log.warning("%s.%s: sin su plantilla (preset); se completa con los ajustes web", path, item["uid"])
+        if isinstance(item, dict) and item.get("uid") and not item.get(items.required_key(path)):
+            _log.warning("%s.%s: sin %s; se completa con los ajustes web", path, item["uid"], items.required_key(path))
             continue
         kept.append(item)
     return kept
@@ -120,6 +120,7 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     cfg["_config_path"] = str(cfg_path)
 
     _startup(cfg, base_dir)
+    _credentials(cfg)            # antes que las ubicaciones: las nombran por su uid
     _storage(cfg, base_dir)
     _permissions(cfg)
     _auth(cfg)
@@ -136,4 +137,5 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     _metrics(cfg)
     _branding(cfg)
     _general(cfg)
+    _credential_refs(cfg)
     return cfg

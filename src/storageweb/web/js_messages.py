@@ -9,6 +9,15 @@ from __future__ import annotations
 from ..i18n import N_, gettext
 
 JS_MESSAGES = [
+    # Almacenamiento externo → Conexión, las vistas por pasos, plegada y asistente (admin/location-conn.js)
+    N_("Test it"),
+    N_("It could not be tested."),
+    N_("with what is written"),
+    N_("stored"),
+    N_("written"),
+    N_("not written yet"),
+    N_("← Back"),
+    N_("Next →"),
     # Sistema → Vista previa → Qué archivos: «¿Se abre este archivo?» (admin/preview-page.js)
     N_("opens"),
     N_("is downloaded"),
@@ -36,6 +45,16 @@ JS_MESSAGES = [
     N_("Remove %(path)s"),
     N_("No allowed folders: any folder of the server is valid."),
     N_("Write an absolute path (it starts with / or a drive letter)."),
+    N_("Folder"),
+    N_("What is inside"),
+    N_("Space"),
+    N_("suggested"),
+    N_("Allow"),
+    N_("outside"),
+    N_("nothing of StorageWeb inside"),
+    N_("%(names)s and %(num)s more"),
+    N_("inside an allowed one"),
+    N_("Allow %(path)s"),
     # Un archivo en cuarentena por Integridad (app.js: ninguna acción hasta que lo liberen)
     N_("Blocked by Integrity: an administrator has to release it first."),
     # Los proveedores OAuth2 / OIDC (admin/oidc.js)

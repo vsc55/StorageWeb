@@ -517,6 +517,21 @@ def folder_progress(conn: Connection) -> tuple[int, int]:
     return int(row[0]), int(row[1])
 
 
+def places_overview(conn: Connection, places: list[str]) -> dict:
+    """De unos sitios juntos (los de una ubicación): carpetas, las nunca listadas, la última vez que se listó una,
+    archivos y lo que ocupan."""
+    if not places:
+        return {"folders": 0, "pending": 0, "listed_at": None, "files": 0, "bytes": 0}
+    marks = ",".join("?" * len(places))
+    folders, pending, listed = conn.execute(
+        f"SELECT COUNT(*), SUM(listed_at IS NULL), MAX(listed_at) FROM search_folders WHERE place IN ({marks})",
+        places).fetchone()
+    files, size = conn.execute(f"SELECT COUNT(*), SUM(size) FROM search_files WHERE place IN ({marks}) AND is_dir = 0 "
+                               "AND gone_at IS NULL", places).fetchone()
+    return {"folders": folders or 0, "pending": pending or 0, "listed_at": listed, "files": files or 0,
+            "bytes": size or 0}
+
+
 def place_stats(conn: Connection) -> dict:
     """Por sitio: carpetas, las nunca listadas, archivos y, de ellos, con el texto leído y por leer."""
     out = {}

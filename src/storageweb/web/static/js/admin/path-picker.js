@@ -30,7 +30,10 @@
     }
     if (input.dataset.start) params.set("start", input.dataset.start);
     if (input.dataset.files) params.set("files", "1");
-    var disk = input.dataset.browse.indexOf("scope=location") !== -1 && !location;
+    // El disco del servidor: una carpeta para una ubicación sin ubicación elegida, o una carpeta permitida (rutas
+    // absolutas: «D:\Datos», «/srv»; nunca con «/» delante como las de dentro de una carpeta)
+    var disk = (input.dataset.browse.indexOf("scope=location") !== -1 && !location) ||
+      input.dataset.browse.indexOf("scope=allowed") !== -1;
     return { params: params, disk: disk };
   }
 
@@ -116,7 +119,7 @@
     }
 
     choose.addEventListener("click", function () { setValue(input, current); close(); });
-    window.SW.show(input.dataset.pickTitle || t("Choose a folder"), panel, { ok: t("Cancel") }).then(function () {
+    window.SW.show(input.dataset.pickTitle || t("Choose a folder"), panel, { ok: t("Cancel"), icon: "folder", info: true }).then(function () {
       input.focus();
     });
     // Empieza donde apunta el campo (o en su carpeta), si hay algo escrito

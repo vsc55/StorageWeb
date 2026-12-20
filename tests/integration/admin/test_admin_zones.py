@@ -76,7 +76,7 @@ def test_long_page_names_are_short_in_the_zone_menu(admin):
     html = client.get("/admin/settings/backups").get_data(as_text=True)
     menu = html[html.index('class="zone-nav"'):html.index("</nav>", html.index('class="zone-nav"'))]
     assert 'title="Copias de seguridad">' in menu and '<span class="zone-label">Copias</span>' in menu
-    assert '<span class="zone-label">Ubicaciones</span>' in menu and '<span class="zone-label">Mantenimiento</span>' in menu
+    assert '<span class="zone-label">Almacenamiento</span>' in menu and '<span class="zone-label">Mantenimiento</span>' in menu
     assert "<h1" in html and "Copias de seguridad" in html[html.index("<h1"):html.index("</h1>")]
 
 

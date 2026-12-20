@@ -21,7 +21,7 @@ from . import bp
 from .common import BLOCK_FOR, action_done
 from .notifications import history_labels
 
-NOTIFY_EVENTS = ("ip_banned", "account_locked")   # los avisos de esta página (la pestaña Avisos)
+NOTIFY_EVENTS = ipban_page.NOTIFY_EVENTS           # los avisos de esta página (la pestaña Avisos)
 NOTIFY_ROWS = 10                                  # cuántos sucesos de lo que salió enseña
 
 

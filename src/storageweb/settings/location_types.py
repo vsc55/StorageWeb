@@ -107,6 +107,7 @@ class LocationSchema:
     windows_option: bool = False
     # Para la administración: el icono (un id de _icons.html) y para qué sirve, en una línea (la rejilla de tipos)
     icon: str = "folder"
+    badge: str = ""               # la etiqueta del tipo en un cuadrado (lista y tarjetas): de serie, short_label
     description: object = ""
     # Qué dice del espacio (Backend.measure_space): "volume" = total y libre (SMB, SFTP con OpenSSH, WebDAV con
     # cuotas), "unlimited" = sin límite (S3, Azure), "" = nada (FTP: la ficha dice «este tipo no informa del espacio»)
@@ -120,10 +121,18 @@ class LocationSchema:
     change_note: object = ""
     id_note: object = ""
     hash_note: object = ""
+    # Las credenciales guardadas que acepta (settings/credentials.py: ``password``, ``ssh_key``…): elegida una, sus
+    # campos sustituyen a las opciones del mismo nombre (usuario, contraseña, claves)
+    credential_kinds: tuple[str, ...] = ()
     _by_name: dict = field(init=False, repr=False, compare=False)
 
     def __post_init__(self):
         object.__setattr__(self, "_by_name", {o.name: o for o in self.options})
+
+    @property
+    def tag(self) -> str:
+        """La etiqueta del tipo en su cuadrado (``badge``, o ``short_label``)."""
+        return self.badge or self.short_label
 
     @property
     def secrets(self) -> tuple[str, ...]:
@@ -139,12 +148,13 @@ class LocationSchema:
     def blank(self) -> dict:
         return {"uid": "", "label": "", "type": self.kind, **{o.name: o.empty for o in self.options}}
 
-    def normalize(self, item: dict, uid: str) -> dict:
+    def normalize(self, item: dict, uid: str, skip: tuple[str, ...] = ()) -> dict:
+        """``skip``: opciones que pone otra cosa (los campos de la credencial elegida): vacías y sin exigirlas."""
         label = str(item.get("label") or uid).strip()
         where = _("Storage location %(name)s", name=repr(label))
         loc = {"uid": uid, "label": label, "type": self.kind}
         for option in self.options:
-            loc[option.name] = option.normalize(item.get(option.name), where)
+            loc[option.name] = option.empty if option.name in skip else option.normalize(item.get(option.name), where)
         return loc
 
 

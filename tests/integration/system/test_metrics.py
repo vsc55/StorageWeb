@@ -348,8 +348,10 @@ def test_the_same_in_yaml_and_csv(app):
     import json
     import yaml
     client = app.test_client()
-    as_json = json.loads(client.get("/metrics?format=json&metric=storageweb_folder_*,storageweb_info").get_data(as_text=True))
-    got = client.get("/metrics?format=yaml&metric=storageweb_folder_*,storageweb_info")
+    # (lo que no cambia entre las dos lecturas: lo usado de cada carpeta se puede medir en segundo plano entre una y otra)
+    wanted = "storageweb_folder_quota_bytes,storageweb_info"
+    as_json = json.loads(client.get(f"/metrics?format=json&metric={wanted}").get_data(as_text=True))
+    got = client.get(f"/metrics?format=yaml&metric={wanted}")
     assert got.headers["Content-Type"].startswith("application/yaml")
     assert yaml.safe_load(got.get_data(as_text=True)) == as_json
     table = client.get("/metrics?format=csv&metric=storageweb_folder_quota_bytes,storageweb_info")

@@ -20,17 +20,41 @@ from __future__ import annotations
 
 import copy
 
-from .auth_methods import configs, item_fields
+from . import credentials
+from .auth_methods import add_item_fields, configs, get as auth_config, item_fields
+
+# Las credenciales guardadas (settings/credentials.py) son otra lista por uid: sus campos y qué es cada uno, junto a
+# los de las familias de métodos (su «familia» es el segundo trozo de su ruta: security.credentials → credentials)
+add_item_fields(credentials.FAMILY, credentials.TEMPLATE, credentials.DOCS)
 
 
 def lists() -> list[str]:
-    """Las rutas de las listas de proveedores (``auth.oidc.providers``…)."""
-    return [f"auth.{c.key}.{c.items}" for c in configs() if c.items]
+    """Las rutas de las listas por uid: las de proveedores (``auth.oidc.providers``…) y las credenciales."""
+    return [*(f"auth.{c.key}.{c.items}" for c in configs() if c.items), credentials.PATH]
+
+
+def family(path: str) -> str:
+    """La clave de la lista ``path`` (``oidc``, ``saml``, ``credentials``): su segundo trozo."""
+    return path.split(".")[1]
 
 
 def template(path: str) -> dict:
-    """Los campos de un proveedor de la lista ``path`` con su valor de serie (su tipo)."""
-    return item_fields(path.split(".")[1])
+    """Los campos de un elemento de la lista ``path`` con su valor de serie (su tipo)."""
+    return item_fields(family(path))
+
+
+def secrets(path: str) -> tuple[str, ...]:
+    """Los campos secretos de los elementos de la lista ``path`` (cifrados al guardar, tapados al enseñarlos)."""
+    if path == credentials.PATH:
+        return credentials.SECRETS
+    conf = auth_config(family(path))
+    return tuple(conf.item_secrets) if conf else ()
+
+
+def required_key(path: str) -> str:
+    """El campo sin el que no se sabe qué es un elemento que solo llega de config.json o del entorno: su plantilla
+    (``preset``) en los proveedores, su tipo (``kind``) en las credenciales."""
+    return "kind" if path == credentials.PATH else "preset"
 
 
 def item_id(item) -> str:

@@ -1,58 +1,151 @@
-{% extends "admin/_layout.html" %}
-{% from "_ui.html" import empty_state with context %}
-{% from "admin/_page.html" import page_kind, origin_badge, locked_notice with context %}
-{% from "admin/settings/_macros.html" import plate_item with context %}
-{% import "admin/locations/_views.html" as views with context %}
-{% block title %}{{ _("Storage locations") }} · {{ app_name }}{% endblock %}
-{% block admin_content %}
-{# Sistema → Almacenamiento externo: cada ubicación con su tipo, su dirección, quién la usa, su estado, la última
-   prueba y el espacio (lo apuntado, sin conectarse), en una de tres vistas (_views.html: tarjetas, filas, rejilla);
-   «Probar» y el estado renuevan solo esa ubicación y el resumen sin recargar #}
-<div class="page-head">
-  <div>
-    <div class="settings-title"><h1>{{ _("Storage locations") }}</h1>{{ page_kind() }}
-      {{ origin_badge(locations_origin) }}</div>
-    <p class="muted small">{{ _("External storage (%(types)s) where shared or personal folders can live, without mounting it on the server.", types=schemas|map(attribute='short_label')|join(", ")) }}</p>
-  </div>
-  <div class="loc-head-actions">
-    {% if rows %}
-    {# Todas a la vez, con su espacio (las que están en mantenimiento, no): sin recargar, se renuevan placa y lista #}
-    <form method="post" action="{{ url_for('locations.test_all') }}" class="inline" data-quiet data-quiet-swap="#loc-plate, #loc-list">
-      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-      <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test all") }}</button>
-    </form>
-    {% endif %}
-    {% if not locked_message %}
-    <a class="btn btn-primary" href="{{ url_for('locations.new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New location") }}</a>
-    {% endif %}
-  </div>
-</div>
-{{ locked_notice(locked_message) }}
-
+{% extends "admin/locations/_base.html" %}
+{% from "_ui.html" import empty_state, stat_tile with context %}
+{% from "admin/settings/_timeline.html" import activity_timeline with context %}
+{% from "admin/locations/_status.html" import space_stack with context %}
+{# Sistema → Almacenamiento → Ahora: solo datos, sin conectarse a nada (lo apuntado por «Probar», las tareas y
+   la auditoría: core/locations/page). Arriba «Actualizar» y el periodo (24 horas, 14 o 30 días: la rejilla de
+   pruebas y lo que ha pasado); cuatro cifras, el espacio de cada ubicación, sus pruebas de cada día (de cada hora en
+   24 h) y lo que ha pasado (la cronología común, admin/settings/_timeline.html). Sin ninguna, qué es una y para qué
+   sirve #}
+{% macro when_full(sp) -%}
+{%- if sp.days_left < 60 %}{{ ngettext("in %(num)s day", "in %(num)s days", sp.days_left) }}{% else %}{{ _("in about %(time)s", time=sp.full_in) }}{% endif -%}
+{%- endmacro %}
+{% block loc_main %}
+{% set c = counts %}
 {% if not rows %}
-{% call empty_state('cloud', _("There are no storage locations"), _("Every folder is on the disk of the server. A location keeps folders in S3, Azure, SMB, SFTP, FTP or WebDAV.")) %}
-  <p class="muted small">{{ _("NFS, SMB or rclone mounts need no location: mount them on the server and use their path.") }}</p>
-{% endcall %}
+<div class="loc-empty">
+  <section class="card loc-empty-main">
+    <svg class="loc-empty-art" width="132" height="84" viewBox="0 0 132 84" fill="none" aria-hidden="true"><rect x="1" y="1" width="130" height="82" rx="10"></rect><path class="is-cloud" d="M40 56a12 12 0 0 1 3-23.6 18 18 0 0 1 34.8 4.2A10.5 10.5 0 0 1 85 56z"></path><path class="is-arrow" d="M62 44v16M55 53l7 7 7-7"></path></svg>
+    <h2>{{ _("The folders, outside this server") }}</h2>
+    <p>{{ _("A location is a place to keep files without mounting it on the server: a NAS through SMB or SFTP, a Nextcloud through WebDAV, an S3 bucket or an Azure container. Shared and personal folders can live in it, and the backups can be sent there.") }}</p>
+    {% if not locked_message %}<a class="btn btn-primary" href="{{ url_for('locations.new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New location") }}</a>{% endif %}
+    <p class="muted small">{{ _("Without any, everything goes on the disk of this server, in the folders allowed by") }} <a href="{{ url_for('locations.disk', ltab='allowed') }}">{{ _("Server disk") }}</a>.</p>
+  </section>
+  <section class="loc-empty-uses" aria-labelledby="loc-for-title">
+    <h2 id="loc-for-title">{{ _("What one is for") }}</h2>
+    <ol>
+      <li><strong>{{ _("A shared folder on the NAS") }}</strong><span class="muted small">{{ _("Access → Shared folders: in «Where it is», the location and the path inside.") }}</span></li>
+      <li><strong>{{ _("The personal folders, outside") }}</strong><span class="muted small">{{ _("Access → Personal folders: the location of all of them at once.") }}</span></li>
+      <li><strong>{{ _("The backups, far away") }}</strong><span class="muted small">{{ _("Backups → Outside the server: every backup made is sent there.") }}</span></li>
+    </ol>
+    <p class="loc-empty-note muted small">{{ _("Each one is tested before saving it, and then every 10 minutes if the metrics are on; its space is measured every day.") }}</p>
+  </section>
+</div>
 {% else %}
-<div class="info-plate" id="loc-plate">
-  {% call plate_item(_("Locations")) %}<strong>{{ counts.total }}</strong>{% endcall %}
-  {% call plate_item(_("In use")) %}<strong>{{ counts.used }}</strong>{% endcall %}
-  {% call plate_item(_("With problems")) %}<strong{% if counts.failing %} class="text-danger"{% endif %}>{{ counts.failing }}</strong>{% endcall %}
-  {% call plate_item(_("Not tested")) %}<strong>{{ counts.untested }}</strong>{% endcall %}
-  {% if counts.paused %}{% call plate_item(_("Read only or under maintenance")) %}<strong>{{ counts.paused }}</strong>{% endcall %}{% endif %}
-  {% call plate_item(_("With little space")) %}<strong{% if counts.low %} class="text-danger"{% endif %}>{{ counts.low }}</strong>{% endcall %}
-  {% if counts.told %}{% call plate_item(_("Free in those that tell it")) %}<strong>{{ _("%(free)s of %(total)s", free=counts.space_free|filesize, total=counts.space_total|filesize) }}</strong>{% endcall %}{% endif %}
+<div id="loc-now" class="stack">
+  <div class="blk-now-head">
+    <span class="blk-now-left">
+      <a class="btn btn-small" href="{{ url_for('locations.index', period=period) }}" data-soft-parts="#loc-now, #loc-band"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Refresh") }}</a>
+    </span>
+    <span class="muted small">{{ _("Period") }}</span>
+    <span class="segmented" role="group" aria-label="{{ _('Period') }}">
+      {%- for key, label in periods.items() %}<a class="segment{% if period == key %} active{% endif %}" href="{{ url_for('locations.index', period=key) }}" data-soft-parts="#loc-now"{% if period == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}
+    </span>
+  </div>
+
+  <div class="stat-grid security-tiles" role="list">
+    {% call stat_tile(_("They connect"), _("%(num)s of %(total)s", num=c.connect, total=c.total), state='warn' if c.failing else None) -%}
+      {%- if c.failing %}{{ ngettext("«%(names)s» fails", "%(names)s fail", c.failing, names=c.failing_names|join(", ")) }}
+      {%- elif c.maintenance and not c.untested %}{{ ngettext("the other one, under maintenance: not even tested", "the other %(num)s, under maintenance: not even tested", c.maintenance) }}
+      {%- elif c.untested %}{{ ngettext("%(num)s not tested", "%(num)s not tested", c.untested) }}{% if c.maintenance %} · {{ ngettext("%(num)s under maintenance", "%(num)s under maintenance", c.maintenance) }}{% endif %}
+      {%- else %}{{ _("in their last test") }}{% endif %}
+    {%- endcall %}
+    {% call stat_tile(_("In use"), c.used|number) -%}
+      {%- set parts = [] %}
+      {%- if c.shares %}{% set _x = parts.append(ngettext("%(num)s shared folder", "%(num)s shared folders", c.shares)) %}{% endif %}
+      {%- if c.homes_in %}{% set _x = parts.append(_("the personal ones in «%(label)s»", label=c.homes_in)) %}{% endif %}
+      {%- if c.offsite_in %}{% set _x = parts.append(_("the backups in «%(label)s»", label=c.offsite_in)) %}{% endif %}
+      {%- if parts %}{{ parts|join(" · ") }}{% else %}{{ _("no folder uses them yet") }}{% endif %}
+    {%- endcall %}
+    {% call stat_tile(_("Free space"), (c.space_free|filesize if c.told else '—'), state='warn' if c.low else None) -%}
+      {%- if c.told %}{{ ngettext("in %(num)s", "in %(num)s", c.told) }}{% else %}{{ _("none tells it yet") }}{% endif %}
+      {%- if c.unlimited == 1 %} · {{ _("«%(label)s» has no limit", label=c.unlimited_names[0]) }}{% elif c.unlimited %} · {{ ngettext("%(num)s without a limit", "%(num)s without a limit", c.unlimited) }}{% endif %}
+    {%- endcall %}
+    {% set soon = c.soonest and c.soonest.space.days_left < 60 %}
+    {% call stat_tile(_("Will be full first"), (when_full(c.soonest.space) if c.soonest else '—'), state='warn' if soon else None) -%}
+      {%- if c.soonest %}{{ _("«%(label)s», at %(size)s a day", label=c.soonest.loc.label or c.soonest.loc.uid, size=c.soonest.space.rate|int|filesize) }}
+      {%- else %}{{ _("none grows, or there is not enough history") }}{% endif %}
+    {%- endcall %}
+  </div>
+
+  <div class="loc-now-cols">
+    <div class="stack">
+      <section class="card stack" aria-labelledby="loc-space-title">
+        <div class="loc-card-head"><h2 class="card-title" id="loc-space-title">{{ _("The space of each one") }}</h2>
+          <span class="loc-key small"><span><i class="is-ours"></i>{{ _("StorageWeb") }}</span><span><i class="is-others"></i>{{ _("the rest") }}</span><span><i class="is-free"></i>{{ _("free") }}</span></span></div>
+        <ul class="loc-sp">
+          {# El disco de este servidor, el primero: se mide al momento (shutil.disk_usage), sin conectar a nada #}
+          {% if disk.main %}
+          <li>
+            <a class="loc-sp-name" href="{{ url_for('locations.disk') }}"><strong>{{ _("Server disk") }}</strong><span class="muted small">{{ disk.main.name }}</span></a>
+            <span class="loc-mini-bar is-others" aria-hidden="true" title="{{ _('Used by everything on the disk, not only StorageWeb') }}"><span data-percent="{{ disk.percent }}"></span></span>
+            <span class="small loc-sp-side">{{ _("%(percent)s %% · %(free)s free", percent=disk.percent, free=disk.main.free|filesize) }}</span>
+          </li>
+          {% endif %}
+          {% for r in rows %}
+          {% set sp = r.space %}
+          <li>
+            <a class="loc-sp-name" href="{{ url_for('locations.edit', uid=r.loc.uid, ltab='space') }}"><strong>{{ r.loc.label or r.loc.uid }}</strong><span class="muted small">{{ location_type(r.loc.type).short_label }}</span></a>
+            {% if sp.state == 'ok' %}{{ space_stack(sp) }}
+            {% else %}<span class="muted small">
+              {%- if sp.state == 'unlimited' %}{{ _("no limit") }}
+              {%- elif sp.state == 'not_told' %}{{ _("%(type)s does not tell its space", type=location_type(r.loc.type).short_label) }}
+              {%- elif sp.state == 'silent' %}{{ _("This server does not tell its space") }}
+              {%- elif sp.state == 'failed' %}<span class="text-danger">{{ _("The last measure failed: %(error)s", error=sp.error) }}</span>
+              {%- else %}{{ _("Not measured yet: «Test» measures it.") }}{% endif %}
+              {%- if sp.ours and sp.state != 'ok' %} · {{ _("StorageWeb takes %(size)s", size=sp.ours.used|filesize) }}{% endif %}</span>{% endif %}
+            <span class="small loc-sp-side{% if sp.state == 'ok' and sp.level == 'low' %} text-danger{% elif sp.state == 'ok' and sp.level == 'filling' %} text-warn{% endif %}">
+              {%- if sp.state == 'ok' %}{% if sp.level != 'ok' %}<span class="sr-only">{{ _("Little space left") if sp.level == 'low' else _("Filling up") }} · </span>{% endif %}{{ _("%(percent)s %% · %(free)s free", percent=sp.percent, free=sp.free|filesize) }}{% else %}—{% endif %}</span>
+          </li>
+          {% endfor %}
+        </ul>
+        <p class="muted small">{{ _("The server disk, at the moment; the external ones, by the daily task «Storage space» and each one's when it is tested.") }}</p>
+      </section>
+
+      <section class="card stack" aria-labelledby="loc-tests-title">
+        <div class="loc-card-head"><h2 class="card-title" id="loc-tests-title">{{ _("The tests of each hour") if grid.step == 'hour' else _("The tests of each day") }}</h2>
+          <span class="loc-key small"><span><i class="is-ok"></i>{{ _("connects") }}</span><span><i class="is-bad"></i>{{ _("fails") }}</span><span><i class="is-mt"></i>{{ _("under maintenance") }}</span></span></div>
+        <div class="loc-grid">
+          {% for g in grid.rows %}
+          <a class="loc-grid-name" href="{{ url_for('locations.edit', uid=g.loc.uid) }}">{{ g.loc.label or g.loc.uid }}</a>
+          <span class="loc-dots" role="img" aria-label="{{ g.loc.label or g.loc.uid }}">
+            {%- for cell in g.cells %}<span class="loc-dot is-{{ cell.state }}" title="{{ cell.title }}"></span>{% endfor -%}
+          </span>
+          {% endfor %}
+          <span></span><span class="loc-grid-axis muted small"><span>{{ grid.first }}</span><span>{{ _("now") if grid.step == 'hour' else _("today") }}</span></span>
+        </div>
+      </section>
+    </div>
+
+    <section class="stack loc-story" aria-labelledby="loc-story-title">
+      <div class="sec-title-row">
+        <h2 class="sec-title" id="loc-story-title">{{ _("What happened") }}</h2>
+        <a class="small" href="{{ url_for('settings.section', name='audit') }}">{{ _("Audit log") }} →</a>
+      </div>
+      {% if story %}
+      {% call(e) activity_timeline(story, icons, tones=tones) -%}
+        {%- set name = person_name(e.user, uid=e.uid) if e.user else '' %}
+        {%- if e.kind == 'location_created' %}<strong>{{ _("%(name)s created «%(location)s»", name=name, location=e.target) }}</strong>{% if e.detail %}<span class="muted"> · {{ e.detail }}</span>{% endif %}
+        {%- elif e.kind == 'location_updated' %}<strong>{{ _("%(name)s changed «%(location)s»", name=name, location=e.target) }}</strong>
+        {%- elif e.kind == 'location_deleted' %}<strong>{{ _("%(name)s removed «%(location)s»", name=name, location=e.target) }}</strong>
+        {%- elif e.kind == 'location_tested' %}<strong>{% if e.draft %}{{ _("%(name)s tested a draft of «%(location)s»", name=name, location=e.target or '—') }}{% else %}{{ _("%(name)s tested «%(location)s»", name=name, location=e.target) }}{% endif %}</strong><span class="muted"> · {{ _("it connects") }}</span>
+        {%- elif e.kind == 'tested_bad' %}<strong>{% if e.draft %}{{ _("%(name)s tested a draft of «%(location)s»", name=name, location=e.target or '—') }}{% else %}{{ _("%(name)s tested «%(location)s»", name=name, location=e.target) }}{% endif %}</strong><span class="muted"> · {{ _("it does not connect: %(error)s", error=e.detail) }}</span>
+        {%- elif e.kind == 'down' %}<strong>{{ _("«%(location)s» did not answer", location=e.target) }}</strong><span class="muted"> · {{ e.detail }}
+          {%- if e.back_at and e.back_same_day %}; {{ _("at %(time)s it was back", time=e.back_at|time) }}{% elif e.back_at %}; {{ _("back on %(time)s", time=e.back_at|datetime) }}{% endif %}</span>
+        {%- elif e.kind == 'back' %}<strong>{{ _("«%(location)s» connects again", location=e.target) }}</strong>
+        {%- elif e.kind == 'location_maintenance' %}<strong>{{ _("%(name)s put «%(location)s» under maintenance", name=name, location=e.target) }}</strong>{% if e.detail %}<span class="muted"> · {{ e.detail }}</span>{% endif %}
+        {%- elif e.kind == 'location_read_only' %}<strong>{{ _("%(name)s made «%(location)s» read only", name=name, location=e.target) }}</strong>{% if e.detail %}<span class="muted"> · {{ e.detail }}</span>{% endif %}
+        {%- elif e.kind == 'location_enabled' %}<strong>{{ _("%(name)s reactivated «%(location)s»", name=name, location=e.target) }}</strong>
+        {%- elif e.kind == 'location_browsed' %}<strong>{{ _("%(name)s explored «%(location)s»", name=name, location=e.target) }}</strong>
+          {%- if e.paths %}<span class="muted"> · {% for p in e.paths %}<code>{{ p }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif %}
+          {%- for d in e.deleted %}<span class="muted"> · {{ _("deleted «%(name)s», which nobody used", name=d.rel) }}{% if d.size is not none %} ({{ d.size|filesize if d.complete else _("at least %(size)s", size=d.size|filesize) }}){% endif %}</span>{% endfor %}
+        {%- endif %}
+      {%- endcall %}
+      {% else %}
+      {{ empty_state('cloud', _("Nothing has happened in this period."), None, compact=True) }}
+      {% endif %}
+    </section>
+  </div>
 </div>
-{# Cómo se ve la lista: tarjetas, filas o rejilla (?view=, recordada en la sesión: forms.remembered) #}
-<div class="loc-toolbar section-gap">
-  <nav class="segmented loc-views" aria-label="{{ _('View') }}">
-    {%- for key, title, icon in [('cards', _("Cards"), 'panels'), ('rows', _("Rows"), 'list'), ('grid', _("Grid"), 'grid')] %}
-    <a class="segment{% if view == key %} active{% endif %}" href="{{ url_for('locations.index', view=key) }}"{% if view == key %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ title }}</a>
-    {%- endfor %}
-  </nav>
-</div>
-{% if view == 'rows' %}{{ views.rows_view(rows) }}{% elif view == 'grid' %}{{ views.grid(rows) }}{% else %}{{ views.cards(rows) }}{% endif %}
-{# Solo con alguna: sin ninguna no hay nada que elegir (el vacío ya dice qué es una ubicación) #}
-<p class="muted small section-gap">{{ _("Choose the location of each folder in Access → Shared folders, and of the personal folders in Access → Personal folders.") }}</p>
 {% endif %}
 {% endblock %}

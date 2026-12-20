@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
-from flask import abort, current_app, redirect, render_template, request, session, url_for
+from flask import abort, current_app, g, redirect, render_template, request, session, url_for
 
 from .... import providers
 from ....core.accounts import signin_state
@@ -26,7 +26,7 @@ from ... import search
 from . import bp
 from ....providers.entraid import method as entra_method
 from ....providers.entraid.sso import SSO_PROVIDERS
-from ....settings import ConfigError
+from ....settings import ConfigError, credentials
 from ..auth import redirect_uri as sso_redirect_uri
 from . import auth_forms, device_flow
 from .common import action_done, checked, form_int, save_partial
@@ -52,10 +52,13 @@ class Target:
         return f"-{self.key}"
 
     def section(self, cfg: dict | None = None) -> dict:
-        found = oidc_method.find(cfg if cfg is not None else settings(), self.key)
+        """Su elemento listo para usarlo (con el secreto de su credencial guardada, si elige una; para probar,
+        registrar, reparar…). Lo que se guarda lo cambia :meth:`save`, sobre la lista tal cual."""
+        cfg = cfg if cfg is not None else settings()
+        found = oidc_method.find(cfg, self.key)
         if found is None:
             abort(404)
-        return found
+        return credentials.with_secret(cfg, found, "client_credential", "client_secret")
 
     def path(self, name: str) -> str:
         return f"auth.oidc.providers.{self.pid}.{name}"
@@ -80,8 +83,15 @@ class Target:
         return {"auth": {"oidc": {"providers": items}}}
 
     def save(self, fields: dict):
-        """Guarda ``fields`` (como un cambio hecho por código: ``strict``). El error, o ``None``."""
-        _draft, error = save_partial(lambda: self.partial(fields), strict=True)
+        """Guarda ``fields`` (como un cambio hecho por código: ``strict``). Un secreto nuevo de una aplicación que usa
+        una credencial guardada va a la credencial (core/credentials.place_secret). El error, o ``None``."""
+        from ....core import credentials as saved_credentials  # noqa: PLC0415
+        cfg = settings()
+        stored = oidc_method.find(cfg, self.key) or {}
+        fields, extra = saved_credentials.place_secret(
+            cfg, stored.get("client_credential", ""), fields, secret_key="client_secret", expires_key="secret_expires",
+            client_key="client_id", link_key="client_credential", by=g.user["username"] if getattr(g, "user", None) else "system")
+        _draft, error = save_partial(lambda: {**self.partial(fields), **extra}, strict=True)
         return error
 
     def session_key(self, name: str) -> str:
@@ -126,6 +136,11 @@ def redirect_uri(t: Target) -> str:
 def entra_connection(t: Target) -> dict:
     f = request.form
     data = {"tenant_id": f.get(t.form("tenant_id"), "").strip(), "client_id": f.get(t.form("client_id"), "").strip()}
+    # El secreto: una credencial guardada de aplicación (Seguridad → Credenciales) o lo escrito aquí
+    if f.get(t.form("client_mode")) == "saved":
+        data["client_credential"] = f.get(t.form("client_credential"), "").strip().lower()
+    elif f.get(t.form("client_mode")) == "here":
+        data["client_credential"] = ""
     if f.get(t.form("client_secret"), "").strip():  # vacío = conservar el actual
         data["client_secret"] = f[t.form("client_secret")].strip()
         mark_new_secret(t)

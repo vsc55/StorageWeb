@@ -91,10 +91,20 @@ def _tabs(cfg: dict, tab: str, rows: list[dict], services_state: str) -> dict[st
                "schedule": ["f-" + f.replace(".", "-") for f in own if _tab_of_field(f) == "schedule"] +
                ["f-schedule-" + r["name"] for r in rows],
                "keep": ["f-" + f.replace(".", "-") for f in retention.PATHS]}
+    # El punto naranja de las pestañas: lo mismo que la banda y el aviso del Resumen (core/maintenance._alerts), cada
+    # cosa en la pestaña donde se ve — las tareas que revisar, el programador parado y los servicios cerrados
+    from flask import current_app  # noqa: PLC0415
+
+    from ...background import scheduler_status  # noqa: PLC0415
+    review = sum(1 for r in rows if r["tone"] in ("warn", "bad"))
+    states = {"services": services_state,
+              "tasks": ngettext("%(num)s task to review", "%(num)s tasks to review", review) if review else "",
+              "background": "" if current_app.testing or scheduler_status(current_app)["running"]
+              else _("The scheduled tasks are not running")}
     return {key: {"key": key, "label": label, "eager": key == tab,
              "url": url_for("settings.section", name="maintenance", mtab=key),
              "changed": " ".join(sorted(changed.get(key, ()))), "anchors": " ".join(anchors.get(key, ())),
-             "state": services_state if key == "services" else ""} for key, label in TABS}
+             "state": states.get(key, "")} for key, label in TABS}
 
 
 def context(cfg: dict, state: dict, error_field: str | None = None) -> dict:
@@ -724,7 +734,8 @@ def maintenance_run():
     back = request.form.get("back", "")
     section = back if re.fullmatch(r"[a-z_]{1,40}", back) else "maintenance"     # siempre una página de ajustes
     try:
-        job = start_maintenance([n for n in request.form.getlist("task") if n], every=request.form.get("all") == "1")
+        job = start_maintenance([n for n in request.form.getlist("task") if n], every=request.form.get("all") == "1",
+                                only=request.form.get("only", ""))
     except jobs.JobError as exc:
         flash(exc.message, "info" if exc.status == 409 else "error")
         return to_section(section)

@@ -7,6 +7,7 @@ from __future__ import annotations
 from ... import providers
 from ...providers import AuthMethod
 from ..alerts import alert, source
+from ...i18n import _, ngettext
 
 
 def methods() -> list[AuthMethod]:
@@ -52,8 +53,58 @@ def default_source() -> str:
 
 @source("auth", order=10)
 def _auth_alerts(ctx):
-    """Avisos de cada método (p. ej. el secreto de Entra ID que caduca, aunque esté desactivado)."""
+    """Avisos de cada método (p. ej. el secreto de Entra ID que caduca, aunque esté desactivado) y, de los que no
+    dicen nada, lo que pone su pestaña en rojo o naranja: encendido y no disponible aquí o su ``status`` (un proveedor
+    que no contesta, sin metadatos: aviso; LDAP sin cifrar: informativo con punto). Y, como la banda, que no haya
+    ninguna forma de entrar encendida."""
     auth = ctx.cfg.get("auth") or {}
-    # Los de una carpeta, si su apartado está; los de una familia (Entra ID de la lista), con su elemento
-    return [alert(n.level, n.key, n.title, n.detail, "auth", n.action, n.anchor)
-            for m in providers.methods() if m.family or m.key in auth for n in m.notices(m.section(ctx.cfg))]
+    out = []
+    any_on = False
+    for m in providers.methods():
+        if isinstance(m, providers.Upcoming) or not (m.family or m.key in auth):
+            continue
+        section = m.section(ctx.cfg)
+        # Los de una carpeta, si su apartado está; los de una familia (Entra ID de la lista), con su elemento
+        said = [alert(n.level, n.key, n.title, n.detail, "auth", n.action, n.anchor) for n in m.notices(section)]
+        out += said
+        on = bool(section.get("enabled"))
+        why_not = m.unavailable()
+        any_on = any_on or (on and not why_not)
+        if said or not on:
+            continue
+        name = section.get("label") or m.label
+        if why_not:
+            out.append(alert("warn", f"auth_unavailable_{m.key}", _("%(name)s is on but cannot work here", name=name),
+                             str(why_not), "auth", _("See it")))
+            continue
+        found = m.status(section)
+        if found and found[0] in ("warn", "bad"):
+            out.append(alert("warn" if found[0] == "bad" else "info", f"auth_state_{m.key}", str(name), str(found[1]),
+                             "auth", _("See it"), mark=found[0] == "warn"))
+    if auth and not any_on:
+        out.append(alert("info", "auth_none", _("No way to sign in is on"),
+                         _("Nobody can sign in with a password or a provider."), "auth", _("See them"), mark=True))
+    out += _owed_alert(ctx)
+    return out
+
+
+def _owed_alert(ctx) -> list[dict]:
+    """Cuentas a las que la política exige la verificación en dos pasos y aún no la tienen (la pestaña *Dos pasos*)."""
+    import sqlite3  # noqa: PLC0415
+
+    from .. import mfa, people  # noqa: PLC0415
+    sec = ctx.cfg.get("security") or {}
+    if sec.get("mfa_required", "off") == "off" or not ctx.cfg.get("database"):
+        return []
+    try:
+        with ctx.database() as conn:
+            have = mfa.enrolled_ids(conn)
+            owed = sum(1 for u in people.list_all(conn, status="active")
+                       if u["id"] not in have and mfa.required(ctx.cfg, u))
+    except sqlite3.Error:
+        return []
+    if not owed:
+        return []
+    return [alert("info", "mfa_owed", ngettext("%(num)s account still owes two-step verification",
+                                               "%(num)s accounts still owe two-step verification", owed),
+                  _("They will be asked to set it up the next time they sign in."), "auth", _("See them"), mark=True)]

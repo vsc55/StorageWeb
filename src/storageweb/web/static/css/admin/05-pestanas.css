@@ -9,23 +9,25 @@
 
 /* Pestañas de las páginas (.js-tabs, admin/forms.js, que le pone .tabs-side): en columna a la izquierda, del ancho de
    su texto más largo (como mucho 240 px), cada una redondeada; la activa, con fondo y una marca azul a cada lado.
-   En pantallas estrechas, arriba */
+   En pantallas estrechas, arriba. Las mismas cuando cada pestaña es otra página (.side-tabs: nav.tabs con enlaces
+   a.tab y lo de la pestaña en .side-main; Almacenamiento externo → Ahora | Ubicaciones) */
 .js-tabs > .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 16px; }
-.js-tabs.tabs-side { display: grid; grid-template-columns: fit-content(240px) minmax(0, 1fr); gap: 20px;
+:is(.js-tabs.tabs-side, .side-tabs) { display: grid; grid-template-columns: fit-content(240px) minmax(0, 1fr); gap: 20px;
                      align-items: start; }
-.js-tabs.tabs-side > .tabs { grid-column: 1; grid-row: 1; flex-direction: column; flex-wrap: nowrap; gap: 4px;
+:is(.js-tabs.tabs-side, .side-tabs) > .tabs { grid-column: 1; grid-row: 1; flex-direction: column; flex-wrap: nowrap; gap: 4px;
                              margin: 0; border: 0; position: sticky; top: 12px; }
-.js-tabs.tabs-side > .tabs .tab { display: block; text-decoration: none; text-align: left; border: 0; margin: 0;
+:is(.js-tabs.tabs-side, .side-tabs) > .tabs .tab { display: block; text-decoration: none; text-align: left; border: 0; margin: 0;
                                   padding: 9px 14px; border-radius: 8px; color: var(--muted); font-weight: 500; }
-.js-tabs.tabs-side > .tabs .tab:hover { color: var(--fg); background: var(--bg-hover); }
-.js-tabs.tabs-side > .tabs .tab.active { background: var(--primary-soft); box-shadow: inset 3px 0 0 var(--primary), inset -3px 0 0 var(--primary);
+:is(.js-tabs.tabs-side, .side-tabs) > .tabs .tab:hover { color: var(--fg); background: var(--bg-hover); }
+:is(.js-tabs.tabs-side, .side-tabs) > .tabs .tab.active { background: var(--primary-soft); box-shadow: inset 3px 0 0 var(--primary), inset -3px 0 0 var(--primary);
                                          color: var(--primary-ink); font-weight: 600; }
 /* Cada pestaña reserva el ancho de su texto en negrita (una copia invisible y sin alto, data-label: forms.js): la
    activa va en negrita y, sin esto, la columna (del ancho de la más larga) crecía al elegir una larga y encogía lo de
    la derecha */
-.js-tabs.tabs-side > .tabs .tab[data-label]::after { content: attr(data-label); display: block; height: 0;
+:is(.js-tabs.tabs-side, .side-tabs) > .tabs .tab[data-label]::after { content: attr(data-label); display: block; height: 0;
   overflow: hidden; visibility: hidden; font-weight: 600; pointer-events: none; }
 .js-tabs.tabs-side > .tab-panel { grid-column: 2; grid-row: 1; }
+.side-tabs > .side-main { grid-column: 2; grid-row: 1; min-width: 0; }
 /* Pestañas agrupadas (data-tab-group, forms.js): el nombre del grupo es un encabezado, no una pestaña: una raya
    encima que lo separa de lo de antes, más aire arriba que abajo (va con lo que agrupa), pequeño, en mayúsculas y
    apagado; las de un nivel más (data-tab-sub: cada forma de entrar, debajo de «Todas»), con sangría. En fila
@@ -34,7 +36,7 @@
   font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
   color: color-mix(in srgb, var(--muted) 80%, transparent); cursor: default; user-select: none; }
 .js-tabs > .tabs > .tabs-sep + .tabs-group { margin-top: 0; border-top: 0; }
-.js-tabs.tabs-side > .tabs .tab.is-sub { padding-left: 30px; }
+:is(.js-tabs.tabs-side, .side-tabs) > .tabs .tab.is-sub { padding-left: 30px; }
 /* Una raya antes de una pestaña que no es de lo de encima (data-tab-separate) y, en las laterales, su icono delante
    (data-tab-icon) */
 .js-tabs > .tabs > .tabs-sep { height: 1px; margin: 10px 8px; background: var(--line); }
@@ -51,6 +53,7 @@
 .tabs .tab .tab-state.is-ok { background: var(--ok-dot); }
 .tabs .tab .tab-state.is-warn { background: var(--warn-bar); }
 .tabs .tab .tab-state.is-err { background: var(--danger); }
+.tabs .tab .tab-state.is-info { background: var(--primary); }
 .tabs .tab .tab-note { display: block; margin-top: 1px; font-size: 12px; font-weight: 400; color: var(--muted);
   max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* La barra de guardar (forms.js la mete en la rejilla): solo bajo los ajustes, la columna de las pestañas libre */
@@ -62,8 +65,9 @@
 .js-tabs.tabs-side:has(> .tabs-head) > .tab-panel { grid-row: 2; }
 .js-tabs.tabs-side:has(> .tabs-head) > .save-bar { grid-row: 3; }
 @media (max-width: 760px) {
-  .js-tabs.tabs-side { grid-template-columns: minmax(0, 1fr); }
-  .js-tabs.tabs-side > .tabs { flex-direction: row; flex-wrap: wrap; position: static; }
+  :is(.js-tabs.tabs-side, .side-tabs) { grid-template-columns: minmax(0, 1fr); }
+  :is(.js-tabs.tabs-side, .side-tabs) > .tabs { flex-direction: row; flex-wrap: wrap; position: static; }
+  .side-tabs > .side-main { grid-column: 1; grid-row: auto; }
   .js-tabs.tabs-side > .tabs > .tabs-group { flex-basis: 100%; padding: 8px 4px 0; }
   .js-tabs.tabs-side > .tabs .tab.is-sub { padding-left: 14px; }
   .js-tabs.tabs-side > .tabs > .tabs-sep { flex-basis: 100%; margin: 4px 0; }

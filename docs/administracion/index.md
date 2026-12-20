@@ -10,6 +10,24 @@ El **Resumen** es lo primero que ve un administrador. El número rojo de la barr
 - **Espacio**: cada disco del servidor que usa StorageWeb y cada [ubicación](sistema/ubicaciones.md) con lo que le queda (y, con unos días de historia, cuántos días quedan al ritmo de ahora), las cuotas de más llena a menos, las copias de seguridad (también la de fuera del servidor y la próxima), la papelera y los enlaces activos.
 - **Seguridad**: la lista de comprobación de [*Estado de la seguridad*](seguridad/estado.md) (lo que falta y lo que está en orden), quién intenta entrar, la verificación en dos pasos, la API y la unidad de red, la auditoría e [Integridad](seguridad/integridad.md) (lo que hay por revisar, cuánto de la vuelta lleva comprobado y cómo va el índice del que depende).
 
+**Los puntos del menú de la zona** salen de esos mismos avisos: una página lleva un **punto rojo** si tiene alguno
+que necesita atención y un **punto ámbar** si hay algo que hacer en ella sin prisa (un aviso informativo). Así
+coinciden con lo que la propia página enseña en su banda o en el punto de sus pestañas: lo que pone una página en
+rojo es un aviso; lo que la pone en naranja, un informativo con punto. Algunos ejemplos:
+
+- **Rojo**: una ubicación que no conecta en su última prueba, una credencial que no entra donde se usa, una carpeta
+  del disco del servidor fuera de las permitidas, un método de entrada encendido que no funciona aquí, un componente
+  que falta o el esquema de la base de datos atrasado.
+- **Ámbar**: sin dirección pública, el disco del servidor sin carpetas permitidas, la papelera que solo ven los
+  administradores, el bloqueo automático apagado, bloqueos por revisar o cuentas bloqueadas, los avisos de bloqueos
+  sin canal, tareas de mantenimiento cuya última vuelta salió mal o el programador parado, métricas que nadie lee,
+  contraseñas comunes sin comprobar, miniaturas sin Pillow, cuentas que deben la verificación en dos pasos o lo que
+  les falta a las aplicaciones y a VS Code.
+
+Lo que se ve en dos páginas pone el punto en las dos (un servicio cerrado, en *Bloqueos* y en *Mantenimiento*; una
+carpeta compartida que no existe, en *Carpetas compartidas*, *Archivos* y, si está en el disco, *Almacenamiento*).
+Un aviso pospuesto deja de poner su punto para quien lo pospuso.
+
 Las ubicaciones remotas no se consultan al abrir el Resumen: lo hace una vez al día la tarea [*Espacio del almacenamiento*](sistema/mantenimiento.md), que también guarda la historia del espacio usado. Los discos del servidor sí se miran al momento.
 
 ![El menú de la zona plegado: cada página con su icono y un nombre corto](../img/admin/menu-plegado.webp)
@@ -19,7 +37,7 @@ Las ubicaciones remotas no se consultan al abrir el Resumen: lo hace una vez al 
 | **Personas** | Usuarios · Grupos · Sesiones y tokens | [Usuarios](personas/usuarios.md) · [Grupos](personas/grupos.md) · [Roles y permisos](personas/roles.md) · [Sesiones y tokens](personas/sesiones.md) · [PAM](personas/pam.md) · [Microsoft Entra ID](personas/entra-id.md) |
 | **Acceso** | Carpetas compartidas · Matriz de accesos · Enlaces para compartir · Roles · Carpetas personales · Cuotas | [Carpetas compartidas](acceso/carpetas.md) · [Enlaces para compartir](acceso/enlaces.md) · [Cuotas](acceso/cuotas.md) |
 | **Seguridad** | Estado de la seguridad · Vulnerabilidades · Integridad · Inicio de sesión · Contraseñas · Bloqueos · API y WebDAV · Auditoría | [Estado](seguridad/estado.md) · [Contraseñas](seguridad/contrasenas.md) · [Verificación en dos pasos](seguridad/verificacion.md) · [Intentos fallidos y bloqueo de IPs](seguridad/intentos.md) · [Secretos guardados](seguridad/secretos.md) · [Auditoría y SIEM](seguridad/auditoria.md) · [Vulnerabilidades](seguridad/vulnerabilidades.md) · [Integridad](seguridad/integridad.md) |
-| **Sistema** | General · Apariencia · Red y HTTPS · Ubicaciones · Carpetas del servidor · Archivos · Buscador · Papelera · Vista previa · Copias de seguridad · Mantenimiento · Monitorización · Información | [General](sistema/general.md) · [Apariencia](sistema/apariencia.md) · [Almacenamiento y ubicaciones](sistema/ubicaciones.md) · [Carpetas del servidor](sistema/carpetas-del-servidor.md) · [Archivos](sistema/archivos.md) · [Buscador](sistema/buscador.md) · [Papelera](sistema/papelera.md) · [Vista previa](sistema/vista-previa.md) · [Copias de seguridad](sistema/copias.md) · [Mantenimiento](sistema/mantenimiento.md) · [Monitorización](sistema/monitorizacion.md) |
+| **Sistema** | General · Apariencia · Red y HTTPS · Almacenamiento · Archivos · Buscador · Papelera · Vista previa · Copias de seguridad · Mantenimiento · Monitorización · Información | [General](sistema/general.md) · [Apariencia](sistema/apariencia.md) · [Almacenamiento y ubicaciones](sistema/ubicaciones.md) · [El disco del servidor](sistema/ubicaciones.md#el-disco-del-servidor) · [Archivos](sistema/archivos.md) · [Buscador](sistema/buscador.md) · [Papelera](sistema/papelera.md) · [Vista previa](sistema/vista-previa.md) · [Copias de seguridad](sistema/copias.md) · [Mantenimiento](sistema/mantenimiento.md) · [Monitorización](sistema/monitorizacion.md) |
 
 La instalación, `config.json` y HTTPS están en [Instalación](../instalacion/index.md); ponerlo en producción y resolver problemas, en [Operación](../operacion/produccion.md).
 

@@ -8,6 +8,15 @@ from .model import Field
 
 
 FIELDS: dict[str, Field] = {
+    "security.credentials": Field(
+        doc=("Las credenciales guardadas: usuarios, contraseñas, claves y secretos con los que StorageWeb entra en "
+             "otros sistemas, escritos una vez y usados en varios sitios (una ubicación externa la elige por su "
+             "`uid`: `storage.locations[].credential`). Cada una es un objeto con su `uid`, `label`, `kind` y los "
+             "campos de su tipo; se combinan credencial a credencial por su `uid` y campo a campo (web < config.json "
+             "< entorno), así que su secreto puede venir solo de una variable de entorno: "
+             "`STORAGEWEB_SECURITY__CREDENTIALS__<UID>__PASSWORD` (los guiones del uid, como `_`)."),
+        label=_l("Credentials"), page="credentials",
+        words="credencial credenciales contraseña clave secreto almacén vault password key secret"),
     "vscode.defaults": Field(
         doc=("Lo que el servidor **propone** a la extensión de Visual Studio Code de quien sincroniza con él, para esas "
              "carpetas: un objeto *ajuste → valor* (`pollSeconds`, `exclude`, `conflictWinner`…, los de cada carpeta de "

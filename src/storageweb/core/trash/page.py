@@ -7,11 +7,12 @@ limpieza en el último mes (*Limpieza*). Sale de la auditoría (``delete``, ``tr
 from __future__ import annotations
 
 import re
+import sqlite3
 from sqlite3 import Connection
 
 from ...clock import iso_ago, parse_iso, utcnow, zone_of
-from ...i18n import _l
-from .. import audit, maintenance, periods, roles
+from ...i18n import _, _l
+from .. import alerts, audit, maintenance, periods, roles
 from . import limits
 from .common import NEAR_LIMIT
 
@@ -173,6 +174,29 @@ def who_sees(conn: Connection, cfg: dict) -> list[dict]:
     return [{"key": r["key"], "label": r["label"], "builtin": r["builtin"], "users": r["users"], "groups": r["groups"],
              "sees": r["key"] == "admin" or "trash" in r["permissions"]} for r in roles.all_roles(conn, cfg)
             if r["key"] != "none"]
+
+
+def only_admins(who: list[dict]) -> bool:
+    """Nadie más que los administradores ve la papelera (:func:`who_sees`): nadie más puede restaurar lo que borró."""
+    return not any(r["sees"] for r in who if r["key"] != "admin")
+
+
+@alerts.source("trash_who", order=73)
+def _only_admins_alert(ctx: alerts.Context) -> list[dict]:
+    """Con la papelera encendida, si solo la ven los administradores: informativo con punto (ámbar) en *Papelera*,
+    como la banda y la pestaña *General* de la página."""
+    if not (ctx.cfg.get("trash") or {}).get("enabled") or not ctx.cfg.get("database"):
+        return []
+    try:
+        with ctx.database() as conn:
+            alone = only_admins(who_sees(conn, ctx.cfg))
+    except sqlite3.Error:
+        return []
+    if not alone:
+        return []
+    return [alerts.alert("info", "trash_only_admins", _("Only administrators see the trash"),
+                         _("Nobody else can restore what they deleted: give the «See the trash» permission to a role."),
+                         "trash", _("See who sees it"), mark=True)]
 
 
 def tasks(conn: Connection) -> list[dict]:

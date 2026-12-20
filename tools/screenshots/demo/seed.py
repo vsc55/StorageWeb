@@ -8,7 +8,8 @@ import json
 from pathlib import Path
 
 from .data import (ADFS_UID, AUDIT, CLIENT, DEMO_NEWER, DIRECTORY, ENTRA_SAML_UID, ENTRA_UID, FABRIKAM_UID,
-    FAKE_ADVISORY, FAKE_LIBRARY, GOOGLE_UID, GROUPS, HOME_ANA, KB, KEYCLOAK_UID, LDAP_UID, NAS_UID, NOW, OIDC_ISSUER,
+    CRED_S3_UID, CRED_UID, FAKE_ADVISORY, FAKE_LIBRARY, GOOGLE_UID, GROUPS, HOME_ANA, KB, KEYCLOAK_UID, LDAP_UID, NAS_UID,
+    NOW, OIDC_ISSUER,
     PASSWORD, SAML_EMAIL, SAML_GROUPS, SAML_IDP, SAML_NAME, SAML_ROLE_BASE, SERVER_ROOT, SHARES, TENANT, TRASH, USERS,
     _ago, _file, _folder)
 
@@ -98,13 +99,22 @@ def build(base: Path, port: int) -> Path:
             ],
             "locations": [
                 {"uid": NAS_UID, "type": "smb", "label": "NAS de la oficina", "server": "nas.ejemplo.local",
-                 "share": "datos", "username": "storageweb", "password": "demo-secreto",
+                 "share": "datos", "credential": CRED_UID,
                  "search": "off"},       # (no existe: el índice no intenta listarlo)
             ],
             "group_quotas": {"diseno": 10240},
             "allowed_folders": [shown],
         },
-        "security": {"password_blocklist": ["ejemplo"]},
+        "security": {"password_blocklist": ["ejemplo"], "credentials": [
+            {"uid": CRED_UID, "label": "Cuenta de servicio del dominio", "kind": "password",
+             "description": "La cuenta con la que StorageWeb entra en el NAS. La gestiona Sistemas.",
+             "username": "OFICINA\\storageweb", "password": "demo-secreto",
+             "rotate_by": (NOW + timedelta(days=27)).date().isoformat(), "warn_days": 30,
+             "changed_at": (NOW - timedelta(days=338)).isoformat(timespec="seconds"), "changed_by": "ana.garcia"},
+            {"uid": CRED_S3_UID, "label": "Clave de S3 de copias", "kind": "access_key",
+             "access_key": "AKIADEMO7QX2", "secret_key": "demo-secreto",
+             "changed_at": (NOW - timedelta(days=720)).isoformat(timespec="seconds"), "changed_by": "ana.garcia"},
+        ]},
         # Correo, Teams y Telegram encendidos (la demo no sale del equipo: lo enviado es un historial inventado)
         "notifications": {
             "email": {"enabled": True, "method": "graph", "graph_auth": "app", "graph_tenant": TENANT,

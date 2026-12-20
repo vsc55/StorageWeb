@@ -1,0 +1,61 @@
+{% extends "admin/_layout.html" %}
+{% from "admin/_page.html" import page_kind, origin_badge, locked_notice with context %}
+{% from "admin/settings/_macros.html" import status_band %}
+{# Sistema → Almacenamiento: lo de toda la página. La cabecera, la banda (cuántas, cuántas conectan, las que
+   están en mantenimiento —y desde cuándo, si es una—, la que se llenará pronto o lo libre; «Probar todas» y «Nueva
+   ubicación») y el menú de la izquierda: Ahora (index.html) y Ubicaciones, con todas colgando de ella (_list.html; su
+   ficha, edit.html, a todo el ancho). Cada una llena
+   {% block loc_main %} #}
+{% block title %}{{ _("Storage") }} · {{ app_name }}{% endblock %}
+{% block admin_content %}
+<div class="page-head">
+  <div>
+    <div class="settings-title"><h1>{{ _("Storage") }}</h1>{{ page_kind() }}
+      {{ origin_badge(locations_origin) }}</div>
+    <p class="muted small">{{ _("Where shared and personal folders can live: the disk of this server and external storage (%(types)s), without mounting it.", types=schemas|map(attribute='short_label')|join(", ")) }}</p>
+  </div>
+</div>
+{% set c = counts %}
+{% set band_tail %}
+  {%- if c.total %}
+  <form method="post" action="{{ url_for('locations.test_all') }}" class="inline" data-quiet data-quiet-swap="#loc-band, #loc-nav, #loc-now, #loc-head, #loc-summary">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <button class="btn btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test all") }}</button>
+  </form>
+  {%- endif %}
+  {%- if not locked_message %}
+  <a class="btn btn-small btn-primary" href="{{ url_for('locations.new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New location") }}</a>
+  {%- endif %}
+{% endset %}
+{% call status_band('loc-band', band.tone, tail=band_tail) %}
+  {%- if band.state == 'none' %}
+  <strong>{{ _("No storage locations") }}</strong> <span class="muted">· {{ _("every folder is on the disk of this server") }}</span>
+  {%- else %}
+  <strong>{{ ngettext("%(num)s location", "%(num)s locations", c.total) }} · {{ ngettext("%(num)s connects", "%(num)s connect", c.connect) }}
+    {%- if c.maintenance %} · {{ ngettext("%(num)s under maintenance", "%(num)s under maintenance", c.maintenance) }}{% endif %}
+    {%- if c.failing %} · <span class="text-danger">{{ ngettext("%(num)s fails", "%(num)s fail", c.failing) }}</span>{% endif %}</strong>
+  <span class="muted">
+    {%- if c.maintenance == 1 %} · {{ _("«%(label)s» since %(date)s", label=c.maintenance_rows[0].loc.label or c.maintenance_rows[0].loc.uid, date=c.maintenance_rows[0].mode.at|date('d MMM')) }}{% endif %}
+    {%- if c.soonest and c.soonest.space.days_left < 60 %} · {{ _("«%(label)s» will be full in %(time)s", label=c.soonest.loc.label or c.soonest.loc.uid, time=ngettext("%(num)s day", "%(num)s days", c.soonest.space.days_left)) }}
+    {%- elif c.told %} · {{ _("%(free)s free in those that tell it", free=c.space_free|filesize) }}{% endif %}
+    {%- if c.low %} · {{ ngettext("%(num)s with little space", "%(num)s with little space", c.low) }}{% endif %}</span>
+  {%- endif %}
+{% endcall %}
+{{ locked_notice(locked_message) }}
+{% set first = rows[0].loc.uid if rows else None %}
+{# Las pestañas de la izquierda, como las de las demás páginas (css/admin/05-pestanas.css .side-tabs): aquí cada una
+   es otra dirección. Las ubicaciones cuelgan siempre de «Ubicaciones» como subpestañas (_list.html); en la ficha, la
+   abierta, marcada. Se renueva entero (#loc-nav) al probar o cambiar el estado #}
+{% set now_on = request.endpoint == 'locations.index' %}
+<div class="loc-page side-tabs">
+  <nav class="tabs" id="loc-nav" aria-label="{{ _('Storage locations') }}">
+    <a class="tab{% if now_on %} active{% endif %}" href="{{ url_for('locations.index') }}" data-label="{{ _('Now') }}"{% if now_on %} aria-current="page"{% endif %}>
+      {{- _("Now") }}<span class="tab-note">{% if c.total %}{{ _("%(num)s of %(total)s connect", num=c.connect, total=c.total) }}{% else %}{{ _("none yet") }}{% endif %}</span></a>
+    {# «Ubicaciones» no se marca: en la ficha, la marcada es su ubicación (una subpestaña) #}
+    <a class="tab" href="{{ url_for('locations.disk') }}" data-label="{{ _('Locations') }}">
+      {{- _("Locations") }}<span class="tab-note">{% if c.total %}{{ ngettext("the disk and %(num)s external", "the disk and %(num)s external", c.total) }}{% else %}{{ _("only the disk") }}{% endif %}</span></a>
+    {% include "admin/locations/_list.html" %}
+  </nav>
+  <div class="loc-main side-main">{% block loc_main %}{% endblock %}</div>
+</div>
+{% endblock %}

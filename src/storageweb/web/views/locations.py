@@ -1,4 +1,8 @@
-"""Sistema → Almacenamiento externo (solo rol admin): ubicaciones S3, SMB… (un tipo por backend).
+"""Sistema → Almacenamiento (solo rol admin): ubicaciones S3, SMB… (un tipo por backend).
+
+Una banda arriba y dos pestañas: *Ahora* (``/``: las cifras, el espacio y la última prueba de cada una y lo que ha
+pasado; core/locations/page) y *Ubicaciones* (``/<uid>``: lista y ficha, con sus pestañas Resumen, Espacio, Estado,
+Explorar —``/<uid>/explore``, la misma ficha con el explorador: solo conecta al abrirla—, Búsqueda y Conexión).
 
 Edita ``storage.locations`` como el resto de ajustes (se guarda la diferencia con los valores
 predeterminados; bloqueado si viene de config.json o del entorno). Los secretos no se muestran:
@@ -10,12 +14,12 @@ from __future__ import annotations
 from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template, request, url_for
 
 from ...clock import iso_from_ts
-from ...core import backends, locations as core
-from ...core.locations import explorer, modes as location_modes, space as location_space
+from ...core import backends, locations as core, server_folders
+from ...core.locations import explorer, modes as location_modes, page as location_page, space as location_space
 from ...core.security import PathError
 from ...i18n import _, _l, duration_since, format_duration, format_size, ngettext
-from ..context import get_db, maintenance_state, runtime, settings
-from ..forms import remembered
+from ..context import get_db, maintenance_state, request_memo, runtime, settings
+from ..forms import remembered, split_lines
 from ..guards import admin_required, audit_event, wants_json
 from ...text import sha256_hex
 from .. import search
@@ -55,42 +59,142 @@ def _status(loc: dict) -> dict:
             "mode": location_modes.views(settings()).get(loc["uid"])}
 
 
-def _render(loc: dict, original: str | None, status: int = 200, error: str | None = None):
+def _disk(allowed: list[str] | None = None) -> tuple[dict, dict]:
+    """El disco del servidor (core/server_folders): lo que hay en uso y dónde (``view``) y su resumen (``disk``).
+    ``allowed``: la lista que se enseña (tras un error, la escrita)."""
+    view = server_folders.overview_once(request_memo(), get_db(), settings(), allowed)
+    return view, server_folders.disk(view)
+
+
+def _shell() -> dict:
+    """Lo de toda la página (la banda, el menú, la lista de la izquierda): el disco del servidor, cada ubicación con
+    lo que se sabe de ella sin conectarse, las cifras y el tono de la banda."""
+    cfg = settings()
+    rows = [{"loc": loc, "where": core.describe(loc), "uses": core.uses(cfg, loc["uid"]), **_status(loc)}
+            for loc in _locations()]
+    counts = location_page.counts(rows, cfg, maintenance_state())
+    _view, disk = _disk()
+    return {"rows": rows, "counts": counts, "band": location_page.band(counts), "schemas": core.schemas(),
+            "disk": disk}
+
+
+TABS = ("summary", "space", "state", "explore", "search", "connection")     # las pestañas de la ficha (?ltab=)
+
+
+def _credential_context(cfg: dict, loc: dict, schema) -> dict:
+    """Las credenciales guardadas que puede elegir (core/credentials.offered: las de los tipos que acepta, sin
+    secretos), la elegida y las opciones que pondría una (core/locations.credential_options)."""
+    from ...core import credentials as saved_credentials  # noqa: PLC0415
+    offered = saved_credentials.offered(cfg, schema.credential_kinds)
+    chosen = next((c for c in offered if c["uid"] == loc.get("credential")), None)
+    return {"saved_credentials": offered, "chosen_credential": chosen,
+            "credential_options": core.credential_options(loc["type"])}
+
+
+def _render(loc: dict, original: str | None, status: int = 200, error: str | None = None, explore_rel: str | None = None):
+    """La ficha (lista y ficha: la pestaña Ubicaciones). Con ``explore_rel`` (o ``?ltab=explore``), con el explorador
+    ya dentro: es lo que se conecta a la ubicación; si no, su pestaña lo pide al abrirla."""
     title = (loc["label"] or loc["uid"]) if original else _("New storage location")
     stored = core.find(_locations(), original) if original else None
     schema = core.schema(loc["type"])
     has_secret = {name: bool(stored and stored.get(name)) for name in schema.secrets}
-    uses = core.uses(settings(), original) if original else []
+    cfg = settings()
+    uses = core.uses(cfg, original) if original else []
     cost = None
+    ctx = {}
     if original:
-        from ...core.finder import duplicates  # noqa: PLC0415
-        cost = duplicates.location_cost(get_db(), settings(), original)
+        from ...core.finder import duplicates, index as search_index  # noqa: PLC0415
+        from ...core import integrity  # noqa: PLC0415
+        cost = duplicates.location_cost(get_db(), cfg, original)
+        status_now = _status(stored)
+        space = status_now["space"]
+        indexed = search_index.location_overview(get_db(), cfg, original)
+        if indexed:
+            indexed.update(listed_ago=duration_since(indexed["listed_at"]) if indexed["listed_at"] else "",
+                           open_cases=integrity.open_in_places(get_db(), indexed["places"]))
+        user = next(((str(o.label), stored.get(o.name)) for o in schema.options
+                     if o.section == "credentials" and not o.secret and stored.get(o.name)), None)
+        ctx.update(status_now, chart=location_page.space_chart(maintenance_state(), original, space),
+                   state_history=location_page.state_history(get_db(), cfg, _shown(stored)), indexed=indexed,
+                   icons=location_page.ICONS, tones=location_page.TONES,
+                   uses_text=location_page.uses_text(uses), credential=user,
+                   search_text=location_page.SEARCH.get(stored.get("search") or "names"))
+        if explore_rel is None and request.args.get("ltab") == "explore":
+            explore_rel = _explore_rel(request.args.get("p", ""))
+        if explore_rel is not None:
+            ctx.update(explore=_explore(stored, explore_rel))
+    else:
+        ctx.update(space=location_space.view(loc, None))
+    ctx.update(_credential_context(cfg, loc, schema))
     return render_template("admin/locations/edit.html", loc=loc, schema=schema, original=original, title=title,
                            stamps=runtime().entity_stamps(get_db(), "locations", original) if original else None,
                            error=error, used_by=[u["label"] for u in uses], uses=uses,
                            search_cost={**cost, "bytes_text": format_size(cost["bytes"])} if cost else None,
-                           where=core.describe(loc) if original else "",
-                           **(_status(stored) if stored else {"space": location_space.view(loc, None)}),
-                           has_secret=has_secret, **_lock_context(stored)), status
+                           where=core.describe(loc) if original else "", search_engine=cfg["storage"].get("search_engine"),
+                           has_secret=has_secret, diagram=location_page.diagram_parts(schema),
+                           **ctx, **_shell(), **_lock_context(stored)), status
+
+
+DISK_TABS = ("summary", "allowed", "used", "explore")   # las pestañas del disco del servidor (?ltab=)
+
+
+# Las dos maneras de ver las permitidas (admin/allowed-folders.js las pinta y recuerda la elegida en el navegador)
+ALLOWED_VIEWS = (("table", "list", _l("Table")), ("tree", "branch", _l("Tree")))
+
+
+@bp.route("/server", methods=["GET", "POST"])
+@admin_required
+def disk():
+    """El disco del servidor, como una ubicación más (fija: no se crea ni se quita): Resumen (su espacio, sin conectar a
+    nada, y quién lo usa), Permitidas (``storage.allowed_folders``: en qué carpetas del disco puede haber carpetas
+    compartidas y personales, y las únicas que Examinar enseña en él) y En uso (cada carpeta de StorageWeb en el disco,
+    agrupada por la permitida que la contiene) y Explorar (solo lectura, dentro de las permitidas: ``?p=``). Guardar las
+    permitidas es un ajuste más (``settings-form``: borradores, Descartar, bloqueos de config.json)."""
+    error = error_field = None
+    status, allowed = 200, None
+    if request.method == "POST":
+        allowed = split_lines("allowed_folders")
+        draft, failure = save_partial(lambda: {"storage": {"allowed_folders": allowed}})
+        if failure is None:
+            audit_event("settings_updated", None, "allowed_folders")
+            flash(_("Allowed server folders saved."), "info")
+            return redirect(url_for("locations.disk", ltab="allowed"))
+        status, error, error_field = 400, str(failure), getattr(failure, "field", None) or "storage.allowed_folders"
+    view, summary = _disk(allowed if allowed is not None else settings()["storage"]["allowed_folders"])
+    info = {
+        # Lo que se sabe de cada permitida guardada (por la ruta tal como está en el ajuste)
+        "allowed": {g["path"]: {"shown": g["shown"], "exists": g["exists"], "network": g["network"],
+                                "free": format_size(g["free"]) if g["total"] else ""}
+                    for g in view["groups"] if g["path"]},
+        # Las carpetas de StorageWeb en el disco: con ellas cada vista dice qué queda dentro y qué fuera
+        "used": [{"path": r["shown"] or r["path"], "label": r["label"], "kind": r["kind"]} for r in view["rows"]],
+        "suggested": view["suggested"],
+        "disks": [{"name": d["name"], "free": format_size(d["free"]) if d["total"] else ""} for d in view["disks"]],
+    }
+    wanted = request.args.get("p", "") if request.method == "GET" else ""
+    explored = server_folders.explore(view, wanted)
+    if wanted and not explored["error"]:
+        audit_event("disk_browsed", explored["path"])
+    return render_template("admin/locations/disk.html", explored=explored, folders=view, folder_tabs=server_folders.tabs(view),
+                           allowed_info=info, allowed_views=ALLOWED_VIEWS, allowed_text="\n".join(allowed if allowed is not None else
+                                                                      settings()["storage"]["allowed_folders"]),
+                           allowed_lock=runtime().lock_of("storage.allowed_folders"),
+                           is_locked=lambda path: bool(runtime().lock_of(path)),
+                           error=error, error_field=error_field, original="server", **_shell(),
+                           **_lock_context()), status
 
 
 @bp.route("/")
 @admin_required
 def index():
-    cfg = settings()
-    rows = [{"loc": loc, "where": core.describe(loc), "uses": core.uses(cfg, loc["uid"]), **_status(loc)}
-            for loc in _locations()]
-    counts = {"total": len(rows), "used": sum(1 for r in rows if r["uses"]),
-              "failing": sum(1 for r in rows if r["test"] and not r["test"]["ok"]),
-              "untested": sum(1 for r in rows if not r["test"]),
-              **location_space.summary(cfg, maintenance_state()),
-              "paused": sum(1 for r in rows if r["mode"])}
-    view = remembered("view", "locations_view", LIST_VIEWS, "cards")
-    return render_template("admin/locations/index.html", rows=rows, counts=counts, schemas=core.schemas(), view=view,
-                           **_lock_context())
-
-
-LIST_VIEWS = ("cards", "rows", "grid")      # cómo se ve la lista de ubicaciones (admin/locations/_views.html)
+    """*Ahora*: las cifras, el espacio de cada ubicación, sus pruebas de cada día y lo que ha pasado, en el periodo
+    elegido (24 horas, 14 o 30 días; ``?period=``, se recuerda)."""
+    shell = _shell()
+    period = remembered("period", "locations_period", location_page.PERIODS, location_page.DEFAULT)
+    grid = location_page.test_grid(get_db(), settings(), shell["rows"], period) if shell["rows"] else None
+    story = location_page.story(get_db(), settings(), shell["rows"], period) if shell["rows"] else []
+    return render_template("admin/locations/index.html", period=period, periods=location_page.LABELS, grid=grid,
+                           story=story, icons=location_page.ICONS, tones=location_page.TONES, **shell, **_lock_context())
 
 
 def _store(original: str | None):
@@ -115,7 +219,7 @@ def _store(original: str | None):
     flash(_("Storage location «%(label)s» saved.", label=loc["label"] or loc["uid"]), "info")
     if request.form.get("then") == "test":
         return _test(loc["uid"])
-    return redirect(url_for("locations.index") + f"#loc-{loc['uid']}")
+    return redirect(url_for("locations.edit", uid=loc["uid"]))
 
 
 @bp.route("/new", methods=["GET", "POST"])
@@ -123,11 +227,15 @@ def _store(original: str | None):
 def new():
     if request.method == "POST":
         return _store(None)
-    if not request.args.get("type"):        # primero, de qué tipo (una rejilla con para qué sirve cada uno)
+    copied = core.find(_locations(), request.args.get("copy", "")) if request.args.get("copy") else None
+    if copied is not None:                  # Clonar: como esa, con la etiqueta de copia y sin sus secretos
+        return _render(core.clone(_locations(), copied), None)
+    if not request.args.get("type"):        # primero, de qué tipo (una tarjeta por tipo con lo que da cada uno)
         refused = _refuse_if_locked(None)
         if refused:
             return refused
-        return render_template("admin/locations/types.html", schemas=core.schemas(), **_lock_context())
+        return render_template("admin/locations/types.html", cards=core.type_cards(),
+                               chosen=request.args.get("pick") or "smb", **_lock_context())
     try:
         loc = core.blank(request.args.get("type", ""))
     except core.LocationError:
@@ -165,7 +273,7 @@ def _test(uid: str):
         return jsonify(ok=not error, message=message)
     flash(message, "error" if error else "info")
     if request.form.get("back") == "list":
-        return redirect(url_for("locations.index") + f"#loc-{uid}")
+        return redirect(url_for("locations.index"))
     return redirect(url_for("locations.edit", uid=uid))
 
 
@@ -202,7 +310,7 @@ def mode(uid: str):
         return jsonify(ok=ok, message=message)
     flash(message, "info" if ok else "error")
     if request.form.get("back") == "list":
-        return redirect(url_for("locations.index") + f"#loc-{uid}")
+        return redirect(url_for("locations.index"))
     return redirect(url_for("locations.edit", uid=uid))
 
 
@@ -236,6 +344,14 @@ def test_all():
 @admin_required
 def test(uid: str):
     return _test(uid)
+
+
+@bp.route("/address", methods=["POST"])
+@admin_required
+def address_draft():
+    """La dirección como queda con lo escrito (la pestaña Conexión la pide mientras se escribe, admin/location-page.js):
+    sin secretos y sin conectarse. JSON ``{address}``."""
+    return jsonify(address=core.address_of_form(request.form))
 
 
 @bp.route("/try", methods=["POST"])
@@ -296,11 +412,6 @@ def _explore_rel(raw: str) -> str:
         abort(404)
 
 
-def _came_from(args) -> dict:
-    """De dónde se abrió el explorador (``from=list``: la lista; si no, la ficha), para volver allí."""
-    return {"from": "list"} if args.get("from") == "list" else {}
-
-
 def row_id(rel: str) -> str:
     """El id de una fila del explorador (lo renuevan «Medir» y «Medir todo» sin recargar)."""
     return "ex-" + sha256_hex(rel)[:12]
@@ -311,16 +422,11 @@ def _crumbs(loc: dict, rel: str) -> list[tuple[str, str]]:
     return [(loc.get("label") or loc["uid"], "")] + [(part, "/".join(parts[:i + 1])) for i, part in enumerate(parts)]
 
 
-@bp.route("/<uid>/explore")
-@admin_required
-def explore(uid: str):
+def _explore(loc: dict, rel: str) -> dict:
     """Lo que hay en la ubicación: en la raíz, agrupado por para qué es (compartidas, personales, copias, sin usar);
     dentro de una carpeta, una tabla. Solo para ver; las personales, solo nombre y tamaño; borrar, solo lo que no usa
-    nadie (``POST /jobs`` orphan_delete). Se conecta al abrirla (es lo que se pide) y lo audita."""
-    loc = core.find(_locations(), uid)
-    if loc is None:
-        abort(404)
-    rel = _explore_rel(request.args.get("p", ""))
+    nadie (``POST /jobs`` orphan_delete). Se conecta (es lo que se pide) y lo audita. En la raíz, sus cifras: lo de
+    StorageWeb, las copias y lo que no usa nadie; cada carpeta medida, con su barra (``bar``: de la más grande)."""
     cfg, state = settings(), maintenance_state()
     data, error = None, None
     try:
@@ -338,26 +444,38 @@ def explore(uid: str):
         audit_event("location_browsed", _shown(loc), rel or "/")
     folders = [r for r in rows if r["is_dir"]]
     orphans = [r for r in folders if r["purpose"]["deletable"]]
-    plate = {"folders": len(folders), "ours": sum(1 for r in folders if r["purpose"]["kind"] not in ("orphan", "home_orphan")),
-             "orphans": len(orphans), "orphans_size": sum(r["size"]["used"] for r in orphans if r["size"]),
-             "space": location_space.view(loc, location_space.last(state).get(uid))}
-    return render_template("admin/locations/explore.html", loc=loc, rel=rel, rows=rows, error=error,
-                           came_from=_came_from(request.args).get("from", ""), keep=_came_from(request.args),
-                           groups=explorer.grouped(rows, homes) if not rel else None, plate=plate,
-                           home_base=data["map"].home_base if data else None,
-                           crumbs=_crumbs(loc, rel), where=core.describe(loc, rel),
-                           unmeasured=[r["rel"] for r in folders + homes if r["size"] is None])
+    figures = explorer.figures(rows, homes, data["map"].people) if data and not rel else None
+    largest = max((r["size"]["used"] for r in rows + homes if r["size"] and r["is_dir"]), default=0)
+    for row in rows + homes:
+        row["bar"] = round(row["size"]["used"] * 100 / largest) if largest and row["size"] and row["is_dir"] else None
+    return {"rel": rel, "rows": rows, "error": error, "figures": figures, "orphans": len(orphans),
+            "groups": explorer.grouped(rows, homes) if not rel else None,
+            "home_base": data["map"].home_base if data else None, "crumbs": _crumbs(loc, rel),
+            "where": core.describe(loc, rel), "unmeasured": [r["rel"] for r in folders + homes if r["size"] is None]}
+
+
+@bp.route("/<uid>/explore")
+@admin_required
+def explore(uid: str):
+    """La ficha con su pestaña Explorar abierta y el explorador dentro (``?p=``: una carpeta). La pestaña lo pide al
+    abrirla (``data-tab-load``); se conecta solo entonces."""
+    loc = core.find(_locations(), uid)
+    if loc is None:
+        abort(404)
+    return _render(loc, uid, explore_rel=_explore_rel(request.args.get("p", "")))
 
 
 @bp.route("/<uid>/explore/measure", methods=["POST"])
 @admin_required
 def explore_measure(uid: str):
-    """«Medir» una carpeta (``p``) o, con ``all``, las de la carpeta abierta que aún no tienen tamaño (acotado: lo que
-    no dé tiempo, en otra vuelta). Sin recargar: un aviso y se renuevan la fila o la lista."""
+    """«Medir» una carpeta (``p``) o las de la carpeta abierta que aún no tienen tamaño (``p_list``; acotado: lo que no
+    dé tiempo, en otra vuelta). Sin recargar: un aviso y se renueva el explorador."""
     loc = core.find(_locations(), uid)
     if loc is None:
         abort(404)
-    rels = [_explore_rel(r) for r in request.form.getlist("p") if r]
+    # Una (``p``) o varias: las de la carpeta abierta sin medir (``p_list``, una por línea: «Medir todo»)
+    asked = [*request.form.getlist("p"), *request.form.get("p_list", "").splitlines()]
+    rels = [_explore_rel(r) for r in asked if r.strip()]
     if not rels:
         abort(400)
     cfg = settings()
@@ -383,7 +501,7 @@ def explore_measure(uid: str):
     if wants_json():
         return jsonify(ok=ok, message=message)
     flash(message, "info" if ok else "error")
-    return redirect(url_for("locations.explore", uid=uid, p=request.form.get("back", ""), **_came_from(request.form)))
+    return redirect(url_for("locations.explore", uid=uid, p=request.form.get("back", ""), _anchor="loc-explore"))
 
 
 @bp.route("/<uid>/explore/delete", methods=["POST"])
@@ -398,7 +516,7 @@ def explore_delete(uid: str):
         flash(_("Deleting «%(name)s» in the background.", name=rel.rsplit("/", 1)[-1]), "info")
     except jobs.JobError as exc:
         flash(exc.message, "error")
-    return redirect(url_for("locations.explore", uid=uid, p=request.form.get("back", ""), **_came_from(request.form)))
+    return redirect(url_for("locations.explore", uid=uid, p=request.form.get("back", ""), _anchor="loc-explore"))
 
 
 @search.provider("location", _l("Storage locations"), order=40)

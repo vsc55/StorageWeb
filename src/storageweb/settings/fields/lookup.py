@@ -20,15 +20,19 @@ for _perm in PERMISSIONS:
 
 
 def item_path(path: str) -> tuple[str, str, str] | None:
-    """``(familia, uid, campo)`` de la ruta de un campo de un proveedor de una lista (``auth.oidc.providers.<uid>.<campo>``,
-    settings/items.py), o ``None``."""
+    """``(familia, uid, campo)`` de la ruta de un campo de un elemento de una lista por uid
+    (``auth.oidc.providers.<uid>.<campo>``, ``security.credentials.<uid>.<campo>``; settings/items.py), o ``None``."""
     from .. import items  # noqa: PLC0415 (items → auth_methods → fields)
     for listed in items.lists():
         if path.startswith(listed + "."):
             key, _sep, name = path[len(listed) + 1:].partition(".")
             if key and name and "." not in name:
-                return listed.split(".")[1], key, name
+                return items.family(listed), key, name
     return None
+
+
+def _in_list(path: str) -> bool:
+    return path.startswith(("auth.", "security.credentials."))
 
 
 def field(path: str) -> Field | None:
@@ -36,7 +40,7 @@ def field(path: str) -> Field | None:
         return FIELDS[path]
     if path.startswith("storage.shares"):
         return FIELDS["storage.shares"]
-    found = item_path(path) if path.startswith("auth.") else None
+    found = item_path(path) if _in_list(path) else None
     if found:
         from ..auth_methods import item_doc  # noqa: PLC0415
         return item_doc(found[0], found[2])
@@ -67,11 +71,11 @@ def is_secret(path: str) -> bool:
     proveedor de una lista (su ``item_secrets``: ``auth.oidc.providers.<uid>.client_secret``)."""
     if path in SECRET_PATHS:
         return True
-    found = item_path(path) if path.startswith("auth.") else None
+    found = item_path(path) if _in_list(path) else None
     if found:
-        from ..auth_methods import get  # noqa: PLC0415
-        conf = get(found[0])
-        return bool(conf and found[2] in conf.item_secrets)
+        from .. import items  # noqa: PLC0415
+        listed = path[:path.index("." + found[1] + ".")]
+        return found[2] in items.secrets(listed)
     return False
 
 

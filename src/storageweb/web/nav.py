@@ -119,6 +119,10 @@ ZONES: tuple[Zone, ...] = (
                   also=("settings.entra_*",), words="inicio sesión login entra microsoft pam sso secreto secret"),
         _settings("passwords", _l("Passwords"), hint=_l("Length, kinds of characters and rejected passwords"),
                   words="contraseñas reglas longitud mayúsculas comunes prohibidas filtradas pwned lista password policy"),
+        Page("credentials", _l("Credentials"), "credentials.index",
+             hint=_l("Users, passwords and keys saved once and used in several places"), also=("credentials.*",),
+             words="credenciales credencial almacén vault contraseña clave secreto cuenta de servicio usuario ssh "
+                   "access key azure rotar caducar credentials secret"),
         _settings("security", _l("Blocking"), hint=_l("Failed sign-ins, blocked addresses and the allow list"),
                   words="bloqueo bloqueos intentos fallidos contraseña ip automático lockout bloqueadas desbloquear "
                         "ban unban lista permitidas allow"),
@@ -143,12 +147,10 @@ ZONES: tuple[Zone, ...] = (
                         "por página explorador columnas carpetas grandes recientes ocultos appearance theme"),
         _settings("network", _l("Network and HTTPS"), hint=_l("Public address, reverse proxy and HTTPS"),
                   words="red https proxy fqdn dominio url pública public certificate"),
-        Page("locations", _l("Storage locations"), "locations.index",
-             hint=_l("External storage for the folders, without mounting it"), also=("locations.*",),
-             words="almacenamiento externo remoto ubicaciones s3 minio bucket smb cifs samba nas storage remote"),
-        _settings("server_folders", _l("Server folders"),
-                  hint=_l("Folders of the server disk that shared and personal folders can use"),
-                  words="carpetas servidor disco permitidas base raíz restringir límite examinar allowed folders disk"),
+        Page("locations", _l("Storage"), "locations.index",
+             hint=_l("Where the folders live: the disk of this server and external storage"), also=("locations.*",),
+             words="almacenamiento externo remoto ubicaciones s3 minio bucket smb cifs samba nas storage remote "
+                   "disco servidor carpetas permitidas base raíz restringir examinar allowed folders disk"),
         _settings("files", _l("Files"), hint=_l("Largest file, hidden for everyone, unfinished uploads and live updates"),
                   words="archivos ocultos hidden tamaño máximo subidas al día cambios files"),
         _settings("search", _l("Finder"), hint=_l("How the Search page searches: at the moment or with an index"),
@@ -194,6 +196,7 @@ HELP = {
     "integrity": "administracion/seguridad/integridad.md",
     "auth": "administracion/seguridad/inicio-sesion.md",
     "passwords": "administracion/seguridad/contrasenas.md",
+    "credentials": "administracion/seguridad/credenciales.md",
     "security": "administracion/seguridad/intentos.md",
     "clients": "administracion/seguridad/aplicaciones.md",
     "vscode": "administracion/seguridad/vscode.md",
@@ -202,7 +205,6 @@ HELP = {
     "appearance": "administracion/sistema/apariencia.md",
     "network": "instalacion/https.md",
     "locations": "administracion/sistema/ubicaciones.md",
-    "server_folders": "administracion/sistema/carpetas-del-servidor.md",
     "files": "administracion/sistema/archivos.md",
     "search": "administracion/sistema/buscador.md",
     "trash": "administracion/sistema/papelera.md",
@@ -235,9 +237,9 @@ KIND_CHIPS = {"info": (_l("Read only"), "eye")}
 PAGE_ICONS = {"users": "user", "groups": "users", "folders": "share", "matrix": "grid", "permissions": "lock",
               "locations": "nas",
               "sessions": "clock", "sharing": "link", "storage": "home", "quotas": "gauge",
-              "security_status": "shield", "vulnerabilities": "alert", "integrity": "fingerprint", "auth": "login", "passwords": "key",
+              "security_status": "shield", "vulnerabilities": "alert", "integrity": "fingerprint", "auth": "login", "passwords": "key", "credentials": "vault",
               "security": "ban", "clients": "monitor", "vscode": "vscode", "audit": "audit", "general": "settings",
-              "appearance": "eye", "network": "globe", "server_folders": "server", "files": "folder", "search": "search", "trash": "delete",
+              "appearance": "eye", "network": "globe", "files": "folder", "search": "search", "trash": "delete",
               "preview": "file", "backups": "restore", "maintenance": "wrench", "monitoring": "trend",
               "notifications": "bell", "system": "info"}
 
@@ -245,7 +247,7 @@ PAGE_ICONS = {"users": "user", "groups": "users", "folders": "share", "matrix": 
 SHORT_LABELS = {"sessions": _l("Sessions"), "folders": _l("Folders"), "matrix": _l("Matrix"), "sharing": _l("Links"),
                 "storage": _l("Personal"), "security_status": _l("Status"), "vulnerabilities": _l("Vulns."),
                 "auth": _l("Log-in"), "network": _l("Network"),
-                "locations": _l("Locations"), "server_folders": _l("On the server"), "preview": _l("Preview"),
+                "locations": _l("Storage"), "preview": _l("Preview"),
                 "backups": _l("Copies"), "system": _l("Info")}
 
 # Hasta cuántas letras cabe un nombre en una línea del menú de la zona (220 px) con un número o un candado al lado:

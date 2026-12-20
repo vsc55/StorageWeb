@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 
 import pytest
 
@@ -107,22 +108,22 @@ def test_the_picker_lists_only_inside(tmp_path):
 def test_the_page_and_the_route(make_app, tmp_path):
     app = make_app()
     client, _ = signed_in(app, "jefa", role="admin", csrf_url=None)
-    data = settings_form(client, "server_folders")
+    data = page_form(client, "/admin/storage/server")
     # Lo que queda fuera se ve antes de guardar, y no deja guardar una lista que deja fuera las personales
-    page = visible(client.get("/admin/settings/server_folders").get_data(as_text=True))
+    page = visible(client.get("/admin/storage/server").get_data(as_text=True))
     assert "Carpetas personales" in page and "Sin restricción" in page
     data["allowed_folders"] = [str(tmp_path / "otra")]
-    response = client.post("/admin/settings/server_folders", data=data)
+    response = client.post("/admin/storage/server", data=data)
     assert response.status_code == 400 and "fuera de las carpetas del servidor permitidas" in \
         response.get_data(as_text=True)
     data["allowed_folders"] = [f"{tmp_path / 'data'}\n{tmp_path / 'datos'}"]
-    assert client.post("/admin/settings/server_folders", data=data).status_code == 302
+    assert client.post("/admin/storage/server", data=data).status_code == 302
     with app.app_context():
         assert settings()["storage"]["allowed_folders"] == [str(tmp_path / "data"), str(tmp_path / "datos")]
-    page = client.get("/admin/settings/server_folders").get_data(as_text=True)
+    page = client.get("/admin/storage/server").get_data(as_text=True)
     # En uso, agrupadas por la carpeta permitida que las contiene (la de datos tiene las personales; la otra, nada)
     assert f"<code>{tmp_path / 'data'}</code>" in page and "sin usar" in page and "Dentro de las permitidas" in page
-    assert 'data-tab-state="ok" data-tab-note="2 carpetas · 1 sin usar"' in page
+    assert 'data-tab-state="ok" data-tab-state-text="2 carpetas · 1 sin usar"' in page
     assert "data-allow-all" not in page                                     # con lista, no se propone ninguna
     # Una carpeta compartida nueva fuera
     (tmp_path / "fuera").mkdir()
@@ -157,9 +158,9 @@ def test_locked_from_config_json(write_config, tmp_path):
     path = write_config({"storage": {"allowed_folders": [str(tmp_path / "data")]}})
     app = create_app(str(path))
     client, _ = signed_in(app, "jefa", role="admin", csrf_url=None)
-    html = client.get("/admin/settings/server_folders").get_data(as_text=True)
+    html = client.get("/admin/storage/server").get_data(as_text=True)
     assert 'name="allowed_folders" rows="5" class="mono" spellcheck="false"' not in html or "disabled" in html
-    data = settings_form(client, "server_folders")
+    data = page_form(client, "/admin/storage/server")
     assert "allowed_folders" not in data                                      # bloqueado: el navegador no lo envía
     assert json.loads(path.read_text(encoding="utf-8"))["storage"]["allowed_folders"]
 
@@ -214,9 +215,9 @@ def test_without_a_list_it_offers_the_ones_in_use(make_app, tmp_path):
     app = make_app({"storage": {"shares": [{"name": "obra", "path": str(tmp_path / "obra"), "users": ["*"]}]}})
     (tmp_path / "obra").mkdir()
     client, _ = signed_in(app, "jefa", role="admin", csrf_url=None)
-    page = client.get("/admin/settings/server_folders").get_data(as_text=True)
-    assert 'data-tab-state="warn" data-tab-note="Sin restricción"' in page
-    assert "Permitir solo las que están en uso" in page and "data-allow-all=" in page
+    page = client.get("/admin/storage/server").get_data(as_text=True)
+    assert 'data-tab-state="warn" data-tab-state-text="Sin restricción"' in page
+    assert "Permitir solo las 2 que están en uso" in page and "data-allow-all=" in page
     with app.app_context():
         view = server_folders.overview(get_db(), settings())
     assert view["unrestricted"] and str(tmp_path / "obra") in view["suggested"]
@@ -237,13 +238,15 @@ def test_the_ones_outside_are_said_and_can_be_allowed(make_app, tmp_path):
         get_db().execute("UPDATE users SET home_path = ? WHERE username = 'ana'", (str(tmp_path / "fuera"),))
         get_db().commit()
     client, _ = signed_in(app, "jefa", role="admin", csrf_url=None)
-    page = client.get("/admin/settings/server_folders").get_data(as_text=True)
-    assert "Fuera de las permitidas" in page and f'data-allow-one="{tmp_path / "fuera"}"' in page
+    page = client.get("/admin/storage/server").get_data(as_text=True)
+    assert "Fuera de las permitidas" in page
+    # Las vistas de Permitidas (allowed-folders.js) la ponen fuera, con su «Permitir»: les llega entre las que se usan
+    used = json.loads(re.search(r'id="allowed-info">(.*?)</script>', page).group(1))["used"]
+    assert str(tmp_path / "fuera") in [u["path"] for u in used]
     assert "no existe" in page                                               # la compartida que ya no está
-    import re
-    assert re.findall(r'data-tab-state="(\w+)" data-tab-note="([^"]*)"', page)[1] == ("err", "1 fuera · 1 con problemas")
+    assert re.findall(r'data-tab-key="used" data-tab-state="(\w+)" data-tab-state-text="([^"]*)"', page)[0] == ("err", "1 fuera · 1 con problemas")
     # Examinar para añadir una permitida recorre todo el disco (no solo dentro de las permitidas)
-    h = {"X-CSRF-Token": settings_form(client, "server_folders")["_csrf"][0]}
+    h = {"X-CSRF-Token": page_form(client, "/admin/storage/server")["_csrf"][0]}
     got = client.get(f"/admin/browse?scope=allowed&path={tmp_path}", headers=h).get_json()
     assert not got["error"] and "fuera" in [e["name"] for e in got["entries"]]
 
@@ -253,7 +256,7 @@ def test_browsing_the_whole_disk_needs_an_editable_list(write_config, tmp_path):
     path = write_config({"storage": {"allowed_folders": [str(tmp_path / "data")]}})
     app = create_app(str(path))
     client, _ = signed_in(app, "jefa", role="admin", csrf_url=None)
-    h = {"X-CSRF-Token": settings_form(client, "server_folders").get("_csrf", [""])[0]}
+    h = {"X-CSRF-Token": page_form(client, "/admin/storage/server").get("_csrf", [""])[0]}
     assert client.get(f"/admin/browse?scope=allowed&path={tmp_path}", headers=h).status_code == 403
 
 
@@ -261,3 +264,34 @@ def test_the_suggestion_keeps_only_the_outermost(tmp_path):
     rows = [{"shown": str(tmp_path / "a")}, {"shown": str(tmp_path / "a" / "b")}, {"shown": str(tmp_path / "c")},
             {"shown": str(tmp_path / "a")}]
     assert server_folders.suggest(rows) == [str(tmp_path / "a"), str(tmp_path / "c")]
+
+
+def test_the_old_page_goes_to_the_server_disk(make_app):
+    # «Carpetas del servidor» es ahora el disco del servidor en Sistema → Almacenamiento, pestaña Permitidas
+    app = make_app()
+    client, _ = signed_in(app, "jefa", role="admin", csrf_url=None)
+    r = client.get("/admin/settings/server_folders")
+    assert r.status_code == 302 and r.headers["Location"].endswith("/admin/storage/server?ltab=allowed")
+    page = client.get("/admin/storage/").get_data(as_text=True)
+    assert 'id="loc-server"' in page and "Disco del servidor" in page
+
+
+def test_exploring_the_server_disk(make_app, tmp_path):
+    # Explorar: solo dentro de las permitidas, sin salir (ni por una ruta fuera ni por una de red)
+    (tmp_path / "data" / "shared" / "obra").mkdir(parents=True)
+    (tmp_path / "data" / "shared" / "nota.txt").write_text("hola", encoding="utf-8")
+    (tmp_path / "fuera").mkdir()
+    app = make_app({"storage": {"allowed_folders": [str(tmp_path / "data")],
+                                "shares": [{"name": "obra", "path": str(tmp_path / "data" / "shared" / "obra"),
+                                            "users": ["*"]}]}})
+    client, _ = signed_in(app, "jefa", role="admin", csrf_url=None)
+    top = client.get("/admin/storage/server?ltab=explore").get_data(as_text=True)
+    assert f"<code>{tmp_path / 'data'}</code>" in top
+    page = visible(client.get(f"/admin/storage/server?ltab=explore&p={tmp_path / 'data' / 'shared'}").get_data(as_text=True))
+    assert "carpeta compartida «obra»" in page and "nota.txt" in page
+    page = visible(client.get(f"/admin/storage/server?ltab=explore&p={tmp_path / 'data'}").get_data(as_text=True))
+    assert "contiene 1 carpeta de StorageWeb" in page
+    page = visible(client.get(f"/admin/storage/server?ltab=explore&p={tmp_path / 'fuera'}").get_data(as_text=True))
+    assert "fuera de las que se pueden explorar" in page
+    page = visible(client.get("/admin/storage/server?ltab=explore&p=\\\\nas\\datos").get_data(as_text=True))
+    assert "ruta de red no se abre" in page

@@ -31,7 +31,7 @@
       </div>
 
       {# Microsoft 365 con una aplicación #}
-      <div class="notify-group notify-only-graph-app">
+      <div class="notify-group notify-only-graph-app" data-cred-scope>
         <p class="notify-group-title"><span>{{ _("Application of Entra ID") }}</span></p>
         <div class="form-grid">
           <label class="{{ err_class('notifications.email.graph_tenant') }}"><span class="label-row">{{ _("Tenant ID") }} {{ origin('notifications.email.graph_tenant') }}</span>
@@ -40,10 +40,17 @@
           <label class="{{ err_class('notifications.email.graph_client_id') }}"><span class="label-row">{{ _("Application (client) ID") }} {{ origin('notifications.email.graph_client_id') }}</span>
             <input{{ lock('notifications.email.graph_client_id') }} type="text" name="email_graph_client_id" value="{{ nt.email.graph_client_id }}" class="mono" placeholder="00000000-0000-0000-0000-000000000000" autocomplete="off">
             {{ field_error('notifications.email.graph_client_id') }}</label>
+          {# El secreto: de una credencial guardada de esta aplicación (Seguridad → Credenciales) o escrito aquí #}
+          <div class="span2 stack">
+            <span class="label-row">{{ _("The secret") }} {{ origin('notifications.email.graph_credential') }}</span>
+            {{ credential_choice('email_graph_mode', 'email_graph_credential', m365_credentials, nt.email.graph_credential, 'm365:m365', ' disabled' if is_locked('notifications.email.graph_credential') else '', kind='app_secret') }}
+          </div>
+          <fieldset class="plain-fieldset span2" data-cred-part="here"{% if nt.email.graph_credential %} disabled{% endif %}>
           <label class="{{ err_class('notifications.email.graph_client_secret') }}"><span class="label-row">{{ _("Client secret") }} {{ origin('notifications.email.graph_client_secret') }}</span>
             <input{{ lock('notifications.email.graph_client_secret') }} type="password" name="email_graph_client_secret" autocomplete="new-password"
                    placeholder="{{ _('•••••••• (configured, leave empty to keep it)') if notify_secret_set.graph_client_secret else _('Not configured') }}">
             {{ field_error('notifications.email.graph_client_secret') }}</label>
+          </fieldset>
           {# Junto al secreto: cuándo avisar de que caduca (como en el inicio de sesión) y cuánto duran los nuevos #}
           <label class="{{ err_class('notifications.email.graph_secret_warn_days') }}"><span class="label-row">{{ _("Warn before the secret expires (days)") }} {{ origin('notifications.email.graph_secret_warn_days') }}</span>
             <input{{ lock('notifications.email.graph_secret_warn_days') }} type="number" name="email_graph_secret_warn_days" value="{{ nt.email.graph_secret_warn_days }}" min="1" max="365">
@@ -114,7 +121,7 @@
       </div>
 
       {# SMTP #}
-      <div class="notify-group notify-only-smtp">
+      <div class="notify-group notify-only-smtp" data-cred-scope>
         <p class="notify-group-title"><span>{{ _("SMTP server") }}</span></p>
         <div class="form-grid">
           <label class="{{ err_class('notifications.email.host') }}"><span class="label-row">{{ _("SMTP server") }} {{ origin('notifications.email.host') }}</span>
@@ -125,6 +132,12 @@
               {% for key, port in smtp_security %}
               <option value="{{ key }}" {% if nt.email.security == key %}selected{% endif %}>{{ {'starttls': 'STARTTLS', 'tls': 'TLS', 'none': _('None (not encrypted)')}[key] }} · {{ port }}</option>{% endfor %}
             </select>{{ field_error('notifications.email.security') }}</label>
+          {# Con qué entra: una credencial guardada (Seguridad → Credenciales) o el usuario y la contraseña de aquí #}
+          <div class="span2 stack">
+            <span class="label-row">{{ _("What it enters with") }} {{ origin('notifications.email.credential') }}</span>
+            {{ credential_choice('email_cred_mode', 'email_credential', smtp_credentials, nt.email.credential, 'smtp:smtp', ' disabled' if is_locked('notifications.email.credential') else '') }}
+          </div>
+          <fieldset class="plain-fieldset form-grid span2" data-cred-part="here"{% if nt.email.credential %} disabled{% endif %}>
           <label class="{{ err_class('notifications.email.username') }}"><span class="label-row">{{ _("SMTP user") }} {{ origin('notifications.email.username') }}</span>
             <input{{ lock('notifications.email.username') }} type="text" name="email_username" value="{{ nt.email.username }}" autocomplete="off">
             <small class="muted">{{ _("Empty = without signing in (a relay that accepts this server).") }}</small>
@@ -133,6 +146,7 @@
             <input{{ lock('notifications.email.password') }} type="password" name="email_password" autocomplete="new-password"
                    placeholder="{{ _('•••••••• (configured, leave empty to keep it)') if notify_secret_set.email_password else _('Not configured') }}">
             {{ field_error('notifications.email.password') }}</label>
+          </fieldset>
           <label class="{{ err_class('notifications.email.port') }}"><span class="label-row">{{ _("Port") }} {{ origin('notifications.email.port') }}</span>
             <input{{ lock('notifications.email.port') }} type="number" name="email_port" value="{{ nt.email.port }}" min="1" max="65535">
             {{ field_error('notifications.email.port') }}</label>

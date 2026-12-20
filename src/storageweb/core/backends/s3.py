@@ -40,6 +40,7 @@ def etag_hash(etag: str) -> dict:
 class S3Backend(ObjectStoreBackend):
     kind = "s3"
     schema = LocationSchema(
+        credential_kinds=("access_key",),
         kind="s3",
         label=_l("S3 (Amazon, MinIO, Wasabi, Backblaze…)"),
         short_label="S3",

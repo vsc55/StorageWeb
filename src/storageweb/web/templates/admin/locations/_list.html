@@ -1,0 +1,27 @@
+{# Sistema → Almacenamiento: todas las ubicaciones, colgando de «Ubicaciones» en las pestañas de la izquierda
+   (_base.html, en Ahora y en la ficha), como subpestañas (.tab.is-sub, css/admin/05-pestanas.css): su
+   nombre, su punto de estado (conecta, falla, sin probar, en pausa: .tab-state) y debajo su tipo con lo usado o su
+   estado; la abierta, marcada. Con más de ocho, «Buscar una ubicación…» encima (admin/location-page.js). Se renueva
+   sola (con #loc-nav, _base.html) al probar o cambiar el estado #}
+{% from "admin/_page.html" import origin_badge with context %}
+<div class="loc-sub" id="loc-list">
+  {# El disco de este servidor: siempre el primero (no se crea ni se quita); su punto, el de sus carpetas permitidas #}
+  {% set disk_on = request.endpoint == 'locations.disk' %}
+  <a class="tab is-sub{% if disk_on %} active{% endif %}" id="loc-server" href="{{ url_for('locations.disk') }}"{% if disk_on %} aria-current="page"{% endif %} data-label="{{ _('Server disk') }}">
+    <span class="tab-state {{ disk.dot }}" aria-hidden="true"></span>{{ _("Server disk") }}
+    <span class="tab-note">{{ _("this server") }}{% if disk.percent is not none %} · {{ disk.percent }} %{% endif %}</span></a>
+  {% if rows or original is defined and original != 'server' %}<span class="loc-sub-sep" aria-hidden="true"></span>{% endif %}
+  {% if rows|length > 8 %}<input type="search" class="loc-sub-search" placeholder="{{ _('Search for a location…') }}" aria-label="{{ _('Search for a location') }}" data-loc-filter>{% endif %}
+  {% for r in rows %}
+  {% set state = r.mode.mode if r.mode else ('bad' if r.test and not r.test.ok else ('ok' if r.test else 'none')) %}
+  {% set state_text = r.mode.label if r.mode else (_('Fails') if state == 'bad' else (_('Connects') if state == 'ok' else _('Not tested'))) %}
+  {% set dot = {'ok': 'is-ok', 'bad': 'is-err', 'maintenance': 'is-warn', 'read_only': 'is-info'}.get(state, '') %}
+  <a class="tab is-sub{% if r.loc.uid == original %} active{% endif %}" id="loc-{{ r.loc.uid }}" data-fold="{{ (r.loc.label or r.loc.uid)|lower }} {{ r.where|lower }}" href="{{ url_for('locations.edit', uid=r.loc.uid) }}"{% if r.loc.uid == original %} aria-current="page"{% endif %} title="{{ r.loc.description ~ ' · ' if r.loc.description else '' }}{{ r.where }}" data-label="{{ r.loc.label or r.loc.uid }}">
+    <span class="tab-state {{ dot }}" aria-hidden="true"></span>{{ r.loc.label or r.loc.uid }}{% if r.loc.origin in ('file', 'env') %} {{ origin_badge(r.loc.origin) }}{% endif %}<span class="sr-only"> · {{ state_text }}</span>
+    <span class="tab-note">{{ location_type(r.loc.type).short_label }} · {% if state == 'maintenance' %}{{ _("maint.") }}{% elif state == 'read_only' %}{{ r.mode.label|lower }}{% elif r.space.state == 'ok' %}{{ r.space.percent }} %{% elif r.space.state == 'unlimited' %}{{ _("no limit") }}{% else %}{{ state_text|lower }}{% endif %}</span></a>
+  {% endfor %}
+  {% if original is defined and original is none and request.endpoint != 'locations.disk' %}
+  <span class="tab is-sub active" aria-current="page">{{ _("New storage location") }}<span class="tab-note">{{ schema.short_label }}</span></span>
+  {% endif %}
+  <p class="muted small loc-sub-none" hidden>{{ _("No location matches.") }}</p>
+</div>

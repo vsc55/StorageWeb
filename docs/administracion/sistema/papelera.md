@@ -35,7 +35,9 @@ Una **carpeta sustituida** sí (ver el aviso de abajo).
 ## La página
 
 *Sistema → Papelera* tiene arriba una banda que dice cómo está en una línea: si está encendida y cuánto se conserva, lo
-que hay, las papeleras cerca de su límite y si solo la ven los administradores (en naranja: nadie más puede restaurar).
+que hay, las papeleras cerca de su límite y si solo la ven los administradores (en naranja: nadie más puede
+restaurar). Las dos cosas llegan también al menú de *Sistema* (*Papelera*, con su punto) y al
+[Resumen](../index.md): cerca del límite, como aviso; solo los administradores, como informativo.
 Debajo, cuatro pestañas.
 
 ![Sistema → Papelera](../../img/admin/papelera.webp)

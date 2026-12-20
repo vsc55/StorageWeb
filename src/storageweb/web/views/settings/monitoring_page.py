@@ -11,7 +11,6 @@ import secrets
 from flask import Response, abort, g, request, session
 
 from .... import metrics
-from ....clock import parse_iso, utcnow
 from ....core import monitoring, periods
 from ....core.monitoring import catalog, reads, recipes
 from ....i18n import _, _l
@@ -36,7 +35,7 @@ WAYS = (("local", _l("Only this server"), _l("Neither a token nor networks. For 
         ("token", _l("With a token"), _l("From anywhere, if it sends it.")),
         ("networks", _l("From some networks"), _l("Without a token, only from those addresses.")))
 ON = {"local": {"local"}, "token": {"token"}, "networks": {"networks"}, "token_or_networks": {"token", "networks"}}
-SILENT_MINUTES = 30                     # publicadas y sin lecturas desde hace más: la banda avisa
+SILENT_MINUTES = reads.SILENT_MINUTES   # publicadas y sin lecturas desde hace más: la banda avisa
 
 
 def context(cfg: dict) -> dict:
@@ -78,7 +77,7 @@ def _band(cfg: dict, now: dict) -> dict:
         return {"tone": "off", "state": "off", "last": last}
     if last is None:
         return {"tone": "info", "state": "never", "last": None}
-    quiet = (utcnow() - parse_iso(last["last_at"])).total_seconds() > SILENT_MINUTES * 60
+    quiet = reads.silent(last)
     return {"tone": "warn" if quiet else "ok", "state": "quiet" if quiet else "read", "last": last}
 
 

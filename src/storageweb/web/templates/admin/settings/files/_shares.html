@@ -29,7 +29,7 @@
           {%- else %}<span class="badge">{{ _("not checked") }}</span>{% endif %}</td>
         <td class="{{ 'muted' if s.state in ('exists', 'remote', 'network') }}">
           {%- if s.state == 'missing' %}{{ _("it will be created empty when someone enters") if st.create_shares else _("not available for anyone until someone creates it") }}
-          {%- elif s.state == 'not_allowed' %}{{ _("outside the allowed server folders: nobody can enter") }} <a href="{{ url_for('settings.section', name='server_folders') }}">→</a>
+          {%- elif s.state == 'not_allowed' %}{{ _("outside the allowed server folders: nobody can enter") }} <a href="{{ url_for('locations.disk', ltab='allowed') }}">→</a>
           {%- elif s.state == 'remote' %}{{ _("in a location: seen when it is tested in External storage") }}
           {%- elif s.state == 'network' %}{{ _("a network path: the server does not connect just to look") }}
           {%- else %}—{% endif %}</td>

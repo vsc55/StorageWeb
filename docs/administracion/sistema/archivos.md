@@ -54,7 +54,7 @@ Los patrones de un nombre (`*.tmp`, `.git/`) ocultan en cualquier sitio. Los que
 
 - **Crear las carpetas compartidas si no existen** (`storage.create_shares`): al entrar alguien en una carpeta compartida cuya carpeta no está, se crea vacía. Apagado, sale *No disponible* hasta que alguien la cree en el servidor (y la pestaña lleva un aviso si falta alguna).
 
-Debajo, **Cómo están ahora**: cada carpeta compartida con dónde está y si existe. Solo se comprueban las del disco del servidor, que es inmediato; las de una [ubicación](ubicaciones.md) no se conectan al abrir la página (se ve al probarla), una ruta de red no se toca solo para mirarla, y una fuera de las [carpetas permitidas](carpetas-del-servidor.md) sale como *no permitida*: nadie puede entrar.
+Debajo, **Cómo están ahora**: cada carpeta compartida con dónde está y si existe. Solo se comprueban las del disco del servidor, que es inmediato; las de una [ubicación](ubicaciones.md) no se conectan al abrir la página (se ve al probarla), una ruta de red no se toca solo para mirarla, y una fuera de las [carpetas permitidas](ubicaciones.md#carpetas-permitidas) sale como *no permitida*: nadie puede entrar.
 
 ## Al día
 

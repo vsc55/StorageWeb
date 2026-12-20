@@ -870,9 +870,15 @@
         return (" " + (p.getAttribute("data-tab-anchors") || "") + " ").indexOf(" " + id + " ") >= 0;
       }) : -1;
     };
-    // Primero la que tiene un error; luego la del campo al que lleva el buscador; luego la que estaba abierta
+    // La que dice la dirección (data-tab-param: un enlace a la pestaña Explorar de una ubicación, F5)
+    var byParam = function () {
+      var key = param ? new URL(location.href).searchParams.get(param) : null;
+      return key ? panels.findIndex(function (p) { return p.getAttribute("data-tab-key") === key; }) : -1;
+    };
+    // Primero la que tiene un error; luego la del campo al que lleva el buscador; luego la de la dirección; luego la
+    // que estaba abierta
     var hashed = byHash();
-    var start = withError >= 0 ? withError : hashed;
+    var start = withError >= 0 ? withError : hashed >= 0 ? hashed : byParam();
     if (start < 0) {
       var kept = remembered();
       // Sin nada recordado, la marcada como de serie (data-tab-default: Vulnerabilidades abre en «Bibliotecas») o la primera

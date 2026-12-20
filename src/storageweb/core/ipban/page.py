@@ -8,7 +8,7 @@ import ipaddress
 from datetime import datetime, timedelta
 from sqlite3 import Connection
 
-from .. import audit
+from .. import alerts, audit
 from ...i18n import _, _l, format_duration, format_number, ngettext
 from ...clock import iso_ago, local_days, local_today, now_iso, parse_iso, tz_offset, utcnow, zone_of
 
@@ -257,9 +257,7 @@ def activity(conn: Connection, cfg: dict, period: str = "24h") -> dict:
                         "shared": people_in.get(row["ip"], 0) if people_in.get(row["ip"], 0) >= need else 0})
     # ¿Un proxy sin configurar? Casi todos los fallos (con bastantes) desde una sola dirección de este equipo o de una
     # red privada: StorageWeb ve la del proxy, no la de quien entra (Red y HTTPS: proxies de confianza)
-    total = sum(row["n"] for row in ips)
-    proxy = (ips[0]["ip"] if ips and total >= 20 and ips[0]["n"] >= total * 0.8
-             and _origin(conn, ips[0]["ip"]) in ("local", "private") else None)
+    proxy = suspect_proxy(conn, ips)
     accounts = []
     names = audit.failures_by_account(conn, since)
     known = people.by_usernames(conn, [row["username"] for row in names])     # una consulta para todos
@@ -280,6 +278,70 @@ def activity(conn: Connection, cfg: dict, period: str = "24h") -> dict:
             "bans": len(bans), "automatic": sum(1 for r in bans if r["automatic"]),
             "pending": sum(1 for r in bans if pending_review(r)),
             "allows": len(allow_rules), "ban_rules": ban_rules, "allow_rules": allow_rules}
+
+
+def suspect_proxy(conn: Connection, ips: list) -> str | None:
+    """La dirección de un proxy sin configurar, si lo parece: casi todos los fallos (con bastantes) de ``ips`` (los de
+    ``audit.failures_by_ip``, el que más primero) desde una sola dirección de este equipo o de una red privada."""
+    total = sum(row["n"] for row in ips)
+    return (ips[0]["ip"] if ips and total >= 20 and ips[0]["n"] >= total * 0.8
+            and _origin(conn, ips[0]["ip"]) in ("local", "private") else None)
+
+
+NOTIFY_EVENTS = ("ip_banned", "account_locked")   # los avisos de la página (su pestaña Avisos)
+
+
+@alerts.source("blocking", order=63)
+def _alerts(ctx: alerts.Context) -> list[dict]:
+    """Lo que pone en naranja *Seguridad → Bloqueos* (su banda o una pestaña), cada cosa en un aviso informativo con
+    punto: el bloqueo automático apagado, un proxy que parece sin configurar (los fallos de 24 horas), bloqueos
+    automáticos por revisar, cuentas bloqueadas o frenadas ahora y que sus avisos no le lleguen a nadie. Solo lee la
+    base de datos y los ajustes."""
+    import sqlite3  # noqa: PLC0415
+
+    from .. import notify, people  # noqa: PLC0415 (solo para los avisos: no hacen falta para bloquear)
+    from ..throttle import LoginThrottle  # noqa: PLC0415
+    sec = (ctx.cfg or {}).get("security")
+    if not sec or not ctx.cfg.get("database"):
+        return []
+    out = []
+    if not sec.get("ipban_enabled"):
+        out.append(alerts.alert("info", "blocking_off", _("Automatic IP blocking is off"),
+                                _("An address that keeps failing is only slowed down, never blocked."), "security",
+                                _("Turn it on"), "f-security-ipban_enabled", mark=True))
+    try:
+        with ctx.database() as conn:
+            proxy = suspect_proxy(conn, audit.failures_by_ip(conn, iso_ago(hours=24)))
+            now = now_iso()
+            pending = sum(1 for r in list_rules(conn) if pending_review(r) and (not r["expires_at"] or r["expires_at"] > now))
+            blocked = len(people.blocked(conn))
+            waiting = len(LoginThrottle(conn, sec["max_login_failures"], sec["lockout_minutes"] * 60,
+                                        sec["account_lockout_failures"], sec["account_free_failures"],
+                                        sec["account_max_wait_seconds"]).held()[1])
+    except (sqlite3.Error, KeyError):
+        return out
+    if proxy:
+        out.append(alerts.alert("info", "blocking_proxy", _("The failed sign-ins look like they come from a proxy"),
+                                _("Almost all of them come from %(ip)s: StorageWeb sees the proxy, not who signs in. "
+                                  "Trust it in Network and HTTPS.", ip=proxy), "security", _("See it"), mark=True))
+    if pending:
+        out.append(alerts.alert("info", "blocking_review",
+                                ngettext("%(num)s automatic block to review", "%(num)s automatic blocks to review", pending),
+                                _("Look at why each address was blocked and mark it as seen, or remove it."), "security",
+                                _("Review them"), mark=True))
+    if blocked or waiting:
+        parts = []
+        if blocked:
+            parts.append(ngettext("%(num)s account blocked", "%(num)s accounts blocked", blocked))
+        if waiting:
+            parts.append(ngettext("%(num)s account slowed down now", "%(num)s accounts slowed down now", waiting))
+        out.append(alerts.alert("info", "blocking_accounts", _("Accounts that cannot sign in now"), " · ".join(parts),
+                                "security", _("See them"), mark=True))
+    if not any(r["on"] for key in NOTIFY_EVENTS for r in notify.routes(ctx.cfg, key)):
+        out.append(alerts.alert("info", "blocking_unheard", _("Nobody gets the blocking warnings"),
+                                _("Choose a channel for them in System → Notifications."), "security",
+                                _("See them"), mark=True))
+    return out
 
 
 def bans_over(conn: Connection, network: str) -> list[str]:

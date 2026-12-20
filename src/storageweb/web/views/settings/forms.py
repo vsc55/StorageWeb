@@ -5,7 +5,7 @@ import json
 
 from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
 
-from ....core import branding, links, maintenance, passwords, people, server_folders, sessions, tokens
+from ....core import branding, links, maintenance, passwords, people, sessions, tokens
 from ....core.permissions import PERMISSION_LABELS, ROLE_LABELS
 from ....i18n import LOCALES, _, _l, format_size, locale_display_name
 from ....providers import local
@@ -24,7 +24,7 @@ SECTIONS = ("general", "appearance", "storage", "quotas", "security_status", "vu
             "security",
             "clients", "vscode",
             "sessions", "network",
-            "sharing", "server_folders", "files", "search", "trash", "preview", "audit", "backups", "maintenance", "monitoring",
+            "sharing", "files", "search", "trash", "preview", "audit", "backups", "maintenance", "monitoring",
             "notifications", "system")
 SECTION_LABELS = {name: nav.PAGES[name].label for name in SECTIONS}
 SECTION_DESCRIPTIONS = {
@@ -38,8 +38,6 @@ SECTION_DESCRIPTIONS = {
                  "measured again by a maintenance task."),
     "sharing": _l("Links to share a file or a folder with people without an account, and drop boxes to receive "
                   "files. Who can create them is the permission «Share with links» of the role."),
-    "server_folders": _l("Which folders of the server disk can hold shared and personal folders, and the only ones "
-                         "that Browse shows on it."),
     "files": _l("How the server treats files: the largest one, what does not exist for anyone, unfinished uploads "
                 "and keeping open pages up to date."),
     "search": _l("How the Search page searches: at the moment, walking the folders, or in an index of the database "
@@ -217,14 +215,6 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
                                        "every": how_often(task, eff) if scheduled else "",
                                        "next": next_text(task, eff, maintenance_state().get(task.name)) if scheduled
                                        else ""})
-    if section == "server_folders":
-        # Lo que hay ahora en el disco y si cabe en la lista que se muestra (tras un error, la que se escribió)
-        view = server_folders.overview(get_db(), settings(), cfg["storage"]["allowed_folders"])
-        # Lo que sabe la página de cada carpeta permitida, para la lista que se edita (admin/allowed-folders.js):
-        # cuántas en uso tiene dentro y su espacio, por la ruta tal como está en el ajuste
-        info = {g["path"]: {"shown": g["shown"], "used": len(g["rows"]), "exists": g["exists"], "network": g["network"],
-                            "free": format_size(g["free"]) if g["total"] else ""} for g in view["groups"] if g["path"]}
-        ctx.update(folders=view, folder_tabs=server_folders.tabs(view), allowed_info=info)
     if section == "security_status":
         from .security_status import security_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(security_context(cfg))
@@ -293,6 +283,8 @@ def index():
 @bp.route("/<name>", methods=["GET", "POST"])
 @admin_required
 def section(name: str):
+    if name == "server_folders":        # la de antes: ahora, el disco del servidor en Sistema → Almacenamiento
+        return redirect(url_for("locations.disk", ltab="allowed"))
     if name not in SECTIONS:
         abort(404)
     if request.method == "POST":

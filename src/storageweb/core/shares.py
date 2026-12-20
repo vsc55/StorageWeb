@@ -95,12 +95,15 @@ def remove(shares: list[dict], name: str) -> list[dict]:
 
 @source("shares", order=20)
 def _missing_folders(ctx):
-    """Carpetas en el disco del servidor que no existen (las remotas se comprueban al abrirlas)."""
+    """Carpetas en el disco del servidor que no existen (las remotas se comprueban al abrirlas). Su punto va también en
+    *Sistema → Archivos* (la pestaña *Carpetas compartidas*) y, si está en el disco del servidor, en *Almacenamiento*
+    (el punto del disco)."""
     cfg = ctx.cfg
     if cfg["storage"]["create_shares"]:
         return []
     return [alert("warn", "share_missing", _("The shared folder «%(label)s» does not exist on the server",
                                              label=share["label"]),
-                  share["path"], "folders", _("Review the folder"), f"share-{share['name']}")
+                  share["path"], "folders", _("Review the folder"), f"share-{share['name']}",
+                  also=("files",) if share.get("location") else ("files", "locations"))
             for share in cfg["storage"]["shares"]
             if locations.local_exists(share.get("location", ""), share["path"]) is False]

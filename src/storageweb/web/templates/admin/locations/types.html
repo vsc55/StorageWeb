@@ -1,30 +1,49 @@
 {% extends "admin/_layout.html" %}
 {% from "_ui.html" import back_link with context %}
 {% from "admin/_page.html" import page_kind, locked_notice with context %}
-{% from "admin/locations/_status.html" import type_tile with context %}
+{# Nueva ubicación, primero el tipo (paso 1 de 3): una tarjeta por cada uno (su etiqueta, su nombre, para qué sirve y
+   lo que da: si dice su espacio, si trae su huella, si mover es rápido; core/locations.type_cards) y, del elegido, lo
+   que vas a necesitar y lo que costará. Es un formulario GET: «Seguir con …» lleva a su formulario (?type=); sin
+   JavaScript también: entonces se ven las seis explicaciones; con él, solo la del elegido (admin/location-page.js) #}
 {% block title %}{{ _("New storage location") }} · {{ app_name }}{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/location-page.js') }}"></script>{% endblock %}
 {% block admin_content %}
-{# Nueva ubicación, primero el tipo: una tarjeta por cada uno (su icono, su nombre y para qué sirve; lo declara su
-   esquema en core/backends/<tipo>.py) que lleva a su formulario #}
 <div class="page-head">
   <div>
     <div class="settings-title">{{ back_link(url_for('locations.index'), _("Storage locations")) }}<h1>{{ _("New storage location") }}</h1>{{ page_kind() }}</div>
-    <p class="muted small">{{ _("It is where the files will be. Then each shared folder, or the personal folders, chooses which location it uses.") }}</p>
+    <p class="muted small">{{ _("Choose where the files are. Then its name and how to connect; test it before saving it.") }}</p>
   </div>
 </div>
 {{ locked_notice(locked_message) }}
-<section class="card stack">
-  <h2 class="card-title">{{ _("What kind of storage?") }}</h2>
-  <div class="loc-types">
-    {% for schema in schemas %}
-    <a class="loc-type-card" href="{{ url_for('locations.new', type=schema.kind) }}">
-      {{ type_tile(schema.kind) }}
-      <span class="loc-type-text"><strong>{{ schema.short_label }}</strong>
-        <span class="loc-type-label">{{ schema.label }}</span>
-        {% if schema.description %}<span class="muted small">{{ schema.description }}</span>{% endif %}
-        {% if schema.extra %}<span class="muted small">{{ _("Needs the optional package storageweb[%(extra)s].", extra=schema.extra) }}</span>{% endif %}</span>
-    </a>
+<ol class="loc-steps" aria-label="{{ _('Steps') }}">
+  <li class="is-on" aria-current="step">{{ _("1 · Type") }}</li>
+  <li>{{ _("2 · Connection") }}</li>
+  <li>{{ _("3 · Test and save") }}</li>
+</ol>
+<form method="get" action="{{ url_for('locations.new') }}" class="loc-new">
+  <input type="hidden" name="ltab" value="connection">
+  <div class="loc-type-grid" role="radiogroup" aria-label="{{ _('What kind of storage?') }}">
+    {% for card in cards %}
+    {% set s = card.schema %}
+    <label class="loc-type-card"><input type="radio" name="type" value="{{ s.kind }}"{% if s.kind == chosen %} checked{% endif %}>
+      <span class="loc-type-top"><span class="loc-tag is-large" aria-hidden="true">{{ s.tag }}</span>
+        <span><strong>{{ s.short_label }}</strong><span class="muted small">{{ s.description or s.label }}</span></span></span>
+      <span class="loc-gives">{% for text, good in card.gives %}<span class="loc-give{% if not good %} is-no{% endif %}">{{ text }}</span>{% endfor %}</span>
+      <svg class="icon icon-sm loc-mode-check" aria-hidden="true"><use href="#i-check"></use></svg>
+    </label>
     {% endfor %}
   </div>
-</section>
+  {% for card in cards %}
+  {% set s = card.schema %}
+  <section class="card loc-type-more" data-type="{{ s.kind }}">
+    <div><strong>{{ _("%(type)s: what you will need", type=s.short_label) }}</strong>
+      <ul class="muted small">{% for line in card.needs %}<li>{{ line }}</li>{% endfor %}</ul></div>
+    <div><strong>{{ _("What it will cost") }}</strong>
+      <ul class="muted small">{% for line in card.costs %}<li>{{ line }}</li>{% endfor %}
+        {% if card.missing %}<li class="text-danger">{{ _("Not installed here: %(names)s. Install storageweb[%(extra)s] first.", names=card.missing|join(", "), extra=s.extra) }}</li>{% endif %}</ul></div>
+    <div class="loc-type-go"><a class="btn btn-small" href="{{ url_for('locations.index') }}">{{ _("Cancel") }}</a>
+      <button class="btn btn-small btn-primary" type="submit">{{ _("Continue with %(type)s →", type=s.short_label) }}</button></div>
+  </section>
+  {% endfor %}
+</form>
 {% endblock %}

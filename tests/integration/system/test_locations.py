@@ -108,7 +108,7 @@ def test_admin_manages_locations(make_app, s3, nas):
     app = make_app({"storage": {"create_shares": True}})
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/storage/")
     empty = client.get("/admin/storage/").get_data(as_text=True)
-    assert "No hay almacenamiento externo" in empty and "se elige en Acceso" not in empty    # sin ninguna, nada que elegir
+    assert "Las carpetas, fuera de este servidor" in empty and "Para qué sirve una" in empty    # sin ninguna, qué es
     # Sin ubicaciones, la carpeta nueva ya ofrece dónde guardar (solo el disco) y cómo añadir una
     page = client.get("/admin/access/folders/new").get_data(as_text=True)
     assert 'name="location"' in page and "Disco del servidor" in page and "añade una ubicación" in page
@@ -125,7 +125,7 @@ def test_admin_manages_locations(make_app, s3, nas):
 
     # El secreto no se muestra y, vacío, se conserva
     page = client.get(f"/admin/storage/{uid}").get_data(as_text=True)
-    assert "SECRETO" not in page and "(guardada)" in page
+    assert "SECRETO" not in page and "(guardada; vacía = se conserva)" in page
     client.post(f"/admin/storage/{uid}", data={**form, "secret_key": "", "label": "Bucket 2", "then": "test"})
     with app.app_context():
         loc = settings()["storage"]["locations"][0]
@@ -169,18 +169,22 @@ def test_admin_sftp_location_form(make_app, tmp_path, monkeypatch):
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/storage/")
     page = client.get("/admin/storage/new?type=sftp").get_data(as_text=True)
     assert 'name="private_key"' in page and "<textarea" in page and 'name="host_key"' in page
-    # Al crear también, el resumen de al lado: qué es y qué falta (la dirección se ve al guardarla)
-    assert 'id="loc-summary"' in page and "La dirección completa y su identificador se ven al guardarla" in page and "Sin probar" in page
-    # No es una página de ajustes: sin barra de guardar ni borradores; Guardar y Guardar y probar van en el resumen
-    assert "data-watch" not in page and "data-save-bar" not in page
-    assert 'form="loc-form" name="then" value="test"' in page and "admin/location-form.js" in page
+    # Al crear, solo Búsqueda y Conexión (abierta): la dirección y su identificador se ven al guardarla
+    assert 'data-tab-key="connection" data-tab-default' in page and 'data-tab-key="summary"' not in page
+    assert "Su identificador se ve al guardarla" in page and 'data-live-address' in page
+    # No es una página de ajustes: sin borradores; la barra de guardar de una ficha (sale con cambios), y al guardar se
+    # prueba (then=test)
+    assert "data-watch" not in page and "data-save-bar" not in page and 'data-record-save="loc-form"' in page
+    assert 'name="then" value="test"' in page and "admin/location-form.js" in page
     index = client.get("/admin/storage/").get_data(as_text=True)
     assert "Nueva ubicación" in index and 'href="/admin/storage/new"' in index
-    # Nueva ubicación: primero el tipo, en una rejilla con para qué sirve cada uno
+    # Nueva ubicación: primero el tipo (un formulario GET que lleva a ?type=), una tarjeta por tipo con para qué sirve
+    # y lo que da; del elegido, lo que va a hacer falta y lo que costará
     types = client.get("/admin/storage/new").get_data(as_text=True)
-    assert 'href="/admin/storage/new?type=sftp"' in types and "<strong>SFTP</strong>" in types
-    assert "Un servidor Linux por SSH" in types and "#i-key" in types
+    assert 'name="type" value="sftp"' in types and "<strong>SFTP</strong>" in types and 'action="/admin/storage/new"' in types
+    assert "Un servidor Linux por SSH" in types and "dice su espacio" in types and "1 · Tipo" in types
     assert types.count('class="loc-type-card"') >= 6                    # una tarjeta por tipo
+    assert "SFTP: lo que vas a necesitar" in types and "Seguir con SFTP →" in types
     form = {"_csrf": token, "type": "sftp", "uid": L("srv"), "label": "Servidor", "host": "files.example",
             "port": "22", "path": "/srv/datos", "host_key": "", "username": "ana", "password": "",
             "private_key": "-----BEGIN OPENSSH PRIVATE KEY-----\nCLAVE\n-----END OPENSSH PRIVATE KEY-----"}
@@ -189,7 +193,7 @@ def test_admin_sftp_location_form(make_app, tmp_path, monkeypatch):
         loc = settings()["storage"]["locations"][0]
     uid = loc["uid"]                              # el que le dio el servidor (uno nuevo, aleatorio)
     page = client.get(f"/admin/storage/{uid}").get_data(as_text=True)
-    assert "CLAVE" not in page and "(guardada)" in page
+    assert "CLAVE" not in page and "(guardada; vacía = se conserva)" in page
     client.post(f"/admin/storage/{uid}", data={**form, "private_key": "", "label": "Servidor 2", "then": "test"})
     with app.app_context():
         loc = settings()["storage"]["locations"][0]
@@ -207,9 +211,14 @@ def test_locations_locked_by_config_file(write_config, s3):
     app = create_app(str(write_config(_storage())))
     app.testing = True
     client, _ = signed_in(app, "root", role="admin", csrf_url=None)
-    page = visible(client.get("/admin/storage/").get_data(as_text=True))
-    assert "config.json</span>" in page and "Nueva ubicación" in page            # se pueden añadir otras
-    assert '<fieldset class="plain-fieldset" disabled>' in client.get(f"/admin/storage/{L('s3')}").get_data(as_text=True)
+    assert "Nueva ubicación" in visible(client.get("/admin/storage/").get_data(as_text=True))   # se pueden añadir otras
+    page = visible(client.get(f"/admin/storage/{L('nas')}").get_data(as_text=True))
+    assert "config.json</span>" in page                                          # en la lista, la de config.json
+    fixed = client.get(f"/admin/storage/{L('s3')}").get_data(as_text=True)
+    assert '<fieldset class="plain-fieldset" disabled>' in fixed                    # Búsqueda y Conexión, de solo lectura
+    # El estado no es configuración: sus campos, fuera de lo bloqueado (y con su barra de guardar)
+    assert fixed.index('name="mode" value="maintenance" form="loc-mode-form"') < fixed.index('<fieldset class="plain-fieldset" disabled>')
+    assert 'data-record-save="loc-mode-form"' in fixed
     token = get_csrf(client, "/admin/storage/")
     r = client.post(f"/admin/storage/{L('s3')}/delete", data={"_csrf": token})
     assert r.status_code == 302
@@ -224,7 +233,7 @@ def test_locations_locked_by_config_file(write_config, s3):
     got = client.post(f"/admin/storage/{L('s3')}/mode", data={"_csrf": token, "mode": "maintenance"},
                       headers={"Accept": "application/json"}).get_json()
     assert got["ok"] is True and "está en mantenimiento" in got["message"]
-    assert "loc-card is-maintenance" in client.get("/admin/storage/").get_data(as_text=True)
+    assert 'class="tab-state is-warn"' in client.get(f"/admin/storage/{L('nas')}").get_data(as_text=True)
     # Ni en la lista de valores de Sistema → Información ni en el buscador (se muestran por su nombre)
     with app.app_context():
         from storageweb.settings import fields
@@ -237,17 +246,21 @@ def test_the_last_test_is_kept_and_shown(make_app, s3, nas):
     app = make_app(_storage(shares=[{"name": "proyectos", "path": "proyectos", "location": L("nas"), "users": ["*"]}]))
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/storage/")
     index = client.get("/admin/storage/").get_data(as_text=True)
-    assert "Sin probar" in index and 'id="loc-plate"' in index and f'data-quiet-swap="#loc-{L("nas")}, #loc-plate"' in index
+    assert "2 sin probar" in index and 'id="loc-band"' in index and 'id="loc-now"' in index
+    ficha = client.get(f"/admin/storage/{L('nas')}").get_data(as_text=True)
+    assert 'data-quiet-swap="#loc-head, #loc-band, #loc-nav, #loc-summary, #loc-space, #loc-conn-test"' in ficha
     got = client.post(f"/admin/storage/{L('nas')}/test", data={"_csrf": token}, headers={"Accept": "application/json"})
     assert got.status_code == 200 and got.get_json()["ok"] is True and "funciona" in got.get_json()["message"]
     s3.fail = "InvalidAccessKeyId"
     assert client.post(f"/admin/storage/{L('s3')}/test", data={"_csrf": token, "back": "list"}).status_code == 302
     index = client.get("/admin/storage/").get_data(as_text=True)
-    assert "loc-test-text is-ok" in index and "loc-test-text is-bad" in index and "loc-card is-bad" in index
-    assert "<b>Conecta</b>" in index and "<b>Falla</b>" in index and "S3 ha denegado el acceso" in index
+    # Ahora: cuántas conectan, cuál falla y la casilla de hoy de cada una en la rejilla de pruebas
+    assert "1 de 2" in index and "falla «Bucket»" in index and 'class="loc-dot is-ok"' in index and 'class="loc-dot is-bad"' in index
+    ficha_s3 = client.get(f"/admin/storage/{L('s3')}").get_data(as_text=True)
+    assert 'class="tab-state is-err"' in ficha_s3 and "S3 ha denegado el acceso" in ficha_s3
     # La ficha: la dirección completa, la última prueba, quién la usa (con su enlace) y el espacio
     page = client.get(f"/admin/storage/{L('nas')}").get_data(as_text=True)
-    assert 'id="loc-summary"' in page and "Dirección completa" in page and "Última prueba" in page
+    assert 'id="loc-summary"' in page and "Dirección completa" in page and "Última prueba" in page and "con lo guardado" in page
     assert 'href="/admin/access/folders/proyectos"' in page and "Medido hace" in page    # «Probar» también lo mide
     with app.app_context():
         from storageweb.core import locations, maintenance
@@ -266,11 +279,11 @@ def test_space_is_measured_shown_and_warned(make_app, s3, nas, monkeypatch):
         assert client.post(f"/admin/storage/{L(name)}/test", data={"_csrf": token},
                            headers={"Accept": "application/json"}).get_json()["ok"] is True
     index = client.get("/admin/storage/").get_data(as_text=True)
-    assert "Queda poco espacio" in index and "libres de" in index and "94 %" in index and "Sin límite de espacio" in index
-    assert "loc-stack is-low" in index and "Libre en las que lo dicen" in index
+    assert "Queda poco espacio" in index and "94 %" in index and "sin límite" in index
+    assert "loc-stack is-low" in index and "Espacio libre" in index and "«Bucket» no tiene límite" in index
     page = client.get(f"/admin/storage/{L('nas')}").get_data(as_text=True)
-    assert "loc-space-box is-low" in page and "Aviso de poco espacio" in page and "Con menos del" in page
-    assert 'name="low_space_percent" form="loc-form"' in page and 'value="10"' in page
+    assert "loc-space-box is-low" in page and "Avisar con poco espacio" in page and "por debajo del" in page
+    assert 'name="low_space_percent"' in page and 'value="10"' in page
     assert "Queda poco espacio en «NAS»" in client.get("/admin/?view=pending").get_data(as_text=True)
     # Con el aviso en el 5 %, ya no: solo «se está llenando» (más del 80 % usado)
     form = {"_csrf": token, "label": "NAS", "server": "nas", "port": "445", "share": "files", "path": "sw",
@@ -304,7 +317,8 @@ def test_daily_task_measures_what_storageweb_takes(make_app, s3, nas, monkeypatc
     assert got[L("s3")]["unlimited"]
     client, _token = signed_in(app, "root", role="admin", csrf_url=None)
     page = client.get(f"/admin/storage/{L('nas')}").get_data(as_text=True)
-    assert "Lo que ocupa cada carpeta" in page and 'class="is-ours"' in page and "sin cuota" in page
+    assert "Lo que ocupa cada carpeta" in page and "sin cuota" in page
+    assert "Ocupa StorageWeb" in page and "4,9 KB" in page
 
 
 def test_maintenance_and_read_only(make_app, s3, nas):
@@ -313,8 +327,10 @@ def test_maintenance_and_read_only(make_app, s3, nas):
     (nas / "proyectos").mkdir()
     app = make_app(_storage(shares=[{"name": "proyectos", "path": "proyectos", "location": L("nas"), "users": ["*"]}]))
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/storage/", display_name="Rosa Ortiz")
-    page = client.get("/admin/storage/").get_data(as_text=True)
-    assert f'data-open-dialog="mode-{L("nas")}"' in page and f'id="mode-{L("nas")}"' in page and 'class="popover loc-state-pick"' in page
+    page = client.get(f"/admin/storage/{L('nas')}").get_data(as_text=True)
+    # La pestaña Estado: los tres en tarjetas (envían #loc-mode-form, sin recargar), lo que verá quien entre y hasta
+    assert all(f'name="mode" value="{key}" form="loc-mode-form"' in page for key in ("active", "read_only", "maintenance"))
+    assert 'id="loc-mode-form"' in page and 'name="message" form="loc-mode-form"' in page and 'data-record-save="loc-mode-form"' in page
     json_headers = {"Accept": "application/json"}
 
     def set_mode(**form):
@@ -325,37 +341,27 @@ def test_maintenance_and_read_only(make_app, s3, nas):
     listing = client.get("/f/proyectos/", headers=json_headers)
     assert listing.status_code == 503 and listing.headers["X-StorageWeb-Reason"] == "location_maintenance"
     assert "Cambio de discos" in client.get("/f/proyectos/").get_data(as_text=True)
-    page = client.get("/admin/storage/").get_data(as_text=True)
-    assert "loc-card is-maintenance" in page and "loc-mode-note is-maintenance" in page and "Cambio de discos" in page
-    assert "En solo lectura o mantenimiento" in page
+    page = client.get(f"/admin/storage/{L('nas')}").get_data(as_text=True)
+    assert "loc-state-dot is-maintenance" in page and "loc-mode-strip is-maintenance" in page and "Cambio de discos" in page
+    assert "1 en mantenimiento" in client.get("/admin/storage/").get_data(as_text=True)
     # Quién lo puso: su nombre visible (la cuenta, al pasar el ratón), también si luego se renombra la cuenta
     assert '<span class="person-name" title="root">Rosa Ortiz</span>' in page
     with app.app_context():
         from storageweb.db.repositories import users
         users.update(get_db(), users.get_by_username(get_db(), "root")["id"], display_name=None)
         users.rename(get_db(), users.get_by_username(get_db(), "root")["id"], "raiz")
-    assert '<span class="person-name" title="raiz">raiz</span>' in client.get("/admin/storage/").get_data(as_text=True)
+    assert '<span class="person-name" title="raiz">raiz</span>' in client.get(f"/admin/storage/{L('nas')}").get_data(as_text=True)
     # Un estado guardado sin la cuenta (``by_id``: uno de antes) se enseña con el nombre guardado, en todas las vistas
     with app.app_context():
         from storageweb.settings import store
         store.put_location_modes(get_db(), {L("nas"): {"mode": "maintenance", "message": "Discos", "until": None,
                                                        "at": "2026-01-01T00:00:00+00:00", "by": "antigua"}})
-    for view in ("cards", "grid"):                     # (en «Filas», solo su mensaje)
-        assert ">antigua</span>" in client.get(f"/admin/storage/?view={view}").get_data(as_text=True)
-    assert "Discos" in client.get("/admin/storage/?view=rows").get_data(as_text=True)
     assert ">antigua</span>" in client.get(f"/admin/storage/{L('nas')}").get_data(as_text=True)
-    # En la lista, el mismo selector del estado (sin «Reactivar» aparte: lo hace el selector), que vuelve a la lista
-    # sin JavaScript
-    assert 'class="popover loc-state-pick"' in page and 'name="back" value="list"' in page and "Reactivar" not in page
     assert "«NAS» está en mantenimiento" in client.get("/admin/?view=pending").get_data(as_text=True)
     ficha = client.get(f"/admin/storage/{L('nas')}").get_data(as_text=True)
-    assert "loc-mode-strip is-maintenance" in ficha
-    # El selector del estado y su menú: cada estado, al momento (el de ahora, marcado y sin pulsar), y «Mensaje y hora de
-    # vuelta…», que abre el diálogo para personalizarlo, con el estado de ahora marcado
-    assert 'class="popover loc-state-pick"' in ficha and "Mensaje y hora de vuelta…" in ficha
-    assert all(f'<input type="hidden" name="mode" value="{key}">' in ficha for key in ("active", "read_only", "maintenance"))
-    assert 'disabled aria-current="true"><span class="loc-state-dot is-maintenance"' in ficha
-    assert 'data-dialog-choose="mode=maintenance"' in ficha
+    assert "loc-mode-strip is-maintenance" in ficha and "Reactivar" in ficha and "Desde el" in ficha
+    assert 'name="mode" value="maintenance" form="loc-mode-form" checked' in ficha     # la de ahora, marcada
+    assert "nadie entra hasta que vuelva a estar activa" in ficha
     # La hora de vuelta: en el pasado no vale
     assert set_mode(mode="maintenance", until="2001-01-01T10:00")["ok"] is False
     # Solo lectura: se ve, pero sin permiso de escribir (desde el menú: solo el estado, sin mensaje ni hora)
@@ -367,28 +373,48 @@ def test_maintenance_and_read_only(make_app, s3, nas):
     assert {"location_maintenance", "location_read_only", "location_enabled"} <= set(audit_actions(app, 40))
 
 
-def test_list_views(make_app, s3, nas):
-    """La lista se ve como tarjetas (de serie), filas o rejilla; la elegida se recuerda. En todas, cada ubicación es
-    #loc-<uid> (lo que renuevan «Probar» y el estado), con su selector del estado, «Probar», «Explorar» y «Editar»."""
+def test_list_and_record(make_app, s3, nas):
+    """Lista y ficha: todas en el menú de la izquierda, debajo de «Ubicaciones» (cada una #loc-<uid>, lo que renuevan
+    «Probar» y el estado); la abierta, a todo el ancho, con «Probar», «Clonar» y sus pestañas; Explorar se pide al
+    abrirla. «Ahora», solo datos."""
     app = make_app(_storage())
     client, _ = signed_in(app, "root", role="admin", csrf_url="/admin/storage/")
     uid = L("nas")
-
-    def view(query=""):
-        page = client.get("/admin/storage/" + query).get_data(as_text=True)
-        assert f'id="loc-{uid}"' in page and 'id="loc-list"' in page and 'class="popover loc-state-pick"' in page
-        assert f'action="/admin/storage/{uid}/test"' in page and f'href="/admin/storage/{uid}/explore?from=list"' in page
-        assert f'id="mode-{uid}"' in page
-        return page
-
-    page = view()
-    assert "loc-view-cards" in page and 'aria-current="page"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-panels">' in page
-    assert "Tarjetas" in page and "Filas" in page and "Rejilla" in page
-    page = view("?view=rows")
-    assert "loc-view-rows" in page and 'role="table"' in page and 'aria-label="Más acciones"' in page
-    assert "loc-view-rows" in view()                                   # se recuerda
-    assert "loc-view-grid" in view("?view=grid") and "loc-card-foot" in view()
-    assert "loc-view-grid" in view("?view=otra")                       # una que no existe: la de antes
+    page = client.get(f"/admin/storage/{uid}").get_data(as_text=True)
+    assert f'id="loc-{uid}"' in page and f'id="loc-{L("s3")}"' in page and 'id="loc-list"' in page
+    assert f'action="/admin/storage/{uid}/test"' in page and f'href="/admin/storage/new?copy={uid}"' in page
+    assert 'class="loc-tag is-large"' in page and 'id="loc-list"' in page and "Buscar una ubicación…" not in page   # (con más de 8)
+    assert all(f'data-tab-key="{key}"' in page for key in ("summary", "space", "state", "explore", "search", "connection"))
+    assert f'data-tab-load="/admin/storage/{uid}/explore"' in page and 'data-tab-param="ltab"' in page
+    # Conexión: el esquema de cómo conecta, de las opciones de su tipo (SMB: servidor, puerto, la compartida y la
+    # carpeta, la cuenta, el cifrado), que admin/location-page.js rehace al escribir
+    assert 'class="card loc-diag"' in page and 'data-names="server"' in page and 'data-names="share path"' in page
+    assert 'data-names="port"' in page and 'data-names="username"' in page and 'data-flag="encrypt"' in page
+    # De prueba, cómo se ve: con esquema (de serie) o asistente (admin/location-conn.js); sin la plegada
+    assert all(f'data-conn-view="{v}"' in page for v in "ed") and 'data-conn-view="b"' not in page
+    # El nombre y la descripción, en una ventana («Editar» de la cabecera), no en Conexión; al crear una, en Conexión
+    assert 'data-open-dialog="loc-name-dialog"' in page and 'name="label" form="loc-form"' in page
+    # Al crear una, el nombre y la descripción van en la cabecera, como campos, con «Cancelar»
+    fresh = client.get("/admin/storage/new?type=smb").get_data(as_text=True)
+    assert 'class="loc-new-name"' not in page and 'class="loc-new-name"' in fresh and 'name="description" form="loc-form"' in fresh
+    assert 'href="/admin/storage/new?pick=smb"' in fresh
+    assert 'data-conn-part="credentials"' in page and "admin/location-conn.js" in page
+    assert f'aria-current="page"' in page and 'class="tab is-sub active"' in page and 'class="loc-page side-tabs"' in page
+    # Con ?ltab=explore, el explorador ya viene dentro (sin pedirlo)
+    assert "data-tab-load=" not in client.get(f"/admin/storage/{uid}?ltab=explore").get_data(as_text=True).split('data-tab-key="explore"')[1].split("</fieldset>")[0]
+    index = client.get("/admin/storage/").get_data(as_text=True)
+    assert 'id="loc-now"' in index and "Qué ha pasado" in index and f'href="/admin/storage/{uid}?ltab=space"' in index
+    assert 'class="loc-page side-tabs"' in index and "Las pruebas de cada día" in index and "14 días" in index
+    # En Ahora también, las ubicaciones colgando de «Ubicaciones» (ninguna marcada), con cuántas hay
+    assert f'id="loc-{uid}"' in index and "el disco y 2 externas" in index and 'class="tab is-sub active"' not in index
+    # El periodo: 24 horas (una casilla por hora), 14 o 30 días; se recuerda
+    hours = client.get("/admin/storage/?period=24h").get_data(as_text=True)
+    assert "Las pruebas de cada hora" in hours and hours.count('class="loc-dot is-') == 2 * 24
+    assert client.get("/admin/storage/").get_data(as_text=True).count('class="loc-dot is-') == 2 * 24
+    assert client.get("/admin/storage/?period=30d").get_data(as_text=True).count('class="loc-dot is-') == 2 * 30
+    # Clonar: la misma, con la etiqueta de copia y sin sus secretos
+    clone = client.get(f"/admin/storage/new?copy={uid}").get_data(as_text=True)
+    assert 'value="NAS (copia)"' in clone and 'name="original" value=""' in clone
 
 
 def test_test_all_at_once(make_app, s3, nas, monkeypatch):
@@ -397,7 +423,8 @@ def test_test_all_at_once(make_app, s3, nas, monkeypatch):
     app = make_app(_storage())
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/storage/")
     page = client.get("/admin/storage/").get_data(as_text=True)
-    assert "Probar todas" in page and 'data-quiet-swap="#loc-plate, #loc-list"' in page and 'id="loc-list"' in page
+    assert "Probar todas" in page and 'data-quiet-swap="#loc-band, #loc-nav, #loc-now, #loc-head, #loc-summary"' in page
+    assert 'id="loc-list"' in client.get(f"/admin/storage/{L('nas')}").get_data(as_text=True)
     s3.fail = "InvalidAccessKeyId"
     json_headers = {"Accept": "application/json"}
     got = client.post("/admin/storage/test-all", data={"_csrf": token}, headers=json_headers).get_json()
@@ -430,16 +457,15 @@ def test_explore_a_location(make_app, s3, nas):
     add_user(app, "ana")
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/storage/")
     page = client.get(f"/admin/storage/{L('nas')}/explore").get_data(as_text=True)
-    assert "Explorar «NAS»" in page and "Carpetas compartidas" in page and "Carpetas personales" in page
-    assert f'href="/admin/storage/{L("nas")}"' in page                                     # sin «from»: vuelve a la ficha
-    # Desde la lista: «volver» va a la lista (a su tarjeta), también al moverse por las carpetas
-    assert f'href="/admin/storage/{L("nas")}/explore?from=list"' in client.get("/admin/storage/").get_data(as_text=True)
-    from_list = client.get(f"/admin/storage/{L('nas')}/explore?from=list").get_data(as_text=True)
-    assert f'href="/admin/storage/#loc-{L("nas")}"' in from_list and 'explore?p=viejo&amp;from=list"' in from_list
-    assert "Sin usar" in page and "LEEME.txt" in page and f'href="/admin/storage/{L("nas")}/explore?p=proyectos"' in page
-    assert f'href="/admin/storage/{L("nas")}/explore?p=homes"' in page and 'data-orphan="viejo"' in page
-    # En la raíz, las personales una a una (en su grupo), sin enlace para entrar
-    assert "Carpeta personal de ana" in page and 'data-orphan="homes/pedro"' in page and "?p=homes/ana" not in page
+    # La ficha con la pestaña Explorar abierta y el explorador dentro
+    assert 'data-tab-key="explore" data-tab-default' in page and 'id="loc-explore"' in page
+    assert "Carpetas compartidas" in page and "Carpetas personales" in page
+    go = f'href="/admin/storage/{L("nas")}/explore?p='
+    assert "Sin usar" in page and "LEEME.txt" in page and go + 'proyectos#loc-explore"' in page
+    assert go + 'homes#loc-explore"' in page and 'data-orphan="viejo"' in page
+    # En la raíz, las personales en una fila (cuántas son); las de una cuenta que ya no existe, con lo que no usa nadie
+    assert "Carpetas personales (2 personas)" in page and 'data-orphan="homes/pedro"' in page and "?p=homes/ana" not in page
+    assert "No las usa nadie" in page and "De StorageWeb" in page and "1 compartida y 2 personales" in page
     homes = client.get(f"/admin/storage/{L('nas')}/explore?p=homes").get_data(as_text=True)
     assert "Carpeta personal de ana" in homes and "?p=homes/ana" not in homes          # solo el nombre
     assert "Carpeta personal de una cuenta que ya no existe" in homes and 'data-orphan="homes/pedro"' in homes
@@ -589,7 +615,7 @@ def test_a_new_location_never_inherits_from_a_deleted_one(make_app, nas):
 
 
 def test_description_and_the_identifier_to_copy(make_app, nas):
-    """Una descripción opcional (se ve en la lista; hasta 300 caracteres) y, en el resumen de la ficha, su identificador
+    """Una descripción opcional (en la lista y en el resumen; hasta 300 caracteres) y, en Conexión, su identificador
     para copiarlo a config.json o a la API."""
     app = make_app(_storage())
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/storage/")
@@ -597,11 +623,14 @@ def test_description_and_the_identifier_to_copy(make_app, nas):
             "server": "nas", "port": "445", "share": "files", "path": "sw", "encrypt": "on", "username": "u",
             "password": ""}
     assert client.post(f"/admin/storage/{L('nas')}", data=form).status_code == 302
-    assert "NAS de la planta 2, lo gestiona sistemas" in client.get("/admin/storage/").get_data(as_text=True)
     page = client.get(f"/admin/storage/{L('nas')}").get_data(as_text=True)
+    assert 'title="NAS de la planta 2, lo gestiona sistemas · ' in page             # en la lista, al pasar el ratón
+    assert '<p class="muted small loc-what-desc">NAS de la planta 2, lo gestiona sistemas</p>' in page   # y en «Qué es»
+    # «Qué es»: la dirección con su botón «Copiar», el tipo y la cuota en pastillas
+    assert 'data-copy="#loc-where"' in page and "Cuenta para la cuota" in page and 'class="loc-pill"' in page
     assert 'name="description"' in page and f'id="loc-uid" title="{L("nas")}">{L("nas")}</code>' in page and 'data-copy="#loc-uid"' in page
     # En servicio, «Mensaje y hora de vuelta…» también está: abre el diálogo con el estado de ahora marcado
-    assert 'data-dialog-choose="mode=active"><svg' in page and "Mensaje y hora de vuelta…" in page
+    assert 'name="mode" value="active" form="loc-mode-form" checked' in page
     too_long = client.post(f"/admin/storage/{L('nas')}", data={**form, "description": "x" * 301})
     assert too_long.status_code == 400 and "300" in too_long.get_data(as_text=True)
 
@@ -616,3 +645,39 @@ def test_location_timeout_option():
     from storageweb.core.backends.webdav import WebDAVClient
     assert WebDAVClient({"url": "https://x/", "timeout": 90}).timeout == 90
     assert WebDAVClient({"url": "https://x/"}).timeout == 30
+
+
+def test_index_one_location_now(make_app, s3, nas):
+    """«Indexar ahora» (pestaña Búsqueda, con el motor de índice): la tarea «Índice de búsqueda», a mano y solo con los
+    sitios de esa ubicación (POST /jobs con ``only``); 404 con una que no existe o con otra tarea."""
+    (nas / "proyectos").mkdir()
+    (nas / "proyectos" / "plano.txt").write_text("hola")
+    app = make_app(_storage(shares=[{"name": "proyectos", "path": "proyectos", "location": L("nas"), "users": ["*"]}],
+                            search_engine="index"))
+    client, token = signed_in(app, "root", role="admin", csrf_url="/admin/storage/")
+    page = client.get(f"/admin/storage/{L('nas')}").get_data(as_text=True)
+    assert "Indexar ahora" in page and 'id="loc-index-run"' in page and 'data-jobs-swap="#loc-search, #loc-explore"' in page
+    headers = {"X-CSRF-Token": token, "Accept": "application/json"}
+    done = client.post("/jobs", json={"action": "maintenance", "task": "search_index", "only": L("nas")}, headers=headers)
+    assert done.status_code == 202 and done.get_json()["state"] == "done"
+    with app.app_context():
+        from storageweb.core.finder import index as search_index
+        got = search_index.location_overview(get_db(), settings(), L("nas"))
+    assert got["folders"] >= 1 and got["files"] == 1
+    page = client.get(f"/admin/storage/{L('nas')}").get_data(as_text=True)
+    assert "Carpetas listadas" in page
+    assert client.post("/jobs", json={"action": "maintenance", "task": "search_index", "only": L("nada")},
+                       headers=headers).status_code == 404
+    assert client.post("/jobs", json={"action": "maintenance", "task": "quota_measure", "only": L("nas")},
+                       headers=headers).status_code == 404
+
+
+def test_the_address_as_written(make_app, nas):
+    """La dirección como queda con lo escrito (pestaña Conexión, mientras se escribe): sin secretos ni conexión."""
+    app = make_app(_storage())
+    client, token = signed_in(app, "root", role="admin", csrf_url="/admin/storage/")
+    headers = {"X-CSRF-Token": token, "Accept": "application/json"}
+    got = client.post("/admin/storage/address", data={"type": "smb", "server": "nas", "share": "datos", "path": "sw"},
+                      headers=headers).get_json()
+    assert got == {"address": "\\\\nas\\datos\\sw"}
+    assert client.post("/admin/storage/address", data={"type": "nada"}, headers=headers).get_json() == {"address": ""}

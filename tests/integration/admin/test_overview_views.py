@@ -35,7 +35,10 @@ def test_zones_show_state_and_the_strip_links_each_notice(make_app, tmp_path):
 
 
 def test_pending_snooze_and_show_again(make_app, tmp_path):
-    app = make_app({"storage": {"shares": [{"name": "facturas", "label": "Facturas", "path": str(tmp_path / "no"),
+    # Con carpetas permitidas y sin papelera: sin ellas, el disco del servidor y la papelera que solo ven los
+    # administradores dejan sus avisos (informativos) en Pendientes
+    app = make_app({"trash": {"enabled": False}, "storage": {"allowed_folders": [str(tmp_path)],
+                                "shares": [{"name": "facturas", "label": "Facturas", "path": str(tmp_path / "no"),
                                             "users": ["*"]}]}})
     from tests.helpers import signed_in
     client, csrf = signed_in(app, "root", role="admin", csrf_url="/admin/?view=pending")
@@ -44,13 +47,19 @@ def test_pending_snooze_and_show_again(make_app, tmp_path):
     assert 'class="rail-badge"' in html
     resp = client.post("/admin/alerts/share_missing/snooze", data={"_csrf": csrf, "days": "7"})
     assert resp.status_code == 302
+    assert last_audit(app, "alert_snoozed")["detail"] == "7d"
+    # Los informativos de una instalación nueva (sin dirección pública, avisos de bloqueos sin canal…), también
+    import re
+    others = set(re.findall(r'/admin/alerts/([\w-]+)/snooze', _page(client, "/admin/?view=pending")))
+    for key in others:
+        client.post(f"/admin/alerts/{key}/snooze", data={"_csrf": csrf, "days": "7"})
     html = _page(client, "/admin/?view=pending")
     assert "Nada que hacer" in html and "Volver a enseñar" in html and 'class="rail-badge"' not in html
-    assert last_audit(app, "alert_snoozed")["detail"] == "7d"
     assert "Todo en orden: nada necesita tu atención" in _page(client, "/admin/?view=zones")  # ni en la línea
     assert client.post("/admin/alerts/share_missing/snooze", data={"_csrf": csrf, "days": "3"}).status_code == 400
     assert client.post("/admin/alerts/no-existe/snooze", data={"_csrf": csrf, "days": "7"}).status_code == 404
-    client.post("/admin/alerts/share_missing/wake", data={"_csrf": csrf})
+    for key in {"share_missing", *others}:
+        client.post(f"/admin/alerts/{key}/wake", data={"_csrf": csrf})
     assert "Nada pospuesto." in _page(client, "/admin/?view=pending")
     assert last_audit(app, "alert_unsnoozed") is not None
     # Pospuesto por un administrador, otro lo sigue viendo

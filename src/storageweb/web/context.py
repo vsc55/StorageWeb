@@ -171,6 +171,13 @@ def maintenance_state() -> dict:
     return g.sw_maintenance_state
 
 
+def request_memo() -> dict:
+    """Lo calculado una vez en esta petición y compartido entre la página y los avisos (``alerts.Context.memo``)."""
+    if "sw_memo" not in g:
+        g.sw_memo = {}
+    return g.sw_memo
+
+
 def admin_alerts() -> list[dict]:
     """Avisos para los administradores, con el enlace a la página donde se resuelven.
 
@@ -179,8 +186,11 @@ def admin_alerts() -> list[dict]:
     """
     if "admin_alerts" not in g:
         from . import nav  # noqa: PLC0415 (nav necesita el contexto de la aplicación ya creado)
+        from .background import scheduler_status  # noqa: PLC0415
+        # El programador nunca arranca en las pruebas: ahí no se sabe (como en la CLI)
+        running = None if current_app.testing else scheduler_status(current_app)["running"]
         found = alerts.collect(settings(), boot_config(), maintenance_state(), runtime().locked(),
-                               network_diagnosis(), get_db())
+                               network_diagnosis(), get_db(), scheduler=running, memo=request_memo())
         found = [{**a, "url": nav.PAGES[a["page"]].url() + (f"#{a['anchor']}" if a["anchor"] else "")}
                  for a in found]
         user = g.get("user")

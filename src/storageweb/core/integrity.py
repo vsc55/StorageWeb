@@ -54,6 +54,7 @@ BLOCKING = repo.BLOCKING
 get = repo.get
 count = repo.count
 counts_by_kind = repo.counts_by_kind
+open_in_places = repo.open_in_places      # los de una ubicación (su pestaña Búsqueda)
 watch_figures = repo.watch_figures          # las cifras de la pestaña Vigilancia
 open_roots = repo.open_roots
 
@@ -491,4 +492,11 @@ def _integrity_alerts(ctx):
                                 _("They changed, appeared or disappeared on the storage without going through "
                                   "StorageWeb."),
                                 "integrity", _("Review")))
+    if found.get("review"):
+        # Las carpetas que un administrador dejó en revisión (la pestaña *Por revisar* en naranja)
+        out.append(alerts.alert("info", "integrity_review",
+                                ngettext("%(num)s file under review", "%(num)s files under review", found["review"]),
+                                _("An administrator put their folder under review: they stay blocked until they are "
+                                  "accepted."),
+                                "integrity", _("Review"), mark=True))
     return out

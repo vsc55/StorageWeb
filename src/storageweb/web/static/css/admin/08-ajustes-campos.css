@@ -161,3 +161,9 @@ label.choice, .choice-row { display: flex; flex-direction: row; align-items: cen
 label.check.is-needs-off { opacity: .6; cursor: not-allowed; }
 label.check.is-needs-off > input { pointer-events: none; }
 .needs-note { flex-basis: 100%; font-size: 12px; color: var(--muted); }
+
+/* Con qué entra (admin/forms/credential-choice.js): «Una credencial guardada» o «Escrita aquí»; solo se ve la parte
+   elegida (una ubicación, la cuenta de servicio de LDAP, el correo SMTP) */
+[data-cred-scope]:has([data-cred-choice] input[value=saved]:checked) [data-cred-part="here"],
+[data-cred-scope]:has([data-cred-choice] input[value=here]:checked) [data-cred-part="saved"] { display: none; }
+.cred-choice-note { margin: 0; }

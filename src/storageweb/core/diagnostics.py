@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from importlib import metadata
 from importlib.util import find_spec
+import functools
 import os
 from pathlib import Path
 import platform
@@ -24,9 +25,10 @@ import sys
 import time
 
 from .. import __version__, versions
+from . import alerts
 from ..clock import iso_from_ts
 from ..db.connection import available_migrations, db_size, journal_mode, schema_version
-from ..i18n import _l
+from ..i18n import _, _l, ngettext
 from ..settings import location_types
 
 
@@ -196,6 +198,24 @@ def folders(entries: list[dict]) -> list[dict]:
                         row["free"], row["total"] = int(usage.free), int(usage.total)
         out.append(row)
     return out
+
+
+def data_folders(boot: dict, cfg: dict) -> list[dict]:
+    """Las carpetas donde escribe StorageWeb en este servidor, con :func:`folders`. Las que se crean al hacer falta,
+    ``on_demand``."""
+    from . import backends, backups  # noqa: PLC0415 (importan este módulo)
+    rows = [{"key": "data", "path": boot["data_dir"]},
+            {"key": "backups", "path": str(backups.backup_dir(boot)), "on_demand": True},
+            {"key": "uploads", "path": str(backends.staging_dir(boot)), "on_demand": True},
+            {"key": "logs", "path": str(backends.staging_dir(boot).parent / "logs"), "on_demand": True}]
+    if not cfg["storage"].get("home_location"):         # en una ubicación remota no hay carpeta en este disco
+        rows.insert(1, {"key": "homes", "path": home_base(cfg["storage"]["home_template"]), "on_demand": True})
+    return folders(rows)
+
+
+def folder_bad(row: dict) -> bool:
+    """Una carpeta que falla: existe y no se puede escribir, o no existe y no es de las que se crean al hacer falta."""
+    return (row["exists"] and not row["writable"]) or (not row["exists"] and not row["on_demand"])
 
 
 def home_base(template: str) -> str:
@@ -377,3 +397,50 @@ def as_text(data: dict) -> str:
 
 def _row(row) -> str:
     return ", ".join(f"{k}={v}" for k, v in row.items()) if isinstance(row, dict) else str(row)
+
+
+VENDOR_DIR = Path(__file__).resolve().parent.parent / "web" / "static" / "vendor"   # la carpeta static de la web
+
+
+@functools.cache
+def _installed_state() -> tuple[int, bool, int]:
+    """Lo instalado no cambia sin reiniciar: (bibliotecas necesarias que faltan, metadatos de otra versión, bibliotecas
+    de JavaScript que faltan o se cambiaron a mano), una vez por proceso."""
+    comp = components()
+    return comp["missing"], bool(comp["stale"]), sum(1 for lib in vendored(VENDOR_DIR) if lib["status"] != "ok")
+
+
+@alerts.source("system_info", order=86)
+def _alerts(ctx: alerts.Context) -> list[dict]:
+    """Lo que pone en rojo o naranja una pestaña de *Sistema → Información*: componentes que faltan (aviso) o de otra
+    versión (informativo con punto), el esquema de la base de datos atrasado y las carpetas de datos que fallan
+    (avisos). Los problemas de red tienen los suyos (``network``), que marcan también esta página."""
+    out = []
+    missing, stale, js_bad = _installed_state()
+    if missing or js_bad:
+        out.append(alerts.alert("warn", "components_missing",
+                                ngettext("%(num)s component is missing", "%(num)s components are missing",
+                                         missing + js_bad),
+                                _("Install StorageWeb again with its dependencies."), "system", _("See which")))
+    elif stale:
+        out.append(alerts.alert("info", "components_stale", _("The installed metadata are of another version"),
+                                _("Install StorageWeb again so the list of components is the right one."), "system",
+                                _("See it"), mark=True))
+    if ctx.cfg.get("database"):
+        try:
+            with ctx.database() as conn:
+                have, want = int(schema_version(conn)), int(available_migrations()[-1][0])
+        except (sqlite3.Error, IndexError):
+            have = want = 0
+        if have < want:
+            out.append(alerts.alert("warn", "schema_behind", _("The database schema is behind"),
+                                    _("Schema %(have)s, expects %(want)s.", have=have, want=want), "system",
+                                    _("See it")))
+    if ctx.boot and ctx.boot.get("data_dir") and "home_template" in (ctx.cfg.get("storage") or {}):
+        bad = [r["key"] for r in data_folders(ctx.boot, ctx.cfg) if folder_bad(r)]
+        if bad:
+            out.append(alerts.alert("warn", "data_folders", ngettext("%(num)s folder of StorageWeb has problems",
+                                                                     "%(num)s folders of StorageWeb have problems",
+                                                                     len(bad)),
+                                    ", ".join(bad), "system", _("See them")))
+    return out

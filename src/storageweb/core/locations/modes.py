@@ -1,4 +1,4 @@
-"""Cómo está ahora cada ubicación (Sistema → Almacenamiento externo): activa, **solo lectura** (se ve y se descarga,
+"""Cómo está ahora cada ubicación (Sistema → Almacenamiento): activa, **solo lectura** (se ve y se descarga,
 no se escribe: para migrar o copiar sin cambios) o **en mantenimiento** (sus carpetas no se abren y StorageWeb no se
 conecta a ella para nada), con un mensaje para la gente y, si se quiere, la hora en que vuelve sola.
 
@@ -118,5 +118,5 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
         if entry.get("until"):
             detail += " " + _("Back around %(time)s.", time=format_datetime(entry["until"]))
         out.append(alerts.alert("info", f"location_mode_{loc['uid']}", title, detail.strip(), "locations",
-                                _("Open the location"), f"loc-{loc['uid']}"))
+                                _("Open the location"), f"loc-{loc['uid']}", mark=True))
     return out

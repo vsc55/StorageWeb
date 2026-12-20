@@ -8,7 +8,7 @@ import logging
 from ... import uids
 from ...clock import days_until
 from ...i18n import _, _l, format_datetime, ngettext
-from ...settings import checks
+from ...settings import checks, credentials
 from ...settings.auth_methods import add_item_fields
 from ...settings.defaults import ROLES, SECRET_MONTHS_MAX
 from ...settings.errors import ConfigError
@@ -39,6 +39,7 @@ def validate_section(section: dict, base: str) -> None:
     section["secret_months"] = checks.int_range(section.get("secret_months"), 1, SECRET_MONTHS_MAX,
                                                 f"{base}.secret_months")
     section["secret_warn_days"] = checks.int_range(section.get("secret_warn_days"), 1, 365, f"{base}.secret_warn_days")
+    section["client_credential"] = str(section.get("client_credential") or "").strip().lower()
     section["auto_login"] = bool(section.get("auto_login"))
     section["desktop_sign_in"] = bool(section.get("desktop_sign_in"))
     section["diagnostics"] = bool(section.get("diagnostics"))
@@ -52,7 +53,9 @@ def validate_section(section: dict, base: str) -> None:
         custom_endpoints = all(section.get(k) for k in ("authorize_url", "token_url", "issuer"))
         if section["provider"] == "msal" or not custom_endpoints:
             required.append("tenant_id")
-        missing = [k for k in required if not section.get(k)]
+        # El secreto puede venir de una credencial guardada (client_credential)
+        missing = [k for k in required if not section.get(k)
+                   and not (k == "client_secret" and section.get("client_credential"))]
         if missing:
             raise ConfigError(_("Entra ID is enabled but these are missing: %(fields)s", fields=", ".join(missing)),
                               f"{base}.{missing[0]}")
@@ -67,6 +70,7 @@ DEFAULTS = {
     "tenant_id": "",
     "client_id": "",
     "client_secret": "",
+    "client_credential": "",        # o una credencial guardada de aplicación (su uid): su secreto
     "scopes": ["User.Read"],
     # Vacío = texto traducido por defecto ("Iniciar sesión con Microsoft")
     "button_label": "",
@@ -245,6 +249,12 @@ class EntraMethod(ListMethod):
     «entraid». Puede haber varios, uno por tenant, cada uno con su clave (``oidc-<uid>``), su pestaña
     (``auth/oidc_entraid.html``, con sus asistentes: registrar, probar, reparar, renovar el secreto) y sus cuentas. Sin
     ``key`` de clase: lo hace ``providers.sync`` (``oidc.method.OIDCMethod.from_item`` por su plantilla)."""
+
+    def section(self, cfg: dict) -> dict:
+        """Su elemento listo para usarlo: con el secreto de su credencial guardada de aplicación, si elige una (todo
+        lo que conecta lee de aquí; su pestaña enseña y guarda :meth:`stored`)."""
+        return credentials.with_secret(cfg, self.stored(cfg), "client_credential", "client_secret")
+
 
     key = ""
     label = "Entra ID"

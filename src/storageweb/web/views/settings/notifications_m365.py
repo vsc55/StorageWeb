@@ -12,6 +12,7 @@ from flask import g, request, session, url_for
 from ....core import notify
 from ....core.notify import m365
 from ....i18n import _, _l, format_datetime
+from ....settings import credentials
 from ....providers.entraid import check as entra_check
 from ....providers.entraid import mail as graph_mail
 from ....providers.entraid import register as entra_register
@@ -222,8 +223,24 @@ def _months() -> int:
     return int(settings()["notifications"]["email"].get("graph_secret_months") or 24)
 
 
-_SAVE_SECRET = device_flow.saver({"client_secret": "notifications.email.graph_client_secret",
-                                   "secret_expires": "notifications.email.graph_secret_expires"})
+def _mail_fields(fields: dict) -> tuple[dict, dict]:
+    """Los campos del correo que se van a guardar, con el secreto en su sitio: el del correo, o su credencial guardada
+    de aplicación si usa una (core/credentials.place_secret). ``(campos del correo, lo demás que guardar)``."""
+    from ....core import credentials as saved_credentials  # noqa: PLC0415
+    cfg = settings()
+    return saved_credentials.place_secret(
+        cfg, cfg["notifications"]["email"].get("graph_credential", ""), fields, secret_key="graph_client_secret",
+        expires_key="graph_secret_expires", client_key="graph_client_id", link_key="graph_credential",
+        by=g.user["username"] if getattr(g, "user", None) else "system")
+
+
+_MAIL_PATHS = {"client_secret": "graph_client_secret", "secret_expires": "graph_secret_expires"}
+
+
+def _SAVE_SECRET(fields: dict):  # noqa: N802 (hace de device_flow.saver: guardar lo que crea Entra ID)
+    """El secreto y su caducidad, o solo la caducidad (``device_flow.save_expiry``), en el correo o su credencial."""
+    mail, extra = _mail_fields({_MAIL_PATHS[name]: value for name, value in fields.items()})
+    return save_partial(lambda: {"notifications": {"email": mail}, **extra}, strict=True)[1]
 
 
 def _save_secret(secret: dict):
@@ -245,7 +262,9 @@ def _finish_app(kind: str, token: str, options: dict) -> tuple[str, str, list[di
         else:
             result = entra_register.repair_mail_app(token, client, new_secret=bool(options.get("new_secret")),
                                                     delegated_only=mail["graph_auth"] == "user",
-                                                    current_secret=mail.get("graph_client_secret", ""),
+                                                    current_secret=credentials.with_secret(
+                                                        settings(), mail, "graph_credential",
+                                                        "graph_client_secret").get("graph_client_secret", ""),
                                                     secret_months=_months())
     except entra_register.RegisterError as exc:
         audit_event("entra_app_register_failed", client, f"notifications-{kind}:{exc}"[:200])
@@ -292,7 +311,8 @@ def _finish_register(token: str, options: dict) -> tuple[str, str, list[dict] | 
         fields.update(graph_client_secret=result["client_secret"], graph_secret_expires=result["secret_expires"])
     if options.get("keep_months"):           # la duración elegida en el primer paso, para los secretos de después
         fields["graph_secret_months"] = options["secret_months"]
-    _draft, error = save_partial(lambda: {"notifications": {"email": fields}}, strict=True)
+    fields, extra = _mail_fields(fields)
+    _draft, error = save_partial(lambda: {"notifications": {"email": fields}, **extra}, strict=True)
     if error:
         return "error", str(error), None
     device_flow.mark_new_secret("notifications")      # el secreto y el permiso tardan en llegar a los tokens

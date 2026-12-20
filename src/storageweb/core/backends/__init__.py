@@ -61,7 +61,35 @@ def register(cls: type[RemoteBackend]) -> None:
     location_types.register(cls.schema)
 
 
+# Una ubicación que elige una credencial guardada (``credential``: su uid) no lleva su usuario ni su contraseña: los
+# pone :func:`connectable` justo antes de conectar, con lo que diga la credencial *ahora*. La marca dice que ya se
+# pusieron (una ubicación sin ella no conecta: se ve enseguida si a alguien se le olvida)
+READY = "_credential_ready"
+
+
+def connectable(cfg: dict, location: dict | None, values: dict | None = None) -> dict | None:
+    """``location`` lista para conectar: con los campos de su credencial guardada (``values``: otros, sin guardar,
+    para probarlos). Sin credencial, tal cual."""
+    if not location or not location.get("credential") or location.get(READY):
+        return location
+    from ...settings import credentials  # noqa: PLC0415
+    found = values or credentials.find((cfg.get("security") or {}).get("credentials"), location["credential"])
+    out = dict(location)
+    spec = credentials.kind((found or {}).get("kind", ""))
+    if spec is not None:
+        out.update({name: found.get(name, "") for name in spec.names})
+    out[READY] = True
+    return out
+
+
+def _unready(location: dict) -> None:
+    if location.get("credential") and not location.get(READY):
+        raise BackendError(_("The credential of the storage location %(name)s was not loaded.",
+                             name=location.get("label") or location.get("uid")))
+
+
 def _client(location: dict):
+    _unready(location)
     key = json.dumps(location, sort_keys=True)  # si cambian las credenciales, cliente nuevo
     with _lock:
         if key not in _clients:
@@ -77,6 +105,7 @@ def clear_clients() -> None:
 def new_client(location: dict):
     """Un cliente solo para quien lo pide, fuera de la caché (el de probar algo sin guardar): nadie más lo usa, y
     :func:`close_client` lo cierra al acabar."""
+    _unready(location)
     return CLIENT_FACTORIES[type_of(location).schema.kind](location)
 
 
@@ -133,6 +162,6 @@ def staging_dir(cfg: dict) -> Path:
 discover()
 
 __all__ = ["CLIENT_FACTORIES", "TYPES", "Backend", "BackendError", "Entry", "LocalBackend", "RemoteBackend",
-           "UnavailableBackend", "PausedBackend", "address", "backend_for", "clean_rel", "clear_clients", "copy_between", "discover", "download_to", "error_text",
+           "UnavailableBackend", "PausedBackend", "READY", "address", "backend_for", "connectable", "clean_rel", "clear_clients", "copy_between", "discover", "download_to", "error_text",
            "find_location",
            "is_safe_name", "join_rel", "name_of", "parent_rel", "read_at", "register", "staging_dir", "temp_name", "type_of"]

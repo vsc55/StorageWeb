@@ -57,10 +57,10 @@ def init_web(app: Flask) -> None:
 
 def register_blueprints(app: Flask) -> None:
     from .api import health, uploads, v1
-    from .views import (access, admin, api_docs, auth, brand, connect, dav, files, groups, jobs, links, locations,
+    from .views import (access, admin, api_docs, auth, brand, connect, credentials, dav, files, groups, jobs, links, locations,
                         home, metrics, mfa, profile, roles, settings, trash)
 
-    for module in (auth, mfa, files, admin, groups, access, locations, settings, brand, profile, connect, uploads,
+    for module in (auth, mfa, files, admin, groups, access, locations, credentials, settings, brand, profile, connect, uploads,
                    health, v1, dav, metrics, links, roles, trash, jobs, api_docs, home):
         app.register_blueprint(module.bp)
     app.register_blueprint(v1.admin_bp)

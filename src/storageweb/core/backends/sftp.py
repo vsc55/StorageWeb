@@ -109,6 +109,7 @@ class SFTPSession:
 class SFTPBackend(RemoteBackend):
     kind = "sftp"
     schema = LocationSchema(
+        credential_kinds=("password", "ssh_key"),
         kind="sftp",
         windows_option=True,
         label=_l("SFTP (SSH)"),

@@ -1,4 +1,4 @@
-"""El espacio de cada ubicación (Sistema → Almacenamiento externo): lo que dice el almacenamiento (total y libre), lo
+"""El espacio de cada ubicación (Sistema → Almacenamiento): lo que dice el almacenamiento (total y libre), lo
 que ocupan ahí las carpetas de StorageWeb, a qué ritmo se llena y el aviso de poco espacio.
 
 Nunca se conecta al abrir una página: lo miden «Probar» (:func:`measure`) y la tarea diaria del espacio
@@ -10,7 +10,7 @@ si una medida falla, la última buena. :func:`view` lo deja listo para la lista 
 from __future__ import annotations
 
 import time
-from datetime import date
+from datetime import date, timedelta
 from sqlite3 import Connection
 
 from ...clock import local_today, now_iso
@@ -47,7 +47,7 @@ def measure(cfg: dict, loc: dict, checked: bool = False) -> dict:
     ``{ok: False, at, error}``. ``checked``: ya se acaba de probar la conexión (no se repite)."""
     at = now_iso()
     try:
-        backend = backends.backend_for(loc, "", backends.staging_dir(cfg))
+        backend = backends.backend_for(backends.connectable(cfg, loc), "", backends.staging_dir(cfg))
         if backend.kind == "unavailable":
             return {"ok": False, "error": str(backend.message)[:200], "at": at}
         if not checked:
@@ -102,7 +102,7 @@ def ours(conn: Connection, cfg: dict, loc: dict, seconds: float = OURS_SECONDS) 
                         "count": count})
     maint = cfg.get("maintenance") or {}
     if maint.get("offsite_location") == name:
-        backend = backends.backend_for(loc, maint.get("offsite_path") or "", backends.staging_dir(cfg))
+        backend = backends.backend_for(backends.connectable(cfg, loc), maint.get("offsite_path") or "", backends.staging_dir(cfg))
         used, complete = _size({"backend": backend, "where": f"offsite:{name}"}, deadline)
         folders.append({"kind": "offsite", "label": str(_("Copy of the backups outside the server")), "used": used,
                         "complete": complete})
@@ -131,7 +131,10 @@ def note(conn: Connection, cfg: dict, found: dict[str, dict]) -> None:
         history = list(old.get("history") or [])
         if got.get("ok") and got.get("total"):     # la de hoy sustituye a la de antes del mismo día
             history = [h for h in history if h.get("date") != today]
-            history.append({"date": today, "used": got["total"] - got["free"]})
+            day = {"date": today, "used": got["total"] - got["free"]}
+            if (got.get("ours") or {}).get("used") is not None:     # lo de StorageWeb, si se midió hoy
+                day["ours"] = int(got["ours"]["used"])
+            history.append(day)
         elif not got.get("ok"):
             good = old.get("last_good") or ({k: old[k] for k in ("total", "free", "at")} if old.get("total") else None)
             if good:
@@ -201,6 +204,7 @@ def view(loc: dict, got: dict | None) -> dict:
             out["days_left"] = int(free / per_day) if per_day > 0 else None
             if out["days_left"] is not None:
                 out["full_in"] = format_duration(max(out["days_left"], 1) * 86400)
+                out["full_on"] = (date.today() + timedelta(days=out["days_left"])).isoformat()
     return out
 
 

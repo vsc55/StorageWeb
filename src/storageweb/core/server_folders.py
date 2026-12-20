@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import os
 import shutil
+import sqlite3
 
+from ..clock import iso_from_ts
 from ..i18n import _, ngettext
 from ..settings import server_paths
-from . import storage
+from . import alerts, storage
 
 
 def shown(path: str) -> str:
@@ -133,6 +135,17 @@ def overview(conn, cfg: dict, allowed: list[str] | None = None) -> dict:
     }
 
 
+def overview_once(memo: dict | None, conn, cfg: dict, allowed: list[str] | None = None) -> dict:
+    """:func:`overview`, una vez por petición (``memo``: lo de la petición; la página, su lista de la izquierda y el
+    aviso del disco lo piden los tres). La lista ``allowed`` es parte de la clave (tras un error, la escrita)."""
+    if memo is None:
+        return overview(conn, cfg, allowed)
+    key = ("server_folders", tuple(cfg["storage"].get("allowed_folders") or [] if allowed is None else allowed))
+    if key not in memo:
+        memo[key] = overview(conn, cfg, allowed)
+    return memo[key]
+
+
 def tabs(view: dict) -> dict:
     """El estado y el resumen de una línea de cada pestaña (``allowed``, ``used``), para el punto de la pestaña."""
     c = view["counts"]
@@ -153,3 +166,128 @@ def tabs(view: dict) -> dict:
     else:
         used = ("ok", ngettext("%(num)s folder", "%(num)s folders", c["used"]))
     return {"allowed": allowed, "used": used}
+
+
+def disk(view: dict) -> dict:
+    """El disco del servidor como una ubicación más (Sistema → Almacenamiento): su espacio (el del disco con más
+    carpetas en uso; ``percent`` usado), cuántas permitidas y en uso, y su tono (``ok``, ``warn`` sin restricción,
+    ``bad`` con alguna fuera o con problemas)."""
+    by_disk: dict[str, int] = {}
+    for r in view["rows"]:
+        if r["disk"]:
+            by_disk[r["disk"]] = by_disk.get(r["disk"], 0) + 1
+    main = max(view["disks"], key=lambda d: by_disk.get(d["name"], 0) if d["name"] else 0, default=None)
+    c = view["counts"]
+    tone = "bad" if c["outside"] or c["problems"] else "warn" if view["unrestricted"] else "ok"
+    percent = round((main["total"] - main["free"]) * 100 / main["total"]) if main and main["total"] else None
+    return {"main": main, "percent": percent, "allowed": len(view["groups"]) if not view["unrestricted"] else 0,
+            "used": c["used"], "tone": tone, "dot": {"ok": "is-ok", "warn": "is-warn", "bad": "is-err"}[tone], "shares": sum(1 for r in view["rows"] if r["kind"] == "share"),
+            "homes": any(r["kind"] == "home" for r in view["rows"]),
+            "own": sum(1 for r in view["rows"] if r["kind"] == "user")}
+
+
+@alerts.source("server_disk", order=44)
+def _alerts(ctx: alerts.Context) -> list[dict]:
+    """El estado del disco del servidor, como su punto en la lista de Almacenamiento: alguna carpeta en uso fuera de
+    las permitidas o una personal con problemas (aviso: punto rojo en el menú; una carpeta compartida que no existe
+    ya tiene el suyo, ``share_missing``) o ninguna permitida (informativo con punto ámbar: algo que hacer, sin
+    urgencia). Solo mira el disco local (rutas, existencia, espacio): nunca conecta."""
+    if not ctx.cfg.get("database") or "storage" not in ctx.cfg:
+        return []
+    try:
+        with ctx.database() as conn:
+            view = overview_once(ctx.memo, conn, ctx.cfg)
+    except sqlite3.Error:
+        return []
+    outside = len(view["outside"])
+    problems = sum(1 for r in view["rows"] if r["kind"] != "share" and problem(r))
+    if outside or problems:
+        bad = [ngettext("%(num)s outside the allowed folders", "%(num)s outside the allowed folders", outside)] \
+            if outside else []
+        bad += [ngettext("%(num)s with problems", "%(num)s with problems", problems)] if problems else []
+        return [alerts.alert("warn", "server_disk_folders", _("Some folder on the server disk does not open"),
+                             " · ".join(bad), "locations", _("See it"), "loc-server")]
+    if view["unrestricted"]:
+        return [alerts.alert("info", "server_disk_open", _("The server disk has no allowed folders"),
+                             _("Any folder of the server is valid: allow only the ones in use."), "locations",
+                             _("Restrict it"), "loc-server", mark=True)]
+    return []
+
+
+# --------------------------------------------------------------------------- Explorar (solo lectura)
+
+EXPLORE_MAX = 500          # entradas de una carpeta, como mucho (el resto se dice: «y N más»)
+
+
+def roots(view: dict) -> list[dict]:
+    """Desde dónde se explora el disco: las carpetas permitidas o, sin lista, la carpeta común de las que están en uso
+    de cada disco (las de :func:`by_common_folder`). Nunca una ruta de red (sería conectarse a otro equipo)."""
+    out = []
+    for g in view["groups"]:
+        if g["network"] or not g["shown"]:
+            continue
+        out.append({"path": g["shown"], "used": len(g["rows"]), "exists": g["exists"], "free": g["free"],
+                    "total": g["total"], "allowed": bool(g["path"])})
+    return out
+
+
+def _purpose(view: dict, path: str) -> dict | None:
+    """Para qué es una carpeta del disco: la de algo de StorageWeb (``is``: su fila de :func:`overview`) o una que
+    contiene alguna (``contains``: cuántas)."""
+    key = os.path.normcase(path)
+    inside = 0
+    for r in view["rows"]:
+        shown = os.path.normcase(r["shown"] or "")
+        if not shown:
+            continue
+        if shown == key:
+            return {"is": r}
+        if shown.startswith(key.rstrip("\\/") + os.sep):
+            inside += 1
+    return {"contains": inside} if inside else None
+
+
+def explore(view: dict, path: str = "") -> dict:
+    """Lo que hay en ``path`` (una carpeta dentro de una de :func:`roots`; vacía = las raíces): ``{roots, root, path,
+    crumbs, rows, more, error}``. Cada fila: ``name``, ``path``, ``is_dir``, ``size`` (archivos), ``mtime`` y
+    ``purpose`` (:func:`_purpose`). Fuera de las raíces, una ruta de red o una que no se puede leer: ``error``."""
+    tops = roots(view)
+    out = {"roots": tops, "root": None, "path": "", "crumbs": [], "rows": [], "more": 0, "error": ""}
+    if not path:
+        return out
+    if server_paths.network_path(path):
+        return {**out, "error": _("A network path is never opened: it would connect to that computer.")}
+    target = shown(path)
+    root = next((r for r in tops if server_paths.base_of(target, [r["path"]])), None)
+    if root is None:
+        return {**out, "error": _("That folder is outside the ones that can be explored.")}
+    crumbs, current = [], target
+    while True:
+        crumbs.insert(0, {"name": os.path.basename(current.rstrip("\\/")) or current, "path": current})
+        if os.path.normcase(current) == os.path.normcase(root["path"]):
+            break
+        parent = os.path.dirname(current)
+        if parent == current:
+            break
+        current = parent
+    rows = []
+    try:
+        with os.scandir(target) as found:
+            for entry in found:
+                try:
+                    is_dir = entry.is_dir(follow_symlinks=False)
+                    info = entry.stat(follow_symlinks=False)
+                except OSError:
+                    continue
+                rows.append({"name": entry.name, "path": entry.path, "is_dir": is_dir,
+                             "size": None if is_dir else info.st_size, "mtime": iso_from_ts(info.st_mtime),
+                             "link": entry.is_symlink()})
+    except OSError as exc:
+        return {**out, "root": root, "path": target, "crumbs": crumbs,
+                "error": _("It cannot be read: %(error)s", error=exc.strerror or exc)}
+    rows.sort(key=lambda r: (not r["is_dir"], r["name"].lower()))
+    more = max(0, len(rows) - EXPLORE_MAX)
+    rows = rows[:EXPLORE_MAX]
+    for r in rows:
+        r["purpose"] = _purpose(view, r["path"]) if r["is_dir"] else None
+    return {**out, "root": root, "path": target, "crumbs": crumbs, "rows": rows, "more": more}

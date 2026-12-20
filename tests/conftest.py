@@ -20,6 +20,15 @@ def spanish_locale():
 
 
 @pytest.fixture(autouse=True)
+def installed_as_expected(monkeypatch):
+    """Lo instalado en esta máquina (componentes que faltan, metadatos de otra versión: un venv a medias) no cambia
+    los avisos de los tests; el que prueba ese aviso pone lo suyo en ``diagnostics._installed_state``."""
+    from storageweb.core import diagnostics
+
+    monkeypatch.setattr(diagnostics, "_installed_state", lambda: (0, False, 0))
+
+
+@pytest.fixture(autouse=True)
 def no_leftover_jobs():
     """Las tareas en segundo plano viven en la memoria del proceso (core/jobs.py) y se buscan por el id de la cuenta:
     las de un test aparecerían en el siguiente, cuya base de datos repite los ids (el test de navegador las vería)."""

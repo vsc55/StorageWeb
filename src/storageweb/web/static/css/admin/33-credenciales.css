@@ -1,0 +1,115 @@
+/* Seguridad → Credenciales (admin/credentials/*.html): como Almacenamiento externo, la banda y las pestañas de la
+   izquierda (.side-tabs, 05-pestanas.css) con todas colgando de «Credenciales»; Ahora y la ficha a la derecha. */
+
+/* Separada de la banda, como Almacenamiento externo */
+.cred-page { margin-top: 16px; }
+.cred-main > .stack, .cred-main > form { min-width: 0; }
+
+/* Ahora: las cuatro cifras en una fila mientras quepan */
+#cred-now > .stat-grid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+
+/* La lista del menú (_list.html) */
+.cred-sub { display: flex; flex-direction: column; gap: 4px; }
+.cred-sub > .tab[hidden] { display: none; }
+.cred-sub-search { margin: 2px 0 4px; }
+.cred-sub-none { margin: 2px 14px; }
+.cred-main { min-width: 0; }
+
+/* Ahora: filas con su icono (cuándo cambiarlas, sin usar), las dos columnas y las pistas de lo escrito a mano */
+.cred-card-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.cred-card-head .card-title { margin: 0; }
+.cred-rows { display: flex; flex-direction: column; gap: 8px; }
+.cred-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line-soft);
+  border-radius: 10px; background: var(--surface); font-size: 13px; }
+.cred-row.is-late { border-color: var(--danger-line); }
+.cred-row.is-soon { border-color: color-mix(in srgb, var(--warn-bar) 55%, var(--line)); }
+.cred-ico { flex: none; width: 32px; height: 32px; border-radius: 9px; display: inline-flex; align-items: center;
+  justify-content: center; background: var(--primary-soft); color: var(--primary-ink); }
+.cred-row-main { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cred-row-main code { font-size: 12px; overflow-wrap: anywhere; }
+.cred-due.is-late { color: var(--danger); font-weight: 600; }
+.cred-due.is-soon { color: var(--badge-admin-fg); font-weight: 600; }
+.cred-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.cred-two .card-title { margin: 0; }
+.cred-hint { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border: 1px dashed var(--line);
+  border-radius: 10px; font-size: 13px; }
+.cred-hint > span { flex: 1 1 220px; min-width: 0; }
+.cred-hint code { font-size: 12px; }
+.cred-empty-note { margin: 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 10px; }
+.cred-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.cred-pill { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border: 1px solid var(--line);
+  border-radius: 999px; background: var(--surface); font-size: 12.5px; }
+.cred-pill .icon { color: var(--muted); }
+
+/* La ficha: la cabecera (el icono del tipo, el nombre con el lápiz, «Probar en todas», «Clonar», «Quitar») */
+.cred-ficha { min-width: 0; }
+.cred-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.cred-tag { flex: none; width: 44px; height: 44px; border-radius: 10px; display: inline-flex; align-items: center;
+  justify-content: center; background: var(--primary-soft); color: var(--primary-ink); }
+.cred-head-text { flex: 1 1 280px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+/* El nombre parte en líneas si hace falta y el lápiz (y su origen) siguen pegados a su final */
+.cred-head-text h2 { margin: 0; font-size: 18px; }
+.cred-head-text h2 > .cred-name-edit, .cred-head-text h2 > .origin { vertical-align: middle; margin-left: 4px; }
+.cred-name-edit { color: var(--muted); }
+.cred-name-edit:hover { color: var(--fg); }
+#cred-name-dialog .sw-modal-title { margin: 0; }
+.cred-name-sub { display: block; margin-top: 3px; }
+#cred-name-dialog label { display: flex; flex-direction: column; gap: 6px; }
+#cred-name-dialog textarea { width: 100%; resize: vertical; min-height: 96px; }
+/* Sus pestañas, en fila y subrayada la abierta */
+.js-tabs.cred-tabs > .tabs { display: flex; width: 100%; padding: 0; gap: 4px; margin-bottom: 14px; border: 0; border-radius: 0;
+  border-bottom: 1px solid var(--line); background: none; }
+.js-tabs.cred-tabs > .tabs .tab { border-radius: 0; padding: 8px 12px; margin-bottom: -1px; border-bottom: 2px solid transparent;
+  background: none; color: var(--muted); font-weight: 500; }
+.js-tabs.cred-tabs > .tabs .tab:hover { color: var(--fg); }
+.js-tabs.cred-tabs > .tabs .tab.active { color: var(--fg); font-weight: 600; box-shadow: none; background: none;
+  border-bottom-color: var(--primary); }
+.cred-tabs .tab-panel { display: flex; flex-direction: column; gap: 14px; }
+
+/* Resumen: las cifras y qué es (una placa con cada campo: lo público con Copiar, los secretos con puntos) */
+.cred-figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.cred-fig { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; }
+.cred-fig.is-warn { border-color: color-mix(in srgb, var(--warn-bar) 55%, var(--line)); }
+.cred-fig-value { font-size: 18px; font-weight: 700; margin: 2px 0; }
+.cred-fig-value.is-ok { color: var(--ok-fg); }
+.cred-fig-value.is-bad { color: var(--danger); }
+.cred-fig-value.is-warn { color: var(--badge-admin-fg); }
+.cred-what .card-title { margin: 0; }
+.cred-plate { display: grid; grid-template-columns: 140px minmax(0, 1fr) auto; gap: 10px 14px; align-items: center;
+  padding: 12px 14px; border: 1px solid var(--line-soft); border-radius: 10px; background: var(--bg); font-size: 13px; }
+.cred-plate code { font-size: 14px; color: var(--fg); overflow-wrap: anywhere; }
+.cred-dots { letter-spacing: 2px; }
+
+/* La usan, Cambiar: el resultado de cada prueba */
+.cred-test.is-ok { color: var(--ok-fg); }
+.cred-test.is-bad { color: var(--danger); }
+.cred-test-error { display: block; overflow-wrap: anywhere; }
+.cred-try-table td { vertical-align: top; }
+.cred-snippet { margin: 0; padding: 12px 14px; border: 1px solid var(--line-soft); border-radius: 10px; background: var(--bg);
+  font-size: 12px; overflow-x: auto; white-space: pre; }
+
+/* Cambiar: tres pasos numerados (lo nuevo, probarlo, guardar) */
+.cred-step { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cred-step .card-title { margin: 0; }
+.cred-step > .btn { margin-left: auto; }
+.cred-step-num { flex: none; width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center;
+  justify-content: center; background: var(--primary-soft); color: var(--primary-ink); font-size: 12px; font-weight: 700; }
+.cred-step-save { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.cred-step-save > span:nth-child(2) { flex: 1 1 260px; display: flex; flex-direction: column; gap: 2px; }
+
+/* Nueva: las tarjetas de los tipos (.choice-card, 08-ajustes-campos.css) y sus datos */
+.cred-new-title { margin: 0; font-size: 18px; }
+.cred-types { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.cred-type { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px 16px 14px; min-width: 0; }
+.cred-type:has(input[type=radio]:checked) > strong { color: var(--primary-ink); }
+.cred-type-ico { width: 38px; height: 38px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--primary-soft); color: var(--primary-ink); }
+/* Las descripciones, en la letra del texto (la de serie de un textarea es la de código: claves) */
+.cred-new textarea:not(.mono), #cred-name-dialog textarea { width: 100%; resize: vertical; font-family: inherit; font-size: 14px; }
+.cred-new-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+@media (max-width: 900px) {
+  .cred-two, .cred-figs { grid-template-columns: minmax(0, 1fr); }
+  .cred-plate { grid-template-columns: minmax(0, 1fr) auto; }
+  .cred-plate > .muted { grid-column: 1 / -1; }
+}

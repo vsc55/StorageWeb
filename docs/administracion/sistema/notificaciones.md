@@ -99,6 +99,8 @@ Microsoft va renovando el token mientras se use. Deja de valer si la cuenta camb
 |---|---|
 | `notifications.email.host`, `port`, `security` | El servidor SMTP y cómo se protege la conexión: `starttls` (puerto 587, de serie), `tls` (465) o `none` (25, solo a un relé de la red interna). |
 | `notifications.email.username`, `password` | La cuenta del servidor SMTP. Sin usuario, se envía sin iniciar sesión (un relé que acepta al servidor por su IP). La contraseña nunca se muestra; vacía al guardar = se conserva. |
+| `notifications.email.graph_credential` | Con Microsoft 365 y su aplicación: el secreto, de **una credencial guardada** de aplicación ([Credenciales](../seguridad/credenciales.md)) de esa misma aplicación, en vez de `graph_client_secret`. *Renovar secreto* lo cambia en la credencial. |
+| `notifications.email.credential` | O, en *Con qué entra*, **una credencial guardada** de usuario y contraseña ([Credenciales](../seguridad/credenciales.md), su `uid`): manda sobre los dos de arriba y se cambia allí, una vez para todos los sitios que la usan. |
 | `notifications.email.sender` | La dirección del remitente, una que esa cuenta pueda usar. Como nombre lleva el de la aplicación. Al escribir un nombre, la página sugiere las direcciones de las cuentas de StorageWeb y del directorio de Entra ID (si se pueden importar personas de él); también vale cualquier dirección escrita a mano. |
 | `notifications.email.tls_verify` | Comprobar el certificado del servidor SMTP. Desactívalo solo con un servidor interno con un certificado propio. |
 

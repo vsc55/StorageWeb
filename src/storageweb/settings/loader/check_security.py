@@ -10,7 +10,7 @@ import re
 from ... import patterns
 from ...audit_levels import LEVELS as AUDIT_LEVELS
 from ...i18n import _
-from .. import auth_methods, checks, server_paths, vscode_client
+from .. import auth_methods, checks, credentials, server_paths, vscode_client
 from ..defaults import AUDIT_FORMATS, DEFAULTS, MFA_POLICIES, PASSWORD_KINDS, SYSLOG_FACILITIES
 from ..errors import ConfigError
 from .check_system import _notifications
@@ -85,6 +85,51 @@ def _network(cfg) -> None:
     net["public_url"] = _public_url(net.get("public_url"))
     net["proxy_hops"] = _int_range(net.get("proxy_hops", 1), 1, 10, "network.proxy_hops")
     net["trusted_proxies"] = _networks(net.get("trusted_proxies") or [], "network.trusted_proxies")
+
+
+def _credentials(cfg) -> None:
+    """Las credenciales guardadas (settings/credentials.py)."""
+    cfg["security"]["credentials"] = credentials.check(cfg["security"].get("credentials"))
+
+
+def _credential_refs(cfg) -> None:
+    """Lo que nombra una credencial guardada fuera de las ubicaciones (la cuenta de servicio de un directorio LDAP, el
+    correo SMTP): que exista y sea de usuario y contraseña. Después de validar todo lo demás."""
+    saved = cfg["security"].get("credentials") or []
+    wanted = [(f"auth.ldap.providers.{item.get('uid')}.bind_credential", item.get("bind_credential"))
+              for item in ((cfg.get("auth") or {}).get("ldap") or {}).get("providers") or [] if isinstance(item, dict)]
+    mail = ((cfg.get("notifications") or {}).get("email") or {})
+    wanted.append(("notifications.email.credential", mail.get("credential")))
+    for path, uid in wanted:
+        found = _credential_ref(saved, path, uid)
+        if found is not None and found["kind"] != "password":
+            raise ConfigError(_("%(field)s: the credential %(name)s is not a user and password", field=path,
+                                name=repr(found["label"])), path)
+    # Los secretos de aplicación: de la misma aplicación (su ID de cliente)
+    apps = [(f"auth.oidc.providers.{item.get('uid')}.client_credential", item.get("client_credential"),
+             item.get("client_id")) for item in ((cfg.get("auth") or {}).get("oidc") or {}).get("providers") or []
+            if isinstance(item, dict)]
+    apps.append(("notifications.email.graph_credential", mail.get("graph_credential"), mail.get("graph_client_id")))
+    for path, uid, client_id in apps:
+        found = _credential_ref(saved, path, uid)
+        if found is None:
+            continue
+        if found["kind"] != "app_secret":
+            raise ConfigError(_("%(field)s: the credential %(name)s is not an application secret", field=path,
+                                name=repr(found["label"])), path)
+        if client_id and client_id.strip().lower() != found["client_id"].strip().lower():
+            raise ConfigError(_("%(field)s: the credential %(name)s is of another application (client ID %(id)s)",
+                                field=path, name=repr(found["label"]), id=found["client_id"]), path)
+
+
+def _credential_ref(saved: list[dict], path: str, uid) -> dict | None:
+    """La credencial ``uid`` que nombra ``path`` (``None`` sin una); :class:`ConfigError` si no existe."""
+    if not uid:
+        return None
+    found = credentials.find(saved, uid)
+    if found is None:
+        raise ConfigError(_("%(field)s: the credential %(uid)s does not exist", field=path, uid=repr(uid)), path)
+    return found
 
 
 def _security(cfg) -> None:

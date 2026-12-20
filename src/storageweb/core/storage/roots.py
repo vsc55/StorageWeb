@@ -100,7 +100,7 @@ def make_root(cfg: dict, name: str, label: str, location: str, path: str, **extr
         backend = backends.PausedBackend(location_modes.text(paused, loc.get("label") or location), staging)
     else:
         try:
-            backend = backends.backend_for(loc, path, staging)
+            backend = backends.backend_for(backends.connectable(cfg, loc), path, staging)
         except PathError:
             backend = backends.UnavailableBackend(_("Invalid path: %(path)s", path=path), staging)
         if paused:                # solo lectura por ahora: se ve y se descarga, nada más (y se dice por qué)

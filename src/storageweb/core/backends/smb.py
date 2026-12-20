@@ -27,6 +27,7 @@ def _error(exc: Exception) -> BackendError:
 class SMBBackend(RemoteBackend):
     kind = "smb"
     schema = LocationSchema(
+        credential_kinds=("password",),
         kind="smb",
         label=_l("SMB (Windows, Samba, NAS)"),
         short_label="SMB",

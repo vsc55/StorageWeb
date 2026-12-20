@@ -20,7 +20,7 @@ sobra, comprobar la papelera, hacer la copia automática, revisar las cuentas co
 | Retención de la auditoría | Borra las entradas más antiguas que la retención | cada día | `maintenance.audit_retention_days` no es 0 | *Seguridad → Auditoría* |
 | Copia automática | Hace una copia de seguridad y la envía fuera del servidor si está configurado (cuántas se guardan y dónde, en su página) | nunca | | [*Sistema → Copias de seguridad*](copias.md) |
 | Vulnerabilidades | Comprueba las bibliotecas instaladas contra las vulnerabilidades conocidas (sale a internet) | cada día | | *Seguridad → Vulnerabilidades* |
-| Medidas de la monitorización | Mide las carpetas compartidas y prueba las ubicaciones para las métricas | cada 10 minutos | `metrics.enabled` ([monitorización](monitorizacion.md)) | *Sistema → Almacenamiento externo* |
+| Medidas de la monitorización | Mide las carpetas compartidas y prueba las ubicaciones para las métricas | cada 10 minutos | `metrics.enabled` ([monitorización](monitorizacion.md)) | *Sistema → Almacenamiento* |
 | Uso de las cuotas | Vuelve a medir cuánto usa cada carpeta con cuota (las que llevan más sin medirse primero, como mucho 5 minutos por vez), para recoger lo que otros cambien directamente en el almacenamiento; su intervalo es también cuándo una medida se considera vieja | cada hora | | *Acceso → Cuotas* |
 | Miniaturas | Borra las miniaturas antiguas cuando su caché está llena | cada día | `preview.thumbnails` | [*Sistema → Vista previa*](vista-previa.md#miniaturas) |
 | Espacio del almacenamiento | Anota cuánto espacio queda en los discos del servidor y en cada ubicación (se conecta a ellas), y guarda la historia de lo usado para el Resumen | cada día | | *Resumen → Espacio* |

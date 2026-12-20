@@ -84,7 +84,7 @@ FIELDS: dict[str, Field] = {
             "Para que solo lo cambie quien administra el servidor, póngase en el config.json o en una variable de "
             "entorno: así la web no lo puede ampliar.",
         label=_l("Allowed server folders"),
-        page="server_folders",
+        page="locations", at=("locations.disk", {"ltab": "allowed"}),
         words="carpetas permitidas servidor disco base raíz límite restringir examinar allowed folders"),
     "storage.create_shares": Field(
         doc="Crear las carpetas compartidas si no existen (útil en desarrollo y Docker).",
@@ -488,7 +488,7 @@ FIELDS: dict[str, Field] = {
         words="tamaño base datos crecido historia días guardar"),
     "maintenance.space_history_days": Field(
         doc=("Cuántos días de **espacio** de los discos del servidor y de cada ubicación de almacenamiento se guardan "
-             "(uno por día, de la tarea *Espacio de almacenamiento*: el *Resumen* y *Almacenamiento externo*, con el "
+             "(uno por día, de la tarea *Espacio de almacenamiento*: el *Resumen* y *Almacenamiento*, con el "
              "ritmo y «se llenaría en»); de serie `120`, `0` = siempre."),
         label=_l("Days of disk and location space"),
         page="maintenance",
@@ -643,6 +643,19 @@ FIELDS: dict[str, Field] = {
         label=_l("SMTP user"),
         page="notifications",
         words="smtp usuario login autenticación"),
+    "notifications.email.graph_credential": Field(
+        doc=("O una credencial guardada de aplicación (`app_secret`, su `uid`): su secreto sustituye a "
+             "`graph_client_secret`. Tiene que ser de esa aplicación (su ID de cliente, el de `graph_client_id`). "
+             "Renovar el secreto desde aquí lo cambia en la credencial."),
+        label=_l("Saved credential"),
+        page="notifications",
+        words="microsoft 365 graph credencial guardada secreto aplicación"),
+    "notifications.email.credential": Field(
+        doc=("O una credencial guardada de usuario y contraseña (su `uid`, de `security.credentials`): sustituye a "
+             "`username` y `password`. Cambiarla en *Seguridad → Credenciales* la cambia aquí."),
+        label=_l("Saved credential"),
+        page="notifications",
+        words="smtp credencial guardada usuario contraseña"),
     "notifications.email.password": Field(
         doc="Contraseña (o contraseña de aplicación) del usuario SMTP. Nunca se muestra en la web.",
         label=_l("SMTP password"),

@@ -323,6 +323,9 @@ DEFAULTS: dict = {
     # proveedor en providers/<método>/ y se añaden aquí al registrarlo (settings/auth_methods.py)
     "auth": {},
     "security": {
+        # Las credenciales guardadas (Seguridad → Credenciales; settings/credentials.py): una lista por uid, campo a
+        # campo como los proveedores (settings/items.py); las ubicaciones las nombran por su uid
+        "credentials": [],
         # Por IP: fallos antes de bloquearla lockout_minutes
         "max_login_failures": 5,
         # Por cuenta: fallos antes de bloquearla (antes, cada uno obliga a esperar más: core/throttle.LoginThrottle)
@@ -501,6 +504,8 @@ DEFAULTS: dict = {
             "graph_user_client_id": "",  # Microsoft); aparte de la del modo `app`, que se conserva al cambiar
             "graph_user_app_name": "",  # su nombre en Entra ID (lo guarda el registro: solo para enseñarlo)
             "graph_client_secret": "",
+            # O una credencial guardada de aplicación (su uid): su secreto, en vez de graph_client_secret
+            "graph_credential": "",
             # Caducidad del secreto (ISO 8601; la rellenan registrar, renovar y reparar; vacía = desconocida) y meses que
             # vale uno que crea StorageWeb (Microsoft admite hasta 24; las directivas del tenant pueden pedir menos)
             "graph_secret_expires": "",
@@ -512,6 +517,8 @@ DEFAULTS: dict = {
             "security": "starttls",     # SMTP_SECURITY: starttls | tls | none
             "username": "",
             "password": "",
+            # O una credencial guardada de usuario y contraseña (Seguridad → Credenciales; su uid): manda sobre los dos
+            "credential": "",
             "sender": "",               # la dirección del remitente: storageweb@empresa.es
             "to": [],                   # a quién van los avisos de administración
             "admins": True,             # y a los administradores que tengan correo en su cuenta

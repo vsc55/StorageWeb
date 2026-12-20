@@ -10,8 +10,9 @@ from sqlite3 import Connection
 
 from ...clock import iso, parse_iso, utcnow, zone_of
 from ...db.repositories import metrics_reads as repo
-from ...i18n import _l
-from .. import periods
+from ...i18n import _, _l, format_datetime
+from .. import alerts, periods
+from .access import enabled
 
 AGENT_MAX = 120                 # lo que se guarda del User-Agent
 WHO_MAX = 12                    # direcciones en «Quién las lee»
@@ -100,3 +101,31 @@ def _with_ms(row: dict | None) -> dict | None:
     if row is None:
         return None
     return {**row, "ms": round(row["seconds"] * 1000 / row["reads"]) if row["reads"] else None}
+
+
+SILENT_MINUTES = 30                     # publicadas y sin lecturas desde hace más: la banda y su aviso
+
+
+def silent(last: dict | None) -> bool:
+    """Si las métricas llevan calladas: alguien las leía (``last``: :func:`last_read`) y nadie desde hace más de
+    :data:`SILENT_MINUTES` minutos."""
+    return last is not None and (utcnow() - parse_iso(last["last_at"])).total_seconds() > SILENT_MINUTES * 60
+
+
+@alerts.source("metrics_silent", order=80)
+def _alerts(ctx: alerts.Context) -> list[dict]:
+    """Publicadas y nadie las lee desde hace un rato aunque antes sí (Prometheus parado, un token que cambió…): lo
+    mismo que pone en naranja la banda de *Sistema → Monitorización*."""
+    import sqlite3  # noqa: PLC0415
+    if not ctx.cfg.get("metrics") or not ctx.cfg.get("database") or not enabled(ctx.cfg):
+        return []
+    try:
+        with ctx.database() as conn:
+            last = last_read(conn)
+    except sqlite3.Error:
+        return []
+    if not silent(last):
+        return []
+    return [alerts.alert("info", "metrics_silent", _("Nobody reads the metrics any more"),
+                         _("The last read was %(time)s, from %(ip)s.", time=format_datetime(last["last_at"]),
+                           ip=last.get("ip") or "?"), "monitoring", _("See it"), mark=True)]

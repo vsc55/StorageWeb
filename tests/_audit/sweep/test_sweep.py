@@ -230,4 +230,6 @@ def test_get_no_cambia_estado(world, who):
             before = now
     print(f"\nGET que cambian la BD ({who}):", changed_by)
     allowed = {"users"}     # preferencias de vista recordadas (users.home_widgets…) se comprueban aparte
-    assert all(set(t) <= allowed for t in changed_by.values()), changed_by
+    # Cada lectura de /metrics se apunta a propósito, sumada por hora (core/monitoring/reads: Monitorización → Ahora)
+    by_design = {"/metrics": {"metrics_reads"}}
+    assert all(set(t) <= allowed | by_design.get(url, set()) for url, t in changed_by.items()), changed_by

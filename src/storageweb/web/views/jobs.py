@@ -22,7 +22,7 @@ from ...i18n import _, get_locale
 from ..context import boot_config, get_db, settings
 from .. import nav
 from ..guards import client_ip, login_required, root_or_404, root_perms
-from ...core import files as files_core
+from ...core import files as files_core, locations as core_locations
 from .files import _require, _transfer_perms
 
 bp = Blueprint("jobs", __name__)
@@ -81,7 +81,7 @@ def start():
                 job = start_empty(str(data.get("folder") or ""))
             else:
                 names = items or ([str(data["task"])] if data.get("task") else [])
-                job = start_maintenance(names, every=data.get("all") is True)
+                job = start_maintenance(names, every=data.get("all") is True, only=str(data.get("only") or ""))
             return jsonify(view_of(job)), 202
         except jobs.JobError as exc:
             return jsonify(error=exc.message), exc.status
@@ -179,13 +179,16 @@ def start_empty(folder: str) -> jobs.Job:
     return job
 
 
-def start_maintenance(names: list[str], every: bool = False) -> jobs.Job:
+def start_maintenance(names: list[str], every: bool = False, only: str = "") -> jobs.Job:
     """«Ejecutar ahora» las tareas de mantenimiento ``names`` (o, con ``every``, todas las que están activas: las que
     tienen intervalo), una detrás de otra, en segundo plano y en el orden de la página (403 sin ser administrador, 404
     si alguna no existe; :class:`jobs.JobError` si no hay ninguna, alguna ya está en marcha o la persona tiene
-    demasiadas tareas)."""
+    demasiadas tareas). ``only``: el uid de una ubicación, para el índice de búsqueda de esa sola («Indexar ahora» de
+    su ficha; 404 si no existe)."""
     if not is_admin(g.user):
         abort(403, description=_("This section is for administrators only."))
+    if only and (names != ["search_index"] or core_locations.find(settings()["storage"]["locations"], only) is None):
+        abort(404)
     known = maintenance.tasks()
     if every:
         cfg = settings()
@@ -195,7 +198,7 @@ def start_maintenance(names: list[str], every: bool = False) -> jobs.Job:
         if wanted - {t.name for t in known}:
             abort(404)
         chosen = [t for t in known if t.name in wanted]
-    job = jobs.create_maintenance(g.user, chosen, ip=client_ip())
+    job = jobs.create_maintenance(g.user, chosen, ip=client_ip(), only=only)
     launch(job, (job, boot_config()["database"], settings(), None, [], None, "", client_ip(), get_locale()))
     return job
 

@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 import re
 
 from ...i18n import _, _l
-from ...settings import checks
+from ...settings import checks, credentials
 from ...settings.auth_methods import AuthConfig
 from ...settings.errors import ConfigError
 from ...settings.fields import Field
@@ -39,6 +39,7 @@ ITEM = {
     "issuer": "",                   # el emisor: de él sale el descubrimiento (.well-known/openid-configuration)
     "client_id": "",
     "client_secret": "",            # vacío: cliente público (solo PKCE)
+    "client_credential": "",        # o una credencial guardada de aplicación (su uid): su secreto
     "scopes": [],                   # además de openid profile email
     "button_label": "",             # vacío: «Iniciar sesión con <nombre>»
     "username_claim": "preferred_username",
@@ -124,6 +125,7 @@ def _check(item: dict, base: str) -> None:
     item["issuer"] = _url(item["issuer"], f"{base}.issuer", required=kind is None)
     for name in URL_FIELDS:
         item[name] = _url(item[name], f"{base}.{name}")
+    item["client_credential"] = str(item.get("client_credential") or "").strip().lower()   # que exista: el cargador
     for name in ("client_id", "client_secret", "button_label", "username_claim", "email_claim", "name_claim",
                  "groups_claim"):
         item[name] = str(item[name] or "").strip()
@@ -153,6 +155,10 @@ ITEM_DOCS = {
     "client_secret": Field(doc=("El secreto de esa aplicación. Vacío: un cliente público (solo PKCE). Se guarda "
                                 "cifrado y nunca se enseña; en el formulario, vacío = conservar el guardado."),
                            label="Client secret", page="auth"),
+    "client_credential": Field(doc=("O una credencial guardada de aplicación (`app_secret`, su `uid` de "
+                                    "`security.credentials`): su secreto sustituye a `client_secret`. Tiene que ser de "
+                                    "esta aplicación (su ID de cliente, el de `client_id`). Renovar el secreto desde aquí "
+                                    "lo cambia en la credencial."), label=_l("Saved credential"), page="auth"),
     "scopes": Field(doc="Permisos que se piden además de `openid profile email`, separados por espacios.",
                     label=_l("Additional scopes"), page="auth"),
     "username_claim": Field(doc=("El claim del nombre de usuario en StorageWeb (en minúsculas): `preferred_username` "
@@ -254,6 +260,11 @@ def identity_from_claims(section: dict, claims: dict) -> Identity:
 
 class OIDCMethod(ListMethod):
     """Un proveedor OAuth2 / OIDC. Sin ``key`` de clase: los hace :func:`providers.sync` con :meth:`from_item`."""
+
+    def section(self, cfg: dict) -> dict:
+        """Su elemento listo para usarlo: con el secreto de su credencial guardada de aplicación, si elige una (todo
+        lo que conecta lee de aquí; su pestaña enseña y guarda :meth:`stored`)."""
+        return credentials.with_secret(cfg, self.stored(cfg), "client_credential", "client_secret")
 
     config = CONFIG
     family = "oidc"

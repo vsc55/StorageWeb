@@ -16,7 +16,7 @@
 - [ ] La auditoría se revisa periódicamente (*Seguridad → Auditoría* o `storageweb-admin audit`).
 - [ ] Actualizaciones del sistema y de StorageWeb al día.
 - [ ] *Acceso → Enlaces para compartir* con una caducidad máxima (de serie, 30 días) y, si lo que se comparte es delicado, contraseña obligatoria; o los enlaces desactivados si no se usan.
-- [ ] *Sistema → Carpetas del servidor* con las carpetas de datos, fijadas en el `config.json`: así un administrador de la web no puede publicar otras carpetas del servidor ni recorrerlas con *Examinar*.
+- [ ] *Sistema → Almacenamiento → Disco del servidor → Permitidas* con las carpetas de datos, fijadas en el `config.json`: así un administrador de la web no puede publicar otras carpetas del servidor ni recorrerlas con *Examinar*.
 - [ ] Límites ajustados: `storage.max_file_size_mb`, `security.max_login_failures` (por IP), `security.account_lockout_failures` (por cuenta), `client_max_body_size`.
 
 ## Qué protege StorageWeb

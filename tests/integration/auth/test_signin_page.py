@@ -298,7 +298,8 @@ def test_entra_tab(admin, app):
         assert f"<legend>{inner}</legend>" in html
     tab = html[html.index(f'id="p-{k}"'):html.index(f'id="entra-check-dialog-{k}"')]
     names = re.findall(rf'name="{k}_([a-z_]+)"', tab)
-    fields = [n for n in names if not n.startswith("mapping_")]       # (las filas del mapeo, además en su plantilla)
+    # (las filas del mapeo, además en su plantilla; y «con qué entra», dos botones de un mismo nombre: no es un ajuste)
+    fields = [n for n in names if not n.startswith("mapping_") and n != "client_mode"]
     assert len(fields) == len(set(fields)), fields                    # cada ajuste, una vez
     assert {"enabled", "label", "tenant_id", "client_id", "client_secret", "secret_warn_days", "secret_months",
             "auto_provision", "allowed_groups", "default_role", "sync_role_on_login", "desktop_sign_in", "provider",

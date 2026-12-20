@@ -49,6 +49,17 @@ stats = repo.stats
 place_stats = repo.place_stats
 
 
+def location_overview(conn: Connection, cfg: dict, uid: str) -> dict | None:
+    """Cómo va el índice en la ubicación ``uid`` (la pestaña Búsqueda de su ficha): sus sitios, carpetas listadas de
+    las conocidas, la última vez que se listó una, archivos y lo que ocupan; ``None`` si el índice no la conoce."""
+    if not enabled(cfg):
+        return None
+    places = [p for p, r in index_roots(conn, cfg).items() if r.get("location") == uid]
+    if not places:
+        return None
+    return {"places": places, **repo.places_overview(conn, places)}
+
+
 OLD_DAYS = 365                     # «sin cambios desde hace un año» (Inicio: Ordenar tu espacio)
 
 
@@ -543,8 +554,11 @@ def after_round(conn: Connection, cfg: dict, roots: dict[str, dict]) -> None:
                           "is new or changed. Only with the index engine (System → Finder)."))
 def _index_task(conn: Connection, cfg: dict, run) -> None:
     """Una vuelta: lo cambiado primero, luego las carpetas que hace más que se listaron, hasta :data:`TASK_SECONDS`
-    (a mano, todo); después, el texto pendiente."""
+    (a mano, todo); después, el texto pendiente. Con ``run.only`` (el uid de una ubicación: «Indexar ahora» de su
+    ficha), solo sus sitios."""
     roots = prepare(conn, cfg)
+    if getattr(run, "only", ""):
+        roots = {place: root for place, root in roots.items() if root.get("location") == run.only}
     deadline = time.monotonic() + (float("inf") if run.by_hand else TASK_SECONDS)
     with _LISTING:
         listed, changed, removed, moved = list_round(conn, cfg, roots, deadline, run)

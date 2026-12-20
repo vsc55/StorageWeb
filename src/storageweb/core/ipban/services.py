@@ -167,7 +167,8 @@ def preview(service: str, entry: dict | None) -> dict:
 
 @alerts.source("service_closures", order=62)
 def _alerts(ctx: alerts.Context) -> list[dict]:
-    """Un aviso informativo por servicio cerrado (en *Seguridad → Bloqueos*, donde se abre)."""
+    """Un aviso informativo por servicio cerrado (en *Seguridad → Bloqueos*, donde se abre; también lo dicen la banda
+    y la pestaña *Servicios* de *Mantenimiento*)."""
     out = []
     for service, entry in closures(ctx.cfg).items():
         text = _("Since %(time)s.", time=format_datetime(entry["at"])) if entry.get("at") else ""
@@ -177,5 +178,5 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
             text += " " + _("Back around %(time)s.", time=format_datetime(entry["until"]))
         out.append(alerts.alert("info", f"service_closed_{service}",
                                 _("%(service)s is closed", service=SERVICE_LABELS[service]), text.strip(), "security",
-                                _("Open it"), "service-closures", mark=True))
+                                _("Open it"), "service-closures", mark=True, also=("maintenance",)))
     return out

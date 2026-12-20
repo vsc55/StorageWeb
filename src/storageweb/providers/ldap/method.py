@@ -13,7 +13,7 @@ from __future__ import annotations
 import copy
 
 from ...i18n import _, _l
-from ...settings import checks
+from ...settings import checks, credentials
 from ...settings.auth_methods import AuthConfig
 from ...settings.errors import ConfigError
 from ...settings.fields import Field
@@ -40,6 +40,7 @@ ITEM = {
     "timeout": 10,                  # segundos
     "bind_dn": "",                  # la cuenta de servicio (vacía: anónima)
     "bind_password": "",            # secreto: su contraseña
+    "bind_credential": "",          # o una credencial guardada (su uid): su contraseña y, sin bind_dn, su usuario
     "user_bind": "",                # sin cuenta de servicio: enlazar como la persona (p. ej. {username}@contoso.com)
     # Las personas
     "base_dn": "",
@@ -64,7 +65,7 @@ ITEM = {
     "diagnostics": False,
 }
 
-TEXTS = ("server", "ca_cert", "bind_dn", "user_bind", "base_dn", "user_filter", "username_attribute",
+TEXTS = ("server", "ca_cert", "bind_dn", "bind_credential", "user_bind", "base_dn", "user_filter", "username_attribute",
          "name_attribute", "email_attribute", "id_attribute", "group_base_dn", "group_filter", "group_name_attribute")
 FLAGS = ("enabled", "verify_cert", "strip_domain", "nested_groups", "auto_provision", "sync_role_on_login",
          "diagnostics")
@@ -92,6 +93,7 @@ def _check(item: dict, base: str) -> None:
     for name in TEXTS:
         item[name] = str(item[name] or "").strip()
     item["bind_password"] = str(item["bind_password"] or "")
+    item["bind_credential"] = item["bind_credential"].lower()   # que exista, lo mira el cargador (_credential_refs)
     item["security"] = checks.one_of(item["security"], SECURITY, f"{base}.security")
     item["groups"] = checks.one_of(item["groups"], GROUP_MODES, f"{base}.groups")
     item["port"] = checks.int_range(item["port"] or 0, 0, 65535, f"{base}.port")
@@ -133,6 +135,10 @@ ITEM_DOCS = {
                           "Active Directory, también `usuario@dominio`). Solo necesita leer. Vacía: búsquedas "
                           "anónimas (si el directorio las permite) o, con `user_bind`, como la propia persona."),
                      label=_l("Service account"), page="auth"),
+    "bind_credential": Field(doc=("O una credencial guardada de usuario y contraseña (su `uid`, de "
+                                  "`security.credentials`): su contraseña sustituye a `bind_password` y, si `bind_dn` está "
+                                  "vacío, su usuario a `bind_dn`. Cambiarla en *Seguridad → Credenciales* la cambia aquí."),
+                             label=_l("Saved credential"), page="auth"),
     "bind_password": Field(doc="La contraseña de la cuenta de servicio. Secreta: se guarda cifrada.",
                            label=_l("Service account password"), page="auth"),
     "user_bind": Field(doc=("Sin cuenta de servicio: cómo se enlaza como la persona, con `{username}` donde va lo "
@@ -197,8 +203,14 @@ CONFIG = AuthConfig(
 
 
 def find(cfg: dict, key: str) -> dict | None:
-    """El elemento de ``auth.ldap.providers`` de la forma de entrar ``key`` (``ldap-<uid>``)."""
+    """El elemento de ``auth.ldap.providers`` de la forma de entrar ``key`` (``ldap-<uid>``), tal cual se guarda."""
     return find_item(cfg, "ldap", key)
+
+
+def with_credential(cfg: dict, item: dict) -> dict:
+    """``item`` listo para conectar: con la cuenta de servicio de su credencial guardada (``bind_credential``), si
+    elige una (una copia: nunca para guardarla). Su ``bind_dn`` escrito manda sobre el usuario de la credencial."""
+    return credentials.with_login(cfg, item, "bind_credential", "bind_dn", "bind_password", keep_user=True)
 
 
 def _username(section: dict, entry: client.Entry) -> str:
@@ -233,6 +245,11 @@ class LDAPMethod(ListMethod):
 
     config = CONFIG
     family = "ldap"
+
+    def section(self, cfg: dict) -> dict:
+        """Su elemento listo para usarlo: con la cuenta de servicio de su credencial guardada, si elige una (todo lo
+        que conecta lee de aquí; lo que se guarda, de la lista: :func:`find`)."""
+        return with_credential(cfg, self.stored(cfg))
     template = "ldap"
     add_label = _l("LDAP / AD")              # su pestaña de dar de alta (Inicio de sesión → Formas de entrar)
     description = _l("LDAP directory")

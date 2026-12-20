@@ -49,6 +49,9 @@ LDAP_UID = "6e4e836f-340e-4c66-b29f-c55f007bcc41"
 # El uid de la ubicación de la demo (las ubicaciones se identifican por un UUID): fijo, para que las capturas salgan
 # iguales cada vez
 NAS_UID = "5b1e7c2a-9d34-4f8e-a6b0-3c7d2e9f1a48"
+# Las credenciales guardadas de la demo (Seguridad → Credenciales): la del NAS la usa la ubicación
+CRED_UID = "7c1e4b2a-5d0f-4e3a-9b61-2f8c0d7a1e55"
+CRED_S3_UID = "2a9d6f3e-1b7c-4e8a-b5d2-9c0f4e6a8b13"
 
 
 SERVER_ROOT = "/srv/storageweb"   # cómo se ven las carpetas en las pantallas (las de un servidor Linux)
@@ -108,7 +111,7 @@ def _fake_disk(base: Path) -> None:
     server_folders.check = demo_check
 
     backend_for, local_exists = backends.backend_for, locations.local_exists
-    backends.backend_for = lambda location, path, staging: backend_for(location, real(path), staging)
+    backends.backend_for = lambda location, path, staging, *rest: backend_for(location, real(path), staging, *rest)
     locations.local_exists = lambda location, path: local_exists(location, real(path))
     LocalBackend.space = lambda self, dir_rel="": {"total": 2 * 1024 ** 4, "free": int(1.22 * 1024 ** 4)}
 

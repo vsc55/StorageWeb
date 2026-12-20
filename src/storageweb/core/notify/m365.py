@@ -27,7 +27,7 @@ from .. import people
 from ...i18n import _, format_datetime
 from ...providers.entraid import mail as graph_mail
 from ...providers.entraid.check import _result
-from ...settings import secretbox
+from ...settings import credentials, secretbox
 from ...settings.secretbox import MAIL_ACCOUNT_KEY as ACCOUNT_KEY
 from .channels import NotifyError
 
@@ -123,7 +123,7 @@ def user_token(conn: Connection, key: bytes | None) -> str:
 
 def send(conn: Connection, key: bytes | None, cfg: dict, to: list[str], subject: str, html: str) -> str:
     """Envía el correo por Graph como el buzón (aplicación) o como la cuenta conectada. Devuelve a quién fue."""
-    mail = cfg["notifications"]["email"]
+    mail = credentials.with_secret(cfg, cfg["notifications"]["email"], "graph_credential", "graph_client_secret")
     if not to:
         raise NotifyError("no recipients")
     try:
@@ -147,7 +147,7 @@ def check(conn: Connection, key: bytes | None, cfg: dict, secret_is_new: bool = 
     """Comprueba Microsoft 365 sin enviar nada: ``[{key, ok (True/False/None), message, fixable?, pending?}]``, con
     las mismas piezas que la prueba de la tarjeta de Entra ID. Lo que arregla *Reparar la aplicación* lleva
     ``fixable``."""
-    mail = cfg["notifications"]["email"]
+    mail = credentials.with_secret(cfg, cfg["notifications"]["email"], "graph_credential", "graph_client_secret")
     if mail.get("graph_auth") == "user":
         return _check_user(conn, key, mail)
     return _check_app(mail, secret_is_new)

@@ -43,6 +43,8 @@ def level_of(action: str, detail: str | None = None) -> str:
         return "warning"
     if action in DEBUG:
         return "debug"
+    if action == "credential_tested":     # «ok», «draft: ok» o «N/M fail» (en N de M sitios no entra)
+        return "warning" if (detail or "").endswith("fail") else "info"
     if action in TESTS:
         return "info" if (detail or "").split(";")[0].strip() == "ok" else "warning"
     if action == "download" and (detail or "").startswith("view"):

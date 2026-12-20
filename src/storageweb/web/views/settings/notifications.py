@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 from flask import abort, current_app, flash, g, jsonify, request, session
 
 from ....clock import iso_ago, iso_from_ts
-from ....core import notify
+from ....core import credentials as saved_credentials, notify
 from ....core.accounts import directory
 from ....core.notify import channels, delivery, m365
 from ....core.notify.channels import personal_channels
@@ -91,6 +91,9 @@ def parse() -> dict:
             "graph_tenant": request.form.get("email_graph_tenant", "").strip(),
             "graph_client_id": request.form.get("email_graph_client_id", "").strip(),
             "graph_client_secret": request.form.get("email_graph_client_secret", "").strip(),
+            # El secreto: una credencial guardada de aplicación (su uid) o el escrito aquí
+            "graph_credential": (request.form.get("email_graph_credential", "").strip().lower()
+                                 if request.form.get("email_graph_mode") == "saved" else ""),
             "graph_secret_warn_days": form_int("email_graph_secret_warn_days",
                                                "notifications.email.graph_secret_warn_days",
                                                _("Warn before the secret expires (days)")),
@@ -100,6 +103,9 @@ def parse() -> dict:
             "port": form_int("email_port", "notifications.email.port", _("Port")),
             "security": request.form.get("email_security", "starttls"),
             "username": request.form.get("email_username", "").strip(),
+            # Con qué entra: una credencial guardada (su uid) o lo escrito aquí
+            "credential": (request.form.get("email_credential", "").strip().lower()
+                           if request.form.get("email_cred_mode") == "saved" else ""),
             "password": request.form.get("email_password", ""),
             "sender": request.form.get("email_sender", "").strip(),
             "to": items_of("email_to"),
@@ -161,9 +167,13 @@ def context(cfg: dict) -> dict:
         # Con lo guardado se puede enviar (aunque esté apagado): solo entonces sale su «Enviar una notificación de prueba»
         "notify_ready": {c: channels.configured(settings(), c) for c in channels.CHANNELS},
         "notify_health": delivery.health(maintenance_state()), "smtp_security": list(SMTP_SECURITY.items()),
+        "smtp_credentials": saved_credentials.offered(settings(), ("password",)),
+        "m365_credentials": saved_credentials.offered(settings(), ("app_secret",),
+                                                      settings()["notifications"]["email"].get("graph_client_id") or ""),
         "notify_locales": [(code, locale_display_name(code)) for code in LOCALES],
         "notify_secret_set": {"email_password": bool(saved["email"]["password"]),
-                              "graph_client_secret": bool(saved["email"]["graph_client_secret"]),
+                              "graph_client_secret": bool(saved["email"]["graph_client_secret"]
+                                                          or saved["email"].get("graph_credential")),
                               "teams_url": bool(saved["teams"]["url"]),
                               "telegram_token": bool(saved["telegram"]["token"]),
                               "webhook_url": bool(saved["webhook"]["url"]),

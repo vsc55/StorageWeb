@@ -37,6 +37,10 @@ class Context:
     locked: dict
     network: dict | None
     conn: Connection | None = None
+    scheduler: bool | None = None       # si el programador de tareas está en marcha (lo sabe la web; None = no se sabe)
+    # Lo ya calculado en esta petición, compartido con la página (la web pasa el suyo): una fuente que necesita lo
+    # mismo que una página no lo vuelve a calcular (p. ej. ``server_folders.overview``)
+    memo: dict | None = None
 
     @contextmanager
     def database(self) -> Iterator[Connection]:
@@ -66,20 +70,24 @@ def source(name: str, order: int = 50) -> Callable[[Source], Source]:
 
 
 def alert(level: str, key: str, title: str, detail: str, page: str, action: str, anchor: str = "",
-          mark: bool = False) -> dict:
+          mark: bool = False, also: Iterable[str] = ()) -> dict:
     """Un aviso. ``mark``: uno informativo que pone, aun así, un punto (ámbar) en su página del menú de la zona: hay
-    algo que hacer allí aunque no sea urgente (los de aviso o peligro lo ponen siempre, en rojo)."""
+    algo que hacer allí aunque no sea urgente (los de aviso o peligro lo ponen siempre, en rojo). ``also``: otras
+    páginas que enseñan lo mismo (su banda o una pestaña) y llevan también el punto; el enlace va a ``page``."""
     if level not in LEVELS:
         raise ValueError(level)
     return {"level": level, "key": key, "title": title, "detail": detail, "page": page, "action": action,
-            "anchor": anchor, "mark": bool(mark)}
+            "anchor": anchor, "mark": bool(mark), "also": tuple(also)}
 
 
 def collect(cfg: dict, boot: dict, maint_state: dict, locked: dict | None = None,
-            network: dict | None = None, conn: Connection | None = None) -> list[dict]:
-    """Avisos actuales, del más grave al menos (``conn``: la conexión que usarán las fuentes, si se tiene)."""
+            network: dict | None = None, conn: Connection | None = None, scheduler: bool | None = None,
+            memo: dict | None = None) -> list[dict]:
+    """Avisos actuales, del más grave al menos (``conn``: la conexión que usarán las fuentes, si se tiene;
+    ``scheduler``: si el programador está en marcha, cuando quien pregunta lo sabe; ``memo``: lo calculado ya en esta
+    petición)."""
     registry.import_submodules("storageweb.core")  # las fuentes se registran al importar su módulo
-    ctx = Context(cfg, boot, maint_state, locked or {}, network, conn)
+    ctx = Context(cfg, boot, maint_state, locked or {}, network, conn, scheduler, memo)
     alerts: list[dict] = []
     for _order, _name, fn in _SOURCES:
         alerts.extend(fn(ctx))

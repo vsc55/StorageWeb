@@ -54,6 +54,9 @@ def parse(cfg: dict) -> dict:
                 item[name] = f.get(f"{key}_{name}", "").strip()[:6]
         for name in ldap.FLAGS:
             item[name] = checked(f"{key}_{name}")
+        # La cuenta de servicio: una credencial guardada (Seguridad → Credenciales) o lo escrito aquí
+        if f.get(f"{key}_bind_mode") == "here":
+            item["bind_credential"] = ""
         secret = f.get(f"{key}_bind_password", "")
         if secret:
             item["bind_password"] = secret
@@ -92,7 +95,9 @@ def context(cfg: dict) -> dict:
                                                              presets.get(section["preset"])),
                         "check": session.get(_check_key(m.key)),
                         "seen": seen, "uses": m.seen_uses(section, (seen or {}).get("values") or {})}
+    from ....core import credentials as saved_credentials  # noqa: PLC0415
     return {"ldap": found, "ldap_presets": list(presets.PRESETS.values()), "ldap_locked": _locked(),
+            "ldap_credentials": saved_credentials.offered(cfg, ("password",)),
             "ldap_unavailable": client.available() is not None}
 
 
@@ -155,7 +160,7 @@ def ldap_check(pid: str):
     section = ldap.find(settings(), key)
     if section is None:
         return action_done("auth", "", _("That provider no longer exists."), ok=False)
-    results = _run_check(section)
+    results = _run_check(ldap.with_credential(settings(), section))
     ok = all(r["ok"] for r in results)
     session[_check_key(key)] = {"at": now_iso(), "results": results, "ok": ok}
     audit_event("ldap_tested", None, f"{key}:{'ok' if ok else 'problems'}")

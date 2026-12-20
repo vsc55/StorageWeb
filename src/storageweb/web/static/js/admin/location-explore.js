@@ -1,4 +1,4 @@
-// Explorar una ubicación (Sistema → Almacenamiento externo → Explorar): borrar para siempre una carpeta que no usa
+// Explorar una ubicación (Sistema → Almacenamiento → Explorar): borrar para siempre una carpeta que no usa
 // nadie. «Borrar…» ([data-orphan]) abre el diálogo con su nombre, tamaño y fecha; «Borrar para siempre» solo se
 // activa al escribir el nombre exacto, y va como tarea en segundo plano (POST /jobs orphan_delete, jobs.js: su barra y
 // al acabar se renueva la página, [data-jobs-reload-page]). Sin jobs.js, el formulario de siempre

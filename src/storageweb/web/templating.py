@@ -47,9 +47,11 @@ def _admin_nav(user) -> dict:
     found = [a for a in every if a["level"] != "info"]
     return {**nav.context(runtime().modified_paths(get_db(), settings()), runtime().locked(), runtime().defaults()),
             "admin_alert_count": len(found),
-            "nav_alert_pages": {a["page"] for a in found},
+            # Cada aviso pone su punto en su página y en las que enseñan lo mismo (alerts.alert ``also``)
+            "nav_alert_pages": {p for a in found for p in (a["page"], *a.get("also", ()))},
             # Informativos con punto (ámbar): algo que hacer en esa página, sin urgencia (alerts.alert ``mark``)
-            "nav_mark_pages": {a["page"] for a in every if a["level"] == "info" and a.get("mark")},
+            "nav_mark_pages": {p for a in every if a["level"] == "info" and a.get("mark")
+                               for p in (a["page"], *a.get("also", ()))},
             # El secreto de Entra ID se avisa en todas las páginas (en el Resumen ya sale en la lista)
             "banner_alert": next((a for a in found if a["key"].startswith("secret_")), None)}
 

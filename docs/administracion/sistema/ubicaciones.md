@@ -18,6 +18,79 @@ Se pueden mezclar: unas carpetas en el disco, otras en un bucket y las personale
 !!! tip "¿Y Google Drive, OneDrive o Dropbox?"
     Móntalos con [rclone](https://rclone.org/) (ver más abajo). Google Cloud Storage funciona como **S3** en su modo compatible (claves HMAC, `endpoint_url` `https://storage.googleapis.com`).
 
+## El disco del servidor
+
+En *Sistema → Almacenamiento*, el **disco del servidor** es la primera entrada de la lista, fija (no se crea ni se
+quita), y tiene su ficha como las ubicaciones, con cuatro pestañas:
+
+- **Resumen**: su espacio (se mide al momento, sin conectar a nada), cuántas carpetas permitidas y cuántas en uso, y
+  quién lo usa (cada carpeta compartida, la plantilla de las personales y las carpetas personales propias).
+- **Permitidas** y **En uso**: las carpetas del disco donde puede haber carpetas de StorageWeb (abajo).
+- **Explorar**: para mirar, sin cambiar ni borrar nada. Empieza en las carpetas permitidas (sin ninguna, en la carpeta
+  común de las que están en uso) y no sale de ellas; cada carpeta dice si es de StorageWeb (una compartida, las
+  personales o la propia de alguien) o cuántas tiene dentro. Una ruta de red no se abre nunca. Queda en la auditoría
+  (`disk_browsed`).
+
+En *Ahora*, el disco es el primero de «El espacio de cada una»: su barra va en gris, porque lo usado es de todo lo que
+hay en el disco, no solo de StorageWeb.
+
+![Sistema → Almacenamiento → Disco del servidor, pestaña Permitidas en la vista Tabla: cada carpeta permitida con lo que tiene dentro y su espacio libre](../../img/admin/carpetas-servidor.webp)
+
+### Carpetas permitidas
+
+En la pestaña *Permitidas* (`storage.allowed_folders`) se dice en qué carpetas del disco del servidor puede haber
+carpetas compartidas y personales (rutas absolutas, por ejemplo `/srv/storageweb`). Vacío, como viene de serie, vale
+cualquiera. Con una lista:
+
+- No se puede guardar una carpeta compartida en el disco, la plantilla de las carpetas personales ni la carpeta
+  personal propia de una persona (web y `storageweb-admin user-add/user-set --home`) fuera de ellas.
+- Una que ya estaba fuera deja de abrirse («no disponible») hasta que se mueva o se añada su carpeta. La página
+  enseña antes de guardar cuáles quedarían fuera.
+- El botón *Examinar* solo lista lo que hay dentro de ellas.
+- Se compara la ruta real: `..` y los enlaces simbólicos que salen de ellas cuentan como fuera.
+- El fichero de la auditoría (`audit.file`, *Seguridad → Auditoría*) también tiene que estar dentro de ellas: el
+  servidor añade líneas a ese fichero. Aunque no haya lista, nunca puede estar en la carpeta de datos ni ser el
+  `config.json`, y una ruta de red (`\\equipo\recurso`) solo vale si está dentro de una carpeta permitida.
+
+**Rutas de red**: una carpeta compartida o personal en el disco con una ruta de red (`\\nas\datos`, `//nas/datos`)
+solo se acepta si está dentro de una carpeta permitida, **aunque no haya lista**: usarla es que el servidor se
+conecte a ese equipo con la cuenta del servicio (en Windows, entregándole su hash NTLM). Para un NAS, mejor una
+[ubicación SMB](#smb); si de verdad hay que usar la ruta, añádela a la lista.
+
+Las ubicaciones (S3, SMB…) no son el disco del servidor y no se miran. Para que la lista no se pueda ampliar desde la
+web, ponla en el `config.json` o en la variable `STORAGEWEB_STORAGE__ALLOWED_FOLDERS` (en JSON si alguna ruta tiene
+espacios: `["/srv/storageweb", "/mnt/nas datos"]`): la página la muestra bloqueada.
+
+Cada pestaña dice cómo está con un punto y una línea: *Permitidas* en naranja con «Sin restricción» si no hay lista;
+*En uso* en rojo si alguna carpeta se queda fuera o tiene problemas. El punto del disco en la lista de la izquierda es
+el mismo: verde, naranja sin restricción y rojo si alguna carpeta no se abre. Lo mismo llega al menú de *Sistema*
+(*Almacenamiento*, con su punto) y al [Resumen](../index.md) como un aviso: informativo sin lista, de aviso si alguna
+carpeta no se abre.
+
+- **Permitidas**: la lista, de dos maneras que se eligen arriba a la derecha (se recuerda en el navegador):
+  - **Tabla**: una fila por carpeta, con lo que tiene dentro (las carpetas de StorageWeb), si no existe («no existe»,
+    «sin usar» —se puede quitar si no hace falta—) y su espacio libre, y la × para quitarla.
+  - **Árbol**: cada disco con las carpetas en uso y las permitidas, cada nivel con un interruptor que permite todo lo
+    que cuelga de él (y quita de la lista las que quedan dentro, que ya sobran). Lo permitido se tiñe de verde; una
+    carpeta en uso fuera de todas sale en rojo.
+
+  Se añade escribiendo la ruta o con *Examinar* (aquí recorre todo el disco, no solo las permitidas: es para ampliar
+  la lista; solo mientras la lista se pueda cambiar desde la web); como cualquier ajuste, se aplica al guardar (la
+  barra de guardar de siempre).
+  - **Sin lista**, las carpetas que ya están en uso salen como **sugeridas**, cada una con *Permitir*, y el aviso de
+    arriba tiene **Permitir solo las N que están en uso**, que las pone todas en la lista (falta guardar). Es la forma
+    rápida de cerrar el resto del disco.
+  - Si alguna carpeta en uso **se queda fuera** de la lista (por ejemplo, la carpeta personal propia de alguien puesta
+    antes de la lista, o una permitida que se acaba de quitar), sale en rojo con **Permitir** para añadirla.
+- **En uso**: una placa con cuántas hay, cuántas quedan dentro y fuera, cuántas tienen problemas (no existen o son
+  de solo lectura) y el espacio libre de cada disco; debajo, un bloque por carpeta permitida con las que tiene dentro
+  (qué es, la ruta real —y cómo se escribió, si se ve distinta— y si existe y se puede escribir) y, en rojo, las de
+  fuera. Sin lista, se agrupan bajo la carpeta común de las que están en el mismo disco, con **Permitir esta
+  carpeta** (la añade a *Permitidas*; falta guardar). La carpeta de las personales que aún no existe sale como «se
+  crea al hacer falta». Las rutas de red no se comprueban (sería conectarse a ese equipo).
+
+La dirección de antes, `/admin/settings/server_folders`, lleva a la pestaña *Permitidas*.
+
 ## Montajes
 
 Es la opción más sencilla y la que mejor rinde: StorageWeb no sabe que la carpeta es remota. El usuario del servicio (`storageweb`) debe poder leer y escribir en el punto de montaje.
@@ -69,7 +142,7 @@ Una **ubicación** es una conexión a un almacenamiento externo (`storage.locati
 - Las carpetas compartidas (`location`), las carpetas personales (`storage.home_location`) y la copia fuera (`maintenance.offsite_location`) se refieren a ella por ese `uid`.
 - Una ubicación nueva nunca hereda nada de una borrada (su última prueba, su espacio, su estado, sus avisos), aunque tenga la misma etiqueta.
 
-Se gestionan en *Sistema → Almacenamiento externo*:
+Se gestionan en *Sistema → Almacenamiento*:
 
 ```mermaid
 flowchart LR
@@ -85,18 +158,36 @@ flowchart LR
     M --> DISCO
 ```
 
-1. **Nueva ubicación**: primero se elige el tipo en una rejilla (SMB, SFTP, S3, Azure, WebDAV, FTP, cada uno con para qué sirve y, si lo necesita, el paquete opcional que hay que instalar) y luego se rellenan sus datos y credenciales.
-2. **Guardar y probar** (en la caja *Última prueba* de la derecha; la ficha no tiene otra barra de guardar): guarda y comprueba que se puede listar la raíz. Después, *Probar ahora* vuelve a probar lo guardado; si cambias algo, en su lugar aparecen *Guardar y probar* y *Descartar*. Lo que escribes aquí no queda como borrador de ajustes: si sales con cambios sin guardar, se pregunta antes.
+1. **Nueva ubicación** (arriba, en la banda): primero el tipo (SMB, SFTP, S3, Azure, WebDAV, FTP), una tarjeta cada uno con para qué sirve y lo que da (si dice su espacio, si trae su huella al listar, si mover es rápido o es copiar); del elegido, lo que vas a necesitar, lo que costará y, si falta, el paquete opcional que hay que instalar. Después, en la pestaña *Conexión*, sus datos y credenciales. *Clonar* (en la cabecera de una) empieza una nueva igual, con la etiqueta «(copia)» y sin sus secretos.
+2. **Probar lo escrito** y **Guardar** (debajo de las pestañas): *Probar lo escrito* comprueba, sin guardar nada, que se puede listar la raíz con lo que hay en el formulario; *Guardar* solo se activa cuando esa prueba ha pasado con exactamente lo escrito, y guarda y vuelve a probar. Con cambios aparece también *Descartar*. Lo que escribes aquí no queda como borrador de ajustes: si sales con cambios sin guardar, se pregunta antes.
 3. En *Acceso → Carpetas compartidas*, elige la ubicación en **Dónde están los archivos** y pon la **ruta dentro de ella** (`contabilidad`, `proyectos/2026`; vacía = su raíz).
 4. Para las carpetas personales: *Acceso → Carpetas personales → Dónde están las carpetas personales* y, debajo, la **plantilla dentro de la ubicación** (`storage.home_location_template`, por defecto `homes/{username}`). Es distinta de la del disco del servidor (`storage.home_template`): las dos se guardan, así una puede estar fijada en `config.json` y cambiar de sitio desde la web sigue funcionando.
 
-La **lista** enseña de cada ubicación su tipo, la dirección completa, qué carpetas la usan (con su enlace), su **estado**, la **última prueba** (conecta o falla, hace cuánto, lo que tardó y el motivo) y el **espacio**, en una de tres vistas que se eligen encima y se recuerdan: **Tarjetas** (arriba el nombre con el estado y los botones; abajo dirección, última prueba y espacio), **Filas** (una línea por ubicación, con la prueba, el espacio y su %, el estado y «⋯» —*Probar*, *Explorar*, *Editar*— en columnas alineadas: para muchas ubicaciones) y **Rejilla** (tarjetas de arriba abajo, varias por fila, con los botones al pie). Arriba, cuántas hay, cuántas se usan, cuántas tienen problemas, cuántas están sin probar, cuántas tienen poco espacio y lo libre en total de las que lo dicen. *Probar* lo hace en el momento, sin recargar, y **Probar todas** (arriba) prueba todas a la vez y renueva su espacio (salvo las que están en mantenimiento). La **ficha** de una ubicación tiene el formulario y, al lado, un resumen: la dirección completa, la última prueba con *Probar ahora*, quién la usa y el espacio.
+La página tiene dos partes, a la izquierda:
 
-En la ficha, además de los datos de conexión, tres opciones comunes a todos los tipos: **No cuenta para la cuota** (`quota_exempt`, ver [Cuotas](../acceso/cuotas.md)), el aviso de poco espacio y **Qué mira la búsqueda** (`search`): *Nada* (sus carpetas no salen en la página [Buscar](../../uso/buscar.md)), *Solo nombres* (de serie: nombre, tamaño y fecha), *También lo de dentro* (lee los archivos para encontrar texto en ellos, que es descargarlos: tráfico y, en S3 o Azure, coste) o *Dentro y huella* (además, la huella de lo que comparte tamaño con otro, para encontrar duplicados). Vale igual para la búsqueda en el momento y para el índice ([Buscador](buscador.md#huellas-y-duplicados)).
+- **Ahora**: solo datos, sin conectarse a nada. Arriba *Actualizar* y el **periodo** (24 horas, 14 días —de serie— o 30 días; se recuerda). Cuatro cifras (cuántas conectan, cuántas se usan y para qué, el espacio libre de las que lo dicen y cuál se llenará antes, con su ritmo), **el espacio de cada una** (su barra: lo de StorageWeb, lo demás y lo libre; lleva a su pestaña *Espacio*), **las pruebas de cada día** (una casilla por día del periodo, por hora con 24 horas: verde si conectó, rojo si alguna prueba falló, ámbar en mantenimiento, gris sin pruebas; las apuntan *Probar* y las tareas *Monitorización* y *Espacio del almacenamiento*) y **lo que ha pasado** en el periodo, en la cronología de siempre: lo de la [auditoría](../seguridad/auditoria.md) (quién creó, cambió, probó, exploró —con lo que borró— o puso en mantenimiento cada una) y, de las pruebas de las tareas, cuándo una dejó de responder y cuándo volvió. Sin ninguna ubicación, qué es una y para qué sirve.
+- **Ubicaciones**: **lista y ficha**. Todas cuelgan de «Ubicaciones» en el menú de la izquierda, una línea cada una (su nombre, su tipo con lo usado o su estado, y un punto: conecta, falla, sin probar, solo lectura o en mantenimiento; la de `config.json` o del entorno, con su distintivo; con más de ocho, un buscador). La ficha de la elegida, a todo el ancho: su cabecera (la etiqueta del tipo, el nombre, quién la usa; **Probar**, **Explorar** y **Clonar**; el lápiz junto al nombre cambia el nombre y la descripción, en una ventana que guarda en el momento, sin volver a probar la conexión) y sus pestañas, que se recuerdan en la dirección (`?ltab=`):
+
+| Pestaña | Qué tiene |
+|---|---|
+| **Resumen** | El estado si no está en servicio (con *Reactivar*); la última prueba, el espacio y lo que ocupa StorageWeb; qué es (la dirección, el tipo con su usuario, quién la usa y en qué ruta, la descripción, qué mira la búsqueda, si cuenta para la cuota y quién la creó y la cambió). Y *Quitar la ubicación*, que solo se puede si no la usa ninguna carpeta (los archivos no se borran). |
+| **Espacio** | Lo libre, lo que ocupa StorageWeb, cuánto crece y cuándo se llenará; **cómo se ha ido llenando** (cada día medido, lo de StorageWeb y lo demás frente al total de ahora, con la raya del aviso), lo que ocupa cada carpeta y el aviso de poco espacio (abajo). |
+| **Estado** | Activa, solo lectura o en mantenimiento (cada una con su icono), con lo que verá quien intente entrar y hasta cuándo (se guarda con la barra de guardar, que sale al cambiar algo; también en las que vienen de `config.json`); lo que ve cada uno ahora (la web, la unidad de red y VS Code, las tareas: cada uno con su estado) y, en la cronología de siempre, los cambios anteriores con cuánto duró cada pausa. |
+| **Explorar** | Lo que hay en la ubicación (abajo). Solo se conecta al abrir la pestaña. |
+| **Búsqueda** | Qué mira la búsqueda, **cómo va el índice aquí** (carpetas listadas, la última vuelta, archivos y cuántos cambiaron fuera, con su enlace a [Integridad](../seguridad/integridad.md); **Indexar ahora** pasa la tarea *Índice de búsqueda* entera solo por esta ubicación, en segundo plano y con su barra), lo que da su tipo al listar, lo que costarán sus huellas y los duplicados. |
+| **Conexión** | Los datos de conexión (al crear una, también el nombre y la descripción) y las credenciales del tipo —**escritas aquí** o **una credencial guardada** de [*Seguridad → Credenciales*](../seguridad/credenciales.md), que se cambia allí una vez para todas las que la usan; *Guardarla como credencial* pasa lo escrito a una—, y cómo se usa: *El servidor es Windows* (en los tipos que lo tienen) y **No cuenta para la cuota** (`quota_exempt`, ver [Cuotas](../acceso/cuotas.md)). Al lado (encima, si no cabe), **cómo conecta con lo escrito**: un esquema que se rehace al escribir —StorageWeb, el protocolo con su cifrado y su puerto, el servidor, la cuenta con la que entra y la carpeta—, en verde si la última prueba conectó y en rojo si falló; debajo, esa prueba, **Probar lo escrito**, la dirección completa guardada y su identificador (para copiarlo a `config.json` o a la API). |
+
+![Sistema → Almacenamiento → Ahora, con una ubicación SMB](../../img/admin/ubicaciones.webp)
+
+![La ficha de una ubicación SMB, en la pestaña Resumen](../../img/admin/ubicaciones-ficha.webp)
+
+Al cambiar algo, debajo de las pestañas sale la barra de guardar de siempre, con cuántos cambios hay, *Descartar* y *Guardar*: lo que cambia de la conexión (dónde está y con qué entra) hay que probarlo antes con *Probar lo escrito*; el nombre, la búsqueda o el aviso de espacio se guardan sin más. *Probar* lo hace en el momento, sin recargar, y **Probar todas** (en la banda de arriba) prueba todas a la vez y renueva su espacio (salvo las que están en mantenimiento). Una ubicación nueva solo tiene *Búsqueda* y *Conexión*: la dirección completa y su identificador se ven al guardarla.
+
+**Qué mira la búsqueda** (`search`, pestaña *Búsqueda*): *Nada* (sus carpetas no salen en la página [Buscar](../../uso/buscar.md)), *Solo nombres* (de serie: nombre, tamaño y fecha), *También lo de dentro* (lee los archivos para encontrar texto en ellos, que es descargarlos: tráfico y, en S3 o Azure, coste) o *Dentro y huella* (además, la huella de lo que comparte tamaño con otro, para encontrar duplicados, que salen en *Buscar → Duplicados*). Vale igual para la búsqueda en el momento y para el índice ([Buscador](buscador.md#huellas-y-duplicados)); con el buscador en el momento solo decide si sus carpetas salen.
 
 Debajo, **Lo que da** su tipo al listar: si da una marca de cambio (un archivo solo se vuelve a leer si cambió), un id al mover (se sigue sin leerlo otra vez) y una huella propia, con lo que significa en ese tipo. Y, si el índice ya la conoce, **Lo que costará** calcular sus huellas: sus archivos, cuántos comparten tamaño con otro, cuántos traen ya su huella y cuántos (y cuánto) se descargarían; una vez, y después solo lo nuevo o cambiado.
 
-Nada de eso conecta al abrir la página: la última prueba la apuntan el botón *Probar* y las tareas de mantenimiento que ya prueban las ubicaciones (*Monitorización*, *Espacio del almacenamiento*), y el espacio, *Probar* y la tarea diaria *Espacio del almacenamiento*.
+Nada de eso conecta al abrir la página (salvo la pestaña *Explorar*): la última prueba la apuntan el botón *Probar* y las tareas de mantenimiento que ya prueban las ubicaciones (*Monitorización*, *Espacio del almacenamiento*), y el espacio, *Probar* y la tarea diaria *Espacio del almacenamiento*.
 
 ### Espacio
 
@@ -110,13 +201,13 @@ Cada ubicación dice cuánto espacio tiene si su protocolo lo permite:
 | S3, Azure | Sin límite de espacio: el proveedor cobra por lo que se guarda. |
 | FTP | Nada: no hay un comando estándar. |
 
-La barra tiene tres partes: lo que ocupan ahí las **carpetas de StorageWeb**, lo de **otros** (otros programas, otras personas) y lo **libre**; en ámbar desde el 80 % usado y en rojo con **poco espacio**. La caja *Espacio* de la ficha añade el **ritmo** de los últimos 7 días («+4 GB al día · se llenaría en unos 10 meses») y **lo que ocupa cada carpeta** que la usa (las compartidas con su cuota, las personales con cuántas personas, la copia de seguridad fuera del servidor). Lo de StorageWeb lo mide la tarea diaria (lo que ya midieron las cuotas, o recorriendo cada carpeta con un tiempo acotado: si no le da tiempo, «al menos …»). Si una medida falla, se ve el error y la última medida buena.
+La barra tiene tres partes: lo que ocupan ahí las **carpetas de StorageWeb**, lo de **otros** (otros programas, otras personas) y lo **libre**; en ámbar desde el 80 % usado y en rojo con **poco espacio**. La pestaña *Espacio* añade el **ritmo** de los últimos 7 días («4 GB/día», «se llenará en 41 días, hacia el 29 de enero») y **lo que ocupa cada carpeta** que la usa (las compartidas con su cuota, las personales con cuántas personas, la copia de seguridad fuera del servidor). Lo de StorageWeb lo mide la tarea diaria (lo que ya midieron las cuotas, o recorriendo cada carpeta con un tiempo acotado: si no le da tiempo, «al menos …»). Si una medida falla, se ve el error y la última medida buena.
 
-**Avisar cuando el espacio libre baje del …%** (en la caja *Espacio*, `low_space_percent`, 10 por defecto, 0 = no avisar): por debajo, la ubicación sale en rojo y el *Resumen* avisa con «Queda poco espacio en …» (y, con las [notificaciones](notificaciones.md) encendidas, se envía como los demás avisos).
+**Avisar cuando el espacio libre baje del …%** (en la pestaña *Espacio*, `low_space_percent`, 10 por defecto, 0 = no avisar): por debajo, la ubicación sale en rojo y el *Resumen* avisa con «Queda poco espacio en …» (y, con las [notificaciones](notificaciones.md) encendidas, se envía como los demás avisos).
 
 ### Explorar
 
-**Explorar** (en la lista y arriba en la ficha) enseña lo que hay en la ubicación y **para qué es cada carpeta**. En la raíz, agrupado: carpetas compartidas, las que contienen carpetas de StorageWeb, carpetas personales, copias fuera del servidor, **sin usar** (ninguna carpeta de StorageWeb las usa: restos de una ruta cambiada, de una prueba…) y archivos sueltos. Dentro de una carpeta, una tabla con su tamaño y fecha.
+**Explorar** (una pestaña de la ficha) enseña lo que hay en la ubicación y **para qué es cada carpeta**. En la raíz, tres cifras (lo que ocupa lo de StorageWeb, las copias fuera del servidor y lo que no usa nadie, que se puede borrar) y una tabla agrupada: carpetas compartidas, las personales (la carpeta que las contiene, con cuántas son), copias fuera del servidor, las que contienen carpetas de StorageWeb, **sin usar** (ninguna carpeta de StorageWeb las usa: restos de una ruta cambiada, de una prueba, la personal de una cuenta que ya no existe…) y archivos sueltos. Dentro de una carpeta, la misma tabla sin grupos, con su tamaño (y una barra, de la más grande) y su fecha.
 
 - **Solo para ver**: los archivos no se abren ni se descargan desde aquí; para eso está su carpeta compartida, con sus permisos.
 - **Las carpetas personales** enseñan solo el nombre y lo que ocupan: nunca se entra en ellas. Las que no son de ninguna cuenta (una cuenta borrada) salen como *carpeta personal de una cuenta que ya no existe*.
@@ -126,7 +217,7 @@ La barra tiene tres partes: lo que ocupan ahí las **carpetas de StorageWeb**, l
 
 ### Solo lectura y mantenimiento
 
-El **selector del estado** (en la lista y junto al nombre en el resumen de la ficha) abre un menú que la pone al momento en:
+La pestaña **Estado** de la ficha la pone en:
 
 | Estado | Qué pasa |
 |---|---|
@@ -134,11 +225,10 @@ El **selector del estado** (en la lista y junto al nombre en el resumen de la fi
 | **Solo lectura** | Sus carpetas se ven y se descargan, pero no se escribe nada: para migrar los datos o copiarlos sin que nadie los cambie mientras tanto. |
 | **En mantenimiento** | Sus carpetas no se abren (la web enseña el mensaje; WebDAV, la API y la extensión de VS Code reciben 503 [`location_maintenance`](../../referencia/codigos-de-error.md) y lo reintentan más tarde, sin borrar ni subir nada) y StorageWeb no se conecta a ella: las tareas (monitorización, espacio, copia fuera del servidor) la saltan y no avisan de que falla ni de que le queda poco espacio. *Probar* sigue funcionando, a mano, para saber si ya está bien. |
 
-**Mensaje y hora de vuelta…**, en el mismo menú, abre un diálogo (con el estado de ahora marcado) para poner un **mensaje** para la gente («Mantenimiento programado», «Cambio de discos»…) y una **hora de vuelta**: llegada esa hora está activa otra vez sola. Elegir *En servicio* la reactiva en el momento. En la lista, una ubicación en mantenimiento o solo lectura lleva una franja de su color y su mensaje. Las tareas en segundo plano que estén moviendo, copiando o borrando en ella se paran antes del siguiente elemento. Mientras no esté activa, el *Resumen* lo dice (un aviso informativo), y queda en la auditoría (`location_maintenance`, `location_read_only`, `location_enabled`).
+Con un **mensaje** para la gente («Mantenimiento programado», «Cambio de discos»…) y una **hora de vuelta**: llegada esa hora está activa otra vez sola. Elegir *Activa* y guardar (o *Reactivar* en el *Resumen*) la deja como siempre. En la lista, una ubicación en mantenimiento o solo lectura lleva un punto de su color y su estado, y su *Resumen*, una franja con su mensaje. Las tareas en segundo plano que estén moviendo, copiando o borrando en ella se paran antes del siguiente elemento. Mientras no esté activa, el *Resumen* lo dice (un aviso informativo), y queda en la auditoría (`location_maintenance`, `location_read_only`, `location_enabled`).
 
 No es configuración sino cómo está ahora: también se puede cambiar en las ubicaciones que vienen de `config.json` o del entorno, que por lo demás se ven de solo lectura.
 
-![Sistema → Almacenamiento externo con una ubicación SMB](../../img/admin/ubicaciones.webp)
 
 Requisitos: las bibliotecas no se instalan por defecto con `pip`.
 
@@ -259,7 +349,7 @@ Como en S3, las carpetas son prefijos (una carpeta vacía es un blob `carpeta/`)
 
 - **Subidas por partes:** las partes se reciben en `<data_dir>/uploads/` y, al completarse, el archivo se envía a la ubicación. Esa carpeta necesita espacio para los archivos que se estén subiendo a la vez; el límite de espacio se comprueba ahí.
 - **Descargas:** se leen de la ubicación mientras se envían, con soporte de `Range` (reanudar descargas, vídeo).
-- **Fallos:** si la ubicación no responde o rechaza las credenciales, solo fallan sus carpetas, con el motivo. *Sistema → Almacenamiento externo → Probar la conexión* da el detalle.
+- **Fallos:** si la ubicación no responde o rechaza las credenciales, solo fallan sus carpetas, con el motivo. *Sistema → Almacenamiento → Probar la conexión* da el detalle.
 
 ### Secretos y bloqueo
 

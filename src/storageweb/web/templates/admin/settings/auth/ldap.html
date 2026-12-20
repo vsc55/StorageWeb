@@ -11,6 +11,7 @@
 {% from "admin/settings/auth/_group_roles.html" import group_roles with context %}
 {% from "admin/settings/auth/_diagnostics.html" import diagnostics with context %}
 {% from "admin/settings/auth/_state_cards.html" import who_signs_in with context %}
+{% from "admin/_credential_choice.html" import credential_choice with context %}
 {% set s = auth_sections[m.key] %}{% set k = m.key %}{% set o = ldap[k] %}{% set it = signin.methods.get(k, {}) %}
 {% set acc = signin_accounts.get(k, {}) %}{% set base = 'auth.ldap.providers.' ~ s.uid %}{% set p = o.preset %}
 {% set off = ' disabled' if ldap_locked else '' %}
@@ -50,14 +51,20 @@
             <button class="btn" type="submit" form="ldap-check-{{ s.uid }}" title="{{ _('It tests what is saved: save first if you changed something.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test connection") }}</button>
           </div>
         </section>
-        <section class="card stack" aria-labelledby="{{ k }}-bind-title">
+        <section class="card stack" aria-labelledby="{{ k }}-bind-title" data-cred-scope>
           <h4 class="card-title" id="{{ k }}-bind-title">{{ _("The service account") }}</h4>
           <p class="small muted">{{ p.help or _("StorageWeb finds people and their groups with it: a read-only account is enough.") }}</p>
+          {# Con qué entra: una credencial guardada (Seguridad → Credenciales: su contraseña y, con «Cuenta de servicio»
+             vacía, su usuario) o lo escrito aquí #}
+          {{ credential_choice(k ~ '_bind_mode', k ~ '_bind_credential', ldap_credentials, s.bind_credential, 'ldap:' ~ s.uid, off or item_off(base ~ '.bind_credential')) }}
           {{ field('bind_dn', _("Service account"), s.bind_dn, cls='mono', placeholder=p.bind_hint, extra=' autocomplete="off"') }}
+          <p class="small muted" data-cred-part="saved">{{ _("Empty: the user of the credential. Write it if the directory wants it in another form (its DN).") }}</p>
           {%- set lk = off or item_off(base ~ '.bind_password') %}
+          <fieldset class="plain-fieldset" data-cred-part="here"{% if s.bind_credential %} disabled{% endif %}>
           <label class="{{ err_class(base ~ '.bind_password') }}"><span class="label-row"><span class="label">{{ _("Service account password") }}</span><span class="mod-actions">{{ item_badge(base ~ '.bind_password') }}{{ item_info(base ~ '.bind_password') }}</span></span>
             <input{{ lk }} type="password" name="{{ k }}_bind_password" autocomplete="new-password" placeholder="{{ _('•••••••• (set, leave empty to keep it)') if s.bind_password else '' }}">
             {{ field_error(base ~ '.bind_password') }}</label>
+          </fieldset>
           <p class="small muted">{{ _("Without a service account, in Advanced: sign in as the person itself (then people and groups cannot be imported nor the accounts reviewed).") }}</p>
         </section>
       </div>

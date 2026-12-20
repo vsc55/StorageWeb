@@ -12,6 +12,7 @@
 {% from "admin/settings/auth/_diagnostics.html" import diagnostics with context %}
 {% from "admin/settings/auth/_state_cards.html" import who_signs_in, expiry_card with context %}
 {% from "_forms.html" import copy_field with context %}
+{% from "admin/_credential_choice.html" import credential_choice with context %}
 {% set s = auth_sections[m.key] %}{% set k = m.key %}{% set o = oidc[k] %}{% set it = signin.methods.get(k, {}) %}
 {% set acc = signin_accounts.get(k, {}) %}{% set base = 'auth.oidc.providers.' ~ s.uid %}
 {% set off = ' disabled' if oidc_locked else '' %}
@@ -31,7 +32,7 @@
     <fieldset class="tab-panel">
       <legend>{{ _("State") }}</legend>
       <div class="page-split signin-split">
-        <section class="card stack" aria-labelledby="{{ k }}-app-title" data-oidc-app>
+        <section class="card stack" aria-labelledby="{{ k }}-app-title" data-oidc-app data-cred-scope>
           <h4 class="card-title" id="{{ k }}-app-title">{{ _("The application in the provider") }}</h4>
           {#- Uno que solo es OAuth2 (GitHub): sin emisor que escribir ni descubrimiento; sus direcciones, en Avanzado #}
           {% if s.openid %}
@@ -39,9 +40,13 @@
                    tip=_("The address of the provider: StorageWeb reads everything else from it (.well-known/openid-configuration).")) }}
           {% else %}<input type="hidden" name="{{ k }}_issuer" value="{{ s.issuer }}">{% endif %}
           {{ field('client_id', "Client ID", s.client_id, cls='mono') }}
+          {# El secreto: de una credencial guardada de esta aplicación (Seguridad → Credenciales) o escrito aquí #}
+          {{ credential_choice(k ~ '_client_mode', k ~ '_client_credential', app_credentials.get(k, []), s.client_credential, 'oidc:' ~ s.uid, off or item_off(base ~ '.client_credential'), kind='app_secret') }}
+          <fieldset class="plain-fieldset stack" data-cred-part="here"{% if s.client_credential %} disabled{% endif %}>
           {{ field('client_secret', "Client secret", type='password', extra=' autocomplete="new-password"',
                    placeholder=_('•••••••• (configured, leave empty to keep it)') if s.client_secret else _('Not configured: a public client (PKCE only)')) }}
           {% if s.client_secret %}<label class="check"><input{{ off or item_off(base ~ '.client_secret') }} type="checkbox" name="{{ k }}_client_secret_clear" data-switch> <span>{{ _("Remove the secret (a public client)") }}</span></label>{% endif %}
+          </fieldset>
           <div class="field"><span class="label-row"><span class="label">Redirect URI</span>
               <span class="mod-actions">{{ info_tip("Redirect URI", _("Register it in the provider as the return address of the application. It is worked out from the public address (Network and HTTPS) and is not saved, so it follows it if it changes.")) }}</span></span>
             {{ copy_field(k ~ '-redirect-uri', o.callback, 'Redirect URI') }}</div>

@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from sqlite3 import Connection
 
-from . import state as state_core
+from . import alerts, state as state_core
 from .. import registry
 from ..clock import now_iso, parse_iso, utcnow, zone_of
 from ..db.repositories import maintenance_hours as hours_repo
@@ -235,7 +235,8 @@ class Run:
     van a la auditoría como ``clave=valor``. ``by_hand``: «Ejecutar ahora» (la tarea hace la vuelta entera, sin el
     límite de tiempo de la programada). ``cancel`` lo pone «Cancelar» (solo las ``cancellable``). ``plan``: los pasos
     que va a dar, si se saben de antemano (la copia de seguridad): su modal los enseña todos, el de ahora es el
-    ``done``-ésimo (cada :meth:`step` pasa al siguiente)."""
+    ``done``-ésimo (cada :meth:`step` pasa al siguiente). ``only``: la vuelta, acotada a algo (``search_index``: el
+    uid de una ubicación, «Indexar ahora» de su ficha)."""
     task: str
     by: str = "system"
     by_hand: bool = False
@@ -248,6 +249,7 @@ class Run:
     notes: list = field(default_factory=list)
     error: str = ""
     cancel: bool = False
+    only: str = ""
     started: str = ""
     t0: float = 0.0
 
@@ -580,13 +582,26 @@ def run_due(conn: Connection, cfg: dict) -> list[str]:
     return done
 
 
-
-
-
-
-
-
-
-
-
-
+@alerts.source("maintenance", order=64)
+def _alerts(ctx: alerts.Context) -> list[dict]:
+    """Lo que pone en naranja *Sistema → Mantenimiento*: el programador parado (solo cuando la web lo sabe:
+    ``ctx.scheduler``) y las tareas activas cuya última vuelta acabó con avisos o mal (los servicios cerrados ya
+    tienen el suyo, que marca también esta página)."""
+    out = []
+    if ctx.scheduler is False:
+        out.append(alerts.alert("info", "scheduler_stopped", _("The scheduled tasks are not running"),
+                                _("Nothing runs by itself in this process: copies, cleanups, the index… Restart the "
+                                  "service."), "maintenance", _("See it"), mark=True))
+    results = (ctx.maint_state or {}).get(RESULTS_KEY) or {}
+    review = []
+    for task in tasks():
+        try:
+            if task.hours(ctx.cfg) and tone(results.get(task.name)) in ("warn", "bad"):
+                review.append(str(task.label))
+        except Exception:  # noqa: BLE001 (unos ajustes raros no rompen los avisos)
+            continue
+    if review:
+        out.append(alerts.alert("info", "maintenance_review",
+                                ngettext("%(num)s task to review", "%(num)s tasks to review", len(review)),
+                                ", ".join(review), "maintenance", _("See them"), mark=True))
+    return out

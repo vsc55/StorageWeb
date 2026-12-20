@@ -180,7 +180,9 @@ de grupos y roles) y **Avanzado**. Todo, en [SAML 2.0](../personas/saml.md).
 ![Seguridad → Inicio de sesión, pestaña de un directorio LDAP: el servidor, la cuenta de servicio y quién entra](../../img/admin/inicio-sesion-ldap.webp)
 
 Cada directorio LDAP o Active Directory (varios a la vez) se da de alta en **LDAP / AD**, con su plantilla (Active
-Directory, OpenLDAP, FreeIPA u otro), su servidor, su cifrado, su DN base y su cuenta de servicio; *Probar conexión*
+Directory, OpenLDAP, FreeIPA u otro), su servidor, su cifrado, su DN base y su cuenta de servicio (escrita en su
+pestaña o una [credencial guardada](credenciales.md): con ella, su contraseña y, si *Cuenta de servicio* está vacía, su
+usuario salen de la credencial); *Probar conexión*
 lo prueba antes de añadirlo. Se entra con usuario y contraseña, en la misma página que las cuentas locales. Su
 pestaña: **Conexión** (con *Probar conexión* y quién entra), **Personas**, **Grupos y roles** (de dónde salen sus
 grupos, los anidados y la tabla común de grupos y roles), **Avanzado** y **Diagnóstico**. Todo, en [LDAP y Active

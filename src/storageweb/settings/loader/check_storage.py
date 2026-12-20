@@ -7,7 +7,7 @@ import re
 
 from ... import patterns, uids
 from ...i18n import _
-from .. import checks, items, location_types
+from .. import checks, credentials, items, location_types
 from ..defaults import BROWSE_COLUMN_KEYS, BROWSE_WIDTH_RANGE, DEFAULTS, LISTING_MODES, PAGE_SIZE_RANGE
 from ..errors import ConfigError
 from .values import (_allowed_folders, _check_allowed, _group_refs, _inside_location, _int_range, _non_negative_int,
@@ -37,8 +37,25 @@ STORAGE_RANGES = {"quota_warn_percent": (50, 99), "search_max_results": (10, 500
                   "live_seconds": (0, 600), "live_scan_seconds": (0, 3600), "recent_hours": (0, 720)}
 
 
-def _locations(items) -> list[dict]:
-    """Valida y normaliza ``storage.locations``: lo común aquí; las opciones, con el esquema de su tipo."""
+def _credential_of(item: dict, schema, name: str, saved: list[dict]) -> dict | None:
+    """La credencial guardada que elige la ubicación (``credential``: su uid), o ``None``; :class:`ConfigError` si no
+    existe o no es de un tipo que acepte la ubicación."""
+    uid = str(item.get("credential") or "").strip().lower()
+    if not uid:
+        return None
+    found = credentials.find(saved, uid)
+    if found is None:
+        raise ConfigError(_("Storage location %(name)s uses the credential %(uid)s, which does not exist",
+                            name=repr(name), uid=repr(uid)), "storage.locations")
+    if found["kind"] not in schema.credential_kinds:
+        raise ConfigError(_("Storage location %(name)s: the credential %(credential)s is not of a type it can use",
+                            name=repr(name), credential=repr(found["label"])), "storage.locations")
+    return found
+
+
+def _locations(items, saved: list[dict] | None = None) -> list[dict]:
+    """Valida y normaliza ``storage.locations``: lo común aquí; las opciones, con el esquema de su tipo. ``saved``:
+    las credenciales guardadas (ya validadas), que una ubicación puede elegir por su uid."""
     if not isinstance(items, list):
         raise ConfigError(_("storage.locations must be a list"), "storage.locations")
     result, seen = [], set()
@@ -61,7 +78,10 @@ def _locations(items) -> list[dict]:
         if schema is None:  # los tipos los declara cada backend (core/backends)
             raise ConfigError(_("Storage location %(name)s: the type must be one of: %(values)s", name=repr(name),
                                 values=", ".join(location_types.kinds())), "storage.locations")
-        loc = schema.normalize(item, uid)
+        credential = _credential_of(item, schema, name, saved or [])
+        # Con una credencial elegida, sus campos (usuario, contraseña…) no se guardan en la ubicación: los pone ella
+        loc = schema.normalize(item, uid, credentials.kind(credential["kind"]).names if credential else ())
+        loc["credential"] = credential["uid"] if credential else ""
         # Común a todos los tipos: sus carpetas no tienen cuota (p. ej. un bucket que ya limita el proveedor)
         loc["quota_exempt"] = str(item.get("quota_exempt", False)).strip().lower() in ("1", "true", "yes", "on")
         # Común a todos: qué busca en ella la página Buscar (off: nada; names: nombre, tamaño y fecha; content: también
@@ -118,7 +138,7 @@ def _browse(storage: dict) -> None:
 def _storage(cfg, base_dir) -> None:
     """Las carpetas: ubicaciones, carpetas personales, permitidas, compartidas, cuotas, búsqueda y listados."""
     storage = cfg["storage"]
-    storage["locations"] = _locations(storage.get("locations", []))
+    storage["locations"] = _locations(storage.get("locations", []), cfg["security"].get("credentials") or [])
     location_names = {loc["uid"] for loc in storage["locations"]}       # las referencias van por su uid
     storage["home_location"] = str(storage.get("home_location") or "").strip().lower()
     if storage["home_location"] and storage["home_location"] not in location_names:

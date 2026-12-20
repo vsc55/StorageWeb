@@ -91,7 +91,7 @@ def test_new_type_needs_no_general_code(memoria, tmp_path):
     assert edited["token"] == "U" and edited["almacen"] == "b"
     assert locations.blank("memoria") == {"uid": "", "label": "", "type": "memoria", "almacen": "",
                                          "cuota": 1234, "token": "", "description": "", "quota_exempt": False,
-                                         "search": "names", "low_space_percent": 10}
+                                         "search": "names", "low_space_percent": 10, "credential": ""}
 
     # Referencia generada
     text = load_tool("tools/gen_docs.py").render_location_types()
@@ -106,9 +106,9 @@ def test_new_type_in_the_admin(memoria, make_app):
     add_user(app, "root", role="admin")
     client = app.test_client()
     login(client, "root")
-    # En la rejilla de «Nueva ubicación», sin tocar nada más (sin icono propio, el genérico)
+    # En «Nueva ubicación», sin tocar nada más (sin etiqueta propia, su nombre corto)
     types = client.get("/admin/storage/new").get_data(as_text=True)
-    assert 'href="/admin/storage/new?type=memoria"' in types and "<strong>MEM</strong>" in types and "#i-folder" in types
+    assert 'name="type" value="memoria"' in types and "<strong>MEM</strong>" in types and ">MEM</span>" in types
     page = client.get("/admin/storage/new?type=memoria").get_data(as_text=True)
     assert 'name="almacen"' in page and 'name="cuota"' in page and 'type="password" name="token"' in page
     assert "Almacén" in page
@@ -123,7 +123,7 @@ def test_new_type_in_the_admin(memoria, make_app):
     assert saved["almacen"] == "a" and saved["label"] == "Memoria"
     assert saved["uid"] != L("m") and re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}",
                                                     saved["uid"])
-    assert "mem://a" in client.get("/admin/storage/").get_data(as_text=True)
+    assert "mem://a" in client.get(f"/admin/storage/{saved['uid']}").get_data(as_text=True)
     assert client.get("/admin/storage/new?type=nada").status_code == 404
 
 
