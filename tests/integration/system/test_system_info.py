@@ -131,7 +131,7 @@ def test_vulnerability_check_from_the_page(app, admin, monkeypatch):
     def fake_check(rows, timeout=advisories.TIMEOUT, progress=None, min_days=0):
         asked.update(rows=rows, min_days=min_days)
         today = clock.now_iso()
-        return {"at": "2026-11-21T10:00:00+00:00", "checked": 2, "behind": 1, "vulns_ok": True, "vulns_error": "",
+        return {"at": today, "checked": 2, "behind": 1, "vulns_ok": True, "vulns_error": "",
                 "min_days": min_days,
                 "vuln_asked": 2, "vuln_total": 1, "vuln_packages": 1, "worst": "critical",
                 "rows": [{"name": "flask", "ecosystem": "PyPI", "kind": "Python", "group": "required", "installed": "3.1.0",
