@@ -5,7 +5,7 @@ from __future__ import annotations
 from storageweb.core import pathpicker, storage
 from storageweb.db.repositories import users
 from storageweb.web.context import get_db, settings
-from tests.helpers import U, add_user, signed_in
+from tests.helpers import S, U, add_user, signed_in, update_settings
 
 
 def test_disk_lists_folders_only(tmp_path):
@@ -52,6 +52,13 @@ def test_the_route_is_for_administrators(app, admin, home):
     assert [e["name"] for e in got["entries"]] == ["Docs"]
     assert client.get("/admin/browse?scope=root&user=nadie&root=home", headers=h).status_code == 404
     assert client.get(f"/admin/browse?scope=root&user={U(ana)}&root=de-otro", headers=h).status_code == 404
+    # Una carpeta compartida, por su clave (su uid: lo que guardan los favoritos y lo que manda el formulario)
+    (home.parent / "equipo" / "Actas").mkdir(parents=True)
+    update_settings(app, storage={"shares": [{"uid": S("equipo"), "name": "equipo", "label": "Equipo",
+                                              "path": str(home.parent / "equipo"), "users": ["*"]}]})
+    got = client.get(f"/admin/browse?scope=root&user={U(ana)}&root={S('equipo')}", headers=h).get_json()
+    assert [e["name"] for e in got["entries"]] == ["Actas"]
+    assert client.get(f"/admin/browse?scope=root&user={U(ana)}&root=equipo", headers=h).status_code == 404
     disk = client.get(f"/admin/browse?scope=location&path={home}", headers=h).get_json()   # sin ubicación: el disco
     assert disk["path"] and [e["name"] for e in disk["entries"]] == ["Docs"]
     assert client.get("/admin/browse?scope=otro", headers=h).status_code == 400

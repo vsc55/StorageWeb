@@ -17,6 +17,8 @@ LOCATION_COLUMNS = ("uid", "label", "type")
 
 
 # --------------------------------------------------------------------------- carpetas compartidas
+# Una carpeta es su uid (ADR 0024); su ``name`` es solo su dirección (/f/<name>/), y cambiarlo es una actualización
+# más. En sus accesos, una persona y un grupo van por su uid ('*' = todos)
 
 def _access_rows(share: dict) -> list[tuple[str, str, str]]:
     """Las cuatro listas de la configuración → filas (kind, ref, level)."""
@@ -35,11 +37,11 @@ def _access_rows(share: dict) -> list[tuple[str, str, str]]:
 def list_shares(conn: Connection, profile: str) -> list[dict]:
     shares = []
     for row in conn.execute("SELECT * FROM shares WHERE profile = ? ORDER BY position, name", (profile,)):
-        share = {"name": row["name"], "label": row["label"], "location": row["location"], "path": row["path"],
-                 "read_only": bool(row["read_only"]), "quota_mb": row["quota_mb"], "trash": bool(row["trash"]),
-                 "users": [], "read_only_users": [], "groups": [], "read_only_groups": []}
+        share = {"uid": row["uid"], "name": row["name"], "label": row["label"], "location": row["location"],
+                 "path": row["path"], "read_only": bool(row["read_only"]), "quota_mb": row["quota_mb"],
+                 "trash": bool(row["trash"]), "users": [], "read_only_users": [], "groups": [], "read_only_groups": []}
         for acc in conn.execute("SELECT kind, ref, level FROM share_access WHERE profile = ? AND share = ? "
-                                "ORDER BY kind = 'all' DESC, kind, ref", (profile, row["name"])):
+                                "ORDER BY kind = 'all' DESC, kind, ref", (profile, row["uid"])):
             users, read_only = ("groups", "read_only_groups") if acc["kind"] == "group" else ("users", "read_only_users")
             share[users].append(acc["ref"])
             if acc["level"] == "read":
@@ -48,39 +50,36 @@ def list_shares(conn: Connection, profile: str) -> list[dict]:
     return shares
 
 
-def save_share(conn: Connection, profile: str, share: dict, position: int, username: str | None,
-               original: str | None = None) -> None:
-    """Crea o sustituye una carpeta (``original``: su nombre anterior, si se renombra) con sus accesos."""
-    old = original or share["name"]
-    exists = conn.execute("SELECT 1 FROM shares WHERE profile = ? AND name = ?", (profile, old)).fetchone()
+def save_share(conn: Connection, profile: str, share: dict, position: int, username: str | None) -> None:
+    """Crea o sustituye la carpeta ``share["uid"]`` (también si cambia su nombre) con sus accesos."""
+    exists = conn.execute("SELECT 1 FROM shares WHERE profile = ? AND uid = ?", (profile, share["uid"])).fetchone()
     # Los mismos valores por defecto que en config.json (el nombre como etiqueta, sin cuota…)
-    values = (str(share.get("label") or share["name"]), share.get("location") or "", str(share.get("path") or ""),
-              int(bool(share.get("read_only"))), int(share.get("quota_mb") or 0), int(bool(share.get("trash", True))),
-              position, now_iso(), username, users.id_of(conn, username))
+    values = (share["name"], str(share.get("label") or share["name"]), share.get("location") or "",
+              str(share.get("path") or ""), int(bool(share.get("read_only"))), int(share.get("quota_mb") or 0),
+              int(bool(share.get("trash", True))), position, now_iso(), username, users.id_of(conn, username))
     if exists:
         conn.execute("UPDATE shares SET name = ?, label = ?, location = ?, path = ?, read_only = ?, quota_mb = ?, "
                      "trash = ?, position = ?, updated_at = ?, updated_by = ?, updated_by_id = ? "
-                     "WHERE profile = ? AND name = ?",
-                     (share["name"], *values, profile, old))  # el acceso sigue al nombre (ON UPDATE CASCADE)
+                     "WHERE profile = ? AND uid = ?", (*values, profile, share["uid"]))
     else:
         conn.execute("INSERT INTO shares (name, label, location, path, read_only, quota_mb, trash, position, "
-                     "updated_at, updated_by, updated_by_id, profile, created_by, created_by_id) "
-                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                     (share["name"], *values, profile, *values[-2:]))
-    conn.execute("DELETE FROM share_access WHERE profile = ? AND share = ?", (profile, share["name"]))
+                     "updated_at, updated_by, updated_by_id, profile, uid, created_by, created_by_id) "
+                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                     (*values, profile, share["uid"], *values[-2:]))
+    conn.execute("DELETE FROM share_access WHERE profile = ? AND share = ?", (profile, share["uid"]))
     conn.executemany("INSERT OR IGNORE INTO share_access (profile, share, kind, ref, level, created_by, created_by_id) "
                      "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                     [(profile, share["name"], *row, *values[-2:]) for row in _access_rows(share)])
+                     [(profile, share["uid"], *row, *values[-2:]) for row in _access_rows(share)])
 
 
-def move_share(conn: Connection, profile: str, name: str, position: int) -> None:
+def move_share(conn: Connection, profile: str, uid: str, position: int) -> None:
     stamp, values = updated_sql()
-    conn.execute(f"UPDATE shares SET position = ?, {stamp} WHERE profile = ? AND name = ?",
-                 (position, *values, profile, name))
+    conn.execute(f"UPDATE shares SET position = ?, {stamp} WHERE profile = ? AND uid = ?",
+                 (position, *values, profile, uid))
 
 
-def delete_share(conn: Connection, profile: str, name: str) -> None:
-    conn.execute("DELETE FROM shares WHERE profile = ? AND name = ?", (profile, name))
+def delete_share(conn: Connection, profile: str, uid: str) -> None:
+    conn.execute("DELETE FROM shares WHERE profile = ? AND uid = ?", (profile, uid))
 
 
 # --------------------------------------------------------------------------- ubicaciones
@@ -150,7 +149,7 @@ def bump_all(conn: Connection, username: str | None) -> None:
 
 # --------------------------------------------------------------------------- quién y cuándo
 
-_STAMPED = {"shares": "name", "locations": "uid"}       # la tabla y su clave dentro del perfil
+_STAMPED = {"shares": "uid", "locations": "uid"}       # la tabla y su clave dentro del perfil
 
 
 def stamps(conn: Connection, profile: str, table: str, key: str):

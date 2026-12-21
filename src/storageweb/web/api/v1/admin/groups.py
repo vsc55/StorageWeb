@@ -211,26 +211,26 @@ def groups_members_replace(uid: str):
 
 @admin_bp.route("/groups/<uid>/access", methods=["PUT"])
 def groups_access(uid: str):
-    """Su acceso a carpetas compartidas: ``{"shares": {"contabilidad": "read", "proyectos": "none"}}`` (``none``,
-    ``read`` o ``write``; las demás no cambian). Como la matriz de accesos de la web; las de config.json, 409."""
+    """Su acceso a carpetas compartidas: ``{"shares": {"<uid de la carpeta>": "read", …}}`` (``none``, ``read`` o
+    ``write``; las demás no cambian). Como la matriz de accesos de la web; las de config.json, 409."""
     row = _group_or_404(uid)
     wanted = _json().get("shares")
     if not isinstance(wanted, dict):
-        abort(400, description=_("«shares» must be an object: {share: none|read|write}."))
+        abort(400, description=_("«shares» must be an object: {share uid: none|read|write}."))
     shares = runtime_view(settings())["storage"]["shares"]
-    names = {s["name"]: s for s in shares}
+    by_uid = {s["uid"]: s for s in shares}
     changes = []
-    for name, level in wanted.items():
-        share = names.get(name)
+    for share_uid, level in wanted.items():
+        share = by_uid.get(str(share_uid).lower())
         if share is None:
-            abort(404, description=_("Shared folder not found: %(name)s", name=name))
+            abort(404, description=_("Shared folder not found: %(name)s", name=share_uid))
         if share.get("origin") in CONFIG_ORIGINS:
             deny(409, "locked", runtime()._entity_lock_message("shares", share))
         try:
-            shares = group_core.apply_access(shares, row, name, str(level))
+            shares = group_core.apply_access(shares, row, share["uid"], str(level))
         except group_core.GroupError as exc:
             abort(400, description=exc.message)
-        changes.append(f"{group_core.label(row)}@{name}={level}")
+        changes.append(f"{group_core.label(row)}@{share['name']}={level}")
     if changes:
         failed = _save({"storage": {"shares": shares}})
         if failed:

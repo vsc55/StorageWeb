@@ -5,7 +5,7 @@ import pytest
 
 from storageweb import create_app, uids
 from storageweb.core import tokens
-from tests.helpers import add_user, api_token, get_user, last_audit, signed_in, update_settings, U
+from tests.helpers import S, add_user, api_token, get_user, last_audit, signed_in, update_settings, U
 
 A = "/api/v1/admin"
 
@@ -227,16 +227,18 @@ def test_groups(api):
 
 def test_group_access_to_shares(api, tmp_path):
     (tmp_path / "comun").mkdir()
-    assert api("POST", "/shares", js={"name": "comun", "label": "Común", "path": str(tmp_path / "comun"),
-                                      "access": [{"kind": "user", "ref": "ana", "level": "write"}]}).status_code == 201
+    ana = U(get_user(api.app, "ana"))
+    assert api("POST", "/shares", js={"uid": S("comun"), "name": "comun", "label": "Común", "path": str(tmp_path / "comun"),
+                                      "access": [{"kind": "user", "ref": ana, "level": "write"}]}).status_code == 201
     uid = api("POST", "/groups", js={"label": "obra"}).get_json()["uid"]
-    resp = api("PUT", f"/groups/{uid}/access", js={"shares": {"comun": "read"}})
+    resp = api("PUT", f"/groups/{uid}/access", js={"shares": {S("comun"): "read"}})        # cada carpeta, por su uid
     assert resp.status_code == 200 and [(s["name"], s["level"]) for s in resp.get_json()["shares"]] == \
         [("comun", "read")]
     assert last_audit(api.app, "group_access_updated")["detail"].startswith("obra@comun=read")
-    assert {"kind": "group", "ref": uid, "level": "read"} in api("GET", "/shares/comun").get_json()["access"]
-    assert api("PUT", f"/groups/{uid}/access", js={"shares": {"comun": "mucho"}}).status_code == 400
-    assert api("PUT", f"/groups/{uid}/access", js={"shares": {"otra": "read"}}).status_code == 404
+    assert {"kind": "group", "ref": uid, "level": "read"} in api("GET", f"/shares/{S('comun')}").get_json()["access"]
+    assert api("PUT", f"/groups/{uid}/access", js={"shares": {S("comun"): "mucho"}}).status_code == 400
+    assert api("PUT", f"/groups/{uid}/access", js={"shares": {"comun": "read"}}).status_code == 404   # su nombre, no
+    assert api("PUT", f"/groups/{uid}/access", js={"shares": {S("otra"): "read"}}).status_code == 404
 
 
 def test_roles(api):
@@ -259,38 +261,45 @@ def test_roles(api):
 
 def test_shares(api, tmp_path):
     (tmp_path / "obra").mkdir()
+    ana = U(get_user(api.app, "ana"))
     body = {"name": "obra", "label": "Obra", "path": str(tmp_path / "obra"), "quota_mb": 100,
-            "access": [{"kind": "user", "ref": "ana", "level": "read"}]}
+            "access": [{"kind": "user", "ref": ana, "level": "read"}]}               # una persona, por su uid
     resp = api("POST", "/shares", js=body)
     assert resp.status_code == 201, resp.get_json()
     share = resp.get_json()
-    assert share["access"] == [{"kind": "user", "ref": "ana", "level": "read"}] and share["origin"] == "web"
-    assert api("POST", "/shares", js=body).status_code == 409
+    uid = share["uid"]                                                                 # sin uid, uno nuevo
+    assert share["access"] == [{"kind": "user", "ref": ana, "level": "read"}] and share["origin"] == "web"
+    assert resp.headers["Location"].endswith(f"/shares/{uid}")
+    assert api("POST", "/shares", js=body).status_code == 409                          # la misma dirección
+    assert api("POST", "/shares", js={**body, "uid": uid, "name": "otra"}).status_code == 409    # el mismo uid
+    resp = api("POST", "/shares", js={**body, "access": [{"kind": "user", "ref": "ana", "level": "read"}],
+                                      "name": "nombre"})                               # por su nombre, no
+    assert resp.status_code == 400
     resp = api("POST", "/shares", js={**body, "name": "mala", "path": "relativa/sin/sentido", "quota_mb": -3})
     assert resp.status_code == 400 and resp.get_json()["error"]
-    resp = api("PATCH", "/shares/obra", js={"label": "Obra 2026", "access": [{"kind": "all", "ref": "*",
-                                                                                 "level": "write"}]})
+    resp = api("PATCH", f"/shares/{uid}", js={"label": "Obra 2026", "access": [{"kind": "all", "ref": "*",
+                                                                                  "level": "write"}]})
     assert resp.get_json()["label"] == "Obra 2026" and resp.get_json()["access"][0]["kind"] == "all"
     assert last_audit(api.app, "share_updated")["target"] == "obra"
-    resp = api("PATCH", "/shares/obra", js={"name": "obra-2026"})                         # renombrar
-    assert resp.status_code == 200 and resp.get_json()["name"] == "obra-2026"
-    assert api("GET", "/shares/obra").status_code == 404
-    assert api("DELETE", "/shares/obra-2026").status_code == 204
+    resp = api("PATCH", f"/shares/{uid}", js={"name": "obra-2026"})                    # otra dirección, la misma
+    assert resp.status_code == 200 and resp.get_json()["name"] == "obra-2026" and resp.get_json()["uid"] == uid
+    assert api("GET", "/shares/obra").status_code == 404                               # por su nombre, no
+    assert api("DELETE", f"/shares/{uid}").status_code == 204
     assert api("GET", "/shares").get_json() == {"shares": []}
 
 
 def test_shares_from_config_json_are_locked(write_config, tmp_path):
     (tmp_path / "fija").mkdir()
     app = create_app(str(write_config({"security": {"admin_tokens": True}, "storage": {"shares": [
-        {"name": "fija", "label": "Fija", "path": str(tmp_path / "fija")}]}})))
+        {"uid": S("fija"), "name": "fija", "label": "Fija", "path": str(tmp_path / "fija")}]}})))
     app.testing = True
     add_user(app, "root", role="admin")
     token = api_token(app, "root", scope="admin", days=30)
     client = app.test_client()
-    share = client.get(A + "/shares/fija", headers=_bearer(token)).get_json()
+    share = client.get(A + f"/shares/{S('fija')}", headers=_bearer(token)).get_json()
     assert share["origin"] == "file" and share["locked"] is True
     for method, js in (("PATCH", {"label": "Otra"}), ("DELETE", None)):
-        resp = client.open(A + "/shares/fija", method=method, headers=_bearer(token),
+        resp = client.open(A + f"/shares/{S('fija')}", method=method, headers=_bearer(token),
                            data=json.dumps(js) if js else None, content_type="application/json")
         assert resp.status_code == 409 and resp.headers["X-StorageWeb-Reason"] == "locked"
 

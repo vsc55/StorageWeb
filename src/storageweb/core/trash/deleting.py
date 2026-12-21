@@ -37,9 +37,9 @@ def discard(conn: Connection, cfg: dict, root: dict, rel: str, user, via: str = 
         raise PathError(rel)            # la carpeta de StorageWeb entera, nunca
     entry = backend.stat(rel)
     # La carpeta personal es de su dueño (la de quien borra; la de otro si un administrador restaura encima)
-    home_user = (root.get("owner") or user) if root["name"] == HOME else None
+    home_user = (root.get("owner") or user) if root["key"] == HOME else None
     owner_id = home_user["id"] if home_user else None
-    common = {"root": root["name"], "owner_id": owner_id, "owner": home_user["username"] if home_user else None,
+    common = {"root": root["key"], "owner_id": owner_id, "owner": home_user["username"] if home_user else None,
               "location": root.get("location") or "", "base": _base(root), "rel": rel, "name": backends.name_of(rel),
               "deleted_by": user["username"], "deleted_by_id": user["id"], "via": via, "batch": batch}
     if entry is None or forever or not enabled_for(cfg, root):
@@ -48,7 +48,7 @@ def discard(conn: Connection, cfg: dict, root: dict, rel: str, user, via: str = 
         backend.delete(rel)
         quota.invalidate(root)
         from .. import files  # noqa: PLC0415 (files no depende de la papelera)
-        files.path_deleted(conn, user, root["name"], rel)
+        files.path_deleted(conn, user, root["key"], rel)
         repo.create(conn, uid=uuid.uuid4().hex, is_dir=bool(entry and entry.is_dir), size=0, state=repo.PURGED,
                     purge_reason="forever" if forever else "direct", **common)
         return False
@@ -66,8 +66,8 @@ def discard(conn: Connection, cfg: dict, root: dict, rel: str, user, via: str = 
         raise
     item_id = repo.create(conn, uid=uid, is_dir=entry.is_dir, size=size, folder=folder, size_complete=complete,
                           ext=kind_of(common["name"], entry.is_dir), fold=fold(common["name"]), **common)
-    repo.stash_favorites(conn, item_id, root["name"], rel, owner_id)
-    links.deleted(conn, home_user or user, root["name"], rel)
+    repo.stash_favorites(conn, item_id, root["key"], rel, owner_id)
+    links.deleted(conn, home_user or user, root["key"], rel)
     if not counts_quota(cfg):
         _account(root, -size, complete)     # ya no cuenta
     # Si se pasa del límite, lo más antiguo se va; aquí solo un momento (lo que quede, la limpieza de cada hora)

@@ -8,7 +8,7 @@ import zipfile
 import pytest
 
 from storageweb.web.context import get_db
-from tests.helpers import add_user, csrf_from, update_settings
+from tests.helpers import PU, S, add_user, csrf_from, update_settings
 
 
 def _create(world, user, root, path, **kw):
@@ -153,7 +153,7 @@ def test_link_password_and_owner_loses_access(world):
     assert "EQUIPO" not in page
     # Quitarle a luis la compartida: el enlace deja de funcionar
     update_settings(world.app, storage={"shares": [
-        {"name": "equipo", "label": "Equipo", "path": str(world.equipo), "users": ["ana"]}]})
+        {"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(world.equipo), "users": [PU("ana")]}]})
     c2 = world.app.test_client()
     c2.post(f"/s/{token}", data={"password": "clave-larga-1"})
     assert c2.get(f"/s/{token}/download").status_code == 404
@@ -179,7 +179,7 @@ def test_moving_shared_file_into_home_does_not_retarget_others_links(world):
     with world.app.app_context():
         row = get_db().execute("SELECT root, rel FROM share_links WHERE user_id = "
                                "(SELECT id FROM users WHERE username='luis')").fetchone()
-    assert row["root"] == "equipo"
+    assert row["root"] == S("equipo")                       # la carpeta, por su uid
     assert world.app.test_client().get(f"/s/{token}/download").status_code == 404
 
 

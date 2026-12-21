@@ -11,7 +11,7 @@ import pytest
 from storageweb import httpclient
 from storageweb.core import apps, audit, tokens
 from storageweb.web.context import get_db, settings
-from tests.helpers import (add_user, api_token, basic_auth, fake_http, get_user, last_audit, signed_in, stored_settings,
+from tests.helpers import (S, add_user, api_token, basic_auth, fake_http, get_user, last_audit, signed_in, stored_settings,
                            update_settings, visible)
 from tests.sso_helpers import ENTRA_KEY, entra_auth, entra_cfg
 
@@ -140,7 +140,7 @@ def drive(make_app, tmp_path):
     shared = tmp_path / "equipo"
     shared.mkdir()
     (shared / "a.txt").write_bytes(b"hola")
-    app = make_app({"storage": {"shares": [{"name": "equipo", "path": str(shared), "users": ["*"]}]}})
+    app = make_app({"storage": {"shares": [{"uid": S("equipo"), "name": "equipo", "path": str(shared), "users": ["*"]}]}})
     add_user(app, "ana")
     return app, basic_auth("ana", api_token(app, "ana"))
 

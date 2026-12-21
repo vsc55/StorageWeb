@@ -27,7 +27,7 @@ def transfer(cfg: dict, src_root: dict, rel: str, dst_root: dict, dst_dir: str, 
         raise FilesError(_("A whole folder of StorageWeb cannot be moved or copied."))
     name = backends.name_of(rel)
     dst_rel = backends.join_rel(dst_dir, name)
-    same = src_root["name"] == dst_root["name"]
+    same = src_root["key"] == dst_root["key"]
     if storage.is_hidden(cfg, rel) or src_root["backend"].stat(rel) is None:
         raise FilesError(_("«%(name)s» no longer exists.", name=name))
     storage.check_visible_name(cfg, dst_rel)  # ValueError si el destino estaría oculto
@@ -91,7 +91,7 @@ def conflicts(cfg: dict, src_root: dict, items: list[str], dst_root: dict, dst_d
         if there is None or here is None:
             continue
         out.append({"item": rel, "name": name, "is_dir": here.is_dir, "size": here.size, "mtime": here.mtime,
-                    "itself": src_root["name"] == dst_root["name"] and dst_rel == rel,
+                    "itself": src_root["key"] == dst_root["key"] and dst_rel == rel,
                     "dst_is_dir": there.is_dir, "dst_size": there.size, "dst_mtime": there.mtime})
     return out
 
@@ -117,7 +117,7 @@ def transfer_item(conn, cfg: dict, user, src_root: dict, raw: str, dst_root: dic
         raise FilesError(exc.message) from exc
     size = 0
     try:
-        size = 0 if move and src_root["name"] == dst_root["name"] else quota.size_of(src_root["backend"], rel)
+        size = 0 if move and src_root["key"] == dst_root["key"] else quota.size_of(src_root["backend"], rel)
         quota.check(dst_root, cfg, size)  # mover dentro de la misma carpeta no ocupa más
 
         def replaced(old: str) -> None:
@@ -141,7 +141,7 @@ def transfer_item(conn, cfg: dict, user, src_root: dict, raw: str, dst_root: dic
     except backends.BackendError as exc:
         raise FilesError(f"{name}: {exc}") from exc
     if move:
-        path_moved(conn, user, src_root["name"], rel, dst_root["name"], new_rel)
+        path_moved(conn, user, src_root["key"], rel, dst_root["key"], new_rel)
     if size:
         quota.record(dst_root, size)
         if move:
@@ -153,5 +153,5 @@ def transfer_item(conn, cfg: dict, user, src_root: dict, raw: str, dst_root: dic
         audit.log(conn, "copy", f"{dst_root['name']}:/{new_rel}", username=user["username"], ip=ip,
                   detail=f"{src_root['name']}:/{rel}")
         if note_recent and not dst_root["backend"].is_dir(new_rel):        # (una carpeta copiada, no)
-            recent.note(conn, user, dst_root["name"], new_rel, "copy")
+            recent.note(conn, user, dst_root["key"], new_rel, "copy")
     return new_rel

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-from tests.helpers import add_user, api_token, basic_auth, get_csrf, login
+from tests.helpers import PU, S, add_user, api_token, basic_auth, get_csrf, login
 
 ALL = {p: True for p in ("upload", "download", "mkdir", "rename", "delete", "edit", "share", "trash")}
 
@@ -57,10 +57,10 @@ def world(make_app, tmp_path):
     app = make_app({
         "permissions": {"user": ALL},
         "storage": {"create_shares": True, "shares": [
-            {"name": "equipo", "label": "Equipo", "path": str(tmp_path / "equipo"), "users": ["ana", "luis"]},
-            {"name": "lectura", "label": "Lectura", "path": str(tmp_path / "lectura"), "users": ["ana", "luis"],
-             "read_only_users": ["luis"]},
-            {"name": "privada", "label": "Privada", "path": str(tmp_path / "privada"), "users": ["ana"]},
+            {"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(tmp_path / "equipo"), "users": [PU("ana"), PU("luis")]},
+            {"uid": S("lectura"), "name": "lectura", "label": "Lectura", "path": str(tmp_path / "lectura"), "users": [PU("ana"), PU("luis")],
+             "read_only_users": [PU("luis")]},
+            {"uid": S("privada"), "name": "privada", "label": "Privada", "path": str(tmp_path / "privada"), "users": [PU("ana")]},
         ]},
     })
     for name in ("ana", "luis", "eve"):

@@ -52,6 +52,10 @@ NAS_UID = "5b1e7c2a-9d34-4f8e-a6b0-3c7d2e9f1a48"
 # Las credenciales guardadas de la demo (Seguridad → Credenciales): la del NAS la usa la ubicación
 CRED_UID = "7c1e4b2a-5d0f-4e3a-9b61-2f8c0d7a1e55"
 CRED_S3_UID = "2a9d6f3e-1b7c-4e8a-b5d2-9c0f4e6a8b13"
+# Las carpetas compartidas de la demo (cada una es su uid, ADR 0024; su nombre es su dirección): fijos, como el de
+# la ubicación
+SHARE_UIDS = {"proyectos": "3f6a1c9e-7b2d-4e58-a0c4-8d1e5b7f2a36", "contabilidad": "8e2b5d7a-1c4f-4a96-b3e0-6f9d2c8a1b47",
+              "plantillas": "c4d8a2e6-5f1b-4c37-9e2a-7b0d3f6c8e19", "marketing": "61b9e3f7-2a8c-4d05-8f1e-4c7a9b2d6e53"}
 
 
 SERVER_ROOT = "/srv/storageweb"   # cómo se ven las carpetas en las pantallas (las de un servidor Linux)

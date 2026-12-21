@@ -14,7 +14,7 @@ from storageweb.db.repositories import audit, sessions, users
 from storageweb.db.repositories import groups as group_repo
 from storageweb.providers.entraid import directory as entra_directory
 from storageweb.web.context import get_db, settings
-from tests.helpers import add_user, U, G
+from tests.helpers import S, add_user, update_settings, U, G
 from tests.sso_helpers import ENTRA_KEY, entra_auth, entra_cfg, sso_login
 
 G_SALES, G_IT = "11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222"
@@ -247,13 +247,14 @@ def test_registered_groups_follow_the_directory(entra_app, token_endpoint, direc
 # --------------------------------------------------------------------------- cambio de UPN (6)
 
 def test_upn_change_renames_the_account_its_home_and_shares(make_app, token_endpoint, tmp_path):
-    app = make_app({"auth": entra_auth(**entra_cfg()),
-                    "storage": {"create_shares": True, "shares": [
-                        {"name": "obra", "label": "Obra", "path": str(tmp_path / "obra"),
-                         "users": ["juan@contoso.com"], "read_only_users": ["juan@contoso.com"], "groups": []}]}})
+    app = make_app({"auth": entra_auth(**entra_cfg()), "storage": {"create_shares": True}})
     client = app.test_client()
     sso_login(client, token_endpoint)
     juan = _user(app)
+    # La carpeta nombra a la persona por su uid: el nombre de su cuenta puede cambiar
+    update_settings(app, storage={"create_shares": True, "shares": [
+        {"uid": S("obra"), "name": "obra", "label": "Obra", "path": str(tmp_path / "obra"),
+         "users": [juan["uid"]], "read_only_users": [juan["uid"]], "groups": []}]})
     with app.app_context():
         from storageweb.core.storage import home_path_for
         old_home = Path(home_path_for(juan, settings()))
@@ -267,7 +268,10 @@ def test_upn_change_renames_the_account_its_home_and_shares(make_app, token_endp
         new_home = Path(home_path_for(juan, settings()))
         share = settings()["storage"]["shares"][0]
     assert (new_home / "nota.txt").read_text(encoding="utf-8") == "hola" and not old_home.exists()
-    assert share["users"] == ["juan.perez@contoso.com"] and share["read_only_users"] == ["juan.perez@contoso.com"]
+    assert juan["uid"] == share["users"][0] and share["read_only_users"] == [juan["uid"]]     # nada que cambiar en ella
+    with app.app_context():
+        from storageweb.core.storage import available_roots
+        assert "obra" in {r["name"] for r in available_roots(juan, settings())}             # y sigue entrando
     assert ("user_renamed", "juan@contoso.com -> juan.perez@contoso.com; home moved") in _actions(app)
     with app.app_context():
         assert users.count_admins(get_db()) == 0 and len(users.list_all(get_db())) == 1   # la misma cuenta

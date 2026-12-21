@@ -43,10 +43,10 @@
         {{ entry_icon(f.is_dir, 'sm') }}
         <span class="tree-name">{{ f.name }}</span></a>
         {# La X para quitarlo de la lista: aparece al pasar el ratón o con el foco (app.js lo hace sin recargar) #}
-        <form method="post" action="{{ url_for('files.favorite_toggle') }}" class="fav-remove"{% if f_here %} data-here{% endif %}>
+        <form method="post" action="{{ url_for('files.favorite_toggle') }}" class="fav-remove" data-address="{{ f.root }}"{% if f_here %} data-here{% endif %}>
           <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
           <input type="hidden" name="action" value="remove">
-          <input type="hidden" name="root" value="{{ f.root }}"><input type="hidden" name="path" value="{{ f.rel }}">
+          <input type="hidden" name="root" value="{{ f.key }}"><input type="hidden" name="path" value="{{ f.rel }}">
           <input type="hidden" name="next" value="{{ request.full_path }}">
           <button type="submit" class="fav-remove-button" title="{{ _('Remove «%(name)s» from favorites', name=f.name) }}"
                   aria-label="{{ _('Remove «%(name)s» from favorites', name=f.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg></button>
@@ -95,7 +95,7 @@
           {% else %}<a href="{{ url_for('files.browse', root=root.name, sub=c.rel) }}">{{ c.name }}</a>{% endif %}
         {% endfor %}
       </nav>
-      {% set is_fav = (root.name, rel) in favorite_keys %}
+      {% set is_fav = (root.key, rel) in favorite_keys %}
       <form method="post" action="{{ url_for('files.favorite_toggle') }}" class="inline">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
         <input type="hidden" name="root" value="{{ root.name }}"><input type="hidden" name="path" value="{{ rel }}">

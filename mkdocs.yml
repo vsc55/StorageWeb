@@ -183,6 +183,7 @@ nav:
           - 0021 Servicios de fuera en proveedores: arquitectura/decisiones/0021-servicios-de-fuera-en-proveedores.md
           - 0022 Ubicaciones con uid: arquitectura/decisiones/0022-ubicaciones-con-uid.md
           - 0023 Grupos por uid: arquitectura/decisiones/0023-grupos-por-uid.md
+          - 0024 Carpetas compartidas por uid: arquitectura/decisiones/0024-carpetas-compartidas-por-uid.md
           - Plantilla: arquitectura/decisiones/plantilla.md
   - Desarrollo:
       - desarrollo/index.md

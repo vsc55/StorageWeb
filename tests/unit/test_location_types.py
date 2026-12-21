@@ -15,7 +15,7 @@ from storageweb.settings import ConfigError, load_config, location_types, mask_s
 from storageweb.settings.location_types import LocationSchema, Option
 
 from tests.fakes import FakeS3
-from tests.helpers import L, load_tool, config_file
+from tests.helpers import S, L, load_tool, config_file
 
 
 class MemoryBackend(backends.RemoteBackend):
@@ -73,7 +73,7 @@ def test_new_type_needs_no_general_code(memoria, tmp_path):
     with pytest.raises(ConfigError, match="cuota"):
         load_config(_cfg(tmp_path, {"locations": [{"uid": L("m"), "label": "m", "type": "memoria", "almacen": "a", "cuota": "x"}]}))
     cfg = load_config(_cfg(tmp_path, {"locations": [{"uid": L("m"), "label": "m", "type": "memoria", "almacen": "a", "token": "T"}],
-                                      "shares": [{"name": "d", "location": L("m"), "path": "docs"}]}))
+                                      "shares": [{"uid": S("d"), "name": "d", "location": L("m"), "path": "docs"}]}))
     loc = cfg["storage"]["locations"][0]
     assert loc["cuota"] == 1234 and loc["label"] == "m"
     assert "T" not in str(mask_secrets(cfg)["storage"]["locations"])

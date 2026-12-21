@@ -11,7 +11,8 @@ from sqlite3 import Connection
 from ...clock import parse_iso
 from ... import __version__, metrics
 from ...db.connection import db_size
-from .. import advisories, alerts, backups, integrity, ipban, maintenance, notify, people, quota, sessions, tokens, trash
+from .. import advisories, alerts, backups, integrity, ipban, maintenance, notify, people, quota, sessions, storage, tokens
+from .. import trash
 from ..backups import offsite
 from ..notify import delivery as notify_delivery
 from . import process
@@ -106,7 +107,7 @@ def snapshot(conn: Connection, cfg: dict, boot: dict) -> list[metrics.Family]:
     out.append(F("storageweb_alerts", "gauge", "Alerts shown in the admin Overview, by level.",
                  [({"level": level}, count) for level, count in levels.items()]))
     out += _notifications(conn, state)
-    out += _trash(conn)
+    out += _trash(conn, cfg)
     out += _integrity(conn)
     out += _advisories(state)
     out += process.families()
@@ -156,10 +157,11 @@ def _notifications(conn: Connection, state: dict) -> list[metrics.Family]:
     return [queue, health]
 
 
-def _trash(conn: Connection) -> list[metrics.Family]:
-    """Lo que hay en la papelera de cada raíz (``home``: todas las carpetas personales juntas, nunca por persona)."""
+def _trash(conn: Connection, cfg: dict) -> list[metrics.Family]:
+    """Lo que hay en la papelera de cada raíz (``home``: todas las carpetas personales juntas, nunca por persona). La
+    etiqueta ``root`` es su dirección (``home`` o el nombre de la compartida), no la clave guardada (su uid)."""
     F = metrics.Family
-    rows = trash.totals_by_root(conn)
+    rows = [(storage.address_of(cfg, root), items, size) for root, items, size in trash.totals_by_root(conn)]
     return [F("storageweb_trash_items", "gauge", "Items in the trash, by root (home = every personal folder).",
               [({"root": root}, items or 0) for root, items, _size in rows]),
             F("storageweb_trash_bytes", "gauge", "Bytes in the trash, by root (home = every personal folder).",

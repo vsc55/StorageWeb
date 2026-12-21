@@ -244,7 +244,7 @@ def _still_allowed(conn, cfg: dict, job: Job, src: str, dst: str | None) -> tupl
     # El estado de las ubicaciones, de ahora (no el de cuando empezó): si una pasa a mantenimiento o a solo lectura,
     # la tarea se para antes del siguiente elemento
     cfg = {**cfg, "location_modes": settings_store.read_location_modes(conn)}
-    roots = {r["name"]: r for r in storage.available_roots(user, cfg)}
+    roots = {r["key"]: r for r in storage.available_roots(user, cfg)}       # ``src``/``dst``: claves de carpeta
     if src not in roots or (dst is not None and dst not in roots):
         return None, _("You no longer have access to this folder.")
     paused = next((roots[n]["backend"] for n in (src, dst) if n and getattr(roots[n]["backend"], "paused", False)), None)

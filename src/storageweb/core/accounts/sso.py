@@ -4,7 +4,6 @@ prueba (``try_sso``, *Probar SSO*).
 """
 from __future__ import annotations
 
-from collections.abc import Callable
 import dataclasses
 from sqlite3 import Connection
 
@@ -21,15 +20,11 @@ from .signin_methods import profile_from_provider
 from .roles import _group_rows, password_role, resolve_role
 
 
-Renamed = Callable[[str, str], None]  # (nombre anterior, nombre nuevo): lo que fuera de core depende del nombre
-
-
-def rename_account(conn: Connection, cfg: dict, user, username: str, *, ip: str | None = None,
-                   on_rename: Renamed | None = None):
+def rename_account(conn: Connection, cfg: dict, user, username: str, *, ip: str | None = None):
     """Cambia el nombre de una cuenta de un proveedor (la relación es origen + identificador externo, así que el
     nombre puede cambiar: p. ej. el UPN en Entra ID). La carpeta personal se mueve o se conserva
-    (:func:`storage.home_after_rename`); ``on_rename`` actualiza lo demás que use el nombre (carpetas
-    compartidas). Si el nombre nuevo ya es de otra cuenta, no se cambia."""
+    (:func:`storage.home_after_rename`). Lo demás que la nombra va por su uid (los accesos de las carpetas
+    compartidas, ADR 0024): no hay que tocarlo. Si el nombre nuevo ya es de otra cuenta, no se cambia."""
     old = user["username"]
     other = people.get_by_username(conn, username)
     if other is not None and other["id"] != user["id"]:
@@ -46,13 +41,11 @@ def rename_account(conn: Connection, cfg: dict, user, username: str, *, ip: str 
         people.update(conn, user["id"], **fields)
     audit.log(conn, "user_renamed", username=username, ip=ip,
               detail=f"{old} -> {username}" + (f"; home {home}" if home else ""))
-    if on_rename is not None:
-        on_rename(old, username)
     return people.get_by_id(conn, user["id"])
 
 
 def login_sso(conn: Connection, cfg: dict, key: str, identity: Identity, ip: str | None = None,
-              on_rename: Renamed | None = None, reenable: bool = True):
+              reenable: bool = True):
     """Usuario de un método SSO a partir de la identidad que devuelve su proveedor (creándolo si procede).
 
     La cuenta se busca por origen + identificador externo: si el proveedor trae otro nombre (UPN cambiado), se
@@ -96,7 +89,7 @@ def login_sso(conn: Connection, cfg: dict, key: str, identity: Identity, ip: str
     if not user["enabled"]:
         raise AccountError(blocks.message(user) if blocks.is_blocked(user) else _("Your account is disabled."), "disabled")
     if username != user["username"]:
-        user = rename_account(conn, cfg, user, username, ip=ip, on_rename=on_rename)
+        user = rename_account(conn, cfg, user, username, ip=ip)
     if identity.groups is None:  # no se pudieron leer: se conservan los de antes
         groups = sorted(group_core.split(user["external_groups"]))
 
@@ -144,15 +137,14 @@ def login_detail(method: str, identity: Identity) -> str:
     return method + {True: "+mfa", False: "+no-mfa"}.get(identity.two_step, "")
 
 
-def complete_sso(conn: Connection, cfg: dict, key: str, flow: dict, args: dict, ip: str | None = None,
-                 on_rename: Renamed | None = None) -> tuple:
+def complete_sso(conn: Connection, cfg: dict, key: str, flow: dict, args: dict, ip: str | None = None) -> tuple:
     """Valida la vuelta del proveedor y entra: (usuario, identidad). :class:`AccountError` si no puede entrar."""
     m = providers.get(key)
     try:
         identity = m.complete(m.section(cfg), flow, args)
     except AuthDenied as exc:
         raise AccountError(exc.message, exc.code) from exc
-    return login_sso(conn, cfg, key, identity, ip=ip, on_rename=on_rename), identity
+    return login_sso(conn, cfg, key, identity, ip=ip), identity
 
 
 def try_sso(conn: Connection, cfg: dict, key: str, flow: dict, args: dict) -> dict:

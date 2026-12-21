@@ -6,7 +6,7 @@ from storageweb import create_app, uids
 from storageweb.core import groups as gc
 from storageweb.settings import runtime_view
 from storageweb.web.context import get_db, runtime, settings
-from tests.helpers import L, add_user, get_csrf, login, update_settings, G
+from tests.helpers import PU, S, L, add_user, get_csrf, login, update_settings, G
 
 SMB = {"uid": L("nas"), "label": "NAS", "type": "smb", "server": "nas.local", "share": "datos", "username": "u",
        "password": "clave-smb"}
@@ -19,13 +19,15 @@ def _db(app, sql, *args):
 
 def test_shares_and_locations_live_in_their_tables(make_app, tmp_path):
     app = make_app({"storage": {"locations": [SMB], "shares": [
-        {"name": "obra", "label": "Obra", "path": str(tmp_path / "obra"), "users": ["ana"], "read_only_users": ["ana"],
+        {"uid": S("obra"), "name": "obra", "label": "Obra", "path": str(tmp_path / "obra"), "users": [PU("ana")], "read_only_users": [PU("ana")],
          "groups": ["rrhh"]},
-        {"name": "nas-docs", "label": "Docs", "location": L("nas"), "path": "docs"}]}})
+        {"uid": S("nas-docs"), "name": "nas-docs", "label": "Docs", "location": L("nas"), "path": "docs"}]}})
     assert [r["name"] for r in _db(app, "SELECT name FROM shares ORDER BY position")] == ["obra", "nas-docs"]
-    assert {(r["kind"], r["ref"], r["level"]) for r in _db(app, "SELECT * FROM share_access WHERE share = 'obra'")} == \
-        {("user", "ana", "read"), ("group", "rrhh", "write")}
-    assert _db(app, "SELECT ref FROM share_access WHERE share = 'nas-docs'") == [{"ref": "*"}]   # sin users: todos
+    # Cada carpeta, por su uid; una persona, por el suyo
+    assert {(r["kind"], r["ref"], r["level"]) for r in _db(app, "SELECT * FROM share_access WHERE share = ?",
+                                                            S("obra"))} == \
+        {("user", PU("ana"), "read"), ("group", "rrhh", "write")}
+    assert _db(app, "SELECT ref FROM share_access WHERE share = ?", S("nas-docs")) == [{"ref": "*"}]   # sin users: todos
     options = {r["name"]: r for r in _db(app, f"SELECT * FROM location_options WHERE location = '{L('nas')}'")}
     assert options["server"]["value"] == '"nas.local"'
     assert _db(app, "SELECT COUNT(*) AS n FROM settings_values WHERE path IN "
@@ -33,7 +35,7 @@ def test_shares_and_locations_live_in_their_tables(make_app, tmp_path):
     with app.test_request_context():
         shares = settings()["storage"]["shares"]
         assert [(s["name"], s["origin"]) for s in shares] == [("obra", "web"), ("nas-docs", "web")]
-        assert shares[0]["read_only_users"] == ["ana"] and shares[0]["groups"] == ["rrhh"]
+        assert shares[0]["read_only_users"] == [PU("ana")] and shares[0]["groups"] == ["rrhh"]
 
 
 def test_web_share_can_use_a_location_from_config_json(write_config, tmp_path):
@@ -43,7 +45,7 @@ def test_web_share_can_use_a_location_from_config_json(write_config, tmp_path):
     with app.test_request_context():
         base = runtime_view(settings())
         new = json.loads(json.dumps(base))
-        new["storage"]["shares"].append({"name": "docs", "label": "Docs", "location": L("nas"), "path": "docs",
+        new["storage"]["shares"].append({"uid": S("docs"), "name": "docs", "label": "Docs", "location": L("nas"), "path": "docs",
                                          "users": ["*"]})
         runtime().save(get_db(), new, "root", strict=True, base=base)
     with app.test_request_context():
@@ -63,7 +65,7 @@ def test_web_share_can_use_a_location_from_config_json(write_config, tmp_path):
 
 def test_two_admins_editing_different_shares_do_not_overwrite_each_other(make_app, tmp_path):
     app = make_app({"storage": {"shares": [
-        {"name": "a", "label": "A", "path": str(tmp_path / "a")}, {"name": "b", "label": "B", "path": str(tmp_path / "b")}]}})
+        {"uid": S("a"), "name": "a", "label": "A", "path": str(tmp_path / "a")}, {"uid": S("b"), "name": "b", "label": "B", "path": str(tmp_path / "b")}]}})
     with app.test_request_context():
         stale = runtime_view(settings())                     # lo que tenía en pantalla el admin 1
     with app.test_request_context():

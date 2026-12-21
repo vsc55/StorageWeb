@@ -196,6 +196,11 @@ def touch_login(conn: Connection, user_id: int, **fields) -> None:
 
 
 def delete(conn: Connection, user_id: int) -> None:
+    """La borra con su acceso a las carpetas compartidas guardadas desde la web, como un grupo (las de config.json no
+    se tocan: nombran un uid que ya no tendrá nadie)."""
+    row = get_by_id(conn, user_id)
+    if row is not None:
+        conn.execute("DELETE FROM share_access WHERE kind = 'user' AND ref = ?", (row["uid"],))
     conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
     conn.commit()
 

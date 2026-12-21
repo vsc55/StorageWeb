@@ -149,7 +149,7 @@ def test_links_outside_the_root_are_not_listed_and_zip_goes_on(tmp_path):
     backend = LocalBackend(root_dir, tmp_path / "staging")
     names = sorted(e.name for e in backend.listdir(""))
     assert "atajo" not in names and "interno" in names           # el que se queda dentro, sí
-    root = {"name": "r", "label": "R", "backend": backend, "path": root_dir, "permissions": frozenset()}
+    root = {"name": "r", "key": "r", "label": "R", "backend": backend, "path": root_dir, "permissions": frozenset()}
     cfg = {"storage": {"show_hidden": True, "hidden": []}}
     data = b"".join(files_core.zip_stream(cfg, [(root, "")]))   # antes se cortaba a medias
     assert b"a.txt" in data and b"SECRETO" not in data

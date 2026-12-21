@@ -10,7 +10,7 @@ import pytest
 from storageweb.core import quota, trash
 from storageweb.core.security import TRASH_DIR
 from storageweb.web.context import get_db, settings
-from tests.helpers import L, add_user, basic_auth, api_token, last_audit, login, get_csrf, signed_in, update_settings, visible
+from tests.helpers import PU, S, L, add_user, basic_auth, api_token, last_audit, login, get_csrf, signed_in, update_settings, visible
 
 SHARE = "equipo"
 
@@ -19,7 +19,7 @@ SHARE = "equipo"
 def app(make_app, tmp_path):
     (tmp_path / "compartida").mkdir()
     return make_app({"permissions": {"user": {"trash": True}},
-                     "storage": {"shares": [{"name": SHARE, "label": "Equipo", "path": str(tmp_path / "compartida"),
+                     "storage": {"shares": [{"uid": S(SHARE), "name": SHARE, "label": "Equipo", "path": str(tmp_path / "compartida"),
                                              "users": ["*"]}]}})
 
 
@@ -198,7 +198,7 @@ def test_read_only_folder_trash_cannot_be_restored(app, shared):
     client, token = signed_in(app, "ana")
     (shared / "a.txt").write_text("a")
     _delete(client, token, SHARE, "a.txt")
-    update_settings(app, storage={"shares": [{"name": SHARE, "label": "Equipo", "path": str(shared), "users": ["*"],
+    update_settings(app, storage={"shares": [{"uid": S(SHARE), "name": SHARE, "label": "Equipo", "path": str(shared), "users": ["*"],
                                               "read_only": True}]})
     client.get("/f/home/")                                                  # el aviso del borrado
     assert "a.txt" not in client.get("/trash").get_data(as_text=True)       # solo lectura: sin papelera que ver
@@ -222,7 +222,7 @@ def test_without_trash_deleting_is_for_good(app, logged, home, change):
 
 
 def test_a_shared_folder_without_trash(app, shared, logged):
-    update_settings(app, storage={"shares": [{"name": SHARE, "label": "Equipo", "path": str(shared), "users": ["*"],
+    update_settings(app, storage={"shares": [{"uid": S(SHARE), "name": SHARE, "label": "Equipo", "path": str(shared), "users": ["*"],
                                               "trash": False}]})
     client, token = logged
     (shared / "a.txt").write_text("a")
@@ -475,14 +475,14 @@ def test_settings_page_and_share_switch(app, tmp_path):
     bad = client.post("/admin/settings/trash", data={"_csrf": token, "trash_keep_days": "-1", "trash_max_percent": "0",
                                                      "trash_max_mb": "0"})
     assert bad.status_code == 400
-    folder = client.get(f"/admin/access/folders/{SHARE}").get_data(as_text=True)
+    folder = client.get(f"/admin/access/folders/{S(SHARE)}").get_data(as_text=True)
     assert 'name="trash"' in folder
 
 
 def test_slow_storage_warns(make_app, s3):
     app = make_app({"storage": {"locations": [{"uid": L("nube"), "label": "nube", "type": "s3", "bucket": "bucket", "prefix": "",
                                                "access_key": "AK", "secret_key": "S"}],
-                                "shares": [{"name": "s3", "label": "S3", "location": L("nube"), "path": "datos",
+                                "shares": [{"uid": S("s3"), "name": "s3", "label": "S3", "location": L("nube"), "path": "datos",
                                             "users": ["*"]}]}})
     s3.put("datos/a.txt", b"hola")
     s3.put("datos/dir/b.txt", b"b")
@@ -831,8 +831,8 @@ def test_nothing_goes_back_to_a_folder_that_is_no_longer_there(app, logged, shar
     [item] = _items(app, state="trash")
     (tmp_path / "nueva").mkdir()
     update_settings(app, storage={"shares": [
-        {"name": SHARE, "label": "Equipo", "path": str(tmp_path / "nueva"), "users": ["*"]},
-        {"name": "archivo", "label": "Archivo", "path": str(shared), "users": ["root"]}]})
+        {"uid": S(SHARE), "name": SHARE, "label": "Equipo", "path": str(tmp_path / "nueva"), "users": ["*"]},
+        {"uid": S("archivo"), "name": "archivo", "label": "Archivo", "path": str(shared), "users": [PU("root")]}]})
     resp = client.post(f"/trash/{item['uid']}/restore", data={"_csrf": token}, follow_redirects=True)
     assert "ya no está donde estaba" in resp.get_data(as_text=True)
     assert not (shared / "doc.txt").exists() and not (tmp_path / "nueva" / "doc.txt").exists()

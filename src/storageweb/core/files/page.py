@@ -15,7 +15,7 @@ from ... import patterns
 from ...clock import iso, iso_ago, parse_iso, utcnow, zone_of
 from ...i18n import _, _l
 from ...settings import server_paths
-from .. import audit, maintenance, people, periods, uploads
+from .. import audit, maintenance, people, periods, storage, uploads
 from ..storage.roots import HOME
 
 # Por dónde llega una subida (el detalle de su ``upload``: web/writing.py, web/api, la marca de la extensión), en
@@ -222,7 +222,8 @@ def pending(conn: Connection, cfg: dict) -> list[dict]:
         expires = updated + timedelta(hours=hours)
         idle = max(0, int((now - updated).total_seconds()))
         out.append({**up, "username": user["username"] if user else "", "uid": user["uid"] if user else None,
-                    "where": where_of(cfg, up["root"], up["dir_rel"]), "idle": idle, "moving": idle < 60,
+                    "where": where_of(cfg, storage.address_of(cfg, up["root"]), up["dir_rel"]), "idle": idle,
+                    "moving": idle < 60,
                     "expires": iso(expires), "expires_in": max(0, int((expires - now).total_seconds()))})
     return out
 

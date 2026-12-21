@@ -30,12 +30,12 @@ def _known_roots(conn: Connection, cfg: dict) -> list[dict]:
     for place in repo.places(conn):
         add(listing.place_root(conn, cfg, place))
     for share in cfg["storage"]["shares"]:
-        add(storage.make_root(cfg, share["name"], share["label"], share.get("location", ""), share["path"],
-                              read_only=share["read_only"], quota_mb=share.get("quota_mb", 0)))
+        add(storage.share_root(cfg, share, read_only=share["read_only"], quota_mb=share.get("quota_mb", 0)))
     home_location = cfg["storage"].get("home_location", "")
     for user in people.list_all(conn):
         try:
-            add({**storage.make_root(cfg, HOME, user["username"], home_location, storage.home_path_for(user, cfg)),
+            add({**storage.make_root(cfg, HOME, user["username"], home_location, storage.home_path_for(user, cfg),
+                                     key=HOME),
                  "owner": user})
         except (ValueError, KeyError):
             continue
@@ -139,7 +139,7 @@ def _check_part(conn: Connection, root: dict, prefix: str, names: set[str], loca
         found["checked"] += 1
         there = row["folder"] in present
         if not there or (local and backend.stat(_in_trash(row)) is None):
-            _missing(conn, backend, row, local, found)
+            _missing(conn, root, backend, row, local, found)
     for where, mtime in sorted(present.items()):
         uid = where.rsplit("/", 1)[-1]
         row = repo.get_by_uid(conn, uid)            # leída otra vez: un borrado que acaba de terminar
@@ -148,7 +148,7 @@ def _check_part(conn: Connection, root: dict, prefix: str, names: set[str], loca
                 continue
             if row is not None and row["purge_reason"] == "missing":
                 repo.unpurge(conn, row["id"])          # se dio por desaparecido y está: vuelve a la papelera
-                audit.log(conn, "trash_adopted", f"{row['root']}:/{row['rel']}", username="system", detail=uid)
+                audit.log(conn, "trash_adopted", f"{root['name']}:/{row['rel']}", username="system", detail=uid)
                 found["adopted"] += 1
             elif row is not None:              # se quedó a medias al eliminarlo
                 backend.delete(backends.join_rel(TRASH_DIR, where))
@@ -159,7 +159,7 @@ def _check_part(conn: Connection, root: dict, prefix: str, names: set[str], loca
             _log.warning("Could not check %s in the trash", uid, exc_info=True)
 
 
-def _missing(conn: Connection, backend, row, local: bool, found: dict) -> None:
+def _missing(conn: Connection, root: dict, backend, row, local: bool, found: dict) -> None:
     """``row`` no estaba al listar: se vuelve a mirar (fila y carpeta) y, si de verdad no está, sale de la papelera."""
     fresh = repo.get_by_uid(conn, row["uid"])
     if fresh is None or fresh["state"] != repo.TRASH:
@@ -167,7 +167,7 @@ def _missing(conn: Connection, backend, row, local: bool, found: dict) -> None:
     if backend.stat(_folder(fresh)) is not None and (not local or backend.stat(_in_trash(fresh)) is not None):
         return
     repo.mark_purged(conn, fresh["id"], "system", "missing")
-    audit.log(conn, "trash_missing", f"{fresh['root']}:/{fresh['rel']}", username="system", detail=fresh["uid"])
+    audit.log(conn, "trash_missing", f"{root['name']}:/{fresh['rel']}", username="system", detail=fresh["uid"])
     found["missing"] += 1
 
 
@@ -192,7 +192,7 @@ def _adopt(conn: Connection, root: dict, where: str) -> int:
     owner = root.get("owner")
     size, complete = quota.measure(backend, backends.join_rel(TRASH_DIR, where, child.name), seconds=MEASURE_SECONDS)
     try:
-        repo.create(conn, uid=uid, root=root["name"], owner_id=owner["id"] if owner else None,
+        repo.create(conn, uid=uid, root=root["key"], owner_id=owner["id"] if owner else None,
                     owner=owner["username"] if owner else None, location=root.get("location") or "", base=_base(root),
                     rel=child.name, name=child.name, is_dir=child.is_dir, size=size, deleted_by=None,
                     deleted_by_id=None, via="check", folder=where, ext=kind_of(child.name, child.is_dir),

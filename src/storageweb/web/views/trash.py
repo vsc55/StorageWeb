@@ -226,7 +226,7 @@ def download(uid: str):
     if entry is None:
         abort(404)
     sub = request.args.get("p", "")
-    audit_event("download", f"{row['root']}:/{backends.join_rel(row['rel'], sub) if sub else row['rel']}", "trash")
+    audit_event("download", storage.target_of(settings(), row["root"], backends.join_rel(row['rel'], sub) if sub else row['rel']), "trash")
     if entry.is_dir:
         return zip_response(cfg, [(root, rel)])
     return send_entry(root, rel, entry)

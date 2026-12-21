@@ -53,6 +53,19 @@ def _credential_of(item: dict, schema, name: str, saved: list[dict]) -> dict | N
     return found
 
 
+def _person_refs(values: list[str], share: str) -> list[str]:
+    """Las personas de los accesos de una carpeta: «*» (todas) o el uid de cada una, como los grupos (nunca su nombre:
+    cambia, el uid no)."""
+    out = []
+    for value in values:
+        ref = value.strip().lower()
+        if ref != "*" and not uids.is_uuid(ref):
+            raise ConfigError(_("Shared folder %(name)s: %(ref)s is not a person's uid (people go by their uid, "
+                                "as in their record; * = everyone)", name=repr(share), ref=repr(value)), "storage.shares")
+        out.append(ref)
+    return out
+
+
 def _locations(items, saved: list[dict] | None = None) -> list[dict]:
     """Valida y normaliza ``storage.locations``: lo común aquí; las opciones, con el esquema de su tipo. ``saved``:
     las credenciales guardadas (ya validadas), que una ubicación puede elegir por su uid."""
@@ -190,7 +203,8 @@ def _storage(cfg, base_dir) -> None:
                                for key, v in zip(_group_refs(group_quotas, "storage.group_quotas"),
                                                  group_quotas.values()) if key}
 
-    seen = {"home"}
+    # Cada carpeta es su uid (ADR 0024); su nombre es su dirección (/f/<name>/): único y nunca «home»
+    seen, seen_uids = {"home"}, set()
     shares = []
     for share in storage["shares"]:
         name = str(share.get("name", "")).strip()
@@ -199,6 +213,13 @@ def _storage(cfg, base_dir) -> None:
         if name.lower() in seen:
             raise ConfigError(_("Duplicate or reserved shared folder name: %(name)s", name=repr(name)), "storage.shares")
         seen.add(name.lower())
+        uid = str(share.get("uid", "")).strip().lower()
+        if not uids.is_uuid(uid):
+            raise ConfigError(_("Shared folder %(name)s: invalid uid %(uid)s, it must be a UUID (for example "
+                                "3f2b6c1e-8a4d-4c2b-9e1f-0a7d5c3b2e19)", name=repr(name), uid=repr(uid)), "storage.shares")
+        if uid in seen_uids:
+            raise ConfigError(_("Duplicate shared folder uid: %(uid)s", uid=repr(uid)), "storage.shares")
+        seen_uids.add(uid)
         location = str(share.get("location") or "").strip().lower()
         if location and location not in location_names:
             raise ConfigError(_("Shared folder %(name)s uses the storage location %(location)s, which does not exist",
@@ -210,6 +231,7 @@ def _storage(cfg, base_dir) -> None:
             _check_allowed(str(_resolve(base_dir, raw_path)), storage["allowed_folders"], "storage.shares",
                            _("the shared folder %(name)s", name=name))
         shares.append({
+            "uid": uid,
             "name": name,
             "label": str(share.get("label") or name).strip(),
             "location": location,
@@ -218,9 +240,9 @@ def _storage(cfg, base_dir) -> None:
             "read_only": bool(share.get("read_only", False)),
             "quota_mb": _non_negative_int(share.get("quota_mb", 0) or 0, "storage.shares"),
             "trash": bool(share.get("trash", True)),
-            "users": [u.lower() for u in _str_list(share.get("users", ["*"]), f"{name}.users")],
-            "read_only_users": [u.lower() for u in _str_list(share.get("read_only_users", []),
-                                                             f"{name}.read_only_users")],
+            "users": _person_refs(_str_list(share.get("users", ["*"]), f"{name}.users"), name),
+            "read_only_users": _person_refs(_str_list(share.get("read_only_users", []), f"{name}.read_only_users"),
+                                            name),
             "groups": _group_refs(_str_list(share.get("groups", []), f"{name}.groups"), "storage.shares"),
             "read_only_groups": _group_refs(_str_list(share.get("read_only_groups", []), f"{name}.read_only_groups"),
                                             "storage.shares"),

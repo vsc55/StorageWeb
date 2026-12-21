@@ -220,10 +220,10 @@ def start_dedupe(keys: list[str], keep: str, move_links: bool, shortcut: bool) -
             chosen = next((c for c in group.copies if c.target == keep), None)
             if chosen is None:
                 raise jobs.JobError(_("The copy to keep is not one of them."), 400)
-        drop = [[c.root["name"], c.rel] for c in group.copies
+        drop = [[c.root["key"], c.rel] for c in group.copies
                 if c is not chosen and "delete" in root_perms(c.root)]
         if drop:
-            plan.append({"name": chosen.name, "size": group.size, "keep": [chosen.root["name"], chosen.rel],
+            plan.append({"name": chosen.name, "size": group.size, "keep": [chosen.root["key"], chosen.rel],
                          "drop": drop})
     if not plan:
         raise jobs.JobError(_("There is no copy that you can remove."), 400)

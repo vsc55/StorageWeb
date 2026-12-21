@@ -33,13 +33,13 @@ def matrix_view():
         changes = []
         for row in rows:
             for share in list(shares):
-                value = request.form.get(f"access-{row['uid']}-{share['name']}")
+                value = request.form.get(f"access-{row['uid']}-{share['uid']}")      # grupo y carpeta, por su uid
                 if value is None or group_core.open_to_everyone(share) or share.get("origin") in CONFIG_ORIGINS:
                     continue
-                current = next(s for s in shares if s["name"] == share["name"])
+                current = next(s for s in shares if s["uid"] == share["uid"])
                 if value != group_core.share_level(row, current):
                     try:
-                        shares = group_core.apply_access(shares, row, share["name"], value)
+                        shares = group_core.apply_access(shares, row, share["uid"], value)
                     except group_core.GroupError as exc:
                         flash(exc.message, "error")
                         return redirect(url_for("groups.matrix_view"))
@@ -60,5 +60,5 @@ def matrix_view():
     unregistered = sorted({ref for s in shares for ref in s["groups"] if ref not in names})
     items, band = page_rows()
     return render_template("admin/groups/matrix.html", shares=shares, matrix=_matrix(rows, shares),
-                           columns={r["share"]["name"]: r for r in items}, band=band,
+                           columns={r["share"]["uid"]: r for r in items}, band=band,
                            unregistered=unregistered, locked_message="")

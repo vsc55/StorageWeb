@@ -9,7 +9,7 @@ from storageweb.core import uploads as core
 from storageweb.core.backends import local as local_backend
 from storageweb.db.repositories import uploads as repo
 from storageweb.web.context import get_db
-from tests.helpers import signed_in
+from tests.helpers import S, signed_in
 
 
 API = "/api/uploads"
@@ -191,7 +191,7 @@ def test_stale_uploads_cleaned(app, logged, home):
 
 def test_permission_revoked_mid_upload(make_app, tmp_path):
     (tmp_path / "comun").mkdir()
-    share = {"name": "comun", "path": str(tmp_path / "comun"), "users": ["*"]}
+    share = {"uid": S("comun"), "name": "comun", "path": str(tmp_path / "comun"), "users": ["*"]}
     app = make_app({"storage": {"shares": [share]}})
     client, token = signed_in(app, "ana")
     uid = init(client, token, root="comun", size=6).get_json()["id"]
@@ -216,7 +216,7 @@ def test_upload_permission_required(make_app, perm_app):
 
 def test_read_only_share(make_app, tmp_path):
     (tmp_path / "docs").mkdir()
-    app = make_app({"storage": {"shares": [{"name": "docs", "path": str(tmp_path / "docs"),
+    app = make_app({"storage": {"shares": [{"uid": S("docs"), "name": "docs", "path": str(tmp_path / "docs"),
                                             "read_only": True, "users": ["*"]}]}})
     client, token = signed_in(app, "root", role="admin")
     assert init(client, token, root="docs").status_code == 403

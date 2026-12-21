@@ -25,14 +25,15 @@ place_folders = repo.folders       # lo de cada carpeta de StorageWeb para un al
 
 
 def _user_roots(cfg: dict, user) -> dict[str, dict]:
-    """Las carpetas de StorageWeb de la persona en las que puede ver la papelera (no las de solo lectura)."""
+    """Las carpetas de StorageWeb de la persona en las que puede ver la papelera (no las de solo lectura), por su clave
+    (``home`` o el uid de la compartida: lo que guarda cada fila en ``root``)."""
     perms = permissions_for(user, cfg)
-    return {r["name"]: r for r in storage.available_roots(user, cfg) if "trash" in effective_for_root(perms, r)}
+    return {r["key"]: r for r in storage.available_roots(user, cfg) if "trash" in effective_for_root(perms, r)}
 
 
 def scope(cfg: dict, user, folder: str = "") -> repo.Scope | None:
     """Lo que la persona ve en la papelera, para pedirlo a la base de datos (``folder``: solo esa carpeta,
-    ``home:<id del dueño>`` o el nombre de la compartida); ``None`` si no ve nada."""
+    ``home:<id del dueño>`` o el uid de la compartida); ``None`` si no ve nada."""
     if not can_see(cfg, user):
         return None
     root, owner = None, None
@@ -110,11 +111,13 @@ def each_visible(conn: Connection, cfg: dict, user_of, folder: str = ""):
 
 
 def describe(cfg: dict, row, user=None) -> dict:
-    """Una fila de la papelera para enseñarla: además, ``folder_label`` (de qué carpeta), ``where`` (la carpeta dentro
-    de ella), ``expires`` (cuándo la limpieza la eliminará, si hay límite de días) y ``days_left``."""
+    """Una fila de la papelera para enseñarla: además, ``folder_label`` (de qué carpeta), ``root_name`` (su dirección
+    de ahora: ``root`` es su clave), ``where`` (la carpeta dentro de ella), ``expires`` (cuándo la limpieza la eliminará,
+    si hay límite de días) y ``days_left``."""
     days = int(section(cfg).get("keep_days") or 0)
     expires = _plus_days(row["deleted_at"], days) if days else None
-    return {**dict(row), "folder_label": folder_label(cfg, row, user), "where": backends.parent_rel(row["rel"]),
+    return {**dict(row), "folder_label": folder_label(cfg, row, user), "root_name": storage.address_of(cfg, row["root"]),
+            "where": backends.parent_rel(row["rel"]),
             "expires": expires, "days_left": _days_until(expires) if expires else None,
             "ext": kind_of(row["name"], bool(row["is_dir"]))}
 
@@ -145,8 +148,8 @@ def folder_label(cfg: dict, row, user=None) -> str:
         if user is not None and row["owner_id"] == user["id"]:
             return _("My folder")
         return _("Personal folder of %(name)s", name=row["owner"] or "?")
-    share = next((s for s in cfg["storage"]["shares"] if s["name"] == row["root"]), None)
-    return share["label"] if share else row["root"]
+    share = next((s for s in cfg["storage"]["shares"] if s["uid"] == row["root"]), None)
+    return share["label"] if share else _("A shared folder that no longer exists")
 
 
 def _plus_days(iso: str, days: int) -> str:
@@ -181,6 +184,7 @@ def place_root(conn: Connection, cfg: dict, row) -> dict:
     su dueño o la compartida con ese nombre siguen ahí); si no, en esa ruta puede haber ahora otra cosa (la carpeta de
     otra persona) y solo se restaura en otra carpeta."""
     extra = {"read_only": False, "quota_mb": 0, "in_place": False}
+    name = row["root"]                    # su dirección: la de ahora si la carpeta compartida sigue ahí
     if row["root"] == HOME:
         owner = people.get_by_id(conn, row["owner_id"]) if row["owner_id"] else None
         extra["owner"] = owner if owner is not None else {"id": row["owner_id"], "username": row["owner"]}
@@ -188,11 +192,14 @@ def place_root(conn: Connection, cfg: dict, row) -> dict:
                 (cfg["storage"].get("home_location") or "") == row["location"]:
             extra.update(quota_mb=storage.home_quota_mb(owner, cfg), in_place=True)
     else:
-        share = next((s for s in cfg["storage"]["shares"] if s["name"] == row["root"]), None)
+        share = next((s for s in cfg["storage"]["shares"] if s["uid"] == row["root"]), None)
         if share is not None and share["path"] == row["base"] and (share.get("location") or "") == row["location"]:
             extra.update(read_only=share["read_only"], quota_mb=share.get("quota_mb", 0), trash=share.get("trash", True),
                          in_place=True)
-    return storage.make_root(cfg, row["root"], folder_label(cfg, row), row["location"], row["base"], **extra)
+        if share is not None:
+            name = share["name"]          # la clave (``root``) no cambia al renombrarla; la dirección, sí
+    return storage.make_root(cfg, name, folder_label(cfg, row), row["location"], row["base"], key=row["root"],
+                             **extra)
 
 
 def clean_sub(cfg: dict, row, sub: str) -> str:
@@ -226,7 +233,8 @@ def download_target(conn: Connection, cfg: dict, row, sub: str = "") -> tuple[di
     place = place_root(conn, cfg, row)
     base = str(_base(place)).rstrip("/\\")
     root = storage.make_root(cfg, place["name"], row["name"], place.get("location") or "",
-                             f"{base}/{TRASH_DIR}/{row['folder'] or row['uid']}", read_only=True, quota_mb=0)
+                             f"{base}/{TRASH_DIR}/{row['folder'] or row['uid']}", key=place["key"], read_only=True,
+                             quota_mb=0)
     return root, backends.join_rel(row["name"], sub) if sub else row["name"]
 
 

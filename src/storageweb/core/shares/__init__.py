@@ -4,8 +4,11 @@ En la configuración cada carpeta guarda cuatro listas (``users``, ``read_only_u
 ``read_only_groups``). Aquí se ven como una lista de *entradas* ``{"kind", "ref", "level"}``:
 
 - ``kind``: ``all`` (todos los usuarios, ``*``), ``user`` o ``group``;
-- ``ref``: el usuario o el grupo (identificador, nombre de grupo del sistema u Object ID de Entra ID);
+- ``ref``: la persona (su uid) o el grupo (su uid, o el identificador de uno que llega de un proveedor: grupo del
+  sistema, Object ID de Entra ID);
 - ``level``: ``write`` o ``read``.
+
+Cada carpeta es su ``uid`` (ADR 0024): buscarla, cambiarla y quitarla va por él; su ``name`` es su dirección.
 
 Las reglas de acceso efectivas están en :func:`core.storage.share_access`.
 """
@@ -63,34 +66,25 @@ def with_entries(share: dict, items: list[dict]) -> dict:
     return {**share, "users": users, "read_only_users": ro_users, "groups": groups, "read_only_groups": ro_groups}
 
 
-def rename_user(shares: list[dict], old: str, new: str) -> list[dict] | None:
-    """Las carpetas con el nombre de usuario cambiado en sus listas (``users`` y ``read_only_users``); ``None`` si
-    ninguna lo nombraba."""
-    old, new = old.lower(), new.lower()
-    changed = False
-    result = copy.deepcopy(shares)
-    for share in result:
-        for key in ("users", "read_only_users"):
-            values = share.get(key) or []
-            if any(v.lower() == old for v in values):
-                share[key] = [new if v.lower() == old else v for v in values]
-                changed = True
-    return result if changed else None
-
-
-find = named.find
+def find(shares: list[dict], uid: str) -> dict | None:
+    """La carpeta ``uid`` (``None`` si no está)."""
+    return named.find(shares, uid, "uid")
 
 
 def replace(shares: list[dict], original: str | None, share: dict) -> list[dict]:
-    """Copia de ``shares`` con ``original`` sustituida por ``share`` (o añadida si ``original`` es None)."""
+    """Copia de ``shares`` con la carpeta ``original`` (su uid) sustituida por ``share``, o con ``share`` añadida si
+    ``original`` es None. :class:`ShareError` si su dirección (``name``) ya la tiene otra o es ``home``."""
+    name = str(share["name"]).lower()
+    if name == "home" or any(str(s["name"]).lower() == name for s in shares if s["uid"] != (original or share["uid"])):
+        raise ShareError(_("Duplicate or reserved shared folder name: %(name)s", name=repr(share["name"])))
     return named.replace(
         shares, original, share,
-        duplicate=lambda: ShareError(_("Duplicate or reserved shared folder name: %(name)s", name=repr(share["name"]))),
-        missing=lambda: ShareError(_("The shared folder %(name)s does not exist.", name=repr(original))))
+        duplicate=lambda: ShareError(_("Duplicate shared folder uid: %(uid)s", uid=repr(share["uid"]))),
+        missing=lambda: ShareError(_("The shared folder does not exist.")), key="uid")
 
 
-def remove(shares: list[dict], name: str) -> list[dict]:
-    return [copy.deepcopy(s) for s in shares if s["name"] != name]
+def remove(shares: list[dict], uid: str) -> list[dict]:
+    return [copy.deepcopy(s) for s in shares if s["uid"] != uid]
 
 
 @source("shares", order=20)
@@ -103,7 +97,7 @@ def _missing_folders(ctx):
         return []
     return [alert("warn", "share_missing", _("The shared folder «%(label)s» does not exist on the server",
                                              label=share["label"]),
-                  share["path"], "folders", _("Review the folder"), f"share-{share['name']}",
+                  share["path"], "folders", _("Review the folder"), f"share-{share['uid']}",
                   also=("files",) if share.get("location") else ("files", "locations"))
             for share in cfg["storage"]["shares"]
             if locations.local_exists(share.get("location", ""), share["path"]) is False]

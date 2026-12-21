@@ -10,7 +10,7 @@ from storageweb.core import jobs, storage
 from storageweb.core.security import TRASH_DIR
 from storageweb.db.repositories import users
 from storageweb.web.context import get_db, settings
-from tests.helpers import last_audit, signed_in, update_settings
+from tests.helpers import S, last_audit, signed_in, update_settings
 from tests.sso_helpers import entra_auth
 
 SHARE = "equipo"
@@ -26,7 +26,7 @@ def clean_jobs():
 @pytest.fixture
 def app(make_app, tmp_path):
     (tmp_path / "compartida").mkdir()
-    return make_app({"storage": {"shares": [{"name": SHARE, "label": "Equipo", "path": str(tmp_path / "compartida"),
+    return make_app({"storage": {"shares": [{"uid": S(SHARE), "name": SHARE, "label": "Equipo", "path": str(tmp_path / "compartida"),
                                              "users": ["*"]}]}})
 
 
@@ -268,7 +268,7 @@ def test_two_people_deleting_the_same_shared_files(threaded, tmp_path):
         w.join(30)
     _wait_all(app)
     with app.app_context():
-        rows = get_db().execute("SELECT * FROM trash WHERE root = ? AND state = 'trash'", (SHARE,)).fetchall()
+        rows = get_db().execute("SELECT * FROM trash WHERE root = ? AND state = 'trash'", (S(SHARE),)).fetchall()
     assert sorted(r["name"] for r in rows) == names                     # cada uno, una vez
     for row in rows:
         assert (shared / TRASH_DIR / row["folder"] / row["name"]).read_text() == row["name"]

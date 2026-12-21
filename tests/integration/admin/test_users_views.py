@@ -3,15 +3,15 @@ import pytest
 
 from storageweb.core import groups as gc
 from storageweb.web.context import get_db
-from tests.helpers import add_user, login, visible, U, G, get_user, audit_actions, last_audit, update_settings
+from tests.helpers import S, add_user, login, visible, U, G, get_user, audit_actions, last_audit, update_settings
 from tests.sso_helpers import ENTRA_KEY, entra_auth
 
 
 @pytest.fixture
 def app(make_app, tmp_path):
     return make_app({"storage": {"create_shares": True, "shares": [
-        {"name": "software", "label": "Software", "path": str(tmp_path / "sw"), "users": [], "groups": []},
-        {"name": "publico", "label": "Público", "path": str(tmp_path / "pub"), "users": ["*"]}]}})
+        {"uid": S("software"), "name": "software", "label": "Software", "path": str(tmp_path / "sw"), "users": [], "groups": []},
+        {"uid": S("publico"), "name": "publico", "label": "Público", "path": str(tmp_path / "pub"), "users": ["*"]}]}})
 
 
 def _group(app, name, label):
@@ -101,7 +101,7 @@ def test_bulk_actions(app, admin):
 def test_record_shows_effective_access_and_activity(app, admin):
     client, token = admin
     gid = _group(app, "it", "Sistemas")
-    client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(gid)}-software": "write"})
+    client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(gid)}-{S('software')}": "write"})
     ana = add_user(app, "ana")
     login(app.test_client(), "ana")
     _join(app, ana, gid)

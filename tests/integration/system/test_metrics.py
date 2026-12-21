@@ -7,7 +7,7 @@ import pytest
 from storageweb import metrics
 from storageweb.core import monitoring, quota
 from storageweb.web.context import get_db, settings
-from tests.helpers import get_csrf, login, update_settings, signed_in
+from tests.helpers import S, get_csrf, login, update_settings, signed_in
 
 TOKEN = "prometheus-token-1234567890"
 OTHER = {"REMOTE_ADDR": "203.0.113.9"}
@@ -24,7 +24,7 @@ def app(make_app, tmp_path):
     shared.mkdir()
     (shared / "a.bin").write_bytes(b"x" * 1000)
     yield make_app({"metrics": {"enabled": True},
-                    "storage": {"shares": [{"name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"],
+                    "storage": {"shares": [{"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"],
                                             "quota_mb": 5}]}})
     metrics.clear()
     monitoring.reset()

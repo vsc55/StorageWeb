@@ -504,7 +504,7 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
         abort(502)
     quota.invalidate(root, dst_root)
     if move:
-        files_core.path_moved(get_db(), g.user, root["name"], rel, dst_root["name"], dst_rel)
+        files_core.path_moved(get_db(), g.user, root["key"], rel, dst_root["key"], dst_rel)
     if move and dst_root["name"] == root["name"] and backends.parent_rel(dst_rel) == backends.parent_rel(rel):
         _audit("rename", root, rel, f"{backends.name_of(dst_rel)} webdav")     # en su misma carpeta: renombrar
     elif move:                             # «move»: donde estaba, y a dónde fue en el detalle

@@ -10,9 +10,11 @@
 </span>
 {%- endmacro %}
 
-{# Un uso de la ubicación, con su enlace (la carpeta compartida, las personales o las copias fuera del servidor) #}
+{# Un uso de la ubicación, con su enlace (la carpeta compartida —por su uid; sin él, de una medición anterior, solo su
+   nombre—, las personales o las copias fuera del servidor) #}
 {% macro use_link(u) -%}
-{%- if u.kind == 'share' -%}<a href="{{ url_for('access.folder', name=u.name) }}">{{ u.label }}</a>
+{%- if u.kind == 'share' and not u.uid -%}{{ u.label }}
+{%- elif u.kind == 'share' -%}<a href="{{ url_for('access.folder', uid=u.uid) }}">{{ u.label }}</a>
 {%- elif u.kind == 'home' -%}<a href="{{ url_for('settings.section', name='storage') }}">{{ u.label }}</a>
 {%- else -%}<a href="{{ url_for('settings.section', name='backups') }}">{{ u.label }}</a>{%- endif -%}
 {%- endmacro %}

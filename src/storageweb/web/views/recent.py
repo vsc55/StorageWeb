@@ -10,7 +10,7 @@ from datetime import date, timedelta
 
 from flask import flash, g, jsonify, redirect, render_template, request, url_for
 
-from ...core import trash
+from ...core import storage, trash
 from ...core import recent as recent_core
 from ...i18n import _, format_date
 from ..context import get_db, settings
@@ -92,9 +92,9 @@ def _recent_calendar(cfg: dict, conn, user, query: str, what: str) -> dict:
 @login_required
 def recent_remove():
     """Quita un elemento de «Recientes» (solo de la lista: el archivo no se toca)."""
-    root, rel = request.form.get("root", ""), request.form.get("path", "")
+    root, rel = request.form.get("root", ""), request.form.get("path", "")      # ``root``: su clave
     if recent_core.remove(get_db(), g.user, root, rel):
-        audit_event("recent_removed", f"{root}:/{rel.strip('/')}")
+        audit_event("recent_removed", storage.target_of(settings(), root, rel.strip("/")))
     if wants_json():
         return jsonify(ok=True)
     return redirect(next_url(url_for("files.recent")))

@@ -9,7 +9,7 @@ import re
 
 import pytest
 
-from tests.helpers import api_token, basic_auth, last_audit, signed_in, visible
+from tests.helpers import S, api_token, basic_auth, last_audit, signed_in, visible
 
 
 DOC = b"informe original\n" * 20
@@ -23,7 +23,7 @@ def setup(make_app, tmp_path):
     (shared / "informes").mkdir(parents=True)
     (shared / "informes" / "doc.txt").write_bytes(DOC)
     (shared / "otro.txt").write_bytes(b"otro")
-    app = make_app({"storage": {"shares": [{"name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}],
+    app = make_app({"storage": {"shares": [{"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}],
                                 "search_engine": "index", "search_hash_min_mb": 0},
                     "integrity": {"mass_files": 10}})
     ana, ana_token = signed_in(app, "ana", csrf_url="/f/equipo/")
@@ -301,7 +301,7 @@ def test_writing_before_the_first_listing_does_not_make_what_was_there_new(make_
     for i in range(3):
         (shared / "Fotos" / f"f{i}.jpg").write_bytes(b"f%d" % i)
         (shared / "Fotos" / "viaje" / f"v{i}.jpg").write_bytes(b"v%d" % i)
-    app = make_app({"storage": {"shares": [{"name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}],
+    app = make_app({"storage": {"shares": [{"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}],
                                 "search_engine": "index", "search_hash_min_mb": 0}})
     ana, token = signed_in(app, "ana", csrf_url="/f/equipo/")
     resp = ana.post("/upload/equipo/Fotos", data={"_csrf": token, "files": (io.BytesIO(b"subido"), "nueva.jpg")},

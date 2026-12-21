@@ -9,7 +9,8 @@ from ..security import safe_filename
 
 def path_moved(conn, user, src_root: str, rel: str, dst_root: str, new_rel: str) -> None:
     """Algo se movió o se renombró (web o WebDAV): los favoritos, los enlaces para compartir y «Recientes» que lo
-    señalaban (también lo de dentro) lo siguen."""
+    señalaban (también lo de dentro) lo siguen. ``src_root``/``dst_root``: las claves de las raíces (``root["key"]``:
+    ``home`` o el uid de la compartida), lo que se guarda."""
     favorites.moved(conn, user, src_root, rel, dst_root, new_rel)
     links.moved(conn, user, src_root, rel, dst_root, new_rel)
     recent.moved(conn, user, src_root, rel, dst_root, new_rel)
@@ -48,7 +49,7 @@ def leave_shortcut(conn, cfg: dict, user, root: dict, rel: str, target: dict, ta
 
 def path_deleted(conn, user, root: str, rel: str) -> None:
     """Algo se eliminó para siempre: fuera sus favoritos, sus enlaces para compartir y de «Recientes» (también lo de
-    dentro)."""
+    dentro). ``root``: la clave de la raíz (``root["key"]``)."""
     favorites.deleted(conn, user, root, rel)
     links.deleted(conn, user, root, rel)
     recent.deleted(conn, user, root, rel)

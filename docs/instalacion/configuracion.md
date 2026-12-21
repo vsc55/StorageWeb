@@ -147,21 +147,27 @@ La CLI usa `STORAGEWEB_LANG`, o `LC_ALL`/`LANG` (por ejemplo `STORAGEWEB_LANG=en
   "home_template": "/srv/storageweb/homes/{username}",
   "max_file_size_mb": 0,
   "shares": [
-    {"name": "comun", "label": "Común", "path": "/srv/storageweb/shared", "users": ["*"]},
-    {"name": "rrhh", "label": "RR. HH.", "path": "/srv/rrhh", "groups": ["3f2c9a8e-5b1d-4e7a-9c0f-2a6b8d4e1c37"]},
-    {"name": "manuales", "label": "Manuales", "path": "/srv/manuales", "read_only": true, "users": ["*"]}
+    {"uid": "4e8a1c2f-6b3d-4f90-a7e5-2c9d1b8f3a64", "name": "comun", "label": "Común",
+     "path": "/srv/storageweb/shared", "users": ["*"]},
+    {"uid": "b2d7f915-0c4e-4a83-9f6b-1e5a7c3d8b20", "name": "rrhh", "label": "RR. HH.", "path": "/srv/rrhh",
+     "groups": ["3f2c9a8e-5b1d-4e7a-9c0f-2a6b8d4e1c37"]},
+    {"uid": "7a3e5d0b-9f12-4c6e-b8a4-6d2f0e9c1a57", "name": "manuales", "label": "Manuales",
+     "path": "/srv/manuales", "read_only": true, "users": ["*"]}
   ]
 }
 ```
 
-El acceso se concede si el usuario aparece en `users` (`*` = todos) **o** pertenece a uno de los `groups`. Un grupo se escribe por su **identificador** (su uid, el que se copia en la cabecera de su ficha en *Personas → Grupos*; el de *Administradores* es siempre `00000000-0000-5000-8000-000000000001`), o por el identificador externo de uno que llega de un proveedor (Object ID o App Role de Entra ID, grupo del sistema con PAM) aunque no esté dado de alta. Cada vía puede ser de solo lectura: `read_only_users` (usuarios de `users`, o `*`) y `read_only_groups` (grupos de `groups`). Se puede escribir si **alguna** de las vías por las que entra el usuario lo permite; `read_only: true` deja la carpeta en solo lectura para todos.
+Cada carpeta es su **`uid`** (un UUID que escribes tú; la web pone uno al crearla): no cambia nunca, y es lo que guardan los favoritos, los enlaces, la papelera y lo demás. Su **`name`** es su dirección (`/f/comun/`, la unidad de red, la API): único, sin espacios, nunca `home`, y se puede cambiar sin perder nada de lo guardado (solo dejan de funcionar las direcciones que alguien tuviera apuntadas). Por qué es así: [ADR 0024](../arquitectura/decisiones/0024-carpetas-compartidas-por-uid.md).
+
+El acceso se concede si el usuario aparece en `users` (`*` = todos) **o** pertenece a uno de los `groups`. Una persona se escribe por su **uid** (el de la cabecera de su ficha en *Personas → Usuarios*), nunca por su nombre de cuenta, que puede cambiar. Un grupo, también por su uid (el de la cabecera de su ficha en *Personas → Grupos*; el de *Administradores* es siempre `00000000-0000-5000-8000-000000000001`), o por el identificador externo de uno que llega de un proveedor (Object ID o App Role de Entra ID, grupo del sistema con PAM) aunque no esté dado de alta. Cada vía puede ser de solo lectura: `read_only_users` (personas de `users`, o `*`) y `read_only_groups` (grupos de `groups`). Se puede escribir si **alguna** de las vías por las que entra el usuario lo permite; `read_only: true` deja la carpeta en solo lectura para todos.
 
 ```json
-{"name": "software", "path": "/srv/software", "users": ["*", "ana"], "read_only_users": ["*"],
+{"uid": "c5f0a2e8-3d71-4b9c-8e26-0f4a9d7b3c11", "name": "software", "path": "/srv/software",
+ "users": ["*", "2b6e9d41-7c0a-4f35-9a18-5e3c7b0d2f86"], "read_only_users": ["*"],
  "groups": ["8d0e6b72-1f4a-4c39-a5d8-73e2b9c01f46"]}
 ```
 
-Aquí todos leen, y `ana` y ese grupo (*Sistemas*, por ejemplo) además escriben. Las rutas deben existir y ser accesibles para el usuario del servicio, salvo que actives `create_shares`.
+Aquí todos leen, y esa persona (Ana, por ejemplo) y ese grupo (*Sistemas*) además escriben. Las rutas deben existir y ser accesibles para el usuario del servicio, salvo que actives `create_shares`.
 
 ### Permisos del rol `user`
 

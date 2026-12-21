@@ -36,7 +36,7 @@ def _dedupe(conn, cfg: dict, job: Job, ip: str | None) -> None:
                 job.state, job.reason = STOPPED, reason
                 break
             job.current = backends.name_of(drop_rel)
-            roots = {r["name"]: r for r in storage.available_roots(user, cfg)}
+            roots = {r["key"]: r for r in storage.available_roots(user, cfg)}       # el plan va por claves
             src, keep = roots[drop_root], roots[keep_root]
             try:
                 entry, kept = src["backend"].stat(drop_rel), keep["backend"].stat(keep_rel)

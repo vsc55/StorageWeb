@@ -6,7 +6,7 @@ from storageweb.core.storage import available_roots
 from storageweb.db.repositories import users
 from storageweb.db.repositories import groups as repo
 from storageweb.web.context import get_db, settings
-from tests.helpers import add_user, page_form, visible, U, G, audit_actions, last_audit, signed_in, update_settings
+from tests.helpers import S, add_user, page_form, visible, U, G, audit_actions, last_audit, signed_in, update_settings
 from tests.sso_helpers import ENTRA_KEY, entra_auth, entra_cfg
 
 
@@ -14,9 +14,9 @@ from tests.sso_helpers import ENTRA_KEY, entra_auth, entra_cfg
 def app(make_app, tmp_path):
     # Con un Entra ID dado de alta (apagado): el origen de las cuentas y grupos «oidc-<uid>» (ENTRA_KEY) de estas pruebas
     return make_app({"auth": entra_auth(), "storage": {"create_shares": True, "shares": [
-        {"name": "software", "label": "Software", "path": str(tmp_path / "sw"), "users": [], "groups": []},
-        {"name": "publico", "label": "Público", "path": str(tmp_path / "pub"), "users": ["*"]},
-        {"name": "facturas", "label": "Facturas", "path": str(tmp_path / "fac"), "users": [], "groups": [],
+        {"uid": S("software"), "name": "software", "label": "Software", "path": str(tmp_path / "sw"), "users": [], "groups": []},
+        {"uid": S("publico"), "name": "publico", "label": "Público", "path": str(tmp_path / "pub"), "users": ["*"]},
+        {"uid": S("facturas"), "name": "facturas", "label": "Facturas", "path": str(tmp_path / "fac"), "users": [], "groups": [],
          "read_only": True}]}})
 
 
@@ -207,25 +207,25 @@ def test_matrix_changes_share_access(app, admin):
         gc.set_manual_groups(get_db(), uid, [G(gid)])
 
     html = client.get("/admin/groups/matrix").get_data(as_text=True)
-    assert f'name="access-{G(gid)}-software"' in html
-    assert f'name="access-{G(gid)}-publico"' not in html and "Todos" in html   # abierta a todos
+    assert f'name="access-{G(gid)}-{S("software")}"' in html
+    assert f'name="access-{G(gid)}-{S("publico")}"' not in html and "Todos" in html   # abierta a todos
 
     def roots():
         with app.test_request_context():
             return {r["name"]: r["read_only"] for r in available_roots(users.get_by_id(get_db(), uid), settings())}
     assert "software" not in roots()
 
-    resp = client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(gid)}-software": "write",
-                                                     f"access-{G(gid)}-facturas": "write"})
+    resp = client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(gid)}-{S('software')}": "write",
+                                                     f"access-{G(gid)}-{S('facturas')}": "write"})
     assert resp.status_code == 302
     assert roots()["software"] is False and roots()["facturas"] is True      # carpeta de solo lectura
-    client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(gid)}-software": "read",
-                                              f"access-{G(gid)}-facturas": "read"})
+    client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(gid)}-{S('software')}": "read",
+                                              f"access-{G(gid)}-{S('facturas')}": "read"})
     assert roots()["software"] is True
-    html = client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(gid)}-software": "read"},
+    html = client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(gid)}-{S('software')}": "read"},
                        follow_redirects=True).get_data(as_text=True)
     assert "No había cambios" in html
-    client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(gid)}-software": "none"})
+    client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(gid)}-{S('software')}": "none"})
     assert "software" not in roots()
     assert "group_access_updated" in audit_actions(app)
 
@@ -233,11 +233,11 @@ def test_matrix_changes_share_access(app, admin):
 def test_settings_page_keeps_read_only_groups(app, admin):
     client, token = admin
     gid = _group(app, "it")
-    client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(gid)}-software": "read"})
+    client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(gid)}-{S('software')}": "read"})
     # La ficha de la carpeta lo muestra y guardarla sin cambios lo conserva
-    data = page_form(client, "/admin/access/folders/software")
+    data = page_form(client, f"/admin/access/folders/{S('software')}")
     assert data["entry_ref"] == [G(gid)] and data["entry_level"] == ["read"]
-    assert client.post("/admin/access/folders/software", data=data).status_code == 302
+    assert client.post(f"/admin/access/folders/{S('software')}", data=data).status_code == 302
     with app.test_request_context():
         assert settings()["storage"]["shares"][0]["read_only_groups"] == [G(gid)]
 
@@ -450,7 +450,7 @@ def _roots(app, uid):
 
 
 def _with_access(client, token, gid, share="software", level="write"):
-    client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(gid)}-{share}": level})
+    client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(gid)}-{S(share)}": level})
 
 
 def _builtin(app):

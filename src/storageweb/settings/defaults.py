@@ -237,8 +237,9 @@ DEFAULTS: dict = {
         # … y, en las carpetas de disco local, miran cada tantos segundos si se cambió algo fuera de StorageWeb
         # (directamente en el disco); 0 = nunca
         "live_scan_seconds": 30,
-        # [{"name", "label", "path", "read_only", "trash", "users": ["*"], "read_only_users": [],
-        #   "groups": [], "read_only_groups": []}]
+        # [{"uid", "name", "label", "path", "read_only", "trash", "users": ["*"], "read_only_users": [],
+        #   "groups": [], "read_only_groups": []}]: uid = su identidad (UUID); name = su dirección; personas y grupos,
+        #   por su uid
         "shares": [],
         # Almacenamientos externos con nombre; las carpetas los eligen con «location».
         # [{"name", "label", "type", <opciones del tipo>}]: cada tipo (S3, SMB…) declara sus opciones
@@ -590,5 +591,5 @@ DEFAULTS: dict = {
 # La documentación de cada campo (y su etiqueta, página y sinónimos) está en settings/fields/
 
 # Campos de cada elemento de storage.shares (lista; no aparecen en DEFAULTS)
-SHARE_FIELDS = ("name", "label", "location", "path", "read_only", "quota_mb", "trash", "users", "read_only_users",
+SHARE_FIELDS = ("uid", "name", "label", "location", "path", "read_only", "quota_mb", "trash", "users", "read_only_users",
                 "groups", "read_only_groups")

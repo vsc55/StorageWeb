@@ -40,7 +40,7 @@ def _failed_target() -> str | None:
     if upload_id and g.get("user") is not None:
         row = core.get(get_db(), upload_id)
         if row is not None and row["user_id"] == g.user["id"]:
-            return f"{row['root']}:/{backends.join_rel(row['dir_rel'] or '', row['filename'])}"
+            return storage.target_of(settings(), row["root"], backends.join_rel(row['dir_rel'] or '', row['filename']))
     data = request.get_json(silent=True) if request.is_json else None
     if isinstance(data, dict):
         parts = [str(data.get(k) or "") for k in ("path", "folders", "name")]
@@ -80,7 +80,7 @@ def report():
     if upload_id:
         row = core.get(get_db(), upload_id)
         if row is not None and row["user_id"] == g.user["id"]:
-            target = f"{row['root']}:/{backends.join_rel(row['dir_rel'] or '', row['filename'])}"
+            target = storage.target_of(settings(), row["root"], backends.join_rel(row['dir_rel'] or '', row['filename']))
     if target is None:
         parts = [str(data.get(k) or "") for k in ("path", "folders", "name")]
         target = f"{str(data.get('root') or '')[:64]}:/{'/'.join(p.strip('/') for p in parts if p)}"[:300]
@@ -98,11 +98,13 @@ def _chunk_size() -> int:
     return core.chunk_size(boot_config()["server"]["max_upload_mb"])
 
 
-def _writable_dir(root_name: str, rel: str) -> tuple[dict, str]:
-    """Comprueba (en cada petición) que el usuario sigue teniendo acceso y permiso de subida."""
+def _writable_dir(root_name: str, rel: str, *, key: bool = False) -> tuple[dict, str]:
+    """Comprueba (en cada petición) que el usuario sigue teniendo acceso y permiso de subida. ``root_name``: la
+    dirección de la carpeta (al empezar una subida) o, con ``key``, su clave (la que guarda una subida a medias)."""
     cfg = settings()
     try:
-        root = require_available(storage.find_root(g.user, cfg, root_name))
+        find = storage.root_by_key if key else storage.find_root
+        root = require_available(find(g.user, cfg, root_name))
         dir_rel = backends.clean_rel(rel)
         if storage.is_hidden(cfg, dir_rel):
             raise PathError(dir_rel)
@@ -163,7 +165,7 @@ def _owned(upload_id: str):
 
 def _load(upload_id: str):
     row = _owned(upload_id)
-    root, dir_rel = _writable_dir(row["root"], row["dir_rel"])
+    root, dir_rel = _writable_dir(row["root"], row["dir_rel"], key=True)
     return row, root, dir_rel, core.part_path(Path(row["dir_path"]), upload_id)
 
 
@@ -185,14 +187,14 @@ def init():
     if len(pending) >= core.MAX_PENDING:
         raise core.UploadError(_("Too many unfinished uploads: finish or cancel some first."), 429)
     # Lo que ya tiene a medias en esta carpeta también cuenta: si no, varias subidas a la vez se saltaban la cuota
-    waiting = sum(row["size"] for row in pending if row["root"] == root["name"])
+    waiting = sum(row["size"] for row in pending if row["root"] == root["key"])
     _check_quota(root, backends.join_rel(dir_rel, filename), size, waiting)
     core.check_space(root["backend"], dir_rel, size)
 
     upload_id = secrets.token_hex(16)
     staging = root["backend"].staging_dir(dir_rel)  # junto al destino si es local; si no, <data_dir>/uploads
     core.part_path(staging, upload_id).touch(exist_ok=False)
-    core.create(get_db(), upload_id=upload_id, user_id=g.user["id"], root=root["name"],
+    core.create(get_db(), upload_id=upload_id, user_id=g.user["id"], root=root["key"],
                 dir_rel=dir_rel, dir_path=str(staging), filename=filename, size=size)
     audit_path("upload_started", root, backends.join_rel(dir_rel, filename), str(size))
     return {"id": upload_id, "chunk_size": _chunk_size(), "received": 0}, 201

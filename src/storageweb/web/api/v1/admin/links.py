@@ -13,9 +13,9 @@ from __future__ import annotations
 from flask import abort, g, request
 
 from .....core import links
-from .....core import people
+from .....core import people, storage
 from .....i18n import _
-from ....context import get_db
+from ....context import get_db, settings
 from ....guards import audit_event, client_ip
 from ..links import _activity, _link
 from .common import admin_bp
@@ -52,7 +52,7 @@ def links_revoke(uid: str):
     row = links.revoke(get_db(), uid, g.user, admin=True, ip=client_ip(), user_agent=request.user_agent.string)
     if row is None:
         abort(409, description=_("It was already removed."))
-    audit_event("link_revoked", f"{row['root']}:/{row['rel']}", f"owner={row['owner']} api")
+    audit_event("link_revoked", storage.target_of(settings(), row["root"], row['rel']), f"owner={row['owner']} api")
     return "", 204
 
 

@@ -111,7 +111,7 @@ def quota_overview(conn: Connection, cfg: dict) -> dict:
     over = ([{"kind": "home", "label": people.shown_name(r["user"]), "uid": r["user"]["uid"], "used": r["used"],
               "limit": r["limit"], "percent": r["percent"], "level": r["level"]}
              for r in with_quota if r["level"] in ("warn", "over")]
-            + [{"kind": "share", "label": s["share"].get("label") or s["share"]["name"], "name": s["share"]["name"],
+            + [{"kind": "share", "label": s["share"].get("label") or s["share"]["name"], "uid": s["share"]["uid"],
                 "used": s["used"], "limit": s["limit"], "percent": s["percent"], "level": s["level"]}
                for s in shares if s["level"] in ("warn", "over")])
     by_group = cfg["storage"].get("group_quotas") or {}

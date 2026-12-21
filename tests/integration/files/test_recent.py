@@ -8,7 +8,7 @@ import re
 import pytest
 
 from storageweb.web.context import get_db
-from tests.helpers import api_token, basic_auth, get_csrf, last_audit, login, signed_in, update_settings
+from tests.helpers import S, api_token, basic_auth, get_csrf, last_audit, login, signed_in, update_settings
 
 SHARE = "equipo"
 
@@ -17,7 +17,7 @@ SHARE = "equipo"
 def app(make_app, tmp_path):
     (tmp_path / "compartida").mkdir()
     return make_app({"permissions": {"user": {"trash": True, "edit": True}},
-                     "storage": {"shares": [{"name": SHARE, "label": "Equipo", "path": str(tmp_path / "compartida"),
+                     "storage": {"shares": [{"uid": S(SHARE), "name": SHARE, "label": "Equipo", "path": str(tmp_path / "compartida"),
                                              "users": ["*"]}]}})
 
 
@@ -135,7 +135,7 @@ def test_follows_renames_moves_and_deletions(app, logged, home, shared):
     client.post("/rename/home/Docs", data={"_csrf": token, "name": "Papeles"})
     client.post(f"/rename/{SHARE}/c.txt", data={"_csrf": token, "name": "c2.txt"})
     assert {(r["root"], r["rel"]) for r in _rows(app)} == {("home", "Papeles/a.txt"), ("home", "b.txt"),
-                                                            (SHARE, "c2.txt")}
+                                                            (S(SHARE), "c2.txt")}       # una compartida, por su uid
     assert [r["rel"] for r in _rows(app, "luis")] == ["c2.txt"]
     # A la papelera: sigue, en gris y con Restaurar; eliminado para siempre: fuera de la tabla
     client.post("/delete/home/b.txt", data={"_csrf": token})

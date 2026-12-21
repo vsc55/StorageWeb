@@ -1,6 +1,6 @@
 """Backends de almacenamiento (disco local, S3, SMB, SFTP, FTP, WebDAV, Azure) con la misma batería de pruebas."""
 import pytest
-from tests.helpers import L
+from tests.helpers import S, L
 
 from storageweb.core import backends, locations
 from storageweb.core.backends import BackendError, LocalBackend, UnavailableBackend
@@ -243,7 +243,7 @@ def test_locations_helpers():
     assert locations.describe(s3, "docs") == "s3://b/p/docs"
     assert locations.describe(nas) == "\\\\srv\\files\\sw"
     cfg = {"storage": {"locations": [s3, nas], "home_location": L("nas"),
-                       "shares": [{"name": "docs", "label": "Docs", "location": L("s3"), "path": "docs"}]}}
+                       "shares": [{"uid": S("docs"), "name": "docs", "label": "Docs", "location": L("s3"), "path": "docs"}]}}
     assert locations.where(cfg, L("s3"), "docs") == "s3://b/p/docs"
     assert locations.where(cfg, "", "/srv/x") == "/srv/x"
     assert locations.users_of(cfg, L("s3")) == ["Docs"]

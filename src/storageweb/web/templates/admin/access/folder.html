@@ -54,7 +54,7 @@
     <a class="tab" href="{{ url_for('access.folders', view='list') }}" data-label="{{ _('All folders') }}">{{ _("All folders") }}<span class="tab-note">{{ ngettext("%(num)s folder", "%(num)s folders", rows|length) }}{% if band.used %} · {{ band.used|filesize }}{% endif %}</span></a>
     <div class="loc-sub">
       {% for r in rows %}
-      <a class="tab is-sub{% if r.share.name == original %} active{% endif %}" href="{{ url_for('access.folder', name=r.share.name) }}"{% if r.share.name == original %} aria-current="page"{% endif %} data-label="{{ r.share.label or r.share.name }}">
+      <a class="tab is-sub{% if r.share.uid == original %} active{% endif %}" href="{{ url_for('access.folder', uid=r.share.uid) }}"{% if r.share.uid == original %} aria-current="page"{% endif %} data-label="{{ r.share.label or r.share.name }}">
         <span class="tab-state {{ r.dot }}" aria-hidden="true"></span>{{ r.share.label or r.share.name }}<span class="sr-only"> · {{ r.state_text }}</span>
         <span class="tab-note">{{ r.where.label or _("disk") }}{% if r.percent is not none %} · {{ r.percent }} %{% elif r.used is not none %} · {{ r.used|filesize }}{% endif %}</span></a>
       {% endfor %}
@@ -73,8 +73,8 @@
         {{ stamp_line(stamps) }}</div>
       {% if original %}
       <a class="btn btn-small" href="{{ url_for('files.browse', root=share.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Open") }}</a>
-      {% if not locked_message %}<a class="btn btn-small" href="{{ url_for('access.folder_new', copy=share.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Clone") }}</a>
-      {{ form_button('share-delete-form', url_for('access.folder_delete', name=original), _("Remove"), btn='btn btn-small btn-danger', icon='delete',
+      {% if not locked_message %}<a class="btn btn-small" href="{{ url_for('access.folder_new', copy=share.uid) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Clone") }}</a>
+      {{ form_button('share-delete-form', url_for('access.folder_delete', uid=original), _("Remove"), btn='btn btn-small btn-danger', icon='delete',
                      confirm=_('Remove the shared folder %(name)s? Its files stay on the server.', name=share.label or share.name)) }}{% endif %}
       {% else %}
       <a class="btn btn-small btn-danger" href="{{ url_for('access.folders', view='list') }}">{{ _("Cancel") }}</a>

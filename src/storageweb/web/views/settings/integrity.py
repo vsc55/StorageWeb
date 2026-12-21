@@ -19,7 +19,7 @@ from ....core.locations import modes as location_modes
 from ....core.security import PathError
 from ....i18n import _, duration_since, format_date, format_number, format_size, ngettext
 from ....text import natural_key
-from ...context import get_db
+from ...context import get_db, settings
 from ... import live
 from ...guards import admin_required, audit_event, client_ip
 from . import bp
@@ -376,7 +376,7 @@ def context(cfg: dict) -> dict:
     mass = integrity.page(conn, state="open", kind="mass", limit=3)
     for m in mass:
         info = m.get("info") or {}
-        share = named.find(cfg["storage"].get("shares") or [], m["root"], "name")
+        share = named.find(cfg["storage"].get("shares") or [], m["root"], "uid")     # ``root``: su clave
         m["can_lock"] = bool(share) and not share.get("read_only") and (
             share.get("origin") not in ("file", "env") or bool(share.get("location")))
         m["exts"] = ", ".join(f"{ext} ({format_number(n)})" for ext, n in (info.get("exts") or {}).items())
@@ -415,12 +415,12 @@ def _places(roots: dict[str, dict]) -> list[dict]:
     out = []
     # Los dueños de las personales, de una vez (las cuentas activas: las que index_roots recorre)
     owners = ({u["username"]: u for u in people.list_all(get_db(), status="active")}
-              if any(r["name"] == storage.HOME for r in roots.values()) else {})
+              if any(r["key"] == storage.HOME for r in roots.values()) else {})
     for place, root in roots.items():
-        owner = owners.get(root["label"]) if root["name"] == storage.HOME else None
+        owner = owners.get(root["label"]) if root["key"] == storage.HOME else None
         label = _("Personal folder of %(name)s", name=root["label"]) if owner is not None else (
             root.get("label") or root["name"])
-        out.append({"place": place, "root": root["name"], "label": label,
+        out.append({"place": place, "root": root["key"], "label": label,        # «root»: su clave (el filtro)
                     "browse": url_for("admin.browse", scope="root", user=(owner or g.user)["uid"])})
     return sorted(out, key=lambda p: (p["root"] == storage.HOME, p["label"].casefold()))
 
@@ -447,7 +447,7 @@ def _accept(ids: list[int]):
     """«Es correcto» de esos casos (cada uno con su auditoría); de uno que no coincidía, su huella de ahora pasa a ser
     la buena."""
     conn = get_db()
-    closed = integrity.accept(conn, ids, g.user, ip=client_ip())
+    closed = integrity.accept(conn, settings(), ids, g.user, ip=client_ip())
     for row in closed:
         if row["kind"] == "mismatch":
             finder_integrity.take_new_hash(conn, row["place"], row["rel"], row["after_hash"])
@@ -514,7 +514,7 @@ def integrity_read_only():
     event = integrity.get(get_db(), request.form.get("id", type=int) or 0)
     if event is None:
         return _done(_("That warning no longer exists."), ok=False)
-    share = named.find(cfg["storage"].get("shares") or [], event["root"], "name")
+    share = named.find(cfg["storage"].get("shares") or [], event["root"], "uid")
     if share is None:
         return _done(_("Only a shared folder can be set to read only from here."), ok=False)
     if share.get("origin") in CONFIG_ORIGINS:
@@ -525,10 +525,10 @@ def integrity_read_only():
     else:
         base = {k: v for k, v in share.items() if k != "origin"}
         base["read_only"] = True
-        new_list = share_core.replace(cfg["storage"]["shares"], share["name"], base)
+        new_list = share_core.replace(cfg["storage"]["shares"], share["uid"], base)
         _draft, error = save_partial(lambda: {"storage": {"shares": new_list}}, strict=True)
         if error is not None:
             return _done(error.message, ok=False)
-    audit_event("integrity_read_only", f"{event['root']}:/", str(event["id"]))
+    audit_event("integrity_read_only", storage.target_of(settings(), event["root"], ""), str(event["id"]))
     return _done(_("«%(name)s» is now read only: nobody can change anything in it until you undo it.",
                    name=event["label"]))

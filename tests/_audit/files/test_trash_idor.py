@@ -4,12 +4,12 @@ from __future__ import annotations
 import pytest
 
 from storageweb.web.context import get_db
-from tests.helpers import update_settings
+from tests.helpers import S, update_settings
 
 
 def _uid(world, rel, root=None):
     with world.app.app_context():
-        q = "SELECT uid FROM trash WHERE rel = ?" + (" AND root = ?" if root else "") + " ORDER BY id DESC"
+        q = "SELECT uid FROM trash WHERE rel = ?" + (" AND root = ?" if root else "")       # «root»: su clave + " ORDER BY id DESC"
         row = get_db().execute(q, (rel, root) if root else (rel,)).fetchone()
     return row["uid"]
 
@@ -139,7 +139,7 @@ def test_restore_replace_bypasses_missing_delete_permission(world):
     luis, tok = world.client("luis")
     (world.equipo / "informe.txt").write_text("VERSION-LUIS", encoding="utf-8")
     assert luis.post("/delete/equipo/informe.txt", data={"_csrf": tok}).status_code == 302
-    uid = _uid(world, "informe.txt", "equipo")
+    uid = _uid(world, "informe.txt", S("equipo"))
     # ana deja ahí su versión
     (world.equipo / "informe.txt").write_text("VERSION-ANA", encoding="utf-8")
     # Se le quita a luis el permiso de eliminar (conserva papelera y subir)
@@ -157,7 +157,7 @@ def test_restore_replace_then_purge_destroys_foreign_file(world):
     luis, tok = world.client("luis")
     (world.equipo / "informe.txt").write_text("VERSION-LUIS", encoding="utf-8")
     luis.post("/delete/equipo/informe.txt", data={"_csrf": tok})
-    uid = _uid(world, "informe.txt", "equipo")
+    uid = _uid(world, "informe.txt", S("equipo"))
     (world.equipo / "informe.txt").write_text("VERSION-ANA", encoding="utf-8")
     perms = {p: True for p in ("upload", "download", "mkdir", "rename", "edit", "share", "trash")}
     perms["delete"] = False
@@ -176,7 +176,7 @@ def test_restore_replace_then_purge_destroys_foreign_file(world):
 def test_restore_requires_upload_permission(world):
     luis, tok = world.client("luis")
     assert luis.post("/delete/equipo/comun.txt", data={"_csrf": tok}).status_code == 302
-    uid = _uid(world, "comun.txt", "equipo")
+    uid = _uid(world, "comun.txt", S("equipo"))
     perms = {p: True for p in ("download", "mkdir", "rename", "delete", "edit", "share", "trash")}
     perms["upload"] = False
     update_settings(world.app, permissions={"user": perms})

@@ -7,7 +7,7 @@ from flask import abort, jsonify, request
 
 from .... import patterns
 from ....clock import iso_ago
-from ....core import audit, periods, uploads
+from ....core import audit, periods, storage, uploads
 from ....core.files import page as files_page
 from ....i18n import _, _l
 from ...context import get_db, people_for, settings
@@ -104,7 +104,7 @@ def files_upload_discard(upload_id: str):
         return action_done("files", "files-pending", _("That upload was no longer there."), False)
     owner = files_page.pending_owner(get_db(), row)
     rel = f"{row['dir_rel']}/{row['filename']}" if row["dir_rel"] else row["filename"]
-    audit_event("upload_discarded", f"{row['root']}:/{rel}", f"owner={owner} size={row['size']}")
+    audit_event("upload_discarded", storage.target_of(settings(), row["root"], rel), f"owner={owner} size={row['size']}")
     return action_done("files", "files-pending", _("Upload of «%(name)s» discarded.", name=row["filename"]))
 
 

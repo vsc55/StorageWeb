@@ -21,7 +21,6 @@ from ...core import audit
 from ..context import get_db, settings
 from ...i18n import _
 from ..guards import audit_event, client_ip, login_required, require_api_tokens
-from .auth import rename_in_shares
 
 bp = Blueprint("connect", __name__)
 
@@ -93,8 +92,7 @@ def desktop():
         return jsonify(error="invalid_token" if invalid else "denied", message=exc.message), 401 if invalid else 403
     try:
         # Sin reactivar una cuenta que desactivó el directorio: el token de Microsoft puede ser de antes (vale ~1 h)
-        user = accounts.login_sso(get_db(), cfg, method.key, identity, ip=ip, on_rename=rename_in_shares,
-                                  reenable=False)
+        user = accounts.login_sso(get_db(), cfg, method.key, identity, ip=ip, reenable=False)
     except accounts.AccountError as exc:
         audit.log(get_db(), "login_denied", username=identity.username, ip=ip,
                   detail=f"{method.key}:desktop:{exc.code}")

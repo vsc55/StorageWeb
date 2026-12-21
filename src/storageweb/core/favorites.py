@@ -19,7 +19,8 @@ from ..settings.errors import UserError
 
 
 def _roots(user, cfg: dict) -> dict[str, dict]:
-    return {r["name"]: r for r in storage.available_roots(user, cfg)}
+    """Las carpetas de la persona por su clave (``home`` o el uid de la compartida: lo que guarda cada favorito)."""
+    return {r["key"]: r for r in storage.available_roots(user, cfg)}
 
 
 def rows_of(conn: Connection, user) -> list:
@@ -41,7 +42,8 @@ def count_at(conn: Connection, user, root: str, rel: str) -> int:
 
 
 def keys(conn: Connection, user, rows: list | None = None) -> set[tuple[str, str]]:
-    """``{(root, rel)}`` de los favoritos del usuario, para marcar las estrellas. ``rows``: como en :func:`listing`."""
+    """``{(clave, rel)}`` de los favoritos del usuario, para marcar las estrellas (``root["key"]``). ``rows``: como en
+    :func:`listing`."""
     return {(r["root"], r["rel"]) for r in (rows if rows is not None else rows_of(conn, user))}
 
 
@@ -65,21 +67,25 @@ class FavoriteError(UserError):
 
 def for_admin(conn: Connection, user, cfg: dict, rows: list | None = None) -> list[dict]:
     """TODOS los favoritos del usuario para la administración, también los que ya no ve: ``state`` es ``ok``,
-    ``no_access`` (la carpeta de StorageWeb ya no es suya) u ``hidden`` (lo oculta ``storage.hidden``)."""
+    ``no_access`` (la carpeta de StorageWeb ya no es suya) u ``hidden`` (lo oculta ``storage.hidden``). ``root`` es la
+    dirección de su carpeta (para las URL; la clave si ya no la tiene) y ``key`` la clave (lo que se guarda: quitarlo
+    va por ella)."""
     roots = _roots(user, cfg)
     out = []
     for row in rows if rows is not None else rows_of(conn, user):
         root = roots.get(row["root"])
         state = "no_access" if root is None else "hidden" if storage.is_hidden(cfg, row["rel"]) else "ok"
-        out.append({"root": row["root"], "root_label": root["label"] if root else row["root"], "rel": row["rel"],
+        out.append({"root": root["name"] if root else row["root"], "key": row["root"],
+                    "root_label": root["label"] if root else _("A folder that is no longer theirs"), "rel": row["rel"],
                     "is_dir": bool(row["is_dir"]), "state": state, "created_at": row["created_at"],
                     "name": backends.name_of(row["rel"]) if row["rel"] else (root["label"] if root else row["root"])})
     return out
 
 
-def add_for(conn: Connection, user, cfg: dict, root_name: str, path: str) -> dict:
-    """Añade a ``user`` un favorito en una de SUS carpetas (``root_name``) que exista. Lanza :class:`FavoriteError`."""
-    root = _roots(user, cfg).get(str(root_name or ""))
+def add_for(conn: Connection, user, cfg: dict, root_key: str, path: str) -> dict:
+    """Añade a ``user`` un favorito en una de SUS carpetas (``root_key``: su clave) que exista. Lanza
+    :class:`FavoriteError`."""
+    root = _roots(user, cfg).get(str(root_key or ""))
     if root is None:
         raise FavoriteError(_("That folder is not one of the user's."))
     try:
@@ -88,8 +94,8 @@ def add_for(conn: Connection, user, cfg: dict, root_name: str, path: str) -> dic
         raise FavoriteError(exc.message) from exc
     if entry is None:
         raise FavoriteError(_("«%(path)s» does not exist in %(folder)s.", path=rel or "/", folder=root["label"]))
-    repo.add(conn, user["id"], root["name"], rel, entry.is_dir)
-    return {"root": root["name"], "rel": rel, "is_dir": entry.is_dir}
+    repo.add(conn, user["id"], root["key"], rel, entry.is_dir)
+    return {"root": root["key"], "rel": rel, "is_dir": entry.is_dir}
 
 
 def clear(conn: Connection, user) -> int:

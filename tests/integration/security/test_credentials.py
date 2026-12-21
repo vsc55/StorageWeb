@@ -9,7 +9,7 @@ from storageweb.core import alerts, backends
 from storageweb.settings import ConfigError, normalize
 from storageweb.web.context import get_db, settings
 from tests.fakes import FakeSMB
-from tests.helpers import L, audit_actions, last_detail, signed_in, stored_settings, visible
+from tests.helpers import S, L, audit_actions, last_detail, signed_in, stored_settings, visible
 
 C = "7c1e4b2a-5d0f-4e3a-9b61-2f8c0d7a1e55"
 SVC = {"uid": C, "label": "Cuenta de servicio", "kind": "password", "username": "DOM\\svc", "password": "CLAVE"}
@@ -51,7 +51,7 @@ def _app(make_app, locs=None, creds=None, **storage):
 
 
 def test_a_location_enters_with_its_saved_credential(make_app, smb):
-    app = _app(make_app, shares=[{"name": "docs", "label": "Docs", "location": L("nas"), "path": "docs"}])
+    app = _app(make_app, shares=[{"uid": S("docs"), "name": "docs", "label": "Docs", "location": L("nas"), "path": "docs"}])
     with app.app_context():
         loc = settings()["storage"]["locations"][0]
     assert loc["credential"] == C and loc["username"] == "" and loc["password"] == ""   # no se copia en la ubicación

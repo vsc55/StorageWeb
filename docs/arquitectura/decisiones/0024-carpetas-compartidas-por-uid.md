@@ -1,0 +1,40 @@
+# 0024. Las carpetas compartidas se identifican por su uid; su nombre es su dirección
+
+- **Estado:** Aceptada
+- **Fecha:** 2026-12-21
+
+## Contexto
+
+Una carpeta compartida se identificaba por su **nombre** (`proyectos`, `rrhh`…): era la clave de la tabla `shares` y la referencia de todo lo que se guardaba de ella. Ese nombre lo usaban `share_access`, los favoritos, *Recientes*, los enlaces para compartir y su historial, la papelera, las subidas a medias, los casos de *Integridad* y lo que cada persona ya había visto en *Inicio*. Las personas que entraban en ella se escribían también por su nombre de cuenta.
+
+Era el problema que ya tenían las ubicaciones ([0022](0022-ubicaciones-con-uid.md)) y los grupos ([0023](0023-grupos-por-uid.md)):
+
+- **Cambiar el nombre** obligaba a reescribir cada tabla que lo guardaba. Si faltaba una, sus filas quedaban huérfanas.
+- **Borrar `rrhh` y crear otro `rrhh`** daba al nuevo los enlaces, favoritos y papelera del viejo.
+- **Cambiar el nombre de una cuenta** obligaba a reescribir el acceso de todas las carpetas (`rename_in_shares` al iniciar sesión).
+
+## Decisión
+
+- **Cada carpeta compartida tiene un `uid`** (UUID v4). La web lo pone al crearla; en `config.json` o en el entorno se escribe uno. Es su identidad y no cambia nunca.
+- **Su `name` es su dirección:** `/f/<name>/`, WebDAV, `/api/v1/files/<name>/…` y la carpeta remota de la extensión de VS Code. Sigue siendo legible, único (sin distinguir mayúsculas) y nunca `home`, pero **se puede cambiar**. Las direcciones guardadas fuera (marcadores, unidades de red, enlaces de VS Code) dejan de funcionar al cambiarla; lo que guarda StorageWeb, no.
+- **Cada raíz lleva las dos cosas:** `name` (la dirección: URL y textos) y `key` (`home` o el uid de la carpeta: lo que se guarda).
+  - `storage.find_root` busca por la dirección (lo que llega en una URL).
+  - `storage.root_by_key` busca por la clave (lo que se lee de la base de datos).
+  - `storage.address_of`/`target_of` convierten una clave guardada en la dirección de ahora, para enseñarla o para la auditoría.
+- **Las tablas guardan la clave:** `favorites`, `recent`, `share_links`, `trash`, `trash_favorites`, `trash_places`, `uploads`, `integrity_events` y el `target` de `share_link_events`. `share_access.share` es el uid de la carpeta, con clave foránea a `shares(profile, uid)`.
+- **Las personas de una carpeta van por su uid,** como los grupos: en `users`/`read_only_users`, en `share_access.ref` y en `config.json` (`*` = todas). Cambiar el nombre de una cuenta ya no toca las carpetas. Borrarla quita sus filas de `share_access`.
+- **La auditoría sigue siendo texto:** su `target` es `<dirección>:/<ruta>` con la dirección de entonces, como el nombre de la persona. No se le añade una columna con el uid de la carpeta. Lo que busca por destino (la historia de una carpeta, los datos de las columnas del explorador) lo hace con la dirección de ahora. **Lo de antes de un cambio de dirección no se encuentra:** se prefirió perder ese rastro a guardar dos identidades en cada fila.
+- La migración `003_share_uids.sql` da un uid aleatorio a cada carpeta y convierte las tablas: nombres de carpeta a uid y nombres de cuenta a su uid. Las filas de cuentas que ya no existen se quitan.
+
+## Alternativas consideradas
+
+- **Mantener el nombre como clave y renombrar en cascada:** era lo que había, y cada tabla nueva era un sitio más que olvidar.
+- **El uid también en las URL:** direcciones ilegibles en el navegador, en WebDAV y en la extensión. Se dejó el nombre, que se puede cambiar.
+- **Una columna con el uid de la carpeta en la auditoría:** la historia sobreviviría a un cambio de dirección, pero a cambio de dos identidades por fila y de convertir lo que ya hay.
+
+## Consecuencias
+
+- Una carpeta nueva nunca hereda lo de una borrada con su mismo nombre. Cambiar su dirección no deja nada huérfano.
+- Escribir una carpeta en `config.json` pide su `uid`, y las personas de su acceso, el suyo (se copia de su ficha).
+- La API de administración nombra las carpetas por su uid (`/api/v1/admin/shares/{uid}`; el acceso de un grupo, `{"shares": {"<uid>": "read"}}`). La API de archivos sigue con la dirección.
+- No hay conversión de `config.json` antiguos: no hay instalaciones en producción.

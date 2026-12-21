@@ -27,7 +27,7 @@ def facts(conn, user, root: dict, rels) -> dict[str, dict]:
     consultas para todo el trozo. Lo puesto en el disco por otra vía no consta. La carpeta personal tiene el mismo
     objetivo (``home:/…``) para todos: ahí, solo cuenta lo de su dueño."""
     rels = list(rels)
-    mine = storage.home_owner(user, root["name"]) is not None
+    mine = storage.home_owner(user, root["key"]) is not None
     targets = {f"{root['name']}:/{rel}": rel for rel in rels}
     owner_uid = user["uid"] if mine else None
     out = {rel: {"added": None, "edited": None, "by": None, "downloads": 0, "links": 0, "opened": None} for rel in rels}
@@ -38,9 +38,9 @@ def facts(conn, user, root: dict, rels) -> dict[str, dict]:
             item["by"] = dict(row)
     for row in audit.count_on_targets(conn, targets, "download", owner_uid):
         out[targets[row["target"]]]["downloads"] = row["n"]
-    for row in links.active_on(conn, root["name"], rels, now_iso(), user["id"] if mine else None):
+    for row in links.active_on(conn, root["key"], rels, now_iso(), user["id"] if mine else None):
         out[row["rel"]]["links"] = row["n"]
-    for row in recent.times_of(conn, user["id"], root["name"], rels):
+    for row in recent.times_of(conn, user["id"], root["key"], rels):
         out[row["rel"]]["opened"] = row["ts"]
     return out
 

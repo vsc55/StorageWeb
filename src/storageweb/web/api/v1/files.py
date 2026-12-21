@@ -125,7 +125,7 @@ def _patch(root_name: str, sub: str):
             abort(409, description=_("An item with that name already exists."))
         except (OSError, backends.BackendError) as exc:
             abort(502, description=_("Could not rename: %(error)s", error=backends.error_text(exc)))
-        files_core.path_moved(get_db(), g.user, r["name"], rel, r["name"], new_rel)
+        files_core.path_moved(get_db(), g.user, r["key"], rel, r["key"], new_rel)
         audit_path("rename", r, rel, f"{new_name} api")
         return _stored(r, new_rel)
     dst, dst_dir = _place(data["destination"], "destination")

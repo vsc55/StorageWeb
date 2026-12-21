@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-20 22:13+0100\n"
+"POT-Creation-Date: 2026-12-21 22:41+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -2176,6 +2176,10 @@ msgstr[1] "%(num)s carpetas de StorageWeb tienen problemas"
 #: storageweb/core/ipban/page.py storageweb/core/maintenance.py
 msgid "See them"
 msgstr "Verlos"
+
+#: storageweb/core/favorites.py
+msgid "A folder that is no longer theirs"
+msgstr "Una carpeta que ya no es suya"
 
 #: storageweb/core/favorites.py
 msgid "That folder is not one of the user's."
@@ -8164,10 +8168,14 @@ msgstr "Entrada de acceso no válida."
 msgid "Duplicate or reserved shared folder name: %(name)s"
 msgstr "Nombre de carpeta compartida duplicado o reservado: %(name)s"
 
-#: storageweb/core/shares/__init__.py
+#: storageweb/core/shares/__init__.py storageweb/settings/loader/check_storage.py
 #, python-format
-msgid "The shared folder %(name)s does not exist."
-msgstr "La carpeta compartida %(name)s no existe."
+msgid "Duplicate shared folder uid: %(uid)s"
+msgstr "Uid de carpeta compartida repetido: %(uid)s"
+
+#: storageweb/core/shares/__init__.py
+msgid "The shared folder does not exist."
+msgstr "La carpeta compartida no existe."
 
 #: storageweb/core/shares/__init__.py
 #, python-format
@@ -8279,8 +8287,8 @@ msgid " (read only)"
 msgstr " (solo lectura)"
 
 #: storageweb/core/storage/roots.py
-msgid "by user name"
-msgstr "por su nombre de usuario"
+msgid "in person"
+msgstr "en persona"
 
 #: storageweb/core/storage/roots.py
 #, python-format
@@ -8379,6 +8387,10 @@ msgstr "Eliminados para siempre por antigüedad"
 #: storageweb/core/trash/limits.py
 msgid "Deleted for good to stay under the size limit"
 msgstr "Eliminados para siempre por el límite de tamaño"
+
+#: storageweb/core/trash/listing.py
+msgid "A shared folder that no longer exists"
+msgstr "Una carpeta compartida que ya no existe"
 
 #: storageweb/core/trash/page.py storageweb/web/templates/files/_dedupe_modal.html
 msgid "To the trash"
@@ -10462,6 +10474,11 @@ msgstr "Ya hay una llamada %(name)s en config.json."
 
 #: storageweb/settings/runtime.py
 #, python-format
+msgid "The address %(name)s is already used by a shared folder of config.json."
+msgstr "La dirección %(name)s ya la usa una carpeta compartida de config.json."
+
+#: storageweb/settings/runtime.py
+#, python-format
 msgid ""
 "The quota of the group %(name)s is set in config.json or the environment and cannot be changed "
 "from the web."
@@ -11642,6 +11659,15 @@ msgid "Storage location %(name)s: the credential %(credential)s is not of a type
 msgstr "Ubicación %(name)s: la credencial %(credential)s no es de un tipo que pueda usar"
 
 #: storageweb/settings/loader/check_storage.py
+#, python-format
+msgid ""
+"Shared folder %(name)s: %(ref)s is not a person's uid (people go by their uid, as in their "
+"record; * = everyone)"
+msgstr ""
+"Carpeta compartida %(name)s: %(ref)s no es el uid de una persona (las personas van por su uid, el"
+" de su ficha; * = todos)"
+
+#: storageweb/settings/loader/check_storage.py
 msgid "storage.locations must be a list"
 msgstr "storage.locations debe ser una lista"
 
@@ -11737,6 +11763,15 @@ msgstr "storage.group_quotas tiene que ser un objeto {grupo: MB}"
 #, python-format
 msgid "Invalid shared folder name %(name)s (letters, digits, _ and -)"
 msgstr "Nombre de carpeta compartida no válido %(name)s (letras, números, _ y -)"
+
+#: storageweb/settings/loader/check_storage.py
+#, python-format
+msgid ""
+"Shared folder %(name)s: invalid uid %(uid)s, it must be a UUID (for example 3f2b6c1e-8a4d-4c2b-"
+"9e1f-0a7d5c3b2e19)"
+msgstr ""
+"Carpeta compartida %(name)s: uid %(uid)s no válido, tiene que ser un UUID (por ejemplo 3f2b6c1e-"
+"8a4d-4c2b-9e1f-0a7d5c3b2e19)"
 
 #: storageweb/settings/loader/check_storage.py
 #, python-format
@@ -14789,8 +14824,8 @@ msgstr "«users» tiene que ser una lista."
 
 #: storageweb/web/api/v1/admin/groups.py
 #, python-brace-format
-msgid "«shares» must be an object: {share: none|read|write}."
-msgstr "«shares» tiene que ser un objeto: {carpeta: none|read|write}."
+msgid "«shares» must be an object: {share uid: none|read|write}."
+msgstr "«shares» tiene que ser un objeto: {uid de la carpeta: none|read|write}."
 
 #: storageweb/web/api/v1/admin/groups.py storageweb/web/api/v1/admin/shares.py
 #, python-format
@@ -14842,6 +14877,10 @@ msgid "«%(field)s» can only be changed from the web, signed in, not with a tok
 msgstr "«%(field)s» solo se cambia desde la web, con la sesión iniciada, no con un token."
 
 #: storageweb/web/api/v1/admin/shares.py
+msgid "«uid» must be a UUID."
+msgstr "«uid» tiene que ser un UUID."
+
+#: storageweb/web/api/v1/admin/shares.py
 #, python-brace-format
 msgid "«access» must be a list of {kind, ref, level}."
 msgstr "«access» tiene que ser una lista de {kind, ref, level}."
@@ -14849,6 +14888,10 @@ msgstr "«access» tiene que ser una lista de {kind, ref, level}."
 #: storageweb/web/api/v1/admin/shares.py
 msgid "There is already a shared folder with that name."
 msgstr "Ya hay una carpeta compartida con ese nombre."
+
+#: storageweb/web/api/v1/admin/shares.py
+msgid "There is already a shared folder with that uid."
+msgstr "Ya hay una carpeta compartida con ese uid."
 
 #: storageweb/web/api/v1/admin/users.py
 msgid "«groups» must be a list of groups (their uid or their name)."

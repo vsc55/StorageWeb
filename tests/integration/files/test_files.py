@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from tests.helpers import add_user, get_csrf, login, signed_in, update_settings, visible
+from tests.helpers import PU, S, add_user, get_csrf, login, signed_in, update_settings, visible
 from storageweb.web.context import get_db
 
 
@@ -195,10 +195,10 @@ def shares_app(make_app, tmp_path):
         (tmp_path / name).mkdir()
     (tmp_path / "docs" / "leeme.txt").write_text("hola")
     app = make_app({"storage": {"shares": [
-        {"name": "comun", "label": "Común", "path": str(tmp_path / "comun"), "users": ["*"]},
-        {"name": "docs", "path": str(tmp_path / "docs"), "read_only": True, "users": ["*"]},
-        {"name": "rrhh", "path": str(tmp_path / "rrhh"), "users": ["carla"], "groups": ["rrhh"]},
-        {"name": "falta", "path": str(tmp_path / "no-existe"), "users": ["*"]},
+        {"uid": S("comun"), "name": "comun", "label": "Común", "path": str(tmp_path / "comun"), "users": ["*"]},
+        {"uid": S("docs"), "name": "docs", "path": str(tmp_path / "docs"), "read_only": True, "users": ["*"]},
+        {"uid": S("rrhh"), "name": "rrhh", "path": str(tmp_path / "rrhh"), "users": [PU("carla")], "groups": ["rrhh"]},
+        {"uid": S("falta"), "name": "falta", "path": str(tmp_path / "no-existe"), "users": ["*"]},
     ]}})
     add_user(app, "ana")
     add_user(app, "beto", groups=["rrhh"])
@@ -488,7 +488,7 @@ def test_missing_share_dir(shares_app):
 
 def test_create_shares_option(make_app, tmp_path):
     app = make_app({"storage": {"create_shares": True, "shares": [
-        {"name": "nuevo", "path": str(tmp_path / "nuevo"), "users": ["*"]}]}})
+        {"uid": S("nuevo"), "name": "nuevo", "path": str(tmp_path / "nuevo"), "users": ["*"]}]}})
     client, _ = signed_in(app, "ana", csrf_url=None)
     assert client.get("/f/nuevo/").status_code == 200
     assert (tmp_path / "nuevo").is_dir()

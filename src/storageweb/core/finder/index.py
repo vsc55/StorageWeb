@@ -170,9 +170,9 @@ def after_run(fn) -> None:
         _AFTER_RUN.append(fn)
 
 
-def _hashed(conn: Connection, place: str, rel: str, digest: str) -> None:
+def _hashed(conn: Connection, cfg: dict, place: str, rel: str, digest: str) -> None:
     for fn in _ON_HASHED:
-        fn(conn, place, rel, digest)
+        fn(conn, cfg, place, rel, digest)
 
 
 changes.on_touch(_touched)
@@ -249,12 +249,11 @@ def index_roots(conn: Connection, cfg: dict) -> dict[str, dict]:
         """Una ubicación en «Nada»: ni se crea su carpeta (eso ya conecta: un servidor caído haría esperar)."""
         return bool(uid) and ((backends.find_location(cfg, uid) or {}).get("search") or "names") == "off"
 
-    roots = [storage.make_root(cfg, s["name"], s.get("label") or s["name"], s.get("location", ""), s["path"])
-             for s in cfg["storage"]["shares"] if not skipped(s.get("location", ""))]
+    roots = [storage.share_root(cfg, s) for s in cfg["storage"]["shares"] if not skipped(s.get("location", ""))]
     home_location = cfg["storage"].get("home_location", "")
     for user in people.list_all(conn, status="active") if not skipped(home_location) else ():
         roots.append(storage.make_root(cfg, storage.HOME, user["username"], home_location,
-                                       storage.home_path_for(user, cfg)))
+                                       storage.home_path_for(user, cfg), key=storage.HOME))
     out = {}
     for root in roots:
         if root["backend"].kind == "unavailable" or not searchable(cfg, root):
@@ -444,7 +443,7 @@ def _hash_files(conn: Connection, cfg: dict, roots: dict[str, dict], deadline: f
                 head, full = got
                 if full:
                     repo.set_hash(conn, row["id"], head, full, now_iso())
-                    _hashed(conn, row["place"], row["rel"], full)
+                    _hashed(conn, cfg, row["place"], row["rel"], full)
                 elif whole:
                     repo.set_head(conn, row["id"], "!")    # no se pudo leer entero
                 else:
@@ -477,7 +476,7 @@ def fingerprint_now(conn: Connection, cfg: dict, root: dict, rel: str, force: bo
     if not got or not got[1]:
         return False
     repo.set_hash(conn, row["id"], got[0], got[1], now_iso())
-    _hashed(conn, row["place"], rel, got[1])
+    _hashed(conn, cfg, row["place"], rel, got[1])
     conn.commit()
     return True
 

@@ -44,7 +44,8 @@
           var li = f.closest("li");
           var list = li.parentNode;
           li.remove();
-          favoriteChanged(f.elements.root.value, f.elements.path.value, false);
+          // «root» del formulario es la clave guardada (el uid de una compartida); la tabla dice su dirección
+          favoriteChanged(f.dataset.address || f.elements.root.value, f.elements.path.value, false);
           if (!list.children.length) {   // sin favoritos: fuera la sección
             var title = list.previousElementSibling;
             if (title && title.classList.contains("panel-title")) title.remove();

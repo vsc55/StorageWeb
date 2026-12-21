@@ -281,7 +281,7 @@ def _settings_of_new(group, original) -> None:
         if share.get("origin") in CONFIG_ORIGINS:
             skipped.append(share["label"])
             continue
-        shares = group_core.apply_access(shares, group, share["name"], share["level"])
+        shares = group_core.apply_access(shares, group, share["uid"], share["level"])
         copied.append(f"{group_core.label(group)}@{share['name']}={share['level']}")
     if copied:
         _draft, error = save_partial(lambda: {"storage": {"shares": shares}}, strict=True)

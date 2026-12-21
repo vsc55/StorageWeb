@@ -8,14 +8,14 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from tests.helpers import signed_in, update_settings, visible
+from tests.helpers import S, signed_in, update_settings, visible
 
 
 @pytest.fixture
 def setup(make_app, tmp_path):
     shared = tmp_path / "equipo"
     shared.mkdir()
-    app = make_app({"storage": {"shares": [{"name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}],
+    app = make_app({"storage": {"shares": [{"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}],
                                 "hidden": ["*.tmp"]},
                     "permissions": {"user": {"trash": True}}})
     client, token = signed_in(app, "ana")

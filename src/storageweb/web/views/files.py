@@ -138,7 +138,7 @@ def resume():
     last = session.get(LAST_FOLDER)
     if isinstance(last, list) and len(last) == 2:
         try:
-            root = storage.find_root(g.user, settings(), last[0])
+            root = storage.root_by_key(g.user, settings(), last[0])       # su clave: sigue aunque se renombre
             rel = backends.clean_rel(last[1])
             entry = root["backend"].stat(rel) if not storage.is_hidden(settings(), rel) else None
         except (storage.RootNotFound, PathError, OSError, backends.BackendError):
@@ -187,7 +187,7 @@ def browse(root, sub):
         _with_copies(r, every)
         people_for([x for f in every.values() for x in (f["added"], f["edited"]) if x], uid="user_uid")
         entries = browse_core.sort_entries(
-            entries, every, sort, descending, favorites={k for root_name, k in favorite_keys if root_name == r["name"]},
+            entries, every, sort, descending, favorites={k for root_key, k in favorite_keys if root_key == r["key"]},
             name_of=lambda row: getattr(person(row["username"], uid=row["user_uid"]), "name", None) or row["username"] or "")
     listing = _listing(entries, sort, descending)
     _audit("folder_listed", r, rel, ", ".join(f"{k}={request.args[k]}" for k in ("page", "q", "rows")
@@ -214,10 +214,10 @@ def browse(root, sub):
         resp.headers["X-Total"] = str(listing["total"])
         resp.headers["X-Next"] = listing["next_rows"] or ""
         return resp
-    if session.get(LAST_FOLDER) != [r["name"], rel]:
-        session[LAST_FOLDER] = [r["name"], rel]
-    if r["name"] != storage.HOME:            # una compartida «nueva» deja de serlo al abrirla (el Inicio)
-        home_core.share_opened(get_db(), g.user, r["name"])
+    if session.get(LAST_FOLDER) != [r["key"], rel]:
+        session[LAST_FOLDER] = [r["key"], rel]
+    if r["key"] != storage.HOME:             # una compartida «nueva» deja de serlo al abrirla (el Inicio)
+        home_core.share_opened(get_db(), g.user, r["key"])
     # «Sincronizar con VS Code»: la extensión va por la unidad de red (WebDAV)
     vscode_sync = vscode_link("sync", folder="/".join(p for p in (r["name"], rel) if p))         if settings()["security"].get("webdav", True) else ""
     about_url = url_for("files.search_about", root=r["name"]) if finder_dups.available(settings()) else ""
@@ -241,7 +241,7 @@ def _resume(root: dict, rel: str) -> dict | None:
     if not wanted:
         return None
     return next((u for u in uploads_core.pending(get_db(), g.user["id"])
-                 if u["id"] == wanted and u["root"] == root["name"] and u["dir_rel"] == rel), None)
+                 if u["id"] == wanted and u["root"] == root["key"] and u["dir_rel"] == rel), None)
 
 
 @bp.route("/files/layout", methods=["POST"])
@@ -418,7 +418,7 @@ def rename(root, sub):
         storage.check_visible_name(settings(), backends.join_rel(parent, new_name))
         storage.check_nothing_hidden_inside(settings(), r["backend"], rel)
         r["backend"].rename(rel, new_name)
-        files_core.path_moved(get_db(), g.user, r["name"], rel, r["name"], backends.join_rel(parent, new_name))
+        files_core.path_moved(get_db(), g.user, r["key"], rel, r["key"], backends.join_rel(parent, new_name))
         _audit("rename", r, rel, detail=new_name)
         if _api():
             return jsonify(name=new_name, path=backends.join_rel(parent, new_name))

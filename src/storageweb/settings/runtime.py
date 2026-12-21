@@ -35,7 +35,7 @@ def _is_entity(path: str) -> bool:
 
 def _merge_entities(now: dict, wanted: dict, base: dict | None) -> dict:
     """Sobre lo guardado *ahora*, solo lo que quien guarda cambió respecto a lo que tenía en pantalla (``base``):
-    carpetas por nombre, ubicaciones por uid, cuotas por grupo. Así no se deshace lo que otro guardó entre medias."""
+    carpetas y ubicaciones por su uid, cuotas por grupo. Así no se deshace lo que otro guardó entre medias."""
     out = copy.deepcopy(now)
     for key in ("shares", "locations"):
         if key not in wanted:
@@ -152,7 +152,7 @@ class RuntimeSettings:
         return found
 
     def config_entities(self) -> dict:
-        """Lo fijado en config.json o el entorno de cada entidad: ``{"shares": {nombre}, "locations": {uid},
+        """Lo fijado en config.json o el entorno de cada entidad: ``{"shares": {uid}, "locations": {uid},
         "group_quotas": {grupo}}``. Esas no se pueden cambiar desde la web."""
         found = {"shares": set(), "locations": set(), "group_quotas": set()}
         for doc in (self.file_cfg, self.env_cfg):
@@ -274,6 +274,15 @@ class RuntimeSettings:
                 if mine.get("origin") not in CONFIG_ORIGINS:
                     raise ConfigError(_("There is already one named %(name)s in config.json.",
                                         name=repr(entity_id(key, item))), label)
+            if key == "shares":
+                # La dirección (el nombre) de una carpeta de config.json no la puede tener otra de la web
+                taken = {str(i.get("name", "")).lower(): entity_id(key, i) for i in effective[key]
+                         if i.get("origin") in CONFIG_ORIGINS}
+                for uid, mine in wanted.items():
+                    owner = taken.get(str(mine.get("name", "")).strip().lower())
+                    if owner and owner != uid:
+                        raise ConfigError(_("The address %(name)s is already used by a shared folder of config.json.",
+                                            name=repr(mine.get("name", ""))), label)
         if "group_quotas" in storage:
             current = effective["group_quotas"]
             for name in self.config_entities()["group_quotas"]:

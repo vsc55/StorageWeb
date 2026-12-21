@@ -37,7 +37,7 @@ class Claim:
     rel: str
     kind: str              # share | home | offsite
     label: str
-    name: str = ""         # la carpeta compartida (share) o la cuenta (home)
+    name: str = ""         # la carpeta compartida (share: su uid) o la cuenta (home: su nombre)
 
 
 @dataclass(frozen=True)
@@ -62,7 +62,7 @@ def map_of(conn: Connection, cfg: dict, loc: dict) -> Map:
     from .. import people as people_core
     from .. import storage  # noqa: PLC0415
     name = loc["uid"]
-    claims = [Claim(_clean(s["path"]), "share", s.get("label") or s["name"], s["name"])
+    claims = [Claim(_clean(s["path"]), "share", s.get("label") or s["name"], s["uid"])
               for s in cfg["storage"]["shares"] if s.get("location") == name]
     maint = cfg.get("maintenance") or {}
     if maint.get("offsite_location") == name:
@@ -161,7 +161,8 @@ def known_size(cfg: dict, state: dict, loc: dict, m: Map, rel: str) -> dict | No
     got = sizes(state, loc["uid"]).get(rel)
     claim = next((c for c in m.claims if c.rel == rel), None)
     if claim is not None and claim.kind in ("share", "home"):
-        root = storage.make_root(cfg, claim.name if claim.kind == "share" else storage.HOME, claim.label, loc["uid"], rel)
+        key = claim.name if claim.kind == "share" else storage.HOME
+        root = storage.make_root(cfg, key, claim.label, loc["uid"], rel, key=key)
         hit = quota.peek(root)
         if hit is not None:
             return {"used": hit[0], "complete": hit[1]}

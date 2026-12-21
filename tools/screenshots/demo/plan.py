@@ -2,7 +2,7 @@
 prepararla y qué recortar—. Una captura nueva es una línea más."""
 from __future__ import annotations
 
-from .data import ADFS_UID, CRED_UID, ENTRA_SAML_UID, NAS_UID
+from .data import ADFS_UID, CRED_UID, ENTRA_SAML_UID, NAS_UID, SHARE_UIDS
 from .seed import DEMO_LINK
 
 
@@ -83,7 +83,7 @@ def plan(uids: dict) -> list[dict]:
         {"file": "admin/roles.webp", "path": "/admin/access/roles/list", "as": "ana.garcia"},
         {"file": "admin/matriz.webp", "path": "/admin/groups/matrix", "as": "ana.garcia"},
         {"file": "admin/carpetas.webp", "path": "/admin/access/folders?view=list", "as": "ana.garcia"},
-        {"file": "admin/carpeta.webp", "path": "/admin/access/folders/contabilidad?ftab=who", "as": "ana.garcia"},
+        {"file": "admin/carpeta.webp", "path": f"/admin/access/folders/{SHARE_UIDS['contabilidad']}?ftab=who", "as": "ana.garcia"},
         # Seguridad → Inicio de sesión: una por pestaña (Ahora, Formas de entrar, Verificación en dos pasos, Local, Entra ID)
         {"file": "admin/inicio-sesion.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 1000,
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[0].click()", "wait": 500},

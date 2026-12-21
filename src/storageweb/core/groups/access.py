@@ -45,14 +45,14 @@ def open_to_everyone(share: dict) -> bool:
     return "*" in share["users"]
 
 
-def apply_access(shares: list[dict], group, share_name: str, level: str) -> list[dict]:
-    """Copia de ``shares`` con el acceso del grupo a la carpeta cambiado."""
+def apply_access(shares: list[dict], group, share_uid: str, level: str) -> list[dict]:
+    """Copia de ``shares`` con el acceso del grupo a la carpeta ``share_uid`` cambiado."""
     if level not in ACCESS_LEVELS:
         raise GroupError(_("Invalid access level: %(level)s", level=level))
     refs = _refs(group)
     result = copy.deepcopy(shares)
     for share in result:
-        if share["name"] != share_name:
+        if share["uid"] != share_uid:
             continue
         current = [g for g in share["groups"] if g not in refs]
         read_only = [g for g in share.get("read_only_groups", []) if g not in refs]

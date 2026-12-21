@@ -8,6 +8,7 @@ dónde están los archivos. Un módulo por tema; aquí, solo lo que se usa desde
 """
 from __future__ import annotations
 from .roots import (  # noqa: F401
+    address_of,
     available_roots,
     disk_folders,
     effective_groups,
@@ -21,9 +22,12 @@ from .roots import (  # noqa: F401
     home_quota_source,
     home_template_of,
     make_root,
+    root_by_key,
     RootNotFound,
     share_access,
     share_reasons,
+    share_root,
+    target_of,
 )
 from .hidden import (  # noqa: F401
     check_nothing_hidden_inside,

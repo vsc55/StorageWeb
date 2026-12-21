@@ -8,7 +8,7 @@ import zipfile
 
 import pytest
 
-from tests.helpers import add_user, api_token
+from tests.helpers import S, add_user, api_token
 
 V1 = "/api/v1"
 
@@ -19,8 +19,8 @@ def api(make_app, tmp_path):
     shared.mkdir()
     (shared / "informe.txt").write_bytes(b"0123456789")
     app = make_app({"storage": {"shares": [
-        {"name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]},
-        {"name": "lectura", "path": str(tmp_path / "ro"), "users": ["*"], "read_only": True}],
+        {"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]},
+        {"uid": S("lectura"), "name": "lectura", "path": str(tmp_path / "ro"), "users": ["*"], "read_only": True}],
         "create_shares": True},
         "permissions": {"user": {"upload": True, "download": True, "mkdir": True, "rename": True, "delete": True,
                                  "trash": True}}})

@@ -6,22 +6,22 @@ import pytest
 from storageweb.core.storage import available_roots
 from storageweb.db.repositories import audit, users
 from storageweb.web.context import get_db, settings
-from tests.helpers import add_user, login, page_form, visible, signed_in
+from tests.helpers import PU, S, add_user, login, page_form, visible, signed_in
 
 
 @pytest.fixture
 def app(make_app, tmp_path):
     (tmp_path / "sw").mkdir()
     return make_app({"storage": {"shares": [
-        {"name": "software", "label": "Software", "path": str(tmp_path / "sw"), "users": ["ana"], "groups": ["it"]},
-        {"name": "facturas", "label": "Facturas", "path": str(tmp_path / "no-existe"), "users": ["*"]}]}})
+        {"uid": S("software"), "name": "software", "label": "Software", "path": str(tmp_path / "sw"), "users": [PU("ana")], "groups": ["it"]},
+        {"uid": S("facturas"), "name": "facturas", "label": "Facturas", "path": str(tmp_path / "no-existe"), "users": ["*"]}]}})
 
 
 def test_overview_shows_alerts_and_zones(admin):
     client, _ = admin
     html = visible(client.get("/admin/").get_data(as_text=True))
     assert "Necesita tu atención · 1" in html and "La carpeta compartida «Facturas» no existe en el servidor" in html
-    assert 'href="/admin/access/folders#share-facturas"' in html
+    assert f'href="/admin/access/folders#share-{S("facturas")}"' in html
     for zone in ("Personas", "Acceso", "Seguridad", "Sistema", "Lo que más se hace"):
         assert zone in html
     assert 'class="rail-badge"' in html  # el globo del Resumen en la barra lateral
@@ -108,7 +108,7 @@ def test_search_json(app, admin):
     titles = [r["title"] for r in client.get("/admin/search?format=json&q=MARTIN").get_json()["results"]]
     assert "Eva Martín" in titles
     results = client.get("/admin/search?format=json&q=factur").get_json()["results"]
-    assert {"kind": "share", "url": "/admin/access/folders/facturas"}.items() <= results[0].items()
+    assert {"kind": "share", "url": f"/admin/access/folders/{S('facturas')}"}.items() <= results[0].items()
     # Los secretos nunca salen como valor
     secret = next(r for r in client.get("/admin/search?format=json&q=client secret").get_json()["results"]
                   if r["kind"] == "setting")
@@ -133,22 +133,22 @@ def test_folder_list_and_detail(admin):
     html = visible(client.get("/admin/access/folders").get_data(as_text=True))
     assert "Software" in html and "Facturas" in html and "No existe en el servidor: créala o cambia su ruta." in html
     assert 'class="status-bar is-bad" id="shares-band"' in html and "no existe en el servidor" in html   # la banda
-    html = client.get("/admin/access/folders/software").get_data(as_text=True)
-    assert 'name="entry_ref" value="ana"' in html and 'name="entry_ref" value="it"' in html
-    assert client.get("/admin/access/folders/nada").status_code == 404
+    html = client.get(f"/admin/access/folders/{S('software')}").get_data(as_text=True)
+    assert f'name="entry_ref" value="{PU("ana")}"' in html and 'name="entry_ref" value="it"' in html   # ana, por su uid
+    assert client.get(f"/admin/access/folders/{S('nada')}").status_code == 404
 
 
 def test_folder_access_levels(app, admin, tmp_path):
     client, _ = admin
     add_user(app, "ana")
-    data = page_form(client, "/admin/access/folders/software")
+    data = page_form(client, f"/admin/access/folders/{S('software')}")
     data["entry_level"] = ["read", "none"]          # ana solo lectura; se quita el grupo it
     data.update({"add_kind": ["group"], "add_ref": ["Fin"], "add_level": ["read"]})
-    resp = client.post("/admin/access/folders/software", data=data)
-    assert resp.status_code == 302 and resp.location.endswith("/admin/access/folders/software")    # su ficha
+    resp = client.post(f"/admin/access/folders/{S('software')}", data=data)
+    assert resp.status_code == 302 and resp.location.endswith(f"/admin/access/folders/{S('software')}")    # su ficha
     with app.test_request_context():
         share = settings()["storage"]["shares"][0]
-        assert share["users"] == ["ana"] and share["read_only_users"] == ["ana"]
+        assert share["users"] == [PU("ana")] and share["read_only_users"] == [PU("ana")]
         assert share["groups"] == ["fin"] and share["read_only_groups"] == ["fin"]
         ana = users.get_by_username(get_db(), "ana")
         root = next(r for r in available_roots(ana, settings()) if r["name"] == "software")
@@ -171,8 +171,8 @@ def test_folder_create_validate_and_delete(app, admin, tmp_path):
     with app.test_request_context():
         new = settings()["storage"]["shares"][-1]
         assert new["name"] == "equipo" and new["users"] == ["*"] and new["read_only_users"] == ["*"]
-    token = page_form(client, "/admin/access/folders/equipo")["_csrf"][0]
-    assert client.post("/admin/access/folders/equipo/delete", data={"_csrf": token}).status_code == 302
+    token = page_form(client, f"/admin/access/folders/{new['uid']}")["_csrf"][0]            # su uid, uno nuevo
+    assert client.post(f"/admin/access/folders/{new['uid']}/delete", data={"_csrf": token}).status_code == 302
     with app.test_request_context():
         assert [s["name"] for s in settings()["storage"]["shares"]] == ["software", "facturas"]
         assert audit.recent(get_db(), 1)[0]["action"] == "share_deleted"

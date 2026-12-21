@@ -371,9 +371,10 @@ def tidy(conn: Connection, cfg: dict, user, in_trash: dict | None = None) -> dic
 def pending_uploads(conn: Connection, cfg: dict, user) -> dict:
     """Sus subidas grandes a medias (se cortó la red, cerró el navegador…), con dónde iban y cuánto llevan; y cuántas
     horas se guardan antes de borrarse solas."""
-    labels = {r["name"]: str(r["label"]) for r in storage.available_roots(user, cfg)}
-    items = [{**u, "root_label": labels.get(u["root"], u["root"])} for u in uploads.pending(conn, user["id"])
-             if u["root"] in labels]
+    roots = {r["key"]: r for r in storage.available_roots(user, cfg)}
+    # «root», la dirección de su carpeta (el enlace «Continuar»); lo guardado es su clave
+    items = [{**u, "root": roots[u["root"]]["name"], "root_label": str(roots[u["root"]]["label"])}
+             for u in uploads.pending(conn, user["id"]) if u["root"] in roots]
     return {"items": items, "hours": int(cfg["storage"].get("upload_stale_hours") or 0)}
 
 
@@ -387,42 +388,44 @@ def new_shares(conn: Connection, cfg: dict, user) -> list[dict]:
     primero: cuándo, por qué vía entra, con qué permiso y quién la cambió por última vez antes de eso. Apunta las que
     ve por primera vez; la primera vez de todas, las que ya tenía cuentan como de antes (no todo es nuevo)."""
     roots = _shares(cfg, user)
-    names = [r["name"] for r in roots]
+    keys = [r["key"] for r in roots]          # lo visto se apunta por su clave: renombrarla no la hace «nueva»
     seen, now = _seen(user), now_iso()
     if seen is None:
-        people.set_ui(conn, user, SEEN_KEY, {n: "" for n in names})
+        people.set_ui(conn, user, SEEN_KEY, {k: "" for k in keys})
         return []
-    if set(names) != set(seen):
+    if set(keys) != set(seen):
         seen = people.update_ui(conn, user, SEEN_KEY, lambda old: {
-            n: (old.get(n, now) if isinstance(old, dict) else "") for n in names})
+            k: (old.get(k, now) if isinstance(old, dict) else "") for k in keys})
     cutoff = iso_ago(days=NEW_SHARE_DAYS)
-    fresh = [r for r in roots if (seen.get(r["name"]) or "") >= cutoff]
+    fresh = [r for r in roots if (seen.get(r["key"]) or "") >= cutoff]
     if not fresh:
         return []
-    shares_cfg = {s["name"]: s for s in cfg["storage"]["shares"]}
+    shares_cfg = {s["uid"]: s for s in cfg["storage"]["shares"]}
     groups = set(storage.effective_groups(user))
     refs = sorted(groups)
     labels = dict(zip(refs, group_core.names_of(conn, refs)))
+    # La auditoría nombra la carpeta por su dirección (la de entonces): se busca por la de ahora
     changes = audit.last_on_targets(conn, [r["name"] for r in fresh], ("share_created", "share_updated"))
     found = people.of_rows(conn, changes, uid="user_uid")
     out = []
     for r in fresh:
-        since = seen[r["name"]]
+        since = seen[r["key"]]
         before = [c for c in changes if c["target"] == r["name"] and c["ts"] <= since]
         last = max(before, key=lambda c: c["ts"], default=None)
-        share = shares_cfg.get(r["name"])
-        ways = storage.share_reasons(share, user["username"].lower(), groups, labels) if share else []
+        share = shares_cfg.get(r["key"])
+        ways = storage.share_reasons(share, user["uid"], groups, labels) if share else []
         out.append({"name": r["name"], "label": str(r["label"]), "read_only": bool(r["read_only"]), "since": since,
                     "way": ways[0] if ways else "",
                     "by": found.get(last["username"], uid=last["user_uid"]) if last else None})
     return sorted(out, key=lambda x: x["since"], reverse=True)
 
 
-def share_opened(conn: Connection, user, root_name: str) -> None:
-    """La persona abrió una compartida: deja de ser «nueva» (lo llama el explorador; solo escribe si lo era)."""
+def share_opened(conn: Connection, user, root_key: str) -> None:
+    """La persona abrió una compartida (``root_key``: su clave): deja de ser «nueva» (lo llama el explorador; solo
+    escribe si lo era)."""
     seen = _seen(user)
-    if seen and seen.get(root_name):
-        people.update_ui(conn, user, SEEN_KEY, lambda old: {**(old if isinstance(old, dict) else {}), root_name: ""})
+    if seen and seen.get(root_key):
+        people.update_ui(conn, user, SEEN_KEY, lambda old: {**(old if isinstance(old, dict) else {}), root_key: ""})
 
 
 REVIEW_SHOWN = 5                    # archivos en cuarentena que enseña (el resto, en Seguridad → Integridad)
@@ -440,7 +443,7 @@ def in_review(conn: Connection, cfg: dict, user, limit: int = REVIEW_SHOWN) -> d
     for row in integrity.page(conn, state="open", limit=limit * 4):
         if row["kind"] in integrity.BLOCKING and row["rel"]:
             folder, _sep, name = row["rel"].rpartition("/")
-            items.append({"name": name, "folder": folder, "root": row["root"], "label": row["label"],
+            items.append({"name": name, "folder": folder, "root": storage.address_of(cfg, row["root"]), "label": row["label"],
                           "kind": row["kind"], "why": integrity.SHORT.get(row["kind"], row["kind"]),
                           "seen_at": row["seen_at"]})
             if len(items) >= limit:

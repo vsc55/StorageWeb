@@ -45,7 +45,7 @@ HOME = "home"                      # la carpeta personal (core/storage.HOME: los
 
 
 def around(root: str, rel: str, user_id=None) -> str:
-    """Lo que la web sabe de lo que hay en la carpeta ``rel`` de la raíz ``root`` (por su nombre) sin ser sus archivos:
+    """Lo que la web sabe de lo que hay en la carpeta ``rel`` de la raíz ``root`` (su clave) sin ser sus archivos:
     enlaces y favoritos (las columnas del explorador). Con ``user_id``, lo de esa persona: sus favoritos y todo lo de
     su carpeta personal (la raíz «home» es la de cada uno)."""
     return f"around|{root}|{user_id or ''}|{rel}"

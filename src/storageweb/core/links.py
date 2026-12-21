@@ -113,7 +113,7 @@ def create(conn: Connection, cfg: dict, key: bytes | None, user, root: dict, rel
     token = secrets.token_urlsafe(TOKEN_BYTES)
     link_id = repo.create(
         conn, user_id=user["id"], token_hash=sha256_hex(token), token_enc=secretbox.encrypt(key, token),
-        root=root["name"], rel=rel, is_dir=entry.is_dir, mode=mode,
+        root=root["key"], rel=rel, is_dir=entry.is_dir, mode=mode,
         password_hash=generate_password_hash(password) if password else None,
         expires_at=iso_in(days=days) if days else None,
         max_downloads=int(max_downloads) if max_downloads else None, note=(note or "").strip()[:200] or None)
@@ -148,8 +148,8 @@ def at(conn: Connection, user, root: dict, rel: str, *, every: bool = False, vie
     también los caducados y quitados): en la carpeta personal, los suyos; en una compartida, los de todos. Cada uno con
     ``mine`` (lo puede cambiar y ver su dirección: de ``viewer``, de serie ``user``; un administrador que mira la
     carpeta personal de otro) y su ``state``."""
-    mine_only = storage.home_owner(user, root["name"]) is not None
-    rows = repo.on_path(conn, root["name"], rel, now_iso(), user["id"] if mine_only else None, every=every)
+    mine_only = storage.home_owner(user, root["key"]) is not None
+    rows = repo.on_path(conn, root["key"], rel, now_iso(), user["id"] if mine_only else None, every=every)
     who = (viewer or user)["id"]
     return [{**dict(r), "mine": r["user_id"] == who, "state": state(r)} for r in rows]
 
@@ -323,7 +323,7 @@ def resolve(conn: Connection, cfg: dict, link) -> tuple[object, dict, frozenset]
     if owner is None or not owner["enabled"]:
         raise LinkError(_("This link is no longer available."))
     try:
-        root = storage.find_root(owner, cfg, link["root"])
+        root = storage.root_by_key(owner, cfg, link["root"])
     except storage.RootNotFound as exc:
         raise LinkError(_("This link is no longer available.")) from exc
     perms = effective_for_root(permissions_for(owner, cfg), root)

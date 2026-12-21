@@ -9,7 +9,7 @@ import pytest
 
 from storageweb import create_app, uids
 from tests._audit.admin.conftest import STAMPS, bearer, diff, snapshot
-from tests.helpers import add_user, api_token, get_user
+from tests.helpers import S, add_user, api_token, get_user
 from tests.sso_helpers import ENTRA_KEY
 
 A = "/api/v1/admin"
@@ -120,7 +120,7 @@ def test_settings_patch_cannot_touch_shares_or_locations(make_app, tmp_path, bod
     """NOT_HERE se mira sobre las rutas «aplanadas»: un dict vacío o con otra forma no deja ruta que comparar."""
     (tmp_path / "d").mkdir()
     app = make_app({"security": {"admin_tokens": True},
-                    "storage": {"shares": [{"name": "docs", "label": "Docs", "path": str(tmp_path / "d")}]}})
+                    "storage": {"shares": [{"uid": S("docs"), "name": "docs", "label": "Docs", "path": str(tmp_path / "d")}]}})
     add_user(app, "root", role="admin")
     tok = api_token(app, "root", scope="admin", days=30)
     c = app.test_client()
@@ -149,7 +149,7 @@ def test_locked_allowed_folders_bound_admin_tokens(write_config, tmp_path):
     tok = api_token(app, "root", scope="admin", days=30)
     c = app.test_client()
     h = bearer(tok)
-    r1 = c.post(A + "/shares", headers=h, data=json.dumps({"name": "fuera", "label": "F", "path": str(outside)}),
+    r1 = c.post(A + "/shares", headers=h, data=json.dumps({"uid": S("fuera"), "name": "fuera", "label": "F", "path": str(outside)}),
                 content_type=JS)
     r1b = c.post(A + "/shares", headers=h, data=json.dumps({"name": "trav", "label": "T",
                                                            "path": str(allowed) + "/../fuera"}), content_type=JS)

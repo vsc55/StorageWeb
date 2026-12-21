@@ -141,7 +141,7 @@ def transfer_guard(items, perm: str = "download") -> TransferGuard:
     desactiva o se borra, si se cierra su sesión, si se revoca o caduca su token, o si pierde el acceso o el
     permiso en la carpeta (también al desactivar el grupo que se lo daba) o la ruta pasa a estar oculta."""
     uid, sid, token = g.user["id"], g.get("session_id"), g.get("api_token")
-    names = {root["name"] for root, _rel in items}
+    keys = {root["key"] for root, _rel in items}           # por su clave: renombrarla no corta la descarga
     first_root, first_rel = items[0]
 
     def check() -> str:
@@ -153,11 +153,11 @@ def transfer_guard(items, perm: str = "download") -> TransferGuard:
             return "signed_out"
         if token is not None and not tokens.still_valid(conn, token["id"], cfg["security"]["api_token_max_days"]):
             return "token_invalid"
-        roots = {r["name"]: r for r in storage.available_roots(user, cfg)}  # sin conectar a ningún almacenamiento
-        for name in names:
-            if name not in roots:
+        roots = {r["key"]: r for r in storage.available_roots(user, cfg)}  # sin conectar a ningún almacenamiento
+        for key in keys:
+            if key not in roots:
                 return "no_access"
-            if perm not in tokens.restrict(effective_for_root(permissions_for(user, cfg), roots[name]), token):
+            if perm not in tokens.restrict(effective_for_root(permissions_for(user, cfg), roots[key]), token):
                 return "no_permission"
         if any(storage.is_hidden(cfg, rel) for _root, rel in items):
             return "hidden"

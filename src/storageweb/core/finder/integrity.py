@@ -53,7 +53,7 @@ def _listed(conn: Connection, cfg: dict, root: dict, place: str, folder: str, li
             continue           # apareció fuera y ya no está: nunca se aceptó; su caso lo cierra settle_gone
         digest = ""
         if item["what"] == "modified":
-            if integrity.restored(conn, place, rel, size=new["bytes"], mtime=new["ts"]):
+            if integrity.restored(conn, cfg, place, rel, size=new["bytes"], mtime=new["ts"]):
                 continue                                              # volvió a ser el de antes: su caso, cerrado
             # Su huella de ahora, ya (solo este archivo, si se puede al momento): para la auditoría (la de antes y la
             # de ahora) y para ver si lo recuperaron con otra fecha (sin esperar a que el índice la calcule)
@@ -83,8 +83,8 @@ def _moved(conn: Connection, place: str, old: str, new: str) -> None:
     integrity.moved(conn, place, old, new)
 
 
-def _hashed(conn: Connection, place: str, rel: str, digest: str) -> None:
-    integrity.restored(conn, place, rel, digest=digest)            # recuperado con otra fecha: su huella lo dice
+def _hashed(conn: Connection, cfg: dict, place: str, rel: str, digest: str) -> None:
+    integrity.restored(conn, cfg, place, rel, digest=digest)       # recuperado con otra fecha: su huella lo dice
 
 
 def settle_restored(conn: Connection, cfg: dict, roots: dict[str, dict]) -> int:
@@ -103,13 +103,13 @@ def settle_restored(conn: Connection, cfg: dict, roots: dict[str, dict]) -> int:
                 closed += 1                                   # al calcularla, _hashed ya lo cerró
                 continue
         if digest:
-            closed += integrity.restored(conn, place, rel, digest=digest)
+            closed += integrity.restored(conn, cfg, place, rel, digest=digest)
         else:
-            closed += integrity.restored(conn, place, rel, size=row["size"], mtime=row["mtime"])
+            closed += integrity.restored(conn, cfg, place, rel, size=row["size"], mtime=row["mtime"])
     return closed
 
 
-def settle_gone(conn: Connection, roots: dict[str, dict]) -> int:
+def settle_gone(conn: Connection, cfg: dict, roots: dict[str, dict]) -> int:
     """Los casos abiertos cuyo archivo ya no está (lo borraron fuera, o la carpeta entera): se cierran. Solo si el
     índice no lo tiene **y** el almacenamiento dice que no existe (un índice recién vaciado no los cierra todos); de
     un sitio que no está a mano o que no responde, nada."""
@@ -124,7 +124,7 @@ def settle_gone(conn: Connection, roots: dict[str, dict]) -> int:
         except (backends.BackendError, PathError, OSError):
             continue
         gone.append(row)
-    return integrity.gone(conn, gone)
+    return integrity.gone(conn, cfg, gone)
 
 
 def review_folder(conn: Connection, cfg: dict, place: str, root: dict, rel: str, user, ip: str | None = None) -> int:
@@ -139,7 +139,7 @@ def review_folder(conn: Connection, cfg: dict, place: str, root: dict, rel: str,
 def settle(conn: Connection, cfg: dict, roots: dict[str, dict]) -> None:
     """Tras cada vuelta del índice y en *Comprobar ahora*: lo que vuelve a ser el de antes y lo que ya no está."""
     settle_restored(conn, cfg, roots)
-    settle_gone(conn, roots)
+    settle_gone(conn, cfg, roots)
 
 
 def _after_run(conn: Connection, cfg: dict, roots: dict[str, dict]) -> None:
@@ -237,7 +237,7 @@ def _verify_task(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
                 break
             if got[1] == row["hash"]:
                 integrity.count_activity(conn, row["place"], "verified")
-                integrity.restored(conn, row["place"], row["rel"], digest=got[1])   # un «no coincide» que se arregló
+                integrity.restored(conn, cfg, row["place"], row["rel"], digest=got[1])   # un «no coincide» que se arregló
             else:
                 integrity.record_mismatch(conn, cfg, row["place"], root, row["rel"],
                                           {"size": row["size"], "mtime": row["mtime"], "hash": row["hash"],

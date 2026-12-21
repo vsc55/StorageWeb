@@ -1,7 +1,7 @@
 """El Resumen con vistas: Por zonas (la de serie), Pendientes (con posponer), Tendencias, Espacio y Seguridad."""
 from storageweb.core import maintenance, overview
 from storageweb.db.repositories import audit
-from tests.helpers import add_user, last_audit, visible
+from tests.helpers import S, add_user, last_audit, visible
 
 
 def _page(client, url="/admin/"):
@@ -24,12 +24,12 @@ def test_every_view_renders_and_the_choice_is_remembered(admin):
 
 
 def test_zones_show_state_and_the_strip_links_each_notice(make_app, tmp_path):
-    app = make_app({"storage": {"shares": [{"name": "facturas", "label": "Facturas", "path": str(tmp_path / "no"),
+    app = make_app({"storage": {"shares": [{"uid": S("facturas"), "name": "facturas", "label": "Facturas", "path": str(tmp_path / "no"),
                                             "users": ["*"]}]}})
     from tests.helpers import signed_in
     client, _csrf = signed_in(app, "root", role="admin", csrf_url=None)
     html = _page(client, "/admin/?view=zones")
-    assert "Necesita tu atención · 1" in html and 'href="/admin/access/folders#share-facturas"' in html
+    assert "Necesita tu atención · 1" in html and f'href="/admin/access/folders#share-{S("facturas")}"' in html
     assert "A revisar" in html and "En orden" in html          # Acceso, con su aviso; las demás zonas, bien
     assert "Ver en Pendientes" in html
 
@@ -38,7 +38,7 @@ def test_pending_snooze_and_show_again(make_app, tmp_path):
     # Con carpetas permitidas y sin papelera: sin ellas, el disco del servidor y la papelera que solo ven los
     # administradores dejan sus avisos (informativos) en Pendientes
     app = make_app({"trash": {"enabled": False}, "storage": {"allowed_folders": [str(tmp_path)],
-                                "shares": [{"name": "facturas", "label": "Facturas", "path": str(tmp_path / "no"),
+                                "shares": [{"uid": S("facturas"), "name": "facturas", "label": "Facturas", "path": str(tmp_path / "no"),
                                             "users": ["*"]}]}})
     from tests.helpers import signed_in
     client, csrf = signed_in(app, "root", role="admin", csrf_url="/admin/?view=pending")
@@ -122,7 +122,7 @@ def _index_app(make_app, tmp_path, **extra):
     shared = tmp_path / "equipo"
     shared.mkdir()
     (shared / "a.txt").write_bytes(b"a")
-    return make_app({"storage": {"shares": [{"name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}],
+    return make_app({"storage": {"shares": [{"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}],
                                  "search_engine": "index"}, **extra})
 
 

@@ -27,7 +27,7 @@ from .. import patterns
 from ..clock import iso_ago, now_iso, utcnow
 from ..db.repositories import integrity as repo
 from ..i18n import _, _l, ngettext
-from . import alerts, audit
+from . import alerts, audit, storage
 from .permissions import QUARANTINE, is_admin, permissions_for
 
 KINDS = {"mass": _l("Mass change"), "mismatch": _l("Its fingerprint does not match"),
@@ -138,7 +138,7 @@ def record_outside(conn: Connection, cfg: dict, place: str, root: dict, rel: str
     if existing is not None:
         repo.update_after(conn, existing["id"], now, _iso(changed), after or {})
         return
-    repo.add_event(conn, what, place, root["name"], root.get("label") or root["name"], rel, now, _iso(changed),
+    repo.add_event(conn, what, place, root["key"], root.get("label") or root["name"], rel, now, _iso(changed),
                    before, after)
     audit.log(conn, "integrity_changed", target, username="system", detail=_change_detail(what, before, after))
     _note_blocked(conn, cfg, target, what)
@@ -155,7 +155,7 @@ def _note_blocked(conn: Connection, cfg: dict, target: str, kind: str) -> None:
 RESTORABLE = ("modified", "mismatch")     # los casos que se cierran solos si el archivo vuelve a ser el de antes
 
 
-def restored(conn: Connection, place: str, rel: str, *, size: int | None = None, mtime: float | None = None,
+def restored(conn: Connection, cfg: dict, place: str, rel: str, *, size: int | None = None, mtime: float | None = None,
              digest: str = "") -> int:
     """El archivo ``rel`` vuelve a ser el de antes del cambio (lo recuperaron de una copia, de git…): sus casos
     abiertos de :data:`RESTORABLE` se cierran solos (y deja de estar bloqueado). Con ``digest`` (su huella recién
@@ -176,7 +176,8 @@ def restored(conn: Connection, place: str, rel: str, *, size: int | None = None,
     if closed:
         repo.close(conn, [r["id"] for r in closed], now_iso(), "system")
         for row in closed:
-            audit.log(conn, "integrity_restored", f"{row['root']}:/{rel}", username="system", detail=row["kind"])
+            audit.log(conn, "integrity_restored", storage.target_of(cfg, row["root"], rel), username="system",
+                      detail=row["kind"])
     return len(closed)
 
 
@@ -220,7 +221,7 @@ def put_in_review(conn: Connection, cfg: dict, place: str, root: dict, folder: s
     for f in files:
         if f["rel"] in taken or f["rel"] not in rels:
             continue
-        repo.add_event(conn, "review", place, root["name"], root.get("label") or root["name"], f["rel"], now, None,
+        repo.add_event(conn, "review", place, root["key"], root.get("label") or root["name"], f["rel"], now, None,
                        {"size": f["size"], "mtime": f["mtime"], "hash": f["hash"] if f["hash_kind"] == "sha256" else "",
                         "at": f["verified_at"]}, None, detail=by)
         added += 1
@@ -234,7 +235,7 @@ def open_files(conn: Connection) -> list:
     return repo.open_files(conn)
 
 
-def gone(conn: Connection, rows: list) -> int:
+def gone(conn: Connection, cfg: dict, rows: list) -> int:
     """Los casos de ``rows`` (de :func:`open_files`) cuyo archivo ya no está: se cierran (no queda nada que bloquear),
     con su auditoría ``integrity_gone``. Si estaba movido y el índice lo encuentra en otro sitio, el caso se vuelve a
     abrir allí (``repo.moved``)."""
@@ -242,7 +243,8 @@ def gone(conn: Connection, rows: list) -> int:
         return 0
     repo.close_gone(conn, [r["id"] for r in rows], now_iso())
     for row in rows:
-        audit.log(conn, "integrity_gone", f"{row['root']}:/{row['rel']}", username="system", detail=row["kind"])
+        audit.log(conn, "integrity_gone", storage.target_of(cfg, row["root"], row["rel"]), username="system",
+                  detail=row["kind"])
     return len(rows)
 
 
@@ -256,7 +258,7 @@ def record_mismatch(conn: Connection, cfg: dict, place: str, root: dict, rel: st
     count_activity(conn, place, "mismatch")
     if repo.open_for(conn, place, rel, "mismatch") is not None:
         return
-    repo.add_event(conn, "mismatch", place, root["name"], root.get("label") or root["name"], rel, now_iso(),
+    repo.add_event(conn, "mismatch", place, root["key"], root.get("label") or root["name"], rel, now_iso(),
                    _iso(after.get("mtime")), before, after)
     audit.log(conn, "integrity_mismatch", f"{root['name']}:/{rel}", username="system",
               detail=f"sha256_before={before.get('hash') or '?'} sha256_after={after.get('hash') or '?'}")
@@ -315,7 +317,7 @@ def check_mass(conn: Connection, cfg: dict, roots: dict[str, dict], changed: dic
         exts = Counter(i["ext"] for i in items if i["what"] == "created" and i.get("ext"))
         detail = json.dumps({"from": best_from, "to": best_to, "exts": dict(exts.most_common(5)),
                              "sample": [i["rel"] for i in items[:20]], "counts": dict(all_totals)}, ensure_ascii=False)
-        event_id = repo.add_event(conn, "mass", place, root["name"], root.get("label") or root["name"], "",
+        event_id = repo.add_event(conn, "mass", place, root["key"], root.get("label") or root["name"], "",
                                   now_iso(), best_from, count=best, detail=detail)
         audit.log(conn, "integrity_mass_change", f"{root['name']}:/", username="system",
                   detail=f"{best} files {best_from}..{best_to}")
@@ -350,7 +352,7 @@ def page(conn: Connection, state: str = "open", kind: str = "", root: str = "", 
     return out
 
 
-def accept(conn: Connection, ids: list[int], user, ip: str | None = None) -> list[dict]:
+def accept(conn: Connection, cfg: dict, ids: list[int], user, ip: str | None = None) -> list[dict]:
     """«Es correcto»: esos casos se cierran (y su archivo deja de estar bloqueado). Devuelve los cerrados (el que los
     pide pone al día la huella de los ``mismatch``: es la nueva)."""
     rows = [dict(r) for r in (repo.get(conn, i) for i in ids) if r is not None and r["state"] == "open"]
@@ -358,7 +360,7 @@ def accept(conn: Connection, ids: list[int], user, ip: str | None = None) -> lis
         return []
     repo.close(conn, [r["id"] for r in rows], now_iso(), user["username"] if user else None)
     for row in rows:
-        target = f"{row['root']}:/{row['rel']}" if row["kind"] != "mass" else f"{row['root']}:/"
+        target = storage.target_of(cfg, row["root"], row["rel"] if row["kind"] != "mass" else "")
         audit.log(conn, "integrity_accepted", target, username=user["username"] if user else "system", ip=ip,
                   detail=row["kind"])
     conn.commit()

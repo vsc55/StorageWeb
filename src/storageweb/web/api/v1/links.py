@@ -23,7 +23,8 @@ from .common import _json, bp, require_write
 
 def _link(row, *, with_url: bool = False) -> dict:
     """Un enlace para la API; con ``with_url``, su dirección (solo a su dueño y si no está revocado)."""
-    out = {"uid": row["uid"], "root": row["root"], "path": row["rel"], "type": "dir" if row["is_dir"] else "file",
+    # «root», su dirección (la de /api/v1/files/{root}/…): lo guardado es su clave
+    out = {"uid": row["uid"], "root": storage.address_of(settings(), row["root"]), "path": row["rel"], "type": "dir" if row["is_dir"] else "file",
            "mode": row["mode"], "state": links.state(row), "created_at": row["created_at"],
            "expires_at": row["expires_at"], "max_downloads": row["max_downloads"], "downloads": row["downloads"],
            "uploads": row["uploads"], "password": bool(row["password_hash"]), "note": row["note"] or "",
@@ -85,7 +86,7 @@ def links_create():
     detail = ", ".join(filter(None, [row["mode"], f"{days}d" if days else None,
                                      "password" if row["password_hash"] else None,
                                      f"max={row['max_downloads']}" if row["max_downloads"] else None, "api"]))
-    audit_event("link_created", f"{row['root']}:/{row['rel']}", detail)
+    audit_event("link_created", storage.target_of(settings(), row["root"], row['rel']), detail)
     links.record(get_db(), row, "created", ip=client_ip(), user_agent=request.user_agent.string,
                  detail=f"{g.user['username']}: {detail}")
     return {**_link(row), "url": external_url("links.public", token=token)}, 201
@@ -104,7 +105,7 @@ def links_revoke(uid: str):
     row = links.revoke(get_db(), uid, g.user, ip=client_ip(), user_agent=request.user_agent.string)
     if row is None:
         abort(409, description=_("It was already removed."))
-    audit_event("link_revoked", f"{row['root']}:/{row['rel']}", f"owner={row['owner']} api")
+    audit_event("link_revoked", storage.target_of(settings(), row["root"], row['rel']), f"owner={row['owner']} api")
     return "", 204
 
 

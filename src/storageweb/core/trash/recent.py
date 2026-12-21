@@ -19,29 +19,29 @@ def recent_states(conn: Connection, cfg: dict, user, items: list[dict]) -> list[
     Una consulta por carpeta de StorageWeb para todos sus elementos (``repo.covering_many``), no una por elemento."""
     groups: dict[tuple, list[str]] = {}
     for item in items:
-        groups.setdefault((item["root"], user["id"] if item["root"] == HOME else None), []).append(item["rel"])
+        groups.setdefault((item["key"], user["id"] if item["key"] == HOME else None), []).append(item["rel"])
     covered = {key: repo.covering_many(conn, key[0], key[1], rels) for key, rels in groups.items()}
     out = []
     gone = []                                    # eliminado para siempre: fuera de la tabla, de una vez al final
     roots: dict[str, dict] | None = None
     trash_roots: dict[str, dict] | None = None
     for item in items:
-        row = covered[(item["root"], user["id"] if item["root"] == HOME else None)].get(item["rel"])
+        row = covered[(item["key"], user["id"] if item["key"] == HOME else None)].get(item["rel"])
         if row is None or row["deleted_at"] < item["ts"]:
             out.append(item)
             continue
         # Las fechas van al segundo: si ahora hay algo en su sitio, es uno nuevo (se creó después)
         if roots is None:
-            roots = {r["name"]: r for r in storage.available_roots(user, cfg)}
+            roots = {r["key"]: r for r in storage.available_roots(user, cfg)}
         try:
-            again = item["root"] in roots and roots[item["root"]]["backend"].stat(item["rel"]) is not None
+            again = item["key"] in roots and roots[item["key"]]["backend"].stat(item["rel"]) is not None
         except (backends.BackendError, OSError):
             again = False
         if again:
             out.append(item)
             continue
         if row["state"] == repo.PURGED:
-            gone.append((item["root"], item["rel"]))
+            gone.append((item["key"], item["rel"]))
             continue
         if trash_roots is None:
             trash_roots = listing._user_roots(cfg, user)

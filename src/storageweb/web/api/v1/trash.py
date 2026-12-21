@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from flask import abort, g, request
 
-from ....core import backends, jobs, trash
+from ....core import backends, jobs, storage, trash
 from ....core.permissions import PERMISSION_LABELS
 from ....i18n import _
 from ...context import get_db, settings
@@ -47,7 +47,7 @@ def _trashed(row) -> dict:
     """Un elemento de la papelera para la API."""
     d = trash.describe(settings(), row, g.user)
     return {"uid": d["uid"], "name": d["name"], "type": "dir" if d["is_dir"] else "file", "size": d["size"],
-            "size_complete": bool(d.get("size_complete", 1)), "root": d["root"], "owner": d.get("owner"),
+            "size_complete": bool(d.get("size_complete", 1)), "root": d["root_name"], "owner": d.get("owner"),
             "folder": d["folder_label"], "path": d["rel"], "deleted_at": d["deleted_at"],
             "deleted_by": d.get("deleted_by"), "expires": d["expires"]}
 
@@ -104,7 +104,7 @@ def trash_content(uid: str):
         abort(404)
     if entry is None:
         abort(404)
-    audit_event("download", f"{row['root']}:/{backends.join_rel(row['rel'], sub) if sub else row['rel']}", "trash api")
+    audit_event("download", storage.target_of(settings(), row["root"], backends.join_rel(row['rel'], sub) if sub else row['rel']), "trash api")
     if entry.is_dir:
         return zip_response(cfg, [(root, rel)])
     return send_entry(root, rel, entry)

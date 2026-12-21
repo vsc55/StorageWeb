@@ -5,7 +5,7 @@ import json
 
 from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
 
-from ....core import branding, links, maintenance, passwords, people, sessions, tokens
+from ....core import branding, links, maintenance, passwords, people, sessions, storage, tokens
 from ....core.storage import HOME
 from ....core.permissions import PERMISSION_LABELS, ROLE_LABELS
 from ....i18n import LOCALES, _, _l, format_size, locale_display_name
@@ -122,12 +122,13 @@ def _maintenance_schedule() -> dict:
 def _share_rows(rows) -> list[dict]:
     """Los enlaces para la tabla de la administración: con su estado, sin el token (ni cifrado: un administrador no
     abre los enlaces de los demás desde aquí; los puede quitar)."""
-    out = []
+    out, cfg = [], settings()
     for row in rows:
         folder, _slash, name = (row["rel"] or "").rpartition("/")
+        where = storage.address_of(cfg, row["root"])     # ``root`` es la clave; se enseña su dirección
         out.append({**{k: row[k] for k in row.keys() if k not in ("token_hash", "token_enc", "password_hash")},
                     "has_password": bool(row["password_hash"]), "state": links.state(row),
-                    "name": name or row["rel"] or row["root"], "folder": f"{row['root']}:/{folder}"})
+                    "name": name or row["rel"] or where, "folder": f"{where}:/{folder}"})
     return out
 
 
@@ -178,7 +179,7 @@ def _admin_links(every) -> tuple[list[dict], dict]:
             continue
         if q:
             who = names.setdefault(r["user_id"], person_name(r["owner"], id=r["user_id"]))
-            if q not in fold(f"{r['root']}:/{r['rel']} {r['owner']} {who}"):
+            if q not in fold(f"{r['folder']} {r['name']} {r['owner']} {who}"):
                 continue
         rows.append(r)
     listed, extra = link_listing(rows, "admin_links_show")
@@ -206,7 +207,8 @@ def _admin_links(every) -> tuple[list[dict], dict]:
     return listed, {**extra, "link_query": query, "link_type": kind, "link_types": LINK_KINDS, "link_view": view,
                     "link_views": LINK_VIEWS, "link_files": files, "link_pager": pager, "link_file": one, "link_file_owner": one_owner,
                     "link_file_name": one_name or one,
-                    "link_file_where": f"{one_root}:/{one_folder}", "link_narrowed": bool(q or one or kind != "all")}
+                    "link_file_where": f"{storage.address_of(settings(), one_root)}:/{one_folder}",
+                    "link_narrowed": bool(q or one or kind != "all")}
 
 
 def _display(draft: dict | None) -> dict:

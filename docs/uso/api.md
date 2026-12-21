@@ -595,9 +595,9 @@ En los ejemplos, el token de administración está en `SW_ADMIN`:
          -d '{"username": "beto", "password": "Una-clave-larga-9", "email": "beto@example.com", "groups": ["obra"]}' \
          "$API/admin/users"
 
-    # El grupo «obra» lee la carpeta compartida «contabilidad»
+    # El grupo «obra» lee la carpeta compartida «contabilidad» (cada carpeta, por su uid: GET /admin/shares)
     curl -X PUT -H "Authorization: Bearer $SW_ADMIN" -H "Content-Type: application/json" \
-         -d '{"shares": {"contabilidad": "read"}}' "$API/admin/groups/<uid del grupo>/access"
+         -d '{"shares": {"<uid de la carpeta>": "read"}}' "$API/admin/groups/<uid del grupo>/access"
     ```
 
 === "Python"
@@ -623,7 +623,8 @@ En los ejemplos, el token de administración está en `SW_ADMIN`:
 Los **ajustes** se leen con `GET /admin/settings` (los secretos tapados con `********`; `locked`, los fijados en
 config.json o en el entorno) y se cambian con `PATCH /admin/settings` mandando solo lo que cambia, con la misma forma:
 `{"security": {"max_login_failures": 10}}`. Un valor que no vale o un ajuste fijado responde `400` con el ajuste en
-`field`; un secreto con `********` se queda como estaba. Las carpetas compartidas van por `/admin/shares`.
+`field`; un secreto con `********` se queda como estaba. Las carpetas compartidas van por `/admin/shares`, cada una por su `uid` (su `name` es su
+dirección en `/files`, y se puede cambiar).
 
 Todo lo que hay, con sus parámetros, en la referencia: [Personas](../referencia/api.md#personas),
 [Acceso](../referencia/api.md#acceso), [Seguridad](../referencia/api.md#seguridad) y

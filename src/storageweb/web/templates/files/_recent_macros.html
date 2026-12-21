@@ -27,7 +27,7 @@
      title="{{ _('Go to the folder of «%(name)s»', name=i.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Go") }}</a>
   {% endif %}
   {% call post_button(url_for('files.recent_remove'), btn='btn btn-small btn-icon', next=back,
-                      hidden={'root': i.root, 'path': i.rel}, title=_('Remove «%(name)s» from Recent', name=i.name),
+                      hidden={'root': i.key, 'path': i.rel}, title=_('Remove «%(name)s» from Recent', name=i.name),
                       aria_label=_('Remove «%(name)s» from Recent', name=i.name)) -%}
     <svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>
   {%- endcall %}

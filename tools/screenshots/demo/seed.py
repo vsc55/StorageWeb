@@ -10,7 +10,8 @@ from pathlib import Path
 from .data import (ADFS_UID, AUDIT, CLIENT, DEMO_NEWER, DIRECTORY, ENTRA_SAML_UID, ENTRA_UID, FABRIKAM_UID,
     CRED_S3_UID, CRED_UID, FAKE_ADVISORY, FAKE_LIBRARY, GOOGLE_UID, GROUPS, HOME_ANA, KB, KEYCLOAK_UID, LDAP_UID, NAS_UID,
     NOW, OIDC_ISSUER,
-    PASSWORD, SAML_EMAIL, SAML_GROUPS, SAML_IDP, SAML_NAME, SAML_ROLE_BASE, SERVER_ROOT, SHARES, TENANT, TRASH, USERS,
+    PASSWORD, SAML_EMAIL, SAML_GROUPS, SAML_IDP, SAML_NAME, SAML_ROLE_BASE, SERVER_ROOT, SHARE_UIDS, SHARES, TENANT, TRASH,
+    USERS,
     _ago, _file, _folder)
 
 
@@ -46,9 +47,10 @@ def build(base: Path, port: int) -> Path:
     for user in ("luis.martin", "elena.navarro", "carlos.diaz"):
         _file(homes / user / "Notas.txt", 3 * KB, 7)
 
-    # Sin «users» una carpeta está abierta a todos (como en config.json): las de grupos llevan users=[]. Los grupos se
-    # escriben aquí por su clave de GROUPS y se cambian por su uid al crearlos
-    share = lambda name, label, **kw: {"name": name, "label": label, "path": f"{shown}/shares/{name}", **kw}  # noqa: E731
+    # Sin «users» una carpeta está abierta a todos (como en config.json): las de grupos llevan users=[]. Los grupos y
+    # las personas se escriben aquí por su nombre y se cambian por su uid al crearlos
+    share = lambda name, label, **kw: {"uid": SHARE_UIDS[name], "name": name, "label": label,  # noqa: E731
+                                       "path": f"{shown}/shares/{name}", **kw}
     doc = {
         "app_name": "StorageWeb", "default_locale": "es",
         "network": {"public_url": "https://archivos.ejemplo.com"},
@@ -169,9 +171,13 @@ def build(base: Path, port: int) -> Path:
                     group_core.add_member(conn, group, users.get_by_id(conn, ids[member]))
                 else:  # los de Entra ID llegan con el inicio de sesión, como en la realidad
                     group_core.sync_external(conn, ids[member], source, [external])
+        user_uids = {name: users.get_by_id(conn, uid)["uid"] for name, uid in ids.items()}
         for item in entities["shares"]:
             for key in ("groups", "read_only_groups"):
                 item[key] = [group_uids.get(g, g) for g in item.get(key, [])]
+            for key in ("users", "read_only_users"):
+                if key in item:
+                    item[key] = [user_uids.get(u, u) for u in item[key]]
         entities["group_quotas"] = {group_uids[g]: mb for g, mb in entities["group_quotas"].items()}
         store.apply_entities(conn, "default", store.read_entities(conn, "default"), entities, "demo")
 
@@ -207,7 +213,7 @@ def build(base: Path, port: int) -> Path:
         mfa.enroll_begin(conn, key, ana, "StorageWeb")
 
         from storageweb.db.repositories import favorites
-        for root, rel, is_dir in (("home", "Documentos/Informes", True), ("proyectos", "Web corporativa", True),
+        for root, rel, is_dir in (("home", "Documentos/Informes", True), (SHARE_UIDS["proyectos"], "Web corporativa", True),
                                   ("home", "Plan de proyecto.md", False)):
             favorites.add(conn, ana["id"], root, rel, is_dir)
 
@@ -480,6 +486,7 @@ def _demo_recent(conn) -> None:
     for row in rows:
         user = users.get_by_username(conn, row["username"])
         root, _sep, rel = row["target"].partition(":/")
+        root = SHARE_UIDS.get(root, root)                   # guarda la clave de la carpeta: el uid de una compartida
         if user is not None and rel:
             recent.note(conn, user, root, rel, row["action"])
             conn.execute("UPDATE recent SET ts = ? WHERE user_id = ? AND root = ? AND rel = ?",

@@ -30,7 +30,7 @@ def _measure(app, username, used):
     with app.app_context():
         cfg = settings()
         user = next(u for u in home_folders.people.list_all(get_db()) if u["username"] == username)
-        root = storage.make_root(cfg, "home", username, "", storage.home_path_for(user, cfg),
+        root = storage.make_root(cfg, "home", username, "", storage.home_path_for(user, cfg), key="home",
                                  quota_mb=storage.home_quota_mb(user, cfg))
         quota._store(root, used, True)
 

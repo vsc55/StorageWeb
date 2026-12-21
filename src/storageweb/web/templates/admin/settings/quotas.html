@@ -75,7 +75,7 @@
       <h3 class="card-title">{{ _("The quota of each shared folder") }}</h3>
       <p class="muted small">{{ ngettext("%(num)s of %(total)s has one: it is set in the folder (its Settings tab).", "%(num)s of %(total)s have one: it is set in the folder (its Settings tab).", q.shares_with_quota, total=q.shares_total) }}</p>
       {% for s in cfg.storage.shares %}
-      <div class="homes-row"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-share"></use></svg><a href="{{ url_for('access.folder', name=s.name, ftab='settings') }}">{{ s.label or s.name }}</a>
+      <div class="homes-row"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-share"></use></svg><a href="{{ url_for('access.folder', uid=s.uid, ftab='settings') }}">{{ s.label or s.name }}</a>
         <span class="small muted homes-row-end">{% if s.quota_mb %}{{ (s.quota_mb * 1048576)|filesize }}{% else %}{{ _("no quota") }}{% endif %}</span></div>
       {% else %}<p class="muted small">{{ _("There are no shared folders.") }}</p>{% endfor %}
     </div>

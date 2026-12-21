@@ -65,7 +65,7 @@ def browse_location(cfg: dict, location: str, rel: str) -> dict:
     """Las carpetas de ``rel`` dentro de la ubicación ``location``."""
     if not backends.find_location(cfg, location):
         return _answer("", None, [], _("The storage location %(name)s does not exist.", name=location))
-    root = storage.make_root(cfg, "pick", location, location, "")
+    root = storage.make_root(cfg, "pick", location, location, "", key="pick")   # solo para recorrerla: nada se guarda
     return browse_root(cfg, root, rel, files=False)
 
 

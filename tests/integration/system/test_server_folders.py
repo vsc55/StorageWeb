@@ -15,7 +15,7 @@ from storageweb.db.repositories import users
 from storageweb.settings import ConfigError, server_paths
 from storageweb.settings.loader import normalize
 from storageweb.web.context import get_db, settings
-from tests.helpers import L, U, add_user, page_form, settings_form, visible, signed_in
+from tests.helpers import S, L, U, add_user, page_form, settings_form, visible, signed_in
 
 
 def test_inside_compares_the_real_path(tmp_path):
@@ -46,13 +46,13 @@ def _normalize(tmp_path, storage_cfg):
 def test_saving_checks_the_folders(tmp_path):
     base = str(tmp_path / "datos")
     cfg = _normalize(tmp_path, {"allowed_folders": [str(tmp_path / "homes"), base, base + os.sep, "  "],
-                                "shares": [{"name": "obra", "path": str(tmp_path / "datos" / "obra")}]})
+                                "shares": [{"uid": S("obra"), "name": "obra", "path": str(tmp_path / "datos" / "obra")}]})
     assert cfg["storage"]["allowed_folders"] == [str(tmp_path / "homes"), base]       # sin repetir ni vacías
     assert _normalize(tmp_path, {"allowed_folders": f"relativa\n{tmp_path / 'homes'}"})["storage"][
         "allowed_folders"] == [str(tmp_path / "relativa"), str(tmp_path / "homes")]   # respecto al config.json
     with pytest.raises(ConfigError) as exc:
         _normalize(tmp_path, {"allowed_folders": [str(tmp_path / "homes")],
-                              "shares": [{"name": "obra", "path": str(tmp_path / "fuera")}]})
+                              "shares": [{"uid": S("obra"), "name": "obra", "path": str(tmp_path / "fuera")}]})
     assert exc.value.field == "storage.shares" and "obra" in str(exc.value)
     with pytest.raises(ConfigError) as exc:
         _normalize(tmp_path, {"allowed_folders": [base]})                            # las carpetas personales
@@ -61,14 +61,14 @@ def test_saving_checks_the_folders(tmp_path):
     _normalize(tmp_path, {"allowed_folders": [base], "home_location": L("nas"),
                           "home_template": str(base) + "/homes/{username}", "home_location_template": "homes/{username}",
                           "locations": [{"uid": L("nas"), "label": "nas", "type": "smb", "server": "nas", "share": "x"}],
-                          "shares": [{"name": "obra", "location": L("nas"), "path": "/obra"}]})
+                          "shares": [{"uid": S("obra"), "name": "obra", "location": L("nas"), "path": "/obra"}]})
     with pytest.raises(ConfigError):
         _normalize(tmp_path, {"allowed_folders": ["/tmp\x00x"]})
 
 
 def test_a_folder_already_outside_does_not_open(make_app, tmp_path, home):
     (tmp_path / "fuera").mkdir()
-    app = make_app({"storage": {"shares": [{"name": "vieja", "path": str(tmp_path / "fuera"), "users": ["*"]}]}})
+    app = make_app({"storage": {"shares": [{"uid": S("vieja"), "name": "vieja", "path": str(tmp_path / "fuera"), "users": ["*"]}]}})
     add_user(app, "ana")
     with app.app_context():
         get_db().execute("UPDATE users SET home_path = ? WHERE username = 'ana'", (str(tmp_path / "fuera"),))
@@ -193,13 +193,13 @@ def test_network_paths_only_inside_an_allowed_folder(tmp_path):
     unc = r"\\nas\datos\obra"
     for path in (unc, "//nas/datos/obra"):
         with pytest.raises(ConfigError) as exc:
-            _normalize(tmp_path, {"shares": [{"name": "obra", "path": path}]})
+            _normalize(tmp_path, {"shares": [{"uid": S("obra"), "name": "obra", "path": path}]})
         assert exc.value.field == "storage.shares" and "ruta de red" in str(exc.value) and "SMB" in str(exc.value)
     with pytest.raises(ConfigError) as exc:
         normalize({"storage": {"home_template": r"\\nas\homes\{username}"}}, tmp_path / "config.json")
     assert exc.value.field == "storage.home_template"
     _normalize(tmp_path, {"allowed_folders": [str(tmp_path / "homes"), r"\\nas\datos"],
-                          "shares": [{"name": "obra", "path": unc}]})                 # dentro de una permitida
+                          "shares": [{"uid": S("obra"), "name": "obra", "path": unc}]})                 # dentro de una permitida
     # La carpeta personal propia y una que ya estaba (al abrirla)
     cfg = {"storage": {"home_location": "", "allowed_folders": []}}
     with pytest.raises(accounts.AccountError, match="ruta de red"):
@@ -207,12 +207,12 @@ def test_network_paths_only_inside_an_allowed_folder(tmp_path):
     accounts.check_home_path({"storage": {"home_location": "", "allowed_folders": [r"\\nas\homes"]}},
                              r"\\nas\homes\ana")
     root = storage.make_root({"storage": {"allowed_folders": [], "locations": []}, "data_dir": str(tmp_path)},
-                             "obra", "Obra", "", unc)
+                             "obra", "Obra", "", unc, key="obra")
     assert isinstance(root["backend"], UnavailableBackend) and "ruta de red" in root["backend"].message
 
 
 def test_without_a_list_it_offers_the_ones_in_use(make_app, tmp_path):
-    app = make_app({"storage": {"shares": [{"name": "obra", "path": str(tmp_path / "obra"), "users": ["*"]}]}})
+    app = make_app({"storage": {"shares": [{"uid": S("obra"), "name": "obra", "path": str(tmp_path / "obra"), "users": ["*"]}]}})
     (tmp_path / "obra").mkdir()
     client, _ = signed_in(app, "jefa", role="admin", csrf_url=None)
     page = client.get("/admin/storage/server").get_data(as_text=True)
@@ -231,7 +231,7 @@ def test_the_ones_outside_are_said_and_can_be_allowed(make_app, tmp_path):
     # Lo que puede quedar fuera: la carpeta personal propia de alguien, puesta antes de la lista
     (tmp_path / "fuera").mkdir()
     app = make_app({"storage": {"allowed_folders": [str(tmp_path / "data")],
-                                "shares": [{"name": "perdida", "path": str(tmp_path / "data" / "no-existe"),
+                                "shares": [{"uid": S("perdida"), "name": "perdida", "path": str(tmp_path / "data" / "no-existe"),
                                             "users": ["*"]}]}})
     add_user(app, "ana")
     with app.app_context():
@@ -282,7 +282,7 @@ def test_exploring_the_server_disk(make_app, tmp_path):
     (tmp_path / "data" / "shared" / "nota.txt").write_text("hola", encoding="utf-8")
     (tmp_path / "fuera").mkdir()
     app = make_app({"storage": {"allowed_folders": [str(tmp_path / "data")],
-                                "shares": [{"name": "obra", "path": str(tmp_path / "data" / "shared" / "obra"),
+                                "shares": [{"uid": S("obra"), "name": "obra", "path": str(tmp_path / "data" / "shared" / "obra"),
                                             "users": ["*"]}]}})
     client, _ = signed_in(app, "jefa", role="admin", csrf_url=None)
     top = client.get("/admin/storage/server?ltab=explore").get_data(as_text=True)

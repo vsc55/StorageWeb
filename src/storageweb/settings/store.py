@@ -170,8 +170,8 @@ def field_stamp(conn: Connection, profile: str, path: str):
 
 
 def entity_stamps(conn: Connection, profile: str, kind: str, key: str):
-    """Quién y cuándo de una carpeta compartida (``kind`` = ``shares``, por su nombre) o una ubicación (``locations``,
-    por su uid) guardada desde la web; ``None`` si no está en la base (config.json, entorno)."""
+    """Quién y cuándo de una carpeta compartida (``kind`` = ``shares``) o una ubicación (``locations``), por su uid,
+    guardada desde la web; ``None`` si no está en la base (config.json, entorno)."""
     return catalog.stamps(conn, profile, kind, key)
 
 
@@ -187,8 +187,8 @@ _plain = without_origin
 
 def apply_entities(conn: Connection, profile: str, current: dict, target: dict, username: str | None,
                    encode=None) -> bool:
-    """Deja las entidades del perfil como ``target`` escribiendo solo lo que cambia (por su clave: el nombre de una
-    carpeta, el uid de una ubicación; ``layers.entity_id``). Sin ``commit``.
+    """Deja las entidades del perfil como ``target`` escribiendo solo lo que cambia (por su clave, el uid de cada una:
+    ``layers.entity_id``; renombrar una carpeta es cambiarla, no borrarla y crear otra). Sin ``commit``.
     ``encode(clave, elemento)`` prepara lo que se escribe (p. ej. cifrar los secretos de una ubicación); se compara
     sin él. Devuelve si ha cambiado algo. :class:`ConfigError` si una cuota es de un grupo que no existe."""
     from ..i18n import _  # noqa: PLC0415

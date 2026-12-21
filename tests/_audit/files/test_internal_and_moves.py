@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from storageweb.web.context import get_db
-from tests.helpers import update_settings
+from tests.helpers import PU, S, update_settings
 
 
 def test_foreign_partial_upload_not_reachable(world):
@@ -67,9 +67,9 @@ def test_restore_after_share_path_change_writes_into_foreign_folder(world, tmp_p
     nueva = tmp_path / "equipo2"
     nueva.mkdir()
     update_settings(world.app, storage={"shares": [
-        {"name": "equipo", "label": "Equipo", "path": str(nueva), "users": ["ana", "luis"]},
-        {"name": "archivo", "label": "Archivo", "path": str(world.equipo), "users": ["ana"]},
-        {"name": "privada", "label": "Privada", "path": str(world.privada), "users": ["ana"]},
+        {"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(nueva), "users": [PU("ana"), PU("luis")]},
+        {"uid": S("archivo"), "name": "archivo", "label": "Archivo", "path": str(world.equipo), "users": [PU("ana")]},
+        {"uid": S("privada"), "name": "privada", "label": "Privada", "path": str(world.privada), "users": [PU("ana")]},
     ]})
     assert luis.get("/f/archivo/").status_code == 404                 # luis no tiene acceso a «archivo»
     luis.post(f"/trash/{uid}/restore", data={"_csrf": tok})

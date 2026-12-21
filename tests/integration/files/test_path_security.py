@@ -12,7 +12,7 @@ from storageweb.core import backends
 from storageweb.core.security import PathError
 
 from tests.fakes import FakeFTP, FakeS3, FakeSFTPSession, fake_webdav_client
-from tests.helpers import L, get_csrf, signed_in
+from tests.helpers import PU, S, L, get_csrf, signed_in
 
 SECRET = b"SECRETO-NO-DEBE-SALIR"
 
@@ -64,13 +64,13 @@ def world(make_app, tmp_path, monkeypatch):
             {"uid": L("webdav"), "label": "webdav", "type": "webdav", "url": "https://dav.example/dav/", "path": "srv"},
         ],
         "shares": [
-            {"name": "local", "path": str(tmp_path / "shares" / "local"), **everyone},
-            {"name": "s3", "location": L("s3"), "path": "carpeta", **everyone},
-            {"name": "sftp", "location": L("sftp"), "path": "carpeta", **everyone},
-            {"name": "ftp", "location": L("ftp"), "path": "carpeta", **everyone},
-            {"name": "webdav", "location": L("webdav"), "path": "carpeta", **everyone},
-            {"name": "lectura", "path": str(tmp_path / "shares" / "solo-lectura"), "read_only": True, **everyone},
-            {"name": "privada", "path": str(tmp_path / "shares" / "privada"), "users": ["beto"]},
+            {"uid": S("local"), "name": "local", "path": str(tmp_path / "shares" / "local"), **everyone},
+            {"uid": S("s3"), "name": "s3", "location": L("s3"), "path": "carpeta", **everyone},
+            {"uid": S("sftp"), "name": "sftp", "location": L("sftp"), "path": "carpeta", **everyone},
+            {"uid": S("ftp"), "name": "ftp", "location": L("ftp"), "path": "carpeta", **everyone},
+            {"uid": S("webdav"), "name": "webdav", "location": L("webdav"), "path": "carpeta", **everyone},
+            {"uid": S("lectura"), "name": "lectura", "path": str(tmp_path / "shares" / "solo-lectura"), "read_only": True, **everyone},
+            {"uid": S("privada"), "name": "privada", "path": str(tmp_path / "shares" / "privada"), "users": [PU("beto")]},
         ]}})
     client, token = signed_in(app, "ana")
 
@@ -285,7 +285,7 @@ def test_windows_server_option(make_app, tmp_path, monkeypatch, kind):
             "webdav": {"type": "webdav", "url": "https://dav.example/dav/", "path": "srv"}}[kind]
     backends.clear_clients()
     app = make_app({"storage": {"locations": [{"uid": L("loc"), "label": "loc", **base, "windows_server": True}],
-                                "shares": [{"name": "rem", "location": L("loc"), "path": "carpeta", "users": ["*"]}]}})
+                                "shares": [{"uid": S("rem"), "name": "rem", "location": L("loc"), "path": "carpeta", "users": ["*"]}]}})
     client, _ = signed_in(app, "ana", csrf_url=None)
     assert client.get("/download/rem/nota.txt").status_code == 200
     for name in ("nota.txt.", "nota.txt ", "nota.txt::$DATA", "CON", "nul.txt"):

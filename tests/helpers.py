@@ -59,6 +59,13 @@ def L(name: str) -> str:  # noqa: N802
     return str(uuid.uuid5(uuid.NAMESPACE_URL, f"storageweb-test-location:{name}"))
 
 
+def S(name: str) -> str:  # noqa: N802
+    """El uid de la carpeta compartida de prueba ``name`` (un UUID, siempre el mismo para ese nombre): las carpetas
+    compartidas se identifican por su uid (ADR 0024; su nombre es su dirección); las pruebas las nombran así."""
+    import uuid
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"storageweb-test-share:{name}"))
+
+
 def stored_settings(app, profile: str = "default") -> dict:
     """Los ajustes web guardados del perfil, tal cual (los secretos, cifrados si se guardaron desde la web), con las
     carpetas, ubicaciones y cuotas de grupo de sus tablas (solo si hay)."""
@@ -109,14 +116,27 @@ def deep_update(base: dict, override: dict) -> dict:
     return base
 
 
+def PU(username: str) -> str:  # noqa: N802
+    """El uid que :func:`add_user` da a la persona de prueba ``username`` (un UUID, siempre el mismo para ese nombre):
+    así una prueba la escribe en una carpeta compartida (que nombra a las personas por su uid) antes de crearla."""
+    import uuid
+    fixed = uuid.uuid5(uuid.NAMESPACE_URL, f"storageweb-test-person:{username}")
+    return str(uuid.UUID(bytes=fixed.bytes, version=4))        # con forma de v4, como los que da uids.new()
+
+
 def add_user(app, username: str, password: str | None = PASSWORD, source: str = "local",
              role: str = "user", **kw) -> int:
+    """Crea la cuenta ``username``, con el uid fijo :func:`PU` (en vez de uno aleatorio)."""
     from storageweb.db.repositories import users
     from storageweb.web.context import get_db
 
     with app.app_context():
-        return users.create(get_db(), username=username, source=source, role=role,
-                            password_hash=generate_password_hash(password) if password else None, **kw)
+        conn = get_db()
+        user_id = users.create(conn, username=username, source=source, role=role,
+                               password_hash=generate_password_hash(password) if password else None, **kw)
+        conn.execute("UPDATE users SET uid = ? WHERE id = ?", (PU(username), user_id))
+        conn.commit()
+        return user_id
 
 
 def visible(html: str) -> str:

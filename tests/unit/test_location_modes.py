@@ -28,11 +28,11 @@ def test_in_force_until_the_return_time(tmp_path):
 
 
 def test_roots_follow_the_state(tmp_path):
-    paused = storage.make_root(_cfg(tmp_path, mode="maintenance", message="x"), "d", "D", L("nas"), "docs")
+    paused = storage.make_root(_cfg(tmp_path, mode="maintenance", message="x"), "d", "D", L("nas"), "docs", key="d")
     assert isinstance(paused["backend"], backends.PausedBackend) and "mantenimiento" in paused["backend"].message
-    read_only = storage.make_root(_cfg(tmp_path, mode="read_only"), "d", "D", L("nas"), "docs", read_only=False)
+    read_only = storage.make_root(_cfg(tmp_path, mode="read_only"), "d", "D", L("nas"), "docs", read_only=False, key="d")
     assert read_only["read_only"] is True and read_only["location_mode"]["mode"] == "read_only"
-    assert not storage.make_root(_cfg(tmp_path), "d", "D", L("nas"), "docs", read_only=False)["read_only"]
+    assert not storage.make_root(_cfg(tmp_path), "d", "D", L("nas"), "docs", read_only=False, key="d")["read_only"]
 
 
 def test_return_time_in_the_zone_of_storageweb(tmp_path):

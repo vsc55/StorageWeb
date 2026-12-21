@@ -272,14 +272,13 @@ def quota_roots(conn: Connection, cfg: dict) -> list[dict]:
     """Las carpetas con cuota: las compartidas que la tienen y la personal de cada cuenta habilitada con cuota."""
     from . import people
     from . import storage  # noqa: PLC0415
-    roots = [storage.make_root(cfg, s["name"], s.get("label") or s["name"], s.get("location", ""), s["path"],
-                               quota_mb=s.get("quota_mb", 0))
-             for s in cfg["storage"]["shares"] if s.get("quota_mb")]
+    roots = [storage.share_root(cfg, s, quota_mb=s.get("quota_mb", 0)) for s in cfg["storage"]["shares"]
+             if s.get("quota_mb")]
     for user in people.list_all(conn, status="active"):
         mb = storage.home_quota_mb(user, cfg)
         if mb:
-            roots.append(storage.make_root(cfg, "home", user["username"], cfg["storage"].get("home_location", ""),
-                                           storage.home_path_for(user, cfg), quota_mb=mb))
+            roots.append(storage.make_root(cfg, storage.HOME, user["username"], cfg["storage"].get("home_location", ""),
+                                           storage.home_path_for(user, cfg), key=storage.HOME, quota_mb=mb))
     return [r for r in roots if limit_bytes(r) > 0]    # las de una ubicación que no cuenta, sin cuota
 
 

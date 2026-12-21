@@ -418,7 +418,8 @@ def _group_view(group: finder_dups.Group, facts: dict | None = None, back: str |
     for c in group.copies:
         f = (facts or {}).get((c.root["name"], c.rel)) or {}
         by = f.get("by")
-        copies.append({"root": c.root["name"], "rel": c.rel, "name": c.name, "where": c.where, "folder": c.folder,
+        copies.append({"root": c.root["name"], "key": c.root["key"], "rel": c.rel, "name": c.name, "where": c.where,
+                       "folder": c.folder,
                        "remote": bool(c.root.get("location")), "oldest": c is keep, "removable": _can_remove(c.root),
                        "mtime": storage.mtime_text(c.mtime) if c.mtime else "", "target": f"{c.root['name']}:/{c.rel}",
                        "by": by, "links": f.get("links", 0), "downloads": f.get("downloads", 0),

@@ -12,7 +12,7 @@ from storageweb.core.backends.local import LocalBackend
 from storageweb.i18n import set_locale
 from storageweb.settings import load_config
 from tests.fakes import FakeS3
-from tests.helpers import L
+from tests.helpers import S, L
 
 
 S3 = {"uid": L("bucket"), "label": "bucket", "type": "s3", "bucket": "bucket", "prefix": "", "access_key": "AK", "secret_key": "S",
@@ -25,7 +25,7 @@ def root(tmp_path):
     folder = tmp_path / "carpeta"
     folder.mkdir()
     (folder / "a.bin").write_bytes(b"x" * 1000)
-    yield {"name": "c", "label": "C", "where": f"test:{folder}", "quota_mb": 1,
+    yield {"name": "c", "key": "c", "label": "C", "where": f"test:{folder}", "quota_mb": 1,
            "backend": LocalBackend(folder, tmp_path / "staging")}, folder
     quota.clear()
     quota.configure(60)
@@ -90,8 +90,8 @@ def test_locations_that_do_not_count(tmp_path, monkeypatch):
                     encoding="utf-8")
     cfg = load_config(path)
     assert [loc["quota_exempt"] for loc in cfg["storage"]["locations"]] == [True, False]
-    assert storage.make_root(cfg, "s", "S", S3["uid"], "x", quota_mb=50)["quota_mb"] == 0
-    assert storage.make_root(cfg, "s", "S", L("otro"), "x", quota_mb=50)["quota_mb"] == 50
+    assert storage.make_root(cfg, "s", "S", S3["uid"], "x", quota_mb=50, key="s")["quota_mb"] == 0
+    assert storage.make_root(cfg, "s", "S", L("otro"), "x", quota_mb=50, key="s")["quota_mb"] == 50
     backends.clear_clients()
 
 
@@ -114,8 +114,8 @@ def test_the_task_measures_every_folder_with_a_quota(make_app, tmp_path):
     shared.mkdir()
     (shared / "a.bin").write_bytes(b"x" * (2 * 1024 * 1024))          # 2 MB de una cuota de 1: por encima
     app = make_app({"storage": {"home_quota_mb": 0, "shares": [
-        {"name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"], "groups": [], "quota_mb": 1},
-        {"name": "libre", "label": "Libre", "path": str(tmp_path / "libre"), "users": ["*"], "groups": []}]}})
+        {"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"], "groups": [], "quota_mb": 1},
+        {"uid": S("libre"), "name": "libre", "label": "Libre", "path": str(tmp_path / "libre"), "users": ["*"], "groups": []}]}})
     ana = add_user(app, "ana")
     add_user(app, "luis")                                               # sin cuota: no se mide
     quota.clear()

@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 
 from storageweb.web.context import get_db, runtime, settings
-from tests.helpers import L, page_form, signed_in, stored_settings
+from tests.helpers import S, L, page_form, signed_in, stored_settings
 from tests.sso_helpers import ENTRA_ID, ENTRA_KEY, entra_auth, entra_cfg, entra_item
 
 
@@ -25,7 +25,7 @@ def locked_app(monkeypatch, tmp_path):
     path.write_text(json.dumps({
         "data_dir": "data", "session": {"cookie_secure": False}, "server": {"behind_proxy": False},
         "app_name": "Del fichero",
-        "storage": {"shares": [{"name": "fija", "label": "Fija", "path": str(tmp_path / "fija"), "users": ["*"]}]},
+        "storage": {"shares": [{"uid": S("fija"), "name": "fija", "label": "Fija", "path": str(tmp_path / "fija"), "users": ["*"]}]},
     }), encoding="utf-8")
     app = create_app(str(path))
     with app.app_context():  # los tests comprueban textos en español
@@ -85,9 +85,9 @@ def test_shares_from_config_are_read_only_and_others_can_be_added(locked_app, tm
     client, token = _admin(locked_app)
     html = client.get("/admin/access/folders").get_data(as_text=True)
     assert "Nueva carpeta compartida</a>" in html and "config.json</span>" in html
-    html = client.get("/admin/access/folders/fija").get_data(as_text=True)
+    html = client.get(f"/admin/access/folders/{S('fija')}").get_data(as_text=True)
     assert '<fieldset class="plain-fieldset" disabled>' in html and "está definida en config.json" in html
-    resp = client.post("/admin/access/folders/fija/delete", data={"_csrf": token}, follow_redirects=True)
+    resp = client.post(f"/admin/access/folders/{S('fija')}/delete", data={"_csrf": token}, follow_redirects=True)
     assert "no se puede cambiar desde la web" in resp.get_data(as_text=True)
     form = {"_csrf": token, "name": "web", "label": "De la web", "location": "", "path": str(tmp_path / "web"),
             "entry_kind": ["all"], "entry_ref": ["*"], "entry_level": ["write"]}

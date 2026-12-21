@@ -9,7 +9,7 @@ from storageweb import patterns
 from storageweb.core import audit, uploads
 from storageweb.core.files import page as files_page
 from storageweb.web.context import get_db, settings
-from tests.helpers import add_user, get_user, last_audit, last_detail, visible
+from tests.helpers import S, add_user, get_user, last_audit, last_detail, visible
 
 URL = "/admin/settings/files"
 JSON = {"Accept": "application/json"}
@@ -111,8 +111,8 @@ def test_shared_folders_say_how_they_are(make_app, tmp_path):
     here = tmp_path / "proyectos"
     here.mkdir()
     app = make_app({"storage": {"create_shares": False, "shares": [
-        {"name": "proyectos", "label": "Proyectos", "path": str(here), "users": ["*"]},
-        {"name": "facturas", "label": "Facturas", "path": str(tmp_path / "no-esta"), "users": ["*"]}]}})
+        {"uid": S("proyectos"), "name": "proyectos", "label": "Proyectos", "path": str(here), "users": ["*"]},
+        {"uid": S("facturas"), "name": "facturas", "label": "Facturas", "path": str(tmp_path / "no-esta"), "users": ["*"]}]}})
     with app.app_context():
         states = {s["name"]: s["state"] for s in files_page.shares(settings())}
     assert states == {"proyectos": "exists", "facturas": "missing"}

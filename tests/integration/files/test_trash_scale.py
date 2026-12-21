@@ -17,7 +17,7 @@ from storageweb.core.trash import checking as trash_checking
 from storageweb.core.trash import limits as trash_limits
 from storageweb.db.repositories import trash as repo
 from storageweb.web.context import get_db, settings
-from tests.helpers import last_audit, update_settings, visible
+from tests.helpers import S, last_audit, update_settings, visible
 
 ROWS = re.compile(r'class="trash-row" data-uid="[0-9a-f]+" data-name="([^"]+)"')
 
@@ -447,7 +447,7 @@ def test_others_deletions_in_a_share_are_not_shown_as_a_percent(make_app, tmp_pa
     from tests.helpers import signed_in
     (tmp_path / "compartida").mkdir()
     app = make_app({"permissions": {"user": {"trash": True}}, "trash": {"max_mb": 1},
-                    "storage": {"shares": [{"name": "equipo", "label": "Equipo", "path": str(tmp_path / "compartida"),
+                    "storage": {"shares": [{"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(tmp_path / "compartida"),
                                             "users": ["*"]}]}})
     client, token = signed_in(app, "ana")
     (tmp_path / "compartida" / "a.txt").write_text("a")
@@ -455,7 +455,7 @@ def test_others_deletions_in_a_share_are_not_shown_as_a_percent(make_app, tmp_pa
     with app.app_context():
         ana = get_db().execute("SELECT * FROM users WHERE username = 'ana'").fetchone()
         mine = trash.folders(get_db(), settings(), ana)
-    assert [(f["key"], f["percent"]) for f in mine] == [("equipo", None)]
+    assert [(f["key"], f["percent"]) for f in mine] == [(S("equipo"), None)]
     admin, _t = signed_in(app, "root", role="admin")
     with app.app_context():
         root = get_db().execute("SELECT * FROM users WHERE username = 'root'").fetchone()

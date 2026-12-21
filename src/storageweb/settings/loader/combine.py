@@ -55,8 +55,9 @@ def _split_entities(overrides: dict | None) -> tuple[dict | None, dict]:
 
 
 def _combine_entities(cfg: dict, file_cfg: dict, env_cfg: dict | None, web: dict) -> None:
-    """Las de config.json o del entorno (de solo lectura, con su ``origin``) y después las de la web; si un nombre
-    está en las dos, manda la de config.json."""
+    """Las de config.json o del entorno (de solo lectura, con su ``origin``) y después las de la web; si una clave
+    (su uid) está en las dos, manda la de config.json. Una carpeta compartida de la web con el nombre (la dirección) de
+    una de config.json también se queda fuera: dos no pueden tener la misma dirección."""
     storage = cfg["storage"]
     for key in ("shares", "locations"):
         origin = "env" if (env_cfg or {}).get("storage", {}).get(key) is not None else "file"
@@ -65,8 +66,11 @@ def _combine_entities(cfg: dict, file_cfg: dict, env_cfg: dict | None, web: dict
             raise ConfigError(_("storage.%(key)s must be a list", key=key), f"storage.{key}")
         config_items = [{**item, "origin": origin} if isinstance(item, dict) else item for item in items]
         names = {entity_id(key, i).lower() for i in config_items if isinstance(i, dict)}
+        addresses = {str(i.get("name", "")).strip().lower() for i in config_items
+                     if key == "shares" and isinstance(i, dict)}
         web_items = [{**item, "origin": "web"} for item in web.get(key, []) if isinstance(item, dict)
-                     and entity_id(key, item).lower() not in names]
+                     and entity_id(key, item).lower() not in names
+                     and not (key == "shares" and str(item.get("name", "")).strip().lower() in addresses)]
         storage[key] = config_items + web_items
     config_quotas = storage.get("group_quotas") or {}
     if not isinstance(config_quotas, dict):

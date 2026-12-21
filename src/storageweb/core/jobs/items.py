@@ -66,7 +66,7 @@ def run(job: Job, database: str, cfg: dict, src: dict | None, items: list[str], 
             if job.action in TRASH_ACTIONS:
                 user, reason = _trash_allowed(conn, cfg, job)
             else:
-                user, reason = _still_allowed(conn, cfg, job, src["name"], dst["name"] if dst else None)
+                user, reason = _still_allowed(conn, cfg, job, src["key"], dst["key"] if dst else None)
             if user is None:
                 job.state, job.reason = STOPPED, reason
                 break

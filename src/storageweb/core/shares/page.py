@@ -108,8 +108,8 @@ def people_inside(conn: Connection, cfg: dict) -> int:
     shares = cfg["storage"]["shares"]
     count = 0
     for user in people.list_all(conn, status="active"):
-        name, groups = user["username"].lower(), storage.effective_groups(user)
-        if any(storage.share_access(s, name, groups) != "none" for s in shares):
+        groups = storage.effective_groups(user)
+        if any(storage.share_access(s, user["uid"], groups) != "none" for s in shares):
             count += 1
     return count
 

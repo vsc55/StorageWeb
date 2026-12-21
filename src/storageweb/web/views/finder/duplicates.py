@@ -108,6 +108,6 @@ def search_duplicates_resolve():
     from ....core import favorites  # noqa: PLC0415
     view = _group_view(group, _facts_of([group]))
     for c in view["copies"]:
-        c["favorites"] = favorites.count_at(get_db(), g.user, c["root"], c["rel"])
+        c["favorites"] = favorites.count_at(get_db(), g.user, c["key"], c["rel"])
     return render_template("files/_dedupe_modal.html", group=view,
                            shortcut_ok=bool(cfg.get("network", {}).get("public_url")))

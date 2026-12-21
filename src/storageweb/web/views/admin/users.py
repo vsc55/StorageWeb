@@ -11,7 +11,7 @@ from ....core.permissions import default_role
 from ....core import groups as group_core
 from ....core.permissions import ADMIN, PERMISSION_LABELS, permissions_for, role_label
 from ....core import people as people_core
-from ....core import quota
+from ....core import quota, storage
 from ....providers import local
 from ....core.storage import available_roots, explain_access, home_quota_mb
 from ....core import audit
@@ -171,7 +171,7 @@ def _user_detail(user) -> dict:
             "access": explain_access(user, cfg, labels) if user["enabled"] else [],
             "activity": audit.for_user(get_db(), user["uid"], 8),
             "favorites": favorites.for_admin(get_db(), user, cfg),
-            "favorite_roots": [(r["name"], r["label"]) for r in available_roots(user, cfg)],
+            "favorite_roots": [(r["key"], r["label"]) for r in available_roots(user, cfg)],
             "mfa": mfa.status(get_db(), user), "mfa_applies": mfa.applies(user),
             "mfa_required": mfa.required(cfg, user),
             "role_permissions": [PERMISSION_LABELS[p] for p in PERMISSIONS if p in perms]}
@@ -462,7 +462,7 @@ def user_favorite_add(user_uid: str):
     except favorites.FavoriteError as exc:
         flash(exc.message, "error")
     else:
-        audit_event("favorite_added_by_admin", user["username"], f"{added['root']}:/{added['rel']}")
+        audit_event("favorite_added_by_admin", user["username"], storage.target_of(settings(), added["root"], added['rel']))
         flash(_("Favorite added."), "info")
     return _favorites_back(user_uid)
 
@@ -472,8 +472,8 @@ def user_favorite_add(user_uid: str):
 def user_favorite_remove(user_uid: str):
     user = user_or_404(user_uid)
     root, rel = request.form.get("root", ""), request.form.get("rel", "")
-    favorites.remove(get_db(), user, root, rel)
-    audit_event("favorite_removed_by_admin", user["username"], f"{root}:/{rel}")
+    favorites.remove(get_db(), user, root, rel)              # ``root``: su clave (home o el uid de la compartida)
+    audit_event("favorite_removed_by_admin", user["username"], storage.target_of(settings(), root, rel))
     return _favorites_back(user_uid)
 
 

@@ -20,8 +20,7 @@ _locations: dict[str, dict] = {}   # uid → {"type", "up", "at", "error"}
 
 
 def share_roots(cfg: dict) -> list[dict]:
-    return [storage.make_root(cfg, s["name"], s["label"], s.get("location", ""), s["path"],
-                              quota_mb=s.get("quota_mb", 0)) for s in cfg["storage"]["shares"]]
+    return [storage.share_root(cfg, s, quota_mb=s.get("quota_mb", 0)) for s in cfg["storage"]["shares"]]
 
 
 def refresh(cfg: dict, run=None) -> dict:

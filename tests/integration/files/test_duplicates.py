@@ -11,7 +11,7 @@ import pytest
 
 from storageweb.core import backends
 from tests.fakes import FakeSMB
-from tests.helpers import L, last_audit, signed_in, update_settings, visible
+from tests.helpers import S, L, last_audit, signed_in, update_settings, visible
 
 BIG = b"contenido repetido " * 200            # 3,8 KB: igual en tres sitios
 OTHER = b"x" * len(BIG)                      # el mismo tamaño que BIG, distinto: solo comparte tamaño
@@ -21,7 +21,7 @@ OTHER = b"x" * len(BIG)                      # el mismo tamaño que BIG, distint
 def setup(make_app, tmp_path):
     shared = tmp_path / "equipo"
     shared.mkdir()
-    app = make_app({"storage": {"shares": [{"name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}],
+    app = make_app({"storage": {"shares": [{"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}],
                                 "search_engine": "index", "search_hash_min_mb": 0},
                     "permissions": {"user": {"trash": True}}})
     client, token = signed_in(app, "ana")
@@ -141,7 +141,7 @@ def test_a_read_only_copy_is_never_removed(make_app, tmp_path):
     shared = tmp_path / "archivo"
     shared.mkdir()
     (shared / "a.bin").write_bytes(BIG)
-    app = make_app({"storage": {"shares": [{"name": "archivo", "label": "Archivo", "path": str(shared), "users": ["*"],
+    app = make_app({"storage": {"shares": [{"uid": S("archivo"), "name": "archivo", "label": "Archivo", "path": str(shared), "users": ["*"],
                                             "read_only_users": ["*"]}],
                                 "search_engine": "index", "search_hash_min_mb": 0}})
     client, token = signed_in(app, "ana")

@@ -16,17 +16,14 @@ from flask import (Blueprint, abort, current_app, flash, g, redirect, render_tem
 
 from ... import providers
 from ...core import accounts, ipban, mfa
-from ...core import shares as share_core
 from ...core import audit
 from ...core import sessions
 from ...core import people
 from ...i18n import _
 from ...providers import SSOError
-from ...settings import runtime_view
 from ..context import external_url, get_db, login_limiter, settings, throttle_action, throttle_message
 from ..guards import client_ip, end_session, safe_next, start_session, to_login
 from . import mfa as mfa_views
-from .settings.common import save_partial
 
 bp = Blueprint("auth", __name__)
 
@@ -225,8 +222,7 @@ def sso_callback(method: str):
         flash(_("The sign-in session expired. Try again."), "error")
         return to_login()
     try:
-        user, identity = accounts.complete_sso(get_db(), cfg, m.key, pending["flow"], request.values.to_dict(), ip=ip,
-                                               on_rename=rename_in_shares)
+        user, identity = accounts.complete_sso(get_db(), cfg, m.key, pending["flow"], request.values.to_dict(), ip=ip)
     except SSOError as exc:
         current_app.logger.warning("SSO error: %s", exc)
         audit.log(get_db(), "login_failed", ip=ip, detail=f"{m.key}:{exc.code}")
@@ -271,18 +267,6 @@ def sso_metadata(method: str):
     if xml is None:
         abort(404)
     return current_app.response_class(xml, mimetype="application/samlmetadata+xml")
-
-
-def rename_in_shares(old: str, new: str) -> None:
-    """Una cuenta cambió de nombre al entrar (UPN nuevo): las carpetas compartidas que la nombraban pasan al
-    nombre nuevo. Si esa lista está fijada en config.json no se puede: queda en la auditoría para hacerlo a mano."""
-    renamed = share_core.rename_user(runtime_view(settings())["storage"]["shares"], old, new)
-    if renamed is None:
-        return
-    _draft, error = save_partial(lambda: {"storage": {"shares": renamed}}, strict=True, actor="system")
-    if error:
-        current_app.logger.warning("Shared folders still name %s: %s", old, error)
-        audit.log(get_db(), "user_rename_failed", username=new, detail=f"shares: {error}"[:200])
 
 
 @bp.route("/auth/<method>/frontchannel-logout")

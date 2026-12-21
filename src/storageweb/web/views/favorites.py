@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from flask import abort, g, jsonify, redirect, request, url_for
 
-from ...core import backends, favorites
+from ...core import backends, favorites, storage
 from ...core.security import PathError
-from ..context import get_db
+from ..context import get_db, settings
 from ..forms import next_url
 from ..guards import login_required, require_unblocked, wants_json
 from .files import _audit, _rel, _root, _stat, bp
@@ -26,8 +26,9 @@ def favorite_toggle():
             rel = backends.clean_rel(request.form.get("path", ""))
         except PathError:
             abort(404)
-        favorites.remove(get_db(), g.user, request.form.get("root", ""), rel)
-        _audit("favorite_removed", {"name": request.form.get("root", "")}, rel, "list")
+        key = request.form.get("root", "")          # la clave del favorito (home o el uid de la compartida)
+        favorites.remove(get_db(), g.user, key, rel)
+        _audit("favorite_removed", {"name": storage.address_of(settings(), key)}, rel, "list")
         if wants_json():
             return jsonify(favorite=False)
         return redirect(next_url(url_for("files.index")))
@@ -38,7 +39,7 @@ def favorite_toggle():
         abort(404)
     if entry is not None and not entry.is_dir:
         require_unblocked(r, rel)              # en cuarentena (Integridad): ni a favoritos (quitarlo, por la X, sí)
-    on = favorites.toggle(get_db(), g.user, r["name"], rel, True if not rel else entry.is_dir)
+    on = favorites.toggle(get_db(), g.user, r["key"], rel, True if not rel else entry.is_dir)
     _audit("favorite_added" if on else "favorite_removed", r, rel)
     if wants_json():
         return jsonify(favorite=on)

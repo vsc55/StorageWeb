@@ -59,11 +59,17 @@ FIELDS: dict[str, Field] = {
     "storage.shares": Field(
         doc="Lista de carpetas compartidas (ver los campos de cada elemento abajo). Las de config.json o del "
             "entorno se ven en la web de solo lectura, junto a las creadas desde la web (que se guardan en su propia "
-            "tabla); si un nombre está en los dos sitios, manda config.json.",
+            "tabla); si un `uid` o un `name` está en los dos sitios, manda config.json.",
         label=_l("Shared folders"),
         page="folders"),
+    "storage.shares[].uid": Field(
+        doc=("Su identidad: un UUID (por ejemplo `3f2b6c1e-8a4d-4c2b-9e1f-0a7d5c3b2e19`), único. Es lo que guarda todo "
+             "lo que la nombra (favoritos, recientes, enlaces, papelera…), así que nunca cambia; la web le da uno "
+             "aleatorio al crearla."),
+        page="folders"),
     "storage.shares[].name": Field(
-        doc="Identificador en la URL (`/f/<name>/`): letras, números, `_` y `-`. `home` está reservado.",
+        doc=("Su dirección (`/f/<name>/`, WebDAV, la API): letras, números, `_` y `-`, única. `home` está reservado. "
+             "Se puede cambiar sin romper nada guardado; solo cambia la dirección."),
         page="folders"),
     "storage.shares[].label": Field(doc="Nombre visible. Por defecto, `name`.", page="folders"),
     "storage.shares[].location": Field(
@@ -83,9 +89,12 @@ FIELDS: dict[str, Field] = {
     "storage.shares[].read_only": Field(
         doc="Solo lectura: únicamente se permite descargar, también a los administradores.",
         page="folders"),
-    "storage.shares[].users": Field(doc='Usuarios con acceso; `["*"]` = todos.', page="folders"),
+    "storage.shares[].users": Field(
+        doc=('Personas con acceso: el uid de cada una (el de su ficha en *Personas → Usuarios*), nunca su nombre; '
+             '`["*"]` = todas.'),
+        page="folders"),
     "storage.shares[].read_only_users": Field(
-        doc=("Usuarios de `users` que solo pueden leer; `\"*\"` = todos los que entran por `[\"*\"]`. Quien entra "
+        doc=("Personas de `users` (su uid) que solo pueden leer; `\"*\"` = todas las que entran por `[\"*\"]`. Quien entra "
          "también por un grupo con escritura puede escribir."),
         page="folders"),
     "storage.shares[].groups": Field(

@@ -10,7 +10,7 @@ import pytest
 from storageweb.db.repositories import audit
 from storageweb.web.context import get_db
 
-from tests.helpers import PASSWORD, add_user, signed_in, api_token, basic_auth
+from tests.helpers import S, PASSWORD, add_user, signed_in, api_token, basic_auth
 
 PROPFIND = b'<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:allprop/></d:propfind>'
 
@@ -21,8 +21,8 @@ def dav(make_app, tmp_path):
     shared.mkdir()
     (shared / "leeme.txt").write_bytes(b"compartido")
     app = make_app({"storage": {"shares": [
-        {"name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]},
-        {"name": "lectura", "path": str(tmp_path / "ro"), "users": ["*"], "read_only": True},
+        {"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]},
+        {"uid": S("lectura"), "name": "lectura", "path": str(tmp_path / "ro"), "users": ["*"], "read_only": True},
     ], "create_shares": True}})
     add_user(app, "ana")
     client = app.test_client()
@@ -152,7 +152,7 @@ def test_listing_and_files(dav):
 def test_permissions(make_app, tmp_path):
     app = make_app({"permissions": {"user": {"upload": True, "download": True, "mkdir": True, "rename": False,
                                              "delete": False}},
-                    "storage": {"shares": [{"name": "lectura", "path": str(tmp_path / "ro"), "users": ["*"],
+                    "storage": {"shares": [{"uid": S("lectura"), "name": "lectura", "path": str(tmp_path / "ro"), "users": ["*"],
                                             "read_only": True}], "create_shares": True}})
     add_user(app, "ana")
     client = app.test_client()

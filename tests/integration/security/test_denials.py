@@ -9,7 +9,7 @@ from storageweb.core import uploads as uploads_core
 from storageweb.db.repositories import uploads as uploads_repo, users
 from storageweb.web import downloads
 from storageweb.web.context import get_db
-from tests.helpers import (PASSWORD, add_user, api_token, basic_auth, last_audit, signed_in, store_settings,
+from tests.helpers import (S, PASSWORD, add_user, api_token, basic_auth, last_audit, signed_in, store_settings,
                            stored_settings, update_settings)
 
 REASON = "X-StorageWeb-Reason"
@@ -22,8 +22,8 @@ def app(make_app, tmp_path):
     shared.mkdir()
     (shared / "grande.bin").write_bytes(b"x" * BIG)
     return make_app({"storage": {"create_shares": True, "max_file_size_mb": 1, "shares": [
-        {"name": "equipo", "label": "Equipo", "path": str(shared), "users": [], "groups": []},   # el grupo IT, con _team
-        {"name": "lectura", "path": str(tmp_path / "ro"), "users": ["*"], "read_only": True}]}})
+        {"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(shared), "users": [], "groups": []},   # el grupo IT, con _team
+        {"uid": S("lectura"), "name": "lectura", "path": str(tmp_path / "ro"), "users": ["*"], "read_only": True}]}})
 
 
 def _team(app, username="ana") -> int:

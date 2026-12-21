@@ -11,7 +11,7 @@ import pytest
 from storageweb.db.repositories import users
 from storageweb.providers.entraid import msal, oauth2
 from storageweb.web.context import get_db
-from tests.helpers import U, add_user, audit_actions, get_csrf, get_user, signed_in
+from tests.helpers import S, U, add_user, audit_actions, get_csrf, get_user, signed_in
 from tests.sso_helpers import CLIENT_ID, ENTRA_KEY, TENANT, entra_auth, entra_cfg, finish_login, sso_login, start_login
 
 
@@ -173,7 +173,7 @@ def test_allowed_groups_and_roles(entra_app, token_endpoint):
 def test_group_based_share(make_app, token_endpoint, tmp_path):
     (tmp_path / "fin").mkdir()
     app = make_app({"auth": entra_auth(**entra_cfg()), "storage": {"shares": [
-        {"name": "finanzas", "path": str(tmp_path / "fin"), "users": [], "groups": ["grp-fin"]}]}})
+        {"uid": S("finanzas"), "name": "finanzas", "path": str(tmp_path / "fin"), "users": [], "groups": ["grp-fin"]}]}})
     client = app.test_client()
     sso_login(client, token_endpoint, groups=["GRP-FIN"])
     assert client.get("/f/finanzas/").status_code == 200

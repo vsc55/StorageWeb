@@ -8,7 +8,7 @@ import pytest
 
 from storageweb.core import files as files_core
 
-from tests.helpers import add_user, get_csrf, login, update_settings, U, G, signed_in, api_token, basic_auth
+from tests.helpers import S, add_user, get_csrf, login, update_settings, U, G, signed_in, api_token, basic_auth
 
 
 @pytest.fixture
@@ -19,8 +19,8 @@ def setup(make_app, tmp_path):
         d.mkdir()
     (ro / "manual.pdf").write_bytes(b"pdf")
     app = make_app({"storage": {"shares": [
-        {"name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]},
-        {"name": "lectura", "label": "Lectura", "path": str(ro), "users": ["*"], "read_only": True},
+        {"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]},
+        {"uid": S("lectura"), "name": "lectura", "label": "Lectura", "path": str(ro), "users": ["*"], "read_only": True},
     ], "hidden": ["*.tmp"]}})
     client, token = signed_in(app, "ana")
     home = tmp_path / "data" / "homes" / "ana"
@@ -224,7 +224,7 @@ def quota_app(make_app, tmp_path):
     shared.mkdir()
     (shared / "grande.bin").write_bytes(b"x" * (3 * 1024 * 1024))       # 3 MB de una cuota de 2: superada
     app = make_app({"storage": {"home_quota_mb": 10, "shares": [
-        {"name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"], "quota_mb": 2}]}})
+        {"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"], "quota_mb": 2}]}})
     add_user(app, "ana")
     add_user(app, "root", role="admin")
     client = app.test_client()
@@ -307,7 +307,7 @@ def test_quota_of_a_shared_folder_in_its_page(quota_app):
     app, _client, _token, _home = quota_app
     admin = app.test_client()
     login(admin, "root")
-    html = admin.get("/admin/access/folders/equipo").get_data(as_text=True)
+    html = admin.get(f"/admin/access/folders/{S('equipo')}").get_data(as_text=True)
     assert 'name="quota_mb" min="0" value="2"' in html and "Cuota superada" in html and "3.0 MB" in html.replace(",", ".")
     with app.app_context():
         assert settings()["storage"]["shares"][0]["quota_mb"] == 2

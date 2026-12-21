@@ -225,14 +225,15 @@ components:
     Share:
       type: object
       properties:
-        name: {type: string}
+        uid: {type: string, description: "Quién es: no cambia nunca (un UUID)"}
+        name: {type: string, description: "Su dirección (`/f/<name>/`, WebDAV, `/api/v1/files/<name>/…`); se puede cambiar"}
         label: {type: string}
         location: {type: string, description: "El uid de su ubicación; vacío = el disco del servidor"}
         path: {type: string}
         read_only: {type: boolean}
         trash: {type: boolean}
         quota_mb: {type: integer}
-        access: {type: array, items: {type: object}, description: "`{kind: all|user|group, ref, level: write|read}`"}
+        access: {type: array, items: {type: object}, description: "`{kind: all|user|group, ref, level: write|read}`; `ref` de una persona o un grupo, su uid"}
         origin: {type: string, enum: [web, file, env]}
         locked: {type: boolean, description: "De config.json o del entorno: no se cambia por la API"}
     Session:
@@ -1691,8 +1692,8 @@ paths:
       x-scope: admin
       summary: El acceso de un grupo a las carpetas compartidas
       description: |
-        Como la matriz de accesos: `{"shares": {"contabilidad": "read", "proyectos": "none"}}` (`none`, `read` o
-        `write`); las carpetas que no se nombran no cambian. Una carpeta de config.json no se cambia aquí (`409`,
+        Como la matriz de accesos: `{"shares": {"<uid de la carpeta>": "read", "<otro uid>": "none"}}` (`none`,
+        `read` o `write`); las carpetas que no se nombran no cambian. Una carpeta de config.json no se cambia aquí (`409`,
         `locked`).
       requestBody:
         required: true
@@ -1861,7 +1862,8 @@ paths:
       description: |
         Una carpeta del disco del servidor (`path` absoluto, dentro de las carpetas permitidas) o de una ubicación
         (`location` + `path` relativo a ella). `access`: quién entra, `[{kind: all|user|group, ref, level:
-        write|read}]` (vacío = nadie salvo los administradores). Se valida como en la web: `400` con `field`.
+        write|read}]` (`ref` de una persona o un grupo, su uid; vacío = nadie salvo los administradores). Su `uid`, el
+        que se mande o uno nuevo. Se valida como en la web: `400` con `field`.
       requestBody:
         required: true
         content:
@@ -1870,7 +1872,8 @@ paths:
               type: object
               required: [name, path]
               properties:
-                name: {type: string, description: El nombre en las rutas}
+                uid: {type: string, description: "Opcional: un UUID; sin él, uno nuevo"}
+                name: {type: string, description: "Su dirección en las rutas"}
                 label: {type: string}
                 location: {type: string, description: "El uid de una ubicación (*Sistema → Almacenamiento*); vacío = el disco del servidor"}
                 path: {type: string}
@@ -1885,11 +1888,11 @@ paths:
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
-        "409": {description: Ya hay una con ese nombre}
+        "409": {description: Ya hay una con ese nombre o ese uid}
 
-  /api/v1/admin/shares/{name}:
+  /api/v1/admin/shares/{uid}:
     parameters:
-      - {name: name, in: path, required: true, schema: {type: string}, description: El nombre de la carpeta compartida}
+      - {name: uid, in: path, required: true, schema: {type: string}, description: "El `uid` de la carpeta compartida"}
     get:
       operationId: adminSharesGet
       tags: [Acceso]
@@ -1907,7 +1910,7 @@ paths:
       tags: [Acceso]
       x-scope: admin
       summary: Cambiar una carpeta compartida
-      description: "Lo que se mande (los mismos campos que al crearla; `name` la renombra). `access`, si va, sustituye la lista entera. Las de config.json, no (`409`)."
+      description: "Lo que se mande (los mismos campos que al crearla; `name` cambia su dirección, el `uid` no cambia). `access`, si va, sustituye la lista entera. Las de config.json, no (`409`)."
       requestBody:
         required: true
         content:

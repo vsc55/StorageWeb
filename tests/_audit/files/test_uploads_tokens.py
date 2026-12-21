@@ -6,6 +6,7 @@ import io
 import pytest
 
 from storageweb.web.context import get_db
+from tests.helpers import PU, S
 
 
 def _start(world, user="ana", root="home", path="", name="grande.bin", size=10):
@@ -43,7 +44,7 @@ def test_upload_rechecks_access_on_each_chunk(world):
     upload_id = _start(world, "luis", root="equipo", name="mitad.bin", size=4)
     from tests.helpers import update_settings
     update_settings(world.app, storage={"shares": [
-        {"name": "equipo", "label": "Equipo", "path": str(world.equipo), "users": ["ana"]}]})
+        {"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(world.equipo), "users": [PU("ana")]}]})
     luis, tok = world.client("luis")
     assert luis.put(f"/api/uploads/{upload_id}?offset=0", data=b"abcd",
                     headers={"X-CSRF-Token": tok}).status_code == 404

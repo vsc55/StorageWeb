@@ -32,7 +32,7 @@
   <div class="share-row is-head" aria-hidden="true"><span>{{ _("Folder and where it is") }}</span><span>{{ _("Who enters") }}</span><span>{{ _("Space") }}</span><span>{{ _("Last activity") }}</span><span></span></div>
   {% for r in rows %}
   {% set s = r.share %}
-  <a class="share-row{% if r.state == 'bad' %} is-bad{% endif %}" role="listitem" id="share-{{ s.name }}" href="{{ url_for('access.folder', name=s.name) }}">
+  <a class="share-row{% if r.state == 'bad' %} is-bad{% endif %}" role="listitem" id="share-{{ s.uid }}" href="{{ url_for('access.folder', uid=s.uid) }}">
     <span class="share-main">
       <span class="share-name"><span class="tab-state {{ r.dot }}" aria-hidden="true"></span><strong>{{ s.label or s.name }}</strong>
         <span class="muted small">/f/{{ s.name }}</span>{% if s.origin in ('file', 'env') %} {{ origin_badge(s.origin) }}{% endif %}

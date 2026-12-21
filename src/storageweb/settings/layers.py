@@ -50,9 +50,9 @@ def diff_overrides(base: dict, new: dict, path: tuple = ()) -> dict:
 CONFIG_ORIGINS = ("file", "env")    # elementos (carpetas, ubicaciones) de config.json o del entorno: no se editan
 
 
-# La clave de cada elemento de las entidades de ``storage``: una carpeta compartida, su nombre; una ubicación, su
-# uid (un UUID, también en config.json: nunca un nombre escrito a mano)
-ENTITY_ID = {"shares": "name", "locations": "uid"}
+# La clave de cada elemento de las entidades de ``storage``: su uid (un UUID, también en config.json: nunca un nombre
+# escrito a mano). El ``name`` de una carpeta compartida es solo su dirección (/f/<name>/): se puede cambiar (ADR 0024)
+ENTITY_ID = {"shares": "uid", "locations": "uid"}
 
 
 def entity_id(key: str, item: dict) -> str:

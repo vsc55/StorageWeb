@@ -56,7 +56,7 @@ def enabled_for(cfg: dict, root: dict) -> bool:
     opts = section(cfg)
     if not opts.get("enabled", True):
         return False
-    return bool(opts.get("home", True)) if root["name"] == HOME else bool(root.get("trash", True))
+    return bool(opts.get("home", True)) if root["key"] == HOME else bool(root.get("trash", True))
 
 
 def counts_quota(cfg: dict) -> bool:

@@ -111,7 +111,7 @@ def _cheap_limit(conn: Connection, cfg: dict, place) -> int:
             owner = people.get_by_id(conn, place["owner_id"]) if place["owner_id"] else None
             quota_mb = storage.home_quota_mb(owner, cfg) if owner is not None else 0
         else:
-            share = next((s for s in cfg["storage"]["shares"] if s["name"] == place["root"]), None)
+            share = next((s for s in cfg["storage"]["shares"] if s["uid"] == place["root"]), None)
             quota_mb = int(share.get("quota_mb") or 0) if share else 0
         if quota_mb:
             limits.append(quota_mb * MB * percent // 100)

@@ -11,7 +11,7 @@
   <div class="page-head">
     <div>
       <div class="title-row">{{ back_link(back, _("Back")) }}<h1>{{ link['rel'].split('/')[-1] if link['rel'] else link['root'] }}</h1></div>
-      <p class="muted small"><span class="mono">{{ link['root'] }}:/{{ link['rel'] }}</span> · {{ link_kind(link['mode'], link['password_hash']) }}
+      <p class="muted small"><span class="mono">{{ where }}</span> · {{ link_kind(link['mode'], link['password_hash']) }}
         · {{ _("shared by %(name)s", name=link['owner']) }} · {{ _("created %(when)s", when=link['created_at']|datetime) }}
         {% if state != 'deleted' %}· {{ _("expires %(when)s", when=link['expires_at']|datetime) if link['expires_at'] else _("never expires") }}{% endif %}</p>
     </div>

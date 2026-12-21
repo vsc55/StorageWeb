@@ -53,7 +53,7 @@ def create():
     detail = ", ".join(filter(None, [link["mode"], f"{days}d" if days else None,
                                      "password" if link["password_hash"] else None,
                                      f"max={link['max_downloads']}" if link["max_downloads"] else None]))
-    audit_event("link_created", f"{link['root']}:/{link['rel']}", detail)
+    audit_event("link_created", storage.target_of(settings(), link["root"], link['rel']), detail)
     _record(link, "created", detail=f"{g.user['username']}: {detail}")
     return jsonify(url=external_url("links.public", token=token), uid=link["uid"], mode=link["mode"],
                    expires=format_datetime(link["expires_at"]) if link["expires_at"] else "",
@@ -68,7 +68,7 @@ def revoke(uid: str):
                         user_agent=request.user_agent.string)
     if link is None:
         abort(404)
-    audit_event("link_revoked", f"{link['root']}:/{link['rel']}", f"owner={link['owner']}")
+    audit_event("link_revoked", storage.target_of(settings(), link["root"], link['rel']), f"owner={link['owner']}")
     if wants_json():
         return jsonify(message=_("Link removed: it no longer works."))
     flash(_("Link removed: it no longer works."), "info")
@@ -78,7 +78,7 @@ def revoke(uid: str):
 @bp.route("/links/at")
 @login_required
 def at():
-    """Los enlaces activos de un archivo o carpeta (``?root=&path=``): la ventana que abre la columna «Compartido» del
+    """Los enlaces activos de un archivo o carpeta (``?root=<clave de su raíz>&path=``): la ventana que abre la columna «Compartido» del
     explorador (static/js/files/link-list.js), con su dirección para quien lo creó y cambiar o quitar los suyos (o
     cualquiera, un administrador)."""
     cfg = settings()
@@ -89,7 +89,7 @@ def at():
     if admin and request.args.get("owner"):
         owner = people.get_by_uid(db, request.args["owner"]) or abort(404)
     try:
-        root = storage.find_root(owner, cfg, request.args.get("root", ""))
+        root = storage.root_by_key(owner, cfg, request.args.get("root", ""))    # su clave: la de lo guardado
         rel = backends.clean_rel(request.args.get("path", ""))
     except (storage.RootNotFound, PathError):
         abort(404)
@@ -228,7 +228,7 @@ def edit(uid: str):
                                      "password" if form.get("password") else
                                      ("no-password" if form.get("clear_password") == "1" else None),
                                      f"max={link['max_downloads']}" if link["max_downloads"] else None])) or None
-    audit_event("link_changed", f"{link['root']}:/{link['rel']}", detail)
+    audit_event("link_changed", storage.target_of(settings(), link["root"], link['rel']), detail)
     _record(link, "changed", detail=f"{g.user['username']}: {detail or ''}".strip())
     return jsonify(message=_("Link changed."))
 

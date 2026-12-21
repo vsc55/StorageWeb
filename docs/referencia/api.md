@@ -143,9 +143,9 @@ La especificación completa está en [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1
 | [El rol de las cuentas nuevas](#adminRolesDefault) | `PUT /api/v1/admin/roles/default` | administración | — |
 | [Las carpetas compartidas](#adminSharesList) | `GET /api/v1/admin/shares` | administración | — |
 | [Crear una carpeta compartida](#adminSharesCreate) | `POST /api/v1/admin/shares` | administración | — |
-| [Una carpeta compartida](#adminSharesGet) | `GET /api/v1/admin/shares/{name}` | administración | — |
-| [Cambiar una carpeta compartida](#adminSharesUpdate) | `PATCH /api/v1/admin/shares/{name}` | administración | — |
-| [Dejar de compartir una carpeta](#adminSharesDelete) | `DELETE /api/v1/admin/shares/{name}` | administración | — |
+| [Una carpeta compartida](#adminSharesGet) | `GET /api/v1/admin/shares/{uid}` | administración | — |
+| [Cambiar una carpeta compartida](#adminSharesUpdate) | `PATCH /api/v1/admin/shares/{uid}` | administración | — |
+| [Dejar de compartir una carpeta](#adminSharesDelete) | `DELETE /api/v1/admin/shares/{uid}` | administración | — |
 | [Los enlaces para compartir de todos](#adminLinksList) | `GET /api/v1/admin/links` | administración | — |
 | [Un enlace de quien sea](#adminLinksGet) | `GET /api/v1/admin/links/{uid}` | administración | — |
 | [Dejar de compartir el enlace de otra persona](#adminLinksRevoke) | `DELETE /api/v1/admin/links/{uid}` | administración | — |
@@ -1393,8 +1393,8 @@ Administración: roles, carpetas compartidas y quién entra en ellas, y los enla
 
 `PUT /api/v1/admin/groups/{uid}/access`
 
-Como la matriz de accesos: `{"shares": {"contabilidad": "read", "proyectos": "none"}}` (`none`, `read` o
-`write`); las carpetas que no se nombran no cambian. Una carpeta de config.json no se cambia aquí (`409`,
+Como la matriz de accesos: `{"shares": {"<uid de la carpeta>": "read", "<otro uid>": "none"}}` (`none`,
+`read` o `write`); las carpetas que no se nombran no cambian. Una carpeta de config.json no se cambia aquí (`409`,
 `locked`).
 
 Token: **administración**
@@ -1565,7 +1565,8 @@ Token: **administración**
 
 Una carpeta del disco del servidor (`path` absoluto, dentro de las carpetas permitidas) o de una ubicación
 (`location` + `path` relativo a ella). `access`: quién entra, `[{kind: all|user|group, ref, level:
-write|read}]` (vacío = nadie salvo los administradores). Se valida como en la web: `400` con `field`.
+write|read}]` (`ref` de una persona o un grupo, su uid; vacío = nadie salvo los administradores). Su `uid`, el
+que se mande o uno nuevo. Se valida como en la web: `400` con `field`.
 
 Token: **administración**
 
@@ -1573,7 +1574,8 @@ Cuerpo (`application/json`):
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `name` * | string | El nombre en las rutas |
+| `uid` | string | Opcional: un UUID; sin él, uno nuevo |
+| `name` * | string | Su dirección en las rutas |
 | `label` | string |  |
 | `location` | string | El uid de una ubicación (*Sistema → Almacenamiento*); vacío = el disco del servidor |
 | `path` * | string |  |
@@ -1584,15 +1586,15 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `201` | La carpeta — `name`, `label`, `location`, `path`, `read_only`, `trash`, `quota_mb`, `access`, `origin`, `locked` |
+| `201` | La carpeta — `uid`, `name`, `label`, `location`, `path`, `read_only`, `trash`, `quota_mb`, `access`, `origin`, `locked` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `409` | Ya hay una con ese nombre |
+| `409` | Ya hay una con ese nombre o ese uid |
 
 ### Una carpeta compartida {#adminSharesGet}
 
-`GET /api/v1/admin/shares/{name}`
+`GET /api/v1/admin/shares/{uid}`
 
 
 
@@ -1600,32 +1602,32 @@ Token: **administración**
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `name` * | ruta | El nombre de la carpeta compartida |
+| `uid` * | ruta | El `uid` de la carpeta compartida |
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | La carpeta — `name`, `label`, `location`, `path`, `read_only`, `trash`, `quota_mb`, `access`, `origin`, `locked` |
+| `200` | La carpeta — `uid`, `name`, `label`, `location`, `path`, `read_only`, `trash`, `quota_mb`, `access`, `origin`, `locked` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
 
 ### Cambiar una carpeta compartida {#adminSharesUpdate}
 
-`PATCH /api/v1/admin/shares/{name}`
+`PATCH /api/v1/admin/shares/{uid}`
 
-Lo que se mande (los mismos campos que al crearla; `name` la renombra). `access`, si va, sustituye la lista entera. Las de config.json, no (`409`).
+Lo que se mande (los mismos campos que al crearla; `name` cambia su dirección, el `uid` no cambia). `access`, si va, sustituye la lista entera. Las de config.json, no (`409`).
 
 Token: **administración**
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `name` * | ruta | El nombre de la carpeta compartida |
+| `uid` * | ruta | El `uid` de la carpeta compartida |
 
 Cuerpo (`application/json`): datos binarios.
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | La carpeta, cambiada — `name`, `label`, `location`, `path`, `read_only`, `trash`, `quota_mb`, `access`, `origin`, `locked` |
+| `200` | La carpeta, cambiada — `uid`, `name`, `label`, `location`, `path`, `read_only`, `trash`, `quota_mb`, `access`, `origin`, `locked` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
@@ -1634,7 +1636,7 @@ Cuerpo (`application/json`): datos binarios.
 
 ### Dejar de compartir una carpeta {#adminSharesDelete}
 
-`DELETE /api/v1/admin/shares/{name}`
+`DELETE /api/v1/admin/shares/{uid}`
 
 Sus archivos se quedan en el servidor. Las de config.json, no (`409`).
 
@@ -1642,7 +1644,7 @@ Token: **administración**
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `name` * | ruta | El nombre de la carpeta compartida |
+| `uid` * | ruta | El `uid` de la carpeta compartida |
 
 | Respuesta | Descripción |
 |---|---|

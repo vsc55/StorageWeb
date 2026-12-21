@@ -4,7 +4,7 @@ from __future__ import annotations
 from storageweb.core import accounts
 from storageweb.db.repositories import users as users_repo
 from storageweb.web.context import get_db
-from tests.helpers import add_user, update_settings
+from tests.helpers import PU, S, add_user, update_settings
 
 
 def test_info_new_account_with_old_name_inherits_home(world):
@@ -26,8 +26,8 @@ def test_info_read_only_user_still_writes_when_share_open_to_all(world):
     """``share_access``: se escribe si ALGUNA vía lo permite. Con la compartida abierta a todos («*», escritura),
     poner además a luis en ``read_only_users`` no le quita la escritura (documentado en CLAUDE.md/ADR 0011)."""
     update_settings(world.app, storage={"shares": [
-        {"name": "equipo", "label": "Equipo", "path": str(world.equipo), "users": ["*", "luis"],
-         "read_only_users": ["luis"]}]})
+        {"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(world.equipo), "users": ["*", PU("luis")],
+         "read_only_users": [PU("luis")]}]})
     luis, tok = world.client("luis")
     roots = {r["name"]: r for r in luis.get("/roots").get_json()["roots"]}
     assert roots["equipo"]["read_only"] is False

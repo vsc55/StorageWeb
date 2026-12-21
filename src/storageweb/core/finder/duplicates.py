@@ -184,8 +184,8 @@ def groups(conn: Connection, cfg: dict, roots: list[dict], *, query: Query | Non
         if same_folder:
             per_root: dict[str, int] = {}
             for c in copies:
-                per_root[c.root["name"]] = per_root.get(c.root["name"], 0) + 1
-            copies = [c for c in copies if per_root[c.root["name"]] > 1]
+                per_root[c.root["key"]] = per_root.get(c.root["key"], 0) + 1
+            copies = [c for c in copies if per_root[c.root["key"]] > 1]
             if len(copies) < 2:
                 continue
             group = Group(group.kind, group.hash, group.size, copies)
@@ -221,7 +221,7 @@ def summary(found: list[Group]) -> dict:
         for copy in group.copies:
             if copy is keep:
                 continue
-            item = per_root.setdefault(copy.root["name"], [copy.place_label, 0])
+            item = per_root.setdefault(copy.root["key"], [copy.place_label, 0])
             item[1] += group.size
     top = max(per_root.values(), key=lambda v: v[1]) if per_root else None
     return {"groups": len(found), "copies": sum(len(g.copies) for g in found), "extra": sum(g.extra for g in found),

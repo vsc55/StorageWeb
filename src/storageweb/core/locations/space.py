@@ -88,14 +88,15 @@ def ours(conn: Connection, cfg: dict, loc: dict, seconds: float = OURS_SECONDS) 
     for share in cfg["storage"]["shares"]:
         if share.get("location") != name:
             continue
-        root = storage.make_root(cfg, share["name"], share.get("label") or share["name"], name, share["path"])
+        root = storage.share_root(cfg, share)
         used, complete = _size(root, deadline)
-        folders.append({"kind": "share", "name": share["name"], "label": share.get("label") or share["name"],
+        folders.append({"kind": "share", "uid": share["uid"], "label": share.get("label") or share["name"],
                         "used": used, "complete": complete, "quota_mb": int(share.get("quota_mb") or 0)})
     if cfg["storage"].get("home_location") == name:
         used, complete, count = 0, True, 0
         for user in people.list_all(conn, status="active"):
-            root = storage.make_root(cfg, storage.HOME, user["username"], name, storage.home_path_for(user, cfg))
+            root = storage.make_root(cfg, storage.HOME, user["username"], name, storage.home_path_for(user, cfg),
+                                     key=storage.HOME)
             size, done = _size(root, deadline)
             used, complete, count = used + size, complete and done, count + 1
         folders.append({"kind": "home", "label": str(_("Personal folders")), "used": used, "complete": complete,

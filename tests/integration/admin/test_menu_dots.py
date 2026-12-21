@@ -6,7 +6,7 @@ import re
 
 from storageweb.core import ipban, maintenance
 from storageweb.web.context import get_db, settings
-from tests.helpers import signed_in
+from tests.helpers import S, signed_in
 
 
 def _dots(html: str) -> dict[str, str]:
@@ -39,7 +39,7 @@ def test_settings_that_turn_a_page_amber_mark_it(make_app):
 
 def test_a_missing_share_marks_every_page_that_shows_it(make_app, tmp_path):
     app = make_app({"storage": {"allowed_folders": [str(tmp_path)],
-                                "shares": [{"name": "obra", "path": str(tmp_path / "no-esta"), "users": ["*"]}]}})
+                                "shares": [{"uid": S("obra"), "name": "obra", "path": str(tmp_path / "no-esta"), "users": ["*"]}]}})
     client, _ = signed_in(app, "root", role="admin", csrf_url=None)
     system = _dots(client.get("/admin/settings/general").get_data(as_text=True))
     access = _dots(client.get("/admin/settings/quotas").get_data(as_text=True))
