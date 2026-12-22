@@ -63,7 +63,7 @@ def world(make_app, tmp_path):
     shared = tmp_path / "comun"
     shared.mkdir()
     (shared / "doc.txt").write_text("compartido")
-    update_settings(app, storage={"shares": [{"uid": S("comun"), "name": "comun", "path": str(shared), "groups": ["*"]}]})
+    update_settings(app, storage={"shares": [{"uid": S("comun"), "address": "comun", "path": str(shared), "groups": ["*"]}]})
     add_user(app, "root", role="admin")
     luis_id = add_user(app, "luis")
     add_user(app, "ana")

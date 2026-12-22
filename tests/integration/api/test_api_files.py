@@ -16,8 +16,8 @@ def api(make_app, tmp_path):
     shared.mkdir()
     (shared / "informe.txt").write_bytes(b"0123456789")
     app = make_app({"storage": {"shares": [
-        {"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]},
-        {"uid": S("lectura"), "name": "lectura", "path": str(tmp_path / "ro"), "users": ["*"], "read_only": True}],
+        {"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]},
+        {"uid": S("lectura"), "address": "lectura", "path": str(tmp_path / "ro"), "users": ["*"], "read_only": True}],
         "create_shares": True},
         "permissions": {"user": {"upload": True, "download": True, "mkdir": True, "rename": True, "delete": True,
                                  "trash": True}}})
@@ -34,8 +34,8 @@ def api(make_app, tmp_path):
 def test_list_roots_and_folders(api):
     call, _read, _tmp = api
     roots = call("GET", "/roots").get_json()["roots"]
-    assert {r["name"] for r in roots} == {"home", "equipo", "lectura"}
-    assert next(r for r in roots if r["name"] == "lectura")["read_only"] is True
+    assert {r["address"] for r in roots} == {"home", "equipo", "lectura"}
+    assert next(r for r in roots if r["address"] == "lectura")["read_only"] is True
     listing = call("GET", "/f/equipo/").get_json()
     assert listing["root"] == "equipo" and listing["path"] == "" and "upload" in listing["permissions"]
     entry = listing["entries"][0]

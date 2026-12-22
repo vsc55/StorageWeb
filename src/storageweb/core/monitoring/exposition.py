@@ -49,7 +49,7 @@ def snapshot(conn: Connection, cfg: dict, boot: dict) -> list[metrics.Family]:
     limit = F("storageweb_folder_quota_bytes", "gauge", "Quota of each shared folder (0 = none).")
     free = F("storageweb_folder_free_bytes", "gauge", "Free space where each shared folder is stored, when known.")
     for root in share_roots(cfg):
-        labels = {"folder": root["name"]}
+        labels = {"folder": root["address"]}
         limit.samples.append((labels, quota.limit_bytes(root)))
         hit = quota.peek(root)
         if hit is not None:

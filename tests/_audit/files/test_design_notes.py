@@ -26,8 +26,8 @@ def test_info_read_only_user_still_writes_when_share_open_to_all(world):
     """``share_access``: se escribe si ALGUNA vía lo permite. Con la compartida abierta a todos («*», escritura),
     poner además a luis en ``read_only_users`` no le quita la escritura (documentado en CLAUDE.md/ADR 0011)."""
     update_settings(world.app, storage={"shares": [
-        {"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(world.equipo), "users": ["*", PU("luis")],
+        {"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(world.equipo), "users": ["*", PU("luis")],
          "read_only_users": [PU("luis")]}]})
     luis, tok = world.client("luis")
-    roots = {r["name"]: r for r in luis.get("/roots").get_json()["roots"]}
+    roots = {r["address"]: r for r in luis.get("/roots").get_json()["roots"]}
     assert roots["equipo"]["read_only"] is False

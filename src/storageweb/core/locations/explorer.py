@@ -62,7 +62,7 @@ def map_of(conn: Connection, cfg: dict, loc: dict) -> Map:
     from .. import people as people_core
     from .. import storage  # noqa: PLC0415
     name = loc["uid"]
-    claims = [Claim(_clean(s["path"]), "share", s.get("label") or s["name"], s["uid"])
+    claims = [Claim(_clean(s["path"]), "share", s.get("label") or s["address"], s["uid"])
               for s in cfg["storage"]["shares"] if s.get("location") == name]
     maint = cfg.get("maintenance") or {}
     if maint.get("offsite_location") == name:

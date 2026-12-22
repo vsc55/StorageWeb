@@ -13,5 +13,5 @@ from .common import bp
 
 @bp.route("/roots")
 def roots():
-    return {"roots": [{"name": r["name"], "label": str(r["label"]), "read_only": bool(r["read_only"]),
+    return {"roots": [{"address": r["address"], "label": str(r["label"]), "read_only": bool(r["read_only"]),
                        "permissions": sorted(root_perms(r))} for r in storage.available_roots(g.user, settings())]}

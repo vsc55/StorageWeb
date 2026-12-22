@@ -140,7 +140,7 @@ def drive(make_app, tmp_path):
     shared = tmp_path / "equipo"
     shared.mkdir()
     (shared / "a.txt").write_bytes(b"hola")
-    app = make_app({"storage": {"shares": [{"uid": S("equipo"), "name": "equipo", "path": str(shared), "users": ["*"]}]}})
+    app = make_app({"storage": {"shares": [{"uid": S("equipo"), "address": "equipo", "path": str(shared), "users": ["*"]}]}})
     add_user(app, "ana")
     return app, basic_auth("ana", api_token(app, "ana"))
 

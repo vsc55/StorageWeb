@@ -24,7 +24,7 @@ def app(make_app, tmp_path):
     shared.mkdir()
     (shared / "a.bin").write_bytes(b"x" * 1000)
     yield make_app({"metrics": {"enabled": True},
-                    "storage": {"shares": [{"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"],
+                    "storage": {"shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"],
                                             "quota_mb": 5}]}})
     metrics.clear()
     monitoring.reset()

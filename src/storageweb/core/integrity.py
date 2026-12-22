@@ -99,7 +99,7 @@ def excluded(cfg: dict, root: dict, rel: str) -> bool:
     if not rules or not rel:
         return False
     hidden = patterns.matcher(rules)
-    return any(hidden(path, False) for path in {rel, f"{root['name']}/{rel}", f"{root.get('label') or ''}/{rel}"})
+    return any(hidden(path, False) for path in {rel, f"{root['address']}/{rel}", f"{root.get('label') or ''}/{rel}"})
 
 
 def bucket(ts: float | str | datetime | None = None) -> str:
@@ -132,13 +132,13 @@ def record_outside(conn: Connection, cfg: dict, place: str, root: dict, rel: str
     abierto; lo que desapareció, no (ya no hay nada que bloquear)."""
     count_activity(conn, place, what, changed)
     now = now_iso()
-    target = f"{root['name']}:/{rel}"
+    target = f"{root['address']}:/{rel}"
     family = ("removed",) if what == "removed" else ("modified", "created")
     existing = next((row for kind in family if (row := repo.open_for(conn, place, rel, kind)) is not None), None)
     if existing is not None:
         repo.update_after(conn, existing["id"], now, _iso(changed), after or {})
         return
-    repo.add_event(conn, what, place, root["key"], root.get("label") or root["name"], rel, now, _iso(changed),
+    repo.add_event(conn, what, place, root["key"], root.get("label") or root["address"], rel, now, _iso(changed),
                    before, after)
     audit.log(conn, "integrity_changed", target, username="system", detail=_change_detail(what, before, after))
     _note_blocked(conn, cfg, target, what)
@@ -221,11 +221,11 @@ def put_in_review(conn: Connection, cfg: dict, place: str, root: dict, folder: s
     for f in files:
         if f["rel"] in taken or f["rel"] not in rels:
             continue
-        repo.add_event(conn, "review", place, root["key"], root.get("label") or root["name"], f["rel"], now, None,
+        repo.add_event(conn, "review", place, root["key"], root.get("label") or root["address"], f["rel"], now, None,
                        {"size": f["size"], "mtime": f["mtime"], "hash": f["hash"] if f["hash_kind"] == "sha256" else "",
                         "at": f["verified_at"]}, None, detail=by)
         added += 1
-    target = f"{root['name']}:/{folder}" if folder else f"{root['name']}:/"
+    target = f"{root['address']}:/{folder}" if folder else f"{root['address']}:/"
     audit.log(conn, "integrity_review", target, username=by, ip=ip, detail=f"files={added}")
     return added
 
@@ -258,11 +258,11 @@ def record_mismatch(conn: Connection, cfg: dict, place: str, root: dict, rel: st
     count_activity(conn, place, "mismatch")
     if repo.open_for(conn, place, rel, "mismatch") is not None:
         return
-    repo.add_event(conn, "mismatch", place, root["key"], root.get("label") or root["name"], rel, now_iso(),
+    repo.add_event(conn, "mismatch", place, root["key"], root.get("label") or root["address"], rel, now_iso(),
                    _iso(after.get("mtime")), before, after)
-    audit.log(conn, "integrity_mismatch", f"{root['name']}:/{rel}", username="system",
+    audit.log(conn, "integrity_mismatch", f"{root['address']}:/{rel}", username="system",
               detail=f"sha256_before={before.get('hash') or '?'} sha256_after={after.get('hash') or '?'}")
-    _note_blocked(conn, cfg, f"{root['name']}:/{rel}", "mismatch")
+    _note_blocked(conn, cfg, f"{root['address']}:/{rel}", "mismatch")
 
 
 def check_mass(conn: Connection, cfg: dict, roots: dict[str, dict], changed: dict[str, list[dict]]) -> list[int]:
@@ -317,9 +317,9 @@ def check_mass(conn: Connection, cfg: dict, roots: dict[str, dict], changed: dic
         exts = Counter(i["ext"] for i in items if i["what"] == "created" and i.get("ext"))
         detail = json.dumps({"from": best_from, "to": best_to, "exts": dict(exts.most_common(5)),
                              "sample": [i["rel"] for i in items[:20]], "counts": dict(all_totals)}, ensure_ascii=False)
-        event_id = repo.add_event(conn, "mass", place, root["key"], root.get("label") or root["name"], "",
+        event_id = repo.add_event(conn, "mass", place, root["key"], root.get("label") or root["address"], "",
                                   now_iso(), best_from, count=best, detail=detail)
-        audit.log(conn, "integrity_mass_change", f"{root['name']}:/", username="system",
+        audit.log(conn, "integrity_mass_change", f"{root['address']}:/", username="system",
                   detail=f"{best} files {best_from}..{best_to}")
         out.append(event_id)
     return out
@@ -424,7 +424,7 @@ def refuse(conn: Connection, cfg: dict, user, root: dict, rel: str, folder: bool
     place = _place(root)
     if repo.blocked_at(conn, place, [rel]) or (folder and repo.blocked_under(conn, place, rel)):
         if attempt:
-            note_refused(conn, f"{root['name']}:/{rel}", user["username"] if user else None, attempt, ip)
+            note_refused(conn, f"{root['address']}:/{rel}", user["username"] if user else None, attempt, ip)
         raise Blocked(rel.rsplit("/", 1)[-1])
 
 

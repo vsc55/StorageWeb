@@ -17,7 +17,7 @@ SHARE = "equipo"
 def app(make_app, tmp_path):
     (tmp_path / "compartida").mkdir()
     return make_app({"permissions": {"user": {"trash": True, "edit": True}},
-                     "storage": {"shares": [{"uid": S(SHARE), "name": SHARE, "label": "Equipo", "path": str(tmp_path / "compartida"),
+                     "storage": {"shares": [{"uid": S(SHARE), "address": SHARE, "label": "Equipo", "path": str(tmp_path / "compartida"),
                                              "users": ["*"]}]}})
 
 

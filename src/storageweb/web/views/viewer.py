@@ -57,10 +57,10 @@ def _md_link(root: dict, rel: str):
             return None
         kind = preview.kind_of(target, settings()["preview"])
         if kind is None:
-            return url_for("files.download", root=root["name"], sub=target)
+            return url_for("files.download", root=root["address"], sub=target)
         anchor = f"#{markdown.HEADING_PREFIX}{markdown.slug(unquote(parts.fragment))}" \
             if parts.fragment and kind == "markdown" else ""
-        return url_for("files.view", root=root["name"], sub=target) + anchor
+        return url_for("files.view", root=root["address"], sub=target) + anchor
     return link
 
 
@@ -73,7 +73,7 @@ def _md_image(root: dict, rel: str):
         target = preview.resolve(rel, url)
         if target is None or not preview.is_image(target) or storage.is_hidden(settings(), target):
             return None
-        return url_for("files.download", root=root["name"], sub=target)
+        return url_for("files.download", root=root["address"], sub=target)
     return image
 
 
@@ -160,7 +160,7 @@ def view(root, sub):
             mtime=storage.mtime_text(entry.mtime),
             content=None, source=False, lines=[], html=None, toc=[], diagrams=0, lang="", lang_label="",
             highlight_md=False, previous=previous, following=following, window=None, can_edit=False,
-            inline_url=url_for("files.inline", root=r["name"], sub=rel), back=back, stay=stay)
+            inline_url=url_for("files.inline", root=r["address"], sub=rel), back=back, stay=stay)
     source = kind != "markdown" or request.args.get("source") == "1"
     content = _read_text(r, rel, entry, options["max_mb"] * 1024 * 1024)
     window = None
@@ -195,7 +195,7 @@ def view(root, sub):
             try:
                 rendered = markdown.render(content.text, link=_md_link(r, rel), image=_md_image(r, rel))
             except Exception:  # noqa: BLE001 — un documento raro no puede romper el visor: se ve su código
-                current_app.logger.exception("Could not render %s:/%s as Markdown", r["name"], rel)
+                current_app.logger.exception("Could not render %s:/%s as Markdown", r["address"], rel)
                 source = True
     parent = backends.parent_rel(rel)
     previous, following = _neighbours(r, rel, options) if not back else (None, None)

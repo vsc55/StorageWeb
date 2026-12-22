@@ -522,7 +522,7 @@ def list_round(conn: Connection, cfg: dict, roots: dict[str, dict], deadline: fl
             if time.monotonic() >= deadline or run.cancel:
                 break
             root = roots[row["place"]]
-            run.step(current=f"{root.get('label') or root['name']}{' / ' + row['rel'] if row['rel'] else ''}")
+            run.step(current=f"{root.get('label') or root['address']}{' / ' + row['rel'] if row['rel'] else ''}")
             c, r, m = _list_folder(conn, cfg, root, row["place"], row["rel"], text_indexed(cfg, root))
             done.add((row["place"], row["rel"]))
             listed, changed, removed, moved = listed + 1, changed + c, removed + r, moved + m

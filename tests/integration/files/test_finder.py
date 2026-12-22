@@ -15,7 +15,7 @@ from tests.helpers import S, signed_in, update_settings, visible
 def setup(make_app, tmp_path):
     shared = tmp_path / "equipo"
     shared.mkdir()
-    app = make_app({"storage": {"shares": [{"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}],
+    app = make_app({"storage": {"shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}],
                                 "hidden": ["*.tmp"]},
                     "permissions": {"user": {"trash": True}}})
     client, token = signed_in(app, "ana")

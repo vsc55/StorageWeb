@@ -45,8 +45,8 @@ def test_service_steps_use_the_virtual_account_unless_localsystem():
 def test_grants_cover_python_data_homes_and_local_shares(tmp_path):
     cfg = {"data_dir": str(tmp_path / "data"),
            "storage": {"home_location": "", "home_template": str(tmp_path / "homes" / "{username}"),
-                       "shares": [{"uid": S("equipo"), "name": "equipo", "path": str(tmp_path / "equipo")},
-                                  {"uid": S("nube"), "name": "nube", "location": "s3", "path": "equipo"}]}}
+                       "shares": [{"uid": S("equipo"), "address": "equipo", "path": str(tmp_path / "equipo")},
+                                  {"uid": S("nube"), "address": "nube", "location": "s3", "path": "equipo"}]}}
     python = tmp_path / "py" / "python.exe"
     got = service.grants(cfg, tmp_path / "config.json", python, [str(tmp_path / "venv"), str(tmp_path / "venv")])
     assert got == [(python.parent, "RX"), (tmp_path / "venv", "RX"), (tmp_path / "config.json", "R"),

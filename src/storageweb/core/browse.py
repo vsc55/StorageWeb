@@ -28,7 +28,7 @@ def facts(conn, user, root: dict, rels) -> dict[str, dict]:
     objetivo (``home:/…``) para todos: ahí, solo cuenta lo de su dueño."""
     rels = list(rels)
     mine = storage.home_owner(user, root["key"]) is not None
-    targets = {f"{root['name']}:/{rel}": rel for rel in rels}
+    targets = {f"{root['address']}:/{rel}": rel for rel in rels}
     owner_uid = user["uid"] if mine else None
     out = {rel: {"added": None, "edited": None, "by": None, "downloads": 0, "links": 0, "opened": None} for rel in rels}
     for row in audit.last_on_targets(conn, targets, AUTHOR_ACTIONS, owner_uid):

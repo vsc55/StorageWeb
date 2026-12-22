@@ -103,6 +103,6 @@ def delete_item(conn: Connection, cfg: dict, user, root: dict, raw: str, ip: str
         raise TrashError(f"{name}: {exc.message}") from exc
     except OSError as exc:
         raise TrashError(f"{name}: {backends.error_text(exc)}") from exc
-    audit.log(conn, "delete", f"{root['name']}:/{rel}", username=user["username"], ip=ip,
+    audit.log(conn, "delete", f"{root['address']}:/{rel}", username=user["username"], ip=ip,
               detail="trash" if to_trash else ("forever" if forever else None))
     return to_trash

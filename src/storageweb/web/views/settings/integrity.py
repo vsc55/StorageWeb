@@ -298,7 +298,7 @@ def _watch(conn, cfg: dict, stats: dict, counts: dict, open_total: int, cycle_da
         "last_mass": (_("the last one, %(time)s ago in «%(name)s»", time=duration_since(got["last_mass"]),
                         name=got["last_mass_label"]) if got["last_mass"] else ""),
         # El nombre visible de cada carpeta compartida (en la auditoría va su nombre interno)
-        "latest": _latest(conn, {s["name"]: s.get("label") or s["name"] for s in cfg["storage"].get("shares") or []}),
+        "latest": _latest(conn, {s["address"]: s.get("label") or s["address"] for s in cfg["storage"].get("shares") or []}),
     }
 
 
@@ -334,7 +334,7 @@ def _evolution(days: int, roots: dict[str, dict]) -> dict:
     places = []
     for place, counts in per_place.items():
         root = roots.get(place)
-        places.append({"label": (root.get("label") or root["name"]) if root else place.split("|", 1)[-1],
+        places.append({"label": (root.get("label") or root["address"]) if root else place.split("|", 1)[-1],
                        **{w: counts.get(w, 0) for w in (*integrity.WHATS, "verified", "mismatch")}})
     places.sort(key=lambda p: -(p["modified"] + p["created"] + p["removed"]))
     totals = {w: sum(per_day[d][w] for d in day_keys) for w in (*integrity.WHATS, "verified", "mismatch")}
@@ -419,7 +419,7 @@ def _places(roots: dict[str, dict]) -> list[dict]:
     for place, root in roots.items():
         owner = owners.get(root["label"]) if root["key"] == storage.HOME else None
         label = _("Personal folder of %(name)s", name=root["label"]) if owner is not None else (
-            root.get("label") or root["name"])
+            root.get("label") or root["address"])
         out.append({"place": place, "root": root["key"], "label": label,        # «root»: su clave (el filtro)
                     "browse": url_for("admin.browse", scope="root", user=(owner or g.user)["uid"])})
     return sorted(out, key=lambda p: (p["root"] == storage.HOME, p["label"].casefold()))

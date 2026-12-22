@@ -51,7 +51,7 @@ def _app(make_app, locs=None, creds=None, **storage):
 
 
 def test_a_location_enters_with_its_saved_credential(make_app, smb):
-    app = _app(make_app, shares=[{"uid": S("docs"), "name": "docs", "label": "Docs", "location": L("nas"), "path": "docs"}])
+    app = _app(make_app, shares=[{"uid": S("docs"), "address": "docs", "label": "Docs", "location": L("nas"), "path": "docs"}])
     with app.app_context():
         loc = settings()["storage"]["locations"][0]
     assert loc["credential"] == C and loc["username"] == "" and loc["password"] == ""   # no se copia en la ubicación

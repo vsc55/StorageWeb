@@ -123,14 +123,14 @@ def transfer_item(conn, cfg: dict, user, src_root: dict, raw: str, dst_root: dic
         def replaced(old: str) -> None:
             from ..trash import deleting  # noqa: PLC0415 (la papelera importa este módulo)
             deleting.discard(conn, cfg, dst_root, old, user)
-            audit.log(conn, "delete", f"{dst_root['name']}:/{old}", username=user["username"], ip=ip,
+            audit.log(conn, "delete", f"{dst_root['address']}:/{old}", username=user["username"], ip=ip,
                       detail=f"replaced:{action}")
         new_rel = transfer(cfg, src_root, rel, dst_root, dst_dir, move=move, on_conflict=on_conflict,
                            replaced=replaced)
         if new_rel is None:
             return None
     except quota.QuotaExceeded as exc:
-        audit.log(conn, "quota_exceeded", f"{dst_root['name']}:/{backends.join_rel(dst_dir, name)}",
+        audit.log(conn, "quota_exceeded", f"{dst_root['address']}:/{backends.join_rel(dst_dir, name)}",
                   username=user["username"], ip=ip, detail=f"{action}:{size}")
         raise FilesError(f"{name}: {exc.message}") from exc
     except (PathError, FileNotFoundError) as exc:
@@ -147,11 +147,11 @@ def transfer_item(conn, cfg: dict, user, src_root: dict, raw: str, dst_root: dic
         if move:
             quota.record(src_root, -size)
     if move:                               # «move»: donde estaba, y a dónde fue en el detalle
-        audit.log(conn, "move", f"{src_root['name']}:/{rel}", username=user["username"], ip=ip,
-                  detail=f"{dst_root['name']}:/{new_rel}")
+        audit.log(conn, "move", f"{src_root['address']}:/{rel}", username=user["username"], ip=ip,
+                  detail=f"{dst_root['address']}:/{new_rel}")
     else:                                  # «copy»: el archivo nuevo, y de dónde viene en el detalle
-        audit.log(conn, "copy", f"{dst_root['name']}:/{new_rel}", username=user["username"], ip=ip,
-                  detail=f"{src_root['name']}:/{rel}")
+        audit.log(conn, "copy", f"{dst_root['address']}:/{new_rel}", username=user["username"], ip=ip,
+                  detail=f"{src_root['address']}:/{rel}")
         if note_recent and not dst_root["backend"].is_dir(new_rel):        # (una carpeta copiada, no)
             recent.note(conn, user, dst_root["key"], new_rel, "copy")
     return new_rel

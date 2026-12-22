@@ -1,4 +1,4 @@
-# 0024. Las carpetas compartidas se identifican por su uid; su nombre es su dirección
+# 0024. Las carpetas compartidas se identifican por su uid; su address es su dirección
 
 - **Estado:** Aceptada
 - **Fecha:** 2026-12-21
@@ -16,8 +16,9 @@ Era el problema que ya tenían las ubicaciones ([0022](0022-ubicaciones-con-uid.
 ## Decisión
 
 - **Cada carpeta compartida tiene un `uid`** (UUID v4). La web lo pone al crearla; en `config.json` o en el entorno se escribe uno. Es su identidad y no cambia nunca.
-- **Su `name` es su dirección:** `/f/<name>/`, WebDAV, `/api/v1/files/<name>/…` y la carpeta remota de la extensión de VS Code. Sigue siendo legible, único (sin distinguir mayúsculas) y nunca `home`, pero **se puede cambiar**. Las direcciones guardadas fuera (marcadores, unidades de red, enlaces de VS Code) dejan de funcionar al cambiarla; lo que guarda StorageWeb, no.
-- **Cada raíz lleva las dos cosas:** `name` (la dirección: URL y textos) y `key` (`home` o el uid de la carpeta: lo que se guarda).
+- **Su `address` es su dirección:** `/f/<address>/`, WebDAV, `/api/v1/files/<address>/…` y la carpeta remota de la extensión de VS Code. Es legible, única (sin distinguir mayúsculas) y nunca `home`, pero **se puede cambiar**. Las direcciones guardadas fuera (marcadores, unidades de red, enlaces de VS Code) dejan de funcionar al cambiarla; lo que guarda StorageWeb, no. Se llamaba `name`, y junto al `label` (el nombre visible) confundía: el campo dice ya lo que es.
+- **La dirección sale del nombre visible al crearla** (la web y la API de administración: «RR. HH.» → `rr-hh`, con `-2`, `-3`… si ya existe; `core/shares.address_for`), y en la web el campo la va rellenando mientras se escribe el nombre, hasta que se cambia a mano. Al editar una que ya existe nunca cambia sola. En `config.json` es obligatoria: sin un momento de «crear», sacarla del label en cada arranque la cambiaría sin avisar al cambiar el label.
+- **Cada raíz lleva las dos cosas:** `address` (la dirección: URL y textos) y `key` (`home` o el uid de la carpeta: lo que se guarda). `GET /api/v1/roots` la da como `address`.
   - `storage.find_root` busca por la dirección (lo que llega en una URL).
   - `storage.root_by_key` busca por la clave (lo que se lee de la base de datos).
   - `storage.address_of`/`target_of` convierten una clave guardada en la dirección de ahora, para enseñarla o para la auditoría.
@@ -29,12 +30,13 @@ Era el problema que ya tenían las ubicaciones ([0022](0022-ubicaciones-con-uid.
 ## Alternativas consideradas
 
 - **Mantener el nombre como clave y renombrar en cascada:** era lo que había, y cada tabla nueva era un sitio más que olvidar.
-- **El uid también en las URL:** direcciones ilegibles en el navegador, en WebDAV y en la extensión. Se dejó el nombre, que se puede cambiar.
+- **El uid también en las URL:** direcciones ilegibles en el navegador, en WebDAV y en la extensión. Se dejó una dirección legible, que se puede cambiar.
+- **Sin dirección propia, sacada siempre del label:** un campo menos, pero cambiar el nombre visible cambiaría la dirección sin avisar (y rompería las unidades de red), y dos labels parecidos chocarían.
 - **Una columna con el uid de la carpeta en la auditoría:** la historia sobreviviría a un cambio de dirección, pero a cambio de dos identidades por fila y de convertir lo que ya hay.
 
 ## Consecuencias
 
 - Una carpeta nueva nunca hereda lo de una borrada con su mismo nombre. Cambiar su dirección no deja nada huérfano.
-- Escribir una carpeta en `config.json` pide su `uid`, y las personas de su acceso, el suyo (se copia de su ficha).
+- Escribir una carpeta en `config.json` pide su `uid` y su `address`, y las personas de su acceso, su uid (se copia de su ficha).
 - La API de administración nombra las carpetas por su uid (`/api/v1/admin/shares/{uid}`; el acceso de un grupo, `{"shares": {"<uid>": "read"}}`). La API de archivos sigue con la dirección.
 - No hay conversión de `config.json` antiguos: no hay instalaciones en producción.

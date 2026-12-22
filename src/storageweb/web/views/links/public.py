@@ -103,7 +103,7 @@ def _target(link, root, sub: str) -> tuple[str, object]:
 
 
 def _audit(action: str, link, root: dict, rel: str, detail: str = "") -> None:
-    audit_event(action, f"{root['name']}:/{rel}",
+    audit_event(action, f"{root['address']}:/{rel}",
                 " ".join(filter(None, [f"link={link['uid'][:8]}", f"owner={link['owner']}", detail])))
 
 

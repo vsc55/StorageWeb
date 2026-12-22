@@ -34,8 +34,8 @@
   {% set s = r.share %}
   <a class="share-row{% if r.state == 'bad' %} is-bad{% endif %}" role="listitem" id="share-{{ s.uid }}" href="{{ url_for('access.folder', uid=s.uid) }}">
     <span class="share-main">
-      <span class="share-name"><span class="tab-state {{ r.dot }}" aria-hidden="true"></span><strong>{{ s.label or s.name }}</strong>
-        <span class="muted small">/f/{{ s.name }}</span>{% if s.origin in ('file', 'env') %} {{ origin_badge(s.origin) }}{% endif %}
+      <span class="share-name"><span class="tab-state {{ r.dot }}" aria-hidden="true"></span><strong>{{ s.label or s.address }}</strong>
+        <span class="muted small">/f/{{ s.address }}</span>{% if s.origin in ('file', 'env') %} {{ origin_badge(s.origin) }}{% endif %}
         <span class="sr-only"> · {{ r.state_text }}</span></span>
       <span class="share-where small muted"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ r.where.icon }}"></use></svg><code>{{ r.where.text }}</code></span>
       {% if r.missing %}<span class="small text-danger">{{ _("It does not exist on the server: create it or change its path.") }}</span>

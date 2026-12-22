@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-21 22:41+0100\n"
+"POT-Creation-Date: 2026-12-22 20:17+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -5339,7 +5339,8 @@ msgstr "Nube de la empresa"
 msgid "In Nextcloud and ownCloud, better an app password (Settings → Security)."
 msgstr "En Nextcloud y ownCloud, mejor una contraseña de aplicación (Configuración → Seguridad)."
 
-#: storageweb/core/backends/webdav.py storageweb/web/templates/admin/locations/edit.html
+#: storageweb/core/backends/webdav.py storageweb/web/templates/admin/access/folder.html
+#: storageweb/web/templates/admin/locations/edit.html
 #: storageweb/web/templates/admin/settings/blocking/_account_stats.html
 #: storageweb/web/templates/admin/settings/system/_network.html
 #: storageweb/web/templates/profile/profile.html
@@ -8165,8 +8166,8 @@ msgstr "Entrada de acceso no válida."
 
 #: storageweb/core/shares/__init__.py storageweb/settings/loader/check_storage.py
 #, python-format
-msgid "Duplicate or reserved shared folder name: %(name)s"
-msgstr "Nombre de carpeta compartida duplicado o reservado: %(name)s"
+msgid "Duplicate or reserved shared folder address: %(name)s"
+msgstr "Dirección de carpeta compartida repetida o reservada: %(name)s"
 
 #: storageweb/core/shares/__init__.py storageweb/settings/loader/check_storage.py
 #, python-format
@@ -11761,8 +11762,8 @@ msgstr "storage.group_quotas tiene que ser un objeto {grupo: MB}"
 
 #: storageweb/settings/loader/check_storage.py
 #, python-format
-msgid "Invalid shared folder name %(name)s (letters, digits, _ and -)"
-msgstr "Nombre de carpeta compartida no válido %(name)s (letras, números, _ y -)"
+msgid "Invalid shared folder address %(name)s (letters, digits, _ and -)"
+msgstr "Dirección de carpeta compartida no válida %(name)s (letras, números, _ y -)"
 
 #: storageweb/settings/loader/check_storage.py
 #, python-format
@@ -14886,8 +14887,8 @@ msgid "«access» must be a list of {kind, ref, level}."
 msgstr "«access» tiene que ser una lista de {kind, ref, level}."
 
 #: storageweb/web/api/v1/admin/shares.py
-msgid "There is already a shared folder with that name."
-msgstr "Ya hay una carpeta compartida con ese nombre."
+msgid "There is already a shared folder with that address."
+msgstr "Ya hay una carpeta compartida con esa dirección."
 
 #: storageweb/web/api/v1/admin/shares.py
 msgid "There is already a shared folder with that uid."
@@ -16195,12 +16196,30 @@ msgid "Accounting"
 msgstr "Contabilidad"
 
 #: storageweb/web/templates/admin/access/folder.html
-msgid "Name (URL)"
-msgstr "Nombre (URL)"
+msgid "accounting"
+msgstr "contabilidad"
 
 #: storageweb/web/templates/admin/access/folder.html
-msgid "Letters, digits, _ and -. Changing it changes the address of the folder."
-msgstr "Letras, números, _ y -. Si lo cambias, cambia la dirección de la carpeta."
+msgid "In the browser:"
+msgstr "En el navegador:"
+
+#: storageweb/web/templates/admin/access/folder.html
+msgid "Network drive:"
+msgstr "Unidad de red:"
+
+#: storageweb/web/templates/admin/access/folder.html
+msgid ""
+"Letters, digits, _ and -. Changing it breaks the network drives, bookmarks and VS Code projects "
+"that use the old one; nothing saved in StorageWeb is lost."
+msgstr ""
+"Letras, números, _ y -. Cambiarla rompe las unidades de red, los marcadores y los proyectos de VS"
+" Code que usan la de antes; no se pierde nada de lo guardado en StorageWeb."
+
+#: storageweb/web/templates/admin/access/folder.html
+msgid "Letters, digits, _ and -. It is made from the label as you type it; write your own to keep it."
+msgstr ""
+"Letras, números, _ y -. Sale del nombre visible mientras lo escribes; escribe la tuya para "
+"quedártela."
 
 #: storageweb/web/templates/admin/access/folder.html
 msgid "Where the files live"

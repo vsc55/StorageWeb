@@ -28,7 +28,7 @@ def favorite_toggle():
             abort(404)
         key = request.form.get("root", "")          # la clave del favorito (home o el uid de la compartida)
         favorites.remove(get_db(), g.user, key, rel)
-        _audit("favorite_removed", {"name": storage.address_of(settings(), key)}, rel, "list")
+        _audit("favorite_removed", storage.address_of(settings(), key), rel, "list")
         if wants_json():
             return jsonify(favorite=False)
         return redirect(next_url(url_for("files.index")))
@@ -43,5 +43,5 @@ def favorite_toggle():
     _audit("favorite_added" if on else "favorite_removed", r, rel)
     if wants_json():
         return jsonify(favorite=on)
-    return redirect(next_url(url_for("files.browse", root=r["name"], sub=rel if not entry or entry.is_dir
+    return redirect(next_url(url_for("files.browse", root=r["address"], sub=rel if not entry or entry.is_dir
                                  else backends.parent_rel(rel))))

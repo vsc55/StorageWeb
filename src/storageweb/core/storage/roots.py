@@ -15,10 +15,10 @@ from ..permissions import ADMIN
 from ..security import TRASH_DIR, PathError, safe_username_for_path
 
 
-HOME = "home"       # la raíz de la carpeta personal (la de cada uno): su nombre y su clave
-# Cada raíz tiene un ``name`` (su dirección: /f/<name>/, WebDAV, la API) y una ``key`` (su identidad: lo que se guarda
-# — favoritos, recientes, enlaces, papelera, subidas…): ``home`` la carpeta personal, el uid de cada carpeta
-# compartida (ADR 0024). Cambiar el nombre de una carpeta cambia su dirección, no su clave
+HOME = "home"       # la raíz de la carpeta personal (la de cada uno): su dirección y su clave
+# Cada raíz tiene una ``address`` (su dirección: /f/<address>/, WebDAV, la API) y una ``key`` (su identidad: lo que se
+# guarda — favoritos, recientes, enlaces, papelera, subidas…): ``home`` la carpeta personal, el uid de cada carpeta
+# compartida (ADR 0024). Cambiar la dirección de una carpeta no cambia su clave
 
 
 class RootNotFound(Exception):
@@ -85,8 +85,8 @@ def home_after_rename(user, new_username: str, cfg: dict) -> tuple[dict, str]:
     return {"home_path": old}, "kept"
 
 
-def make_root(cfg: dict, name: str, label: str, location: str, path: str, *, key: str, **extra) -> dict:
-    """Raíz con su backend: ``name`` su dirección, ``key`` su identidad (``home`` o el uid de una carpeta compartida).
+def make_root(cfg: dict, address: str, label: str, location: str, path: str, *, key: str, **extra) -> dict:
+    """Raíz con su backend: ``address`` su dirección, ``key`` su identidad (``home`` o el uid de una carpeta compartida).
     ``path`` (Path) solo existe si está en el disco del servidor."""
     loc = backends.find_location(cfg, location) if location else None
     staging = backends.staging_dir(cfg)
@@ -114,27 +114,27 @@ def make_root(cfg: dict, name: str, label: str, location: str, path: str, *, key
         extra["quota_mb"] = 0     # «No cuenta para la cuota»: sus carpetas no tienen
     # Lo que no se suma al medir el uso: la papelera, salvo que cuente para la cuota (trash.counts_quota)
     extra.setdefault("quota_skip", () if (cfg.get("trash") or {}).get("counts_quota") else (TRASH_DIR,))
-    return {**extra, "name": name, "key": key, "label": label, "location": location, "backend": backend,
+    return {**extra, "address": address, "key": key, "label": label, "location": location, "backend": backend,
             "path": None if location else Path(path), "where": f"{location}:{path}"}
 
 
 def address_of(cfg: dict, key: str) -> str:
-    """La dirección (``name``) de la raíz con la clave ``key``: ``home`` o el nombre de ahora de la carpeta compartida
+    """La dirección (``address``) de la raíz con la clave ``key``: ``home`` o la de ahora de la carpeta compartida
     (``key`` tal cual si ya no existe). Para lo que leen las personas: el destino de la auditoría, un mensaje."""
     if key == HOME:
         return HOME
-    return next((s["name"] for s in cfg["storage"].get("shares", []) if s.get("uid") == key), key)
+    return next((s["address"] for s in cfg["storage"].get("shares", []) if s.get("uid") == key), key)
 
 
 def target_of(cfg: dict, key: str, rel: str) -> str:
     """El destino de la auditoría («nombre:/ruta») de algo guardado por su clave (una fila de la papelera, un enlace,
-    una subida): con la dirección de ahora, como lo que se registra al momento (``root["name"]``)."""
+    una subida): con la dirección de ahora, como lo que se registra al momento (``root["address"]``)."""
     return f"{address_of(cfg, key)}:/{rel}"
 
 
 def share_root(cfg: dict, share: dict, **extra) -> dict:
     """La raíz de una carpeta compartida de ``storage.shares`` (su dirección, su clave y dónde está)."""
-    return make_root(cfg, share["name"], share.get("label") or share["name"], share.get("location", ""),
+    return make_root(cfg, share["address"], share.get("label") or share["address"], share.get("location", ""),
                      share["path"], key=share["uid"], **extra)
 
 
@@ -157,7 +157,7 @@ def disk_folders(conn, cfg: dict, allowed: list[str] | None = None) -> list[dict
         if len(trimmed) > 2:            # sin la barra final al mostrarla («C:\» y «/» se quedan como están)
             found[-1]["path"] = trimmed
         found += [row("user", u["uid"], u["username"], u["home_path"]) for u in people.with_own_home(conn)]
-    found += [row("share", s["uid"], s.get("label") or s["name"], s["path"])
+    found += [row("share", s["uid"], s.get("label") or s["address"], s["path"])
               for s in cfg["storage"].get("shares", []) if not s.get("location")]
     return found
 
@@ -197,7 +197,7 @@ def available_roots(user, cfg: dict) -> list[dict]:
         if level != "none":
             roots.append(share_root(cfg, share, read_only=level == "read",
                                     **{k: v for k, v in share.items()
-                                       if k not in ("uid", "name", "label", "location", "path", "read_only")}))
+                                       if k not in ("uid", "address", "label", "location", "path", "read_only")}))
     return roots
 
 
@@ -247,24 +247,24 @@ def explain_access(user, cfg: dict, group_labels: dict[str, str] | None = None) 
     """
     labels = group_labels or {}
     ugroups = effective_groups(user)
-    result = [{"name": HOME, "key": HOME, "label": _("My folder"), "level": "write", "reasons": [_("personal folder")]}]
+    result = [{"address": HOME, "key": HOME, "label": _("My folder"), "level": "write", "reasons": [_("personal folder")]}]
     for root in available_roots(user, cfg)[1:]:
         share = next(s for s in cfg["storage"]["shares"] if s["uid"] == root["key"])
-        result.append({"name": root["name"], "key": root["key"], "label": root["label"],
+        result.append({"address": root["address"], "key": root["key"], "label": root["label"],
                        "level": "read" if root["read_only"] else "write",
                        "reasons": share_reasons(share, user["uid"], ugroups, labels)})
     return result
 
 
-def find_root(user, cfg: dict, name: str) -> dict:
-    """La raíz de ``user`` con la dirección ``name`` (lo que llega en una URL, WebDAV o la API), lista para usar
+def find_root(user, cfg: dict, address: str) -> dict:
+    """La raíz de ``user`` con la dirección ``address`` (lo que llega en una URL, WebDAV o la API), lista para usar
     (creada si falta y se puede); :class:`RootNotFound` si no la tiene."""
-    return _ready(cfg, next((r for r in available_roots(user, cfg) if r["name"] == name), None))
+    return _ready(cfg, next((r for r in available_roots(user, cfg) if r["address"] == address), None))
 
 
 def root_by_key(user, cfg: dict, key: str) -> dict:
     """La raíz de ``user`` con la clave ``key`` (``home`` o el uid de una carpeta compartida: lo que se guarda en
-    favoritos, recientes, enlaces, papelera…), como :func:`find_root`. Sigue encontrándola aunque cambie su nombre."""
+    favoritos, recientes, enlaces, papelera…), como :func:`find_root`. Sigue encontrándola aunque cambie su dirección."""
     return _ready(cfg, next((r for r in available_roots(user, cfg) if r["key"] == key), None))
 
 

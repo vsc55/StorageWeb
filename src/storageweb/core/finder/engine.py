@@ -87,7 +87,7 @@ def search(cfg: dict, places: list[tuple[dict, str]], query: Query, *, limit: in
             continue
         if use_index and index.ready(conn, root):
             index.refresh_dirty(conn, cfg, root)
-            result.current = root.get("label") or root["name"]
+            result.current = root.get("label") or root["address"]
             for item in index.matches(conn, cfg, root, backends.clean_rel(start), query, result, stopped):
                 if not add(item):
                     return result
@@ -112,7 +112,7 @@ def search(cfg: dict, places: list[tuple[dict, str]], query: Query, *, limit: in
                 return result
             dir_rel = pending.pop()
             result.folders += 1
-            result.current = f"{root.get('label') or root['name']}{' / ' + dir_rel if dir_rel else ''}"
+            result.current = f"{root.get('label') or root['address']}{' / ' + dir_rel if dir_rel else ''}"
             try:
                 children = storage.list_directory(root, dir_rel, show_dot, hidden=hidden)
             except (backends.BackendError, PermissionError, OSError, PathError):
@@ -178,8 +178,8 @@ def resolve_places(cfg: dict, query: Query, roots: list[dict]) -> tuple[list[tup
     out, missing = [], []
     for place in query.places:
         first, _sep, rest = place.partition("/")
-        root = next((r for r in roots if r["name"] == first), None) or next(
-            (r for r in roots if fold(r.get("label") or r["name"]) == fold(first)), None)
+        root = next((r for r in roots if r["address"] == first), None) or next(
+            (r for r in roots if fold(r.get("label") or r["address"]) == fold(first)), None)
         try:
             rel = backends.clean_rel(rest) if root is not None else None
         except PathError:

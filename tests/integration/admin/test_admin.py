@@ -284,7 +284,7 @@ def test_settings_change_applies_immediately(app, admin, tmp_path):
     data["app_name"] = ["Mi Nube"]
     assert client.post("/admin/settings/general", data=data).status_code == 302
     data = page_form(client, "/admin/access/folders/new")
-    data.update({"name": ["equipo"], "label": ["Equipo"], "path": [str(tmp_path / "equipo")],
+    data.update({"address": ["equipo"], "label": ["Equipo"], "path": [str(tmp_path / "equipo")],
                  "read_only": ["on"], "add_kind": ["all"], "add_ref": [""], "add_level": ["write"]})
     assert client.post("/admin/access/folders/new", data=data).status_code == 302
     html = client.get("/f/home/").get_data(as_text=True)

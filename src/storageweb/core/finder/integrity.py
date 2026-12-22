@@ -35,7 +35,7 @@ def _by_storageweb(conn: Connection, root: dict, place: str, rel: str, since: st
         since = iso_ago(days=1)
     targets, path = [], rel
     while path:
-        targets.append(f"{root['name']}:/{path}")
+        targets.append(f"{root['address']}:/{path}")
         path = backends.parent_rel(path)
     return audit.touched_since(conn, targets, since)
 

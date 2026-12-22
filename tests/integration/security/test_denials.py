@@ -22,8 +22,8 @@ def app(make_app, tmp_path):
     shared.mkdir()
     (shared / "grande.bin").write_bytes(b"x" * BIG)
     return make_app({"storage": {"create_shares": True, "max_file_size_mb": 1, "shares": [
-        {"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(shared), "users": [], "groups": []},   # el grupo IT, con _team
-        {"uid": S("lectura"), "name": "lectura", "path": str(tmp_path / "ro"), "users": ["*"], "read_only": True}]}})
+        {"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": [], "groups": []},   # el grupo IT, con _team
+        {"uid": S("lectura"), "address": "lectura", "path": str(tmp_path / "ro"), "users": ["*"], "read_only": True}]}})
 
 
 def _team(app, username="ana") -> int:
@@ -33,7 +33,7 @@ def _team(app, username="ana") -> int:
         group = gc.get_by_id(get_db(), gid)
         gc.add_member(get_db(), group, users.get_by_username(get_db(), username))
     current = stored_settings(app)
-    next(s for s in current["storage"]["shares"] if s["name"] == "equipo")["groups"] = [group["uid"]]
+    next(s for s in current["storage"]["shares"] if s["address"] == "equipo")["groups"] = [group["uid"]]
     store_settings(app, current)
     return gid
 

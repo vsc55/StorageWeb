@@ -124,13 +124,13 @@ def trash_restore(uid: str):
             if "upload" not in root_perms(dst):
                 deny(403, "no_permission", _("You are not allowed to upload files here"))
             target, root_name = trash.restore_to(get_db(), cfg, g.user, row, dst, dst_dir, sub=sub,
-                                                 ip=client_ip()), dst["name"]
+                                                 ip=client_ip()), dst["address"]
         else:
             mode = data.get("mode")
             if mode not in (None, "keep", "replace"):
                 abort(400, description=_("«mode» must be «keep» or «replace»."))
             root, target = trash.restore(get_db(), cfg, g.user, row, mode, ip=client_ip(), sub=sub)
-            root_name = root["name"]
+            root_name = root["address"]
     except trash.TrashConflict as exc:
         return {"error": _("There is already something called «%(name)s» there: send «mode» «keep» (restore it with "
                            "another name) or «replace».", name=exc.name), "name": exc.name}, 409

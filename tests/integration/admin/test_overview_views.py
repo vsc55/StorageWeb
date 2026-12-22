@@ -24,7 +24,7 @@ def test_every_view_renders_and_the_choice_is_remembered(admin):
 
 
 def test_zones_show_state_and_the_strip_links_each_notice(make_app, tmp_path):
-    app = make_app({"storage": {"shares": [{"uid": S("facturas"), "name": "facturas", "label": "Facturas", "path": str(tmp_path / "no"),
+    app = make_app({"storage": {"shares": [{"uid": S("facturas"), "address": "facturas", "label": "Facturas", "path": str(tmp_path / "no"),
                                             "users": ["*"]}]}})
     from tests.helpers import signed_in
     client, _csrf = signed_in(app, "root", role="admin", csrf_url=None)
@@ -38,7 +38,7 @@ def test_pending_snooze_and_show_again(make_app, tmp_path):
     # Con carpetas permitidas y sin papelera: sin ellas, el disco del servidor y la papelera que solo ven los
     # administradores dejan sus avisos (informativos) en Pendientes
     app = make_app({"trash": {"enabled": False}, "storage": {"allowed_folders": [str(tmp_path)],
-                                "shares": [{"uid": S("facturas"), "name": "facturas", "label": "Facturas", "path": str(tmp_path / "no"),
+                                "shares": [{"uid": S("facturas"), "address": "facturas", "label": "Facturas", "path": str(tmp_path / "no"),
                                             "users": ["*"]}]}})
     from tests.helpers import signed_in
     client, csrf = signed_in(app, "root", role="admin", csrf_url="/admin/?view=pending")
@@ -122,7 +122,7 @@ def _index_app(make_app, tmp_path, **extra):
     shared = tmp_path / "equipo"
     shared.mkdir()
     (shared / "a.txt").write_bytes(b"a")
-    return make_app({"storage": {"shares": [{"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}],
+    return make_app({"storage": {"shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}],
                                  "search_engine": "index"}, **extra})
 
 

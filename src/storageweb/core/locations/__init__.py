@@ -182,7 +182,7 @@ def uses(cfg: dict, name: str) -> list[dict]:
     found = ([{"kind": "home", "label": str(_("Personal folders")),
                "path": cfg["storage"].get("home_location_template") or ""}]
              if cfg["storage"].get("home_location") == name else [])
-    found += [{"kind": "share", "uid": s["uid"], "label": s["label"] or s["name"], "path": s.get("path") or ""}
+    found += [{"kind": "share", "uid": s["uid"], "label": s["label"] or s["address"], "path": s.get("path") or ""}
               for s in cfg["storage"]["shares"] if s.get("location") == name]
     if (cfg.get("maintenance") or {}).get("offsite_location") == name:
         found.append({"kind": "offsite", "label": str(_("Copy of the backups outside the server")),

@@ -71,7 +71,7 @@ def check(conn: Connection, cfg: dict, seconds: float | None = None, start: tupl
             _skip(run)
             continue
         if run is not None:
-            run.current = str(root.get("where") or root.get("label") or root["name"])
+            run.current = str(root.get("where") or root.get("label") or root["address"])
         backend = root["backend"]
         location, base = root.get("location") or "", _base(root)
         try:
@@ -148,7 +148,7 @@ def _check_part(conn: Connection, root: dict, prefix: str, names: set[str], loca
                 continue
             if row is not None and row["purge_reason"] == "missing":
                 repo.unpurge(conn, row["id"])          # se dio por desaparecido y está: vuelve a la papelera
-                audit.log(conn, "trash_adopted", f"{root['name']}:/{row['rel']}", username="system", detail=uid)
+                audit.log(conn, "trash_adopted", f"{root['address']}:/{row['rel']}", username="system", detail=uid)
                 found["adopted"] += 1
             elif row is not None:              # se quedó a medias al eliminarlo
                 backend.delete(backends.join_rel(TRASH_DIR, where))
@@ -167,7 +167,7 @@ def _missing(conn: Connection, root: dict, backend, row, local: bool, found: dic
     if backend.stat(_folder(fresh)) is not None and (not local or backend.stat(_in_trash(fresh)) is not None):
         return
     repo.mark_purged(conn, fresh["id"], "system", "missing")
-    audit.log(conn, "trash_missing", f"{root['name']}:/{fresh['rel']}", username="system", detail=fresh["uid"])
+    audit.log(conn, "trash_missing", f"{root['address']}:/{fresh['rel']}", username="system", detail=fresh["uid"])
     found["missing"] += 1
 
 
@@ -200,7 +200,7 @@ def _adopt(conn: Connection, root: dict, where: str) -> int:
     except sqlite3.IntegrityError:
         conn.rollback()
         return 0                                # lo acaba de apuntar su borrado
-    audit.log(conn, "trash_adopted", f"{root['name']}:/{child.name}", username="system", detail=uid)
+    audit.log(conn, "trash_adopted", f"{root['address']}:/{child.name}", username="system", detail=uid)
     return 1
 
 

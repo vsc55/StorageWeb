@@ -253,7 +253,7 @@ def test_upn_change_renames_the_account_its_home_and_shares(make_app, token_endp
     juan = _user(app)
     # La carpeta nombra a la persona por su uid: el nombre de su cuenta puede cambiar
     update_settings(app, storage={"create_shares": True, "shares": [
-        {"uid": S("obra"), "name": "obra", "label": "Obra", "path": str(tmp_path / "obra"),
+        {"uid": S("obra"), "address": "obra", "label": "Obra", "path": str(tmp_path / "obra"),
          "users": [juan["uid"]], "read_only_users": [juan["uid"]], "groups": []}]})
     with app.app_context():
         from storageweb.core.storage import home_path_for
@@ -271,7 +271,7 @@ def test_upn_change_renames_the_account_its_home_and_shares(make_app, token_endp
     assert juan["uid"] == share["users"][0] and share["read_only_users"] == [juan["uid"]]     # nada que cambiar en ella
     with app.app_context():
         from storageweb.core.storage import available_roots
-        assert "obra" in {r["name"] for r in available_roots(juan, settings())}             # y sigue entrando
+        assert "obra" in {r["address"] for r in available_roots(juan, settings())}             # y sigue entrando
     assert ("user_renamed", "juan@contoso.com -> juan.perez@contoso.com; home moved") in _actions(app)
     with app.app_context():
         assert users.count_admins(get_db()) == 0 and len(users.list_all(get_db())) == 1   # la misma cuenta

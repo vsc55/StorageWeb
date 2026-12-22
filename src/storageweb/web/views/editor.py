@@ -79,7 +79,7 @@ def _save_text(root: dict, rel: str, data: bytes, old_size: int, limit: int) -> 
         tmp.write_bytes(data)
         backend.store(tmp, rel)
     except (OSError, backends.BackendError) as exc:
-        current_app.logger.exception("Error saving %s:/%s", root["name"], rel)
+        current_app.logger.exception("Error saving %s:/%s", root["address"], rel)
         return _reason(exc) or _("write error")
     finally:
         tmp.unlink(missing_ok=True)

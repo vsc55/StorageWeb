@@ -282,7 +282,7 @@ def _settings_of_new(group, original) -> None:
             skipped.append(share["label"])
             continue
         shares = group_core.apply_access(shares, group, share["uid"], share["level"])
-        copied.append(f"{group_core.label(group)}@{share['name']}={share['level']}")
+        copied.append(f"{group_core.label(group)}@{share['address']}={share['level']}")
     if copied:
         _draft, error = save_partial(lambda: {"storage": {"shares": shares}}, strict=True)
         if error:

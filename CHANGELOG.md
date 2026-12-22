@@ -19,14 +19,18 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **Quién y cuándo en todas las tablas**: `created_at` y `updated_at` en todas; las que crea o cambia una persona, también `created_by`/`created_by_id` y `updated_by`/`updated_by_id` (su cuenta, con clave ajena que se vacía si la cuenta se borra, y el nombre de entonces). Todos los `*_by_id`, claves ajenas a `users(id)`. `user_groups.added_at` pasa a ser `created_at`. En la administración, *Usuarios*, *Grupos*, *Roles*, *Bloqueos*, *Sesiones y tokens* y *Enlaces para compartir* tienen cuatro columnas nuevas, ocultas de serie (*Columnas* las enseña): *Creado*, *Creado por*, *Modificado* y *Modificado por*; la ficha de una carpeta compartida y la de una ubicación lo dicen en una línea.
 
 - **Las carpetas compartidas se identifican por su `uid`** (ADR 0024): cada una tiene
-  un UUID que no cambia, y su `name` pasa a ser solo su dirección (`/f/<name>/`, WebDAV, la API de archivos, VS Code),
-  que **se puede cambiar** sin dejar nada huérfano. Los favoritos, *Recientes*, los enlaces para compartir y su
-  historial, la papelera, las subidas a medias, los casos de *Integridad* y `share_access` guardan el uid (la
-  migración da uno a cada carpeta y convierte las tablas). Las personas que entran en una carpeta van **por su uid**,
+  un UUID que no cambia, y su `name` pasa a llamarse **`address`**, porque es solo su dirección (`/f/<address>/`,
+  WebDAV, la API de archivos, VS Code), que **se puede cambiar** sin dejar nada huérfano. Al crear una carpeta en la
+  web, el campo *Dirección* se rellena mientras se escribe el nombre visible («RR. HH.» → `rr-hh`, con `-2` si ya
+  existe) y debajo dice dónde quedará en el navegador y en la unidad de red; la API de administración la saca igual
+  del `label` si no se manda. Los favoritos, *Recientes*, los enlaces para compartir y su
+  historial, la papelera, las subidas a medias, los casos de *Integridad* y `share_access` guardan el uid. Las
+  personas que entran en una carpeta van **por su uid**,
   como los grupos (en `users`/`read_only_users` y en `config.json`): cambiar el nombre de una cuenta ya no toca las
-  carpetas, y borrarla quita su acceso. En `config.json` cada carpeta necesita su `uid` y sus personas, el suyo. La
-  ficha de una carpeta es `/admin/access/folders/<uid>`, y la API de administración, `/api/v1/admin/shares/{uid}`
-  (el acceso de un grupo, `{"shares": {"<uid>": "read"}}`). La auditoría sigue guardando la dirección de entonces:
+  carpetas, y borrarla quita su acceso. En `config.json` cada carpeta necesita su `uid` y su `address`, y sus
+  personas, su uid. La ficha de una carpeta es `/admin/access/folders/<uid>`, y la API de administración,
+  `/api/v1/admin/shares/{uid}` (el acceso de un grupo, `{"shares": {"<uid>": "read"}}`). `GET /api/v1/roots` da
+  cada carpeta con `address` en vez de `name`. La auditoría sigue guardando la dirección de entonces:
   la historia de una carpeta de antes de cambiar su dirección no sale en su ficha.
 
 ### Añadido

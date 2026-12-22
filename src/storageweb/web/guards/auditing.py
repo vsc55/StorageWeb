@@ -40,7 +40,7 @@ def audit_event(action: str, target: str | None = None, detail: str | None = Non
 def audit_path(action: str, root: dict | str, rel: str, detail: str | None = None) -> None:
     """:func:`audit_event` de una operación sobre una ruta: el objetivo es ``<dirección>:/<ruta>`` (``root``: la raíz
     o su nombre). «Recientes» y las páginas en vivo, por su clave (``root["key"]``: lo que se guarda)."""
-    name = root if isinstance(root, str) else root["name"]
+    name = root if isinstance(root, str) else root["address"]
     key = root if isinstance(root, str) else root.get("key", name)
     audit_event(action, f"{name}:/{rel}", detail)
     # «Recientes»: lo abierto, descargado, subido o editado desde la web (no la unidad de red, ni con un token, ni un

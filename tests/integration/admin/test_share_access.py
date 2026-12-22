@@ -12,7 +12,7 @@ from tests.helpers import PU, S, add_user, store_settings, stored_settings, visi
 @pytest.fixture
 def app(make_app, tmp_path):
     return make_app({"storage": {"create_shares": True, "shares": [
-        {"uid": S("proyectos"), "name": "proyectos", "label": "Proyectos", "path": str(tmp_path / "pro"), "users": [PU("ana")], "groups": [],
+        {"uid": S("proyectos"), "address": "proyectos", "label": "Proyectos", "path": str(tmp_path / "pro"), "users": [PU("ana")], "groups": [],
          "read_only_groups": []}]}})
 
 
@@ -81,12 +81,12 @@ def test_check_a_person_with_the_current_entries(admin, people):
 def test_rows_added_by_the_search_are_saved(app, admin, people):
     """Lo que añade el buscador son filas más de la tabla (entry_kind/entry_ref/entry_level): se guardan como siempre."""
     client, token = admin
-    form = {"_csrf": token, "label": "Proyectos", "name": "proyectos", "location": "", "path": "pro", "trash": "on",
+    form = {"_csrf": token, "label": "Proyectos", "address": "proyectos", "location": "", "path": "pro", "trash": "on",
             "quota_mb": "0", "entry_kind": ["user", "group", "user"], "entry_ref": [PU("ana"), people["diseno"], PU("marta")],
             "entry_level": ["write", "read", "read"]}
     assert client.post(f"/admin/access/folders/{S('proyectos')}", data=form).status_code == 302
     with app.app_context():
-        share = next(s for s in settings()["storage"]["shares"] if s["name"] == "proyectos")
+        share = next(s for s in settings()["storage"]["shares"] if s["address"] == "proyectos")
     assert sorted(share["users"]) == sorted([PU("ana"), PU("marta")]) and share["read_only_users"] == [PU("marta")]
     assert share["groups"] == share["read_only_groups"] == [people["diseno"]]
 

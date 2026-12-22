@@ -87,7 +87,7 @@ def restore(conn: Connection, cfg: dict, user, row, mode: str | None = None, ip:
     original = backends.join_rel(row["rel"], sub) if sub else row["rel"]
     if target != original:              # con otro nombre («restaurado»): «Recientes» lo sigue
         recent.moved(conn, user, row["root"], original, row["root"], target)
-    audit.log(conn, "trash_restored", f"{root['name']}:/{target}", username=user["username"], ip=ip,
+    audit.log(conn, "trash_restored", f"{root['address']}:/{target}", username=user["username"], ip=ip,
               detail=original if target != original else None)
     return root, target
 
@@ -151,8 +151,8 @@ def restore_to(conn: Connection, cfg: dict, user, row, dst_root: dict, dst_dir: 
         _account(place, -size, complete)
     original = backends.join_rel(row["rel"], sub) if sub else row["rel"]
     recent.moved(conn, user, row["root"], original, dst_root["key"], target)     # en otra carpeta: lo sigue
-    audit.log(conn, "trash_restored", f"{dst_root['name']}:/{target}", username=user["username"], ip=ip,
-              detail=f"{place['name']}:/{original}")
+    audit.log(conn, "trash_restored", f"{dst_root['address']}:/{target}", username=user["username"], ip=ip,
+              detail=f"{place['address']}:/{original}")
     return target
 
 
@@ -223,4 +223,4 @@ def purge(conn: Connection, cfg: dict, row, by: str, reason: str = "user", root:
         _account(root, -size, complete)
     if log:
         rel = backends.join_rel(row["rel"], sub) if sub else row["rel"]
-        audit.log(conn, "trash_purged", f"{root['name']}:/{rel}", username=by, ip=ip, detail=reason)
+        audit.log(conn, "trash_purged", f"{root['address']}:/{rel}", username=by, ip=ip, detail=reason)

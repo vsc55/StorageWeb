@@ -94,7 +94,7 @@ def where_of(cfg: dict, root: str, rel: str = "") -> str:
     if root == HOME:
         head = _("Personal folder")
     else:
-        head = next((s.get("label") or s["name"] for s in cfg["storage"].get("shares", []) if s["name"] == root), root)
+        head = next((s.get("label") or s["address"] for s in cfg["storage"].get("shares", []) if s["address"] == root), root)
     return f"{head}/{rel}" if rel else head
 
 
@@ -298,7 +298,7 @@ def shares(cfg: dict) -> list[dict]:
     labels = {loc["uid"]: loc.get("label") or loc["uid"] for loc in cfg["storage"].get("locations", [])}
     out = []
     for share in cfg["storage"].get("shares", []):
-        row = {"name": share["name"], "label": share.get("label") or share["name"], "path": share.get("path") or ""}
+        row = {"address": share["address"], "label": share.get("label") or share["address"], "path": share.get("path") or ""}
         if share.get("location"):
             row.update(state="remote", location=labels.get(share["location"], share["location"]))
         elif server_paths.network_path(row["path"]):

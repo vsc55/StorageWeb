@@ -14,7 +14,7 @@ from .values import (_allowed_folders, _check_allowed, _group_refs, _inside_loca
     _positive_int, _resolve, _str_list)
 
 
-SHARE_NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+SHARE_ADDRESS_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")     # la dirección de una carpeta compartida
 
 
 # El uid de una ubicación: un UUID (la web lo crea al guardarla; en config.json se escribe uno). Nunca un nombre: así
@@ -203,15 +203,18 @@ def _storage(cfg, base_dir) -> None:
                                for key, v in zip(_group_refs(group_quotas, "storage.group_quotas"),
                                                  group_quotas.values()) if key}
 
-    # Cada carpeta es su uid (ADR 0024); su nombre es su dirección (/f/<name>/): único y nunca «home»
+    # Cada carpeta es su uid (ADR 0024); su address es su dirección (/f/<address>/): obligatoria (en config.json se
+    # escribe; la web y la API la sacan del label al crearla), única y nunca «home»
     seen, seen_uids = {"home"}, set()
     shares = []
     for share in storage["shares"]:
-        name = str(share.get("name", "")).strip()
-        if not SHARE_NAME_RE.match(name):
-            raise ConfigError(_("Invalid shared folder name %(name)s (letters, digits, _ and -)", name=repr(name)), "storage.shares")
+        name = str(share.get("address", "")).strip()
+        if not SHARE_ADDRESS_RE.match(name):
+            raise ConfigError(_("Invalid shared folder address %(name)s (letters, digits, _ and -)", name=repr(name)),
+                              "storage.shares")
         if name.lower() in seen:
-            raise ConfigError(_("Duplicate or reserved shared folder name: %(name)s", name=repr(name)), "storage.shares")
+            raise ConfigError(_("Duplicate or reserved shared folder address: %(name)s", name=repr(name)),
+                              "storage.shares")
         seen.add(name.lower())
         uid = str(share.get("uid", "")).strip().lower()
         if not uids.is_uuid(uid):
@@ -232,7 +235,7 @@ def _storage(cfg, base_dir) -> None:
                            _("the shared folder %(name)s", name=name))
         shares.append({
             "uid": uid,
-            "name": name,
+            "address": name,
             "label": str(share.get("label") or name).strip(),
             "location": location,
             # En el disco: ruta absoluta (las relativas, respecto al config.json). En una ubicación: ruta dentro de ella

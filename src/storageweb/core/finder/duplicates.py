@@ -45,7 +45,7 @@ class Copy:
 
     @property
     def place_label(self) -> str:
-        return self.root.get("label") or self.root["name"]
+        return self.root.get("label") or self.root["address"]
 
     @property
     def where(self) -> str:
@@ -53,7 +53,7 @@ class Copy:
 
     @property
     def target(self) -> str:
-        return f"{self.root['name']}:/{self.rel}"
+        return f"{self.root['address']}:/{self.rel}"
 
 
 @dataclass
@@ -189,7 +189,7 @@ def groups(conn: Connection, cfg: dict, roots: list[dict], *, query: Query | Non
             if len(copies) < 2:
                 continue
             group = Group(group.kind, group.hash, group.size, copies)
-        if root and not any(c.root["name"] == root for c in copies):
+        if root and not any(c.root["address"] == root for c in copies):
             continue
         if needle and not any(needle in fold(c.name) for c in copies):
             continue
@@ -339,7 +339,7 @@ def history(conn: Connection, root: dict, rel: str, limit: int = 12) -> list[dic
                        "rel_from": move["rel_from"], "rel_to": current})
         chain.append(move["rel_from"])
         current = move["rel_from"]
-    targets = {f"{root['name']}:/{r}": r for r in chain}
+    targets = {f"{root['address']}:/{r}": r for r in chain}
     renames = []
     for row in audit.on_targets(conn, targets, HISTORY_ACTIONS, limit=limit):
         if row["action"] in ("rename", "move"):
@@ -353,7 +353,7 @@ def history(conn: Connection, root: dict, rel: str, limit: int = 12) -> list[dic
     # Lo movido desde StorageWeb está en la auditoría con quién: la mudanza que vio el índice se queda con su persona
     for event in events:
         if event["kind"] in ("moved", "renamed"):
-            done = next((r for r in renames if r["target"] == f"{root['name']}:/{event['rel_from']}"), None)
+            done = next((r for r in renames if r["target"] == f"{root['address']}:/{event['rel_from']}"), None)
             if done is not None:
                 event.update(ts=done["ts"], username=done["username"], user_uid=done["user_uid"])
     events.sort(key=lambda e: e["ts"] or "", reverse=True)

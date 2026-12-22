@@ -1,13 +1,14 @@
 """API de administración: las carpetas compartidas (*Acceso → Carpetas compartidas*).
 
     GET    /api/v1/admin/shares            todas, con quién entra (``access``) y de dónde vienen (``origin``)
-    POST   /api/v1/admin/shares            crear una (su ``uid``, el que se mande o uno nuevo)
+    POST   /api/v1/admin/shares            crear una (su ``uid``, el que se mande o uno nuevo; su ``address``, la que se
+                                           mande o la de su ``label``)
     GET    /api/v1/admin/shares/{uid}      una
-    PATCH  /api/v1/admin/shares/{uid}      cambiar lo que se mande (``name``, su dirección, se puede cambiar; ``access``
+    PATCH  /api/v1/admin/shares/{uid}      cambiar lo que se mande (``address``, su dirección, se puede cambiar; ``access``
                                            sustituye la lista)
     DELETE /api/v1/admin/shares/{uid}      dejar de compartirla (sus archivos se quedan)
 
-Cada carpeta es su ``uid`` (ADR 0024); su ``name`` es su dirección (/f/<name>/, WebDAV, /api/v1/files/<name>/…). En
+Cada carpeta es su ``uid`` (ADR 0024); su ``address`` es su dirección (/f/<address>/, WebDAV, /api/v1/files/…). En
 ``access``, una persona y un grupo van por su uid. Las de config.json o del entorno no se cambian aquí (409
 ``locked``). Se guardan como la página (``web/views/access.py``: ``core/shares`` + ``save_partial``, que valida rutas,
 ubicaciones y cuotas) y se auditan igual. El acceso de un grupo a varias carpetas, en
@@ -30,7 +31,7 @@ FIELDS = ("label", "location", "path", "read_only", "trash", "quota_mb")
 
 
 def _share(share: dict) -> dict:
-    return {"uid": share["uid"], "name": share["name"], "label": share.get("label") or "",
+    return {"uid": share["uid"], "address": share["address"], "label": share.get("label") or "",
             "location": share.get("location") or "", "path": share.get("path") or "",
             "read_only": bool(share.get("read_only")), "trash": bool(share.get("trash", True)),
             "quota_mb": share.get("quota_mb") or 0, "access": share_core.entries(share),
@@ -64,10 +65,12 @@ def _store(original: dict | None, data: dict):
         if wanted and not uids.is_uuid(wanted):
             abort(400, description=_("«uid» must be a UUID."))
         base["uid"] = wanted or uids.new()
-    base["name"] = str(data.get("name", base.get("name", "")) or "").strip()
     for key in FIELDS:
         if key in data:
             base[key] = data[key]
+    base["address"] = str(data.get("address", base.get("address", "")) or "").strip()
+    if not base["address"] and original is None:      # sin dirección, la de su nombre visible (como en la web)
+        base["address"] = share_core.address_for(str(base.get("label") or ""), _shares())
     try:
         if "access" in data:
             if not isinstance(data["access"], list):
@@ -89,16 +92,16 @@ def shares_list():
 @admin_bp.route("/shares", methods=["POST"])
 def shares_create():
     data = _json()
-    name = str(data.get("name") or "").strip().lower()
-    if name and any(s["name"].lower() == name for s in _shares()):
-        abort(409, description=_("There is already a shared folder with that name."))
+    address = str(data.get("address") or "").strip().lower()
+    if address and any(s["address"].lower() == address for s in _shares()):
+        abort(409, description=_("There is already a shared folder with that address."))
     if data.get("uid") and share_core.find(_shares(), str(data["uid"]).lower()) is not None:
         abort(409, description=_("There is already a shared folder with that uid."))
     failed, uid = _store(None, data)
     if failed:
         return failed
     share = _share_or_404(uid)
-    audit_event("share_created", share["name"], share.get("path") or "")
+    audit_event("share_created", share["address"], share.get("path") or "")
     return _share(share), 201, {"Location": url_for("api_v1_admin.shares_get", uid=uid)}
 
 
@@ -114,7 +117,7 @@ def shares_update(uid: str):
         return failed
     share = _share_or_404(uid)
     detail = ", ".join(f"{e['ref']}={e['level']}" for e in share_core.entries(share))
-    audit_event("share_updated", share["name"], (detail + (" (read_only)" if share.get("read_only") else ""))[:500])
+    audit_event("share_updated", share["address"], (detail + (" (read_only)" if share.get("read_only") else ""))[:500])
     return _share(share)
 
 
@@ -125,5 +128,5 @@ def shares_delete(uid: str):
     failed = _save({"storage": {"shares": share_core.remove(_shares(), original["uid"])}})
     if failed:
         return failed
-    audit_event("share_deleted", original["name"], original.get("path") or "")
+    audit_event("share_deleted", original["address"], original.get("path") or "")
     return "", 204

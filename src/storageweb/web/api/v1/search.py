@@ -31,7 +31,7 @@ def search():
     st = cfg["storage"]
     result = finder.search(cfg, places, found, limit=st["search_max_results"], seconds=st["search_seconds"],
                            max_folders=st["search_max_folders"], conn=get_db())
-    audit_path("search", places[0][0] if len(places) == 1 else {"name": "*"},
+    audit_path("search", places[0][0] if len(places) == 1 else "*",
                places[0][1] if len(places) == 1 else "", f"{query} ({len(result.items)}) api")
     return {"query": query, "truncated": result.truncated, "items": [
         _entry(i["root"], i["rel"], i["name"], i["is_dir"], i["bytes"], i["ts"],

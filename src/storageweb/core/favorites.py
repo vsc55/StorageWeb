@@ -75,7 +75,7 @@ def for_admin(conn: Connection, user, cfg: dict, rows: list | None = None) -> li
     for row in rows if rows is not None else rows_of(conn, user):
         root = roots.get(row["root"])
         state = "no_access" if root is None else "hidden" if storage.is_hidden(cfg, row["rel"]) else "ok"
-        out.append({"root": root["name"] if root else row["root"], "key": row["root"],
+        out.append({"root": root["address"] if root else row["root"], "key": row["root"],
                     "root_label": root["label"] if root else _("A folder that is no longer theirs"), "rel": row["rel"],
                     "is_dir": bool(row["is_dir"]), "state": state, "created_at": row["created_at"],
                     "name": backends.name_of(row["rel"]) if row["rel"] else (root["label"] if root else row["root"])})

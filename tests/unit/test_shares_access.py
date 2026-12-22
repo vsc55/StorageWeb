@@ -16,7 +16,7 @@ from tests.helpers import S
 
 
 def _share(**kw):
-    base = {"uid": S("s"), "name": "s", "label": "S", "path": "/x", "read_only": False, "users": [], "read_only_users": [],
+    base = {"uid": S("s"), "address": "s", "label": "S", "path": "/x", "read_only": False, "users": [], "read_only_users": [],
             "groups": [], "read_only_groups": []}
     return {**base, **kw}
 
@@ -57,15 +57,15 @@ def test_with_entries_normalizes_and_deduplicates():
 
 
 def test_replace_and_remove():
-    shares = [_share(uid=S("a"), name="a"), _share(uid=S("b"), name="b")]
+    shares = [_share(uid=S("a"), address="a"), _share(uid=S("b"), address="b")]
     # Cambiar la dirección de «a» es cambiarla a ella (la misma, por su uid)
-    assert [(s["uid"], s["name"]) for s in sc.replace(shares, S("a"), _share(uid=S("a"), name="c"))] == \
+    assert [(s["uid"], s["address"]) for s in sc.replace(shares, S("a"), _share(uid=S("a"), address="c"))] == \
         [(S("a"), "c"), (S("b"), "b")]
-    assert [s["name"] for s in sc.replace(shares, None, _share(uid=S("d"), name="d"))] == ["a", "b", "d"]
+    assert [s["address"] for s in sc.replace(shares, None, _share(uid=S("d"), address="d"))] == ["a", "b", "d"]
     with pytest.raises(sc.ShareError):                       # otra con la dirección de una que ya está
-        sc.replace(shares, None, _share(uid=S("e"), name="a"))
-    assert [s["name"] for s in sc.remove(shares, S("a"))] == ["b"]
-    assert shares[0]["name"] == "a"  # no se modifica la lista original
+        sc.replace(shares, None, _share(uid=S("e"), address="a"))
+    assert [s["address"] for s in sc.remove(shares, S("a"))] == ["b"]
+    assert shares[0]["address"] == "a"  # no se modifica la lista original
 
 
 @pytest.fixture(autouse=True)
@@ -80,7 +80,7 @@ def _cfg(tmp_path, **entra):
     auth = copy.deepcopy(DEFAULTS["auth"])
     auth["oidc"] = {"providers": [entra_settings(**{"client_id": "", "secret_expires": "", **entra})]}
     return {"auth": auth,
-            "storage": {"create_shares": False, "shares": [_share(uid=S("sw"), name="sw", label="Software", path=str(tmp_path / "no"))]},
+            "storage": {"create_shares": False, "shares": [_share(uid=S("sw"), address="sw", label="Software", path=str(tmp_path / "no"))]},
             "maintenance": {}}
 
 

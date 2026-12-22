@@ -20,6 +20,7 @@ from ...i18n import _, _l
 from .. import locations, named
 from ..alerts import alert, source
 from ...settings.errors import UserError
+from ...text import slug
 
 ENTRY_KINDS = ("all", "user", "group")
 ENTRY_LEVELS = ("write", "read")
@@ -71,12 +72,25 @@ def find(shares: list[dict], uid: str) -> dict | None:
     return named.find(shares, uid, "uid")
 
 
+ADDRESS_MAX = 64          # lo que admite el cargador de ajustes (SHARE_ADDRESS_RE)
+
+
+def address_for(label: str, shares: list[dict], own: str | None = None) -> str:
+    """La dirección para una carpeta nueva, sacada de su nombre visible: «RR. HH.» → ``rr-hh`` (``carpeta`` si no
+    queda nada), con ``-2``, ``-3``… si ya la tiene otra (``own``: su uid, que no cuenta) o es ``home``."""
+    base = slug(label, ADDRESS_MAX - 4) or "carpeta"
+    taken = {str(s["address"]).lower() for s in shares if s.get("uid") != own} | {"home"}
+    candidates = (base if n == 1 else f"{base}-{n}" for n in range(1, 10000))
+    return next(c for c in candidates if c not in taken)
+
+
 def replace(shares: list[dict], original: str | None, share: dict) -> list[dict]:
     """Copia de ``shares`` con la carpeta ``original`` (su uid) sustituida por ``share``, o con ``share`` añadida si
-    ``original`` es None. :class:`ShareError` si su dirección (``name``) ya la tiene otra o es ``home``."""
-    name = str(share["name"]).lower()
-    if name == "home" or any(str(s["name"]).lower() == name for s in shares if s["uid"] != (original or share["uid"])):
-        raise ShareError(_("Duplicate or reserved shared folder name: %(name)s", name=repr(share["name"])))
+    ``original`` es None. :class:`ShareError` si su dirección (``address``) ya la tiene otra o es ``home``."""
+    address = str(share["address"]).lower()
+    if address == "home" or any(str(s["address"]).lower() == address for s in shares
+                                if s["uid"] != (original or share["uid"])):
+        raise ShareError(_("Duplicate or reserved shared folder address: %(name)s", name=repr(share["address"])))
     return named.replace(
         shares, original, share,
         duplicate=lambda: ShareError(_("Duplicate shared folder uid: %(uid)s", uid=repr(share["uid"]))),

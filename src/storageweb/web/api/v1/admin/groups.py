@@ -230,7 +230,7 @@ def groups_access(uid: str):
             shares = group_core.apply_access(shares, row, share["uid"], str(level))
         except group_core.GroupError as exc:
             abort(400, description=exc.message)
-        changes.append(f"{group_core.label(row)}@{share['name']}={level}")
+        changes.append(f"{group_core.label(row)}@{share['address']}={level}")
     if changes:
         failed = _save({"storage": {"shares": shares}})
         if failed:

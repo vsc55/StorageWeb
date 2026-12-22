@@ -38,16 +38,16 @@ def search_about():
     others = []
     if group is not None:
         others = [{"where": c.where, "remote": bool(c.root.get("location")),
-                   "url": url_for("files.browse", root=c.root["name"], sub=c.folder, focus=c.name)}
-                  for c in group.copies if not (c.root["name"] == r["name"] and c.rel == rel)]
+                   "url": url_for("files.browse", root=c.root["address"], sub=c.folder, focus=c.name)}
+                  for c in group.copies if not (c.root["address"] == r["address"] and c.rel == rel)]
     events = finder_dups.history(get_db(), r, rel)
     fingerprint = finder_dups.fingerprint(get_db(), r, rel)
-    return render_template("files/_file_about.html", others=others, place=r.get("label") or r["name"],
+    return render_template("files/_file_about.html", others=others, place=r.get("label") or r["address"],
                            extra=format_size(group.extra) if group is not None else "",
                            dups_url=url_for("files.search_duplicates", q=backends.name_of(rel)) if others else "",
                            events=events, fingerprint=fingerprint,
                            # Sin huella aún (grande o externa): el botón que la calcula (con el índice y si se puede leer)
                            compute_url=url_for("files.search_about") if (fingerprint is None and can_read
                                                                          and finder_dups.available(cfg)) else "",
-                           root_name=r["name"], rel=rel, remote=bool(r.get("location")),
+                           root_name=r["address"], rel=rel, remote=bool(r.get("location")),
                            follows_id=bool(r["backend"].kind in ("local", "smb")))

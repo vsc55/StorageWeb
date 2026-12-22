@@ -46,7 +46,7 @@ def cmd_check_config(cfg, conn, args):
         exists = locations.local_exists(s["location"], s["path"])
         state = _("remote") if exists is None else _("OK") if exists else _("MISSING")
         users = ["*" if u == "*" else (people.get_by_uid(conn, u) or {"username": u})["username"] for u in s["users"]]
-        rows.append((_("Share"), f"{s['name']:<15} {locations.where(cfg, s['location'], s['path'])} [{state}] "
+        rows.append((_("Share"), f"{s['address']:<15} {locations.where(cfg, s['location'], s['path'])} [{state}] "
                                  f"ro={s['read_only']} "
                                  f"users={users} groups={group_core.names_of(conn, s['groups'])}  {s['uid']}"))
     width = max(len(label) for label, _value in rows) + 2

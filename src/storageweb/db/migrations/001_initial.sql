@@ -241,11 +241,12 @@ CREATE TABLE settings_values (
 
 -- Carpetas compartidas creadas desde la web (las de config.json no están aquí: se leen de allí, de solo lectura).
 -- Cada una es su uid (ADR 0024): lo que guarda todo lo que la nombra (favoritos, recientes, enlaces, papelera…). Su
--- name es solo su dirección (/f/<name>/, WebDAV, la API), legible y que se puede cambiar sin romper nada guardado.
+-- address es solo su dirección (/f/<address>/, WebDAV, la API), legible y que se puede cambiar sin romper nada
+-- guardado; al crearla se saca de su label.
 CREATE TABLE shares (
     profile    TEXT NOT NULL,
     uid        TEXT NOT NULL,                -- su identidad (UUID)
-    name       TEXT NOT NULL,                -- su dirección: se puede cambiar
+    address    TEXT NOT NULL,                -- su dirección: se puede cambiar
     label      TEXT NOT NULL,
     location   TEXT NOT NULL DEFAULT '',     -- '' = el disco del servidor; si no, el uid de una ubicación
     path       TEXT NOT NULL,                -- ruta absoluta en el disco, o dentro de la ubicación
@@ -260,7 +261,7 @@ CREATE TABLE shares (
     updated_by TEXT,
     updated_by_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
     PRIMARY KEY (profile, uid),
-    UNIQUE (profile, name COLLATE NOCASE)
+    UNIQUE (profile, address COLLATE NOCASE)
 );
 
 -- Quién entra en cada carpeta: todos (kind = all, ref = '*'), una persona o un grupo, con lectura o escritura. La

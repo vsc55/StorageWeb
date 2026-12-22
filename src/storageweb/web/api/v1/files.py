@@ -155,4 +155,4 @@ def _delete(root_name: str, sub: str):
     except (OSError, backends.BackendError) as exc:
         abort(502, description=_("Could not delete: %(error)s", error=backends.error_text(exc)))
     audit_path("delete", r, rel, "api:trash" if to_trash else ("api:forever" if forever else "api"))
-    return {"root": r["name"], "path": rel, "trash": to_trash}
+    return {"root": r["address"], "path": rel, "trash": to_trash}

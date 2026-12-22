@@ -120,7 +120,7 @@ def test_settings_patch_cannot_touch_shares_or_locations(make_app, tmp_path, bod
     """NOT_HERE se mira sobre las rutas «aplanadas»: un dict vacío o con otra forma no deja ruta que comparar."""
     (tmp_path / "d").mkdir()
     app = make_app({"security": {"admin_tokens": True},
-                    "storage": {"shares": [{"uid": S("docs"), "name": "docs", "label": "Docs", "path": str(tmp_path / "d")}]}})
+                    "storage": {"shares": [{"uid": S("docs"), "address": "docs", "label": "Docs", "path": str(tmp_path / "d")}]}})
     add_user(app, "root", role="admin")
     tok = api_token(app, "root", scope="admin", days=30)
     c = app.test_client()
@@ -149,9 +149,9 @@ def test_locked_allowed_folders_bound_admin_tokens(write_config, tmp_path):
     tok = api_token(app, "root", scope="admin", days=30)
     c = app.test_client()
     h = bearer(tok)
-    r1 = c.post(A + "/shares", headers=h, data=json.dumps({"uid": S("fuera"), "name": "fuera", "label": "F", "path": str(outside)}),
+    r1 = c.post(A + "/shares", headers=h, data=json.dumps({"uid": S("fuera"), "address": "fuera", "label": "F", "path": str(outside)}),
                 content_type=JS)
-    r1b = c.post(A + "/shares", headers=h, data=json.dumps({"name": "trav", "label": "T",
+    r1b = c.post(A + "/shares", headers=h, data=json.dumps({"address": "trav", "label": "T",
                                                            "path": str(allowed) + "/../fuera"}), content_type=JS)
     r2 = c.patch(A + f"/users/{get_user(app, 'ana')['uid']}", headers=h,
                  data=json.dumps({"home_path": str(outside)}), content_type=JS)

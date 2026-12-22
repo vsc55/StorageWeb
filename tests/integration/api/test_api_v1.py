@@ -19,8 +19,8 @@ def api(make_app, tmp_path):
     shared.mkdir()
     (shared / "informe.txt").write_bytes(b"0123456789")
     app = make_app({"storage": {"shares": [
-        {"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]},
-        {"uid": S("lectura"), "name": "lectura", "path": str(tmp_path / "ro"), "users": ["*"], "read_only": True}],
+        {"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]},
+        {"uid": S("lectura"), "address": "lectura", "path": str(tmp_path / "ro"), "users": ["*"], "read_only": True}],
         "create_shares": True},
         "permissions": {"user": {"upload": True, "download": True, "mkdir": True, "rename": True, "delete": True,
                                  "trash": True}}})
@@ -39,7 +39,7 @@ def api(make_app, tmp_path):
 def test_read(api):
     call, _read, _tmp = api
     roots = call("GET", "/roots").get_json()["roots"]
-    assert {r["name"] for r in roots} == {"home", "equipo", "lectura"}
+    assert {r["address"] for r in roots} == {"home", "equipo", "lectura"}
     folder = call("GET", "/files/equipo/").get_json()
     assert folder["type"] == "dir" and folder["total"] == 1 and folder["offset"] == 0
     entry = folder["entries"][0]

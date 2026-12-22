@@ -292,7 +292,7 @@ def _propfind_top() -> Response:
     responses = [_response(_href(), {**_props("StorageWeb", True), **quota_of(roots[0])}, wanted)]
     if _depth() != "0":
         for root in roots:
-            responses.append(_response(_href(root["name"], is_dir=True),
+            responses.append(_response(_href(root["address"], is_dir=True),
                                        {**_props(str(root["label"]), True), **quota_of(root)}, wanted))
     return _multistatus(responses)
 
@@ -304,7 +304,7 @@ def _propfind(root: dict, rel: str) -> Response:
         abort(404)
     name = backends.name_of(rel) or str(root["label"])
     folder_quota = _quota_props(root) if _wants_quota(wanted) else {}  # la de la carpeta, para cada subcarpeta
-    responses = [_response(_href(root["name"], rel, entry.is_dir),
+    responses = [_response(_href(root["address"], rel, entry.is_dir),
                            {**_props(name, entry.is_dir, entry.size, entry.mtime, entry),
                             **(folder_quota if entry.is_dir else {})}, wanted)]
     if entry.is_dir and _depth() == "infinity":
@@ -318,7 +318,7 @@ def _propfind(root: dict, rel: str) -> Response:
             abort(502)
         for child in children:
             child_entry = backends.Entry(child["name"], child["is_dir"], child["bytes"], child["ts"])
-            responses.append(_response(_href(root["name"], child["rel"], child["is_dir"]),
+            responses.append(_response(_href(root["address"], child["rel"], child["is_dir"]),
                                        {**_props(child["name"], child["is_dir"], child["bytes"], child["ts"],
                                                  child_entry), **(folder_quota if child["is_dir"] else {})},
                                        wanted))
@@ -337,7 +337,7 @@ def _proppatch(root: dict, rel: str) -> Response:
             names += [child.tag for child in prop]
     props = "".join(f'<x:{escape(t.partition("}")[2])} xmlns:x="{escape(t[1:].partition("}")[0])}"/>'
                     if t.startswith("{") else f"<{escape(t)}/>" for t in names)
-    return _multistatus([f"<d:response><d:href>{escape(_href(root['name'], rel))}</d:href><d:propstat>"
+    return _multistatus([f"<d:response><d:href>{escape(_href(root['address'], rel))}</d:href><d:propstat>"
                          f"<d:prop>{props}</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"])
 
 
@@ -453,7 +453,7 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
     _check_name(dst_rel)
     if storage.is_hidden(settings(), dst_rel):
         return _hidden_response(403)
-    same = dst_root["name"] == root["name"]
+    same = dst_root["address"] == root["address"]
     backend = root["backend"]
     if same and (backend.same_or_inside(dst_rel, rel) or backend.same_or_inside(rel, dst_rel)):
         # En sí misma, sobre sí misma (en Windows o SMB «A.txt» es «a.txt») o encima de la carpeta que la contiene:
@@ -505,12 +505,12 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
     quota.invalidate(root, dst_root)
     if move:
         files_core.path_moved(get_db(), g.user, root["key"], rel, dst_root["key"], dst_rel)
-    if move and dst_root["name"] == root["name"] and backends.parent_rel(dst_rel) == backends.parent_rel(rel):
+    if move and dst_root["address"] == root["address"] and backends.parent_rel(dst_rel) == backends.parent_rel(rel):
         _audit("rename", root, rel, f"{backends.name_of(dst_rel)} webdav")     # en su misma carpeta: renombrar
     elif move:                             # «move»: donde estaba, y a dónde fue en el detalle
-        _audit("move", root, rel, f"webdav:{dst_root['name']}:/{dst_rel}")
+        _audit("move", root, rel, f"webdav:{dst_root['address']}:/{dst_rel}")
     else:                                  # «copy»: el archivo nuevo, y de dónde viene en el detalle
-        _audit("copy", dst_root, dst_rel, f"webdav:{root['name']}:/{rel}")
+        _audit("copy", dst_root, dst_rel, f"webdav:{root['address']}:/{rel}")
     return _empty(204 if existing is not None else 201)
 
 
@@ -543,7 +543,7 @@ def _lock(root: dict, rel: str) -> Response:
             "<d:lockscope><d:exclusive/></d:lockscope><d:depth>0</d:depth>"
             f"<d:owner>{owner}</d:owner><d:timeout>Second-{LOCK_SECONDS}</d:timeout>"
             f"<d:locktoken><d:href>{escape(token)}</d:href></d:locktoken>"
-            f"<d:lockroot><d:href>{escape(_href(root['name'], rel))}</d:href></d:lockroot>"
+            f"<d:lockroot><d:href>{escape(_href(root['address'], rel))}</d:href></d:lockroot>"
             "</d:activelock></d:lockdiscovery></d:prop>")
     return _xml(body, status, {"Lock-Token": f"<{token}>"})
 

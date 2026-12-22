@@ -76,7 +76,7 @@ def zip_stream(cfg: dict, items: list[tuple[dict, str]]) -> Iterator[bytes]:
     with zipfile.ZipFile(pipe, "w", allowZip64=True) as zf:
         used: set[str] = set()
         for root, rel in items:
-            base = backends.name_of(rel) or str(root.get("label") or root["name"])
+            base = backends.name_of(rel) or str(root.get("label") or root["address"])
             name, n = base, 1
             while name in used:  # dos elementos con el mismo nombre (de carpetas distintas)
                 n += 1
@@ -112,5 +112,5 @@ def zip_name(items: list[tuple[dict, str]]) -> str:
     """«informe.zip» para un solo elemento; «StorageWeb-AAAAMMDD-HHMM.zip» para varios."""
     if len(items) == 1:
         root, rel = items[0]
-        return f"{backends.name_of(rel) or root.get('label') or root['name']}.zip"
+        return f"{backends.name_of(rel) or root.get('label') or root['address']}.zip"
     return time.strftime("StorageWeb-%Y%m%d-%H%M.zip")

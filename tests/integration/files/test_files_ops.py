@@ -19,8 +19,8 @@ def setup(make_app, tmp_path):
         d.mkdir()
     (ro / "manual.pdf").write_bytes(b"pdf")
     app = make_app({"storage": {"shares": [
-        {"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]},
-        {"uid": S("lectura"), "name": "lectura", "label": "Lectura", "path": str(ro), "users": ["*"], "read_only": True},
+        {"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]},
+        {"uid": S("lectura"), "address": "lectura", "label": "Lectura", "path": str(ro), "users": ["*"], "read_only": True},
     ], "hidden": ["*.tmp"]}})
     client, token = signed_in(app, "ana")
     home = tmp_path / "data" / "homes" / "ana"
@@ -90,7 +90,7 @@ def test_permissions_like_webdav(setup):
 
 def test_roots_for_the_destination_picker(setup):
     _app, client, _token, _home, _shared, _ro = setup
-    roots = {r["name"]: r for r in client.get("/roots").get_json()["roots"]}
+    roots = {r["address"]: r for r in client.get("/roots").get_json()["roots"]}
     assert set(roots) == {"home", "equipo", "lectura"}
     assert roots["lectura"]["read_only"] and "upload" not in roots["lectura"]["permissions"]
     assert "upload" in roots["equipo"]["permissions"]
@@ -131,7 +131,7 @@ def test_zip_of_many_files_streams_in_parts(setup):
         from storageweb.db.repositories import users
         from storageweb.web.context import get_db
         root = next(r for r in storage.available_roots(users.get_by_username(get_db(), "ana"), settings())
-                    if r["name"] == "home")
+                    if r["address"] == "home")
         parts = list(files_core.zip_stream(settings(), [(root, "muchos")]))
     assert len(parts) > 3, "se genera por trozos, sin esperar al final"
     zf = zipfile.ZipFile(io.BytesIO(b"".join(parts)))
@@ -224,7 +224,7 @@ def quota_app(make_app, tmp_path):
     shared.mkdir()
     (shared / "grande.bin").write_bytes(b"x" * (3 * 1024 * 1024))       # 3 MB de una cuota de 2: superada
     app = make_app({"storage": {"home_quota_mb": 10, "shares": [
-        {"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"], "quota_mb": 2}]}})
+        {"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"], "quota_mb": 2}]}})
     add_user(app, "ana")
     add_user(app, "root", role="admin")
     client = app.test_client()

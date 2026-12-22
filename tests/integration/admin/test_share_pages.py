@@ -15,10 +15,10 @@ def app(make_app, tmp_path):
     (tmp_path / "proyectos").mkdir()
     (tmp_path / "plantillas").mkdir()
     return make_app({"storage": {"shares": [
-        {"uid": S("proyectos"), "name": "proyectos", "label": "Proyectos", "path": str(tmp_path / "proyectos"), "users": [PU("ana")]},
-        {"uid": S("plantillas"), "name": "plantillas", "label": "Plantillas", "path": str(tmp_path / "plantillas"), "users": ["*"],
+        {"uid": S("proyectos"), "address": "proyectos", "label": "Proyectos", "path": str(tmp_path / "proyectos"), "users": [PU("ana")]},
+        {"uid": S("plantillas"), "address": "plantillas", "label": "Plantillas", "path": str(tmp_path / "plantillas"), "users": ["*"],
          "read_only": True},
-        {"uid": S("obra"), "name": "obra", "label": "Obra 2025", "path": str(tmp_path / "no-esta"), "users": [PU("ana")]},
+        {"uid": S("obra"), "address": "obra", "label": "Obra 2025", "path": str(tmp_path / "no-esta"), "users": [PU("ana")]},
     ]}})
 
 
@@ -56,10 +56,10 @@ def test_the_record_has_the_list_tabs_and_what_happened(app, admin):
     assert 'data-tab-key="where" data-tab-state="err"' in missing
 
 
-def test_clone_proposes_another_name_and_label(admin):
+def test_clone_proposes_another_address_and_label(admin):
     client, _ = admin
     html = client.get(f"/admin/access/folders/new?copy={S('proyectos')}").get_data(as_text=True)
-    assert 'name="name" value="proyectos-2"' in html and 'name="label" value="Proyectos (copia)"' in html
+    assert 'name="address" value="proyectos-copia"' in html and 'name="label" value="Proyectos (copia)"' in html
     assert f'name="entry_ref" value="{PU("ana")}"' in html                              # quién entra, también
     assert 'data-tab-key="summary"' not in html                                       # una nueva: sin Resumen
 
@@ -70,3 +70,22 @@ def test_the_matrix_shows_the_state_of_each_folder(admin):
     html = client.get("/admin/groups/matrix").get_data(as_text=True)
     assert 'id="shares-band"' in html and "no existe" in html
     assert 'data-matrix-filter' in html and 'data-matrix-only' in html
+
+
+def test_a_new_folder_takes_its_address_from_the_label(app, admin, tmp_path):
+    """Al crear una carpeta, su dirección sale del nombre visible si no se escribe (sin JavaScript, el servidor; con él,
+    share-address.js la va rellenando con las ocupadas de data-taken); al editarla, el campo es obligatorio."""
+    from storageweb.web.context import settings
+    client, token = admin
+    page = client.get("/admin/access/folders/new").get_data(as_text=True)
+    assert 'data-address-from="label"' in page and 'data-taken="home,obra,plantillas,proyectos"' in page
+    assert "share-address.js" in page and "/dav/…" in page                       # dónde quedará, también sin JS
+    (tmp_path / "rrhh").mkdir()
+    form = {"_csrf": token, "label": "Proyectos", "address": "", "path": str(tmp_path / "rrhh"), "location": "",
+            "add_kind": "all", "add_ref": "*", "add_level": "write"}
+    assert client.post("/admin/access/folders/new", data=form).status_code == 302
+    with app.app_context():
+        made = [s["address"] for s in settings()["storage"]["shares"] if s["label"] == "Proyectos"]
+    assert sorted(made) == ["proyectos", "proyectos-2"]                            # la de antes, y la nueva con -2
+    record = client.get(f"/admin/access/folders/{S('proyectos')}").get_data(as_text=True)
+    assert 'name="address" value="proyectos" required' in record and "data-address-from" not in record

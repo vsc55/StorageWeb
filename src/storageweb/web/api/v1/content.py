@@ -73,4 +73,4 @@ def _put(root_name: str, sub: str):
     headers = {"ETag": f'"{body["etag"]}"'} if body.get("etag") else {}
     if entry is not None:
         return body, 200, headers
-    return body, 201, {**headers, "Location": url_for("api_v1.files", root=r["name"], sub=rel)}
+    return body, 201, {**headers, "Location": url_for("api_v1.files", root=r["address"], sub=rel)}

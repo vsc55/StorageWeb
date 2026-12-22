@@ -51,9 +51,9 @@ def _url(q: str, match: str = "all", inside: bool = False, **extra) -> str:
 
 def _place_token(root: dict, path: str, roots: list[dict]) -> str:
     """``en:`` de una carpeta: por su nombre visible si no se repite (si no, por su nombre interno) y la ruta."""
-    label = root.get("label") or root["name"]
-    same = [r for r in roots if fold(r.get("label") or r["name"]) == fold(label)]
-    first = label if len(same) == 1 else root["name"]
+    label = root.get("label") or root["address"]
+    same = [r for r in roots if fold(r.get("label") or r["address"]) == fold(label)]
+    first = label if len(same) == 1 else root["address"]
     return finder.token("in", f"{first}/{path}" if path else first)
 
 
@@ -145,7 +145,7 @@ def search():
                                trash_rows=None if api else (lambda: finder.trash_items(get_db(), cfg, g.user, query,
                                                                                       st["search_max_results"])),
                                conn=get_db())
-        _audit("search", {"name": "*"}, "", f"{query.text} ({len(result.items)})")
+        _audit("search", "*", "", f"{query.text} ({len(result.items)})")
     # La página con una consulta la apunta en el historial (y ya sale en su lista); sin consulta, el de la cuenta
     # leída al empezar la petición
     history = finder.history.note(get_db(), g.user, query, _history_max(cfg)) if not api else []
@@ -153,7 +153,7 @@ def search():
         finder.history.found(get_db(), g.user, query, len(result.items), result.truncated)
     if api:
         return jsonify(query=query.text, truncated=bool(result and result.truncated), items=[
-            _entry_json(i, root=i["root"]["name"], path=i["rel"]) for i in (result.items if result else [])
+            _entry_json(i, root=i["root"]["address"], path=i["rel"]) for i in (result.items if result else [])
             if not i["in_trash"]])
     return render_template("files/search.html", query=query, result=result, missing=missing, roots=roots,
                            tabs=_tabs("search"), dups=None,
@@ -171,7 +171,7 @@ def _page_context(cfg: dict, query: finder.Query, roots: list[dict]) -> dict:
     return {
         "chips": chips, "conditions": rows, "kinds": kinds, "size_presets": SIZE_PRESETS, "date_presets": DATE_PRESETS,
         "fields": [(k, str(finder_query.LABELS[k])) for k in FIELDS],
-        "places": [{"token": _place_token(r, "", roots), "label": r.get("label") or r["name"]} for r in roots
+        "places": [{"token": _place_token(r, "", roots), "label": r.get("label") or r["address"]} for r in roots
                    if finder.index.searchable(cfg, r)],
         "content_on": bool(cfg["storage"].get("search_content", True)),
         "pdf": finder_content.pdf_available(),
@@ -204,29 +204,29 @@ def _rows(items: list[dict], query: finder.Query) -> list[dict]:
     out = []
     for item in items:
         root = item["root"]
-        is_blocked = not item["in_trash"] and (root["name"], item["rel"]) in blocked
+        is_blocked = not item["in_trash"] and (root["address"], item["rel"]) in blocked
         if item["in_trash"]:
             place = item.get("place") or ""
             href = url_for("trash.item", uid=item["uid"])
             folder_url = url_for("trash.index")
         else:
-            place = root.get("label") or root["name"]
+            place = root.get("label") or root["address"]
             perms = _perms(root)
             if item["is_dir"]:
-                href = url_for("files.browse", root=root["name"], sub=item["rel"])
+                href = url_for("files.browse", root=root["address"], sub=item["rel"])
             elif is_blocked:
                 href = None             # en cuarentena: ni el visor ni la descarga lo abren
             elif _viewable(item["name"]):
-                href = url_for("files.view", root=root["name"], sub=item["rel"])
+                href = url_for("files.view", root=root["address"], sub=item["rel"])
             elif "download" in perms:
-                href = url_for("files.download", root=root["name"], sub=item["rel"])
+                href = url_for("files.download", root=root["address"], sub=item["rel"])
             else:
                 href = None
-            folder_url = url_for("files.browse", root=root["name"], sub=item["folder"], focus=item["name"])
+            folder_url = url_for("files.browse", root=root["address"], sub=item["folder"], focus=item["name"])
         out.append({**item, "parts": finder_content.highlight(item["name"], needles), "place": place,
                     "where": f"{place}{' / ' + item['folder'] if item['folder'] else ''}", "href": href,
                     "folder_url": folder_url, "kind": _kind(item), "ext": preview.extension(item["name"]),
-                    "root_name": root["name"] if root else "", "blocked": is_blocked,
+                    "root_name": root["address"] if root else "", "blocked": is_blocked,
                     **({"snippet": None} if is_blocked else {}),
                     "thumb": (not item["in_trash"] and not item["is_dir"] and not is_blocked
                               and thumbnails.can_thumb(item["name"], cfg["preview"]))})
@@ -243,7 +243,7 @@ def _blocked_of(pairs) -> set[tuple[str, str]]:
     una consulta por raíz para toda una lista."""
     by_root: dict[str, tuple[dict, list[str]]] = {}
     for root, rel in pairs:
-        by_root.setdefault(root["name"], (root, []))[1].append(rel)
+        by_root.setdefault(root["address"], (root, []))[1].append(rel)
     return {(name, rel) for name, (root, rels) in by_root.items()
             for rel in integrity.blocked(get_db(), settings(), root, rels)}
 
@@ -262,7 +262,7 @@ def search_start():
     places, missing = finder.resolve_places(settings(), query, roots)
     st = cfg["storage"]
     found = finder.runs.create(g.user, query)
-    _audit("search", {"name": "*"}, "", query.text)
+    _audit("search", "*", "", query.text)
     database = boot_config()["database"]
     args = (found, database, cfg, g.user, places)
     kwargs = {"limit": st["search_max_results"], "seconds": st["search_seconds"],
@@ -355,13 +355,13 @@ def search_peek():
     folder = backends.parent_rel(rel)
     item = {"name": name, "is_dir": entry.is_dir, "size": "" if entry.is_dir else format_size(entry.size),
             "when": storage.mtime_text(entry.mtime), "in_trash": False,
-            "where": f"{r.get('label') or r['name']}{' / ' + folder if folder else ''}",
-            "folder_url": url_for("files.browse", root=r["name"], sub=folder, focus=name),
-            "open_url": (url_for("files.browse", root=r["name"], sub=rel) if entry.is_dir else
-                         url_for("files.view", root=r["name"], sub=rel) if _viewable(name) else None),
-            "download_url": (url_for("files.download", root=r["name"], sub=rel)
+            "where": f"{r.get('label') or r['address']}{' / ' + folder if folder else ''}",
+            "folder_url": url_for("files.browse", root=r["address"], sub=folder, focus=name),
+            "open_url": (url_for("files.browse", root=r["address"], sub=rel) if entry.is_dir else
+                         url_for("files.view", root=r["address"], sub=rel) if _viewable(name) else None),
+            "download_url": (url_for("files.download", root=r["address"], sub=rel)
                              if not entry.is_dir and "download" in perms else None),
-            "thumb_url": (url_for("files.thumbnail", root=r["name"], sub=rel, v=int(entry.mtime or 0))
+            "thumb_url": (url_for("files.thumbnail", root=r["address"], sub=rel, v=int(entry.mtime or 0))
                           if not entry.is_dir and thumbnails.can_thumb(name, cfg["preview"]) else None)}
     lines, note = [], ""
     if not entry.is_dir and _blocked_of([(r, rel)]):
@@ -416,14 +416,14 @@ def _group_view(group: finder_dups.Group, facts: dict | None = None, back: str |
     keep = group.oldest
     copies = []
     for c in group.copies:
-        f = (facts or {}).get((c.root["name"], c.rel)) or {}
+        f = (facts or {}).get((c.root["address"], c.rel)) or {}
         by = f.get("by")
-        copies.append({"root": c.root["name"], "key": c.root["key"], "rel": c.rel, "name": c.name, "where": c.where,
+        copies.append({"root": c.root["address"], "key": c.root["key"], "rel": c.rel, "name": c.name, "where": c.where,
                        "folder": c.folder,
                        "remote": bool(c.root.get("location")), "oldest": c is keep, "removable": _can_remove(c.root),
-                       "mtime": storage.mtime_text(c.mtime) if c.mtime else "", "target": f"{c.root['name']}:/{c.rel}",
+                       "mtime": storage.mtime_text(c.mtime) if c.mtime else "", "target": f"{c.root['address']}:/{c.rel}",
                        "by": by, "links": f.get("links", 0), "downloads": f.get("downloads", 0),
-                       "folder_url": url_for("files.browse", root=c.root["name"], sub=c.folder, focus=c.name)})
+                       "folder_url": url_for("files.browse", root=c.root["address"], sub=c.folder, focus=c.name)})
     return {"key": group.key, "name": group.name, "ext": preview.extension(group.name), "size": format_size(group.size),
             "bytes": group.size, "count": len(group.copies), "extra": format_size(group.extra), "copies": copies,
             "roots": group.roots, "kind": _kind({"name": group.name, "is_dir": False}),
@@ -431,9 +431,9 @@ def _group_view(group: finder_dups.Group, facts: dict | None = None, back: str |
             "resolve_url": url_for("files.search_duplicates_resolve", key=group.key),
             # Ver el contenido, como en el explorador: el de la más antigua, si el visor lo abre, se puede descargar y
             # no está en cuarentena (Integridad); solo ver (sin Editar) y de vuelta a esta página
-            "view_url": (view_url(keep.root["name"], keep.rel, back=back, read_only=True)
+            "view_url": (view_url(keep.root["address"], keep.rel, back=back, read_only=True)
                          if _viewable(keep.name) and "download" in _perms(keep.root)
-                         and (keep.root["name"], keep.rel) not in
+                         and (keep.root["address"], keep.rel) not in
                          (blocked if blocked is not None else _blocked_oldest([group])) else "")}
 
 
@@ -453,7 +453,7 @@ def _facts_of(groups: list[finder_dups.Group]) -> dict:
     by_root: dict[str, tuple[dict, list[str]]] = {}
     for group in groups:
         for c in group.copies:
-            by_root.setdefault(c.root["name"], (c.root, []))[1].append(c.rel)
+            by_root.setdefault(c.root["address"], (c.root, []))[1].append(c.rel)
     out = {}
     for name, (root, rels) in by_root.items():
         for rel, f in browse_core.facts(get_db(), g.user, root, rels).items():
@@ -481,7 +481,7 @@ def _duplicates_query(cfg: dict, query: finder.Query, roots: list[dict]):
     found = finder_dups.groups(get_db(), cfg, roots, query=query) if finder_dups.available(cfg) else []
     shown = found[:DUP_QUERY_GROUPS]
     facts = _facts_of(shown)
-    _audit("search", {"name": "*"}, "", f"{query.text} ({len(found)})")
+    _audit("search", "*", "", f"{query.text} ({len(found)})")
     by_folder = request.args.get("group") == "folder"
     blocked = _blocked_oldest(shown)
     groups = [_group_view(gr, facts, back=_here(), blocked=blocked) for gr in shown]

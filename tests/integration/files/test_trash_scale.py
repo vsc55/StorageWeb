@@ -447,7 +447,7 @@ def test_others_deletions_in_a_share_are_not_shown_as_a_percent(make_app, tmp_pa
     from tests.helpers import signed_in
     (tmp_path / "compartida").mkdir()
     app = make_app({"permissions": {"user": {"trash": True}}, "trash": {"max_mb": 1},
-                    "storage": {"shares": [{"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(tmp_path / "compartida"),
+                    "storage": {"shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(tmp_path / "compartida"),
                                             "users": ["*"]}]}})
     client, token = signed_in(app, "ana")
     (tmp_path / "compartida" / "a.txt").write_text("a")

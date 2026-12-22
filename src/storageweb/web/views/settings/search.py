@@ -35,9 +35,9 @@ def _caps(cfg: dict, root: dict) -> dict:
 
 
 def _place_label(root: dict) -> str:
-    if root["name"] == storage.HOME:
+    if root["address"] == storage.HOME:
         return _("Personal folder of %(name)s", name=root["label"])
-    return root.get("label") or root["name"]
+    return root.get("label") or root["address"]
 
 
 def _percent(done: int, total: int) -> int:

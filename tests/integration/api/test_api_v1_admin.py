@@ -228,11 +228,11 @@ def test_groups(api):
 def test_group_access_to_shares(api, tmp_path):
     (tmp_path / "comun").mkdir()
     ana = U(get_user(api.app, "ana"))
-    assert api("POST", "/shares", js={"uid": S("comun"), "name": "comun", "label": "Común", "path": str(tmp_path / "comun"),
+    assert api("POST", "/shares", js={"uid": S("comun"), "address": "comun", "label": "Común", "path": str(tmp_path / "comun"),
                                       "access": [{"kind": "user", "ref": ana, "level": "write"}]}).status_code == 201
     uid = api("POST", "/groups", js={"label": "obra"}).get_json()["uid"]
     resp = api("PUT", f"/groups/{uid}/access", js={"shares": {S("comun"): "read"}})        # cada carpeta, por su uid
-    assert resp.status_code == 200 and [(s["name"], s["level"]) for s in resp.get_json()["shares"]] == \
+    assert resp.status_code == 200 and [(s["address"], s["level"]) for s in resp.get_json()["shares"]] == \
         [("comun", "read")]
     assert last_audit(api.app, "group_access_updated")["detail"].startswith("obra@comun=read")
     assert {"kind": "group", "ref": uid, "level": "read"} in api("GET", f"/shares/{S('comun')}").get_json()["access"]
@@ -262,7 +262,7 @@ def test_roles(api):
 def test_shares(api, tmp_path):
     (tmp_path / "obra").mkdir()
     ana = U(get_user(api.app, "ana"))
-    body = {"name": "obra", "label": "Obra", "path": str(tmp_path / "obra"), "quota_mb": 100,
+    body = {"address": "obra", "label": "Obra", "path": str(tmp_path / "obra"), "quota_mb": 100,
             "access": [{"kind": "user", "ref": ana, "level": "read"}]}               # una persona, por su uid
     resp = api("POST", "/shares", js=body)
     assert resp.status_code == 201, resp.get_json()
@@ -271,27 +271,32 @@ def test_shares(api, tmp_path):
     assert share["access"] == [{"kind": "user", "ref": ana, "level": "read"}] and share["origin"] == "web"
     assert resp.headers["Location"].endswith(f"/shares/{uid}")
     assert api("POST", "/shares", js=body).status_code == 409                          # la misma dirección
-    assert api("POST", "/shares", js={**body, "uid": uid, "name": "otra"}).status_code == 409    # el mismo uid
+    assert api("POST", "/shares", js={**body, "uid": uid, "address": "otra"}).status_code == 409    # el mismo uid
     resp = api("POST", "/shares", js={**body, "access": [{"kind": "user", "ref": "ana", "level": "read"}],
-                                      "name": "nombre"})                               # por su nombre, no
+                                      "address": "nombre"})                            # por su nombre, no
     assert resp.status_code == 400
-    resp = api("POST", "/shares", js={**body, "name": "mala", "path": "relativa/sin/sentido", "quota_mb": -3})
+    resp = api("POST", "/shares", js={**body, "address": "mala", "path": "relativa/sin/sentido", "quota_mb": -3})
     assert resp.status_code == 400 and resp.get_json()["error"]
     resp = api("PATCH", f"/shares/{uid}", js={"label": "Obra 2026", "access": [{"kind": "all", "ref": "*",
                                                                                   "level": "write"}]})
     assert resp.get_json()["label"] == "Obra 2026" and resp.get_json()["access"][0]["kind"] == "all"
     assert last_audit(api.app, "share_updated")["target"] == "obra"
-    resp = api("PATCH", f"/shares/{uid}", js={"name": "obra-2026"})                    # otra dirección, la misma
-    assert resp.status_code == 200 and resp.get_json()["name"] == "obra-2026" and resp.get_json()["uid"] == uid
+    resp = api("PATCH", f"/shares/{uid}", js={"address": "obra-2026"})                    # otra dirección, la misma
+    assert resp.status_code == 200 and resp.get_json()["address"] == "obra-2026" and resp.get_json()["uid"] == uid
     assert api("GET", "/shares/obra").status_code == 404                               # por su nombre, no
     assert api("DELETE", f"/shares/{uid}").status_code == 204
     assert api("GET", "/shares").get_json() == {"shares": []}
+    # Sin dirección, la de su nombre visible (como en la web), con -2 si ya la tiene otra
+    (tmp_path / "rrhh").mkdir()
+    first = api("POST", "/shares", js={"label": "RR. HH.", "path": str(tmp_path / "rrhh")}).get_json()
+    second = api("POST", "/shares", js={"label": "RR. HH.", "path": str(tmp_path / "rrhh")}).get_json()
+    assert (first["address"], second["address"]) == ("rr-hh", "rr-hh-2")
 
 
 def test_shares_from_config_json_are_locked(write_config, tmp_path):
     (tmp_path / "fija").mkdir()
     app = create_app(str(write_config({"security": {"admin_tokens": True}, "storage": {"shares": [
-        {"uid": S("fija"), "name": "fija", "label": "Fija", "path": str(tmp_path / "fija")}]}})))
+        {"uid": S("fija"), "address": "fija", "label": "Fija", "path": str(tmp_path / "fija")}]}})))
     app.testing = True
     add_user(app, "root", role="admin")
     token = api_token(app, "root", scope="admin", days=30)

@@ -195,7 +195,7 @@ class Places:
 
     @classmethod
     def of(cls, cfg: dict) -> "Places":
-        labels = {s["name"]: s.get("label") or s["name"] for s in cfg["storage"].get("shares", [])}
+        labels = {s["address"]: s.get("label") or s["address"] for s in cfg["storage"].get("shares", [])}
         labels["home"] = str(_("My folder"))
         return cls(labels)
 

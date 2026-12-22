@@ -177,7 +177,7 @@
 
   // Por qué no se pueden poner aquí ("" = sí se puede)
   function pickProblem() {
-    var r = (pick.roots || []).find(function (x) { return x.name === pick.root; });
+    var r = (pick.roots || []).find(function (x) { return x.address === pick.root; });
     if (!r) return t("You cannot write in this folder.");
     var perms = r.permissions;
     var inside = pick.root === here.root && pick.items.some(function (rel) {
@@ -268,7 +268,7 @@
       var select = document.getElementById("pick-root");
       select.innerHTML = "";
       roots.forEach(function (r) {
-        window.SW.option(select, r.name, r.label + (r.read_only ? " (" + t("read-only") + ")" : ""));
+        window.SW.option(select, r.address, r.label + (r.read_only ? " (" + t("read-only") + ")" : ""));
       });
       renderPicker();
       picker.showModal();

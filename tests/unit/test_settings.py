@@ -25,7 +25,7 @@ def test_defaults_without_file(tmp_path):
 def test_relative_paths_resolved_from_config_dir(tmp_path):
     cfg = load_config(_cfg(tmp_path, {"data_dir": "datos",
                                       "storage": {"home_template": "h/{username}",
-                                                  "shares": [{"uid": S("s"), "name": "s", "path": "comp"}]}}))
+                                                  "shares": [{"uid": S("s"), "address": "s", "path": "comp"}]}}))
     assert cfg["data_dir"] == str(tmp_path / "datos")
     assert cfg["database"] == str(tmp_path / "datos" / "storageweb.db")
     assert cfg["storage"]["home_template"].startswith(str(tmp_path))
@@ -38,7 +38,7 @@ ANA = "6b0e2c4a-3f1d-4e8b-9a27-5c1d8e3f0b64"     # una persona, por su uid
 
 def test_share_defaults_and_lowercase(tmp_path):
     cfg = load_config(_cfg(tmp_path, {"storage": {"shares": [
-        {"uid": S("Equipo").upper(), "name": "Equipo", "path": "x", "users": [ANA.upper()], "groups": ["RRHH"]}]}}))
+        {"uid": S("Equipo").upper(), "address": "Equipo", "path": "x", "users": [ANA.upper()], "groups": ["RRHH"]}]}}))
     share = cfg["storage"]["shares"][0]
     assert share["uid"] == S("Equipo") and share["label"] == "Equipo" and share["read_only"] is False
     assert share["users"] == [ANA] and share["groups"] == ["rrhh"]
@@ -46,20 +46,20 @@ def test_share_defaults_and_lowercase(tmp_path):
 
 def test_share_people_and_uids_are_checked(tmp_path):
     with pytest.raises(ConfigError, match="uid de una persona"):     # una persona va por su uid, no por su nombre
-        load_config(_cfg(tmp_path, {"storage": {"shares": [{"uid": S("e"), "name": "e", "path": "x", "users": ["ana"]}]}}))
+        load_config(_cfg(tmp_path, {"storage": {"shares": [{"uid": S("e"), "address": "e", "path": "x", "users": ["ana"]}]}}))
     with pytest.raises(ConfigError, match="UUID"):
-        load_config(_cfg(tmp_path, {"storage": {"shares": [{"uid": "equipo", "name": "e", "path": "x"}]}}))
+        load_config(_cfg(tmp_path, {"storage": {"shares": [{"uid": "equipo", "address": "e", "path": "x"}]}}))
     with pytest.raises(ConfigError, match="uid"):                    # sin uid
-        load_config(_cfg(tmp_path, {"storage": {"shares": [{"name": "e", "path": "x"}]}}))
+        load_config(_cfg(tmp_path, {"storage": {"shares": [{"address": "e", "path": "x"}]}}))
     with pytest.raises(ConfigError, match="repetido"):
-        load_config(_cfg(tmp_path, {"storage": {"shares": [{"uid": S("e"), "name": "e", "path": "x"},
-                                                           {"uid": S("e"), "name": "f", "path": "y"}]}}))
+        load_config(_cfg(tmp_path, {"storage": {"shares": [{"uid": S("e"), "address": "e", "path": "x"},
+                                                           {"uid": S("e"), "address": "f", "path": "y"}]}}))
 
 
 @pytest.mark.parametrize("shares", [
-    [{"uid": S("con espacio"), "name": "con espacio", "path": "x"}],
-    [{"uid": S("home"), "name": "home", "path": "x"}],
-    [{"uid": S("a"), "name": "a", "path": "x"}, {"uid": S("A"), "name": "A", "path": "y"}],
+    [{"uid": S("con espacio"), "address": "con espacio", "path": "x"}],
+    [{"uid": S("home"), "address": "home", "path": "x"}],
+    [{"uid": S("a"), "address": "a", "path": "x"}, {"uid": S("A"), "address": "A", "path": "y"}],
     [{"name": "sinpath"}],
 ])
 def test_invalid_shares(tmp_path, shares):
@@ -102,8 +102,8 @@ S3 = {"uid": L("s3"), "label": "s3", "type": "s3", "bucket": "b", "secret_key": 
     ({"locations": [S3, S3]}, "repetido"),
     ({"locations": [{**S3, "endpoint_url": "minio:9000"}]}, "https://"),
     ({"locations": [S3], "home_location": L("otra")}, "home_location"),
-    ({"locations": [S3], "shares": [{"uid": S("d"), "name": "d", "location": L("otra"), "path": "d"}]}, "no existe"),
-    ({"locations": [S3], "shares": [{"uid": S("d"), "name": "d", "location": L("s3"), "path": "../fuera"}]}, "relativa"),
+    ({"locations": [S3], "shares": [{"uid": S("d"), "address": "d", "location": L("otra"), "path": "d"}]}, "no existe"),
+    ({"locations": [S3], "shares": [{"uid": S("d"), "address": "d", "location": L("s3"), "path": "../fuera"}]}, "relativa"),
     ({"locations": [S3], "home_location": L("s3"), "home_location_template": "C:/homes/{username}"}, "relativa"),
     ({"locations": [S3], "home_location": L("s3"), "home_location_template": "homes"}, "username"),
 ])
@@ -117,7 +117,7 @@ def test_locations_normalized_and_masked(tmp_path):
         "locations": [S3, {"uid": L("nas"), "label": "nas", "type": "smb", "server": "nas", "share": "f", "path": "\\a\\b\\",
                            "password": "CLAVE"}],
         "home_location": L("nas"), "home_location_template": "/homes/{username}/",
-        "shares": [{"uid": S("d"), "name": "d", "location": L("s3"), "path": "/docs/"}, {"uid": S("l"), "name": "l", "path": "local"}]}}))
+        "shares": [{"uid": S("d"), "address": "d", "location": L("s3"), "path": "/docs/"}, {"uid": S("l"), "address": "l", "path": "local"}]}}))
     st = cfg["storage"]
     assert st["locations"][1]["path"] == "a/b" and st["locations"][1]["port"] == 445
     assert st["home_location_template"] == "homes/{username}"
@@ -269,12 +269,12 @@ def test_mask_secrets(tmp_path):
 def test_environment_wins_over_everything(tmp_path):
     p = _cfg(tmp_path, {"app_name": "Fichero", "server": {"port": 9000}})
     env = {"STORAGEWEB_APP_NAME": "Entorno", "STORAGEWEB_PORT": "7000", "STORAGEWEB_AUTH__PAM__ALLOWED_GROUPS": "a, b",
-           "STORAGEWEB_SECURITY__IPBAN_ENABLED": "false", "STORAGEWEB_STORAGE__SHARES": f'[{{"uid": "{S("x")}", "name": "x", "path": "/x"}}]',
+           "STORAGEWEB_SECURITY__IPBAN_ENABLED": "false", "STORAGEWEB_STORAGE__SHARES": f'[{{"uid": "{S("x")}", "address": "x", "path": "/x"}}]',
            "STORAGEWEB_LANG": "es", "STORAGEWEB_CONFIG": "no-cuenta"}
     cfg = load_config(p, overrides={"app_name": "Web"}, environ=env)
     assert cfg["app_name"] == "Entorno" and cfg["server"]["port"] == 7000
     assert cfg["auth"]["pam"]["allowed_groups"] == ["a", "b"] and cfg["security"]["ipban_enabled"] is False
-    assert [s["name"] for s in cfg["storage"]["shares"]] == ["x"]
+    assert [s["address"] for s in cfg["storage"]["shares"]] == ["x"]
 
 
 @pytest.mark.parametrize("name, value", [("STORAGEWEB_SERVER__PORT", "mucho"),
@@ -385,8 +385,8 @@ def test_strip_domain_needs_a_single_tenant(tmp_path, tenant):
 
 
 @pytest.mark.parametrize("storage, field", [
-    ({"shares": [{"uid": S("s"), "name": "s", "path": ".", "groups": ["00000000-0000-5000-8000-000000000002"]}]}, "storage.shares"),
-    ({"shares": [{"uid": S("s"), "name": "s", "path": ".", "groups": ["x"],
+    ({"shares": [{"uid": S("s"), "address": "s", "path": ".", "groups": ["00000000-0000-5000-8000-000000000002"]}]}, "storage.shares"),
+    ({"shares": [{"uid": S("s"), "address": "s", "path": ".", "groups": ["x"],
                   "read_only_groups": ["00000000-0000-5000-8000-0000000000AB"]}]}, "storage.shares"),
     ({"group_quotas": {"00000000-0000-1000-8000-000000000009": 100}}, "storage.group_quotas"),
 ])
@@ -401,10 +401,10 @@ def test_group_refs_by_uid_and_builtin_admins(tmp_path):
     """Los grupos se escriben por su uid (en minúsculas) o por su identificador externo; el de serie, por su uid fijo."""
     from storageweb import uids
     cfg = load_config(_cfg(tmp_path, {"storage": {
-        "shares": [{"uid": S("s"), "name": "s", "path": ".", "groups": [uids.GROUP_ADMINS.upper(), " OID-Externo "],
+        "shares": [{"uid": S("s"), "address": "s", "path": ".", "groups": [uids.GROUP_ADMINS.upper(), " OID-Externo "],
                     "read_only_groups": ["oid-externo"]}],
         "group_quotas": {uids.GROUP_ADMINS: 0, "6F1C2A3B-0D4E-4F5A-8B6C-7D8E9F0A1B2C": 2048}}}))
-    share = next(s for s in cfg["storage"]["shares"] if s["name"] == "s")
+    share = next(s for s in cfg["storage"]["shares"] if s["address"] == "s")
     assert share["groups"] == [uids.GROUP_ADMINS, "oid-externo"] and share["read_only_groups"] == ["oid-externo"]
     assert cfg["storage"]["group_quotas"] == {uids.GROUP_ADMINS: 0, "6f1c2a3b-0d4e-4f5a-8b6c-7d8e9f0a1b2c": 2048}
 

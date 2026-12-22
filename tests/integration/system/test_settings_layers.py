@@ -25,7 +25,7 @@ def locked_app(monkeypatch, tmp_path):
     path.write_text(json.dumps({
         "data_dir": "data", "session": {"cookie_secure": False}, "server": {"behind_proxy": False},
         "app_name": "Del fichero",
-        "storage": {"shares": [{"uid": S("fija"), "name": "fija", "label": "Fija", "path": str(tmp_path / "fija"), "users": ["*"]}]},
+        "storage": {"shares": [{"uid": S("fija"), "address": "fija", "label": "Fija", "path": str(tmp_path / "fija"), "users": ["*"]}]},
     }), encoding="utf-8")
     app = create_app(str(path))
     with app.app_context():  # los tests comprueban textos en español
@@ -89,14 +89,14 @@ def test_shares_from_config_are_read_only_and_others_can_be_added(locked_app, tm
     assert '<fieldset class="plain-fieldset" disabled>' in html and "está definida en config.json" in html
     resp = client.post(f"/admin/access/folders/{S('fija')}/delete", data={"_csrf": token}, follow_redirects=True)
     assert "no se puede cambiar desde la web" in resp.get_data(as_text=True)
-    form = {"_csrf": token, "name": "web", "label": "De la web", "location": "", "path": str(tmp_path / "web"),
+    form = {"_csrf": token, "address": "web", "label": "De la web", "location": "", "path": str(tmp_path / "web"),
             "entry_kind": ["all"], "entry_ref": ["*"], "entry_level": ["write"]}
     client.post("/admin/access/folders/new", data=form)
     with locked_app.test_request_context():
         shares = settings()["storage"]["shares"]
-        assert [(s["name"], s["origin"]) for s in shares] == [("fija", "file"), ("web", "web")]
-        assert [r["name"] for r in get_db().execute("SELECT name FROM shares")] == ["web"]
-    resp = client.post("/admin/access/folders/new", data={**form, "name": "fija"}, follow_redirects=True)
+        assert [(s["address"], s["origin"]) for s in shares] == [("fija", "file"), ("web", "web")]
+        assert [r["address"] for r in get_db().execute("SELECT address FROM shares")] == ["web"]
+    resp = client.post("/admin/access/folders/new", data={**form, "address": "fija"}, follow_redirects=True)
     assert resp.status_code == 400 and "fija" in resp.get_data(as_text=True)          # el nombre ya es de config.json
 
 

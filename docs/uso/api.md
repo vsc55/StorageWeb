@@ -97,9 +97,9 @@ token funciona:
 
 ```json
 {"roots": [
-  {"name": "home", "label": "Mi carpeta", "read_only": false,
+  {"address": "home", "label": "Mi carpeta", "read_only": false,
    "permissions": ["delete", "download", "mkdir", "rename", "upload"]},
-  {"name": "contabilidad", "label": "Contabilidad", "read_only": true, "permissions": ["download"]}
+  {"address": "contabilidad", "label": "Contabilidad", "read_only": true, "permissions": ["download"]}
 ]}
 ```
 
@@ -114,7 +114,7 @@ https://files.midominio.com/api/v1/files/contabilidad/2026/Facturas%20de%20enero
 - **Recurso:** `files` es el elemento (sus datos, el contenido de una carpeta; crearlo, renombrarlo, moverlo,
   eliminarlo) y `content` son los bytes de un archivo (descargarlo, escribirlo). Además, `roots`, `search`, `zip`,
   `transfers` y `uploads`.
-- **`root`** es el `name` de `GET /roots`: `home` es tu carpeta personal; las compartidas, por su nombre.
+- **`root`** es el `address` de `GET /roots`: `home` es tu carpeta personal; las compartidas, por su dirección.
 - **`path`** puede tener barras; `/files/home/` es la raíz. **Codifica cada trozo** en la URL: un espacio es `%20`,
   una `ñ` es `%C3%B1`. En Python, `urllib.parse.quote(path)`; en PowerShell, `[uri]::EscapeDataString()` en cada
   trozo; con `curl`, escríbelo ya codificado.
@@ -623,7 +623,7 @@ En los ejemplos, el token de administración está en `SW_ADMIN`:
 Los **ajustes** se leen con `GET /admin/settings` (los secretos tapados con `********`; `locked`, los fijados en
 config.json o en el entorno) y se cambian con `PATCH /admin/settings` mandando solo lo que cambia, con la misma forma:
 `{"security": {"max_login_failures": 10}}`. Un valor que no vale o un ajuste fijado responde `400` con el ajuste en
-`field`; un secreto con `********` se queda como estaba. Las carpetas compartidas van por `/admin/shares`, cada una por su `uid` (su `name` es su
+`field`; un secreto con `********` se queda como estaba. Las carpetas compartidas van por `/admin/shares`, cada una por su `uid` (su `address` es su
 dirección en `/files`, y se puede cambiar).
 
 Todo lo que hay, con sus parámetros, en la referencia: [Personas](../referencia/api.md#personas),

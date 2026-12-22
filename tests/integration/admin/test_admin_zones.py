@@ -13,8 +13,8 @@ from tests.helpers import PU, S, add_user, login, page_form, visible, signed_in
 def app(make_app, tmp_path):
     (tmp_path / "sw").mkdir()
     return make_app({"storage": {"shares": [
-        {"uid": S("software"), "name": "software", "label": "Software", "path": str(tmp_path / "sw"), "users": [PU("ana")], "groups": ["it"]},
-        {"uid": S("facturas"), "name": "facturas", "label": "Facturas", "path": str(tmp_path / "no-existe"), "users": ["*"]}]}})
+        {"uid": S("software"), "address": "software", "label": "Software", "path": str(tmp_path / "sw"), "users": [PU("ana")], "groups": ["it"]},
+        {"uid": S("facturas"), "address": "facturas", "label": "Facturas", "path": str(tmp_path / "no-existe"), "users": ["*"]}]}})
 
 
 def test_overview_shows_alerts_and_zones(admin):
@@ -151,7 +151,7 @@ def test_folder_access_levels(app, admin, tmp_path):
         assert share["users"] == [PU("ana")] and share["read_only_users"] == [PU("ana")]
         assert share["groups"] == ["fin"] and share["read_only_groups"] == ["fin"]
         ana = users.get_by_username(get_db(), "ana")
-        root = next(r for r in available_roots(ana, settings()) if r["name"] == "software")
+        root = next(r for r in available_roots(ana, settings()) if r["address"] == "software")
         assert root["read_only"] is True
         assert audit.recent(get_db(), 1)[0]["action"] == "share_updated"
     user = app.test_client()
@@ -163,18 +163,18 @@ def test_folder_access_levels(app, admin, tmp_path):
 def test_folder_create_validate_and_delete(app, admin, tmp_path):
     client, _ = admin
     data = page_form(client, "/admin/access/folders/new")
-    data.update({"name": ["home"], "label": ["Casa"], "path": [str(tmp_path)]})
+    data.update({"address": ["home"], "label": ["Casa"], "path": [str(tmp_path)]})
     resp = client.post("/admin/access/folders/new", data=data)
-    assert resp.status_code == 400 and "reservado" in resp.get_data(as_text=True)
-    data.update({"name": ["equipo"], "add_kind": ["all"], "add_ref": [""], "add_level": ["read"]})
+    assert resp.status_code == 400 and "reservada" in resp.get_data(as_text=True)
+    data.update({"address": ["equipo"], "add_kind": ["all"], "add_ref": [""], "add_level": ["read"]})
     assert client.post("/admin/access/folders/new", data=data).status_code == 302
     with app.test_request_context():
         new = settings()["storage"]["shares"][-1]
-        assert new["name"] == "equipo" and new["users"] == ["*"] and new["read_only_users"] == ["*"]
+        assert new["address"] == "equipo" and new["users"] == ["*"] and new["read_only_users"] == ["*"]
     token = page_form(client, f"/admin/access/folders/{new['uid']}")["_csrf"][0]            # su uid, uno nuevo
     assert client.post(f"/admin/access/folders/{new['uid']}/delete", data={"_csrf": token}).status_code == 302
     with app.test_request_context():
-        assert [s["name"] for s in settings()["storage"]["shares"]] == ["software", "facturas"]
+        assert [s["address"] for s in settings()["storage"]["shares"]] == ["software", "facturas"]
         assert audit.recent(get_db(), 1)[0]["action"] == "share_deleted"
     assert tmp_path.exists()  # los archivos no se tocan
 

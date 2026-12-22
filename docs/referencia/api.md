@@ -225,7 +225,7 @@ Token: **lectura**
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `root` * | ruta | `home` o el nombre de una carpeta compartida (`GET /api/v1/roots`) |
+| `root` * | ruta | `home` o la dirección (`address`) de una carpeta compartida (`GET /api/v1/roots`) |
 | `path` * | ruta | Ruta dentro de la carpeta, con barras; cada trozo codificado en la URL (vacío = la raíz) |
 | `sort` | consulta | Orden: nombre (de serie), tamaño o fecha; las carpetas, siempre primero |
 | `order` | consulta | `desc` = al revés |
@@ -253,7 +253,7 @@ Token: **lectura** · permiso: `download`
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `root` * | ruta | `home` o el nombre de una carpeta compartida (`GET /api/v1/roots`) |
+| `root` * | ruta | `home` o la dirección (`address`) de una carpeta compartida (`GET /api/v1/roots`) |
 | `path` * | ruta | Ruta dentro de la carpeta, con barras; cada trozo codificado en la URL (vacío = la raíz) |
 | `Range` | cabecera | `bytes=1048576-` para seguir desde el primer MB |
 | `If-None-Match` | cabecera | El `etag` que ya tienes: `304` si no ha cambiado |
@@ -281,7 +281,7 @@ Token: **lectura** · permiso: `download`
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `root` * | ruta | `home` o el nombre de una carpeta compartida (`GET /api/v1/roots`) |
+| `root` * | ruta | `home` o la dirección (`address`) de una carpeta compartida (`GET /api/v1/roots`) |
 | `path` * | ruta | Ruta dentro de la carpeta, con barras; cada trozo codificado en la URL (vacío = la raíz) |
 
 | Respuesta | Descripción |
@@ -364,7 +364,7 @@ Token: **escritura** · permiso: mkdir (carpeta) · upload (archivos)
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `root` * | ruta | `home` o el nombre de una carpeta compartida (`GET /api/v1/roots`) |
+| `root` * | ruta | `home` o la dirección (`address`) de una carpeta compartida (`GET /api/v1/roots`) |
 | `path` * | ruta | Ruta dentro de la carpeta, con barras; cada trozo codificado en la URL (vacío = la raíz) |
 
 Cuerpo (`application/json`):
@@ -407,7 +407,7 @@ Token: **escritura** · permiso: rename · mover: rename (misma carpeta) o downl
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `root` * | ruta | `home` o el nombre de una carpeta compartida (`GET /api/v1/roots`) |
+| `root` * | ruta | `home` o la dirección (`address`) de una carpeta compartida (`GET /api/v1/roots`) |
 | `path` * | ruta | Ruta dentro de la carpeta, con barras; cada trozo codificado en la URL (vacío = la raíz) |
 
 Cuerpo (`application/json`):
@@ -440,7 +440,7 @@ Token: **escritura** · permiso: `delete`
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `root` * | ruta | `home` o el nombre de una carpeta compartida (`GET /api/v1/roots`) |
+| `root` * | ruta | `home` o la dirección (`address`) de una carpeta compartida (`GET /api/v1/roots`) |
 | `path` * | ruta | Ruta dentro de la carpeta, con barras; cada trozo codificado en la URL (vacío = la raíz) |
 | `forever` | consulta | Eliminar para siempre, sin pasar por la papelera |
 
@@ -471,7 +471,7 @@ Token: **escritura** · permiso: upload (y delete, si sustituye)
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `root` * | ruta | `home` o el nombre de una carpeta compartida (`GET /api/v1/roots`) |
+| `root` * | ruta | `home` o la dirección (`address`) de una carpeta compartida (`GET /api/v1/roots`) |
 | `path` * | ruta | Ruta dentro de la carpeta, con barras; cada trozo codificado en la URL (vacío = la raíz) |
 | `If-Match` | cabecera | El `etag` que conoces: solo se escribe si sigue siendo ese |
 | `If-None-Match` | cabecera | `*` = solo si no existe |
@@ -1566,7 +1566,8 @@ Token: **administración**
 Una carpeta del disco del servidor (`path` absoluto, dentro de las carpetas permitidas) o de una ubicación
 (`location` + `path` relativo a ella). `access`: quién entra, `[{kind: all|user|group, ref, level:
 write|read}]` (`ref` de una persona o un grupo, su uid; vacío = nadie salvo los administradores). Su `uid`, el
-que se mande o uno nuevo. Se valida como en la web: `400` con `field`.
+que se mande o uno nuevo; su `address`, la que se mande o la de su `label` («RR. HH.» → `rr-hh`). Se valida
+como en la web: `400` con `field`.
 
 Token: **administración**
 
@@ -1575,7 +1576,7 @@ Cuerpo (`application/json`):
 | Campo | Tipo | Descripción |
 |---|---|---|
 | `uid` | string | Opcional: un UUID; sin él, uno nuevo |
-| `name` * | string | Su dirección en las rutas |
+| `address` | string | Opcional: su dirección en las rutas; sin ella, la de su `label` |
 | `label` | string |  |
 | `location` | string | El uid de una ubicación (*Sistema → Almacenamiento*); vacío = el disco del servidor |
 | `path` * | string |  |
@@ -1586,11 +1587,11 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `201` | La carpeta — `uid`, `name`, `label`, `location`, `path`, `read_only`, `trash`, `quota_mb`, `access`, `origin`, `locked` |
+| `201` | La carpeta — `uid`, `address`, `label`, `location`, `path`, `read_only`, `trash`, `quota_mb`, `access`, `origin`, `locked` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `409` | Ya hay una con ese nombre o ese uid |
+| `409` | Ya hay una con esa dirección o ese uid |
 
 ### Una carpeta compartida {#adminSharesGet}
 
@@ -1606,7 +1607,7 @@ Token: **administración**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | La carpeta — `uid`, `name`, `label`, `location`, `path`, `read_only`, `trash`, `quota_mb`, `access`, `origin`, `locked` |
+| `200` | La carpeta — `uid`, `address`, `label`, `location`, `path`, `read_only`, `trash`, `quota_mb`, `access`, `origin`, `locked` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
@@ -1615,7 +1616,7 @@ Token: **administración**
 
 `PATCH /api/v1/admin/shares/{uid}`
 
-Lo que se mande (los mismos campos que al crearla; `name` cambia su dirección, el `uid` no cambia). `access`, si va, sustituye la lista entera. Las de config.json, no (`409`).
+Lo que se mande (los mismos campos que al crearla; `address` cambia su dirección, el `uid` no cambia). `access`, si va, sustituye la lista entera. Las de config.json, no (`409`).
 
 Token: **administración**
 
@@ -1627,7 +1628,7 @@ Cuerpo (`application/json`): datos binarios.
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | La carpeta, cambiada — `uid`, `name`, `label`, `location`, `path`, `read_only`, `trash`, `quota_mb`, `access`, `origin`, `locked` |
+| `200` | La carpeta, cambiada — `uid`, `address`, `label`, `location`, `path`, `read_only`, `trash`, `quota_mb`, `access`, `origin`, `locked` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |

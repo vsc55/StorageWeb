@@ -26,7 +26,7 @@ def clean_jobs():
 @pytest.fixture
 def app(make_app, tmp_path):
     (tmp_path / "compartida").mkdir()
-    return make_app({"storage": {"shares": [{"uid": S(SHARE), "name": SHARE, "label": "Equipo", "path": str(tmp_path / "compartida"),
+    return make_app({"storage": {"shares": [{"uid": S(SHARE), "address": SHARE, "label": "Equipo", "path": str(tmp_path / "compartida"),
                                              "users": ["*"]}]}})
 
 

@@ -153,7 +153,7 @@ def test_link_password_and_owner_loses_access(world):
     assert "EQUIPO" not in page
     # Quitarle a luis la compartida: el enlace deja de funcionar
     update_settings(world.app, storage={"shares": [
-        {"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(world.equipo), "users": [PU("ana")]}]})
+        {"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(world.equipo), "users": [PU("ana")]}]})
     c2 = world.app.test_client()
     c2.post(f"/s/{token}", data={"password": "clave-larga-1"})
     assert c2.get(f"/s/{token}/download").status_code == 404

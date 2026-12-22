@@ -57,7 +57,7 @@ from .check_storage import (  # noqa: F401
     LOCATION_DESCRIPTION_MAX,
     LOCATION_SEARCH,
     SEARCH_ENGINES,
-    SHARE_NAME_RE,
+    SHARE_ADDRESS_RE,
     STORAGE_RANGES,
 )
 from .check_access import (  # noqa: F401

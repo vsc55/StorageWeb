@@ -37,7 +37,7 @@ def folder(root: dict, rel: str) -> dict | None:
     lo de serie)."""
     return config([changes.folder_key(root["backend"], rel), changes.around(root["key"], rel),
                    changes.around(root["key"], rel, g.user["id"]), changes.layout_of(g.user["id"]),
-                   changes.BROWSE_DEFAULTS], scan=(root["name"], rel))
+                   changes.BROWSE_DEFAULTS], scan=(root["address"], rel))
 
 
 @bp.get("/changes")

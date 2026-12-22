@@ -14,9 +14,9 @@ from tests.sso_helpers import ENTRA_KEY, entra_auth, entra_cfg
 def app(make_app, tmp_path):
     # Con un Entra ID dado de alta (apagado): el origen de las cuentas y grupos «oidc-<uid>» (ENTRA_KEY) de estas pruebas
     return make_app({"auth": entra_auth(), "storage": {"create_shares": True, "shares": [
-        {"uid": S("software"), "name": "software", "label": "Software", "path": str(tmp_path / "sw"), "users": [], "groups": []},
-        {"uid": S("publico"), "name": "publico", "label": "Público", "path": str(tmp_path / "pub"), "users": ["*"]},
-        {"uid": S("facturas"), "name": "facturas", "label": "Facturas", "path": str(tmp_path / "fac"), "users": [], "groups": [],
+        {"uid": S("software"), "address": "software", "label": "Software", "path": str(tmp_path / "sw"), "users": [], "groups": []},
+        {"uid": S("publico"), "address": "publico", "label": "Público", "path": str(tmp_path / "pub"), "users": ["*"]},
+        {"uid": S("facturas"), "address": "facturas", "label": "Facturas", "path": str(tmp_path / "fac"), "users": [], "groups": [],
          "read_only": True}]}})
 
 
@@ -212,7 +212,7 @@ def test_matrix_changes_share_access(app, admin):
 
     def roots():
         with app.test_request_context():
-            return {r["name"]: r["read_only"] for r in available_roots(users.get_by_id(get_db(), uid), settings())}
+            return {r["address"]: r["read_only"] for r in available_roots(users.get_by_id(get_db(), uid), settings())}
     assert "software" not in roots()
 
     resp = client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(gid)}-{S('software')}": "write",
@@ -446,7 +446,7 @@ def test_register_all_detected(app, admin, directory):
 
 def _roots(app, uid):
     with app.app_context():
-        return {r["name"] for r in available_roots(users.get_by_id(get_db(), uid), settings())}
+        return {r["address"] for r in available_roots(users.get_by_id(get_db(), uid), settings())}
 
 
 def _with_access(client, token, gid, share="software", level="write"):
@@ -530,7 +530,7 @@ def test_clone_with_members_role_and_access(app, admin):
     with app.app_context():
         clone = gc.find(get_db(), "Sistemas (copia)")
         members = {m["username"]: m["origin"] for m in repo.members(get_db(), clone["id"])}
-        software = next(s for s in settings()["storage"]["shares"] if s["name"] == "software")
+        software = next(s for s in settings()["storage"]["shares"] if s["address"] == "software")
     assert clone["source"] == "local" and clone["role"] == role       # siempre local, aunque se mande otro
     assert members == {"ana": "manual", "eva@x.com": "manual"}
     assert gc.share_level(clone, software) == "read"
@@ -539,7 +539,7 @@ def test_clone_with_members_role_and_access(app, admin):
     client.post("/admin/groups/new", data={"_csrf": token, "copy": G(gid), "label": "Vacío", "source": "local"})
     with app.app_context():
         empty = gc.find(get_db(), "Vacío")
-        software = next(s for s in settings()["storage"]["shares"] if s["name"] == "software")
+        software = next(s for s in settings()["storage"]["shares"] if s["address"] == "software")
         assert not repo.members(get_db(), empty["id"])
     assert gc.share_level(empty, software) == "none"
     # Clonar la copia propone «(copia 2)», no «(copia) (copia)»
@@ -630,7 +630,7 @@ def test_clone_the_builtin_group(app, admin):
                                            "source": "local", "copy_members": "1", "copy_access": "1"})
     with app.app_context():
         clone = gc.find(get_db(), "Jefes")
-        software = next(s for s in settings()["storage"]["shares"] if s["name"] == "software")
+        software = next(s for s in settings()["storage"]["shares"] if s["address"] == "software")
         assert [m["origin"] for m in repo.members(get_db(), clone["id"])] == ["manual"]
     assert not clone["builtin"] and clone["source"] == "local" and clone["role"] is None
     assert gc.share_level(clone, software) == "read"
@@ -670,7 +670,7 @@ def test_a_disabled_group_gives_no_permissions_or_quota(app, admin):
 
 def _software(app):
     with app.app_context():
-        return next(s for s in settings()["storage"]["shares"] if s["name"] == "software")
+        return next(s for s in settings()["storage"]["shares"] if s["address"] == "software")
 
 
 def test_deleting_a_group_removes_its_access_to_the_shares(app, admin):

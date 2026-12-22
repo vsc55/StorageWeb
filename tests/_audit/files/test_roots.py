@@ -44,7 +44,7 @@ def test_no_access_to_private_share(world):
 def test_eve_sees_only_home(world):
     eve, _ = world.client("eve")
     roots = eve.get("/roots").get_json()["roots"]
-    assert [r["name"] for r in roots] == ["home"]
+    assert [r["address"] for r in roots] == ["home"]
     assert eve.get("/f/equipo/").status_code == 404
 
 

@@ -275,14 +275,14 @@ class RuntimeSettings:
                     raise ConfigError(_("There is already one named %(name)s in config.json.",
                                         name=repr(entity_id(key, item))), label)
             if key == "shares":
-                # La dirección (el nombre) de una carpeta de config.json no la puede tener otra de la web
-                taken = {str(i.get("name", "")).lower(): entity_id(key, i) for i in effective[key]
+                # La dirección de una carpeta de config.json no la puede tener otra de la web
+                taken = {str(i.get("address", "")).lower(): entity_id(key, i) for i in effective[key]
                          if i.get("origin") in CONFIG_ORIGINS}
                 for uid, mine in wanted.items():
-                    owner = taken.get(str(mine.get("name", "")).strip().lower())
+                    owner = taken.get(str(mine.get("address", "")).strip().lower())
                     if owner and owner != uid:
                         raise ConfigError(_("The address %(name)s is already used by a shared folder of config.json.",
-                                            name=repr(mine.get("name", ""))), label)
+                                            name=repr(mine.get("address", ""))), label)
         if "group_quotas" in storage:
             current = effective["group_quotas"]
             for name in self.config_entities()["group_quotas"]:
@@ -293,7 +293,8 @@ class RuntimeSettings:
     def _entity_lock_message(self, key: str, item: dict) -> str:
         """Por qué ``item`` no se cambia desde la web (dicho con lo que ve la gente: el nombre de la carpeta, la
         etiqueta de la ubicación)."""
-        what = _("The shared folder %(name)s", name=repr(item.get("name", ""))) if key == "shares" else \
+        what = _("The shared folder %(name)s", name=repr(item.get("label") or item.get("address", ""))) \
+            if key == "shares" else \
             _("The storage location %(name)s", name=repr(item.get("label") or entity_id(key, item)))
         if item.get("origin") == "env":
             return _("%(what)s is set by an environment variable and cannot be changed from the web.", what=what)

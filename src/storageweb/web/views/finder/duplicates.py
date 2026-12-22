@@ -69,7 +69,7 @@ def search_duplicates():
                            summary=_summary_view(found),
                            coverage=finder_dups.coverage(get_db(), cfg, roots),
                            page=page, pages=pages, total=len(found), size=size, sizes=sizes,
-                           roots=[{"name": r["name"], "label": r.get("label") or r["name"]}
+                           roots=[{"address": r["address"], "label": r.get("label") or r["address"]}
                                   for r in finder_dups.places_of(cfg, roots).values()],
                            kinds=[(k, str(v)) for k, v in finder_query.KIND_LABELS.items() if k not in ("folder", "file")],
                            min_sizes=[(k, format_size(v) if v else _("Any size")) for k, v in MIN_SIZES])
@@ -91,7 +91,7 @@ def search_duplicates_export():
     found = _dup_found(cfg, roots, _dup_filters(cfg, roots)) if finder_dups.available(cfg) else []
     rows = [[gr.name, gr.size, len(gr.copies), gr.extra, c.place_label, c.rel, storage.mtime_text(c.mtime) if c.mtime else "",
              "1" if c is gr.oldest else "", gr.kind, gr.hash] for gr in found for c in gr.copies]
-    _audit("download", {"name": "*"}, "", f"duplicates.{fmt}")
+    _audit("download", "*", "", f"duplicates.{fmt}")
     return downloads.table_response(fmt, DUPLICATE_COLUMNS, rows, "duplicados")
 
 

@@ -26,7 +26,7 @@ def leave_shortcut(conn, cfg: dict, user, root: dict, rel: str, target: dict, ta
     if not base or "upload" not in effective_for_root(permissions_for(user, cfg), root):
         return None
     folder, name = backends.parent_rel(target_rel), backends.name_of(target_rel)
-    url = f"{base}/f/{quote(target['name'])}/{quote(folder)}?{urlencode({'focus': name})}"
+    url = f"{base}/f/{quote(target['address'])}/{quote(folder)}?{urlencode({'focus': name})}"
     body = ("[InternetShortcut]" + chr(13) + chr(10) + f"URL={url}" + chr(13) + chr(10)).encode()
     backend, dir_rel = root["backend"], backends.parent_rel(rel)
     new_rel = backend.unique_rel(dir_rel, safe_filename(backends.name_of(rel) + ".url"))
@@ -43,7 +43,7 @@ def leave_shortcut(conn, cfg: dict, user, root: dict, rel: str, target: dict, ta
     finally:
         staging.unlink(missing_ok=True)
     quota.record(root, len(body))
-    audit.log(conn, "upload", f"{root['name']}:/{new_rel}", username=user["username"], detail="shortcut")
+    audit.log(conn, "upload", f"{root['address']}:/{new_rel}", username=user["username"], detail="shortcut")
     return new_rel
 
 

@@ -33,7 +33,7 @@ def transfers():
             new_rel = files_core.transfer_item(get_db(), settings(), g.user, src, rel, dst, dst_dir, move=move,
                                                ip=client_ip())
         except files_core.FilesError as exc:
-            errors.append({"root": src["name"], "path": rel, "error": str(exc)})
+            errors.append({"root": src["address"], "path": rel, "error": str(exc)})
             continue
         done.append(_stored(dst, new_rel))
     return {"done": done, "errors": errors}, (200 if done or not errors else 400)

@@ -122,7 +122,7 @@ def test_detected_groups(db_conn):
     _login(db_conn, ["oid-a", "oid-b"])
     _login(db_conn, ["oid-a"], oid="o2", name="luis@x.com")
     b = repo.get_by_id(db_conn, gc.create_group(db_conn, label="B", source=ENTRA_KEY, external_id="oid-b"))
-    shares = [{"uid": S("s"), "name": "s", "label": "S", "groups": ["fantasma", b["uid"]], "users": [], "read_only": False}]
+    shares = [{"uid": S("s"), "address": "s", "label": "S", "groups": ["fantasma", b["uid"]], "users": [], "read_only": False}]
     found = {d["id"]: d for d in gc.detected(db_conn, shares)}
     assert set(found) == {"oid-a", "fantasma"}
     assert found["oid-a"]["users"] == 2 and found["oid-a"]["source"] == ENTRA_KEY
@@ -131,7 +131,7 @@ def test_detected_groups(db_conn):
 
 def test_share_levels_and_apply_access(tmp_path):
     group = {"uid": "6f1c2a3b-0d4e-4f5a-8b6c-7d8e9f0a1b2c", "external_id": "oid-it"}
-    share = {"uid": S("sw"), "name": "sw", "label": "SW", "path": str(tmp_path), "read_only": False, "users": [],
+    share = {"uid": S("sw"), "address": "sw", "label": "SW", "path": str(tmp_path), "read_only": False, "users": [],
              "groups": ["oid-it"], "read_only_groups": []}
     assert gc.share_level(group, share) == "write"
     shares = gc.apply_access([share], group, S("sw"), "read")      # la carpeta, por su uid; el grupo se guarda por el suyo
@@ -150,13 +150,13 @@ JEFA = "9c4e1b7a-2d8f-4a63-b0e5-7f1c3a9d5e28"       # una persona, por su uid
 
 def test_storage_read_only_per_group(tmp_path):
     cfg = {"data_dir": str(tmp_path), "storage": {"home_template": str(tmp_path / "{username}"), "shares": [
-        {"uid": S("sw"), "name": "sw", "label": "SW", "path": str(tmp_path / "sw"), "read_only": False, "users": [JEFA],
+        {"uid": S("sw"), "address": "sw", "label": "SW", "path": str(tmp_path / "sw"), "read_only": False, "users": [JEFA],
          "groups": ["it", "lectores"], "read_only_groups": ["lectores"]}]}}
     user = {"uid": "2d7f0a8c-6e1b-4c39-8f54-0a9b3e7d1c62", "username": "x", "home_path": None, "groups": "",
             "role": "user"}
 
     def mode(**kw):
-        roots = {r["name"]: r for r in available_roots({**user, **kw}, cfg)}
+        roots = {r["address"]: r for r in available_roots({**user, **kw}, cfg)}
         return None if "sw" not in roots else ("ro" if roots["sw"]["read_only"] else "rw")
     assert mode() is None
     assert mode(groups="lectores") == "ro"
@@ -193,11 +193,11 @@ def test_builtin_admins_group(db_conn):
 
 def test_admins_group_gives_share_access(tmp_path):
     cfg = {"data_dir": str(tmp_path), "storage": {"home_template": str(tmp_path / "{username}"), "shares": [
-        {"uid": S("it"), "name": "it", "label": "IT", "path": str(tmp_path / "it"), "read_only": False, "users": [],
+        {"uid": S("it"), "address": "it", "label": "IT", "path": str(tmp_path / "it"), "read_only": False, "users": [],
          "groups": [uids.GROUP_ADMINS], "read_only_groups": []}]}}
     base = {"uid": "2d7f0a8c-6e1b-4c39-8f54-0a9b3e7d1c62", "username": "x", "home_path": None, "groups": ""}
-    assert "it" in {r["name"] for r in available_roots({**base, "role": "admin"}, cfg)}
-    assert "it" not in {r["name"] for r in available_roots({**base, "role": "user"}, cfg)}
+    assert "it" in {r["address"] for r in available_roots({**base, "role": "admin"}, cfg)}
+    assert "it" not in {r["address"] for r in available_roots({**base, "role": "user"}, cfg)}
 
 
 
@@ -208,7 +208,7 @@ def test_deleting_a_group_removes_its_access_and_quota(db_conn):
     from storageweb.db.repositories import catalog
     old = repo.get_by_id(db_conn, gc.create_group(db_conn, label="Obra"))
     catalog.set_group_quota(db_conn, old["uid"], 500)
-    catalog.save_share(db_conn, "default", {"uid": S("planos"), "name": "planos", "path": "/srv/planos", "users": [],
+    catalog.save_share(db_conn, "default", {"uid": S("planos"), "address": "planos", "path": "/srv/planos", "users": [],
                                             "groups": [old["uid"], "oid-externo"]}, 0, None)
     assert catalog.list_shares(db_conn, "default")[0]["groups"] == sorted([old["uid"], "oid-externo"])
     assert catalog.group_quotas(db_conn) == {old["uid"]: 500}

@@ -120,7 +120,7 @@ def _local_paths(cfg: dict) -> list[tuple[str, str]]:
     if not storage_cfg.get("home_location"):
         base = storage_cfg.get("home_template", "").split("{", 1)[0]
         out.append((base, _("Personal folders")))
-    out += [(s["path"], s.get("label") or s["name"]) for s in storage_cfg.get("shares", []) if not s.get("location")]
+    out += [(s["path"], s.get("label") or s["address"]) for s in storage_cfg.get("shares", []) if not s.get("location")]
     return [(p, what) for p, what in out if p]
 
 
@@ -191,7 +191,7 @@ def quotas(conn: Connection, cfg: dict, limit: int | None = None) -> list[dict]:
     for root in quota.quota_roots(conn, cfg):
         cap = quota.limit_bytes(root)
         hit = quota.peek(root)
-        row = {"name": root["name"], "label": root["label"], "home": root["name"] == "home", "limit": cap,
+        row = {"address": root["address"], "label": root["label"], "home": root["address"] == "home", "limit": cap,
                "used": hit[0] if hit else None}
         row["percent"] = round(row["used"] * 100 / cap) if hit else None
         row["level"] = ("over" if hit and hit[0] > cap else "warn" if row["percent"] is not None

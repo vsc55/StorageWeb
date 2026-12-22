@@ -60,3 +60,7 @@ a.share-row:hover { border-color: var(--primary); text-decoration: none; }
 /* La ficha: la carpeta con su color en la cabecera */
 .share-page { margin-top: 16px; }
 .share-tag { color: #d4a017; }
+
+/* La dirección de una carpeta (pestaña «Dónde está»): dónde queda en la web y en la unidad de red, una debajo de otra */
+.share-address-where { display: flex; flex-direction: column; gap: 2px; }
+.share-address-where code { overflow-wrap: anywhere; }

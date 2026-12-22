@@ -57,10 +57,10 @@ def world(make_app, tmp_path):
     app = make_app({
         "permissions": {"user": ALL},
         "storage": {"create_shares": True, "shares": [
-            {"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(tmp_path / "equipo"), "users": [PU("ana"), PU("luis")]},
-            {"uid": S("lectura"), "name": "lectura", "label": "Lectura", "path": str(tmp_path / "lectura"), "users": [PU("ana"), PU("luis")],
+            {"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(tmp_path / "equipo"), "users": [PU("ana"), PU("luis")]},
+            {"uid": S("lectura"), "address": "lectura", "label": "Lectura", "path": str(tmp_path / "lectura"), "users": [PU("ana"), PU("luis")],
              "read_only_users": [PU("luis")]},
-            {"uid": S("privada"), "name": "privada", "label": "Privada", "path": str(tmp_path / "privada"), "users": [PU("ana")]},
+            {"uid": S("privada"), "address": "privada", "label": "Privada", "path": str(tmp_path / "privada"), "users": [PU("ana")]},
         ]},
     })
     for name in ("ana", "luis", "eve"):

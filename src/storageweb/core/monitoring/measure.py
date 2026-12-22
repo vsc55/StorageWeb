@@ -32,11 +32,11 @@ def refresh(cfg: dict, run=None) -> dict:
         run.total = len(roots) + len(locs)
     for root in roots:
         if run is not None:
-            run.current = str(root.get("label") or root["name"])
+            run.current = str(root.get("label") or root["address"])
         try:
             quota.usage(root)
         except Exception:  # noqa: BLE001 (una carpeta que falla no para las demás)
-            _log.exception("Usage of %s could not be measured", root["name"])
+            _log.exception("Usage of %s could not be measured", root["address"])
         if run is not None:
             run.step()
     found = {}

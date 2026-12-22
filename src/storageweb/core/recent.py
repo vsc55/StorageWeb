@@ -85,7 +85,7 @@ def _items(cfg: dict, roots: dict, rows) -> list[dict]:
             continue                    # oculto para todos desde que se apuntó: ni se enseña
         # «root», la dirección de su carpeta (los enlaces de la página); «key», su clave (lo guardado: quitarlo de la
         # lista, la papelera)
-        items.append({"root": roots[row["root"]]["name"], "key": row["root"], "root_label": roots[row["root"]]["label"],
+        items.append({"root": roots[row["root"]]["address"], "key": row["root"], "root_label": roots[row["root"]]["label"],
                       "rel": row["rel"],
                       "name": backends.name_of(row["rel"]), "folder": backends.parent_rel(row["rel"]),
                       "ts": row["ts"], "action": row["action"]})

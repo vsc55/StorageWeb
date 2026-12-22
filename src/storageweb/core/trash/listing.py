@@ -197,7 +197,7 @@ def place_root(conn: Connection, cfg: dict, row) -> dict:
             extra.update(read_only=share["read_only"], quota_mb=share.get("quota_mb", 0), trash=share.get("trash", True),
                          in_place=True)
         if share is not None:
-            name = share["name"]          # la clave (``root``) no cambia al renombrarla; la dirección, sí
+            name = share["address"]          # la clave (``root``) no cambia al renombrarla; la dirección, sí
     return storage.make_root(cfg, name, folder_label(cfg, row), row["location"], row["base"], key=row["root"],
                              **extra)
 
@@ -232,7 +232,7 @@ def download_target(conn: Connection, cfg: dict, row, sub: str = "") -> tuple[di
     sub = clean_sub(cfg, row, sub)
     place = place_root(conn, cfg, row)
     base = str(_base(place)).rstrip("/\\")
-    root = storage.make_root(cfg, place["name"], row["name"], place.get("location") or "",
+    root = storage.make_root(cfg, place["address"], row["name"], place.get("location") or "",
                              f"{base}/{TRASH_DIR}/{row['folder'] or row['uid']}", key=place["key"], read_only=True,
                              quota_mb=0)
     return root, backends.join_rel(row["name"], sub) if sub else row["name"]

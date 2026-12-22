@@ -62,7 +62,7 @@ def _existing(root_name: str, sub: str):
 
 def _entry(root: dict, rel: str, name: str, is_dir: bool, size: int, ts: float, entry=None) -> dict:
     out = {"name": name, "type": "dir" if is_dir else "file", "size": 0 if is_dir else size,
-           "modified": iso_from_ts(ts), "root": root["name"], "path": rel}
+           "modified": iso_from_ts(ts), "root": root["address"], "path": rel}
     if not is_dir and entry is not None:
         out["etag"] = etag(entry)
     return out
@@ -80,7 +80,7 @@ def _of_child(root: dict, child: dict) -> dict:
 def _stored(root: dict, rel: str) -> dict:
     entry = _stat(root, rel)
     if entry is None:            # se borró justo después (otra persona): lo que se sabe
-        return {"name": backends.name_of(rel), "root": root["name"], "path": rel}
+        return {"name": backends.name_of(rel), "root": root["address"], "path": rel}
     return _of_entry(root, rel, entry)
 
 
@@ -120,7 +120,7 @@ def _require_dir(root: dict, rel: str) -> None:
 def _transfer_perms(src: dict, dst: dict, move: bool) -> None:
     """Como en la web y en la unidad de red: copiar = descargar + subir; mover en la misma = renombrar; mover a
     otra = descargar + eliminar en el origen y subir en el destino."""
-    if move and src["name"] == dst["name"]:
+    if move and src["address"] == dst["address"]:
         _require(src, "rename")
         return
     _require(src, "download", *(("delete",) if move else ()))

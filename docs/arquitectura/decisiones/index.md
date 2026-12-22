@@ -27,7 +27,7 @@ Un ADR (*Architecture Decision Record*) explica **por qué** se tomó una decisi
 | [0021](0021-servicios-de-fuera-en-proveedores.md) | Los servicios de fuera, en proveedores, y un solo cliente HTTP | Aceptada |
 | [0022](0022-ubicaciones-con-uid.md) | Las ubicaciones se identifican por un uid, no por un nombre | Aceptada |
 | [0023](0023-grupos-por-uid.md) | Los grupos se nombran por su uid; lo de serie, con uid fijos de un rango reservado | Aceptada |
-| [0024](0024-carpetas-compartidas-por-uid.md) | Las carpetas compartidas se identifican por su uid; su nombre es su dirección | Aceptada |
+| [0024](0024-carpetas-compartidas-por-uid.md) | Las carpetas compartidas se identifican por su uid; su address es su dirección | Aceptada |
 
 ## Cómo proponer uno
 

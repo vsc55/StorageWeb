@@ -111,10 +111,10 @@ def test_shared_folders_say_how_they_are(make_app, tmp_path):
     here = tmp_path / "proyectos"
     here.mkdir()
     app = make_app({"storage": {"create_shares": False, "shares": [
-        {"uid": S("proyectos"), "name": "proyectos", "label": "Proyectos", "path": str(here), "users": ["*"]},
-        {"uid": S("facturas"), "name": "facturas", "label": "Facturas", "path": str(tmp_path / "no-esta"), "users": ["*"]}]}})
+        {"uid": S("proyectos"), "address": "proyectos", "label": "Proyectos", "path": str(here), "users": ["*"]},
+        {"uid": S("facturas"), "address": "facturas", "label": "Facturas", "path": str(tmp_path / "no-esta"), "users": ["*"]}]}})
     with app.app_context():
-        states = {s["name"]: s["state"] for s in files_page.shares(settings())}
+        states = {s["address"]: s["state"] for s in files_page.shares(settings())}
     assert states == {"proyectos": "exists", "facturas": "missing"}
     from tests.helpers import signed_in
     client, _ = signed_in(app, "root", role="admin")

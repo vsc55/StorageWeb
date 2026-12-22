@@ -61,6 +61,18 @@ def no_leftover_connect():
 
 
 @pytest.fixture(autouse=True)
+def no_leftover_sso_tests():
+    """Los resultados de *Probar SSO* viven en la memoria del proceso (web/views/settings/signin.py) y se buscan por el
+    uid del administrador, que ``add_user`` da fijo por nombre (``PU``): los de un test saldrían en la página del
+    siguiente con el mismo administrador."""
+    from storageweb.web.views.settings import signin
+
+    signin.SSO_TESTS.clear()
+    yield
+    signin.SSO_TESTS.clear()
+
+
+@pytest.fixture(autouse=True)
 def no_internet(monkeypatch):
     """Nada sale a internet desde los tests: lo que pasa por ``storageweb.httpclient`` (los proveedores: OSV.dev, PyPI,
     npm, Telegram…, y los canales de aviso) contesta «inalcanzable», salvo al propio equipo (un servidor de prueba) o

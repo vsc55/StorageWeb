@@ -23,7 +23,7 @@ def setup(make_app, tmp_path):
     (shared / "informes").mkdir(parents=True)
     (shared / "informes" / "doc.txt").write_bytes(DOC)
     (shared / "otro.txt").write_bytes(b"otro")
-    app = make_app({"storage": {"shares": [{"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}],
+    app = make_app({"storage": {"shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}],
                                 "search_engine": "index", "search_hash_min_mb": 0},
                     "integrity": {"mass_files": 10}})
     ana, ana_token = signed_in(app, "ana", csrf_url="/f/equipo/")
@@ -189,7 +189,7 @@ def test_a_mass_change_warns_and_can_set_the_folder_read_only(setup):
                       headers={"Accept": "application/json"})
     assert resp.status_code == 200
     with app.test_request_context():
-        share = next(s for s in settings()["storage"]["shares"] if s["name"] == "equipo")
+        share = next(s for s in settings()["storage"]["shares"] if s["address"] == "equipo")
         assert share["read_only"] is True
     assert last_audit(app, "integrity_read_only") is not None
 
@@ -283,7 +283,7 @@ def test_a_deep_copy_made_outside_is_all_cases_even_if_listed_over_several_round
             files.append(f"Codigo - copia/{folder + '/' if folder else ''}f{i}.txt")
     with app.test_request_context():
         cfg, conn = settings(), get_db()
-        root = next(r for r in index.prepare(conn, cfg).values() if r["name"] == "equipo")
+        root = next(r for r in index.prepare(conn, cfg).values() if r["address"] == "equipo")
         place = index.place_of(root)
         index._list_folder(conn, cfg, root, place, "", False)          # una vuelta corta: solo la carpeta de arriba
         assert repo.folder_listed_at(conn, place, "Codigo - copia") == "0"      # marcada en la base
@@ -301,7 +301,7 @@ def test_writing_before_the_first_listing_does_not_make_what_was_there_new(make_
     for i in range(3):
         (shared / "Fotos" / f"f{i}.jpg").write_bytes(b"f%d" % i)
         (shared / "Fotos" / "viaje" / f"v{i}.jpg").write_bytes(b"v%d" % i)
-    app = make_app({"storage": {"shares": [{"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}],
+    app = make_app({"storage": {"shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}],
                                 "search_engine": "index", "search_hash_min_mb": 0}})
     ana, token = signed_in(app, "ana", csrf_url="/f/equipo/")
     resp = ana.post("/upload/equipo/Fotos", data={"_csrf": token, "files": (io.BytesIO(b"subido"), "nueva.jpg")},
@@ -426,7 +426,7 @@ def test_a_folder_can_be_put_under_review(setup):
     page = admin.get("/admin/settings/integrity").get_data(as_text=True)
     assert "integrity-folder-form" in page and "Poner en revisión una carpeta" in page
     with app.test_request_context():
-        place = next(p for p, r in index.index_roots(get_db(), settings()).items() if r["name"] == "equipo")
+        place = next(p for p, r in index.index_roots(get_db(), settings()).items() if r["address"] == "equipo")
     assert f'value="{place}"' in page
     resp = admin.post("/admin/settings/integrity/review", data={"_csrf": admin_token, "place": place, "path": "informes"},
                       headers={"Accept": "application/json"})
@@ -479,7 +479,7 @@ def test_a_whole_folder_can_be_released(setup):
     page = admin.get("/admin/settings/integrity").get_data(as_text=True)
     assert "Liberar una carpeta" in page
     with app.test_request_context():
-        place = next(p for p, r in index.index_roots(get_db(), settings()).items() if r["name"] == "equipo")
+        place = next(p for p, r in index.index_roots(get_db(), settings()).items() if r["address"] == "equipo")
     resp = admin.post("/admin/settings/integrity/release", data={"_csrf": admin_token, "place": place, "path": "copia"},
                       headers={"Accept": "application/json"})
     assert resp.get_json()["ok"] and "2 casos aceptados" in resp.get_json()["message"]
@@ -622,7 +622,7 @@ def test_a_reused_file_id_is_not_taken_for_a_move(setup, monkeypatch):
     app, shared, _ana, _t, _admin, _admin_token = setup
     with app.test_request_context():
         cfg, conn = settings(), get_db()
-        root = next(r for r in index.prepare(conn, cfg).values() if r["name"] == "equipo")
+        root = next(r for r in index.prepare(conn, cfg).values() if r["address"] == "equipo")
         old_id = repo.file_at(conn, index.place_of(root), "otro.txt")["file_id"]
     assert old_id
     real = storage.list_directory

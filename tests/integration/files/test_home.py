@@ -28,7 +28,7 @@ def _shown(html: str) -> list[str]:
 
 def _share_app(make_app, tmp_path):
     (tmp_path / "proyectos").mkdir()
-    return make_app({"storage": {"shares": [{"uid": S("proyectos"), "name": "proyectos", "label": "Proyectos",
+    return make_app({"storage": {"shares": [{"uid": S("proyectos"), "address": "proyectos", "label": "Proyectos",
                                              "path": str(tmp_path / "proyectos"), "users": ["*"]}]}})
 
 
@@ -215,11 +215,11 @@ def test_shared_with_you_lately_and_new_in_shared_folders(make_app, tmp_path):
     from tests.helpers import update_settings
     (tmp_path / "proyectos").mkdir()
     (tmp_path / "obra").mkdir()
-    share = {"uid": S("proyectos"), "name": "proyectos", "label": "Proyectos", "path": str(tmp_path / "proyectos"), "users": ["*"]}
+    share = {"uid": S("proyectos"), "address": "proyectos", "label": "Proyectos", "path": str(tmp_path / "proyectos"), "users": ["*"]}
     app = make_app({"storage": {"shares": [share]}})
     client, _csrf = signed_in(app, "ana", csrf_url=None)
     assert "pill-new" not in _home(client)                                # la primera vez: las de siempre, no nuevas
-    update_settings(app, storage={"shares": [share, {"uid": S("obra"), "name": "obra", "label": "Obra norte", "path": str(tmp_path / "obra"),
+    update_settings(app, storage={"shares": [share, {"uid": S("obra"), "address": "obra", "label": "Obra norte", "path": str(tmp_path / "obra"),
                                                       "users": [PU("ana")]}]})
     html = _home(client)
     shares = html.split('id="w-shares"', 1)[1].split("</section>", 1)[0]
@@ -269,7 +269,7 @@ def test_in_review_only_for_administrators(make_app, tmp_path):
     shared.mkdir()
     (shared / "contrato.pdf").write_bytes(b"original")
     app = make_app({"storage": {"search_engine": "index", "search_hash_min_mb": 0,
-                                "shares": [{"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}]}})
+                                "shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}]}})
     admin, csrf = signed_in(app, "jefa", role="admin", csrf_url="/home")
     user, _ = signed_in(app, "ana", csrf_url=None)
 

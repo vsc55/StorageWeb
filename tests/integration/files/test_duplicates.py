@@ -21,7 +21,7 @@ OTHER = b"x" * len(BIG)                      # el mismo tamaño que BIG, distint
 def setup(make_app, tmp_path):
     shared = tmp_path / "equipo"
     shared.mkdir()
-    app = make_app({"storage": {"shares": [{"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}],
+    app = make_app({"storage": {"shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}],
                                 "search_engine": "index", "search_hash_min_mb": 0},
                     "permissions": {"user": {"trash": True}}})
     client, token = signed_in(app, "ana")
@@ -61,7 +61,7 @@ def test_fingerprints_only_of_what_shares_its_size(setup):
     assert len(found) == 1
     group = found[0]
     assert group.kind == "sha256" and len(group.copies) == 3 and group.extra == 2 * len(BIG)
-    assert {c.root["name"] for c in group.copies} == {"home", "equipo"}
+    assert {c.root["address"] for c in group.copies} == {"home", "equipo"}
     assert group.oldest in group.copies
 
 
@@ -111,7 +111,7 @@ def test_keep_one_sends_the_others_to_the_trash(setup):
     group = _groups(app)[0]
     modal = client.get(f"/search/duplicates/resolve?key={group.key}").get_data(as_text=True)
     assert "Quedarme con una copia" in modal and 'name="keep"' in modal and "Mandar 2 copias a la papelera" in modal
-    keep = next(c for c in group.copies if c.root["name"] == "equipo")
+    keep = next(c for c in group.copies if c.root["address"] == "equipo")
     resp = client.post("/jobs", json={"action": "dedupe", "items": [group.key], "keep": keep.target,
                                       "move_links": True}, headers={"X-CSRF-Token": token})
     assert resp.status_code == 202, resp.get_data(as_text=True)
@@ -141,7 +141,7 @@ def test_a_read_only_copy_is_never_removed(make_app, tmp_path):
     shared = tmp_path / "archivo"
     shared.mkdir()
     (shared / "a.bin").write_bytes(BIG)
-    app = make_app({"storage": {"shares": [{"uid": S("archivo"), "name": "archivo", "label": "Archivo", "path": str(shared), "users": ["*"],
+    app = make_app({"storage": {"shares": [{"uid": S("archivo"), "address": "archivo", "label": "Archivo", "path": str(shared), "users": ["*"],
                                             "read_only_users": ["*"]}],
                                 "search_engine": "index", "search_hash_min_mb": 0}})
     client, token = signed_in(app, "ana")
@@ -151,7 +151,7 @@ def test_a_read_only_copy_is_never_removed(make_app, tmp_path):
     _index(app)
     group = _groups(app)[0]
     # Que se quede la de mi carpeta: la otra es de solo lectura, no hay nada que quitar
-    mine = next(c for c in group.copies if c.root["name"] == "home")
+    mine = next(c for c in group.copies if c.root["address"] == "home")
     resp = client.post("/jobs", json={"action": "dedupe", "items": [group.key], "keep": mine.target},
                        headers={"X-CSRF-Token": token})
     assert resp.status_code == 400 and (shared / "a.bin").exists()

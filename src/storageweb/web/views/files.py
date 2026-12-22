@@ -78,7 +78,7 @@ def _thumbable(name: str) -> bool:
 
 
 def _back(root: dict, rel: str):
-    return redirect(url_for("files.browse", root=root["name"], sub=rel))
+    return redirect(url_for("files.browse", root=root["address"], sub=rel))
 
 
 def _file(root_name: str, sub: str, *perms: str, analysis: bool = False) -> tuple[dict, str, backends.Entry]:
@@ -144,7 +144,7 @@ def resume():
         except (storage.RootNotFound, PathError, OSError, backends.BackendError):
             entry = None
         if entry is not None and entry.is_dir:
-            return redirect(url_for("files.browse", root=root["name"], sub=rel))
+            return redirect(url_for("files.browse", root=root["address"], sub=rel))
         session.pop(LAST_FOLDER, None)
     return redirect(url_for("files.browse", root=storage.HOME, sub=""))
 
@@ -174,7 +174,7 @@ def browse(root, sub):
         _audit("folder_listed", r, rel, "api")
         space = storage.space_of(r, rel)
         q = quota.status(r)
-        return jsonify(root=r["name"], path=rel, permissions=sorted(_perms(r)),
+        return jsonify(root=r["address"], path=rel, permissions=sorted(_perms(r)),
                        space={k: space[k] for k in ("unlimited", "total", "free") if k in space} if space else None,
                        quota={"used": q["used"], "limit": q["limit"], "complete": q["complete"]} if q else None,
                        entries=[_entry_json(e, path=e["rel"]) for e in entries])
@@ -219,8 +219,8 @@ def browse(root, sub):
     if r["key"] != storage.HOME:             # una compartida «nueva» deja de serlo al abrirla (el Inicio)
         home_core.share_opened(get_db(), g.user, r["key"])
     # «Sincronizar con VS Code»: la extensión va por la unidad de red (WebDAV)
-    vscode_sync = vscode_link("sync", folder="/".join(p for p in (r["name"], rel) if p))         if settings()["security"].get("webdav", True) else ""
-    about_url = url_for("files.search_about", root=r["name"]) if finder_dups.available(settings()) else ""
+    vscode_sync = vscode_link("sync", folder="/".join(p for p in (r["address"], rel) if p))         if settings()["security"].get("webdav", True) else ""
+    about_url = url_for("files.search_about", root=r["address"]) if finder_dups.available(settings()) else ""
     return render_template("files/browse.html", roots=storage.available_roots(g.user, settings()), vscode_sync=vscode_sync,
                            about_url=about_url,
                            rel=rel, crumbs=storage.breadcrumbs(rel), entries=entries,
@@ -271,7 +271,7 @@ def _share_config(root: dict) -> dict | None:
         return None
     perms = _perms(root)
     opts = cfg["sharing"]
-    return {"url": url_for("links.create"), "root": root["name"], "days": links.allowed_days(cfg),
+    return {"url": url_for("links.create"), "root": root["address"], "days": links.allowed_days(cfg),
             "default_days": opts["default_days"], "require_password": opts["require_password"],
             "download": "download" in perms, "upload": bool(opts["upload_links"]) and "upload" in perms,
             "password_min": links.PASSWORD_MIN, "mine": url_for("profile.section", section="links")}
@@ -474,7 +474,7 @@ def _is_broken_link(root: dict, rel: str) -> bool:
 def _transfer_perms(src: dict, dst: dict, move: bool) -> None:
     """Las mismas reglas que WebDAV: mover en la misma carpeta de StorageWeb es renombrar; entre carpetas es
     descargar + borrar en el origen y subir en el destino; copiar es descargar y subir."""
-    same = src["name"] == dst["name"]
+    same = src["address"] == dst["address"]
     if move and same:
         _require(src, "rename")
         return
@@ -539,7 +539,7 @@ def transfer_conflicts():
     _transfer_perms(src, dst, action == "move")
     items = [str(i) for i in data.get("items") or [] if isinstance(i, str) and i][:500]
     found = files_core.conflicts(settings(), src, items, dst, dst_dir)
-    where = (dst.get("label") or dst["name"]) + (" / " + dst_dir.replace("/", " / ") if dst_dir else "")
+    where = (dst.get("label") or dst["address"]) + (" / " + dst_dir.replace("/", " / ") if dst_dir else "")
     return jsonify(can_replace="delete" in _perms(dst), where=where, conflicts=[
         {**c, "size_text": "" if c["is_dir"] else format_size(c["size"]),
          "dst_size_text": "" if c["dst_is_dir"] else format_size(c["dst_size"]),
@@ -551,7 +551,7 @@ def transfer_conflicts():
 @login_required
 def roots_json():
     """Las carpetas de StorageWeb del usuario, con sus permisos (para elegir el destino de mover o copiar)."""
-    return jsonify(roots=[{"name": r["name"], "label": str(r["label"]), "read_only": bool(r["read_only"]),
+    return jsonify(roots=[{"address": r["address"], "label": str(r["label"]), "read_only": bool(r["read_only"]),
                            "permissions": sorted(_perms(r))}
                           for r in storage.available_roots(g.user, settings())])
 

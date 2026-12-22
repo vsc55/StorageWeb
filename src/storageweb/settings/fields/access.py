@@ -59,7 +59,7 @@ FIELDS: dict[str, Field] = {
     "storage.shares": Field(
         doc="Lista de carpetas compartidas (ver los campos de cada elemento abajo). Las de config.json o del "
             "entorno se ven en la web de solo lectura, junto a las creadas desde la web (que se guardan en su propia "
-            "tabla); si un `uid` o un `name` está en los dos sitios, manda config.json.",
+            "tabla); si un `uid` o una `address` está en los dos sitios, manda config.json.",
         label=_l("Shared folders"),
         page="folders"),
     "storage.shares[].uid": Field(
@@ -67,11 +67,13 @@ FIELDS: dict[str, Field] = {
              "lo que la nombra (favoritos, recientes, enlaces, papelera…), así que nunca cambia; la web le da uno "
              "aleatorio al crearla."),
         page="folders"),
-    "storage.shares[].name": Field(
-        doc=("Su dirección (`/f/<name>/`, WebDAV, la API): letras, números, `_` y `-`, única. `home` está reservado. "
-             "Se puede cambiar sin romper nada guardado; solo cambia la dirección."),
+    "storage.shares[].address": Field(
+        doc=("Su dirección (`/f/<address>/`, la unidad de red, la API, la carpeta remota de VS Code): letras, "
+             "números, `_` y `-`, única; `home` está reservado. Obligatoria en config.json; la web la saca del "
+             "`label` al crearla («RR. HH.» → `rr-hh`). Cambiarla no rompe nada guardado, pero sí las direcciones "
+             "apuntadas fuera (marcadores, unidades de red, proyectos de VS Code)."),
         page="folders"),
-    "storage.shares[].label": Field(doc="Nombre visible. Por defecto, `name`.", page="folders"),
+    "storage.shares[].label": Field(doc="Nombre visible. Por defecto, `address`.", page="folders"),
     "storage.shares[].location": Field(
         doc=("Ubicación de `storage.locations` (su `uid`) donde está la carpeta (S3, SMB). Vacía = el disco del "
              "servidor (también lo montado en él: NFS, SMB/CIFS…)."),

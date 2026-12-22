@@ -19,7 +19,7 @@ from ...core import trash as trash_core
 from ...i18n import _, _l, format_size, ngettext
 from ... import uids
 from ...text import fold, initials
-from ..context import get_db, runtime, settings
+from ..context import external_url, get_db, runtime, settings
 from ..guards import admin_required, audit_event
 from .. import search
 from ..forms import MAX_QUERY, query_arg, remembered
@@ -109,10 +109,14 @@ def _form_share(original: dict | None) -> dict:
             person = people_core.get_by_username(get_db(), ref)
             ref = person["uid"] if person else ref
         items.append({"kind": kind, "ref": ref, "level": f.get("add_level", "write")})
-    # Su uid: el de siempre si ya existe; uno nuevo y aleatorio si se crea (la dirección, ``name``, se puede cambiar)
-    base = {"uid": original["uid"] if original else uids.new(),
-            "name": f.get("name", original["name"] if original else "").strip(),
-            "label": f.get("label", "").strip(), "location": f.get("location", "").strip(),
+    # Su uid: el de siempre si ya existe; uno nuevo y aleatorio si se crea. Su dirección se puede cambiar; una nueva
+    # sin dirección la saca de su nombre visible (el JavaScript la va rellenando, esto es lo que hace sin él)
+    uid, label = original["uid"] if original else uids.new(), f.get("label", "").strip()
+    address = f.get("address", original["address"] if original else "").strip()
+    if not address and original is None:
+        address = share_core.address_for(label, _shares())
+    base = {"uid": uid, "address": address,
+            "label": label, "location": f.get("location", "").strip(),
             "path": f.get("path", "").strip(),
             "read_only": f.get("read_only") == "on",
             "trash": f.get("trash") == "on",
@@ -160,14 +164,24 @@ def _share_usage(uid: str | None) -> dict | None:
     return {"used": format_size(used), "complete": complete, "quota": quota.status(root)}
 
 
+def _address_bases() -> dict:
+    """Dónde queda una carpeta con su dirección: en la web y en la unidad de red (``{address}`` = su dirección), para
+    enseñarlo junto al campo."""
+    mark = "__address__"
+    return {"web": external_url("files.browse", root=mark, sub="").replace(mark, "{address}"),
+            "dav": external_url("dav.item", sub=mark).replace(mark, "{address}")}
+
+
 def _render_folder(share: dict, original: str | None, status: int = 200, error: str | None = None):
     directory = _directory()
-    title = (share.get("label") or share["name"]) if original else _("New shared folder")
+    title = (share.get("label") or share["address"]) if original else _("New shared folder")
     people = _people(share)
     items, band = page_rows()
     row = next((r for r in items if r["share"]["uid"] == original), None)       # ``original``: su uid
     return render_template("admin/access/folder.html", share=share, original=original, title=title,
-                           rows=items, band=band, row=row,
+                           rows=items, band=band, row=row, address_bases=_address_bases(),
+                           taken=",".join(sorted({"home"} | {s["address"].lower() for s in _shares()
+                                                             if s["uid"] != original})),
                            story=share_page.story(get_db(), settings(), share) if original else [],
                            story_icons=share_page.ICONS, action_labels=share_page.ACTION_TEXT,
                            stamps=runtime().entity_stamps(get_db(), "shares", original) if original else None,
@@ -195,7 +209,7 @@ def _store(original: str | None):
         share = _form_share(share_core.find(_shares(), original) if original else None)
         new_list = share_core.replace(_shares(), original, share)
     except share_core.ShareError as exc:
-        draft = {"uid": original or "", "name": request.form.get("name", ""), "label": request.form.get("label", ""),
+        draft = {"uid": original or "", "address": request.form.get("address", ""), "label": request.form.get("label", ""),
                  "location": request.form.get("location", ""), "path": request.form.get("path", ""), "read_only": False, "users": [], "read_only_users": [],
                  "groups": [], "read_only_groups": []}
         return _render_folder(draft, original, 400, exc.message)
@@ -203,11 +217,11 @@ def _store(original: str | None):
     if error:
         return _render_folder(share, original, 400, str(error))
     if original is None:
-        _audit("share_created", share["name"], location_core.where(settings(), share["location"], share["path"]))
-        flash(_("Shared folder «%(label)s» created.", label=share["label"] or share["name"]), "info")
+        _audit("share_created", share["address"], location_core.where(settings(), share["location"], share["path"]))
+        flash(_("Shared folder «%(label)s» created.", label=share["label"] or share["address"]), "info")
     else:
-        _audit("share_updated", share["name"], _entries_detail(share))
-        flash(_("Shared folder «%(label)s» saved.", label=share["label"] or share["name"]), "info")
+        _audit("share_updated", share["address"], _entries_detail(share))
+        flash(_("Shared folder «%(label)s» saved.", label=share["label"] or share["address"]), "info")
     return redirect(url_for("access.folder", uid=share["uid"]))        # la ficha, como la de una ubicación
 
 
@@ -316,7 +330,7 @@ def check_person():
     if user is None:
         abort(404)
     try:
-        share = share_core.with_entries({"uid": "", "name": "x", "read_only": data.get("read_only") is True},
+        share = share_core.with_entries({"uid": "", "address": "x", "read_only": data.get("read_only") is True},
                                         [{"kind": str(e.get("kind")), "ref": str(e.get("ref") or ""),
                                           "level": str(e.get("level"))}
                                          for e in data.get("entries") or [] if isinstance(e, dict)
@@ -344,14 +358,14 @@ def check_person():
 def folder_new():
     if request.method == "POST":
         return _store(None)
-    blank = {"uid": "", "name": "", "label": "", "location": "", "path": "", "read_only": False, "users": [],
+    blank = {"uid": "", "address": "", "label": "", "location": "", "path": "", "read_only": False, "users": [],
              "read_only_users": [], "groups": [], "read_only_groups": []}
     source = share_core.find(_shares(), request.args.get("copy", ""))
     if source is not None:                  # Clonar: lo mismo, con otro nombre y otra dirección (la ruta, a cambiar)
-        taken = {s["name"].lower() for s in _shares()}
-        name = next(f"{source['name']}-{n}" for n in range(2, 1000) if f"{source['name']}-{n}".lower() not in taken)
-        blank = {**copy.deepcopy({k: v for k, v in source.items() if k not in ("origin", "uid")}), "uid": "", "name": name,
-                 "label": named.copy_label(source.get("label") or source["name"], [s.get("label") or s["name"] for s in _shares()])}
+        label = named.copy_label(source.get("label") or source["address"],
+                                 [s.get("label") or s["address"] for s in _shares()])
+        blank = {**copy.deepcopy({k: v for k, v in source.items() if k not in ("origin", "uid")}), "uid": "",
+                 "address": share_core.address_for(label, _shares()), "label": label}
     return _render_folder(blank, None)
 
 
@@ -380,7 +394,7 @@ def folder_delete(uid: str):
     if error:
         flash(_("The changes were not saved: %(error)s", error=error), "error")
         return redirect(url_for("access.folder", uid=uid))
-    _audit("share_deleted", share["name"], location_core.where(settings(), share["location"], share["path"]))
+    _audit("share_deleted", share["address"], location_core.where(settings(), share["location"], share["path"]))
     flash(_("Shared folder «%(label)s» removed. Its files are still on the server.", label=share["label"]), "info")
     return redirect(url_for("access.folders"))
 
@@ -391,6 +405,6 @@ search.action("folder", _l("New shared folder"), "access.folder_new",
 
 @search.provider("share", _l("Shared folders"), order=30)
 def _search_shares(terms, conn, cfg):
-    return [search.item("share", s["label"], f"/f/{s['name']}", url_for("access.folder", uid=s["uid"]),
+    return [search.item("share", s["label"], f"/f/{s['address']}", url_for("access.folder", uid=s["uid"]),
                         icon="folder")
-            for s in cfg["storage"]["shares"] if search.matches(terms, s["label"], s["name"], s["path"])]
+            for s in cfg["storage"]["shares"] if search.matches(terms, s["label"], s["address"], s["path"])]

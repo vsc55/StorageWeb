@@ -112,7 +112,7 @@ def check(root: dict, cfg: dict, incoming: int, freed: int = 0) -> None:
         free = max(limit - used, 0)
         raise QuotaExceeded(_("Not enough quota in «%(folder)s»: %(free)s free of %(limit)s, and this needs "
                               "%(size)s. Free some space or ask an administrator.", folder=root.get("label") or
-                              root.get("name"), free=format_size(free), limit=format_size(limit),
+                              root.get("address"), free=format_size(free), limit=format_size(limit),
                               size=format_size(max(incoming - max(freed, 0), 0))))
 
 
@@ -193,7 +193,7 @@ def _schedule(root: dict) -> None:
             with _lock:
                 _running.discard(key)
 
-    threading.Thread(target=work, name=f"storageweb-quota-{root.get('name')}", daemon=True).start()
+    threading.Thread(target=work, name=f"storageweb-quota-{root.get('address')}", daemon=True).start()
 
 
 def measuring(root: dict) -> bool:
@@ -296,7 +296,7 @@ def _measure_task(conn: Connection, cfg: dict, run) -> None:
     for root in roots:
         if run.cancel or time.monotonic() > deadline:
             break
-        run.step(str(root.get("label") or root["name"]))
+        run.step(str(root.get("label") or root["address"]))
         try:
             used, complete = usage(root, refresh=True)
         except Exception:  # noqa: BLE001 (una carpeta que no responde no para las demás)
@@ -308,7 +308,7 @@ def _measure_task(conn: Connection, cfg: dict, run) -> None:
             over += 1
         elif used * 100 >= limit * _warn_percent:
             near += 1
-        if root["name"] == "home" and used * 100 >= limit * _warn_percent:
+        if root["address"] == "home" and used * 100 >= limit * _warn_percent:
             from .notify.tasks import quota_near  # noqa: PLC0415 (notify importa medio core)
             quota_near(conn, str(root["label"]), used, limit)   # a su dueño, si lo quiere (como mucho, una vez a la semana)
     run.figure("measured", measured, N_("Folders with a quota measured"))

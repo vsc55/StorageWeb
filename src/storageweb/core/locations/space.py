@@ -90,7 +90,7 @@ def ours(conn: Connection, cfg: dict, loc: dict, seconds: float = OURS_SECONDS) 
             continue
         root = storage.share_root(cfg, share)
         used, complete = _size(root, deadline)
-        folders.append({"kind": "share", "uid": share["uid"], "label": share.get("label") or share["name"],
+        folders.append({"kind": "share", "uid": share["uid"], "label": share.get("label") or share["address"],
                         "used": used, "complete": complete, "quota_mb": int(share.get("quota_mb") or 0)})
     if cfg["storage"].get("home_location") == name:
         used, complete, count = 0, True, 0

@@ -67,9 +67,9 @@ def test_restore_after_share_path_change_writes_into_foreign_folder(world, tmp_p
     nueva = tmp_path / "equipo2"
     nueva.mkdir()
     update_settings(world.app, storage={"shares": [
-        {"uid": S("equipo"), "name": "equipo", "label": "Equipo", "path": str(nueva), "users": [PU("ana"), PU("luis")]},
-        {"uid": S("archivo"), "name": "archivo", "label": "Archivo", "path": str(world.equipo), "users": [PU("ana")]},
-        {"uid": S("privada"), "name": "privada", "label": "Privada", "path": str(world.privada), "users": [PU("ana")]},
+        {"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(nueva), "users": [PU("ana"), PU("luis")]},
+        {"uid": S("archivo"), "address": "archivo", "label": "Archivo", "path": str(world.equipo), "users": [PU("ana")]},
+        {"uid": S("privada"), "address": "privada", "label": "Privada", "path": str(world.privada), "users": [PU("ana")]},
     ]})
     assert luis.get("/f/archivo/").status_code == 404                 # luis no tiene acceso a «archivo»
     luis.post(f"/trash/{uid}/restore", data={"_csrf": tok})

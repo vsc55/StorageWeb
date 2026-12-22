@@ -36,8 +36,8 @@ def _access_rows(share: dict) -> list[tuple[str, str, str]]:
 
 def list_shares(conn: Connection, profile: str) -> list[dict]:
     shares = []
-    for row in conn.execute("SELECT * FROM shares WHERE profile = ? ORDER BY position, name", (profile,)):
-        share = {"uid": row["uid"], "name": row["name"], "label": row["label"], "location": row["location"],
+    for row in conn.execute("SELECT * FROM shares WHERE profile = ? ORDER BY position, address", (profile,)):
+        share = {"uid": row["uid"], "address": row["address"], "label": row["label"], "location": row["location"],
                  "path": row["path"], "read_only": bool(row["read_only"]), "quota_mb": row["quota_mb"],
                  "trash": bool(row["trash"]), "users": [], "read_only_users": [], "groups": [], "read_only_groups": []}
         for acc in conn.execute("SELECT kind, ref, level FROM share_access WHERE profile = ? AND share = ? "
@@ -51,18 +51,18 @@ def list_shares(conn: Connection, profile: str) -> list[dict]:
 
 
 def save_share(conn: Connection, profile: str, share: dict, position: int, username: str | None) -> None:
-    """Crea o sustituye la carpeta ``share["uid"]`` (también si cambia su nombre) con sus accesos."""
+    """Crea o sustituye la carpeta ``share["uid"]`` (también si cambia su dirección) con sus accesos."""
     exists = conn.execute("SELECT 1 FROM shares WHERE profile = ? AND uid = ?", (profile, share["uid"])).fetchone()
-    # Los mismos valores por defecto que en config.json (el nombre como etiqueta, sin cuota…)
-    values = (share["name"], str(share.get("label") or share["name"]), share.get("location") or "",
+    # Los mismos valores por defecto que en config.json (la dirección como etiqueta, sin cuota…)
+    values = (share["address"], str(share.get("label") or share["address"]), share.get("location") or "",
               str(share.get("path") or ""), int(bool(share.get("read_only"))), int(share.get("quota_mb") or 0),
               int(bool(share.get("trash", True))), position, now_iso(), username, users.id_of(conn, username))
     if exists:
-        conn.execute("UPDATE shares SET name = ?, label = ?, location = ?, path = ?, read_only = ?, quota_mb = ?, "
+        conn.execute("UPDATE shares SET address = ?, label = ?, location = ?, path = ?, read_only = ?, quota_mb = ?, "
                      "trash = ?, position = ?, updated_at = ?, updated_by = ?, updated_by_id = ? "
                      "WHERE profile = ? AND uid = ?", (*values, profile, share["uid"]))
     else:
-        conn.execute("INSERT INTO shares (name, label, location, path, read_only, quota_mb, trash, position, "
+        conn.execute("INSERT INTO shares (address, label, location, path, read_only, quota_mb, trash, position, "
                      "updated_at, updated_by, updated_by_id, profile, uid, created_by, created_by_id) "
                      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                      (*values, profile, share["uid"], *values[-2:]))

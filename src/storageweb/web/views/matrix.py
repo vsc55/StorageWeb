@@ -43,7 +43,7 @@ def matrix_view():
                     except group_core.GroupError as exc:
                         flash(exc.message, "error")
                         return redirect(url_for("groups.matrix_view"))
-                    changes.append(f"{group_core.label(row)}@{share['name']}={value}")
+                    changes.append(f"{group_core.label(row)}@{share['address']}={value}")
         if changes:
             _draft, error = save_partial(lambda: {"storage": {"shares": shares}}, strict=True)
             if error:

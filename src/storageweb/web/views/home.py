@@ -52,7 +52,7 @@ def index():
     if "shares" in available:
         data["shares"] = home.shares(cfg, user)
     if "links" in available:
-        data["links"] = home.my_links(conn, user)
+        data["links"] = home.my_links(conn, cfg, user)
     if "news" in available:
         data["news"] = home.news(conn, cfg, user)
     if "recent" in available:
@@ -90,8 +90,8 @@ def index():
         data["review"] = home.in_review(conn, cfg, user)
     if "shares" in data:
         # Las nuevas (te dieron acceso hace poco y aún no la has abierto), arriba y marcadas
-        fresh = {r["name"] for r in data.get("new_shares") or []}
-        data["shares"] = sorted(({**r, "new": r["name"] in fresh} for r in data["shares"]), key=lambda r: not r["new"])
+        fresh = {r["address"] for r in data.get("new_shares") or []}
+        data["shares"] = sorted(({**r, "new": r["address"] in fresh} for r in data["shares"]), key=lambda r: not r["new"])
     # Mis búsquedas: las fijadas y las últimas, hasta 6 entre todas
     pins = [h for h in data["searches"] if h.get("pinned")]
     data["searches_pins"] = pins

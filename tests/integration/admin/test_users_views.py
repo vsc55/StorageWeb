@@ -10,8 +10,8 @@ from tests.sso_helpers import ENTRA_KEY, entra_auth
 @pytest.fixture
 def app(make_app, tmp_path):
     return make_app({"storage": {"create_shares": True, "shares": [
-        {"uid": S("software"), "name": "software", "label": "Software", "path": str(tmp_path / "sw"), "users": [], "groups": []},
-        {"uid": S("publico"), "name": "publico", "label": "Público", "path": str(tmp_path / "pub"), "users": ["*"]}]}})
+        {"uid": S("software"), "address": "software", "label": "Software", "path": str(tmp_path / "sw"), "users": [], "groups": []},
+        {"uid": S("publico"), "address": "publico", "label": "Público", "path": str(tmp_path / "pub"), "users": ["*"]}]}})
 
 
 def _group(app, name, label):

@@ -81,13 +81,13 @@ def require_unblocked(root: dict, rel: str, folder: bool = False, analysis: bool
     except integrity.Blocked as exc:
         if (analysis and not folder and g.get("api_token") is None and request.blueprint == "files"
                 and integrity.can_analyse(settings(), g.get("user"))):
-            target = f"{root['name']}:/{rel}"
+            target = f"{root['address']}:/{rel}"
             if g.get("integrity_download") != target:       # una vez por petición (la vista y send_entry)
                 g.integrity_download = target
                 audit_event("integrity_download", target, "quarantine")
             return
         user = g.get("user")
-        integrity.note_refused(get_db(), f"{root['name']}:/{rel}", user["username"] if user is not None else None,
+        integrity.note_refused(get_db(), f"{root['address']}:/{rel}", user["username"] if user is not None else None,
                                _attempt(), client_ip())
         if request.blueprint == "links":       # un enlace público: nada que dé pistas (lo comprueba antes links._blocked)
             abort(404)

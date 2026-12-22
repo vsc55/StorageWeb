@@ -591,5 +591,5 @@ DEFAULTS: dict = {
 # La documentación de cada campo (y su etiqueta, página y sinónimos) está en settings/fields/
 
 # Campos de cada elemento de storage.shares (lista; no aparecen en DEFAULTS)
-SHARE_FIELDS = ("uid", "name", "label", "location", "path", "read_only", "quota_mb", "trash", "users", "read_only_users",
+SHARE_FIELDS = ("uid", "address", "label", "location", "path", "read_only", "quota_mb", "trash", "users", "read_only_users",
                 "groups", "read_only_groups")

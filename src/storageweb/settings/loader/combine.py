@@ -66,11 +66,11 @@ def _combine_entities(cfg: dict, file_cfg: dict, env_cfg: dict | None, web: dict
             raise ConfigError(_("storage.%(key)s must be a list", key=key), f"storage.{key}")
         config_items = [{**item, "origin": origin} if isinstance(item, dict) else item for item in items]
         names = {entity_id(key, i).lower() for i in config_items if isinstance(i, dict)}
-        addresses = {str(i.get("name", "")).strip().lower() for i in config_items
+        addresses = {str(i.get("address", "")).strip().lower() for i in config_items
                      if key == "shares" and isinstance(i, dict)}
         web_items = [{**item, "origin": "web"} for item in web.get(key, []) if isinstance(item, dict)
                      and entity_id(key, item).lower() not in names
-                     and not (key == "shares" and str(item.get("name", "")).strip().lower() in addresses)]
+                     and not (key == "shares" and str(item.get("address", "")).strip().lower() in addresses)]
         storage[key] = config_items + web_items
     config_quotas = storage.get("group_quotas") or {}
     if not isinstance(config_quotas, dict):

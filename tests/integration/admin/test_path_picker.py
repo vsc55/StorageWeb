@@ -54,7 +54,7 @@ def test_the_route_is_for_administrators(app, admin, home):
     assert client.get(f"/admin/browse?scope=root&user={U(ana)}&root=de-otro", headers=h).status_code == 404
     # Una carpeta compartida, por su clave (su uid: lo que guardan los favoritos y lo que manda el formulario)
     (home.parent / "equipo" / "Actas").mkdir(parents=True)
-    update_settings(app, storage={"shares": [{"uid": S("equipo"), "name": "equipo", "label": "Equipo",
+    update_settings(app, storage={"shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo",
                                               "path": str(home.parent / "equipo"), "users": ["*"]}]})
     got = client.get(f"/admin/browse?scope=root&user={U(ana)}&root={S('equipo')}", headers=h).get_json()
     assert [e["name"] for e in got["entries"]] == ["Actas"]

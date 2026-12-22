@@ -360,9 +360,9 @@
           var select = document.getElementById("trash-dest-root");
           select.textContent = "";
           dest.roots = (data.roots || []).filter(function (r) { return r.permissions.indexOf("upload") >= 0; });
-          dest.roots.forEach(function (r) { SW.option(select, r.name, r.label); });
+          dest.roots.forEach(function (r) { SW.option(select, r.address, r.label); });
           if (!dest.roots.length) { SW.error(t("You cannot upload to any folder.")); return; }
-          dest.root = dest.roots[0].name;
+          dest.root = dest.roots[0].address;
           select.value = dest.root;
           select.onchange = function () { dest.root = select.value; go(""); };
           go("");

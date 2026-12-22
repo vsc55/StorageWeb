@@ -5,7 +5,7 @@
 {% macro window_nav() -%}
 <nav class="viewer-window-nav" aria-label="{{ _('Parts of the file') }}">
         {# Las partes conservan de dónde se vino (?back=) y el modo solo ver (?ro=1): viewer.view_url #}
-        {% set here = url_for('files.view', root=root.name, sub=rel, **stay) ~ ('&' if stay else '?') %}
+        {% set here = url_for('files.view', root=root.address, sub=rel, **stay) ~ ('&' if stay else '?') %}
         <a class="btn btn-small{% if window.at_start %} is-disabled{% endif %}" href="{{ here }}from=0" data-part-go="start"{% if window.at_start %} aria-disabled="true" tabindex="-1"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-first"></use></svg>{{ _("Beginning") }}</a>
         <a class="btn btn-small viewer-part-step{% if window.at_start %} is-disabled{% endif %}" data-part-step="back" href="{{ here }}from={{ [window.start - window_step, 0]|max }}"{% if window.at_start %} aria-disabled="true" tabindex="-1"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg>{{ _("Previous part") }}</a>
         <a class="btn btn-small viewer-part-step{% if window.at_end %} is-disabled{% endif %}" data-part-step="next" href="{{ here }}from={{ window.end }}"{% if window.at_end %} aria-disabled="true" tabindex="-1"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg>{{ _("Next part") }}</a>
@@ -15,8 +15,8 @@
 {# Visor (files.view): texto y Markdown, imágenes, PDF, vídeo y audio. El HTML del Markdown lo genera core/preview/markdown.py,
    con todo el texto escapado; el HTML y el SVG del usuario solo se ven como código #}
 {# El botón de la izquierda: a la carpeta del archivo o, con ?back= (desde Buscar → Duplicados), de vuelta allí #}
-{% set folder_url = back or url_for('files.browse', root=root.name, sub=parent) %}
-{% set download_url = url_for('files.download', root=root.name, sub=rel) %}
+{% set folder_url = back or url_for('files.browse', root=root.address, sub=parent) %}
+{% set download_url = url_for('files.download', root=root.address, sub=rel) %}
 {% set folder_name = crumbs[-1].name if crumbs else root.label %}
 <div class="viewer">
   <header class="viewer-head">
@@ -32,14 +32,14 @@
       {% endcall %}
     </div>
     <div class="viewer-actions">
-      {% if previous %}<a class="btn btn-icon" href="{{ url_for('files.view', root=root.name, sub=previous.rel) }}"
+      {% if previous %}<a class="btn btn-icon" href="{{ url_for('files.view', root=root.address, sub=previous.rel) }}"
          aria-label="{{ _('Previous: %(name)s', name=previous.name) }}" title="{{ _('Previous: %(name)s', name=previous.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg></a>{% endif %}
-      {% if following %}<a class="btn btn-icon" href="{{ url_for('files.view', root=root.name, sub=following.rel) }}"
+      {% if following %}<a class="btn btn-icon" href="{{ url_for('files.view', root=root.address, sub=following.rel) }}"
          aria-label="{{ _('Next: %(name)s', name=following.name) }}" title="{{ _('Next: %(name)s', name=following.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg></a>{% endif %}
       {% if kind == 'markdown' and content and content.text is not none %}
       <div class="segmented is-views viewer-mode" role="group" aria-label="{{ _('How to see it') }}">
-        <a class="segment{% if not source %} active{% endif %}" href="{{ url_for('files.view', root=root.name, sub=rel, **stay) }}"{% if not source %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-eye"></use></svg>{{ _("View") }}</a>
-        <a class="segment{% if source %} active{% endif %}" href="{{ url_for('files.view', root=root.name, sub=rel, source=1, **stay) }}"{% if source %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-code"></use></svg>{{ _("Code") }}</a>
+        <a class="segment{% if not source %} active{% endif %}" href="{{ url_for('files.view', root=root.address, sub=rel, **stay) }}"{% if not source %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-eye"></use></svg>{{ _("View") }}</a>
+        <a class="segment{% if source %} active{% endif %}" href="{{ url_for('files.view', root=root.address, sub=rel, source=1, **stay) }}"{% if source %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-code"></use></svg>{{ _("Code") }}</a>
       </div>
       {% endif %}
       {% if lines %}
@@ -51,7 +51,7 @@
       <button type="button" class="btn viewer-js" id="viewer-copy"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg><span>{{ _("Copy all") }}</span></button>
       {% endif %}
       {% if can_edit %}
-      <a class="btn" href="{{ url_for('files.edit', root=root.name, sub=rel) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rename"></use></svg>{{ _("Edit") }}</a>
+      <a class="btn" href="{{ url_for('files.edit', root=root.address, sub=rel) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rename"></use></svg>{{ _("Edit") }}</a>
       {% endif %}
       <a class="btn btn-primary" href="{{ download_url }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download") }}</a>
     </div>
@@ -124,7 +124,7 @@
        la añade, hasta tener loaded_max bytes en la página #}
     <div class="viewer-scroll" id="viewer-scroll">
       <ol class="code-lines{% if first_line is none %} no-numbers{% endif %}" id="viewer-text"
-          {%- if window %} data-part-url="{{ url_for('files.view', root=root.name, sub=rel, part=1) }}" data-start="{{ window.start }}" data-end="{{ window.end }}" data-size="{{ window.size }}" data-loaded-max="{{ loaded_max }}"{% if first_line %} data-line="{{ first_line }}"{% endif %}{% endif %}
+          {%- if window %} data-part-url="{{ url_for('files.view', root=root.address, sub=rel, part=1) }}" data-start="{{ window.start }}" data-end="{{ window.end }}" data-size="{{ window.size }}" data-loaded-max="{{ loaded_max }}"{% if first_line %} data-line="{{ first_line }}"{% endif %}{% endif %}
           {%- if window and window.at_end and scroll_end %} data-scroll-end{% endif %}{% if lang %} data-lang="{{ lang }}"{% endif %}>{{ lines_html }}</ol>
     </div>
     <p class="muted small">{{ _("To search in the file, use your browser's search (Ctrl+F).") }}</p>

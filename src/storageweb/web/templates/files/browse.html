@@ -11,7 +11,7 @@
 {% set next_order = 'desc' if active and not descending else 'asc' %}
 <th class="{{ cls }}" scope="col" data-col="{{ key }}"{% if width %} data-width="{{ width }}"{% endif %}{% if default %} data-default="{{ default }}"{% endif %}{% if movable %} draggable="true"{% endif %}
     aria-sort="{{ ('descending' if descending else 'ascending') if active else 'none' }}">
-  <a class="sort-link" href="{{ url_for('files.browse', root=root.name, sub=rel, sort=key, order=next_order) }}" draggable="false">
+  <a class="sort-link" href="{{ url_for('files.browse', root=root.address, sub=rel, sort=key, order=next_order) }}" draggable="false">
     {{ label }}{% if active %}<span aria-hidden="true">{{ ' ↓' if descending else ' ↑' }}</span>{% endif %}
   </a>
   <span class="col-resize" aria-hidden="true"></span>
@@ -36,7 +36,7 @@
     <h2 class="panel-title">{{ _("Favorites") }}</h2>
     <ul class="tree-list fav-list" id="fav-list">
       {% for f in favorites %}
-      {% set f_here = f.root == root.name and f.rel == rel %}
+      {% set f_here = f.root == root.address and f.rel == rel %}
       <li><a class="tree-item{% if f_here %} active{% endif %}" title="{{ f.root_label }}{% if f.rel %} / {{ f.rel }}{% endif %}"
              href="{{ entry_href(f.root, f.rel, f.name, f.is_dir) }}"
              {% if f.is_dir %}data-drop-root="{{ f.root }}" data-drop-path="{{ f.rel }}"{% endif %}{% if f_here %} aria-current="page"{% endif %}>
@@ -58,13 +58,13 @@
     <h2 class="panel-title">{{ _("Locations") }}</h2>
     <ul class="tree-list">
       {% for r in roots %}
-      {% set is_current = r.name == root.name %}
+      {% set is_current = r.address == root.address %}
       <li>
-        <a class="tree-item{% if is_current and not rel %} active{% endif %}" href="{{ url_for('files.browse', root=r.name, sub='') }}"
-           data-drop-root="{{ r.name }}" data-drop-path=""
+        <a class="tree-item{% if is_current and not rel %} active{% endif %}" href="{{ url_for('files.browse', root=r.address, sub='') }}"
+           data-drop-root="{{ r.address }}" data-drop-path=""
            {% if is_current and not rel %}aria-current="page"{% endif %}>
           <svg class="icon icon-xs muted-icon" aria-hidden="true"><use href="#i-chevron-{{ 'down' if is_current else 'right' }}"></use></svg>
-          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'home' if r.name == 'home' else ('lock' if r.read_only else 'share') }}"></use></svg>
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'home' if r.address == 'home' else ('lock' if r.read_only else 'share') }}"></use></svg>
           <span class="tree-name">{{ r.label }}</span>
           {% if r.read_only %}<span class="pill">{{ _("read-only") }}</span>{% endif %}
         </a>
@@ -73,8 +73,8 @@
         <ul class="tree-list">
           {% for n in tree %}
           <li><a class="tree-item level-{{ [n.level, 6]|min }}{% if n.current %} active{% elif n.open %} on-path{% endif %}"
-                 href="{{ url_for('files.browse', root=root.name, sub=n.rel) }}" {% if n.current %}aria-current="page"{% endif %}
-                 data-drop-root="{{ root.name }}" data-drop-path="{{ n.rel }}">
+                 href="{{ url_for('files.browse', root=root.address, sub=n.rel) }}" {% if n.current %}aria-current="page"{% endif %}
+                 data-drop-root="{{ root.address }}" data-drop-path="{{ n.rel }}">
             <svg class="icon icon-sm folder-icon" aria-hidden="true"><use href="#i-folder"></use></svg><span class="tree-name">{{ n.name }}</span></a></li>
           {% endfor %}
         </ul>
@@ -88,17 +88,17 @@
   <section class="listing" aria-label="{{ _('Contents') }}">
     <div class="listing-toolbar">
       <nav class="breadcrumbs" aria-label="{{ _('Path') }}">
-        <a href="{{ url_for('files.browse', root=root.name, sub='') }}">{{ root.label }}</a>
+        <a href="{{ url_for('files.browse', root=root.address, sub='') }}">{{ root.label }}</a>
         {% for c in crumbs %}
           <span class="sep" aria-hidden="true">/</span>
           {% if loop.last %}<strong aria-current="page">{{ c.name }}</strong>
-          {% else %}<a href="{{ url_for('files.browse', root=root.name, sub=c.rel) }}">{{ c.name }}</a>{% endif %}
+          {% else %}<a href="{{ url_for('files.browse', root=root.address, sub=c.rel) }}">{{ c.name }}</a>{% endif %}
         {% endfor %}
       </nav>
       {% set is_fav = (root.key, rel) in favorite_keys %}
       <form method="post" action="{{ url_for('files.favorite_toggle') }}" class="inline">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-        <input type="hidden" name="root" value="{{ root.name }}"><input type="hidden" name="path" value="{{ rel }}">
+        <input type="hidden" name="root" value="{{ root.address }}"><input type="hidden" name="path" value="{{ rel }}">
         <button class="btn btn-icon fav-toggle{% if is_fav %} is-on{% endif %}" type="submit" aria-pressed="{{ 'true' if is_fav else 'false' }}"
                 title="{{ _('Remove from favorites') if is_fav else _('Add this folder to favorites') }}"
                 aria-label="{{ _('Remove from favorites') if is_fav else _('Add this folder to favorites') }}">
@@ -143,7 +143,7 @@
       {% if can_mkdir %}
       <details class="popover">
         <summary class="btn"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New folder") }}</summary>
-        <form method="post" action="{{ url_for('files.mkdir', root=root.name, sub=rel) }}" class="popover-body">
+        <form method="post" action="{{ url_for('files.mkdir', root=root.address, sub=rel) }}" class="popover-body">
           <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
           <label>{{ _("Folder name") }}
             <input type="text" name="name" placeholder="{{ _('New folder') }}" required maxlength="255"></label>
@@ -153,8 +153,8 @@
       {% endif %}
       {% if can_upload %}
       <form id="upload-form" method="post" enctype="multipart/form-data" class="inline"
-            action="{{ url_for('files.upload', root=root.name, sub=rel) }}"
-            data-api="{{ url_for('uploads.init') }}" data-root="{{ root.name }}" data-path="{{ rel }}"
+            action="{{ url_for('files.upload', root=root.address, sub=rel) }}"
+            data-api="{{ url_for('uploads.init') }}" data-root="{{ root.address }}" data-path="{{ rel }}"
             data-max-file="{{ max_file_size_mb * 1024 * 1024 }}"{% if resume %} data-resume-id="{{ resume.id }}" data-resume-name="{{ resume.filename }}" data-resume-size="{{ resume.size }}"{% endif %}>
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
         <label class="btn btn-primary"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>{{ _("Upload files") }}
@@ -213,7 +213,7 @@
     <div class="table-scroll">
       {# data-plain: lo suyo (orden en el servidor, filas por trozos); las columnas visibles, en el orden y con el ancho
          de cada persona (core/browse.browse_layout) #}
-      <table class="files" id="file-table" data-plain data-live-merge data-layout-rev="{{ layout.rev }}" data-location="{{ location_label }}" data-root="{{ root.name }}" data-path="{{ rel }}"
+      <table class="files" id="file-table" data-plain data-live-merge data-layout-rev="{{ layout.rev }}" data-location="{{ location_label }}" data-root="{{ root.address }}" data-path="{{ rel }}"
              {% if to_trash %}data-trash="{{ 'slow' if slow_trash else '1' }}"{% endif %}{% if can_forever %} data-forever="1"{% endif %}
              data-zip="{{ url_for('files.zip_selection') }}">
         <thead>
@@ -307,7 +307,7 @@
       <div class="details-actions">
         <a class="btn btn-primary btn-block" id="details-open" href="#"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("Open") }}</a>
         {% if can_download %}<a class="btn btn-primary btn-block" id="details-download" href="#"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download") }}</a>{% endif %}
-        <button type="button" class="btn btn-block" id="details-fav" data-fav-url="{{ url_for('files.favorite_toggle') }}" data-root="{{ root.name }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-star"></use></svg><span>{{ _("Add to favorites") }}</span></button>
+        <button type="button" class="btn btn-block" id="details-fav" data-fav-url="{{ url_for('files.favorite_toggle') }}" data-root="{{ root.address }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-star"></use></svg><span>{{ _("Add to favorites") }}</span></button>
         {% if share %}<button type="button" class="btn btn-block" data-action="share"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"></use></svg>{{ _("Share link") }}</button>{% endif %}
         {% if can_rename or (can_download and can_delete) %}<button type="button" class="btn btn-block" data-action="move"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Move to…") }}</button>{% endif %}
         {% if can_download %}<button type="button" class="btn btn-block" data-action="copy"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Copy to…") }}</button>{% endif %}
@@ -337,13 +337,13 @@
 </dialog>
 <form id="transfer-form" method="post" action="{{ url_for('files.transfer') }}" hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-  <input type="hidden" name="action"><input type="hidden" name="root" value="{{ root.name }}">
+  <input type="hidden" name="action"><input type="hidden" name="root" value="{{ root.address }}">
   <input type="hidden" name="dest_root"><input type="hidden" name="dest_path">
   <input type="hidden" name="next" value="{{ request.full_path }}">
 </form>
 <form id="zip-form" method="post" action="{{ url_for('files.zip_selection') }}" hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-  <input type="hidden" name="root" value="{{ root.name }}">
+  <input type="hidden" name="root" value="{{ root.address }}">
 </form>
 {% endblock %}
 {# El núcleo primero (app.js crea SW.files); los módulos de js/files/ lo usan. Subir, solo si se puede (con

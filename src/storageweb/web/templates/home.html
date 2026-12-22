@@ -202,7 +202,7 @@
       {# Las nuevas (te dieron acceso hace poco y aún no la has abierto), arriba y con «Nueva» #}
       <ul class="home-list">
         {% for r in data.shares %}
-        <li><a href="{{ url_for('files.browse', root=r.name, sub='') }}">{{ entry_icon(True, 'sm') }}{{ r.label }}{% if r.new %} <span class="pill pill-new">{{ _("New") }}</span>{% endif %}</a>
+        <li><a href="{{ url_for('files.browse', root=r.address, sub='') }}">{{ entry_icon(True, 'sm') }}{{ r.label }}{% if r.new %} <span class="pill pill-new">{{ _("New") }}</span>{% endif %}</a>
           <span class="pill{% if not r.read_only %} pill-web{% endif %}">{{ _("read only") if r.read_only else _("read and write") }}</span></li>
         {% endfor %}
       </ul>
@@ -392,7 +392,7 @@
       {% if data.new_shares %}
       <ul class="home-list">
         {% for r in data.new_shares %}
-        <li><span class="home-new-share"><a href="{{ url_for('files.browse', root=r.name, sub='') }}">{{ entry_icon(True, 'sm') }}{{ r.label }}</a>
+        <li><span class="home-new-share"><a href="{{ url_for('files.browse', root=r.address, sub='') }}">{{ entry_icon(True, 'sm') }}{{ r.label }}</a>
             <span class="muted small">{% if r.by %}{{ _("changed by %(name)s", name=r.by.name) }} · {% endif %}{{ r.way }}{% if r.way %} · {% endif %}{{ _("%(time)s ago", time=r.since|ago) }}</span></span>
           <span class="pill{% if not r.read_only %} pill-web{% endif %}">{{ _("read only") if r.read_only else _("read and write") }}</span></li>
         {% endfor %}

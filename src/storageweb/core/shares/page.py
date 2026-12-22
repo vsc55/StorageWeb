@@ -75,8 +75,8 @@ def row_of(cfg: dict, share: dict, last=None) -> dict:
 def rows(conn: Connection, cfg: dict) -> list[dict]:
     """Todas las carpetas (:func:`row_of`), con lo último que pasó dentro de cada una (una consulta por carpeta)."""
     shares = cfg["storage"]["shares"]
-    lasts = audit.last_under(conn, [f"{s['name']}:/" for s in shares])
-    return [row_of(cfg, s, lasts.get(f"{s['name']}:/")) for s in shares]
+    lasts = audit.last_under(conn, [f"{s['address']}:/" for s in shares])
+    return [row_of(cfg, s, lasts.get(f"{s['address']}:/")) for s in shares]
 
 
 def bucket_of(row: dict, key: str) -> bool:
@@ -99,7 +99,7 @@ def filtered(items: list[dict], show: str, query: str) -> list[dict]:
     mayúsculas; quién entra viene en cada fila como ``who_text``)."""
     q = fold(query or "")
     return [r for r in items if bucket_of(r, show if show in BUCKETS else "all")
-            and (not q or q in fold(" ".join(str(x) for x in (r["share"].get("label"), r["share"]["name"],
+            and (not q or q in fold(" ".join(str(x) for x in (r["share"].get("label"), r["share"]["address"],
                                                                r["where"]["text"], r.get("who_text", "")))))]
 
 
@@ -134,7 +134,7 @@ def story(conn: Connection, cfg: dict, share: dict) -> list[dict]:
     groups: dict = {}
     order = []
     today = utcnow().astimezone(zone).date()
-    for row in audit.under(conn, f"{share['name']}:/", share["name"], STORY):
+    for row in audit.under(conn, f"{share['address']}:/", share["address"], STORY):
         day = parse_iso(row["ts"]).astimezone(zone).date()
         target = row["target"] or ""
         item = {"kind": row["action"], "first": row["ts"], "last": row["ts"], "user": row["username"],

@@ -270,16 +270,17 @@ def space(conn: Connection, cfg: dict, user, in_trash: dict | None = None) -> di
 
 
 def shares(cfg: dict, user) -> list[dict]:
-    return [{"name": r["name"], "label": str(r["label"]), "read_only": bool(r["read_only"])}
+    return [{"address": r["address"], "label": str(r["label"]), "read_only": bool(r["read_only"])}
             for r in _shares(cfg, user)]
 
 
-def my_links(conn: Connection, user) -> dict:
-    """Sus enlaces: cuántos funcionan, cuántas descargas y subidas han tenido esta semana y los que caducan pronto."""
+def my_links(conn: Connection, cfg: dict, user) -> dict:
+    """Sus enlaces: cuántos funcionan, cuántas descargas y subidas han tenido esta semana y los que caducan pronto (uno
+    a una carpeta entera, con su dirección: ``root`` es su clave)."""
     rows = links.for_user(conn, user)
     active = [r for r in rows if links.state(r) == "ok"]
     soon_at = (utcnow() + timedelta(days=SOON_DAYS)).isoformat(timespec="seconds")
-    soon = [{"name": backends.name_of(r["rel"]) or r["root"], "expires_at": r["expires_at"]}
+    soon = [{"name": backends.name_of(r["rel"]) or storage.address_of(cfg, r["root"]), "expires_at": r["expires_at"]}
             for r in active if r["expires_at"] and r["expires_at"] <= soon_at]
     counts = links.owner_counts(conn, user["id"], iso_ago(days=NEWS_DAYS))
     return {"active": len(active), "total": len(rows), "soon": sorted(soon, key=lambda s: s["expires_at"])[:3],
@@ -289,7 +290,7 @@ def my_links(conn: Connection, user) -> dict:
 def news(conn: Connection, cfg: dict, user, limit: int = 6) -> list[dict]:
     """Lo que han hecho otras personas en las compartidas en las que entra (los últimos :data:`NEWS_DAYS` días) y
     las descargas de sus enlaces, lo más nuevo primero. Nunca lo de una ruta oculta."""
-    roots = {r["name"]: r for r in _shares(cfg, user)}
+    roots = {r["address"]: r for r in _shares(cfg, user)}
     since = iso_ago(days=NEWS_DAYS)
     out = []
     if roots:
@@ -373,7 +374,7 @@ def pending_uploads(conn: Connection, cfg: dict, user) -> dict:
     horas se guardan antes de borrarse solas."""
     roots = {r["key"]: r for r in storage.available_roots(user, cfg)}
     # «root», la dirección de su carpeta (el enlace «Continuar»); lo guardado es su clave
-    items = [{**u, "root": roots[u["root"]]["name"], "root_label": str(roots[u["root"]]["label"])}
+    items = [{**u, "root": roots[u["root"]]["address"], "root_label": str(roots[u["root"]]["label"])}
              for u in uploads.pending(conn, user["id"]) if u["root"] in roots]
     return {"items": items, "hours": int(cfg["storage"].get("upload_stale_hours") or 0)}
 
@@ -405,16 +406,16 @@ def new_shares(conn: Connection, cfg: dict, user) -> list[dict]:
     refs = sorted(groups)
     labels = dict(zip(refs, group_core.names_of(conn, refs)))
     # La auditoría nombra la carpeta por su dirección (la de entonces): se busca por la de ahora
-    changes = audit.last_on_targets(conn, [r["name"] for r in fresh], ("share_created", "share_updated"))
+    changes = audit.last_on_targets(conn, [r["address"] for r in fresh], ("share_created", "share_updated"))
     found = people.of_rows(conn, changes, uid="user_uid")
     out = []
     for r in fresh:
         since = seen[r["key"]]
-        before = [c for c in changes if c["target"] == r["name"] and c["ts"] <= since]
+        before = [c for c in changes if c["target"] == r["address"] and c["ts"] <= since]
         last = max(before, key=lambda c: c["ts"], default=None)
         share = shares_cfg.get(r["key"])
         ways = storage.share_reasons(share, user["uid"], groups, labels) if share else []
-        out.append({"name": r["name"], "label": str(r["label"]), "read_only": bool(r["read_only"]), "since": since,
+        out.append({"address": r["address"], "label": str(r["label"]), "read_only": bool(r["read_only"]), "since": since,
                     "way": ways[0] if ways else "",
                     "by": found.get(last["username"], uid=last["user_uid"]) if last else None})
     return sorted(out, key=lambda x: x["since"], reverse=True)

@@ -173,7 +173,7 @@ def test_allowed_groups_and_roles(entra_app, token_endpoint):
 def test_group_based_share(make_app, token_endpoint, tmp_path):
     (tmp_path / "fin").mkdir()
     app = make_app({"auth": entra_auth(**entra_cfg()), "storage": {"shares": [
-        {"uid": S("finanzas"), "name": "finanzas", "path": str(tmp_path / "fin"), "users": [], "groups": ["grp-fin"]}]}})
+        {"uid": S("finanzas"), "address": "finanzas", "path": str(tmp_path / "fin"), "users": [], "groups": ["grp-fin"]}]}})
     client = app.test_client()
     sso_login(client, token_endpoint, groups=["GRP-FIN"])
     assert client.get("/f/finanzas/").status_code == 200

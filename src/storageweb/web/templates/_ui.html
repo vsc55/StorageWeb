@@ -80,8 +80,8 @@
 {% macro viewer_title(root, crumbs, name, icon) -%}
 <div class="viewer-title">
   <nav class="viewer-crumbs" aria-label="{{ _('Location') }}">
-    <a href="{{ url_for('files.browse', root=root.name, sub='') }}">{{ root.label }}</a>
-    {% for c in crumbs %}<span aria-hidden="true">/</span><a href="{{ url_for('files.browse', root=root.name, sub=c.rel) }}">{{ c.name }}</a>{% endfor %}
+    <a href="{{ url_for('files.browse', root=root.address, sub='') }}">{{ root.label }}</a>
+    {% for c in crumbs %}<span aria-hidden="true">/</span><a href="{{ url_for('files.browse', root=root.address, sub=c.rel) }}">{{ c.name }}</a>{% endfor %}
   </nav>
   <h1><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg><span>{{ name }}</span></h1>
   {{ caller() if caller else '' }}

@@ -49,7 +49,7 @@ def build(base: Path, port: int) -> Path:
 
     # Sin «users» una carpeta está abierta a todos (como en config.json): las de grupos llevan users=[]. Los grupos y
     # las personas se escriben aquí por su nombre y se cambian por su uid al crearlos
-    share = lambda name, label, **kw: {"uid": SHARE_UIDS[name], "name": name, "label": label,  # noqa: E731
+    share = lambda name, label, **kw: {"uid": SHARE_UIDS[name], "address": name, "label": label,  # noqa: E731
                                        "path": f"{shown}/shares/{name}", **kw}
     doc = {
         "app_name": "StorageWeb", "default_locale": "es",
@@ -415,7 +415,7 @@ def _demo_integrity(conn, runtime) -> None:
     roots = index.index_roots(conn, cfg)
     files = conn.execute("SELECT place, rel, size, mtime, hash, verified_at FROM search_files WHERE gone_at IS NULL "
                          "AND hash != '' ORDER BY size DESC").fetchall()
-    shared = [f for f in files if roots.get(f["place"], {}).get("name") == "proyectos"]
+    shared = [f for f in files if roots.get(f["place"], {}).get("address") == "proyectos"]
     if len(shared) < 3:
         return
     rng = random.Random(7)

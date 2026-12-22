@@ -13,11 +13,11 @@ def test_flatten_keeps_lists_and_leaf_dicts_whole():
     entra = entra_item(tenant_id="t", role_mappings={"g1": "admin"})
     doc = {"app_name": "X", "auth": {"pam": {"service": "s", "role_mappings": {"g1": "admin"}},
                                      "oidc": {"providers": [entra]}},
-           "storage": {"shares": [{"name": "a"}], "group_quotas": {}}, "network": {}}
+           "storage": {"shares": [{"address": "a"}], "group_quotas": {}}, "network": {}}
     flat = store.flatten(doc)
     assert flat == {"app_name": "X", "auth.pam.service": "s", "auth.pam.role_mappings": {"g1": "admin"},
                     "auth.oidc.providers": [entra],
-                    "storage.shares": [{"name": "a"}], "storage.group_quotas": {}}
+                    "storage.shares": [{"address": "a"}], "storage.group_quotas": {}}
     assert store.unflatten(flat) == {k: v for k, v in doc.items() if k != "network"}
 
 

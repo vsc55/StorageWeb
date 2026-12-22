@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-21 22:41+0100\n"
+"POT-Creation-Date: 2026-12-22 20:17+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5226,7 +5226,8 @@ msgstr ""
 msgid "In Nextcloud and ownCloud, better an app password (Settings → Security)."
 msgstr ""
 
-#: storageweb/core/backends/webdav.py storageweb/web/templates/admin/locations/edit.html
+#: storageweb/core/backends/webdav.py storageweb/web/templates/admin/access/folder.html
+#: storageweb/web/templates/admin/locations/edit.html
 #: storageweb/web/templates/admin/settings/blocking/_account_stats.html
 #: storageweb/web/templates/admin/settings/system/_network.html
 #: storageweb/web/templates/profile/profile.html
@@ -8016,7 +8017,7 @@ msgstr ""
 
 #: storageweb/core/shares/__init__.py storageweb/settings/loader/check_storage.py
 #, python-format
-msgid "Duplicate or reserved shared folder name: %(name)s"
+msgid "Duplicate or reserved shared folder address: %(name)s"
 msgstr ""
 
 #: storageweb/core/shares/__init__.py storageweb/settings/loader/check_storage.py
@@ -11482,7 +11483,7 @@ msgstr ""
 
 #: storageweb/settings/loader/check_storage.py
 #, python-format
-msgid "Invalid shared folder name %(name)s (letters, digits, _ and -)"
+msgid "Invalid shared folder address %(name)s (letters, digits, _ and -)"
 msgstr ""
 
 #: storageweb/settings/loader/check_storage.py
@@ -14586,7 +14587,7 @@ msgid "«access» must be a list of {kind, ref, level}."
 msgstr ""
 
 #: storageweb/web/api/v1/admin/shares.py
-msgid "There is already a shared folder with that name."
+msgid "There is already a shared folder with that address."
 msgstr ""
 
 #: storageweb/web/api/v1/admin/shares.py
@@ -15889,11 +15890,25 @@ msgid "Accounting"
 msgstr ""
 
 #: storageweb/web/templates/admin/access/folder.html
-msgid "Name (URL)"
+msgid "accounting"
 msgstr ""
 
 #: storageweb/web/templates/admin/access/folder.html
-msgid "Letters, digits, _ and -. Changing it changes the address of the folder."
+msgid "In the browser:"
+msgstr ""
+
+#: storageweb/web/templates/admin/access/folder.html
+msgid "Network drive:"
+msgstr ""
+
+#: storageweb/web/templates/admin/access/folder.html
+msgid ""
+"Letters, digits, _ and -. Changing it breaks the network drives, bookmarks and VS Code projects "
+"that use the old one; nothing saved in StorageWeb is lost."
+msgstr ""
+
+#: storageweb/web/templates/admin/access/folder.html
+msgid "Letters, digits, _ and -. It is made from the label as you type it; write your own to keep it."
 msgstr ""
 
 #: storageweb/web/templates/admin/access/folder.html
