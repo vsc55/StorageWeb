@@ -24,7 +24,7 @@ Era el problema que ya tenían las ubicaciones ([0022](0022-ubicaciones-con-uid.
 - **Las tablas guardan la clave:** `favorites`, `recent`, `share_links`, `trash`, `trash_favorites`, `trash_places`, `uploads`, `integrity_events` y el `target` de `share_link_events`. `share_access.share` es el uid de la carpeta, con clave foránea a `shares(profile, uid)`.
 - **Las personas de una carpeta van por su uid,** como los grupos: en `users`/`read_only_users`, en `share_access.ref` y en `config.json` (`*` = todas). Cambiar el nombre de una cuenta ya no toca las carpetas. Borrarla quita sus filas de `share_access`.
 - **La auditoría sigue siendo texto:** su `target` es `<dirección>:/<ruta>` con la dirección de entonces, como el nombre de la persona. No se le añade una columna con el uid de la carpeta. Lo que busca por destino (la historia de una carpeta, los datos de las columnas del explorador) lo hace con la dirección de ahora. **Lo de antes de un cambio de dirección no se encuentra:** se prefirió perder ese rastro a guardar dos identidades en cada fila.
-- La migración `003_share_uids.sql` da un uid aleatorio a cada carpeta y convierte las tablas: nombres de carpeta a uid y nombres de cuenta a su uid. Las filas de cuentas que ya no existen se quitan.
+- El esquema (`001_initial.sql`) es ya así. La conversión de las bases de desarrollo (un uid aleatorio por carpeta, de nombres de carpeta a uid y de nombres de cuenta a su uid) fue una migración aparte que se fundió en la 001 antes de la primera instalación ([0007](0007-migraciones.md)): no hay instalaciones que convertir.
 
 ## Alternativas consideradas
 

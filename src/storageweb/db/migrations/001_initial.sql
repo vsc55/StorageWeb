@@ -3,6 +3,9 @@
 -- Las migraciones siguientes (002, 003…) solo añaden cambios sobre este esquema; una migración ya publicada no se
 -- edita nunca (ver docs/arquitectura/decisiones/0007-migraciones.md).
 --
+-- La «raíz» que guardan varias tablas (root: favoritos, recientes, enlaces, papelera, subidas, Integridad) es su
+-- clave: «home» (la carpeta personal de cada uno) o el uid de la carpeta compartida, nunca su nombre (ADR 0024).
+--
 -- Quién y cuándo, en todas las tablas: created_at (al crear la fila; de serie, ahora) y updated_at (el último cambio;
 -- NULL = nunca). Las que crea o cambia una persona llevan además created_by/created_by_id y updated_by/updated_by_id:
 -- el id es la relación con su cuenta (el nombre puede cambiar: el UPN de Entra ID u otro proveedor) y el nombre, el de
@@ -237,32 +240,36 @@ CREATE TABLE settings_values (
 );
 
 -- Carpetas compartidas creadas desde la web (las de config.json no están aquí: se leen de allí, de solo lectura).
+-- Cada una es su uid (ADR 0024): lo que guarda todo lo que la nombra (favoritos, recientes, enlaces, papelera…). Su
+-- name es solo su dirección (/f/<name>/, WebDAV, la API), legible y que se puede cambiar sin romper nada guardado.
 CREATE TABLE shares (
     profile    TEXT NOT NULL,
-    name       TEXT NOT NULL,
+    uid        TEXT NOT NULL,                -- su identidad (UUID)
+    name       TEXT NOT NULL,                -- su dirección: se puede cambiar
     label      TEXT NOT NULL,
-    location   TEXT NOT NULL DEFAULT '',     -- '' = el disco del servidor; si no, el nombre de una ubicación
+    location   TEXT NOT NULL DEFAULT '',     -- '' = el disco del servidor; si no, el uid de una ubicación
     path       TEXT NOT NULL,                -- ruta absoluta en el disco, o dentro de la ubicación
     read_only  INTEGER NOT NULL DEFAULT 0,
     quota_mb   INTEGER NOT NULL DEFAULT 0,   -- 0 = sin cuota
     position   INTEGER NOT NULL DEFAULT 0,   -- orden en la lista
-    updated_at TEXT NOT NULL,
-    updated_by TEXT,
-    -- Cada carpeta compartida puede no tener papelera (1 = la tiene, si trash.enabled)
-    trash      INTEGER NOT NULL DEFAULT 1,
-    updated_by_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    trash      INTEGER NOT NULL DEFAULT 1,   -- 1 = tiene papelera (si trash.enabled)
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now')),
     created_by TEXT,
     created_by_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
-    PRIMARY KEY (profile, name)
+    updated_at TEXT NOT NULL,
+    updated_by TEXT,
+    updated_by_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    PRIMARY KEY (profile, uid),
+    UNIQUE (profile, name COLLATE NOCASE)
 );
 
--- Quién entra en cada carpeta: todos (kind = all, ref = '*'), un usuario o un grupo, con lectura o escritura.
+-- Quién entra en cada carpeta: todos (kind = all, ref = '*'), una persona o un grupo, con lectura o escritura. La
+-- persona y el grupo, por su uid (nunca por su nombre: cambia, el uid no).
 CREATE TABLE share_access (
     profile TEXT NOT NULL,
-    share   TEXT NOT NULL,
+    share   TEXT NOT NULL,                   -- el uid de la carpeta
     kind    TEXT NOT NULL CHECK (kind IN ('all', 'user', 'group')),
-    ref     TEXT NOT NULL,
+    ref     TEXT NOT NULL,                   -- '*' (all), el uid de la persona (user) o el del grupo (group)
     level   TEXT NOT NULL CHECK (level IN ('read', 'write')),
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now')),
     updated_at TEXT,
@@ -271,7 +278,7 @@ CREATE TABLE share_access (
     updated_by TEXT,
     updated_by_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
     PRIMARY KEY (profile, share, kind, ref),
-    FOREIGN KEY (profile, share) REFERENCES shares(profile, name) ON DELETE CASCADE ON UPDATE CASCADE
+    FOREIGN KEY (profile, share) REFERENCES shares(profile, uid) ON DELETE CASCADE
 );
 CREATE INDEX idx_share_access_ref ON share_access(kind, ref);
 
@@ -367,7 +374,7 @@ CREATE INDEX idx_audit_target_uid_ts ON audit_log(target_uid, ts);
 -- la tabla fila a fila: con decenas de miles de entradas, de ~550 ms a la mitad.
 CREATE INDEX idx_audit_ts_level_ip ON audit_log(ts, level, ip);
 
--- Subidas por partes en curso (el progreso real es el tamaño del fichero .part en disco).
+-- Subidas por partes en curso (el progreso real es el tamaño del fichero .part en disco); root: la clave de la carpeta.
 CREATE TABLE uploads (
     id         TEXT PRIMARY KEY,
     user_id    INTEGER NOT NULL,
@@ -425,8 +432,8 @@ CREATE INDEX idx_mfa_recovery_user ON mfa_recovery(user_id);
 
 -- --------------------------------------------------------------------------- favoritos
 
--- favorites: carpetas o archivos que cada usuario marca con la estrella. root es el nombre de la carpeta de
--- StorageWeb («home» = la personal de ese usuario, o una compartida) y rel la ruta dentro de ella. Si se renombra,
+-- favorites: carpetas o archivos que cada usuario marca con la estrella. root es la clave de la carpeta de
+-- StorageWeb («home» = la personal de ese usuario, o el uid de una compartida) y rel la ruta dentro de ella. Si se renombra,
 -- mueve o borra algo desde StorageWeb (web o unidad de red), sus favoritos se actualizan (core/favorites.py).
 CREATE TABLE favorites (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -477,7 +484,8 @@ CREATE INDEX idx_mfa_passkeys_user ON mfa_passkeys(user_id);
 
 -- enlaces para compartir un archivo o una carpeta con gente de fuera (core/links.py, /s/<token>).
 --
--- share_links: cada enlace de una persona (user_id) a root:/rel, como lo ve ella («home» = su carpeta personal).
+-- share_links: cada enlace de una persona (user_id) a root:/rel («home» = su carpeta personal; si no, el uid de la
+-- compartida).
 -- El token solo se guarda como SHA-256 (token_hash, para encontrarlo) y cifrado con la clave de los secretos
 -- (token_enc, para que su dueño pueda volver a copiar el enlace): con la base de datos sola no se abre ninguno.
 -- mode: download (ver y descargar) o upload (buzón: solo subir, sin ver lo que hay). Sigue al archivo si se renombra
@@ -551,7 +559,8 @@ VALUES ('quarantine', 'Analista de cuarentena',
 -- share_link_events: cada cosa que pasa con un enlace, con su fecha, la IP y el navegador. Sin clave ajena a
 -- share_links a propósito: el historial se conserva aunque el enlace se borre (lleva su uid, su dueño y lo que
 -- compartía en ese momento). event: created, opened, password_failed, unlocked, download, zip, upload, refused,
--- revoked. Se purga pasados sharing.history_days días (0 = nunca).
+-- revoked. target: «<clave de la carpeta>:/<ruta>» (con él se rehace un enlace ya borrado). Se purga pasados
+-- sharing.history_days días (0 = nunca).
 CREATE TABLE share_link_events (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     link_uid    TEXT NOT NULL,
@@ -585,7 +594,7 @@ CREATE INDEX idx_share_link_events_owner ON share_link_events(owner_id, at);
 -- abrir. Sin claves ajenas a propósito: la fila sobrevive a la cuenta (la papelera de una carpeta personal de alguien
 -- que ya no está la sigue viendo un administrador). Dónde está de verdad: location + base (la ubicación y la ruta de
 -- la carpeta de StorageWeb cuando se borró), así se encuentra aunque la cuenta o la carpeta compartida ya no exista.
---   root: «home» (owner_id/owner: de quién) o el nombre de la carpeta compartida (owner_id NULL).
+--   root: «home» (owner_id/owner: de quién) o el uid de la carpeta compartida (owner_id NULL).
 --   rel: dónde estaba; name: su nombre; size: lo que ocupaba (carpetas: la suma, quizá «al menos»).
 --   state: trash (en la papelera) | purged (eliminado para siempre: por quien tiene el permiso, la limpieza, o
 --   borrado sin papelera; la fila queda para que «Recientes» no enseñe lo que ya no existe y se purga con la
@@ -729,7 +738,7 @@ END;
 -- un elemento o vaciarla sin tocar la auditoría, y no depende de audit.min_level.
 --
 -- recent: lo último que cada persona abrió, descargó, subió o editó desde la web (no la unidad de red ni con tokens),
---   una fila por archivo con la última vez. root: «home» (su carpeta personal) o la compartida; rel: la ruta;
+--   una fila por archivo con la última vez. root: «home» (su carpeta personal) o el uid de la compartida; rel: la ruta;
 --   fold: la ruta sin acentos ni mayúsculas, para buscar (text.fold); action: download | upload | edit.
 --   Renombrar o mover la arrastra; eliminar para siempre la quita; quitarla de la lista no toca nada más. La tarea
 --   diaria «Recientes antiguos» borra lo de hace más de storage.recent_days días.
@@ -920,7 +929,7 @@ CREATE INDEX idx_search_moves_at ON search_moves (at);
 -- Lo que hay que revisar, un caso por fila:
 -- kind      modified = cambió fuera de StorageWeb; mismatch = mismo tamaño y fecha, otro contenido (disco o
 --           manipulación); mass = muchos cambios fuera de StorageWeb en poco tiempo (posible ransomware)
--- root/label la carpeta de StorageWeb cuando se vio (nombre y nombre visible), rel la ruta (mass: vacía)
+-- root/label la carpeta de StorageWeb (su clave) y su nombre visible cuando se vio, rel la ruta (mass: vacía)
 -- before_*  como estaba (lo último comprobado bien); after_* como está; count/detail: de mass, cuántos y un JSON
 --           (extensiones nuevas, unos nombres, desde/hasta)
 -- state     open | accepted («Es correcto»: closed_*)
@@ -1028,3 +1037,26 @@ CREATE TABLE maintenance_hours (
     PRIMARY KEY (task, hour)
 );
 CREATE INDEX idx_maintenance_hours_hour ON maintenance_hours(hour);
+
+-- --------------------------------------------------------------------------- lecturas de /metrics
+
+-- metrics_reads: las lecturas de /metrics (Sistema → Monitorización, pestaña Ahora). Cada lectura, sumada por hora
+-- (hour: la hora en UTC, en punto, «2026-12-19T14:00:00+00:00»), dirección y cómo entró (way: token, network —una red
+-- de metrics.allowed_networks—, local —el propio servidor, sin token ni redes— o refused; reason, solo en las
+-- rechazadas: bad_token o not_allowed). reads = cuántas; seconds y bytes = lo que se tardó en responder y lo que se
+-- envió, sumados; agent = el User-Agent de la última (recortado); last_at = cuándo llegó la última. Nunca el token.
+-- Del sistema: solo las fechas. Se guardan metrics.reads_days días (core/monitoring/reads.py).
+CREATE TABLE metrics_reads (
+    hour     TEXT NOT NULL,
+    ip       TEXT NOT NULL,
+    way      TEXT NOT NULL,
+    reason   TEXT NOT NULL DEFAULT '',
+    reads    INTEGER NOT NULL DEFAULT 0,
+    seconds  REAL NOT NULL DEFAULT 0,
+    bytes    INTEGER NOT NULL DEFAULT 0,
+    agent    TEXT NOT NULL DEFAULT '',
+    last_at  TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now')),
+    updated_at TEXT,
+    PRIMARY KEY (hour, ip, way, reason)
+);
