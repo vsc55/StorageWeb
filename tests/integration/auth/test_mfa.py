@@ -276,7 +276,7 @@ def test_new_recovery_codes_never_travel_in_the_cookie(app):
     assert client.post("/profile/mfa/confirm", data={"_csrf": token, "code": code(secret)}).location.endswith(
         "/profile/mfa/codes")
     cookie = readable(client.get_cookie("storageweb_session").value)
-    shown = re.findall(r"[A-Z0-9]{5}-[A-Z0-9]{5}", client.get("/profile/mfa/codes").get_data(as_text=True))
+    shown = re.findall(r"<code>([2-9A-Z]{5}-[2-9A-Z]{5})</code>", client.get("/profile/mfa/codes").get_data(as_text=True))
     assert len(set(shown)) == 10 and not any(c in cookie for c in shown)
     assert client.get("/profile/mfa/codes").status_code == 302           # una sola vez
     assert json.loads(readable(client.get_cookie("storageweb_session").value)).get("mfa_new_recovery") is None
