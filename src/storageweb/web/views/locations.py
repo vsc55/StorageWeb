@@ -50,7 +50,7 @@ def _shown(loc: dict) -> str:
 
 def _status(loc: dict) -> dict:
     """Lo que se sabe de una ubicación sin conectarse: su última prueba (con cuánto hace, ``ago``) y su espacio
-    (core/locations/space.view), de maintenance_state."""
+    (core/locations/space.view), de state:maintenance."""
     state = maintenance_state()
     test = core.last_tests(state).get(loc["uid"])
     if test:
@@ -103,12 +103,12 @@ def _render(loc: dict, original_uid: str | None, status: int = 200, error: str |
     cost = None
     ctx = {}
     if original_uid:
-        from ...core.finder import duplicates, index as search_index  # noqa: PLC0415
+        from ...core.finder import duplicates, index as finder_index  # noqa: PLC0415
         from ...core import integrity  # noqa: PLC0415
         cost = duplicates.location_cost(get_db(), cfg, original_uid)
         status_now = _status(stored)
         space = status_now["space"]
-        indexed = search_index.location_overview(get_db(), cfg, original_uid)
+        indexed = finder_index.location_overview(get_db(), cfg, original_uid)
         if indexed:
             indexed.update(listed_ago=duration_since(indexed["listed_at"]) if indexed["listed_at"] else "",
                            open_cases=integrity.open_in_places(get_db(), indexed["places"]))
@@ -118,7 +118,7 @@ def _render(loc: dict, original_uid: str | None, status: int = 200, error: str |
                    state_history=location_page.state_history(get_db(), cfg, _shown(stored)), indexed=indexed,
                    icons=location_page.ICONS, tones=location_page.TONES,
                    uses_text=location_page.uses_text(uses), credential=user,
-                   search_text=location_page.SEARCH.get(stored.get("search") or "names"))
+                   search_text=location_page.SEARCH_MODES.get(stored.get("search_mode") or "names"))
         if explore_rel is None and request.args.get("ltab") == "explore":
             explore_rel = _explore_rel(request.args.get("path", ""))
         if explore_rel is not None:
@@ -130,7 +130,7 @@ def _render(loc: dict, original_uid: str | None, status: int = 200, error: str |
                            stamps=runtime().entity_stamps(get_db(), "locations", original_uid) if original_uid else None,
                            error=error, used_by=[u["label"] for u in uses], uses=uses,
                            search_cost={**cost, "size_text": format_size(cost["size"])} if cost else None,
-                           where=core.describe(loc) if original_uid else "", search_engine=cfg["search"].get("engine"),
+                           where=core.describe(loc) if original_uid else "", finder_engine=cfg["finder"].get("engine"),
                            has_secret=has_secret, diagram=location_page.diagram_parts(schema),
                            **ctx, **_shell(), **_lock_context(stored)), status
 
@@ -235,7 +235,7 @@ def new():
         if refused:
             return refused
         return render_template("admin/locations/types.html", cards=core.type_cards(),
-                               chosen=request.args.get("pick") or "smb", **_lock_context())
+                               chosen=request.args.get("type") or "smb", **_lock_context())
     try:
         loc = core.blank(request.args.get("type", ""))
     except core.LocationError:
@@ -531,7 +531,7 @@ def _search_locations(terms, conn, cfg):
 
 def _common_labels() -> dict:
     return {"label": _("Label"), "description": _("Description"), "quota_exempt": _("Does not count for the quota"),
-            "search": _("What the search looks at"),
+            "search_mode": _("What the search looks at"),
             "windows_server": _("The server is Windows"), "low_space_percent": _("Warn when free space falls below")}
 
 
@@ -572,7 +572,7 @@ def field_info():
     value, default = loc.get(field), blank.get(field)
     # La ubicación entera, como iría en config.json: lo que tiene valor (los secretos, cifrados; los vacíos, fuera)
     keep = ["uid", "label", "description", "type", *(o.name for o in schema.options), "quota_exempt",
-            "search", "low_space_percent"]
+            "search_mode", "low_space_percent"]
     if schema.windows_option:
         keep.append("windows_server")
     item = {}

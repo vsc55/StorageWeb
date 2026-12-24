@@ -388,7 +388,7 @@ def deleted(conn: Connection, user, root_key: str, rel: str) -> None:
         record(conn, link, "revoked", detail=f"deleted:{user['username']}")
 
 
-@maintenance.task("link_cleanup", minutes=1440, order=75, icon="link-off", topic="files", details="links",
+@maintenance.task("link_cleanup", minutes=1440, order=75, icon="link-off", topic="files", details_page="links",
                   audit_links={"links": "link_cleaned", "events": "link_cleaned"},
                   label=_l("Share links"),
                   hint=_l("Deletes the revoked and expired share links, and their old history."))

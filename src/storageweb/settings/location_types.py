@@ -93,7 +93,7 @@ class Option:
 
 @dataclass(frozen=True)
 class LocationSchema:
-    kind: str                     # valor de ``type`` en la configuración
+    type: str                     # valor de ``type`` en la configuración
     label: object                 # «S3 (Amazon, MinIO…)»
     short_label: str              # «S3»: botones, insignias
     doc: str                      # una línea para la referencia generada
@@ -146,13 +146,13 @@ class LocationSchema:
         return list(groups.items())
 
     def blank(self) -> dict:
-        return {"uid": "", "label": "", "type": self.kind, **{o.name: o.empty for o in self.options}}
+        return {"uid": "", "label": "", "type": self.type, **{o.name: o.empty for o in self.options}}
 
     def normalize(self, item: dict, uid: str, skip: tuple[str, ...] = ()) -> dict:
         """``skip``: opciones que pone otra cosa (los campos de la credencial elegida): vacías y sin exigirlas."""
         label = str(item.get("label") or uid).strip()
         where = _("Storage location %(name)s", name=repr(label))
-        loc = {"uid": uid, "label": label, "type": self.kind}
+        loc = {"uid": uid, "label": label, "type": self.type}
         for option in self.options:
             loc[option.name] = option.empty if option.name in skip else option.normalize(item.get(option.name), where)
         return loc
@@ -162,19 +162,19 @@ _SCHEMAS: dict[str, LocationSchema] = {}
 
 
 def register(schema: LocationSchema) -> None:
-    current = _SCHEMAS.get(schema.kind)
+    current = _SCHEMAS.get(schema.type)
     if current is not None and current is not schema:
-        raise ValueError(f"Storage type {schema.kind!r} registered twice")
-    _SCHEMAS[schema.kind] = schema
+        raise ValueError(f"Storage type {schema.type!r} registered twice")
+    _SCHEMAS[schema.type] = schema
 
 
-def get(kind: str) -> LocationSchema | None:
-    return _SCHEMAS.get(kind)
+def get(type_key: str) -> LocationSchema | None:
+    return _SCHEMAS.get(type_key)
 
 
 def all_schemas() -> list[LocationSchema]:
     return list(_SCHEMAS.values())
 
 
-def kinds() -> list[str]:
+def types() -> list[str]:
     return list(_SCHEMAS)

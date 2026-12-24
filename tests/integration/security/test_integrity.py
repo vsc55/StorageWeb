@@ -1,6 +1,6 @@
 """Seguridad → Integridad (core/integrity.py, core/finder/integrity.py, web/views/settings/integrity.py): lo cambiado
 fuera de StorageWeb es un caso y queda bloqueado (salvo para un administrador) hasta «Es correcto»; lo que escribe
-StorageWeb no; las exclusiones; la tarea *Verificar integridad* encuentra lo que no coincide con su huella aunque el
+StorageWeb no; las exclusiones; la tarea *Verificar la integridad* encuentra lo que no coincide con su huella aunque el
 tamaño y la fecha sí; el aviso de cambio masivo y su «solo lectura»; la página con sus pestañas."""
 from __future__ import annotations
 
@@ -23,11 +23,11 @@ def setup(make_app, tmp_path):
     (shared / "informes").mkdir(parents=True)
     (shared / "informes" / "doc.txt").write_bytes(DOC)
     (shared / "otro.txt").write_bytes(b"otro")
-    app = make_app({"storage": {"shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}]}, "search": {"engine": "index", "hash_min_mb": 0},
+    app = make_app({"storage": {"shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}]}, "finder": {"engine": "index", "hash_min_mb": 0},
                     "integrity": {"mass_files": 10}})
     ana, ana_token = signed_in(app, "ana", csrf_url="/f/equipo/")
     admin, admin_token = signed_in(app, "jefa", role="admin", csrf_url="/admin/settings/integrity")
-    _run(app, "search_index")
+    _run(app, "finder_index")
     return app, shared, ana, ana_token, admin, admin_token
 
 
@@ -56,7 +56,7 @@ def _change_outside(path, data):
 def test_a_change_outside_is_a_case_and_blocks_the_file(setup):
     app, shared, ana, _t, admin, admin_token = setup
     _change_outside(shared / "informes" / "doc.txt", DOC + b"cambiado fuera\n")
-    _run(app, "search_index")
+    _run(app, "finder_index")
     events = _events(app)
     assert [(e["kind"], e["rel"]) for e in events] == [("modified", "informes/doc.txt")]
     assert events[0]["before_size"] == len(DOC) and events[0]["after_size"] == len(DOC) + 15
@@ -83,7 +83,7 @@ def test_a_change_outside_is_a_case_and_blocks_the_file(setup):
     resp = admin.post("/admin/settings/integrity/accept", data={"_csrf": admin_token, "event_id": events[0]["id"]},
                       headers={"Accept": "application/json"})
     assert resp.status_code == 200
-    assert _events(app) == [] and _events(app, "accepted")[0]["closed_by"] == "jefa"
+    assert _events(app) == [] and _events(app, "closed")[0]["closed_by"] == "jefa"
     assert last_audit(app, "integrity_accepted")["detail"] == "modified"
     assert ana.get("/download/equipo/informes/doc.txt").status_code == 200
 
@@ -91,7 +91,7 @@ def test_a_change_outside_is_a_case_and_blocks_the_file(setup):
 def test_blocked_files_cannot_be_touched(setup):
     app, shared, ana, ana_token, _admin, _admin_token = setup
     _change_outside(shared / "informes" / "doc.txt", b"otro contenido")
-    _run(app, "search_index")
+    _run(app, "finder_index")
     for url, data in (("/rename/equipo/informes/doc.txt", {"new_name": "nuevo.txt"}),
                       ("/delete/equipo/informes/doc.txt", {})):
         resp = ana.post(url, data={"_csrf": ana_token, **data}, headers={"Accept": "application/json"})
@@ -129,7 +129,7 @@ def test_what_storageweb_writes_is_not_a_case(setup):
     resp = client.put("/dav/equipo/informes/doc.txt", data=b"escrito por la unidad de red",
                       headers=basic_auth("ana", token))
     assert resp.status_code in (200, 204)
-    _run(app, "search_index")
+    _run(app, "finder_index")
     assert _events(app) == []
 
 
@@ -138,7 +138,7 @@ def test_excluded_paths_are_not_watched(setup):
     app, shared, ana, _t, _admin, _admin_token = setup
     update_settings(app, integrity={"exclude": ["Equipo/informes/"]})
     _change_outside(shared / "informes" / "doc.txt", b"lo deja un programa del servidor")
-    _run(app, "search_index")
+    _run(app, "finder_index")
     assert _events(app) == []
     assert ana.get("/download/equipo/informes/doc.txt").status_code == 200
 
@@ -149,11 +149,11 @@ def test_the_task_finds_what_no_longer_matches_its_fingerprint(setup):
     stat = path.stat()
     path.write_bytes(DOC.replace(b"original", b"ORIGINAL"))         # mismo tamaño, otro contenido
     os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns))         # y la misma fecha
-    _run(app, "search_index")
+    _run(app, "finder_index")
     assert _events(app) == []                                        # el índice no lo ve: no cambió nada visible
     from storageweb.web.context import get_db
     with app.app_context():                                          # comprobado hace mucho: le toca
-        get_db().execute("UPDATE search_files SET verified_at = '2000-01-01T00:00:00+00:00'")
+        get_db().execute("UPDATE finder_files SET verified_at = '2000-01-01T00:00:00+00:00'")
         get_db().commit()
     figures = _run(app, "integrity_check")
     assert figures["mismatch"] == 1 and figures["checked"] >= 2
@@ -165,7 +165,7 @@ def test_the_task_finds_what_no_longer_matches_its_fingerprint(setup):
     admin.post("/admin/settings/integrity/accept", data={"_csrf": admin_token, "event_id": events[0]["id"]},
                headers={"Accept": "application/json"})
     with app.app_context():
-        get_db().execute("UPDATE search_files SET verified_at = '2000-01-01T00:00:00+00:00'")
+        get_db().execute("UPDATE finder_files SET verified_at = '2000-01-01T00:00:00+00:00'")
         get_db().commit()
     assert _run(app, "integrity_check")["mismatch"] == 0             # su huella de ahora es la buena
 
@@ -175,10 +175,10 @@ def test_a_mass_change_warns_and_can_set_the_folder_read_only(setup):
     app, shared, _ana, _t, admin, admin_token = setup
     for i in range(12):
         (shared / "informes" / f"cifrado{i}.txt.locked").write_bytes(b"x" * i)
-    _run(app, "search_index")
+    _run(app, "finder_index")
     mass = [e for e in _events(app) if e["kind"] == "mass"]
     assert len(mass) == 1 and mass[0]["count"] >= 12 and mass[0]["info"]["exts"] == {"locked": 12}
-    assert last_audit(app, "integrity_mass_change") is not None
+    assert last_audit(app, "integrity_mass_changed") is not None
     html = visible(admin.get("/admin/settings/integrity").get_data(as_text=True))
     assert "Posible cifrado" in html or "ransomware" in html
     assert "Poner «Equipo» en solo lectura" in html
@@ -199,17 +199,17 @@ def test_an_accepted_mass_warning_does_not_come_back_for_the_same_changes(setup)
     app, shared, _ana, _t, admin, admin_token = setup
     for i in range(12):
         (shared / "informes" / f"cifrado{i}.txt.locked").write_bytes(b"x" * i)
-    _run(app, "search_index")
+    _run(app, "finder_index")
     mass = [e for e in _events(app) if e["kind"] == "mass"]
     assert len(mass) == 1
     admin.post("/admin/settings/integrity/accept", data={"_csrf": admin_token, "event_id": mass[0]["id"]},
                headers={"Accept": "application/json"})
     _run(app, "integrity_check")
-    _run(app, "search_index")
+    _run(app, "finder_index")
     assert not [e for e in _events(app) if e["kind"] == "mass"]               # lo mismo: no vuelve
     for i in range(12):
         (shared / "informes" / f"otra{i}.txt.locked").write_bytes(b"y" * i)
-    _run(app, "search_index")
+    _run(app, "finder_index")
     assert len([e for e in _events(app) if e["kind"] == "mass"]) == 1          # más cambios: otro aviso
 
 
@@ -217,10 +217,10 @@ def test_the_page_has_its_tabs_and_saves_its_settings(setup):
     from tests.helpers import stored_settings
     app, shared, _ana, _t, admin, admin_token = setup
     _change_outside(shared / "otro.txt", b"otro, cambiado")
-    _run(app, "search_index")
+    _run(app, "finder_index")
     html = visible(admin.get("/admin/settings/integrity").get_data(as_text=True))
     for text in ("Por revisar", "Vigilancia", "Ajustes", "otro.txt", "Cambiado fuera de StorageWeb", "Es correcto",
-                 "Verificar integridad"):
+                 "Verificar la integridad"):
         assert text in html, text
     assert "<svg" in admin.get("/admin/settings/integrity?days=7").get_data(as_text=True)
 
@@ -238,14 +238,14 @@ def test_without_blocking_a_case_does_not_block(setup):
     app, shared, ana, _t, _admin, _admin_token = setup
     update_settings(app, integrity={"block_enabled": False})
     _change_outside(shared / "otro.txt", b"cambiado fuera")
-    _run(app, "search_index")
+    _run(app, "finder_index")
     assert len(_events(app)) == 1
     assert ana.get("/download/equipo/otro.txt").status_code == 200
 
 
 def test_check_now_finds_copies_made_outside(setup):
     """Copias hechas con el Explorador de Windows (un archivo y una carpeta entera): «Comprobar ahora» (la tarea
-    Verificar integridad) primero mira las carpetas, y lo aparecido fuera es un caso que bloquea; lo subido por la web,
+    Verificar la integridad) primero mira las carpetas, y lo aparecido fuera es un caso que bloquea; lo subido por la web,
     no."""
     import io
     import shutil
@@ -270,7 +270,7 @@ def test_a_deep_copy_made_outside_is_all_cases_even_if_listed_over_several_round
     """Una carpeta copiada fuera con subcarpetas a varios niveles: cada archivo es un caso, aunque se liste en varias
     vueltas y el servidor se reinicie entre medias (la marca «apareció aquí» va en la base, no en memoria)."""
     from storageweb.core.finder import index
-    from storageweb.db.repositories import search_index as repo
+    from storageweb.db.repositories import finder_index as repo
     from storageweb.web.context import get_db, settings
     app, shared, _ana, _t, _admin, _admin_token = setup
     copy = shared / "Codigo - copia"
@@ -286,7 +286,7 @@ def test_a_deep_copy_made_outside_is_all_cases_even_if_listed_over_several_round
         place = index.place_of(root)
         index._list_folder(conn, cfg, root, place, "", False)          # una vuelta corta: solo la carpeta de arriba
         assert repo.folder_state(conn, place, "Codigo - copia") == (True, None)      # marcada en la base
-    _run(app, "search_index")                                            # (tras reiniciar) el resto
+    _run(app, "finder_index")                                            # (tras reiniciar) el resto
     created = {e["rel"] for e in _events(app) if e["kind"] == "created"}
     assert created >= set(files) and len(files) == 15
 
@@ -300,12 +300,12 @@ def test_writing_before_the_first_listing_does_not_make_what_was_there_new(make_
     for i in range(3):
         (shared / "Fotos" / f"f{i}.jpg").write_bytes(b"f%d" % i)
         (shared / "Fotos" / "viaje" / f"v{i}.jpg").write_bytes(b"v%d" % i)
-    app = make_app({"storage": {"shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}]}, "search": {"engine": "index", "hash_min_mb": 0}})
+    app = make_app({"storage": {"shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}]}, "finder": {"engine": "index", "hash_min_mb": 0}})
     ana, token = signed_in(app, "ana", csrf_url="/f/equipo/")
     resp = ana.post("/upload/equipo/Fotos", data={"_csrf": token, "files": (io.BytesIO(b"subido"), "nueva.jpg")},
                     content_type="multipart/form-data")
     assert resp.status_code in (200, 302)
-    _run(app, "search_index")
+    _run(app, "finder_index")
     assert [e["rel"] for e in _events(app)] == []
 
 
@@ -316,7 +316,7 @@ def test_a_file_restored_as_it_was_releases_itself(setup):
     doc = shared / "informes" / "doc.txt"
     import hashlib
     _change_outside(doc, b"cifrado por un ransomware")
-    _run(app, "search_index")
+    _run(app, "finder_index")
     assert [e["kind"] for e in _events(app)] == ["modified"]
     assert ana.get("/download/equipo/informes/doc.txt").status_code == 423
     # En la auditoría, el tamaño y las dos huellas enteras (la de antes y la de ahora)
@@ -325,18 +325,18 @@ def test_a_file_restored_as_it_was_releases_itself(setup):
         f"sha256_after={hashlib.sha256(b'cifrado por un ransomware').hexdigest()}")
     _change_outside(doc, DOC)                                    # el contenido de antes, con otra fecha (git, una copia)
     _run(app, "integrity_check")                                 # solo «Comprobar ahora»: ya no hace falta el índice
-    assert _events(app) == [] and _events(app, "accepted")[0]["closed_by"] == "system"
+    assert _events(app) == [] and _events(app, "closed")[0]["closed_by"] == "system"
     assert last_audit(app, "integrity_restored")["detail"] == "modified"
     assert ana.get("/download/equipo/informes/doc.txt").status_code == 200
     # Con la misma fecha y tamaño que tenía (una copia de seguridad que los conserva): al listarlo
     other = shared / "otro.txt"
     ostat = other.stat()
     _change_outside(other, b"OTRO")
-    _run(app, "search_index")
+    _run(app, "finder_index")
     assert [e["rel"] for e in _events(app)] == ["otro.txt"]
     other.write_bytes(b"otro")
     os.utime(other, (ostat.st_atime, ostat.st_mtime))
-    _run(app, "search_index")
+    _run(app, "finder_index")
     assert _events(app) == []
 
 
@@ -348,12 +348,12 @@ def test_check_now_releases_what_was_already_restored(setup, monkeypatch):
     app, shared, ana, _t, _admin, _admin_token = setup
     doc = shared / "informes" / "doc.txt"
     _change_outside(doc, b"cifrado")
-    _run(app, "search_index")
+    _run(app, "finder_index")
     _change_outside(doc, DOC)
     monkeypatch.setattr(finder_integrity, "_now_hash", lambda *a: "")   # al listarlo, sin calcular su huella
     monkeypatch.setattr(index, "_ON_HASHED", [])          # la huella nueva, sin avisar a Integridad
     monkeypatch.setattr(index, "_AFTER_RUN", [])          # ni el repaso del final de la vuelta
-    _run(app, "search_index")
+    _run(app, "finder_index")
     assert [e["kind"] for e in _events(app)] == ["modified"]
     monkeypatch.undo()
     _run(app, "integrity_check")
@@ -367,7 +367,7 @@ def test_blocks_releases_and_refused_attempts_are_audited(setup):
     from storageweb.web.context import get_db
     app, shared, ana, ana_token, admin, admin_token = setup
     _change_outside(shared / "informes" / "doc.txt", b"cambiado fuera")
-    _run(app, "search_index")
+    _run(app, "finder_index")
     blocked = last_audit(app, "integrity_blocked")
     assert blocked["target"] == "equipo:/informes/doc.txt" and blocked["detail"] == "modified"
     assert blocked["level"] == "warning"
@@ -403,11 +403,11 @@ def test_cases_of_what_is_gone_close_and_follow_a_moved_folder(setup):
     shutil.rmtree(shared / "copia")
     _run(app, "integrity_check")
     assert _events(app) == []
-    assert _events(app, "accepted")[0]["closed_by"] == "system"
+    assert _events(app, "closed")[0]["closed_by"] == "system"
     assert last_audit(app, "integrity_gone")["target"] == "equipo:/copia/sub/doc.txt"
     # Bloqueado y movido con su carpeta (fuera de StorageWeb): el caso la sigue
     _change_outside(shared / "informes" / "doc.txt", b"otro")
-    _run(app, "search_index")
+    _run(app, "finder_index")
     (shared / "informes").rename(shared / "informes-2026")
     _run(app, "integrity_check")
     assert [(e["kind"], e["rel"]) for e in _events(app)] == [("modified", "informes-2026/doc.txt")]
@@ -415,20 +415,20 @@ def test_cases_of_what_is_gone_close_and_follow_a_moved_folder(setup):
 
 
 def test_a_folder_can_be_put_under_review(setup):
-    """«Poner en revisión una carpeta»: lo que el índice tiene en ella (aquí, una subcarpeta) queda bloqueado (casos
-    «En revisión», una línea de auditoría), otra vez no repite nada, y «Es correcto» lo libera. El formulario elige
+    """«Poner una carpeta en cuarentena»: lo que el índice tiene en ella (aquí, una subcarpeta) queda bloqueado (casos
+    «En cuarentena a mano», una línea de auditoría), otra vez no repite nada, y «Es correcto» lo libera. El formulario elige
     por sitio (las personales se llaman todas «home»)."""
     from storageweb.core.finder import index
     from storageweb.web.context import get_db, settings
     app, shared, ana, _t, admin, admin_token = setup
     page = admin.get("/admin/settings/integrity").get_data(as_text=True)
-    assert "integrity-folder-form" in page and "Poner en revisión una carpeta" in page
+    assert "integrity-folder-form" in page and "Poner una carpeta en cuarentena" in page
     with app.test_request_context():
         place = next(p for p, r in index.index_roots(get_db(), settings()).items() if r["address"] == "equipo")
     assert f'value="{place}"' in page
     resp = admin.post("/admin/settings/integrity/review", data={"_csrf": admin_token, "place": place, "path": "informes"},
                       headers={"Accept": "application/json"})
-    assert resp.status_code == 200 and "1 archivo puesto en revisión" in resp.get_json()["message"]
+    assert resp.status_code == 200 and "1 archivo puesto en cuarentena" in resp.get_json()["message"]
     assert [(e["kind"], e["rel"]) for e in _events(app)] == [("review", "informes/doc.txt")]
     assert ana.get("/download/equipo/informes/doc.txt").status_code == 423
     assert ana.get("/download/equipo/otro.txt").status_code == 200                 # fuera de esa subcarpeta, no
@@ -436,8 +436,8 @@ def test_a_folder_can_be_put_under_review(setup):
     assert audit_row["target"] == "equipo:/informes" and audit_row["detail"] == "files=1"
     again = admin.post("/admin/settings/integrity/review", data={"_csrf": admin_token, "place": place,
                                                                  "path": "informes"}, headers={"Accept": "application/json"})
-    assert again.get_json()["ok"] is False and len(_events(app)) == 1              # ya en revisión: nada nuevo
-    assert "Puesto en revisión por jefa" in admin.get("/admin/settings/integrity").get_data(as_text=True)
+    assert again.get_json()["ok"] is False and len(_events(app)) == 1              # ya en cuarentena: nada nuevo
+    assert "Puesto en cuarentena por jefa" in admin.get("/admin/settings/integrity").get_data(as_text=True)
     admin.post("/admin/settings/integrity/accept", data={"_csrf": admin_token, "all": "1"},
                headers={"Accept": "application/json"})
     assert ana.get("/download/equipo/informes/doc.txt").status_code == 200
@@ -458,7 +458,7 @@ def test_the_page_follows_new_cases_by_itself_and_has_reload(setup):
     start = version()
     assert version() == start
     _change_outside(shared / "informes" / "doc.txt", b"cambiado fuera")
-    _run(app, "search_index")
+    _run(app, "finder_index")
     assert version() != start                                   # un caso nuevo: la página se recarga sola
 
 
@@ -508,7 +508,7 @@ def test_the_folders_view_shows_the_tree_and_accepts_a_folder(setup):
     assert "uno.txt" in right and "dos.txt" in right and "doc.txt" not in right           # solo los de esa carpeta
     assert right.index("doc14.txt") < right.index("doc136.txt")                         # orden natural
     assert "Aceptar esta carpeta (5)" in right and "Y 1 más en sus subcarpetas" in right
-    assert "/admin/settings/integrity/review" in right and "Poner en revisión" in right             # O4: en su cabecera
+    assert "/admin/settings/integrity/review" in right and "Poner en cuarentena" in right             # O4: en su cabecera
     task = folder[folder.index('class="integrity-task'):folder.index("</div>", folder.index('class="integrity-task'))]
     assert "integrity-folder-menu" not in task and "integrity-folder-menu" in folder                   # el menú, no en la tarea
     # La tarea, fija encima de las pestañas (como la banda de Vulnerabilidades) y renovada al acabar; las cifras, en la
@@ -568,7 +568,7 @@ def test_the_watch_tab_shows_now_coverage_and_the_latest(setup):
     cobertura; lo liberado; y lo último que ha pasado en frases, que lleva a la auditoría filtrada (``integrity_*``)."""
     app, shared, ana, _t, admin, admin_token = setup
     _change_outside(shared / "informes" / "doc.txt", b"cambiado fuera")
-    _run(app, "search_index")
+    _run(app, "finder_index")
     ana.get("/download/equipo/informes/doc.txt")
     ana.application.test_client().get("/dav/equipo/informes/doc.txt", headers=basic_auth("ana", api_token(app, "ana")))
     page = visible(admin.get("/admin/settings/integrity").get_data(as_text=True))
@@ -615,7 +615,7 @@ def test_a_reused_file_id_is_not_taken_for_a_move(setup, monkeypatch):
     import shutil
     from storageweb.core import storage
     from storageweb.core.finder import index
-    from storageweb.db.repositories import search_index as repo
+    from storageweb.db.repositories import finder_index as repo
     from storageweb.web.context import get_db, settings
     app, shared, _ana, _t, _admin, _admin_token = setup
     with app.test_request_context():
@@ -760,11 +760,11 @@ def test_being_an_admin_does_not_give_the_quarantine_permission_a_group_role_doe
     lo lleve en uno de sus grupos, y a quien no es administrador no le sirve (integrity.can_analyse)."""
     from storageweb.core import integrity
     from storageweb.core.permissions import permissions_for
-    cfg = {"roles": {"quarantine": {"label": "Analista", "permissions": ["quarantine"]}},
+    cfg = {"roles": {"quarantine": {"label": "Analista", "permissions": ["download_quarantined"]}},
            "group_roles": {"g-analistas": "quarantine"}, "permissions": {"user": {}}}
     admin = {"role": "admin", "groups": "", "username": "root"}
     analyst = {"role": "admin", "groups": "g-analistas", "username": "ana"}
     user = {"role": "user", "groups": "g-analistas", "username": "pepe"}
-    assert "quarantine" not in permissions_for(admin, cfg) and not integrity.can_analyse(cfg, admin)
-    assert "quarantine" in permissions_for(analyst, cfg) and integrity.can_analyse(cfg, analyst)
+    assert "download_quarantined" not in permissions_for(admin, cfg) and not integrity.can_analyse(cfg, admin)
+    assert "download_quarantined" in permissions_for(analyst, cfg) and integrity.can_analyse(cfg, analyst)
     assert not integrity.can_analyse(cfg, user)

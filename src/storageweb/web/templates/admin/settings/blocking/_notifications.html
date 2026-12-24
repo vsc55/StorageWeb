@@ -38,7 +38,7 @@
     {% for key, label in [("ip_banned", _("IP address blocked")), ("login_blocked", _("Sign-in blocked"))] %}
     <li>
       <span class="blk-route-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ blk_labels.event_icons[key] }}"></use></svg></span>
-      <span class="blk-route-text"><a href="{{ url_for('settings.page', page_key='notifications') }}#nev-{{ key }}" title="{{ _('Choose who gets it') }}">{{ label }}</a>
+      <span class="blk-route-text"><a href="{{ url_for('settings.page', page_key='notifications') }}#notify-event-{{ key }}" title="{{ _('Choose who gets it') }}">{{ label }}</a>
         <span class="muted small">{{ blk_labels.event_notes[key] }}</span></span>
       <span class="muted small">{{ _("arrives by") }}</span>
       <span class="blk-route-chips">{% for r in notify_routes[key] %}
@@ -52,12 +52,12 @@
 </section>
 
 <div class="stat-grid blk-warn-figures" role="list">
-  {{ stat_tile(_("Warnings sent"), f.sent, ngettext("in %(days)s days · from %(num)s event", "in %(days)s days · from %(num)s events", f.events, days=f.days), icon='send') }}
-  {% call stat_tile(_("Failed warnings"), f.failed, state='bad' if f.failed else None, icon='alert') -%}
+  {{ stat_tile(_("Notifications sent"), f.sent, ngettext("in %(days)s days · from %(num)s event", "in %(days)s days · from %(num)s events", f.events, days=f.days), icon='send') }}
+  {% call stat_tile(_("Failed notifications"), f.failed, state='bad' if f.failed else None, icon='alert') -%}
     {%- if f.last_failed %}{{ notify_channel_labels.get(f.last_failed.channel, f.last_failed.channel) }} · {{ f.last_failed.created_at|datetime }}
     {%- else %}{{ _("none in %(days)s days", days=f.days) }}{% endif %}
   {%- endcall %}
-  {% call stat_tile(_("Last warning sent"), _("%(time)s ago", time=f.last.created_at|ago) if f.last else '—', icon='clock') -%}
+  {% call stat_tile(_("Last notification sent"), _("%(time)s ago", time=f.last.created_at|ago) if f.last else '—', icon='clock') -%}
     {%- if f.last %}{{ notify_event_labels.get(f.last.event, f.last.event) }}{% else %}{{ _("nothing sent yet") }}{% endif %}
   {%- endcall %}
 </div>
@@ -85,7 +85,7 @@
     {% endfor %}
   </ol>
   {% else %}
-  <p class="muted">{{ _("No warning of this page sent yet") }}</p>
+  <p class="muted">{{ _("No notification of this page sent yet") }}</p>
   {% endif %}
   <p class="small"><a href="{{ url_for('settings.page', page_key='notifications') }}#notify-history">{{ _("See the whole history") }} →</a></p>
 </section>

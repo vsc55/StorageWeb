@@ -1,7 +1,7 @@
 {# API y WebDAV, pestaña Unidad de red: a la izquierda, cómo se conecta (la dirección para copiar, los pasos de
    cada sistema y «Probar la conexión», que contesta sin recargar: apps.check_drive); a la derecha, sus ajustes (del
    formulario de la página): encendida, la contraseña de la cuenta, solo lectura, desde qué redes y qué pasa con una
-   carpeta reemplazada (trash.replaced_folders: solo pasa por aquí) #}
+   carpeta reemplazada (trash.keep_replaced_folders: solo pasa por aquí) #}
 {% set davs = drive_url.replace('https://', 'davs://').replace('http://', 'dav://') %}
 <div class="page-split">
   <section class="card stack" id="apps-drive" aria-labelledby="apps-drive-title">
@@ -75,8 +75,8 @@ pass = {{ _("(an API token, with rclone obscure)") }}</pre>
       <input{{ lock('security.webdav_networks') }} type="text" name="webdav_networks" data-list="network" value="{{ sec.webdav_networks|join(', ') }}" placeholder="{{ _('Add an address or network…') }}" aria-label="{{ _('Networks it can be used from') }}">
       <small class="muted">{{ _("An address or a network (CIDR) and Enter to add it. Empty = from anywhere. Useful to leave it only for the office or the VPN.") }}</small>
       {{ field_error('security.webdav_networks') }}</label>
-    <label class="check span2"><input{{ lock('trash.replaced_folders') }} type="checkbox" name="trash_replaced_folders" data-field="trash.replaced_folders" {% if cfg.trash.replaced_folders %}checked{% endif %}>
-      <span>{{ _("Replaced folders go to the trash") }} {{ origin('trash.replaced_folders') }}
+    <label class="check span2"><input{{ lock('trash.keep_replaced_folders') }} type="checkbox" name="trash_keep_replaced_folders" data-field="trash.keep_replaced_folders" {% if cfg.trash.keep_replaced_folders %}checked{% endif %}>
+      <span>{{ _("Replaced folders go to the trash") }} {{ origin('trash.keep_replaced_folders') }}
         <small class="muted">{{ _("Moving or copying onto a folder with the same name and choosing Replace (WebDAV, VS Code) removes it with everything inside. On: it goes to the trash; off: it is deleted for good. Overwritten files never go to the trash.") }}</small></span></label>
   </section>
 </div>

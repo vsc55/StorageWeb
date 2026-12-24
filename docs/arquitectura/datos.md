@@ -101,7 +101,7 @@ erDiagram
     }
     locations ||--o{ location_options : ""
     settings {
-        text key PK "maintenance_state"
+        text key PK "state:maintenance"
         text value "JSON"
         int revision
         text updated_at
@@ -145,7 +145,7 @@ erDiagram
 | `settings_profiles` | Un perfil por fila; `revision` sube en cada guardado para invalidar la caché de los ajustes efectivos. |
 | `shares`, `share_access` | Carpetas compartidas creadas desde la web (por perfil) y quién entra en cada una: todos, un usuario o un grupo, con lectura o escritura. Las de `config.json` no están aquí: se leen del fichero y se ven de solo lectura. Ver la [decisión 0018](decisiones/0018-carpetas-y-ubicaciones-como-entidades.md). |
 | `locations`, `location_options` | Ubicaciones de almacenamiento externo creadas desde la web y sus opciones (dependen del tipo); los secretos, cifrados. |
-| `settings` | Estado interno como documentos JSON: cuándo corrió cada tarea de mantenimiento (`maintenance_state`), permisos del último inicio de sesión de cada método SSO… |
+| `settings` | Estado interno como documentos JSON: cuándo corrió cada tarea de mantenimiento (`state:maintenance`), permisos del último inicio de sesión de cada método SSO… |
 | `mfa_factors`, `mfa_recovery` | Verificación en dos pasos: la semilla TOTP de cada cuenta, **cifrada** con la clave de los secretos (se vuelve a cifrar al rotarla o al restaurar una copia de otro servidor), si el alta está confirmada y el último paso aceptado (un código no vale dos veces); y el hash de sus códigos de recuperación, de un solo uso (de la cuenta: sirven con cualquier factor). |
 | `mfa_passkeys` | Passkeys de cada cuenta: id de la credencial (único), clave pública COSE tal como llegó, algoritmo fijado al registrar, último contador de firmas, nombre, AAGUID, alta y último uso. |
 | `favorites` | Favoritos del explorador: carpeta de StorageWeb (`home` es la personal de cada usuario) y ruta, por usuario. Se actualizan al renombrar, mover o borrar desde StorageWeb (web o unidad de red). *Recientes* tiene la suya (`recent`), una fila por persona y archivo. |

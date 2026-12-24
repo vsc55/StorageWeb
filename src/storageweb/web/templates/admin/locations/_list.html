@@ -4,14 +4,14 @@
    estado; la abierta, marcada. Con más de ocho, «Buscar una ubicación…» encima (admin/locations.js). Se renueva
    sola (con #loc-nav, _base.html) al probar o cambiar el estado #}
 {% from "admin/_page.html" import origin_badge with context %}
-<div class="loc-sub" id="loc-list">
+<div class="record-sub" id="loc-list">
   {# El disco de este servidor: siempre el primero (no se crea ni se quita); su punto, el de sus carpetas permitidas #}
   {% set disk_on = request.endpoint == 'locations.disk' %}
   <a class="tab is-sub{% if disk_on %} is-active{% endif %}" id="loc-server" href="{{ url_for('locations.disk') }}"{% if disk_on %} aria-current="page"{% endif %} data-label="{{ _('Server disk') }}">
     <span class="tab-state is-{{ disk.tone }}" aria-hidden="true"></span>{{ _("Server disk") }}
     <span class="tab-note">{{ _("this server") }}{% if disk.percent is not none %} · {{ disk.percent }} %{% endif %}</span></a>
   {% if rows or original_uid is defined and request.endpoint != 'locations.disk' %}<span class="loc-sub-sep" aria-hidden="true"></span>{% endif %}
-  {% if rows|length > 8 %}<input type="search" class="loc-sub-search" placeholder="{{ _('Search for a location…') }}" aria-label="{{ _('Search for a location') }}" data-loc-filter>{% endif %}
+  {% if rows|length > 8 %}<input type="search" class="record-sub-search" placeholder="{{ _('Search for a location…') }}" aria-label="{{ _('Search for a location') }}" data-loc-filter>{% endif %}
   {% for r in rows %}
   {% set state = r.mode.mode if r.mode else ('bad' if r.test and not r.test.ok else ('ok' if r.test else 'none')) %}
   {% set state_label = r.mode.label if r.mode else (_('Fails') if state == 'bad' else (_('Connects') if state == 'ok' else _('Not tested'))) %}
@@ -23,5 +23,5 @@
   {% if original_uid is defined and original_uid is none and request.endpoint != 'locations.disk' %}
   <span class="tab is-sub is-active" aria-current="page">{{ _("New storage location") }}<span class="tab-note">{{ schema.short_label }}</span></span>
   {% endif %}
-  <p class="muted small loc-sub-none" hidden>{{ _("No location matches.") }}</p>
+  <p class="muted small record-sub-none" hidden>{{ _("No location matches.") }}</p>
 </div>

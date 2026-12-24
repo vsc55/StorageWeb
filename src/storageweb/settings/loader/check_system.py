@@ -122,7 +122,7 @@ def _notifications(section: dict) -> dict:
     clean = {}
     for group, topic in topics.items():
         if group not in TELEGRAM_TOPIC_GROUPS:
-            raise ConfigError(_("notifications.telegram.topics: %(value)s is not a kind of notice (%(values)s)",
+            raise ConfigError(_("notifications.telegram.topics: %(value)s is not a kind of notification (%(values)s)",
                                 value=group, values=", ".join(TELEGRAM_TOPIC_GROUPS)), "notifications.telegram.topics")
         if topic in (None, "", 0):
             continue

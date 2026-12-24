@@ -204,7 +204,7 @@ def test_two_folders_of_storageweb_seeing_one_file_count_once(tmp_path):
 def test_a_moved_file_without_id_is_recognised_by_size_date_and_name(db_conn):
     """Sin id (S3, SFTP…): lo que se fue y aparece con el mismo tamaño, fecha y marca y el mismo nombre (movido) o
     carpeta (renombrado) es el mismo; con otro nombre en otra carpeta, no."""
-    from storageweb.db.repositories import search_index as repo
+    from storageweb.db.repositories import finder_index as repo
     repo.upsert_file(db_conn, "s3|x", "a/informe.pdf", "a", "informe.pdf", "informe.pdf", "pdf", False, 10, 5.0, "",
                      etag="e1")
     repo.mark_gone(db_conn, "s3|x", "a/informe.pdf", "2026-12-05T10:00:00Z")

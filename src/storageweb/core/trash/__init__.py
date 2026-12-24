@@ -23,7 +23,7 @@ oculta (ni se lista, ni se abre, ni se crea), también por la unidad de red y lo
   entrada más. Si el almacenamiento no responde o la carpeta no está, no se toca nada.
 - **Muchos elementos**: ``.sw-trash/<ab>/<uid>`` (por los dos primeros caracteres del uid: nunca millones de carpetas
   en un mismo sitio); la página va por trozos ordenados en la
-  base de datos; los totales de cada sitio están en ``trash_places`` (disparadores); la limpieza va por tandas con un
+  base de datos; los totales de cada sitio están en ``trash_usage`` (disparadores); la limpieza va por tandas con un
   tiempo máximo; y una carpeta enorme se mide al borrarla como mucho :data:`MEASURE_SECONDS` (``size_complete`` = 0:
   «al menos») y la tarea ``trash_measure`` termina de medirla.
 - Sin papelera (``trash.enabled``, ``trash.home_enabled``, ``storage.shares[].trash_enabled``), borrar elimina al momento; queda una
@@ -45,7 +45,7 @@ aquí no cambia lo que llaman los demás módulos.
 from __future__ import annotations
 
 from .checking import _check_task, _measure_task, check, measure_pending
-from .common import (ADOPT_AFTER, BATCH, CHECK_HOURS, CHECK_STATE, HOME, KEEP, MB, MEASURE_SECONDS, MEASURE_STATE,
+from .common import (ADOPT_AFTER, BATCH, CHECK_HOURS, CHECK_CURSOR, HOME, KEEP, MB, MEASURE_SECONDS, MEASURE_CURSOR,
                      MEASURE_TASK_SECONDS, NEAR_LIMIT, PREFIXES, PURGE_REASONS, REPLACE, TASK_SECONDS, TrashConflict,
                      TrashError, _late, counts_quota, enabled_for, kind_of, section, shard_of, slow, slow_location)
 from .deleting import can_skip, delete_item, discard
@@ -57,7 +57,7 @@ from .recent import recent_states
 from .restoring import can_replace, purge, restore, restore_to, restored_label
 
 __all__ = [
-    "ADOPT_AFTER", "BATCH", "CHECK_HOURS", "CHECK_STATE", "HOME", "KEEP", "MB", "MEASURE_SECONDS", "MEASURE_STATE",
+    "ADOPT_AFTER", "BATCH", "CHECK_HOURS", "CHECK_CURSOR", "HOME", "KEEP", "MB", "MEASURE_SECONDS", "MEASURE_CURSOR",
     "MEASURE_TASK_SECONDS", "NEAR_LIMIT", "PREFIXES", "PURGE_REASONS", "REPLACE", "TASK_SECONDS", "TrashConflict",
     "SORTS", "TrashError", "_check_task", "_cheap_limit", "_enforce_size", "_late", "_measure_task", "browse", "can_download",
     "can_replace", "can_see", "can_skip", "check", "clean_sub", "cleanup", "counts_quota", "delete_item", "describe", "discard",

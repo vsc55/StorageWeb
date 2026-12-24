@@ -164,7 +164,7 @@ def network_diagnosis(cfg: dict | None = None) -> dict:
 
 
 def maintenance_state() -> dict:
-    """``maintenance_state`` (lo que guardan las tareas: última copia, vulnerabilidades…), leído una vez por petición:
+    """``state:maintenance`` (lo que guardan las tareas: última copia, vulnerabilidades…), leído una vez por petición:
     lo usan los avisos de la administración y varias páginas a la vez."""
     if "sw_maintenance_state" not in g:
         g.sw_maintenance_state = maintenance.state(get_db())

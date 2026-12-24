@@ -1,7 +1,7 @@
 """El historial de búsquedas de cada persona: las últimas :data:`MAX` (sin repetir) más las fijadas, con la consulta,
 si valía con un filtro (``match``), si miraba dentro (``search_content``), cuándo (``at``), cuántas veces se ha hecho (``count``),
 cuántos resultados dio la última vez (``found``; ``has_more``: había más de los que se enseñan) y si está fijada
-(``pinned``). Se guarda en su cuenta (``users.ui``, clave ``search_history``: :func:`storageweb.core.people.ui`), así
+(``pinned``). Se guarda en su cuenta (``users.ui_prefs``, clave ``search_history``: :func:`storageweb.core.people.ui_pref`), así
 la sigue en cualquier navegador y nadie más lo ve.
 
 Las fijadas no cuentan para el límite ni se van al borrar el historial (solo quitándolas una a una)."""
@@ -14,7 +14,7 @@ from .. import people
 from .query import Query
 
 KEY = "search_history"
-MAX = 20                  # las no fijadas, de serie (search.max_history)
+MAX = 20                  # las no fijadas, de serie (finder.max_history)
 PINNED_MAX = 20           # las fijadas
 REPEAT_SECONDS = 300      # volver a la misma búsqueda (recargar, atrás) en este rato no cuenta otra vez
 
@@ -25,7 +25,7 @@ def _int(value) -> int | None:
 
 def _clean(raw, limit: int | None = None) -> list[dict]:
     """Lo guardado con la forma que toca: las fijadas (:data:`PINNED_MAX` como mucho) y las demás (``limit`` como
-    mucho; sin él, las que haya: solo al apuntar una nueva se recorta, con ``search.max_history``)."""
+    mucho; sin él, las que haya: solo al apuntar una nueva se recorta, con ``finder.max_history``)."""
     out, loose, pinned = [], 0, 0
     for item in raw if isinstance(raw, list) else []:
         if not (isinstance(item, dict) and isinstance(item.get("q"), str) and item["q"].strip()):
@@ -48,7 +48,7 @@ def _clean(raw, limit: int | None = None) -> list[dict]:
 
 def entries(user) -> list[dict]:
     """Lo guardado, de lo más reciente a lo más antiguo (fijadas y no); lo que no tiene la forma que toca se ignora."""
-    return _clean(people.ui(user, KEY))
+    return _clean(people.ui_pref(user, KEY))
 
 
 def _key(item: dict) -> tuple:
@@ -66,13 +66,13 @@ def _recent(at: str) -> bool:
         return False
 
 
-def note(conn, user, query: Query, limit: int = MAX) -> list[dict]:
+def note(conn, user, parsed: Query, limit: int = MAX) -> list[dict]:
     """Apunta la búsqueda (arriba del todo; si ya estaba, sube y cuenta una vez más, guardando si estaba fijada y lo
     que encontró) y devuelve el historial que queda. La misma búsqueda que ya está arriba, hecha hace menos de
     :data:`REPEAT_SECONDS` (recargar la página, volver atrás), no cuenta otra vez."""
-    if query.empty or not query.text:
+    if parsed.empty or not parsed.text:
         return entries(user)
-    key = (query.text, query.match, query.search_content)
+    key = (parsed.text, parsed.match, parsed.search_content)
 
     def change(now):
         items = _clean(now)
@@ -80,16 +80,16 @@ def note(conn, user, query: Query, limit: int = MAX) -> list[dict]:
         if old is not None and items[0] is old and _recent(old["at"]):
             return items
         item = {**(old or {"found": None, "has_more": False, "pinned": False, "count": 0}),
-                "q": query.text, "match": query.match, "search_content": query.search_content, "at": now_iso()}
+                "q": parsed.text, "match": parsed.match, "search_content": parsed.search_content, "at": now_iso()}
         item["count"] += 1
         return _clean([item, *(e for e in items if _key(e) != key)], limit)
 
     return _clean(people.update_ui(conn, user, KEY, change))
 
 
-def found(conn, user, query: Query, count: int, has_more: bool = False) -> None:
+def found(conn, user, parsed: Query, count: int, has_more: bool = False) -> None:
     """Lo que encontró la búsqueda al terminar (``has_more``: había más de los que se enseñan), si sigue en el historial."""
-    key = (query.text, query.match, query.search_content)
+    key = (parsed.text, parsed.match, parsed.search_content)
 
     def change(now):
         items = _clean(now)

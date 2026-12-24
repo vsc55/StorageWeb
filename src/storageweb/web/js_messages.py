@@ -202,7 +202,7 @@ JS_MESSAGES = [
     N_("%(num)s went to the trash."),
     N_("Cancelled."),
     N_("Stopped: %(reason)s"),
-    N_("Background tasks"),
+    N_("Background jobs"),
     N_("Nothing selected."),
     N_("See the detail in %(page)s"),
     N_("It has not run yet."),

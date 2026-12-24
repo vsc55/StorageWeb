@@ -99,7 +99,7 @@ S3 = {"uid": L("s3"), "label": "s3", "type": "s3", "bucket": "b", "secret_key": 
     ({"locations": [{"uid": "nas", "label": "NAS", "type": "s3", "bucket": "b"}]}, "UUID"),
     ({"locations": [{"uid": L("x"), "type": "s3", "bucket": "b"}]}, "etiqueta"),
     ({"locations": [{"uid": L("x"), "label": "x", "type": "s3"}]}, "bucket"),
-    ({"locations": [{"uid": L("x"), "label": "x", "type": "smb", "server": "s"}]}, "share"),
+    ({"locations": [{"uid": L("x"), "label": "x", "type": "smb", "host": "s"}]}, "share"),
     ({"locations": [S3, S3]}, "repetido"),
     ({"locations": [{**S3, "endpoint_url": "minio:9000"}]}, "https://"),
     ({"locations": [S3], "home_location": L("otra")}, "home_location"),
@@ -115,7 +115,7 @@ def test_invalid_locations(tmp_path, storage, match):
 
 def test_locations_normalized_and_masked(tmp_path):
     cfg = load_config(_cfg(tmp_path, {"storage": {
-        "locations": [S3, {"uid": L("nas"), "label": "nas", "type": "smb", "server": "nas", "share": "f", "path": "\\a\\b\\",
+        "locations": [S3, {"uid": L("nas"), "label": "nas", "type": "smb", "host":"nas", "share": "f", "path": "\\a\\b\\",
                            "password": "CLAVE"}],
         "home_location": L("nas"), "home_location_template": "/homes/{username}/",
         "shares": [{"uid": S("d"), "address": "d", "location_uid": L("s3"), "path": "/docs/"}, {"uid": S("l"), "address": "l", "path": "local"}]}}))
@@ -253,7 +253,7 @@ def test_permissions_normalized(tmp_path):
     # Los permisos no indicados toman el valor por defecto; las claves desconocidas se ignoran
     assert cfg["permissions"]["user"] == {"upload": True, "download": True, "mkdir": True,
                                           "rename": False, "delete": True, "edit": False, "share_links": False,
-                                          "trash": False, "quarantine": False}
+                                          "view_trash": False, "download_quarantined": False}
 
 
 def test_default_user_permissions(tmp_path):
@@ -411,7 +411,7 @@ def test_group_refs_by_uid_and_builtin_admins(tmp_path):
 
 
 def test_defaults_keep_the_old_values():
-    search, sec = DEFAULTS["search"], DEFAULTS["security"]
+    search, sec = DEFAULTS["finder"], DEFAULTS["security"]
     assert (search["max_results"], search["max_seconds"], search["max_folders"]) == (200, 8, 20000)
     assert DEFAULTS["uploads"]["keep_unused_hours"] == 24 and DEFAULTS["quotas"]["warn_percent"] == 90
     assert sec["password_min_length"] == 10 and sec["api_token_unused_days"] == 90
@@ -424,8 +424,8 @@ def test_defaults_keep_the_old_values():
     ({"security": {"password_min_length": 9}}, "security.password_min_length"),       # nunca menos de 10
     ({"security": {"password_min_length": 129}}, "security.password_min_length"),
     ({"quotas": {"warn_percent": 100}}, "quotas.warn_percent"),
-    ({"search": {"max_seconds": 0}}, "search.max_seconds"),
-    ({"search": {"max_results": "muchos"}}, "search.max_results"),
+    ({"finder": {"max_seconds": 0}}, "finder.max_seconds"),
+    ({"finder": {"max_results": "muchos"}}, "finder.max_results"),
     ({"uploads": {"keep_unused_hours": 721}}, "uploads.keep_unused_hours"),
     ({"security": {"api_token_unused_days": -1}}, "security.api_token_unused_days"),
     ({"auth": entraid_auth(secret_months=1201)}, f"auth.oidc.providers.{ENTRAID}.secret_months"),     # más de 24 sí (por la API)

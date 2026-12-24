@@ -122,13 +122,13 @@
 
   function showHistory(data) {
     var box = document.createDocumentFragment();
-    var top = SW.el("div", "jm-top");
-    var title = SW.el("h2", "jm-title", SW.t("History of «%(name)s»", { name: data.label }));
+    var top = SW.el("div", "job-top");
+    var title = SW.el("h2", "job-title", SW.t("History of «%(name)s»", { name: data.label }));
     title.id = "mt-history-modal-title";
     top.appendChild(title);
     top.appendChild(historyTable(data.runs || []));
-    var foot = SW.el("div", "jm-foot");
-    var actions = SW.el("div", "jm-actions");
+    var foot = SW.el("div", "job-foot");
+    var actions = SW.el("div", "job-actions");
     var close = SW.el("button", "btn btn-primary", SW.t("Close"));
     close.type = "button";
     close.setAttribute("data-close", "");          // SW.dialog la cierra (también con Esc y al irse)

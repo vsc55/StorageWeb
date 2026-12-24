@@ -14,7 +14,7 @@ from tests.helpers import S, L, audit_actions, get_csrf, signed_in, visible
 
 S3_LOC = {"uid": L("s3"), "label": "Bucket", "type": "s3", "bucket": "bucket", "prefix": "sw",
           "access_key": "AK", "secret_key": "SECRETO"}
-NAS_LOC = {"uid": L("nas"), "label": "NAS", "type": "smb", "server": "nas", "share": "files", "path": "sw",
+NAS_LOC = {"uid": L("nas"), "label": "NAS", "type": "smb", "host":"nas", "share": "files", "path": "sw",
            "username": "u", "password": "CLAVE"}
 
 
@@ -288,7 +288,7 @@ def test_space_is_measured_shown_and_warned(make_app, s3, nas, monkeypatch):
     assert 'name="low_space_percent"' in page and 'value="10"' in page
     assert "Queda poco espacio en «NAS»" in client.get("/admin/?view=pending").get_data(as_text=True)
     # Con el aviso en el 5 %, ya no: solo «se está llenando» (más del 80 % usado)
-    form = {"_csrf": token, "label": "NAS", "server": "nas", "port": "445", "share": "files", "path": "sw",
+    form = {"_csrf": token, "label": "NAS", "host":"nas", "port": "445", "share": "files", "path": "sw",
             "encrypt": "on", "username": "u", "password": "", "low_space_percent": "5"}
     assert client.post(f"/admin/locations/{L('nas')}", data=form).status_code == 302
     with app.app_context():
@@ -385,12 +385,12 @@ def test_list_and_record(make_app, s3, nas):
     page = client.get(f"/admin/locations/{uid}").get_data(as_text=True)
     assert f'id="loc-{uid}"' in page and f'id="loc-{L("s3")}"' in page and 'id="loc-list"' in page
     assert f'action="/admin/locations/{uid}/test"' in page and f'href="/admin/locations/new?copy={uid}"' in page
-    assert 'class="loc-tag is-large"' in page and 'id="loc-list"' in page and "Buscar una ubicación…" not in page   # (con más de 8)
+    assert 'class="record-tag is-large"' in page and 'id="loc-list"' in page and "Buscar una ubicación…" not in page   # (con más de 8)
     assert all(f'data-tab-key="{key}"' in page for key in ("summary", "space", "state", "explore", "search", "connection"))
     assert f'data-tab-load="/admin/locations/{uid}/explore"' in page and 'data-tab-param="ltab"' in page
     # Conexión: el esquema de cómo conecta, de las opciones de su tipo (SMB: servidor, puerto, la compartida y la
     # carpeta, la cuenta, el cifrado), que admin/locations.js rehace al escribir
-    assert 'class="card loc-diag"' in page and 'data-names="server"' in page and 'data-names="share path"' in page
+    assert 'class="card loc-diag"' in page and 'data-names="host"' in page and 'data-names="share path"' in page
     assert 'data-names="port"' in page and 'data-names="username"' in page and 'data-flag="encrypt"' in page
     # De prueba, cómo se ve: con esquema (de serie) o asistente (admin/location-conn.js); sin la plegada
     assert all(f'data-conn-view="{v}"' in page for v in "ed") and 'data-conn-view="b"' not in page
@@ -399,14 +399,14 @@ def test_list_and_record(make_app, s3, nas):
     # Al crear una, el nombre y la descripción van en la cabecera, como campos, con «Cancelar»
     fresh = client.get("/admin/locations/new?type=smb").get_data(as_text=True)
     assert 'class="loc-new-name"' not in page and 'class="loc-new-name"' in fresh and 'name="description" form="loc-form"' in fresh
-    assert 'href="/admin/locations/new?pick=smb"' in fresh
+    assert 'href="/admin/locations/new?type=smb"' in fresh
     assert 'data-conn-part="credentials"' in page and "admin/location-conn.js" in page
-    assert f'aria-current="page"' in page and 'class="tab is-sub is-active"' in page and 'class="loc-page side-tabs"' in page
+    assert f'aria-current="page"' in page and 'class="tab is-sub is-active"' in page and 'class="record-page loc-page side-tabs"' in page
     # Con ?ltab=explore, el explorador ya viene dentro (sin pedirlo)
     assert "data-tab-load=" not in client.get(f"/admin/locations/{uid}?ltab=explore").get_data(as_text=True).split('data-tab-key="explore"')[1].split("</fieldset>")[0]
     index = client.get("/admin/locations/").get_data(as_text=True)
     assert 'id="loc-now"' in index and "Qué ha pasado" in index and f'href="/admin/locations/{uid}?ltab=space"' in index
-    assert 'class="loc-page side-tabs"' in index and "Las pruebas de cada día" in index and "14 días" in index
+    assert 'class="record-page loc-page side-tabs"' in index and "Las pruebas de cada día" in index and "14 días" in index
     # En Ahora también, las ubicaciones colgando de «Ubicaciones» (ninguna marcada), con cuántas hay
     assert f'id="loc-{uid}"' in index and "el disco y 2 externas" in index and 'class="tab is-sub is-active"' not in index
     # El periodo: 24 horas (una casilla por hora), 14 o 30 días; se recuerda
@@ -525,13 +525,13 @@ def test_try_what_is_written_without_saving(make_app, nas):
     app = make_app(_storage())
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/locations/")
     headers = {"X-CSRF-Token": token, "Accept": "application/json"}
-    form = {"_csrf": token, "type": "smb", "uid": L("otro"), "label": "Otro", "server": "nas", "share": "files",
+    form = {"_csrf": token, "type": "smb", "uid": L("otro"), "label": "Otro", "host":"nas", "share": "files",
             "path": "sw", "port": "445", "username": "u", "password": "CLAVE", "encrypt": "on"}
     answer = client.post("/admin/locations/test-draft", data=form, headers=headers).get_json()
     assert answer["ok"] and "Conecta" in answer["message"]
     with app.test_request_context():
         assert [loc["label"] for loc in settings()["storage"]["locations"]] == ["Bucket", "NAS"]       # nada guardado
-    answer = client.post("/admin/locations/test-draft", data={**form, "server": ""}, headers=headers).get_json()
+    answer = client.post("/admin/locations/test-draft", data={**form, "host": ""}, headers=headers).get_json()
     assert answer["ok"] is False and answer["message"]
     # Una guardada: la contraseña vacía es la de antes
     answer = client.post("/admin/locations/test-draft", data={**form, "original_uid": L("nas"), "password": ""},
@@ -546,20 +546,20 @@ def test_a_saved_secret_only_goes_to_the_same_place(make_app, nas):
     app = make_app(_storage())
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/locations/")
     headers = {"X-CSRF-Token": token, "Accept": "application/json"}
-    form = {"_csrf": token, "type": "smb", "original_uid": L("nas"), "label": "NAS", "server": "nas",
+    form = {"_csrf": token, "type": "smb", "original_uid": L("nas"), "label": "NAS", "host": "nas",
             "share": "files", "path": "sw", "port": "445", "username": "u", "password": "", "encrypt": "on"}
     before = set(backends._clients)
     assert client.post("/admin/locations/test-draft", data=form, headers=headers).get_json()["ok"]
     assert set(backends._clients) == before                                    # sin cliente nuevo en la caché
-    moved = client.post("/admin/locations/test-draft", data={**form, "server": "servidor-mio"}, headers=headers).get_json()
+    moved = client.post("/admin/locations/test-draft", data={**form, "host": "servidor-mio"}, headers=headers).get_json()
     assert moved["ok"] is False and "Servidor" in moved["message"] and "vuelve a escribir" in moved["message"]
-    saved = client.post(f"/admin/locations/{L('nas')}", data={**form, "server": "servidor-mio"}, follow_redirects=True)
+    saved = client.post(f"/admin/locations/{L('nas')}", data={**form, "host": "servidor-mio"}, follow_redirects=True)
     assert "vuelve a escribir" in visible(saved.get_data(as_text=True))           # al guardar, igual
     with app.test_request_context():
         nas_loc = next(loc for loc in settings()["storage"]["locations"] if loc["uid"] == L("nas"))
-        assert nas_loc["server"] == "nas" and nas_loc["password"] == "CLAVE"     # nada cambiado ni borrado
+        assert nas_loc["host"] == "nas" and nas_loc["password"] == "CLAVE"     # nada cambiado ni borrado
     # Escrita otra vez, se prueba (aquí no conecta: ese servidor no existe, pero ya no es el aviso)
-    again = client.post("/admin/locations/test-draft", data={**form, "server": "servidor-mio", "password": "OTRA"},
+    again = client.post("/admin/locations/test-draft", data={**form, "host": "servidor-mio", "password": "OTRA"},
                         headers=headers).get_json()
     assert "vuelve a escribir" not in again["message"]
     # Otra carpeta del mismo servidor: la guardada vale
@@ -570,7 +570,7 @@ def test_a_saved_secret_only_goes_to_the_same_place(make_app, nas):
     weaker = client.post("/admin/locations/test-draft", data=plain, headers=headers).get_json()
     assert weaker["ok"] is False and "Cifrar" in weaker["message"]
     # Escribir otra vez la misma contraseña con otro servidor: es una escrita, no la guardada reusada (sin aviso)
-    same = client.post("/admin/locations/test-draft", data={**form, "server": "servidor-mio", "password": "CLAVE"},
+    same = client.post("/admin/locations/test-draft", data={**form, "host": "servidor-mio", "password": "CLAVE"},
                        headers=headers).get_json()
     assert "vuelve a escribir" not in same["message"]
 
@@ -583,7 +583,7 @@ def test_a_locked_location_is_tested_as_it_is(write_config, nas):
     client, _ = signed_in(app, "root", role="admin", csrf_url=None)
     token = get_csrf(client, "/admin/locations/")
     answer = client.post("/admin/locations/test-draft", headers={"X-CSRF-Token": token, "Accept": "application/json"},
-                         data={"_csrf": token, "type": "smb", "original_uid": L("nas"), "label": "nas", "server": "servidor-mio",
+                         data={"_csrf": token, "type": "smb", "original_uid": L("nas"), "label": "nas", "host": "servidor-mio",
                                "share": "files", "path": "sw", "username": "u", "password": ""}).get_json()
     assert answer["ok"] and "Conecta" in answer["message"]
 
@@ -594,7 +594,7 @@ def test_a_new_location_never_inherits_from_a_deleted_one(make_app, nas):
     from storageweb.core import locations as location_core, maintenance
     app = make_app()
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/locations/")
-    form = {"_csrf": token, "type": "smb", "label": "NAS", "server": "nas", "share": "files", "path": "sw",
+    form = {"_csrf": token, "type": "smb", "label": "NAS", "host":"nas", "share": "files", "path": "sw",
             "port": "445", "username": "u", "password": "CLAVE", "encrypt": "on"}
 
     def created() -> str:
@@ -622,14 +622,14 @@ def test_description_and_the_identifier_to_copy(make_app, nas):
     app = make_app(_storage())
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/locations/")
     form = {"_csrf": token, "label": "NAS", "description": "NAS de la planta 2, lo gestiona sistemas",
-            "server": "nas", "port": "445", "share": "files", "path": "sw", "encrypt": "on", "username": "u",
+            "host":"nas", "port": "445", "share": "files", "path": "sw", "encrypt": "on", "username": "u",
             "password": ""}
     assert client.post(f"/admin/locations/{L('nas')}", data=form).status_code == 302
     page = client.get(f"/admin/locations/{L('nas')}").get_data(as_text=True)
     assert 'title="NAS de la planta 2, lo gestiona sistemas · ' in page             # en la lista, al pasar el ratón
     assert '<p class="muted small loc-what-desc">NAS de la planta 2, lo gestiona sistemas</p>' in page   # y en «Qué es»
     # «Qué es»: la dirección con su botón «Copiar», el tipo y la cuota en pastillas
-    assert 'data-copy="#loc-where"' in page and "Cuenta para la cuota" in page and 'class="loc-pill"' in page
+    assert 'data-copy="#loc-where"' in page and "Cuenta para la cuota" in page and 'class="record-pill"' in page
     assert 'name="description"' in page and f'id="loc-uid" title="{L("nas")}">{L("nas")}</code>' in page and 'data-copy="#loc-uid"' in page
     # En servicio, «Mensaje y hora de vuelta…» también está: abre el diálogo con el estado de ahora marcado
     assert 'name="mode" value="active" form="loc-mode-form" checked' in page
@@ -655,22 +655,22 @@ def test_index_one_location_now(make_app, s3, nas):
     (nas / "proyectos").mkdir()
     (nas / "proyectos" / "plano.txt").write_text("hola")
     shares = [{"uid": S("proyectos"), "address": "proyectos", "path": "proyectos", "location_uid": L("nas"), "users": ["*"]}]
-    app = make_app({**_storage(shares=shares), "search": {"engine": "index"}})
+    app = make_app({**_storage(shares=shares), "finder": {"engine": "index"}})
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/locations/")
     page = client.get(f"/admin/locations/{L('nas')}").get_data(as_text=True)
     assert "Indexar ahora" in page and 'id="loc-index-run"' in page and 'data-jobs-swap="#loc-search, #loc-explore"' in page
     headers = {"X-CSRF-Token": token, "Accept": "application/json"}
-    done = client.post("/jobs", json={"action": "maintenance", "task": "search_index", "only": L("nas")}, headers=headers)
+    done = client.post("/jobs", json={"action": "maintenance", "task": "finder_index", "location": L("nas")}, headers=headers)
     assert done.status_code == 202 and done.get_json()["state"] == "done"
     with app.app_context():
-        from storageweb.core.finder import index as search_index
-        got = search_index.location_overview(get_db(), settings(), L("nas"))
+        from storageweb.core.finder import index as finder_index
+        got = finder_index.location_overview(get_db(), settings(), L("nas"))
     assert got["folders"] >= 1 and got["files"] == 1
     page = client.get(f"/admin/locations/{L('nas')}").get_data(as_text=True)
     assert "Carpetas listadas" in page
-    assert client.post("/jobs", json={"action": "maintenance", "task": "search_index", "only": L("nada")},
+    assert client.post("/jobs", json={"action": "maintenance", "task": "finder_index", "location": L("nada")},
                        headers=headers).status_code == 404
-    assert client.post("/jobs", json={"action": "maintenance", "task": "quota_measure", "only": L("nas")},
+    assert client.post("/jobs", json={"action": "maintenance", "task": "quota_measure", "location": L("nas")},
                        headers=headers).status_code == 404
 
 
@@ -679,7 +679,7 @@ def test_the_address_as_written(make_app, nas):
     app = make_app(_storage())
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/locations/")
     headers = {"X-CSRF-Token": token, "Accept": "application/json"}
-    got = client.post("/admin/locations/address", data={"type": "smb", "server": "nas", "share": "datos", "path": "sw"},
+    got = client.post("/admin/locations/address", data={"type": "smb", "host":"nas", "share": "datos", "path": "sw"},
                       headers=headers).get_json()
     assert got == {"address": "\\\\nas\\datos\\sw"}
     assert client.post("/admin/locations/address", data={"type": "nada"}, headers=headers).get_json() == {"address": ""}

@@ -99,7 +99,7 @@ def diagram_frame():
 def _neighbours(r: dict, rel: str, options: dict) -> tuple[dict | None, dict | None]:
     """El archivo que se puede ver anterior y siguiente en su carpeta (las flechas del visor)."""
     try:
-        siblings = storage.list_directory(r, backends.parent_rel(rel), settings()["storage"]["show_hidden"],
+        siblings = storage.list_directory(r, backends.parent_rel(rel), settings()["storage"]["show_dotfiles"],
                                           hidden=patterns.of(settings()))
     except (PermissionError, backends.BackendError):
         siblings = []

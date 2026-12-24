@@ -33,7 +33,7 @@ HISTORY_ROWS = 100
 STATE_LABELS = {"pending": _l("Pending"), "sent": _l("Sent"), "failed": _l("Failed"), "skipped": _l("Not sent")}
 # Por qué no se envió (``core/notifications/delivery``: lo guarda como un código)
 SKIP_LABELS = {"channel off": _l("The channel was turned off."), "no email address": _l("The account has no email."),
-               "not wanted": _l("The person no longer wants it, or it is no longer offered."),
+               "not routing": _l("The person no longer wants it, or it is no longer offered."),
                "account gone or disabled": _l("The account no longer exists or is disabled."),
                "Telegram not linked": _l("The person unlinked their Telegram.")}
 # Lo que guarda cada inicio de sesión con Microsoft al terminar: si algo está fijado en config.json o el entorno, ni
@@ -82,7 +82,7 @@ def parse() -> dict:
     return {"notifications": {
         "language": request.form.get("notify_language", "").strip(),
         "remind_hours": form_int("notify_remind_hours", "notifications.remind_hours",
-                                 _("Remind pending warnings every (hours)")),
+                                 _("Remind pending alerts every (hours)")),
         "email": {
             "enabled": checked("email_enabled"),
             "method": request.form.get("email_method", "smtp"),
@@ -92,7 +92,7 @@ def parse() -> dict:
             "graph_client_secret": request.form.get("email_graph_client_secret", "").strip(),
             # El secreto: una credencial guardada de aplicación (su uid) o el escrito aquí
             "graph_credential": (request.form.get("email_graph_credential", "").strip().lower()
-                                 if request.form.get("email_graph_mode") == "saved" else ""),
+                                 if request.form.get("email_graph_credential_mode") == "saved" else ""),
             "graph_secret_warn_days": form_int("email_graph_secret_warn_days",
                                                "notifications.email.graph_secret_warn_days",
                                                _("Warn before the secret expires (days)")),
@@ -104,7 +104,7 @@ def parse() -> dict:
             "username": request.form.get("email_username", "").strip(),
             # Con qué entra: una credencial guardada (su uid) o lo escrito aquí
             "credential": (request.form.get("email_credential", "").strip().lower()
-                           if request.form.get("email_cred_mode") == "saved" else ""),
+                           if request.form.get("email_credential_mode") == "saved" else ""),
             "password": request.form.get("email_password", ""),
             "sender": request.form.get("email_sender", "").strip(),
             "to": items_of("email_to"),
@@ -153,7 +153,7 @@ def context(cfg: dict) -> dict:
     """Lo que enseña la página: los canales, la matriz por grupos, la cuenta de Microsoft 365 y el historial."""
     section = cfg["notifications"]
     saved = settings()["notifications"]          # lo guardado (tras un error, ``cfg`` es lo escrito)
-    wanted = notifications.wanted(cfg)
+    routing = notifications.routing(cfg)
     groups = []
     for key, label in GROUPS.items():
         rows = [e for e in ADMIN if e.group == key]
@@ -161,7 +161,7 @@ def context(cfg: dict) -> dict:
             groups.append({"key": key, "label": label, "events": rows})
     return {"channel_icons": CHANNEL_ICONS,
            
-        "notify_groups": groups, "notify_wanted": wanted, "notify_personal": PERSONAL,
+        "notify_groups": groups, "notify_routing": routing, "notify_personal": PERSONAL,
         "notify_channels": [(c, CHANNEL_LABELS[c], channels.enabled(settings(), c)) for c in channels.CHANNELS],
         # Con lo guardado se puede enviar (aunque esté apagado): solo entonces sale su «Enviar una notificación de prueba»
         "notify_ready": {c: channels.configured(settings(), c) for c in channels.CHANNELS},
@@ -186,7 +186,7 @@ def context(cfg: dict) -> dict:
         "notify_offered": [e.key for e in PERSONAL if e.key not in set(section["personal_off"])],
         # La pestaña Personales (diseño G): los avisos por tema y el panel de estado (canales, personas, lo enviado)
         "notify_personal_topics": [(label, [e for e in PERSONAL if e.topic == key]) for key, label in THEIR_TOPICS.items()],
-        "notify_people": notifications.people(get_db(), settings()),
+        "notify_recipients": notifications.recipients(get_db(), settings()),
         "notify_personal_channels": personal_channels(settings()),
         "notify_personal_counts": notifications.counts(get_db(), iso_ago(days=7), audience="user"),
         **history_labels(),

@@ -29,7 +29,7 @@ def _trash_item(conn, cfg: dict, user, job: Job, raw: str, ip: str | None) -> No
         raise trash.TrashError(_("«%(name)s» is no longer in the trash.", name=backends.name_of(raw) or uid))
     job.current_item = backends.name_of(sub) if sub else row["name"]
     if job.action == "restore":
-        trash.restore(conn, cfg, user, row, mode=trash.KEEP, ip=ip, sub=sub)
+        trash.restore(conn, cfg, user, row, on_conflict=trash.KEEP, ip=ip, sub=sub)
     else:
         trash.purge(conn, cfg, row, user["username"], ip=ip, sub=sub)
 
@@ -53,7 +53,7 @@ def run(job: Job, database: str, cfg: dict, src_root: dict | None, items: list[s
         elif job.action == "orphan_delete":
             _orphan_delete(conn, cfg, job, items[0], ip)
             items = []
-        elif job.action == "search_index_clear":
+        elif job.action == "finder_index_clear":
             _index_clear(conn, job, ip)
             items = []
         elif job.action == "dedupe":

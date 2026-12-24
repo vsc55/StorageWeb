@@ -1,7 +1,7 @@
 {# «Quedarme con una» (diseño H4): el contenido de la ventana que abre static/js/files/duplicates.js. Se elige la copia
    que se queda (de serie, la más antigua); las demás que se pueden quitar van a la papelera con POST /jobs dedupe
    (jobs.js: data-job + data-job-fields). Contexto: group (finder._group_view, con favorites por copia), shortcut_ok #}
-{% from "files/_search_macros.html" import copy_where with context %}
+{% from "files/_finder_macros.html" import copy_where with context %}
 <form class="dedupe-form" method="post" action="{{ url_for('jobs.start') }}"
       data-job='{{ {"action": "dedupe", "items": [group.key]}|tojson }}' data-job-fields="keep_copy move_links shortcut">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">

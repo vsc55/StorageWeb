@@ -1,27 +1,27 @@
 {# Sistema → Buscador: la banda de arriba. Con índice: lo indexado, los archivos y su texto, los duplicados y la última
    vuelta (naranja si la tarea que lo rellena está apagada); en el momento, que cada búsqueda recorre las carpetas. A la
-   derecha, «Indexar ahora» y «Vaciar». Se renueva sola con el índice (admin/search.js) #}
+   derecha, «Indexar ahora» y «Vaciar». Se renueva sola con el índice (admin/finder.js) #}
 {% from "admin/settings/_macros.html" import status_band %}
 {% from "_forms.html" import form_button with context %}
 {% set ix = index %}
-{% set on_index = cfg.search.engine == 'index' %}
+{% set on_index = cfg.finder.engine == 'index' %}
 {#- Al final de la banda, a mano desde todas las pestañas: lo que está haciendo el índice, «Indexar ahora» (la tarea
-    search_index en segundo plano) y «Vaciar»; envían los formularios ocultos de search.html. Se activan y desactivan
+    finder_index en segundo plano) y «Vaciar»; envían los formularios ocultos de finder.html. Se activan y desactivan
     solos: la banda se renueva con el índice #}
 {% set band_tail -%}
   {%- if ix.running %}<span class="pill tone-run"><svg class="icon icon-sm is-spinning" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Indexing…") }}</span>
   {%- elif ix.clearing %}<span class="pill tone-warn"><svg class="icon icon-sm is-spinning" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Emptying…") }}</span>{% endif %}
-  {{ form_button('search-index-run', url_for('settings.maintenance_run'), _("Index now"), btn='btn btn-small', icon='sync',
+  {{ form_button('finder-index-run', url_for('settings.maintenance_run'), _("Index now"), btn='btn btn-small', icon='sync',
                  disabled=not on_index or ix.running or ix.clearing, title=_("It is being updated now: wait for it to finish.") if ix.running or ix.clearing else None) }}
-  {{ form_button('search-index-clear', url_for('settings.search_index_clear'), _("Empty"), btn='btn btn-small btn-danger', icon='delete',
+  {{ form_button('finder-index-clear', url_for('settings.finder_index_clear'), _("Empty"), btn='btn btn-small btn-danger', icon='delete',
                  disabled=ix.running or ix.clearing, title=_("It is being updated now: wait for it to finish.") if ix.running or ix.clearing else None) }}
 {%- endset %}
-{% call status_band('search-band', search_band.tone, tail=band_tail) %}
-  {%- if cfg.search.engine == 'index' %}
+{% call status_band('finder-band', finder_band.tone, tail=band_tail) %}
+  {%- if cfg.finder.engine == 'index' %}
     <strong>{{ _("With an index · %(num)s %% indexed", num=ix.percent) }}</strong>
     <span class="muted"> · {{ _("%(files)s files, %(text)s with their text", files=ix.stats_text.files, text=ix.stats_text.text) }}
-      {%- if fp.group_count %} · <a href="#search-fp-tiles">{{ _("%(num)s groups of duplicates", num=fp.group_count_text) }}</a>{% endif %}
-      · {% if ix.last %}{{ _("last round %(time)s ago", time=ix.last) }}{% else %}{{ _("not indexed yet") }}{% endif %}
+      {%- if fp.group_count %} · <a href="#finder-fp-tiles">{{ _("%(num)s groups of duplicates", num=fp.group_count_text) }}</a>{% endif %}
+      · {% if ix.last %}{{ _("last run %(time)s ago", time=ix.last) }}{% else %}{{ _("not indexed yet") }}{% endif %}
       {%- if not ix.task_minutes %} · {{ _("the task that fills it is off (Maintenance → Schedule)") }}{% endif %}</span>
   {%- else %}
     <strong>{{ _("At the moment") }}</strong>

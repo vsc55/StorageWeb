@@ -17,7 +17,7 @@ Una **carpeta sustituida** sí (ver el aviso de abajo).
     Ejemplo: la carpeta `Proyecto` tiene `A.txt`, `B.txt` y `C.txt`. Se copia encima otra `Proyecto` con `B.txt` y
     `C.txt` y se elige *Reemplazar*: queda **solo** `B.txt` y `C.txt` nuevos; **`A.txt` desaparece**.
 
-    - Con **Las carpetas sustituidas van a la papelera** (`trash.replaced_folders`, *Seguridad → API y WebDAV*, **encendido
+    - Con **Las carpetas sustituidas van a la papelera** (`trash.keep_replaced_folders`, *Seguridad → API y WebDAV*, **encendido
       de serie**) la carpeta sustituida va a la papelera de su carpeta de StorageWeb y se puede **restaurar** entera,
       con `A.txt`. En la auditoría queda como `delete` con detalle `replaced:trash via=webdav`.
     - **Apagado**, o en una carpeta sin papelera, **se elimina para siempre al momento** y no hay forma de
@@ -68,7 +68,7 @@ Solo datos, del periodo elegido (24 horas, 7 días, 30 días o todo), sacados de
   también la de las carpetas personales de cuentas que ya no existen; quien no la ve no puede restaurar.
 - **Lo que conviene saber**: las ubicaciones donde mandar a la papelera es copiar cada archivo (ver abajo) y dónde se
   elige qué pasa con una carpeta sustituida por WebDAV: **Las carpetas sustituidas van a la papelera**
-  (`trash.replaced_folders`, encendido de serie) está en [API y WebDAV](../seguridad/aplicaciones.md), porque solo pasa
+  (`trash.keep_replaced_folders`, encendido de serie) está en [API y WebDAV](../seguridad/aplicaciones.md), porque solo pasa
   por WebDAV. Ver el aviso de arriba.
 
 ### Limpieza
@@ -104,12 +104,12 @@ La papelera está pensada para millones de elementos sin que nada lea todo de go
 - **La página** pinta solo un trozo (*Sistema → Apariencia → Explorador*, *Elementos que se muestran de una vez*, `tables.folder_page_size`) y carga el siguiente al
   bajar (*Mostrar más*); se ordena y se busca en la base de datos. Lo de dentro de una carpeta borrada se lista del
   almacenamiento, como en el explorador, y se pinta por trozos igual.
-- **Lo que ocupa cada papelera** se lleva al día en la base de datos (tabla `trash_places`): el límite de tamaño, las
+- **Lo que ocupa cada papelera** se lleva al día en la base de datos (tabla `trash_usage`): el límite de tamaño, las
   barras y el aviso del *Resumen* no recorren nada.
 - **Una carpeta enorme** se mide al borrarla como mucho 2 segundos; si no da tiempo, su tamaño sale como «≥ …» y la
   tarea `trash_measure` (cada hora, como mucho 2 minutos y siguiendo donde se quedó) termina de medirla; si ni así,
   se queda la mayor medida, todavía «≥».
-- **Vaciar** y eliminar para siempre una carpeta son tareas en segundo plano con su barra (como borrar varios), y vaciar
+- **Vaciar** y eliminar para siempre una carpeta son trabajos en segundo plano con su barra (como borrar varios), y vaciar
   deja una sola entrada en la auditoría con cuántos (`trash_emptied`); la limpieza, igual (`trash_cleaned`).
 - **La limpieza y la comprobación** van por tandas de como mucho 2 minutos por hora y siguen donde se quedaron: no
   paran las demás tareas de mantenimiento.

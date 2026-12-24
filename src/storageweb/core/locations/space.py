@@ -2,8 +2,8 @@
 que ocupan ahí las carpetas de StorageWeb, a qué ritmo se llena y el aviso de poco espacio.
 
 Nunca se conecta al abrir una página: lo miden «Probar» (:func:`measure`) y la tarea diaria del espacio
-(``storage_usage``, en core/overview), que además mide lo de StorageWeb (:func:`ours`). Se guarda con :func:`note`
-en ``maintenance_state['storage_space']['locations']``, con la historia de lo usado de cada día (para el ritmo) y,
+(``storage_usage``, en core/overview), que además mide lo de StorageWeb (:func:`measure_own`). Se guarda con :func:`note`
+en ``state:maintenance['storage_space']['locations']``, con la historia de lo usado de cada día (para el ritmo) y,
 si una medida falla, la última buena. :func:`view` lo deja listo para la lista y la ficha, y el aviso del Resumen
 («Queda poco espacio») sale de lo mismo.
 """
@@ -18,7 +18,7 @@ from ...i18n import _, duration_since, format_duration, format_size
 from ...settings import location_types
 from .. import alerts, backends
 
-STATE_KEY = "storage_space"   # en maintenance_state: lo que anotan la tarea y «Probar» (discos, ubicaciones, historia)
+STATE_KEY = "storage_space"   # en state:maintenance: lo que anotan la tarea y «Probar» (discos, ubicaciones, historia)
 HISTORY_DAYS = 120            # cuántos días de historia se guardan, de serie (maintenance.space_history_keep_days)
 LOW_DEFAULT = 10              # se avisa con menos de este % libre (cada ubicación: ``low_space_percent``; 0 = nunca)
 FILLING = 80                  # desde este % usado, la barra en ámbar («se está llenando»)
@@ -48,7 +48,7 @@ def measure(cfg: dict, loc: dict, checked: bool = False) -> dict:
     at = now_iso()
     try:
         backend = backends.backend_for(backends.connectable(cfg, loc), "", backends.staging_dir(cfg))
-        if backend.kind == "unavailable":
+        if backend.type == "unavailable":
             return {"ok": False, "error": str(backend.message)[:200], "at": at}
         if not checked:
             backend.check()
@@ -69,7 +69,7 @@ def _size(root: dict, deadline: float) -> tuple[int, bool]:
     if hit is not None:
         return hit
     left = deadline - time.monotonic()
-    if left <= 0 or root["backend"].kind == "unavailable":
+    if left <= 0 or root["backend"].type == "unavailable":
         return 0, False
     try:
         return quota.measure(root["backend"], "", seconds=left)
@@ -77,7 +77,7 @@ def _size(root: dict, deadline: float) -> tuple[int, bool]:
         return 0, False
 
 
-def ours(conn: Connection, cfg: dict, loc: dict, seconds: float = OURS_SECONDS) -> dict:
+def measure_own(conn: Connection, cfg: dict, loc: dict, seconds: float = OURS_SECONDS) -> dict:
     """Lo que ocupan ahí las carpetas de StorageWeb (se conecta: solo la tarea):
     ``{used, size_complete, folders: [{kind, name, label, used, size_complete, count, quota_mb}]}``."""
     from .. import people
@@ -114,7 +114,7 @@ def ours(conn: Connection, cfg: dict, loc: dict, seconds: float = OURS_SECONDS) 
 # --------------------------------------------------------------------------- guardar y leer (sin conectarse)
 
 def last(maint_state: dict) -> dict[str, dict]:
-    """Lo último anotado de cada ubicación, de lo que guarda ``maintenance_state``."""
+    """Lo último anotado de cada ubicación, de lo que guarda ``state:maintenance``."""
     return (maint_state.get(STATE_KEY) or {}).get("locations") or {}
 
 
@@ -237,7 +237,7 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
         if space.get("days_left") is not None:
             detail += " " + _("At the pace of the last days (%(rate)s a day) it would be full in about %(time)s.",
                               rate=format_size(int(space["rate"])), time=space["full_in"])
-        out.append(alerts.alert("warn", f"location_space_{loc['uid']}",
+        out.append(alerts.alert("warn", f"location_space:{loc['uid']}",
                                 _("Little space left in «%(label)s»", label=label), detail,
                                 "locations", _("Open the location"), f"loc-{loc['uid']}"))
     return out

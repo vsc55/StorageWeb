@@ -1,6 +1,6 @@
 """Las columnas del explorador de archivos: cuáles hay (:data:`BROWSE_COLUMNS`), los datos de cada fila que no da el
 listado (quién subió o editó, descargas, enlaces, cuándo se abrió: :func:`facts`), la disposición de cada persona
-(columnas visibles, su orden y su ancho, en ``users.ui``: :func:`browse_layout`, :func:`save_browse_layout`, y lo que
+(columnas visibles, su orden y su ancho, en ``users.ui_prefs``: :func:`browse_layout`, :func:`save_browse_layout`, y lo que
 cambió cada una respecto a la de serie, *Apariencia → Explorador*) y ordenar por esos datos (:func:`sort_entries`)."""
 from __future__ import annotations
 
@@ -120,13 +120,13 @@ def clean_layout(raw, cfg: dict) -> dict | None:
 
 
 def browse_layout(user, cfg: dict) -> dict:
-    """Cómo ve esta persona el explorador (lo suyo, ``users.ui[browse]``, sobre lo de serie de este servidor;
+    """Cómo ve esta persona el explorador (lo suyo, ``users.ui_prefs[browse]``, sobre lo de serie de este servidor;
     ``user=None``: solo lo de serie, para *Sistema → Apariencia*): ``columns`` (Nombre y las de
     :data:`BROWSE_COLUMNS` en su orden, cada una con ``visible``, ``keep`` —Nombre: siempre se ve—, ``width``,
     ``default_width`` —el de serie aquí— y ``builtin_width`` —el de StorageWeb—), ``shown`` (las claves visibles,
     en orden, Nombre incluida), ``name_width``/``name_default``, ``custom_widths``
     (alguna con su ancho propio) y ``details`` (el panel de la derecha abierto)."""
-    mine = people.ui(user, "browse") if user is not None else None
+    mine = people.ui_pref(user, "browse") if user is not None else None
     layout = clean_layout(mine or {}, cfg)
     system = cfg["tables"]["browse_widths"]
     columns = [{"key": k, "label": column(k).label, "cls": column(k).cls,
@@ -149,13 +149,13 @@ def browse_layout(user, cfg: dict) -> dict:
 def save_browse_layout(conn, user, raw, cfg: dict) -> dict:
     """Guarda la disposición del explorador de esta persona (``None`` o ``{"reset": true}``: la de serie)."""
     if raw is None or (isinstance(raw, dict) and raw.get("reset")):
-        people.set_ui(conn, user, "browse", None)
+        people.set_ui_pref(conn, user, "browse", None)
     else:
         clean = clean_layout(raw, cfg)
         if clean is None:
             raise UserError(_("The layout of the table is not valid."))
         # Igual que lo de serie: no es suyo (seguirá a lo que se ponga en el servidor)
-        people.set_ui(conn, user, "browse", None if clean == clean_layout({}, cfg) else clean)
+        people.set_ui_pref(conn, user, "browse", None if clean == clean_layout({}, cfg) else clean)
     changes.bump(changes.layout_of(user["id"]), changes.LAYOUTS)
     return browse_layout(people.get_by_id(conn, user["id"]), cfg)
 
@@ -176,10 +176,10 @@ def layout_differences(layout: dict, cfg: dict) -> dict:
 
 
 def custom_layouts(conn, cfg: dict) -> list[dict]:
-    """Quién tiene su propio explorador (``users.ui[browse]``), para *Sistema → Apariencia → Explorador*: la cuenta
+    """Quién tiene su propio explorador (``users.ui_prefs[browse]``), para *Sistema → Apariencia → Explorador*: la cuenta
     (``user``), las columnas que ve (``labels``) y :func:`layout_differences`."""
     out = []
-    for user in people.with_ui(conn, "browse"):
+    for user in people.with_ui_pref(conn, "browse"):
         layout = browse_layout(user, cfg)
         out.append({"user": user, "labels": [column(k).label for k in layout["shown"]],
                     **layout_differences(layout, cfg)})
@@ -191,8 +191,8 @@ def reset_layouts(conn, users) -> int:
     cuántas tenían algo propio."""
     done = 0
     for user in users:
-        if people.ui(user, "browse") is not None:
-            people.set_ui(conn, user, "browse", None)
+        if people.ui_pref(user, "browse") is not None:
+            people.set_ui_pref(conn, user, "browse", None)
             changes.bump(changes.layout_of(user["id"]), changes.LAYOUTS)
             done += 1
     return done

@@ -1,7 +1,7 @@
 // Ficha de una ubicación (Sistema → Almacenamiento): no es una página de ajustes (sin data-watch), así que lo
 // que se escribe no queda como borrador ni cuenta como «cambios sin guardar» de los ajustes. La barra de guardar es la
 // de siempre de una ficha ([data-record-save="loc-form"], admin/_page.html record_save_bar): sale solo con cambios y
-// dice cuántos hay («2 cambios sin guardar · probado ✓»); .loc-edit.is-changed mientras haya alguno, y se avisa antes
+// dice cuántos hay («2 cambios sin guardar · probado ✓»); .record-edit.is-changed mientras haya alguno, y se avisa antes
 // de salir con ellos (los textos, en [data-loc-texts]). Lo que cambia de la conexión (dentro de [data-loc-conn]:
 // dónde está, con qué entra; una ubicación nueva, todo) hay que probarlo antes: «Probar lo escrito» ([data-loc-try],
 // en la pestaña Conexión) lo prueba sin guardar (locations.test_draft) y «Guardar» ([data-loc-save]) solo se activa
@@ -11,7 +11,7 @@
   "use strict";
 
   window.SW.component("#loc-form", function (form, scope) {
-    var page = form.closest(".loc-edit") || form;
+    var page = form.closest(".record-edit") || form;
     var isNew = !(form.querySelector('input[name="original_uid"]') || {}).value;
     // Lo que vale cada campo ahora (por nombre); ``conn``: solo los de la conexión
     var snapshot = function (conn) {

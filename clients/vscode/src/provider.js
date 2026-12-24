@@ -180,7 +180,7 @@ class StorageWebFs {
         return vscode.FileSystemError.NoPermissions(explained || (isRejected(err) ? describe(err) : uri));
       case "Hidden":
         return vscode.FileSystemError.NoPermissions(
-          t("«{0}» is hidden on the server for everyone (storage.hidden): it cannot be created there.", name));
+          t("«{0}» is hidden on the server for everyone (storage.hidden_patterns): it cannot be created there.", name));
       case "TooLarge":
         return new vscode.FileSystemError(t("«{0}»: {1}", name, explained || describe(err)));
       case "Unavailable":

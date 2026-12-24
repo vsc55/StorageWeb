@@ -25,8 +25,8 @@
   <div class="loc-type-grid" role="radiogroup" aria-label="{{ _('What kind of storage?') }}">
     {% for card in cards %}
     {% set s = card.schema %}
-    <label class="loc-type-card"><input type="radio" name="type" value="{{ s.kind }}"{% if s.kind == chosen %} checked{% endif %}>
-      <span class="loc-type-top"><span class="loc-tag is-large" aria-hidden="true">{{ s.tag }}</span>
+    <label class="loc-type-card"><input type="radio" name="type" value="{{ s.type }}"{% if s.type == chosen %} checked{% endif %}>
+      <span class="loc-type-top"><span class="record-tag is-large" aria-hidden="true">{{ s.tag }}</span>
         <span><strong>{{ s.short_label }}</strong><span class="muted small">{{ s.description or s.label }}</span></span></span>
       <span class="loc-gives">{% for text, good in card.gives %}<span class="loc-give{% if not good %} is-no{% endif %}">{{ text }}</span>{% endfor %}</span>
       <svg class="icon icon-sm loc-mode-check" aria-hidden="true"><use href="#i-check"></use></svg>
@@ -35,7 +35,7 @@
   </div>
   {% for card in cards %}
   {% set s = card.schema %}
-  <section class="card loc-type-more" data-type="{{ s.kind }}">
+  <section class="card loc-type-more" data-type="{{ s.type }}">
     <div><strong>{{ _("%(type)s: what you will need", type=s.short_label) }}</strong>
       <ul class="muted small">{% for line in card.needs %}<li>{{ line }}</li>{% endfor %}</ul></div>
     <div><strong>{{ _("What it will cost") }}</strong>

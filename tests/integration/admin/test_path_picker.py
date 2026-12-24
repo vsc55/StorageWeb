@@ -22,7 +22,7 @@ def test_disk_lists_folders_only(tmp_path):
 
 
 def test_a_persons_folder_with_files_and_without_hidden(make_app, home):
-    app = make_app({"storage": {"hidden": ["secreto"]}})
+    app = make_app({"storage": {"hidden_patterns": ["secreto"]}})
     add_user(app, "ana")
     (home / "Docs").mkdir(parents=True)
     (home / "Docs" / "plan.md").write_text("x", encoding="utf-8")

@@ -53,11 +53,11 @@ def discover() -> dict[str, type[RemoteBackend]]:
 
 def register(cls: type[RemoteBackend]) -> None:
     """Registra un tipo de ubicación (lo hace :func:`discover`; también sirve para plugins externos)."""
-    kind = cls.schema.kind
-    if kind in TYPES and TYPES[kind] is not cls:
-        raise RuntimeError(f"Storage type {kind!r} defined twice: {TYPES[kind]} and {cls}")
-    TYPES[kind] = cls
-    CLIENT_FACTORIES.setdefault(kind, cls.connect)
+    type_key = cls.schema.type
+    if type_key in TYPES and TYPES[type_key] is not cls:
+        raise RuntimeError(f"Storage type {type_key!r} defined twice: {TYPES[type_key]} and {cls}")
+    TYPES[type_key] = cls
+    CLIENT_FACTORIES.setdefault(type_key, cls.connect)
     location_types.register(cls.schema)
 
 
@@ -106,7 +106,7 @@ def new_client(location: dict):
     """Un cliente solo para quien lo pide, fuera de la caché (el de probar algo sin guardar): nadie más lo usa, y
     :func:`close_client` lo cierra al acabar."""
     _unready(location)
-    return CLIENT_FACTORIES[type_of(location).schema.kind](location)
+    return CLIENT_FACTORIES[type_of(location).schema.type](location)
 
 
 def close_client(client) -> None:

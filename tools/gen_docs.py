@@ -53,7 +53,7 @@ def config_leaves(tree: dict, prefix: str = "") -> list[tuple[str, object]]:
     return out
 
 
-LOCATION_KEYS = [f"storage.locations[].{f}" for f in ("uid", "label", "description", "type", "quota_exempt", "search", "windows_server",
+LOCATION_KEYS = [f"storage.locations[].{f}" for f in ("uid", "label", "description", "type", "quota_exempt", "search_mode", "windows_server",
                                                        "low_space_percent", "credential")]
 OPTION_KIND_NAMES = {"text": "texto", "path": "ruta relativa", "server_path": "ruta en el servidor", "url": "URL",
                      "secret": "texto (secreto)", "multiline": "texto de varias líneas (secreto)", "bool": "booleano",
@@ -71,9 +71,9 @@ def render_location_types() -> str:
            "Cada tipo lo declara su backend en `src/storageweb/core/backends/<tipo>.py`. Además de `uid`, "
            "`label` y `type`, cada ubicación lleva las opciones de su tipo. Los secretos nunca se muestran "
            "en la web.\n\n"]
-    for schema in sorted(location_types.all_schemas(), key=lambda s: s.kind):
+    for schema in sorted(location_types.all_schemas(), key=lambda s: s.type):
         extra = f" Requiere `pip install 'storageweb[{schema.extra}]'`." if schema.extra else ""
-        out.append(f"### `{schema.kind}`: {schema.short_label}\n\n{schema.doc}{extra}\n\n")
+        out.append(f"### `{schema.type}`: {schema.short_label}\n\n{schema.doc}{extra}\n\n")
         out.append("| Opción | Tipo | Por defecto | Obligatoria | Descripción |\n|---|---|---|---|---|\n")
         for o in schema.options:
             default = _md(o.empty) if o.empty not in ("", None, False) else ""

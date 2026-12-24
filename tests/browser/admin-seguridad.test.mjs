@@ -96,16 +96,16 @@ test("bloqueos: quitar una dirección de las permitidas pregunta antes, y sin re
   assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar");
   noErrors(page);
 });
-test("bloqueos: cada aviso de la pestaña Avisos lleva a su fila de Notificaciones, con su pestaña abierta", async () => {
+test("bloqueos: cada notificación de la pestaña Notificaciones lleva a su fila de Notificaciones, con su pestaña abierta", async () => {
   await page.go(`${BASE}/admin/settings/blocking`);
-  await page.evaluate("[...document.querySelectorAll('button.tab')].find((b) => b.textContent.includes('Avisos')).click()");
-  await page.evaluate("document.querySelector('a[href$=\"#nev-ip_banned\"]').click()");
+  await page.evaluate("[...document.querySelectorAll('button.tab')].find((b) => b.textContent.includes('Notificaciones')).click()");
+  await page.evaluate("document.querySelector('a[href$=\"#notify-event-ip_banned\"]').click()");
   // La fila se ve, y dentro de su pestaña: antes de que forms.js monte las pestañas se ven todos los paneles (sin
   // ninguna marcada), así que se espera a la pestaña, no solo a la fila (en el CI, más lento, se adelantaba)
-  await page.waitFor("location.pathname === '/admin/settings/notifications' && !!document.getElementById('nev-ip_banned')?.offsetParent"
+  await page.waitFor("location.pathname === '/admin/settings/notifications' && !!document.getElementById('notify-event-ip_banned')?.offsetParent"
                      + " && /Qué se avisa/.test(document.querySelector('button.tab[aria-selected=true]')?.textContent || '')");
   assert.match(await page.evaluate("document.querySelector('button.tab[aria-selected=true]')?.textContent || ''"), /Qué se avisa/);
-  assert.ok(await page.evaluate("!!document.getElementById('nev-ip_banned').offsetParent"), "la fila, dentro de su pestaña abierta");
+  assert.ok(await page.evaluate("!!document.getElementById('notify-event-ip_banned').offsetParent"), "la fila, dentro de su pestaña abierta");
   noErrors(page);
 });
 test("aplicaciones y API: probar la unidad de red contesta en su sitio, sin recargar", async () => {

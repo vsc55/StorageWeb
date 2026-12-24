@@ -1,4 +1,4 @@
-{# Lo que comparten las pestañas de Buscar (files/search.html, files/search_duplicates.html, files/search_history.html): las pestañas, el
+{# Lo que comparten las pestañas de Buscar (files/finder.html, files/finder_duplicates.html, files/finder_history.html): las pestañas, el
    historial y un grupo de copias idénticas (la consulta «duplicados:», diseño H1). Importar «with context». #}
 
 {# Las pestañas: Buscar, Duplicados (solo con el índice) e Historial (``tabs``: finder._tabs) #}
@@ -13,28 +13,28 @@
    página Buscar — las palabras en negrita, los filtros como fichas azules, lo negado en rojo —, sus botones (fijar,
    quitar), una línea de la línea de tiempo (diseño H7), una fijada (H6) y el desplegable de la caja de Buscar (H8) #}
 {% macro query_tokens(h) -%}
-<span class="hq">
+<span class="finder-query">
   {%- for t in h.terms %}
-  {%- if t.key == 'name' and not t.negate %}<b class="hq-word">{{ t.shown }}</b>
-  {%- elif t.key == 'name' %}<span class="hq-chip is-not">{{ _("without") }} <s>{{ t.shown }}</s></span>
-  {%- elif t.key == 'duplicates' %}<span class="hq-chip"><b>{{ t.label }}</b></span>
-  {%- else %}<span class="hq-chip{% if t.negate %} is-not{% endif %}"><span class="hq-key">{% if t.negate %}{{ _("Not") }} · {% endif %}{{ t.label }}</span> <b>{{ t.shown }}</b></span>
+  {%- if t.key == 'name' and not t.negate %}<b class="finder-query-word">{{ t.shown }}</b>
+  {%- elif t.key == 'name' %}<span class="finder-query-chip is-not">{{ _("without") }} <s>{{ t.shown }}</s></span>
+  {%- elif t.key == 'duplicates' %}<span class="finder-query-chip"><b>{{ t.label }}</b></span>
+  {%- else %}<span class="finder-query-chip{% if t.negate %} is-not{% endif %}"><span class="finder-query-key">{% if t.negate %}{{ _("Not") }} · {% endif %}{{ t.label }}</span> <b>{{ t.shown }}</b></span>
   {%- endif %}
-  {%- else %}<code class="hq-raw">{{ h.q }}</code>
+  {%- else %}<code class="finder-query-raw">{{ h.q }}</code>
   {%- endfor %}
-  {%- if h.match == 'any' %}<span class="hq-tag">{{ _("any") }}</span>{% endif %}
-  {%- if h.search_content %}<span class="hq-tag">{{ _("inside too") }}</span>{% endif -%}
+  {%- if h.match == 'any' %}<span class="finder-query-tag">{{ _("any") }}</span>{% endif %}
+  {%- if h.search_content %}<span class="finder-query-tag">{{ _("inside too") }}</span>{% endif -%}
 </span>
 {%- endmacro %}
 
 {% macro history_found(h) -%}
-{% if h.found is none %}{% elif h.found == 0 %}<span class="history-found is-none">{{ _("nothing found") }}</span>
-{%- elif h.has_more %}<span class="history-found">{{ _("%(num)s or more", num=h.found|number) }}</span>
-{%- else %}<span class="history-found">{{ ngettext("%(num)d result", "%(num)d results", h.found) }}</span>{% endif %}
+{% if h.found is none %}{% elif h.found == 0 %}<span class="finder-history-found is-none">{{ _("nothing found") }}</span>
+{%- elif h.has_more %}<span class="finder-history-found">{{ _("%(num)s or more", num=h.found|number) }}</span>
+{%- else %}<span class="finder-history-found">{{ ngettext("%(num)d result", "%(num)d results", h.found) }}</span>{% endif %}
 {%- endmacro %}
 
 {% macro history_form(h, endpoint, icon, label, cls='', pinned=None) -%}
-<form method="post" action="{{ url_for(endpoint) }}" data-quiet data-quiet-swap="#history-bar-side, #finder-history-list">
+<form method="post" action="{{ url_for(endpoint) }}" data-quiet data-quiet-swap="#finder-history-bar-side, #finder-history-list">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="q" value="{{ h.q }}">
   <input type="hidden" name="match" value="{{ h.match }}">{% if h.search_content %}<input type="hidden" name="search_content" value="1">{% endif %}
   {% if pinned is not none %}<input type="hidden" name="pinned" value="{{ '1' if pinned else '' }}">{% endif %}
@@ -43,7 +43,7 @@
 {%- endmacro %}
 
 {% macro history_actions(h) -%}
-<span class="history-actions">
+<span class="finder-history-actions">
   {% if h.pinned %}{{ history_form(h, 'files.search_history_pin', 'star', _("Unpin"), 'is-pinned', pinned=False) }}
   {% else %}{{ history_form(h, 'files.search_history_pin', 'star', _("Pin: always on top"), pinned=True) }}{% endif %}
   {{ history_form(h, 'files.search_history_remove', 'x', _("Remove from the history")) }}
@@ -51,19 +51,19 @@
 {%- endmacro %}
 
 {% macro history_item(h) -%}
-<li class="history-item" data-fold="{{ h.fold }}">
-  <a class="history-run" href="{{ h.url }}" title="{{ _('Search again') }}">
-    <time class="history-time" datetime="{{ h.at }}">{{ h.time_text }}</time>{{ query_tokens(h) }}
-    <span class="history-meta">{% if h.count > 1 %}<span class="muted">{{ ngettext("%(num)d time", "%(num)d times", h.count) }}</span>{% endif %}{{ history_found(h) }}</span>
+<li class="finder-history-item" data-fold="{{ h.fold }}">
+  <a class="finder-history-run" href="{{ h.url }}" title="{{ _('Search again') }}">
+    <time class="finder-history-time" datetime="{{ h.at }}">{{ h.time_text }}</time>{{ query_tokens(h) }}
+    <span class="finder-history-meta">{% if h.count > 1 %}<span class="muted">{{ ngettext("%(num)d time", "%(num)d times", h.count) }}</span>{% endif %}{{ history_found(h) }}</span>
   </a>
   {{ history_actions(h) }}
 </li>
 {%- endmacro %}
 
 {% macro history_pin(h) -%}
-<article class="history-pin" data-fold="{{ h.fold }}">
-  <a class="history-pin-run" href="{{ h.url }}" title="{{ _('Search again') }}">{{ query_tokens(h) }}</a>
-  <div class="history-pin-foot">
+<article class="finder-history-pin" data-fold="{{ h.fold }}">
+  <a class="finder-history-pin-run" href="{{ h.url }}" title="{{ _('Search again') }}">{{ query_tokens(h) }}</a>
+  <div class="finder-history-pin-foot">
     <small class="muted">{{ ngettext("%(num)d time", "%(num)d times", h.count) }} · {{ h.at_text }}</small>{{ history_found(h) }}
     {{ history_actions(h) }}
   </div>

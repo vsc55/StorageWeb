@@ -23,7 +23,7 @@ def _schema() -> dict[str, set[str]]:
     for path in sorted(MIGRATIONS_DIR.glob("[0-9][0-9][0-9]_*.sql")):          # 001 y las que vienen detrás
         conn.executescript(path.read_text(encoding="utf-8"))
     tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND sql NOT LIKE "
-                                         "'CREATE VIRTUAL%' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'search_text_%'")]
+                                         "'CREATE VIRTUAL%' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'finder_text_%'")]
     return {t: {r[1] for r in conn.execute(f'PRAGMA table_info("{t}")')} for t in tables}
 
 

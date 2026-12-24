@@ -3,9 +3,9 @@
 {% from "_forms.html" import copy_field, expiry_options with context %}
 {% from "admin/overview/_macros.html" import meter with context %}
 {% from "profile/_activity_macros.html" import sentence, ev_icon, week_bars %}
-{% from "files/_search_macros.html" import query_tokens, history_menu, history_found with context %}
+{% from "files/_finder_macros.html" import query_tokens, history_menu, history_found with context %}
 {% block title %}{{ _("Home") }} · {{ app_name }}{% endblock %}
-{# Archivos en revisión (Integridad, solo administradores): cada uno con su carpeta, por qué y desde cuándo #}
+{# Archivos en cuarentena (Integridad, solo administradores): cada uno con su carpeta, por qué y desde cuándo #}
 {% macro review_rows(items, compact=False) -%}
 <ul class="home-list home-review">
   {% for f in items %}

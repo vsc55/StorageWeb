@@ -43,7 +43,7 @@ def test_web_backup_is_sent_and_rotated(admin_app, s3):
         local = backups.list_backups(boot_config())[0]["name"]
         assert key == f"sw/copias/{local}"
         assert s3.objects[key][0] == (backups.backup_dir(boot_config()) / local).read_bytes()
-        state = maintenance.state(get_db())["offsite"]
+        state = maintenance.state(get_db())["backup_offsite"]
         assert state["ok"] and state["name"] == local
         assert audit.recent(get_db(), 5, action="backup_offsite")[0]["target"] == local
     for _ in range(3):
@@ -65,9 +65,9 @@ def test_failure_is_reported_and_alerts(admin_app, s3, monkeypatch):
     assert "No se ha podido enviar fuera del servidor" in page and "sin red" in page
     with app.app_context():
         assert backups.list_backups(boot_config())               # la del servidor sí se hizo
-        assert maintenance.state(get_db())["offsite"]["ok"] is False
+        assert maintenance.state(get_db())["backup_offsite"]["ok"] is False
         found = alerts.collect(settings(), boot_config(), maintenance.state(get_db()))
-    assert any(a["key"] == "offsite_failed" for a in found)
+    assert any(a["key"] == "backup_offsite_failed" for a in found)
     monkeypatch.undo()
     monkeypatch.setitem(backends.CLIENT_FACTORIES, "s3", lambda loc: s3)
     with app.app_context():

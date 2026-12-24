@@ -56,8 +56,8 @@
   <section class="brand-zone" aria-labelledby="folders-dot" data-dotfiles-zone>
     <header class="brand-zone-head"><h3 id="folders-dot">{{ _("Files with a dot") }}</h3>
       <small class="muted">{{ _("Those that start with a dot (.env, .git…), on the web. WebDAV and VS Code always show them. Not to be confused with «Hidden for everyone», which are seen nowhere.") }}</small></header>
-    <label class="check"><input{{ lock('storage.show_hidden') }} type="checkbox" name="show_hidden" {% if st.show_hidden %}checked{% endif %}>
-      <span>{{ _("Show them on the web") }} {{ origin('storage.show_hidden') }}</span></label>
+    <label class="check"><input{{ lock('storage.show_dotfiles') }} type="checkbox" name="show_dotfiles" {% if st.show_dotfiles %}checked{% endif %}>
+      <span>{{ _("Show them on the web") }} {{ origin('storage.show_dotfiles') }}</span></label>
     {{ sample_rows(recent=False) }}
   </section>
 </div>

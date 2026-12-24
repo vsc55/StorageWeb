@@ -80,7 +80,7 @@ def test_copy_folder_does_not_leak_hidden_for_everyone(world):
     (world.equipo / "dir").mkdir()
     (world.equipo / "dir" / "clave.txt").write_text("CLAVE-OCULTA", encoding="utf-8")
     (world.equipo / "dir" / "normal.txt").write_text("normal", encoding="utf-8")
-    update_settings(world.app, storage={"hidden": ["/dir/clave.txt"]})
+    update_settings(world.app, storage={"hidden_patterns": ["/dir/clave.txt"]})
     luis, tok = world.client("luis")
     assert luis.get("/download/equipo/dir/clave.txt").status_code == 404       # oculto: bien
     z = luis.get("/zip/equipo/dir")

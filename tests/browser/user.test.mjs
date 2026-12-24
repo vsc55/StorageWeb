@@ -341,7 +341,7 @@ test("eliminar varios: barra de progreso, segundo plano, sigue al cambiar de pá
   await page.waitFor("!document.documentElement.classList.contains('is-navigating')");
   await page.evaluate(`${card}.querySelector('.job-card-open').click()`);
   await page.waitFor(`!!${jobModal}`);
-  assert.match(await page.evaluate(`${jobModal}.querySelector('.jm-banner').textContent`), /12 a la papelera/);
+  assert.match(await page.evaluate(`${jobModal}.querySelector('.job-banner').textContent`), /12 a la papelera/);
   await page.evaluate(`[...${jobModal}.querySelectorAll('button')].find((b) => b.textContent === 'Cerrar').click()`);
   await page.waitFor(`!${jobModal}`);
   assert.ok(await page.evaluate("!document.querySelector('.job-dock .job-card')"), "visto: ya no sale");
@@ -368,7 +368,7 @@ test("papelera: Lista (desplegar, restaurar uno de dentro y ordenar) y Explorado
   await search("zzz-nada", "!!document.querySelector('#trash-table tr.trash-none') && location.search.includes('q=zzz-nada')");
   await search("", "!document.querySelector('#trash-table tr.trash-none') && document.querySelectorAll('tr.trash-row').length > 1");
   // Por trozos: una carpeta con más de tables.folder_page_size (50) trae 50 y «Mostrar más» trae el resto en su sitio
-  const muchos = "[...document.querySelectorAll('tr.trash-row')].find((r) => r.dataset.name === 'Monton')";
+  const muchos = "[...document.querySelectorAll('tr.trash-row')].find((r) => r.querySelector('.name').textContent.trim() === 'Monton')";
   await page.evaluate(`${muchos}.querySelector('.trash-toggle').click()`);
   const inMuchos = `document.querySelectorAll('tr.trash-child[data-of="' + ${muchos}.dataset.uid + '"][data-path]').length`;
   await page.waitFor(`${inMuchos} === 50 && !!document.querySelector('tr.trash-more[data-of]')`);
@@ -377,7 +377,7 @@ test("papelera: Lista (desplegar, restaurar uno de dentro y ordenar) y Explorado
   await page.evaluate(`${muchos}.querySelector('.trash-toggle').click()`);     // plegarla: se van todas, también las cargadas después
   assert.equal(await page.evaluate(inMuchos), 0);
   // Lista: la carpeta borrada se despliega en la misma tabla, también sus subcarpetas
-  const viejo = "[...document.querySelectorAll('tr.trash-row')].find((r) => r.dataset.name === 'Viejo')";
+  const viejo = "[...document.querySelectorAll('tr.trash-row')].find((r) => r.querySelector('.name').textContent.trim() === 'Viejo')";
   await page.evaluate(`${viejo}.querySelector('.trash-toggle').click()`);
   await page.waitFor("!!document.querySelector('tr.trash-child[data-path=\"sub\"]')");
   await page.evaluate("document.querySelector('tr.trash-child[data-path=\"sub\"] .trash-toggle').click()");
@@ -426,7 +426,7 @@ test("papelera: Lista (desplegar, restaurar uno de dentro y ordenar) y Explorado
   await page.evaluate("window.__sinRecargar = 1");
   await page.evaluate("[...document.querySelectorAll('#trash-table th .sort-btn')].find((b) => /Tamaño/.test(b.textContent)).click()");
   await page.waitFor("location.search.includes('sort=size') && document.querySelector('#trash-table').dataset.sortKey === 'size'");
-  assert.equal(await page.evaluate("document.querySelector('#trash-table tbody tr').dataset.dir"), "1", "una carpeta, la primera");
+  assert.ok(await page.evaluate("!!document.querySelector('#trash-table tbody tr .trash-toggle')"), "una carpeta, la primera");
   assert.equal(await page.evaluate("window.__sinRecargar"), 1, "ordenar no recarga");
   // Recargar cambia solo las filas: la página es la misma (su marca) y se conserva el orden de ahora
   await page.evaluate(`(() => {

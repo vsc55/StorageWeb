@@ -3,7 +3,7 @@
 Cómo va un aviso:
 
 1. **Algo pasa.** Casi todo es una acción de la auditoría: :func:`_on_audit` la escucha (``audit.listen``) y, si
-   algún tipo de aviso (:mod:`.events`) la quiere, deja una fila en la cola (tabla ``notifications``) por cada canal
+   algún tipo de notificación (:mod:`.events`) la quiere, deja una fila en la cola (tabla ``notifications``) por cada canal
    que la recibe; los avisos del Resumen, los enlaces que caducan y la cuota los apuntan sus tareas con
    :func:`admin` y :func:`personal`. Apuntar es una escritura en SQLite, nunca una conexión a fuera.
 2. **Se envía.** El hilo del servicio (``web/background.start_notifier``) llama a :func:`.delivery.deliver`: lo que
@@ -216,11 +216,11 @@ def reachable(user, channel: str) -> bool:
     if channel == "email":
         return bool((user["email"] or "").strip())
     if channel == "telegram":
-        return bool("telegram_chat" in user.keys() and (user["telegram_chat"] or "").strip())
+        return bool("telegram_chat_id" in user.keys() and (user["telegram_chat_id"] or "").strip())
     return False
 
 
-def people(conn: Connection, cfg: dict, limit: int = 100) -> dict:
+def recipients(conn: Connection, cfg: dict, limit: int = 100) -> dict:
     """A quién pueden llegar los avisos personales (el panel de la pestaña Personales): de las cuentas habilitadas,
     cuántas tienen correo y cuántas Telegram vinculado, y las que no tienen ninguno de los canales que se ofrecen
     (``none``: las primeras ``limit``, ``none_count``: todas)."""
@@ -233,7 +233,7 @@ def people(conn: Connection, cfg: dict, limit: int = 100) -> dict:
             "none": [{k: r[k] for k in keys} for r in none[:limit]], "none_count": len(none)}
 
 
-def wanted(cfg: dict) -> dict[str, list[str]]:
+def routing(cfg: dict) -> dict[str, list[str]]:
     """La matriz efectiva: cada aviso de la administración → los canales que lo reciben (encendidos o no)."""
     section = cfg.get("notifications") or {}
     return {e.key: channels_for(section, e) for e in ADMIN}
@@ -241,7 +241,7 @@ def wanted(cfg: dict) -> dict[str, list[str]]:
 
 # --------------------------------------------------------------------------- apuntar
 
-def admin(conn: Connection, key: str, payload: dict, *, dedupe_key: str | None = None, commit: bool = True) -> int:
+def notify_admins(conn: Connection, key: str, payload: dict, *, dedupe_key: str | None = None, commit: bool = True) -> int:
     """Apunta el aviso de administración ``key`` en cada canal encendido que lo recibe. Devuelve cuántas filas."""
     event = BY_KEY[key]
     targets = _targets(event)
@@ -254,7 +254,7 @@ def admin(conn: Connection, key: str, payload: dict, *, dedupe_key: str | None =
     return len(targets)
 
 
-def personal(conn: Connection, user, key: str, payload: dict, *, dedupe_key: str | None = None) -> bool:
+def notify_user(conn: Connection, user, key: str, payload: dict, *, dedupe_key: str | None = None) -> bool:
     """Apunta el aviso personal ``key`` para ``user`` (fila o id) si se ofrece y lo quiere: por cada canal de los
     personales que tenga (correo con dirección, Telegram vinculado) y quiera (:func:`via`). La dirección o el chat se
     leen al enviarlo."""
@@ -282,48 +282,48 @@ def already(conn: Connection, key: str, dedupe_key: str, days: float, user_id: i
 # --------------------------------------------------------------------------- la auditoría
 
 @audit.listen
-def _on_audit(conn: Connection, event: dict) -> None:
+def _on_audit(conn: Connection, entry: dict) -> None:
     """Cada evento guardado en la auditoría: si algún aviso lo escucha, a la cola."""
     if _config is None:
         return
-    kinds = BY_ACTION.get(event["action"], ())
-    if kinds and event.get("username"):
+    events = BY_ACTION.get(entry["action"], ())
+    if events and entry.get("username"):
         # Quién lo hizo, con el nombre que se enseña (el visible de su cuenta, no el UPN): el aviso lo dice así
-        who = people_core.one(conn, event["username"], uid=event.get("user_uid"))
-        event = {**event, "shown_name": who.name if who else event["username"]}
-    for kind in kinds:
-        if kind.personal:
-            _personal_audit(conn, kind, event)
-        elif _targets(kind) and _admin_matches(conn, kind, event):
-            admin(conn, kind.key, {"kind": "audit", "event": event})
+        who = people_core.one(conn, entry["username"], uid=entry.get("user_uid"))
+        entry = {**entry, "shown_name": who.name if who else entry["username"]}
+    for event in events:
+        if event.personal:
+            _personal_audit(conn, event, entry)
+        elif _targets(event) and _admin_matches(conn, event, entry):
+            notify_admins(conn, event.key, {"kind": "audit", "event": entry})
 
 
-def _admin_matches(conn: Connection, kind: Event, event: dict) -> bool:
-    if kind.key == "admin_login":         # solo las cuentas de administrador
-        user = people_core.get_by_uid(conn, event["user_uid"]) if event.get("user_uid") else None
+def _admin_matches(conn: Connection, event: Event, entry: dict) -> bool:
+    if event.key == "admin_login":         # solo las cuentas de administrador
+        user = people_core.get_by_uid(conn, entry["user_uid"]) if entry.get("user_uid") else None
         return user is not None and user["role"] == "admin"
     return True
 
 
-def _owner_of(event: dict) -> str | None:
+def _owner_of(entry: dict) -> str | None:
     """A quién le pasa, por su cuenta (uid, lo guardó la auditoría al escribir): el dueño del enlace o la cuenta sobre
     la que actuó un administrador (``target_uid``), o quien lo hizo (``user_uid``)."""
-    action = event["action"]
+    action = entry["action"]
     if action in ("link_upload", "link_download") or action.endswith("_by_admin"):
-        return event.get("target_uid")
-    return event.get("user_uid")
+        return entry.get("target_uid")
+    return entry.get("user_uid")
 
 
-def _personal_audit(conn: Connection, kind: Event, event: dict) -> None:
-    if not _config["personal_enabled"] or kind.key in _config["personal_off"]:
+def _personal_audit(conn: Connection, event: Event, entry: dict) -> None:
+    if not _config["personal_enabled"] or event.key in _config["personal_off"]:
         return
-    uid = _owner_of(event)
+    uid = _owner_of(entry)
     user = people_core.get_by_uid(conn, uid) if uid else None
     if user is None:
         return
-    if kind.key == "new_login" and not _new_address(conn, user["username"], event.get("ip")):
+    if event.key == "new_login" and not _new_address(conn, user["username"], entry.get("ip")):
         return
-    personal(conn, user, kind.key, {"kind": "audit", "event": event})
+    notify_user(conn, user, event.key, {"kind": "audit", "event": entry})
 
 
 def _new_address(conn: Connection, username: str, ip: str | None) -> bool:

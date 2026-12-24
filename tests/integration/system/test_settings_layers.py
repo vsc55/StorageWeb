@@ -206,23 +206,23 @@ def test_settings_pages_save_them(make_app):
     app = make_app({"auth": entraid_auth(**entraid_cfg())})     # un Entra ID: su pestaña tiene sus límites del secreto
     client, token = signed_in(app, "root", role="admin")
     assert 'name="upload_keep_unused_hours"' in client.get("/admin/settings/maintenance?mtab=keep").get_data(as_text=True)
-    assert 'name="search_max_seconds"' in client.get("/admin/settings/search").get_data(as_text=True)
-    client.post("/admin/settings/files", data={"_csrf": token, "max_file_size_mb": "0", "hidden": "",
+    assert 'name="finder_max_seconds"' in client.get("/admin/settings/finder").get_data(as_text=True)
+    client.post("/admin/settings/files", data={"_csrf": token, "max_file_size_mb": "0", "hidden_patterns": "",
                                                "live_seconds": "5", "live_scan_seconds": "30"})
     client.post("/admin/settings/maintenance", data={"_csrf": token, "upload_keep_unused_hours": "48",
-                                                     "search_gone_keep_hours": "12"})
-    client.post("/admin/settings/search", data={"_csrf": token, "search_engine": "live", "search_max_results": "500",
-                                                "search_max_seconds": "20", "search_max_folders": "50000",
-                                                "search_content": "on", "search_content_max_mb": "10",
-                                                "search_hashes": "on", "search_hash_min_mb": "1"})
+                                                     "finder_gone_keep_hours": "12"})
+    client.post("/admin/settings/finder", data={"_csrf": token, "finder_engine": "live", "finder_max_results": "500",
+                                                "finder_max_seconds": "20", "finder_max_folders": "50000",
+                                                "search_content": "on", "finder_content_max_mb": "10",
+                                                "finder_hashes": "on", "finder_hash_min_mb": "1"})
     client.post("/admin/settings/quotas", data={"_csrf": token, "home_quota_mb": "0", "quota_enforce": "on",
                                                 "quota_refresh_minutes": "60", "quota_warn_percent": "80"})
     client.post("/admin/settings/apps", data={"_csrf": token, "api_tokens_enabled": "on", "api_token_max_days": "0",
                                                  "api_token_unused_days": "0", "webdav_enabled": "on"})
     stored = stored_settings(app)
-    assert stored["uploads"]["keep_unused_hours"] == 48 and stored["search"]["max_seconds"] == 20
-    assert stored["search"]["gone_keep_hours"] == 12
-    assert stored["search"]["max_results"] == 500 and stored["quotas"]["warn_percent"] == 80
+    assert stored["uploads"]["keep_unused_hours"] == 48 and stored["finder"]["max_seconds"] == 20
+    assert stored["finder"]["gone_keep_hours"] == 12
+    assert stored["finder"]["max_results"] == 500 and stored["quotas"]["warn_percent"] == 80
     assert stored["security"]["api_token_unused_days"] == 0
     page = client.get("/admin/settings/auth").get_data(as_text=True)
     assert 'name="password_min_length"' not in page and f'name="{ENTRAID_KEY}_secret_months"' in page

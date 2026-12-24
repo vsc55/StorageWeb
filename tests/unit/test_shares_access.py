@@ -80,7 +80,7 @@ def _cfg(tmp_path, **entraid):
     auth = copy.deepcopy(DEFAULTS["auth"])
     auth["oidc"] = {"providers": [entraid_settings(**{"client_id": "", "secret_expires_at": "", **entraid})]}
     return {"auth": auth,
-            "quotas": DEFAULTS["quotas"], "search": DEFAULTS["search"],
+            "quotas": DEFAULTS["quotas"], "finder": DEFAULTS["finder"],
             "storage": {"create_shares": False, "shares": [_share(uid=S("sw"), address="sw", label="Software", path=str(tmp_path / "no"))]},
             "maintenance": {}}
 

@@ -154,10 +154,10 @@ def test_osv_down_or_answering_the_wrong_length(network):
 def test_the_overview_alert():
     from types import SimpleNamespace
     assert adv._vulnerable_packages(SimpleNamespace(maint_state={})) == []
-    found = adv._vulnerable_packages(SimpleNamespace(maint_state={"advisories": {
+    found = adv._vulnerable_packages(SimpleNamespace(maint_state={"advisories_result": {
         "vuln_total": 2, "worst": "critical", "at": "2026-11-21T10:00:00+00:00"}}))
     assert found[0]["tone"] == "bad" and found[0]["page"] == "vulnerabilities" and "2026-11-21" in found[0]["detail"]
-    moderate = adv._vulnerable_packages(SimpleNamespace(maint_state={"advisories": {"vuln_total": 1,
+    moderate = adv._vulnerable_packages(SimpleNamespace(maint_state={"advisories_result": {"vuln_total": 1,
                                                                                      "worst": "moderate"}}))
     assert moderate[0]["tone"] == "warn"
 

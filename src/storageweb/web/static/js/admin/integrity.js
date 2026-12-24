@@ -1,4 +1,4 @@
-// Seguridad → Integridad, «Poner en revisión» y «Liberar» una carpeta (admin/settings/integrity.html): al elegir la carpeta, la
+// Seguridad → Integridad, «Poner en cuarentena» y «Liberar» una carpeta (admin/settings/integrity.html): al elegir la carpeta, la
 // ruta mira en ella al Examinar (path-picker.js lee data-browse y el campo root_key al abrir): las personales se llaman
 // todas «home», así que cada opción lleva su raíz y dónde buscar (la carpeta de esa persona).
 (function () {

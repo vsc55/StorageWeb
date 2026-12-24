@@ -97,12 +97,12 @@ test("ubicaciones: cambiar solo una opción (Búsqueda) cuenta como cambio sin g
   // Las opciones cuentan por cuál está marcada, no por su valor (SW.formState, admin/forms.js): antes, cambiar solo
   // «Búsqueda» no marcaba la ficha ni pedía confirmación al salir
   await page.go(`${BASE}/admin/locations/new?type=sftp`);
-  await page.waitFor("!!document.querySelector('#loc-form input[name=search]')");
-  const changed = "document.querySelector('.loc-edit').classList.contains('is-changed')";
+  await page.waitFor("!!document.querySelector('#loc-form input[name=search_mode]')");
+  const changed = "document.querySelector('.record-edit').classList.contains('is-changed')";
   assert.equal(await page.evaluate(changed), false);
-  const pick = (value) => page.evaluate(`(() => { const r = document.querySelector('#loc-form input[name=search][value=${value}]');
+  const pick = (value) => page.evaluate(`(() => { const r = document.querySelector('#loc-form input[name=search_mode][value=${value}]');
     r.click(); r.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-  const before = await page.evaluate("document.querySelector('#loc-form input[name=search]:checked').value");
+  const before = await page.evaluate("document.querySelector('#loc-form input[name=search_mode]:checked').value");
   await pick(before === "off" ? "names" : "off");
   await page.waitFor(changed);
   await pick(before);

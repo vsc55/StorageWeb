@@ -129,8 +129,8 @@ def test_internal_trash_dir_not_reachable(world):
 
 @pytest.mark.skipif(not WIN, reason="nombres especiales de Windows")
 def test_windows_special_names_bypass_hidden(world):
-    """``storage.hidden`` no se salta con flujos NTFS, punto/espacio final, 8.3 ni dispositivos."""
-    update_settings(world.app, storage={"hidden": ["secreto.txt"]})
+    """``storage.hidden_patterns`` no se salta con flujos NTFS, punto/espacio final, 8.3 ni dispositivos."""
+    update_settings(world.app, storage={"hidden_patterns": ["secreto.txt"]})
     ana, _ = world.client("ana")
     assert ana.get("/download/home/secreto.txt").status_code == 404
     out = subprocess.run(["cmd", "/c", "dir", "/x", str(world.home("ana"))], capture_output=True, text=True).stdout
@@ -210,10 +210,10 @@ def test_junction_in_deleted_folder_then_purge(world):
 
 @pytest.mark.skipif(not WIN, reason="nombres cortos 8.3 de Windows")
 def test_short_83_names_do_not_bypass_hidden(world):
-    """Un nombre largo oculto (``storage.hidden``) pedido por su nombre corto 8.3 (``INFORM~1.TXT``)."""
+    """Un nombre largo oculto (``storage.hidden_patterns``) pedido por su nombre corto 8.3 (``INFORM~1.TXT``)."""
     long_name = "informe-confidencial.txt"
     (world.home("ana") / long_name).write_text("ANA-SECRETO", encoding="utf-8")
-    update_settings(world.app, storage={"hidden": [long_name]})
+    update_settings(world.app, storage={"hidden_patterns": [long_name]})
     out = subprocess.run(["cmd", "/c", "dir", "/x", str(world.home("ana"))], capture_output=True, text=True).stdout
     shorts = [t for line in out.splitlines() if long_name in line for t in line.split() if "~" in t]
     if not shorts:

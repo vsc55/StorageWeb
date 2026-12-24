@@ -104,7 +104,7 @@ def run_job(rows: list[dict], database: str, username: str, ip: str | None = Non
     return summary
 
 
-@maintenance.task("vulnerability_check", minutes=1440, order=60, icon="shield", topic="monitoring", details="vulnerabilities",
+@maintenance.task("vulnerability_check", minutes=1440, order=60, icon="shield", topic="monitoring", details_page="vulnerabilities",
                   label=_l("Vulnerabilities"),
                   hint=_l("Checks the installed libraries against the known vulnerabilities."))
 def _periodic_check(conn, cfg: dict, run) -> None:

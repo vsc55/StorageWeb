@@ -24,11 +24,11 @@ Al entrar en StorageWeb llegas a **Inicio**, la primera entrada de la barra late
 | **Ordenar tu espacio** | Lo que más ocupa en tu carpeta, lo repetido (con enlace a [Duplicados](buscar.md#duplicados)), lo que nadie ha cambiado en un año y tu papelera | Si el servidor busca con índice; no sale de serie |
 | **Subidas a medias** | Las subidas grandes que se cortaron (se fue la conexión, cerraste el navegador), con cuánto llevan, *Continuar* y *Descartar*. *Continuar* abre su carpeta y te pide **el mismo archivo** otra vez (el navegador no puede volver a leerlo sin que lo elijas): sigue donde se quedó, también desde otro equipo | Siempre; no sale de serie |
 | **Compartido contigo** | Las carpetas compartidas a las que te han dado acceso en los últimos 14 días: por qué vía entras y quién la cambió por última vez | Si entras en alguna compartida; no sale de serie |
-| **En revisión** | Los archivos en cuarentena por [Integridad](../administracion/seguridad/integridad.md) (cambiaron fuera de StorageWeb): cuántos, los últimos con su carpeta y por qué, y si hay un aviso de posible cifrado masivo. Mientras haya alguno, la pieza se tiñe (ámbar, o rojo si es grave). | Solo para administradores, con el índice de búsqueda; no sale de serie |
+| **Por revisar** | Los archivos en cuarentena por [Integridad](../administracion/seguridad/integridad.md) (cambiaron fuera de StorageWeb): cuántos, los últimos con su carpeta y por qué, y si hay un aviso de posible cifrado masivo. Mientras haya alguno, la pieza se tiñe (ámbar, o rojo si es grave). | Solo para administradores, con el índice de búsqueda; no sale de serie |
 
 De serie salen *Protege tu cuenta*, *Para desarrolladores*, *Mi carpeta*, *Carpetas compartidas*, *Mis enlaces*, *Novedades* (o *Recientes*, si no entras en ninguna compartida) y *Favoritos*.
 
-Las piezas que piden atención **cambian de color** mientras dura: *Mi carpeta* en ámbar desde el aviso de la cuota (en rojo si la pasas: ya no se puede subir nada), *Mi actividad* en ámbar si hay intentos fallidos con tu nombre, *En revisión* en ámbar o rojo mientras haya algo en cuarentena y *Subidas a medias* en azul mientras quede alguna. Sin nada que avisar, todas tienen su color de siempre.
+Las piezas que piden atención **cambian de color** mientras dura: *Mi carpeta* en ámbar desde el aviso de la cuota (en rojo si la pasas: ya no se puede subir nada), *Mi actividad* en ámbar si hay intentos fallidos con tu nombre, *Por revisar* en ámbar o rojo mientras haya algo en cuarentena y *Subidas a medias* en azul mientras quede alguna. Sin nada que avisar, todas tienen su color de siempre.
 
 Solo sale lo que tienes puesto. Dos detalles más:
 

@@ -71,11 +71,11 @@ def send_offsite(conn: Connection, cfg: dict, path: Path, by: str) -> str | None
         removed = offsite.send(cfg, path)
     except archive.BackupError as exc:
         _log.warning("Could not send the backup %s to %s: %s", path.name, where, exc)
-        maintenance.put_state(conn, "offsite", {"at": now_iso(), "ok": False, "name": path.name,
+        maintenance.put_state(conn, "backup_offsite", {"at": now_iso(), "ok": False, "name": path.name,
                                                 "error": exc.message[:300]})
         audit.log(conn, "backup_offsite_failed", path.name, username=by, detail=f"{where}: {exc}"[:300])
         return exc.message
-    maintenance.put_state(conn, "offsite", {"at": now_iso(), "ok": True, "name": path.name, "error": ""})
+    maintenance.put_state(conn, "backup_offsite", {"at": now_iso(), "ok": True, "name": path.name, "error": ""})
     audit.log(conn, "backup_offsite", path.name, username=by,
               detail=where + (f" (-{len(removed)})" if removed else ""))
     return None
@@ -147,7 +147,7 @@ def restore_backup(conn_factory: Callable[[], Connection], cfg: dict, name: str,
 # --------------------------------------------------------------------------- la copia automática y sus avisos
 
 # De serie, nunca: dónde y cuántas se guardan es de *Copias de seguridad*; el timer de systemd puede hacerlas en su lugar
-@maintenance.task("backup", minutes=0, order=30, icon="save", topic="records", details="backups",
+@maintenance.task("backup", minutes=0, order=30, icon="save", topic="records", details_page="backups",
                   label=_l("Automatic backup"), hand_label=_l("Backup"),
                   hint=_l("Makes a backup (and sends it outside the server if set up)."))
 def _automatic_backup(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
@@ -198,10 +198,10 @@ def _stale_backups(ctx):
     return []
 
 
-@source("offsite_backup", order=31)
+@source("backup_offsite", order=31)
 def _offsite_failed(ctx):
-    last = ctx.maint_state.get("offsite")
+    last = ctx.maint_state.get("backup_offsite")
     if not offsite.enabled(ctx.cfg) or not isinstance(last, dict) or last.get("ok", True):
         return []
-    return [alert("bad", "offsite_failed", _("The last backup could not be sent outside the server"),
+    return [alert("bad", "backup_offsite_failed", _("The last backup could not be sent outside the server"),
                   last.get("error") or "", "backups", _("See the backups"))]

@@ -147,7 +147,7 @@ def test_personal_notices_by_telegram_to_whoever_linked_it(db_conn, bot):
     from storageweb.db.repositories import notifications as repo
     ana = users.create(db_conn, username="ana", source="local", email="ana@example.com")
     eva = users.create(db_conn, username="eva", source="local")
-    users.update(db_conn, eva, telegram_chat="5005")
+    users.update(db_conn, eva, telegram_chat_id="5005")
     cfg = notify_cfg(telegram={"enabled": True, "token": TOKEN})                   # sin chats de la administración
     notifications.configure(cfg)
     try:
@@ -162,7 +162,7 @@ def test_personal_notices_by_telegram_to_whoever_linked_it(db_conn, bot):
         cfg = notify_cfg(email={"enabled": True, "host": "smtp.example.com", "sender": "sw@example.com"},
                    telegram={"enabled": True, "token": TOKEN})
         notifications.configure(cfg)
-        users.update(db_conn, ana, telegram_chat="4004")
+        users.update(db_conn, ana, telegram_chat_id="4004")
         notifications.save_choices(db_conn, users.get_by_id(db_conn, ana), {}, ["telegram"])
         assert notifications.via(users.get_by_id(db_conn, ana)) == ["telegram"]
         audit.log(db_conn, "password_changed", "ana", username="ana")

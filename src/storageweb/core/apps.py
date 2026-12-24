@@ -4,7 +4,7 @@ token, ``api_tokens.last_user_agent``); los equipos con la extensión de VS Code
 dirección pública, HTTPS, la unidad de red…) y la prueba de la unidad de red (``check_drive``: una petición a la propia
 dirección, como la haría un cliente).
 
-Solo lee (y la prueba guarda su resultado en ``maintenance_state['webdav_check']``)."""
+Solo lee (y la prueba guarda su resultado en ``state:maintenance['webdav_check']``)."""
 from __future__ import annotations
 
 import re
@@ -19,7 +19,7 @@ from .. import changes
 from . import alerts, audit, connect, maintenance, periods, tokens, vias
 from .audit.details import split_target
 
-CHECK_KEY = "webdav_check"             # maintenance_state: la última «Probar la conexión»
+CHECK_KEY = "webdav_check"             # state:maintenance: la última «Probar la conexión»
 SOON_DAYS = 30                         # «caducan pronto»
 
 # Con qué programa se conecta cada token, por su User-Agent (en orden: el primero que encaja). La extensión de VS Code

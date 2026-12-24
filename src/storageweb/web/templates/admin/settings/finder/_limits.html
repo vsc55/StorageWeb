@@ -1,0 +1,34 @@
+{# Sistema → Buscador, pestaña Límites: los tres topes de una búsqueda, cada uno con el aviso que ve la persona al
+   llegar (los mismos textos que static/js/files/finder.js) y por qué existen #}
+{% from "admin/settings/_macros.html" import origin, err_class, field_error, lock, kept_in_db with context %}
+<div class="stack">
+  <p class="muted small">{{ _("A search stops at the first one it reaches and says so. With an index it is hardly ever reached: only the folders not indexed yet are walked.") }}</p>
+  <div class="card-trio">
+    <section class="card stack" aria-labelledby="finder-lim-results">
+      <label class="field-stack {{ err_class('finder.max_results') }}"><span class="label-row"><span class="card-title" id="finder-lim-results">{{ _("At most (results)") }}</span> {{ origin('finder.max_results') }}</span>
+        <input{{ lock('finder.max_results') }} type="number" name="finder_max_results" value="{{ cfg.finder.max_results }}" min="10" max="5000">
+        <small class="muted">{{ _("From 10 to 5000") }}</small>
+        {{ field_error('finder.max_results') }}</label>
+      <span class="muted small">{{ _("What is seen when it is reached:") }}</span>
+      <p class="finder-cut">{{ _("Only the first ones are shown: refine the search.") }}</p>
+    </section>
+    <section class="card stack" aria-labelledby="finder-lim-seconds">
+      <label class="field-stack {{ err_class('finder.max_seconds') }}"><span class="label-row"><span class="card-title" id="finder-lim-seconds">{{ _("At most (seconds)") }}</span> {{ origin('finder.max_seconds') }}</span>
+        <input{{ lock('finder.max_seconds') }} type="number" name="finder_max_seconds" value="{{ cfg.finder.max_seconds }}" min="1" max="120">
+        <small class="muted">{{ _("From 1 to 120") }}</small>
+        {{ field_error('finder.max_seconds') }}</label>
+      <span class="muted small">{{ _("What is seen when it is reached:") }}</span>
+      <p class="finder-cut">{{ _("It stopped because it was taking too long: refine it or search in one folder.") }}</p>
+    </section>
+    <section class="card stack" aria-labelledby="finder-lim-folders">
+      <label class="field-stack {{ err_class('finder.max_folders') }}"><span class="label-row"><span class="card-title" id="finder-lim-folders">{{ _("At most (folders looked at)") }}</span> {{ origin('finder.max_folders') }}</span>
+        <input{{ lock('finder.max_folders') }} type="number" name="finder_max_folders" value="{{ cfg.finder.max_folders }}" min="100" max="1000000">
+        <small class="muted">{{ _("From 100 to 1,000,000") }}</small>
+        {{ field_error('finder.max_folders') }}</label>
+      <span class="muted small">{{ _("What is seen when it is reached:") }}</span>
+      <p class="finder-cut">{{ _("It stopped after too many folders: refine it or search in one folder.") }}</p>
+    </section>
+  </div>
+  {{ kept_in_db('finder.max_history') }}
+  <div class="say-box"><strong>{{ _("Why there are limits:") }}</strong> {{ _("at the moment, a search in everything walks every folder of every person; in a remote location, each folder is a request. The limits keep a single search from taking the server. The person can stop it before with «Stop».") }}</div>
+</div>

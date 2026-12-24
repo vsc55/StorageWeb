@@ -20,16 +20,16 @@ def search():
         abort(400, description=_("«q» is required."))
     # La consulta como en la página Buscar (palabras del nombre, ext:, tamaño:, modificado:, contenido:…, con
     # match=any e search_content=1); address (y path) acota, como siempre. Sin la papelera
-    found = finder.parse(query, match=request.args.get("match", "all"),
+    parsed = finder.parse(query, match=request.args.get("match", "all"),
                          search_content=request.args.get("search_content", "") in ("1", "true"), zone=zone_of(cfg))
-    if found.duplicates:
+    if parsed.duplicates:
         abort(400, description=_("«duplicados:» is only on the Search page of the web."))
-    places, _missing = finder.resolve_places(cfg, found, storage.available_roots(g.user, cfg))
+    places, _missing = finder.resolve_places(cfg, parsed, storage.available_roots(g.user, cfg))
     if request.args.get("address"):
         r = _root(request.args["address"])
         places = [(r, _rel(request.args.get("path", "")))]
-    st = cfg["search"]
-    result = finder.search(cfg, places, found, limit=st["max_results"], seconds=st["max_seconds"],
+    st = cfg["finder"]
+    result = finder.search(cfg, places, parsed, limit=st["max_results"], seconds=st["max_seconds"],
                            max_folders=st["max_folders"], conn=get_db())
     audit_event("search", f"{places[0][0]['address']}:/{places[0][1]}" if len(places) == 1 else "*:/",
                 f"{query} ({len(result.items)})")

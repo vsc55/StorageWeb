@@ -25,10 +25,10 @@ def _error(exc: Exception) -> BackendError:
 
 
 class SMBBackend(RemoteBackend):
-    kind = "smb"
+    type = "smb"
     schema = LocationSchema(
         credential_kinds=("password",),
-        kind="smb",
+        type="smb",
         label=_l("SMB (Windows, Samba, NAS)"),
         short_label="SMB",
         icon="nas",
@@ -45,7 +45,7 @@ class SMBBackend(RemoteBackend):
         label_placeholder=_l("Office NAS"),
         name_placeholder="nas",
         options=(
-            Option("server", _l("Server"), "Nombre o IP del servidor.", required=True, placeholder="nas.example.local"),
+            Option("host", _l("Server"), "Nombre o IP del servidor.", required=True, placeholder="nas.example.local"),
             Option("port", _l("Port"), "Puerto (`445`).", kind="port", default=445),
             Option("share", _l("Share"), "Recurso compartido (`datos` en `\\\\nas\\datos`).", required=True,
                    placeholder="files"),
@@ -66,27 +66,27 @@ class SMBBackend(RemoteBackend):
             import smbclient
         except ImportError as exc:
             raise cls.missing_library("smbprotocol") from exc
-        smbclient.register_session(location["server"], username=location.get("username") or None,
+        smbclient.register_session(location["host"], username=location.get("username") or None,
                                    password=location.get("password") or None,
                                    port=int(location.get("port") or 445), encrypt=bool(location.get("encrypt")))
         return smbclient
 
     @classmethod
     def create(cls, client, location: dict, base: str, staging: Path) -> SMBBackend:
-        return cls(client, location["server"], location["share"], join_rel(location.get("path", ""), base), staging)
+        return cls(client, location["host"], location["share"], join_rel(location.get("path", ""), base), staging)
 
     @classmethod
     def address(cls, location: dict, path: str = "") -> str:
         rel = join_rel(location.get("path", ""), path).replace("/", "\\")
-        return f"\\\\{location['server']}\\{location['share']}\\{rel}".rstrip("\\")
+        return f"\\\\{location['host']}\\{location['share']}\\{rel}".rstrip("\\")
 
-    def __init__(self, client, server: str, share: str, base: str, staging: Path):
+    def __init__(self, client, host: str, share: str, base: str, staging: Path):
         super().__init__(staging)
-        self.client, self.server, self.share = client, server, share
+        self.client, self.host, self.share = client, host, share
         self.base = clean_rel(base)
 
     def describe(self) -> str:
-        return f"\\\\{self.server}\\{self.share}\\{self.base.replace('/', chr(92))}".rstrip("\\")
+        return f"\\\\{self.host}\\{self.share}\\{self.base.replace('/', chr(92))}".rstrip("\\")
 
     def _unc(self, rel: str) -> str:
         own = [p for p in clean_rel(rel).split("/") if p]
@@ -95,7 +95,7 @@ class SMBBackend(RemoteBackend):
         # y un nombre corto 8.3 abriría el largo (solo en lo pedido: la carpeta base la pone el administrador)
         check_windows_parts(parts)
         check_short_names(own)
-        return "\\".join([f"\\\\{self.server}", self.share, *parts])
+        return "\\".join([f"\\\\{self.host}", self.share, *parts])
 
     def stat(self, rel: str) -> Entry | None:
         try:

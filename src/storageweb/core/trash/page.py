@@ -3,7 +3,7 @@ para siempre en el periodo, por día; por qué sale de la papelera, quién borra
 de su límite y la de cada carpeta (*Carpetas*), quién la ve (*General*), lo que hicieron las tareas y lo que eliminó la
 limpieza en el último mes (*Limpieza*). Sale de la auditoría (``delete``, ``trash_restored``, ``trash_purged``,
 ``trash_emptied``, ``trash_cleaned``, ``trash_missing``, ``trash_adopted``), de las cifras de cada sitio
-(``trash_places``, :func:`limits.summary`) y del historial de las tareas; nunca recorre el almacenamiento."""
+(``trash_usage``, :func:`limits.summary`) y del historial de las tareas; nunca recorre el almacenamiento."""
 from __future__ import annotations
 
 import re
@@ -148,7 +148,7 @@ def story(rows) -> list[dict]:
     return items
 
 
-def places(conn: Connection, cfg: dict) -> list[dict]:
+def usage(conn: Connection, cfg: dict) -> list[dict]:
     """*Carpetas*: la papelera de cada carpeta (:func:`limits.summary`), con lo que lleva la más antigua (``oldest``)
     y cuándo se irá por los días (``leaves_seconds``; ``None`` sin límite de días), si está cerca de su límite
     (``near``) y su carpeta para abrir la papelera filtrada (``root_key``: ``home:<id>`` o la compartida)."""
@@ -167,7 +167,7 @@ def who_sees(conn: Connection, cfg: dict) -> list[dict]:
     """*General → Quién la ve*: cada rol, si tiene el permiso «Ver la papelera» (el administrador, siempre) y cuántas
     personas y grupos lo tienen."""
     return [{"key": r["key"], "label": r["label"], "builtin": r["builtin"], "user_count": r["user_count"], "group_count": r["group_count"],
-             "sees": r["key"] == "admin" or "trash" in r["permissions"]} for r in roles.all_roles(conn, cfg)
+             "sees": r["key"] == "admin" or "view_trash" in r["permissions"]} for r in roles.all_roles(conn, cfg)
             if r["key"] != "none"]
 
 

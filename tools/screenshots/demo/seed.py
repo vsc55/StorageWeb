@@ -84,11 +84,11 @@ def build(base: Path, port: int) -> Path:
             # Y el Active Directory de la oficina, por LDAP (usuario y contraseña; abrir su pestaña no conecta)
             "ldap": {"providers": [{
                 "uid": LDAP_UID, "label": "Active Directory de la oficina", "preset": "ad", "enabled": True,
-                "server": "dc1.oficina.local dc2.oficina.local", "security": "ldaps", "base_dn": "DC=oficina,DC=local",
+                "server": "dc1.oficina.local dc2.oficina.local", "security": "tls", "base_dn": "DC=oficina,DC=local",
                 "bind_dn": "CN=storageweb,OU=Servicios,DC=oficina,DC=local", "bind_password": "demo-secreto",
                 "allowed_groups": ["storageweb"], "role_mappings": {"storageweb": "user", "domain admins": "admin"}}]}},
         "storage": {
-            "home_template": f"{shown}/homes/{{username}}", "hidden": ["Thumbs.db", "*.tmp"],
+            "home_template": f"{shown}/homes/{{username}}", "hidden_patterns": ["Thumbs.db", "*.tmp"],
             "shares": [
                 share("proyectos", "Proyectos", users=["ana.garcia"], groups=["diseno", "comerciales"], quota_mb=20480),
                 share("contabilidad", "Contabilidad", users=[], groups=["contabilidad", "direccion"],
@@ -97,15 +97,15 @@ def build(base: Path, port: int) -> Path:
                 share("marketing", "Marketing", users=[], groups=["comerciales", "diseno"]),
             ],
             "locations": [
-                {"uid": NAS_UID, "type": "smb", "label": "NAS de la oficina", "server": "nas.ejemplo.local",
+                {"uid": NAS_UID, "type": "smb", "label": "NAS de la oficina", "host": "nas.ejemplo.local",
                  "share": "datos", "credential": CRED_UID,
-                 "search": "off"},       # (no existe: el índice no intenta listarlo)
+                 "search_mode": "off"},       # (no existe: el índice no intenta listarlo)
             ],
             "allowed_folders": [shown],
         },
         "quotas": {"home_quota_mb": 5120, "group_quotas": {"diseno": 10240}},
         # El índice de búsqueda (con sus huellas): Buscar → Duplicados y Sistema → Buscador con sus cifras
-        "search": {"engine": "index"},
+        "finder": {"engine": "index"},
         "security": {"password_blocklist": ["ejemplo"], "credentials": [
             {"uid": CRED_UID, "label": "Cuenta de servicio del dominio", "kind": "password",
              "description": "La cuenta con la que StorageWeb entra en el NAS. La gestiona Sistemas.",
@@ -238,7 +238,7 @@ def build(base: Path, port: int) -> Path:
         _demo_maintenance(conn, runtime)
         _demo_integrity(conn, runtime)
         # (el archivo del enlace de la demo, fuera de la cuarentena: si no, su página diría «no disponible»)
-        conn.execute("UPDATE integrity_events SET state = 'accepted', closed_at = ?, closed_by = 'ana.garcia' "
+        conn.execute("UPDATE integrity_events SET state = 'closed', closed_reason = 'accepted', closed_at = ?, closed_by = 'ana.garcia' "
                      "WHERE rel = 'Web corporativa/Briefing web.pdf' AND state = 'open'", (_ago(minutes=1),))
         conn.commit()
         _demo_notifications(conn, ids)
@@ -254,7 +254,7 @@ def _demo_notifications(conn, ids) -> None:
     from storageweb.db.repositories import users
 
     # Ana tiene su Telegram vinculado y elige por dónde le llega cada aviso (Mi perfil → Notificaciones)
-    users.update(conn, ids["ana.garcia"], telegram_chat="5550001")
+    users.update(conn, ids["ana.garcia"], telegram_chat_id="5550001")
     notifications.save_choices(conn, users.get_by_id(conn, ids["ana.garcia"]),
                         {"link_upload": ["email", "telegram"], "link_download": ["telegram"], "link_expiring": ["email"],
                          "new_login": ["email", "telegram"], "account_security": ["email", "telegram"],
@@ -390,7 +390,7 @@ def _demo_maintenance_week(conn, cfg) -> None:
                 if minutes > 60 and hour != 3:
                     continue
                 outcome, figures, seconds = "ok", {}, 0.4
-                if name == "search_index" and hour % 5 == 0:
+                if name == "finder_index" and hour % 5 == 0:
                     outcome, figures, seconds = "fixed", {"fixed:changed": 12 + hour}, 6.0
                 elif name == "directory_sync" and hour == 9 and day % 2:
                     outcome, figures = "fixed", {"fixed:updated": 2}
@@ -412,7 +412,7 @@ def _demo_integrity(conn, runtime) -> None:
     from storageweb.core.finder import index
     cfg = runtime.current(conn)
     roots = index.index_roots(conn, cfg)
-    files = conn.execute("SELECT place, rel, size, mtime, hash, verified_at FROM search_files WHERE gone_at IS NULL "
+    files = conn.execute("SELECT place, rel, size, mtime, hash, verified_at FROM finder_files WHERE gone_at IS NULL "
                          "AND hash != '' ORDER BY size DESC").fetchall()
     shared = [f for f in files if roots.get(f["place"], {}).get("address") == "proyectos"]
     if len(shared) < 3:
@@ -469,7 +469,7 @@ def _demo_roles(conn, ids) -> None:
     from storageweb.core import roles
     from storageweb.db.repositories import users
     key = roles.create(conn, "Revisores", "Descargan, comparten y recuperan lo borrado; no suben ni cambian nada",
-                       permissions=("download", "share_links", "trash"), username="ana.garcia")
+                       permissions=("download", "share_links", "view_trash"), username="ana.garcia")
     users.update(conn, ids["carlos.diaz"], role=key)
     conn.commit()
 
@@ -512,7 +512,7 @@ def _demo_search_history(conn) -> None:
     ]
     entries = [{"q": q, "match": m, "search_content": inside, "at": _ago(hours=h), "count": n, "found": found, "has_more": False,
                 "pinned": pinned} for q, m, inside, h, n, found, pinned in sorted(items, key=lambda i: i[3])]
-    people.set_ui(conn, user, history.KEY, entries)
+    people.set_ui_pref(conn, user, history.KEY, entries)
     conn.commit()
 
 

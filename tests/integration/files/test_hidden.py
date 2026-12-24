@@ -1,4 +1,4 @@
-"""storage.hidden: lo oculto para todos no se lista, no se abre ni se crea (web, WebDAV, API), y la lista de
+"""storage.hidden_patterns: lo oculto para todos no se lista, no se abre ni se crea (web, WebDAV, API), y la lista de
 patrones no llega a los clientes (solo una marca en la ruta concreta que pide un cliente)."""
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ HIDDEN = ["Thumbs.db", "*.tmp", ".git/", "/privado", "docs/borradores/*.bak"]
 
 @pytest.fixture
 def hidden_app(make_app, tmp_path):
-    app = make_app({"storage": {"hidden": HIDDEN}})
+    app = make_app({"storage": {"hidden_patterns": HIDDEN}})
     add_user(app, "ana")
     home = tmp_path / "data" / "homes" / "ana"
     for rel in ("ok.txt", "Thumbs.db", "a.tmp", ".git/HEAD", "privado/nomina.pdf", "sub/privado/visible.txt",
@@ -118,18 +118,18 @@ def test_chunked_upload_api_refuses_hidden(hidden_app):
 def test_validation_and_admin_form(admin, tmp_path):
     from storageweb.settings.loader import normalize
     with pytest.raises(ConfigError) as exc:
-        normalize({"storage": {"hidden": ["!excepcion"]}}, tmp_path / "config.json")
-    assert exc.value.field == "storage.hidden"
-    assert normalize({"storage": {"hidden": [" a.tmp ", "a.tmp", "# c"]}}, tmp_path / "config.json")["storage"]["hidden"] == ["a.tmp"]
+        normalize({"storage": {"hidden_patterns": ["!excepcion"]}}, tmp_path / "config.json")
+    assert exc.value.field == "storage.hidden_patterns"
+    assert normalize({"storage": {"hidden_patterns": [" a.tmp ", "a.tmp", "# c"]}}, tmp_path / "config.json")["storage"]["hidden_patterns"] == ["a.tmp"]
     client, _ = admin
     data = settings_form(client, "files")
-    data["hidden"] = ["Thumbs.db\n\n*.tmp\n# comentario\n.git/"]
+    data["hidden_patterns"] = ["Thumbs.db\n\n*.tmp\n# comentario\n.git/"]
     assert client.post("/admin/settings/files", data=data).status_code in (200, 302)
     form = settings_form(client, "files")
-    assert form["hidden"][0].split("\n") == ["Thumbs.db", "*.tmp", ".git/"]
-    data["hidden"] = ["*"]
+    assert form["hidden_patterns"][0].split("\n") == ["Thumbs.db", "*.tmp", ".git/"]
+    data["hidden_patterns"] = ["*"]
     resp = client.post("/admin/settings/files", data=data)
-    assert resp.status_code == 400 and "storage.hidden" not in resp.headers.get("Location", "")
+    assert resp.status_code == 400 and "storage.hidden_patterns" not in resp.headers.get("Location", "")
 
 
 def test_moving_a_folder_never_shows_what_its_path_hid(hidden_app):

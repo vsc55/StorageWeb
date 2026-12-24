@@ -116,12 +116,12 @@ FIELDS: dict[str, Field] = {
     "permissions.user.delete": Field(doc="El rol `user` puede eliminar archivos y carpetas.", page="roles"),
     "permissions.user.edit": Field(doc="El rol `user` puede editar archivos de texto en el navegador (desde el visor).",
                                    page="roles"),
-    "permissions.user.trash": Field(
+    "permissions.user.view_trash": Field(
         doc=("El rol `user` puede ver la **papelera**: lo borrado en su carpeta personal y lo que borró él mismo en "
              "las compartidas, con restaurar y eliminar para siempre. Apagado de serie: sin él, solo los "
              "administradores ven y restauran (la papelera funciona igual: todo borrado se puede recuperar)."),
         page="roles"),
-    "permissions.user.quarantine": Field(
+    "permissions.user.download_quarantined": Field(
         doc=("Descargar lo que *Seguridad → Integridad* tiene **en cuarentena**, para analizarlo. Solo cuenta para "
              "administradores, y un administrador no lo tiene por serlo: se le da con un rol que lo lleve (el de serie "
              "*Analista de cuarentena*) en uno de sus grupos. En el rol `user` no sirve de nada."),

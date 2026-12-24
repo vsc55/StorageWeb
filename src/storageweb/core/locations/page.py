@@ -35,7 +35,7 @@ TONES = {"tested_bad": "bad", "down": "bad", "location_maintenance": "warn", "lo
 
 
 # Lo que mira la búsqueda en una ubicación (su ``search``), en el Resumen de la ficha
-SEARCH = {"off": _l("nothing: its folders never appear"), "names": _l("names only"),
+SEARCH_MODES = {"off": _l("nothing: its folders never appear"), "names": _l("names only"),
           "content": _l("names and what is inside"), "hash": _l("names, what is inside and fingerprints")}
 
 

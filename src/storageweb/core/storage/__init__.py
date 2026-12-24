@@ -3,7 +3,7 @@
 dónde están los archivos. Un módulo por tema; aquí, solo lo que se usa desde fuera (``storage.root_at``…):
 
 * ``roots.py``   — qué carpetas tiene cada persona, quién entra en una compartida y por qué, la carpeta personal
-* ``hidden.py``  — lo oculto para todos (``storage.hidden``) y lo interno (la papelera)
+* ``hidden.py``  — lo oculto para todos (``storage.hidden_patterns``) y lo interno (la papelera)
 * ``listing.py`` — listar una carpeta, el árbol, el espacio libre, las migas
 """
 from __future__ import annotations

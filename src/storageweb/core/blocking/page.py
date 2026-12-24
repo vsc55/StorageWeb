@@ -339,7 +339,7 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
         out.append(alerts.alert("info", "blocking_accounts", _("Accounts that cannot sign in now"), " · ".join(parts),
                                 "blocking", _("See them"), mark=True))
     if not any(r["on"] for key in NOTIFY_EVENTS for r in notifications.routes(ctx.cfg, key)):
-        out.append(alerts.alert("info", "blocking_unheard", _("Nobody gets the blocking warnings"),
+        out.append(alerts.alert("info", "blocking_unheard", _("Nobody gets the notifications about blocks"),
                                 _("Choose a channel for them in System → Notifications."), "blocking",
                                 _("See them"), mark=True))
     return out

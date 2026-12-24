@@ -109,7 +109,7 @@ def delete_before_days(conn: Connection, days: int) -> int:
 
 @maintenance.task("audit_cleanup", minutes=1440, needs=lambda cfg: bool(cfg["maintenance"]["audit_keep_days"]),
                   page="maintenance", setting="maintenance.audit_keep_days", order=20, icon="audit", topic="records",
-                  details="audit", audit_links={"removed": "audit_cleaned"}, label=_l("Audit retention"),
+                  details_page="audit", audit_links={"removed": "audit_cleaned"}, label=_l("Audit retention"),
                   hint=_l("Deletes the audit entries older than the retention."))
 def _cleanup_audit(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
     days = cfg["maintenance"]["audit_keep_days"]

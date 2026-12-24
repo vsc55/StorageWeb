@@ -3,7 +3,7 @@
 Solo lo suyo (``db/repositories/audit.Mine``): lo que hizo ella con archivos, enlaces y su cuenta; lo que otros
 hicieron con sus enlaces; y lo que un administrador o el sistema hizo sobre su cuenta, **sin decir quién** (nunca el
 nombre del administrador). No entra el ruido de nivel *debug* (cada carpeta abierta, cada búsqueda) ni lo que está
-oculto para todos (``storage.hidden``). Se guarda lo que guarda la auditoría (``maintenance.audit_keep_days``).
+oculto para todos (``storage.hidden_patterns``). Se guarda lo que guarda la auditoría (``maintenance.audit_keep_days``).
 
 Cada entrada se enseña con una frase en segunda persona («Subiste *Informe.pdf*»): :func:`entry` la parte en trozos
 (texto y nombres, ``parts``) para que la plantilla ponga los nombres en negrita sin meter HTML en las traducciones.
@@ -112,34 +112,34 @@ SENTENCES: dict[str, tuple[str, str, str]] = {
     "rename": (N_("You renamed %(name)s to %(new)s"), "rename", "file"),
     "move": (N_("You moved %(name)s to %(new)s"), "arrow-right", "file"),
     "copy": (N_("You copied %(name)s"), "copy", "file"),
-    "delete": (N_("You deleted %(name)s"), "delete", "del"),
+    "delete": (N_("You deleted %(name)s"), "delete", "delete"),
     "edit": (N_("You edited %(name)s"), "doc", "file"),
     "trash_restored": (N_("You restored %(name)s from the trash"), "restore", "file"),
-    "trash_purged": (N_("You deleted %(name)s from the trash for good"), "delete", "del"),
-    "trash_emptied": (N_("You emptied the trash"), "delete", "del"),
+    "trash_purged": (N_("You deleted %(name)s from the trash for good"), "delete", "delete"),
+    "trash_emptied": (N_("You emptied the trash"), "delete", "delete"),
     "link_created": (N_("You shared %(name)s with a link"), "link", "link"),
     "link_revoked": (N_("You revoked the link to %(name)s"), "link-off", "link"),
     "link_download": (N_("Someone downloaded %(name)s with your link"), "download", "link"),
     "link_upload": (N_("Someone uploaded %(name)s with your link"), "upload", "link"),
-    "login": (N_("You signed in"), "login", "acct"),
-    "logout": (N_("You signed out"), "logout", "acct"),
+    "login": (N_("You signed in"), "login", "account"),
+    "logout": (N_("You signed out"), "logout", "account"),
     "login_failed": (N_("Failed sign-in with your name"), "alert", "warn"),
     "login_blocked": (N_("Sign-in blocked for your account"), "alert", "warn"),
-    "mfa_enrolled": (N_("You set up two-step verification"), "shield", "acct"),
+    "mfa_enrolled": (N_("You set up two-step verification"), "shield", "account"),
     "mfa_disabled": (N_("You turned off two-step verification"), "shield", "warn"),
     "mfa_recovery_used": (N_("You signed in with a recovery code"), "shield", "warn"),
-    "mfa_recovery_regenerated": (N_("You made new recovery codes"), "shield", "acct"),
-    "passkey_added": (N_("You added a passkey"), "key", "acct"),
-    "passkey_removed": (N_("You removed a passkey"), "key", "acct"),
-    "password_changed": (N_("You changed your password"), "key", "acct"),
+    "mfa_recovery_regenerated": (N_("You made new recovery codes"), "shield", "account"),
+    "passkey_added": (N_("You added a passkey"), "key", "account"),
+    "passkey_removed": (N_("You removed a passkey"), "key", "account"),
+    "password_changed": (N_("You changed your password"), "key", "account"),
     "password_change_failed": (N_("A change of your password failed"), "key", "warn"),
-    "api_token_created": (N_("You created the API token %(name)s"), "key", "acct"),
-    "api_token_rotated": (N_("You renewed the API token %(name)s"), "key", "acct"),
-    "api_token_revoked": (N_("You revoked the API token %(name)s"), "key", "acct"),
-    "app_authorized": (N_("You connected %(name)s"), "monitor", "acct"),
-    "telegram_connected": (N_("You linked Telegram"), "send", "acct"),
-    "telegram_disconnected": (N_("You unlinked Telegram"), "send", "acct"),
-    "profile_updated": (N_("You changed your profile"), "user", "acct"),
+    "api_token_created": (N_("You created the API token %(name)s"), "key", "account"),
+    "api_token_rotated": (N_("You renewed the API token %(name)s"), "key", "account"),
+    "api_token_revoked": (N_("You revoked the API token %(name)s"), "key", "account"),
+    "app_authorized": (N_("You connected %(name)s"), "monitor", "account"),
+    "telegram_connected": (N_("You linked Telegram"), "send", "account"),
+    "telegram_disconnected": (N_("You unlinked Telegram"), "send", "account"),
+    "profile_updated": (N_("You changed your profile"), "user", "account"),
     "role_changed": (N_("Your role changed: %(name)s"), "users", "admin"),
 }
 # Lo de otro sobre su cuenta: «un administrador» (nunca su nombre) o, si lo hizo StorageWeb solo, «automáticamente»
@@ -222,7 +222,7 @@ def entry(row, user_uid: str, places: Places) -> dict:
         return out
     if action in LINKS_OTHERS:
         out["actor_kind"] = "others"
-    template, icon, tone = SENTENCES.get(action, (action, "doc", "acct"))
+    template, icon, tone = SENTENCES.get(action, (action, "doc", "account"))
     names = {}
     if "%(name)s" in template:
         if action in ("api_token_created", "api_token_rotated", "api_token_revoked", "app_authorized"):
@@ -281,7 +281,7 @@ def explanation(entry_: dict) -> str:
 
 
 def hidden(entry_: dict, cfg: dict) -> bool:
-    """Si la entrada toca algo oculto para todos (``storage.hidden``): no se enseña."""
+    """Si la entrada toca algo oculto para todos (``storage.hidden_patterns``): no se enseña."""
     from . import storage  # noqa: PLC0415
     return bool(entry_["rel"]) and storage.is_hidden(cfg, entry_["rel"])
 

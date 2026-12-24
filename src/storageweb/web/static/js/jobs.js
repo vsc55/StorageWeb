@@ -33,7 +33,7 @@
     "delete": "Deleting %(num)s items", "move": "Moving %(num)s items", "copy": "Copying %(num)s items",
     "restore": "Restoring %(num)s items", "purge": "Deleting %(num)s items for good",
     "empty": "Emptying the trash (%(num)s items)", "orphan_delete": "Deleting a folder nobody uses",
-    "search_index_clear": "Emptying the search index",
+    "finder_index_clear": "Emptying the search index",
     "dedupe": "Removing %(num)s duplicate copies",
   };
   var FINISHED = {
@@ -41,7 +41,7 @@
     "copy": "%(done)s of %(total)s copied.", "restore": "%(done)s of %(total)s restored.",
     "purge": "%(done)s of %(total)s deleted for good.", "empty": "%(done)s of %(total)s deleted for good.",
     "orphan_delete": "%(done)s of %(total)s deleted for good.",
-    "search_index_clear": "%(done)s of %(total)s entries removed from the index.",
+    "finder_index_clear": "%(done)s of %(total)s entries removed from the index.",
     "dedupe": "%(done)s of %(total)s copies sent to the trash.",
   };
   var KIND_ICONS = { fixed: "wrench", warn: "alert", bad: "alert" };
@@ -119,7 +119,7 @@
     if (!box) {
       box = SW.el("div", "job-dock");
       box.setAttribute("role", "region");
-      box.setAttribute("aria-label", t("Background tasks"));
+      box.setAttribute("aria-label", t("Background jobs"));
       box.setAttribute("aria-live", "polite");
       document.body.appendChild(box);
     }
@@ -159,7 +159,6 @@
     var run = running(job);
     var o = run ? null : outcome(job);
     card.el.className = "job-card is-" + (run ? "running" : o.tone);
-    card.el.dataset.job = job.id;
     card.el.hidden = !!(modal && modal.id === job.id);        // con su ventana abierta, la línea sobra
     p.state.textContent = "";
     p.state.appendChild(SW.icon(run ? "sync" : (o.tone === "ok" ? "check-circle" : "alert"), "icon-sm" + (run ? " is-spinning" : "")));
@@ -179,23 +178,23 @@
     closeModal();
     var el = SW.el("dialog", "sw-modal job-modal");
     el.setAttribute("aria-labelledby", "job-modal-title");
-    var top = SW.el("div", "jm-top");
-    var head = SW.el("div", "jm-head");
-    var title = SW.el("h2", "jm-title");
+    var top = SW.el("div", "job-top");
+    var head = SW.el("div", "job-head");
+    var title = SW.el("h2", "job-title");
     title.id = "job-modal-title";
-    var pct = SW.el("span", "jm-pct");
+    var pct = SW.el("span", "job-pct");
     head.appendChild(title);
     head.appendChild(pct);
-    var where = SW.el("p", "jm-where muted small");
+    var where = SW.el("p", "job-where muted small");
     var bar = SW.el("div", "job-bar");
     var fill = SW.el("span");
     bar.appendChild(fill);
-    var steps = SW.el("ul", "jm-steps");
+    var steps = SW.el("ul", "job-steps");
     // Los pasos de una tarea que los dice de antemano: la lista de comprobación común (la de registrar en Entra ID)
-    var checks = SW.el("ul", "check-list jm-checks");
+    var checks = SW.el("ul", "check-list job-checks");
     checks.hidden = true;
-    var banner = SW.el("div", "jm-banner");
-    var bannerIcon = SW.el("span", "jm-banner-icon");
+    var banner = SW.el("div", "job-banner");
+    var bannerIcon = SW.el("span", "job-banner-icon");
     var bannerText = SW.el("div");
     var headline = SW.el("strong");
     var detail = SW.el("span", "small");
@@ -203,11 +202,11 @@
     bannerText.appendChild(detail);
     banner.appendChild(bannerIcon);
     banner.appendChild(bannerText);
-    var report = SW.el("div", "jm-report");
+    var report = SW.el("div", "job-report");
     [head, where, bar, steps, checks, banner, report].forEach(function (n) { top.appendChild(n); });
-    var foot = SW.el("div", "jm-foot");
-    var time = SW.el("span", "jm-time muted small");
-    var actions = SW.el("div", "jm-actions");
+    var foot = SW.el("div", "job-foot");
+    var time = SW.el("span", "job-time muted small");
+    var actions = SW.el("div", "job-actions");
     var stop = SW.el("button", "btn btn-ghost", t("Cancel"));
     var background = SW.el("button", "btn btn-primary", t("Keep working in the background"));
     var close = SW.el("button", "btn btn-primary", t("Close"));
@@ -294,7 +293,7 @@
       p.detail.textContent = o.detail;
       p.detail.hidden = !o.detail;
       if (o.figures.length) {
-        var dl = SW.el("dl", "jm-figures");
+        var dl = SW.el("dl", "job-figures");
         o.figures.forEach(function (f) {
           var zero = f.value ? "" : " is-zero";
           var dt = SW.el("dt", "is-" + f.kind + zero);
@@ -312,7 +311,7 @@
         p.report.appendChild(dl);
       }
       if (o.info.length) {                          // las de solo información, una por fila
-        var facts = SW.el("dl", "jm-figures jm-info");
+        var facts = SW.el("dl", "job-figures job-info");
         o.info.forEach(function (f) {
           facts.appendChild(SW.el("dt", "", f.label));
           var dd = SW.el("dd", "");
@@ -326,7 +325,7 @@
         p.report.appendChild(facts);
       }
       if (o.tasks.length) {                         // varias tareas: una línea cada una con su titular
-        var list = SW.el("dl", "jm-figures jm-tasks");
+        var list = SW.el("dl", "job-figures job-tasks");
         o.tasks.forEach(function (one) {
           var dt = SW.el("dt", "is-" + one.tone);
           dt.appendChild(SW.icon(one.tone === "ok" ? "check-circle" : "alert", "icon-sm"));
@@ -341,11 +340,11 @@
         });
         p.report.appendChild(list);
       }
-      o.notes.forEach(function (n) { p.report.appendChild(SW.el("p", "jm-note", n)); });
+      o.notes.forEach(function (n) { p.report.appendChild(SW.el("p", "job-note", n)); });
       // «Ver el detalle en…»: no si ya se está en esa página (p. ej. «Actualizar ahora» en Sistema → Buscador); sí
       // desde Mantenimiento, de donde se lanzan todas
       if (o.details && !hereAlready(o.details.url)) {
-        var more = SW.el("a", "jm-details", t("See the detail in %(page)s", { page: o.details.label }) + " →");
+        var more = SW.el("a", "job-details", t("See the detail in %(page)s", { page: o.details.label }) + " →");
         more.href = o.details.url;
         p.report.appendChild(more);
       }

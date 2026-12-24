@@ -21,7 +21,7 @@ class UploadRefused(FilesError):
 
 def receive(cfg: dict, root: dict, rel: str, filename: str, save, max_bytes: int = 0) -> tuple[str, int]:
     """Guarda en la carpeta ``rel`` de ``root`` un archivo subido en un formulario (el explorador, el buzón de un
-    enlace): ``save(ruta)`` lo escribe en un temporal local; se comprueban el nombre (``storage.hidden``), el tamaño
+    enlace): ``save(ruta)`` lo escribe en un temporal local; se comprueban el nombre (``storage.hidden_patterns``), el tamaño
     (``max_bytes``, 0 = sin límite) y la cuota, y se guarda **sin sobrescribir** (``nombre (1).ext``). Devuelve
     ``(ruta final, tamaño)``; :class:`UploadRefused` si no se guarda (el temporal se borra siempre). Quien llama
     apunta lo guardado (``quota.record``, auditoría)."""

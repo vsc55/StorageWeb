@@ -31,10 +31,10 @@ def find(locations: list[dict], uid: str) -> dict | None:
     return named.find(locations, uid, "uid")
 
 
-def schema(kind: str) -> LocationSchema:
-    found = location_types.get(kind)
+def schema(type_key: str) -> LocationSchema:
+    found = location_types.get(type_key)
     if found is None:
-        raise LocationError(_("Unknown storage type: %(type)s", type=kind))
+        raise LocationError(_("Unknown storage type: %(type)s", type=type_key))
     return found
 
 
@@ -57,7 +57,7 @@ def type_cards() -> list[dict]:
                      s.space, (_("does not tell its space"), False)),
                  {"yes": (_("fingerprint when listing"), True), "sometimes": (_("fingerprint (sometimes)"), True)}.get(
                      s.own_hash, (_("no fingerprint"), False)),
-                 (_("moving is copying"), False) if getattr(backends.TYPES.get(s.kind), "slow_move", False)
+                 (_("moving is copying"), False) if getattr(backends.TYPES.get(s.type), "slow_move", False)
                  else (_("fast moves"), True)]
         needs = [str(o.label) for o in s.options if o.required and o.section == "place"]
         credentials = [str(o.label) for o in s.options if o.section == "credentials"]
@@ -75,19 +75,19 @@ def type_cards() -> list[dict]:
     return out
 
 
-def blank(kind: str) -> dict:
+def blank(type_key: str) -> dict:
     """Una ubicación nueva de ese tipo: sus opciones y las comunes (cuota, aviso de poco espacio)."""
     from .space import LOW_DEFAULT  # noqa: PLC0415
-    return {**schema(kind).blank(), "description": "", "quota_exempt": False, "search": "names",
+    return {**schema(type_key).blank(), "description": "", "quota_exempt": False, "search_mode": "names",
             "low_space_percent": LOW_DEFAULT, "credential": ""}
 
 
-def credential_options(kind: str) -> tuple[str, ...]:
+def credential_options(type_key: str) -> tuple[str, ...]:
     """Las opciones de un tipo que puede poner una credencial guardada (usuario, contraseña, claves): las de los
     tipos de credencial que acepta."""
     from ...settings import credentials  # noqa: PLC0415
     names: list[str] = []
-    for key in schema(kind).credential_kinds:
+    for key in schema(type_key).credential_kinds:
         names += [n for n in credentials.kind(key).names if n not in names]
     return tuple(names)
 
@@ -113,25 +113,25 @@ def from_form(form: dict, original: dict | None) -> dict:
     """La ubicación del formulario (sin validar: lo hace el cargador). Un secreto vacío conserva el anterior, salvo
     que haya cambiado a dónde se conecta (:data:`DESTINATION_KINDS`): entonces :class:`LocationError` pide que se
     vuelva a escribir. El guardado no se borra: sigue ahí hasta que se guarde otro."""
-    kind = original["type"] if original else str(form.get("type", ""))
-    loc = blank(kind)
+    type_key = original["type"] if original else str(form.get("type", ""))
+    loc = blank(type_key)
     # Su uid: el de siempre, o uno nuevo y aleatorio (nunca se reusa: una ubicación nueva no hereda nada de otra)
     loc["uid"] = original["uid"] if original else str(uuid.uuid4())
     loc["label"] = str(form.get("label", "")).strip()
     loc["description"] = " ".join(str(form.get("description", "")).split())      # un párrafo (la ventana: un cuadro)
     loc["quota_exempt"] = form.get("quota_exempt") == "on"
-    loc["search"] = str(form.get("search") or "names")
+    loc["search_mode"] = str(form.get("search_mode") or "names")
     # El aviso de poco espacio (solo en los tipos que lo dicen; vacío o sin el campo = el de antes o el de serie); lo
     # que no sea un número lo rechaza el cargador
     low = str(form.get("low_space_percent", "")).strip()
-    loc["low_space_percent"] = (int(low) if low.isdigit() else low) if low else         (original or {}).get("low_space_percent", blank(kind)["low_space_percent"])
-    loc["windows_server"] = schema(kind).windows_option and form.get("windows_server") == "on"
+    loc["low_space_percent"] = (int(low) if low.isdigit() else low) if low else         (original or {}).get("low_space_percent", blank(type_key)["low_space_percent"])
+    loc["windows_server"] = schema(type_key).windows_option and form.get("windows_server") == "on"
     # Con qué entra: una credencial guardada (su uid; sus campos los pone ella) o lo escrito aquí
     saved = form.get("credential_mode") == "saved" and str(form.get("credential") or "").strip()
     loc["credential"] = str(form.get("credential")).strip().lower() if saved else ""
-    from_credential = credential_options(kind) if saved else ()
+    from_credential = credential_options(type_key) if saved else ()
     kept = []                                   # los secretos que venían en blanco: se reusa el guardado
-    for option in schema(kind).options:
+    for option in schema(type_key).options:
         if option.name in from_credential:
             loc[option.name] = option.empty
             continue
@@ -143,16 +143,16 @@ def from_form(form: dict, original: dict | None) -> dict:
             loc[option.name] = original.get(option.name, "")
             if loc[option.name]:
                 kept.append(option)
-    _check_kept_secrets(kind, loc, original, kept)
+    _check_kept_secrets(type_key, loc, original, kept)
     return loc
 
 
-def _check_kept_secrets(kind: str, loc: dict, original: dict | None, kept: list) -> None:
+def _check_kept_secrets(type_key: str, loc: dict, original: dict | None, kept: list) -> None:
     """Un secreto que se reusa (``kept``: vacío en el formulario, no uno escrito otra vez) solo va al mismo destino
     que antes."""
     if not original or not kept:
         return
-    moved = [o for o in schema(kind).options if o.kind in DESTINATION_KINDS and not o.secret
+    moved = [o for o in schema(type_key).options if o.kind in DESTINATION_KINDS and not o.secret
              and _same_form(loc.get(o.name)) != _same_form(original.get(o.name))]
     if moved and kept:
         error = LocationError(_(
@@ -190,13 +190,13 @@ def uses(cfg: dict, uid: str) -> list[dict]:
     return found
 
 
-def users_of(cfg: dict, uid: str) -> list[str]:
+def use_labels(cfg: dict, uid: str) -> list[str]:
     """Qué la usa: etiquetas de las carpetas compartidas y «Carpetas personales»."""
     return [u["label"] for u in uses(cfg, uid)]
 
 
 def remove(cfg: dict, uid: str) -> list[dict]:
-    used = users_of(cfg, uid)
+    used = use_labels(cfg, uid)
     if used:
         raise LocationError(_("It is in use by: %(names)s. Move those folders to another location first.",
                               names=", ".join(used)))
@@ -215,11 +215,11 @@ def address_of_form(form: dict) -> str:
     """La dirección como queda con lo escrito en el formulario (la pestaña Conexión, mientras se escribe): sin
     secretos, sin validar y sin conectarse; vacía si el tipo no existe o no se puede componer todavía."""
     try:
-        kind = schema(str(form.get("type", "")))
+        type_schema = schema(str(form.get("type", "")))
     except LocationError:
         return ""
-    loc = blank(kind.kind)
-    for option in kind.options:
+    loc = blank(type_schema.type)
+    for option in type_schema.options:
         if option.secret:
             continue
         value = str(form.get(option.name, "")).strip()
@@ -250,7 +250,7 @@ def local_exists(location_uid: str, path: str) -> bool | None:
     return bool(path) and Path(path).exists()
 
 
-TESTS_KEY = "location_tests"        # en maintenance_state: la última prueba de cada ubicación
+TESTS_KEY = "location_tests"        # en state:maintenance: la última prueba de cada ubicación
 
 
 def test(cfg: dict, loc: dict, draft: bool = False) -> dict:
@@ -327,7 +327,7 @@ def note_tests(conn, found: dict[str, dict]) -> None:
 
 
 def last_tests(maint_state: dict) -> dict[str, dict]:
-    """La última prueba de cada ubicación, de lo que guarda ``maintenance_state``."""
+    """La última prueba de cada ubicación, de lo que guarda ``state:maintenance``."""
     return maint_state.get(TESTS_KEY) or {}
 
 
@@ -343,7 +343,7 @@ def _test_alerts(ctx: alerts.Context) -> list[dict]:
         mode = modes.of(ctx.cfg, loc["uid"])
         if not found or found.get("ok") or (mode and mode.get("mode") == modes.MAINTENANCE):
             continue
-        out.append(alerts.alert("warn", f"location_failing_{loc['uid']}",
+        out.append(alerts.alert("warn", f"location_failing:{loc['uid']}",
                                 _("«%(label)s» does not connect", label=loc.get("label") or loc["uid"]),
                                 str(found.get("error") or ""), "locations", _("Open the location"),
                                 f"loc-{loc['uid']}"))

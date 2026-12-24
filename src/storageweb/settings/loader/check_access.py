@@ -23,7 +23,7 @@ def _permissions(cfg) -> None:
 def _trash(cfg) -> None:
     """La papelera."""
     trash = cfg["trash"]
-    for key in ("enabled", "home_enabled", "counts_quota", "replaced_folders"):
+    for key in ("enabled", "home_enabled", "counts_quota", "keep_replaced_folders"):
         trash[key] = bool(trash.get(key, DEFAULTS["trash"][key]))
     trash["keep_days"] = _int_range(trash.get("keep_days", 30), 0, 3650, "trash.keep_days")
     trash["max_percent"] = _int_range(trash.get("max_percent", 0), 0, 100, "trash.max_percent")

@@ -2,7 +2,7 @@
 
 ![Seguridad → Estado de la seguridad: las cifras clave y la lista de comprobación](../../img/admin/estado-seguridad.webp)
 
-*Seguridad → Estado de la seguridad* es el tablero de la seguridad, de solo lectura. La página **se pone al día sola** (cada `storage.live_seconds` mientras está a la vista) con cada suceso de nivel aviso o superior, los ajustes que se guardan, los tokens que se crean o revocan, los cambios de la verificación en dos pasos, los bloqueos y un resultado nuevo de vulnerabilidades; si estás a medias de algo (escribiendo, con una ventana abierta o cambios sin guardar), avisa con *Actualizar* en vez de cambiarla.
+*Seguridad → Estado de la seguridad* es el tablero de la seguridad, de solo lectura. La página **se pone al día sola** (cada `storage.live_seconds` mientras está a la vista) con cada suceso de nivel advertencia o superior, los ajustes que se guardan, los tokens que se crean o revocan, los cambios de la verificación en dos pasos, los bloqueos y un resultado nuevo de vulnerabilidades; si estás a medias de algo (escribiendo, con una ventana abierta o cambios sin guardar), avisa con *Actualizar* en vez de cambiarla.
 
 
 - **La barra de arriba** dice cómo está todo de un vistazo: en rojo si hay algo **a corregir**, en naranja si hay algo
@@ -18,7 +18,7 @@
   los usuarios, las reglas de las contraseñas, la protección contra quien prueba contraseñas, los tokens de API (sin
   caducidad o sin usar), la unidad de red (si admite la contraseña de la cuenta), las copias (automáticas, recientes y
   fuera del servidor), la auditoría (si sale a un SIEM), la clave de los secretos y las vulnerabilidades de las
-  bibliotecas. Van **por grupos**: *A corregir* y *A revisar* abiertos; *Para tu información* (lo que depende de la
+  bibliotecas. Van **por grupos**: *A corregir* y *Por revisar* abiertos; *Para tu información* (lo que depende de la
   organización, como tener un SIEM) y *Bien*, plegados (se abren con un clic). Cada punto dice por qué y lleva a la
   página donde se cambia.
 - **Últimos sucesos de seguridad**, al lado: lo último de la auditoría con nivel *warning* o más grave (contraseñas y

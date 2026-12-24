@@ -75,11 +75,11 @@ def index():
             webdav=security["webdav_enabled"] and (security["api_tokens_enabled"] or security["webdav_passwords_enabled"]),
             tokens_enabled=security["api_tokens_enabled"])
     # Lo nuevo: el historial de búsquedas (el desplegable de la caja y su pieza), las subidas a medias, ordenar el
-    # espacio, las compartidas nuevas (su pieza y «Nueva» en «Carpetas compartidas») y lo que está en revisión
+    # espacio, las compartidas nuevas (su pieza y «Nueva» en «Carpetas compartidas») y lo que está por revisar
     data["searches"] = history_view(finder.history.entries(user))
     data["uploads"] = home.pending_uploads(conn, cfg, user)
     if "tidy" in available:
-        data["tidy"] = home.tidy(conn, cfg, user, in_trash=in_home)
+        data["tidy"] = home.space_hints(conn, cfg, user, in_trash=in_home)
         if data["tidy"] and data["tidy"]["ready"]:
             roots = storage.available_roots(user, cfg)
             data["tidy"]["old_url"] = url_for("files.search", q=finder.join(

@@ -7,11 +7,11 @@
 <div class="files-hidden">
   <div class="stack">
     <section class="card stack" aria-labelledby="f-hidden-title">
-      <label class="{{ err_class('storage.hidden') }}"><span class="label-row"><span class="card-title" id="f-hidden-title">{{ _("Hidden for everyone") }}</span> {{ origin('storage.hidden') }}</span>
-        <textarea{{ lock('storage.hidden') }} name="hidden" id="files-hidden" rows="5" class="mono" data-list="pattern" spellcheck="false" placeholder="{{ _('Type a pattern (Thumbs.db, *.tmp, .git/…), Enter to add') }}">{{ st.hidden|join('\n') }}</textarea>
+      <label class="{{ err_class('storage.hidden_patterns') }}"><span class="label-row"><span class="card-title" id="f-hidden-title">{{ _("Hidden for everyone") }}</span> {{ origin('storage.hidden_patterns') }}</span>
+        <textarea{{ lock('storage.hidden_patterns') }} name="hidden_patterns" id="files-hidden" rows="5" class="mono" data-list="pattern" spellcheck="false" placeholder="{{ _('Type a pattern (Thumbs.db, *.tmp, .git/…), Enter to add') }}">{{ st.hidden_patterns|join('\n') }}</textarea>
         <small class="muted">{{ _("They are not listed and cannot be opened or created (web, WebDAV and API); the files stay on disk. Upper and lower case are the same, on every system.") }}</small>
-        {{ field_error('storage.hidden') }}</label>
-      {%- if not is_locked('storage.hidden') %}
+        {{ field_error('storage.hidden_patterns') }}</label>
+      {%- if not is_locked('storage.hidden_patterns') %}
       <div class="suggest-box" data-files-suggest>
         <span class="muted small">{{ _("Add with one click") }}</span>
         <div class="suggest-list">

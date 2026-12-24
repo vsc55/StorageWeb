@@ -225,10 +225,10 @@ WINDOWS_TRICKS = ["secreto.md.", "secreto.md ", "secreto.md...", "secreto.md::$D
 
 
 def test_windows_name_tricks(make_app, home):
-    """En el disco de un servidor Windows (y siempre en SMB) no valen: ni se saltan storage.hidden ni cuelgan."""
+    """En el disco de un servidor Windows (y siempre en SMB) no valen: ni se saltan storage.hidden_patterns ni cuelgan."""
     import threading
 
-    app = make_app({"storage": {"hidden": ["secreto.md", "*.key"]}, "permissions": {"user": {"edit": True}}})
+    app = make_app({"storage": {"hidden_patterns": ["secreto.md", "*.key"]}, "permissions": {"user": {"edit": True}}})
     client, _ = signed_in(app, "ana", csrf_url=None)
     home.mkdir(parents=True, exist_ok=True)
     (home / "secreto.md").write_bytes(SECRET)
@@ -266,7 +266,7 @@ def test_windows_rule_everywhere(monkeypatch, tmp_path):
     assert resolve_inside(tmp_path, "a.txt") == (tmp_path / "a.txt").resolve()
     smb = backends.TYPES["smb"]
     with pytest.raises(PathError):
-        smb._unc(type("B", (), {"base": "", "server": "nas", "share": "datos"})(), "a.txt::$DATA")   # noqa: SLF001
+        smb._unc(type("B", (), {"base": "", "host":"nas", "share": "datos"})(), "a.txt::$DATA")   # noqa: SLF001
 
 
 @pytest.mark.parametrize("kind", ["sftp", "ftp", "webdav"])

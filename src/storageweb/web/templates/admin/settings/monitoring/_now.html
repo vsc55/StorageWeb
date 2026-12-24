@@ -64,8 +64,8 @@
           <span class="muted small">{{ _("Last backup") }}</span><strong>{% if g.value %}{{ _("%(time)s ago", time=g.value|ago_short) }}{% else %}—{% endif %}</strong>
           <span class="muted small">{{ ngettext("%(num)s kept", "%(num)s kept", g.kept) }}</span>
           {%- elif g.key == 'alerts' %}
-          <span class="muted small">{{ _("Alerts of the Overview") }}</span><strong>{% if g.bad_count %}{{ ngettext("%(num)s severe", "%(num)s severe", g.bad_count) }}{% elif g.warn_count %}{{ ngettext("%(num)s warning", "%(num)s warnings", g.warn_count) }}{% else %}{{ _("None") }}{% endif %}</strong>
-          <span class="muted small">{% if g.bad_count and g.warn_count %}{{ ngettext("and %(num)s warning", "and %(num)s warnings", g.warn_count) }}{% else %}{{ _("now") }}{% endif %}</span>
+          <span class="muted small">{{ _("Alerts of the Overview") }}</span><strong>{% if g.bad_count %}{{ ngettext("%(num)s severe", "%(num)s severe", g.bad_count) }}{% elif g.warn_count %}{{ ngettext("%(num)s alert", "%(num)s alerts", g.warn_count) }}{% else %}{{ _("None") }}{% endif %}</strong>
+          <span class="muted small">{% if g.bad_count and g.warn_count %}{{ ngettext("and %(num)s alert", "and %(num)s alerts", g.warn_count) }}{% else %}{{ _("now") }}{% endif %}</span>
           {%- else %}
           <span class="muted small">{{ _("Blocked addresses") }}</span><strong>{{ g.value|number }}</strong>
           <span class="muted small">{{ _("in force") }}</span>

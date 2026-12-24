@@ -11,15 +11,15 @@ from .registry import CANCELLED, DONE, STOPPED, Job, JobError, _account, create
 def create_index_clear(user, total: int) -> Job:
     """Reserva vaciar el índice de búsqueda (Sistema → Buscador): ``total`` = las filas que tiene. 409 si la tarea que
     lo rellena (o otro vaciado) está en marcha."""
-    if maintenance.is_running("search_index"):
+    if maintenance.is_running("finder_index"):
         raise JobError(_("The index is being updated right now: wait for it to finish to empty it."), 409)
-    return create(user, "search_index_clear", ["*"], _("Search index"), total=max(int(total), 1))
+    return create(user, "finder_index_clear", ["*"], _("Search index"), total=max(int(total), 1))
 
 
 def _index_clear(conn, job: Job, ip: str | None) -> None:
     """Vaciar el índice por tandas, con lo que lleva en la barra; «Cancelar» lo deja a medio vaciar. Solo un
     administrador (se mira otra vez al empezar). Una entrada de auditoría con cuántas filas quitó."""
-    from ..finder import index as search_index  # noqa: PLC0415 (finder importa core)
+    from ..finder import index as finder_index  # noqa: PLC0415 (finder importa core)
     user = _account(conn, job)
     if user is None or not user["enabled"] or not is_admin(user):
         job.state, job.reason = STOPPED, _("You are no longer allowed to do this here.")
@@ -29,9 +29,9 @@ def _index_clear(conn, job: Job, ip: str | None) -> None:
         job.done, job.total = done, max(total, 1)
 
     try:
-        gone = search_index.clear(conn, progress, stopped=lambda: job.cancel)
-    except search_index.IndexBusy:
+        gone = finder_index.clear(conn, progress, stopped=lambda: job.cancel)
+    except finder_index.IndexBusy:
         job.state, job.reason = STOPPED, _("The index is being updated right now: wait for it to finish to empty it.")
         return
     job.state = CANCELLED if job.cancel else DONE
-    audit.log(conn, "search_index_cleared", None, username=user["username"], ip=ip, detail=str(gone))
+    audit.log(conn, "finder_index_cleared", None, username=user["username"], ip=ip, detail=str(gone))

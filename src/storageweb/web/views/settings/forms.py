@@ -26,7 +26,7 @@ PAGES = ("general", "appearance", "homes", "quotas", "security_status", "vulnera
             "blocking",
             "apps", "vscode",
             "sessions", "network",
-            "links", "files", "search", "trash", "preview", "audit", "backups", "maintenance", "monitoring",
+            "links", "files", "finder", "trash", "preview", "audit", "backups", "maintenance", "monitoring",
             "notifications", "about")
 PAGE_LABELS = {name: nav.PAGES[name].label for name in PAGES}
 PAGE_DESCRIPTIONS = {
@@ -42,12 +42,12 @@ PAGE_DESCRIPTIONS = {
                   "files. Who can create them is the permission «Share with links» of the role."),
     "files": _l("How the server treats files: the largest one, what does not exist for anyone, unfinished uploads "
                 "and keeping open pages up to date."),
-    "search": _l("How the Search page searches: at the moment, walking the folders, or in an index of the database "
+    "finder": _l("How the Search page searches: at the moment, walking the folders, or in an index of the database "
                  "(much faster); its limits, what is read inside the files and the state of the index."),
     "audit": _l("Who did what and when: the log, a summary of what happens, how long it is kept and sending it to a "
                 "SIEM."),
     "monitoring": _l("Metrics for Prometheus: what is published, who reads them and how to connect it."),
-    "notifications": _l("Notices by email, Microsoft Teams, Telegram or a webhook when something needs attention, "
+    "notifications": _l("Notifications by email, Microsoft Teams, Telegram or a webhook when something needs attention, "
                         "and the personal ones each person gets by email or Telegram about their own things."),
     "auth": _l("How users sign in. Several methods can be enabled at the same time."),
     "blocking": _l("Who tries to get in by force: what happened in the last hours, the blocked addresses, the ones "
@@ -322,9 +322,9 @@ def _render(page_key: str, cfg: dict, status: int = 200, error: ConfigError | No
     if page_key == "files":
         from .files import context as files_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(files_context(cfg))
-    if page_key == "search":
-        from .search import context as search_context  # noqa: PLC0415 (importa este paquete)
-        ctx.update(search_context(cfg))
+    if page_key == "finder":
+        from .finder import context as finder_context  # noqa: PLC0415 (importa este paquete)
+        ctx.update(finder_context(cfg))
     if page_key == "integrity":
         from .integrity import context as integrity_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(integrity_context(cfg))

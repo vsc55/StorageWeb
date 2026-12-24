@@ -50,4 +50,4 @@ def search_about():
                            compute_url=url_for("files.search_about") if (fingerprint is None and can_read
                                                                          and finder_dups.available(cfg)) else "",
                             rel=rel, remote=bool(r.get("location_uid")),
-                           follows_id=bool(r["backend"].kind in ("local", "smb")))
+                           follows_id=bool(r["backend"].type in ("local", "smb")))

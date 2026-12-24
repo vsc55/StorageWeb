@@ -143,7 +143,7 @@
       <a class="rail-item{% if on_overview %} is-current{% endif %}" href="{{ url_for('admin.index') }}"
          {% if on_overview %}aria-current="page"{% endif %}>
         <svg class="icon" aria-hidden="true"><use href="#i-gauge"></use></svg><span class="rail-label">{{ _("Overview") }}</span>
-        {% if admin_alert_count %}<span class="rail-badge" title="{{ ngettext('%(num)s notice', '%(num)s notices', admin_alert_count) }}">{{ admin_alert_count }}</span>{% endif %}
+        {% if admin_alert_count %}<span class="rail-badge" title="{{ ngettext('%(num)s notification', '%(num)s notifications', admin_alert_count) }}">{{ admin_alert_count }}</span>{% endif %}
       </a>
       {% for zone in nav_zones %}
       {% set on_zone = nav_zone and nav_zone.key == zone.key %}

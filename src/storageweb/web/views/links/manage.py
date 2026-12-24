@@ -36,7 +36,7 @@ def create():
     try:                                   # en cuarentena (Integridad): ni compartirlo (el enlace no serviría)
         integrity.refuse(get_db(), cfg, g.user, root, request.form.get("path", ""), is_dir=True, attempt="share via=web",
                          ip=client_ip())
-    except integrity.Blocked as exc:
+    except integrity.QuarantinedError as exc:
         return jsonify(error=exc.message), 423
     days = request.form.get("days", "")
     limit = request.form.get("max_downloads", "").strip()

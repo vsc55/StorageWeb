@@ -2,9 +2,9 @@
    General y Limpieza (quién la ve, las tareas: una fila con lo suyo a la izquierda y su marca o su botón a la derecha) y
    la barra de cada carpeta. Las cifras, el gráfico, las barras y la cronología son las de los Ahora de Seguridad
    (22-seguridad.css); las tarjetas lado a lado y el recuadro de lo que ha supuesto, piezas comunes (02-piezas.css) */
-.bin-list { list-style: none; margin: 0; padding: 0; }
-.bin-list > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center;
+.trash-list { list-style: none; margin: 0; padding: 0; }
+.trash-list > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center;
   padding: 10px 0; border-top: 1px solid var(--line-soft); font-size: 13.5px; }
-.bin-list > li:first-child { border-top: 0; padding-top: 0; }
-.bin-list > li > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.bin-meter { display: block; width: 120px; margin-bottom: 4px; }
+.trash-list > li:first-child { border-top: 0; padding-top: 0; }
+.trash-list > li > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.trash-usage-meter { display: block; width: 120px; margin-bottom: 4px; }

@@ -20,7 +20,7 @@ V1 = "/api/v1"
 @pytest.fixture
 def setup(make_app, tmp_path):
     app = make_app({"permissions": {"user": {"upload": True, "download": True, "mkdir": True, "rename": True,
-                                             "delete": True, "trash": True}},
+                                             "delete": True, "view_trash": True}},
                     # los tokens de administración, APAGADOS: los read/write del admin no deberían administrar
                     "security": {"admin_tokens_enabled": False, "admin_token_networks": ["10.9.9.0/24"]}})
     add_user(app, "ana")

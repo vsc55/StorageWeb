@@ -184,7 +184,7 @@ td.mono > .audit-filter-link:hover { text-decoration: underline dotted; text-und
 /* Ajustes → Niveles: cada fila, su nombre | los botones | la barra de lo que abarca; debajo, la leyenda con los ejemplos
    alineada con los botones. Lo que no se guarda, tachado (no se elige con el ratón: con el teclado da igual, no se ve) */
 .level-rows { display: flex; flex-direction: column; }
-.level-row { display: grid; grid-template-columns: 220px auto minmax(120px, 1fr); align-items: center; gap: 10px 18px;
+.level-row { display: grid; grid-template-columns: 220px auto minmax(80px, 1fr); align-items: center; gap: 10px 18px;
   padding: 12px 0; border-top: 1px solid var(--line-soft); }
 .level-row:first-child { border-top: 0; padding-top: 0; }
 .level-row-label { display: flex; flex-direction: column; gap: 2px; }

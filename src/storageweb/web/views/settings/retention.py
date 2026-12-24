@@ -42,11 +42,11 @@ GROUPS = (
          _l("The open ones are never deleted. 0 = never."), 0, 36500),
     )),
     (_l("Finder"), _l("Finder"), _l("The searches of each person and what the index recognises"), "search", (
-        ("search.max_history", "search_max_history", _l("Searches remembered per person"),
+        ("finder.max_history", "finder_max_history", _l("Searches remembered per person"),
          _l("The history of each person (Search → History), without the pinned ones. From 1 to 500."), 1, 500),
-        ("search.moves_keep_days", "search_moves_keep_days", _l("Moves remembered (days)"),
+        ("finder.moves_keep_days", "finder_moves_keep_days", _l("Moves remembered (days)"),
          _l("The history of a moved or renamed file. 0 = forever."), 0, 36500),
-        ("search.gone_keep_hours", "search_gone_keep_hours", _l("What disappeared, kept (hours)"),
+        ("finder.gone_keep_hours", "finder_gone_keep_hours", _l("What disappeared, kept (hours)"),
          _l("If it shows up elsewhere in this time, it is a move or a rename and keeps its history. From 1 to 720."),
          1, 720),
     )),
@@ -87,11 +87,11 @@ GROUPS = (
 PATHS = tuple(field for *_group, fields in GROUPS for field, *_rest in fields)
 
 # Los que no van por días: su unidad (los demás, días; 0 = siempre)
-UNITS = {"search.max_history": _l("searches"), "maintenance.max_history_runs": _l("runs"),
-         "uploads.keep_unused_hours": _l("hours"), "search.gone_keep_hours": _l("hours"),
+UNITS = {"finder.max_history": _l("searches"), "maintenance.max_history_runs": _l("runs"),
+         "uploads.keep_unused_hours": _l("hours"), "finder.gone_keep_hours": _l("hours"),
          "maintenance.location_max_sizes": _l("measures")}
 # La página de cada tema (nav), para «Ir a su página» en la ficha
-PAGES = {"audit": "audit", "link": "links", "bell": "notifications", "fingerprint": "integrity", "search": "search", "trend": "monitoring",
+PAGES = {"audit": "audit", "link": "links", "bell": "notifications", "fingerprint": "integrity", "search": "finder", "trend": "monitoring",
          "upload": "files", "image": "preview", "shield": "vulnerabilities", "wrench": ""}
 # El icono del aviso de cada límite, por su tono (core/database.retention_facts: ``note``)
 NOTE_ICONS = {"forever": "infinity", "would": "delete", "none": "check"}

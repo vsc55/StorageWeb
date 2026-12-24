@@ -3,32 +3,32 @@
    fila y cada ubicación con lo suyo, lo que cuesta y dónde se cambia (core/finder/page.where_searched) #}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, lock with context %}
 <div class="stack">
-  <div class="search-engine-pick {{ err_class('search.engine') }}" role="radiogroup" aria-labelledby="f-engine-title">
+  <div class="finder-engine-pick {{ err_class('finder.engine') }}" role="radiogroup" aria-labelledby="f-engine-title">
     <span class="sr-only" id="f-engine-title">{{ _("Engine") }}</span>
     {% for e in engines %}
     <label class="choice-card">
-      <input{{ lock('search.engine') }} type="radio" name="search_engine" value="{{ e.value }}" {% if cfg.search.engine == e.value %}checked{% endif %}>
-      <span class="search-engine-text"><b>{{ e.label }}</b><small class="muted">{{ e.hint }}</small>
-        <span class="search-engine-points">
+      <input{{ lock('finder.engine') }} type="radio" name="finder_engine" value="{{ e.value }}" {% if cfg.finder.engine == e.value %}checked{% endif %}>
+      <span class="finder-engine-text"><b>{{ e.label }}</b><small class="muted">{{ e.hint }}</small>
+        <span class="finder-engine-points">
           {%- for g in e.good %}<span class="is-ok"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ g }}</span>{% endfor %}
           {%- for b in e.bad %}<span class="is-warn"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg>{{ b }}</span>{% endfor %}
         </span></span>
     </label>
     {% endfor %}
   </div>
-  <p class="muted small">{{ origin('search.engine') }}{{ _("Both find the same; with an index, what is not indexed yet is searched at the moment.") }}</p>
-  {{ field_error('search.engine') }}
+  <p class="muted small">{{ origin('finder.engine') }}{{ _("Both find the same; with an index, what is not indexed yet is searched at the moment.") }}</p>
+  {{ field_error('finder.engine') }}
   <div class="card form-grid">
-    <label class="check"><input{{ lock('search.index_content') }} type="checkbox" name="search_index_content" {% if cfg.search.index_content %}checked{% endif %}>
-      {{ _("Keep the text inside the files") }} {{ origin('search.index_content') }}
+    <label class="check"><input{{ lock('finder.index_content') }} type="checkbox" name="finder_index_content" {% if cfg.finder.index_content %}checked{% endif %}>
+      {{ _("Keep the text inside the files") }} {{ origin('finder.index_content') }}
       <small class="muted">{{ _("Searching by content is immediate; the database grows (up to 1 MB of text per file).") }}{% if index.stats.text %} {{ _("Now it keeps the one of %(num)s files.", num=index.stats_text.text) }}{% endif %}</small></label>
   </div>
-  <section class="stack" aria-labelledby="search-where-title">
+  <section class="stack" aria-labelledby="finder-where-title">
     <div class="section-title-row">
-      <h3 class="section-title" id="search-where-title">{{ _("What is searched in each place") }}</h3>
+      <h3 class="section-title" id="finder-where-title">{{ _("What is searched in each place") }}</h3>
       <span class="muted small">{{ _("each location says it in its form") }}</span>
     </div>
-    <table class="files" data-table="search-where" data-no-columns>
+    <table class="files" data-table="finder-where" data-no-columns>
       <thead><tr><th>{{ _("Place") }}</th><th>{{ _("What is searched") }}</th><th>{{ _("What it costs") }}</th><th class="actions" data-no-sort><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
       <tbody>
         {% for w in where_searched %}

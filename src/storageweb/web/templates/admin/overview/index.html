@@ -28,7 +28,7 @@
   {% if urgent %}
   <section class="ov-strip ov-strip-{{ 'bad' if urgent|selectattr('tone', 'equalto', 'bad')|list else 'warn' }}" aria-labelledby="alerts-title">
     <svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg>
-    <h2 class="sr-only" id="alerts-title">{{ _("Notices") }}</h2>
+    <h2 class="sr-only" id="alerts-title">{{ _("Alerts") }}</h2>
     <span><strong>{{ ngettext("Needs your attention · %(num)s", "Needs your attention · %(num)s", urgent|length) }}</strong>
       {%- for a in urgent[:3] %} · <a href="{{ a.url }}">{{ a.title }}</a>{% endfor %}{% if urgent|length > 3 %} …{% endif %}</span>
     <a class="ov-strip-more" href="{{ url_for('admin.index', view='pending') }}">{{ _("See them in To do") }} →</a>

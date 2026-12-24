@@ -6,7 +6,7 @@
    Importar «with context». #}
 {% from "_forms.html" import post_button with context %}
 
-{% macro ticon(t, cls='') -%}
+{% macro task_icon(t, cls='') -%}
 <span class="mt-task-icon{% if t.tone == 'off' %} is-off{% endif %}{% if cls %} {{ cls }}{% endif %}" aria-hidden="true"><svg class="icon"><use href="#i-{{ t.icon }}"></use></svg></span>
 {%- endmacro %}
 
@@ -74,7 +74,7 @@
       <td class="col-check">{{ check(t) }}</td>
       <td><div class="mt-view-name">
         <button class="mt-view-toggle" type="button" aria-expanded="false" aria-controls="detail-{{ t.name }}" title="{{ _('See the detail') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg></button>
-        {{ ticon(t) }}<strong>{{ t.label }}</strong></div></td>
+        {{ task_icon(t) }}<strong>{{ t.label }}</strong></div></td>
       <td>{{ tone_pill(t) }}</td>
       <td class="nowrap{% if not t.hours %} muted{% endif %}">{{ t.every }}</td>
       <td class="nowrap"><span title="{{ t.last|datetime if t.last else '' }}">{{ t.last_rel }}</span></td>
@@ -92,7 +92,7 @@
 {%- endmacro %}
 
 {# C · Por tema: grupos con «Ejecutar el grupo» #}
-{% macro view_groups(groups) -%}
+{% macro tasks_groups(groups) -%}
 <div class="mt-view-groups" data-jobs-reload>
   {% for key, label, list in groups %}
   <section class="mt-view-group mt-view-card">
@@ -102,7 +102,7 @@
     {% for t in list %}
     <div class="mt-view-grow" data-task-part="{{ t.name }}" id="mt-task-{{ t.name }}">
       {{ check(t) }}
-      <div class="mt-view-name">{{ ticon(t) }}<div class="mt-view-text"><strong>{{ t.label }}</strong><span class="muted small mt-view-ellipsis">{{ t.hint }}</span></div></div>
+      <div class="mt-view-name">{{ task_icon(t) }}<div class="mt-view-text"><strong>{{ t.label }}</strong><span class="muted small mt-view-ellipsis">{{ t.hint }}</span></div></div>
       <div class="mt-view-state">{{ dot(t) }}<span class="mt-view-ellipsis">{{ t.headline if t.tone != 'off' else _("Off") }}</span></div>
       <div class="small{% if not t.hours %} muted{% endif %}">{{ t.every }}</div>
       <div class="small"><span title="{{ t.last|datetime if t.last else '' }}">{{ t.last_rel }}</span><br><span class="muted">→ {{ t.next_rel }}</span></div>
@@ -121,7 +121,7 @@
     <ol class="mt-view-line">
       {% for t in agenda.next %}
       <li class="tone-{{ t.tone }}" id="mt-task-{{ t.name }}">{{ check(t) }}<span class="mt-view-when">{{ _("now") if t.running else t.next_rel }}</span>
-        <span class="mt-view-name">{{ ticon(t) }}<span class="mt-view-ellipsis">{{ t.label }}</span></span>{{ actions(t) }}</li>
+        <span class="mt-view-name">{{ task_icon(t) }}<span class="mt-view-ellipsis">{{ t.label }}</span></span>{{ actions(t) }}</li>
       {% endfor %}
     </ol></section>
   <section class="mt-view-card mt-view-col"><h4><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("The latest") }}</h4>
@@ -137,17 +137,17 @@
 {%- endmacro %}
 
 {# E · Paneles: la lista y la tarea elegida (?task=) #}
-{% macro view_panels(tasks, chosen, runs) -%}
+{% macro tasks_panels(tasks, chosen, runs) -%}
 <div class="mt-view-panels mt-view-card" data-jobs-reload="whole">
   <nav class="mt-view-plist" aria-label="{{ _('Tasks') }}">
     {% for t in tasks %}
     <div class="mt-view-pitem{% if chosen and t.name == chosen.name %} is-selected{% endif %}" id="mt-task-{{ t.name }}">{{ check(t) }}
-      <a href="{{ url_for('settings.page', page_key='maintenance', view='panels', task=t.name) }}">{{ ticon(t) }}<span class="mt-view-ellipsis">{{ t.label }}</span></a>{{ dot(t) }}</div>
+      <a href="{{ url_for('settings.page', page_key='maintenance', view='panels', task=t.name) }}">{{ task_icon(t) }}<span class="mt-view-ellipsis">{{ t.label }}</span></a>{{ dot(t) }}</div>
     {% endfor %}
   </nav>
   {% if chosen %}{% set t = chosen %}
   <div class="mt-view-pdetail">
-    <div class="mt-view-hero">{{ ticon(t, 'is-big') }}<div><h4>{{ t.label }}</h4><p class="muted small">{{ t.hint }}</p></div>
+    <div class="mt-view-hero">{{ task_icon(t, 'is-big') }}<div><h4>{{ t.label }}</h4><p class="muted small">{{ t.hint }}</p></div>
       <div class="mt-view-heroacts">{{ actions(t, text=True, history=False) }}</div></div>
     <dl class="mt-view-kv">
       <div><dt>{{ _("How often") }}</dt><dd>{{ t.every }} {{ change_link(t) }}</dd></div>
@@ -182,7 +182,7 @@
   {% for t in tasks %}
     <tr data-task-part="{{ t.name }}" id="mt-task-{{ t.name }}">
       <td class="col-check">{{ check(t) }}</td>
-      <td><div class="mt-view-name">{{ ticon(t) }}<div class="mt-view-text"><strong>{{ t.label }}</strong><span class="muted small">{{ t.every }}</span></div></div></td>
+      <td><div class="mt-view-name">{{ task_icon(t) }}<div class="mt-view-text"><strong>{{ t.label }}</strong><span class="muted small">{{ t.every }}</span></div></div></td>
       <td><a class="mt-view-bars mt-task-history" href="{{ url_for('settings.maintenance_history', task=t.name) }}" data-task="{{ t.name }}"
              title="{{ _('History of «%(name)s»', name=t.label) }}">
         {%- for _i in range(12 - t.tones|length) %}<i class="tone-none"></i>{% endfor %}

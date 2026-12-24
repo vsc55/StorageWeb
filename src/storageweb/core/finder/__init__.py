@@ -5,9 +5,9 @@ contenido, también en la papelera, en el momento y sin índice.
   condiciones de la página.
 - :mod:`.content`: el texto de dentro de un archivo (texto, Office, OpenDocument y PDF con ``pypdf``).
 - :mod:`.engine`: recorrer las carpetas y la papelera.
-- :mod:`.index`: el índice en la base de datos (``search.engine = "index"``) y su tarea.
+- :mod:`.index`: el índice en la base de datos (``finder.engine = "index"``) y su tarea.
 - :mod:`.duplicates`: los duplicados (la misma huella en varios sitios), las copias de un archivo y su historia.
-- :mod:`.integrity`: Integridad desde el índice (lo cambiado fuera de StorageWeb, la tarea «Verificar integridad»).
+- :mod:`.integrity`: Integridad desde el índice (lo cambiado fuera de StorageWeb, la tarea «Verificar la integridad»).
 - :mod:`.history`: el historial de búsquedas de cada persona.
 - :mod:`.runs`: las búsquedas en segundo plano de la página (resultados según aparecen, Detener).
 """

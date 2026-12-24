@@ -36,7 +36,8 @@ FORBIDDEN: dict[str, dict[str, str]] = {
                 "share": "share_uid", "path": "field (un ajuste) o rel (un archivo)", "n": "<qué>_count",
                 "way": "access_method", "agent": "user_agent", "last_agent": "last_user_agent", "batch": "job_id",
                 "user": "username o user_id", "disabled_until": "blocked_until", "disabled_note": "blocked_note",
-                "disabled_at": "blocked_at", "disabled_by_id": "blocked_by_id"},
+                "disabled_at": "blocked_at", "disabled_by_id": "blocked_by_id", "fold": "<qué>_fold", "folder": "stored_rel",
+                "head": "head_hash", "ui": "ui_prefs", "telegram_chat": "telegram_chat_id"},
     # Lo que se lee de una dirección o va en su ruta
     "direccion": {**_IDS, "p": "path", "sub": "path", "rel": "path", "root": "address o root_key", "u": "user_uid",
                   "g": "group_uid", "r": "role", "s": "setting", "t": "topic", "w": "watch", "v": "version",
@@ -61,7 +62,10 @@ FORBIDDEN: dict[str, dict[str, str]] = {
     "accion": {**dict.fromkeys(("audit_purge", "audit_purged", "links_purged", "ip_ban_prune"),
                                "<qué>_cleanup (tarea) o <qué>_cleaned (auditoría)"),
                "webdav_checked": "webdav_tested", "telegram_linked": "telegram_connected",
-               "telegram_unlinked": "telegram_disconnected", "mail_app_unlinked": "mail_app_unregistered"},
+               "telegram_unlinked": "telegram_disconnected", "mail_app_unlinked": "mail_app_unregistered",
+               "search_index": "finder_index", "search_index_cleared": "finder_index_cleared",
+               "integrity_mass": "integrity_mass_changed", "integrity_mass_change": "integrity_mass_changed",
+               "alert_unsnoozed": "alert_woken", "maintenance_state": "state:maintenance"},
 }
 
 # (capa, nombre, dónde): por qué se queda así
@@ -85,7 +89,7 @@ def schema() -> sqlite3.Connection:
 
 def _tables(conn) -> list[str]:
     return [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE "
-                                       "'sqlite_%' AND name NOT LIKE 'search_text%'")]
+                                       "'sqlite_%' AND name NOT LIKE 'finder_text%'")]
 
 
 def _columns() -> Found:

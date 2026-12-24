@@ -40,7 +40,7 @@
           <h4 class="card-title" id="{{ key }}-server-title">{{ _("The server") }}</h4>
           {{ field('server', _("Servers"), s.server, cls='mono', placeholder=p.server_hint, extra=' autocomplete="off"', help=_("One or several, separated by spaces: the first one that answers.")) }}
           <div class="form-grid">
-            {{ choice('security', _("Encryption"), s.security, [('ldaps', 'LDAPS (636)'), ('starttls', 'StartTLS (389)'), ('none', _('Not encrypted'))]) }}
+            {{ choice('security', _("Encryption"), s.security, [('tls', 'LDAPS (636)'), ('starttls', 'StartTLS (389)'), ('none', _('Not encrypted'))]) }}
             {{ field('port', _("Port"), s.port, type='number', extra=' min="0" max="65535"', help=_("0 = the usual one")) }}
           </div>
           {% if s.security == 'none' %}<p class="oidc-check is-bad small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg><span>{{ _("Without encryption the passwords travel in clear: use it only in a network you trust.") }}</span></p>{% endif %}

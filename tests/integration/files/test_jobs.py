@@ -241,7 +241,7 @@ def test_two_people_at_once_never_mix(threaded, tmp_path):
             assert len(rows) == 15 and {r["deleted_by"] for r in rows} == {name}
             assert all(r["name"].startswith(name) for r in rows)
             for row in rows:
-                assert (home / TRASH_DIR / row["folder"] / row["name"]).exists()
+                assert (home / TRASH_DIR / row["stored_rel"] / row["name"]).exists()
             audited = db.execute("SELECT username, target FROM audit_log WHERE action IN ('delete', 'move') "
                                  "AND target LIKE ?", (f"home:/{name}-%",)).fetchall()
             assert len(audited) == 25 and {a["username"] for a in audited} == {name}
@@ -272,7 +272,7 @@ def test_two_people_deleting_the_same_shared_files(threaded, tmp_path):
         rows = get_db().execute("SELECT * FROM trash WHERE root_key = ? AND state = 'trash'", (S(SHARE),)).fetchall()
     assert sorted(r["name"] for r in rows) == names                     # cada uno, una vez
     for row in rows:
-        assert (shared / TRASH_DIR / row["folder"] / row["name"]).read_text() == row["name"]
+        assert (shared / TRASH_DIR / row["stored_rel"] / row["name"]).read_text() == row["name"]
     assert not [p for p in shared.iterdir() if p.name != TRASH_DIR]
     listed = [j for c, _t in clients for j in c.get("/jobs").get_json()["jobs"]]
     assert sum(j["done"] for j in listed) == 20 and sum(j["failed"] for j in listed) == 20
@@ -312,7 +312,7 @@ def test_run_a_maintenance_task_now(app, admin, tmp_path):
     uid = "ab" + "c" * 30
     _orphan(tmp_path / "data" / "homes" / "root", uid)
     with app.app_context():
-        maintenance.put_state(get_db(), trash.CHECK_STATE, {"cursor": None, "done": now_iso()})
+        maintenance.put_state(get_db(), trash.CHECK_CURSOR, {"cursor": None, "done": now_iso()})
     job = _start(client, token, action="maintenance", task="trash_check").get_json()
     assert job["state"] == "done" and job["cancellable"] and job["source"] == "Comprobar la papelera"
     assert job["percent"] == 100 and job["duration_seconds"] >= 0
@@ -490,7 +490,7 @@ def test_history_of_a_task(app, admin):
     assert data["label"] == "Bloqueos de IP caducados" and [r["created_by_name"] for r in data["runs"]] == ["Programada", "root"]
     assert data["runs"][0]["result"]["headline"] == "Todo en orden" and data["runs"][0]["duration_text"].endswith(" s")
     resp = client.get("/admin/settings/maintenance/history/ip_ban_cleanup")
-    assert resp.status_code == 302 and "history=ip_ban_cleanup" in resp.location
+    assert resp.status_code == 302 and "task=ip_ban_cleanup" in resp.location
     html = client.get(resp.location).get_data(as_text=True)
     assert "Historial de «Bloqueos de IP caducados»" in html and "Programada" in html
     assert client.get("/admin/settings/maintenance/history/nada").status_code == 404
@@ -626,10 +626,10 @@ def test_every_schedule_design(app, admin, elsewhere_task):
     # Volver a la de serie la quita de lo guardado
     client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_session_cleanup": "60"})
     assert "session_cleanup" not in stored_settings(app)["maintenance"]["schedule"]
-    html = client.get("/admin/settings/maintenance?sview=panels&stask=trash_check").get_data(as_text=True)
+    html = client.get("/admin/settings/maintenance?sview=panels&schedule_task=trash_check").get_data(as_text=True)
     assert 'id="f-schedule-trash_check"' in html and "Ayer, hoy y mañana" in html and "mt-schedule-tl-mark is-next" in html
     # Una que se programa en otra página: su etiqueta con el enlace, no los botones
-    html = client.get("/admin/settings/maintenance?sview=panels&stask=elsewhere").get_data(as_text=True)
+    html = client.get("/admin/settings/maintenance?sview=panels&schedule_task=elsewhere").get_data(as_text=True)
     detail = html[html.index('class="mt-schedule-pdetail"'):]
     assert "Se programa en" in detail and "mt-schedule-seg" not in detail
     html = client.get("/admin/settings/maintenance?sview=groups").get_data(as_text=True)
@@ -649,9 +649,9 @@ def test_the_link_goes_to_the_setting_it_depends_on(admin, elsewhere_task):
         linked = {t.name: (_page_of(t.page).url(), "f-" + t.setting_path(cfg).replace(".", "-"),
                            not t.configurable or not t.available(cfg))
                   for t in maintenance.tasks() if t.setting_path(cfg)}
-    assert {"elsewhere", "audit_cleanup", "monitoring", "thumbnail_cleanup", "password_list"} <= set(linked)
+    assert {"elsewhere", "audit_cleanup", "monitoring_measure", "thumbnail_cleanup", "password_list"} <= set(linked)
     html = client.get("/admin/settings/maintenance?sview=table").get_data(as_text=True)
-    assert linked["elsewhere"][2] and linked["monitoring"][2]        # de otra página; apagada (sin métricas)
+    assert linked["elsewhere"][2] and linked["monitoring_measure"][2]        # de otra página; apagada (sin métricas)
     for name, (url, anchor, shown) in linked.items():
         assert not shown or f'href="{url}#{anchor}"' in html, name
         # (en Mantenimiento, en una pestaña aún sin pintar: la que dice tenerla, data-tab-anchors, se abre)
@@ -666,9 +666,9 @@ def test_check_the_accounts_is_scheduled_in_maintenance(app, admin):
     update_settings(app, auth=entraid_auth())
     page = client.get("/admin/settings/auth").get_data(as_text=True)
     assert "directory_sync_minutes" not in page
-    assert '/admin/settings/maintenance?stask=directory_sync#f-schedule-directory_sync' in page
+    assert '/admin/settings/maintenance?schedule_task=directory_sync#f-schedule-directory_sync' in page
     for view in ("table", "groups", "panels"):
-        html = client.get(f"/admin/settings/maintenance?sview={view}&stask=directory_sync").get_data(as_text=True)
+        html = client.get(f"/admin/settings/maintenance?sview={view}&schedule_task=directory_sync").get_data(as_text=True)
         assert 'id="f-schedule-directory_sync"' in html, view
 
 
@@ -705,7 +705,7 @@ def test_panels_shows_yesterday_today_and_tomorrow(app, admin, elsewhere_task):
     client, _ = admin
     with app.test_request_context():
         maintenance.run_task(get_db(), settings(), maintenance.find_task("session_cleanup"))
-    html = client.get("/admin/settings/maintenance?sview=panels&stask=session_cleanup").get_data(as_text=True)
+    html = client.get("/admin/settings/maintenance?sview=panels&schedule_task=session_cleanup").get_data(as_text=True)
     detail = html[html.index('class="mt-schedule-pdetail"'):]
     assert detail.count('class="mt-schedule-tl-mark is-ok"') == 1            # la de ahora mismo, bien
     assert detail.count("mt-schedule-tl-mark is-next") == 24                 # cada hora: las de las próximas 24 h
@@ -715,7 +715,7 @@ def test_panels_shows_yesterday_today_and_tomorrow(app, admin, elsewhere_task):
     strip = strip[:strip.index("</span>")]
     assert strip.count('<i class="tone-none">') == 11 and strip.count('<i class="tone-ok">') == 1   # las últimas 12
     # Una que no se programa aquí: sin próximas, y dónde se programa
-    html = client.get("/admin/settings/maintenance?sview=panels&stask=elsewhere").get_data(as_text=True)
+    html = client.get("/admin/settings/maintenance?sview=panels&schedule_task=elsewhere").get_data(as_text=True)
     detail = html[html.index('class="mt-schedule-pdetail"'):]
     assert "mt-schedule-tl-mark is-next" not in detail and "Se programa en" in detail
 
@@ -727,7 +727,7 @@ def test_a_task_at_a_time_from_the_page(app, admin):
     client, token = admin
     post = lambda **form: client.post("/admin/settings/maintenance", data={"_csrf": token, **form},
                                       follow_redirects=True).get_data(as_text=True)
-    html = client.get("/admin/settings/maintenance?sview=panels&stask=backup").get_data(as_text=True)
+    html = client.get("/admin/settings/maintenance?sview=panels&schedule_task=backup").get_data(as_text=True)
     assert 'name="schedule_backup_mode" value="at"' in html and "Unos días de la semana" in html
     # Lunes, miércoles y viernes a las 03:00 (la copia, de serie «Nunca», queda activa)
     post(schedule_backup_mode="at", schedule_backup_cal="weekly", schedule_backup_wd=["1", "3", "5"],

@@ -1,7 +1,7 @@
 /* Acceso → Carpetas compartidas (admin/access/*.html, admin/groups/matrix.html): la banda y la cabecera de sus dos
    vistas; la Lista (filtros, búsqueda y una fila por carpeta en rejilla: la carpeta y dónde está, quién entra, el
    espacio, lo último que pasó); la Matriz (su barra de filtros y las celdas como botones, admin/matrix.js) y la ficha
-   de una carpeta, que usa las piezas de la de una ubicación (.loc-page, .loc-head, .loc-tabs: 26-ubicaciones.css). */
+   de una carpeta, que usa las piezas de la de una ubicación (.record-*: 26-ubicaciones.css). */
 
 /* El punto de estado fuera de las pestañas (la fila de la lista, la cabecera de la matriz), como .tab-state */
 .share-row .tab-state, .matrix-col .tab-state { display: inline-block; width: 8px; height: 8px; border-radius: 50%;
@@ -35,9 +35,9 @@ a.share-row:hover { border-color: var(--primary); text-decoration: none; }
 .share-where code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; }
 .share-who { display: flex; flex-wrap: wrap; gap: 6px; }
 .share-space { display: flex; flex-direction: column; min-width: 0; }
-.share-space .loc-mini-bar { margin: 0 0 4px; }
-.loc-mini-bar.is-warn > span { background: var(--warn-bar); }
-.loc-mini-bar.is-bad > span { background: var(--danger); }
+.share-space .mini-bar { margin: 0 0 4px; }
+.mini-bar.is-warn > span { background: var(--warn-bar); }
+.mini-bar.is-bad > span { background: var(--danger); }
 @media (max-width: 1100px) {
   .share-row { grid-template-columns: minmax(0, 1fr) 16px; }
   .share-row > :not(.share-main):not(svg) { grid-column: 1; }

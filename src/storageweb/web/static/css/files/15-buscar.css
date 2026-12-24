@@ -45,7 +45,7 @@
 /* Las condiciones (S5) */
 .finder-advanced { display: flex; flex-direction: column; gap: 10px; }
 .finder-advanced[hidden] { display: none; }
-.finder-adv-head, .finder-adv-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.finder-advanced-head, .finder-advanced-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .finder-conds { display: flex; flex-direction: column; gap: 8px; }
 .finder-cond { display: grid; grid-template-columns: 170px 190px minmax(0, 1fr) 34px; gap: 8px; align-items: center; }
 .finder-cond-help { margin: 0; }
@@ -124,60 +124,60 @@
 .finder-line-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 /* El historial de búsquedas (la ventana de «Historial» y, sin nada buscado, la lista de la página) */
 /* El historial de búsquedas (_search_macros.html, files/finder.js). La consulta con las fichas de la página Buscar:
-   las palabras en negrita, los filtros en azul, lo negado en rojo (.hq) */
-.hq { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
-.hq-word { font-weight: 600; overflow-wrap: anywhere; }
-.hq-chip { display: inline-flex; align-items: baseline; gap: 5px; padding: 1px 9px; border-radius: 999px; font-size: 12px; white-space: nowrap;
+   las palabras en negrita, los filtros en azul, lo negado en rojo (.finder-query) */
+.finder-query { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.finder-query-word { font-weight: 600; overflow-wrap: anywhere; }
+.finder-query-chip { display: inline-flex; align-items: baseline; gap: 5px; padding: 1px 9px; border-radius: 999px; font-size: 12px; white-space: nowrap;
   background: var(--primary-soft); border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent); color: var(--primary-ink); }
-.hq-chip b { font-weight: 600; }
-.hq-key { opacity: .8; }
-.hq-chip.is-not { background: color-mix(in srgb, var(--danger) 12%, transparent); border-color: color-mix(in srgb, var(--danger) 40%, transparent); color: var(--fg); }
-.hq-raw { font-family: var(--font-code); font-size: 12.5px; }
-.hq-tag { padding: 0 7px; border-radius: 5px; border: 1px solid var(--line); color: var(--muted); font-size: 11px; white-space: nowrap; }
-.history-found { color: var(--muted); font-size: 12px; white-space: nowrap; }
-.history-found.is-none { color: var(--danger); }
-.history-actions { display: inline-flex; align-items: center; gap: 2px; flex: none; }
-.history-actions form { margin: 0; }
-.history-actions .is-pinned .icon, .finder-history-opt.is-pinned > .icon, .finder-again-chip.is-pinned > .icon,
-.history-pinned h2 .icon { fill: var(--star-fill); stroke: var(--star-stroke); }
+.finder-query-chip b { font-weight: 600; }
+.finder-query-key { opacity: .8; }
+.finder-query-chip.is-not { background: color-mix(in srgb, var(--danger) 12%, transparent); border-color: color-mix(in srgb, var(--danger) 40%, transparent); color: var(--fg); }
+.finder-query-raw { font-family: var(--font-code); font-size: 12.5px; }
+.finder-query-tag { padding: 0 7px; border-radius: 5px; border: 1px solid var(--line); color: var(--muted); font-size: 11px; white-space: nowrap; }
+.finder-history-found { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.finder-history-found.is-none { color: var(--danger); }
+.finder-history-actions { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.finder-history-actions form { margin: 0; }
+.finder-history-actions .is-pinned .icon, .finder-history-opt.is-pinned > .icon, .finder-again-chip.is-pinned > .icon,
+.finder-history-pinned h2 .icon { fill: var(--star-fill); stroke: var(--star-stroke); }
 
 /* La pestaña Historial: la barra (filtrar, cuántas, borrar), las fijadas en tarjetas (H6) y la línea de tiempo (H7) */
-.history-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.history-filter { flex: 0 1 340px; min-width: 200px; margin: 0; display: flex; }
-.history-bar-side { flex: 1; display: flex; align-items: center; gap: 12px; justify-content: space-between; min-width: 0; }
-.history-bar-side form { margin: 0; }
+.finder-history-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.finder-history-filter { flex: 0 1 340px; min-width: 200px; margin: 0; display: flex; }
+.finder-history-bar-side { flex: 1; display: flex; align-items: center; gap: 12px; justify-content: space-between; min-width: 0; }
+.finder-history-bar-side form { margin: 0; }
 .finder-history-list { display: flex; flex-direction: column; gap: 18px; }
-.history-pinned h2 { margin: 0 0 8px; font-size: 13px; display: flex; align-items: center; gap: 6px; }
-.history-pins { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
-.history-pin { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 12px; min-width: 0;
+.finder-history-pinned h2 { margin: 0 0 8px; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.finder-history-pins { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.finder-history-pin { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 12px; min-width: 0;
   border: 1px solid color-mix(in srgb, var(--star-stroke) 45%, var(--line)); background: color-mix(in srgb, var(--star-fill) 7%, var(--surface)); }
-.history-pin-run { color: var(--fg); text-decoration: none; min-width: 0; }
-.history-pin-run:hover { text-decoration: none; }
-.history-pin:hover { border-color: var(--star-stroke); }
-.history-pin-foot { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.history-pin-foot > small { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.history-timeline { display: flex; flex-direction: column; }
-.history-day { display: flex; gap: 16px; }
-.history-day-label { width: 110px; flex: none; text-align: right; display: flex; flex-direction: column; padding-top: 7px; }
-.history-day-label small { font-size: 11.5px; }
-.history-day-items { flex: 1; min-width: 0; list-style: none; margin: 0; padding: 0 0 16px 20px; border-left: 2px solid var(--line);
+.finder-history-pin-run { color: var(--fg); text-decoration: none; min-width: 0; }
+.finder-history-pin-run:hover { text-decoration: none; }
+.finder-history-pin:hover { border-color: var(--star-stroke); }
+.finder-history-pin-foot { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.finder-history-pin-foot > small { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.finder-history-timeline { display: flex; flex-direction: column; }
+.finder-history-day { display: flex; gap: 16px; }
+.finder-history-day-label { width: 110px; flex: none; text-align: right; display: flex; flex-direction: column; padding-top: 7px; }
+.finder-history-day-label small { font-size: 11.5px; }
+.finder-history-day-items { flex: 1; min-width: 0; list-style: none; margin: 0; padding: 0 0 16px 20px; border-left: 2px solid var(--line);
   display: flex; flex-direction: column; gap: 6px; }
-.history-item { position: relative; display: flex; align-items: center; gap: 6px; padding: 2px 6px 2px 0; border: 1px solid var(--line);
+.finder-history-item { position: relative; display: flex; align-items: center; gap: 6px; padding: 2px 6px 2px 0; border: 1px solid var(--line);
   border-radius: 10px; background: var(--surface); }
-.history-item::before { content: ""; position: absolute; left: -27px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%;
+.finder-history-item::before { content: ""; position: absolute; left: -27px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%;
   background: var(--primary); box-shadow: 0 0 0 3px var(--bg); }
-.history-item:hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--line)); background: var(--surface-hover); }
-.history-run { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 7px 4px 7px 12px; color: var(--fg); text-decoration: none; }
-.history-run:hover { text-decoration: none; }
-.history-time { width: 38px; flex: none; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.history-run .hq { flex: 1; }
-.history-meta { display: inline-flex; gap: 10px; align-items: center; flex: none; font-size: 12px; }
+.finder-history-item:hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--line)); background: var(--surface-hover); }
+.finder-history-run { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 7px 4px 7px 12px; color: var(--fg); text-decoration: none; }
+.finder-history-run:hover { text-decoration: none; }
+.finder-history-time { width: 38px; flex: none; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.finder-history-run .finder-query { flex: 1; }
+.finder-history-meta { display: inline-flex; gap: 10px; align-items: center; flex: none; font-size: 12px; }
 @media (max-width: 640px) {
-  .history-day { flex-direction: column; gap: 6px; }
-  .history-day-label { width: auto; text-align: left; flex-direction: row; gap: 8px; align-items: baseline; }
-  .history-day-items { padding-left: 14px; }
-  .history-item::before { left: -21px; }
-  .history-meta .muted { display: none; }
+  .finder-history-day { flex-direction: column; gap: 6px; }
+  .finder-history-day-label { width: auto; text-align: left; flex-direction: row; gap: 8px; align-items: baseline; }
+  .finder-history-day-items { padding-left: 14px; }
+  .finder-history-item::before { left: -21px; }
+  .finder-history-meta .muted { display: none; }
 }
 
 /* El desplegable de la caja de Buscar (H8) y «Busca otra vez» bajo ella sin nada escrito */
@@ -248,7 +248,7 @@
 .dup-table .dup-sub > td { padding: 0; background: var(--bg-soft); }
 .dup-table .dup-sub .dup-copy:first-child { border-top: 0; }
 .dup-copies-foot { display: flex; justify-content: flex-end; padding: 8px 14px; border-top: 1px solid var(--line); }
-.search-tile.is-warn .search-tile-label .icon { color: var(--warn-bar); }
+.finder-tile.is-warn .finder-tile-label .icon { color: var(--warn-bar); }
 .dedupe-modal { width: min(720px, 94vw); }
 .dedupe-form { display: flex; flex-direction: column; gap: 14px; }
 .dedupe-head { display: flex; align-items: center; gap: 12px; }

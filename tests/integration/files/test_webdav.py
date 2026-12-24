@@ -211,7 +211,7 @@ def test_overwrite_never_takes_the_source(dav):
 
 
 def test_replaced_folder_goes_to_the_trash(dav):
-    """«Reemplazar» una carpeta (Overwrite: T) la elimina entera: va a la papelera (trash.replaced_folders, de serie)
+    """«Reemplazar» una carpeta (Overwrite: T) la elimina entera: va a la papelera (trash.keep_replaced_folders, de serie)
     para que lo que solo estaba en ella se pueda recuperar; un archivo sustituido, no."""
     from tests.helpers import last_audit, update_settings
     app, _client, call, tmp = dav
@@ -231,7 +231,7 @@ def test_replaced_folder_goes_to_the_trash(dav):
     assert call("COPY", "/dav/home/f1.txt", extra={"Destination": "/dav/home/f2.txt"}).status_code == 204
     assert (home / "f2.txt").read_bytes() == b"1" and not list((home / ".sw-trash").rglob("f2.txt"))
     # Apagado: se elimina para siempre, pero queda en la auditoría
-    update_settings(app, trash={"replaced_folders": False})
+    update_settings(app, trash={"keep_replaced_folders": False})
     call("PUT", "/dav/home/viejo/C.txt", b"c")
     resp = call("MOVE", "/dav/home/nuevo", extra={"Destination": "/dav/home/viejo", "Overwrite": "T"})
     assert resp.status_code == 204 and not list((home / ".sw-trash").rglob("C.txt"))

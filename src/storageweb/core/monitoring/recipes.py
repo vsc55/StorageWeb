@@ -9,13 +9,13 @@ from urllib.parse import urlsplit
 
 from ...i18n import _, _l
 
-PLACES = ("remote", "local", "compose", "alloy", "grafana")
-PLACE_LABELS = {"remote": _l("On another computer"), "local": _l("On this server"),
+DEPLOYMENTS = ("remote", "local", "compose", "alloy", "grafana")
+DEPLOYMENT_LABELS = {"remote": _l("On another computer"), "local": _l("On this server"),
                 "compose": _l("In Docker Compose"), "alloy": _l("Grafana Alloy"), "grafana": _l("Grafana, without Prometheus")}
-PLACE_HINTS = {"remote": _l("reads through the network"), "local": _l("reads from 127.0.0.1"),
+DEPLOYMENT_HINTS = {"remote": _l("reads through the network"), "local": _l("reads from 127.0.0.1"),
                "compose": _l("next to StorageWeb, through its network"), "alloy": _l("or any agent that reads Prometheus"),
                "grafana": _l("with the Infinity plugin: only the values of now")}
-PLACE_ICONS = {"remote": "globe", "local": "server", "compose": "package", "alloy": "trend", "grafana": "panels"}
+DEPLOYMENT_ICONS = {"remote": "globe", "local": "server", "compose": "package", "alloy": "trend", "grafana": "panels"}
 TOKEN_FILE = {"alloy": "/etc/alloy/storageweb.token"}
 DEFAULT_TOKEN_FILE = "/etc/prometheus/storageweb.token"
 FILES = {"alloy": "storageweb.alloy", "grafana": "storageweb-datasource.yaml"}
@@ -34,25 +34,25 @@ DEFAULT_FILE = "storageweb.yml"
 RULES_FILE = "storageweb-rules.yml"
 
 
-def _target(url: str, place: str, port: int) -> tuple[str, str, str]:
-    """(esquema, máquina[:puerto], ruta de /metrics) para leerlas desde ``place``."""
+def _target(url: str, deployment: str, port: int) -> tuple[str, str, str]:
+    """(esquema, máquina[:puerto], ruta de /metrics) para leerlas desde ``deployment``."""
     parts = urlsplit(url)
     path = parts.path or "/metrics"
-    if place == "local":
+    if deployment == "local":
         return "http", f"127.0.0.1:{port}", path
-    if place == "compose":
+    if deployment == "compose":
         return "http", f"storageweb:{port}", path
     return parts.scheme or "http", parts.netloc, path
 
 
-def scrape(place: str, url: str, port: int, with_token: bool) -> dict:
-    """El archivo de ``place`` (:data:`PLACES`): ``name`` (cómo se descarga), ``where`` (dónde va) y ``text``. ``url``:
+def scrape(deployment: str, url: str, port: int, with_token: bool) -> dict:
+    """El archivo de ``deployment`` (:data:`DEPLOYMENTS`): ``name`` (cómo se descarga), ``where`` (dónde va) y ``text``. ``url``:
     la dirección de /metrics de este servidor; ``port``: el suyo; ``with_token``: si hay token (si no, no lo envía)."""
-    if place == "grafana":
+    if deployment == "grafana":
         return _grafana(url, with_token)
-    scheme, target, path = _target(url, place, port)
-    token_file = TOKEN_FILE.get(place, DEFAULT_TOKEN_FILE)
-    if place == "alloy":
+    scheme, target, path = _target(url, deployment, port)
+    token_file = TOKEN_FILE.get(deployment, DEFAULT_TOKEN_FILE)
+    if deployment == "alloy":
         lines = ['prometheus.scrape "storageweb" {',
                  f'  targets      = [{{"__address__" = "{target}", "__scheme__" = "{scheme}"}}]',
                  f'  metrics_path = "{path}"']
@@ -64,9 +64,9 @@ def scrape(place: str, url: str, port: int, with_token: bool) -> dict:
     if with_token:
         lines += ["    authorization:", f"      credentials_file: {token_file}   # {_('only the token, nothing else')}"]
     lines += ["    static_configs:", f'      - targets: ["{target}"]']
-    where = (_("in prometheus.yml, inside the prometheus service") if place == "compose"
+    where = (_("in prometheus.yml, inside the prometheus service") if deployment == "compose"
              else _("in prometheus.yml"))
-    return {"name": FILES.get(place, DEFAULT_FILE), "where": where, "text": "\n".join(lines) + "\n"}
+    return {"name": FILES.get(deployment, DEFAULT_FILE), "where": where, "text": "\n".join(lines) + "\n"}
 
 
 def _grafana(url: str, with_token: bool) -> dict:

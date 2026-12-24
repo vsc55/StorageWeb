@@ -19,7 +19,7 @@ flowchart LR
     Los programas guardan la contraseña de la unidad. Un token se puede limitar a lectura, poner con caducidad y revocar desde *Mi perfil* sin cambiar tu contraseña. Además, los usuarios de Microsoft (Entra ID) no tienen contraseña en StorageWeb: para ellos el token es la única forma.
 
 !!! note "Archivos que empiezan por punto"
-    La unidad de red muestra siempre los archivos y carpetas que empiezan por punto (`.gitignore`, `.venv`…), aunque la web los oculte (`storage.show_hidden`). Un programa que sincroniza tiene que ver todo lo que hay: si no, creería que se han borrado. Lo que el administrador oculta para todos (`storage.hidden`) no aparece en ningún sitio, tampoco aquí, ni se puede crear.
+    La unidad de red muestra siempre los archivos y carpetas que empiezan por punto (`.gitignore`, `.venv`…), aunque la web los oculte (`storage.show_dotfiles`). Un programa que sincroniza tiene que ver todo lo que hay: si no, creería que se han borrado. Lo que el administrador oculta para todos (`storage.hidden_patterns`) no aparece en ningún sitio, tampoco aquí, ni se puede crear.
 
 ## Windows
 
@@ -85,7 +85,7 @@ En las carpetas de solo lectura, y con un token de solo lectura, solo se puede v
     rclone, Cyberduck y los demás clientes.
 
     - De serie, la carpeta sustituida va a la **papelera** y un administrador (o quien vea la papelera) puede
-      restaurarla entera. Se puede apagar (`trash.replaced_folders`, *Sistema → Papelera*): entonces **se elimina para
+      restaurarla entera. Se puede apagar (`trash.keep_replaced_folders`, *Sistema → Papelera*): entonces **se elimina para
       siempre**. En una carpeta compartida sin papelera, también.
     - Los **archivos** sustituidos no van nunca a la papelera: la versión anterior se pierde.
     - Para **juntar** carpetas sin perder nada, usa *Combinar* en el Explorador de Windows (copia archivo por archivo y

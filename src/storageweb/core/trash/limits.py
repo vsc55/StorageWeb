@@ -38,12 +38,12 @@ def size_limit(cfg: dict, root: dict) -> int:
 
 def _enforce_size(conn: Connection, cfg: dict, root: dict, seconds: float | None = None) -> int:
     """Mientras la papelera de ``root`` pase de su límite, elimina lo más antiguo (por tandas; ``seconds``: como
-    mucho, lo demás en la siguiente). Lo que ocupa, de ``trash_places`` (sin recorrer). Devuelve cuántos."""
+    mucho, lo demás en la siguiente). Lo que ocupa, de ``trash_usage`` (sin recorrer). Devuelve cuántos."""
     limit = size_limit(cfg, root)
     if not limit:
         return 0
     location_uid, base = root.get("location_uid") or "", _base(root)
-    place = repo.place(conn, location_uid, base)
+    place = repo.usage(conn, location_uid, base)
     total = int(place["size"] or 0) if place else 0
     deadline = _deadline(seconds)
     removed, after = 0, None
@@ -70,7 +70,7 @@ def summary(conn: Connection, cfg: dict) -> list[dict]:
     ``root_key`` (la de ``/trash?root_key=``), ``location_uid`` (su ubicación, o vacío en el disco), ``limit`` (bytes, 0 = sin
     límite) y ``percent`` del límite."""
     rows = []
-    for place in repo.places(conn):
+    for place in repo.usages(conn):
         limit = size_limit(cfg, listing.place_root(conn, cfg, place))
         size = int(place["size"] or 0)
         rows.append({"label": listing.folder_label(cfg, place), "count": place["items"], "size": size, "oldest": place["oldest"],
@@ -86,7 +86,7 @@ def overview(conn: Connection, cfg: dict) -> dict:
     """Para el Resumen de la administración, de los totales de cada sitio (sin recorrer nada ni tocar el
     almacenamiento): ``count``, ``size``, ``partial_items`` (alguno sin terminar de medir: «al menos»), ``folders`` (con
     algo), ``near`` (las que pasan de :data:`NEAR_LIMIT`) y ``enabled``."""
-    places = repo.places(conn)
+    places = repo.usages(conn)
     near = 0
     for place in places:
         limit = _cheap_limit(conn, cfg, place)
@@ -128,7 +128,7 @@ def _near_limit(ctx) -> list[dict]:
     try:
         with ctx.database() as conn:
             near = []
-            for place in repo.places(conn):
+            for place in repo.usages(conn):
                 limit = _cheap_limit(conn, ctx.cfg, place)
                 if limit and int(place["size"] or 0) * 100 >= limit * NEAR_LIMIT:
                     near.append(listing.folder_label(ctx.cfg, place))
@@ -168,7 +168,7 @@ def cleanup(conn: Connection, cfg: dict, seconds: float | None = None, run=None)
                 except TrashError:
                     _log.warning("Could not purge %s from the trash", item["uid"], exc_info=True)
     if section(cfg).get("max_mb") or section(cfg).get("max_percent"):
-        for place in repo.places(conn):
+        for place in repo.usages(conn):
             if _late(deadline) or (run is not None and run.cancel):
                 break
             left = deadline - time.monotonic() if deadline is not None else None
@@ -176,7 +176,7 @@ def cleanup(conn: Connection, cfg: dict, seconds: float | None = None, run=None)
     return found
 
 
-@maintenance.task("trash_cleanup", minutes=60, order=78, cancellable=True, icon="delete", topic="trash", details="trash",
+@maintenance.task("trash_cleanup", minutes=60, order=78, cancellable=True, icon="delete", topic="trash", details_page="trash",
                   audit_links={"days": "trash_cleaned", "size": "trash_cleaned"},
                   label=_l("Trash cleanup"),
                   hint=_l("Deletes for good what is past the days or the size of the trash."))

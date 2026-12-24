@@ -128,56 +128,56 @@ def search():
             q = finder.join(q, _place_token(r, _rel(request.args.get("path", "")), roots))
         match = str(request.args.get("match") or "all")
         return redirect(_url(q, match, str(request.args.get("search_content") or "") in ("1", "on")))
-    query = _args_query()
-    if query.duplicates:                               # «duplicados:»: los grupos de copias, del índice, al momento
+    parsed = _args_query()
+    if parsed.duplicates:                               # «duplicados:»: los grupos de copias, del índice, al momento
         if api:
             return jsonify(error=_("«duplicados:» is only on the Search page of the web.")), 400
-        return _duplicates_query(cfg, query, roots)
-    places, missing = finder.resolve_places(settings(), query, roots)
+        return _duplicates_query(cfg, parsed, roots)
+    places, missing = finder.resolve_places(settings(), parsed, roots)
     if scope_address:                                     # un programa con address (y path): solo ahí, como siempre
         places = [(_root(scope_address), _rel(request.args.get("path", "")))]
-    st = cfg["search"]
+    st = cfg["finder"]
     now = api or request.args.get("now") == "1"           # sin JavaScript (o un programa): en el momento
     result = None
-    if now and not query.empty:
-        result = finder.search(cfg, places, query, limit=st["max_results"], seconds=st["max_seconds"],
+    if now and not parsed.empty:
+        result = finder.search(cfg, places, parsed, limit=st["max_results"], seconds=st["max_seconds"],
                                max_folders=st["max_folders"],
-                               trash_rows=None if api else (lambda: finder.trash_items(get_db(), cfg, g.user, query,
+                               trash_rows=None if api else (lambda: finder.trash_items(get_db(), cfg, g.user, parsed,
                                                                                       st["max_results"])),
                                conn=get_db())
-        audit_event("search", "*:/", f"{query.text} ({len(result.items)})")
+        audit_event("search", "*:/", f"{parsed.text} ({len(result.items)})")
     # La página con una consulta la apunta en el historial (y ya sale en su lista); sin consulta, el de la cuenta
     # leída al empezar la petición
-    history = finder.history.note(get_db(), g.user, query, _history_max(cfg)) if not api else []
+    history = finder.history.note(get_db(), g.user, parsed, _history_max(cfg)) if not api else []
     if result is not None and not api:
-        finder.history.found(get_db(), g.user, query, len(result.items), result.truncated)
+        finder.history.found(get_db(), g.user, parsed, len(result.items), result.truncated)
     if api:
-        return jsonify(query=query.text, truncated=bool(result and result.truncated), items=[
+        return jsonify(query=parsed.text, truncated=bool(result and result.truncated), items=[
             _entry_json(i, address=i["root"]["address"], path=i["rel"]) for i in (result.items if result else [])
             if not i["in_trash"]])
-    return render_template("files/search.html", query=query, result=result, missing=missing, roots=roots,
+    return render_template("files/finder.html", parsed=parsed, result=result, missing=missing, roots=roots,
                            tabs=_tabs("search"), dups=None,
                            history=history_view(history),
-                           ctx=_page_context(cfg, query, roots), rows=_rows(result.items, query) if result else [])
+                           ctx=_page_context(cfg, parsed, roots), rows=_rows(result.items, parsed) if result else [])
 
 
-def _page_context(cfg: dict, query: finder.Query, roots: list[dict]) -> dict:
+def _page_context(cfg: dict, parsed: finder.Query, roots: list[dict]) -> dict:
     """Lo que la página necesita además de la consulta: las fichas (cada filtro con la consulta sin él), las filas de
     las condiciones, las opciones de cada ficha y lo que su JavaScript usa para el panel de filtros."""
-    chips = [{"term": t, "url": _url(query.without(t), query.match, query.search_content)} for t in query.terms]
+    chips = [{"term": t, "url": _url(parsed.without(t), parsed.match, parsed.search_content)} for t in parsed.terms]
     rows = [{"key": t.key, "not": t.negate, "value": t.raw.split(":", 1)[1].strip('"') if ":" in t.raw and t.key != "name"
-             else t.raw.lstrip("-").strip('"')} for t in query.terms if t.key in FIELDS]
+             else t.raw.lstrip("-").strip('"')} for t in parsed.terms if t.key in FIELDS]
     kinds = [(k, str(v), finder_query.WRITE_KIND[k]) for k, v in finder_query.KIND_LABELS.items()]
     return {
         "chips": chips, "conditions": rows, "kinds": kinds, "size_presets": SIZE_PRESETS, "date_presets": DATE_PRESETS,
         "fields": [(k, str(finder_query.LABELS[k])) for k in FIELDS],
         "places": [{"token": _place_token(r, "", roots), "label": r.get("label") or r["address"]} for r in roots
                    if finder.index.searchable(cfg, r)],
-        "content_on": bool(cfg["search"].get("content", True)),
+        "content_on": bool(cfg["finder"].get("content", True)),
         "pdf": finder_content.pdf_available(),
-        "base": {"q": query.text, "match": query.match, "search_content": "1" if query.search_content else ""},
-        "js": {"q": query.text, "match": query.match, "search_content": query.search_content, "empty": query.empty,
-               "duplicates": query.duplicates,
+        "base": {"q": parsed.text, "match": parsed.match, "search_content": "1" if parsed.search_content else ""},
+        "js": {"q": parsed.text, "match": parsed.match, "search_content": parsed.search_content, "empty": parsed.empty,
+               "duplicates": parsed.duplicates,
                "runs": url_for("files.search_start"), "page": url_for("files.search"),
                "peek": url_for("files.search_peek"),
                "kinds": {k: {"label": str(v), "token": f"tipo:{finder_query.WRITE_KIND[k]}"}
@@ -195,11 +195,11 @@ def _kind(item: dict) -> str:
     return next((k for k, exts in finder_query.KINDS.items() if ext in exts), "file")
 
 
-def _rows(items: list[dict], query: finder.Query) -> list[dict]:
-    """Los resultados listos para ``files/_search_rows.html``: el nombre en trozos (con lo que coincide marcado), dónde
+def _rows(items: list[dict], parsed: finder.Query) -> list[dict]:
+    """Los resultados listos para ``files/_finder_rows.html``: el nombre en trozos (con lo que coincide marcado), dónde
     está, a dónde lleva y lo que el panel de filtros cuenta."""
     cfg = settings()
-    needles = query.words()
+    needles = parsed.words()
     blocked = _blocked_items(items)
     out = []
     for item in items:
@@ -255,14 +255,14 @@ def _blocked_of(pairs) -> set[tuple[str, str]]:
 def search_start():
     cfg = settings()
     data = request.get_json(silent=True) or request.form
-    query = _args_query(data)
-    if query.empty or query.duplicates:
+    parsed = _args_query(data)
+    if parsed.empty or parsed.duplicates:
         return jsonify(error=_("Write what you are looking for.")), 400
     roots = storage.available_roots(g.user, cfg)
-    places, missing = finder.resolve_places(settings(), query, roots)
-    st = cfg["search"]
-    found = finder.runs.create(g.user, query)
-    audit_event("search", "*:/", query.text)
+    places, missing = finder.resolve_places(settings(), parsed, roots)
+    st = cfg["finder"]
+    found = finder.runs.create(g.user, parsed)
+    audit_event("search", "*:/", parsed.text)
     database = boot_config()["database"]
     args = (found, database, cfg, g.user, places)
     kwargs = {"limit": st["max_results"], "seconds": st["max_seconds"],
@@ -272,7 +272,7 @@ def search_start():
     else:
         threading.Thread(target=finder.runs.run, args=args, kwargs=kwargs, daemon=True,
                          name=f"storageweb-search-{found.id[:6]}").start()
-    return jsonify(id=found.id, missing=missing, problems=query.problems), 201
+    return jsonify(id=found.id, missing=missing, problems=parsed.problems), 201
 
 
 @bp.get("/search/runs/<run_id>")
@@ -286,7 +286,7 @@ def search_poll(run_id: str):
     except ValueError:
         after = 0
     items = found.since(after)
-    html = render_template("files/_search_rows.html", rows=_rows(items, found.query)) if items else ""
+    html = render_template("files/_finder_rows.html", rows=_rows(items, found.parsed)) if items else ""
     return jsonify(state=found.state, html=html, count=after + len(items), folder_count=found.folder_count, files=found.files,
                    read=found.read, current_item=found.current_item, truncated=found.truncated, reason=found.reason,
                    duration_seconds=round(found.seconds(), 1))
@@ -303,15 +303,15 @@ def search_cancel(run_id: str):
 # --------------------------------------------------------------------------- el historial (sus rutas: history.py)
 
 def history_view(items: list[dict]) -> list[dict]:
-    """El historial listo para pintar (``files/_search_macros.html``): cada búsqueda con su enlace, sus fichas (la consulta
+    """El historial listo para pintar (``files/_finder_macros.html``): cada búsqueda con su enlace, sus fichas (la consulta
     leída como en la página Buscar), el texto para filtrarla (``fold``), su día y su hora. También el Inicio."""
     cfg = settings()
     zone, today = zone_of(cfg), recent_core.local_today(cfg)
     out = []
     for h in items:
-        query = finder.parse(h["q"], match=h["match"], search_content=h["search_content"], zone=zone)
+        parsed = finder.parse(h["q"], match=h["match"], search_content=h["search_content"], zone=zone)
         day = recent_core.local_day(cfg, h["at"]) if h["at"] else None
-        out.append({**h, "url": _url(h["q"], h["match"], h["search_content"]), "terms": query.terms,
+        out.append({**h, "url": _url(h["q"], h["match"], h["search_content"]), "terms": parsed.terms,
                     "fold": fold(h["q"]), "day": day, "day_label": recent_core.day_label(day, today) if day else "",
                     "time_text": format_datetime(h["at"], "HH:mm") if h["at"] else "",
                     "at_text": (format_datetime(h["at"], "HH:mm") if day == today
@@ -329,8 +329,8 @@ PEEK_LINES = 60
 def search_peek():
     """El panel de un resultado: qué es, sus acciones y, si tiene texto, las líneas con lo que coincide."""
     cfg = settings()
-    query = _args_query()
-    needles = query.words()
+    parsed = _args_query()
+    needles = parsed.words()
     uid = request.args.get("trash_uid", "")
     if uid:
         row = trash.find(get_db(), cfg, g.user, uid)
@@ -341,7 +341,7 @@ def search_peek():
                 "where": f"{row['root_label']}{' / ' + row['parent_rel'] if row['parent_rel'] else ''}",
                 "at_text": format_datetime(row["deleted_at"]), "deleted_by": row.get("deleted_by"), "in_trash": True,
                 "href": url_for("trash.item", uid=uid)}
-        return render_template("files/_search_peek.html", item=item, lines=[], note=_(
+        return render_template("files/_finder_peek.html", item=item, lines=[], note=_(
             "It is in the trash: restore it to open it or see what is inside."))
     r = _root(request.args.get("address", ""))
     rel = backends.clean_rel(request.args.get("path", "") or "")
@@ -385,7 +385,7 @@ def search_peek():
             note = _("No text could be read from it (too big, empty or damaged).")
         elif not lines:
             note = _("What you are looking for is in its name, not inside.")
-    return render_template("files/_search_peek.html", item=item, lines=lines, note=note,
+    return render_template("files/_finder_peek.html", item=item, lines=lines, note=note,
                            hits=sum(1 for ln in lines if ln.get("hit")))
 
 
@@ -469,20 +469,20 @@ def _summary_view(found: list[finder_dups.Group]) -> dict:
 
 
 def _history_max(cfg: dict) -> int:
-    """Las búsquedas que recuerda el historial de cada persona (``search.max_history``)."""
-    return int(cfg["search"].get("max_history", finder.history.MAX))
+    """Las búsquedas que recuerda el historial de cada persona (``finder.max_history``)."""
+    return int(cfg["finder"].get("max_history", finder.history.MAX))
 
 
-def _duplicates_query(cfg: dict, query: finder.Query, roots: list[dict]):
+def _duplicates_query(cfg: dict, parsed: finder.Query, roots: list[dict]):
     """La consulta con ``duplicados:`` (H1): los grupos que cumplen el resto de la consulta, agrupados por archivo o
-    por carpeta (``?group=folder``)."""
-    history = finder.history.note(get_db(), g.user, query, _history_max(cfg))
+    por carpeta (``?group_by=folder``)."""
+    history = finder.history.note(get_db(), g.user, parsed, _history_max(cfg))
     finder_dups.freshen(get_db(), cfg, roots)
-    found = finder_dups.groups(get_db(), cfg, roots, query=query) if finder_dups.available(cfg) else []
+    found = finder_dups.groups(get_db(), cfg, roots, parsed=parsed) if finder_dups.available(cfg) else []
     shown = found[:DUP_QUERY_GROUPS]
     facts = _facts_of(shown)
-    audit_event("search", "*:/", f"{query.text} ({len(found)})")
-    by_folder = request.args.get("group") == "folder"
+    audit_event("search", "*:/", f"{parsed.text} ({len(found)})")
+    by_folder = request.args.get("group_by") == "folder"
     blocked = _blocked_oldest(shown)
     groups = [_group_view(gr, facts, back=_here(), blocked=blocked) for gr in shown]
     folders = []
@@ -494,13 +494,13 @@ def _duplicates_query(cfg: dict, query: finder.Query, roots: list[dict]):
                 if gv not in folder["groups"]:
                     folder["groups"].append(gv)
         folders = list(index.values())
-    return render_template("files/search.html", query=query, result=None, missing=[], roots=roots, tabs=_tabs("search"),
+    return render_template("files/finder.html", parsed=parsed, result=None, missing=[], roots=roots, tabs=_tabs("search"),
                            history=history_view(history),
-                           ctx=_page_context(cfg, query, roots), rows=[],
+                           ctx=_page_context(cfg, parsed, roots), rows=[],
                            dups={"available": finder_dups.available(cfg), "groups": groups, "folders": folders,
                                  "by_folder": by_folder, "summary": _summary_view(found),
                                  "more_count": max(0, len(found) - len(shown)),
-                                 "group_url": {k: url_for("files.search", q=query.text, group=k if k == "folder" else None)
+                                 "group_url": {k: url_for("files.search", q=parsed.text, group_by=k if k == "folder" else None)
                                                for k in ("file", "folder")}})
 
 

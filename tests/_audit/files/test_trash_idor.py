@@ -143,7 +143,7 @@ def test_restore_replace_bypasses_missing_delete_permission(world):
     # ana deja ahí su versión
     (world.equipo / "informe.txt").write_text("VERSION-ANA", encoding="utf-8")
     # Se le quita a luis el permiso de eliminar (conserva papelera y subir)
-    perms = {p: True for p in ("upload", "download", "mkdir", "rename", "edit", "share_links", "trash")}
+    perms = {p: True for p in ("upload", "download", "mkdir", "rename", "edit", "share_links", "view_trash")}
     perms["delete"] = False
     update_settings(world.app, permissions={"user": perms})
     assert luis.post("/delete/equipo/comun.txt", data={"_csrf": tok}).status_code == 403   # sin permiso: bien
@@ -159,7 +159,7 @@ def test_restore_replace_then_purge_destroys_foreign_file(world):
     luis.post("/delete/equipo/informe.txt", data={"_csrf": tok})
     uid = _uid(world, "informe.txt", S("equipo"))
     (world.equipo / "informe.txt").write_text("VERSION-ANA", encoding="utf-8")
-    perms = {p: True for p in ("upload", "download", "mkdir", "rename", "edit", "share_links", "trash")}
+    perms = {p: True for p in ("upload", "download", "mkdir", "rename", "edit", "share_links", "view_trash")}
     perms["delete"] = False
     update_settings(world.app, permissions={"user": perms})
     luis.post(f"/trash/{uid}/restore", data={"_csrf": tok, "mode": "replace"})
@@ -177,7 +177,7 @@ def test_restore_requires_upload_permission(world):
     luis, tok = world.client("luis")
     assert luis.post("/delete/equipo/comun.txt", data={"_csrf": tok}).status_code == 302
     uid = _uid(world, "comun.txt", S("equipo"))
-    perms = {p: True for p in ("download", "mkdir", "rename", "delete", "edit", "share_links", "trash")}
+    perms = {p: True for p in ("download", "mkdir", "rename", "delete", "edit", "share_links", "view_trash")}
     perms["upload"] = False
     update_settings(world.app, permissions={"user": perms})
     assert luis.post("/upload/equipo/", data={"_csrf": tok}).status_code == 403     # sin permiso de subir

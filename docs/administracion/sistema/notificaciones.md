@@ -1,8 +1,8 @@
 # Notificaciones
 
-StorageWeb puede avisar de lo que pasa sin que nadie tenga que entrar en la web: una IP bloqueada, una copia automática que falla, el secreto de Entra ID a punto de caducar, una carpeta compartida que ya no existe… Se avisa por **correo** (por un servidor SMTP o por **Microsoft 365**), en un canal de **Microsoft Teams**, por **Telegram** o con un **webhook** propio. Además, cada persona puede recibir por correo o por Telegram lo que tiene que ver con ella: los [avisos personales](#avisos-personales).
+StorageWeb puede avisar de lo que pasa sin que nadie tenga que entrar en la web: una IP bloqueada, una copia automática que falla, el secreto de Entra ID a punto de caducar, una carpeta compartida que ya no existe… Se avisa por **correo** (por un servidor SMTP o por **Microsoft 365**), en un canal de **Microsoft Teams**, por **Telegram** o con un **webhook** propio. Además, cada persona puede recibir por correo o por Telegram lo que tiene que ver con ella: las [notificaciones personales](#notificaciones-personales).
 
-Todo se configura en *Sistema → Notificaciones*, una pestaña por canal y otras para qué se avisa, los avisos personales y el historial. De serie no hay ningún canal encendido, así que no se envía nada.
+Todo se configura en *Sistema → Notificaciones*, una pestaña por canal y otras para qué se avisa, las notificaciones personales y el historial. De serie no hay ningún canal encendido, así que no se envía nada.
 
 ## Los canales
 
@@ -20,10 +20,10 @@ Valga como vaya, estos ajustes son comunes:
 | Ajuste | Para qué |
 |---|---|
 | `notifications.email.enabled` | Encender el canal. |
-| `notifications.email.to` | A quién van los avisos para la administración (un buzón compartido, una lista de distribución…). Si son varias direcciones, cada una en copia oculta. En la página es una lista de etiquetas: escribe un nombre y elige entre las sugerencias, o escribe una dirección y pulsa Intro. |
+| `notifications.email.to` | A quién van las notificaciones para la administración (un buzón compartido, una lista de distribución…). Si son varias direcciones, cada una en copia oculta. En la página es una lista de etiquetas: escribe un nombre y elige entre las sugerencias, o escribe una dirección y pulsa Intro. |
 | `notifications.email.to_admins` | Y también a cada administrador que tenga un correo en su cuenta (activado de serie). |
 
-Cada correo lleva texto y HTML, con un botón que abre la página donde se resuelve. Los enlaces usan la [dirección pública](../../instalacion/https.md) (`network.public_url`): sin ella, los avisos llegan sin enlace.
+Cada correo lleva texto y HTML, con un botón que abre la página donde se resuelve. Los enlaces usan la [dirección pública](../../instalacion/https.md) (`network.public_url`): sin ella, las notificaciones llegan sin enlace.
 
 #### Microsoft 365
 
@@ -109,7 +109,7 @@ Microsoft va renovando el token mientras se use. Deja de valer si la cuenta camb
 
 ### Microsoft Teams
 
-Cada aviso es una tarjeta en un canal. Teams ya no acepta los antiguos *conectores* de Office 365; se usa un flujo de **Workflows**:
+Cada notificación es una tarjeta en un canal. Teams ya no acepta los antiguos *conectores* de Office 365; se usa un flujo de **Workflows**:
 
 1. En Teams, en el canal: **⋯ → Flujos de trabajo** (*Workflows*).
 2. Elige la plantilla **Publicar en un canal cuando se recibe una solicitud de webhook** y sigue los pasos.
@@ -119,10 +119,10 @@ La dirección lleva su propia firma, así que se guarda como un secreto: nunca v
 
 ### Telegram
 
-Un bot escribe cada aviso a una persona, un grupo o un canal.
+Un bot escribe cada notificación a una persona, un grupo o un canal.
 
 1. En Telegram, habla con **@BotFather**, envía `/newbot` y sigue los pasos. Te da el **token** del bot (`123456789:AA…`). Pégalo en `notifications.telegram.token` y guarda.
-2. Escribe al bot desde la cuenta que recibirá los avisos, o añádelo al grupo o al canal (en un canal, como administrador) y escribe algo allí.
+2. Escribe al bot desde la cuenta que recibirá las notificaciones, o añádelo al grupo o al canal (en un canal, como administrador) y escribe algo allí.
 3. En la tarjeta **Chats que han escrito al bot**, pulsa **Buscar chats**: salen los chats que le han escrito hace poco y aún no están en la lista, con su número. **Añadir a «Chats»** lo pone en `notifications.telegram.chats`. Al escribir en *Chats* también te sugiere esos mismos chats. Vale además el `@nombre` de un canal público.
 4. Pulsa **Probar conexión**: comprueba, sin enviar nada, que el token vale y que el bot puede escribir en cada chat (en un grupo, que sigue dentro; en un canal, que es administrador con permiso para publicar). El resultado sale en una línea en el panel de estado y el detalle en *Ver detalles*.
 5. Activa el canal, guarda y envía una prueba.
@@ -131,11 +131,11 @@ Un bot escribe cada aviso a una persona, un grupo o un canal.
 
 Los grupos tienen números negativos (los supergrupos empiezan por `-100`). Si un chat falla (el bot salió del grupo, la persona lo bloqueó), los demás lo reciben igual y el historial dice a cuál no llegó. El token nunca se muestra (se guarda cifrado).
 
-Basta el token para encender el canal: sin chats, los avisos de la administración no van a ninguno, pero los [personales](#avisos-personales) sí llegan a quien haya vinculado su Telegram.
+Basta el token para encender el canal: sin chats, las notificaciones de la administración no van a ninguno, pero las [personales](#notificaciones-personales) sí llegan a quien haya vinculado su Telegram.
 
 **Sin sonido salvo lo urgente** (`notifications.telegram.quiet`, activado de serie): solo suena lo que pide atención ya (una IP bloqueada, una copia que falla…); lo demás llega en silencio.
 
-**Temas**: en un grupo con temas, cada tipo de aviso puede ir a su tema (*Seguridad*, *Cuentas*, *Sistema*, *Resumen*; `notifications.telegram.topics`). El número del tema es el que se ve en el enlace de uno de sus mensajes (`t.me/c/…/<tema>/…`); vacío, al tema general. Se aplica a los chats que son grupos con temas; en los demás llegan como siempre.
+**Temas**: en un grupo con temas, cada tipo de notificación puede ir a su tema (*Seguridad*, *Cuentas*, *Sistema*, *Resumen*; `notifications.telegram.topics`). El número del tema es el que se ve en el enlace de uno de sus mensajes (`t.me/c/…/<tema>/…`); vacío, al tema general. Se aplica a los chats que son grupos con temas; en los demás llegan como siempre.
 
 ### Webhook
 
@@ -164,7 +164,7 @@ Un `POST` con un JSON a una dirección tuya: un programa propio, n8n, Home Assis
 ```
 
 - `kind` es `notification`, o `test` para la prueba. También llega en la cabecera `X-StorageWeb-Event`.
-- `items` trae los avisos que llegaron juntos (hasta 25; `more_count` dice cuántos más no caben).
+- `items` trae las notificaciones que llegaron juntas (hasta 25; `more_count` dice cuántas más no caben).
 - `tone` es `bad`, `warn`, `info` u `ok`.
 - `title`, `text` y `facts` van escritos en el idioma de las notificaciones.
 - `data` trae los datos tal cual: el evento de la auditoría, o el aviso del Resumen con su `key` y su `state` (`new`, `worse`, `reminder` o `resolved`).
@@ -187,13 +187,13 @@ def valido(secreto: str, cabeceras, cuerpo: bytes) -> bool:
 
 ## Qué se avisa
 
-La pestaña **Qué se avisa** tiene arriba los canales con su estado (pulsa uno para ir a configurarlo) y, por grupos, una fila por aviso con **un chip por canal**: encendido, ese aviso va por ese canal. Lo que se cambia se guarda en `notifications.events`; lo que no, va como de serie (de serie, cada aviso va a todos los canales o a ninguno). Otras páginas enseñan, solo para verlo, por dónde llegan sus avisos y lo último que salió (por ejemplo [*Seguridad → Bloqueos → Avisos*](../seguridad/intentos.md#bloqueo-de-ips)); su enlace lleva a la fila del aviso aquí, resaltada.
+La pestaña **Qué se avisa** tiene arriba los canales con su estado (pulsa uno para ir a configurarlo) y, por grupos, una fila por suceso con **un chip por canal**: encendido, su notificación sale por ese canal. Lo que se cambia se guarda en `notifications.events`; lo que no, va como de serie (de serie, cada una va a todos los canales o a ninguno). Otras páginas enseñan, solo para verlo, por dónde llegan sus notificaciones y lo último que salió (por ejemplo [*Seguridad → Bloqueos → Notificaciones*](../seguridad/intentos.md#bloqueo-de-ips)); su enlace lleva a su fila de aquí, resaltada.
 
-- Un aviso que no va como de serie lleva la **raya de color** a la izquierda y **↺** para volver a su valor de serie.
+- Una notificación que no va como de serie lleva la **raya de color** a la izquierda y **↺** para volver a su valor de serie.
 - *Todos a todos* y *Ninguno*, junto al nombre de cada grupo, encienden o apagan todos los chips del grupo.
-- Un canal apagado no envía nada aunque esté marcado: su chip sale con el borde discontinuo y, si un aviso solo está marcado en canales apagados, la fila avisa de que **no llega a nadie**.
+- Un canal apagado no envía nada aunque esté marcado: su chip sale con el borde discontinuo y, si una notificación solo está marcada en canales apagados, la fila avisa de que **no llega a nadie**.
 
-![Sistema → Notificaciones → Qué se avisa: la matriz de avisos por canal, agrupados en Seguridad, Cuentas y Sistema](../../img/admin/notificaciones.webp)
+![Sistema → Notificaciones → Qué se avisa: la matriz de notificaciones por canal, agrupadas en Seguridad, Cuentas y Sistema](../../img/admin/notificaciones.webp)
 
 | Aviso | De serie | Cuándo |
 |---|---|---|
@@ -214,21 +214,21 @@ La pestaña **Qué se avisa** tiene arriba los canales con su estado (pulsa uno 
 
 Los **avisos del Resumen** los revisa la tarea de mantenimiento *Notificaciones* (`notify_alerts`, cada 5 minutos mientras haya un canal encendido). Avisa de cada aviso nuevo (los urgentes y los de atención, no los informativos), de uno que pasa a urgente y, mientras siga pendiente, lo recuerda cada `notifications.remind_hours` horas (24 de serie; 0 = nunca). La primera vez que se enciende un canal llegan los que ya había. Posponer un aviso en el Resumen solo lo esconde de esa vista, no de las notificaciones.
 
-**Lo que llega junto va en un solo mensaje.** Un aviso espera unos 30 segundos por si llegan más al mismo destino: una ráfaga de bloqueos es un correo, no veinte. En un mensaje caben 25; del resto se dice cuántos son.
+**Lo que llega junto va en un solo mensaje.** Una notificación espera unos 30 segundos por si llegan más al mismo destino: una ráfaga de bloqueos es un correo, no veinte. En un mensaje caben 25; del resto se dice cuántos son.
 
-El **idioma** de los avisos para la administración es `notifications.language`; vacío = el [idioma por defecto](general.md). Las fechas van en la zona horaria de StorageWeb.
+El **idioma** de las notificaciones para la administración es `notifications.language`; vacío = el [idioma por defecto](general.md). Las fechas van en la zona horaria de StorageWeb.
 
-## Avisos personales
+## Notificaciones personales
 
-Cada persona recibe lo que tiene que ver con ella y elige, aviso por aviso, por qué canal le llega cada uno, en *Mi perfil → Notificaciones* (ver [Tu cuenta](../../uso/cuenta.md#notificaciones)): por **correo**, a la dirección de su cuenta, y por **Telegram**, si lo ha vinculado. Necesitan `notifications.personal_enabled` (activado de serie) y el canal de correo o el de Telegram con **También los avisos personales por Telegram** (`notifications.telegram.personal_enabled`, activado de serie).
+Cada persona recibe lo que tiene que ver con ella y elige, una por una, por qué canal le llega cada uno, en *Mi perfil → Notificaciones* (ver [Tu cuenta](../../uso/cuenta.md#notificaciones)): por **correo**, a la dirección de su cuenta, y por **Telegram**, si lo ha vinculado. Necesitan `notifications.personal_enabled` (activado de serie) y el canal de correo o el de Telegram con **También las notificaciones personales por Telegram** (`notifications.telegram.personal_enabled`, activado de serie).
 
 Para vincular su Telegram, la persona pulsa *Vincular Telegram*: se abre el bot con un código de un solo uso que caduca en diez minutos; al pulsar *Iniciar* allí, la página lo detecta y queda vinculado (`telegram_connected` en la auditoría; `telegram_disconnected` al desvincularlo).
 
-En la pestaña **Personales** se eligen cuáles se ofrecen (`notifications.personal_off`, los que no), agrupados por tema (*Sus enlaces*, *Su cuenta*, *Su espacio*). A la derecha, el panel de estado dice si están encendidos (*Ofrecer avisos personales*), por qué canales salen (con *Configurar*, que lleva a su pestaña), a cuántas personas pueden llegar (con correo, con Telegram vinculado y sin ningún canal; *Ver quiénes* las nombra, cada una con lo que le falta y un enlace a su ficha) y cuántos se enviaron la última semana (con *Ver en el historial*).
+En la pestaña **Personales** se eligen cuáles se ofrecen (`notifications.personal_off`, los que no), agrupados por tema (*Sus enlaces*, *Su cuenta*, *Su espacio*). A la derecha, el panel de estado dice si están encendidas (*Ofrecer notificaciones personales*), por qué canales salen (con *Configurar*, que lleva a su pestaña), a cuántas personas pueden llegar (con correo, con Telegram vinculado y sin ningún canal; *Ver quiénes* las nombra, cada una con lo que le falta y un enlace a su ficha) y cuántos se enviaron la última semana (con *Ver en el historial*).
 
-![Sistema → Notificaciones → Personales: los avisos que se ofrecen, por temas, y el panel de estado con los canales, las personas y la última semana](../../img/admin/notificaciones-personales.webp)
+![Sistema → Notificaciones → Personales: las que se ofrecen, por temas, y el panel de estado con los canales, las personas y la última semana](../../img/admin/notificaciones-personales.webp)
 
-Los avisos personales son:
+Las notificaciones personales son:
 
 | Aviso | De serie | Cuándo |
 |---|---|---|
@@ -256,7 +256,7 @@ Los envíos se guardan 30 días (**Historial de envíos (días)**, `notification
 
 ![Sistema → Notificaciones → Historial: cada envío con su canal, a quién fue y su estado](../../img/admin/notificaciones-historial.webp)
 
-Lo que falla se reintenta a los 1, 5 y 15 minutos, a la hora y a las 3 horas. Si un canal encendido no entrega, el Resumen avisa (*Las notificaciones no llegan por…*). Los demás canales también lo cuentan, si ese aviso les llega.
+Lo que falla se reintenta a los 1, 5 y 15 minutos, a la hora y a las 3 horas. Si un canal encendido no entrega, el Resumen avisa (*Las notificaciones no llegan por…*). Los demás canales también lo cuentan, si esa notificación les llega.
 
 Las filas se borran solas a los 30 días. Lo que se apunta mientras el servicio está parado, o desde la CLI, se envía cuando el servicio vuelve.
 

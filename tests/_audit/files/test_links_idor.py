@@ -58,7 +58,7 @@ def test_create_link_on_foreign_or_unshareable(world):
     # Buzón (subida) en una de solo lectura para él
     assert _create(world, "luis", "lectura", "", mode="upload").status_code == 400
     # Sin el permiso share
-    perms = {p: True for p in ("upload", "download", "mkdir", "rename", "delete", "edit", "trash")}
+    perms = {p: True for p in ("upload", "download", "mkdir", "rename", "delete", "edit", "view_trash")}
     update_settings(world.app, permissions={"user": perms})
     assert _create(world, "luis", "home", "luis.txt").status_code == 400
     with world.app.app_context():
@@ -107,7 +107,7 @@ def test_public_link_hidden_and_trash(world, ana_link):
     assert c.get(f"/s/{token}/download", query_string={"path": "ok.txt"}).status_code == 404
     page = c.get(f"/s/{token}").get_data(as_text=True)
     assert ".sw-trash" not in page
-    update_settings(world.app, storage={"hidden": [".env"]})
+    update_settings(world.app, storage={"hidden_patterns": [".env"]})
     assert c.get(f"/s/{token}/download", query_string={"path": ".env"}).status_code == 404
 
 

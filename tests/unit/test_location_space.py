@@ -62,7 +62,7 @@ def test_alert_when_little_space_is_left():
     state = {space.STATE_KEY: {"locations": {L("nas"): {"ok": True, "total": 100 * GB, "free": 5 * GB}}}}
     ctx = alerts.Context({"storage": {"locations": [SMB]}}, {}, state, {}, None)
     found = space._alerts(ctx)
-    assert [a["key"] for a in found] == [f"location_space_{L('nas')}"] and found[0]["anchor"] == f"loc-{L('nas')}"
+    assert [a["key"] for a in found] == [f"location_space:{L('nas')}"] and found[0]["anchor"] == f"loc-{L('nas')}"
     assert not space._alerts(alerts.Context({"storage": {"locations": [{**SMB, "low_space_percent": 3}]}}, {}, state,
                                             {}, None))
 
@@ -105,7 +105,7 @@ def test_sftp_statvfs(monkeypatch):
 
 
 def test_the_warning_threshold_is_validated(tmp_path):
-    base = {"storage": {"locations": [{**SMB, "server": "nas", "share": "files"}]}}
+    base = {"storage": {"locations": [{**SMB, "host":"nas", "share": "files"}]}}
     cfg = normalize(base, tmp_path / "config.json")
     assert cfg["storage"]["locations"][0]["low_space_percent"] == space.LOW_DEFAULT
     with pytest.raises(ConfigError):
@@ -122,7 +122,7 @@ def test_measure_reads_the_backend_without_listing(monkeypatch, tmp_path):
     monkeypatch.setattr(FakeSMB, "volume", (100, 25))
     backends.clear_cache()
     try:
-        loc = {**SMB, "server": "nas", "share": "files", "path": "", "port": 445, "encrypt": True}
+        loc = {**SMB, "host":"nas", "share": "files", "path": "", "port": 445, "encrypt": True}
         got = space.measure({"data_dir": str(tmp_path), "storage": {}}, loc)
     finally:
         backends.clear_cache()

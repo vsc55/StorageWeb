@@ -76,7 +76,7 @@ Debajo, **la lista por días** (Hoy, Ayer, la fecha), la más nueva primero:
   systemd: no actives los dos. Si pasa el doble de ese tiempo sin una copia, el *Resumen* avisa.
 - **Copias que se conservan** (`maintenance.backup_keep_count`), con una casilla por copia: la que se borrará con la próxima,
   en rojo. Las de antes de restaurar y las subidas no cuentan ni se borran solas.
-- **Las últimas vueltas de la tarea**, con lo que hizo cada una.
+- **Las últimas ejecuciones de la tarea**, con lo que hizo cada una.
 
 ### Fuera del servidor
 

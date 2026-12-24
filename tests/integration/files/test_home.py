@@ -166,12 +166,12 @@ def _index(app):
     from storageweb.core import maintenance
     from storageweb.web.context import get_db, settings
     with app.test_request_context():
-        maintenance.run_task(get_db(), settings(), maintenance.find_task("search_index"),
-                             maintenance.Run("search_index", by_hand=True))
+        maintenance.run_task(get_db(), settings(), maintenance.find_task("finder_index"),
+                             maintenance.Run("finder_index", by_hand=True))
 
 
 def test_tidy_up_your_space(make_app, tmp_path):
-    app = make_app({"search": {"engine": "index", "hash_min_mb": 0}, "quotas": {"home_quota_mb": 1}})
+    app = make_app({"finder": {"engine": "index", "hash_min_mb": 0}, "quotas": {"home_quota_mb": 1}})
     home = tmp_path / "data" / "homes" / "ana"            # antes de entrar: la cuota se mide (y se guarda) al abrir
     (home / "Vídeos").mkdir(parents=True)
     (home / "Vídeos" / "grande.mp4").write_bytes(b"v" * 600_000)
@@ -268,7 +268,7 @@ def test_in_review_only_for_administrators(make_app, tmp_path):
     shared = tmp_path / "equipo"
     shared.mkdir()
     (shared / "contrato.pdf").write_bytes(b"original")
-    app = make_app({"storage": {"shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}]}, "search": {"engine": "index", "hash_min_mb": 0}})
+    app = make_app({"storage": {"shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}]}, "finder": {"engine": "index", "hash_min_mb": 0}})
     admin, csrf = signed_in(app, "jefa", role="admin", csrf_url="/home")
     user, _ = signed_in(app, "ana", csrf_url=None)
 
@@ -276,7 +276,7 @@ def test_in_review_only_for_administrators(make_app, tmp_path):
         with app.test_request_context():
             maintenance.run_task(get_db(), settings(), maintenance.find_task(task), maintenance.Run(task, by_hand=True))
 
-    run("search_index")
+    run("finder_index")
     html = _home(admin)
     assert 'data-add="review"' in html                                                     # se ofrece
     (shared / "contrato.pdf").write_bytes(b"cambiado fuera")

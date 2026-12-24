@@ -1,11 +1,11 @@
-{# Las filas de resultados de Buscar (files/search.html y, por trozos, files.search_poll): el nombre con lo buscado marcado y,
+{# Las filas de resultados de Buscar (files/finder.html y, por trozos, files.search_poll): el nombre con lo buscado marcado y,
    si se leyó el contenido, el trozo que coincide; dónde está; tamaño y fecha (en la papelera, la del borrado). Los
    data-* son para el panel de filtros y el panel del resultado (files/finder.js). En cuarentena (Integridad): el
    candado, sin enlace, miniatura ni trozo del contenido #}
 {% from "_ui.html" import blocked_mark with context %}
 {% for r in rows %}
 <tr class="finder-row{% if r.in_trash %} is-trash{% endif %}"{% if r.blocked %} data-blocked="1"{% endif %} tabindex="0" data-kind="{{ r.kind }}" data-ext="{{ r.ext }}" data-size="{{ r.size }}"
-    data-mtime="{{ r.mtime or '' }}" data-root-label="{{ r.root_label }}" data-trash="{{ 1 if r.in_trash else 0 }}"
+    data-mtime="{{ r.mtime or '' }}" data-root-label="{{ r.root_label }}" data-in-trash="{{ 1 if r.in_trash else 0 }}"
     {% if r.in_trash %}data-trash-uid="{{ r.uid }}"{% else %}data-address="{{ r.address }}" data-path="{{ r.rel }}"{% endif %}>
   <td class="name"><div class="finder-name">
     {% if r.thumb %}<img class="finder-thumb" alt="" loading="lazy" src="{{ url_for('files.thumbnail', address=r.address, path=r.rel, v=(r.mtime or 0)|int) }}">

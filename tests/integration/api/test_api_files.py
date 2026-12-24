@@ -20,7 +20,7 @@ def api(make_app, tmp_path):
         {"uid": S("lectura"), "address": "lectura", "path": str(tmp_path / "ro"), "users": ["*"], "read_only": True}],
         "create_shares": True},
         "permissions": {"user": {"upload": True, "download": True, "mkdir": True, "rename": True, "delete": True,
-                                 "trash": True}}})
+                                 "view_trash": True}}})
     add_user(app, "ana")
     client = app.test_client()
     write, read = api_token(app, "ana"), api_token(app, "ana", scope="read")

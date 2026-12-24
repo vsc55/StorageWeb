@@ -43,7 +43,7 @@ def _mail(cfg: dict) -> dict:
     return ((cfg.get("notifications") or {}).get("email") or {})
 
 
-def places(cfg: dict) -> list[dict]:
+def all_uses(cfg: dict) -> list[dict]:
     """Todos los sitios que pueden usar una credencial, cada uno con la que usa (``credential``), los tipos que acepta
     (``accepts``) y lo escrito a mano en él (``values``: ``{campo de la credencial: valor}``)."""
     out = []
@@ -86,36 +86,36 @@ def places(cfg: dict) -> list[dict]:
     return out
 
 
-def _public(place: dict) -> dict:
-    return {k: v for k, v in place.items() if k != "values"}
+def _public(use: dict) -> dict:
+    return {k: v for k, v in use.items() if k != "values"}
 
 
 def uses(cfg: dict, uid: str) -> list[dict]:
     """Los sitios que la usan."""
-    return [_public(p) for p in places(cfg) if p["credential"] == uid]
+    return [_public(p) for p in all_uses(cfg) if p["credential"] == uid]
 
 
 def counts(cfg: dict) -> dict[str, int]:
     """Cuántos sitios usan cada credencial: ``{uid: n}``."""
     found: dict[str, int] = {}
-    for p in places(cfg):
+    for p in all_uses(cfg):
         if p["credential"]:
             found[p["credential"]] = found.get(p["credential"], 0) + 1
     return found
 
 
-def fits(place: dict, cred: dict) -> bool:
+def fits(use: dict, cred: dict) -> bool:
     """Si el sitio puede usar la credencial: acepta su tipo y, en una de aplicación, es de esa aplicación."""
-    if cred["kind"] not in place["accepts"]:
+    if cred["kind"] not in use["accepts"]:
         return False
-    if cred["kind"] == "app_secret" and place.get("client_id"):
-        return place["client_id"].strip().lower() == (cred.get("client_id") or "").strip().lower()
+    if cred["kind"] == "app_secret" and use.get("client_id"):
+        return use["client_id"].strip().lower() == (cred.get("client_id") or "").strip().lower()
     return True
 
 
 def can_link(cfg: dict, cred: dict) -> list[dict]:
     """Los sitios (de la web) que podrían usarla y no la usan: aceptan su tipo (y son de su aplicación)."""
-    return [_public(p) for p in places(cfg)
+    return [_public(p) for p in all_uses(cfg)
             if p["origin"] == "web" and p["credential"] != cred["uid"] and fits(p, cred)]
 
 
@@ -137,28 +137,28 @@ def _same_user(written: str, saved: str) -> bool:
     return written == saved or (bool(name) and written.startswith(("cn=" + name + ",", "uid=" + name + ",")))
 
 
-def _matches(place: dict, cred: dict) -> bool:
+def _matches(use: dict, cred: dict) -> bool:
     kind = kinds.kind(cred["kind"])
-    values = _values(place["values"], kind)
+    values = _values(use["values"], kind)
     if values is None:
         return False
-    if place["kind"] not in ("ldap", "smtp"):
+    if use["kind"] not in ("ldap", "smtp"):
         return values == tuple(str(cred.get(n) or "") for n in kind.names)
-    return place["values"]["password"] == cred.get("password") and \
-        _same_user(place["values"]["username"], cred.get("username") or "")
+    return use["values"]["password"] == cred.get("password") and \
+        _same_user(use["values"]["username"], cred.get("username") or "")
 
 
 def hand_written(cfg: dict) -> list[dict]:
-    """Sitios con lo mismo escrito a mano que una credencial guardada: ``{credential, place}`` (*Enlazar con la
+    """Sitios con lo mismo escrito a mano que una credencial guardada: ``{credential, use}`` (*Enlazar con la
     credencial*: así cambiarla la cambia también allí)."""
     out = []
     saved = (cfg.get("security") or {}).get("credentials") or []
-    for place in places(cfg):
-        if place["credential"] or place["origin"] != "web":
+    for use in all_uses(cfg):
+        if use["credential"] or use["origin"] != "web":
             continue
         for cred in saved:
-            if cred["kind"] in place["accepts"] and _matches(place, cred):
-                out.append({"credential": cred, "place": _public(place)})
+            if cred["kind"] in use["accepts"] and _matches(use, cred):
+                out.append({"credential": cred, "use": _public(use)})
                 break
     return out
 
@@ -179,23 +179,23 @@ def _group_of(groups: dict, key: str, values: tuple) -> list | None:
 
 def repeated(cfg: dict) -> list[dict]:
     """Los mismos datos escritos a mano en varios sitios que ninguna credencial tiene todavía: ``{kind, public,
-    places}`` (``public``: lo que se puede enseñar, como el usuario o el id de la clave)."""
+    uses}`` (``public``: lo que se puede enseñar, como el usuario o el id de la clave)."""
     saved = (cfg.get("security") or {}).get("credentials") or []
     groups: dict[tuple, list[dict]] = {}
-    for place in places(cfg):
-        if place["credential"]:
+    for use in all_uses(cfg):
+        if use["credential"]:
             continue
-        for key in place["accepts"]:
+        for key in use["accepts"]:
             kind = kinds.kind(key)
-            values = _values(place["values"], kind)
+            values = _values(use["values"], kind)
             if values is None:
                 continue
-            if any(c["kind"] == key and _matches(place, c) for c in saved):
+            if any(c["kind"] == key and _matches(use, c) for c in saved):
                 break
             group = _group_of(groups, key, values)
             if group is None:
                 groups[(key, values)] = group = []
-            group.append(_public(place))
+            group.append(_public(use))
             break
     out = []
     for (key, values), found in groups.items():
@@ -203,7 +203,7 @@ def repeated(cfg: dict) -> list[dict]:
             continue
         kind = kinds.kind(key)
         public = [v for name, v in zip(kind.names, values) if name in kind.public and v]
-        out.append({"kind": kind, "public": public[0] if public else "", "places": found})
+        out.append({"kind": kind, "public": public[0] if public else "", "uses": found})
     return out
 
 

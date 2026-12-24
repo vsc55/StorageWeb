@@ -18,7 +18,7 @@ SHARE = "equipo"
 @pytest.fixture
 def app(make_app, tmp_path):
     (tmp_path / "compartida").mkdir()
-    return make_app({"permissions": {"user": {"trash": True}},
+    return make_app({"permissions": {"user": {"view_trash": True}},
                      "storage": {"shares": [{"uid": S(SHARE), "address": SHARE, "label": "Equipo", "path": str(tmp_path / "compartida"),
                                              "users": ["*"]}]}})
 
@@ -54,7 +54,7 @@ def test_delete_moves_to_the_trash_and_restore_brings_it_back(app, logged, home)
     assert _visible(home) == ["b.txt"]
     [item] = _items(app, state="trash")
     assert item["rel"] == "docs" and item["is_dir"] == 1 and item["size"] == 4 and item["deleted_by"] == "ana"
-    assert (home / TRASH_DIR / item["folder"] / "docs" / "sub" / "a.txt").read_text() == "hola"   # con su estructura
+    assert (home / TRASH_DIR / item["stored_rel"] / "docs" / "sub" / "a.txt").read_text() == "hola"   # con su estructura
     assert last_audit(app, "delete")["detail"] == "trash"
     # El explorador no la enseña y la papelera sí
     assert TRASH_DIR not in client.get("/f/home/").get_data(as_text=True)
@@ -63,7 +63,7 @@ def test_delete_moves_to_the_trash_and_restore_brings_it_back(app, logged, home)
     resp = client.post(f"/trash/{item['uid']}/restore", data={"_csrf": token})
     assert resp.status_code == 302
     assert (home / "docs" / "sub" / "a.txt").read_text() == "hola"
-    assert not (home / TRASH_DIR / item["folder"]).exists()
+    assert not (home / TRASH_DIR / item["stored_rel"]).exists()
     assert _items(app) == []
     assert last_audit(app, "trash_restored")["target"] == "home:/docs"
 
@@ -75,7 +75,7 @@ def test_two_files_with_the_same_name_are_two_items(app, logged, home):
         _delete(client, token, "home", "file1.txt")
     first, second = _items(app, state="trash")
     assert first["uid"] != second["uid"]
-    assert (home / TRASH_DIR / first["folder"] / "file1.txt").read_text() == "primero"
+    assert (home / TRASH_DIR / first["stored_rel"] / "file1.txt").read_text() == "primero"
     assert client.get("/trash").get_data(as_text=True).count("file1.txt") >= 2
 
 
@@ -88,20 +88,20 @@ def test_restore_over_an_existing_one_asks_keep_or_replace(app, logged, home):
     asked = client.post(f"/trash/{old['uid']}/restore", data={"_csrf": token})
     assert asked.status_code == 409 and "Conservar los dos" in asked.get_data(as_text=True)
     assert "a (restaurado).txt" in asked.get_data(as_text=True)
-    client.post(f"/trash/{old['uid']}/restore", data={"_csrf": token, "mode": "keep"})
+    client.post(f"/trash/{old['uid']}/restore", data={"_csrf": token, "on_conflict": "keep"})
     assert (home / "a (restaurado).txt").read_text() == "viejo" and (home / "a.txt").read_text() == "nuevo"
     # Reemplazar: lo que hay va a la papelera (tampoco se pierde)
     _delete(client, token, "home", "a (restaurado).txt")
     [again] = _items(app, state="trash")
-    client.post(f"/trash/{again['uid']}/restore", data={"_csrf": token, "mode": "replace"})
+    client.post(f"/trash/{again['uid']}/restore", data={"_csrf": token, "on_conflict": "replace"})
     assert (home / "a (restaurado).txt").read_text() == "viejo"
     _delete(client, token, "home", "a.txt")
     [current] = [i for i in _items(app, state="trash") if i["name"] == "a.txt"]
     (home / "a.txt").write_text("otro")
-    client.post(f"/trash/{current['uid']}/restore", data={"_csrf": token, "mode": "replace"})
+    client.post(f"/trash/{current['uid']}/restore", data={"_csrf": token, "on_conflict": "replace"})
     assert (home / "a.txt").read_text() == "nuevo"
     [replaced] = [i for i in _items(app, state="trash") if i["name"] == "a.txt"]
-    assert (home / TRASH_DIR / replaced["folder"] / "a.txt").read_text() == "otro"
+    assert (home / TRASH_DIR / replaced["stored_rel"] / "a.txt").read_text() == "otro"
 
 
 def test_restore_makes_the_missing_folders_again(app, logged, home):
@@ -129,7 +129,7 @@ def test_an_empty_folder_also_goes_to_the_trash(app, logged, home):
     (home / "vacia").mkdir()
     _delete(client, token, "home", "vacia")
     [item] = _items(app, state="trash")
-    assert item["is_dir"] == 1 and item["size"] == 0 and (home / TRASH_DIR / item["folder"] / "vacia").is_dir()
+    assert item["is_dir"] == 1 and item["size"] == 0 and (home / TRASH_DIR / item["stored_rel"] / "vacia").is_dir()
 
 
 def test_purge_and_empty(app, logged, home):
@@ -139,7 +139,7 @@ def test_purge_and_empty(app, logged, home):
         _delete(client, token, "home", name)
     a = _items(app, name="a.txt")[0]
     client.post(f"/trash/{a['uid']}/purge", data={"_csrf": token})
-    assert not (home / TRASH_DIR / a["folder"]).exists()
+    assert not (home / TRASH_DIR / a["stored_rel"]).exists()
     assert _items(app, uid=a["uid"])[0]["state"] == "purged" and _items(app, uid=a["uid"])[0]["purge_reason"] == "user"
     resp = client.post("/trash/empty", data={"_csrf": token}, follow_redirects=True)
     assert "2 elementos eliminados para siempre" in resp.get_data(as_text=True)
@@ -241,7 +241,7 @@ def test_the_trash_folder_cannot_be_reached(app, logged, home):
     (home / "a.txt").write_text("secreto")
     _delete(client, token, "home", "a.txt")
     [item] = _items(app)
-    inside = f"{TRASH_DIR}/{item['folder']}/a.txt"
+    inside = f"{TRASH_DIR}/{item['stored_rel']}/a.txt"
     for url in (f"/f/home/{TRASH_DIR}", f"/download/home/{inside}", f"/view/home/{inside}", f"/f/home/{TRASH_DIR.upper()}"):
         assert client.get(url).status_code == 404, url
     assert client.post("/mkdir/home/", data={"_csrf": token, "name": TRASH_DIR}).status_code == 302
@@ -304,7 +304,7 @@ def test_webdav_delete_goes_to_the_trash(app, logged, home):
     (home / "a.txt").write_text("a")
     assert client.open("/dav/home/a.txt", method="DELETE", headers=basic_auth("ana", tok)).status_code == 204
     [item] = _items(app, state="trash")
-    assert item["via"] == "webdav" and (home / TRASH_DIR / item["folder"] / "a.txt").exists()
+    assert item["via"] == "webdav" and (home / TRASH_DIR / item["stored_rel"] / "a.txt").exists()
     assert last_audit(app, "delete")["detail"].startswith("trash via=webdav")
 
 
@@ -356,7 +356,7 @@ def test_recent_marks_what_is_in_the_trash(app, logged, home):
 # --------------------------------------------------------------------------- cuota
 
 def test_quota_is_freed_and_restoring_needs_room(make_app, tmp_path):
-    app = make_app({"permissions": {"user": {"trash": True}}, "quotas": {"home_quota_mb": 1}})
+    app = make_app({"permissions": {"user": {"view_trash": True}}, "quotas": {"home_quota_mb": 1}})
     client, token = signed_in(app, "ana")
     home = tmp_path / "data" / "homes" / "ana"
     (home / "grande.bin").write_bytes(b"x" * 700_000)
@@ -421,7 +421,7 @@ def test_check_removes_what_is_gone_and_adopts_what_is_not_listed(app, logged, h
         _delete(client, token, "home", name)
     gone = _items(app, name="borrado-a-mano.txt")[0]
     import shutil
-    shutil.rmtree(home / TRASH_DIR / gone["folder"])
+    shutil.rmtree(home / TRASH_DIR / gone["stored_rel"])
     # Una carpeta de la papelera sin fila (p. ej. tras restaurar una copia de la base de datos), en su trozo «01/<uid>»
     orphan = home / TRASH_DIR / "01" / "0123456789abcdef0123456789abcdef"
     (orphan / "recuperado.txt").parent.mkdir(parents=True)
@@ -491,7 +491,7 @@ def test_slow_storage_warns(make_app, s3):
     assert 'data-trash="slow"' in page and "Puede tardar" in page
     _delete(client, token, "s3", "dir")
     [item] = _items(app, state="trash")
-    assert f"datos/{TRASH_DIR}/{item['folder']}/dir/b.txt" in s3.objects and "datos/dir/b.txt" not in s3.objects
+    assert f"datos/{TRASH_DIR}/{item['stored_rel']}/dir/b.txt" in s3.objects and "datos/dir/b.txt" not in s3.objects
 
 
 # --------------------------------------------------------------------------- dentro de una carpeta borrada
@@ -519,9 +519,9 @@ def test_browse_a_deleted_folder_and_restore_or_delete_one_item(app, logged, hom
         assert get_db().execute("SELECT rel FROM favorites").fetchone()["rel"] == "Repo/src/main.py"   # su estrella
     # Eliminar para siempre solo uno de dentro
     client.post(f"/trash/{item['uid']}/purge", data={"_csrf": token, "path": "viejo.log"})
-    assert not (home / TRASH_DIR / item["folder"] / "Repo" / "viejo.log").exists()
+    assert not (home / TRASH_DIR / item["stored_rel"] / "Repo" / "viejo.log").exists()
     assert _items(app, uid=item["uid"])[0]["size"] == item["size"] - len("print(1)") - 100
-    assert (home / TRASH_DIR / item["folder"] / "Repo" / "README.md").exists()
+    assert (home / TRASH_DIR / item["stored_rel"] / "Repo" / "README.md").exists()
     assert last_audit(app, "trash_purged")["target"] == "home:/Repo/viejo.log"
 
 
@@ -536,7 +536,7 @@ def test_inside_paths_cannot_escape(app, logged, home):
         resp = client.post(f"/trash/{item['uid']}/restore", data={"_csrf": token, "path": bad}, follow_redirects=True)
         assert resp.status_code == 200, bad
         client.post(f"/trash/{item['uid']}/purge", data={"_csrf": token, "path": bad})
-    assert (home / "fuera.txt").exists() and (home / TRASH_DIR / item["folder"] / "Repo" / "a.txt").exists()
+    assert (home / "fuera.txt").exists() and (home / TRASH_DIR / item["stored_rel"] / "Repo" / "a.txt").exists()
     other, _t = signed_in(app, "luis")
     assert other.get(f"/trash/{item['uid']}").status_code == 404
 
@@ -561,7 +561,7 @@ def test_delete_for_good_skips_the_trash(app, logged, home):
     (home / "a.txt").write_text("a")
     (home / "b.txt").write_text("b")
     page = client.get("/f/home/").get_data(as_text=True)
-    assert 'data-confirm-forever="Eliminar para siempre"' in page and 'data-forever="1"' in page
+    assert 'data-confirm-forever="Eliminar para siempre"' in page and 'data-can-skip-trash="1"' in page
     assert 'data-confirm-ok="Mover a la papelera"' in page
     client.post("/delete/home/a.txt", data={"_csrf": token, "forever": "1"})
     assert not (home / "a.txt").exists() and _items(app, name="a.txt")[0]["purge_reason"] == "forever"
@@ -633,7 +633,7 @@ def test_restore_and_delete_many_from_the_trash(app, logged, home):
     job = client.post("/jobs", json={"action": "purge", "items": [a["uid"], f"{repo['uid']}/y.txt"]},
                       headers={"X-CSRF-Token": token}).get_json()
     assert job["done"] == 2 and _items(app, uid=a["uid"])[0]["state"] == "purged"
-    assert not (home / TRASH_DIR / repo["folder"] / "Repo" / "y.txt").exists()
+    assert not (home / TRASH_DIR / repo["stored_rel"] / "Repo" / "y.txt").exists()
     # Sin «Ver la papelera», no
     from tests.helpers import signed_in
     from storageweb.core import jobs as jobs_core
@@ -680,7 +680,7 @@ def test_admin_summary_and_the_near_limit_alert(app, tmp_path):
     update_settings(app, trash={"max_mb": 1, "keep_days": 30})
     page = client.get("/admin/settings/trash").get_data(as_text=True)
     assert "1 elemento" in page and 'data-percent="91"' in page and "1 papelera cerca de su límite" in page
-    assert 'class="status-bar is-warn" id="bin-band"' in page and "Cerca del límite" in page
+    assert 'class="status-bar is-warn" id="trash-band"' in page and "Cerca del límite" in page
     overview = client.get("/admin/").get_data(as_text=True)
     assert "La papelera de 1 carpeta está casi llena" in overview
 
@@ -703,7 +703,7 @@ def test_settings_page_now_and_folders(app, tmp_path):
         audit.log(conn, "trash_cleaned", None, detail="days=4 size=1")
         audit.log(conn, "trash_emptied", None, username="root", detail="3 home:1")
         found = trash_page.overview(conn, settings(), "24h")
-        places = trash_page.places(conn, settings())
+        places = trash_page.usage(conn, settings())
     assert found["deleted"] == 3 and found["trashed"] == 2 and found["forever"] == 1 and found["forever_hand"] == 1
     assert found["restored"] == 1 and found["restored_percent"] == 50
     assert found["why"]["clean_days"] == 4 and found["why"]["clean_size"] == 1 and found["why"]["emptied"] == 3
@@ -715,8 +715,8 @@ def test_settings_page_now_and_folders(app, tmp_path):
     for tab in ("Ahora", "General", "Limpieza", "Carpetas"):
         assert f"<legend>{tab}</legend>" in html
     assert 'href="/trash?root_key=home' in html                      # Abrir: la papelera de esa carpeta
-    assert "Quién la ve" in html and "Las tareas que lo hacen" in html and 'id="bin-run-trash_cleanup"' in html
-    csv = client.get("/admin/settings/trash/places/export?format=csv").get_data(as_text=True)
+    assert "Quién la ve" in html and "Las tareas que lo hacen" in html and 'id="trash-run-trash_cleanup"' in html
+    csv = client.get("/admin/settings/trash/usage/export?format=csv").get_data(as_text=True)
     assert csv.lstrip("\ufeff").startswith("root_label,count,size")          # (con la marca BOM, para Excel)
 
 
@@ -732,7 +732,7 @@ def test_folders_first_and_the_type_column(app, logged, home):
         _delete(client, token, "home", name)
 
     def names(url):
-        return re.findall(r'class="trash-row" data-uid="[0-9a-f]+" data-name="([^"]+)"',
+        return re.findall(r'class="trash-check" value="[0-9a-f]+" aria-label="Seleccionar ([^"]+)"',
                           client.get(url).get_data(as_text=True))
     page = client.get("/trash?view=list").get_data(as_text=True)
     assert names("/trash?view=list") == ["Alfa", "Zeta", "a.tar.gz", "b.pdf", "sin-extension"]
@@ -805,20 +805,20 @@ def test_replacing_on_restore_needs_the_delete_permission(app, shared):
     [item] = _items(app, state="trash")
     (shared / "informe.txt").write_text("de ana")          # otra persona deja su versión en el mismo sitio
     update_settings(app, permissions={"user": {"upload": True, "download": True, "mkdir": True, "rename": True,
-                                               "delete": False, "trash": True}})
+                                               "delete": False, "view_trash": True}})
     page = luis.post(f"/trash/{item['uid']}/restore", data={"_csrf": luis_csrf})
     assert page.status_code == 409 and 'value="replace"' not in page.get_data(as_text=True)
-    resp = luis.post(f"/trash/{item['uid']}/restore", data={"_csrf": luis_csrf, "mode": "replace"},
+    resp = luis.post(f"/trash/{item['uid']}/restore", data={"_csrf": luis_csrf, "on_conflict": "replace"},
                      follow_redirects=True)
     assert "no se puede reemplazar" in resp.get_data(as_text=True)
     api = app.test_client()
     auth = {"Authorization": f"Bearer {api_token(app, 'luis', scope='write')}"}
-    resp = api.post(f"/api/v1/trash/{item['uid']}/restore", headers=auth, json={"mode": "replace"})
+    resp = api.post(f"/api/v1/trash/{item['uid']}/restore", headers=auth, json={"on_conflict": "replace"})
     assert resp.status_code == 409 and "no se puede reemplazar" in resp.get_json()["error"]
     assert (shared / "informe.txt").read_text() == "de ana"
     assert [i["uid"] for i in _items(app, state="trash")] == [item["uid"]]
     # «Conservar los dos» sí: no borra nada
-    luis.post(f"/trash/{item['uid']}/restore", data={"_csrf": luis_csrf, "mode": "keep"})
+    luis.post(f"/trash/{item['uid']}/restore", data={"_csrf": luis_csrf, "on_conflict": "keep"})
     assert (shared / "informe.txt").read_text() == "de ana" and not _items(app, state="trash")
 
 
@@ -848,7 +848,7 @@ def test_restoring_needs_the_upload_permission_and_mkdir_for_missing_folders(app
     (home / "docs" / "a.txt").write_text("a")
     _delete(client, token, "home", "docs/a.txt")
     [item] = _items(app, state="trash")
-    all_but = lambda *off: {p: p not in off for p in ("upload", "download", "mkdir", "rename", "delete", "trash")}  # noqa: E731
+    all_but = lambda *off: {p: p not in off for p in ("upload", "download", "mkdir", "rename", "delete", "view_trash")}  # noqa: E731
     update_settings(app, permissions={"user": all_but("upload")})
     resp = client.post(f"/trash/{item['uid']}/restore", data={"_csrf": token}, follow_redirects=True)
     assert "No puedes subir archivos aquí" in resp.get_data(as_text=True) and _items(app, state="trash")

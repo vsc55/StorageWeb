@@ -115,7 +115,7 @@ def test_in_a_real_browser(make_app, home, monkeypatch):
     monkeypatch.setattr(entraid_register, "device_poll", lambda *a: {"error": "authorization_pending"})
     from tests.sso_helpers import entraid_auth, entraid_cfg
     app = make_app({"tables": {"folder_page_size": 50, "listing_mode": "scroll"},
-                    "permissions": {"user": {"edit": True, "share_links": True, "trash": True}},
+                    "permissions": {"user": {"edit": True, "share_links": True, "view_trash": True}},
                     "auth": entraid_auth(**entraid_cfg(role_mappings={"storageweb.admin": "admin", "lectores": "user"}))})
     app.config["SW_SYNC_JOBS"] = False       # la comprobación de vulnerabilidades en su hilo, como de verdad
     add_user(app, "ana")

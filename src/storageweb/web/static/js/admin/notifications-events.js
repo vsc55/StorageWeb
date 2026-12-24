@@ -18,11 +18,11 @@
       var byDefault = row.getAttribute("data-default") === "all";
       var changed = all.some(function (b) { return b.checked !== byDefault; });
       row.classList.toggle("is-mod", changed);
-      var reset = row.querySelector(".nev-reset");
+      var reset = row.querySelector(".notify-event-reset");
       if (reset) reset.classList.toggle("is-shown", changed);
       // No llega a nadie: marcada, pero solo en canales apagados
       var dead = marked.length && marked.every(function (b) { return b.getAttribute("data-on") !== "true"; });
-      var warn = row.querySelector(".nev-warn");
+      var warn = row.querySelector(".notify-event-warn");
       if (warn) {
         warn.hidden = !dead;
         if (dead) {
@@ -40,29 +40,29 @@
       });
     }
 
-    box.querySelectorAll(".nev-row").forEach(paint);
+    box.querySelectorAll(".notify-event-row").forEach(paint);
     scope.on(box, "change", function (e) {
-      var row = e.target.closest && e.target.closest(".nev-row");
+      var row = e.target.closest && e.target.closest(".notify-event-row");
       if (row) paint(row);
     });
     scope.on(box, "click", function (e) {
-      var reset = e.target.closest(".nev-reset");
+      var reset = e.target.closest(".notify-event-reset");
       if (reset) {
-        var row = reset.closest(".nev-row");
+        var row = reset.closest(".notify-event-row");
         set(boxes(row), row.getAttribute("data-default") === "all");
         paint(row);
         return;
       }
-      var all = e.target.closest("[data-nev-all]");
+      var all = e.target.closest("[data-notify-event-all]");
       if (all) {
-        var group = all.closest(".nev-group");
-        set(Array.prototype.slice.call(group.querySelectorAll(".nev-row input[type=checkbox]")),
-            all.getAttribute("data-nev-all") === "on");
-        group.querySelectorAll(".nev-row").forEach(paint);
+        var group = all.closest(".notify-event-group");
+        set(Array.prototype.slice.call(group.querySelectorAll(".notify-event-row input[type=checkbox]")),
+            all.getAttribute("data-notify-event-all") === "on");
+        group.querySelectorAll(".notify-event-row").forEach(paint);
       }
     });
     // Descartar (el formulario vuelve a lo guardado): repintar cuando termine
     var form = box.closest("form");
-    if (form) scope.on(form, "reset", function () { setTimeout(function () { box.querySelectorAll(".nev-row").forEach(paint); }, 0); });
+    if (form) scope.on(form, "reset", function () { setTimeout(function () { box.querySelectorAll(".notify-event-row").forEach(paint); }, 0); });
   });
 })();

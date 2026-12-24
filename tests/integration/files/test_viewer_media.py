@@ -99,13 +99,13 @@ def test_previous_and_next_include_media(app, logged, home):
 
 
 def test_permissions_and_hidden(make_app, home):
-    app = make_app({"permissions": {"user": {"download": False}}, "storage": {"hidden": ["*.mp3"]}})
+    app = make_app({"permissions": {"user": {"download": False}}, "storage": {"hidden_patterns": ["*.mp3"]}})
     c, _ = signed_in(app, "ana", csrf_url=None)
     _files(home)
     assert c.get("/inline/home/media/foto.png").status_code == 403
     assert c.get("/view/home/media/foto.png").status_code == 403
     assert app.test_client().get("/inline/home/media/foto.png").status_code == 302      # sin sesión: a entrar
-    other = make_app({"storage": {"hidden": ["*.mp3"]}})
+    other = make_app({"storage": {"hidden_patterns": ["*.mp3"]}})
     c2, _ = signed_in(other, "luis", csrf_url=None)
     luis = home.parent / "luis"
     luis.mkdir(parents=True, exist_ok=True)

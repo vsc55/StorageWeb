@@ -40,23 +40,23 @@
 {%- endmacro %}
 {# Una cifra de la ficha: su nombre, el valor (``tone``: ok, bad, warn) y debajo lo que diga #}
 {% macro fig(label, value, tone='', warn=False) -%}
-<div class="card loc-fig{% if warn %} is-warn{% endif %}"><span class="muted small">{{ label }}</span>
-  <strong class="loc-fig-value{% if tone %} is-{{ tone }}{% endif %}">{{ value }}</strong>
+<div class="card record-fig{% if warn %} is-warn{% endif %}"><span class="muted small">{{ label }}</span>
+  <strong class="record-fig-value{% if tone %} is-{{ tone }}{% endif %}">{{ value }}</strong>
   {%- if caller is defined %}<span class="muted small">{{ caller() }}</span>{% endif %}</div>
 {%- endmacro %}
 {% block title %}{{ title }} · {{ _("Storage locations") }} · {{ app_name }}{% endblock %}
 {% block loc_main %}
-<section class="loc-edit loc-ficha stack" aria-labelledby="loc-title"{% if original_uid %} data-jobs-swap="#loc-search, #loc-explore"{% endif %}>
-  <div class="card loc-head" id="loc-head">
-    <span class="loc-tag is-large" aria-hidden="true">{{ schema.tag }}</span>
+<section class="record-edit record stack" aria-labelledby="loc-title"{% if original_uid %} data-jobs-swap="#loc-search, #loc-explore"{% endif %}>
+  <div class="card record-head" id="loc-head">
+    <span class="record-tag is-large" aria-hidden="true">{{ schema.tag }}</span>
     {% if original_uid %}
-    <div class="loc-head-text"><h2 id="loc-title">{{ title }}
-      {%- if not locked_message %} <button class="btn btn-ghost btn-icon btn-small loc-name-edit" type="button" data-open-dialog="loc-name-dialog" title="{{ _('Edit the name and the description') }}" aria-label="{{ _('Edit the name and the description') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rename"></use></svg></button>{% endif %}</h2>
+    <div class="record-head-text"><h2 id="loc-title">{{ title }}
+      {%- if not locked_message %} <button class="btn btn-ghost btn-icon btn-small record-name-edit" type="button" data-open-dialog="loc-name-dialog" title="{{ _('Edit the name and the description') }}" aria-label="{{ _('Edit the name and the description') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rename"></use></svg></button>{% endif %}</h2>
       <span class="muted small">{{ schema.short_label }} · {{ uses_text or _("no folder uses it yet") }}</span></div>
     {% else %}
     {# Una nueva: su nombre y su descripción, a la vista en la cabecera (campos de #loc-form), y «Cancelar» (vuelve a
        elegir el tipo o, al clonar, a la que se clonaba; con cambios, la página pregunta antes de irse) #}
-    <div class="loc-head-text loc-head-new">
+    <div class="record-head-text loc-head-new">
       <h2 id="loc-title" class="sr-only">{{ title }}</h2>
       <label class="sr-only" for="loc-new-label">{{ _("Name") }}</label>
       <input type="text" id="loc-new-label" class="loc-new-name" name="label" form="loc-form" value="{{ loc.label }}" required maxlength="80"
@@ -65,7 +65,7 @@
       <textarea id="loc-new-description" class="loc-new-description" name="description" form="loc-form" rows="2" maxlength="300"
                 placeholder="{{ _('Optional: what it is for, who manages it…') }}">{{ loc.description or '' }}</textarea>
       <span class="muted small">{{ _("New storage location") }} · {{ schema.short_label }} · {{ schema.description or schema.label }}</span></div>
-    <a class="btn btn-danger loc-new-cancel" href="{{ url_for('locations.edit', uid=request.args.get('copy')) if request.args.get('copy') else url_for('locations.new', pick=schema.kind) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Cancel") }}</a>
+    <a class="btn btn-danger loc-new-cancel" href="{{ url_for('locations.edit', uid=request.args.get('copy')) if request.args.get('copy') else url_for('locations.new', type=schema.type) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Cancel") }}</a>
     {% endif %}
     {% if original_uid %}
     <span class="inline">{{ test_button(original_uid, '#loc-head, #loc-band, #loc-nav, #loc-summary, #loc-space, #loc-conn-test', primary=False) }}
@@ -83,7 +83,7 @@
     <div class="sw-modal-message has-icon">
       <span class="sw-modal-icon" aria-hidden="true"><svg class="icon"><use href="#i-rename"></use></svg></span>
       <span><strong class="sw-modal-title" id="loc-name-title">{{ _("Name and description of «%(name)s»", name=loc.label or original_uid) }}</strong>
-        <span class="muted small loc-name-sub">{{ _("What people see in the lists and in the folders that use it. It does not change how it connects.") }}</span></span>
+        <span class="muted small record-name-sub">{{ _("What people see in the lists and in the folders that use it. It does not change how it connects.") }}</span></span>
     </div>
     <label><span class="label-row">{{ _("Name") }} {{ fi('label') }}</span>
       <input type="text" name="label" form="loc-form" value="{{ loc.label }}" required maxlength="80" placeholder="{{ schema.label_placeholder }}"></label>
@@ -106,7 +106,7 @@
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <input type="hidden" name="type" value="{{ loc.type }}">
   <input type="hidden" name="original_uid" value="{{ original_uid or '' }}">
-  <div class="js-tabs loc-tabs" data-tabs-row data-tab-param="ltab">
+  <div class="js-tabs record-tabs" data-tabs-row data-tab-param="ltab">
     {% if original_uid %}
     {# Resumen: el estado si no está en servicio, tres cifras (la última prueba, el espacio, lo que ocupa StorageWeb),
        qué es y quitarla #}
@@ -121,13 +121,13 @@
               · {{ _("nobody enters until it is active again") if mode.mode == 'maintenance' else _("it can be seen, nothing is written") }}</span></span>
           {{ form_button('loc-mode-form', url_for('locations.mode', uid=original_uid), _("Reactivate"), btn='btn btn-small', icon='power', name='mode', value='active') }}</div>
         {% endif %}
-        <div class="loc-figs is-three">
+        <div class="record-figs is-three">
           {% call fig(_("Last test"), (_("Connects") if test.ok else _("Fails")) if test else _("Not tested"), ('ok' if test.ok else 'bad') if test else '') -%}
             {%- if test %}{{ _("%(time)s ago", time=test.ago) }}{% if test.ms %} · {{ _("%(ms)s ms", ms=test.ms) }}{% endif %}{% if mode and mode.mode == 'maintenance' and test.at < mode.set_at %} · {{ _("before the maintenance") }}{% endif %}{% if not test.ok %} · {{ test.error }}{% endif %}
             {%- else %}{{ _("«Test» tries it now") }}{% endif %}
           {%- endcall %}
           {% call fig(_("Space"), _("%(size)s free", size=space.free|filesize) if space.state == 'ok' else ('—' if space.state != 'unlimited' else _("No limit")), 'warn' if space.state == 'ok' and space.tone != 'ok' else '') -%}
-            {%- if space.state == 'ok' %}<span class="loc-mini-bar" aria-hidden="true"><span data-percent="{{ space.percent }}"></span></span>{{ _("of %(total)s · %(percent)s %% used", total=space.total|filesize, percent=space.percent) }}
+            {%- if space.state == 'ok' %}<span class="mini-bar" aria-hidden="true"><span data-percent="{{ space.percent }}"></span></span>{{ _("of %(total)s · %(percent)s %% used", total=space.total|filesize, percent=space.percent) }}
             {%- elif space.state == 'unlimited' %}{{ _("the provider charges for what is kept") }}{% else %}{{ _("Not told or not measured") }}{% endif %}
           {%- endcall %}
           {% call fig(_("StorageWeb takes"), space.ours.used|filesize if space.ours else '—') -%}
@@ -136,17 +136,17 @@
         </div>
         {# Qué es: la dirección en grande con «Copiar» (lo que más se copia); en pastillas, el tipo, con qué cuenta entra,
            qué mira la búsqueda y la cuota; las carpetas que la usan, una por línea con su ruta; quién y cuándo, al pie #}
-        <section class="card stack loc-what">
+        <section class="card stack record-what">
           <h3 class="card-title">{{ _("What it is") }}</h3>
           {% if loc.description %}<p class="muted small loc-what-desc">{{ loc.description }}</p>{% endif %}
           <div class="loc-plate"><span class="muted small">{{ _("Address") }}</span><code id="loc-where" title="{{ where }}">{{ where }}</code>
             <button type="button" class="btn btn-small js-copy" data-copy="#loc-where"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Copy") }}</button></div>
-          <div class="loc-pills">
-            <span class="loc-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ schema.icon }}"></use></svg>{{ schema.label }}</span>
-            {% if chosen_credential %}<a class="loc-pill" href="{{ url_for('credentials.edit', uid=chosen_credential.uid) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("credential «%(name)s»", name=chosen_credential.label) }}</a>
-            {% elif credential %}<span class="loc-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-user"></use></svg>{{ credential[0]|lower }} <code>{{ credential[1] }}</code></span>{% endif %}
-            <span class="loc-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>{{ _("Search: %(what)s", what=search_text) }}{% if schema.own_hash == 'yes' %} · {{ _("fingerprints when listing") }}{% endif %}</span>
-            <span class="loc-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-gauge"></use></svg>{{ _("Does not count for the quota") if loc.quota_exempt else _("Counts for the quota") }}</span>
+          <div class="record-pills">
+            <span class="record-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ schema.icon }}"></use></svg>{{ schema.label }}</span>
+            {% if chosen_credential %}<a class="record-pill" href="{{ url_for('credentials.edit', uid=chosen_credential.uid) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("credential «%(name)s»", name=chosen_credential.label) }}</a>
+            {% elif credential %}<span class="record-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-user"></use></svg>{{ credential[0]|lower }} <code>{{ credential[1] }}</code></span>{% endif %}
+            <span class="record-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>{{ _("Search: %(what)s", what=search_text) }}{% if schema.own_hash == 'yes' %} · {{ _("fingerprints when listing") }}{% endif %}</span>
+            <span class="record-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-gauge"></use></svg>{{ _("Does not count for the quota") if loc.quota_exempt else _("Counts for the quota") }}</span>
           </div>
           <div class="loc-uses-list">
             <span class="muted small">{{ _("Used by") }}</span>
@@ -175,14 +175,14 @@
       <span class="field-anchor" id="f-loc-space"></span>
       <div class="stack loc-space-box{% if space.state == 'ok' and space.tone != 'ok' %} is-{{ space.tone }}{% endif %}" id="loc-space" data-tab-state-part="{{ 'warn' if space.state == 'ok' and space.tone == 'bad' else '' }}" data-tab-state-text="{{ _('Little space left') }}">
         {% if space.state == 'ok' %}
-        <div class="loc-figs">
+        <div class="record-figs">
           {% call fig(_("Free"), space.free|filesize, 'warn' if space.tone != 'ok' else '') %}{{ _("of %(total)s · %(percent)s %% used", total=space.total|filesize, percent=space.percent) }}{% endcall %}
           {% call fig(_("StorageWeb takes"), space.ours.used|filesize if space.ours else '—') %}{% if space.ours %}{{ _("%(percent)s %% of the disk", percent=space.ours_percent|round|int) }}{% else %}{{ _("not measured yet") }}{% endif %}{% endcall %}
           {% call fig(_("Grows"), (_("%(size)s/day", size=space.rate|int|filesize) if space.rate > 0 else _("It does not grow")) if space.rate is defined else '—') %}{% if space.rate is defined %}{{ _("average of the last 7 days") }}{% else %}{{ _("not enough history yet") }}{% endif %}{% endcall %}
           {% call fig(_("Will be full"), (ngettext("in %(num)s day", "in %(num)s days", space.days_left) if space.days_left < 60 else _("in about %(time)s", time=space.full_in)) if space.days_left is defined and space.days_left is not none else '—', 'warn' if space.days_left is defined and space.days_left is not none and space.days_left < 60 else '', warn=space.days_left is defined and space.days_left is not none and space.days_left < 60) %}{% if space.full_on is defined %}{{ _("around %(date)s", date=space.full_on|date('d MMMM')) }}{% else %}{{ _("at this rate, not soon") }}{% endif %}{% endcall %}
         </div>
         {% else %}
-        <div class="loc-figs is-two">
+        <div class="record-figs is-two">
           {% call fig(_("Space"), _("No limit") if space.state == 'unlimited' else '—') -%}
             {%- if space.state == 'unlimited' %}{{ _("the provider charges for what is kept") }}
             {%- elif space.state == 'not_told' %}{{ _("%(type)s does not tell its space", type=schema.short_label) }}
@@ -195,7 +195,7 @@
         {% endif %}
         <section class="card stack" aria-labelledby="loc-history-title">
           <div class="loc-card-head"><h3 class="card-title" id="loc-history-title">{% if chart %}{{ ngettext("How it has filled up · %(num)s day", "How it has filled up · %(num)s days", chart.days) }}{% else %}{{ _("How it has filled up") }}{% endif %}</h3>
-            {% if chart %}<span class="loc-key small">{% if chart.ours_known %}<span><i class="is-ours"></i>{{ _("StorageWeb") }}</span><span><i class="is-others"></i>{{ _("the rest") }}</span>{% else %}<span><i class="is-ours"></i>{{ _("Used space") }}</span>{% endif %}{% if chart.line %}<span>{{ _("line: warning at %(percent)s %%", percent=chart.line) }}</span>{% endif %}</span>{% endif %}</div>
+            {% if chart %}<span class="loc-key small">{% if chart.ours_known %}<span><i class="is-ours"></i>{{ _("StorageWeb") }}</span><span><i class="is-others"></i>{{ _("the rest") }}</span>{% else %}<span><i class="is-ours"></i>{{ _("Used space") }}</span>{% endif %}{% if chart.line %}<span>{{ _("line: alert at %(percent)s %%", percent=chart.line) }}</span>{% endif %}</span>{% endif %}</div>
           {% if chart %}
           <div class="loc-history" role="img" aria-label="{{ _('Used space, day by day') }}">
             {% if chart.line %}<span class="loc-history-line" data-bottom="{{ chart.line }}"></span>{% endif %}
@@ -222,7 +222,7 @@
         {% if schema.space == 'volume' %}
         <section class="card loc-warn-row">
           <div><strong>{{ _("Warn with little space") }}</strong>
-            <span class="muted small">{{ _("A warning in the Overview (and through the notifications) when the free space drops below this percentage. 0 = do not warn.") }}</span></div>
+            <span class="muted small">{{ _("An alert in the Overview (and through the notifications) when the free space drops below this percentage. 0 = no alert.") }}</span></div>
           {% if not locked_message %}
           <label class="loc-warn-input">{{ _("below") }} <input type="number" name="low_space_percent" min="0" max="99" step="1" value="{{ space.threshold }}" aria-label="{{ _('Warn when the free space is below') }} (%)"> {{ _("%% free") }}</label>
           {% else %}<span class="muted small">{% if space.threshold %}{{ _("Warns with less than %(percent)s %% free.", percent=space.threshold) }}{% else %}{{ _("It does not warn of low space.") }}{% endif %}</span>{% endif %}
@@ -331,14 +331,14 @@
       <fieldset class="plain-fieldset"{% if locked_message %} disabled{% endif %}>
       <div class="stack" id="loc-search">
         <section class="card stack">
-          <div><h3 class="card-title label-row">{{ _("What the search looks at") }} {{ fi('search') }}</h3>
-            <p class="muted small">{% if search_engine == 'index' %}{{ _("With the index search (System → Finder). It is saved with the bar below.") }}{% else %}{{ _("The finder searches at the moment (System → Finder): here it only decides whether its folders appear in a search. Content and fingerprints need the index.") }}{% endif %}</p></div>
+          <div><h3 class="card-title label-row">{{ _("What the search looks at") }} {{ fi('search_mode') }}</h3>
+            <p class="muted small">{% if finder_engine == 'index' %}{{ _("With the index search (System → Finder). It is saved with the bar below.") }}{% else %}{{ _("The finder searches at the moment (System → Finder): here it only decides whether its folders appear in a search. Content and fingerprints need the index.") }}{% endif %}</p></div>
           <div class="loc-opts" role="radiogroup">
             {% for value, label, icon, note in [('off', _("Nothing"), 'ban', _("Its folders never appear in a search.")),
                                                 ('names', _("Names only"), 'file', _("Name, size and date: it only lists folders.")),
                                                 ('content', _("Also what is inside"), 'search', _("Reads the files to find text in them: that means downloading them (traffic and, in S3 or Azure, cost).")),
                                                 ('hash', _("Inside and fingerprint"), 'fingerprint', _("Also the fingerprint of those that share their size with another: finds duplicates."))] %}
-            <label class="loc-opt is-search-{{ value }}"><input type="radio" name="search" value="{{ value }}" data-field="storage.locations[].search" {% if (loc.search or 'names') == value %}checked{% endif %}>
+            <label class="loc-opt is-search-{{ value }}"><input type="radio" name="search_mode" value="{{ value }}" data-field="storage.locations[].search_mode" {% if (loc.search_mode or 'names') == value %}checked{% endif %}>
               <span class="loc-mode-head"><span class="loc-mode-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ icon }}"></use></svg></span>
                 <strong>{{ label }}</strong></span><span class="muted small">{{ note }}</span>
               <svg class="icon icon-sm loc-mode-check" aria-hidden="true"><use href="#i-check"></use></svg></label>
@@ -347,23 +347,23 @@
         </section>
         {% if original_uid %}
         <section class="card stack">
-          {# «Indexar ahora»: la tarea «Índice de búsqueda», a mano y solo con los sitios de esta (Run.only), en segundo
+          {# «Indexar ahora»: la tarea «Índice de búsqueda», a mano y solo con los sitios de esta (Run.location), en segundo
              plano con su ventana de progreso (jobs.js; #loc-index-run, fuera del formulario); al acabar se renueva
              esta pestaña (data-jobs-swap de la ficha) #}
           <div class="loc-card-head"><h3 class="card-title">{{ _("How the index is doing here") }}</h3>
             {% if mode and mode.mode == 'maintenance' %}<span class="small text-warn">{{ _("under maintenance: it is not read until it is back") }}</span>
-            {% elif search_engine == 'index' and indexed and (loc.search or 'names') != 'off' %}
+            {% elif finder_engine == 'index' and indexed and (loc.search_mode or 'names') != 'off' %}
             <button class="btn btn-small" type="submit" form="loc-index-run"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Index now") }}</button>{% endif %}</div>
           {% if indexed and indexed.folders %}
-          <div class="loc-figs">
+          <div class="record-figs">
             {% call fig(_("Folders listed"), _("%(done)s of %(total)s", done=(indexed.folders - indexed.pending)|number, total=indexed.folders|number)) %}{% if indexed.pending %}{{ ngettext("%(num)s left: it is searched live meanwhile", "%(num)s left: they are searched live meanwhile", indexed.pending) }}{% else %}{{ _("ready to search") }}{% endif %}{% endcall %}
-            {% call fig(_("Last round"), _("%(time)s ago", time=indexed.listed_ago) if indexed.listed_ago else '—') %}{% if mode and mode.mode == 'maintenance' %}{{ _("before the maintenance") }}{% else %}{{ _("the task «Search index» goes on by itself") }}{% endif %}{% endcall %}
+            {% call fig(_("Last run"), _("%(time)s ago", time=indexed.listed_ago) if indexed.listed_ago else '—') %}{% if mode and mode.mode == 'maintenance' %}{{ _("before the maintenance") }}{% else %}{{ _("the task «Search index» goes on by itself") }}{% endif %}{% endcall %}
             {% call fig(_("Files"), indexed.files|number) %}{{ indexed.size|filesize }} · {{ search_text }}{% endcall %}
             {% call fig(_("Changed outside"), indexed.open_cases|number, 'warn' if indexed.open_cases else '') %}<a href="{{ url_for('settings.page', page_key='integrity') }}">{{ _("see in Integrity") }}</a>{% endcall %}
           </div>
           <p class="muted small">{{ _("While a folder is not fully listed it is searched live. What is written from StorageWeb is listed again before searching.") }}</p>
-          {% elif search_engine == 'index' %}
-          <p class="muted small">{{ _("The index does not know it yet: the task «Search index» lists it in its next rounds.") }}</p>
+          {% elif finder_engine == 'index' %}
+          <p class="muted small">{{ _("The index does not know it yet: the task «Search index» lists it in its next runs.") }}</p>
           {% else %}
           <p class="muted small">{{ _("The index is off (System → Finder): every search walks the folders at the moment.") }}</p>
           {% endif %}
@@ -372,7 +372,7 @@
         {% set caps = [(_("Change mark"), 'yes' if schema.change_token == 'etag' else 'no', schema.change_note),
                        (_("Id when moving"), schema.stable_id, schema.id_note),
                        (_("Own fingerprint"), schema.own_hash, schema.hash_note)] %}
-        <div class="loc-two">
+        <div class="record-two">
           <section class="card loc-caps">
             <h3 class="card-title">{{ _("What %(kind)s gives", kind=schema.short_label) }}</h3>
             <small class="muted">{{ _("It is said by the type of location; it is checked with «Test».") }}</small>
@@ -563,9 +563,9 @@
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 <form id="loc-index-run" method="post" action="{{ url_for('settings.maintenance_run') }}" hidden
-      data-job="{{ {'action': 'maintenance', 'task': 'search_index', 'only': original_uid}|tojson|forceescape }}">
-  <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="task" value="search_index">
-  <input type="hidden" name="only" value="{{ original_uid }}"><input type="hidden" name="back" value="search">
+      data-job="{{ {'action': 'maintenance', 'task': 'finder_index', 'location': original_uid}|tojson|forceescape }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="task" value="finder_index">
+  <input type="hidden" name="location" value="{{ original_uid }}"><input type="hidden" name="back" value="search">
 </form>
 {% if original_uid and not loc.credential and not locked_message and schema.credential_kinds %}
 {# «Guardarla como credencial»: lo guardado en esta ubicación pasa a Seguridad → Credenciales y queda enlazado #}

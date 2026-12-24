@@ -8,7 +8,7 @@
 <div class="stack" id="mon-connect">
   <section class="net-recipe">
     <div class="js-tabs net-choice" data-tabs-row="cards" data-choice-label="{{ _('What will read them?') }}">
-      {% for p in mt_places %}
+      {% for p in mt_deployments %}
       <fieldset class="tab-panel" data-tab-icon="{{ p.icon }}" data-tab-note="{{ p.hint }}">
         <legend>{{ p.label }}</legend>
         {% if p.key == 'grafana' %}

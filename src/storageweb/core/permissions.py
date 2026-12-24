@@ -21,15 +21,15 @@ PERMISSION_LABELS = {
     "delete": _l("Delete"),
     "edit": _l("Edit text files"),
     "share_links": _l("Share with links"),
-    "trash": _l("See the trash"),
-    "quarantine": _l("Download what is in quarantine, to analyse it (administrators)"),
+    "view_trash": _l("See the trash"),
+    "download_quarantined": _l("Download what is in quarantine, to analyse it (administrators)"),
 }
-QUARANTINE = "quarantine"
+QUARANTINE = "download_quarantined"
 # Los permisos por tema, con lo que hace cada uno (la ficha de un rol, Acceso → Roles)
 PERMISSION_GROUPS = (("files", _l("Files"), "folder", ("download", "upload", "mkdir", "rename", "delete", "edit")),
                      ("links", _l("Sharing"), "link", ("share_links",)),
-                     ("trash", _l("Trash"), "delete", ("trash",)),
-                     ("integrity", _l("Integrity"), "shield", ("quarantine",)))
+                     ("trash", _l("Trash"), "delete", ("view_trash",)),
+                     ("integrity", _l("Integrity"), "shield", ("download_quarantined",)))
 PERMISSION_HELP = {
     "download": _l("open files and download them"),
     "upload": _l("files and folders, also by the network drive"),
@@ -38,8 +38,8 @@ PERMISSION_HELP = {
     "delete": _l("what is deleted goes to the trash, if it is on"),
     "edit": _l("text files, in the browser"),
     "share_links": _l("links for people without an account and drop boxes"),
-    "trash": _l("its own deletions, to restore them"),
-    "quarantine": _l("to analyse what Integrity has blocked"),
+    "view_trash": _l("its own deletions, to restore them"),
+    "download_quarantined": _l("to analyse what Integrity has blocked"),
 }
 ADMIN_PERMISSIONS = frozenset(p for p in PERMISSIONS if p not in BY_ROLE_ONLY)   # lo que da ser administrador
 assert set(ROLE_LABELS) == set(ROLES) and set(PERMISSION_LABELS) == set(PERMISSIONS) == set(PERMISSION_HELP)
@@ -125,5 +125,5 @@ def role_label(cfg: dict, key: str) -> str:
 
 def effective_for_root(perms: frozenset[str], root: dict) -> frozenset[str]:
     """En una carpeta de solo lectura únicamente se conservan 'download', 'share_links' (un enlace para descargar) y
-    'quarantine' (descargar para analizar)."""
+    'download_quarantined' (descargar para analizar)."""
     return perms & {"download", "share_links", QUARANTINE} if root.get("read_only") else perms

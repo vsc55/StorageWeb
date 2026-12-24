@@ -150,7 +150,7 @@ ZONES: tuple[Zone, ...] = (
                    "disco servidor carpetas permitidas base raíz restringir examinar allowed folders disk"),
         _settings("files", _l("Files"), hint=_l("Largest file, hidden for everyone, unfinished uploads and live updates"),
                   words="archivos ocultos hidden tamaño máximo subidas al día cambios files"),
-        _settings("search", _l("Finder"), hint=_l("How the Search page searches: at the moment or with an index"),
+        _settings("finder", _l("Finder"), hint=_l("How the Search page searches: at the moment or with an index"),
                   words="buscar búsqueda buscador índice indexar contenido motor rápido límites search index engine"),
         _settings("trash", _l("Trash"), hint=_l("Restoring what is deleted: how long, how much and the quota"),
                   words="papelera borrar recuperar restaurar deshacer eliminados días tamaño cuota recycle bin trash"),
@@ -202,7 +202,7 @@ HELP = {
     "network": "instalacion/https.md",
     "locations": "administracion/sistema/ubicaciones.md",
     "files": "administracion/sistema/archivos.md",
-    "search": "administracion/sistema/buscador.md",
+    "finder": "administracion/sistema/buscador.md",
     "trash": "administracion/sistema/papelera.md",
     "preview": "administracion/sistema/vista-previa.md",
     "backups": "administracion/sistema/copias.md",
@@ -235,7 +235,7 @@ PAGE_ICONS = {"users": "user", "groups": "users", "shares": "share", "roles": "l
               "sessions": "clock", "links": "link", "homes": "home", "quotas": "gauge",
               "security_status": "shield", "vulnerabilities": "alert", "integrity": "fingerprint", "auth": "login", "passwords": "key", "credentials": "vault",
               "blocking": "ban", "apps": "monitor", "vscode": "vscode", "audit": "audit", "general": "settings",
-              "appearance": "eye", "network": "globe", "files": "folder", "search": "search", "trash": "delete",
+              "appearance": "eye", "network": "globe", "files": "folder", "finder": "search", "trash": "delete",
               "preview": "file", "backups": "restore", "maintenance": "wrench", "monitoring": "trend",
               "notifications": "bell", "about": "info"}
 
@@ -287,10 +287,10 @@ def context(modified_paths, locked: dict[str, str] | None = None, defaults: dict
         if key in PAGES:
             locked_fields.setdefault(key, []).append({"field": field, "label": fields.label(field), "origin": origin})
     icon = (PAGE_ICONS.get(page.key) if page else None) or (zone.icon if zone else "settings")
-    # El menú de la zona, plegado (icono y nombre corto) si la persona lo dejó así (users.ui «zone_nav»)
+    # El menú de la zona, plegado (icono y nombre corto) si la persona lo dejó así (users.ui_prefs «zone_nav»)
     from flask import g  # noqa: PLC0415
     from ..core import people  # noqa: PLC0415
-    folded = people.ui(getattr(g, "user", None), "zone_nav") == "short"
+    folded = people.ui_pref(getattr(g, "user", None), "zone_nav") == "short"
     return {"nav_zones": ZONES, "nav_zone": zone, "nav_page": page, "nav_overview": OVERVIEW,
             "nav_changed": per_page, "nav_locked": locked_fields, "KIND_LABELS": KIND_LABELS,
             "KIND_CHIPS": KIND_CHIPS, "nav_page_icon": icon, "nav_folded": folded}

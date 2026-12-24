@@ -1,5 +1,5 @@
 """Operaciones sobre archivos, sobre cualquier almacenamiento (disco, S3, SMB…) a través de los backends de cada
-carpeta y respetando lo oculto para todos (``storage.hidden``). Los permisos los comprueba quien llama (la web, la API,
+carpeta y respetando lo oculto para todos (``storage.hidden_patterns``). Los permisos los comprueba quien llama (la web, la API,
 la unidad de red, las tareas). Las columnas del explorador son ``core/browse.py``. Un módulo por tema; este, solo
 reexporta lo que se usa desde fuera (``files.transfer_item``…):
 

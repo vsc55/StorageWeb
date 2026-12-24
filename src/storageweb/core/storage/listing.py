@@ -20,7 +20,7 @@ class EntryError(UserError):
 
 def existing_entry(cfg: dict, root: dict, rel: str):
     """``(ruta limpia, Entry o None si no hay nada)`` en ``root``, para crear algo que la señale. :class:`EntryError`
-    si la ruta no es válida, está oculta para todos (``storage.hidden``) o el almacenamiento falla."""
+    si la ruta no es válida, está oculta para todos (``storage.hidden_patterns``) o el almacenamiento falla."""
     try:
         rel = backends.clean_rel(rel)
     except PathError as exc:
@@ -52,7 +52,7 @@ def ext_of(name: str, is_dir: bool = False) -> str:
     return ext if len(ext) <= 8 else ""
 
 
-def list_directory(root: dict, rel: str, show_hidden: bool, sort: str = "name",
+def list_directory(root: dict, rel: str, show_dotfiles: bool, sort: str = "name",
                    descending: bool = False, hidden: Callable[[str, bool], bool] | None = None,
                    with_ids: bool = False) -> list[dict]:
     """Contenido de una carpeta: las carpetas siempre primero, luego ordenado por ``sort``. ``hidden``: lo que
@@ -66,7 +66,7 @@ def list_directory(root: dict, rel: str, show_hidden: bool, sort: str = "name",
             continue
         if not backends.is_safe_name(entry.name):  # un servidor remoto no puede colar «..» ni «a/b»
             continue
-        if not show_hidden and entry.name.startswith("."):
+        if not show_dotfiles and entry.name.startswith("."):
             continue
         if hidden and hidden(f"{base_rel}/{entry.name}".lstrip("/"), entry.is_dir):
             continue
@@ -93,7 +93,7 @@ def list_directory(root: dict, rel: str, show_hidden: bool, sort: str = "name",
 TREE_MAX_LEVELS = 8
 
 
-def folder_tree(root: dict, rel: str, show_hidden: bool, hidden: Callable[[str, bool], bool] | None = None,
+def folder_tree(root: dict, rel: str, show_dotfiles: bool, hidden: Callable[[str, bool], bool] | None = None,
                 current: list[dict] | None = None) -> list[dict]:
     """El árbol de carpetas del panel lateral, como el Explorador: en cada nivel del camino hasta ``rel``, todas
     sus carpetas (las hermanas también), con las del camino desplegadas. Filas en orden de pintado:
@@ -110,7 +110,7 @@ def folder_tree(root: dict, rel: str, show_hidden: bool, hidden: Callable[[str, 
         if depth <= TREE_MAX_LEVELS:
             try:
                 listing = current if dir_rel == rel and current is not None else \
-                    list_directory(root, dir_rel, show_hidden, hidden=hidden)
+                    list_directory(root, dir_rel, show_dotfiles, hidden=hidden)
                 dirs = sorted((e for e in listing if e["is_dir"]), key=lambda e: e["name"].lower())
             except (backends.BackendError, PermissionError, OSError, PathError):
                 dirs = None

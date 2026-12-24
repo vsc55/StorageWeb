@@ -22,7 +22,7 @@ class MemoryBackend(backends.RemoteBackend):
     """Un tipo inventado: guarda en una carpeta local, pero entra por el mismo camino que S3 o SMB."""
 
     schema = LocationSchema(
-        kind="memoria", label="Memoria (pruebas)", short_label="MEM", doc="Tipo de prueba.",
+        type="memoria", label="Memoria (pruebas)", short_label="MEM", doc="Tipo de prueba.",
         place_title="Almacén", extra="",
         options=(Option("almacen", "Almacén", "Nombre del almacén.", required=True),
                  Option("cuota", "Cuota", "Puerto ficticio.", kind="port", default=1234),
@@ -60,7 +60,7 @@ def _cfg(tmp_path, storage):
 
 def test_builtin_types_are_discovered():
     assert backends.TYPES["s3"] is S3Backend and backends.TYPES["smb"] is SMBBackend
-    assert {"s3", "smb"} <= set(location_types.kinds())
+    assert {"s3", "smb"} <= set(location_types.types())
     assert backends.discover() is backends.TYPES  # idempotente
     assert location_types.get("s3").secrets == ("secret_key",)
     assert location_types.get("smb").secrets == ("password",)
@@ -91,7 +91,7 @@ def test_new_type_needs_no_general_code(memoria, tmp_path):
     assert edited["token"] == "U" and edited["almacen"] == "b"
     assert locations.blank("memoria") == {"uid": "", "label": "", "type": "memoria", "almacen": "",
                                          "cuota": 1234, "token": "", "description": "", "quota_exempt": False,
-                                         "search": "names", "low_space_percent": 10, "credential": ""}
+                                         "search_mode": "names", "low_space_percent": 10, "credential": ""}
 
     # Referencia generada
     text = load_tool("tools/gen_docs.py").render_location_types()

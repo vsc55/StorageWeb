@@ -17,7 +17,7 @@
                 data-default="{{ form_default('preview.extensions')|tojson|forceescape }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg> {{ _("Back to default") }}</button>
         {% endif %}
       </div>
-      <textarea{{ lock('preview.extensions') }} name="preview_extensions" id="pv-extensions" rows="5" class="mono" data-list data-fold="18" spellcheck="false" aria-labelledby="pv-ext-title">{{ pv.extensions|join(', ') }}</textarea>
+      <textarea{{ lock('preview.extensions') }} name="preview_extensions" id="pv-extensions" rows="5" class="mono" data-list data-fold-after="18" spellcheck="false" aria-labelledby="pv-ext-title">{{ pv.extensions|join(', ') }}</textarea>
       {{ field_error('preview.extensions') }}
       <p class="muted small">{{ _("Markdown with its format; HTML and SVG as code; the rest as text. Those of images, PDF, video and audio go apart (Viewer tab).") }}</p>
       {% if offers and not is_locked('preview.extensions') %}

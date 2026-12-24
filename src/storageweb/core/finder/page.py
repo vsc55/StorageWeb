@@ -11,7 +11,7 @@ from ...clock import parse_iso, zone_of
 from ...i18n import _l
 from .. import audit, backends, maintenance, periods
 
-TASK = "search_index"
+TASK = "finder_index"
 STORY_ITEMS = 12                # y como mucho estas líneas
 # Lo que cuenta cada vuelta (``run.figure`` de core/finder/index), en este orden y con el color de su serie
 FIGURES = ("changed", "texts", "hashed", "removed")
@@ -20,7 +20,7 @@ FIGURE_LABELS = {"changed": _l("Added or changed"), "texts": _l("Text read"), "h
 FIGURE_SERIES = {"changed": "m1", "texts": "m2", "hashed": "m3", "removed": "m4"}
 # La cronología dice también los movidos reconocidos sin releer
 STORY_LABELS = {**FIGURE_LABELS, "moved": _l("Moved, not read again")}
-STORY_ACTIONS = ("search_index_cleared", "duplicates_resolved", "settings_updated")
+STORY_ACTIONS = ("finder_index_cleared", "duplicates_resolved", "settings_updated")
 # Qué se busca en un sitio (``locations[].search``; el disco del servidor, según «Guardar el texto»)
 MODES = {"off": _l("Nothing"), "names": _l("Names only"), "content": _l("Also what is inside"),
          "hash": _l("Inside and fingerprint")}
@@ -32,7 +32,7 @@ ENGINES = (
     {"value": "index", "label": _l("With an index"),
      "hint": _l("A task notes what there is in the database; searching is asking it."),
      "good": (_l("At once, also in large or remote folders"), _l("Fingerprints, duplicates, recognised moves and Integrity")),
-     "bad": (_l("What changes outside StorageWeb is seen in the next round of the task"),)},
+     "bad": (_l("What changes outside StorageWeb is seen in the next run of the task"),)},
 )
 MODE_COST = {"off": _l("Nothing: its folders never appear in a search"),
              "names": _l("Listing its folders; what is inside would have to be downloaded"),
@@ -96,9 +96,9 @@ def story(conn: Connection, cfg: dict, interval_minutes: int = 0, period: str = 
         items.append({"kind": "hand" if run["by_hand"] else "runs", "first_at": when, "last_at": when, "count": 1,
                       "created_by": run["created_by"], "created_by_id": run["created_by_id"], "figures": {k: int(got.get(k, 0) or 0) for k in (*FIGURES, "moved")}})
     for row in audit.recent(conn, limit=200, actions=STORY_ACTIONS, since=since or None):
-        if row["action"] == "settings_updated" and row["detail"] != "search":
+        if row["action"] == "settings_updated" and row["detail"] != "finder":
             continue
-        kind = {"search_index_cleared": "cleared", "duplicates_resolved": "resolved"}.get(row["action"], "settings")
+        kind = {"finder_index_cleared": "cleared", "duplicates_resolved": "resolved"}.get(row["action"], "settings")
         items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "username": row["username"] or "",
                       "user_uid": row["user_uid"], "detail": _detail(row["detail"])})
     items.sort(key=lambda it: it["last_at"], reverse=True)
@@ -137,5 +137,5 @@ def where_searched(cfg: dict, disk_folders: int, disk_mode: str) -> list[dict]:
         except backends.BackendError:
             kind = loc.get("type") or ""
         rows.append({"label": loc.get("label") or loc["uid"], "kind": kind, "folders": None,
-                     "mode": loc.get("search") or "names", "edit": loc["uid"]})
+                     "mode": loc.get("search_mode") or "names", "edit": loc["uid"]})
     return rows

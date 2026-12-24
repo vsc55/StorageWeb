@@ -19,7 +19,7 @@
     function ask() {
       var days = parseInt(input.value, 10);
       if (!text) return;
-      if (!days || days < 0) { text.textContent = text.dataset.forever; return; }
+      if (!days || days < 0) { text.textContent = text.dataset.textForever; return; }
       window.SW.fetch(input.dataset.wouldDelete + "?days=" + days).then(function (r) { return r.json(); }).then(function (got) {
         if (!input.isConnected) return;
         text.textContent = got.count

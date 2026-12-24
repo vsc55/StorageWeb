@@ -48,7 +48,7 @@ def _mode(cfg: dict, root: dict) -> str:
     if not root.get("location_uid"):
         return "content" if index.text_allowed(cfg, root) else "names"
     loc = backends.find_location(cfg, root["location_uid"]) or {}
-    return loc.get("search") or "names"
+    return loc.get("search_mode") or "names"
 
 
 def context(cfg: dict) -> dict:
@@ -94,12 +94,12 @@ def context(cfg: dict) -> dict:
     dup = duplicates.summary(found)
     coverage = duplicates.coverage(conn, cfg, list(roots.values()))
     moved = duplicates.moved_lately(conn)
-    task = maintenance.find_task("search_index")
+    task = maintenance.find_task("finder_index")
     task_minutes = task.interval(cfg) if task else 0
     disk = [root for root in roots.values() if not root.get("location_uid")]
-    disk_mode = _mode(cfg, disk[0]) if disk else ("content" if cfg["search"].get("content") else "names")
+    disk_mode = _mode(cfg, disk[0]) if disk else ("content" if cfg["finder"].get("content") else "names")
     off = [{"label": loc.get("label") or loc["uid"], "edit": url_for("locations.edit", uid=loc["uid"])}
-           for loc in cfg["storage"].get("locations") or [] if (loc.get("search") or "names") == "off"]
+           for loc in cfg["storage"].get("locations") or [] if (loc.get("search_mode") or "names") == "off"]
     return {
         "index": {"stats": stats, "stats_text": {k: format_number(v) for k, v in stats.items() if isinstance(v, int)},
                   # Lo indexado: carpetas miradas y textos leídos (de lo que guarda el texto), juntos
@@ -109,33 +109,33 @@ def context(cfg: dict) -> dict:
                   "pdf": finder.content.pdf_available(), "task_minutes": task_minutes,
                   # La tarea en marcha ahora (programada o «Actualizar ahora»): el botón espera y la página se pone
                   # al día cada poco (admin/search.js)
-                  "running": maintenance.is_running("search_index") and not index.clearing(),
+                  "running": maintenance.is_running("finder_index") and not index.clearing(),
                   "clearing": index.clearing()},
         # La banda: naranja si el motor es el índice y la tarea que lo rellena está apagada
-        "search_band": {"tone": "warn" if index.enabled(cfg) and not task_minutes else "ok"},
+        "finder_band": {"tone": "warn" if index.enabled(cfg) and not task_minutes else "ok"},
         "location_modes": {k: str(v) for k, v in finder_page.MODES.items()},
         "mode_costs": finder_page.MODE_COST, "engines": finder_page.ENGINES,
         # Ahora: lo que hizo la tarea en sus últimas vueltas, lo más repetido y la cronología; Motor: qué se busca
         "task_chart": finder_page.task_columns(conn, cfg, period), "figure_labels": finder_page.FIGURE_LABELS,
         "figure_series": finder_page.FIGURE_SERIES, "story_labels": finder_page.STORY_LABELS, "top_dups": finder_page.top_duplicates(found),
-        "search_story": finder_page.story(conn, cfg, task_minutes, period),
+        "finder_story": finder_page.story(conn, cfg, task_minutes, period),
         "period_labels": periods.LABELS, "history_keep": maintenance.max_history_runs(cfg),
         "where_searched": finder_page.where_searched(cfg, len(disk), disk_mode),
-        "fp": {"caps": caps, "coverage": coverage, "min_mb": int(cfg["search"].get("hash_min_mb") or 0), "hashed": format_number(coverage["hashed"]),
+        "fp": {"caps": caps, "coverage": coverage, "min_mb": int(cfg["finder"].get("hash_min_mb") or 0), "hashed": format_number(coverage["hashed"]),
                "candidates": format_number(coverage["candidates"]), "group_count_text": format_number(dup["group_count"]),
                "extra": format_size(dup["extra"]), "moved_count_text": format_number(moved),
                "group_count": dup["group_count"], "moved_count": moved},
     }
 
 
-@bp.route("/search/clear-index", methods=["POST"])
+@bp.route("/finder/clear-index", methods=["POST"])
 @admin_required
-def search_index_clear():
+def finder_index_clear():
     """Vaciar el índice sin JavaScript (con él, jobs.js usa ``POST /jobs``): el mismo trabajo en segundo plano. No
     mientras la tarea lo está rellenando."""
     from ..jobs import start_index_clear  # noqa: PLC0415 (las vistas de trabajos importan las de ajustes)
     try:
         start_index_clear()
     except jobs.JobError as exc:
-        return action_done("search", "", exc.message, ok=False)
-    return action_done("search", "", _("The search index is being emptied in the background."))
+        return action_done("finder", "", exc.message, ok=False)
+    return action_done("finder", "", _("The search index is being emptied in the background."))

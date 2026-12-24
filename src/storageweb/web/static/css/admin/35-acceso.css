@@ -14,15 +14,15 @@
 .homes-row .tab-state.is-warn { background: var(--warn-bar); }
 .homes-row .tab-state.is-bad { background: var(--danger); }
 
-/* Las que más ocupan: la barra frente a su cuota (.loc-mini-bar, con sus colores en 34-carpetas.css) */
+/* Las que más ocupan: la barra frente a su cuota (.mini-bar, con sus colores en 34-carpetas.css) */
 .homes-top .homes-use { min-width: 220px; }
-.homes-top .homes-use .loc-mini-bar { margin: 0 0 4px; }
+.homes-top .homes-use .mini-bar { margin: 0 0 4px; }
 .homes-example { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
 /* Cuotas: cómo de llenas están (un tramo por línea) */
 .quota-hist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .quota-hist > li { display: grid; grid-template-columns: 90px minmax(0, 1fr) 40px; align-items: center; gap: 12px; }
-.quota-hist .loc-mini-bar { margin: 0; height: 10px; border-radius: 5px; }
+.quota-hist .mini-bar { margin: 0; height: 10px; border-radius: 5px; }
 .quota-hist > li > :last-child { text-align: right; }
 
 /* De dónde sale la cuota: tres pasos en fila, con una flecha entre ellos */

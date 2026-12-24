@@ -121,7 +121,7 @@ sigue editando en la web; uno con algo fijado no se puede quitar desde la web.
     "ldap": {
       "providers": [
         {"uid": "6e4e836f-340e-4c66-b29f-c55f007bcc41", "label": "Contoso", "preset": "ad", "enabled": true,
-         "server": "dc1.contoso.local dc2.contoso.local", "security": "ldaps",
+         "server": "dc1.contoso.local dc2.contoso.local", "security": "tls",
          "base_dn": "DC=contoso,DC=local",
          "bind_dn": "CN=storageweb,OU=Servicios,DC=contoso,DC=local", "bind_password": "enc:v1:…",
          "allowed_groups": ["storageweb"], "role_mappings": {"domain admins": "admin"}}

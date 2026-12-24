@@ -24,12 +24,12 @@ TOPICS = {
                             "folder_listed", "duplicates_*", "quota_exceeded", "browse_layout_*")),
     "sharing": (_l("Sharing"), ("link_*", "link_cleaned", "share_*")),
     "security": (_l("Security"), ("ip_*", "integrity_*", "csrf_rejected", "access_denied", "api_token_*",
-                                  "app_authorized", "webdav_tested", "quarantine", "secrets_key_rotated",
+                                  "app_authorized", "webdav_tested", "secrets_key_rotated",
                                   "vulnerabilities_checked")),
     "admin": (_l("Administration"), ("user_*", "group_*", "role_*", "settings_*", "backup_*", "maintenance_*",
                                      "location_*", "audit_*", "notification_test", "entraid_*", "mail_*", "branding_*",
                                      "directory_synced", "db_vacuum", "system_report", "alert_*", "password_list_*",
-                                     "search_index_cleared", "backups_exported", "uploads_exported", "accounts_exported",
+                                     "finder_index_cleared", "backups_exported", "uploads_exported", "accounts_exported",
                                      "vscode_*")),
 }
 # Lo que reúne cada tema, en pocas palabras (debajo de cada casilla del desplegable «Qué»)
@@ -171,7 +171,7 @@ SENTENCES = {
     "integrity_changed": _l("%(target)s changed outside StorageWeb"),
     "integrity_blocked": _l("%(target)s was put in quarantine"),
     "integrity_mismatch": _l("%(target)s no longer matches its fingerprint"),
-    "integrity_mass_change": _l("possible mass change in %(target)s"),
+    "integrity_mass_changed": _l("possible mass change in %(target)s"),
     "integrity_refused": _l("an attempt on %(target)s was refused (in quarantine)"),
     "ip_banned": _l("blocked the IP %(target)s"),
     "ip_ban_reviewed": _l("reviewed the block of %(target)s (it stays blocked)"),

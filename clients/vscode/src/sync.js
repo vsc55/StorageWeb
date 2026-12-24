@@ -87,7 +87,7 @@ const SAVE_EVERY_MS = 15000;
 
 /** @typedef {{size: number, mtime: number}} LocalEntry */
 /**
- * `hiddenAt`: cuándo dijo el servidor que la ruta está oculta para todos (storage.hidden): el archivo se queda
+ * `hiddenAt`: cuándo dijo el servidor que la ruta está oculta para todos (storage.hidden_patterns): el archivo se queda
  * solo aquí, sin subirlo ni borrarlo, y se vuelve a probar pasado HIDDEN_RETRY_MS (por si dejó de estarlo).
  * `localOnly`: una copia de conflicto que se queda solo en este equipo (`uploadCopies` a false).
  * @typedef {{size: number, mtime: number, etag: string, hiddenAt?: number, localOnly?: boolean}} StateEntry
@@ -225,7 +225,7 @@ class SyncEngine {
       await this.remote.put(this.rpath(name), Buffer.from("StorageWeb: loop check\n"), { ifNoneMatch: true });
     } catch (err) {
       // Sin permiso para escribir (no se podría subir nada, así que tampoco hay bucle) u oculto en el servidor
-      // (storage.hidden): no se puede comprobar ahora; se devuelve el error para que la pasada lo tenga en cuenta
+      // (storage.hidden_patterns): no se puede comprobar ahora; se devuelve el error para que la pasada lo tenga en cuenta
       if (deniedReason(err) || (err instanceof DavError && err.hidden)) return /** @type {DavError} */ (err);
       throw err;
     }

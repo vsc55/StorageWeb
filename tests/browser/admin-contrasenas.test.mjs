@@ -89,7 +89,7 @@ test("contraseñas: la lista de comunes sin recargar: subir una y volver a la pr
   // Descargar ahora: la tarea, con el modal de siempre (aquí sin internet: acaba diciendo que no se pudo descargar)
   await page.evaluate("document.querySelector('#common-list button[form=pw-list-download]').click()");
   const modal = "document.querySelector('dialog.job-modal[open]')";
-  await page.waitFor(`!!${modal} && ${modal}.querySelector('.jm-title').textContent.includes('Lista de contraseñas comunes')`);
+  await page.waitFor(`!!${modal} && ${modal}.querySelector('.job-title').textContent.includes('Lista de contraseñas comunes')`);
   await page.waitFor(`!${modal}.classList.contains('is-running')`, 15000);
   await page.evaluate(`[...${modal}.querySelectorAll('button')].find((b) => b.textContent === 'Cerrar').click()`);
   assert.equal(await page.evaluate("window.__samePage"), true, "la página no se recargó");

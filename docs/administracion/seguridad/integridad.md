@@ -23,7 +23,7 @@ Arriba, en dos filas:
   **comprobado** en esta vuelta (y desde cuándo está lo más antiguo) y lo de **fuera de StorageWeb** (cambiado,
   aparecido o desaparecido) los últimos 7 días.
 
-Debajo, la tarea *Verificar integridad* (cada cuánto, la última y la próxima) con **Comprobar ahora** (primero mira las
+Debajo, la tarea *Verificar la integridad* (cada cuánto, la última y la próxima) con **Comprobar ahora** (primero mira las
 carpetas en busca de lo cambiado fuera y después verifica las huellas); una línea con lo **liberado** en 7 días (por un
 administrador o solo) y los **cambios masivos** del mes; **Lo último**, lo que ha pasado en frases sacadas de la
 auditoría (los iguales seguidos, en una línea: «jpastor aceptó 520 casos»), con *Ver en la auditoría*. Y la evolución: lo cambiado fuera de StorageWeb por día
@@ -56,19 +56,19 @@ tipo, y otra vez, todos. Con **Por tipo** (a la derecha, se recuerda), la lista 
 con lo que significa y **Aceptar los N** de ese tipo (por ejemplo, todas las copias nuevas de golpe). Con **Carpetas**,
 como en el explorador: a la izquierda el árbol de las carpetas que tienen algo por revisar, cada una con cuántos (sumando
 sus subcarpetas), y a la derecha los archivos de la elegida, cada uno con su *Es correcto*; arriba, el camino (para
-subir), **Aceptar esta carpeta (N)**, que acepta todo lo de dentro a cualquier profundidad, la de arriba y **Poner en revisión** (esa carpeta). Con poco
+subir), **Aceptar esta carpeta (N)**, que acepta todo lo de dentro a cualquier profundidad, la de arriba y **Poner en cuarentena** (esa carpeta). Con poco
 sitio, la columna del tamaño y la fecha se oculta.
 
 **Es correcto** cierra un caso (y libera su archivo); de uno que no coincidía, su huella de ahora pasa a ser la buena.
 Para varios a la vez, se eligen con sus casillas y **Aceptar los elegidos**, o **Aceptar todos** (los que muestra el
 filtro, si hay uno; pregunta antes). La lista va por páginas, con el mismo paginador que la auditoría (*Por página* se recuerda), y cambiar de página no recarga la web. Todo sin recargar la página. **La página se pone al día sola** cuando cambia un
 caso (lo encuentra la tarea o el índice, otro administrador acepta uno…); si estás eligiendo casos o tienes abierta
-*Poner en revisión una carpeta…*, en vez de cambiarte la lista sale el aviso **Actualizar**. El botón de recargar (junto
+*Poner una carpeta en cuarentena…*, en vez de cambiarte la lista sale el aviso **Actualizar**. El botón de recargar (junto
 a *Lista* y *Por tipo*) la pone al día cuando quieras.
 
 **Se cierra solo** si el archivo vuelve a ser el de antes del cambio (recuperado de una copia de seguridad, de git…): con
 su misma huella, aunque tenga otra fecha, o, si no la tenía, con el mismo tamaño y la misma fecha. Se ve al calcular su
-huella de nuevo, en cada vuelta del índice y en *Comprobar ahora*; queda en *Aceptados* como cerrado por el sistema, con
+huella de nuevo, en cada ejecución del índice y en *Comprobar ahora*; queda en *Aceptados* como cerrado por el sistema, con
 la auditoría `integrity_restored`. Lo aparecido o desaparecido no se cierra así: no hay un «antes» al que volver.
 
 **En la auditoría** queda todo: lo que pasó (`integrity_changed`, con el tamaño y las huellas SHA-256 de antes y de ahora; `integrity_mismatch`), que el archivo entra en cuarentena (`integrity_blocked`), cada intento de usarlo que se niega (`integrity_refused`: quién, por dónde y qué; uno por persona, archivo y vía cada 10 minutos) y su liberación (`integrity_accepted` por un administrador, `integrity_restored` sola). Ver la [referencia de auditoría](../../referencia/auditoria.md).
@@ -78,8 +78,8 @@ bloquear (auditoría `integrity_gone`). Si estaba movido y el índice lo encuent
 allí y sigue bloqueado; los casos siguen a su archivo también cuando se mueve la carpeta entera. Los de
 **Desapareció fuera** se quedan hasta que alguien los revise: ahí, que no esté es justo el aviso.
 
-En el menú **Carpeta ▾** (en la fila de filtros, junto al botón de recargar), **Poner en revisión una carpeta…** deja todo lo que el índice tiene en una carpeta, o en una
-subcarpeta, como casos **En revisión** (violeta), bloqueado hasta que lo aceptes: para lo que entró sin que se viera
+En el menú **Carpeta ▾** (en la fila de filtros, junto al botón de recargar), **Poner una carpeta en cuarentena…** deja todo lo que el índice tiene en una carpeta, o en una
+subcarpeta, como casos **En cuarentena a mano** (violeta), bloqueado hasta que lo aceptes: para lo que entró sin que se viera
 (por ejemplo, una copia anterior a una versión que no la detectaba entera). Se elige la carpeta y la ruta, con
 *Examinar*; lo excluido y lo que ya tiene un caso abierto no se repiten. Queda una línea en la auditoría
 (`integrity_review`, con cuántos).
@@ -89,7 +89,7 @@ todo lo que tiene dentro, a cualquier profundidad (pregunta antes; cada caso que
 `integrity_accepted`). Lo de fuera de esa carpeta sigue como estaba.
 
 Una carpeta copiada fuera cuenta entera, a cualquier profundidad: cada archivo de dentro es un caso **Apareció fuera**,
-aunque la carpeta sea grande y el índice tarde varias vueltas en recorrerla (y aunque el servidor se reinicie entre
+aunque la carpeta sea grande y el índice tarde varias ejecuciones en recorrerla (y aunque el servidor se reinicie entre
 medias). Lo que copia o sube StorageWeb, también una carpeta entera, no cuenta.
 
 ## Bloqueados
@@ -125,7 +125,7 @@ te pasa esa referencia, el archivo está en *Por revisar*.
 
 Si en una carpeta cambian, aparecen o desaparecen fuera de StorageWeb al menos `integrity.mass_files` archivos (200 de
 serie) en `integrity.mass_minutes` minutos (10), sale un **aviso crítico** arriba de la página y en el Resumen
-(`integrity_mass_change`), con cuántos, cuándo, las extensiones nuevas (`.locked`, `.encrypted`…) y algunos nombres.
+(`integrity_mass_changed`), con cuántos, cuándo, las extensiones nuevas (`.locked`, `.encrypted`…) y algunos nombres.
 Para frenarlo:
 
 - **Poner la carpeta en solo lectura**: nadie puede cambiar nada en ella hasta que se deshaga en su ficha (si la carpeta
@@ -143,7 +143,7 @@ Para frenarlo:
 - **Vuelta completa** (`integrity.cycle_days`, 30 días) y **cada ejecución, como mucho** (`integrity.run_minutes`, 20
   minutos): la tarea primero mira las carpetas (si la tarea del índice no lo está haciendo ya) y luego comprueba los
   archivos que hace más que no se comprueban, y sigue en la siguiente. Cuándo
-  se ejecuta, en [Mantenimiento → Programación](../sistema/mantenimiento.md) (*Verificar integridad*, de serie una vez al
+  se ejecuta, en [Mantenimiento → Programación](../sistema/mantenimiento.md) (*Verificar la integridad*, de serie una vez al
   día; mejor a una hora fija, de madrugada).
 - **Actividad contada** (`integrity.activity_keep_days`, 90 días) y **casos aceptados** (`integrity.closed_keep_days`, 365 días),
   en [*Mantenimiento → Cuánto se guarda*](../sistema/mantenimiento.md#cuanto-se-guarda):
@@ -161,7 +161,7 @@ Para frenarlo:
 
 Todo lo que escribe StorageWeb (la web, la unidad de red, la API, los trabajos en segundo plano, la papelera) queda
 apuntado en la memoria del servicio y en la auditoría; lo que el índice ve cambiado sin nada de eso es de fuera. Se ve en
-la vuelta siguiente del índice (cada 15 minutos de serie) o al pulsar **Comprobar ahora**, no en el momento: Integridad avisa, no impide que alguien con
+la ejecución siguiente del índice (cada 15 minutos de serie) o al pulsar **Comprobar ahora**, no en el momento: Integridad avisa, no impide que alguien con
 acceso al disco lo cambie.
 
 En una ubicación externa, la verificación vuelve a descargar cada archivo: solo en las que tienen *Dentro y huella*.

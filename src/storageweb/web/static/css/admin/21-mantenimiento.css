@@ -270,7 +270,7 @@ a.mt-schedule-tag.is-ext:hover { text-decoration: underline; }
 }
 /* El historial de una tarea, en su ventana (admin/maintenance.js) */
 .mt-history-modal { width: min(760px, calc(100vw - 32px)); }
-.mt-history-modal .jm-top { max-height: min(70vh, 640px); overflow: auto; }
+.mt-history-modal .job-top { max-height: min(70vh, 640px); overflow: auto; }
 .mt-history-modal td.mt-history-result .is-bad { color: var(--danger); }
 .mt-history-modal td.mt-history-result .is-warn { color: var(--warn-bar); }
 .mt-history-modal td.mt-history-result .is-ok { color: var(--ok-fg); }

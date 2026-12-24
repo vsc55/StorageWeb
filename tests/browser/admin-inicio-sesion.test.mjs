@@ -82,7 +82,7 @@ test("LDAP / AD: la plantilla pone sus ejemplos y su cifrado; «Probar conexión
   await page.waitFor("document.querySelector('[data-ldap-security]').value === 'starttls'"
     + " && document.querySelector('[data-ldap-server]').placeholder === 'ldap.example.com'");
   await page.evaluate("document.querySelector('input[name=preset][value=ad]').click()");
-  await page.waitFor("document.querySelector('[data-ldap-security]').value === 'ldaps'"
+  await page.waitFor("document.querySelector('[data-ldap-security]').value === 'tls'"
     + " && document.querySelector('[data-ldap-base]').placeholder === 'DC=contoso,DC=local'");
   await page.evaluate("window.__misma = 1; document.querySelector('[data-ldap-check]').click()");
   await page.waitFor("!!document.querySelector('.toast')");          // «Escribe antes el servidor y el DN base»

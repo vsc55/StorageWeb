@@ -45,14 +45,14 @@ def get_by_external(conn: Connection, source: str, external_id: str):
                         (source, external_id)).fetchone()
 
 
-def list_all(conn: Connection, search: str = "", source: str | None = None, enabled: bool | None = None) -> list:
+def list_all(conn: Connection, query: str = "", source: str | None = None, enabled: bool | None = None) -> list:
     """Los grupos con sus miembros; ``enabled``: solo los activos o los desactivados."""
     where, params = [], []
     if enabled is not None:
         where.append("g.enabled = ?")
         params.append(int(enabled))
-    if search:
-        like = f"%{search}%"
+    if query:
+        like = f"%{query}%"
         where.append("(g.uid LIKE ? OR g.label LIKE ? OR g.description LIKE ?)")
         params += [like, like, like]
     if source:

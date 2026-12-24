@@ -23,7 +23,7 @@ class Preset:
 
 PRESETS: dict[str, Preset] = {p.key: p for p in (
     Preset("ad", "Active Directory", _l("A Windows domain: its domain controllers"), "microsoft",
-           values={"security": "ldaps",
+           values={"security": "tls",
                    # Se entra con el nombre de inicio de sesión (sAMAccountName) o con el UPN (juan@contoso.com)
                    "user_filter": "(&(objectCategory=person)(objectClass=user)"
                                   "(|(sAMAccountName={username})(userPrincipalName={username})))",
@@ -46,7 +46,7 @@ PRESETS: dict[str, Preset] = {p.key: p for p in (
            bind_hint="cn=storageweb,ou=services,dc=example,dc=com",
            help=_l("Without the memberof overlay the groups are found by searching them (who is in each one).")),
     Preset("freeipa", "FreeIPA", _l("A FreeIPA or Red Hat Identity Management domain"), "key",
-           values={"security": "ldaps",
+           values={"security": "tls",
                    "user_filter": "(&(objectClass=person)(uid={username}))",
                    "username_attribute": "uid", "name_attribute": "displayName", "email_attribute": "mail",
                    "id_attribute": "ipaUniqueID", "group_mode": "memberof", "nested_groups": False,
@@ -55,7 +55,7 @@ PRESETS: dict[str, Preset] = {p.key: p for p in (
            bind_hint="uid=storageweb,cn=sysaccounts,cn=etc,dc=example,dc=com",
            help=_l("FreeIPA already gives in memberOf the groups a person is in through other groups.")),
     Preset("generic", _l("Other directory"), _l("Any LDAP v3 directory"), "users",
-           values={"security": "ldaps",
+           values={"security": "tls",
                    "user_filter": "(&(objectClass=person)(uid={username}))",
                    "username_attribute": "uid", "name_attribute": "cn", "email_attribute": "mail",
                    "id_attribute": "entryUUID", "group_mode": "search", "nested_groups": False,

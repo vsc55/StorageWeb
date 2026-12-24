@@ -59,7 +59,7 @@ FIELDS: dict[str, Field] = {
         label=_l("VS Code extension by group"),
         page="vscode",
         words="vscode visual studio code extensión grupos perfiles prioridad"),
-    "trash.replaced_folders": Field(
+    "trash.keep_replaced_folders": Field(
         doc=("Una **carpeta sustituida** al mover o copiar encima de ella por la unidad de red o VS Code (*Reemplazar*, "
              "`Overwrite: T`) va a la papelera, con todo lo que tenía dentro. Apagado, se elimina para siempre. Los "
              "archivos que se sobrescriben (subir o guardar encima, mover o copiar un archivo encima de otro) no van "
@@ -71,16 +71,16 @@ FIELDS: dict[str, Field] = {
         doc=("Avisar de lo que cambia **fuera de StorageWeb**: un archivo que el índice de búsqueda ve cambiado (otro "
              "tamaño, fecha o marca) sin que pasara por la web, la unidad de red, la API o la sincronización. Sale en "
              "*Seguridad → Integridad* para revisarlo, en la auditoría (`integrity_changed`) y en las notificaciones. "
-             "Necesita el índice (`search.engine = index`)."),
+             "Necesita el índice (`finder.engine = index`)."),
         label=_l("Warn about what changes outside StorageWeb"),
         page="integrity",
         words="integridad cambiado fuera modificado sin autorización segundo plano integrity outside tamper"),
     "integrity.verify_enabled": Field(
-        doc=("Verificar la integridad: la tarea *Verificar integridad* vuelve a leer cada archivo y lo compara con su "
+        doc=("Verificar la integridad: la tarea *Verificar la integridad* vuelve a leer cada archivo y lo compara con su "
              "huella guardada. Si el contenido cambió pero el tamaño y la fecha no, es corrupción del disco o una "
              "manipulación que ocultó la fecha (`integrity_mismatch`). En el disco del servidor y en las ubicaciones "
              "con *Dentro y huella*."),
-        label=_l("Verify the integrity"),
+        label=_l("Verify integrity"),
         page="integrity",
         words="integridad verificar comprobar huella corrupción disco bitrot verify checksum"),
     "integrity.block_enabled": Field(
@@ -94,7 +94,7 @@ FIELDS: dict[str, Field] = {
     "integrity.mass_alert_enabled": Field(
         doc=("Avisar de un **cambio masivo**: muchos archivos de una carpeta cambiados, creados o borrados fuera de "
              "StorageWeb en poco tiempo (`integrity.mass_files` en `integrity.mass_minutes`), como hace un ransomware al "
-             "cifrar. Aviso crítico en el Resumen y en *Integridad* (`integrity_mass_change`)."),
+             "cifrar. Aviso crítico en el Resumen y en *Integridad* (`integrity_mass_changed`)."),
         label=_l("Warn about a mass change"),
         page="integrity",
         words="integridad masivo ransomware cifrado aviso crítico mass change encrypt"),
@@ -145,7 +145,7 @@ FIELDS: dict[str, Field] = {
         page="maintenance",
         words="integridad casos aceptados cerrados guardar días"),
     "integrity.run_minutes": Field(
-        doc="Lo que dura como mucho cada ejecución de *Verificar integridad* (de 1 a 600 minutos); sigue en la siguiente.",
+        doc="Lo que dura como mucho cada ejecución de *Verificar la integridad* (de 1 a 600 minutos); sigue en la siguiente.",
         label=_l("Each run, at most (minutes)"),
         page="integrity",
         words="integridad tiempo ejecución minutos verify budget"),

@@ -233,5 +233,5 @@ def _chat_result(token: str, chat: str, bot_id) -> dict:
         return _result(key, False, _("%(name)s: the bot is not allowed to write.", name=name))
     if info.get("is_forum"):
         return _result(key, True, _("%(name)s (group with topics): the bot can write; «Topics» says where each kind "
-                                    "of notice goes.", name=name))
+                                    "of notification goes.", name=name))
     return _result(key, True, _("%(name)s (group): the bot can write.", name=name))

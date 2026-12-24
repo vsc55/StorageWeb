@@ -237,7 +237,7 @@ def parse(text: str, *, match: str = "all", search_content: bool = False, zone=N
     """La consulta escrita como :class:`Query`. ``zone``: la zona horaria de las fechas («2026-11», «hoy»); ``now``
     para las pruebas. Lo que no se entiende va a ``problems`` (un texto por filtro) y no filtra."""
     text = (text or "").strip()
-    query = Query(text=text, match=match if match in MATCHES else "all", search_content=search_content)
+    parsed = Query(text=text, match=match if match in MATCHES else "all", search_content=search_content)
     now = now or utcnow()
     zone = zone or timezone.utc
     for m in _TOKEN.finditer(text):
@@ -248,7 +248,7 @@ def parse(text: str, *, match: str = "all", search_content: bool = False, zone=N
         value = m.group(4) if quoted else m.group(3)
         key = KEYS.get(fold(key_raw)) if key_raw else None
         if not key_raw and not quoted and value.endswith(":") and KEYS.get(fold(value[:-1].lstrip("-"))) == "duplicates":
-            query.terms.append(Term("duplicates", True, raw, "", negate))      # «duplicados:» sin valor
+            parsed.terms.append(Term("duplicates", True, raw, "", negate))      # «duplicados:» sin valor
             continue
         if key_raw and key is None:            # «10:30», «C:\…»: una palabra más, entera
             key, value, quoted = "name", raw[1:] if negate else raw, False
@@ -258,10 +258,10 @@ def parse(text: str, *, match: str = "all", search_content: bool = False, zone=N
         try:
             term = _term(key, value.strip(), raw, negate, zone, now)
         except QueryError as exc:
-            query.problems.append(str(exc))
+            parsed.problems.append(str(exc))
             continue
-        query.terms.append(term)
-    return query
+        parsed.terms.append(term)
+    return parsed
 
 
 def _term(key: str, value: str, raw: str, negate: bool, zone, now: datetime) -> Term:

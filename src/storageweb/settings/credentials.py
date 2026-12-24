@@ -79,7 +79,7 @@ KINDS: dict[str, Kind] = {k.key: k for k in (
     Kind("access_key", _l("Access key"), _l("The ID of the key and its secret."), "key",
          (CredentialField("access_key", _l("Access key ID"), required=True, placeholder="AKIA…"),
           CredentialField("secret_key", _l("Secret access key"), secret=True, required=True))),
-    Kind("azure", _l("Azure account"), _l("The key of the account or a SAS token."), "cloud",
+    Kind("storage_key", _l("Azure account"), _l("The key of the account or a SAS token."), "cloud",
          (CredentialField("account_key", _l("Account key"), secret=True),
           CredentialField("sas_token", _l("SAS token"), secret=True)),
          any_of=("account_key", "sas_token")),

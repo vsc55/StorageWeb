@@ -23,8 +23,8 @@ MEASURE_SECONDS = 2.0       # medir al borrar (en la petición): lo que falte, l
 MEASURE_TASK_SECONDS = 600.0    # lo más que se mide cada elemento en segundo plano
 TASK_SECONDS = 120.0        # lo que dura como mucho cada pasada de la limpieza, la comprobación y la medición
 CHECK_HOURS = 24            # una vuelta completa de la comprobación cada tanto
-CHECK_STATE = "trash_check_state"     # en maintenance_state: por dónde va la vuelta y cuándo terminó la última
-MEASURE_STATE = "trash_measure_state"     # en maintenance_state: por dónde va la medición (para no atascarse)
+CHECK_CURSOR = "trash_check_cursor"     # en state:maintenance: por dónde va la vuelta y cuándo terminó la última
+MEASURE_CURSOR = "trash_measure_cursor"     # en state:maintenance: por dónde va la medición (para no atascarse)
 ADOPT_AFTER = 3600          # lo que lleva menos en .sw-trash puede ser un borrado a medias (S3: copiando): no se adopta
 BATCH = 200
 
@@ -85,7 +85,7 @@ def shard_of(uid: str) -> str:
 
 
 def _folder(item) -> str:
-    return backends.join_rel(TRASH_DIR, item["folder"])
+    return backends.join_rel(TRASH_DIR, item["stored_rel"])
 
 
 def _in_trash(item) -> str:

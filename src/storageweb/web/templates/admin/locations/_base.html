@@ -47,7 +47,7 @@
    es otra dirección. Las ubicaciones cuelgan siempre de «Ubicaciones» como subpestañas (_list.html); en la ficha, la
    abierta, marcada. Se renueva entero (#loc-nav) al probar o cambiar el estado #}
 {% set now_on = request.endpoint == 'locations.index' %}
-<div class="loc-page side-tabs">
+<div class="record-page loc-page side-tabs">
   <nav class="tabs" id="loc-nav" aria-label="{{ _('Storage locations') }}">
     <a class="tab{% if now_on %} is-active{% endif %}" href="{{ url_for('locations.index') }}" data-label="{{ _('Now') }}"{% if now_on %} aria-current="page"{% endif %}>
       {{- _("Now") }}<span class="tab-note">{% if c.total %}{{ _("%(num)s of %(total)s connect", num=c.connect, total=c.total) }}{% else %}{{ _("none yet") }}{% endif %}</span></a>
@@ -56,6 +56,6 @@
       {{- _("Locations") }}<span class="tab-note">{% if c.total %}{{ ngettext("the disk and %(num)s external", "the disk and %(num)s external", c.total) }}{% else %}{{ _("only the disk") }}{% endif %}</span></a>
     {% include "admin/locations/_list.html" %}
   </nav>
-  <div class="loc-main side-main">{% block loc_main %}{% endblock %}</div>
+  <div class="record-main side-main">{% block loc_main %}{% endblock %}</div>
 </div>
 {% endblock %}

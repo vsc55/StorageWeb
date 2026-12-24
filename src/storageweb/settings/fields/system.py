@@ -91,43 +91,43 @@ FIELDS: dict[str, Field] = {
         label=_l("Create shared folders if they do not exist"),
         page="files",
         words="compartidas crear shares"),
-    "storage.show_hidden": Field(
+    "storage.show_dotfiles": Field(
         doc="Mostrar en la web los archivos y carpetas que empiezan por punto. La unidad de red (WebDAV) los muestra siempre.",
         label=_l("Show hidden files on the web"),
         page="appearance",
         words="ocultos punto hidden dotfiles"),
-    "search.max_results": Field(
+    "finder.max_results": Field(
         doc="La búsqueda por nombre (web y API) para al llegar a tantos resultados (de 10 a 5000) y lo dice.",
         label=_l("Search: at most (results)"),
-        page="search",
+        page="finder",
         words="buscar búsqueda resultados límite search results limit"),
-    "search.max_seconds": Field(
+    "finder.max_seconds": Field(
         doc=("Segundos como mucho que dura una búsqueda por nombre (de 1 a 120); al cumplirlos para y enseña lo que "
              "lleva. En almacenamiento remoto recorrer carpetas es lento: súbelo si hace falta."),
         label=_l("Search: at most (seconds)"),
-        page="search",
+        page="finder",
         words="buscar búsqueda tiempo segundos lenta search time seconds"),
-    "search.max_folders": Field(
+    "finder.max_folders": Field(
         doc="Carpetas como mucho que recorre una búsqueda por nombre (de 100 a 1 000 000).",
         label=_l("Search: at most (folders looked at)"),
-        page="search",
+        page="finder",
         words="buscar búsqueda carpetas recorrer límite search folders"),
-    "search.engine": Field(
+    "finder.engine": Field(
         doc=("Cómo busca la página Buscar: `live` (de serie) = en el momento, recorriendo las carpetas (siempre al "
              "día, más lento en carpetas grandes o remotas); `index` = en un índice de la base de datos, mucho más "
              "rápido. El índice lo rellena la tarea de mantenimiento *Índice de búsqueda* poco a poco, y lo que "
              "cambia por StorageWeb se repasa enseguida; lo cambiado directamente en el disco se ve en la vuelta "
              "siguiente. Lo que aún no está indexado se busca en el momento."),
         label=_l("Search engine"),
-        page="search",
+        page="finder",
         words="buscar motor índice indexar base de datos rápido search engine index fast"),
-    "search.index_content": Field(
+    "finder.index_content": Field(
         doc=("El índice guarda también el texto de dentro de los archivos (donde se busca por contenido): buscar por "
              "contenido es inmediato, pero la base de datos crece. Apagado, el contenido se lee en el momento."),
         label=_l("The index also keeps the text inside the files"),
-        page="search",
+        page="finder",
         words="índice contenido texto guardar tamaño base de datos index content text"),
-    "search.hashes": Field(
+    "finder.hashes": Field(
         doc=("Con el índice, calcular la huella (SHA-256 del contenido) de cada archivo y guardarla: encuentra "
              "**duplicados** (*Buscar → Duplicados*) y el panel de detalles del explorador la enseña para comprobar una "
              "descarga. Se vuelve a calcular cuando el archivo cambia. Primero lo que podría estar repetido (lo que "
@@ -136,52 +136,52 @@ FIELDS: dict[str, Field] = {
              "estar repetido, porque calcularla es descargar el archivo (en el panel, *Calcular la huella* lo hace "
              "con uno)."),
         label=_l("Compute fingerprints"),
-        page="search",
+        page="finder",
         words="huella hash duplicados repetidos copias sha256 fingerprint duplicates copies"),
-    "search.service_hashes": Field(
+    "finder.service_hashes": Field(
         doc=("Aprovechar la huella que da el propio servicio al listar, sin descargar nada: el MD5 de S3 (su ETag, si "
              "se subió de una vez) o de Azure, y la que guarda Nextcloud u ownCloud. Solo se compara con otras de su "
              "mismo tipo."),
         label=_l("Use the one of the service"),
-        page="search",
+        page="finder",
         words="huella servicio md5 etag s3 azure nextcloud duplicados service hash"),
-    "search.hash_min_mb": Field(
+    "finder.hash_min_mb": Field(
         doc=("Los archivos más pequeños que esto (en MB, de 0 a 10240; de serie 0, todos) no se miran para los "
              "duplicados. Los vacíos no cuentan nunca."),
         label=_l("Minimum size (MB)"),
-        page="search",
+        page="finder",
         words="huella duplicados tamaño mínimo pequeños hash minimum size"),
-    "search.content": Field(
+    "finder.content": Field(
         doc=("La página Buscar puede buscar también dentro de los archivos: texto, código, Word, Excel, PowerPoint, "
              "OpenDocument y, con el extra `[search]` (`pypdf`), PDF. Se lee en el momento, sin índice. En el disco "
              "del servidor, siempre; en una ubicación externa, solo si su ficha lo permite (*Buscar dentro de sus "
              "archivos*), porque leer un archivo es descargarlo."),
         label=_l("Search inside the files too"),
-        page="search",
+        page="finder",
         words="buscar contenido dentro texto pdf word excel search content inside full text"),
-    "search.moves_keep_days": Field(
+    "finder.moves_keep_days": Field(
         doc=("Cuántos días recuerda el índice del buscador las **mudanzas** que reconoce (un archivo movido o "
              "renombrado: su historia, en el panel del buscador); de serie `90`, `0` = siempre."),
         label=_l("Moves remembered (days)"),
         page="maintenance",
         words="mudanzas movidos renombrados historia índice buscador días recordar"),
-    "search.gone_keep_hours": Field(
+    "finder.gone_keep_hours": Field(
         doc=("Cuántas horas guarda el índice del buscador lo que deja de estar (de 1 a 720; de serie `48`): si en "
              "ese tiempo aparece en otro sitio, lo reconoce como **movido o renombrado** y conserva su historia; "
              "después se olvida."),
         label=_l("What disappeared, kept (hours)"),
         page="maintenance",
         words="índice buscador desaparecido borrado movido renombrado horas gone moved"),
-    "search.max_history": Field(
+    "finder.max_history": Field(
         doc=("Cuántas búsquedas recuerda el **historial** de cada persona (*Buscar*), sin contar las fijadas, que "
              "son aparte (20 como mucho); de serie `20`, de `1` a `500`."),
         label=_l("Searches remembered per person"),
         page="maintenance",
         words="historial búsquedas recordar persona últimas límite"),
-    "search.content_max_mb": Field(
+    "finder.content_max_mb": Field(
         doc="Los archivos más grandes que esto (en MB, de 1 a 200) se buscan solo por el nombre.",
         label=_l("Search inside files of at most (MB)"),
-        page="search",
+        page="finder",
         words="buscar contenido tamaño máximo grande search content size limit"),
     "storage.recent_keep_days": Field(
         doc=("Cuántos días se guarda lo que cada persona abrió, descargó, subió o editó desde la web (*Recientes*): la "
@@ -259,7 +259,7 @@ FIELDS: dict[str, Field] = {
         label=_l("Details panel open by default"),
         page="appearance",
         words="panel detalles derecha plegar abierto lateral explorador details panel"),
-    "storage.hidden": Field(
+    "storage.hidden_patterns": Field(
         doc="Archivos y carpetas **ocultos para todos**: no se listan ni se pueden abrir ni crear, ni en la web ni por "
             "WebDAV ni por la API (la extensión de VS Code tampoco los sincroniza). Patrones como los de `.gitignore`, "
             "sobre la ruta dentro de cada carpeta: `Thumbs.db`, `*.tmp` (en cualquier sitio), `.git/` (solo carpetas), "
@@ -297,12 +297,12 @@ FIELDS: dict[str, Field] = {
     "storage.locations[].credential": Field(
         doc="El `uid` de una credencial guardada (`security.credentials`) con la que entrar, en vez de escribir aquí el "
             "usuario y la contraseña o la clave: de uno de los tipos que admite el de la ubicación.", page="locations"),
-    "storage.locations[].search": Field(
+    "storage.locations[].search_mode": Field(
         doc=("Qué busca en esta ubicación la página Buscar (y el índice): `off` = nada (sus carpetas no salen en "
              "las búsquedas); `names` (de serie) = el nombre, el tamaño y la fecha, que es solo listar; `content` = "
              "también lo de dentro de los archivos, que es descargarlos (tráfico y, en S3 o Azure, coste); `hash` = "
              "lo mismo y, además, la huella de los que comparten tamaño con otro, para encontrar duplicados "
-             "(`search.hashes`)."),
+             "(`finder.hashes`)."),
         label=_l("What the search looks at"),
         page="locations",
         words="buscar contenido dentro nombres índice descargar search content names index"),
@@ -540,7 +540,7 @@ FIELDS: dict[str, Field] = {
     "notifications.remind_hours": Field(
         doc="Cada cuántas horas se recuerda un aviso del Resumen que sigue pendiente (de 0 a 720; 0 = nunca). De "
             "serie, una vez al día.",
-        label=_l("Remind pending warnings every (hours)"),
+        label=_l("Remind pending alerts every (hours)"),
         page="notifications",
         words="notificaciones recordatorio recordar pendiente horas reminder"),
     "notifications.email.enabled": Field(
@@ -727,7 +727,7 @@ FIELDS: dict[str, Field] = {
         page="notifications",
         words="telegram sonido silencio silencioso notificación urgente"),
     "notifications.telegram.topics": Field(
-        doc="En un grupo de Telegram con temas, a qué tema va cada tipo de aviso de la administración: "
+        doc="En un grupo de Telegram con temas, a qué tema va cada tipo de notificación de la administración: "
             "`{\"security\": 12, \"system\": 15}` (`security`, `accounts`, `system`, `overview`). El número del tema "
             "es el que se ve en el enlace de un mensaje suyo (`t.me/c/…/<tema>/…`). Lo que no tiene tema va al "
             "general; se aplica a los chats que son grupos con temas (con varios, los mismos números).",
@@ -735,9 +735,9 @@ FIELDS: dict[str, Field] = {
         page="notifications",
         words="telegram temas topics foro grupo hilo"),
     "notifications.telegram.personal_enabled": Field(
-        doc="También los avisos personales por Telegram, a quien vincule su Telegram en *Mi perfil → "
+        doc="También las notificaciones personales por Telegram, a quien vincule su Telegram en *Mi perfil → "
             "Notificaciones* (con el bot de `token`). Activado de serie.",
-        label=_l("Personal notices by Telegram too"),
+        label=_l("Personal notifications by Telegram too"),
         page="notifications",
         words="telegram personal perfil vincular avisos personales"),
     "notifications.webhook.enabled": Field(

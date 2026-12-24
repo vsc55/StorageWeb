@@ -16,8 +16,8 @@ def setup(make_app, tmp_path):
     shared = tmp_path / "equipo"
     shared.mkdir()
     app = make_app({"storage": {"shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}],
-                                "hidden": ["*.tmp"]},
-                    "permissions": {"user": {"trash": True}}})
+                                "hidden_patterns": ["*.tmp"]},
+                    "permissions": {"user": {"view_trash": True}}})
     client, token = signed_in(app, "ana")
     home = tmp_path / "data" / "homes" / "ana"
     docx = io.BytesIO()
@@ -72,7 +72,7 @@ def test_background_search_by_name_content_and_filters(setup):
 
 def test_content_can_be_switched_off(setup):
     app, client, token, _home, _shared = setup
-    update_settings(app, search={"content": False})
+    update_settings(app, finder={"content": False})
     assert _run(client, token, 'contenido:"fase 1"')["count"] == 0
 
 
@@ -81,7 +81,7 @@ def test_the_trash_is_searched_too(setup):
     client.post("/delete/home/foto.jpg", data={"_csrf": token})
     assert not (home / "foto.jpg").exists()
     state = _run(client, token, "foto")
-    assert state["count"] == 1 and "En la papelera" in state["html"] and 'data-trash="1"' in state["html"]
+    assert state["count"] == 1 and "En la papelera" in state["html"] and 'data-in-trash="1"' in state["html"]
     assert _run(client, token, "foto papelera:no")["count"] == 0
     assert _run(client, token, "notas papelera:solo")["count"] == 0
 
@@ -140,7 +140,7 @@ def test_search_history(setup):
     assert html.count('data-fold="presupuesto"') == 1             # sin repetir
     assert "2 veces" in visible(html)                             # la contó dos veces (no estaba arriba)
     # la consulta con las fichas de Buscar: los filtros como ficha, las opciones aparte
-    assert 'class="hq-key">Extensión</span> <b>md</b>' in html
+    assert 'class="finder-query-key">Extensión</span> <b>md</b>' in html
     assert "alguna" in visible(html) and "también dentro" in visible(html)
     headers = {"X-CSRF-Token": token, "Accept": "application/json"}
     assert client.post("/search/history/remove", json={"q": "ext:md"}, headers=headers).get_json() == {"ok": True}
@@ -167,7 +167,7 @@ def test_search_history_counts_found_and_reloads(setup):
 def test_search_history_pinned(setup):
     from tests.helpers import update_settings
     app, client, token, _home, _shared = setup
-    update_settings(app, search={"max_history": 3})      # las no fijadas que se recuerdan
+    update_settings(app, finder={"max_history": 3})      # las no fijadas que se recuerdan
     headers = {"X-CSRF-Token": token, "Accept": "application/json"}
     client.get("/search?q=presupuesto")
     answer = client.post("/search/history/pin", json={"q": "presupuesto", "pinned": True}, headers=headers).get_json()
@@ -176,14 +176,14 @@ def test_search_history_pinned(setup):
         client.get(f"/search?q={q}")
     html = client.get("/search/history").get_data(as_text=True)
     assert 'data-fold="uno"' not in html and 'data-fold="cuatro"' in html
-    assert html.index('class="history-pin"') < html.index('data-fold="presupuesto"') < html.index('class="history-timeline"')
+    assert html.index('class="finder-history-pin"') < html.index('data-fold="presupuesto"') < html.index('class="finder-history-timeline"')
     assert "3 de 3 guardadas · 1 fijada" in visible(html)
     client.post("/search/history/clear", headers=headers)          # borrar el historial: la fijada se queda
     html = client.get("/search/history").get_data(as_text=True)
     assert 'data-fold="presupuesto"' in html and 'data-fold="cuatro"' not in html
     assert client.post("/search/history/pin", json={"q": "presupuesto"}, headers=headers).get_json()["ok"]
     html = client.get("/search/history").get_data(as_text=True)
-    assert 'class="history-pin"' not in html and 'data-fold="presupuesto"' in html     # suelta: a la línea de tiempo
+    assert 'class="finder-history-pin"' not in html and 'data-fold="presupuesto"' in html     # suelta: a la línea de tiempo
     assert client.post("/search/history/pin", json={"q": "otra", "pinned": 1}, headers=headers).get_json() == {"ok": False}
 
 
@@ -201,19 +201,19 @@ def test_search_history_filter_and_search_page(setup):
     assert "data-finder-history-pop" not in page                  # el botón «Historial» de antes ya no está
 
 
-# --------------------------------------------------------------------------- el índice (search.engine)
+# --------------------------------------------------------------------------- el índice (finder.engine)
 def _index(app, by_hand=True):
     from storageweb.core import maintenance
     from storageweb.web.context import get_db, settings
     with app.test_request_context():
-        run = maintenance.Run("search_index", by_hand=by_hand)
-        maintenance.run_task(get_db(), settings(), maintenance.find_task("search_index"), run)
+        run = maintenance.Run("finder_index", by_hand=by_hand)
+        maintenance.run_task(get_db(), settings(), maintenance.find_task("finder_index"), run)
         return {f["key"]: f["value"] for f in run.figures}
 
 
 def test_the_index_is_filled_and_searched(setup):
     app, client, token, home, _shared = setup
-    update_settings(app, search={"engine": "index"})
+    update_settings(app, finder={"engine": "index"})
     figures = _index(app)
     assert figures["listed"] >= 4 and figures["texts"] >= 2        # carpetas listadas y el texto leído
     with app.test_request_context():
@@ -231,7 +231,7 @@ def test_the_index_is_filled_and_searched(setup):
 
 def test_the_index_follows_what_changes_through_storageweb(setup):
     app, client, token, home, _shared = setup
-    update_settings(app, search={"engine": "index"})
+    update_settings(app, finder={"engine": "index"})
     _index(app)
     up = client.post("/upload/home/", data={"_csrf": token, "files": (io.BytesIO(b"acta del lunes"), "acta-nueva.txt")},
                      content_type="multipart/form-data")
@@ -248,13 +248,13 @@ def test_the_index_follows_what_changes_through_storageweb(setup):
 
 def test_a_place_not_indexed_yet_is_searched_live(setup):
     app, client, token, _home, _shared = setup
-    update_settings(app, search={"engine": "index"})        # sin pasar la tarea: nada indexado aún
+    update_settings(app, finder={"engine": "index"})        # sin pasar la tarea: nada indexado aún
     assert _run(client, token, "presupuesto")["count"] == 2
 
 
 def test_emptying_the_index(setup):
     app, _client, _token, _home, _shared = setup
-    update_settings(app, search={"engine": "index"})
+    update_settings(app, finder={"engine": "index"})
     _index(app)
     with app.test_request_context():
         from storageweb.core.finder import index
@@ -272,33 +272,33 @@ def test_emptying_the_index(setup):
 def test_the_finder_settings_page(setup):
     app, _client, _token, _home, _shared = setup
     admin, token = signed_in(app, "root", role="admin")
-    html = admin.get("/admin/settings/search").get_data(as_text=True)
+    html = admin.get("/admin/settings/finder").get_data(as_text=True)
     for tab in ("Ahora", "Motor", "Dentro de los archivos", "Límites", "Huellas y duplicados"):
         assert f"<legend>{tab}</legend>" in html
-    assert "Con índice" in html and "Indexado" in html and "Última vuelta" in html and 'id="search-band"' in html
+    assert "Con índice" in html and "Indexado" in html and "Última ejecución" in html and 'id="finder-band"' in html
     assert "Cada carpeta" in html and "Lo que hizo la tarea" in html and "Qué se busca en cada sitio" in html
     from tests.helpers import settings_form
-    form = settings_form(admin, "search")
-    form["search_engine"] = ["index"]
-    assert admin.post("/admin/settings/search", data=form).status_code == 302
+    form = settings_form(admin, "finder")
+    form["finder_engine"] = ["index"]
+    assert admin.post("/admin/settings/finder", data=form).status_code == 302
     with app.test_request_context():
         from storageweb.web.context import settings
-        assert settings()["search"]["engine"] == "index"
+        assert settings()["finder"]["engine"] == "index"
     signed_in(app, "luis")                                     # una cuenta sin carpeta personal en el disco aún
     _index(app)
-    html = admin.get("/admin/settings/search").get_data(as_text=True)
+    html = admin.get("/admin/settings/finder").get_data(as_text=True)
     assert '<span class="stat-value">100 %</span>' in html and 'data-index-poll="slow"' in html    # vuelta entera; la tarea ya no está en marcha
     from storageweb.core import maintenance
-    with maintenance.holding("search_index"):                  # la tarea en marcha: no se vacía, se dice que espere
-        resp = admin.post("/admin/settings/search/clear-index", headers={"X-CSRF-Token": token, "Accept": "application/json"})
+    with maintenance.holding("finder_index"):                  # la tarea en marcha: no se vacía, se dice que espere
+        resp = admin.post("/admin/settings/finder/clear-index", headers={"X-CSRF-Token": token, "Accept": "application/json"})
         assert resp.get_json()["ok"] is False and "espera a que termine" in resp.get_json()["message"]
-        assert 'data-index-poll="fast"' in admin.get("/admin/settings/search").get_data(as_text=True)
+        assert 'data-index-poll="fast"' in admin.get("/admin/settings/finder").get_data(as_text=True)
         # Otro administrador, a la vez, desde Mantenimiento: tampoco arranca (la tarea está retenida o en marcha)
         other, other_token = signed_in(app, "root2", role="admin")
-        started = other.post("/jobs", json={"action": "maintenance", "task": "search_index"},
+        started = other.post("/jobs", json={"action": "maintenance", "task": "finder_index"},
                              headers={"X-CSRF-Token": other_token, "Accept": "application/json"})
         assert started.status_code == 409
-    resp = admin.post("/admin/settings/search/clear-index", headers={"X-CSRF-Token": token, "Accept": "application/json"})
+    resp = admin.post("/admin/settings/finder/clear-index", headers={"X-CSRF-Token": token, "Accept": "application/json"})
     assert resp.get_json()["ok"] is True
     with app.test_request_context():
         from storageweb.core.finder import index
@@ -311,7 +311,7 @@ def test_the_finder_settings_page(setup):
 def test_a_location_can_be_left_out_of_the_search():
     from storageweb.core.finder import index
     cfg = {"storage": {"locations": [
-        {"uid": "a", "search": "off"}, {"uid": "b", "search": "names"}, {"uid": "c", "search": "content"}]}, "search": {"content": True}}
+        {"uid": "a", "search_mode": "off"}, {"uid": "b", "search_mode": "names"}, {"uid": "c", "search_mode": "content"}]}, "finder": {"content": True}}
     root = lambda uid: {"location_uid": uid}                  # noqa: E731
     assert not index.searchable(cfg, root("a")) and index.searchable(cfg, root("b"))
     assert not index.text_allowed(cfg, root("b")) and index.text_allowed(cfg, root("c"))
@@ -320,7 +320,7 @@ def test_a_location_can_be_left_out_of_the_search():
 
 
 def test_search_stops_at_the_configured_results(make_app, home):
-    app = make_app({"search": {"max_results": 10}})
+    app = make_app({"finder": {"max_results": 10}})
     client, _ = signed_in(app, "ana", csrf_url=None)
     home.mkdir(parents=True, exist_ok=True)
     for i in range(15):
@@ -341,9 +341,9 @@ def test_the_finder_page_story_and_where_it_searches(setup):
     _index(app, by_hand=False)
     with app.test_request_context():
         conn = get_db()
-        audit.log(conn, "search_index_cleared", None, username="root", detail="120")
+        audit.log(conn, "finder_index_cleared", None, username="root", detail="120")
         audit.log(conn, "duplicates_resolved", None, username="ana", detail="groups=3 removed=5 trash=5 errors=0")
-        audit.log(conn, "settings_updated", None, username="root", detail="search")
+        audit.log(conn, "settings_updated", None, username="root", detail="finder")
         audit.log(conn, "settings_updated", None, username="root", detail="files")        # otra página: no sale
         from storageweb.web.context import settings
         story = finder_page.story(conn, settings(), 15, "24h")

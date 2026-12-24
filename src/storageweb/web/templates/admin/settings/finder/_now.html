@@ -1,27 +1,27 @@
 {# Sistema → Buscador, pestaña Ahora (solo datos, salvo «Actualizar ahora» y «Vaciar»): el estado del índice (sus cifras
-   y, en #search-places, cada carpeta con lo mirado, el texto leído y lo que tiene huella; los dos se renuevan solos:
-   admin/search.js), lo que hizo la tarea en sus últimas vueltas, lo que se lee por dentro, lo más repetido y
-   la cronología. web/views/settings/search.py, core/finder/page #}
+   y, en #finder-places, cada carpeta con lo mirado, el texto leído y lo que tiene huella; los dos se renuevan solos:
+   admin/finder.js), lo que hizo la tarea en sus últimas vueltas, lo que se lee por dentro, lo más repetido y
+   la cronología. web/views/settings/finder.py, core/finder/page #}
 {% from "admin/settings/_macros.html" import period_head with context %}
 {% from "_ui.html" import stacked_column, empty_state, stat_tile, who with context %}
 {% from "admin/settings/_timeline.html" import activity_timeline with context %}
 {% set ix = index %}
-{% set on_index = cfg.search.engine == 'index' %}
+{% set on_index = cfg.finder.engine == 'index' %}
 {% set tc = task_chart %}
-<div class="stack" id="search-now">
+<div class="stack" id="finder-now">
   {# data-index-poll: cada cuánto se renueva (rápido mientras indexa; despacio con el motor de índice, para enterarse de
      cuándo empieza la tarea programada; nada con el otro motor) #}
-  <div class="stack" id="search-index-state"{% if ix.running or ix.clearing %} data-index-poll="fast"{% elif on_index %} data-index-poll="slow"{% endif %}>
-    {{ period_head('search', 'speriod', period_labels, tc.period, '#search-now') }}
+  <div class="stack" id="finder-index-state"{% if ix.running or ix.clearing %} data-index-poll="fast"{% elif on_index %} data-index-poll="slow"{% endif %}>
+    {{ period_head('finder', 'speriod', period_labels, tc.period, '#finder-now') }}
     <div class="stat-grid security-tiles" role="list">
       {{ stat_tile(_("Indexed so far"), ix.percent ~ " %", _("%(ready)s of %(total)s folders ready", ready=ix.ready, total=ix.places|length), icon='gauge') }}
       {% call stat_tile(_("Files"), ix.stats_text.files, icon='file') -%}
         {{ _("%(num)s with their text", num=ix.stats_text.text) }}{% if ix.stats.text_pending %} · {{ _("%(num)s to read", num=ix.stats_text.text_pending) }}{% endif %}
       {%- endcall %}
-      {% call stat_tile(_("Duplicates"), _("%(num)s groups", num=fp.group_count_text), href='#search-fp-tiles', state='warn' if fp.group_count else None, icon='copy') -%}
+      {% call stat_tile(_("Duplicates"), _("%(num)s groups", num=fp.group_count_text), href='#finder-fp-tiles', state='warn' if fp.group_count else None, icon='copy') -%}
         {{ _("%(size)s more", size=fp.extra) }}{% if fp.moved_count %} · {{ ngettext("%(num)s moved, not read again", "%(num)s moved, not read again", fp.moved_count, num=fp.moved_count_text) }}{% endif %}
       {%- endcall %}
-      {% call stat_tile(_("Last round"), _("%(time)s ago", time=ix.last) if ix.last else _("Never"), icon='clock') -%}
+      {% call stat_tile(_("Last run"), _("%(time)s ago", time=ix.last) if ix.last else _("Never"), icon='clock') -%}
         {{ _("every %(num)s minutes", num=ix.task_minutes) if ix.task_minutes else _("the task is off") }}
       {%- endcall %}
     </div>
@@ -29,34 +29,34 @@
 
   <div class="now-cols">
   <div class="stack">
-    <section class="card stack" id="search-places" aria-labelledby="search-places-title">
-      <h3 class="card-title" id="search-places-title">{{ _("Each folder") }}
+    <section class="card stack" id="finder-places" aria-labelledby="finder-places-title">
+      <h3 class="card-title" id="finder-places-title">{{ _("Each folder") }}
         <small class="muted">{{ _("what is looked at, the text read and what has its fingerprint") }}</small></h3>
       {% if not on_index %}<p class="muted small">{{ _("The engine is «At the moment»: the index is neither used nor filled.") }}</p>{% endif %}
       {% if ix.places %}
       {%- macro place_row(p) %}
         <li>
-          <div class="search-place-what"><span><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'cloud' if p.remote else 'folder' }}"></use></svg> <strong>{{ p.label }}</strong>
+          <div class="finder-place-what"><span><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'cloud' if p.remote else 'folder' }}"></use></svg> <strong>{{ p.label }}</strong>
               <span class="muted small">· {% if p.kind %}{{ p.kind }} · {% endif %}{{ ngettext("%(num)s file", "%(num)s files", p.file_count, num=p.files_text) }}</span></span>
             <span class="muted small">{{ location_modes[p.mode] }}{% if p.edit %} · <a href="{{ p.edit }}">{{ _("Change") }}</a>{% endif %}
               {%- if not p.ready %} · {{ _("searched at the moment") if p.started else _("not started") }}{% endif %}</span></div>
-          <div class="search-place-bars">
-            <span class="search-place-bar"><small>{{ _("Looked at") }} · {{ p.percent }} %</small><span class="now-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ p.percent }}"></span></span></span>
-            {% if p.keeps_text %}<span class="search-place-bar"><small>{{ _("Text read") }} · {{ p.text_percent }} %</small><span class="now-meter" aria-hidden="true"><span class="is-m2" data-percent="{{ p.text_percent }}"></span></span></span>
-            {% else %}<span class="search-place-bar"><small>{{ _("Text read") }} · {{ _("not kept") }}</small></span>{% endif %}
-            {% if not p.hashes %}<span class="search-place-bar"><small>{{ _("Fingerprint") }} · {{ _("Not computed") }}</small></span>
-            {% elif p.hash_percent is none %}<span class="search-place-bar"><small>{{ _("Fingerprint") }} · {{ _("Nothing to look at") }}</small></span>
-            {% else %}<span class="search-place-bar"><small>{{ _("Fingerprint") }} · {{ p.hash_percent }} %</small><span class="now-meter" aria-hidden="true"><span class="is-m3" data-percent="{{ p.hash_percent }}"></span></span></span>{% endif %}
+          <div class="finder-place-bars">
+            <span class="finder-place-bar"><small>{{ _("Looked at") }} · {{ p.percent }} %</small><span class="now-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ p.percent }}"></span></span></span>
+            {% if p.keeps_text %}<span class="finder-place-bar"><small>{{ _("Text read") }} · {{ p.text_percent }} %</small><span class="now-meter" aria-hidden="true"><span class="is-m2" data-percent="{{ p.text_percent }}"></span></span></span>
+            {% else %}<span class="finder-place-bar"><small>{{ _("Text read") }} · {{ _("not kept") }}</small></span>{% endif %}
+            {% if not p.hashes %}<span class="finder-place-bar"><small>{{ _("Fingerprint") }} · {{ _("Not computed") }}</small></span>
+            {% elif p.hash_percent is none %}<span class="finder-place-bar"><small>{{ _("Fingerprint") }} · {{ _("Nothing to look at") }}</small></span>
+            {% else %}<span class="finder-place-bar"><small>{{ _("Fingerprint") }} · {{ p.hash_percent }} %</small><span class="now-meter" aria-hidden="true"><span class="is-m3" data-percent="{{ p.hash_percent }}"></span></span></span>{% endif %}
           </div>
         </li>
       {%- endmacro %}
-      <ul class="search-places">
+      <ul class="finder-places">
         {% for p in ix.places[:6] %}{{ place_row(p) }}{% endfor %}
       </ul>
       {% if ix.places|length > 6 %}
-      <details class="search-places-more">
+      <details class="finder-places-more">
         <summary class="small">{{ ngettext("See the other %(num)s", "See the other %(num)s", ix.places|length - 6) }}</summary>
-        <ul class="search-places">{% for p in ix.places[6:] %}{{ place_row(p) }}{% endfor %}</ul>
+        <ul class="finder-places">{% for p in ix.places[6:] %}{{ place_row(p) }}{% endfor %}</ul>
       </details>
       {% endif %}
       {% else %}
@@ -67,7 +67,7 @@
     </section>
     {# Columnas apiladas: una por vuelta de la tarea (las últimas), cada cosa que hizo de un color #}
     <figure class="mini-chart blk-chart is-compact">
-      <figcaption><strong>{{ _("What the task did") }}</strong><span class="muted small">{{ ngettext("%(num)s round", "%(num)s rounds", tc.run_count) }}</span></figcaption>
+      <figcaption><strong>{{ _("What the task did") }}</strong><span class="muted small">{{ ngettext("%(num)s run", "%(num)s runs", tc.run_count) }}</span></figcaption>
       <div class="mini-chart-bars blk-bars" role="img" aria-label="{{ _('What the index task did in %(period)s', period=period_labels[tc.period]) }}">
         {%- for c in tc.columns %}
         {%- set head = (c.start|time) if c.step == 'hour' else (_("week of %(date)s", date=c.start|date) if c.step == 'week' else c.start|date) %}
@@ -81,24 +81,24 @@
         {% for key, n in tc.totals.items() %}<li class="is-{{ figure_series[key] }}{% if not n %} is-none{% endif %}"><span class="blk-key" aria-hidden="true"></span>{{ figure_labels[key] }} <strong>{{ n|number }}</strong></li>{% endfor %}
         {% if tc.moved %}<li class="is-none">{{ _("Moved, not read again") }} <strong>{{ tc.moved|number }}</strong></li>{% endif %}
       </ul>
-      {% if tc.partial %}<p class="muted small">{{ _("The history of the task keeps its last %(num)s rounds: since %(date)s.", num=history_keep, date=tc.kept_since|datetime) }}</p>{% endif %}
+      {% if tc.partial %}<p class="muted small">{{ _("The history of the task keeps its last %(num)s runs: since %(date)s.", num=history_keep, date=tc.kept_since|datetime) }}</p>{% endif %}
     </figure>
     <div class="blk-pair">
-      <section class="card stack" aria-labelledby="search-read-title">
-        <h3 class="card-title" id="search-read-title">{{ _("What is read inside") }}</h3>
-        {% if cfg.search.content %}
+      <section class="card stack" aria-labelledby="finder-read-title">
+        <h3 class="card-title" id="finder-read-title">{{ _("What is read inside") }}</h3>
+        {% if cfg.finder.content %}
         <ul class="pair-list">
           <li><span>{{ _("Text and code") }}</span><span class="is-ok">{{ _("yes") }}</span></li>
           <li><span>{{ _("Word, Excel, PowerPoint, OpenDocument") }}</span><span class="is-ok">{{ _("yes") }}</span></li>
           <li><span>PDF</span>{% if ix.pdf %}<span class="is-ok">{{ _("yes") }}</span>{% else %}<span class="is-warn">{{ _("missing pypdf") }}</span>{% endif %}</li>
-          <li><span>{{ _("Up to") }}</span><span>{{ cfg.search.content_max_mb }} MB</span></li>
+          <li><span>{{ _("Up to") }}</span><span>{{ cfg.finder.content_max_mb }} MB</span></li>
         </ul>
         {% else %}
         <p class="muted small">{{ _("Searching inside the files is off: only by name.") }}</p>
         {% endif %}
       </section>
-      <section class="card stack" aria-labelledby="search-dups-title">
-        <h3 class="card-title" id="search-dups-title">{{ _("Most repeated") }}</h3>
+      <section class="card stack" aria-labelledby="finder-dups-title">
+        <h3 class="card-title" id="finder-dups-title">{{ _("Most repeated") }}</h3>
         {% if top_dups %}
         <ul class="pair-list">
           {% for d in top_dups %}<li><span>{{ d.name }} <span class="muted small">· {{ ngettext("%(num)s copy", "%(num)s copies", d.copy_count) }}</span></span><span>{{ d.extra|filesize }}</span></li>{% endfor %}
@@ -110,15 +110,15 @@
       </section>
     </div>
   </div>
-  <section class="stack" aria-labelledby="search-story-title">
+  <section class="stack" aria-labelledby="finder-story-title">
     <div class="section-title-row">
-      <h3 class="section-title" id="search-story-title">{{ _("What happened") }}</h3>
-      <a class="small" href="{{ url_for('settings.page', page_key='maintenance') }}#mt-task-search_index">{{ _("History of the task") }} →</a>
+      <h3 class="section-title" id="finder-story-title">{{ _("What happened") }}</h3>
+      <a class="small" href="{{ url_for('settings.page', page_key='maintenance') }}#mt-task-finder_index">{{ _("History of the task") }} →</a>
     </div>
-    {% if search_story %}
-    {% call(e) activity_timeline(search_story, {"runs": "sync", "hand": "sync", "cleared": "delete", "resolved": "copy", "settings": "settings"}, tones={"cleared": "bad"}) -%}
+    {% if finder_story %}
+    {% call(e) activity_timeline(finder_story, {"runs": "sync", "hand": "sync", "cleared": "delete", "resolved": "copy", "settings": "settings"}, tones={"cleared": "bad"}) -%}
       {%- if e.kind in ('runs', 'hand') %}
-      <strong>{% if e.kind == 'hand' %}{{ _("%(name)s updated the index by hand", name=person_name(e.created_by, id=e.created_by_id)) }}{% else %}{{ ngettext("%(num)s round of the task", "%(num)s rounds of the task", e.count) }}{% endif %}</strong>
+      <strong>{% if e.kind == 'hand' %}{{ _("%(name)s updated the index by hand", name=person_name(e.created_by, id=e.created_by_id)) }}{% else %}{{ ngettext("%(num)s run of the task", "%(num)s runs of the task", e.count) }}{% endif %}</strong>
       <span class="muted"> · {% for key, n in e.done %}{{ story_labels[key]|lower }} {{ n|number }}{{ ' · ' if not loop.last }}{% else %}{{ _("no changes") }}{% endfor %}</span>
       {%- elif e.kind == 'cleared' %}
       <strong>{{ _("%(name)s emptied the index", name=person_name(e.username, uid=e.user_uid)) }}</strong>{% if e.detail.count %}<span class="muted"> · {{ ngettext("%(num)s row", "%(num)s rows", e.detail.count) }}</span>{% endif %}

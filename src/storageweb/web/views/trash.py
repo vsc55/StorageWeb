@@ -12,7 +12,7 @@ carpetas siempre primero) y buscadas (``?q=``) en la base de datos; ``?offset=``
 solo las filas (con la fila «Mostrar más» al final si hay más) para que ``static/js/files/trash.js`` las añada. Lo de dentro
 de una carpeta borrada se lista entero del almacenamiento (como el explorador) y se pinta por trozos igual.
 
-``?root_key=`` = de una carpeta (``home:<dueño>`` o la compartida). ``POST /trash/<uid>/restore`` (``mode`` = ``keep`` o
+``?root_key=`` = de una carpeta (``home:<dueño>`` o la compartida). ``POST /trash/<uid>/restore`` (``on_conflict`` = ``keep`` o
 ``replace`` cuando ya hay algo con ese nombre: sin él se pregunta; ``path`` = algo de dentro), ``POST
 /trash/<uid>/purge`` y ``POST /trash/empty`` (lo que se ve con el filtro: una tarea en segundo plano). Hace falta el
 permiso *Ver la papelera* (los administradores, siempre: y ven todas).
@@ -32,14 +32,14 @@ from ..downloads import send_entry, zip_response
 from ..guards import audit_event, client_ip, login_required, root_perms
 
 VIEWS = ("list", "explorer")
-BROWSE_SORTS = ("name", "type", "size")     # dentro de una carpeta borrada (lo demás es lo de su carpeta)
+ITEM_SORTS = ("name", "type", "size")     # dentro de una carpeta borrada (lo demás es lo de su carpeta)
 
 bp = Blueprint("trash", __name__)
 
 
 def _require_see() -> None:
     if not trash.can_see(settings(), g.user):
-        abort(403, description=_("You are not allowed to: %(action)s.", action=str(PERMISSION_LABELS["trash"]).lower()))
+        abort(403, description=_("You are not allowed to: %(action)s.", action=str(PERMISSION_LABELS["view_trash"]).lower()))
 
 
 def _item(uid: str):
@@ -169,7 +169,7 @@ def _explorer(cfg: dict, root_key: str, size: int, folders: list[dict], query: s
         return {"current": None, "entries": entries[:size], "crumbs": [], "sub": "", "explore_root_key": root_key,
                 "more": more, "sort_keys": trash.SORTS}
     current = trash.describe(cfg, current, g.user)
-    sort, descending = _sorting(BROWSE_SORTS)
+    sort, descending = _sorting(ITEM_SORTS)
     try:
         sub = trash.clean_sub(cfg, current, request.args.get("path", ""))
         entries = trash.sort_entries(trash.browse(get_db(), cfg, current, sub), sort, descending)
@@ -182,7 +182,7 @@ def _explorer(cfg: dict, root_key: str, size: int, folders: list[dict], query: s
                  order="desc" if descending else None) if len(entries) > offset + size else None
     return {"current": current, "entries": entries[offset:offset + size], "crumbs": _crumbs(sub), "sub": sub,
             "explore_root_key": root_key, "more": more, "sort": sort, "order": "desc" if descending else "asc",
-            "sort_keys": BROWSE_SORTS}
+            "sort_keys": ITEM_SORTS}
 
 
 @bp.route("/trash/<uid>/rows")
@@ -266,7 +266,7 @@ def item(uid: str):
     cfg = settings()
     if not row["is_dir"]:
         return redirect(url_for("trash.index"))
-    sort, descending = _sorting(BROWSE_SORTS)
+    sort, descending = _sorting(ITEM_SORTS)
     try:
         sub = trash.clean_sub(cfg, row, request.args.get("path", ""))
         entries = trash.sort_entries(trash.browse(get_db(), cfg, row, sub), sort, descending)
@@ -296,7 +296,7 @@ def restore(uid: str):
     cfg = settings()
     sub = _sub()
     try:
-        _root, target = trash.restore(get_db(), cfg, g.user, row, request.form.get("mode") or None, ip=client_ip(),
+        _root, target = trash.restore(get_db(), cfg, g.user, row, request.form.get("on_conflict") or None, ip=client_ip(),
                                       sub=sub)
     except trash.TrashConflict as exc:
         # Ya hay algo con ese nombre: se pregunta qué hacer (conservar los dos, reemplazar o nada)

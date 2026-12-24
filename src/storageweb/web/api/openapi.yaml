@@ -5,7 +5,7 @@ info:
   description: |
     La API REST de StorageWeb, versionada en **`/api/v1`**: lo que hacen los programas y los scripts con los
     archivos (consultar, descargar, subir, crear carpetas, renombrar, mover, copiar, eliminar, ZIP, buscar y subidas
-    grandes por partes), con lo de cada persona (su papelera, sus enlaces para compartir y sus tareas en segundo plano)
+    grandes por partes), con lo de cada persona (su papelera, sus enlaces para compartir y sus trabajos en segundo plano)
     y, en **`/api/v1/admin`**, la administración (personas, grupos, roles, carpetas compartidas, sesiones, tokens,
     bloqueos de IP, auditoría, mantenimiento, copias y ajustes). Cómo empezar, con ejemplos en `curl`, PowerShell y
     Python, en la guía [Programas y scripts](https://vsc55.github.io/StorageWeb/uso/api/).
@@ -112,7 +112,7 @@ components:
         address: {type: string, description: "Su dirección en las rutas (`home`, `equipo`…)"}
         label: {type: string, description: El nombre que se ve en la web}
         read_only: {type: boolean, description: Solo lectura para ti}
-        permissions: {type: array, items: {type: string}, description: "Lo que puedes hacer en ella: `download`, `upload`, `mkdir`, `rename`, `delete`, `edit`, `share_links`, `trash`"}
+        permissions: {type: array, items: {type: string}, description: "Lo que puedes hacer en ella: `download`, `upload`, `mkdir`, `rename`, `delete`, `edit`, `share_links`, `view_trash`"}
     Entry:
       type: object
       properties:
@@ -582,7 +582,7 @@ paths:
       description: |
         Los datos de un archivo (`Entry`, con su `etag`) o de una carpeta y lo que tiene dentro, las carpetas primero.
         `/api/v1/files/{address}/` es la raíz. Una carpeta con muchos elementos se pide por trozos con `limit` y
-        `offset` (`total` dice cuántos hay). No salen los archivos ocultos para todos (`storage.hidden`) ni las
+        `offset` (`total` dice cuántos hay). No salen los archivos ocultos para todos (`storage.hidden_patterns`) ni las
         carpetas internas de StorageWeb (la papelera, las subidas a medias).
       parameters:
         - {name: sort, in: query, schema: {type: string, enum: [name, size, modified_at]}, description: "Orden: nombre (de serie), tamaño o fecha; las carpetas, siempre primero"}
@@ -875,9 +875,9 @@ paths:
         Lo que cumple la consulta `q`, escrita como en la página *Buscar*: las palabras van en el nombre (todas, sin
         distinguir mayúsculas ni tildes; con `-` delante, sin ella) y los filtros `ext:pdf,docx`, `tipo:imagen`,
         `tamaño:>10MB`, `modificado:<7d`, `en:"Carpeta/subcarpeta"` y `contenido:"una frase"` (texto, Office,
-        OpenDocument y PDF con el extra `[search]`, si `search.content` lo permite). En todas tus carpetas o
-        solo bajo una (`address` y `path`); nunca en la papelera. Se para al llegar a `search.max_results`
-        resultados (200 de serie), a `search.max_seconds` segundos o a `search.max_folders` carpetas:
+        OpenDocument y PDF con el extra `[search]`, si `finder.content` lo permite). En todas tus carpetas o
+        solo bajo una (`address` y `path`); nunca en la papelera. Se para al llegar a `finder.max_results`
+        resultados (200 de serie), a `finder.max_seconds` segundos o a `finder.max_folders` carpetas:
         entonces `truncated` es `true`.
       parameters:
         - {name: q, in: query, required: true, schema: {type: string}, description: La consulta}
@@ -1141,7 +1141,7 @@ paths:
       description: |
         A su sitio o a otra carpeta:
 
-        - **`{}`**: a donde estaba. Si ya hay algo con ese nombre, `409` con `name`: repite con **`mode`**: `keep`
+        - **`{}`**: a donde estaba. Si ya hay algo con ese nombre, `409` con `name`: repite con **`on_conflict`**: `keep`
           (se restaura con otro nombre, «x (restaurado).txt») o `replace` (lo que hay ahora va a la papelera).
         - **`{"destination": {"address": …, "path": …}}`**: a esa carpeta (necesitas `upload` en ella). Nunca reemplaza.
 
@@ -1152,7 +1152,7 @@ paths:
             schema:
               type: object
               properties:
-                mode: {type: string, enum: [keep, replace], description: Qué hacer si ya hay algo con ese nombre}
+                on_conflict: {type: string, enum: [keep, replace], description: Qué hacer si ya hay algo con ese nombre}
                 destination: {$ref: "#/components/schemas/Place"}
                 path: {type: string, description: Algo de dentro de la carpeta borrada}
       responses:
@@ -1170,7 +1170,7 @@ paths:
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
         "409":
-          description: "Ya hay algo con ese nombre (`error` y `name`): repite con `mode`"
+          description: "Ya hay algo con ese nombre (`error` y `name`): repite con `on_conflict`"
           content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
 
   /api/v1/trash/empty:
@@ -1182,7 +1182,7 @@ paths:
       summary: Vaciar la papelera
       description: |
         Elimina para siempre lo que ves en la papelera (o solo lo de una carpeta, `root_key`). Puede ser mucho: es una
-        **tarea en segundo plano**, `202` con ella; se sigue en `GET /api/v1/jobs/{job_id}`.
+        **trabajo en segundo plano**, `202` con él; se sigue en `GET /api/v1/jobs/{job_id}`.
       requestBody:
         content:
           application/json:
@@ -1192,12 +1192,12 @@ paths:
                 root_key: {type: string, description: "Solo lo de esa carpeta (el `root_key` de `GET /api/v1/trash`)"}
       responses:
         "202":
-          description: La tarea, empezada
+          description: El trabajo, empezado
           content: {application/json: {schema: {$ref: "#/components/schemas/Job"}}}
         "400": {description: No hay nada que vaciar}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
-        "429": {description: Ya tienes demasiadas tareas en marcha}
+        "429": {description: Ya tienes demasiados trabajos en marcha}
 
   /api/v1/links:
     get:
@@ -1301,11 +1301,11 @@ paths:
       operationId: jobsList
       tags: [Tareas]
       x-scope: read
-      summary: Mis tareas en segundo plano
+      summary: Mis trabajos en segundo plano
       description: "Las que están en marcha y las que acabaron hace poco (vaciar la papelera, tareas de mantenimiento…). Viven en la memoria del servidor: un reinicio las borra."
       responses:
         "200":
-          description: Las tareas
+          description: Los trabajos
           content:
             application/json:
               schema:
@@ -1316,32 +1316,32 @@ paths:
 
   /api/v1/jobs/{job_id}:
     parameters:
-      - {name: job_id, in: path, required: true, schema: {type: string}, description: "El `id` de la tarea"}
+      - {name: job_id, in: path, required: true, schema: {type: string}, description: "El `id` del trabajo"}
     get:
       operationId: jobsGet
       tags: [Tareas]
       x-scope: read
-      summary: Cómo va una tarea
+      summary: Cómo va un trabajo
       description: "Pregunta cada pocos segundos hasta que `state` deje de ser `running`; entonces `result` dice lo que hizo."
       responses:
         "200":
-          description: La tarea
+          description: El trabajo
           content: {application/json: {schema: {$ref: "#/components/schemas/Job"}}}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "404": {$ref: "#/components/responses/NotFound"}
 
   /api/v1/jobs/{job_id}/cancel:
     parameters:
-      - {name: job_id, in: path, required: true, schema: {type: string}, description: "El `id` de la tarea"}
+      - {name: job_id, in: path, required: true, schema: {type: string}, description: "El `id` del trabajo"}
     post:
       operationId: jobsCancel
       tags: [Tareas]
       x-scope: write
-      summary: Cancelar una tarea
+      summary: Cancelar un trabajo
       description: Para antes del siguiente elemento (lo ya hecho, hecho está).
       responses:
         "200":
-          description: La tarea (acabará como `cancelled`)
+          description: El trabajo (acabará como `cancelled`)
           content: {application/json: {schema: {$ref: "#/components/schemas/Job"}}}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "404": {$ref: "#/components/responses/NotFound"}
@@ -1898,7 +1898,7 @@ paths:
                 label: {type: string}
                 description: {type: string}
                 key: {type: string, description: "Su clave (de serie, sale de la etiqueta)"}
-                permissions: {type: array, items: {type: string}, description: "`upload`, `download`, `mkdir`, `rename`, `delete`, `edit`, `share_links`, `trash`"}
+                permissions: {type: array, items: {type: string}, description: "`upload`, `download`, `mkdir`, `rename`, `delete`, `edit`, `share_links`, `view_trash`"}
       responses:
         "201":
           description: El rol
@@ -2481,7 +2481,7 @@ paths:
                 all: {type: boolean}
       responses:
         "202":
-          description: La tarea en segundo plano
+          description: El trabajo en segundo plano
           content: {application/json: {schema: {$ref: "#/components/schemas/Job"}}}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}

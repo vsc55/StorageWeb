@@ -4,7 +4,7 @@ leídos con la biblioteca estándar por :mod:`storageweb.xmlsafe`— y PDF con `
 ``[search]``; sin él, los PDF solo por el nombre).
 
 Todo con límites: el archivo como mucho ``max_bytes`` (lo más grande no se lee), lo descomprimido de cada parte de un
-ZIP como mucho :data:`MAX_UNZIPPED` (una «bomba» no llena la memoria) y el texto que se devuelve, :data:`MAX_TEXT`.
+ZIP como mucho :data:`MAX_UNZIPPED` (una «bomba» no llena la memoria) y el texto que se devuelve, :data:`READ_TEXT_BYTES`.
 Nada de esto lanza: lo que no se puede leer devuelve ``""``."""
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from .. import preview
 _log = logging.getLogger(__name__)
 
 MAX_UNZIPPED = 64 * 1024 * 1024      # de cada parte de un Office u OpenDocument
-MAX_TEXT = 8 * 1024 * 1024           # el texto que se mira de un archivo
+READ_TEXT_BYTES = 8 * 1024 * 1024           # el texto que se mira de un archivo
 MAX_PDF_PAGES = 500
 
 OOXML = {"docx": ("word/document.xml", "word/header", "word/footer", "word/footnotes.xml", "word/endnotes.xml"),
@@ -71,7 +71,7 @@ def text_of(backend, rel: str, name: str, size: int, max_bytes: int) -> str:
                 return _pdf(data)
             return _office(data, ext)
         content = preview.read_text(backend, rel, size, max_bytes)
-        return (content.text or "")[:MAX_TEXT]
+        return (content.text or "")[:READ_TEXT_BYTES]
     except Exception:  # noqa: BLE001 (un archivo raro o roto no para la búsqueda)
         _log.debug("Could not read the text of %s", rel, exc_info=True)
         return ""
@@ -120,9 +120,9 @@ def _office(data: bytes, ext: str) -> str:
             text = _xml_text(chunk)
             out.append(text)
             total += len(text)
-            if total > MAX_TEXT:
+            if total > READ_TEXT_BYTES:
                 break
-    return "\n".join(out)[:MAX_TEXT]
+    return "\n".join(out)[:READ_TEXT_BYTES]
 
 
 def _pdf(data: bytes) -> str:
@@ -138,9 +138,9 @@ def _pdf(data: bytes) -> str:
         text = page.extract_text() or ""
         out.append(text)
         total += len(text)
-        if total > MAX_TEXT:
+        if total > READ_TEXT_BYTES:
             break
-    return "\n".join(out)[:MAX_TEXT]
+    return "\n".join(out)[:READ_TEXT_BYTES]
 
 
 # --- lo que se enseña de la coincidencia ---------------------------------------------------------------------------------

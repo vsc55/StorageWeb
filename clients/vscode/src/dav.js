@@ -20,7 +20,7 @@ const REFUSED = new Set(["token_invalid", "token_expired", "account_disabled", "
 
 class DavError extends Error {
   /**
-   * `hidden`: el servidor oculta esa ruta para todos (`storage.hidden`): ni existe ni se puede crear.
+   * `hidden`: el servidor oculta esa ruta para todos (`storage.hidden_patterns`): ni existe ni se puede crear.
    * `detail`: el motivo que da el servidor en texto (p. ej. por qué no cabe en la cuota, con el 507).
    * `reason`: el código de la cabecera `X-StorageWeb-Reason` (`account_disabled`, `token_expired`, `read_only`,
    * `ip_banned`, `maintenance`, `too_large`…; ver messages.js) o, con estado 0, `interrupted` (una descarga que

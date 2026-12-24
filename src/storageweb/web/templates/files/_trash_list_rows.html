@@ -6,7 +6,7 @@
 {% from "files/_trash_macros.html" import expiry, size_text, more_row with context %}
 {{- people_for(items, id_column='deleted_by_id') -}}{# quién borró cada cosa, con su nombre de ahora: de una vez #}
 {% for i in items %}
-<tr class="trash-row" data-uid="{{ i.uid }}" data-name="{{ i.name }}" data-dir="{{ '1' if i.is_dir else '0' }}">
+<tr class="trash-row" data-uid="{{ i.uid }}">
   <td class="col-check"><input type="checkbox" class="trash-check" value="{{ i.uid }}" aria-label="{{ _('Select %(name)s', name=i.name) }}"></td>
   <td class="name"><span class="name-cell">
     {% if i.is_dir %}<button type="button" class="trash-toggle" aria-expanded="false" data-rows="{{ url_for('trash.rows', uid=i.uid) }}"

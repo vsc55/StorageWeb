@@ -49,10 +49,10 @@
 {{ locked_notice(locked_message) }}
 {% if error %}<div class="flash flash-error" role="alert">{{ _("The changes were not saved: %(error)s", error=error) }}</div>{% endif %}
 
-<div class="loc-page side-tabs share-page">
+<div class="record-page loc-page side-tabs share-page">
   <nav class="tabs" id="share-nav" aria-label="{{ _('Shared folders') }}">
     <a class="tab" href="{{ url_for('access.shares', view='list') }}" data-label="{{ _('All folders') }}">{{ _("All folders") }}<span class="tab-note">{{ ngettext("%(num)s folder", "%(num)s folders", rows|length) }}{% if band.used|default('') %} · {{ band.used|filesize }}{% endif %}</span></a>
-    <div class="loc-sub">
+    <div class="record-sub">
       {% for r in rows %}
       <a class="tab is-sub{% if r.share.uid == original_uid %} is-active{% endif %}" href="{{ url_for('access.share', uid=r.share.uid) }}"{% if r.share.uid == original_uid %} aria-current="page"{% endif %} data-label="{{ r.share.label or r.share.address }}">
         <span class="tab-state is-{{ r.state }}" aria-hidden="true"></span>{{ r.share.label or r.share.address }}<span class="sr-only"> · {{ r.state_label }}</span>
@@ -62,11 +62,11 @@
     </div>
   </nav>
 
-  <div class="loc-main side-main">
-  <section class="loc-edit stack" aria-labelledby="share-title">
-    <div class="card loc-head" id="share-head">
-      <span class="loc-tag is-large share-tag" aria-hidden="true"><svg class="icon"><use href="#i-folder"></use></svg></span>
-      <div class="loc-head-text"><h2 id="share-title">{{ title }}{% if original_uid %} <span class="muted small">/f/{{ share.address }}</span>{% endif %}
+  <div class="record-main side-main">
+  <section class="record-edit stack" aria-labelledby="share-title">
+    <div class="card record-head" id="share-head">
+      <span class="record-tag is-large share-tag" aria-hidden="true"><svg class="icon"><use href="#i-folder"></use></svg></span>
+      <div class="record-head-text"><h2 id="share-title">{{ title }}{% if original_uid %} <span class="muted small">/f/{{ share.address }}</span>{% endif %}
           {%- if share.origin|default('') in ('file', 'env') %} {{ origin_badge(share.origin) }}{% endif %}</h2>
         <span class="muted small">{% if original_uid %}{{ where }}{% if exists is sameas false %} · <span class="text-danger">{{ _("It does not exist on the server.") }}</span>{% endif %}
           {%- else %}{{ _("Where it is, who enters and its settings: it is created when saved.") }}{% endif %}</span>
@@ -84,32 +84,32 @@
   <form method="post" class="settings-form" data-watch>
   <fieldset class="plain-fieldset"{% if locked_message %} disabled{% endif %}>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-  <div class="js-tabs loc-tabs" data-tabs-row data-tab-param="ftab">
+  <div class="js-tabs record-tabs" data-tabs-row data-tab-param="ftab">
     {% if original_uid %}
     {# ── Resumen ── #}
     <fieldset class="tab-panel" data-tab-key="summary"{% if row and row.state != 'ok' %} data-tab-state="{{ row.state }}" data-tab-state-text="{{ row.state_label }}"{% endif %}>
       <legend>{{ _("Summary") }}</legend>
       <div class="stack">
-      <div class="loc-figs is-three">
-        <div class="card loc-fig{% if row and row.quota_tone in ('warn', 'bad') %} is-warn{% endif %}"><span class="muted small">{{ _("Space") }}</span>
-          <strong class="loc-fig-value">{% if usage %}{{ ('≥ ' if not usage.size_complete else '') ~ usage.used }}{% else %}—{% endif %}</strong>
-          {% if usage and usage.quota %}<span class="loc-mini-bar{% if usage.quota.tone != 'ok' %} is-{{ usage.quota.tone }}{% endif %}" aria-hidden="true"><span data-percent="{{ [usage.quota.percent, 100]|min }}"></span></span>
+      <div class="record-figs is-three">
+        <div class="card record-fig{% if row and row.quota_tone in ('warn', 'bad') %} is-warn{% endif %}"><span class="muted small">{{ _("Space") }}</span>
+          <strong class="record-fig-value">{% if usage %}{{ ('≥ ' if not usage.size_complete else '') ~ usage.used }}{% else %}—{% endif %}</strong>
+          {% if usage and usage.quota %}<span class="mini-bar{% if usage.quota.tone != 'ok' %} is-{{ usage.quota.tone }}{% endif %}" aria-hidden="true"><span data-percent="{{ [usage.quota.percent, 100]|min }}"></span></span>
           <span class="muted small">{{ _("of %(limit)s · %(percent)s %%", limit=usage.quota.limit_text, percent=usage.quota.percent) }}</span>
           {% else %}<span class="muted small">{{ _("no quota") }}</span>{% endif %}</div>
-        <div class="card loc-fig"><span class="muted small">{{ _("Who enters") }}</span>
-          <strong class="loc-fig-value">{{ ngettext("%(num)s person", "%(num)s people", people.write + people.read) }}</strong>
+        <div class="card record-fig"><span class="muted small">{{ _("Who enters") }}</span>
+          <strong class="record-fig-value">{{ ngettext("%(num)s person", "%(num)s people", people.write + people.read) }}</strong>
           <span class="muted small">{{ _("%(write)s with write access, %(read)s read only", write=people.write, read=people.read) }}</span></div>
-        <div class="card loc-fig"><span class="muted small">{{ _("Last activity") }}</span>
-          <strong class="loc-fig-value">{% if row and row.last %}{{ _("%(time)s ago", time=row.last.at|ago) }}{% else %}{{ _("never") }}{% endif %}</strong>
+        <div class="card record-fig"><span class="muted small">{{ _("Last activity") }}</span>
+          <strong class="record-fig-value">{% if row and row.last %}{{ _("%(time)s ago", time=row.last.at|ago) }}{% else %}{{ _("never") }}{% endif %}</strong>
           <span class="muted small">{% if row and row.last %}{{ person_name(row.last.username, uid=row.last.user_uid) }}{% else %}{{ _("nothing done inside yet") }}{% endif %}</span></div>
       </div>
-      <div class="card stack loc-what">
+      <div class="card stack record-what">
         <h3 class="card-title">{{ _("What it is") }}</h3>
-        <div class="loc-pills">
-          <span class="loc-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ row.where.icon if row else 'server' }}"></use></svg>{{ row.where.label if row and row.where.label else _("The disk of this server") }}</span>
-          {% if share.read_only %}<span class="loc-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("Read only for everyone") }}</span>{% endif %}
-          {% if '*' in share.users %}<span class="loc-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-globe"></use></svg>{{ _("Open to every user") }}</span>{% endif %}
-          <span class="loc-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("With trash") if trash_enabled and (share.trash_enabled is not defined or share.trash_enabled) else _("Without trash") }}</span>
+        <div class="record-pills">
+          <span class="record-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ row.where.icon if row else 'server' }}"></use></svg>{{ row.where.label if row and row.where.label else _("The disk of this server") }}</span>
+          {% if share.read_only %}<span class="record-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("Read only for everyone") }}</span>{% endif %}
+          {% if '*' in share.users %}<span class="record-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-globe"></use></svg>{{ _("Open to every user") }}</span>{% endif %}
+          <span class="record-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("With trash") if trash_enabled and (share.trash_enabled is not defined or share.trash_enabled) else _("Without trash") }}</span>
         </div>
         <span class="muted small">{{ _("Who enters") }}</span>
         <div class="share-who">

@@ -91,7 +91,7 @@ td.is-dirty[data-dirty-label]::after { display: none; }  /* en las tablas basta 
        background: var(--surface-head); border: 1px solid var(--line-soft); color: var(--fg); font-size: 12px; line-height: 1.5;
        font-family: var(--font-code); }
 .tags.is-locked .tag { padding-right: 8px; }
-/* data-fold (admin/tag-list.js): «+ X más» detrás de las primeras, despliega todas */
+/* data-fold-after (admin/tag-list.js): «+ X más» detrás de las primeras, despliega todas */
 .tags-more { padding: 2px 6px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 12px;
   cursor: pointer; }
 .tags-more:hover, .tags-more:focus-visible { color: var(--primary); text-decoration: underline; }

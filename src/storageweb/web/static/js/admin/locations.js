@@ -16,8 +16,8 @@
   });
 
   window.SW.component("[data-loc-filter]", function (input, scope) {
-    var list = input.closest(".loc-sub");
-    var none = list.querySelector(".loc-sub-none");
+    var list = input.closest(".record-sub");
+    var none = list.querySelector(".record-sub-none");
     scope.on(input, "input", function () {
       var wanted = window.SW.fold(input.value.trim());
       var shown = 0;

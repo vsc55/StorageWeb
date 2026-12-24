@@ -430,7 +430,7 @@ class FolderSync {
       }
     }
     if (summary.hidden) {
-      common.log(t("{0}: {1} files are hidden on the server (storage.hidden): they stay only on this computer.",
+      common.log(t("{0}: {1} files are hidden on the server (storage.hidden_patterns): they stay only on this computer.",
         this.folder.name, summary.hidden));
     }
     if (summary.uploaded || summary.downloaded || summary.deletedLocal || summary.deletedRemote) {

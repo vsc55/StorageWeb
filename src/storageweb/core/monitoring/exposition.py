@@ -133,7 +133,7 @@ def _tasks(maint_state: dict, names: set[str]) -> list[metrics.Family]:
 
 def _offsite(cfg: dict, maint_state: dict) -> list[metrics.Family]:
     """El último envío de una copia fuera del servidor (solo si está configurado y se ha enviado alguna)."""
-    sent = maint_state.get("offsite") if offsite.enabled(cfg) else None
+    sent = maint_state.get("backup_offsite") if offsite.enabled(cfg) else None
     if not isinstance(sent, dict) or not sent.get("at"):
         return []
     F = metrics.Family

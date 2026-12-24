@@ -21,7 +21,7 @@ from ...i18n import N_, _l
 CHANNEL_LABELS = {"email": _l("Mail"), "teams": "Microsoft Teams", "telegram": "Telegram", "webhook": _l("Webhook")}
 CHANNEL_ICONS = {"email": "mail", "teams": "users", "telegram": "send", "webhook": "link"}     # su icono (_icons.html)
 GROUPS = {"security": _l("Security"), "accounts": _l("Accounts"), "system": _l("System"),
-          "overview": _l("Overview warnings"), "personal": _l("Personal")}
+          "overview": _l("Alerts of the Overview"), "personal": _l("Personal")}
 # Los temas de los avisos personales (sus cards en Mi perfil → Notificaciones), en orden
 TOPICS = {"links": _l("Your links"), "account": _l("Your account"), "space": _l("Your space")}
 # Los mismos, dichos por el administrador (Sistema → Notificaciones → Personales)
@@ -56,9 +56,9 @@ EVENTS: tuple[Event, ...] = (
     # --- seguridad
     Event("ip_banned", _l("IP address blocked"), _l("An address was blocked, by hand or after too many offenses."),
           "security", ("ip_banned",), page="blocking"),
-    Event("integrity_mass", _l("Possible ransomware: mass change of files"),
+    Event("integrity_mass_changed", _l("Possible ransomware: mass change of files"),
           _l("Many files of a folder changed, appeared or disappeared outside StorageWeb in a few minutes."),
-          "security", ("integrity_mass_change",), page="integrity"),
+          "security", ("integrity_mass_changed",), page="integrity"),
     Event("integrity_mismatch", _l("A file no longer matches its fingerprint"),
           _l("Same size and date, different content: a fault of the disk or a manipulation."),
           "security", ("integrity_mismatch",), page="integrity"),
@@ -93,10 +93,10 @@ EVENTS: tuple[Event, ...] = (
           _l("The trash check found deleted items whose files are gone."), "system", ("trash_missing",),
           default=False, page="trash"),
     # --- avisos del Resumen (los manda la tarea notify_alerts)
-    Event("alert", _l("New warning in the Overview"),
+    Event("alert", _l("New alert in the Overview"),
           _l("Something needs attention: a secret about to expire, a missing shared folder, old backups, "
              "vulnerabilities… Also a reminder while it is still pending."), "overview", page="overview"),
-    Event("alert_resolved", _l("Warning resolved"), _l("A warning of the Overview is gone."), "overview",
+    Event("alert_resolved", _l("Alert resolved"), _l("An alert of the Overview is gone."), "overview",
           default=False, page="overview"),
     # --- personales (a cada persona, por correo o Telegram)
     Event("link_upload", _l("Files received in a drop box"), _l("Someone uploaded files with one of your links."),
@@ -138,7 +138,7 @@ for _event in EVENTS:
 # Título de cada acción (administración): %(target)s, %(user)s, %(ip)s
 ADMIN_TITLES = {
     "ip_banned": N_("IP address %(target)s blocked"),
-    "integrity_mass_change": N_("Possible ransomware: mass change in %(target)s"),
+    "integrity_mass_changed": N_("Possible ransomware: mass change in %(target)s"),
     "integrity_mismatch": N_("%(target)s no longer matches its fingerprint"),
     "integrity_changed": N_("%(target)s changed outside StorageWeb"),
     "login_blocked": N_("Sign-in blocked after too many failed attempts"),

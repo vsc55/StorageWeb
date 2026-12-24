@@ -187,7 +187,7 @@ def test_locked_settings_are_marked(make_app, write_config):
     from tests.helpers import add_user, login
 
     app = make_app()
-    path = write_config({"storage": {"show_hidden": True}, "tables": {"folder_page_size": 300}})   # config.json con dos ajustes fijos
+    path = write_config({"storage": {"show_dotfiles": True}, "tables": {"folder_page_size": 300}})   # config.json con dos ajustes fijos
     data = json.loads(path.read_text(encoding="utf-8"))
     path.write_text(json.dumps(data), encoding="utf-8")
     os.environ["STORAGEWEB_UPLOADS__MAX_FILE_SIZE_MB"] = "100"

@@ -1,18 +1,20 @@
 /* Sistema → Almacenamiento (admin/locations/): el menú Ahora / Ubicaciones; Ahora (las cifras, el espacio de
    cada una, sus pruebas de cada día y lo que ha pasado); la lista y la ficha (con sus pestañas en fila: Resumen,
    Espacio, Estado, Explorar, Búsqueda, Conexión); y Nueva ubicación (los tipos). Parte de los estilos de
-   administración: los ficheros de css/admin/ se cargan todos y en su orden (base.html) */
+   administración: los ficheros de css/admin/ se cargan todos y en su orden (base.html). Las piezas .record-* (la
+   lista del menú y la ficha: cabecera, pestañas, cifras, etiquetas) son comunes: también las usan Credenciales y las
+   carpetas compartidas */
 
 /* La página: las pestañas de la izquierda (Ahora | Ubicaciones, con las ubicaciones como subpestañas) son las de
    siempre (.side-tabs, css/admin/05-pestanas.css); aquí solo el aire de arriba y el buscador de la lista */
-.loc-page { margin-top: 16px; }
-.loc-sub { display: flex; flex-direction: column; gap: 4px; }
-.loc-sub > .tab[hidden] { display: none; }
-.loc-sub-search { margin: 2px 0 4px; }
-.loc-sub-none { margin: 2px 14px; }
-@media (max-width: 760px) { .loc-sub { flex: 1 1 100%; } }
+.record-page { margin-top: 16px; }
+.record-sub { display: flex; flex-direction: column; gap: 4px; }
+.record-sub > .tab[hidden] { display: none; }
+.record-sub-search { margin: 2px 0 4px; }
+.record-sub-none { margin: 2px 14px; }
+@media (max-width: 760px) { .record-sub { flex: 1 1 100%; } }
 /* Lo de la derecha se adapta a su propio ancho (con el menú de la zona abierto o plegado): consultas de contenedor */
-.loc-main { container: loc-main / inline-size; }
+.record-main { container: record-main / inline-size; }
 .loc-page .text-warn { color: var(--badge-admin-fg); }
 
 /* Piezas comunes: la cabecera de una tarjeta con su leyenda a la derecha, la leyenda (un cuadrado de color y su
@@ -33,10 +35,10 @@
 .loc-state-dot.is-bad { background: var(--danger); }
 .loc-state-dot.is-maintenance { background: var(--warn-bar); }
 .loc-state-dot.is-read_only { background: var(--primary); }
-.loc-tag { flex: none; width: 34px; height: 34px; border-radius: 9px; display: inline-flex; align-items: center;
+.record-tag { flex: none; width: 34px; height: 34px; border-radius: 9px; display: inline-flex; align-items: center;
   justify-content: center; background: var(--primary-soft); color: var(--primary-ink); font-size: 10px; font-weight: 700;
   letter-spacing: .02em; }
-.loc-tag.is-large { width: 44px; height: 44px; border-radius: 10px; font-size: 12px; }
+.record-tag.is-large { width: 44px; height: 44px; border-radius: 10px; font-size: 12px; }
 
 /* El espacio (admin/locations/_status.html space_stack): la barra en tres partes —lo de StorageWeb, lo demás y lo
    libre—, en ámbar al llenarse y en rojo con poco espacio; los anchos los pone common.js de data-percent */
@@ -52,7 +54,7 @@
 #loc-now .stat-tile.is-warn { border-color: color-mix(in srgb, var(--warn-bar) 55%, var(--line)); box-shadow: none; }
 #loc-now .stat-tile.is-warn .stat-value { color: var(--badge-admin-fg); }
 .loc-now-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .62fr); gap: 18px; align-items: start; }
-@container loc-main (max-width: 900px) { .loc-now-cols { grid-template-columns: minmax(0, 1fr); } }
+@container record-main (max-width: 900px) { .loc-now-cols { grid-template-columns: minmax(0, 1fr); } }
 .loc-sp { list-style: none; margin: 0; padding: 0; }
 .loc-sp > li { display: grid; grid-template-columns: 150px minmax(0, 1fr) 140px; gap: 12px; align-items: center; padding: 9px 0;
   border-top: 1px solid var(--line-soft); font-size: 13px; }
@@ -84,43 +86,43 @@
 .loc-empty-uses li { counter-increment: loc-use; display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 12px; }
 .loc-empty-uses li::before { content: counter(loc-use); grid-row: span 2; width: 34px; height: 34px; border-radius: 9px;
   display: flex; align-items: center; justify-content: center; background: var(--primary-soft); color: var(--primary-ink); font-weight: 700; }
-.loc-empty-note { margin: 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 10px; }
+.record-empty-note { margin: 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 10px; }
 
 /* La ficha, a todo el ancho */
-.loc-ficha { min-width: 0; container: loc-ficha / inline-size; }
+.record { min-width: 0; container: record / inline-size; }
 /* La cabecera de la ficha: la etiqueta del tipo, el nombre y quién la usa; Probar, Explorar, Clonar */
-.loc-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.loc-head-text { flex: 1 1 200px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.loc-head-text h2 { margin: 0; font-size: 18px; }
+.record-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.record-head-text { flex: 1 1 200px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.record-head-text h2 { margin: 0; font-size: 18px; }
 /* El lápiz junto al nombre (cabecera de la ficha) y la ventana del nombre y la descripción (la raya y el icono, de
    .sw-modal.is-info) */
-.loc-head-text h2 { display: flex; align-items: center; gap: 6px; }
-.loc-name-edit { color: var(--muted); }
-.loc-name-edit:hover { color: var(--fg); }
+.record-head-text h2 { display: flex; align-items: center; gap: 6px; }
+.record-name-edit { color: var(--muted); }
+.record-name-edit:hover { color: var(--fg); }
 #loc-name-dialog .sw-modal-title { margin: 0; }
-.loc-name-sub { display: block; margin-top: 3px; }
+.record-name-sub { display: block; margin-top: 3px; }
 #loc-name-dialog label { display: flex; flex-direction: column; gap: 6px; }
 #loc-name-dialog textarea { width: 100%; resize: vertical; min-height: 96px; font-family: inherit; font-size: 14px; }
 /* Las pestañas de la ficha, en fila y subrayada la abierta (no como un selector: 05-pestanas.css) */
-.js-tabs.loc-tabs > .tabs { display: flex; width: 100%; padding: 0; gap: 4px; margin-bottom: 14px; border: 0; border-radius: 0;
+.js-tabs.record-tabs > .tabs { display: flex; width: 100%; padding: 0; gap: 4px; margin-bottom: 14px; border: 0; border-radius: 0;
   border-bottom: 1px solid var(--line); background: none; }
-.js-tabs.loc-tabs > .tabs .tab { border-radius: 0; padding: 8px 12px; margin-bottom: -1px; border-bottom: 2px solid transparent;
+.js-tabs.record-tabs > .tabs .tab { border-radius: 0; padding: 8px 12px; margin-bottom: -1px; border-bottom: 2px solid transparent;
   background: none; color: var(--muted); font-weight: 500; }
-.js-tabs.loc-tabs > .tabs .tab:hover { color: var(--fg); }
-.js-tabs.loc-tabs > .tabs .tab.is-active { color: var(--fg); font-weight: 600; box-shadow: none; background: none;
+.js-tabs.record-tabs > .tabs .tab:hover { color: var(--fg); }
+.js-tabs.record-tabs > .tabs .tab.is-active { color: var(--fg); font-weight: 600; box-shadow: none; background: none;
   border-bottom-color: var(--primary); }
 /* Las cifras de la ficha (Resumen, Espacio, Búsqueda, Explorar): una tarjeta pequeña con su valor */
-.loc-figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.loc-figs.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.loc-figs.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.loc-fig { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; }
-.loc-fig.is-warn { border-color: color-mix(in srgb, var(--warn-bar) 55%, var(--line)); }
-.loc-fig-value { font-size: 18px; font-weight: 700; margin: 2px 0; }
-.loc-fig-value.is-ok { color: var(--ok-fg); }
-.loc-fig-value.is-bad { color: var(--danger); }
-.loc-fig-value.is-warn { color: var(--badge-admin-fg); }
-.loc-mini-bar { display: block; height: 6px; margin: 4px 0 6px; border-radius: 3px; background: var(--line-soft); overflow: hidden; }
-.loc-mini-bar > span { display: block; height: 100%; background: var(--primary); }
+.record-figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.record-figs.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.record-figs.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.record-fig { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; }
+.record-fig.is-warn { border-color: color-mix(in srgb, var(--warn-bar) 55%, var(--line)); }
+.record-fig-value { font-size: 18px; font-weight: 700; margin: 2px 0; }
+.record-fig-value.is-ok { color: var(--ok-fg); }
+.record-fig-value.is-bad { color: var(--danger); }
+.record-fig-value.is-warn { color: var(--badge-admin-fg); }
+.mini-bar { display: block; height: 6px; margin: 4px 0 6px; border-radius: 3px; background: var(--line-soft); overflow: hidden; }
+.mini-bar > span { display: block; height: 100%; background: var(--primary); }
 /* Resumen: el estado (si no está en servicio), qué es y quitarla */
 .loc-mode-strip { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border: 1px solid var(--line);
   border-radius: 10px; background: var(--surface); font-size: 13px; }
@@ -130,16 +132,16 @@
 .loc-mode-strip.is-read_only { border-color: color-mix(in srgb, var(--primary) 45%, var(--line)); background: var(--primary-soft); }
 /* Qué es (Resumen): la dirección en una placa con «Copiar», el resto en pastillas con icono, quién la usa (una por
    línea con su ruta) y quién y cuándo al pie */
-.loc-what .card-title { margin: 0; }
+.record-what .card-title { margin: 0; }
 .loc-what-desc { margin: 0; }
 .loc-plate { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line-soft);
   border-radius: 10px; background: var(--bg); }
 .loc-plate code { flex: 1; min-width: 0; font-size: 15px; color: var(--fg); overflow-wrap: anywhere; }
-.loc-pills { display: flex; flex-wrap: wrap; gap: 8px; }
-.loc-pill { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px;
+.record-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.record-pill { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px;
   background: var(--surface); font-size: 12.5px; }
-.loc-pill .icon { color: var(--muted); }
-.loc-pill code { font-size: 12px; }
+.record-pill .icon { color: var(--muted); }
+.record-pill code { font-size: 12px; }
 .loc-uses-list { display: flex; flex-direction: column; }
 .loc-use { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line-soft); font-size: 13px; }
 .loc-uses-list > .muted + .loc-use { border-top: 0; }
@@ -168,7 +170,7 @@
 .loc-warn-row > div { flex: 1 1 260px; display: flex; flex-direction: column; gap: 2px; }
 .loc-warn-input { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
 .loc-warn-input input { width: 64px; }
-.loc-space-box.is-bad .loc-fig:first-child { border-color: var(--danger-line); }
+.loc-space-box.is-bad .record-fig:first-child { border-color: var(--danger-line); }
 /* Estado: las tres formas en tarjetas (la elegida, del color de su estado y con ✓), lo que verá quien entre, hasta
    cuándo, los botones, lo que ve cada uno y lo de antes */
 .loc-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -222,7 +224,7 @@
 .loc-opt.is-search-off .loc-mode-icon { background: var(--surface-head); color: var(--muted); }
 .loc-opt:has(> input:checked) .loc-mode-icon { background: var(--surface); }
 .loc-opt .loc-mode-head strong { font-size: 14px; }
-.loc-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.record-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
 .loc-caps, .loc-cost { display: flex; flex-direction: column; gap: 4px; }
 .loc-caps .card-title, .loc-cost .card-title { margin: 0; }
 .loc-cap { display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 10px; padding: 9px 0; border-top: 1px solid var(--line-soft); font-size: 13px; }
@@ -301,8 +303,8 @@
 .loc-try-result.is-bad { background: var(--err-bg); color: var(--danger); }
 /* La barra de guardar es la de siempre (record_save_bar, 04-formularios.css): un poco de aire bajo la pestaña, y
    «Guardar» apagado mientras falte probar la conexión (admin/location-form.js) */
-.js-tabs.loc-tabs > .save-bar, .loc-tabs .tab-panel > .save-bar { margin-top: 14px; }
-.loc-edit .save-bar button[type="submit"]:disabled { opacity: .5; cursor: not-allowed; }
+.js-tabs.record-tabs > .save-bar, .record-tabs .tab-panel > .save-bar { margin-top: 14px; }
+.record-edit .save-bar button[type="submit"]:disabled { opacity: .5; cursor: not-allowed; }
 
 /* Explorar (admin/locations/_explore.html): dónde está y los botones, las tres cifras y una tabla agrupada por para qué
    es cada carpeta, con su tamaño (y una barra, de la más grande) y su fecha */
@@ -364,18 +366,18 @@
 .loc-new.is-js .loc-type-more:not(.is-active) { display: none; }
 
 /* La ficha, según su ancho: las cifras en dos columnas, las opciones de dos en dos, Conexión sin columna al lado */
-@container loc-ficha (max-width: 820px) {
-  .loc-figs, .loc-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .loc-figs.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .loc-conn, .loc-two { grid-template-columns: minmax(0, 1fr); }
+@container record (max-width: 820px) {
+  .record-figs, .loc-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .record-figs.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .loc-conn, .record-two { grid-template-columns: minmax(0, 1fr); }
   .loc-conn > .loc-diag { order: -1; position: static; }          /* el esquema, encima del formulario */
 }
-@container loc-ficha (max-width: 600px) {
-  .loc-figs.is-three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container record (max-width: 600px) {
+  .record-figs.is-three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .loc-modes, .loc-sees, .loc-mode-fields { grid-template-columns: minmax(0, 1fr); }
 }
-@container loc-ficha (max-width: 480px) {
-  .loc-figs, .loc-figs.is-three, .loc-figs.is-two, .loc-opts { grid-template-columns: minmax(0, 1fr); }
+@container record (max-width: 480px) {
+  .record-figs, .record-figs.is-three, .record-figs.is-two, .loc-opts { grid-template-columns: minmax(0, 1fr); }
   .loc-plate { flex-wrap: wrap; }
 }
 
@@ -389,15 +391,15 @@
 
 /* El disco del servidor (disk.html): el primero de la lista, separado de las ubicaciones externas; «siempre está» */
 .loc-sub-sep { display: block; height: 1px; margin: 4px 10px; background: var(--line); }
-.loc-mini-bar.is-others > span { background: color-mix(in srgb, var(--muted) 70%, var(--surface)); }
+.mini-bar.is-others > span { background: color-mix(in srgb, var(--muted) 70%, var(--surface)); }
 .disk-fixed { padding: 2px 8px; font-size: 11.5px; font-weight: 500; }
-.loc-head-text h2 .disk-fixed { margin-left: 4px; }
+.record-head-text h2 .disk-fixed { margin-left: 4px; }
 
 /* Una ubicación nueva: su nombre y su descripción en la cabecera, como campos */
 .loc-head-new { gap: 6px; }
 /* «Cancelar»: arriba, a la altura del nombre (no centrado en toda la cabecera) */
-.loc-head:has(> .loc-head-new) { align-items: flex-start; }
-.loc-head:has(> .loc-head-new) > .loc-tag { margin-top: 2px; }
+.record-head:has(> .loc-head-new) { align-items: flex-start; }
+.record-head:has(> .loc-head-new) > .record-tag { margin-top: 2px; }
 .loc-new-cancel { align-self: flex-start; min-height: 38px; }
 .loc-head-new .loc-new-name { font-size: 17px; font-weight: 600; padding: 7px 10px; }
 .loc-head-new .loc-new-description { font-family: inherit; font-size: 14px; resize: vertical; min-height: 44px; }

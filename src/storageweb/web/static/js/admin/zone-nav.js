@@ -11,7 +11,7 @@
       var folded = !layout.classList.contains("is-folded");
       layout.classList.toggle("is-folded", folded);
       button.setAttribute("aria-expanded", folded ? "false" : "true");
-      button.title = folded ? button.dataset.unfold : button.dataset.fold;
+      button.title = folded ? button.dataset.labelUnfold : button.dataset.labelFold;
       button.setAttribute("aria-label", button.title);
       window.SW.fetch(button.dataset.zoneFold, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ folded: folded }),

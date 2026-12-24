@@ -34,10 +34,10 @@ def _error(exc: Exception) -> BackendError:
 
 
 class AzureBlobBackend(ObjectStoreBackend):
-    kind = "azure"
+    type = "azure"
     schema = LocationSchema(
-        credential_kinds=("azure",),
-        kind="azure",
+        credential_kinds=("storage_key",),
+        type="azure",
         label=_l("Azure Blob Storage"),
         short_label="Azure",
         badge="AZ",
@@ -63,7 +63,7 @@ class AzureBlobBackend(ObjectStoreBackend):
             Option("prefix", _l("Prefix"), "Carpeta dentro del contenedor donde va todo (vacío = el contenedor).",
                    kind="path", placeholder="files",
                    help=_l("Folder inside the container where everything goes (empty = the whole container).")),
-            Option("endpoint", _l("Endpoint"),
+            Option("endpoint_url", _l("Endpoint"),
                    "Dirección del servicio si no es la pública de Azure (Azurite, nubes soberanas).",
                    kind="url", placeholder="https://ACCOUNT.blob.core.windows.net",
                    help=_l("Empty = https://ACCOUNT.blob.core.windows.net. For Azurite or sovereign clouds.")),
@@ -85,7 +85,7 @@ class AzureBlobBackend(ObjectStoreBackend):
             from azure.storage.blob import ContainerClient
         except ImportError as exc:
             raise cls.missing_library("azure-storage-blob") from exc
-        url = location.get("endpoint") or f"https://{location['account']}.blob.core.windows.net"
+        url = location.get("endpoint_url") or f"https://{location['account']}.blob.core.windows.net"
         credential = None
         if location.get("account_key"):
             credential = {"account_name": location["account"], "account_key": location["account_key"]}

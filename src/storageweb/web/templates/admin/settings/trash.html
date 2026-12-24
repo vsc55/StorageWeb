@@ -13,7 +13,7 @@
     <legend>{{ _("Now") }}</legend>
     {% include "admin/settings/trash/_now.html" %}
   </fieldset>
-  <fieldset class="tab-panel"{% if bin_band.only_admins and cfg.trash.enabled %} data-tab-state="warn" data-tab-state-text="{{ _('Only administrators see the trash: nobody else can restore') }}"{% endif %}>
+  <fieldset class="tab-panel"{% if trash_band.only_admins and cfg.trash.enabled %} data-tab-state="warn" data-tab-state-text="{{ _('Only administrators see the trash: nobody else can restore') }}"{% endif %}>
     <legend>{{ _("General") }}</legend>
     {% include "admin/settings/trash/_general.html" %}
   </fieldset>
@@ -21,7 +21,7 @@
     <legend>{{ _("Cleanup") }}</legend>
     {% include "admin/settings/trash/_cleanup.html" %}
   </fieldset>
-  <fieldset class="tab-panel"{% if bin_near %} data-tab-state="warn" data-tab-state-text="{{ ngettext('%(num)s trash close to its limit', '%(num)s trashes close to their limit', bin_near|length) }}"{% endif %}>
+  <fieldset class="tab-panel"{% if trash_near %} data-tab-state="warn" data-tab-state-text="{{ ngettext('%(num)s trash close to its limit', '%(num)s trashes close to their limit', trash_near|length) }}"{% endif %}>
     <legend>{{ _("Folders") }}</legend>
     {% include "admin/settings/trash/_places.html" %}
   </fieldset>
@@ -29,8 +29,8 @@
   {{ save_bar() }}
 </form>
 {#- Fuera del formulario de ajustes (no se pueden anidar): «Ejecutar ahora» de cada tarea, un trabajo en segundo plano #}
-{% for task in bin_tasks %}
-<form id="bin-run-{{ task.name }}" method="post" action="{{ url_for('settings.maintenance_run') }}" hidden
+{% for task in trash_tasks %}
+<form id="trash-run-{{ task.name }}" method="post" action="{{ url_for('settings.maintenance_run') }}" hidden
       data-job="{{ {'action': 'maintenance', 'task': task.name}|tojson|forceescape }}">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="task" value="{{ task.name }}"></form>
 {% endfor %}

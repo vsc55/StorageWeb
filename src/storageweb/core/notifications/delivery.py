@@ -3,7 +3,7 @@
 Lo pendiente se junta por destino (canal y, en los personales, la persona): un destino sale cuando su aviso más
 antiguo lleva :data:`GATHER_SECONDS` esperando, con todos los que tenga (un solo mensaje para una ráfaga de
 bloqueos). Lo que falla se reintenta tras :data:`BACKOFF`; tras el último, queda ``failed``. El estado de cada canal
-(si el último envío llegó) se guarda en ``maintenance_state['notify_health']``: lo enseñan la página y un aviso del
+(si el último envío llegó) se guarda en ``state:maintenance['notify_health']``: lo enseñan la página y un aviso del
 Resumen.
 """
 from __future__ import annotations
@@ -94,7 +94,7 @@ def _send_telegram(cfg: dict, msg: render.Message, user=None) -> str:
     def silent(items) -> bool:
         return bool(bot.get("quiet", True)) and not any(item.tone == "bad" for item in items)
     if user is not None:
-        return channels.send_telegram(cfg, msg.telegram(telegram.MAX), chats=[user["telegram_chat"]],
+        return channels.send_telegram(cfg, msg.telegram(telegram.MAX), chats=[user["telegram_chat_id"]],
                                       silent=silent(msg.items))
     topics = bot.get("topics") or {}
     if not topics:
@@ -211,7 +211,7 @@ def test_personal(conn: Connection, cfg: dict, user, link_for, key: bytes | None
     targets = [c for c in channels.personal_channels(cfg)
                if (c == only if only else c in via(user)) and reachable(user, c)]
     if not targets:
-        raise NotifyError(_("There is nowhere to send it: choose where your notices arrive and save."))
+        raise NotifyError(_("There is nowhere to send it: choose where your notifications arrive and save."))
     row = {"id": 0, "event": "test", "audience": "user", "user_id": user["id"], "tries": 0, "created_at": now_iso(),
            "payload": {"kind": "test", "sent_by": user["username"], "at": now_iso(),
                        "app": cfg.get("app_name") or "StorageWeb"}}

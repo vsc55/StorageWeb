@@ -78,7 +78,7 @@ def watch_id(key: str) -> str:
 
 def folder_key(backend, rel: str) -> str:
     """Una carpeta, como la distingue su almacenamiento (la misma desde cualquier raíz o persona que llegue a ella)."""
-    return f"folder|{backend.kind}|{backend.describe()}|{backend.path_key(rel)}"
+    return f"folder|{backend.type}|{backend.describe()}|{backend.path_key(rel)}"
 
 
 def bump(*keys: str) -> None:

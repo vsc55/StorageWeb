@@ -73,7 +73,7 @@ def context(cfg: dict) -> dict:
 def hidden_suggestions(cfg: dict) -> list[dict]:
     """*Ocultos → Añadir de un clic*: las de :data:`HIDDEN_SUGGESTIONS` que no están ya en la lista (sin mirar
     mayúsculas, como los patrones)."""
-    have = {p.lower() for p in cfg["storage"].get("hidden") or ()}
+    have = {p.lower() for p in cfg["storage"].get("hidden_patterns") or ()}
     return [{"pattern": p, "hint": hint} for p, hint in HIDDEN_SUGGESTIONS if p.lower() not in have]
 
 

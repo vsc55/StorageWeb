@@ -77,7 +77,7 @@ def _backups(cfg, maint_state) -> dict:
     found = backups.list_backups(boot_config())
     task = maintenance.find_task("backup")
     upcoming = task.next_run(cfg, maint_state.get("backup"), utcnow()) if task and task.available(cfg) else None
-    return {"newest": found[0] if found else None, "count": len(found), "offsite": maint_state.get("offsite"),
+    return {"newest": found[0] if found else None, "count": len(found), "offsite": maint_state.get("backup_offsite"),
             "offsite_on": offsite.enabled(cfg), "next": upcoming.isoformat() if upcoming else None}
 
 
@@ -109,7 +109,7 @@ def _zones(conn, cfg, maint_state, posture) -> dict:
         "posture": posture, "token_count": len(tokens.list_all(conn)),
         "disk": disks[0] if disks else None, "backups": _backups(cfg, maint_state), "scheduler": _scheduler(),
         "trash": trash.overview(conn, cfg), "location_count": len(cfg["storage"].get("locations") or []),
-        "recent": _recent(conn), "explorer": cfg["security"]["api_explorer_enabled"], "search_index": _index(conn, cfg, maint_state),
+        "recent": _recent(conn), "explorer": cfg["security"]["api_explorer_enabled"], "finder_index": _index(conn, cfg, maint_state),
     }
 
 
@@ -150,7 +150,7 @@ def _security(conn, cfg, maint_state, posture) -> dict:
             "api": {"tokens": sec["api_tokens_enabled"], "admin_tokens": sec["admin_tokens_enabled"], "explorer": sec["api_explorer_enabled"],
                     "webdav": sec["webdav_enabled"], "webdav_passwords": sec["webdav_passwords_enabled"]},
             "retention": cfg["maintenance"]["audit_keep_days"], "syslog": cfg["audit"]["syslog"],
-            "audit_file": bool(cfg["audit"]["file"]), "search_index": _index(conn, cfg, maint_state)}
+            "audit_file": bool(cfg["audit"]["file"]), "finder_index": _index(conn, cfg, maint_state)}
 
 
 VIEW_DATA = {"zones": _zones, "pending": _pending, "trends": _trends, "space": _space, "security": _security}
@@ -194,7 +194,7 @@ def alert_snooze(key: str):
 @admin_required
 def alert_wake(key: str):
     if alert_core.wake(get_db(), g.user["id"], key):
-        audit_event("alert_unsnoozed", key)
+        audit_event("alert_woken", key)
     return redirect(url_for("admin.index", view="pending"))
 
 

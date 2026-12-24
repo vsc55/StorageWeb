@@ -225,10 +225,10 @@ def _months() -> int:
 
 def _mail_fields(fields: dict) -> tuple[dict, dict]:
     """Los campos del correo que se van a guardar, con el secreto en su sitio: el del correo, o su credencial guardada
-    de aplicación si usa una (core/credentials.place_secret). ``(campos del correo, lo demás que guardar)``."""
+    de aplicación si usa una (core/credentials.put_secret). ``(campos del correo, lo demás que guardar)``."""
     from ....core import credentials as saved_credentials  # noqa: PLC0415
     cfg = settings()
-    return saved_credentials.place_secret(
+    return saved_credentials.put_secret(
         cfg, cfg["notifications"]["email"].get("graph_credential", ""), fields, secret_key="graph_client_secret",
         expires_key="graph_secret_expires_at", client_key="graph_client_id", link_key="graph_credential",
         by=g.user["username"] if getattr(g, "user", None) else "system")

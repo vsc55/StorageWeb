@@ -103,9 +103,9 @@
 {# Avisos: por dónde salen los de esta página (se eligen en Sistema → Notificaciones: aquí solo se ven) y los últimos
    que salieron; el punto naranja si no le llegan a nadie #}
 {% set notify_off = not (notify_routes.values()|map('selectattr', 'on')|map('list')|select|list) %}
-<fieldset class="tab-panel"{% if notify_off %} data-tab-state="warn" data-tab-state-text="{{ _('Nobody gets the blocking warnings') }}"{% endif %}>
-  <legend>{{ _("Warnings") }}</legend>
-  {% include "admin/settings/blocking/_warnings.html" %}
+<fieldset class="tab-panel"{% if notify_off %} data-tab-state="warn" data-tab-state-text="{{ _('Nobody gets the notifications about blocks') }}"{% endif %}>
+  <legend>{{ _("Notifications") }}</legend>
+  {% include "admin/settings/blocking/_notifications.html" %}
 </fieldset>
 </div>
 {% endblock %}

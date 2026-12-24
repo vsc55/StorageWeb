@@ -15,7 +15,7 @@ from ..layers import CONFIG_ORIGINS, ENTITY_PATHS, _set, entity_id, merge_overri
 from .check_access import _permissions, _links, _trash
 from .check_security import _vulnerabilities, _audit, _auth, _credential_refs, _credentials, _integrity, _network, _security, _vscode
 from .check_startup import _startup
-from .check_storage import _folder_listing, _quotas, _search, _storage, _uploads
+from .check_storage import _folder_listing, _quotas, _finder, _storage, _uploads
 from .check_system import _branding, _general, _maintenance, _metrics, _preview
 from .values import _log
 
@@ -127,7 +127,7 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     _storage(cfg, base_dir)
     _quotas(cfg)
     _uploads(cfg)
-    _search(cfg)
+    _finder(cfg)
     _permissions(cfg)
     _auth(cfg)
     _network(cfg)

@@ -66,7 +66,7 @@
       <dt>{{ _("Scheduler") }}</dt><dd>{{ _("running") if scheduler.running else _("stopped") }}{% if scheduler.jobs %} · {{ ngettext("%(num)s job", "%(num)s jobs", scheduler.jobs) }}{% endif %}</dd>
       <dt>{{ _("Trash") }}</dt><dd>{% if trash.count %}{{ ngettext("%(num)s item", "%(num)s items", trash.count) }} · {% if trash.partial_items %}≥ {% endif %}{{ trash.size|filesize }}{% elif trash.enabled %}{{ _("empty") }}{% else %}{{ _("off") }}{% endif %}</dd>
       <dt>{{ _("Storage locations") }}</dt><dd>{{ location_count }}</dd>
-      <dt>{{ _("Search index") }}</dt><dd>{{ index_line(search_index) }}</dd>
+      <dt>{{ _("Search index") }}</dt><dd>{{ index_line(finder_index) }}</dd>
       <dt>{{ _("Version") }}</dt><dd>{{ app_version }}</dd>
     </dl>
   </section>

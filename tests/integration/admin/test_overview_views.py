@@ -30,7 +30,7 @@ def test_zones_show_state_and_the_strip_links_each_notice(make_app, tmp_path):
     client, _csrf = signed_in(app, "root", role="admin", csrf_url=None)
     html = _page(client, "/admin/?view=zones")
     assert "Necesita tu atención · 1" in html and f'href="/admin/access/shares#share-{S("facturas")}"' in html
-    assert "A revisar" in html and "En orden" in html          # Acceso, con su aviso; las demás zonas, bien
+    assert "Por revisar" in html and "En orden" in html          # Acceso, con su aviso; las demás zonas, bien
     assert "Ver en Pendientes" in html
 
 
@@ -61,7 +61,7 @@ def test_pending_snooze_and_show_again(make_app, tmp_path):
     for key in {"share_missing", *others}:
         client.post(f"/admin/alerts/{key}/wake", data={"_csrf": csrf})
     assert "Nada pospuesto." in _page(client, "/admin/?view=pending")
-    assert last_audit(app, "alert_unsnoozed") is not None
+    assert last_audit(app, "alert_woken") is not None
     # Pospuesto por un administrador, otro lo sigue viendo
     from tests.helpers import signed_in as other
     client.post("/admin/alerts/share_missing/snooze", data={"_csrf": csrf, "days": "1"})
@@ -123,7 +123,7 @@ def _index_app(make_app, tmp_path, **extra):
     shared = tmp_path / "equipo"
     shared.mkdir()
     (shared / "a.txt").write_bytes(b"a")
-    return make_app({"storage": {"shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}]}, "search": {"engine": "index"}, **extra})
+    return make_app({"storage": {"shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}]}, "finder": {"engine": "index"}, **extra})
 
 
 def test_overview_shows_integrity_and_the_search_index(make_app, tmp_path):
@@ -135,13 +135,13 @@ def test_overview_shows_integrity_and_the_search_index(make_app, tmp_path):
     assert "Integridad" in html and "nada por revisar" in html          # Seguridad: lo de Integridad
     assert "Índice de búsqueda" in html and "0 % indexado" in html       # Sistema: aún sin ninguna vuelta
     with app.test_request_context():
-        maintenance.run_task(get_db(), settings(), maintenance.find_task("search_index"))
+        maintenance.run_task(get_db(), settings(), maintenance.find_task("finder_index"))
     html = _page(client, "/admin/?view=zones")
-    assert "al día" in html and "última vuelta hace" in html
+    assert "al día" in html and "última ejecución hace" in html
     html = _page(client, "/admin/?view=security")                         # su tarjeta en la vista Seguridad
     assert "archivos o avisos por revisar" in html and "de la vuelta" in html and "al día" in html
     from tests.helpers import update_settings
-    update_settings(app, search={"engine": "live"})                # sin índice: lo dice, sin cifras
+    update_settings(app, finder={"engine": "live"})                # sin índice: lo dice, sin cifras
     html = _page(client, "/admin/?view=zones")
     assert "apagado: busca en el momento" in html and "apagada (necesita el índice de búsqueda)" in html
 
@@ -151,23 +151,23 @@ def test_the_search_index_alerts_when_it_stops(make_app, tmp_path):
     from storageweb.core import alerts
     from storageweb.web.context import boot_config, get_db, settings
     from tests.helpers import update_settings
-    app = _index_app(make_app, tmp_path, maintenance={"schedule": {"vulnerability_check": 0, "search_index": 0}})
+    app = _index_app(make_app, tmp_path, maintenance={"schedule": {"vulnerability_check": 0, "finder_index": 0}})
 
     def keys():
         with app.app_context():
             return {a["key"] for a in alerts.collect(settings(), boot_config(), maintenance.state(get_db()))
-                    if a["key"].startswith("search_index")}
+                    if a["key"].startswith("finder_index")}
 
-    assert keys() == {"search_index_off"}                                 # su tarea, en «Nunca»
-    update_settings(app, maintenance={"schedule": {"vulnerability_check": 0, "search_index": 15}})
+    assert keys() == {"finder_index_off"}                                 # su tarea, en «Nunca»
+    update_settings(app, maintenance={"schedule": {"vulnerability_check": 0, "finder_index": 15}})
     assert keys() == set()                                                # aún sin ninguna vuelta: nada
     with app.app_context():
-        maintenance.put_state(get_db(), maintenance.RESULTS_KEY, {"search_index": {"error": "disco lleno"}})
-    assert keys() == {"search_index_failed"}
+        maintenance.put_state(get_db(), maintenance.RESULTS_KEY, {"finder_index": {"error": "disco lleno"}})
+    assert keys() == {"finder_index_failed"}
     with app.app_context():
         maintenance.put_state(get_db(), maintenance.RESULTS_KEY, {})
-        maintenance.put_state(get_db(), "search_index", iso_ago(hours=2))  # cada 15 min y nada en 2 horas
-    assert keys() == {"search_index_stale"}
+        maintenance.put_state(get_db(), "finder_index", iso_ago(hours=2))  # cada 15 min y nada en 2 horas
+    assert keys() == {"finder_index_stale"}
     with app.app_context():
-        maintenance.put_state(get_db(), "search_index", iso_ago(minutes=20))
+        maintenance.put_state(get_db(), "finder_index", iso_ago(minutes=20))
     assert keys() == set()

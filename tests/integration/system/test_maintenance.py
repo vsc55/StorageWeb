@@ -116,7 +116,7 @@ def test_maintenance_band_background_services_and_database(app, admin):
 
 def test_database_check_and_compact_without_reloading(app, admin):
     client, token = admin
-    # Comprobar la integridad es la tarea «Comprobar la base de datos» (con su ventana de progreso: jobs.js)
+    # Comprobar la base de datos es la tarea «Comprobar la base de datos» (con su ventana de progreso: jobs.js)
     html = client.get("/admin/settings/maintenance?mtab=database").get_data(as_text=True)
     assert "&#34;task&#34;: &#34;db_check&#34;" in html or '"task": "db_check"' in html
     client.post("/admin/settings/maintenance/run", data={"_csrf": token, "task": "db_check"})

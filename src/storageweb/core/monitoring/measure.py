@@ -57,9 +57,9 @@ def refresh(cfg: dict, run=None) -> dict:
     return {"shares": len(roots), "locations": len(found), "up": sum(1 for f in found.values() if f["up"])}
 
 
-@maintenance.task("monitoring", minutes=10, needs=enabled, page="monitoring", setting="metrics.enabled", order=60,
+@maintenance.task("monitoring_measure", minutes=10, needs=enabled, page="monitoring", setting="metrics.enabled", order=60,
                   icon="monitor",
-                  topic="monitoring", details="locations",
+                  topic="monitoring", details_page="locations",
                   label=_l("Monitoring measures"),
                   hint=_l("Measures the shared folders and tests the storage locations for the metrics."))
 def _refresh(conn: Connection, cfg: dict, run) -> None:

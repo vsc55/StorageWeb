@@ -11,7 +11,7 @@
       <ul class="quota-hist">
         {% for b in q.histogram %}
         <li><span class="small muted">{{ b.label }}</span>
-          <span class="loc-mini-bar{% if b.tone != 'ok' %} is-{{ b.tone }}{% endif %}" aria-hidden="true"><span data-percent="{{ b.percent }}"></span></span>
+          <span class="mini-bar{% if b.tone != 'ok' %} is-{{ b.tone }}{% endif %}" aria-hidden="true"><span data-percent="{{ b.percent }}"></span></span>
           <span class="small">{{ b.count }}</span></li>
         {% endfor %}
       </ul>

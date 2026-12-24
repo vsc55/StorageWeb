@@ -39,7 +39,7 @@ def error_text(exc: Exception) -> str:
 
 
 def temp_name() -> str:
-    """Nombre de un archivo temporal de subida (``.sw-upload-<azar>.part``): ``storage.hidden`` y las limpiezas lo
+    """Nombre de un archivo temporal de subida (``.sw-upload-<azar>.part``): ``storage.hidden_patterns`` y las limpiezas lo
     reconocen por el prefijo."""
     return f"{UPLOAD_TMP_PREFIX}{secrets.token_hex(8)}.part"
 
@@ -233,7 +233,7 @@ class Backend:
             if method is not None and not getattr(method, "noticed", False):
                 setattr(cls, name, _noticed(method, position))
 
-    kind = ""
+    type = ""
     # El servidor de la ubicación es Windows (opción windows_server): sus rutas no admiten los nombres especiales de
     # Windows («a.txt.», «a.txt::$DATA», «CON»…), que abrirían otro archivo o un dispositivo (backend_for lo pone)
     windows_names = False
@@ -313,14 +313,14 @@ class Backend:
 
     def _lock_key(self, rel: str) -> str:
         """La misma clave para el mismo archivo desde cualquier petición (sin mayúsculas en Windows o SMB)."""
-        key = f"{self.kind}|{self.describe()}|{clean_rel(rel)}"
-        return key.casefold() if IS_WINDOWS or self.windows_names or self.kind == "smb" else key
+        key = f"{self.type}|{self.describe()}|{clean_rel(rel)}"
+        return key.casefold() if IS_WINDOWS or self.windows_names or self.type == "smb" else key
 
     def path_key(self, rel: str) -> str:
         """La ruta como la distingue el almacenamiento: sin mayúsculas donde «A.txt» y «a.txt» son el mismo archivo
         (el disco de Windows o macOS, SMB, un servidor Windows). Para saber si dos rutas son la misma cosa."""
         rel = clean_rel(rel)
-        caseless = self.windows_names or self.kind == "smb" or (self.kind == "local" and CASELESS_DISK)
+        caseless = self.windows_names or self.type == "smb" or (self.type == "local" and CASELESS_DISK)
         return rel.casefold() if caseless else rel
 
     def same_or_inside(self, rel: str, other: str) -> bool:
@@ -415,7 +415,7 @@ class UnavailableBackend(Backend):
     funcionando y esta muestra el error al abrirla.
     """
 
-    kind = "unavailable"
+    type = "unavailable"
 
     def __init__(self, message: str, staging: Path):
         super().__init__(staging)

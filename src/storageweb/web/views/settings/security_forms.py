@@ -97,7 +97,7 @@ def _apps() -> dict:
            if "api_token_max_per_user" in request.form else {}),
     },
         # Reemplazar carpetas solo pasa por la unidad de red (y VS Code): su ajuste está aquí, aunque sea de la papelera
-        "trash": {"replaced_folders": checked("trash_replaced_folders")}}
+        "trash": {"keep_replaced_folders": checked("trash_keep_replaced_folders")}}
 
 
 def _audit() -> dict:

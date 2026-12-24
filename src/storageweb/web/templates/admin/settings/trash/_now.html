@@ -5,10 +5,10 @@
 {% from "admin/settings/_macros.html" import period_head with context %}
 {% from "_ui.html" import stacked_column, empty_state, stat_tile, who with context %}
 {% from "admin/settings/_timeline.html" import activity_timeline with context %}
-{% set b = bin %}
-{% set t = bin_totals %}
-<div id="bin-now" class="stack">
-  {{ period_head('trash', 'tperiod', period_labels, b.period, '#bin-now') }}
+{% set b = trash_now %}
+{% set t = trash_totals %}
+<div id="trash-now" class="stack">
+  {{ period_head('trash', 'tperiod', period_labels, b.period, '#trash-now') }}
   <div class="stat-grid security-tiles" role="list">
     {% call stat_tile(_("In the trash"), t.count|number, href=url_for('trash.index'), icon='delete') -%}
       {% if t.partial_items %}≥ {% endif %}{{ t.size|filesize }} · {{ ngettext("in %(num)s folder", "in %(num)s folders", t.folders) }}{% if t.oldest %} · {{ _("the oldest, %(time)s ago", time=t.oldest|ago) }}{% endif %}
@@ -26,12 +26,12 @@
 
   <div class="now-cols">
   <div class="stack">
-    <section class="card stack" id="bin-near" aria-labelledby="bin-near-title">
-      <h3 class="card-title" id="bin-near-title">{{ _("Close to the limit") }}
+    <section class="card stack" id="trash-near" aria-labelledby="trash-near-title">
+      <h3 class="card-title" id="trash-near-title">{{ _("Close to the limit") }}
         <small class="muted">{{ _("the cleanup will delete the oldest for good") }}</small></h3>
-      {% if bin_near %}
+      {% if trash_near %}
       <ul class="blk-meters is-two">
-        {% for p in bin_near %}
+        {% for p in trash_near %}
         <li><span class="blk-name"><strong>{{ p.label }}</strong>
             <span class="muted small">{{ ngettext("%(num)s item", "%(num)s items", p.count) }} · {% if p.partial_items %}≥ {% endif %}{{ _("%(done)s of %(size)s", done=p.size|filesize, size=p.limit|filesize) }}</span></span>
           <span class="now-meter" aria-hidden="true"><span class="is-failed" data-percent="{{ [p.percent, 100]|min }}"></span></span>
@@ -59,16 +59,16 @@
       </ul>
     </figure>
     <div class="blk-pair">
-      <section class="card stack" aria-labelledby="bin-why-title">
-        <h3 class="card-title" id="bin-why-title">{{ _("Why it leaves the trash") }}</h3>
+      <section class="card stack" aria-labelledby="trash-why-title">
+        <h3 class="card-title" id="trash-why-title">{{ _("Why it leaves the trash") }}</h3>
         <ul class="blk-meters">
           {% for key, label in why_labels.items() %}{% set n = b.why[key] %}
           <li><span>{{ label }}</span><span class="now-meter" aria-hidden="true"><span class="is-{{ why_series[key] }}" data-percent="{{ (n * 100 / b.most)|round|int }}"></span></span><span class="blk-meters-num">{{ n|number }}</span></li>
           {% endfor %}
         </ul>
       </section>
-      <section class="card stack" aria-labelledby="bin-who-title">
-        <h3 class="card-title" id="bin-who-title">{{ _("Who deletes the most") }}</h3>
+      <section class="card stack" aria-labelledby="trash-who-title">
+        <h3 class="card-title" id="trash-who-title">{{ _("Who deletes the most") }}</h3>
         {% if b.people %}
         <ul class="blk-meters">
           {% for p in b.people %}
@@ -82,9 +82,9 @@
       </section>
     </div>
   </div>
-  <section class="stack" aria-labelledby="bin-story-title">
+  <section class="stack" aria-labelledby="trash-story-title">
     <div class="section-title-row">
-      <h3 class="section-title" id="bin-story-title">{{ _("What happened") }}</h3>
+      <h3 class="section-title" id="trash-story-title">{{ _("What happened") }}</h3>
       <a class="small" href="{{ url_for('settings.page', page_key='audit') }}#audit-log">{{ _("See the audit log") }} →</a>
     </div>
     {% if b.story %}

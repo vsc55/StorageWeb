@@ -6,7 +6,7 @@ contiene, está dentro de una, o no la usa nadie (**huérfana**: lo único que s
 escribiendo su nombre). Las carpetas personales enseñan solo el nombre y lo que ocupan: nunca se entra en ellas.
 
 Sí se conecta al abrir la página (es lo que se pide), pero nunca recorre carpetas sin que se pida: los tamaños son los
-que ya midieron las cuotas o el botón «Medir» (:func:`measure`, acotado), que se guardan en ``maintenance_state``.
+que ya midieron las cuotas o el botón «Medir» (:func:`measure`, acotado), que se guardan en ``state:maintenance``.
 """
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from ...settings.errors import UserError
 from .. import backends
 from ..safe_paths import TRASH_DIR, PathError
 
-SIZES_KEY = "location_explore_sizes"   # en maintenance_state: {ubicación: {ruta: {used, size_complete, at}}}
+SIZES_KEY = "location_explore_sizes"   # en state:maintenance: {ubicación: {ruta: {used, size_complete, at}}}
 MAX_SIZES = 500                        # cuántas medidas se guardan por ubicación, de serie (maintenance.location_max_sizes)
 MEASURE_SECONDS = 20.0                 # «Medir» una carpeta: como mucho (si no le da, «al menos …»)
 MEASURE_ALL_SECONDS = 60.0             # «Medir todo»: entre todas las de la carpeta abierta
@@ -204,7 +204,7 @@ def listing(conn: Connection, cfg: dict, maint_state: dict, loc: dict, rel: str 
         raise ExplorerError(_("Personal folders show only their name and what they take: their content is not shown."),
                             403)
     backend = backends.backend_for(backends.connectable(cfg, loc), "", backends.staging_dir(cfg))
-    if backend.kind == "unavailable":
+    if backend.type == "unavailable":
         raise ExplorerError(str(backend.message), 502)
     try:
         if rel and not backend.is_dir(rel):

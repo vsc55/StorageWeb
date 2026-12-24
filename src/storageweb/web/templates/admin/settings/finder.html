@@ -1,0 +1,45 @@
+{% extends "admin/settings/_layout.html" %}
+{% from "admin/settings/_macros.html" import form_start, save_bar with context %}
+{% block section %}
+{# Sistema → Buscador: cómo busca la página Buscar. La banda (cómo está, siempre arriba) y cinco pestañas: Ahora (solo
+   datos, salvo «Actualizar ahora» y «Vaciar»: el índice con cada carpeta, lo que hizo la tarea, lo más repetido y la
+   cronología), Motor (en el momento o con un índice, guardar el texto y qué se busca en cada sitio), Dentro de los
+   archivos, Límites y Huellas y duplicados. Un solo formulario para los ajustes de todas; «Actualizar ahora» (la tarea
+   finder_index en segundo plano) y «Vaciar» envían formularios de fuera (no se anidan). web/views/settings/finder.py,
+   core/finder/page; lo que se renueva solo, admin/finder.js #}
+{% include "admin/settings/finder/_band.html" %}
+{{ form_start() }}
+  <div class="js-tabs">
+  <fieldset class="tab-panel">
+    <legend>{{ _("Now") }}</legend>
+    {% include "admin/settings/finder/_now.html" %}
+  </fieldset>
+  <fieldset class="tab-panel"{% if finder_band.tone == 'warn' %} data-tab-state="warn" data-tab-state-text="{{ _('The task that fills the index is off') }}"{% endif %}>
+    <legend>{{ _("Engine") }}</legend>
+    {% include "admin/settings/finder/_engine.html" %}
+  </fieldset>
+  <fieldset class="tab-panel"{% if cfg.finder.content and not index.pdf %} data-tab-state="info" data-tab-state-text="{{ _('PDF files are not read: the [search] extra is missing') }}"{% endif %}>
+    <legend>{{ _("Inside the files") }}</legend>
+    {% include "admin/settings/finder/_content.html" %}
+  </fieldset>
+  <fieldset class="tab-panel">
+    <legend>{{ _("Limits") }}</legend>
+    {% include "admin/settings/finder/_limits.html" %}
+  </fieldset>
+  <fieldset class="tab-panel">
+    <legend>{{ _("Fingerprints and duplicates") }}</legend>
+    {% include "admin/settings/finder/_fingerprints.html" %}
+  </fieldset>
+  </div>
+  {{ save_bar() }}
+</form>
+{# Fuera del formulario de ajustes (no se pueden anidar): Actualizar ahora (la tarea, en segundo plano) y Vaciar #}
+<form id="finder-index-run" method="post" action="{{ url_for('settings.maintenance_run') }}" hidden
+      data-job="{{ {'action': 'maintenance', 'task': 'finder_index'}|tojson|forceescape }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="task" value="finder_index"></form>
+<form id="finder-index-clear" method="post" action="{{ url_for('settings.finder_index_clear') }}" class="js-confirm" hidden
+      data-confirm="{{ _('Empty the search index? Nothing is lost: it is filled again bit by bit, and meanwhile the search works at the moment.') }}"
+      data-job="{{ {'action': 'finder_index_clear'}|tojson|forceescape }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}"></form>
+{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/finder.js') }}"></script>{% endblock %}

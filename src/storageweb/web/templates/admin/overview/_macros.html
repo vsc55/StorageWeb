@@ -53,8 +53,8 @@
 {# El índice de búsqueda en una línea (core/finder/index.summary): cuánto lleva mirado y su última vuelta #}
 {% macro index_line(ix) -%}
 {% if not ix.on %}<span class="muted">{{ _("off: it searches at the moment") }}</span>
-{%- elif not ix.minutes %}<a class="ov-kv-link is-warn" href="{{ url_for('settings.page', page_key='search') }}">{{ _("its task is off") }}</a>
-{%- else %}<a class="ov-kv-link" href="{{ url_for('settings.page', page_key='search') }}">
+{%- elif not ix.minutes %}<a class="ov-kv-link is-warn" href="{{ url_for('settings.page', page_key='finder') }}">{{ _("its task is off") }}</a>
+{%- else %}<a class="ov-kv-link" href="{{ url_for('settings.page', page_key='finder') }}">
   {{- _("up to date") if ix.started and ix.percent == 100 else _("%(num)s%% indexed", num=ix.percent) }}</a>
-  {%- if ix.last %}<span class="muted"> · {{ _("last round %(time)s ago", time=ix.last|ago) }}</span>{% endif %}{% endif %}
+  {%- if ix.last %}<span class="muted"> · {{ _("last run %(time)s ago", time=ix.last|ago) }}</span>{% endif %}{% endif %}
 {%- endmacro %}

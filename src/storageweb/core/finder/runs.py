@@ -28,7 +28,7 @@ RUNNING, DONE, FAILED = "running", "done", "failed"
 class Run:
     id: str
     user_id: int
-    query: Query
+    parsed: Query
     state: str = RUNNING
     items: list[dict] = field(default_factory=list)
     folder_count: int = 0
@@ -60,7 +60,7 @@ def _forget_old() -> None:
         _RUNS.pop(key, None)
 
 
-def create(user, query: Query) -> Run:
+def create(user, parsed: Query) -> Run:
     """Reserva una búsqueda de ``user``; si ya tiene :data:`MAX_RUNNING` en marcha, para la más antigua."""
     with _LOCK:
         _forget_old()
@@ -68,7 +68,7 @@ def create(user, query: Query) -> Run:
                       key=lambda r: r.started_mono)
         for old in mine[:max(0, len(mine) - MAX_RUNNING + 1)]:
             old.cancel = True
-        found = Run(id=secrets.token_urlsafe(12), user_id=user["id"], query=query)
+        found = Run(id=secrets.token_urlsafe(12), user_id=user["id"], parsed=parsed)
         _RUNS[found.id] = found
         return found
 
@@ -103,15 +103,15 @@ def run(found: Run, database: str, cfg: dict, user, places: list[tuple[dict, str
             found.folder_count, found.files, found.read, found.current_item = (result.folder_count, result.files, result.read,
                                                                     result.current_item)
 
-        trash_rows = (lambda: engine.trash_items(conn, cfg, user, found.query, limit)) if user is not None else None
-        result = engine.search(cfg, places, found.query, limit=limit, seconds=seconds, max_folders=max_folders,
+        trash_rows = (lambda: engine.trash_items(conn, cfg, user, found.parsed, limit)) if user is not None else None
+        result = engine.search(cfg, places, found.parsed, limit=limit, seconds=seconds, max_folders=max_folders,
                                trash_rows=trash_rows, on_hit=on_hit, progress=progress, stopped=lambda: found.cancel,
                                conn=conn)
         progress(result)
         found.truncated, found.reason = result.truncated, result.reason
         found.state = DONE
         if user is not None and not found.cancel:      # lo que dio, para su línea del historial
-            history.found(conn, user, found.query, len(found.items), result.truncated)
+            history.found(conn, user, found.parsed, len(found.items), result.truncated)
     except Exception:  # noqa: BLE001 (un fallo inesperado no deja la búsqueda «en marcha» para siempre)
         _log.exception("The search failed")
         found.state = FAILED

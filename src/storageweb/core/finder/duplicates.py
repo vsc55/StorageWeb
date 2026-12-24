@@ -1,12 +1,12 @@
 """Duplicados: el mismo contenido en más de un sitio de las carpetas de una persona (*Buscar → Duplicados* y la consulta
 ``duplicados:``), las copias de un archivo y su historia (el panel de detalles del explorador).
 
-Dos archivos son el mismo contenido si tienen la misma huella del mismo tipo (``search_files.hash``/``hash_kind``): el SHA-256 que calcula la tarea del índice (``core/finder/index._hash_files``) o la que da el propio
+Dos archivos son el mismo contenido si tienen la misma huella del mismo tipo (``finder_files.hash``/``hash_kind``): el SHA-256 que calcula la tarea del índice (``core/finder/index._hash_files``) o la que da el propio
 servicio (MD5 de Azure, ETag de S3, la de Nextcloud), que solo se compara con otras de su tipo. Nunca por el nombre.
 
 Cada persona ve solo lo de sus carpetas (``storage.available_roots``): un grupo es lo que ella ve, aunque haya más
 copias en carpetas de otros. Una misma copia vista desde dos carpetas de StorageWeb (una compartida dentro de otra)
-cuenta una vez (:func:`_physical`). Todo sale del índice: sin él (``search.engine`` en «live»), no hay
+cuenta una vez (:func:`_physical`). Todo sale del índice: sin él (``finder.engine`` en «live»), no hay
 duplicados."""
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from sqlite3 import Connection
 
 from ... import patterns
-from ...db.repositories import search_index as repo
+from ...db.repositories import finder_index as repo
 from ...text import fold
 from .. import audit, preview, storage
 from ..audit.details import split_target, value_of
@@ -102,7 +102,7 @@ def places_of(cfg: dict, roots: list[dict]) -> dict[str, dict]:
     out = {}
     for root in roots:
         backend = root["backend"]
-        if backend.kind == "unavailable" or getattr(backend, "paused", False) or not index.searchable(cfg, root):
+        if backend.type == "unavailable" or getattr(backend, "paused", False) or not index.searchable(cfg, root):
             continue
         out.setdefault(index.place_of(root), root)
     return out
@@ -133,7 +133,7 @@ def _physical(place: str, rel: str) -> str:
 
 def _visible(cfg: dict):
     hidden = patterns.of(cfg)
-    show_dot = cfg["storage"]["show_hidden"]
+    show_dot = cfg["storage"]["show_dotfiles"]
 
     def ok(rel: str) -> bool:
         if not show_dot and any(part.startswith(".") for part in rel.split("/")):
@@ -164,10 +164,10 @@ def _build(conn: Connection, cfg: dict, places: dict[str, dict], keys: list[tupl
     return out
 
 
-def groups(conn: Connection, cfg: dict, roots: list[dict], *, query: Query | None = None, name: str = "",
+def groups(conn: Connection, cfg: dict, roots: list[dict], *, parsed: Query | None = None, name: str = "",
            address: str = "", kind: str = "", min_size: int = 0, same_folder: bool = False,
            sort: str = "extra", descending: bool | None = None) -> list[Group]:
-    """Los grupos de copias que ve quien tiene ``roots``. Filtros: ``query`` (la consulta de Buscar: un grupo sale si
+    """Los grupos de copias que ve quien tiene ``roots``. Filtros: ``parsed`` (la consulta de Buscar: un grupo sale si
     alguna copia la cumple, sin mirar dentro), ``name`` (en el nombre de alguna copia), ``address`` (alguna copia en
     esa carpeta de StorageWeb), ``kind`` (tipo de archivo), ``min_size`` (bytes) y ``same_folder`` (solo las copias
     que están más de una vez en una misma carpeta de StorageWeb). ``sort``: :data:`SORTS`; ``descending`` (sin él,
@@ -196,8 +196,8 @@ def groups(conn: Connection, cfg: dict, roots: list[dict], *, query: Query | Non
             continue
         if exts and not any(preview.extension(c.name) in exts for c in copies):
             continue
-        if query is not None and query.filters and not any(
-                query.check({"name": c.name, "is_dir": False, "size": c.size, "mtime": c.mtime}, None) is not False
+        if parsed is not None and parsed.filters and not any(
+                parsed.check({"name": c.name, "is_dir": False, "size": c.size, "mtime": c.mtime}, None) is not False
                 for c in copies):
             continue
         out.append(group)

@@ -4,7 +4,7 @@
 
 La API REST de StorageWeb, versionada en **`/api/v1`**: lo que hacen los programas y los scripts con los
 archivos (consultar, descargar, subir, crear carpetas, renombrar, mover, copiar, eliminar, ZIP, buscar y subidas
-grandes por partes), con lo de cada persona (su papelera, sus enlaces para compartir y sus tareas en segundo plano)
+grandes por partes), con lo de cada persona (su papelera, sus enlaces para compartir y sus trabajos en segundo plano)
 y, en **`/api/v1/admin`**, la administración (personas, grupos, roles, carpetas compartidas, sesiones, tokens,
 bloqueos de IP, auditoría, mantenimiento, copias y ajustes). Cómo empezar, con ejemplos en `curl`, PowerShell y
 Python, en la guía [Programas y scripts](../uso/api.md).
@@ -105,9 +105,9 @@ La especificación completa está en [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1
 
 | Operación | Método y ruta | Token | Permiso |
 |---|---|---|---|
-| [Mis tareas en segundo plano](#jobsList) | `GET /api/v1/jobs` | lectura | — |
-| [Cómo va una tarea](#jobsGet) | `GET /api/v1/jobs/{job_id}` | lectura | — |
-| [Cancelar una tarea](#jobsCancel) | `POST /api/v1/jobs/{job_id}/cancel` | escritura | — |
+| [Mis trabajos en segundo plano](#jobsList) | `GET /api/v1/jobs` | lectura | — |
+| [Cómo va un trabajo](#jobsGet) | `GET /api/v1/jobs/{job_id}` | lectura | — |
+| [Cancelar un trabajo](#jobsCancel) | `POST /api/v1/jobs/{job_id}/cancel` | escritura | — |
 
 **Personas**
 
@@ -220,7 +220,7 @@ Token: **lectura**
 
 Los datos de un archivo (`Entry`, con su `etag`) o de una carpeta y lo que tiene dentro, las carpetas primero.
 `/api/v1/files/{address}/` es la raíz. Una carpeta con muchos elementos se pide por trozos con `limit` y
-`offset` (`total` dice cuántos hay). No salen los archivos ocultos para todos (`storage.hidden`) ni las
+`offset` (`total` dice cuántos hay). No salen los archivos ocultos para todos (`storage.hidden_patterns`) ni las
 carpetas internas de StorageWeb (la papelera, las subidas a medias).
 
 Token: **lectura**
@@ -322,9 +322,9 @@ Cuerpo (`application/json`):
 Lo que cumple la consulta `q`, escrita como en la página *Buscar*: las palabras van en el nombre (todas, sin
 distinguir mayúsculas ni tildes; con `-` delante, sin ella) y los filtros `ext:pdf,docx`, `tipo:imagen`,
 `tamaño:>10MB`, `modificado:<7d`, `en:"Carpeta/subcarpeta"` y `contenido:"una frase"` (texto, Office,
-OpenDocument y PDF con el extra `[search]`, si `search.content` lo permite). En todas tus carpetas o
-solo bajo una (`address` y `path`); nunca en la papelera. Se para al llegar a `search.max_results`
-resultados (200 de serie), a `search.max_seconds` segundos o a `search.max_folders` carpetas:
+OpenDocument y PDF con el extra `[search]`, si `finder.content` lo permite). En todas tus carpetas o
+solo bajo una (`address` y `path`); nunca en la papelera. Se para al llegar a `finder.max_results`
+resultados (200 de serie), a `finder.max_seconds` segundos o a `finder.max_folders` carpetas:
 entonces `truncated` es `true`.
 
 Token: **lectura**
@@ -741,7 +741,7 @@ Token: **lectura** · permiso: trash + download
 
 A su sitio o a otra carpeta:
 
-- **`{}`**: a donde estaba. Si ya hay algo con ese nombre, `409` con `name`: repite con **`mode`**: `keep`
+- **`{}`**: a donde estaba. Si ya hay algo con ese nombre, `409` con `name`: repite con **`on_conflict`**: `keep`
   (se restaura con otro nombre, «x (restaurado).txt») o `replace` (lo que hay ahora va a la papelera).
 - **`{"destination": {"address": …, "path": …}}`**: a esa carpeta (necesitas `upload` en ella). Nunca reemplaza.
 
@@ -757,7 +757,7 @@ Cuerpo (`application/json`):
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `mode` | string (keep, replace) | Qué hacer si ya hay algo con ese nombre |
+| `on_conflict` | string (keep, replace) | Qué hacer si ya hay algo con ese nombre |
 | `destination` | object |  |
 | `path` | string | Algo de dentro de la carpeta borrada |
 
@@ -767,14 +767,14 @@ Cuerpo (`application/json`):
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
-| `409` | Ya hay algo con ese nombre (`error` y `name`): repite con `mode` — `error`, `field`, `name` |
+| `409` | Ya hay algo con ese nombre (`error` y `name`): repite con `on_conflict` — `error`, `field`, `name` |
 
 ### Vaciar la papelera {#trashEmpty}
 
 `POST /api/v1/trash/empty`
 
 Elimina para siempre lo que ves en la papelera (o solo lo de una carpeta, `root_key`). Puede ser mucho: es una
-**tarea en segundo plano**, `202` con ella; se sigue en `GET /api/v1/jobs/{job_id}`.
+**trabajo en segundo plano**, `202` con él; se sigue en `GET /api/v1/jobs/{job_id}`.
 
 Token: **escritura** · permiso: `trash`
 
@@ -786,11 +786,11 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `202` | La tarea, empezada — `id`, `action`, `state`, `total`, `done`, `percent`, `current_item`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source`, `destination`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `duration_seconds` |
+| `202` | El trabajo, empezado — `id`, `action`, `state`, `total`, `done`, `percent`, `current_item`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source`, `destination`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `duration_seconds` |
 | `400` | No hay nada que vaciar |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
-| `429` | Ya tienes demasiadas tareas en marcha |
+| `429` | Ya tienes demasiados trabajos en marcha |
 
 ## Enlaces
 
@@ -903,7 +903,7 @@ Token: **lectura**
 
 Lo que tarda (vaciar la papelera, mantenimiento) va en segundo plano: aquí se sigue y se cancela.
 
-### Mis tareas en segundo plano {#jobsList}
+### Mis trabajos en segundo plano {#jobsList}
 
 `GET /api/v1/jobs`
 
@@ -913,10 +913,10 @@ Token: **lectura**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | Las tareas — `jobs` |
+| `200` | Los trabajos — `jobs` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 
-### Cómo va una tarea {#jobsGet}
+### Cómo va un trabajo {#jobsGet}
 
 `GET /api/v1/jobs/{job_id}`
 
@@ -926,15 +926,15 @@ Token: **lectura**
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `job_id` * | ruta | El `id` de la tarea |
+| `job_id` * | ruta | El `id` del trabajo |
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | La tarea — `id`, `action`, `state`, `total`, `done`, `percent`, `current_item`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source`, `destination`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `duration_seconds` |
+| `200` | El trabajo — `id`, `action`, `state`, `total`, `done`, `percent`, `current_item`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source`, `destination`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `duration_seconds` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
-### Cancelar una tarea {#jobsCancel}
+### Cancelar un trabajo {#jobsCancel}
 
 `POST /api/v1/jobs/{job_id}/cancel`
 
@@ -944,11 +944,11 @@ Token: **escritura**
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `job_id` * | ruta | El `id` de la tarea |
+| `job_id` * | ruta | El `id` del trabajo |
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | La tarea (acabará como `cancelled`) — `id`, `action`, `state`, `total`, `done`, `percent`, `current_item`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source`, `destination`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `duration_seconds` |
+| `200` | El trabajo (acabará como `cancelled`) — `id`, `action`, `state`, `total`, `done`, `percent`, `current_item`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source`, `destination`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `duration_seconds` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
@@ -1449,7 +1449,7 @@ Cuerpo (`application/json`):
 | `label` * | string |  |
 | `description` | string |  |
 | `key` | string | Su clave (de serie, sale de la etiqueta) |
-| `permissions` | lista de string | `upload`, `download`, `mkdir`, `rename`, `delete`, `edit`, `share_links`, `trash` |
+| `permissions` | lista de string | `upload`, `download`, `mkdir`, `rename`, `delete`, `edit`, `share_links`, `view_trash` |
 
 | Respuesta | Descripción |
 |---|---|
@@ -2101,7 +2101,7 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `202` | La tarea en segundo plano — `id`, `action`, `state`, `total`, `done`, `percent`, `current_item`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source`, `destination`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `duration_seconds` |
+| `202` | El trabajo en segundo plano — `id`, `action`, `state`, `total`, `done`, `percent`, `current_item`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source`, `destination`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `duration_seconds` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |

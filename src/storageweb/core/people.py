@@ -40,7 +40,7 @@ get_by_external = repo.get_by_external              # por su proveedor y su id e
 id_of = repo.id_of                                  # el id de la cuenta que se llama así ahora («cli», «system»: None)
 list_all = repo.list_all                            # todas, con búsqueda, estado, origen y orden
 with_own_home = repo.with_own_home                  # las que tienen carpeta personal propia
-with_ui = repo.with_ui                              # las que tienen algo propio en users.ui[clave]
+with_ui_pref = repo.with_ui_pref                              # las que tienen algo propio en users.ui_prefs[clave]
 directory_candidates = repo.directory_candidates    # las que revisa la sincronización con el directorio
 names = repo.names                                  # id y nombre de todas (comprobar carpetas personales)
 counts = repo.counts                                # cuántas: en total, activas…
@@ -82,10 +82,10 @@ create = repo.create
 update = repo.update
 
 
-def ui(user, key: str):
-    """Lo que la persona eligió para ver la pieza ``key`` de la web (``users.ui``, JSON por clave; ``None``: de
+def ui_pref(user, key: str):
+    """Lo que la persona eligió para ver la pieza ``key`` de la web (``users.ui_prefs``, JSON por clave; ``None``: de
     serie). Lo valida quien lo usa (p. ej. core/browse.browse_layout)."""
-    raw = user["ui"] if user is not None and "ui" in user.keys() else None
+    raw = user["ui_prefs"] if user is not None and "ui_prefs" in user.keys() else None
     try:
         data = json.loads(raw) if raw else {}
     except ValueError:
@@ -99,7 +99,7 @@ def update_ui(conn, user, key: str, change):
     es lo guardado, no lo de cuando empezó la petición. Devuelve lo nuevo."""
     fresh = repo.get_by_id(conn, user["id"])
     try:
-        data = json.loads(fresh["ui"]) if fresh is not None and fresh["ui"] else {}
+        data = json.loads(fresh["ui_prefs"]) if fresh is not None and fresh["ui_prefs"] else {}
     except ValueError:
         data = {}
     if not isinstance(data, dict):
@@ -109,11 +109,11 @@ def update_ui(conn, user, key: str, change):
         data.pop(key, None)
     else:
         data[key] = value
-    repo.update(conn, user["id"], ui=json.dumps(data, separators=(",", ":")) if data else None)
+    repo.update(conn, user["id"], ui_prefs=json.dumps(data, separators=(",", ":")) if data else None)
     return value
 
 
-def set_ui(conn, user, key: str, value) -> None:
+def set_ui_pref(conn, user, key: str, value) -> None:
     """Guarda ``value`` (ya validado; ``None``: volver a lo de serie) como lo elegido para ``key`` (:func:`update_ui`)."""
     update_ui(conn, user, key, lambda _now: value)
 

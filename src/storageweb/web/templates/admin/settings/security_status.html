@@ -91,7 +91,7 @@
       {%- if e.ip %}<span class="muted"> · {{ _("from %(ip)s", ip=e.ip) }}</span>{% endif %}
     {%- endcall %}
     {% else %}
-    {{ empty_state('shield', _("Nothing worth a warning in the audit log"), None, compact=True) }}
+    {{ empty_state('shield', _("No warning or more in the audit log"), None, compact=True) }}
     {% endif %}
     <p class="foot-note section-gap"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>
       <span>{{ _("It only looks at the settings and the audit log: it changes nothing and does not go out to the internet. Each point leads to the page where it is changed.") }}</span></p>

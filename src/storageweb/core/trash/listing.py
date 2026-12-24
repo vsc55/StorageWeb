@@ -19,7 +19,7 @@ from .common import BATCH, HOME, TrashError, _base, _inner, kind_of, section
 
 def can_see(cfg: dict, user) -> bool:
     """Si la persona tiene papelera que ver (``Ver la papelera`` en algún rol, o es administradora)."""
-    return user is not None and (is_admin(user) or "trash" in permissions_for(user, cfg))
+    return user is not None and (is_admin(user) or "view_trash" in permissions_for(user, cfg))
 
 SORTS = repo.SORTS                 # por qué se puede ordenar la lista (la vista lo valida con esto)
 place_folders = repo.folders       # lo de cada carpeta de StorageWeb para un alcance, sin leer filas (Inicio)
@@ -29,7 +29,7 @@ def _user_roots(cfg: dict, user) -> dict[str, dict]:
     """Las carpetas de StorageWeb de la persona en las que puede ver la papelera (no las de solo lectura), por su clave
     (``home`` o el uid de la compartida: lo que guarda cada fila en ``root_key``)."""
     perms = permissions_for(user, cfg)
-    return {r["key"]: r for r in storage.available_roots(user, cfg) if "trash" in effective_for_root(perms, r)}
+    return {r["key"]: r for r in storage.available_roots(user, cfg) if "view_trash" in effective_for_root(perms, r)}
 
 
 def scope(cfg: dict, user, root_key: str = "") -> repo.Scope | None:
@@ -78,7 +78,7 @@ def folders(conn: Connection, cfg: dict, user) -> list[dict]:
     if found is None:
         return []
     by_folder: dict[tuple, list] = {}
-    for place in repo.places(conn):
+    for place in repo.usages(conn):
         by_folder.setdefault((place["root_key"], place["owner_id"] if place["root_key"] == HOME else None), []).append(place)
     out = []
     for row in repo.folders(conn, found):
@@ -228,13 +228,13 @@ def can_download(cfg: dict, user, row) -> bool:
 
 def download_target(conn: Connection, cfg: dict, row, sub: str = "") -> tuple[dict, str]:
     """``(carpeta, ruta)`` para descargar ``row`` (o ``sub``, algo de dentro) sin restaurarlo: una carpeta de
-    StorageWeb de solo lectura que empieza en su ``.sw-trash/<folder>`` (así lo de dentro no es «interno» y el ZIP no
+    StorageWeb de solo lectura que empieza en su ``.sw-trash/<stored_rel>`` (así lo de dentro no es «interno» y el ZIP no
     lo salta) y la ruta dentro de ella. :class:`TrashError` si la ruta no vale."""
     sub = clean_sub(cfg, row, sub)
     place = place_root(conn, cfg, row)
     base = str(_base(place)).rstrip("/\\")
     root = storage.make_root(cfg, place["address"], row["name"], place.get("location_uid") or "",
-                             f"{base}/{TRASH_DIR}/{row['folder'] or row['uid']}", key=place["key"], read_only=True,
+                             f"{base}/{TRASH_DIR}/{row['stored_rel'] or row['uid']}", key=place["key"], read_only=True,
                              quota_mb=0)
     return root, backends.join_rel(row["name"], sub) if sub else row["name"]
 

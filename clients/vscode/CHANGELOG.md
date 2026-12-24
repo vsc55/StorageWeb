@@ -1,5 +1,9 @@
 # Cambios
 
+## 0.8.13
+
+- El aviso de lo que oculta el servidor nombra el ajuste como se llama ahora, `storage.hidden_patterns` (antes `storage.hidden`).
+
 ## 0.8.12
 
 - Los botones, las preguntas y los resultados dicen siempre **Eliminar**, como en la web (antes, «Borrar»).

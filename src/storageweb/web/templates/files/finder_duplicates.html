@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_ui.html" import empty_state, export_menu with context %}
 {% from "_pager.html" import pager with context %}
-{% from "files/_search_macros.html" import search_tabs, copy_where, resolve_button with context %}
+{% from "files/_finder_macros.html" import search_tabs, copy_where, resolve_button with context %}
 {% block title %}{{ _("Duplicates") }} · {{ _("Search") }} · {{ app_name }}{% endblock %}
 {% block content %}
 {# Buscar → Duplicados (diseño H2): las cifras, los filtros y una fila por archivo repetido (sus copias, al
@@ -15,16 +15,16 @@
   </div>
   {{ search_tabs(tabs) }}
 
-  <div class="search-tiles dup-tiles" role="list">
-    <div class="search-tile" role="listitem"><span class="search-tile-label">{{ _("Repeated files") }}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg></span>
-      <b class="search-tile-value">{{ summary.group_count_text }}</b><small class="muted">{{ ngettext("in %(num)s place", "in %(num)s places", summary.copy_count, num=summary.copy_count_text) }}</small></div>
-    <div class="search-tile is-warn" role="listitem"><span class="search-tile-label">{{ _("Extra space") }}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-gauge"></use></svg></span>
-      <b class="search-tile-value">{{ summary.extra_text }}</b><small class="muted">{{ _("what would be freed") }}</small></div>
-    <div class="search-tile" role="listitem"><span class="search-tile-label">{{ _("Where most") }}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg></span>
-      <b class="search-tile-value">{{ summary.top.label if summary.top else '—' }}</b><small class="muted">{% if summary.top %}{{ _("%(size)s more", size=summary.top.extra_text) }}{% endif %}</small></div>
-    <div class="search-tile" role="listitem"><span class="search-tile-label">{{ _("Looked at") }}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-fingerprint"></use></svg></span>
-      {% if coverage.candidates %}<b class="search-tile-value">{{ coverage.percent }} %</b><small class="muted">{{ _("of what could be repeated has a fingerprint") }}</small>
-      {% else %}<b class="search-tile-value">—</b><small class="muted">{{ _("nothing of yours shares its size with another file") }}</small>{% endif %}</div>
+  <div class="finder-tiles dup-tiles" role="list">
+    <div class="finder-tile" role="listitem"><span class="finder-tile-label">{{ _("Repeated files") }}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg></span>
+      <b class="finder-tile-value">{{ summary.group_count_text }}</b><small class="muted">{{ ngettext("in %(num)s place", "in %(num)s places", summary.copy_count, num=summary.copy_count_text) }}</small></div>
+    <div class="finder-tile is-warn" role="listitem"><span class="finder-tile-label">{{ _("Extra space") }}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-gauge"></use></svg></span>
+      <b class="finder-tile-value">{{ summary.extra_text }}</b><small class="muted">{{ _("what would be freed") }}</small></div>
+    <div class="finder-tile" role="listitem"><span class="finder-tile-label">{{ _("Where most") }}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg></span>
+      <b class="finder-tile-value">{{ summary.top.label if summary.top else '—' }}</b><small class="muted">{% if summary.top %}{{ _("%(size)s more", size=summary.top.extra_text) }}{% endif %}</small></div>
+    <div class="finder-tile" role="listitem"><span class="finder-tile-label">{{ _("Looked at") }}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-fingerprint"></use></svg></span>
+      {% if coverage.candidates %}<b class="finder-tile-value">{{ coverage.percent }} %</b><small class="muted">{{ _("of what could be repeated has a fingerprint") }}</small>
+      {% else %}<b class="finder-tile-value">—</b><small class="muted">{{ _("nothing of yours shares its size with another file") }}</small>{% endif %}</div>
   </div>
 
   <form class="dup-filters" method="get" action="{{ url_for('files.search_duplicates') }}" role="search">
@@ -40,9 +40,9 @@
       <select name="kind" class="js-autosubmit"><option value="">{{ _("Type: all") }}</option>
         {% for key, label in kinds %}<option value="{{ key }}" {% if key == f.kind %}selected{% endif %}>{{ _("Type: %(name)s", name=label) }}</option>{% endfor %}</select></label>
     <label class="dup-filter"><span class="sr-only">{{ _("Size") }}</span>
-      <select name="min" class="js-autosubmit">
-        {% for key, label in min_sizes %}<option value="{{ key }}" {% if key == f.min %}selected{% endif %}>{{ _("More than %(size)s", size=label) if key else label }}</option>{% endfor %}</select></label>
-    <label class="check dup-filter-same"><input type="checkbox" name="same" value="1" class="js-autosubmit" {% if f.same %}checked{% endif %}><span class="check-text">{{ _("Only within one same folder") }}</span></label>
+      <select name="min_size" class="js-autosubmit">
+        {% for key, label in min_sizes %}<option value="{{ key }}" {% if key == f.min_size %}selected{% endif %}>{{ _("More than %(size)s", size=label) if key else label }}</option>{% endfor %}</select></label>
+    <label class="check dup-filter-same"><input type="checkbox" name="same_folder" value="1" class="js-autosubmit" {% if f.same_folder %}checked{% endif %}><span class="check-text">{{ _("Only within one same folder") }}</span></label>
     <noscript><button class="btn btn-small" type="submit">{{ _("Apply") }}</button></noscript>
     {% if groups %}
     {# Las acciones de la lista, a la derecha de los filtros («Dejar la más antigua» envía #dup-pick, el de las casillas) #}

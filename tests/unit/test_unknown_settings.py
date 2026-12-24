@@ -19,7 +19,7 @@ def test_in_config_json():
     cfg = {"app_nam": "x", "server": {"port": 80, "puerto": 1}, "maintenance": {"schedule": {"lo_que_sea": 5}},
            "permissions": {"user": {"uplod": True}},
            "storage": {"shares": [{"uid": S("a"), "address": "a", "users": ["*"], "name": "a"}],
-                       "locations": [{"uid": L("nas"), "label": "NAS", "type": "smb", "server": "nas", "credential": "",
+                       "locations": [{"uid": L("nas"), "label": "NAS", "type": "smb", "host": "nas", "credential": "",
                                       "bucket": "x"}]},
            "security": {"credentials": [{"uid": P("c"), "label": "C", "kind": "password", "user": "svc"}]},
            "auth": {"ldap": {"providers": [{"uid": P("d"), "preset": "ad", "bind_dn": "x", "bind_pass": "x"}]}}}

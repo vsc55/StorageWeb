@@ -15,7 +15,7 @@ from ...text import fold
 from .. import backends, maintenance, quota, storage
 from ..safe_paths import TRASH_DIR
 from . import listing
-from .common import (_SHARD, _UID, ADOPT_AFTER, CHECK_HOURS, CHECK_STATE, HOME, MEASURE_SECONDS, MEASURE_STATE,
+from .common import (_SHARD, _UID, ADOPT_AFTER, CHECK_HOURS, CHECK_CURSOR, HOME, MEASURE_SECONDS, MEASURE_CURSOR,
                      MEASURE_TASK_SECONDS, PREFIXES, TASK_SECONDS, _base, _deadline, _folder, _in_trash, _late, _log,
                      counts_quota, kind_of)
 
@@ -27,7 +27,7 @@ def _known_roots(conn: Connection, cfg: dict) -> list[dict]:
     def add(root: dict) -> None:
         seen.setdefault((root.get("location_uid") or "", _base(root)), root)
 
-    for place in repo.places(conn):
+    for place in repo.usages(conn):
         add(listing.place_root(conn, cfg, place))
     for share in cfg["storage"]["shares"]:
         add(storage.share_root(cfg, share, read_only=share["read_only"], quota_mb=share.get("quota_mb", 0)))
@@ -137,11 +137,11 @@ def _check_part(conn: Connection, root: dict, prefix: str, names: set[str], on_d
         if row["state"] != repo.TRASH:
             continue
         found["checked"] += 1
-        there = row["folder"] in present
+        there = row["stored_rel"] in present
         if not there or (on_disk and backend.stat(_in_trash(row)) is None):
             _missing(conn, root, backend, row, on_disk, found)
-    for folder, mtime in sorted(present.items()):
-        uid = folder.rsplit("/", 1)[-1]
+    for stored_rel, mtime in sorted(present.items()):
+        uid = stored_rel.rsplit("/", 1)[-1]
         row = repo.get_by_uid(conn, uid)            # leída otra vez: un borrado que acaba de terminar
         try:
             if row is not None and row["state"] == repo.TRASH:
@@ -151,10 +151,10 @@ def _check_part(conn: Connection, root: dict, prefix: str, names: set[str], on_d
                 audit.log(conn, "trash_adopted", f"{root['address']}:/{row['rel']}", username="system", detail=uid)
                 found["adopted"] += 1
             elif row is not None:              # se quedó a medias al eliminarlo
-                backend.delete(backends.join_rel(TRASH_DIR, folder))
+                backend.delete(backends.join_rel(TRASH_DIR, stored_rel))
                 found["leftover"] += 1
             elif not _recent(mtime):
-                found["adopted"] += _adopt(conn, root, folder)
+                found["adopted"] += _adopt(conn, root, stored_rel)
         except (backends.BackendError, OSError):
             _log.warning("Could not check %s in the trash", uid, exc_info=True)
 
@@ -179,24 +179,24 @@ def _recent(mtime) -> bool:
     return time.time() - stamp < ADOPT_AFTER
 
 
-def _adopt(conn: Connection, root: dict, folder: str) -> int:
-    """Una carpeta ``.sw-trash/<folder>`` (``ab/<uid>``) sin fila: si tiene dentro
+def _adopt(conn: Connection, root: dict, stored_rel: str) -> int:
+    """Una carpeta ``.sw-trash/<stored_rel>`` (``ab/<uid>``) sin fila: si tiene dentro
     exactamente lo borrado y nada se tocó hace poco (un borrado a medias), vuelve a la papelera (como borrado ahora,
     en la raíz de la carpeta: no se sabe de dónde era)."""
     backend = root["backend"]
-    uid = folder.rsplit("/", 1)[-1]
-    children = [e for e in backend.listdir(backends.join_rel(TRASH_DIR, folder)) if backends.is_safe_name(e.name)]
+    uid = stored_rel.rsplit("/", 1)[-1]
+    children = [e for e in backend.listdir(backends.join_rel(TRASH_DIR, stored_rel)) if backends.is_safe_name(e.name)]
     if len(children) != 1 or _recent(children[0].mtime):
         return 0
     child = children[0]
     owner = root.get("owner")
-    size, size_complete = quota.measure(backend, backends.join_rel(TRASH_DIR, folder, child.name), seconds=MEASURE_SECONDS)
+    size, size_complete = quota.measure(backend, backends.join_rel(TRASH_DIR, stored_rel, child.name), seconds=MEASURE_SECONDS)
     try:
         repo.create(conn, uid=uid, root_key=root["key"], owner_id=owner["id"] if owner else None,
                     owner=owner["username"] if owner else None, location_uid=root.get("location_uid") or "", base=_base(root),
                     rel=child.name, name=child.name, is_dir=child.is_dir, size=size, deleted_by=None,
-                    deleted_by_id=None, via="check", folder=folder, ext=kind_of(child.name, child.is_dir),
-                    fold=fold(child.name), size_complete=size_complete)
+                    deleted_by_id=None, via="check", stored_rel=stored_rel, ext=kind_of(child.name, child.is_dir),
+                    name_fold=fold(child.name), size_complete=size_complete)
     except sqlite3.IntegrityError:
         conn.rollback()
         return 0                                # lo acaba de apuntar su borrado
@@ -204,7 +204,7 @@ def _adopt(conn: Connection, root: dict, folder: str) -> int:
     return 1
 
 
-@maintenance.task("trash_check", minutes=60, order=79, cancellable=True, icon="search", topic="trash", details="trash",
+@maintenance.task("trash_check", minutes=60, order=79, cancellable=True, icon="search", topic="trash", details_page="trash",
                   audit_links={"missing": "trash_missing", "adopted": "trash_adopted"},
                   label=_l("Check the trash"),
                   hint=_l("Takes out of the trash what is no longer on the storage, and brings back the orphan items found in .sw-trash."))
@@ -216,15 +216,15 @@ def _check_task(conn: Connection, cfg: dict, run: maintenance.Run | None = None)
     if run.by_hand:
         found = check(conn, cfg, run=run)
         if found["cursor"] is None:
-            maintenance.put_state(conn, CHECK_STATE, {"cursor": None, "done": now_iso()})
+            maintenance.put_state(conn, CHECK_CURSOR, {"cursor": None, "done": now_iso()})
         _check_outcome(run, found)
         return
-    progress = maintenance.state(conn).get(CHECK_STATE) or {}
+    progress = maintenance.state(conn).get(CHECK_CURSOR) or {}
     cursor = progress.get("cursor")
     if not cursor and progress.get("done") and progress["done"] >= iso_ago(hours=CHECK_HOURS):
         return
     found = check(conn, cfg, seconds=TASK_SECONDS, start=tuple(cursor) if cursor else None, run=run)
-    maintenance.put_state(conn, CHECK_STATE, {"cursor": found["cursor"],
+    maintenance.put_state(conn, CHECK_CURSOR, {"cursor": found["cursor"],
                                               "done": progress.get("done") if found["cursor"] else now_iso()})
     _check_outcome(run, found)
 
@@ -238,7 +238,7 @@ def _check_outcome(run: maintenance.Run, found: dict) -> None:
     run.figure("leftover", found["leftover"], N_("Leftovers deleted"), "fixed")
     run.figure("skipped", found["skipped"], N_("Places that did not answer"), "bad")
     if found["cursor"] is not None:
-        run.note(N_("Part of the round: it goes on in the next pass."))
+        run.note(N_("Part of the round: it goes on in the next run."))
 
 
 # --------------------------------------------------------------------------- terminar de medir
@@ -275,13 +275,13 @@ def measure_pending(conn: Connection, cfg: dict, seconds: float | None = None, a
     return done, (last if len(rows) == repo.UNMEASURED_BATCH else 0)
 
 
-@maintenance.task("trash_measure", minutes=60, order=80, cancellable=True, icon="compass", topic="trash", details="trash",
+@maintenance.task("trash_measure", minutes=60, order=80, cancellable=True, icon="compass", topic="trash", details_page="trash",
                   label=_l("Measure the trash"),
                   hint=_l("Finishes measuring the large folders that were deleted."))
 def _measure_task(conn: Connection, cfg: dict, run: maintenance.Run | None = None) -> None:
     """Cada hora una pasada de :data:`TASK_SECONDS` desde donde se quedó; a mano, desde el principio hasta el final."""
     run = run or maintenance.Run("trash_measure")
-    after = 0 if run.by_hand else int((maintenance.state(conn).get(MEASURE_STATE) or {}).get("after") or 0)
+    after = 0 if run.by_hand else int((maintenance.state(conn).get(MEASURE_CURSOR) or {}).get("after") or 0)
     measured = 0
     while True:
         done, last = measure_pending(conn, cfg, seconds=None if run.by_hand else TASK_SECONDS, after=after, run=run)
@@ -290,5 +290,5 @@ def _measure_task(conn: Connection, cfg: dict, run: maintenance.Run | None = Non
             break
         after = last
     if not run.by_hand:
-        maintenance.put_state(conn, MEASURE_STATE, {"after": last})
+        maintenance.put_state(conn, MEASURE_CURSOR, {"after": last})
     run.figure("measured", measured, N_("Deleted folders measured"))

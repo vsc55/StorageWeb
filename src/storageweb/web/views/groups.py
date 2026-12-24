@@ -146,7 +146,7 @@ def _filtered() -> tuple[dict, list]:
     """La búsqueda de Lista y Paneles (``?q=``, ``?source=``, ``?enabled=``) y los grupos que casan."""
     f = {"q": request.args.get("q", "").strip(), "source": choice("source", group_core.group_sources(), ""),
          "enabled": yes_no("enabled")}
-    return f, group_core.list_all(get_db(), search=f["q"], source=f["source"] or None, enabled=f["enabled"])
+    return f, group_core.list_all(get_db(), query=f["q"], source=f["source"] or None, enabled=f["enabled"])
 
 
 def _detected() -> tuple[list, list]:

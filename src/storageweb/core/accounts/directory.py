@@ -184,7 +184,7 @@ def sync_directory(conn: Connection, cfg: dict, only: str | None = None, run=Non
 
 
 @maintenance.task("directory_sync", minutes=60, needs=_can_sync, page="auth", order=15, icon="users",
-                  topic="access", details="users", audit_links={"disabled": "user_disabled", "enabled": "user_enabled",
+                  topic="access", details_page="users", audit_links={"disabled": "user_disabled", "enabled": "user_enabled",
                                                 "updated": "role_changed"},
                   label=_l("Check the accounts"),
                   hint=_l("Disables the accounts deleted or disabled where they sign in, enables them again when they come back, and updates their groups and role."))

@@ -10,7 +10,7 @@ from ... import uids
 
 _UPDATABLE = {"display_name", "email", "groups", "home_path", "enabled", "role", "password_hash",
               "external_id", "last_login_at", "locale", "theme", "external_groups", "home_quota_mb", "disabled_reason",
-              "home_widgets", "notification_choices", "telegram_chat", "ui", "blocked_until", "blocked_note", "blocked_at",
+              "home_widgets", "notification_choices", "telegram_chat_id", "ui_prefs", "blocked_until", "blocked_note", "blocked_at",
               "blocked_by", "blocked_by_id"}
 DIRECTORY = "directory"  # disabled_reason: lo desactivó el proveedor (se reactiva solo)
 BLOCKED = "blocked"      # disabled_reason: bloqueada un tiempo (Seguridad → Bloqueos; se activa sola a su hora)
@@ -42,11 +42,11 @@ def get_by_external(conn: Connection, source: str, external_id: str):
                         (source, external_id)).fetchone()
 
 
-def with_ui(conn: Connection, key: str):
-    """Las cuentas que tienen algo propio en ``users.ui[key]`` (las de serie, no), por su nombre."""
+def with_ui_pref(conn: Connection, key: str):
+    """Las cuentas que tienen algo propio en ``users.ui_prefs[key]`` (las de serie, no), por su nombre."""
     return conn.execute(
-        "SELECT * FROM users WHERE ui IS NOT NULL"
-        " AND (CASE WHEN json_valid(ui) THEN json_type(ui, '$.' || ?) END) IS NOT NULL"
+        "SELECT * FROM users WHERE ui_prefs IS NOT NULL"
+        " AND (CASE WHEN json_valid(ui_prefs) THEN json_type(ui_prefs, '$.' || ?) END) IS NOT NULL"
         " ORDER BY lower(coalesce(nullif(display_name, ''), username))", (key,)).fetchall()
 
 
@@ -104,12 +104,12 @@ def directory_candidates(conn: Connection, source: str) -> list:
            ORDER BY u.username""", (source, DIRECTORY, now_iso())).fetchall()
 
 
-def list_all(conn: Connection, search: str = "", *, enabled: bool | None = None, source: str | None = None,
+def list_all(conn: Connection, query: str = "", *, enabled: bool | None = None, source: str | None = None,
              role: str | None = None, group_id: int | None = None) -> list:
     """Usuarios filtrados. ``enabled``: solo las activas o las desactivadas; ``group_id`` = miembros de ese grupo."""
     where, params = [], []
-    if search:
-        like = f"%{search}%"
+    if query:
+        like = f"%{query}%"
         where.append("(username LIKE ? OR display_name LIKE ? OR email LIKE ?)")
         params += [like, like, like]
     if enabled is not None:

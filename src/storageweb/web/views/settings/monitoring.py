@@ -53,15 +53,15 @@ def context(cfg: dict) -> dict:
         item["url"] = page.url() if page else ""
     url = external_url("metrics.metrics_page")
     has_token = bool(eff["metrics"]["token"])
-    places = [{"key": key, "label": recipes.PLACE_LABELS[key], "hint": recipes.PLACE_HINTS[key],
-               "icon": recipes.PLACE_ICONS[key], **recipes.scrape(key, url, boot_config()["server"]["port"], has_token)}
-              for key in recipes.PLACES]
+    deployments = [{"key": key, "label": recipes.DEPLOYMENT_LABELS[key], "hint": recipes.DEPLOYMENT_HINTS[key],
+               "icon": recipes.DEPLOYMENT_ICONS[key], **recipes.scrape(key, url, boot_config()["server"]["port"], has_token)}
+              for key in recipes.DEPLOYMENTS]
     on = ON[monitoring.who_can(eff)]
     ways = [{"key": key, "label": label, "hint": hint, "on": key in on, "n": n}
             for n, (key, label, hint) in enumerate(WAYS, 1)]
     return {"mt_now": now, "mt_band": _band(eff, now), "mt_ways": ways, "mt_token": _token(eff),
             "mt_tried": session.pop(TRIED, None), "mt_table": table, "mt_counts": catalog.counts(table),
-            "mt_glance": glance, "mt_places": places, "mt_rules": recipes.rules(), "mt_panels": recipes.panels(url), "mt_endpoints": recipes.endpoints(url),
+            "mt_glance": glance, "mt_deployments": deployments, "mt_rules": recipes.rules(), "mt_panels": recipes.panels(url), "mt_endpoints": recipes.endpoints(url),
             "mt_endpoint_groups": recipes.endpoint_groups(url),
             "mt_infinity": recipes.INFINITY, "mt_token_env": recipes.TOKEN_ENV, "mt_labels": reads.LABELS,
             "mt_series": reads.SERIES, "mt_reasons": reads.REASONS, "mt_who_can": WHO_CAN[monitoring.who_can(eff)],
@@ -175,10 +175,10 @@ def metrics_preview():
 @bp.route("/monitoring/file/<file_key>")
 @admin_required
 def metrics_file(file_key: str):
-    """Descarga uno de los archivos de *Conectar*: ``rules`` o el de un sitio (:data:`recipes.PLACES`)."""
+    """Descarga uno de los archivos de *Conectar*: ``rules`` o el de un sitio (:data:`recipes.DEPLOYMENTS`)."""
     if file_key == "rules":
         found = recipes.rules()
-    elif file_key in recipes.PLACES:
+    elif file_key in recipes.DEPLOYMENTS:
         found = recipes.scrape(file_key, external_url("metrics.metrics_page"), boot_config()["server"]["port"],
                                bool(settings()["metrics"]["token"]))
     else:

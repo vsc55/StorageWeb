@@ -1,80 +1,78 @@
 /* Ajustes: Sistema → Buscador (el índice, huellas y duplicados), la ficha de una ubicación y Seguridad → Integridad. Parte de los estilos de administración: ver 06-ajustes.css */
-/* Sistema → Buscador (search.html, admin/settings/search/): una pestaña por cosa. Ahora: los botones del índice, cada
+/* Sistema → Buscador (search.html, admin/settings/finder/): una pestaña por cosa. Ahora: los botones del índice, cada
    carpeta con sus tres barras (mirado, texto, huella) y dos tarjetas pequeñas; Motor: las dos formas de buscar en
    tarjetas (.choice-card de 08) y qué se busca en cada sitio; Dentro de los archivos y Límites: tarjetas lado a lado.
    Las cifras, el gráfico y la cronología son las de los Ahora de Seguridad (22-seguridad.css) */
-.search-places { list-style: none; margin: 0; padding: 0; }
-.search-places > li { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line-soft);
+.finder-places { list-style: none; margin: 0; padding: 0; }
+.finder-places > li { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line-soft);
   font-size: 13px; }
-.search-places > li:first-child { border-top: 0; padding-top: 0; }
-.search-place-what { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.search-place-bars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.search-place-bar { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.search-places-more > summary { cursor: pointer; color: var(--primary-ink); padding: 6px 0; }
-.search-places-more .search-places > li:first-child { border-top: 1px solid var(--line-soft); padding-top: 10px; }
-.search-place-bar .now-meter { display: block; width: 100%; }
-.search-place-bar small { color: var(--muted); font-size: 11.5px; }
-.search-engine-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.search-engine-pick .choice-card { align-items: flex-start; padding: 16px 18px; }
-.search-engine-text { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
-.search-engine-text > b { font-size: 15px; }
-.search-engine-points { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
-.search-engine-points > span { display: flex; gap: 8px; align-items: flex-start; }
-.search-engine-points .icon { flex: none; margin-top: 2px; }
-.search-engine-points .is-ok .icon { color: var(--ok-dot); }
-.search-engine-points .is-warn .icon { color: var(--warn-bar); }
-.search-cut { margin: 0; padding: 8px 12px; border-radius: 8px; font-size: 13px; color: var(--fg);
+.finder-places > li:first-child { border-top: 0; padding-top: 0; }
+.finder-place-what { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.finder-place-bars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.finder-place-bar { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.finder-places-more > summary { cursor: pointer; color: var(--primary-ink); padding: 6px 0; }
+.finder-places-more .finder-places > li:first-child { border-top: 1px solid var(--line-soft); padding-top: 10px; }
+.finder-place-bar .now-meter { display: block; width: 100%; }
+.finder-place-bar small { color: var(--muted); font-size: 11.5px; }
+.finder-engine-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.finder-engine-pick .choice-card { align-items: flex-start; padding: 16px 18px; }
+.finder-engine-text { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+.finder-engine-text > b { font-size: 15px; }
+.finder-engine-points { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.finder-engine-points > span { display: flex; gap: 8px; align-items: flex-start; }
+.finder-engine-points .icon { flex: none; margin-top: 2px; }
+.finder-engine-points .is-ok .icon { color: var(--ok-dot); }
+.finder-engine-points .is-warn .icon { color: var(--warn-bar); }
+.finder-cut { margin: 0; padding: 8px 12px; border-radius: 8px; font-size: 13px; color: var(--fg);
   background: color-mix(in srgb, var(--warn-bar) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--warn-bar) 40%, var(--surface)); }
-.search-format-list { list-style: none; margin: 0; padding: 0; }
-.search-format-list > li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; align-items: start;
+.finder-format-list { list-style: none; margin: 0; padding: 0; }
+.finder-format-list > li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; align-items: start;
   padding: 9px 0; border-top: 1px solid var(--line-soft); font-size: 13.5px; }
-.search-format-list > li:first-child { border-top: 0; }
-.search-format-list > li > span { display: flex; flex-direction: column; gap: 2px; }
-.search-format-list .is-ok > .icon { color: var(--ok-dot); }
-.search-format-list .is-warn > .icon { color: var(--warn-bar); }
-.search-format-list .is-no > .icon { color: var(--muted); }
+.finder-format-list > li:first-child { border-top: 0; }
+.finder-format-list > li > span { display: flex; flex-direction: column; gap: 2px; }
+.finder-format-list .is-ok > .icon { color: var(--ok-dot); }
+.finder-format-list .is-warn > .icon { color: var(--warn-bar); }
+.finder-format-list .is-no > .icon { color: var(--muted); }
 .stat-grid.security-tiles.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 1100px) {
-  .search-engine-pick { grid-template-columns: minmax(0, 1fr); }
+  .finder-engine-pick { grid-template-columns: minmax(0, 1fr); }
 }
-.search-card > label:not(.check) { display: flex; flex-direction: column; gap: 6px; margin: 0; }
-.search-inline-field { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
-.search-inline-field input { width: 90px; }
-.search-bar { display: block; height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
-.search-bar > span { display: block; width: 0; height: 100%; background: var(--primary); border-radius: inherit; }
-.search-bar.is-mini { width: 90px; height: 6px; flex: none; }
-.search-mini { display: inline-flex; align-items: center; gap: 8px; }
-.search-mini + small { display: block; }
+.finder-card > label:not(.check) { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.finder-inline-field { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
+.finder-inline-field input { width: 90px; }
+.finder-meter { display: block; height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.finder-meter > span { display: block; width: 0; height: 100%; background: var(--primary); border-radius: inherit; }
+.finder-meter.is-mini { width: 90px; height: 6px; flex: none; }
+.finder-mini { display: inline-flex; align-items: center; gap: 8px; }
+.finder-mini + small { display: block; }
 /* Las cifras del índice, pequeñas y sobre un fondo más oscuro que la tarjeta */
-.search-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-@media (max-width: 1100px) { .search-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.search-tile { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px;
+.finder-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1100px) { .finder-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.finder-tile { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px;
   background: var(--bg-soft); min-width: 0; }
-.search-tile-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12px; }
-.search-tile-label .icon { color: var(--primary); }
-.search-tile-value { font-size: 20px; font-weight: 700; line-height: 1.2; }
-.search-tile small { font-size: 11.5px; }
+.finder-tile-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12px; }
+.finder-tile-label .icon { color: var(--primary); }
+.finder-tile-value { font-size: 20px; font-weight: 700; line-height: 1.2; }
+.finder-tile small { font-size: 11.5px; }
 /* Huellas y duplicados (H5): tres cifras, lo que da cada carpeta a la izquierda y los ajustes de las huellas a la derecha */
-.search-tiles.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.search-tile.is-warn .search-tile-label .icon { color: var(--warn-bar); }
-.search-tile.is-ok .search-tile-label .icon { color: var(--ok-dot); }
-.search-fp-row { display: flex; flex-direction: column; gap: 16px; }   /* los ajustes arriba, la tabla debajo, a todo el ancho */
-.search-fp-table, .search-fp-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 14px 16px; border: 1px solid var(--line);
+.finder-tiles.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.finder-tile.is-warn .finder-tile-label .icon { color: var(--warn-bar); }
+.finder-tile.is-ok .finder-tile-label .icon { color: var(--ok-dot); }
+.finder-fp-row { display: flex; flex-direction: column; gap: 16px; }   /* los ajustes arriba, la tabla debajo, a todo el ancho */
+.finder-fp-table, .finder-fp-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 14px 16px; border: 1px solid var(--line);
   border-radius: 10px; background: var(--surface); }
-.search-fp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.search-fp-head b { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
-.search-fp-table td { white-space: nowrap; }
-.search-fp-table td:first-child, .search-fp-table td:last-child { white-space: normal; }
-.search-fp-table > table { width: 100%; }
-.search-fp-table .search-bar.is-mini { width: 60px; }
+.finder-fp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.finder-fp-head b { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+.finder-fp-table td { white-space: nowrap; }
+.finder-fp-table td:first-child, .finder-fp-table td:last-child { white-space: normal; }
+.finder-fp-table > table { width: 100%; }
+.finder-fp-table .finder-meter.is-mini { width: 60px; }
 .fp-cap.is-yes { color: var(--ok-dot); }
 .fp-cap.is-no { color: var(--muted); }
 .fp-cap.is-some { color: var(--warn-bar); }
 /* La ficha de una ubicación: Qué mira la búsqueda, en tarjetas */
-.search-engine-card .mode-card-text b { display: inline-flex; align-items: center; gap: 6px; }
 .loc-search { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .loc-search legend { padding: 0; margin-bottom: 4px; font-weight: 500; }
-.loc-search .search-engine-card { width: 220px; }
 /* Seguridad → Integridad (integrity.html): el aviso crítico de un cambio masivo (I4), las cifras y la lista (I1), la
    evolución (un SVG: las barras se colorean por clase, sin estilos en línea) y los ajustes (I5) */
 .integrity-mass { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; margin-bottom: 16px; border-radius: 12px;
@@ -85,7 +83,7 @@
 .integrity-mass-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .integrity-sample ul { margin: 6px 0 0; padding-left: 18px; }
 .integrity-tiles { margin-bottom: 12px; }
-.search-tile.is-bad .search-tile-label .icon { color: var(--danger); }
+.finder-tile.is-bad .finder-tile-label .icon { color: var(--danger); }
 #integrity-task > .integrity-task { margin-bottom: 16px; }   /* encima de las pestañas (.status-bar, 01-paginas.css) */
 .integrity-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
 .integrity-filters select { width: auto; height: 34px; }
@@ -111,7 +109,7 @@
   border-color: color-mix(in srgb, var(--warn-bar) 45%, transparent); }
 .integrity-chip.is-created { color: var(--primary-ink); background: var(--primary-soft); border-color: color-mix(in srgb, var(--primary) 45%, transparent); }
 .integrity-chip.is-removed { color: var(--muted); background: var(--bg-soft); border-color: var(--line); }
-/* En revisión (puesto a mano por un administrador): violeta */
+/* En cuarentena a mano (puesto a mano por un administrador): violeta */
 .integrity-chip.is-review { color: color-mix(in srgb, #8b5cf6 70%, var(--fg)); background: color-mix(in srgb, #8b5cf6 14%, var(--surface));
   border-color: color-mix(in srgb, #8b5cf6 45%, transparent); }
 .integrity-chip.is-active { box-shadow: 0 0 0 2px var(--primary); }
@@ -138,7 +136,7 @@
 .integrity-group.is-created > summary { color: var(--primary-ink); background: var(--primary-soft); }
 .integrity-group.is-removed > summary { color: var(--muted); background: var(--bg-soft); }
 .integrity-group.is-review > summary { color: color-mix(in srgb, #8b5cf6 70%, var(--fg)); background: color-mix(in srgb, #8b5cf6 14%, var(--surface)); }
-/* El menú «Carpeta ▾» (diseño O4), en la fila de filtros: poner en revisión o liberar una carpeta. Cada acción, una fila
+/* El menú «Carpeta ▾» (diseño O4), en la fila de filtros: poner en cuarentena o liberar una carpeta. Cada acción, una fila
    (icono, nombre y lo que hace) que al abrirse enseña su formulario; los <details> sin el margen de «fieldset details»
    (van en una pestaña) y el botón a la altura de los de al lado */
 .integrity-folder-menu { display: flex; align-items: center; margin-top: 0; }
@@ -205,7 +203,7 @@
   .integrity-group-meaning { display: none; } }
 /* Vigilancia (diseño V1 + «Lo último» de V6): las dos filas de cifras con su título, la línea de lo hecho y lo último */
 .section-label.integrity-watch-label { margin: 4px 0 6px; }
-.integrity-tiles .search-tile a { margin-top: 2px; }
+.integrity-tiles .finder-tile a { margin-top: 2px; }
 .integrity-done { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0 0 12px; padding: 8px 14px; border: 1px solid var(--line);
   border-radius: 10px; background: var(--bg-soft); font-size: 13px; color: var(--muted); }
 .integrity-done span { display: inline-flex; align-items: center; gap: 6px; }

@@ -75,12 +75,12 @@ def test_location_form_has_info_and_never_the_secret(app, admin):
     """Almacenamiento externo: la misma ⓘ en cada campo; una ubicación se fija entera y su contraseña nunca sale."""
     client, _csrf = admin
     html = client.get("/admin/locations/new?type=smb").get_data(as_text=True)
-    assert 'data-field-info="storage.locations[].server"' in html and "/admin/locations/field-info?" in html
-    answer = client.get("/admin/locations/field-info?type=smb&field=server")
+    assert 'data-field-info="storage.locations[].host"' in html and "/admin/locations/field-info?" in html
+    answer = client.get("/admin/locations/field-info?type=smb&field=host")
     assert answer.status_code == 200
     text = answer.get_data(as_text=True)
-    assert "storage.locations[].server" in text and "STORAGEWEB_STORAGE__LOCATIONS" in text
-    update_settings(app, storage={"locations": [{"uid": L("nas"), "label": "nas", "type": "smb", "server": "nas.local", "share": "datos",
+    assert "storage.locations[].host" in text and "STORAGEWEB_STORAGE__LOCATIONS" in text
+    update_settings(app, storage={"locations": [{"uid": L("nas"), "label": "nas", "type": "smb", "host":"nas.local", "share": "datos",
                                                  "username": "u", "password": "muy-secreto"}]})
     text = client.get(f"/admin/locations/field-info?type=smb&field=password&uid={L('nas')}").get_data(as_text=True)
     assert "muy-secreto" not in text and "enc:v1:…" in text and "nas.local" in text
@@ -92,7 +92,7 @@ def test_no_secret_inside_another_field_nor_the_session_key(make_app):
     """Los secretos no salen tampoco dentro de un campo que no lo es (las opciones secretas de cada ubicación de
     ``storage.locations``), ni la clave que firma las cookies (``secret_key``: no se cifra, pero nunca se enseña)."""
     app = make_app({"secret_key": "clave-de-las-cookies-" + "x" * 32, "storage": {"locations": [
-        {"uid": L("nas"), "label": "nas", "type": "smb", "server": "nas.local", "share": "datos", "username": "u",
+        {"uid": L("nas"), "label": "nas", "type": "smb", "host":"nas.local", "share": "datos", "username": "u",
          "password": "CLAVE-DEL-NAS"}]}})
     client, _csrf = signed_in(app, "root", role="admin")
     html = client.get("/admin/settings/field-info?field=storage.locations").get_data(as_text=True)

@@ -21,7 +21,7 @@
 // se envía y lo que ven los borradores, Descartar y Restablecer de forms.js. Con forms.js se habla por dos
 // propiedades del campo: swRenderTags() (repintar tras recuperar un borrador o Descartar) y swConfirmReset(valor)
 // (antes de Restablecer, un modal con qué se añade y qué se quita).
-// data-fold="N": plegada, se ven las N primeras y «+ X más» (las despliega todas); al escribir o añadir, desplegada
+// data-fold-after="N": plegada, se ven las N primeras y «+ X más» (las despliega todas); al escribir o añadir, desplegada
 // del todo (lo que se añade nunca queda escondido). Las extensiones de Sistema → Vista previa.
 (function () {
   "use strict";
@@ -227,7 +227,7 @@
     hint.setAttribute("aria-live", "polite");
     hint.hidden = true;
     box.appendChild(hint);
-    var fold = parseInt(source.dataset.fold || "0", 10) || 0;
+    var fold = parseInt(source.dataset.foldAfter || "0", 10) || 0;
     var unfolded = !fold;
     var more = null;
     if (fold) {
@@ -242,7 +242,7 @@
       var shown = 0;
       var exact = false;
       Array.prototype.forEach.call(list.children, function (tag) {
-        if (tag === more) return;                     // «+ X más» (data-fold) no es una etiqueta
+        if (tag === more) return;                     // «+ X más» (data-fold-after) no es una etiqueta
         var text = tag.dataset.value;
         // En una de correos lo escrito es un nombre que se busca (admin/suggest.js), y en una de identificadores de
         // servidores uno nuevo nunca coincide con los que están: en las dos, las demás no se esconden
@@ -254,7 +254,7 @@
         if (q && same) exact = true;
       });
       // En una lista de correos, lo que no es una dirección es un nombre que se busca (admin/suggest.js): sin pista
-      // Plegada (data-fold) y sin nada escrito: solo las primeras, con «+ X más» detrás
+      // Plegada (data-fold-after) y sin nada escrito: solo las primeras, con «+ X más» detrás
       if (more) {
         var tags = Array.prototype.slice.call(list.children).filter(function (el) { return el !== more; });
         var hide = !unfolded && !q && tags.length > fold;

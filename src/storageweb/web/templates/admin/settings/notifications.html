@@ -119,19 +119,19 @@
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 {# Quién no tiene ningún canal de los avisos personales (el «Ver quiénes» de la pestaña Personales) #}
-{% if notify_people.none_count %}
+{% if notify_recipients.none_count %}
 <dialog class="sw-modal is-wide device-modal" id="notify-people-none" aria-labelledby="notify-people-none-title">
   <div class="device-modal-body">
     <header class="device-modal-head">
       <span class="device-modal-icon" aria-hidden="true"><svg class="icon"><use href="#i-users"></use></svg></span>
       <div>
         <p class="sw-modal-title" id="notify-people-none-title">{{ _("People with no channel") }}</p>
-        <p class="muted small">{{ ngettext("%(num)s enabled account: no personal notification can reach it.", "%(num)s enabled accounts: no personal notification can reach them.", notify_people.none_count) }}</p>
+        <p class="muted small">{{ ngettext("%(num)s enabled account: no personal notification can reach it.", "%(num)s enabled accounts: no personal notification can reach them.", notify_recipients.none_count) }}</p>
       </div>
     </header>
     <p class="small muted">{{ _("Add an email address to their account or ask them to link their Telegram in My profile → Notifications.") if 'telegram' in notify_personal_channels else _("Add an email address to their account.") }}</p>
     <ul class="notify-people-list">
-      {% for account in notify_people.none %}
+      {% for account in notify_recipients.none %}
       <li><a href="{{ url_for('admin.user_edit', user_uid=account.uid) }}">
         <span class="avatar avatar-user{% if account.role == 'admin' %} avatar-admin{% endif %}" aria-hidden="true">{{ account|initials }}</span>
         <span class="notify-person"><strong>{{ account|shown_name }}</strong>
@@ -143,7 +143,7 @@
         <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg></a></li>
       {% endfor %}
     </ul>
-    {% if notify_people.none_count > notify_people.none|length %}<p class="muted small">{{ ngettext("And %(num)s more.", "And %(num)s more.", notify_people.none_count - notify_people.none|length) }}</p>{% endif %}
+    {% if notify_recipients.none_count > notify_recipients.none|length %}<p class="muted small">{{ ngettext("And %(num)s more.", "And %(num)s more.", notify_recipients.none_count - notify_recipients.none|length) }}</p>{% endif %}
   </div>
   <div class="sw-modal-actions device-modal-actions">
     <button class="btn" type="button" data-close-dialog>{{ _("Close") }}</button>
@@ -166,7 +166,7 @@
                         ('m365-connect-form', 'settings.notifications_m365_connect'), ('m365-disconnect-form', 'settings.notifications_m365_disconnect')) %}
 <form id="{{ id }}" method="post" action="{{ url_for(endpoint) }}" hidden{% if id in device %} data-device-flow{% endif %}{% if id in ('m365-check-form', 'm365-check-hide-form', 'm365-disconnect-form') %} data-quiet data-quiet-swap="#notify-email-state, #m365-check-slot, #m365-account, #m365-sender"{% elif id == 'telegram-chats-form' %} data-quiet data-quiet-swap="#telegram-found"{% endif %}{% if id == 'm365-disconnect-form' %} class="js-confirm"
       data-confirm="{{ _('Disconnect the account?') }}"
-      data-confirm-points="{{ [_('StorageWeb deletes its token and stops sending as this account.'), _('Email notices stop being sent until someone signs in with the account again.')]|join('\n') }}"{% endif %}>
+      data-confirm-points="{{ [_('StorageWeb deletes its token and stops sending as this account.'), _('Email notifications stop being sent until someone signs in with the account again.')]|join('\n') }}"{% endif %}>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 {% endfor %}

@@ -24,23 +24,23 @@ def context(cfg: dict) -> dict:
     donde mandar a la papelera es lento y la banda."""
     conn = get_db()
     period = remembered("tperiod", "trash_period", list(periods.PERIODS), periods.DEFAULT)
-    places = trash_page.places(conn, cfg)
+    folders = trash_page.usage(conn, cfg)
     who = trash_page.who_sees(conn, cfg)
     with_trash, shares = trash_page.shares_with_trash(cfg)
-    totals = {"count": sum(p["count"] for p in places), "size": sum(p["size"] for p in places),
-              "partial_items": sum(p["partial_items"] for p in places), "folders": len(places),
-              "oldest": min((p["oldest"] for p in places if p["oldest"]), default=None)}
-    near = [p for p in places if p["near"]]
+    totals = {"count": sum(p["count"] for p in folders), "size": sum(p["size"] for p in folders),
+              "partial_items": sum(p["partial_items"] for p in folders), "folders": len(folders),
+              "oldest": min((p["oldest"] for p in folders if p["oldest"]), default=None)}
+    near = [p for p in folders if p["near"]]
     only_admins = trash_page.only_admins(who)
     # La banda: naranja si hay papeleras cerca de su límite o solo los administradores la ven (nadie más restaura)
     band = {"tone": "warn" if cfg["trash"]["enabled"] and (near or only_admins) else "ok", "only_admins": only_admins}
-    return {"bin": trash_page.overview(conn, cfg, period), "bin_places": places, "bin_near": near, "bin_totals": totals,
-            "bin_band": band, "bin_who": who, "bin_tasks": trash_page.tasks(conn), "bin_cleaned": trash_page.cleaned(conn),
-            "bin_shares": {"with": with_trash, "of": shares}, "bin_slow": slow_locations(cfg),
-            "bin_near_limit": trash.NEAR_LIMIT,
+    return {"trash_now": trash_page.overview(conn, cfg, period), "trash_usage": folders, "trash_near": near, "trash_totals": totals,
+            "trash_band": band, "trash_who": who, "trash_tasks": trash_page.tasks(conn), "trash_cleaned": trash_page.cleaned(conn),
+            "trash_shares": {"with": with_trash, "of": shares}, "trash_slow": slow_locations(cfg),
+            "trash_near_limit": trash.NEAR_LIMIT,
             "period_labels": periods.LABELS, "flow_labels": trash_page.FLOW_LABELS,
             "flow_series": trash_page.FLOW_SERIES, "why_labels": trash_page.WHY, "why_series": trash_page.WHY_SERIES,
-            "bin_export_options": downloads.export_options("settings.trash_places_export",
+            "trash_export_options": downloads.export_options("settings.trash_usage_export",
                                                            _l("For programs: every folder with all its data"))}
 
 
@@ -49,14 +49,14 @@ def slow_locations(cfg: dict) -> list[str]:
     return [loc.get("label") or loc["uid"] for loc in cfg["storage"]["locations"] if trash.slow_location(cfg, loc["uid"])]
 
 
-@bp.route("/trash/places/export")
+@bp.route("/trash/usage/export")
 @admin_required
-def trash_places_export():
+def trash_usage_export():
     """La tabla de Carpetas en CSV o JSON (``?format=``)."""
     fmt = request.args.get("format", "csv")
     if fmt not in downloads.EXPORT_FORMATS:
         abort(404)
     rows = [[p["label"], p["count"], p["size"], not p["partial_items"], p["limit"], p["percent"], p["oldest"] or ""]
-            for p in trash_page.places(get_db(), settings())]
+            for p in trash_page.usage(get_db(), settings())]
     audit_event("trash_exported", None, f"{fmt} {len(rows)}")
     return downloads.table_response(fmt, EXPORT_COLUMNS, rows, "trash-folders")

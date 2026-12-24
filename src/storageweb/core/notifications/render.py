@@ -193,7 +193,7 @@ def item_of(row: dict, link_for: LinkFor) -> Item:
                     link_for(page, ""), payload.get("at", ""), {"percent": payload.get("percent")})
     if kind == "test":
         mine = row.get("audience") == "user"           # la de Mi perfil → Notificaciones
-        text = (_("If you can read this, your notices from %(app)s arrive here.", app=payload.get("app", "StorageWeb"))
+        text = (_("If you can read this, your notifications from %(app)s arrive here.", app=payload.get("app", "StorageWeb"))
                 if mine else _("If you can read this, %(app)s can send notifications through this channel.",
                                 app=payload.get("app", "StorageWeb")))
         facts = [(_("When"), format_datetime(payload.get("at")))]

@@ -13,7 +13,7 @@ V1 = "/api/v1"
 @pytest.fixture
 def api(make_app, tmp_path):
     app = make_app({"permissions": {"user": {"upload": True, "download": True, "mkdir": True, "rename": True,
-                                             "delete": True, "trash": True, "share_links": True}}})
+                                             "delete": True, "view_trash": True, "share_links": True}}})
     add_user(app, "ana")
     add_user(app, "beto")
     client = app.test_client()
@@ -48,7 +48,7 @@ def test_trash(api):
     (home / "Docs" / "plan.txt").write_bytes(b"otro")
     resp = call("POST", f"/trash/{item['uid']}/restore", js={})
     assert resp.status_code == 409 and resp.get_json()["name"] == "plan.txt"
-    resp = call("POST", f"/trash/{item['uid']}/restore", js={"mode": "keep"})
+    resp = call("POST", f"/trash/{item['uid']}/restore", js={"on_conflict": "keep"})
     assert resp.status_code == 200 and resp.get_json()["path"] != "Docs/plan.txt"
     # A otra carpeta, y eliminar para siempre
     other = _deleted(call, "Docs/nota.txt", b"nota")

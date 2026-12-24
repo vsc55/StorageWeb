@@ -12,7 +12,7 @@ from storageweb.providers.ldap import client, method  # noqa: E402
 def test_servers():
     item = {"server": "dc1.contoso.local, ldap://dc2:3268 ldaps://dc3", "security": "starttls", "port": 0}
     assert client.servers(item) == [("dc1.contoso.local", 389, False), ("dc2", 3268, False), ("dc3", 636, True)]
-    assert client.servers({"server": "ldap.example.com", "security": "ldaps", "port": 0}) == [
+    assert client.servers({"server": "ldap.example.com", "security": "tls", "port": 0}) == [
         ("ldap.example.com", 636, True)]
     assert client.servers({"server": "ldap.example.com", "security": "none", "port": 10389}) == [
         ("ldap.example.com", 10389, False)]
@@ -80,7 +80,7 @@ def test_validation():
     method._validate(section, {})
     item = section["providers"][0]
     assert item["allowed_groups"] == ["sistemas"] and item["role_mappings"] == {"domain admins": "admin"}
-    for bad in ({"user_filter": "(uid=ana)"}, {"user_filter": "uid={username}"}, {"security": "tls"},
+    for bad in ({"user_filter": "(uid=ana)"}, {"user_filter": "uid={username}"}, {"security": "ldaps"},
                 {"enabled": True, "server": ""}, {"uid": "contoso"}):
         with pytest.raises(ConfigError):
             method._validate({"providers": [method.new_item(**{"uid": uid, **bad})]}, {})

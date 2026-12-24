@@ -11,11 +11,10 @@ from ...clock import iso_ago, iso_in, now_iso, utcnow
 from ...i18n import N_, _, _l, ngettext
 from .. import alerts, links, maintenance
 from ..alerts import alert, source
-from . import already, channels, delivery, personal, render
-from . import admin as notify_admin
+from . import already, channels, delivery, notify_admins, notify_user, render
 from .events import CHANNEL_LABELS
 
-# En maintenance_state: los avisos del Resumen vistos (tono, desde, último envío). No el nombre de la tarea: con ese
+# En state:maintenance: los avisos del Resumen vistos (tono, desde, último envío). No el nombre de la tarea: con ese
 # apunta el mantenimiento cuándo corrió
 STATE_KEY = "notify_alerts_seen"
 KEEP_DAYS = 30                      # el historial de las notificaciones, de serie (notifications.history_keep_days)
@@ -25,18 +24,18 @@ TONE_RANK = {"bad": 2, "warn": 1}
 
 
 @maintenance.task("notify_alerts", minutes=5, needs=channels.any_enabled, page="notifications", order=58, icon="bell",
-                  topic="monitoring", details="notifications",
+                  topic="monitoring", details_page="notifications",
                   label=_l("Notifications"),
-                  hint=_l("Notifies the new warnings of the Overview (and reminds the pending ones) and the share links "
+                  hint=_l("Notifies the new alerts of the Overview (and reminds the pending ones) and the share links "
                           "about to expire, and deletes the old notification history (Notifications → history days)."))
 def _watch(conn: Connection, cfg: dict, run) -> None:
     new, worse, reminders, resolved = watch_alerts(conn, cfg)
     expiring = expiring_links(conn)
     deleted = cleanup_history(conn, int((cfg.get("notifications") or {}).get("history_keep_days", KEEP_DAYS)))
-    run.figure("new", new, N_("New warnings notified"))
-    run.figure("worse", worse, N_("Warnings that became urgent"))
-    run.figure("reminders", reminders, N_("Reminders of pending warnings"))
-    run.figure("resolved", resolved, N_("Warnings resolved"))
+    run.figure("new", new, N_("New alerts notified"))
+    run.figure("worse", worse, N_("Alerts that became urgent"))
+    run.figure("reminders", reminders, N_("Reminders of pending alerts"))
+    run.figure("resolved", resolved, N_("Alerts resolved"))
     run.figure("links", expiring, N_("Owners told that a link expires soon"))
     run.figure("purged", deleted, N_("Old notifications deleted"), "fixed")
 
@@ -69,7 +68,7 @@ def watch_alerts(conn: Connection, cfg: dict) -> tuple[int, int, int, int]:
                 hours=remind):
             state = "reminder"
         if state:
-            notify_admin(conn, "alert", {"kind": "alert", "state": state, "key": key, "title": item["title"],
+            notify_admins(conn, "alert", {"kind": "alert", "state": state, "key": key, "title": item["title"],
                                          "detail": item["detail"], "tone": item["tone"], "page": item["page"],
                                          "anchor": item["anchor"], "alert_since": note["alert_since"], "at": now}, dedupe_key=key)
             note["sent_at"] = now
@@ -77,7 +76,7 @@ def watch_alerts(conn: Connection, cfg: dict) -> tuple[int, int, int, int]:
         seen[key] = note
     for key, before in previous.items():
         if key not in current:
-            notify_admin(conn, "alert_resolved", {"kind": "alert", "state": "resolved", "key": key,
+            notify_admins(conn, "alert_resolved", {"kind": "alert", "state": "resolved", "key": key,
                                                   "title": before.get("title") or key, "tone": before.get("tone"),
                                                   "alert_since": before.get("alert_since"), "at": now}, dedupe_key=key)
             counts["resolved"] += 1
@@ -95,7 +94,7 @@ def expiring_links(conn: Connection) -> int:
         if links.state(link) != "ok" or already(conn, "link_expiring", dedupe_key,  LINK_DAYS + 1, link["owner_id"]):
             continue
         name = basename(link["rel"].rstrip("/")) or link["rel"] or "/"
-        told += personal(conn, link["owner_id"], "link_expiring",
+        told += notify_user(conn, link["owner_id"], "link_expiring",
                          {"kind": "link_expiring", "name": name, "expires_at": link["expires_at"], "link_uid": link["uid"],
                           "at": now_iso()}, dedupe_key=dedupe_key)
     return told
@@ -111,7 +110,7 @@ def quota_near(conn: Connection, username: str, used: int, limit: int) -> bool:
     dedupe_key = f"quota:{user['uid']}"
     if already(conn, "quota_near", dedupe_key,  QUOTA_DAYS, user["id"]):
         return False
-    return personal(conn, user, "quota_near", {"kind": "quota_near", "used": used, "limit": limit,
+    return notify_user(conn, user, "quota_near", {"kind": "quota_near", "used": used, "limit": limit,
                                               "percent": min(int(used * 100 / limit), 999), "at": now_iso()}, dedupe_key=dedupe_key)
 
 
@@ -120,20 +119,20 @@ def cleanup_history(conn: Connection, days: int = KEEP_DAYS) -> int:
     return repo.delete_before(conn, iso_ago(days=days)) if days else 0
 
 
-@source("notifications", order=36)
+@source("notify_failing", order=36)
 def _not_arriving(ctx):
     """Un canal encendido cuyo último envío falló."""
     found = []
     for channel, state in delivery.health(ctx.maint_state).items():
         if channels.enabled(ctx.cfg, channel) and not state.get("ok", True):
-            found.append(alert("warn", f"notify_{channel}", _("Notifications are not arriving by %(channel)s",
+            found.append(alert("warn", f"notify_failing:{channel}", _("Notifications are not arriving by %(channel)s",
                                                               channel=CHANNEL_LABELS[channel]),
                                state.get("error") or "", "notifications", _("See the notifications"),
                                "notify-history"))
     return found
 
 
-@source("notifications_secret", order=37)
+@source("notify_mail_secret", order=37)
 def _mail_secret(ctx):
     """El secreto de la aplicación de Microsoft 365 que envía el correo caduca pronto (o caducó): como el del SSO."""
     from ...i18n import format_datetime  # noqa: PLC0415

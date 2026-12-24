@@ -1,9 +1,9 @@
-"""Repositorio de la papelera (tablas ``trash``, ``trash_favorites`` y ``trash_places``). Las
+"""Repositorio de la papelera (tablas ``trash``, ``trash_favorites`` y ``trash_usage``). Las
 reglas, en ``core/trash/``.
 
 Pensado para muchos elementos: nada lee la tabla entera. La página pide trozos ya ordenados y filtrados
 (:func:`page`, :func:`totals`), los totales de cada sitio los mantienen los disparadores de la migración en
-``trash_places`` (:func:`place`, :func:`places`) y la limpieza y la comprobación van por tandas (:func:`oldest`,
+``trash_usage`` (:func:`usage`, :func:`usages`) y la limpieza y la comprobación van por tandas (:func:`oldest`,
 :func:`older_than`, :func:`uid_range`)."""
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from . import users
 
 TRASH, PURGED = "trash", "purged"
 # Cómo se ordena la página (columna → columnas de la tabla): siempre las carpetas primero y, a igualdad, por id
-SORTS = {"name": ("fold",), "type": ("ext", "fold"), "path": ("root_key", "owner", "rel"), "size": ("size",),
+SORTS = {"name": ("name_fold",), "type": ("ext", "name_fold"), "path": ("root_key", "owner", "rel"), "size": ("size",),
          "deleted_by": ("deleted_by",), "deleted_at": ("deleted_at",)}
 # El índice de cada orden: de todo (un administrador) y de una carpeta. SQLite, solo, elige
 # el de «state» (casi todas las filas) y lee cada una por separado: con un millón, 14 s en vez de milisegundos.
@@ -86,7 +86,7 @@ def _select(scope: Scope, is_dir: int, sort: str, query: str, order: str = "", f
         sql = f"SELECT * FROM trash {_hint(kind, sort)} WHERE {where} AND is_dir = ?"  # noqa: S608
         args += [*values, is_dir]
         if query:
-            sql += " AND fold LIKE ? ESCAPE '\\'"
+            sql += " AND name_fold LIKE ? ESCAPE '\\'"
             args.append(_like(query))
         if since:
             sql += " AND deleted_at >= ?"
@@ -104,18 +104,18 @@ def _select(scope: Scope, is_dir: int, sort: str, query: str, order: str = "", f
 def create(conn: Connection, *, uid: str, root_key: str, owner_id: int | None, owner: str | None, location_uid: str,
            base: str, rel: str, name: str, is_dir: bool, size: int, deleted_by: str | None,
            deleted_by_id: int | None, via: str, state: str = TRASH, purge_reason: str | None = None,
-           deleted_at: str | None = None, job_id: str | None = None, folder: str = "", ext: str = "",
-           fold: str = "", size_complete: bool = True) -> int:
+           deleted_at: str | None = None, job_id: str | None = None, stored_rel: str = "", ext: str = "",
+           name_fold: str = "", size_complete: bool = True) -> int:
     now = now_iso()
     cur = conn.execute(
         """INSERT INTO trash (uid, root_key, owner_id, owner, location_uid, base, rel, name, is_dir, size, deleted_at,
                               deleted_by, deleted_by_id, via, state, purged_at, purged_by, purged_by_id,
-                              purge_reason, job_id, folder, ext, fold, size_complete, created_by, created_by_id)
+                              purge_reason, job_id, stored_rel, ext, name_fold, size_complete, created_by, created_by_id)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (uid, root_key, owner_id, owner, location_uid or "", base, rel, name, int(bool(is_dir)), max(int(size or 0), 0),
          deleted_at or now, deleted_by, deleted_by_id, via, state, now if state == PURGED else None,
          deleted_by if state == PURGED else None, deleted_by_id if state == PURGED else None, purge_reason, job_id,
-         folder, ext, fold or name.lower(), int(bool(size_complete)), deleted_by, deleted_by_id))
+         stored_rel, ext, name_fold or name.lower(), int(bool(size_complete)), deleted_by, deleted_by_id))
     conn.commit()
     changes.bump(changes.TRASH)                 # la papelera abierta se pone al día
     return int(cur.lastrowid)
@@ -163,13 +163,13 @@ def folders(conn: Connection, scope: Scope) -> list:
             (" WHERE root_key = ? AND owner_id IS ?", [scope.root_key, scope.owner_id if scope.root_key == "home" else None])
         return conn.execute(f"""SELECT root_key, owner_id, MAX(owner) AS owner, SUM(items) AS items, SUM(size) AS size,
                                        SUM(partial_items) AS partial_items
-                                FROM trash_places{where} GROUP BY root_key, owner_id""", args).fetchall()  # noqa: S608
+                                FROM trash_usage{where} GROUP BY root_key, owner_id""", args).fetchall()  # noqa: S608
     out = []
     for kind, where, args in scope.branches():
         if kind == "root":
             out += conn.execute("""SELECT root_key, owner_id, MAX(owner) AS owner, SUM(items) AS items, SUM(size) AS size,
                                           SUM(partial_items) AS partial_items
-                                   FROM trash_places WHERE root_key = 'home' AND owner_id = ?
+                                   FROM trash_usage WHERE root_key = 'home' AND owner_id = ?
                                    GROUP BY root_key, owner_id""", (scope.user_id,)).fetchall()
         else:
             out += conn.execute(f"""SELECT root_key, NULL AS owner_id, NULL AS owner, COUNT(*) AS items,
@@ -189,23 +189,23 @@ def after_id(conn: Connection, scope: Scope, last: int, limit: int = 200) -> lis
 
 # --------------------------------------------------------------------------- cada sitio
 
-def place(conn: Connection, location_uid: str, base: str):
+def usage(conn: Connection, location_uid: str, base: str):
     """Los totales de la papelera de un sitio (``items``, ``size``, ``partial_items``…) o ``None`` si está vacía."""
-    return conn.execute("SELECT * FROM trash_places WHERE location_uid = ? AND base = ?", (location_uid or "", base)).fetchone()
+    return conn.execute("SELECT * FROM trash_usage WHERE location_uid = ? AND base = ?", (location_uid or "", base)).fetchone()
 
 
 def totals_by_root(conn: Connection) -> list[tuple[str, int, int]]:
     """``(raíz, elementos, bytes)`` de la papelera de cada raíz (``home`` = todas las carpetas personales juntas), de
     los totales de cada sitio: las métricas para Prometheus (nunca por persona)."""
-    return [tuple(row) for row in conn.execute("SELECT root_key, SUM(items), SUM(size) FROM trash_places GROUP BY root_key")]
+    return [tuple(row) for row in conn.execute("SELECT root_key, SUM(items), SUM(size) FROM trash_usage GROUP BY root_key")]
 
 
-def places(conn: Connection) -> list:
+def usages(conn: Connection) -> list:
     """Cada sitio con algo en la papelera: ``location_uid``, ``base``, ``root_key``, ``owner_id``, ``owner``, ``items``,
     ``size``, ``partial_items`` y ``oldest`` (lo más antiguo: por el índice, sin recorrer)."""
     return conn.execute("""SELECT p.*, (SELECT MIN(deleted_at) FROM trash t WHERE t.location_uid = p.location_uid
                                         AND t.base = p.base AND t.state = 'trash') AS oldest
-                           FROM trash_places p ORDER BY root_key, owner""").fetchall()
+                           FROM trash_usage p ORDER BY root_key, owner""").fetchall()
 
 
 def oldest_batch(conn: Connection, location_uid: str, base: str, after: tuple[str, int] | None = None,

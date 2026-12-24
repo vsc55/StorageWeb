@@ -197,7 +197,7 @@ from .base import RemoteBackend
 
 class WebDAVBackend(RemoteBackend):
     schema = LocationSchema(
-        kind="webdav",                       # valor de storage.locations[].type
+        type="webdav",                       # valor de storage.locations[].type
         label=_l("WebDAV (Nextcloud, ownCloud…)"), short_label="WebDAV",
         doc="Servidor WebDAV.",              # referencia generada (en español)
         place_title=_l("Server"), extra="webdav",
@@ -256,7 +256,7 @@ En el módulo de `core` que sabe del asunto, registra una función con `@alerts.
 
 ## Añadir una tarea de mantenimiento
 
-Con `@maintenance.task("nombre", every=lambda cfg: horas, order=…)` sobre una función `(conn, cfg)` en su módulo de `core` (ejemplo: `cleanup` en `core/blocking/`). `every` devuelve cada cuántas horas toca según los ajustes (`0` = desactivada). `run_due` las ejecuta en el hilo de mantenimiento, apunta cuándo se hizo cada una en `maintenance_state` y, si una falla, la registra y sigue con las demás.
+Con `@maintenance.task("nombre", every=lambda cfg: horas, order=…)` sobre una función `(conn, cfg)` en su módulo de `core` (ejemplo: `cleanup` en `core/blocking/`). `every` devuelve cada cuántas horas toca según los ajustes (`0` = desactivada). `run_due` las ejecuta en el hilo de mantenimiento, apunta cuándo se hizo cada una en `state:maintenance` y, si una falla, la registra y sigue con las demás.
 
 ## Añadir algo al buscador (Ctrl+K)
 

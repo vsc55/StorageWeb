@@ -1,11 +1,11 @@
-"""Integridad, desde el índice de búsqueda (la parte que necesita ``search_files``: este paquete es su puerta). Las
+"""Integridad, desde el índice de búsqueda (la parte que necesita ``finder_files``: este paquete es su puerta). Las
 reglas y los casos, en ``core/integrity.py``.
 
 - :func:`_listed` (``index.on_listed``): lo que el índice vio cambiado al listar una carpeta que ya conocía y que
   StorageWeb no escribió (``index.written``; tras reiniciar, lo que dice la auditoría) es un cambio fuera de StorageWeb.
 - :func:`_after_run` (``index.after_run``): tras cada vuelta, si hubo un cambio masivo y si algún archivo con un
   caso abierto ya vuelve a ser el de antes (:func:`settle_restored`).
-- La tarea ``integrity_check`` (*Verificar integridad*): primero busca lo cambiado fuera (una vuelta de listado del
+- La tarea ``integrity_check`` (*Verificar la integridad*): primero busca lo cambiado fuera (una vuelta de listado del
   índice, :func:`index.list_round`, salvo si la tarea del índice ya está en ello) y luego vuelve a leer los archivos que hace más de
   ``integrity.cycle_days`` que no se comprueban y compara su huella; si no coincide y el tamaño y la fecha sí, es un
   caso (``mismatch``).
@@ -16,7 +16,7 @@ import time
 from sqlite3 import Connection
 
 from ...clock import iso_ago, now_iso
-from ...db.repositories import search_index as repo
+from ...db.repositories import finder_index as repo
 from ...i18n import N_, _l
 from .. import audit, backends, integrity, maintenance, preview
 from ..safe_paths import PathError
@@ -128,8 +128,8 @@ def settle_gone(conn: Connection, cfg: dict, roots: dict[str, dict]) -> int:
 
 
 def review_folder(conn: Connection, cfg: dict, place: str, root: dict, rel: str, user, ip: str | None = None) -> int:
-    """«Poner en revisión una carpeta» (Seguridad → Integridad): lo que el índice tiene en ``rel`` y dentro pasa a
-    revisión (:func:`integrity.put_in_review`). Devuelve cuántos (0: vacía, excluida, ya en revisión o aún sin
+    """«Poner una carpeta en cuarentena» (Seguridad → Integridad): lo que el índice tiene en ``rel`` y dentro pasa a
+    revisión (:func:`integrity.put_in_review`). Devuelve cuántos (0: vacía, excluida, ya en cuarentena o aún sin
     listar)."""
     added = integrity.put_in_review(conn, cfg, place, root, rel, repo.files_under(conn, place, rel), user, ip)
     conn.commit()
@@ -182,7 +182,7 @@ def take_new_hash(conn: Connection, place: str, rel: str, hash: str) -> None:
 
 
 @maintenance.task("integrity_check", minutes=1440, order=66, cancellable=True, icon="shield", topic="monitoring",
-                  details="integrity", page="integrity", needs=integrity.verifying,
+                  details_page="integrity", page="integrity", needs=integrity.verifying,
                   audit_links={"outside": "integrity_changed", "mismatch": "integrity_mismatch"},
                   label=_l("Verify integrity"),
                   hint=_l("Looks for what changed, appeared or disappeared outside StorageWeb, then reads the files "

@@ -1,4 +1,4 @@
-"""Patrones de archivos y carpetas, como los de ``.gitignore``. Los usa ``storage.hidden`` (ocultos para todos:
+"""Patrones de archivos y carpetas, como los de ``.gitignore``. Los usa ``storage.hidden_patterns`` (ocultos para todos:
 no se listan, no se pueden abrir ni crear; ver ``core/storage.is_hidden``) y se validan al cargar la configuración.
 
 Los patrones son como los de ``.gitignore`` (y los del ``.storagewebignore`` de la extensión de VS Code),
@@ -130,5 +130,5 @@ def follows_path(line: str) -> bool:
 
 
 def of(cfg: dict) -> Callable[[str, bool], bool]:
-    """El matcher de la configuración (``storage.hidden``)."""
-    return matcher(cfg["storage"].get("hidden") or ())
+    """El matcher de la configuración (``storage.hidden_patterns``)."""
+    return matcher(cfg["storage"].get("hidden_patterns") or ())

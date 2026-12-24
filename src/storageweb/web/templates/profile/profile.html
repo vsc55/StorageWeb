@@ -396,7 +396,7 @@
                 </div>
               </div>
               {% else %}
-              <p class="small muted">{{ _("Not linked: link it to get your notices there too.") }}</p>
+              <p class="small muted">{{ _("Not linked: link it to get your notifications there too.") }}</p>
               <div class="notify-channel-actions">
                 <button class="btn btn-small btn-primary" type="submit" form="telegram-link-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-send"></use></svg>{{ _("Link Telegram") }}</button>
               </div>
@@ -433,7 +433,7 @@
       </form>
       {% for id, endpoint in (('telegram-link-form', 'profile.telegram_connect'), ('telegram-poll-form', 'profile.telegram_poll'),
                               ('telegram-cancel-form', 'profile.telegram_cancel'), ('telegram-unlink-form', 'profile.telegram_disconnect')) %}
-      <form id="{{ id }}" method="post" action="{{ url_for(endpoint) }}" hidden{% if id == 'telegram-unlink-form' %} class="js-confirm" data-confirm="{{ _('Unlink your Telegram? Your personal notices stop going there.') }}"{% endif %}>
+      <form id="{{ id }}" method="post" action="{{ url_for(endpoint) }}" hidden{% if id == 'telegram-unlink-form' %} class="js-confirm" data-confirm="{{ _('Unlink your Telegram? Your personal notifications stop going there.') }}"{% endif %}>
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
       </form>
       {% endfor %}

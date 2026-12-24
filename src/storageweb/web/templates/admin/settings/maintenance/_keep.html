@@ -49,6 +49,6 @@
 {% macro audit_would(first=None) -%}
 {%- set rt = audit_retention -%}
 <small class="small audit-would" data-would-text data-none="{{ _('Nothing would be deleted: everything is newer.') }}"
-       data-forever="{{ _('Everything is kept.') }}" data-some="{{ _('The nightly cleanup would delete %(num)s (older than %(days)s days).', num='%(num)s', days='%(days)s') }}">
+       data-text-forever="{{ _('Everything is kept.') }}" data-some="{{ _('The nightly cleanup would delete %(num)s (older than %(days)s days).', num='%(num)s', days='%(days)s') }}">
   {%- if not rt.days %}{{ first or _("Everything is kept.") }}{% elif rt.to_delete %}{{ _("The nightly cleanup would delete %(num)s (older than %(days)s days).", num=rt.to_delete|number, days=rt.days) }}{% else %}{{ _("Nothing would be deleted: everything is newer.") }}{% endif %}</small>
 {%- endmacro %}

@@ -23,7 +23,7 @@ from . import client, presets
 
 
 PREFIX = "ldap-"
-SECURITY = ("ldaps", "starttls", "none")
+SECURITY = ("tls", "starttls", "none")
 GROUP_MODES = ("memberof", "search")
 
 ITEM = {
@@ -33,7 +33,7 @@ ITEM = {
     "enabled": False,
     # La conexión
     "server": "",                   # uno o varios (el primero que responda): nombre, nombre:puerto, ldaps://nombre
-    "security": "ldaps",            # ldaps | starttls | none
+    "security": "tls",              # tls | starttls | none
     "port": 0,                      # 0: el de serie (636 con LDAPS, 389 si no)
     "verify_cert": True,            # comprobar el certificado del servidor (LDAPS, StartTLS)
     "ca_cert": "",                  # su CA en PEM, si no es de las del sistema
@@ -119,7 +119,7 @@ ITEM_DOCS = {
     "server": Field(doc=("El servidor del directorio: su nombre (`dc1.contoso.local`), con su puerto si no es el de "
                          "serie (`dc1:3269`) o con el esquema (`ldaps://dc1`). Varios, separados por espacios: se usa "
                          "el primero que responda (los controladores de dominio)."), label=_l("Server"), page="auth"),
-    "security": Field(doc=("Cómo va cifrada la conexión: `ldaps` (TLS desde el principio, puerto 636), `starttls` "
+    "security": Field(doc=("Cómo va cifrada la conexión: `tls` (LDAPS, TLS desde el principio, puerto 636), `starttls` "
                            "(empieza sin cifrar en el 389 y pasa a TLS antes de enviar nada) o `none` (sin cifrar: las "
                            "contraseñas viajan a la vista; solo en una red de confianza)."),
                       label=_l("Security"), page="auth"),
@@ -182,7 +182,7 @@ CONFIG = AuthConfig(
         doc=("Directorios LDAP y Active Directory, cada uno un método de inicio de sesión con usuario y contraseña. Una lista de "
              "objetos: `uid` (su UUID: la crea la web al darlo de alta; en config.json o el entorno se escribe uno; el "
              "origen de sus cuentas es `ldap-<uid>`), `label`, `preset` (`ad`, `openldap`, `freeipa`, `generic`), "
-             "`enabled`, `server`, `security` (`ldaps`, `starttls`, `none`), `port`, `verify_cert`, `ca_cert`, "
+             "`enabled`, `server`, `security` (`tls`, `starttls`, `none`), `port`, `verify_cert`, `ca_cert`, "
              "`timeout`, `bind_dn` y `bind_password` (secreto: la cuenta de servicio) o `user_bind`, `base_dn`, "
              "`user_filter` (con `{username}`), `username_attribute`, `name_attribute`, `email_attribute`, "
              "`id_attribute`, `strip_domain`, `groups` (`memberof` o `search`), `group_base_dn`, `group_filter`, "

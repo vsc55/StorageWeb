@@ -8,11 +8,11 @@ from ... import changes
 from ..connection import contains, created, owner_filter, subtree, updated_sql
 
 
-def touch(conn: Connection, user_id: int, root_key: str, rel: str, fold: str, action: str, last_used_at: str) -> None:
+def touch(conn: Connection, user_id: int, root_key: str, rel: str, rel_fold: str, action: str, last_used_at: str) -> None:
     """Apunta (o pone al día) ``rel`` en los recientes de ``user_id``. ``REPLACE`` (borrar e insertar) le da un rowid
     nuevo: es el desempate de :func:`page` entre lo del mismo segundo (lo último que se tocó, primero)."""
-    conn.execute("REPLACE INTO recent (user_id, root_key, rel, fold, action, last_used_at, created_by, created_by_id) "
-                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (user_id, root_key, rel, fold, action, last_used_at, *created().values()))
+    conn.execute("REPLACE INTO recent (user_id, root_key, rel, rel_fold, action, last_used_at, created_by, created_by_id) "
+                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (user_id, root_key, rel, rel_fold, action, last_used_at, *created().values()))
     conn.commit()
     changes.bump(changes.recent_of(user_id))    # sus Recientes abiertos se ponen al día
 
@@ -40,7 +40,7 @@ def _where(user_id: int, roots, queries, actions=(), since: str | None = None, u
         args.append(until)
     queries = [q for q in dict.fromkeys(queries or ()) if q]
     if queries:
-        sql += " AND (" + " OR ".join("fold LIKE ? ESCAPE '\\'" for _ in queries) + ")"
+        sql += " AND (" + " OR ".join("rel_fold LIKE ? ESCAPE '\\'" for _ in queries) + ")"
         args += [_like(q) for q in queries]
     return sql, args
 
@@ -144,7 +144,7 @@ def moved(conn: Connection, root_key: str, rel: str, new_root_key: str, new_rel:
     for row in rows:
         moved_rel = new_rel + row["rel"][len(rel):]
         stamp, values = updated_sql()
-        conn.execute(f"""INSERT INTO recent (user_id, root_key, rel, fold, action, last_used_at, created_by, created_by_id)
+        conn.execute(f"""INSERT INTO recent (user_id, root_key, rel, rel_fold, action, last_used_at, created_by, created_by_id)
                          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                          ON CONFLICT (user_id, root_key, rel) DO UPDATE SET action = excluded.action, last_used_at = excluded.last_used_at, {stamp}
                          WHERE excluded.last_used_at > recent.last_used_at""",

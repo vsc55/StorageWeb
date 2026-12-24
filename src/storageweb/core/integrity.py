@@ -2,7 +2,7 @@
 (posible ransomware). La única puerta al repositorio ``integrity``.
 
 - **Los casos** (``integrity_events``): ``modified`` (el índice vio un archivo cambiado sin que pasara por StorageWeb:
-  ``core/finder/integrity._listed``), ``mismatch`` (la tarea *Verificar integridad* lo leyó y su huella no coincide
+  ``core/finder/integrity._listed``), ``mismatch`` (la tarea *Verificar la integridad* lo leyó y su huella no coincide
   aunque el tamaño y la fecha sí) y ``mass`` (muchos cambios fuera de StorageWeb en poco tiempo en una carpeta). Cada
   uno queda abierto hasta que un administrador dice *Es correcto* (:func:`accept`).
 - **Bloquear** (``integrity.block_enabled``): mientras un ``modified``, un ``created`` o un ``mismatch`` siga abierto, su archivo
@@ -13,7 +13,7 @@
 - **No vigilar** (``integrity.exclude``): patrones como los de *Ocultos para todos*, dentro de cada carpeta o con la
   carpeta delante (:func:`excluded`).
 
-Todo esto necesita el índice de búsqueda (``search.engine = index``): sin él no se ve nada que vigilar."""
+Todo esto necesita el índice de búsqueda (``finder.engine = index``): sin él no se ve nada que vigilar."""
 from __future__ import annotations
 
 import json
@@ -32,11 +32,11 @@ from .permissions import QUARANTINE, is_admin, permissions_for
 
 KINDS = {"mass": _l("Mass change"), "mismatch": _l("Its fingerprint does not match"),
          "modified": _l("Changed outside StorageWeb"), "created": _l("Appeared outside StorageWeb"),
-         "review": _l("Put under review by an administrator"),
+         "review": _l("Put in quarantine by an administrator"),
          "removed": _l("Disappeared outside StorageWeb")}          # de lo más grave a lo menos (repo.SEVERITY_ORDER)
 # Su nombre corto, el de las fichas de la página (diseño T1): la página ya trata de lo de fuera de StorageWeb
 SHORT = {"mass": _l("Mass change"), "mismatch": _l("Its fingerprint does not match"), "modified": _l("Modified outside"),
-         "created": _l("Appeared outside"), "review": _l("Under review"), "removed": _l("Disappeared outside")}
+         "created": _l("Appeared outside"), "review": _l("Quarantined by hand"), "removed": _l("Disappeared outside")}
 # Cuánto importa cada tipo (la columna Gravedad): bad = Grave, warn = Revisar, info = Info
 KIND_TONES = {"mass": "bad", "mismatch": "bad", "modified": "warn", "created": "warn", "review": "warn", "removed": "info"}
 # Qué significa cada tipo, en una línea (la cabecera de su grupo en la vista «Por tipo»)
@@ -44,7 +44,7 @@ MEANINGS = {"mass": _l("Many files at once: possible ransomware"),
             "mismatch": _l("Same size and date, different content"),
             "modified": _l("Another size or date, without going through StorageWeb"),
             "created": _l("A new file nobody uploaded through StorageWeb"),
-            "review": _l("An administrator put its folder under review: blocked until accepted"),
+            "review": _l("An administrator put its folder in quarantine: blocked until accepted"),
             "removed": _l("It is no longer there: someone deleted or took it out outside")}
 OUTSIDE_KINDS = ("modified", "created", "removed")          # lo cambiado fuera de StorageWeb
 ACTIVITY_DAYS = 90                                  # lo contado que se guarda (la pestaña Vigilancia)
@@ -59,7 +59,7 @@ watch_figures = repo.watch_figures          # las cifras de la pestaña Vigilanc
 open_roots = repo.open_roots
 
 
-class Blocked(Exception):
+class QuarantinedError(Exception):
     """Ese archivo (o algo de dentro) está bloqueado por Integridad hasta que un administrador lo libere."""
 
     def __init__(self, name: str):
@@ -77,7 +77,7 @@ def settings_of(cfg: dict) -> dict:
 
 def active(cfg: dict) -> bool:
     """Si hay algo que vigilar: con el índice de búsqueda (es el que lista y guarda las huellas)."""
-    return cfg["search"].get("engine") == "index"
+    return cfg["finder"].get("engine") == "index"
 
 
 def watching(cfg: dict) -> bool:
@@ -210,7 +210,7 @@ def has_restorable(conn: Connection, place: str, rel: str) -> bool:
 
 def put_in_review(conn: Connection, cfg: dict, place: str, root: dict, dir_rel: str, files: list, user,
                   ip: str | None = None) -> int:
-    """«Poner en revisión una carpeta»: cada uno de ``files`` (filas del índice: ``rel``, ``size``, ``mtime``,
+    """«Poner una carpeta en cuarentena»: cada uno de ``files`` (filas del índice: ``rel``, ``size``, ``mtime``,
     ``hash``…) que no esté excluido ni tenga ya un caso abierto pasa a un caso ``review``, bloqueado hasta que se acepte
     (como lo aparecido fuera). Para lo que se coló sin que se viera (otra copia de la carpeta, un respaldo devuelto a
     mano). Una línea en la auditoría para toda la carpeta (``integrity_review``, con cuántos). Devuelve cuántos."""
@@ -319,7 +319,7 @@ def check_mass(conn: Connection, cfg: dict, roots: dict[str, dict], changed: dic
                              "sample": [i["rel"] for i in items[:20]], "counts": dict(all_totals)}, ensure_ascii=False)
         event_id = repo.add_event(conn, "mass", place, root["key"], root.get("label") or root["address"], "",
                                   now_iso(), best_from, count=best, detail=detail)
-        audit.log(conn, "integrity_mass_change", f"{root['address']}:/", username="system",
+        audit.log(conn, "integrity_mass_changed", f"{root['address']}:/", username="system",
                   detail=f"{best} files {best_from}..{best_to}")
         out.append(event_id)
     return out
@@ -400,32 +400,32 @@ def _place(root: dict) -> str:
 def blocked(conn: Connection, cfg: dict, root: dict, rels) -> set[str]:
     """De ``rels`` de ``root``, las bloqueadas (con ``integrity.block_enabled``)."""
     rels = [r for r in rels if r]
-    if not rels or not blocking(cfg) or root["backend"].kind == "unavailable":
+    if not rels or not blocking(cfg) or root["backend"].type == "unavailable":
         return set()
     return repo.blocked_at(conn, _place(root), rels)
 
 
 def can_analyse(cfg: dict, user) -> bool:
     """Si ``user`` puede descargar lo que está en cuarentena para analizarlo: un administrador con el permiso
-    ``quarantine``, que no da serlo (se da con un rol en uno de sus grupos: el de serie *Analista de cuarentena*)."""
+    ``download_quarantined``, que no da serlo (se da con un rol en uno de sus grupos: el de serie *Analista de cuarentena*)."""
     return user is not None and is_admin(user) and QUARANTINE in permissions_for(user, cfg)
 
 
 def refuse(conn: Connection, cfg: dict, user, root: dict, rel: str, is_dir: bool = False, *, attempt: str = "",
            ip: str | None = None) -> None:
-    """:class:`Blocked` si ``rel`` (con ``is_dir``, o algo de dentro) está bloqueado: en cuarentena, para todos
+    """:class:`QuarantinedError` si ``rel`` (con ``is_dir``, o algo de dentro) está bloqueado: en cuarentena, para todos
     (también un administrador: lo libera con *Es correcto*, no lo saca a mano). Con ``attempt`` (``<qué>
     via=<vía>``; sin vía, un trabajo: ``move``), el intento queda en la auditoría (:func:`note_refused`); sin él, lo apunta quien llama
     (``guards.require_unblocked``, que antes mira si es un analista)."""
     if not rel or not blocking(cfg):
         return
-    if root["backend"].kind == "unavailable":
+    if root["backend"].type == "unavailable":
         return
     place = _place(root)
     if repo.blocked_at(conn, place, [rel]) or (is_dir and repo.blocked_under(conn, place, rel)):
         if attempt:
             note_refused(conn, f"{root['address']}:/{rel}", user["username"] if user else None, attempt, ip)
-        raise Blocked(rel.rsplit("/", 1)[-1])
+        raise QuarantinedError(rel.rsplit("/", 1)[-1])
 
 
 REFUSED_SECONDS = 600       # un mismo intento (persona, archivo, vía) se apunta como mucho una vez en este tiempo
@@ -466,7 +466,7 @@ def outside_since(conn: Connection, days: int) -> int:
 
 @alerts.source("integrity", order=30)
 def _integrity_alerts(ctx):
-    if ctx.cfg.get("search", {}).get("engine") != "index":
+    if ctx.cfg.get("finder", {}).get("engine") != "index":
         return []
     with ctx.database() as conn:
         found = repo.counts_by_kind(conn)
@@ -474,7 +474,7 @@ def _integrity_alerts(ctx):
     out = []
     if mass:
         row = mass[0]
-        out.append(alerts.alert("bad", "integrity_mass",
+        out.append(alerts.alert("bad", "integrity_mass_changed",
                                 _("Possible encryption of files (ransomware) in «%(name)s»", name=row["root_label"]),
                                 ngettext("%(num)s file changed outside StorageWeb in a few minutes.",
                                          "%(num)s files changed outside StorageWeb in a few minutes.", row["count"]),
@@ -495,10 +495,10 @@ def _integrity_alerts(ctx):
                                   "StorageWeb."),
                                 "integrity", _("Review")))
     if found.get("review"):
-        # Las carpetas que un administrador dejó en revisión (la pestaña *Por revisar* en naranja)
+        # Las carpetas que un administrador puso en cuarentena (la pestaña *Por revisar* en naranja)
         out.append(alerts.alert("info", "integrity_review",
-                                ngettext("%(num)s file under review", "%(num)s files under review", found["review"]),
-                                _("An administrator put their folder under review: they stay blocked until they are "
+                                ngettext("%(num)s file quarantined by hand", "%(num)s files quarantined by hand", found["review"]),
+                                _("An administrator put their folder in quarantine: they stay blocked until they are "
                                   "accepted."),
                                 "integrity", _("Review"), mark=True))
     return out

@@ -1,4 +1,4 @@
-"""Lo oculto para todos (``storage.hidden``: patrones como los de .gitignore, ``storageweb/patterns.py``) y lo interno
+"""Lo oculto para todos (``storage.hidden_patterns``: patrones como los de .gitignore, ``storageweb/patterns.py``) y lo interno
 (la papelera, ``.sw-trash``): se comprueba en cada entrada (web, API, unidad de red) y no sale en los listados.
 """
 from __future__ import annotations
@@ -15,7 +15,7 @@ def is_internal(rel: str) -> bool:
 
 
 def is_hidden(cfg: dict, rel: str, is_dir: bool = True) -> bool:
-    """¿Está oculta para todos (``storage.hidden``) o es de StorageWeb (la papelera)? Sin saber si es carpeta, se
+    """¿Está oculta para todos (``storage.hidden_patterns``) o es de StorageWeb (la papelera)? Sin saber si es carpeta, se
     trata como tal (lo más estricto)."""
     return bool(rel) and (is_internal(rel) or patterns.of(cfg)(rel, is_dir))
 
@@ -26,11 +26,11 @@ HIDDEN_SCAN_LIMIT = 20000
 
 
 def hidden_follows_path(cfg: dict) -> bool:
-    """Si algún patrón de ``storage.hidden`` depende de dónde está algo (``/dir/clave.txt``, ``a/b``,
+    """Si algún patrón de ``storage.hidden_patterns`` depende de dónde está algo (``/dir/clave.txt``, ``a/b``,
     ``patterns.follows_path``): lo que oculta deja de estar oculto si se mueve o se renombra la carpeta que lo
     contiene. Los de un nombre (``*.tmp``, ``Thumbs.db``, ``.git/``) ocultan en cualquier sitio."""
     # «/privado» (un solo nivel desde la raíz) nunca está dentro de una carpeta que se mueve: no obliga a mirar
-    return any(patterns.follows_path(p) and "/" in p.strip("/") for p in cfg["storage"].get("hidden") or ())
+    return any(patterns.follows_path(p) and "/" in p.strip("/") for p in cfg["storage"].get("hidden_patterns") or ())
 
 
 def hidden_inside(cfg: dict, backend, rel: str, logical: str | None = None) -> str | None:
@@ -46,7 +46,7 @@ def hidden_inside(cfg: dict, backend, rel: str, logical: str | None = None) -> s
     logical = rel if logical is None else logical
     hidden = patterns.of(cfg)
     # Lo oculto por su nombre lo sigue estando en cualquier sitio: eso no cuenta (ni lo de dentro de una carpeta así)
-    by_name = patterns.matcher([p for p in cfg["storage"].get("hidden") or () if not patterns.follows_path(p)])
+    by_name = patterns.matcher([p for p in cfg["storage"].get("hidden_patterns") or () if not patterns.follows_path(p)])
     pending, seen = [""], 0
     while pending:
         sub = pending.pop()

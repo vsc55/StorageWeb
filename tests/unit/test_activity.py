@@ -91,8 +91,8 @@ def test_sentences_put_names_apart(db_conn):
 def test_hidden_paths_are_left_out(db_conn):
     log(db_conn, "upload", "home:/.git/config")
     log(db_conn, "upload", "home:/visible.txt")
-    assert actions(db_conn, c=cfg(hidden=[".git"])) == ["upload"]
-    assert [e["name"] for e in activity.entries(db_conn, cfg(hidden=[".git"]), ANA, "all", "all")] == ["visible.txt"]
+    assert actions(db_conn, c=cfg(hidden_patterns=[".git"])) == ["upload"]
+    assert [e["name"] for e in activity.entries(db_conn, cfg(hidden_patterns=[".git"]), ANA, "all", "all")] == ["visible.txt"]
 
 
 def test_runs_join_the_same_action_in_the_same_folder(db_conn):
@@ -156,7 +156,7 @@ def test_timeline_skips_hidden_rows_without_repeating(db_conn):
     for i in range(6):
         log(db_conn, "upload", f"home:/{'AB'[i % 2]}/v{i}.txt")
         log(db_conn, "upload", f"home:/.git/h{i}")
-    c = cfg(hidden=[".git"])
+    c = cfg(hidden_patterns=[".git"])
     seen, offset = [], 0
     while offset is not None:
         groups, offset = activity.timeline(db_conn, c, ANA, "all", "all", offset=offset, limit=2)

@@ -32,7 +32,7 @@ Cada evento tiene un nivel, según su acción (columna *Nivel* de la tabla de ac
 
 - **Qué se guarda:** *Seguridad → Auditoría → Ajustes → Guardar en la auditoría desde el nivel* (`audit.min_level`). De serie, `debug`: **todo**. Subirlo a `info` deja fuera las consultas, que son la mayoría de los eventos.
 - **Qué se reenvía al SIEM:** `audit.forward_min_level` (de serie, `info`), en la misma página. La severidad del mensaje syslog sale del nivel (`debug` 7, `info` 6, `warning` 4, `error` 3, `critical` 2) y en CEF también (1, 3, 6, 8 y 10).
-- **Consultarlos:** en *Seguridad → Auditoría* cada evento lleva su nivel y se puede filtrar «desde un nivel» (por ejemplo, *Aviso y superiores*); la exportación CSV incluye la columna `level`.
+- **Consultarlos:** en *Seguridad → Auditoría* cada evento lleva su nivel y se puede filtrar «desde un nivel» (por ejemplo, *Advertencia +*); la exportación CSV incluye la columna `level`.
 
 ## Acciones
 
@@ -105,7 +105,7 @@ ecurso`) |
 | `telegram_connected` | `info` | La persona vinculó su Telegram en *Mi perfil → Notificaciones* (sus [avisos personales](../uso/cuenta.md#notificaciones) pueden llegar allí) | El nombre del chat |
 | `telegram_disconnected` | `info` | La persona desvinculó su Telegram | |
 | `alert_snoozed` | `debug` | Un administrador pospuso un aviso del Resumen (vista *Pendientes*); *target* la clave del aviso | Cuántos días (`7d`) |
-| `alert_unsnoozed` | `debug` | Un administrador volvió a enseñar un aviso que había pospuesto; *target* la clave del aviso | |
+| `alert_woken` | `debug` | Un administrador volvió a enseñar un aviso que había pospuesto; *target* la clave del aviso | |
 | `password_changed` | `info` | El usuario cambia su contraseña desde su perfil | |
 | `password_reset_by_admin` | `warning` | Un administrador pone una contraseña nueva a otra cuenta (*Cambiar contraseña* en *Personas*); se cierran sus sesiones | `sessions_closed=<n>` |
 | `password_change_failed` | `warning` | Intento de cambio de contraseña con la contraseña actual incorrecta | |
@@ -157,7 +157,7 @@ ecurso`) |
 | `vscode_policies_downloaded` | `info` | Las plantillas de directivas de la extensión descargadas (*Seguridad → VS Code*) | Cuántos ficheros lleva el .zip (`4 files`) |
 | `activity_exported` | `info` | Una persona exporta su *Mi actividad* (Mi perfil) | Formato y cuántas entradas (`csv 120`) |
 | `db_vacuum` | `info` | Base de datos compactada | Tamaño antes→después (bytes) |
-| `search_index_cleared` | `info` | Se vació el índice de búsqueda (*Sistema → Buscador*, en segundo plano) | Filas quitadas |
+| `finder_index_cleared` | `info` | Se vació el índice de búsqueda (*Sistema → Buscador*, en segundo plano) | Filas quitadas |
 | `duplicates_resolved` | `info` | «Quedarme con una» de *Buscar → Duplicados*: las otras copias de los archivos elegidos, a la papelera (en segundo plano; cada una deja además su `delete`) | `groups=<grupos> removed=<quitadas> trash=<a la papelera> errors=<fallos>` |
 | `maintenance_run` | `info` | Un administrador ejecutó ahora una tarea de mantenimiento (*Sistema → Mantenimiento*); se apunta al terminar | `task=` y lo que encontró, por ejemplo `task=trash_check checked=120 missing=0 adopted=0 leftover=0 places=3 skipped=0` (lo revisado, lo que ya no estaba, los huérfanos recuperados, los restos borrados, los sitios con papelera y los que no respondían) |
 | `maintenance_scheduled` | `info` / `debug` | El programador ejecutó una tarea de mantenimiento (usuario `system`); se apunta al terminar. `info` si cambió algo o encontró algo que revisar; `debug` si todo estaba en orden (solo se guarda con `audit.min_level` en `debug`) | `task=` y lo que encontró, como en `maintenance_run` |
@@ -213,13 +213,13 @@ ecurso`) |
 | `trash_cleaned` | `info` | La limpieza de cada hora eliminó lo que llevaba demasiado tiempo en la papelera o lo más antiguo de una papelera que pasaba de su límite (también al borrar, si así se pasa); una sola entrada, no una por elemento | `days=<n> size=<n>` |
 | `integrity_changed` | `warning` | *Integridad*: un archivo cambió, apareció o desapareció fuera de StorageWeb (si bloquea, además `integrity_blocked`) | En pares: `change=` (`modified`, `created`, `removed`), `size=` (`<antes> -> <ahora> bytes`, o el que hay) y las huellas SHA-256 enteras que se sepan, `sha256_before=` y `sha256_after=` |
 | `integrity_mismatch` | `error` | *Integridad*: al verificarlo, su contenido ya no coincide con su huella (mismo tamaño y fecha) | Las huellas SHA-256 enteras: `sha256_before=<…> sha256_after=<…>` |
-| `integrity_mass_change` | `critical` | *Integridad*: muchos archivos de una carpeta cambiados fuera de StorageWeb en poco tiempo (posible ransomware) | `<n> files <desde>..<hasta>` |
+| `integrity_mass_changed` | `critical` | *Integridad*: muchos archivos de una carpeta cambiados fuera de StorageWeb en poco tiempo (posible ransomware) | `<n> files <desde>..<hasta>` |
 | `integrity_blocked` | `warning` | *Integridad*: un archivo queda **en cuarentena** (un caso nuevo que bloquea —cambiado o aparecido fuera, no coincide con su huella— con el bloqueo encendido); va aparte del aviso de lo que pasó (`integrity_changed`/`integrity_mismatch`), y se libera con `integrity_accepted` o `integrity_restored` | El tipo de caso (`modified`, `created`, `mismatch`) |
 | `integrity_refused` | `warning` | *Integridad*: alguien intentó usar algo en cuarentena (abrir, descargar, editar, mover, copiar, borrar, compartir…) y se le negó (`423`, o la página genérica de un enlace). Un mismo intento (persona —o IP, sin sesión—, archivo y vía) se apunta como mucho una vez cada 10 minutos: un cliente que sincroniza lo reintentaría sin parar | `<qué> via=<vía>`, siempre con la vía: `download via=web`, `GET via=webdav`, `file_content via=api`, `public_download via=links`, `share via=web`; desde las tareas, solo `move`, `copy` o `delete` |
 | `integrity_accepted` | `info` | *Integridad*: un administrador dijo «Es correcto» (se libera el archivo) | El tipo de caso |
 | `integrity_restored` | `info` | *Integridad*: el archivo volvió a ser el de antes del cambio (la misma huella o, sin ella, el mismo tamaño y fecha) y su caso se cerró solo (se libera el archivo) | El tipo de caso |
 | `integrity_gone` | `info` | *Integridad*: el archivo de un caso abierto ya no está (lo borraron fuera de StorageWeb, o la carpeta entera): su caso se cierra solo. Si estaba movido y el índice lo encuentra en otro sitio, el caso se vuelve a abrir allí | El tipo de caso |
-| `integrity_review` | `info` | *Integridad*: un administrador puso una carpeta en revisión (*Poner en revisión una carpeta…*): lo que el índice tiene en ella queda bloqueado (casos *En revisión*) hasta que se acepte. Una línea por carpeta | `files=<cuántos>` |
+| `integrity_review` | `info` | *Integridad*: un administrador puso una carpeta en cuarentena (*Poner una carpeta en cuarentena…*): lo que el índice tiene en ella queda bloqueado (casos *En cuarentena a mano*) hasta que se acepte. Una línea por carpeta | `files=<cuántos>` |
 | `integrity_download` | `warning` | *Integridad*: un administrador con el permiso de cuarentena (rol *Analista de cuarentena*) descargó un archivo en cuarentena para analizarlo (además de su `download`) | `quarantine` |
 | `integrity_read_only` | `info` | *Integridad*: la carpeta de un cambio masivo puesta en solo lectura desde el aviso | El número del aviso |
 | `trash_missing` | `warning` | La comprobación diaria no encontró algo que la papelera tenía apuntado (alguien lo borró a mano): sale de ella | Su identificador en `.sw-trash/` |

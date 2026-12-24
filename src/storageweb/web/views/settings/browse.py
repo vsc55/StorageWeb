@@ -108,7 +108,7 @@ def save_person(before: dict) -> None:
         flash(_("%(name)s changed their file browser while you were editing it: your changes to it were not saved. "
                 "This is how it is now.", name=people.shown_name(user)), "error")
         return
-    stored = people.ui(user, "browse")
+    stored = people.ui_pref(user, "browse")
     if browse_core.clean_layout(raw, cfg) == browse_core.clean_layout(stored if stored is not None else {}, cfg):
         return
     layout = browse_core.save_browse_layout(conn, user, raw, cfg)

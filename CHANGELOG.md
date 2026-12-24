@@ -217,6 +217,27 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
     `/revoke`; probar una conexión, en `/test`, y probar lo escrito sin guardar, en `/test-draft`; mirar algo sin conectar
     (una contraseña, un nombre de archivo), en `/check`.
   - **Extensión de VS Code** 0.8.12: solo textos; no hace falta cambiarla.
+- **La papelera, el buscador, las ubicaciones, las tareas y los avisos se llaman igual en todas partes** (migración
+  `011_trash_finder_locations_and_tasks.sql`, que se aplica sola y conserva los datos; una copia de seguridad de antes se
+  restaura igual). El buscador de archivos es *finder* en los ajustes, las tareas y el código; *search* es el buscador de
+  Ctrl+K y la acción de buscar. En los textos, un **aviso** es lo que enseña el Resumen, una **notificación** es lo que se
+  envía y una **advertencia** es un nivel de la auditoría; una tarea tiene **ejecuciones** y una **vuelta** es un recorrido
+  completo; un archivo se pone **en cuarentena** (antes también «en revisión»). Cambia para quien lo use desde fuera (el
+  nombre viejo no se lee en `config.json` ni en las variables; `check-config` avisa):
+  - **Ajustes**: los de `search.*` son `finder.*`; `storage.hidden` y `storage.show_hidden` son `storage.hidden_patterns` y
+    `storage.show_dotfiles`; `trash.replaced_folders`, `trash.keep_replaced_folders`; y los permisos `trash` y `quarantine`,
+    `view_trash` y `download_quarantined`.
+  - **Ubicaciones** de `storage.locations`: la opción `search` es `search_mode`; en SMB, `server` es `host`; y en Azure,
+    `endpoint` es `endpoint_url`. La clase `azure` de una credencial guardada es `storage_key`, y la seguridad `ldaps` de un
+    LDAP, `tls`.
+  - **Tareas** de `maintenance.schedule` y `schedule_at`, de su API y de las métricas: `search_index` → `finder_index` y
+    `monitoring` → `monitoring_measure`.
+  - **Notificaciones** (`notifications.events`): `integrity_mass` es `integrity_mass_changed`. Las claves de los avisos dicen
+    primero qué pasa y luego, tras «:», a cuál (`location_space:<uid>`).
+  - **Auditoría**: `integrity_mass_change`, `search_index_cleared` y `alert_unsnoozed` son `integrity_mass_changed`,
+    `finder_index_cleared` y `alert_woken`.
+  - **API**: al restaurar de la papelera, qué hacer si ya hay algo con ese nombre es `on_conflict` (antes `mode`).
+  - **Extensión de VS Code** 0.8.13: solo un texto; no hace falta cambiarla.
 
 ### Añadido
 

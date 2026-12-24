@@ -3,15 +3,15 @@
 {% block title %}{{ _("Restore") }} · {{ app_name }}{% endblock %}
 {% block content %}
 {# Restaurar algo donde ya hay otra cosa con su nombre (trash.restore, 409): conservar los dos o reemplazar #}
-<div class="page search-page">
+<div class="page">
   <div class="page-head"><h1>{{ _("Restore «%(name)s»", name=name) }}</h1></div>
   <div class="card stack">
     <p>{{ _("There is already an item called «%(name)s» in %(where)s. What do you want to do?", name=name, where=where) }}</p>
     <div class="form-actions">
-      {{ post_button(url_for('trash.restore', uid=item.uid), _("Keep both"), btn='btn btn-primary', next=next, hidden={'mode': 'keep', 'path': sub},
+      {{ post_button(url_for('trash.restore', uid=item.uid), _("Keep both"), btn='btn btn-primary', next=next, hidden={'on_conflict': 'keep', 'path': sub},
                      title=_("The restored one gets another name"), icon='copy') }}
       {% if can_replace %}
-      {{ post_button(url_for('trash.restore', uid=item.uid), _("Replace"), btn='btn btn-danger', next=next, hidden={'mode': 'replace', 'path': sub},
+      {{ post_button(url_for('trash.restore', uid=item.uid), _("Replace"), btn='btn btn-danger', next=next, hidden={'on_conflict': 'replace', 'path': sub},
                      title=_("The current one goes to the trash"), icon='sync') }}
       {% endif %}
       <a class="btn" href="{{ next or url_for('trash.index') }}">{{ _("Cancel") }}</a>

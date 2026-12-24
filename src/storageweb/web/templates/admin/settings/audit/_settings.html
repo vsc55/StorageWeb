@@ -19,7 +19,7 @@
       <span class="audit-meter-bar" aria-hidden="true"><span data-percent="{{ ((rt.total - rt.to_delete) * 100 / (rt.total or 1))|round|int }}"></span></span>
       <span class="muted small">{{ ngettext("%(num)s entry", "%(num)s entries", rt.total) }}{% if rt.oldest %} · {{ _("the oldest, from %(date)s", date=rt.oldest|date) }}{% endif %}</span>
       <span class="small audit-would" data-would-text data-none="{{ _('Nothing would be deleted: everything is newer.') }}"
-            data-forever="{{ _('Everything is kept.') }}" data-some="{{ _('The nightly cleanup would delete %(num)s (older than %(days)s days).', num='%(num)s', days='%(days)s') }}">
+            data-text-forever="{{ _('Everything is kept.') }}" data-some="{{ _('The nightly cleanup would delete %(num)s (older than %(days)s days).', num='%(num)s', days='%(days)s') }}">
         {%- if not rt.days %}{{ _("Everything is kept.") }}{% elif rt.to_delete %}{{ _("The nightly cleanup would delete %(num)s (older than %(days)s days).", num=rt.to_delete|number, days=rt.days) }}{% else %}{{ _("Nothing would be deleted: everything is newer.") }}{% endif %}</span>
     </div>
     <div class="audit-clean">

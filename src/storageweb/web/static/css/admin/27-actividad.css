@@ -28,9 +28,9 @@
 /* Cada entrada: el icono redondo del color de su tipo y la frase, que abre el detalle */
 .act-icon { flex: none; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center;
   justify-content: center; background: var(--primary-soft); color: var(--primary-ink); }
-.act-icon.is-del { background: var(--err-bg); color: var(--danger); }
+.act-icon.is-delete { background: var(--err-bg); color: var(--danger); }
 .act-icon.is-link { background: var(--ok-bg); color: var(--ok-fg); }
-.act-icon.is-acct { background: var(--surface-head); color: var(--muted); }
+.act-icon.is-account { background: var(--surface-head); color: var(--muted); }
 .act-icon.is-warn { background: color-mix(in srgb, var(--warn-bar) 18%, var(--surface)); color: var(--fg); }
 .act-icon.is-admin { background: color-mix(in srgb, var(--primary) 14%, var(--surface)); color: var(--primary-ink); }
 .act-what { display: inline-flex; align-items: center; gap: 10px; }

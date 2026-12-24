@@ -117,6 +117,6 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
             detail = f"{entry['note']}. {detail}".strip()
         if entry.get("until"):
             detail += " " + _("Back around %(time)s.", time=format_datetime(entry["until"]))
-        out.append(alerts.alert("info", f"location_mode_{loc['uid']}", title, detail.strip(), "locations",
+        out.append(alerts.alert("info", f"location_mode:{loc['uid']}", title, detail.strip(), "locations",
                                 _("Open the location"), f"loc-{loc['uid']}", mark=True))
     return out

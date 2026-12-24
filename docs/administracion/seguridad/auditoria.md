@@ -24,7 +24,7 @@ Qué acciones hay, con su nivel y lo que lleva cada una en el detalle: [Registro
       filtran por ese nombre tal cual, como escribir uno y pulsar Intro.
     - **Periodo**: 24 horas, 7 días, 30 días o todo; **Fechas…**, de un día a otro (los dos incluidos; uno vacío, sin
       ese límite).
-    - **Nivel**, desde: todos, *Información +*, *Aviso +*, *Error +* o solo *Crítico*.
+    - **Nivel**, desde: todos, *Información +*, *Advertencia +*, *Error +* o solo *Crítico*.
     - **Qué**: los temas (entrar, archivos, compartir, seguridad, administración), un desplegable con casillas y lo que
       reúne cada uno; varios a la vez, se aplica al cerrarlo.
     - **IP o red**: una dirección (`203.0.113.7`) o una red (`203.0.113.0/24`, también IPv6).
@@ -40,7 +40,7 @@ Qué acciones hay, con su nivel y lo que lleva cada una en el detalle: [Registro
   cada suceso en una frase y en una línea («Intento fallido como admin», «Bloqueó la IP 203.0.113.9»; la
   acción y la IP, al pasar el ratón y al abrirla; también en sus columnas *Acción* e *IP*, ocultas de serie: se
   enseñan con *Columnas*), el detalle `clave=valor` en etiquetas, en una línea (si no cabe, ⌄ lo despliega con
-  formato solo en esa fila, un campo por línea) y, desde *Aviso*, una raya del color del nivel a la izquierda.
+  formato solo en esa fila, un campo por línea) y, desde *Advertencia*, una raya del color del nivel a la izquierda.
   *Cuándo*, *Nivel*, *Quién* y *Qué ha pasado* miden lo que su texto más largo (lo que pasa, como mucho el 45 % de la
   tabla: lo demás con puntos suspensivos) y *Detalle* se queda con el resto. El borde de cada cabecera **se arrastra**
   para ensanchar o estrechar esa columna (lo que gana o pierde sale de *Detalle*); doble clic en él, el ancho justo para

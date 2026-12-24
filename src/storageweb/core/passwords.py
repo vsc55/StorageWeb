@@ -165,7 +165,7 @@ def _list_enabled(cfg: dict) -> bool:
 
 # De serie, nunca: sale a internet y cambia la lista de serie por la descargada (eso lo decide un administrador)
 @maintenance.task("password_list", minutes=0, needs=_list_enabled, page="passwords",
-                  setting="security.password_list_urls", order=17, icon="key", topic="access", details="passwords",
+                  setting="security.password_list_urls", order=17, icon="key", topic="access", details_page="passwords",
                   audit_links={"count": "password_list_updated"},
                   label=_l("Common passwords list"),
                   hint=_l("Downloads the list of common passwords again from its addresses (it goes to the internet)."))

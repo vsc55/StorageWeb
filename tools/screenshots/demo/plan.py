@@ -51,7 +51,7 @@ def plan(uids: dict) -> list[dict]:
          "as": "ana.garcia", "wait": 900},
         {"file": "uso/editor.webp", "path": "/edit/home/Plan%20de%20proyecto.md", "as": "ana.garcia"},
         {"file": "uso/papelera.webp", "path": "/trash?view=list", "as": "ana.garcia",
-         "js": "document.querySelector('.trash-row[data-dir=\"1\"] .trash-toggle')?.click()", "wait": 900},
+         "js": "document.querySelector('.trash-toggle[data-rows]')?.click()", "wait": 900},
         {"file": "uso/papelera-explorador.webp", "path": "/trash?view=explorer", "as": "ana.garcia",
          "js": "document.querySelector('#trash-pick tr[data-dir=\"0\"]')?.click()", "wait": 900},
         {"file": "uso/perfil.webp", "path": "/profile/security", "as": "ana.garcia"},

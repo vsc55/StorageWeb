@@ -271,7 +271,7 @@ def test_details_say_who_uploaded_edited_or_created(shares_app, tmp_path):
 
 
 def test_each_person_chooses_the_columns_their_order_width_and_the_details_panel(shares_app, tmp_path):
-    """Las columnas del explorador y el panel de detalles se guardan en la cuenta (users.ui): cuáles, en qué orden
+    """Las columnas del explorador y el panel de detalles se guardan en la cuenta (users.ui_prefs): cuáles, en qué orden
     y su ancho; lo que no vale se descarta; ordenar por una columna nueva (aquí, las descargas) es en el servidor,
     con las carpetas primero y lo que no tiene ese dato al final; «Volver a las columnas de serie»."""
     for name in ("a.txt", "b.txt", "c.txt"):

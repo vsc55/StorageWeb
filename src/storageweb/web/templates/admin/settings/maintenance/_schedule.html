@@ -6,12 +6,12 @@
 {% from "admin/settings/_macros.html" import lock with context %}
 {% from "admin/settings/maintenance/_views.html" import figures, details_link with context %}
 
-{% macro ticon(t) -%}
+{% macro task_icon(t) -%}
 <span class="mt-schedule-icon{% if not t.configurable or not t.available %} is-off{% endif %}" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ t.icon }}"></use></svg></span>
 {%- endmacro %}
 
 {% macro name(t, hint=False) -%}
-<span class="mt-schedule-name">{{ ticon(t) }}{% if t.modified %}<span class="mt-schedule-mod" title="{{ _('Changed: not as by default') }}"></span>{% endif %}
+<span class="mt-schedule-name">{{ task_icon(t) }}{% if t.modified %}<span class="mt-schedule-mod" title="{{ _('Changed: not as by default') }}"></span>{% endif %}
   <span class="mt-schedule-text"><strong>{{ t.label }}</strong>{% if hint %}<span class="muted small">{{ t.hint }}</span>{% endif %}</span></span>
 {%- endmacro %}
 
@@ -115,7 +115,7 @@
 {%- endmacro %}
 
 {# B · Por tema #}
-{% macro view_groups(groups) -%}
+{% macro schedule_groups(groups) -%}
 {% for key, label, list in groups %}
 <section class="mt-schedule-group">
   <h4>{{ label }} <span class="muted small">· {{ ngettext("%(num)s task", "%(num)s tasks", list|length) }}</span>
@@ -129,18 +129,18 @@
 {% endfor %}
 {%- endmacro %}
 
-{# H · Paneles: la lista y la elegida (?stask=) #}
-{% macro view_panels(tasks, chosen) -%}
+{# H · Paneles: la lista y la elegida (?schedule_task=) #}
+{% macro schedule_panels(tasks, chosen) -%}
 <div class="mt-schedule-panels">
   <nav class="mt-schedule-plist" aria-label="{{ _('Tasks') }}">{% for t in tasks %}
     <a class="mt-schedule-pitem{% if chosen and t.name == chosen.name %} is-selected{% endif %}" data-no-soft
-       href="{{ url_for('settings.page', page_key='maintenance', sview='panels', stask=t.name) }}#f-maintenance-schedule">
-      {{ ticon(t) }}<span class="mt-schedule-pname">{{ t.label }}</span>{% if t.modified %}<span class="mt-schedule-mod"></span>{% endif %}
+       href="{{ url_for('settings.page', page_key='maintenance', sview='panels', schedule_task=t.name) }}#f-maintenance-schedule">
+      {{ task_icon(t) }}<span class="mt-schedule-pname">{{ t.label }}</span>{% if t.modified %}<span class="mt-schedule-mod"></span>{% endif %}
       <span class="small muted">{{ t.interval_text|replace(_("Every") ~ " ", "") if t.configurable else _("elsewhere") }}</span></a>{% endfor %}
   </nav>
   {% if chosen %}{% set t = chosen %}
   <div class="mt-schedule-pdetail" id="f-schedule-{{ t.name }}">
-    <div class="mt-schedule-phead">{{ ticon(t) }}<div><strong>{{ t.label }}</strong><div class="muted small">{{ t.hint }}</div></div></div>
+    <div class="mt-schedule-phead">{{ task_icon(t) }}<div><strong>{{ t.label }}</strong><div class="muted small">{{ t.hint }}</div></div></div>
     {# Ayer, hoy y mañana: las hechas (puntos del color de cómo fueron), ahora y las que tocan (huecos);
        maintenance.js las coloca (data-left, la CSP no deja style=) #}
     {% set tl = t.timeline %}

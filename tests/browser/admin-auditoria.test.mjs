@@ -106,7 +106,7 @@ test("auditoría: los filtros se aplican solos (buscar con una pausa, «Qué» a
   // Sin moverse: lo que filtra cambia solo el registro (data-soft-parts), la página sigue donde estaba
   await page.evaluate("window.scrollTo(0, 120)");
   const y = await page.evaluate("Math.round(window.scrollY)");
-  await page.evaluate("[...document.querySelectorAll('#audit-log nav.segmented a')].find((a) => a.textContent.trim() === 'Aviso +').click()");
+  await page.evaluate("[...document.querySelectorAll('#audit-log nav.segmented a')].find((a) => a.textContent.trim() === 'Advertencia +').click()");
   await page.waitFor("new URLSearchParams(location.search).get('min_level') === 'warning'");
   assert.ok(Math.abs(await page.evaluate("Math.round(window.scrollY)") - y) <= 2, "la página no se mueve al filtrar");
   await page.evaluate("sessionStorage.removeItem('sw-audit-focus')");
@@ -155,7 +155,7 @@ test("auditoría: el Resumen se trae al abrir su pestaña y el formato del SIEM 
   await page.evaluate("[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.dataset.label === 'Resumen').click()");
   await page.waitFor("!!document.querySelector('#audit-summary .audit-grid') && !document.querySelector('[data-tab-load]')");
   assert.equal(await page.evaluate("window.__same"), true, "sin recargar la página");
-  // Ajustes → Niveles: subir «Se guarda» a Aviso tacha Información en «Lo ve cada persona» y en el «Desde» del SIEM
+  // Ajustes → Niveles: subir «Se guarda» a Advertencia tacha Información en «Lo ve cada persona» y en el «Desde» del SIEM
   await page.evaluate("[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.dataset.label === 'Ajustes').click()");
   const stored = await page.evaluate("document.querySelector('input[name=audit_min_level]:checked').value");
   await page.evaluate("document.querySelector('input[name=audit_min_level][value=warning]').click()");

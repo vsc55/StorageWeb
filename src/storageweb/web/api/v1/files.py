@@ -39,7 +39,7 @@ def files(address, path):
     if sort not in FILE_SORTS:
         abort(400, description=_("«sort» must be one of: %(keys)s.", keys=", ".join(FILE_SORTS)))
     try:
-        children = storage.list_directory(r, rel, settings()["storage"]["show_hidden"], FILE_SORTS[sort],
+        children = storage.list_directory(r, rel, settings()["storage"]["show_dotfiles"], FILE_SORTS[sort],
                                           request.args.get("order") == "desc", hidden=patterns.of(settings()))
     except PermissionError:
         abort(403, description=_("The service is not allowed to read this folder."))

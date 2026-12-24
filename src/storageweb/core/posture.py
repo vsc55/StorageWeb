@@ -255,7 +255,7 @@ def _backups(ctx: Context) -> dict:
                       _("There are no automatic backups: a broken disk or a mistake has no way back."),
                       "backups")
     last = str(ctx.maint_state.get("backup") or "")
-    offsite = (ctx.maint_state.get("offsite") or {}) if maint.get("offsite_location") else None
+    offsite = (ctx.maint_state.get("backup_offsite") or {}) if maint.get("offsite_location") else None
     if offsite is not None and offsite and not offsite.get("ok"):
         return result("backups", "bad", _("Backups"),
                       _("The last copy outside the server failed: %(error)s", error=offsite.get("error") or "?"),

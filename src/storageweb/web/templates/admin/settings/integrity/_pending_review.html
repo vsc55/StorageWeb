@@ -7,7 +7,7 @@
      dentro de otro no vale); el formulario solo envuelve el desplegable «En: …» #}
   <div class="integrity-filters">
     <span class="segmented" role="group" aria-label="{{ _('Show') }}">
-      {% for key, label in [('open', _("Pending review") ~ ' · ' ~ ig.counts.open), ('accepted', _("Accepted")), ('', _("All"))] %}
+      {% for key, label in [('open', _("Pending review") ~ ' · ' ~ ig.counts.open), ('closed', _("Closed cases")), ('', _("All"))] %}
       <a class="segment{% if f.state == key %} is-active{% endif %}" href="{{ ig.link(state=key or 'all') }}">{{ label }}</a>{% endfor %}</span>
     <form class="inline" method="get" action="{{ url_for('settings.page', page_key='integrity') }}">
       <input type="hidden" name="state" value="{{ f.state or 'all' }}">
@@ -18,15 +18,15 @@
       <noscript><button class="btn btn-small" type="submit">{{ _("Apply") }}</button></noscript>
     </form>
     <span class="finder-chips-spacer"></span>
-    {# Carpeta ▾ (diseño O4): poner en revisión o liberar una carpeta cualquiera (también una sin casos); en la vista
+    {# Carpeta ▾ (diseño O4): poner en cuarentena o liberar una carpeta cualquiera (también una sin casos); en la vista
        Carpetas, la elegida tiene además los suyos en su cabecera #}
     {% if ig.active and ig.places %}
     <details class="popover integrity-folder-menu">
       <summary class="btn btn-small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Folder") }}<svg class="icon icon-xs" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary>
       <div class="popover-body integrity-folder-menu-body">
-        {{ folder_action(ig.places, url_for('settings.integrity_review'), 'eye', _("Put a folder under review…"),
-                         _("What got in without being seen: blocked until accepted"), _("Put under review"),
-                         _('Everything in that folder will be blocked (Under review) until you accept it. Go ahead?')) }}
+        {{ folder_action(ig.places, url_for('settings.integrity_review'), 'eye', _("Put a folder in quarantine…"),
+                         _("What got in without being seen: blocked until accepted"), _("Put in quarantine"),
+                         _('Everything in that folder will be in quarantine (blocked) until you accept it. Go ahead?')) }}
         {{ folder_action(ig.places, url_for('settings.integrity_release'), 'check', _("Release a folder…"),
                          _("«It is correct» for everything inside it"), _("Release"),
                          _('Every pending case of that folder and of everything inside it will be accepted (released). Go ahead?')) }}
@@ -140,7 +140,7 @@
           {% set release_confirm = _('Every pending case of that folder and of everything inside it will be accepted (released). Go ahead?') %}
           {{ folder_button(url_for('settings.integrity_release'), fo.place, fo.path, _("Accept this folder (%(num)s)", num=fo.total_text), 'check', release_confirm, primary=True) }}
           {% if fo.parent %}{{ folder_button(url_for('settings.integrity_release'), fo.place, fo.parent.path, _("…and the one above, %(name)s (%(num)s)", name=fo.parent.name, num=fo.parent.total_text), 'check', release_confirm) }}{% endif %}
-          {{ folder_button(url_for('settings.integrity_review'), fo.place, fo.path, _("Put under review"), 'eye', _('Everything in that folder will be blocked (Under review) until you accept it. Go ahead?')) }}
+          {{ folder_button(url_for('settings.integrity_review'), fo.place, fo.path, _("Put in quarantine"), 'eye', _('Everything in that folder will be in quarantine (blocked) until you accept it. Go ahead?')) }}
         </span>
         {% endif %}
       </div>

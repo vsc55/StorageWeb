@@ -4,7 +4,7 @@
   un archivo desde la web; no lo de la unidad de red ni lo hecho con un token (la sincronización de VS Code lo
   llenaría), ni las descargas en ZIP ni lo descargado de la papelera.
 - **Qué se enseña** (:func:`page`): por páginas y con buscador, solo lo de carpetas de StorageWeb que la persona puede
-  abrir ahora y no oculto (``storage.hidden``). Lo que está en la papelera sale en gris con *Restaurar*; lo eliminado
+  abrir ahora y no oculto (``storage.hidden_patterns``). Lo que está en la papelera sale en gris con *Restaurar*; lo eliminado
   para siempre ya no (``core/trash/recent.py``).
 - **Al día**: renombrar o mover lo arrastra (:func:`moved`), eliminar para siempre lo quita (:func:`deleted`); como
   los favoritos, en la carpeta personal solo las filas de su dueño.

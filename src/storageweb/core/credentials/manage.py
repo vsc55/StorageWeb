@@ -15,7 +15,7 @@ from ...i18n import _
 from ...settings import credentials as kinds
 from ...settings.errors import UserError
 from .. import named
-from .uses import find, fits, places, uses
+from .uses import find, fits, all_uses, uses
 
 
 class CredentialError(UserError):
@@ -144,8 +144,8 @@ def _blank_fields(loc: dict) -> None:
         loc[name] = False if isinstance(loc.get(name), bool) else ""
 
 
-def _place(cfg: dict, kind: str, uid: str) -> dict:
-    found = next((p for p in places(cfg) if p["kind"] == kind and p["uid"] == uid), None)
+def _use(cfg: dict, kind: str, uid: str) -> dict:
+    found = next((p for p in all_uses(cfg) if p["kind"] == kind and p["uid"] == uid), None)
     if found is None:
         raise CredentialError(_("That place no longer exists."))
     if found["origin"] != "web":
@@ -157,14 +157,14 @@ def link(cfg: dict, kind: str, uid: str, cred_uid: str) -> dict:
     """El sitio ``kind``/``uid`` (una ubicación, un directorio LDAP, el correo SMTP) pasa a entrar con la credencial
     ``cred_uid``: lo escrito en él se borra. Devuelve lo que hay que guardar (``save_partial``)."""
     cred = find(cfg, cred_uid)
-    place = _place(cfg, kind, uid)
+    use = _use(cfg, kind, uid)
     if cred is None:
         raise CredentialError(_("The credential %(uid)s does not exist.", uid=cred_uid))
-    if cred["kind"] not in place["accepts"]:
-        raise CredentialError(_("«%(name)s» cannot use this type of credential.", name=place["label"]))
-    if not fits(place, cred):
+    if cred["kind"] not in use["accepts"]:
+        raise CredentialError(_("«%(name)s» cannot use this type of credential.", name=use["label"]))
+    if not fits(use, cred):
         raise CredentialError(_("«%(name)s» is another application: its client ID is not the one of the credential.",
-                                name=place["label"]))
+                                name=use["label"]))
     if kind == "location":
         locs = _locations(cfg)
         loc = next(x for x in locs if x["uid"] == uid)
@@ -195,19 +195,19 @@ def link(cfg: dict, kind: str, uid: str, cred_uid: str) -> dict:
 def from_use(cfg: dict, kind: str, uid: str, by: str, label: str = "") -> tuple[dict, dict]:
     """*Guardarla como credencial*: una nueva con lo escrito en el sitio ``kind``/``uid``, que pasa a usarla.
     Devuelve (lo que hay que guardar, la nueva)."""
-    place = _place(cfg, kind, uid)
-    if place["credential"]:
+    use = _use(cfg, kind, uid)
+    if use["credential"]:
         raise CredentialError(_("It already uses a saved credential."))
-    for key in place["accepts"]:
+    for key in use["accepts"]:
         spec = kinds.kind(key)
-        values = {n: str(place["values"].get(n) or "") for n in spec.names}
+        values = {n: str(use["values"].get(n) or "") for n in spec.names}
         if all(values[f.name] for f in spec.fields if f.required) and \
                 (not spec.any_of or any(values[n] for n in spec.any_of)):
             break
     else:
         raise CredentialError(_("It has no user and secret written to save."))
     others = [c.get("label") or "" for c in (cfg.get("security") or {}).get("credentials") or []]
-    name = label.strip() or _("Credential of %(name)s", name=place["label"])
+    name = label.strip() or _("Credential of %(name)s", name=use["label"])
     if name.lower() in {o.lower() for o in others}:
         name = named.copy_label(name, others)
     cred = {**kinds.blank(key), **values, "label": name, "uid": str(uuid.uuid4()), "changed_at": now_iso(),
@@ -218,7 +218,7 @@ def from_use(cfg: dict, kind: str, uid: str, by: str, label: str = "") -> tuple[
     return {**partial, "security": {"credentials": new_items}}, cred
 
 
-def place_secret(cfg: dict, cred_uid: str, fields: dict, *, secret_key: str, expires_key: str, client_key: str,
+def put_secret(cfg: dict, cred_uid: str, fields: dict, *, secret_key: str, expires_key: str, client_key: str,
                  link_key: str, by: str) -> tuple[dict, dict]:
     """Dónde va un secreto que acaba de crear Entra ID (renovar, reparar, registrar) para un sitio que puede usar una
     credencial de aplicación (``cred_uid``, la que elige ahora): ``fields`` son los campos del sitio que se iban a

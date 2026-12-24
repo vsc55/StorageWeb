@@ -64,12 +64,12 @@ def unavailable() -> str | None:
 
 def servers(section: dict) -> list[tuple[str, int, bool]]:
     """Los servidores de ``section["server"]`` (uno o varios, separados por espacios o comas; el primero que responda):
-    ``(nombre, puerto, ldaps)``. Cada uno puede ser ``nombre``, ``nombre:puerto`` o ``ldap(s)://nombre[:puerto]``."""
+    ``(nombre, puerto, con TLS)``. Cada uno puede ser ``nombre``, ``nombre:puerto`` o ``ldap(s)://nombre[:puerto]``."""
     out = []
     for raw in re.split(r"[\s,;]+", str(section.get("server") or "").strip()):
         if not raw:
             continue
-        use_ssl = section.get("security") == "ldaps"
+        use_ssl = section.get("security") == "tls"
         found = re.match(r"^(ldaps?)://", raw, re.IGNORECASE)
         if found:
             use_ssl = found.group(1).lower() == "ldaps"
@@ -96,7 +96,7 @@ def connection(section: dict, bind_name: str | None, password: str | None):
     anónima). Solo lectura, sin seguir referencias (no lleva la contraseña a otro servidor)."""
     import ldap3  # noqa: PLC0415
     timeout = int(section.get("timeout") or 10)
-    tls = _tls(section) if section.get("security") in ("ldaps", "starttls") else None
+    tls = _tls(section) if section.get("security") in ("tls", "starttls") else None
     found = [ldap3.Server(host, port=port, use_ssl=use_ssl, tls=tls, get_info=ldap3.NONE, connect_timeout=timeout)
              for host, port, use_ssl in servers(section)]
     if not found:

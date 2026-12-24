@@ -66,7 +66,7 @@ def get(conn: Connection, event_id: int):
 
 def page(conn: Connection, *, state: str = "open", kind: str = "", root_key: str = "", limit: int = 50,
          offset: int = 0) -> list:
-    """Los casos, lo más grave primero y, de cada tipo, lo más reciente (``state``: open, accepted o vacío = todos)."""
+    """Los casos, lo más grave primero y, de cada tipo, lo más reciente (``state``: open, closed o vacío = todos)."""
     conds, args = [], []
     if state:
         conds.append("state = ?")
@@ -152,7 +152,7 @@ def close(conn: Connection, event_ids: list[int], at: str, by: str | None) -> in
         return 0
     marks = ", ".join("?" for _ in event_ids)
     who = users.id_of(conn, by)
-    cur = conn.execute(f"UPDATE integrity_events SET state = 'accepted', closed_at = ?, closed_by = ?, closed_by_id = ?, "
+    cur = conn.execute(f"UPDATE integrity_events SET state = 'closed', closed_reason = 'accepted', closed_at = ?, closed_by = ?, closed_by_id = ?, "
                        f"updated_at = ?, updated_by = ?, updated_by_id = ? WHERE state = 'open' AND id IN ({marks})",
                        (at, by, who, now_iso(), by, who, *event_ids))
     if cur.rowcount:
@@ -202,7 +202,7 @@ def blocked_under(conn: Connection, place: str, rel: str) -> bool:
                         (place, *BLOCKING, rel, like)).fetchone() is not None
 
 
-GONE = "gone"       # ``detail`` de un caso cerrado porque su archivo ya no estaba (:func:`close_gone`)
+GONE = "gone"       # ``closed_reason`` de un caso cerrado porque su archivo ya no estaba (:func:`close_gone`)
 
 
 def moved(conn: Connection, place: str, rel: str, new_rel: str) -> None:
@@ -212,11 +212,11 @@ def moved(conn: Connection, place: str, rel: str, new_rel: str) -> None:
     cond, args = subtree("rel", rel)
     stamp, values = updated_sql()
     conn.execute(f"UPDATE integrity_events SET rel = ? || substr(rel, ?), {stamp}, "  # noqa: S608
-                 f"state = CASE WHEN detail = '{GONE}' THEN 'open' ELSE state END, "
-                 f"closed_at = CASE WHEN detail = '{GONE}' THEN NULL ELSE closed_at END, "
-                 f"closed_by = CASE WHEN detail = '{GONE}' THEN NULL ELSE closed_by END, "
-                 f"closed_by_id = CASE WHEN detail = '{GONE}' THEN NULL ELSE closed_by_id END, "
-                 f"detail = CASE WHEN detail = '{GONE}' THEN '' ELSE detail END "
+                 f"state = CASE WHEN closed_reason = '{GONE}' THEN 'open' ELSE state END, "
+                 f"closed_at = CASE WHEN closed_reason = '{GONE}' THEN NULL ELSE closed_at END, "
+                 f"closed_by = CASE WHEN closed_reason = '{GONE}' THEN NULL ELSE closed_by END, "
+                 f"closed_by_id = CASE WHEN closed_reason = '{GONE}' THEN NULL ELSE closed_by_id END, "
+                 f"closed_reason = CASE WHEN closed_reason = '{GONE}' THEN NULL ELSE closed_reason END "
                  f"WHERE place = ? AND {cond}", (new_rel, len(rel) + 1, *values, place, *args))
     changes.bump(changes.INTEGRITY)
 
@@ -243,7 +243,7 @@ def watch_figures(conn: Connection, week: str, month: str) -> dict:
         f"FROM integrity_events WHERE state = 'open' AND kind IN ({kinds})").fetchone()
     by_hand, alone = conn.execute(
         "SELECT SUM(closed_by != 'system'), SUM(closed_by = 'system') FROM integrity_events "
-        "WHERE state = 'accepted' AND closed_at >= ? AND kind != 'mass'", (week,)).fetchone()
+        "WHERE state = 'closed' AND closed_at >= ? AND kind != 'mass'", (week,)).fetchone()
     masses = conn.execute("SELECT COUNT(*), MAX(seen_at) FROM integrity_events WHERE kind = 'mass' AND seen_at >= ?",
                           (month,)).fetchone()
     last = conn.execute("SELECT root_label FROM integrity_events WHERE kind = 'mass' AND seen_at >= ? ORDER BY seen_at DESC "
@@ -261,13 +261,13 @@ def open_files(conn: Connection) -> list:
 
 
 def close_gone(conn: Connection, event_ids: list[int], at: str) -> int:
-    """Esos casos, cerrados porque su archivo ya no está (``detail`` :data:`GONE`, por el sistema)."""
+    """Esos casos, cerrados porque su archivo ya no está (``closed_reason`` :data:`GONE`, por el sistema)."""
     if not event_ids:
         return 0
     marks = ", ".join("?" for _ in event_ids)
     stamp, values = updated_sql()
-    closed = conn.execute(f"UPDATE integrity_events SET state = 'accepted', closed_at = ?, closed_by = 'system', "  # noqa: S608
-                          f"detail = '{GONE}', {stamp} WHERE state = 'open' AND id IN ({marks})",
+    closed = conn.execute(f"UPDATE integrity_events SET state = 'closed', closed_at = ?, closed_by = 'system', "  # noqa: S608
+                          f"closed_reason = '{GONE}', {stamp} WHERE state = 'open' AND id IN ({marks})",
                           (at, *values, *event_ids)).rowcount
     if closed:
         changes.bump(changes.INTEGRITY)

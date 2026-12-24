@@ -155,7 +155,7 @@ def _progress(rows) -> list[dict]:
     return out
 
 
-def pending(conn: Connection, user_id: int) -> list[dict]:
+def list_for_user(conn: Connection, user_id: int) -> list[dict]:
     """Las subidas a medias de una persona, la más reciente primero, con cuánto llevan (el Inicio: *Subidas a
     medias*; :func:`_progress`)."""
     return sorted(_progress(repo.list_for_user(conn, user_id)), key=lambda u: u["updated_at"] or "", reverse=True)

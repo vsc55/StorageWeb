@@ -67,7 +67,7 @@ class FavoriteError(UserError):
 
 def for_admin(conn: Connection, user, cfg: dict, rows: list | None = None) -> list[dict]:
     """TODOS los favoritos del usuario para la administración, también los que ya no ve: ``state`` es ``ok``,
-    ``no_access`` (la carpeta de StorageWeb ya no es suya) u ``hidden`` (lo oculta ``storage.hidden``). ``address`` es la
+    ``no_access`` (la carpeta de StorageWeb ya no es suya) u ``hidden`` (lo oculta ``storage.hidden_patterns``). ``address`` es la
     dirección de su carpeta (para las URL; la clave si ya no la tiene) y ``root_key`` la clave (lo que se guarda: quitarlo
     va por ella)."""
     roots = _roots(user, cfg)

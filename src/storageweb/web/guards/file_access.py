@@ -35,7 +35,7 @@ def root_or_404(address, description: str | None = None) -> dict:
 
 def rel_or_404(path) -> str:
     """La ruta ``path`` (lo que llega en la petición) limpia (``backends.clean_rel``), o 404 si no es segura o está oculta para todos
-    (``storage.hidden``: como si no existiera)."""
+    (``storage.hidden_patterns``: como si no existiera)."""
     try:
         rel = backends.clean_rel(path)
     except PathError:
@@ -78,7 +78,7 @@ def require_unblocked(root: dict, rel: str, is_dir: bool = False, analysis: bool
     from ..context import get_db, settings  # noqa: PLC0415
     try:
         integrity.refuse(get_db(), settings(), g.get("user"), root, rel, is_dir)
-    except integrity.Blocked as exc:
+    except integrity.QuarantinedError as exc:
         if (analysis and not is_dir and g.get("api_token") is None and request.blueprint == "files"
                 and integrity.can_analyse(settings(), g.get("user"))):
             target = f"{root['address']}:/{rel}"

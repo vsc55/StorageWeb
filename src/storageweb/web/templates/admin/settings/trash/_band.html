@@ -2,17 +2,17 @@
    límite y quién la ve (naranja si hay alguna cerca o solo la ven los administradores: nadie más puede restaurar); a la
    derecha, «Abrir la papelera» #}
 {% from "admin/settings/_macros.html" import status_band %}
-{% set tr = cfg.trash %}
-{% set t = bin_totals %}
+{% set trash_cfg = cfg.trash %}
+{% set t = trash_totals %}
 {#- «Abrir la papelera», al final de la banda: a mano desde todas las pestañas #}
 {% set band_tail %}<a class="btn btn-small" href="{{ url_for('trash.index') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Open the trash") }}</a>{% endset %}
-{% call status_band('bin-band', bin_band.tone if tr.enabled else 'off', tail=band_tail) %}
-  {%- if tr.enabled %}
-    <strong>{% if tr.keep_days %}{{ ngettext("Trash on · kept %(num)s day", "Trash on · kept %(num)s days", tr.keep_days) }}{% else %}{{ _("Trash on · kept until it is emptied") }}{% endif %}</strong>
+{% call status_band('trash-band', trash_band.tone if trash_cfg.enabled else 'off', tail=band_tail) %}
+  {%- if trash_cfg.enabled %}
+    <strong>{% if trash_cfg.keep_days %}{{ ngettext("Trash on · kept %(num)s day", "Trash on · kept %(num)s days", trash_cfg.keep_days) }}{% else %}{{ _("Trash on · kept until it is emptied") }}{% endif %}</strong>
   {%- else %}
     <strong>{{ _("Trash off: deleting is for good") }}</strong>
   {%- endif %}
   <span class="muted"> · {{ ngettext("%(num)s item", "%(num)s items", t.count) }}, {% if t.partial_items %}≥ {% endif %}{{ t.size|filesize }}
-    {%- if bin_near %} · <a href="#bin-near">{{ ngettext("%(num)s trash close to its limit", "%(num)s trashes close to their limit", bin_near|length) }}</a>{% endif %}
-    {%- if bin_band.only_admins %} · {{ _("only administrators see it") }}{% endif %}</span>
+    {%- if trash_near %} · <a href="#trash-near">{{ ngettext("%(num)s trash close to its limit", "%(num)s trashes close to their limit", trash_near|length) }}</a>{% endif %}
+    {%- if trash_band.only_admins %} · {{ _("only administrators see it") }}{% endif %}</span>
 {% endcall %}

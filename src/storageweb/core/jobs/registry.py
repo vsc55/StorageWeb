@@ -20,11 +20,11 @@ from ..permissions import effective_for_root, is_admin, permissions_for, without
 _log = logging.getLogger(__name__)
 
 
-ACTIONS = ("delete", "move", "copy", "restore", "purge", "empty", "maintenance", "orphan_delete", "search_index_clear",
+ACTIONS = ("delete", "move", "copy", "restore", "purge", "empty", "maintenance", "orphan_delete", "finder_index_clear",
            "dedupe")
 
 
-WHOLE_ACTIONS = ("empty", "maintenance", "orphan_delete", "search_index_clear", "dedupe")  # no van elemento a elemento
+WHOLE_ACTIONS = ("empty", "maintenance", "orphan_delete", "finder_index_clear", "dedupe")  # no van elemento a elemento
 
 
 TRASH_ACTIONS = ("restore", "purge")     # sobre lo de la papelera: cada elemento es «uid» o «uid/ruta de dentro»
@@ -214,7 +214,7 @@ def create(user, action: str, items: list[str], src_label: str, dst_label: str =
     _prune()
     with _LOCK:
         if sum(1 for j in _JOBS.values() if j.user_id == user["id"] and j.state == RUNNING) >= MAX_RUNNING:
-            raise JobError(_("You already have %(num)s operations running: wait for one to finish.", num=MAX_RUNNING),
+            raise JobError(_("You already have %(num)s jobs running: wait for one to finish.", num=MAX_RUNNING),
                            429)
         job = Job(id=uuid.uuid4().hex, user_id=user["id"], action=action,
                   total=len(items) if total is None else total, src_label=src_label, dst_label=dst_label,

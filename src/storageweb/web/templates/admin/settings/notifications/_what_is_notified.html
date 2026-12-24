@@ -9,33 +9,33 @@
      static/js/admin/notifications-events.js: la raya y ↺ de la fila según su valor de serie —todos los canales o ninguno—,
      «Todos a todos / Ninguno» por grupo y el aviso de que no llega a nadie si solo va a canales apagados) #}
   <div class="span2 nev" data-notify-events data-locked="{{ 'true' if is_locked('notifications.events') else 'false' }}">
-    <div class="nev-channels">
+    <div class="notify-event-channels">
       <span class="muted">{{ _("Channels:") }}</span>
       {% for key, label, on in notify_channels %}
-      <a class="nev-channel{% if not on %} is-off{% endif %}" href="#f-notifications-{{ key }}-enabled"
-         title="{{ _('Configure %(name)s', name=label) }}"><span class="nev-dot" aria-hidden="true"></span>{{ label }}{% if not on %} · {{ _("off") }}{% endif %}</a>
+      <a class="notify-event-channel{% if not on %} is-off{% endif %}" href="#f-notifications-{{ key }}-enabled"
+         title="{{ _('Configure %(name)s', name=label) }}"><span class="notify-event-dot" aria-hidden="true"></span>{{ label }}{% if not on %} · {{ _("off") }}{% endif %}</a>
       {% endfor %}
     </div>
     {% for group in notify_groups %}
-    <div class="nev-group" data-group="{{ group.key }}">
-      <p class="nev-group-title"><span>{{ group.label }}</span>
-        {% if not is_locked('notifications.events') %}<span class="segmented nev-group-acts" role="group" aria-label="{{ group.label }}">
-          <button type="button" class="segment" data-nev-all="on"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("All to all") }}</button>
-          <button type="button" class="segment" data-nev-all="off"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-minus"></use></svg>{{ _("None of these") }}</button></span>{% endif %}</p>
+    <div class="notify-event-group" data-group="{{ group.key }}">
+      <p class="notify-event-group-title"><span>{{ group.label }}</span>
+        {% if not is_locked('notifications.events') %}<span class="segmented notify-event-group-acts" role="group" aria-label="{{ group.label }}">
+          <button type="button" class="segment" data-notify-event-all="on"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("All to all") }}</button>
+          <button type="button" class="segment" data-notify-event-all="off"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-minus"></use></svg>{{ _("None of these") }}</button></span>{% endif %}</p>
       {% for ev in group.events %}
-      {% set mine = notify_wanted[ev.key] %}
-      <div class="nev-row" id="nev-{{ ev.key }}" data-event="{{ ev.key }}" data-default="{{ 'all' if ev.default else 'none' }}">
-        <span class="nev-text"><span class="nev-title">{{ ev.label }}</span>
+      {% set mine = notify_routing[ev.key] %}
+      <div class="notify-event-row" id="notify-event-{{ ev.key }}" data-event="{{ ev.key }}" data-default="{{ 'all' if ev.default else 'none' }}">
+        <span class="notify-event-text"><span class="notify-event-title">{{ ev.label }}</span>
           {% if ev.hint %}<small class="muted">{{ ev.hint }}</small>{% endif %}
-          <span class="nev-warn" hidden><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg><span></span></span></span>
+          <span class="notify-event-warn" hidden><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg><span></span></span></span>
         {% if not is_locked('notifications.events') %}
-        <button type="button" class="mod-reset nev-reset"
+        <button type="button" class="mod-reset notify-event-reset"
                 title="{{ _('Back to the default: %(value)s', value=_('to every channel') if ev.default else _('to no channel')) }}"
                 aria-label="{{ _('Back to the default: %(value)s', value=_('to every channel') if ev.default else _('to no channel')) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg></button>
         {% endif %}
-        <span class="nev-chips" role="group" aria-label="{{ ev.label }}">
+        <span class="notify-event-chips" role="group" aria-label="{{ ev.label }}">
           {% for key, label, on in notify_channels %}
-          <label class="nev-chip{% if not on %} is-off{% endif %}"{% if not on %} title="{{ _('%(name)s is off: it sends nothing', name=label) }}"{% endif %}>
+          <label class="notify-event-chip{% if not on %} is-off{% endif %}"{% if not on %} title="{{ _('%(name)s is off: it sends nothing', name=label) }}"{% endif %}>
             <input{{ lock('notifications.events') }} type="checkbox" name="ev_{{ ev.key }}" value="{{ key }}" data-on="{{ 'true' if on else 'false' }}"
                    aria-label="{{ ev.label }} · {{ label }}" {% if key in mine %}checked{% endif %}>
             <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ channel_icons.get(key, 'bell') }}"></use></svg>{{ label|replace('Microsoft ', '') }}</label>
@@ -54,9 +54,9 @@
     </select>
     <small class="muted">{{ _("The personal ones go in the language each person chose.") }}</small>
     {{ field_error('notifications.language') }}</label>
-  <label class="{{ err_class('notifications.remind_hours') }}"><span class="label-row">{{ _("Remind pending warnings every (hours)") }} {{ origin('notifications.remind_hours') }}</span>
+  <label class="{{ err_class('notifications.remind_hours') }}"><span class="label-row">{{ _("Remind pending alerts every (hours)") }} {{ origin('notifications.remind_hours') }}</span>
     <input{{ lock('notifications.remind_hours') }} type="number" name="notify_remind_hours" value="{{ nt.remind_hours }}" min="0" max="720">
-    <small class="muted">{{ _("A warning of the Overview still pending. 0 = never.") }}</small>
+    <small class="muted">{{ _("An alert of the Overview still pending. 0 = never.") }}</small>
     {{ field_error('notifications.remind_hours') }}</label>
   {{ kept_in_db('notifications.history_keep_days') }}
 </section>

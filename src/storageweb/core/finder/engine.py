@@ -3,7 +3,7 @@
 la base de datos (solo por el nombre, el tipo, el tamaño y la fecha de borrado: lo borrado no se abre).
 
 Con límites, como siempre: resultados, segundos y carpetas recorridas (``storage.search_*``). El contenido se lee
-con ``search.content`` encendido, de los archivos de hasta ``search.content_max_mb``, en el disco del
+con ``finder.content`` encendido, de los archivos de hasta ``finder.content_max_mb``, en el disco del
 servidor y en las ubicaciones externas que lo permiten (``search_content`` en su ficha: leerlo es descargarlo).
 
 Quien busca en segundo plano (:mod:`.runs`) pasa ``on_hit`` (cada resultado según aparece), ``progress`` (lo que
@@ -40,25 +40,25 @@ content_allowed = index.text_allowed      # si se lee lo de dentro de los archiv
 
 
 def max_bytes(cfg: dict) -> int:
-    return int(cfg["search"].get("content_max_mb") or 20) * 1024 * 1024
+    return int(cfg["finder"].get("content_max_mb") or 20) * 1024 * 1024
 
 
-def search(cfg: dict, places: list[tuple[dict, str]], query: Query, *, limit: int = 200, seconds: float = 8.0,
+def search(cfg: dict, places: list[tuple[dict, str]], parsed: Query, *, limit: int = 200, seconds: float = 8.0,
            max_folders: int = 20000, trash_rows: Callable[[], list[dict]] | None = None,
            on_hit: Callable[[dict], None] | None = None, progress: Callable[[Result], None] | None = None,
            stopped: Callable[[], bool] | None = None, conn=None) -> Result:
-    """Lo que cumple ``query`` bajo esos sitios ((carpeta de StorageWeb, ruta desde la que buscar)). ``trash_rows``:
+    """Lo que cumple ``parsed`` bajo esos sitios ((carpeta de StorageWeb, ruta desde la que buscar)). ``trash_rows``:
     lo de la papelera ya pedido a la base de datos (:func:`trash_hits`), que se mira primero. Cada resultado es un
     dict como los del explorador (``root``, ``rel``, ``name``, ``is_dir``, ``size``, ``size_text``, ``mtime``, ``mtime_text``,
     ``parent_rel``) más ``snippet`` (el trozo del contenido que coincide, si se leyó) e ``in_trash``. Con ``conn`` y el
-    motor «index» (``search.engine``), cada sitio ya indexado se busca en el índice (:mod:`.index`); los demás
+    motor «index» (``finder.engine``), cada sitio ya indexado se busca en el índice (:mod:`.index`); los demás
     y las ubicaciones en «No buscar» (que se saltan), como siempre."""
     result = Result()
-    if query.empty:
+    if parsed.empty:
         return result
     now = utcnow()
     deadline = time.monotonic() + seconds
-    needles = query.words()
+    needles = parsed.words()
 
     def add(item: dict) -> bool:
         result.items.append(item)
@@ -69,16 +69,16 @@ def search(cfg: dict, places: list[tuple[dict, str]], query: Query, *, limit: in
             return False
         return True
 
-    if query.trash != "without" and trash_rows is not None:
+    if parsed.trash != "without" and trash_rows is not None:
         for item in trash_rows():
-            if query.check(item, "", now):
+            if parsed.check(item, "", now):
                 if not add(item):
                     return result
-    if query.trash == "only":
+    if parsed.trash == "only":
         return result
 
     hidden = patterns.of(cfg)
-    show_dot = cfg["storage"]["show_hidden"]
+    show_dot = cfg["storage"]["show_dotfiles"]
     biggest = max_bytes(cfg)
     last_report = 0.0
     use_index = conn is not None and index.enabled(cfg)
@@ -88,7 +88,7 @@ def search(cfg: dict, places: list[tuple[dict, str]], query: Query, *, limit: in
         if use_index and index.ready(conn, root):
             index.refresh_dirty(conn, cfg, root)
             result.current_item = root.get("label") or root["address"]
-            for item in index.matches(conn, cfg, root, backends.clean_rel(start), query, result, stopped):
+            for item in index.matches(conn, cfg, root, backends.clean_rel(start), parsed, result, stopped):
                 if not add(item):
                     return result
                 if time.monotonic() > deadline:
@@ -98,7 +98,7 @@ def search(cfg: dict, places: list[tuple[dict, str]], query: Query, *, limit: in
                 result.truncated, result.reason = True, "stopped"
                 return result
             continue
-        readable = query.wants_text and content_allowed(cfg, root)
+        readable = parsed.wants_text and content_allowed(cfg, root)
         pending = [backends.clean_rel(start)]
         while pending:
             if stopped and stopped():
@@ -124,7 +124,7 @@ def search(cfg: dict, places: list[tuple[dict, str]], query: Query, *, limit: in
                     pending.append(child["rel"])
                 else:
                     result.files += 1
-                verdict = query.check(child, None, now)
+                verdict = parsed.check(child, None, now)
                 raw = ""
                 if verdict is None:
                     if readable and not child["is_dir"] and content.readable(child["name"]):
@@ -133,7 +133,7 @@ def search(cfg: dict, places: list[tuple[dict, str]], query: Query, *, limit: in
                             return result
                         raw = content.text_of(root["backend"], child["rel"], child["name"], child["size"], biggest)
                         result.read += 1
-                    verdict = query.check(child, fold(raw), now)
+                    verdict = parsed.check(child, fold(raw), now)
                 if verdict:
                     item = {"root": root, "rel": child["rel"], "name": child["name"], "is_dir": child["is_dir"],
                             "size": child["size"], "size_text": child["size_text"], "mtime": child["mtime"], "mtime_text": child["mtime_text"],
@@ -147,12 +147,12 @@ def search(cfg: dict, places: list[tuple[dict, str]], query: Query, *, limit: in
     return result
 
 
-def trash_items(conn, cfg: dict, user, query: Query, limit: int) -> list[dict]:
-    """Lo de la papelera que la persona ve y cuyo nombre puede cumplir ``query``, como resultados: la base de datos
+def trash_items(conn, cfg: dict, user, parsed: Query, limit: int) -> list[dict]:
+    """Lo de la papelera que la persona ve y cuyo nombre puede cumplir ``parsed``, como resultados: la base de datos
     filtra por la palabra más larga del nombre (si todas deben cumplirse) y :meth:`Query.check` hace el resto. Su
     fecha es la del borrado."""
-    words = [t.value for t in query.filters if t.key == "name" and not t.negate]
-    hint = max(words, key=len) if words and query.match == "all" and not query.search_content else ""
+    words = [t.value for t in parsed.filters if t.key == "name" and not t.negate]
+    hint = max(words, key=len) if words and parsed.match == "all" and not parsed.search_content else ""
     out = []
     for row in trash.visible(conn, cfg, user, query=hint, sort="deleted", descending=True, limit=limit):
         try:
@@ -169,14 +169,14 @@ def trash_items(conn, cfg: dict, user, query: Query, limit: int) -> list[dict]:
     return out
 
 
-def resolve_places(cfg: dict, query: Query, roots: list[dict]) -> tuple[list[tuple[dict, str]], list[str]]:
+def resolve_places(cfg: dict, parsed: Query, roots: list[dict]) -> tuple[list[tuple[dict, str]], list[str]]:
     """Dónde se busca: las carpetas de ``en:`` («Proyectos/Acme»: la carpeta de StorageWeb por su nombre visible o
     interno y la ruta dentro) o, sin ``en:``, todas las de la persona (``roots``). También qué ``en:`` no existen
     (o están ocultas para todos)."""
-    if not query.places:
+    if not parsed.places:
         return [(r, "") for r in roots], []
     out, missing = [], []
-    for place in query.places:
+    for place in parsed.places:
         first, _sep, rest = place.partition("/")
         root = next((r for r in roots if r["address"] == first), None) or next(
             (r for r in roots if fold(r.get("label") or r["address"]) == fold(first)), None)

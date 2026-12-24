@@ -554,7 +554,7 @@ def test_proxy_warning_shared_tag_and_warnings_card(admin, app):
 
 
 def test_warnings_tab(admin, app):
-    """La pestaña Avisos (solo se ve: se eligen en Notificaciones): por dónde llega cada aviso de la página, el punto
+    """La pestaña Notificaciones (solo se ve: se eligen en Notificaciones): por dónde llega cada aviso de la página, el punto
     naranja si no le llegan a nadie, tres cifras y lo que salió, un suceso por línea con cómo salió por cada canal
     (solo los avisos de esta página)."""
     from storageweb.core import notifications
@@ -562,13 +562,13 @@ def test_warnings_tab(admin, app):
     client, _token = admin
     html = client.get("/admin/settings/blocking").get_data(as_text=True)
     page = visible(html)
-    assert "<legend>Avisos</legend>" in html and "Por dónde llegan" in page and "Solo lectura" in page
-    assert 'data-tab-state-text="Los avisos de bloqueos no le llegan a nadie"' in html          # ningún canal encendido
-    assert "Aún no se ha enviado ningún aviso de esta página" in page and "aún no se ha enviado nada" in page
+    assert "<legend>Notificaciones</legend>" in html and "Por dónde llegan" in page and "Solo lectura" in page
+    assert 'data-tab-state-text="Las notificaciones de los bloqueos no le llegan a nadie"' in html          # ningún canal encendido
+    assert "Aún no se ha enviado ninguna notificación de esta página" in page and "aún no se ha enviado nada" in page
     # Cada aviso lleva a su fila en Notificaciones → Qué se avisa, y «Cambiar en Notificaciones» a esa tarjeta
-    assert '/admin/settings/notifications#nev-ip_banned' in html and '/admin/settings/notifications#notify-events' in html
+    assert '/admin/settings/notifications#notify-event-ip_banned' in html and '/admin/settings/notifications#notify-events' in html
     sent = client.get("/admin/settings/notifications").get_data(as_text=True)
-    assert 'id="nev-ip_banned"' in sent and 'id="nev-login_blocked"' in sent
+    assert 'id="notify-event-ip_banned"' in sent and 'id="notify-event-login_blocked"' in sent
     update_settings(app, notifications={"webhook": {"enabled": True, "url": "https://hooks.example.com/x"}})
     event = {"kind": "audit", "event": {"action": "ip_banned", "target": "203.0.113.5", "detail": "auto:login_failed:20:repeat1",
                                         "at": "2026-12-06T10:00:00+00:00"}}
@@ -589,7 +589,7 @@ def test_warnings_tab(admin, app):
     assert figures["last_failed"]["channel"] == "telegram" and figures["last"]["event"] == "ip_banned"
     html = client.get("/admin/settings/blocking").get_data(as_text=True)
     page = visible(html)
-    assert 'data-tab-state-text="Los avisos de bloqueos no le llegan a nadie"' not in html
+    assert 'data-tab-state-text="Las notificaciones de los bloqueos no le llegan a nadie"' not in html
     assert "203.0.113.5 bloqueada" in page and "20 infracciones" in page and "reincidente" in page
     assert "Correo: enviado" in page and "Telegram: falló" in page
     assert "Inicio de sesión bloqueado: ana" in page and "desde 198.51.100.7" in page and "otra cosa" not in page
@@ -718,7 +718,7 @@ def test_close_a_service_for_everyone(app, admin):
     with app.test_request_context():
         from storageweb.web.context import admin_alerts
         shown = {a["key"]: a["title"] for a in admin_alerts()}
-        assert shown["service_closed_webdav"] == "Servicio cerrado: WebDAV"
+        assert shown["service_closed:webdav"] == "Servicio cerrado: WebDAV"
     assert last_detail(app, "service_closed") == "webdav Cambio de discos"
     client.post("/admin/settings/maintenance/services/open", data={"_csrf": token, "service": "webdav"})
     assert app.test_client().open("/dav/", method="PROPFIND").status_code != 503

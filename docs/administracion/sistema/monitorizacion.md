@@ -116,7 +116,7 @@ en los demás formatos.
 | `storageweb_location_last_check_timestamp_seconds{location}` | gauge | Cuándo se comprobó. |
 | `storageweb_trash_items{address}`, `storageweb_trash_bytes{address}` | gauge | Lo que hay en la papelera de cada carpeta compartida; `home` = todas las carpetas personales juntas (nunca por persona). |
 | `storageweb_maintenance_task_last_run_timestamp_seconds{task}` | gauge | Cuándo corrió cada tarea de mantenimiento. |
-| `storageweb_maintenance_task_status{task}` | gauge | Cómo fue la última vez de cada tarea con resultado: `0` bien, `1` con avisos, `2` con problemas. |
+| `storageweb_maintenance_task_status{task}` | gauge | Cómo fue la última vez de cada tarea con resultado: `0` bien, `1` con advertencias, `2` con problemas. |
 | `storageweb_maintenance_task_failed{task}` | gauge | `1` si su última ejecución falló (no llegó a terminar). |
 | `storageweb_backups`, `storageweb_backup_last_success_timestamp_seconds` | gauge | Copias guardadas y fecha de la más reciente. |
 | `storageweb_backup_offsite_ok`, `storageweb_backup_offsite_last_timestamp_seconds` | gauge | Si llegó la última copia enviada [fuera del servidor](copias.md) y cuándo se envió (solo con el envío configurado y tras el primero). |

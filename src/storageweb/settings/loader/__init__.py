@@ -54,8 +54,8 @@ from .check_storage import (  # noqa: F401
     _locations,
     _storage,
     LOCATION_DESCRIPTION_MAX,
-    LOCATION_SEARCH,
-    SEARCH_ENGINES,
+    SEARCH_MODES,
+    FINDER_ENGINES,
     SHARE_ADDRESS_RE,
     STORAGE_RANGES,
 )

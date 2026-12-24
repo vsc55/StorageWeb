@@ -29,11 +29,11 @@
 {% block loc_main %}
 {% set c = folders.counts %}
 {% set locked_list = is_locked('storage.allowed_folders') %}
-<section class="loc-edit loc-ficha stack" aria-labelledby="disk-title">
-  <div class="card loc-head" id="loc-head">
-    <span class="loc-tag is-large" aria-hidden="true"><svg class="icon"><use href="#i-server"></use></svg></span>
-    <div class="loc-head-text"><h2 id="disk-title">{{ _("Server disk") }}
-      <span class="loc-pill disk-fixed" title="{{ _('It is always there: it is not created nor removed.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("always there") }}</span>
+<section class="record-edit record stack" aria-labelledby="disk-title">
+  <div class="card record-head" id="loc-head">
+    <span class="record-tag is-large" aria-hidden="true"><svg class="icon"><use href="#i-server"></use></svg></span>
+    <div class="record-head-text"><h2 id="disk-title">{{ _("Server disk") }}
+      <span class="record-pill disk-fixed" title="{{ _('It is always there: it is not created nor removed.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("always there") }}</span>
       {%- if locked_list %} {{ origin_badge(allowed_lock, 'storage.allowed_folders') }}{% endif %}</h2>
       <span class="muted small">{{ _("This server, without a network in between") }} ·
         {%- if disk.used %} {{ ngettext("used by %(num)s folder", "used by %(num)s folders", disk.used) }}{% else %} {{ _("no folder uses it") }}{% endif %}</span></div>
@@ -42,31 +42,31 @@
 
   <form method="post" action="{{ url_for('locations.disk') }}" class="settings-form" data-watch>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-  <div class="js-tabs loc-tabs" data-tabs-row data-tab-param="ltab">
+  <div class="js-tabs record-tabs" data-tabs-row data-tab-param="ltab">
     {# ── Resumen ── #}
     <fieldset class="tab-panel" data-tab-key="summary"{% if disk.tone == 'bad' %} data-tab-state="bad" data-tab-state-text="{{ _('Some folder does not open') }}"{% endif %}>
       <legend>{{ _("Summary") }}</legend>
       <div class="stack">
-      <div class="loc-figs is-three">
-        <div class="card loc-fig"><span class="muted small">{{ _("Space") }}</span>
+      <div class="record-figs is-three">
+        <div class="card record-fig"><span class="muted small">{{ _("Space") }}</span>
           {%- if disk.main %}
-          <strong class="loc-fig-value">{{ _("%(size)s free", size=disk.main.free|filesize) }}</strong>
-          <span class="loc-mini-bar" aria-hidden="true"><span data-percent="{{ disk.percent }}"></span></span>
+          <strong class="record-fig-value">{{ _("%(size)s free", size=disk.main.free|filesize) }}</strong>
+          <span class="mini-bar" aria-hidden="true"><span data-percent="{{ disk.percent }}"></span></span>
           <span class="muted small">{{ _("of %(total)s · %(percent)s %% used · %(disk)s", total=disk.main.total|filesize, percent=disk.percent, disk=disk.main.name) }}</span>
-          {%- else %}<strong class="loc-fig-value">—</strong><span class="muted small">{{ _("no folder of StorageWeb on it yet") }}</span>{% endif %}</div>
-        <div class="card loc-fig{% if folders.unrestricted %} is-warn{% endif %}"><span class="muted small">{{ _("Allowed folders") }}</span>
-          <strong class="loc-fig-value{% if folders.unrestricted %} is-warn{% endif %}">{{ _("No restriction") if folders.unrestricted else disk.allowed }}</strong>
+          {%- else %}<strong class="record-fig-value">—</strong><span class="muted small">{{ _("no folder of StorageWeb on it yet") }}</span>{% endif %}</div>
+        <div class="card record-fig{% if folders.unrestricted %} is-warn{% endif %}"><span class="muted small">{{ _("Allowed folders") }}</span>
+          <strong class="record-fig-value{% if folders.unrestricted %} is-warn{% endif %}">{{ _("No restriction") if folders.unrestricted else disk.allowed }}</strong>
           <span class="muted small">{{ _("any folder of the disk is valid") if folders.unrestricted else _("only inside them · Browse sees nothing else") }}</span></div>
-        <div class="card loc-fig"><span class="muted small">{{ _("In use") }}</span>
-          <strong class="loc-fig-value{% if c.outside or c.problems %} is-bad{% endif %}">{{ ngettext("%(num)s folder", "%(num)s folders", c.used) }}</strong>
+        <div class="card record-fig"><span class="muted small">{{ _("In use") }}</span>
+          <strong class="record-fig-value{% if c.outside or c.problems %} is-bad{% endif %}">{{ ngettext("%(num)s folder", "%(num)s folders", c.used) }}</strong>
           <span class="muted small">{% if c.outside %}{{ ngettext("%(num)s outside", "%(num)s outside", c.outside) }}{% elif c.problems %}{{ ngettext("%(num)s with problems", "%(num)s with problems", c.problems) }}{% elif folders.unrestricted %}{{ _("anywhere on the disk") }}{% else %}{{ _("all of them inside") }}{% endif %}</span></div>
       </div>
-      <div class="card stack loc-what">
+      <div class="card stack record-what">
         <h3 class="card-title">{{ _("What it is") }}</h3>
-        <div class="loc-pills">
-          <span class="loc-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-server"></use></svg>{{ _("The disk of this server, without a network in between") }}</span>
-          <span class="loc-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'alert' if folders.unrestricted else 'shield' }}"></use></svg>{{ _("Any folder of the disk") if folders.unrestricted else ngettext("Only in %(num)s allowed folder", "Only in %(num)s allowed folders", disk.allowed) }}</span>
-          <span class="loc-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Measured without connecting to anything") }}</span>
+        <div class="record-pills">
+          <span class="record-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-server"></use></svg>{{ _("The disk of this server, without a network in between") }}</span>
+          <span class="record-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'alert' if folders.unrestricted else 'shield' }}"></use></svg>{{ _("Any folder of the disk") if folders.unrestricted else ngettext("Only in %(num)s allowed folder", "Only in %(num)s allowed folders", disk.allowed) }}</span>
+          <span class="record-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Measured without connecting to anything") }}</span>
         </div>
         <span class="muted small">{{ _("Used by") }}</span>
         <div class="loc-uses-list">

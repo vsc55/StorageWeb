@@ -35,7 +35,7 @@ Los programas tienen su propia API, **REST y versionada en `/api/v1`** (el paque
 - Las rutas de la web siguen como están (las usa la propia web y también responden JSON a un token), pero **no son
   la API**: pueden cambiar sin aviso.
 - **Lo de cada persona** también está, un módulo por tema: su papelera (`v1/trash.py`), sus enlaces para compartir
-  (`v1/links.py`) y sus tareas en segundo plano (`v1/jobs.py`, que es donde se sigue lo que responde `202`: vaciar la papelera, el
+  (`v1/links.py`) y sus trabajos en segundo plano (`v1/jobs.py`, que es donde se sigue lo que responde `202`: vaciar la papelera, el
   mantenimiento).
 
 ### El explorador

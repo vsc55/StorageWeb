@@ -89,7 +89,7 @@
 .home-label { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 .home-searches li > a .icon { color: var(--muted); flex: none; }
 .home-searches li > a .icon.is-star { fill: var(--star-fill); stroke: var(--star-stroke); }
-.home-searches .hq { flex-wrap: nowrap; overflow: hidden; }
+.home-searches .finder-query { flex-wrap: nowrap; overflow: hidden; }
 /* «Solo las fijadas» (data-mode="pinned"): fuera las demás; el aviso de que no hay ninguna, solo en ese modo */
 .home-w[data-mode="pinned"] .home-searches li:not(.is-pinned) { display: none; }
 .home-w:not([data-mode="pinned"]) .home-searches-nopins { display: none; }
@@ -110,11 +110,11 @@
 .home-new-share > a { display: inline-flex; align-items: center; gap: 6px; }
 .home-new-share .muted { white-space: normal; }
 .pill.pill-new { background: var(--ok-bg); color: var(--ok-fg); font-weight: 700; font-size: 11px; padding: 1px 8px; }
-/* En revisión (Integridad, administradores) */
+/* Por revisar (Integridad, administradores) */
 .home-review-card { display: flex; flex-direction: column; gap: 8px; }
 .home-review-card p { margin: 0; }
 /* Las piezas que piden atención se tiñen, solo mientras dura (sin nada, la normal): ámbar, o rojo si es grave —
-   En revisión con algo bloqueado, Mi carpeta desde el aviso de la cuota (rojo: pasada), Mi actividad con entradas
+   Por revisar con algo bloqueado, Mi carpeta desde el aviso de la cuota (rojo: pasada), Mi actividad con entradas
    fallidas con tu nombre — y azul (informativo) Subidas a medias mientras quede alguna */
 .home-w.has-review, .home-w.is-tinted { border-color: color-mix(in srgb, var(--warn-bar) 45%, var(--line));
   background: color-mix(in srgb, var(--warn-bar) 7%, var(--surface)); }

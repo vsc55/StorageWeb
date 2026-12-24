@@ -9,6 +9,6 @@
     <span class="muted"> · {{ ngettext("%(num)s upload in 24 h", "%(num)s uploads in 24 h", b.uploads) }}
       {%- if b.pending %} · <a href="#files-pending">{{ ngettext("%(num)s unfinished (%(size)s)", "%(num)s unfinished (%(size)s)", b.pending, size=b.pending_bytes|filesize) }}</a>{% endif %}
       {%- if b.refused %} · {{ ngettext("%(num)s refused", "%(num)s refused", b.refused) }}{% endif %}
-      · {{ ngettext("%(num)s hidden pattern", "%(num)s hidden patterns", st.hidden|length) }}
+      · {{ ngettext("%(num)s hidden pattern", "%(num)s hidden patterns", st.hidden_patterns|length) }}
       · {% if st.live_seconds %}{{ _("pages up to date every %(num)s s", num=st.live_seconds) }}{% else %}{{ _("pages do not update by themselves") }}{% endif %}</span>
 {% endcall %}

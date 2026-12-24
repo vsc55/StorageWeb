@@ -54,7 +54,7 @@ WIDGETS = {w.key: w for w in (
     Widget("tidy", _l("Tidy up your space"), _l("what takes most and where to make room"), 2, "gauge"),
     Widget("uploads", _l("Unfinished uploads"), _l("large uploads that were cut"), 1, "upload"),
     Widget("new_shares", _l("Shared with you"), _l("folders you were given lately"), 1, "share"),
-    Widget("review", _l("In review"), _l("files in quarantine (Integrity)"), 1, "lock"),
+    Widget("review", _l("To review"), _l("files in quarantine (Integrity)"), 1, "lock"),
 )}
 # Los modos de una pieza (Widget.modes): su nombre y las columnas que ocupa (``None``: las de la pieza)
 MODES = {"full": (_l("Complete"), None), "chart": (_l("Only the chart"), 1), "list": (_l("Only the list"), 2),
@@ -353,15 +353,15 @@ def vscode(conn: Connection, cfg: dict, user, tokens: list | None = None) -> dic
 # --------------------------------------------------------------------------- ordenar el espacio, subidas, compartidas
 
 NEW_SHARE_DAYS = 14                 # una compartida es «nueva» estos días (o hasta que se abre)
-SEEN_KEY = "shares_seen"            # users.ui: compartida → cuándo la vio por primera vez («»: de antes, o ya abierta)
+SEEN_KEY = "shares_seen"            # users.ui_prefs: compartida → cuándo la vio por primera vez («»: de antes, o ya abierta)
 
 
-def tidy(conn: Connection, cfg: dict, user, in_trash: dict | None = None) -> dict | None:
+def space_hints(conn: Connection, cfg: dict, user, in_trash: dict | None = None) -> dict | None:
     """Para ordenar su carpeta personal (del índice de búsqueda, sin recorrer el almacenamiento): lo que más ocupa,
     lo que no cambia desde hace un año, lo repetido (duplicados) y su papelera. ``None`` sin el índice;
     ``ready`` falso mientras su carpeta no se ha listado entera."""
     home = storage.available_roots(user, cfg)[0]
-    found = finder_index.tidy(conn, cfg, home)
+    found = finder_index.space_hints(conn, cfg, home)
     if found is None or not found["ready"]:
         return found
     dups = finder_dups.summary(finder_dups.groups(conn, cfg, [home]))
@@ -375,12 +375,12 @@ def pending_uploads(conn: Connection, cfg: dict, user) -> dict:
     roots = {r["key"]: r for r in storage.available_roots(user, cfg)}
     # «address», la dirección de su carpeta (el enlace «Continuar»); lo guardado es su clave
     items = [{**u, "address": roots[u["root_key"]]["address"], "root_label": str(roots[u["root_key"]]["label"])}
-             for u in uploads.pending(conn, user["id"]) if u["root_key"] in roots]
+             for u in uploads.list_for_user(conn, user["id"]) if u["root_key"] in roots]
     return {"items": items, "hours": int(cfg["uploads"].get("keep_unused_hours") or 0)}
 
 
 def _seen(user) -> dict | None:
-    value = people.ui(user, SEEN_KEY)
+    value = people.ui_pref(user, SEEN_KEY)
     return value if isinstance(value, dict) else None
 
 
@@ -392,7 +392,7 @@ def new_shares(conn: Connection, cfg: dict, user) -> list[dict]:
     keys = [r["key"] for r in roots]          # lo visto se apunta por su clave: renombrarla no la hace «nueva»
     seen, now = _seen(user), now_iso()
     if seen is None:
-        people.set_ui(conn, user, SEEN_KEY, {k: "" for k in keys})
+        people.set_ui_pref(conn, user, SEEN_KEY, {k: "" for k in keys})
         return []
     if set(keys) != set(seen):
         seen = people.update_ui(conn, user, SEEN_KEY, lambda old: {
@@ -433,7 +433,7 @@ REVIEW_SHOWN = 5                    # archivos en cuarentena que enseña (el res
 
 
 def in_review(conn: Connection, cfg: dict, user, limit: int = REVIEW_SHOWN) -> dict | None:
-    """Lo que está en cuarentena por Integridad (la pieza «En revisión»: administradores, con el índice): cuántos
+    """Lo que está en cuarentena por Integridad (la pieza «Por revisar»: administradores, con el índice): cuántos
     archivos, si hay un aviso de cambio masivo abierto y los últimos casos. ``None`` si no le toca."""
     if not is_admin(user) or not integrity.active(cfg):
         return None

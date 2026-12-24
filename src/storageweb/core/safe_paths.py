@@ -45,7 +45,7 @@ _SHORT_NAME = re.compile(r"~\d")
 def windows_reserved(name: str) -> bool:
     """``True`` si ``name`` (un nombre, sin barras) no es lo que parece en Windows: abriría otro archivo, un flujo
     de NTFS o un dispositivo. Esas rutas se rechazan en el disco de un servidor Windows y en SMB, porque se saltarían
-    los «ocultos para todos» (``storage.hidden``) o dejarían colgada la petición (``CON``)."""
+    los «ocultos para todos» (``storage.hidden_patterns``) o dejarían colgada la petición (``CON``)."""
     if not name or name in (".", ".."):
         return False
     if name[-1] in ". " or _WIN_SPECIAL_CHARS.search(name):
@@ -59,7 +59,7 @@ _SHORT_SHAPE = re.compile(r"^[^.~]{1,6}~\d{1,6}(\.[^.]{1,3})?$")
 
 def check_short_names(parts) -> None:
     """:class:`PathError` si algún trozo parece un nombre corto 8.3 (``SW-TRA~1``, ``INFORM~1.PDF``). En un servidor
-    Windows remoto (SMB, ``windows_server``) abriría el nombre largo sin que lo vean ``storage.hidden`` ni la
+    Windows remoto (SMB, ``windows_server``) abriría el nombre largo sin que lo vean ``storage.hidden_patterns`` ni la
     papelera, y no se puede comprobar como en el disco local (:func:`resolve_inside`): se rechaza. Un archivo que de
     verdad se llame así no se puede abrir desde StorageWeb en esos almacenamientos."""
     for part in parts:
@@ -114,7 +114,7 @@ def resolve_inside(base: Path, rel: str) -> Path:
     if target != base and base not in target.parents:
         raise PathError(rel)
     if IS_WINDOWS and any(_SHORT_NAME.search(p) for p in parts) and target != base:
-        # Un nombre corto de 8.3 («SECRET~1.MD») abre el largo («secreto.md») sin que lo vea storage.hidden: solo
+        # Un nombre corto de 8.3 («SECRET~1.MD») abre el largo («secreto.md») sin que lo vea storage.hidden_patterns: solo
         # vale si es el nombre de verdad
         real = target.relative_to(base).parts
         if [p.casefold() for p in real] != [p.casefold() for p in parts]:

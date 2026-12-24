@@ -26,10 +26,10 @@ TABLE_BYTES_SECONDS = 600            # lo que ocupa cada tabla (dbstat recorre t
 # Lo que guarda, por partes: clave, nombre, tablas (las que empiezan por «prefijo_*» también, al medir con dbstat),
 # la página de ajustes donde se ve (nav), y la tabla que se cuenta en su nota
 PARTS = (("audit", _l("Audit log"), ("audit_log",), "audit"),
-         ("search", _l("Search index"), ("search_files", "search_folders", "search_moves", "search_text*"), "search"),
+         ("finder", _l("Search index"), ("finder_files", "finder_folders", "finder_moves", "finder_text*"), "finder"),
          ("runs", _l("Task runs"), ("maintenance_runs",), ""),
          ("integrity", _l("Integrity"), ("integrity_events", "integrity_activity"), "integrity"),
-         ("trash", _l("Trash"), ("trash", "trash_favorites", "trash_places"), "trash"),
+         ("trash", _l("Trash"), ("trash", "trash_favorites", "trash_usage"), "trash"),
          ("links", _l("Share links"), ("share_links", "share_link_events"), "links"),
          ("notifications", _l("Notifications"), ("notifications",), "notifications"),
          ("people", _l("Users, groups, sessions and tokens"),
@@ -61,9 +61,9 @@ def _hint(key: str, counts: dict[str, int], oldest: str | None, keep: int) -> st
     if key == "audit":
         text = ngettext("%(num)s entry", "%(num)s entries", counts["audit_log"])
         return text + (" · " + _("since %(date)s", date=format_date(oldest)) if oldest else "")
-    if key == "search":
-        return ngettext("%(num)s file", "%(num)s files", counts["search_files"]) + " · " + \
-            ngettext("%(num)s folder", "%(num)s folders", counts["search_folders"])
+    if key == "finder":
+        return ngettext("%(num)s file", "%(num)s files", counts["finder_files"]) + " · " + \
+            ngettext("%(num)s folder", "%(num)s folders", counts["finder_folders"])
     if key == "runs":
         kept = (_("the last %(num)s of each task are kept", num=keep) if keep else _("all of them are kept"))
         return ngettext("%(num)s run", "%(num)s runs", counts["maintenance_runs"]) + " · " + kept
@@ -75,7 +75,7 @@ def _hint(key: str, counts: dict[str, int], oldest: str | None, keep: int) -> st
         return ngettext("%(num)s link", "%(num)s links", counts["share_links"]) + " · " + \
             ngettext("%(num)s event", "%(num)s events", counts["share_link_events"])
     if key == "notifications":
-        return ngettext("%(num)s notice", "%(num)s notices", counts["notifications"])
+        return ngettext("%(num)s notification", "%(num)s notifications", counts["notifications"])
     return " · ".join((ngettext("%(num)s user", "%(num)s users", counts["users"]),
                        ngettext("%(num)s group", "%(num)s groups", counts["groups"]),
                        ngettext("%(num)s session", "%(num)s sessions", counts["sessions"]),
@@ -85,7 +85,7 @@ def _hint(key: str, counts: dict[str, int], oldest: str | None, keep: int) -> st
 def parts(conn: Connection, oldest: str | None, keep: int = maintenance.HISTORY_KEEP, path: str = "") -> dict:
     """Lo que guarda cada parte: su texto (``hint``: las filas) y su barra (``percent`` frente a la mayor), por lo que ocupa si este
     SQLite lo sabe (``measured_in`` = ``bytes``, con ``size``) o, si no, por filas (``measured_in`` = ``rows``)."""
-    # search_text no se cuenta: es FTS5 y contarla recorre todo el índice (150 ms con unos miles de archivos)
+    # finder_text no se cuenta: es FTS5 y contarla recorre todo el índice (150 ms con unos miles de archivos)
     plain = sorted({t for _k, _l2, tables, _p in PARTS for t in tables if not t.endswith("*")})
     counts = row_counts(conn, plain)
     sizes = _bytes(conn, path or db_file(conn))
@@ -136,12 +136,12 @@ AGES = {
     "maintenance.audit_keep_days": ("audit_log", "at", "1", lambda n: ngettext("%(num)s entry", "%(num)s entries", n), "days"),
     "links.keep_days": ("share_links", "created_at", "1", lambda n: ngettext("%(num)s link", "%(num)s links", n), None),
     "links.history_keep_days": ("share_link_events", "at", "1", lambda n: ngettext("%(num)s event", "%(num)s events", n), "days"),
-    "notifications.history_keep_days": ("notifications", "created_at", "1", lambda n: ngettext("%(num)s notice", "%(num)s notices", n), "days"),
+    "notifications.history_keep_days": ("notifications", "created_at", "1", lambda n: ngettext("%(num)s notification", "%(num)s notifications", n), "days"),
     "integrity.activity_keep_days": ("integrity_activity", "bucket", "1", lambda n: ngettext("%(num)s interval", "%(num)s intervals", n), None),
     "integrity.closed_keep_days": ("integrity_events", "closed_at", "state != 'open'", lambda n: ngettext("%(num)s case", "%(num)s cases", n),
                               "days"),
-    "search.moves_keep_days": ("search_moves", "at", "1", lambda n: ngettext("%(num)s move", "%(num)s moves", n), "days"),
-    "search.gone_keep_hours": ("search_files", "gone_at", "gone_at IS NOT NULL",
+    "finder.moves_keep_days": ("finder_moves", "at", "1", lambda n: ngettext("%(num)s move", "%(num)s moves", n), "days"),
+    "finder.gone_keep_hours": ("finder_files", "gone_at", "gone_at IS NOT NULL",
                                   lambda n: ngettext("%(num)s file gone", "%(num)s files gone", n), "hours"),
     "storage.recent_keep_days": ("recent", "last_used_at", "1", lambda n: ngettext("%(num)s entry", "%(num)s entries", n), "days"),
     "uploads.keep_unused_hours": ("uploads", "updated_at", "1",
@@ -258,13 +258,13 @@ def check_integrity(conn: Connection, by: str) -> dict:
 CHECK_TASK = "db_check"
 
 
-@maintenance.task(CHECK_TASK, minutes=0, order=96, icon="check-circle", topic="records", details="maintenance",
+@maintenance.task(CHECK_TASK, minutes=0, order=96, icon="check-circle", topic="records", details_page="maintenance",
                   label=_l("Check the database"),
                   hint=_l("Reads the whole database file looking for damage (PRAGMA integrity_check). It changes nothing; "
                           "on a large database it takes a while. From Maintenance → Database, or scheduled."))
 def _check_task(conn: Connection, cfg: dict, run) -> None:
     """La comprobación de integridad como tarea: con su ventana de progreso al lanzarla a mano (Base de datos →
-    Comprobar la integridad) y programable; lo que encuentra queda en la ficha (:func:`check_integrity`)."""
+    Comprobar la base de datos) y programable; lo que encuentra queda en la ficha (:func:`check_integrity`)."""
     run.current_item = _("Reading the database file")          # sin total: SQLite no dice cuánto lleva (barra sin %)
     found = check_integrity(conn, run.by or "system")
     run.figure("problems", len(found["problems"]), N_("Problems found"), "bad" if found["problems"] else "info")
@@ -275,7 +275,7 @@ def _check_task(conn: Connection, cfg: dict, run) -> None:
 VACUUM_TASK = "db_vacuum"
 
 
-@maintenance.task(VACUUM_TASK, minutes=0, order=97, icon="minimize", topic="records", details="maintenance",
+@maintenance.task(VACUUM_TASK, minutes=0, order=97, icon="minimize", topic="records", details_page="maintenance",
                   label=_l("Compact the database"),
                   hint=_l("Rewrites the database file without its free space. Meanwhile the web waits (a few seconds; "
                           "longer on a large database). From Maintenance → Database, or scheduled."))

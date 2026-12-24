@@ -45,7 +45,7 @@ def _walk_files(cfg: dict, root: dict, rel: str, base: str):
     """(ruta en el almacenamiento, nombre dentro del ZIP, mtime) de cada archivo bajo ``rel``, como se ven en la
     web (sin lo oculto para todos ni, si la web los oculta, los que empiezan por punto)."""
     hidden = patterns.of(cfg)
-    show_dot = cfg["storage"]["show_hidden"]
+    show_dot = cfg["storage"]["show_dotfiles"]
     entry = root["backend"].stat(rel) if rel else None  # la raíz de la carpeta de StorageWeb no tiene entrada
     if rel and entry is None:
         return

@@ -10,7 +10,7 @@
       <div class="zone-head">
         <p class="zone-title">{{ nav_zone.label }}</p>
         <button type="button" class="zone-fold" data-zone-fold="{{ url_for('admin.zone_nav') }}" aria-expanded="{{ 'false' if nav_folded else 'true' }}"
-                data-fold="{{ _('Fold the menu') }}" data-unfold="{{ _('Unfold the menu') }}"
+                data-label-fold="{{ _('Fold the menu') }}" data-label-unfold="{{ _('Unfold the menu') }}"
                 title="{{ _('Unfold the menu') if nav_folded else _('Fold the menu') }}" aria-label="{{ _('Unfold the menu') if nav_folded else _('Fold the menu') }}">
           <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg></button>
       </div>

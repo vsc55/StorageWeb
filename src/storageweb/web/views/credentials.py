@@ -39,7 +39,7 @@ def _with_urls(found: list[dict]) -> list[dict]:
     """Cada sitio con la página donde se elige su credencial (``url``), su nombre y su icono."""
     for p in found:
         text, icon = credential_page.PLACES[p["kind"]]
-        p.update(url=_place_url(p["kind"], p["uid"]), kind_text=str(text) % {"type": p["type"]}, icon=icon)
+        p.update(url=_use_url(p["kind"], p["uid"]), kind_text=str(text) % {"type": p["type"]}, icon=icon)
     return found
 
 
@@ -93,13 +93,13 @@ def _render(uid: str, status: int = 200, error: str | None = None, form: dict | 
 KINDS_OF_PLACE = ("location", "ldap", "smtp", "oidc", "m365")
 
 
-def _place_of(value: str) -> tuple[str, str] | None:
+def _use_of(value: str) -> tuple[str, str] | None:
     """``kind:uid`` (``location:<uid>``, ``ldap:<uid>``, ``smtp:smtp``) → ``(kind, uid)``; ``None`` si no es uno."""
     kind, _sep, uid = str(value or "").strip().lower().partition(":")
     return (kind, uid) if kind in KINDS_OF_PLACE and uid else None
 
 
-def _place_url(kind: str, uid: str) -> str:
+def _use_url(kind: str, uid: str) -> str:
     """La página donde se elige la credencial de un sitio (a la que se vuelve al crearla desde allí)."""
     if kind == "location":
         return url_for("locations.edit", uid=uid, ltab="connection")
@@ -112,8 +112,8 @@ def _place_url(kind: str, uid: str) -> str:
     return url_for("settings.page", page_key="notifications", _anchor="f-notifications-email-credential")
 
 
-def _place_label(cfg: dict, kind: str, uid: str) -> str:
-    return next((p["label"] for p in core.places(cfg) if p["kind"] == kind and p["uid"] == uid), uid)
+def _use_label(cfg: dict, kind: str, uid: str) -> str:
+    return next((p["label"] for p in core.all_uses(cfg) if p["kind"] == kind and p["uid"] == uid), uid)
 
 
 @bp.route("/new", methods=["GET", "POST"])
@@ -122,52 +122,52 @@ def new():
     """*Nueva credencial*: primero de qué tipo (una tarjeta por tipo, ``?kind=`` la elige) y sus datos. Con
     ``?use=<kind>:<uid>`` (desde donde se elige una: una ubicación, un directorio LDAP, el correo SMTP), al crearla
     ese sitio pasa a usarla y se vuelve a él."""
-    use = request.values.get("use", "")
+    use_key = request.values.get("use", "")
     if request.method == "POST":
-        return _create(_place_of(use), use)
+        return _create(_use_of(use_key), use_key)
     copied = core.find(settings(), request.args.get("copy", "")) if request.args.get("copy") else None
     draft = core.clone(settings(), copied) if copied else kinds.blank(request.args.get("kind") or "password")
     if request.args.get("kind") and request.args["kind"] not in kinds.KINDS:
         abort(404)
-    place = _place_of(use)
-    if place and not copied:
-        found = next((p for p in core.places(settings()) if (p["kind"], p["uid"]) == place), None)
+    use = _use_of(use_key)
+    if use and not copied:
+        found = next((p for p in core.all_uses(settings()) if (p["kind"], p["uid"]) == use), None)
         if found and found.get("client_id") and draft["kind"] == "app_secret":
             draft["client_id"] = found["client_id"]          # de esa misma aplicación
-    return render_template("admin/credentials/new.html", draft=draft, use=use if place else "",
-                           back=_place_url(*place) if place else url_for("credentials.index"), error=None,
+    return render_template("admin/credentials/new.html", draft=draft, use=use_key if use else "",
+                           back=_use_url(*use) if use else url_for("credentials.index"), error=None,
                            original_uid=None, **_shell())
 
 
-def _create(place: tuple[str, str] | None, use: str):
+def _create(use: tuple[str, str] | None, use_key: str):
     cfg = settings()
     try:
         new_items, cred = core.create(cfg, request.form, g.user["username"])
         partial = {"security": {"credentials": new_items}}
-        if place:
-            partial.update(core.link({**cfg, "security": {**cfg["security"], "credentials": new_items}}, *place,
+        if use:
+            partial.update(core.link({**cfg, "security": {**cfg["security"], "credentials": new_items}}, *use,
                                      cred["uid"]))
     except core.CredentialError as exc:
-        return _new_again(place, use, exc.message)
+        return _new_again(use, use_key, exc.message)
     _draft, error = save_partial(lambda: partial)
     if error:
-        return _new_again(place, use, str(error))
+        return _new_again(use, use_key, str(error))
     audit_event("credential_created", cred["label"], cred["kind"])
-    if place:
-        label = _place_label(settings(), *place)
-        audit_event("credential_linked", cred["label"], f"{place[0]}={label}")
+    if use:
+        label = _use_label(settings(), *use)
+        audit_event("credential_linked", cred["label"], f"{use[0]}={label}")
         flash(_("Credential «%(name)s» created: «%(location)s» uses it now.", name=cred["label"], location=label),
               "info")
-        return redirect(_place_url(*place))
+        return redirect(_use_url(*use))
     flash(_("Credential «%(name)s» created.", name=cred["label"]), "info")
     return redirect(url_for("credentials.edit", uid=cred["uid"]))
 
 
-def _new_again(place, use: str, message: str):
+def _new_again(use, use_key: str, message: str):
     draft = {**kinds.blank(request.form.get("kind") or "password"),
              **{k: v for k, v in request.form.items() if k not in kinds.SECRETS and not k.startswith("_")}}
-    return render_template("admin/credentials/new.html", draft=draft, use=use if place else "",
-                           back=_place_url(*place) if place else url_for("credentials.index"), error=message,
+    return render_template("admin/credentials/new.html", draft=draft, use=use_key if use else "",
+                           back=_use_url(*use) if use else url_for("credentials.index"), error=message,
                            original_uid=None, **_shell()), 400
 
 
@@ -284,22 +284,22 @@ def delete(uid: str):
 @bp.route("/<uid>/link", methods=["POST"])
 @admin_required
 def link(uid: str):
-    """Un sitio (``place`` = ``kind:uid``) pasa a usarla (lo escrito en él se borra): «Usar esta credencial», en *La
+    """Un sitio (``use`` = ``kind:uid``) pasa a usarla (lo escrito en él se borra): «Usar esta credencial», en *La
     usan* y en *Ahora*."""
     row = _row(uid)
-    place = _place_of(request.form.get("place", ""))
-    if place is None:
+    use = _use_of(request.form.get("use", ""))
+    if use is None:
         abort(400)
     cfg = settings()
     try:
-        partial = core.link(cfg, *place, uid)
+        partial = core.link(cfg, *use, uid)
     except core.CredentialError as exc:
         return _done(exc.message, False, uid)
     _draft, error = save_partial(lambda: partial)
     if error:
         return _done(str(error), False, uid)
-    label = _place_label(cfg, *place)
-    audit_event("credential_linked", row["credential"]["label"], f"{place[0]}={label}")
+    label = _use_label(cfg, *use)
+    audit_event("credential_linked", row["credential"]["label"], f"{use[0]}={label}")
     return _done(_("«%(location)s» uses «%(name)s» now.", location=label, name=row["credential"]["label"]), True, uid)
 
 
@@ -311,16 +311,16 @@ def from_use(use_kind: str, use_uid: str):
     if use_kind not in KINDS_OF_PLACE:
         abort(404)
     cfg = settings()
-    label = _place_label(cfg, use_kind, use_uid)
+    label = _use_label(cfg, use_kind, use_uid)
     try:
         partial, cred = core.from_use(cfg, use_kind, use_uid, g.user["username"], request.form.get("label", ""))
     except core.CredentialError as exc:
         flash(exc.message, "error")
-        return redirect(_place_url(use_kind, use_uid))
+        return redirect(_use_url(use_kind, use_uid))
     _draft, error = save_partial(lambda: partial)
     if error:
         flash(str(error), "error")
-        return redirect(_place_url(use_kind, use_uid))
+        return redirect(_use_url(use_kind, use_uid))
     audit_event("credential_created", cred["label"], f"{cred['kind']} from={label}")
     audit_event("credential_linked", cred["label"], f"{use_kind}={label}")
     flash(_("Credential «%(name)s» created with what «%(location)s» had; it uses it now.", name=cred["label"],

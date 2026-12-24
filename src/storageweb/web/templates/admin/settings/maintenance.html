@@ -56,15 +56,15 @@
                    confirm_ok=_("Run all"), job={'action': 'maintenance', 'all': True}) }}
   </div>
   <div class="mt-tasks-view" data-view="{{ view }}">
-  {% if view == 'groups' %}{{ mv.view_groups(groups) }}
+  {% if view == 'groups' %}{{ mv.tasks_groups(groups) }}
   {% elif view == 'agenda' %}{{ mv.view_agenda(agenda) }}
-  {% elif view == 'panels' %}{{ mv.view_panels(tasks, chosen, chosen_runs) }}
+  {% elif view == 'panels' %}{{ mv.tasks_panels(tasks, chosen, chosen_runs) }}
   {% elif view == 'health' %}{{ mv.view_health(tasks) }}
   {% else %}{{ mv.view_compact(tasks) }}{% endif %}
   </div>
 </section>
 {% if history %}
-{# El historial de una tarea sin JavaScript (?history=); con él, admin/maintenance.js lo enseña en una ventana #}
+{# El historial de una tarea sin JavaScript (?task=); con él, admin/maintenance.js lo enseña en una ventana #}
 <section class="card section-gap" id="mt-task-history" aria-labelledby="mt-history-title">
   <h3 class="card-title" id="mt-history-title">{{ _("History of «%(name)s»", name=history.label) }}</h3>
   {% if history.runs %}
@@ -115,8 +115,8 @@
       </span>
     </div>{% endset %}
     <div class="mt-schedule-view {{ err_class('maintenance.schedule') }}" data-sview="{{ sview }}">
-    {% if sview == 'groups' %}<div class="mt-schedule-box is-alone">{{ tick }}</div>{{ ms.view_groups(groups) }}
-    {% elif sview == 'panels' %}<div class="mt-schedule-box">{{ tick }}{{ ms.view_panels(tasks, stask) }}</div>
+    {% if sview == 'groups' %}<div class="mt-schedule-box is-alone">{{ tick }}</div>{{ ms.schedule_groups(groups) }}
+    {% elif sview == 'panels' %}<div class="mt-schedule-box">{{ tick }}{{ ms.schedule_panels(tasks, schedule_task) }}</div>
     {% else %}<div class="mt-schedule-box">{{ tick }}<div class="mt-schedule-body is-{{ sview }}">{{ ms.view_table(tasks) }}</div></div>{% endif %}
     </div>
     {{ field_error('maintenance.schedule') }}

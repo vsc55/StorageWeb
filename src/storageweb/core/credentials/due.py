@@ -44,12 +44,12 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
         cred, left = row["credential"], row["days_left"]
         when = format_date(cred["rotate_by"])
         if row["due_state"] == "late":
-            out.append(alerts.alert("bad", f"credential_late_{cred['uid']}",
+            out.append(alerts.alert("bad", f"credential_late:{cred['uid']}",
                                     _("The credential «%(name)s» should have been changed", name=cred["label"]),
                                     _("It was due on %(date)s.", date=when), "credentials", _("Change it"),
                                     f"cred-{cred['uid']}"))
         elif row["due_state"] == "soon":
-            out.append(alerts.alert("warn", f"credential_due_{cred['uid']}",
+            out.append(alerts.alert("warn", f"credential_due:{cred['uid']}",
                                     _("Change the credential «%(name)s» soon", name=cred["label"]),
                                     ngettext("Before %(date)s: in %(num)s day.", "Before %(date)s: in %(num)s days.",
                                              left, date=when) if left else

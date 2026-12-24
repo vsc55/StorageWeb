@@ -1,6 +1,6 @@
 {# Sistema → Buscador, pestaña Huellas y duplicados: sus cifras (con huella, duplicados, movidos sin releer), lo que da
    cada carpeta al listar (gratis: marca de cambio, id, huella del servicio) con lo que tiene huella nuestra y los
-   ajustes de las huellas. Las cifras y la tabla se renuevan solas con el índice (admin/search.js); la tarjeta
+   ajustes de las huellas. Las cifras y la tabla se renuevan solas con el índice (admin/finder.js); la tarjeta
    de ajustes no, lleva lo que se escribe #}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, lock, kept_in_db with context %}
 {% from "_ui.html" import stat_tile %}
@@ -12,30 +12,30 @@
 {%- endmacro %}
 <div class="stack">
   {# id: se renuevan solos con el bloque del índice (search.js); la tarjeta de ajustes no, lleva lo que se escribe #}
-  <div class="stat-grid security-tiles is-three" id="search-fp-tiles" role="list">
+  <div class="stat-grid security-tiles is-three" id="finder-fp-tiles" role="list">
     {% if fp_.coverage.candidates %}{{ stat_tile(_("With fingerprint"), fp_.coverage.percent ~ " %", _("%(done)s of %(total)s files that share their size", done=fp_.hashed, total=fp_.candidates), icon='fingerprint') }}
     {% else %}{{ stat_tile(_("With fingerprint"), "—", _("Nothing to look at: no file of at least %(num)s MB shares its size with another", num=fp_.min_mb), icon='fingerprint') }}{% endif %}
     {{ stat_tile(_("Duplicates"), _("%(num)s groups", num=fp_.group_count_text), _("%(size)s more", size=fp_.extra), state='warn' if fp_.group_count else None, icon='copy') }}
     {{ stat_tile(_("Moved, not read again"), fp_.moved_count_text, _("last 7 days"), icon='arrow-right') }}
   </div>
-  <div class="search-fp-row">
-    <section class="search-card search-fp-card" aria-labelledby="sz-fpset">
-      <header class="search-fp-head"><b id="sz-fpset"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-fingerprint"></use></svg> {{ _("Fingerprints") }}</b></header>
+  <div class="finder-fp-row">
+    <section class="finder-card finder-fp-card" aria-labelledby="sz-fpset">
+      <header class="finder-fp-head"><b id="sz-fpset"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-fingerprint"></use></svg> {{ _("Fingerprints") }}</b></header>
       <small class="muted">{{ _("The fingerprint (SHA-256 of the content) finds duplicates. Computing it means reading the whole file: in external locations, downloading it.") }}</small>
-      <label class="check"><input{{ lock('search.hashes') }} type="checkbox" name="search_hashes" data-field="search.hashes" {% if cfg.search.hashes %}checked{% endif %}>
-        {{ _("Compute fingerprints") }} {{ origin('search.hashes') }}
+      <label class="check"><input{{ lock('finder.hashes') }} type="checkbox" name="finder_hashes" data-field="finder.hashes" {% if cfg.finder.hashes %}checked{% endif %}>
+        {{ _("Compute fingerprints") }} {{ origin('finder.hashes') }}
         <small class="muted">{{ _("Of every file on the disk of the server (it also lets anyone check a download); in external locations, only of what could be repeated") }}</small></label>
-      <label class="check"><input{{ lock('search.service_hashes') }} type="checkbox" name="search_service_hashes" data-field="search.service_hashes" {% if cfg.search.service_hashes %}checked{% endif %}>
-        {{ _("Use the one of the service") }} {{ origin('search.service_hashes') }}
+      <label class="check"><input{{ lock('finder.service_hashes') }} type="checkbox" name="finder_service_hashes" data-field="finder.service_hashes" {% if cfg.finder.service_hashes %}checked{% endif %}>
+        {{ _("Use the one of the service") }} {{ origin('finder.service_hashes') }}
         <small class="muted">{{ _("MD5 of S3 or Azure when it gives it, without downloading (only compared with others of its own kind)") }}</small></label>
-      <label class="search-inline {{ err_class('search.hash_min_mb') }}"><span class="label-row">{{ _("Minimum size") }} {{ origin('search.hash_min_mb') }}</span>
-        <span class="search-inline-field"><input{{ lock('search.hash_min_mb') }} type="number" name="search_hash_min_mb" value="{{ cfg.search.hash_min_mb }}" min="0" max="10240" data-needs="search_hashes"> MB</span>
-        {{ field_error('search.hash_min_mb') }}</label>
-      {{ kept_in_db('search.moves_keep_days') }}
+      <label class="finder-inline {{ err_class('finder.hash_min_mb') }}"><span class="label-row">{{ _("Minimum size") }} {{ origin('finder.hash_min_mb') }}</span>
+        <span class="finder-inline-field"><input{{ lock('finder.hash_min_mb') }} type="number" name="finder_hash_min_mb" value="{{ cfg.finder.hash_min_mb }}" min="0" max="10240" data-needs="finder_hashes"> MB</span>
+        {{ field_error('finder.hash_min_mb') }}</label>
+      {{ kept_in_db('finder.moves_keep_days') }}
     </section>
-    <section class="search-card search-fp-table" id="search-fp-caps" aria-labelledby="sz-caps">
-      <header class="search-fp-head"><b id="sz-caps">{{ _("What each folder gives") }}</b><small class="muted">{{ _("Free when listing: no extra requests") }}</small></header>
-      <table class="files small" data-table="search-caps" data-no-columns>
+    <section class="finder-card finder-fp-table" id="finder-fp-caps" aria-labelledby="sz-caps">
+      <header class="finder-fp-head"><b id="sz-caps">{{ _("What each folder gives") }}</b><small class="muted">{{ _("Free when listing: no extra requests") }}</small></header>
+      <table class="files small" data-table="finder-caps" data-no-columns>
         <thead><tr><th>{{ _("Folder") }}</th><th>{{ _("Change mark") }}</th><th title="{{ _('Id that survives moving or renaming') }}">{{ _("Id") }}</th>
           <th title="{{ _('The fingerprint that the storage itself gives when listing (MD5 of S3 or Azure, the one of Nextcloud): without downloading anything') }}">{{ _("Fingerprint of the service") }}</th><th>{{ _("With our fingerprint") }}</th><th>{{ _("What is searched") }}</th></tr></thead>
         <tbody>
@@ -47,7 +47,7 @@
             <td>{{ cap(c.own_hash) }}</td>
             <td>{% if not c.hashes %}<small class="muted">{{ _("Not computed") }}</small>
               {% elif c.percent is none %}<small class="muted" title="{{ _('No file of at least %(num)s MB shares its size with another: none can be repeated.', num=fp_.min_mb) }}">{{ _("Nothing to look at") }}</small>
-              {% else %}<span class="search-mini"><span class="search-bar is-mini"><span data-percent="{{ c.percent }}"></span></span><b>{{ c.percent }} %</b></span>{% endif %}</td>
+              {% else %}<span class="finder-mini"><span class="finder-meter is-mini"><span data-percent="{{ c.percent }}"></span></span><b>{{ c.percent }} %</b></span>{% endif %}</td>
             <td>{% if c.edit %}<a href="{{ c.edit }}">{{ location_modes[c.mode] }}</a>{% else %}{{ location_modes[c.mode] }}{% endif %}</td>
           </tr>
           {% endfor %}
@@ -56,6 +56,6 @@
       <small class="muted">{{ _("With an id, moving or renaming is recognised at once. Without it, it is deduced from the size, the date and the change mark; if they do not match, the file is read again.") }}</small>
     </section>
   </div>
-  {% if cfg.search.engine != 'index' %}<p class="muted small">{{ _("Fingerprints and duplicates need the engine «With an index».") }}</p>{% endif %}
+  {% if cfg.finder.engine != 'index' %}<p class="muted small">{{ _("Fingerprints and duplicates need the engine «With an index».") }}</p>{% endif %}
   <p class="small"><a href="{{ url_for('files.search_duplicates') }}">{{ _("See them all in Search → Duplicates") }} →</a></p>
 </div>

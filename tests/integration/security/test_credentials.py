@@ -16,7 +16,7 @@ SVC = {"uid": C, "label": "Cuenta de servicio", "kind": "password", "username": 
 
 
 def _nas(**extra):
-    return {"uid": L("nas"), "label": "NAS", "type": "smb", "server": "nas", "share": "files", "path": "sw", **extra}
+    return {"uid": L("nas"), "label": "NAS", "type": "smb", "host":"nas", "share": "files", "path": "sw", **extra}
 
 
 @pytest.fixture
@@ -87,7 +87,7 @@ def test_pages(make_app, smb):
     for tab in ("uses", "change", "history"):
         assert client.get(f"/admin/credentials/{C}?ctab={tab}").status_code == 200
     types = client.get("/admin/credentials/new").get_data(as_text=True)
-    assert 'name="kind" value="ssh_key"' in types and 'data-cred-kind="azure"' in types
+    assert 'name="kind" value="ssh_key"' in types and 'data-cred-kind="storage_key"' in types
     assert client.get("/admin/credentials/new?kind=nada").status_code == 404
     # La ubicación la ofrece en su pestaña Conexión
     conn = client.get(f"/admin/locations/{L('nas')}?ltab=connection").get_data(as_text=True)
@@ -151,7 +151,7 @@ def test_link_and_from_location(make_app, smb):
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/credentials/")
     now = client.get("/admin/credentials/").get_data(as_text=True)
     assert "Enlazar con la credencial" in now                  # lo mismo escrito a mano que la guardada
-    client.post(f"/admin/credentials/{C}/link", data={"_csrf": token, "place": f"location:{L('nas')}"})
+    client.post(f"/admin/credentials/{C}/link", data={"_csrf": token, "use": f"location:{L('nas')}"})
     with app.app_context():
         loc = next(x for x in settings()["storage"]["locations"] if x["uid"] == L("nas"))
     assert loc["credential"] == C and loc["password"] == ""
@@ -172,7 +172,7 @@ def test_link_and_from_location(make_app, smb):
 def test_location_form_chooses_one(make_app, smb):
     app = _app(make_app, locs=[_nas(username="x", password="y")])
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/locations/")
-    form = {"_csrf": token, "label": "NAS", "server": "nas", "share": "files", "path": "sw", "port": "445",
+    form = {"_csrf": token, "label": "NAS", "host":"nas", "share": "files", "path": "sw", "port": "445",
             "timeout": "30", "credential_mode": "saved", "credential": C, "username": "", "password": ""}
     assert client.post(f"/admin/locations/{L('nas')}", data=form).status_code == 302
     with app.app_context():
@@ -226,7 +226,7 @@ def test_due_alert(make_app, smb):
     app = _app(make_app, creds=[{**SVC, "rotate_by": soon, "warn_days": 30}, other])
     with app.app_context():
         found = {a["key"]: a["tone"] for a in alerts.collect(settings(), settings(), {}, conn=get_db())}
-    assert found[f"credential_due_{C}"] == "warn" and found[f"credential_late_{other['uid']}"] == "bad"
+    assert found[f"credential_due:{C}"] == "warn" and found[f"credential_late:{other['uid']}"] == "bad"
 
 
 def test_what_happened(make_app, smb):
@@ -298,8 +298,8 @@ def test_link_ldap_and_smtp(make_app, directory, smb, monkeypatch):
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/credentials/")
     now = client.get("/admin/credentials/").get_data(as_text=True)
     assert now.count("Enlazar con la credencial") == 2            # el directorio y el correo tienen lo mismo a mano
-    client.post(f"/admin/credentials/{C}/link", data={"_csrf": token, "place": f"ldap:{LDAP_UID}"})
-    client.post(f"/admin/credentials/{C}/link", data={"_csrf": token, "place": "smtp:smtp"})
+    client.post(f"/admin/credentials/{C}/link", data={"_csrf": token, "use": f"ldap:{LDAP_UID}"})
+    client.post(f"/admin/credentials/{C}/link", data={"_csrf": token, "use": "smtp:smtp"})
     with app.app_context():
         cfg = settings()
     item = cfg["auth"]["ldap"]["providers"][0]
@@ -332,7 +332,7 @@ def test_link_ldap_and_smtp(make_app, directory, smb, monkeypatch):
     auth = client.get("/admin/settings/auth").get_data(as_text=True)
     assert f'name="ldap-{LDAP_UID}_bind_mode" value="saved" checked' in auth
     notif = client.get("/admin/settings/notifications").get_data(as_text=True)
-    assert 'name="email_cred_mode" value="saved" checked' in notif
+    assert 'name="email_credential_mode" value="saved" checked' in notif
 
 
 # --------------------------------------------------------------------------- secretos de aplicación (OIDC, Entra ID, M365)
@@ -404,12 +404,12 @@ def test_a_renewed_secret_goes_to_the_credential(make_app):
     with app.app_context():
         cfg = settings()
     # La misma aplicación (renovar, reparar): a la credencial, con su caducidad
-    fields, extra = core.place_secret(cfg, APP, {"client_secret": "NUEVO", "secret_expires_at": "2028-06-03T10:00:00+00:00"},
+    fields, extra = core.put_secret(cfg, APP, {"client_secret": "NUEVO", "secret_expires_at": "2028-06-03T10:00:00+00:00"},
                                       **keys)
     assert fields["client_secret"] == "" and extra["security"]["credentials"][0]["client_secret"] == "NUEVO"
     assert extra["security"]["credentials"][0]["rotate_by"] == "2028-06-03"
     # Otra aplicación (registrar una nueva): deja la credencial y guarda el suyo
-    fields, extra = core.place_secret(cfg, APP, {"client_id": "00000000-9999-2222-3333-444444444444",
+    fields, extra = core.put_secret(cfg, APP, {"client_id": "00000000-9999-2222-3333-444444444444",
                                                  "client_secret": "OTRO"}, **keys)
     assert fields["client_credential"] == "" and fields["client_secret"] == "OTRO" and extra == {}
 
@@ -428,8 +428,8 @@ def test_m365_and_generic_oidc(make_app, microsoft):
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/credentials/")
     now = client.get("/admin/credentials/").get_data(as_text=True)
     assert now.count("Enlazar con la credencial") == 2          # el OIDC y el correo tienen el mismo secreto a mano
-    client.post(f"/admin/credentials/{APP}/link", data={"_csrf": token, "place": f"oidc:{oidc_uid}"})
-    client.post(f"/admin/credentials/{APP}/link", data={"_csrf": token, "place": "m365:m365"})
+    client.post(f"/admin/credentials/{APP}/link", data={"_csrf": token, "use": f"oidc:{oidc_uid}"})
+    client.post(f"/admin/credentials/{APP}/link", data={"_csrf": token, "use": "m365:m365"})
     with app.app_context():
         cfg = settings()
     assert cfg["auth"]["oidc"]["providers"][0]["client_credential"] == APP
@@ -440,4 +440,4 @@ def test_m365_and_generic_oidc(make_app, microsoft):
     page = client.get(f"/admin/credentials/{APP}?ctab=uses").get_data(as_text=True)
     assert "no se puede probar aquí" in page and "Correo por Microsoft 365" in page
     notif = client.get("/admin/settings/notifications").get_data(as_text=True)
-    assert 'name="email_graph_mode" value="saved" checked' in notif
+    assert 'name="email_graph_credential_mode" value="saved" checked' in notif

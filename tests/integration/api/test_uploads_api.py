@@ -281,7 +281,7 @@ def test_folder_upload_rejects_bad_paths(logged, home, folders):
 
 
 def test_folder_upload_needs_mkdir_and_respects_hidden(make_app, home):
-    app = make_app({"permissions": {"user": {"mkdir": False}}, "storage": {"hidden": ["secreto"]}})
+    app = make_app({"permissions": {"user": {"mkdir": False}}, "storage": {"hidden_patterns": ["secreto"]}})
     client, token = signed_in(app, "ana")
     body = {"address": "home", "path": "", "name": "x.txt", "size": 1}
     assert api(client, token, "POST", API, {**body, "subpath": "Nueva"}).status_code == 403   # sin crear carpetas

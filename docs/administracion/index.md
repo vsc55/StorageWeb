@@ -4,7 +4,7 @@ La barra lateral tiene el [*Inicio*](../uso/inicio.md) de cada persona, *Archivo
 
 El **Resumen** es lo primero que ve un administrador. El número rojo de la barra lateral cuenta los avisos que necesitan atención (secreto de Entra ID a punto de caducar, carpetas que no existen, copias automáticas que no se hacen, problemas de red…), y una línea encima de cada vista dice cuáles son. Tiene **cinco vistas**, que se eligen arriba; la que eliges se recuerda:
 
-- **Por zonas** (la de serie): una tarjeta por zona con su estado (*En orden*, *A revisar*, *Atención*), lo que más se hace y la actividad reciente contada en frases («ana subió Proyectos/plan.pdf»). La de *Seguridad* dice también lo que hay por revisar en [Integridad](seguridad/integridad.md) y cuánto lleva comprobado; la de *Sistema*, cómo va el [índice de búsqueda](sistema/buscador.md#ahora) (el % de carpetas miradas, *al día*, y cuándo terminó su última vuelta).
+- **Por zonas** (la de serie): una tarjeta por zona con su estado (*En orden*, *Por revisar*, *Atención*), lo que más se hace y la actividad reciente contada en frases («ana subió Proyectos/plan.pdf»). La de *Seguridad* dice también lo que hay por revisar en [Integridad](seguridad/integridad.md) y cuánto lleva comprobado; la de *Sistema*, cómo va el [índice de búsqueda](sistema/buscador.md#ahora) (el % de carpetas miradas, *al día*, y cuándo terminó su última vuelta).
 - **Pendientes**: cada aviso como algo por hacer, de lo urgente (*Ahora*) a las *Sugerencias*, con su botón. Lo que no es urgente se puede **posponer** 1, 7 o 30 días: deja de salir para ti (en el número de la barra lateral también) hasta entonces, no para los demás administradores. Al lado, el programador de mantenimiento y lo pospuesto, que se puede volver a enseñar.
 - **Tendencias**: la actividad de los últimos 7 o 30 días, día a día, sacada de la auditoría: entradas, lo subido, las entradas fallidas, el espacio usado en el servidor, los archivos subidos por día y quién más trabaja con archivos.
 - **Espacio**: cada disco del servidor que usa StorageWeb y cada [ubicación](sistema/ubicaciones.md) con lo que le queda (y, con unos días de historia, cuántos días quedan al ritmo de ahora), las cuotas de más llena a menos, las copias de seguridad (también la de fuera del servidor y la próxima), la papelera y los enlaces activos.
@@ -20,7 +20,7 @@ rojo es un aviso; lo que la pone en naranja, un informativo con punto. Algunos e
   que falta o el esquema de la base de datos atrasado.
 - **Ámbar**: sin dirección pública, el disco del servidor sin carpetas permitidas, la papelera que solo ven los
   administradores, el bloqueo automático apagado, bloqueos por revisar o cuentas bloqueadas, los avisos de bloqueos
-  sin canal, tareas de mantenimiento cuya última vuelta salió mal o el programador parado, métricas que nadie lee,
+  sin canal, tareas de mantenimiento cuya última ejecución salió mal o el programador parado, métricas que nadie lee,
   contraseñas comunes sin comprobar, miniaturas sin Pillow, cuentas que deben la verificación en dos pasos o lo que
   les falta a las aplicaciones y a VS Code.
 

@@ -105,8 +105,8 @@ flowchart LR
     H -- cada maintenance.scheduler_seconds --> R[core/maintenance.run_due]
     R --> T{por cada tarea:<br/>activa, toca y<br/>no está en marcha}
     T -- sí --> X[run_task: la tarea cuenta<br/>lo que encontró en un Run]
-    X --> E[maintenance_state, maintenance_runs<br/>y la auditoría]
-    W[Ejecutar ahora: POST /jobs] --> J[core/jobs: un hilo<br/>por tarea en segundo plano] --> X
+    X --> E[state:maintenance, maintenance_runs<br/>y la auditoría]
+    W[Ejecutar ahora: POST /jobs] --> J[core/jobs: un hilo<br/>por trabajo en segundo plano] --> X
 ```
 
 Las tareas se registran solas (`@maintenance.task` en el módulo de `core` de cada una) con su intervalo de serie

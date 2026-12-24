@@ -23,7 +23,7 @@ def test_the_page(admin):
         assert f"<legend>{tab}</legend>" in html
     assert 'class="status-bar is-ok" id="files-band"' in html and "Subidas sin límite de tamaño" in page
     # Los ajustes, todos en el formulario de la página; los botones de las tablas, en el formulario oculto
-    for name in ("max_file_size_mb", "hidden", "create_shares", "live_seconds", "live_scan_seconds"):
+    for name in ("max_file_size_mb", "hidden_patterns", "create_shares", "live_seconds", "live_scan_seconds"):
         assert f'name="{name}"' in html
     # Cuándo se descartan las subidas a medias, en Mantenimiento → Cuánto se guarda (aquí, el valor y el enlace)
     assert 'name="upload_keep_unused_hours"' not in html and "#f-uploads-keep_unused_hours" in html
@@ -123,7 +123,7 @@ def test_shared_folders_say_how_they_are(make_app, tmp_path):
 
 
 def test_suggestions_leave_out_the_patterns_already_there(make_app):
-    app = make_app({"storage": {"hidden": ["thumbs.db", "@eaDir/"]}})
+    app = make_app({"storage": {"hidden_patterns": ["thumbs.db", "@eaDir/"]}})
     with app.app_context():
         from storageweb.web.views.settings.files import hidden_suggestions
         offered = [s["pattern"] for s in hidden_suggestions(settings())]

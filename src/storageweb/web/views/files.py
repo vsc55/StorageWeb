@@ -165,7 +165,7 @@ def browse(address, path):
         sort = choice("sort", browse_core.BROWSE_SORTS, "name")
         descending = request.args.get("order") == "desc"
         hidden = patterns.of(settings())
-        entries = storage.list_directory(r, rel, settings()["storage"]["show_hidden"],
+        entries = storage.list_directory(r, rel, settings()["storage"]["show_dotfiles"],
                                          sort if sort in storage.SORT_KEYS else "name", descending, hidden=hidden)
     except PermissionError:
         abort(403, description=_("The service is not allowed to read this folder."))
@@ -226,7 +226,7 @@ def browse(address, path):
                            about_url=about_url,
                            rel=rel, crumbs=storage.breadcrumbs(rel), entries=entries,
                            listing=listing, **rows,
-                           tree=storage.folder_tree(r, rel, settings()["storage"]["show_hidden"], hidden, entries),
+                           tree=storage.folder_tree(r, rel, settings()["storage"]["show_dotfiles"], hidden, entries),
                            space=storage.space_of(r, rel), quota_status=quota.status(r),
                            max_upload_mb=boot_config()["server"]["max_upload_mb"],
                            sort=sort, descending=descending, layout=layout,
@@ -241,7 +241,7 @@ def _resume(root: dict, rel: str) -> dict | None:
     wanted = request.args.get("resume", "")
     if not wanted:
         return None
-    return next((u for u in uploads_core.pending(get_db(), g.user["id"])
+    return next((u for u in uploads_core.list_for_user(get_db(), g.user["id"])
                  if u["id"] == wanted and u["root_key"] == root["key"] and u["dir_rel"] == rel), None)
 
 
@@ -450,7 +450,7 @@ def delete(address, path):
     # «Eliminar para siempre» (sin papelera): solo quien podría eliminarlo luego de ella (trash.can_skip)
     forever = request.form.get("forever") == "1"
     if forever and not trash.can_skip(settings(), g.user, r):
-        abort(403, description=_("You are not allowed to: %(action)s.", action=str(PERMISSION_LABELS["trash"]).lower()))
+        abort(403, description=_("You are not allowed to: %(action)s.", action=str(PERMISSION_LABELS["view_trash"]).lower()))
     try:
         to_trash = trash.discard(get_db(), settings(), r, rel, g.user, via=request_via(), forever=forever)
         _audit("delete", r, rel, "trash" if to_trash else ("forever" if forever else None))
@@ -594,7 +594,7 @@ def zip_selection():
             continue
         name = backends.name_of(rel)
         # Como en la web: ni lo oculto para todos ni, si la web los oculta, lo que empieza por punto
-        if not rel or storage.is_hidden(cfg, rel) or (name.startswith(".") and not cfg["storage"]["show_hidden"]):
+        if not rel or storage.is_hidden(cfg, rel) or (name.startswith(".") and not cfg["storage"]["show_dotfiles"]):
             continue
         if _stat(r, rel) is not None:
             items.append((r, rel))

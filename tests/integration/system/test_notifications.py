@@ -145,7 +145,7 @@ def test_the_task_runs_again_and_again(app, admin, posted, monkeypatch):
     update_settings(app, notifications={"webhook": WEBHOOK})
     client.get("/admin")
     monkeypatch.setattr(tasks.alerts, "collect", lambda *a, **k: [
-        {"tone": "bad", "key": "offsite_failed", "title": "No llega", "detail": "", "page": "backups",
+        {"tone": "bad", "key": "backup_offsite_failed", "title": "No llega", "detail": "", "page": "backups",
          "action": "", "anchor": ""}])
     with app.app_context():
         cfg = settings()
@@ -673,7 +673,7 @@ def test_link_your_telegram_from_the_profile(app, client, bot):
                       {"message": {"chat": {"id": 5005, "type": "private", "first_name": "Ana"},
                                    "text": f"/start {code}"}}]
     assert poll() == {"state": "done", "message": "Telegram vinculado: Ana."}
-    assert get_user(app, "ana")["telegram_chat"] == "5005"
+    assert get_user(app, "ana")["telegram_chat_id"] == "5005"
     assert bot["sent"][0]["chat_id"] == "5005" and "vinculado" in bot["sent"][0]["text"]
     assert last_audit(app, "telegram_connected")["detail"] == "Ana"
     assert poll()["state"] == "expired"                                       # el código ya no vale
@@ -685,7 +685,7 @@ def test_link_your_telegram_from_the_profile(app, client, bot):
         assert notifications.via(get_user(app, "ana")) == ["email"]      # el correo, como estaba (sin dirección, no se toca)
     # Desvincular
     client.post("/profile/telegram/disconnect", data={"_csrf": csrf})
-    assert get_user(app, "ana")["telegram_chat"] is None
+    assert get_user(app, "ana")["telegram_chat_id"] is None
     assert last_audit(app, "telegram_disconnected") is not None
 
 
@@ -727,10 +727,10 @@ def test_send_yourself_a_test_from_the_profile(app, client, bot, monkeypatch):
     # Con Telegram, por los dos; solo Telegram si es lo que eligió
     with app.app_context():
         from storageweb.db.repositories import users
-        users.update(get_db(), get_user(app, "ana")["id"], telegram_chat="5005")
+        users.update(get_db(), get_user(app, "ana")["id"], telegram_chat_id="5005")
     answer = test()
     assert answer["points"][1] == {"label": "Por Telegram:", "text": "tu Telegram", "ok": True} and len(mails) == 2
-    assert "tus avisos de StorageWeb llegan aquí" in bot["sent"][-1]["text"]
+    assert "tus notificaciones de StorageWeb llegan aquí" in bot["sent"][-1]["text"]
     client.post("/profile/notifications", data={"_csrf": csrf, "via_telegram": "on"})
     test()
     assert len(mails) == 2 and len(bot["sent"]) == 2
@@ -749,7 +749,7 @@ def test_each_notice_by_its_own_channels(app, client, bot, monkeypatch):
                                         "telegram": {"enabled": True, "token": BOT}})
     client, csrf = signed_in(app, "ana", client=client, email="ana@example.com")
     with app.app_context():
-        users.update(get_db(), get_user(app, "ana")["id"], telegram_chat="5005")
+        users.update(get_db(), get_user(app, "ana")["id"], telegram_chat_id="5005")
     # La seguridad por los dos; los buzones solo por Telegram; lo demás, nada
     client.post("/profile/notifications", data={"_csrf": csrf, "via_email": "on", "via_telegram": "on",
                                                 "n_account_security_email": "on", "n_account_security_telegram": "on",
@@ -787,8 +787,8 @@ def test_the_personal_tab_says_who_they_can_reach(app, admin):
         users.create(get_db(), username="eva", source="local", email="eva@example.com")
         uid = users.create(get_db(), username="leo", source="local")
         users.create(get_db(), username="sin", source="local")
-        users.update(get_db(), uid, telegram_chat="7007")
-        people = notifications.people(get_db(), settings())
+        users.update(get_db(), uid, telegram_chat_id="7007")
+        people = notifications.recipients(get_db(), settings())
     names = [p["username"] for p in people["none"]]
     assert people["telegram"] == 1 and "sin" in names and "eva" not in names and "leo" not in names
     html = client.get("/admin/settings/notifications").get_data(as_text=True)

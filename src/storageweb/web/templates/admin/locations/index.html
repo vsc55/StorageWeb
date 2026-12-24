@@ -28,7 +28,7 @@
       <li><strong>{{ _("The personal folders, outside") }}</strong><span class="muted small">{{ _("Access → Personal folders: the location of all of them at once.") }}</span></li>
       <li><strong>{{ _("The backups, far away") }}</strong><span class="muted small">{{ _("Backups → Outside the server: every backup made is sent there.") }}</span></li>
     </ol>
-    <p class="loc-empty-note muted small">{{ _("Each one is tested before saving it, and then every 10 minutes if the metrics are on; its space is measured every day.") }}</p>
+    <p class="record-empty-note muted small">{{ _("Each one is tested before saving it, and then every 10 minutes if the metrics are on; its space is measured every day.") }}</p>
   </section>
 </div>
 {% else %}
@@ -78,7 +78,7 @@
           {% if disk.main %}
           <li>
             <a class="loc-sp-name" href="{{ url_for('locations.disk') }}"><strong>{{ _("Server disk") }}</strong><span class="muted small">{{ disk.main.name }}</span></a>
-            <span class="loc-mini-bar is-others" aria-hidden="true" title="{{ _('Used by everything on the disk, not only StorageWeb') }}"><span data-percent="{{ disk.percent }}"></span></span>
+            <span class="mini-bar is-others" aria-hidden="true" title="{{ _('Used by everything on the disk, not only StorageWeb') }}"><span data-percent="{{ disk.percent }}"></span></span>
             <span class="small loc-sp-side">{{ _("%(percent)s %% · %(free)s free", percent=disk.percent, free=disk.main.free|filesize) }}</span>
           </li>
           {% endif %}

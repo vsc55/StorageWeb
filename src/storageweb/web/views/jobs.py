@@ -55,7 +55,7 @@ def start():
     items = [str(i) for i in data.get("items") or [] if isinstance(i, str) and i]
     if action in jobs.TRASH_ACTIONS:
         return _start_trash(action, items)
-    if action == "search_index_clear":
+    if action == "finder_index_clear":
         try:
             job = start_index_clear()
         except jobs.JobError as exc:
@@ -81,7 +81,7 @@ def start():
                 job = start_empty(str(data.get("root_key") or ""))
             else:
                 names = items or ([str(data["task"])] if data.get("task") else [])
-                job = start_maintenance(names, everything=data.get("all") is True, only=str(data.get("only") or ""))
+                job = start_maintenance(names, everything=data.get("all") is True, location=str(data.get("location") or ""))
             return jsonify(view_of(job)), 202
         except jobs.JobError as exc:
             return jsonify(error=exc.message), exc.status
@@ -103,7 +103,7 @@ def start():
             _require(dst_root, "delete")
     forever = action == "delete" and data.get("forever") is True
     if forever and not trash.can_skip(settings(), g.user, src_root):
-        abort(403, description=_("You are not allowed to: %(action)s.", action=str(PERMISSION_LABELS["trash"]).lower()))
+        abort(403, description=_("You are not allowed to: %(action)s.", action=str(PERMISSION_LABELS["view_trash"]).lower()))
     try:
         job = jobs.create(g.user, action, items, _label(src_root), _label(dst_root, dst_dir) if dst_root else "")
     except jobs.JobError as exc:
@@ -115,9 +115,9 @@ def start():
 
 
 def task_links(task) -> tuple[dict | None, dict[str, str]]:
-    """Dónde ver lo que encontró una tarea de mantenimiento: su página (``details``: ``{label, url}``, o ``None``) y,
+    """Dónde ver lo que encontró una tarea de mantenimiento: su página (``details_page``: ``{label, url}``, o ``None``) y,
     por cifra, la auditoría filtrada por la acción que apunta cada caso (``audit_links``)."""
-    page = next((p for zone in nav.ZONES for p in zone.pages if p.key == task.details), None) if task.details else None
+    page = next((p for zone in nav.ZONES for p in zone.pages if p.key == task.details_page), None) if task.details_page else None
     details = {"label": str(page.label), "url": page.url()} if page else None
     audit = {key: url_for("settings.page", page_key="audit", _anchor="audit-log", action=action) for key, action in task.audit_links.items()}
     return details, audit
@@ -171,7 +171,7 @@ def start_empty(root_key: str) -> jobs.Job:
     :class:`jobs.JobError` si no hay nada o ya tiene demasiadas tareas."""
     cfg = settings()
     if not trash.can_see(cfg, g.user):
-        abort(403, description=_("You are not allowed to: %(action)s.", action=str(PERMISSION_LABELS["trash"]).lower()))
+        abort(403, description=_("You are not allowed to: %(action)s.", action=str(PERMISSION_LABELS["view_trash"]).lower()))
     found = [f for f in trash.folders(get_db(), cfg, g.user) if not root_key or f["root_key"] == root_key]
     label = _("Trash") + (f" / {found[0]['label']}" if root_key and found else "")
     job = jobs.create(g.user, "empty", [root_key or "*"], label, total=sum(f["count"] for f in found))
@@ -179,15 +179,15 @@ def start_empty(root_key: str) -> jobs.Job:
     return job
 
 
-def start_maintenance(names: list[str], everything: bool = False, only: str = "") -> jobs.Job:
+def start_maintenance(names: list[str], everything: bool = False, location: str = "") -> jobs.Job:
     """«Ejecutar ahora» las tareas de mantenimiento ``names`` (o, con ``everything``, todas las que están activas: las que
     tienen intervalo), una detrás de otra, en segundo plano y en el orden de la página (403 sin ser administrador, 404
     si alguna no existe; :class:`jobs.JobError` si no hay ninguna, alguna ya está en marcha o la persona tiene
-    demasiadas tareas). ``only``: el uid de una ubicación, para el índice de búsqueda de esa sola («Indexar ahora» de
+    demasiadas tareas). ``location``: el uid de una ubicación, para el índice de búsqueda de esa sola («Indexar ahora» de
     su ficha; 404 si no existe)."""
     if not is_admin(g.user):
         abort(403, description=_("This section is for administrators only."))
-    if only and (names != ["search_index"] or core_locations.find(settings()["storage"]["locations"], only) is None):
+    if location and (names != ["finder_index"] or core_locations.find(settings()["storage"]["locations"], location) is None):
         abort(404)
     known = maintenance.tasks()
     if everything:
@@ -198,7 +198,7 @@ def start_maintenance(names: list[str], everything: bool = False, only: str = ""
         if wanted - {t.name for t in known}:
             abort(404)
         chosen = [t for t in known if t.name in wanted]
-    job = jobs.create_maintenance(g.user, chosen, ip=client_ip(), only=only)
+    job = jobs.create_maintenance(g.user, chosen, ip=client_ip(), location=location)
     launch(job, (job, boot_config()["database"], settings(), None, [], None, "", client_ip(), get_locale()))
     return job
 
@@ -237,8 +237,8 @@ def start_index_clear() -> jobs.Job:
     rellenando o ya se vacía)."""
     if not is_admin(g.user):
         abort(403, description=_("This section is for administrators only."))
-    from ...core.finder import index as search_index  # noqa: PLC0415
-    job = jobs.create_index_clear(g.user, search_index.count_rows(get_db()))
+    from ...core.finder import index as finder_index  # noqa: PLC0415
+    job = jobs.create_index_clear(g.user, finder_index.count_rows(get_db()))
     launch(job, (job, boot_config()["database"], settings(), None, [], None, "", client_ip(), get_locale()))
     return job
 
@@ -277,7 +277,7 @@ def _start_trash(action: str, items: list[str]):
     """Restaurar o eliminar para siempre varios de la papelera (``items``: «uid» o «uid/ruta de dentro»). Cada uno se
     vuelve a buscar con lo que la persona ve (``trash.find``) al hacerlo."""
     if not trash.can_see(settings(), g.user):
-        abort(403, description=_("You are not allowed to: %(action)s.", action=str(PERMISSION_LABELS["trash"]).lower()))
+        abort(403, description=_("You are not allowed to: %(action)s.", action=str(PERMISSION_LABELS["view_trash"]).lower()))
     try:
         job = jobs.create(g.user, action, items, _("Trash"))
     except jobs.JobError as exc:

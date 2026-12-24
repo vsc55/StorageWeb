@@ -264,7 +264,7 @@ def _response(href: str, props: dict[str, str], wanted: list[tuple[str, str]] | 
     return out + "</d:response>"
 
 
-# Una ruta oculta para todos (storage.hidden) responde como si no existiera (404; 403 al crearla) con esta marca,
+# Una ruta oculta para todos (storage.hidden_patterns) responde como si no existiera (404; 403 al crearla) con esta marca,
 # para que un cliente que sincroniza no la borre de su equipo creyendo que se borró ni la reintente sin fin.
 # Solo se dice de la ruta que el cliente pide (ya la conoce): la lista de patrones no se envía nunca.
 HIDDEN_HEADER = "X-StorageWeb-Hidden"
@@ -312,7 +312,7 @@ def _propfind(root: dict, rel: str) -> Response:
         return _xml('<d:error xmlns:d="DAV:"><d:propfind-finite-depth/></d:error>', 403)
     if entry.is_dir and _depth() == "1":
         try:
-            # Siempre con los que empiezan por punto: `storage.show_hidden` es una preferencia de la web, y
+            # Siempre con los que empiezan por punto: `storage.show_dotfiles` es una preferencia de la web, y
             # ocultárselos a un cliente que sincroniza le hace creer que se borraron (y se pueden pedir igual)
             children = storage.list_directory(root, rel, True, hidden=patterns.of(settings()))
         except (backends.BackendError, PermissionError):
@@ -435,10 +435,10 @@ def _destination() -> tuple[dict, str]:
 
 def _replace(root: dict, rel: str, entry) -> None:
     """Quita lo que había en el destino de COPY o MOVE con «Overwrite: T» (RFC 4918: como un DELETE). Una carpeta va
-    a la papelera (``trash.replaced_folders``): se llevaría todo lo de dentro, también lo de otras personas, y si no,
+    a la papelera (``trash.keep_replaced_folders``): se llevaría todo lo de dentro, también lo de otras personas, y si no,
     eso solo lo puede eliminar para siempre quien se salta la papelera. Un archivo se sustituye sin más, como al
     subir o guardar encima (si no, la papelera se llenaría de versiones)."""
-    if entry.is_dir and settings()["trash"]["replaced_folders"]:
+    if entry.is_dir and settings()["trash"]["keep_replaced_folders"]:
         to_trash = trash.discard(get_db(), settings(), root, rel, g.user, via=request_via())
         _audit("delete", root, rel, "replaced:trash" if to_trash else "replaced")
         return

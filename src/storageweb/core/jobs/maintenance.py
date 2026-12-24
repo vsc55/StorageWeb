@@ -9,10 +9,10 @@ from ..permissions import is_admin
 from .registry import CANCELLED, DONE, FAILED, STOPPED, Job, JobError, _account, create
 
 
-def create_maintenance(user, tasks: list[maintenance.Task], ip: str | None = None, only: str = "") -> Job:
+def create_maintenance(user, tasks: list[maintenance.Task], ip: str | None = None, location: str = "") -> Job:
     """Reserva «Ejecutar ahora» las tareas de mantenimiento ``tasks``, una detrás de otra (:class:`JobError`: sin
-    ninguna, o 409 si alguna ya está en marcha, la programada o la de otra persona). ``only``: acotadas a eso
-    (``maintenance.Run.only``)."""
+    ninguna, o 409 si alguna ya está en marcha, la programada o la de otra persona). ``location``: acotadas a eso
+    (``maintenance.Run.location``)."""
     if not tasks:
         raise JobError(_("Nothing selected."))
     busy = [t for t in tasks if maintenance.is_running(t.name)]
@@ -21,7 +21,7 @@ def create_maintenance(user, tasks: list[maintenance.Task], ip: str | None = Non
     label = str(tasks[0].shown_hand) if len(tasks) == 1 else \
         ngettext("%(num)s maintenance task", "%(num)s maintenance tasks", len(tasks))
     job = create(user, "maintenance", [t.name for t in tasks], label)
-    job.runs = [maintenance.Run(t.name, by=user["username"], by_hand=True, ip=ip, only=only) for t in tasks]
+    job.runs = [maintenance.Run(t.name, by=user["username"], by_hand=True, ip=ip, location=location) for t in tasks]
     job.labels = [t.shown_hand for t in tasks]
     job.stoppable = {t.name for t in tasks if t.cancellable}
     job.cancellable = len(tasks) > 1 or tasks[0].cancellable

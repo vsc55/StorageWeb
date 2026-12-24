@@ -14,7 +14,7 @@
       <label class="gen-field {{ err_class('app_name') }}">
         <span class="label-row gen-card-title"><span class="gen-icon" aria-hidden="true"><svg class="icon"><use href="#i-rename"></use></svg></span>{{ _("Application name") }} {{ origin('app_name') }}</span>
         <input{{ lock('app_name') }} type="text" name="app_name" value="{{ cfg.app_name }}" maxlength="80" placeholder="{{ default_name }}">
-        <small class="muted">{{ _("In the side bar, the browser tab, the sign-in page and the notices.") }}</small>
+        <small class="muted">{{ _("In the side bar, the browser tab, the sign-in page and the notifications.") }}</small>
         {{ field_error('app_name') }}</label>
       {% set shown = cfg.app_name or default_name %}
       <div class="name-preview" aria-hidden="true">

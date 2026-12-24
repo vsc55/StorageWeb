@@ -3,7 +3,7 @@ datos (su ficha, compactarla), en ``core/database``.
 
 Las tareas se declaran con el decorador :func:`task` en el módulo que sabe de cada cosa (las sesiones en
 ``sessions``, la retención de la auditoría en ``audit``, las copias en ``backups``, los bloqueos de IP en ``ipban``…). ``run_due`` ejecuta las que
-toquen según su intervalo y apunta cuándo se hizo cada una en el documento ``maintenance_state`` de
+toquen según su intervalo y apunta cuándo se hizo cada una en el documento ``state:maintenance`` de
 la tabla ``settings``. La capa web la llama de vez en cuando en un hilo aparte.
 """
 from __future__ import annotations
@@ -30,7 +30,7 @@ from ..i18n import _, format_number, ngettext
 from ..settings.checks import schedule_calendar
 
 
-STATE_KEY = "maintenance_state"
+STATE_KEY = "state:maintenance"
 _log = logging.getLogger(__name__)
 
 
@@ -49,7 +49,7 @@ def _put_state(conn: Connection, key: str, value) -> None:
 
 
 def put_state(conn: Connection, key: str, value) -> None:
-    """Guarda ``value`` en ``maintenance_state`` (lo leen la página que lo enseña y los avisos del Resumen)."""
+    """Guarda ``value`` en ``state:maintenance`` (lo leen la página que lo enseña y los avisos del Resumen)."""
     _put_state(conn, key, value)
 
 
@@ -80,7 +80,7 @@ class Task:
     needs: Callable[[dict], bool] | None = None
     page: str = ""              # la página del ajuste del que depende (sección de ajustes)
     topic: str = "other"        # su tema en la página (access, files, trash, records, monitoring)
-    details: str = ""           # la página de la administración donde se ve lo que encontró (clave de web/nav.py)
+    details_page: str = ""           # la página de la administración donde se ve lo que encontró (clave de web/nav.py)
     audit_links: dict = field(default_factory=dict)   # cifra → la acción de la auditoría que apunta cada caso
     setting: object = ""        # la ruta del ajuste del que depende, o fn(cfg) → ruta
     hand_label: object = ""     # cómo se llama lanzada a mano, si no es como la programada («Copia de seguridad»)
@@ -235,7 +235,7 @@ class Run:
     van a la auditoría como ``clave=valor``. ``by_hand``: «Ejecutar ahora» (la tarea hace la vuelta entera, sin el
     límite de tiempo de la programada). ``cancel`` lo pone «Cancelar» (solo las ``cancellable``). ``plan``: los pasos
     que va a dar, si se saben de antemano (la copia de seguridad): su modal los enseña todos, el de ahora es el
-    ``done``-ésimo (cada :meth:`step` pasa al siguiente). ``only``: la vuelta, acotada a algo (``search_index``: el
+    ``done``-ésimo (cada :meth:`step` pasa al siguiente). ``location``: la vuelta, acotada a algo (``finder_index``: el
     uid de una ubicación, «Indexar ahora» de su ficha)."""
     task: str
     by: str = "system"
@@ -249,7 +249,7 @@ class Run:
     notes: list = field(default_factory=list)
     error: str = ""
     cancel: bool = False
-    only: str = ""
+    location: str = ""
     started_at: str = ""
     started_mono: float = 0.0
 
@@ -411,15 +411,15 @@ def result_text(result: dict | None) -> str:
 _TASKS: dict[str, Task] = {}
 _RUNNING: set[str] = set()          # las que están en marcha en este proceso (la programada o «Ejecutar ahora»)
 _RUNNING_LOCK = threading.Lock()
-RESULTS_KEY = "task_results"        # en maintenance_state: lo último que encontró cada tarea
+RESULTS_KEY = "task_results"        # en state:maintenance: lo último que encontró cada tarea
 
 
 def task(name: str, every: Callable[[dict], float | None] | None = None, order: int = 50, label=None, hint=None,
          cancellable: bool = False, icon: str = "settings", minutes: int | None = None,
-         needs: Callable[[dict], bool] | None = None, page: str = "", topic: str = "other", details: str = "",
+         needs: Callable[[dict], bool] | None = None, page: str = "", topic: str = "other", details_page: str = "",
          audit_links: dict | None = None, setting: object = "", hand_label=None):
     """Registra ``fn(conn, cfg)`` o ``fn(conn, cfg, run)`` (:class:`Run`) como tarea periódica. ``name`` es la clave
-    en ``maintenance_state`` y en ``maintenance.schedule``; ``label`` y ``hint`` (``_l``), cómo se llama y qué hace,
+    en ``state:maintenance`` y en ``maintenance.schedule``; ``label`` y ``hint`` (``_l``), cómo se llama y qué hace,
     para la página de Mantenimiento (``hand_label``: el de una vuelta lanzada a mano, si no es el mismo: la copia
     automática, hecha a mano, es «Copia de seguridad»); ``minutes`` o ``every``, cada cuánto (:class:`Task`)."""
     if (minutes is None) == (every is None):
@@ -428,7 +428,7 @@ def task(name: str, every: Callable[[dict], float | None] | None = None, order: 
     def decorate(fn):
         takes_run = len(inspect.signature(fn).parameters) >= 3
         _TASKS.setdefault(name, Task(name, every, fn, order, label or name, hint or "", takes_run, cancellable, icon,
-                                     minutes, needs, page, topic, details, dict(audit_links or {}), setting,
+                                     minutes, needs, page, topic, details_page, dict(audit_links or {}), setting,
                                      hand_label or ""))
         return fn
     return decorate
@@ -514,7 +514,7 @@ def run_task(conn: Connection, cfg: dict, t: Task, run: Run | None = None) -> Ru
 
 def _finish(conn: Connection, run: Run, cfg: dict) -> None:
     from . import audit  # noqa: PLC0415 (audit declara sus tareas con este módulo)
-    """Cuándo se hizo y lo que encontró, de una vez (una sola escritura de ``maintenance_state``)."""
+    """Cuándo se hizo y lo que encontró, de una vez (una sola escritura de ``state:maintenance``)."""
     current = state(conn)
     current[run.task] = now_iso()
     if run.figures or run.notes or run.error:

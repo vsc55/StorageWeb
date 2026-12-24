@@ -155,7 +155,7 @@ test("exclusiones: las de siempre y el formato de .gitignore", () => {
   assert.ok(!ig("src/app.py"));
 });
 
-test("oculto en el servidor (storage.hidden): no se sube ni se borra aquí, y no se reintenta en cada pasada", async () => {
+test("oculto en el servidor (storage.hidden_patterns): no se sube ni se borra aquí, y no se reintenta en cada pasada", async () => {
   const { local, remote, engine, state } = setup();
   const hidden = (p) => p.endsWith(".oculto");
   const put = remote.put.bind(remote);

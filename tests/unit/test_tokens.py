@@ -69,7 +69,7 @@ def test_an_admin_acting_with_a_file_token_keeps_its_files_but_not_the_administr
     acting = without_admin(admin)
     assert isinstance(acting, WithoutAdmin) and not is_admin(acting) and is_admin(admin)
     # todos los de los archivos (los que solo da un rol, como el de cuarentena, no: ser administrador no los da)
-    assert permissions_for(acting, {}) == frozenset(PERMISSIONS) - {"quarantine"} and acting["username"] == "root"
+    assert permissions_for(acting, {}) == frozenset(PERMISSIONS) - {"download_quarantined"} and acting["username"] == "root"
     assert without_admin(person) is person and without_admin(acting) is acting and without_admin(None) is None
     on, off = {"security": {"admin_tokens_enabled": True}}, {"security": {"admin_tokens_enabled": False}}
     assert tokens.administers(on, {"scope": "admin"}) and not tokens.administers(off, {"scope": "admin"})

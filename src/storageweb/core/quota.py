@@ -283,7 +283,7 @@ def quota_roots(conn: Connection, cfg: dict) -> list[dict]:
 
 
 @maintenance.task("quota_measure", minutes=DEFAULT_REFRESH_MINUTES, page="quotas", order=62, icon="package",
-                  topic="files", details="quotas",
+                  topic="files", details_page="quotas",
                   label=_l("Quota usage"),
                   hint=_l("Measures again how much each folder with a quota uses, to pick up what others change "
                           "directly in the storage."))

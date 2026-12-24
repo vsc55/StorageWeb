@@ -2,7 +2,7 @@
 desde core y la web (``tests/unit/test_data_doors.py``; la capa de ajustes, por debajo de core, lo usa por su cuenta).
 
 No son ajustes (esos van en ``settings_values``): es lo que StorageWeb recuerda entre arranques, cada cosa en su clave,
-escrita y leída por el módulo que la lleva: ``maintenance_state`` (core/maintenance), el identificador del servidor
+escrita y leída por el módulo que la lleva: ``state:maintenance`` (core/maintenance), el identificador del servidor
 (core/server_id), el último inicio de sesión de cada método (core/accounts), la cuenta de Microsoft 365 del correo
 (core/notifications/m365)…"""
 from __future__ import annotations

@@ -52,15 +52,15 @@
 </div>
 {% if x.figures %}
 {% set f = x.figures %}
-<div class="loc-figs is-three">
-  <div class="card loc-fig"><span class="muted small">{{ _("Of StorageWeb") }}</span>
-    <strong class="loc-fig-value">{{ (f.ours.used|filesize if f.ours.size_complete else _("at least %(size)s", size=f.ours.used|filesize)) if f.ours.known else '—' }}</strong>
+<div class="record-figs is-three">
+  <div class="card record-fig"><span class="muted small">{{ _("Of StorageWeb") }}</span>
+    <strong class="record-fig-value">{{ (f.ours.used|filesize if f.ours.size_complete else _("at least %(size)s", size=f.ours.used|filesize)) if f.ours.known else '—' }}</strong>
     <span class="muted small">{{ ngettext("%(num)s shared", "%(num)s shared", f.ours.share_count) }}{% if f.ours.user_count %} {{ ngettext("and %(num)s personal", "and %(num)s personal", f.ours.user_count) }}{% endif %}</span></div>
-  <div class="card loc-fig"><span class="muted small">{{ _("Copies outside the server") }}</span>
-    <strong class="loc-fig-value">{{ (f.offsite.used|filesize if f.offsite.size_complete else _("at least %(size)s", size=f.offsite.used|filesize)) if f.offsite.known else '—' }}</strong>
+  <div class="card record-fig"><span class="muted small">{{ _("Copies outside the server") }}</span>
+    <strong class="record-fig-value">{{ (f.offsite.used|filesize if f.offsite.size_complete else _("at least %(size)s", size=f.offsite.used|filesize)) if f.offsite.known else '—' }}</strong>
     <span class="muted small">{% if f.offsite.count %}{{ _("in %(path)s", path='') }}<code>/{{ f.offsite.rel }}</code>{% else %}{{ _("none here") }}{% endif %}</span></div>
-  <div class="card loc-fig{% if f.orphans.count %} is-warn{% endif %}"><span class="muted small">{{ _("Nobody uses them") }}</span>
-    <strong class="loc-fig-value{% if f.orphans.count %} is-warn{% endif %}">{{ f.orphans.count }}{% if f.orphans.known %} · {{ f.orphans.used|filesize }}{% endif %}</strong>
+  <div class="card record-fig{% if f.orphans.count %} is-warn{% endif %}"><span class="muted small">{{ _("Nobody uses them") }}</span>
+    <strong class="record-fig-value{% if f.orphans.count %} is-warn{% endif %}">{{ f.orphans.count }}{% if f.orphans.known %} · {{ f.orphans.used|filesize }}{% endif %}</strong>
     <span class="muted small">{{ _("they can be deleted, for good") if f.orphans.count else _("everything here is used") }}</span></div>
 </div>
 {% endif %}

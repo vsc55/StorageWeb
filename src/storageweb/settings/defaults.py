@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 ROLES = ("admin", "user", "none")
-PERMISSIONS = ("upload", "download", "mkdir", "rename", "delete", "edit", "share_links", "trash", "quarantine")
-# Los que un administrador no tiene por serlo: se dan con un rol (a un administrador, por un grupo). «quarantine»:
+PERMISSIONS = ("upload", "download", "mkdir", "rename", "delete", "edit", "share_links", "view_trash", "download_quarantined")
+# Los que un administrador no tiene por serlo: se dan con un rol (a un administrador, por un grupo). «download_quarantined»:
 # descargar lo que Integridad tiene en cuarentena, para analizarlo (core/integrity.can_analyse)
-BY_ROLE_ONLY = ("quarantine",)
+BY_ROLE_ONLY = ("download_quarantined",)
 # Quién debe tener la verificación en dos pasos (security.mfa_required)
 MFA_POLICIES = ("off", "admins", "all")
 # Temas de la web (default_theme y el de cada persona): «system» = el del sistema operativo de quien la ve
@@ -62,7 +62,7 @@ PREVIEW_EXTENSIONS = tuple(sorted({
 PREVIEW_BLOCKED = ("asc", "env", "key", "pem", "ppk")
 
 RUNTIME_SECTIONS = ("app_name", "default_locale", "default_theme", "timezone", "tables", "branding", "network",
-                    "storage", "quotas", "uploads", "search", "permissions", "auth", "security", "maintenance", "metrics", "preview",
+                    "storage", "quotas", "uploads", "finder", "permissions", "auth", "security", "maintenance", "metrics", "preview",
                     "audit", "links", "trash", "notifications", "integrity", "vulnerabilities", "vscode")
 
 # Campos secretos: nunca se muestran en la web; si se guardan vacíos se conserva el valor anterior.
@@ -125,7 +125,7 @@ DEFAULTS: dict = {
         "listing_mode": "scroll",
         # Cómo ve el explorador quien no lo ha cambiado (o vuelve a lo de serie): las columnas visibles en su orden
         # («name» y BROWSE_COLUMN_KEYS; Nombre siempre se ve: si falta, la primera), su ancho en
-        # píxeles por clave (y «name»; las que no estén, el suyo de serie) y el panel de detalles de la derecha abierto. Cada persona lo cambia para sí (users.ui)
+        # píxeles por clave (y «name»; las que no estén, el suyo de serie) y el panel de detalles de la derecha abierto. Cada persona lo cambia para sí (users.ui_prefs)
         "browse_columns": ["name", "type", "size", "mtime"],
         "browse_widths": {},
         "browse_details": True,
@@ -176,12 +176,12 @@ DEFAULTS: dict = {
         "allowed_folders": [],
         # Crea las carpetas de los shares si no existen (útil en desarrollo)
         "create_shares": False,
-        "show_hidden": False,
+        "show_dotfiles": False,
         # Los archivos modificados en las últimas tantas horas llevan la marca «Reciente» (el explorador y Recientes,
         # donde además se marca lo que alguien cambió después de usarlo la persona); 0 = sin marca
         "recent_hours": 24,
         # Patrones (como .gitignore) de lo que no existe para nadie: ni se lista ni se abre ni se crea
-        "hidden": [],
+        "hidden_patterns": [],
         # Lo que se guarda en «Recientes» de cada persona, en días (la tarea diaria borra lo anterior); 0 = siempre
         "recent_keep_days": 365,
         # Las páginas abiertas (el explorador, Recientes, la papelera) preguntan cada tantos segundos si algo cambió
@@ -224,14 +224,14 @@ DEFAULTS: dict = {
         # Horas sin actividad tras las que se descarta una subida por partes a medias (y su .part)
         "keep_unused_hours": 24,
     },
-    # Buscar, el índice, las huellas y los duplicados (core/finder/)
-    "search": {
+    # El buscador: la página Buscar, el índice, las huellas y los duplicados (core/finder/)
+    "finder": {
         # La página Buscar (y la API): para al llegar a tantos resultados, segundos o carpetas recorridas
         "max_results": 200,
         "max_seconds": 8,
         "max_folders": 20000,
         # Buscar también dentro de los archivos (texto, Office, OpenDocument y PDF con pypdf), de hasta tantos MB; en
-        # las ubicaciones externas, solo en las que lo permiten (search_content en su ficha: leer es descargar)
+        # las ubicaciones externas, solo en las que lo permiten (search_mode en su ficha: leer es descargar)
         "content": True,
         "content_max_mb": 20,
         # Las mudanzas reconocidas por el índice que se recuerdan (la historia de un archivo), en días; 0 = siempre
@@ -241,13 +241,13 @@ DEFAULTS: dict = {
         # Las búsquedas que recuerda el historial de cada persona (sin contar las fijadas)
         "max_history": 20,
         # Cómo se busca: «live» = en el momento, recorriendo las carpetas; «index» = en el índice de la base de datos
-        # (core/finder/index.py, la tarea search_index lo rellena; lo aún no indexado se busca en el momento)
+        # (core/finder/index.py, la tarea finder_index lo rellena; lo aún no indexado se busca en el momento)
         "engine": "live",
         # El índice guarda también el texto de dentro (más rápido buscar por contenido; ocupa más la base de datos)
         "index_content": True,
         # Huellas (con el índice): el SHA-256 de los archivos que comparten tamaño con otro, para encontrar duplicados
         # (core/finder/duplicates.py). En el disco del servidor, siempre; en una ubicación externa, solo en «Dentro y
-        # huella» (storage.locations[].search = «hash»: calcularla es descargar). Más pequeños que hash_min_mb,
+        # huella» (storage.locations[].search_mode = «hash»: calcularla es descargar). Más pequeños que hash_min_mb,
         # no (los vacíos, nunca). service_hashes: aprovechar la del propio servicio (MD5 de S3 o Azure, la de
         # Nextcloud) sin descargar
         "hashes": True,
@@ -257,9 +257,9 @@ DEFAULTS: dict = {
     # Permisos del rol "user" (el rol "admin" los tiene todos)
     "permissions": {
         # edit: editar archivos de texto en el navegador (visor → Editar); share_links: enlaces para compartir (/s/…);
-        # trash: ver la papelera, restaurar y eliminar para siempre lo que uno ve en ella (core/trash/)
+        # view_trash: ver la papelera, restaurar y eliminar para siempre lo que uno ve en ella (core/trash/)
         "user": {"upload": True, "download": True, "mkdir": True, "rename": False, "delete": False, "edit": False,
-                 "share_links": False, "trash": False, "quarantine": False},
+                 "share_links": False, "view_trash": False, "download_quarantined": False},
         # El rol de las cuentas nuevas (alta, CLI, importar y las que crea un método al entrar si el suyo está vacío):
         # «user», «admin» o la clave de un rol propio (core/roles.py)
         "default_role": "none",
@@ -275,7 +275,7 @@ DEFAULTS: dict = {
     # avisar de lo cambiado fuera de StorageWeb, verificar las huellas (la tarea integrity_check, una vuelta completa
     # cada cycle_days, como mucho run_minutes por ejecución), bloquear lo cambiado fuera o dañado hasta que un
     # administrador lo libere, y avisar de un cambio masivo (mass_files archivos en mass_minutes minutos). «exclude»:
-    # rutas o patrones (como storage.hidden; también «<carpeta>/<ruta>») que cambian otros programas a propósito
+    # rutas o patrones (como storage.hidden_patterns; también «<carpeta>/<ruta>») que cambian otros programas a propósito
     "integrity": {
         "watch_outside_enabled": True,
         "verify_enabled": True,
@@ -300,7 +300,7 @@ DEFAULTS: dict = {
         "counts_quota": False,
         # Una carpeta sustituida al mover o copiar encima («Overwrite: T» de WebDAV, «Reemplazar» en VS Code) va a la
         # papelera (se llevaría todo lo de dentro); los archivos sobrescritos nunca
-        "replaced_folders": True,
+        "keep_replaced_folders": True,
         # Limpieza (tarea trash_cleanup): lo borrado hace más de tantos días, y lo más antiguo mientras la papelera de
         # una carpeta ocupe más de tanto por ciento (de su cuota; sin cuota, del almacenamiento) o de tantos MB.
         # 0 = sin ese límite; todo a 0 = no se borra nada solo
@@ -534,7 +534,7 @@ DEFAULTS: dict = {
         "teams": {"enabled": False, "url": ""},
         # Telegram: el token del bot (de @BotFather) y a qué chats escribe (personas, grupos o canales: su id numérico
         # o @nombre del canal)
-        # quiet: lo que no es urgente, sin sonido; topics: el tema de cada tipo de aviso en un grupo con temas
+        # quiet: lo que no es urgente, sin sonido; topics: el tema de cada tipo de notificación en un grupo con temas
         # ({grupo de avisos: número}); personal: también los avisos personales, a quien vincule su Telegram
         "telegram": {"enabled": False, "token": "", "chats": [], "quiet": True, "topics": {}, "personal_enabled": True},
         # Un JSON por POST a una dirección propia; con secret, firmado (HMAC-SHA256 en X-StorageWeb-Signature)

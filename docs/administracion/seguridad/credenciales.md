@@ -103,7 +103,7 @@ proveedores de inicio de sesión: la web, config.json y el entorno se combinan p
   },
   "storage": {
     "locations": [
-      {"uid": "5b1e7c2a-9d34-4f8e-a6b0-3c7d2e9f1a48", "label": "NAS", "type": "smb", "server": "nas", "share": "datos",
+      {"uid": "5b1e7c2a-9d34-4f8e-a6b0-3c7d2e9f1a48", "label": "NAS", "type": "smb", "host": "nas", "share": "datos",
        "credential": "7c1e4b2a-5d0f-4e3a-9b61-2f8c0d7a1e55"}
     ]
   }

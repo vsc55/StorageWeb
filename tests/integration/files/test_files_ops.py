@@ -21,7 +21,7 @@ def setup(make_app, tmp_path):
     app = make_app({"storage": {"shares": [
         {"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]},
         {"uid": S("lectura"), "address": "lectura", "label": "Lectura", "path": str(ro), "users": ["*"], "read_only": True},
-    ], "hidden": ["*.tmp"]}})
+    ], "hidden_patterns": ["*.tmp"]}})
     client, token = signed_in(app, "ana")
     home = tmp_path / "data" / "homes" / "ana"
     for rel, data in (("Informes/2026/año.txt", b"uno"), ("Informes/resumen.md", b"dos"), ("foto.jpg", b"jpg"),

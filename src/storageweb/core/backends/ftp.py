@@ -120,10 +120,10 @@ class _Download:
 
 
 class FTPBackend(RemoteBackend):
-    kind = "ftp"
+    type = "ftp"
     schema = LocationSchema(
         credential_kinds=("password",),
-        kind="ftp",
+        type="ftp",
         windows_option=True,
         label=_l("FTP / FTPS"),
         short_label="FTP",

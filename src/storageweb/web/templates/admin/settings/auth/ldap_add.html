@@ -31,7 +31,7 @@
     <label>{{ _("Server") }}<input type="text" name="server" form="ldap-add-form" class="mono" autocomplete="off" required data-ldap-server
                                    placeholder="{{ ldap_presets[0].server_hint }}"></label>
     <label>{{ _("Encryption") }}<select name="security" form="ldap-add-form" data-ldap-security>
-      <option value="ldaps">LDAPS (636)</option>
+      <option value="tls">LDAPS (636)</option>
       <option value="starttls">StartTLS (389)</option>
       <option value="none">{{ _("Not encrypted") }}</option></select></label>
     <label>{{ _("Base DN") }}<input type="text" name="base_dn" form="ldap-add-form" class="mono" autocomplete="off" required data-ldap-base

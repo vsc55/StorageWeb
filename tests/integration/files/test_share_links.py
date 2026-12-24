@@ -64,7 +64,7 @@ def test_share_a_file_without_an_account(app, sharer):
 
 def test_a_folder_never_leaves_what_was_shared(app, sharer):
     client, token = sharer
-    update_settings(app, storage={"hidden": ["*.tmp"]})
+    update_settings(app, storage={"hidden_patterns": ["*.tmp"]})
     code, data = _share(client, token, "Docs")
     t = _token(data["url"])
     anon = app.test_client()
@@ -561,10 +561,10 @@ def test_the_public_page_says_what_is_left_and_shows_the_fingerprint(app, sharer
         assert text in html, text
     assert "Huella" not in html and "Comprobable" not in html     # sin el índice, no hay huella que enseñar
 
-    update_settings(app, search={"engine": "index", "hash_min_mb": 0}, integrity={"block_enabled": False})
+    update_settings(app, finder={"engine": "index", "hash_min_mb": 0}, integrity={"block_enabled": False})
     with app.test_request_context():
-        run = maintenance.Run("search_index", by_hand=True)
-        maintenance.run_task(get_db(), settings(), maintenance.find_task("search_index"), run)
+        run = maintenance.Run("finder_index", by_hand=True)
+        maintenance.run_task(get_db(), settings(), maintenance.find_task("finder_index"), run)
     html = visible(public.get(url).get_data(as_text=True))
     import hashlib
     assert "Huella SHA-256" in html and hashlib.sha256(b"el plan").hexdigest() in html

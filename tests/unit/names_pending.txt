@@ -3,7 +3,7 @@ api	sub	schemas/MaintenanceResult
 clave	finished	src/storageweb/web/views/settings/maintenance.py
 clave	pid	src/storageweb/core/diagnostics.py
 clave	started	src/storageweb/core/finder/index.py
-clave	started	src/storageweb/web/views/settings/search.py
+clave	started	src/storageweb/web/views/settings/finder.py
 columna	path	shares
 direccion	v	src/storageweb/web/static_files.py
 variable	vid	src/storageweb/core/advisories/vulns.py

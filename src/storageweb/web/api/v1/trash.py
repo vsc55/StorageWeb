@@ -4,7 +4,7 @@
     GET    /api/v1/trash[?root_key=&q=&sort=&order=&limit=&offset=]   lo que hay en la papelera (y de qué carpetas)
     GET    /api/v1/trash/{uid}[?path=]          un elemento; si es una carpeta, lo que tiene dentro
     GET    /api/v1/trash/{uid}/content[?path=]  descargarlo sin restaurarlo (una carpeta, en ZIP)
-    POST   /api/v1/trash/{uid}/restore          restaurarlo ({path, mode} o {path, destination})
+    POST   /api/v1/trash/{uid}/restore          restaurarlo ({path, on_conflict} o {path, destination})
     DELETE /api/v1/trash/{uid}[?path=]          eliminarlo para siempre
     POST   /api/v1/trash/empty                  vaciarla ({root_key}): una tarea en segundo plano (jobs.py)
 
@@ -32,7 +32,7 @@ TRASH_SORTS = ("name", "deleted_at", "size", "type", "path", "deleted_by")  # lo
 def _require_see() -> None:
     if not trash.can_see(settings(), g.user):
         deny(403, "no_permission", _("You are not allowed to: %(action)s.",
-                                     action=str(PERMISSION_LABELS["trash"]).lower()))
+                                     action=str(PERMISSION_LABELS["view_trash"]).lower()))
 
 
 def _trash_item(uid: str):
@@ -112,7 +112,7 @@ def trash_content(uid: str):
 
 @bp.route("/trash/<uid>/restore", methods=["POST"])
 def trash_restore(uid: str):
-    """A su sitio (``mode``: ``keep`` con otro nombre o ``replace`` si ya hay algo con ese nombre; sin él, 409) o a
+    """A su sitio (``on_conflict``: ``keep`` con otro nombre o ``replace`` si ya hay algo con ese nombre; sin él, 409) o a
     otra carpeta (``destination``: nunca reemplaza). ``path``: solo algo de dentro de una carpeta borrada."""
     require_write()
     row = _trash_item(uid)
@@ -126,13 +126,13 @@ def trash_restore(uid: str):
             target, address = trash.restore_to(get_db(), cfg, g.user, row, dst_root, dst_dir, sub=sub,
                                                ip=client_ip()), dst_root["address"]
         else:
-            mode = data.get("mode")
-            if mode not in (None, "keep", "replace"):
-                abort(400, description=_("«mode» must be «keep» or «replace»."))
-            root, target = trash.restore(get_db(), cfg, g.user, row, mode, ip=client_ip(), sub=sub)
+            on_conflict = data.get("on_conflict")
+            if on_conflict not in (None, "keep", "replace"):
+                abort(400, description=_("«on_conflict» must be «keep» or «replace»."))
+            root, target = trash.restore(get_db(), cfg, g.user, row, on_conflict, ip=client_ip(), sub=sub)
             address = root["address"]
     except trash.TrashConflict as exc:
-        return {"error": _("There is already something called «%(name)s» there: send «mode» «keep» (restore it with "
+        return {"error": _("There is already something called «%(name)s» there: send «on_conflict» «keep» (restore it with "
                            "another name) or «replace».", name=exc.name), "name": exc.name}, 409
     except trash.TrashError as exc:
         abort(409, description=exc.message)

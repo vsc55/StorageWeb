@@ -4,7 +4,7 @@ entraría la nueva y en cuáles no).
 
 Cada clase de sitio se prueba a su manera: una ubicación, conectando (``core.locations.test``, su última prueba es la
 de siempre); un directorio LDAP, enlazando con la cuenta de servicio; el correo SMTP, entrando sin enviar nada. La
-última prueba de los dos últimos se apunta en ``maintenance_state[credential_tests]`` por su ``key``."""
+última prueba de los dos últimos se apunta en ``state:maintenance[credential_tests]`` por su ``key``."""
 from __future__ import annotations
 
 import time
@@ -13,10 +13,10 @@ from concurrent.futures import ThreadPoolExecutor
 from ...clock import now_iso
 from ...settings import credentials as kinds
 from .. import backends
-from .uses import find, places
+from .uses import find, all_uses
 
 WORKERS = 4                     # sitios a la vez (cada uno espera, como mucho, su tiempo de red)
-TESTS_KEY = "credential_tests"  # en maintenance_state: la última prueba de cada directorio LDAP y del correo SMTP
+TESTS_KEY = "credential_tests"  # en state:maintenance: la última prueba de cada directorio LDAP y del correo SMTP
 
 
 def last_tests(maint_state: dict) -> dict[str, dict]:
@@ -90,25 +90,25 @@ def _check_m365(cfg: dict, values: dict | None) -> dict:
     return _check_app(section)
 
 
-def _check(cfg: dict, place: dict, values: dict | None) -> dict:
+def _check(cfg: dict, use: dict, values: dict | None) -> dict:
     """La prueba de un sitio, con la credencial guardada o con ``values`` (una credencial con lo escrito encima)."""
     from .. import locations  # noqa: PLC0415 (locations importa backends, no este paquete)
-    if place["kind"] == "location":
-        loc = place["values"]
+    if use["kind"] == "location":
+        loc = use["values"]
         if values is None:
             return locations.test(cfg, loc)
         return locations.test(cfg, backends.connectable(cfg, loc, values), draft=True)
-    if place["kind"] == "ldap":
-        return _check_ldap(cfg, place["uid"], values)
-    if place["kind"] == "oidc":
-        return _check_oidc(cfg, place["uid"], values)
-    if place["kind"] == "m365":
+    if use["kind"] == "ldap":
+        return _check_ldap(cfg, use["uid"], values)
+    if use["kind"] == "oidc":
+        return _check_oidc(cfg, use["uid"], values)
+    if use["kind"] == "m365":
         return _check_m365(cfg, values)
     return _check_smtp(cfg, values)
 
 
 def _using(cfg: dict, uid: str) -> list[dict]:
-    return [p for p in places(cfg) if p["credential"] == uid]
+    return [p for p in all_uses(cfg) if p["credential"] == uid]
 
 
 def note(conn, found: dict[str, dict]) -> None:
@@ -163,9 +163,9 @@ def test_draft(cfg: dict, uid: str, form: dict) -> list[dict]:
     if values is None or not using:
         return []
 
-    def one(place: dict) -> dict:
-        return {"key": place["key"], "label": place["label"], "type": place["type"],
-                "stored": _check(cfg, place, None), "new": _check(cfg, place, values)}
+    def one(use: dict) -> dict:
+        return {"key": use["key"], "label": use["label"], "type": use["type"],
+                "stored": _check(cfg, use, None), "new": _check(cfg, use, values)}
 
     with ThreadPoolExecutor(max_workers=min(WORKERS, len(using)), thread_name_prefix="storageweb-credential") as pool:
         return list(pool.map(one, using))

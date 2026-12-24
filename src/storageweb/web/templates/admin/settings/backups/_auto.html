@@ -16,7 +16,7 @@
         <span class="muted small">{{ s.zone }}{% if s.scheduled %} · {{ _("the next one, %(when)s", when=s.next) }}{% endif %}</span></span>
     </div>
     <div class="inline">
-      <a class="btn" href="{{ url_for('settings.page', page_key='maintenance', stask='backup') }}#f-schedule-backup">{{ _("Change in Maintenance") }} →</a>
+      <a class="btn" href="{{ url_for('settings.page', page_key='maintenance', schedule_task='backup') }}#f-schedule-backup">{{ _("Change in Maintenance") }} →</a>
       {{ form_button('bk-run-' ~ bk_task.name, url_for('settings.maintenance_run'), _("Run now"), btn='btn', icon='sync') }}
     </div>
     <p class="muted small">{{ _("It is the task «Automatic backup» of Maintenance: how often or at what time is chosen there. If the systemd timer storageweb-backup.timer makes them, leave it on Never. If twice that time goes by without a backup, the Overview warns.") }}</p>
@@ -40,7 +40,7 @@
 <section class="card stack" id="task-backup" aria-labelledby="bk-runs-title">
   <div class="section-title-row">
     <h3 class="card-title" id="bk-runs-title">{{ _("The last runs of the task") }}</h3>
-    <a class="small" href="{{ url_for('settings.page', page_key='maintenance', history='backup') }}">{{ _("All the history in Maintenance") }} →</a>
+    <a class="small" href="{{ url_for('settings.page', page_key='maintenance', task='backup') }}">{{ _("All the history in Maintenance") }} →</a>
   </div>
   {% if bk_runs %}
   <ul class="bk-runs">

@@ -248,7 +248,7 @@ def usage(data_dir: str | os.PathLike) -> dict:
 
 
 @maintenance.task("thumbnail_cleanup", minutes=1440, needs=lambda cfg: bool(cfg["preview"].get("thumbnails")),
-                  page="preview", setting="preview.thumbnails", order=70, icon="eye", topic="files", details="preview",
+                  page="preview", setting="preview.thumbnails", order=70, icon="eye", topic="files", details_page="preview",
                   label=_l("Thumbnails"),
                   hint=_l("Deletes old thumbnails when their cache is full."))
 def _cleanup_task(conn, cfg: dict, run) -> None:

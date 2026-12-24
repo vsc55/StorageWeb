@@ -63,7 +63,7 @@ def rows(cfg: dict, maint_state: dict, locks: dict[str, str]) -> list[dict]:
 def counts(cfg: dict, items: list[dict]) -> dict:
     """Los números de *Ahora* y de la banda."""
     used = [r for r in items if r["uses"]]
-    return {"total": len(items), "used": len(used), "place_count": sum(len(r["uses"]) for r in items),
+    return {"total": len(items), "used": len(used), "use_count": sum(len(r["uses"]) for r in items),
             "working": sum(1 for r in used if not r["tests"]["bad"]), "failing": [r for r in items if r["tests"]["bad"]],
             "due": [r for r in items if r["due_state"] in ("late", "soon")], "unused": [r for r in items if not r["uses"]],
             "linkable": hand_written(cfg), "repeated": repeated(cfg),
@@ -87,7 +87,7 @@ def band(c: dict) -> dict:
                                                                    len(c["due"])),
                 "text": _("«%(name)s» before %(date)s", name=first["credential"]["label"],
                           date=format_date(first["credential"]["rotate_by"]))}
-    text = ngettext("used in %(num)s place", "used in %(num)s places", c["place_count"])
+    text = ngettext("used in %(num)s place", "used in %(num)s places", c["use_count"])
     return {"tone": "ok", "title": title, "text": text}
 
 
@@ -120,7 +120,7 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
             if test and test.get("ok") is False:
                 bad.append(str(use.get("label") or use["uid"]))
         if bad:
-            out.append(alerts.alert("warn", f"credential_failing_{cred['uid']}",
+            out.append(alerts.alert("warn", f"credential_failing:{cred['uid']}",
                                     _("The credential «%(name)s» does not get in", name=cred["label"]),
                                     _("Where it fails: %(places)s.", places=", ".join(bad)), "credentials",
                                     _("See it"), f"cred-{cred['uid']}"))

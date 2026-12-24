@@ -1,4 +1,4 @@
-// La página Buscar (files/search.html; web/views/finder.py). Con una consulta, empieza la búsqueda en segundo plano
+// La página Buscar (files/finder.html; web/views/finder.py). Con una consulta, empieza la búsqueda en segundo plano
 // (POST /search/runs) y pregunta cada poco qué lleva: los resultados van llegando, con el progreso y «Detener». Además:
 // el panel de filtros (S2: cuántos hay de cada tipo, extensión, tamaño, fecha y carpeta entre lo encontrado; pulsar uno
 // lo añade a la consulta), las condiciones (S5: añadir y quitar filas) y el panel del resultado elegido (S4: sus líneas
@@ -19,7 +19,7 @@
   // --- Historial: filtrar lo que hay en la página al escribir (sin ir al servidor; sin JavaScript, ?q=) -------------
   // Se vuelve a aplicar cuando la lista se renueva (fijar, quitar, borrar: data-quiet-swap)
   function filterHistory() {
-    const input = document.querySelector("[data-history-filter]");
+    const input = document.querySelector("[data-finder-history-filter]");
     const list = document.getElementById("finder-history-list");
     if (!input || !list) return;
     const text = SW.fold(input.value.trim());
@@ -28,11 +28,11 @@
       item.hidden = !!text && !item.dataset.fold.includes(text);
       any = any || !item.hidden;
     });
-    list.querySelectorAll("[data-history-group]").forEach((g) => { g.hidden = !g.querySelector("[data-fold]:not([hidden])"); });
-    const none = list.querySelector("[data-history-none]");
+    list.querySelectorAll("[data-finder-history-group]").forEach((g) => { g.hidden = !g.querySelector("[data-fold]:not([hidden])"); });
+    const none = list.querySelector("[data-finder-history-none]");
     if (none) none.hidden = any || !text || !list.querySelector("[data-fold]");
   }
-  SW.component("[data-history-filter]", function (input, { on }) {
+  SW.component("[data-finder-history-filter]", function (input, { on }) {
     on(input, "input", filterHistory);
     on(input.form, "submit", (e) => { e.preventDefault(); filterHistory(); });
   });
@@ -162,8 +162,8 @@
         { key: "place", title: t("Where"), entries: top(places, 8).map(([p]) =>
           ({ value: p, label: p, test: (r) => r.dataset.rootLabel === p })) },
         { key: "trash", title: t("Trash"), entries: [
-          { value: "0", label: t("Not in the trash"), test: (r) => r.dataset.trash === "0" },
-          { value: "1", label: t("In the trash"), test: (r) => r.dataset.trash === "1" }] },
+          { value: "0", label: t("Not in the trash"), test: (r) => r.dataset.inTrash === "0" },
+          { value: "1", label: t("In the trash"), test: (r) => r.dataset.inTrash === "1" }] },
       ].map((g) => ({ ...g, entries: g.entries.map((e) => ({ ...e, count: count(e.test) }))
         .filter((e) => e.count > 0 || (picked.get(g.key) || new Set()).has(e.value)) }));
     }

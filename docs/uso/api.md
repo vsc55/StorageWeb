@@ -503,10 +503,10 @@ curl -H "Authorization: Bearer $SW_TOKEN" -H "Content-Type: application/json" -d
 # {"address": "home", "path": "Proyectos/informe.pdf", "name": "informe.pdf"}
 ```
 
-Si ya hay algo con ese nombre donde estaba, `409` con `name`: repite con `{"mode": "keep"}` (se restaura como
-«informe (restaurado).pdf») o `{"mode": "replace"}` (lo que hay ahora va a la papelera). Con
+Si ya hay algo con ese nombre donde estaba, `409` con `name`: repite con `{"on_conflict": "keep"}` (se restaura como
+«informe (restaurado).pdf») o `{"on_conflict": "replace"}` (lo que hay ahora va a la papelera). Con
 `{"destination": {"address": "home", "path": "Recuperado"}}` va a otra carpeta. Vaciarla entera (`POST /trash/empty`)
-puede tardar: es una [tarea en segundo plano](#tareas-en-segundo-plano).
+puede tardar: es un [trabajo en segundo plano](#trabajos-en-segundo-plano).
 
 ### Enlaces para compartir
 
@@ -533,11 +533,11 @@ hay. Los límites (días, contraseña obligatoria) son los que haya puesto el ad
 quién lo abrió, descargó o subió algo (IP y navegador) y `DELETE /links/{uid}` deja de compartir al momento. Ahí solo
 están los tuyos; los de todos, un administrador en `/admin/links`.
 
-### Tareas en segundo plano
+### Trabajos en segundo plano
 
 Lo que puede tardar (vaciar la papelera, las tareas de mantenimiento de la administración) no hace esperar a la
-petición: responde `202` con la tarea, y su `id` se sigue en `GET /jobs/{id}` hasta que `state` deje de ser
-`running` (`done`, `cancelled`, `failed`). `POST /jobs/{id}/cancel` la para antes del siguiente elemento.
+petición: responde `202` con el trabajo, y su `id` se sigue en `GET /jobs/{id}` hasta que `state` deje de ser
+`running` (`done`, `cancelled`, `failed`). `POST /jobs/{id}/cancel` lo para antes del siguiente elemento.
 
 ```python
 import time
@@ -548,7 +548,7 @@ while job["state"] == "running":
 print(job["state"], job["done"], "eliminados", job["failed"], "fallidos")
 ```
 
-Las tareas viven en la memoria del servidor: si se reinicia, desaparecen (lo hecho, hecho está).
+Los trabajos viven en la memoria del servidor: si se reinicia, desaparecen (lo hecho, hecho está).
 
 ## Administración
 
@@ -640,10 +640,10 @@ Todo lo que hay, con sus parámetros, en la referencia: [Personas](../referencia
 | Lo que cabe en cada carpeta | Su cuota (`507` si no cabe) | [Cuotas](../administracion/acceso/cuotas.md) |
 | Elementos por petición al ver una carpeta | 10000 (`limit` y `offset` para más) | |
 | Subidas por partes a medias | 20 por persona | |
-| Resultados de una búsqueda | 200, 8 segundos | `search.max_results`, `search.max_seconds` |
+| Resultados de una búsqueda | 200, 8 segundos | `finder.max_results`, `finder.max_seconds` |
 | Duración de un token | La que elijas (con un máximo si lo hay) | `security.api_token_max_days` |
 | Duración de un token de administración | 30 días como mucho | |
-| Tareas en segundo plano a la vez | 3 por persona | |
+| Trabajos en segundo plano a la vez | 3 por persona | |
 | Tokens malos desde una IP | Bloqueo de la IP tras varios | [Intentos fallidos y bloqueo de IPs](../administracion/seguridad/intentos.md) |
 
 Cada acción queda en la **auditoría** con el nombre del token (`… token=Copia nocturna`), así que el administrador

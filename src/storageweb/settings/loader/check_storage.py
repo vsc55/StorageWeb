@@ -22,15 +22,15 @@ SHARE_ADDRESS_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")     # la dirección de u
 LOCATION_DESCRIPTION_MAX = 300      # caracteres de la descripción de una ubicación
 
 
-# Qué busca la página Buscar en cada ubicación externa (storage.locations[].search) y los motores (search.engine)
-LOCATION_SEARCH = ("off", "names", "content", "hash")
+# Qué busca la página Buscar en cada ubicación externa (storage.locations[].search_mode) y los motores (finder.engine)
+SEARCH_MODES = ("off", "names", "content", "hash")
 
 
-SEARCH_ENGINES = ("live", "index")
+FINDER_ENGINES = ("live", "index")
 
 
 # Límites de los ajustes numéricos: (mínimo, máximo)
-SEARCH_RANGES = {"max_results": (10, 5000), "max_seconds": (1, 120), "max_folders": (100, 1_000_000),
+FINDER_RANGES = {"max_results": (10, 5000), "max_seconds": (1, 120), "max_folders": (100, 1_000_000),
                  "content_max_mb": (1, 200), "hash_min_mb": (0, 10240), "moves_keep_days": (0, 36500),
                  "gone_keep_hours": (1, 720), "max_history": (1, 500)}
 
@@ -97,7 +97,7 @@ def _locations(items, saved: list[dict] | None = None) -> list[dict]:
         schema = location_types.get(kind)
         if schema is None:  # los tipos los declara cada backend (core/backends)
             raise ConfigError(_("Storage location %(name)s: the type must be one of: %(values)s", name=repr(name),
-                                values=", ".join(location_types.kinds())), "storage.locations")
+                                values=", ".join(location_types.types())), "storage.locations")
         credential = _credential_of(item, schema, name, saved or [])
         # Con una credencial elegida, sus campos (usuario, contraseña…) no se guardan en la ubicación: los pone ella
         loc = schema.normalize(item, uid, credentials.kind(credential["kind"]).names if credential else ())
@@ -106,10 +106,10 @@ def _locations(items, saved: list[dict] | None = None) -> list[dict]:
         loc["quota_exempt"] = str(item.get("quota_exempt", False)).strip().lower() in ("1", "true", "yes", "on")
         # Común a todos: qué busca en ella la página Buscar (off: nada; names: nombre, tamaño y fecha; content: también
         # lo de dentro, que es descargar cada archivo: tráfico y coste)
-        loc["search"] = str(item.get("search") or "names").strip().lower()
-        if loc["search"] not in LOCATION_SEARCH:
-            raise ConfigError(_("Storage location %(name)s: search must be one of: %(values)s", name=repr(name),
-                                values=", ".join(LOCATION_SEARCH)), "storage.locations")
+        loc["search_mode"] = str(item.get("search_mode") or "names").strip().lower()
+        if loc["search_mode"] not in SEARCH_MODES:
+            raise ConfigError(_("Storage location %(name)s: search_mode must be one of: %(values)s", name=repr(name),
+                                values=", ".join(SEARCH_MODES)), "storage.locations")
         # Común a todos: con menos de este % libre, el Resumen avisa (0 = nunca; core/locations/space)
         loc["low_space_percent"] = checks.int_range(item.get("low_space_percent", 10), 0, 99,
                                                     _("Storage location %(name)s: warn with less free space than",
@@ -193,17 +193,17 @@ def _uploads(cfg) -> None:
                                               "uploads.keep_unused_hours")
 
 
-def _search(cfg) -> None:
+def _finder(cfg) -> None:
     """La búsqueda: el motor, sus topes, el contenido, las huellas y lo que recuerda."""
-    search = cfg["search"]
+    finder = cfg["finder"]
     for key in ("content", "index_content", "hashes", "service_hashes"):
-        search[key] = bool(search[key])
-    search["engine"] = str(search.get("engine") or "live").strip().lower()
-    if search["engine"] not in SEARCH_ENGINES:
-        raise ConfigError(_("search.engine must be one of: %(values)s", values=", ".join(SEARCH_ENGINES)),
-                          "search.engine")
-    for key, (low, high) in SEARCH_RANGES.items():
-        search[key] = _int_range(search.get(key, DEFAULTS["search"][key]), low, high, f"search.{key}")
+        finder[key] = bool(finder[key])
+    finder["engine"] = str(finder.get("engine") or "live").strip().lower()
+    if finder["engine"] not in FINDER_ENGINES:
+        raise ConfigError(_("finder.engine must be one of: %(values)s", values=", ".join(FINDER_ENGINES)),
+                          "finder.engine")
+    for key, (low, high) in FINDER_RANGES.items():
+        finder[key] = _int_range(finder.get(key, DEFAULTS["finder"][key]), low, high, f"finder.{key}")
 
 
 def _storage(cfg, base_dir) -> None:
@@ -228,12 +228,12 @@ def _storage(cfg, base_dir) -> None:
         raise ConfigError(_("storage.home_location_template must contain {username}"),
                           "storage.home_location_template")
     storage["home_location_template"] = _inside_location(inside, "storage.home_location_template")
-    for key in ("create_home", "create_shares", "show_hidden"):
+    for key in ("create_home", "create_shares", "show_dotfiles"):
         storage[key] = bool(storage[key])
     try:
-        storage["hidden"] = patterns.normalize(_str_list(storage.get("hidden") or [], "storage.hidden"))
+        storage["hidden_patterns"] = patterns.normalize(_str_list(storage.get("hidden_patterns") or [], "storage.hidden_patterns"))
     except patterns.PatternError as exc:
-        raise ConfigError(str(exc), "storage.hidden") from exc
+        raise ConfigError(str(exc), "storage.hidden_patterns") from exc
     for key, (low, high) in STORAGE_RANGES.items():
         storage[key] = _int_range(storage.get(key, DEFAULTS["storage"][key]), low, high, f"storage.{key}")
 

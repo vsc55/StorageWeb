@@ -89,12 +89,12 @@ def test_previous_next_and_audit(app, logged, home):
 
 
 def test_permissions_hidden_and_folders(app, make_app, client, home):
-    app = make_app({"permissions": {"user": {"download": False}}, "storage": {"hidden": ["secreto.md"]}})
+    app = make_app({"permissions": {"user": {"download": False}}, "storage": {"hidden_patterns": ["secreto.md"]}})
     c, _ = signed_in(app, "ana", csrf_url=None)
     docs = _files(home)
     (docs / "secreto.md").write_text("x", encoding="utf-8")
     assert c.get("/view/home/docs/guia.md").status_code == 403                    # el permiso de descargar
-    other = make_app({"storage": {"hidden": ["secreto.md"]}})
+    other = make_app({"storage": {"hidden_patterns": ["secreto.md"]}})
     c2, _ = signed_in(other, "luis", csrf_url=None)
     luis = home.parent / "luis"
     (luis / "d").mkdir(parents=True)

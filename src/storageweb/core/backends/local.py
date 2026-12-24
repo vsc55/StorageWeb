@@ -10,7 +10,7 @@ from .base import Backend, Entry, clean_rel, join_rel, name_of, parent_rel
 
 
 class LocalBackend(Backend):
-    kind = "local"
+    type = "local"
 
     def __init__(self, base: Path, staging: Path):
         super().__init__(staging)

@@ -24,7 +24,7 @@
     {{ field_error('security.api_token_max_days') }}</label>
   <label class="{{ err_class('security.api_token_unused_days') }}"><span class="label-row">{{ _("Warn about tokens unused for (days)") }} {{ origin('security.api_token_unused_days') }}</span>
     <input{{ lock('security.api_token_unused_days') }} type="number" name="api_token_unused_days" value="{{ sec.api_token_unused_days }}" min="0" max="3650">
-    <small class="muted">{{ _("The Overview warns about valid tokens nobody has used for that long: better revoke them. 0 = no warning.") }}</small>
+    <small class="muted">{{ _("The Overview shows an alert about valid tokens nobody has used for that long: better revoke them. 0 = no alert.") }}</small>
     {{ field_error('security.api_token_unused_days') }}</label>
   <label class="{{ err_class('security.api_token_max_per_user') }}"><span class="label-row">{{ _("Tokens per person, at most") }} {{ origin('security.api_token_max_per_user') }}</span>
     <input{{ lock('security.api_token_max_per_user') }} type="number" name="api_token_max_per_user" value="{{ sec.api_token_max_per_user }}" min="0" max="1000">

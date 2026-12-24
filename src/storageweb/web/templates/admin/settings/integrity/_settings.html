@@ -8,7 +8,7 @@
       <h3 class="card-title span2">{{ _("What is watched") }}</h3>
       {% for key, label, note in [
         ('watch_outside_enabled', _("Warn about what changes outside StorageWeb"), _("What changes on the disk or the storage without going through the web, WebDAV or the API")),
-        ('verify_enabled', _("Verify the integrity"), _("Read each file again and compare it with its saved fingerprint: finds faults of the disk")),
+        ('verify_enabled', _("Verify integrity"), _("Read each file again and compare it with its saved fingerprint: finds faults of the disk")),
         ('block_enabled', _("Block it until an administrator releases it"), _("In quarantine while it is to review: nobody opens, downloads or touches it, administrators included")),
         ('mass_alert_enabled', _("Warn about a mass change"), _("Many changes outside StorageWeb in a short time, or new extensions in many files: possible ransomware"))] %}
       <label class="check span2"><input{{ lock('integrity.' ~ key) }} type="checkbox" name="integrity_{{ key }}" data-field="integrity.{{ key }}" {% if ic[key] %}checked{% endif %}>
@@ -31,7 +31,7 @@
     </section>
     <section class="card integrity-exclude">
       <h3 class="card-title">{{ _("Do not watch") }} {{ origin('integrity.exclude') }}</h3>
-      <p class="muted small">{{ _("What other programs change on purpose (a sync, a calculation that leaves its results in a folder, a copy restored every night): no warnings and never blocked. One per line, like «Hidden for everyone»: inside every folder (*.tmp, build/) or with the folder of StorageWeb in front, by its name or the name people see (Proyectos/resultados/).") }}</p>
+      <p class="muted small">{{ _("What other programs change on purpose (a sync, a calculation that leaves its results in a folder, a copy restored every night): no alerts and never blocked. One per line, like «Hidden for everyone»: inside every folder (*.tmp, build/) or with the folder of StorageWeb in front, by its name or the name people see (Proyectos/resultados/).") }}</p>
       <label class="{{ err_class('integrity.exclude') }}"><span class="sr-only">{{ _("Do not watch") }}</span>
         <textarea{{ lock('integrity.exclude') }} name="integrity_exclude" rows="6" class="mono" spellcheck="false" placeholder="Proyectos/resultados/&#10;*.tmp&#10;~$*">{{ ic.exclude|join('\n') }}</textarea>
         {{ field_error('integrity.exclude') }}</label>

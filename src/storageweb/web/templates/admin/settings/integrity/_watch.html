@@ -8,19 +8,19 @@
   {# Diseño V1: arriba lo de ahora (lo que pide atención), debajo la cobertura (cuánto se vigila y se verifica) #}
   {% set w = ig.watch %}
   {% macro tile(label, icon, value, sub, tone='', link=None) -%}
-    <div class="search-tile{% if tone %} is-{{ tone }}{% endif %}" role="listitem"><span class="search-tile-label">{{ label }}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg></span>
-      <b class="search-tile-value">{{ value }}</b><small class="muted">{{ sub }}</small>{% if link %}<a class="small" href="{{ link[1] }}">{{ link[0] }} →</a>{% endif %}</div>
+    <div class="finder-tile{% if tone %} is-{{ tone }}{% endif %}" role="listitem"><span class="finder-tile-label">{{ label }}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg></span>
+      <b class="finder-tile-value">{{ value }}</b><small class="muted">{{ sub }}</small>{% if link %}<a class="small" href="{{ link[1] }}">{{ link[0] }} →</a>{% endif %}</div>
   {%- endmacro %}
   {% if w %}
   <p class="section-label integrity-watch-label">{{ _("Now") }}</p>
-  <div class="search-tiles integrity-tiles" role="list">
+  <div class="finder-tiles integrity-tiles" role="list">
     {{ tile(_("In quarantine"), 'lock', w.blocked, _("files blocked now"), 'bad' if w.blocked != '0' else '', (_("Review"), '#integrity-review') if w.blocked != '0' else None) }}
     {{ tile(_("Pending review"), 'list', w.pending, w.oldest, 'warn' if w.pending != '0' else '') }}
     {{ tile(_("Blocked attempts"), 'ban', w.refused, _("7 days") ~ (' · ' ~ w.refused_vias if w.refused_vias else ''), 'warn' if w.refused != '0' else '') }}
     {{ tile(_("Do not match"), 'file-broken', w.mismatch, _("with their fingerprint"), 'bad' if w.mismatch != '0' else '') }}
   </div>
   <p class="section-label integrity-watch-label">{{ _("Coverage") }}</p>
-  <div class="search-tiles integrity-tiles" role="list">
+  <div class="finder-tiles integrity-tiles" role="list">
     {{ tile(_("Watched"), 'shield', ig.stats.files_text, ngettext("files in %(num)s folder", "files in %(num)s folders", ig.stats.folders)) }}
     {{ tile(_("With fingerprint"), 'fingerprint', w.hashed ~ ' %', w.hashed_text) }}
     {{ tile(_("Checked"), 'sync', ig.stats.percent ~ ' %', w.checked_text) }}

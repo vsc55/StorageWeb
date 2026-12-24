@@ -258,6 +258,32 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
             (when, "telegram_linked", None), (when, "telegram_unlinked", None), (when, "mail_app_unlinked", None),
             (when, "maintenance_run", "task=cleanup closed=1"), (when, "maintenance_failed", "task=audit_purge error=cleanup"),
             (when, "maintenance_run", "task=trash_cleanup")])
+        # La papelera, el buscador, las ubicaciones, Integridad y las claves de los avisos
+        conn.execute("INSERT INTO trash (uid, root, base, rel, name, deleted_at, state, folder, fold, size) "
+                     "VALUES ('t1', 'home', '/b', 'Año.txt', 'Año.txt', ?, 'trash', 'ab/t1', 'ano.txt', 5)", (when,))
+        conn.execute("INSERT INTO recent (user_id, root, rel, fold, action, ts) VALUES (7, 'home', 'Á.txt', 'a.txt', 'download', ?)",
+                     (when,))
+        conn.execute("INSERT INTO search_folders (place, rel, listed_at) VALUES ('p', '', ?)", (when,))
+        conn.execute("INSERT INTO search_files (place, rel, parent, name, fold) VALUES ('p', 'Á.txt', '', 'Á.txt', 'a.txt')")
+        conn.executemany("INSERT INTO locations (profile, uid, label, type, updated_at) VALUES ('default', ?, ?, ?, ?)", [
+            ("l-smb", "NAS", "smb", when), ("l-az", "Azure", "azure", when), ("l-dav", "DAV", "webdav", when)])
+        conn.executemany("INSERT INTO location_options (profile, location, name, value) VALUES ('default', ?, ?, ?)", [
+            ("l-smb", "server", '"nas"'), ("l-smb", "search", '"names"'), ("l-az", "endpoint", '"https://x"'),
+            ("l-dav", "server", '"no es SMB"')])
+        conn.executemany("INSERT INTO roles (key, label, permissions, updated_at) VALUES (?, ?, ?, ?)", [
+            ("papelera", "Papelera", "download,trash,quarantine", when)])
+        conn.executemany("INSERT INTO settings_values (profile, path, value, updated_at) VALUES ('default', ?, ?, ?)", [
+            ("permissions.user.trash", "true", when), ("storage.hidden", '["*.tmp"]', when),
+            ("trash.replaced_folders", "false", when),
+            ("security.credentials", '[{"uid": "c", "kind": "azure", "label": "\\"kind\\":\\"azure\\""}]', when)])
+        conn.executemany("INSERT INTO alert_snoozes (user_id, key, until) VALUES (7, ?, ?)", [
+            ("offsite_failed", when), ("location_space_l-smb", when), ("backup", when)])
+        conn.execute("INSERT INTO maintenance_runs (task, started, finished) VALUES ('search_index', ?, ?)", (when, when))
+        conn.executemany("INSERT INTO audit_log (ts, username, action, target, detail) VALUES (?, 'fase-11', ?, NULL, ?)", [
+            (when, "search_index_cleared", None), (when, "alert_unsnoozed", "backup"),
+            (when, "integrity_mass_change", "files=9"), (when, "settings_updated", "search"),
+            (when, "settings_field_reset", "storage.hidden"), (when, "maintenance_run", "task=search_index files=1"),
+            (when, "search", "informe")])
         conn.commit()
         conn.close()
         made = archive.create(old, tmp_path / "copias")
@@ -274,7 +300,7 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
     assert json.loads(conn.execute("SELECT payload FROM notifications ORDER BY id").fetchone()["payload"]) == {
         "event": {"at": when, "action": "login_blocked", "username": "ana", "shown_name": "Ana"}, "sent_by": "root",
         "expires_at": when}
-    state = json.loads(conn.execute("SELECT value FROM settings WHERE key = 'maintenance_state'").fetchone()["value"])
+    state = json.loads(conn.execute("SELECT value FROM settings WHERE key = 'state:maintenance'").fetchone()["value"])
     assert state["notify_alerts_seen"] == {"backup": {"tone": "warn", "alert_since": when, "sent_at": when}}
     # 003: quién lo hizo se llama según su papel y cada identificador dice de qué es
     assert values["vscode.groups"] == [{"group_uid": "g", "locked": {"pollSeconds": 5}, "inherit": False}]
@@ -282,15 +308,15 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
     assert state["task_results"] == {"session_cleanup": {"created_by": "ana", "error": ""}, "backup": {"error": ""}}
     assert state["location_tests"] == {"n": {"ok": True, "test_origin": "web", "changes": [{"test_origin": "task"}, {}]}}
     stored = {r["key"]: json.loads(r["value"]) for r in conn.execute("SELECT key, value FROM settings")
-              if r["key"] in ("state:location_modes", "state:service_closures", "notify_m365_account")}
+              if r["key"] in ("state:location_modes", "state:service_closures", "state:m365_account")}
     assert stored == {
         "state:location_modes": {"n": {"mode": "maintenance", "note": "Discos", "set_at": when, "set_by": "ana", "set_by_id": 7},
                                  "m": {"mode": "read_only"}},
         "state:service_closures": {"webdav": {"note": "obra", "closed_at": when, "closed_by": "ana"}},
-        "notify_m365_account": {"account": "avisos@x.es", "connected_at": when, "connected_by": "ana", "connected_by_id": 7}}
+        "state:m365_account": {"account": "avisos@x.es", "connected_at": when, "connected_by": "ana", "connected_by_id": 7}}
     # 004: la clave de una carpeta es root_key; una ruta dentro, rel; la preparación de una subida, staging_dir
     assert [tuple(r) for r in conn.execute("SELECT id, user_id, root_key, staging_dir FROM uploads")] == [("mia", 7, "home", "/x")]
-    assert json.loads(conn.execute("SELECT ui FROM users WHERE id = 7").fetchone()["ui"]) == {
+    assert json.loads(conn.execute("SELECT ui_prefs FROM users WHERE id = 7").fetchone()["ui_prefs"]) == {
         "search_history": [{"q": "acta", "match": "any", "search_content": True, "count": 2, "has_more": True}], "browse": {"details": True}}
     assert tuple(conn.execute("SELECT root_key, rel FROM favorites").fetchone()) == ("home", "Docs/a.txt")
     assert tuple(conn.execute("SELECT target_key, rel FROM share_link_events").fetchone()) == ("home:/Docs", "Docs/a.txt")
@@ -303,7 +329,7 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
     assert conn.execute("SELECT services FROM ip_rules WHERE network = '203.0.113.8'").fetchone()["services"] == "webdav,api"
     assert conn.execute("SELECT trash_enabled FROM shares").fetchone()["trash_enabled"] == 0
     assert conn.execute("SELECT access_level FROM share_access").fetchone()["access_level"] == "read"
-    assert state["advisories"] == {"checked_count": 2, "vulnerable_count": 1, "rows": [{"vulns": [{"severity_published": True}]}]}
+    assert state["advisories_result"] == {"checked_count": 2, "vulnerable_count": 1, "rows": [{"vulns": [{"severity_published": True}]}]}
     assert state["storage_space"]["locations"]["n"]["ours"] == {"used": 3, "size_complete": False}
     assert [r["detail"] for r in conn.execute("SELECT detail FROM audit_log WHERE target = 'home:/a' ORDER BY id")] == [
         "via=webdav token=portatil", "nuevo via=vscode token=Visual Studio Code (PC)", "via=api token=copias", "",
@@ -323,17 +349,17 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
         ("maintenance_scheduled", "task=ip_ban_cleanup removed=1"), ("login_throttle_removed", "ip"), ("settings_updated", "links")]
     # 008: la clave de cada página y la sección de cada ajuste
     assert json.loads(conn.execute("SELECT notification_choices FROM users WHERE id = 7").fetchone()[0]) == {"_via": ["email"]}
-    assert {k: v for k, v in values.items() if k.split(".")[0] in ("storage", "search", "quotas", "uploads", "tables",
+    assert {k: v for k, v in values.items() if k.split(".")[0] in ("storage", "finder", "quotas", "uploads", "tables",
                                                                   "vulnerabilities")} == {
-        "search.engine": "index", "quotas.enforce": False, "tables.browse_details": False, "uploads.max_file_size_mb": 50,
-        "storage.show_hidden": True, "vulnerabilities.min_days": 9}
+        "finder.engine": "index", "quotas.enforce": False, "tables.browse_details": False, "uploads.max_file_size_mb": 50,
+        "storage.show_dotfiles": True, "storage.hidden_patterns": ["*.tmp"], "vulnerabilities.min_days": 9}
     assert values["maintenance.schedule_at"] == {"vulnerability_check": "03:00"}
     assert [r["task"] for r in conn.execute("SELECT task FROM maintenance_runs ORDER BY id")] == [
-        "ip_ban_cleanup", "vulnerability_check", "session_cleanup", "audit_cleanup", "trash_cleanup"]
+        "ip_ban_cleanup", "vulnerability_check", "session_cleanup", "audit_cleanup", "trash_cleanup", "finder_index"]
     assert [json.loads(r["payload"])["page"] for r in conn.execute("SELECT payload FROM notifications WHERE event = 'alert'")] == ["about"]
     assert [tuple(r) for r in conn.execute("SELECT action, detail FROM audit_log WHERE target = 'fase-8' ORDER BY id")] == [
         ("vulnerabilities_checked", "packages=3"), ("settings_updated", "homes"), ("settings_updated", "blocking"),
-        ("settings_updated", "general"), ("settings_field_reset", "search.engine"),
+        ("settings_updated", "general"), ("settings_field_reset", "finder.engine"),
         ("maintenance_run", "task=vulnerability_check packages=3")]
     # 009: el inicio de sesión es login; Entra ID, entraid; y un proveedor es el objeto de lo que se le hace
     assert values["auth.saml.providers"] == [{"uid": "s", "preset": "entraid", "entraid_client_id": "app", "entraid_tenant_id": "ten",
@@ -360,5 +386,24 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
         ("audit_cleaned", "3"), ("link_cleaned", "links=1 events=0"), ("webdav_tested", "ok"), ("telegram_connected", None),
         ("telegram_disconnected", None), ("mail_app_unregistered", None), ("maintenance_run", "task=session_cleanup closed=1"),
         ("maintenance_failed", "task=audit_cleanup error=cleanup"), ("maintenance_run", "task=trash_cleanup")]
+    # 011: la papelera, el buscador (finder), las ubicaciones y las claves de los avisos (<entidad>_<estado>[:cuál])
+    assert tuple(conn.execute("SELECT stored_rel, name_fold FROM trash").fetchone()) == ("ab/t1", "ano.txt")
+    assert tuple(conn.execute("SELECT items, size FROM trash_usage").fetchone()) == (1, 5)
+    assert conn.execute("SELECT rel_fold FROM recent").fetchone()[0] == "a.txt"
+    assert (conn.execute("SELECT name_fold FROM finder_files").fetchone()[0],
+            conn.execute("SELECT COUNT(*) FROM finder_folders").fetchone()[0]) == ("a.txt", 1)
+    assert [tuple(r) for r in conn.execute("SELECT location_uid, name FROM location_options ORDER BY location_uid, name")] == [
+        ("l-az", "endpoint_url"), ("l-dav", "server"), ("l-smb", "host"), ("l-smb", "search_mode")]
+    assert conn.execute("SELECT permissions FROM roles WHERE key = 'papelera'").fetchone()[0] == \
+        "download,view_trash,download_quarantined"
+    assert (values["permissions.user.view_trash"], values["storage.hidden_patterns"], values["trash.keep_replaced_folders"]) == (
+        True, ["*.tmp"], False)
+    assert values["security.credentials"] == [{"uid": "c", "kind": "storage_key", "label": '"kind":"azure"'}]
+    assert [r["key"] for r in conn.execute("SELECT key FROM alert_snoozes ORDER BY key")] == [
+        "backup", "backup_offsite_failed", "location_space:l-smb"]
+    assert [tuple(r) for r in conn.execute("SELECT action, detail FROM audit_log WHERE username = 'fase-11' ORDER BY id")] == [
+        ("finder_index_cleared", None), ("alert_woken", "backup"), ("integrity_mass_changed", "files=9"),
+        ("settings_updated", "finder"), ("settings_field_reset", "storage.hidden_patterns"),
+        ("maintenance_run", "task=finder_index files=1"), ("search", "informe")]
     assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
     conn.close()

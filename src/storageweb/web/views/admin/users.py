@@ -55,7 +55,7 @@ def _user_filters() -> dict:
 
 def _filtered_users(f: dict) -> list:
     group = group_core.get_by_uid(get_db(), f["group_uid"]) if f["group_uid"] else None
-    return people_core.list_all(get_db(), search=f["q"], enabled=f["enabled"],
+    return people_core.list_all(get_db(), query=f["q"], enabled=f["enabled"],
                           source=f["source"] or None, role=f["role"] or None,
                           group_id=group["id"] if group else (-1 if f["group_uid"] else None))
 

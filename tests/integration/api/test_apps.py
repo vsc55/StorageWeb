@@ -33,14 +33,14 @@ def test_the_page(admin, app):
     vsc = client.get(VSC).get_data(as_text=True)          # lo de VS Code, en su página (pestaña Conexión)
     assert "Se conectan con:" in visible(vsc) and "La cuenta del equipo" in visible(vsc)
     assert 'name="app_connect_enabled"' in vsc and "Un token hecho a mano" in visible(vsc) and "Descargar las plantillas" in visible(vsc)
-    assert 'name="trash_replaced_folders"' in html                       # viene de la Papelera: solo pasa por aquí
+    assert 'name="trash_keep_replaced_folders"' in html                       # viene de la Papelera: solo pasa por aquí
     # Las redes, como etiquetas (una e Intro, admin/tag-list.js), como los proxies de confianza
     assert 'name="webdav_networks" data-list="network"' in html and 'name="admin_token_networks" data-list="network"' in html
     assert "js/admin/tag-list.js" in html
     # Sin un método que lo sepa hacer, «Cambiar» lleva a Inicio de sesión
     assert 'href="/admin/settings/auth">Cambiar →</a>' in vsc
     trash = client.get("/admin/settings/trash").get_data(as_text=True)
-    assert 'name="trash_replaced_folders"' not in trash and "/admin/settings/apps#f-trash-replaced_folders" in trash
+    assert 'name="trash_keep_replaced_folders"' not in trash and "/admin/settings/apps#f-trash-keep_replaced_folders" in trash
 
 
 def test_change_the_computer_account_goes_to_its_field(make_app):
@@ -59,18 +59,18 @@ def test_saving_the_new_settings(admin, app):
     form = {"_csrf": token, "api_tokens_enabled": "on", "webdav_enabled": "on", "api_explorer_enabled": "on",
             "api_token_max_days": "0", "api_token_unused_days": "90", "admin_token_networks": "",
             "api_token_max_scope": "read", "api_token_max_per_user": "3", "api_token_mfa": "on",
-            "webdav_read_only": "on", "webdav_networks": "10.0.0.0/8\n192.168.1.5", "trash_replaced_folders": ""}
+            "webdav_read_only": "on", "webdav_networks": "10.0.0.0/8\n192.168.1.5", "trash_keep_replaced_folders": ""}
     assert client.post(URL, data=form).status_code == 302
     sec = stored_settings(app)["security"]
     assert sec["api_token_max_scope"] == "read" and sec["api_token_max_per_user"] == 3 and sec["api_token_mfa"] is True
     assert sec["webdav_read_only"] is True and sec["webdav_networks"] == ["10.0.0.0/8", "192.168.1.5/32"]
     with app.app_context():
-        assert settings()["trash"]["replaced_folders"] is False
+        assert settings()["trash"]["keep_replaced_folders"] is False
     # Guardar la Papelera ya no toca reemplazar carpetas
     client.post("/admin/settings/trash", data={"_csrf": token, "trash_enabled": "on", "trash_home_enabled": "on",
                                                "trash_keep_days": "30", "trash_max_percent": "0", "trash_max_mb": "0"})
     with app.app_context():
-        assert settings()["trash"]["replaced_folders"] is False
+        assert settings()["trash"]["keep_replaced_folders"] is False
     bad = client.post(URL, data={**form, "webdav_networks": "no-es-una-red"})
     assert bad.status_code == 400
 

@@ -70,7 +70,7 @@ flowchart TD
   más tarde de lo que le toca.
 - **Una detrás de otra.** Las tareas de una vuelta van seguidas, nunca a la vez. Una tarea larga (una copia grande,
   la comprobación de muchas papeleras) retrasa la vuelta siguiente, nunca se queda a medias por eso. Las de la
-  papelera trabajan con un tiempo máximo por vuelta y siguen donde lo dejaron en la siguiente.
+  papelera trabajan con un tiempo máximo por ejecución y siguen donde lo dejaron en la siguiente.
 - **Nunca dos veces a la vez.** Una tarea que ya está en marcha (por ejemplo, porque alguien pulsó *Ejecutar ahora*)
   no se vuelve a lanzar: el programador la salta y la mira en la vuelta siguiente. Este bloqueo es del proceso: con
   un solo servicio por carpeta de datos, que es lo normal con SQLite, basta.
@@ -126,7 +126,7 @@ sequenceDiagram
     P->>T: la ejecuta (Run)
     T->>T: hace su trabajo y cuenta lo que encontró<br/>(cifras y notas)
     T-->>P: termina (o falla con su error)
-    P->>BD: maintenance_state: cuándo terminó<br/>y lo último que encontró
+    P->>BD: state:maintenance: cuándo terminó<br/>y lo último que encontró
     P->>BD: maintenance_runs: una fila del historial<br/>(las últimas de cada tarea: maintenance.max_history_runs, 200 de serie)
     P->>A: maintenance_scheduled (usuario system)<br/>o maintenance_failed
 ```
@@ -149,21 +149,21 @@ Además, cada tarea apunta en la auditoría lo que cambia (sesiones, cuentas des
 En *Tareas programadas*, **Ejecutar ahora** hace una tarea una vez, sin esperar a que le toque, y **entera** (por
 ejemplo, la comprobación de la papelera da la vuelta completa aunque la programada hiciera una parte hace poco). Con
 las casillas se eligen varias para **Ejecutar las elegidas**, y **Ejecutar todas** lanza las activas; van una detrás
-de otra en una sola tarea en segundo plano.
+de otra en un solo trabajo en segundo plano.
 
 ```mermaid
 sequenceDiagram
     actor Admin
     participant Web as Navegador
     participant S as Servidor
-    participant J as Tarea en segundo plano
+    participant J as Trabajo en segundo plano
     Admin->>Web: Ejecutar ahora
     Web->>S: POST /jobs {action: maintenance, task}
     alt ya está en marcha
         S-->>Web: 409: ya se está ejecutando
     else
         S->>J: la lanza en su propio hilo
-        S-->>Web: el id de la tarea
+        S-->>Web: el id del trabajo
         loop cada poco
             Web->>S: ¿cómo va?
             S-->>Web: porcentaje, lo que hace ahora
@@ -194,13 +194,13 @@ revisar o un servicio cerrado), con **Ejecutar todas** a la derecha.
 Lo que ha hecho el mantenimiento en un periodo (24 horas, 7 días, 30 días o todo lo que se guarda), solo datos. Arriba,
 **Actualizar**, la vista (**Resumen** o **Cuadrícula**: se recuerda, como el periodo) y cuatro cifras: las
 **ejecuciones** (cuántas a mano y el tiempo de trabajo), las que hicieron **cambios** (y cuántas cosas arreglaron o
-pusieron al día), las que dejaron **avisos** (de qué tareas) y las **fallidas** (o cuándo fue la última).
+pusieron al día), las que dejaron **advertencias** (de qué tareas) y las **fallidas** (o cuándo fue la última).
 
-- **Resumen:** las ejecuciones por hora o por día, apiladas según cómo fueron (en orden, con cambios, con avisos,
+- **Resumen:** las ejecuciones por hora o por día, apiladas según cómo fueron (en orden, con cambios, con advertencias,
   fallidas); lo que más tiempo lleva; y **Lo que ha pasado**, la cronología de lo que cambió algo, avisó, falló o se
   lanzó a mano (las de rutina no salen).
 - **Cuadrícula:** cada tarea en cada hora o día, del color del peor resultado (al pasar el ratón, cuántas veces y
-  cómo fueron; un clic abre su historial); al lado, **Para revisar** (las tareas con avisos o fallos y lo que dijeron)
+  cómo fueron; un clic abre su historial); al lado, **Para revisar** (las tareas con advertencias o fallos y lo que dijeron)
   y **Lo que hizo** (lo arreglado, sumado: archivos puestos al día, sesiones cerradas, grupos actualizados…).
 
 Cuenta todas las ejecuciones, también las de rutina que no dejan nada en el historial: al terminar cada una se suma a
@@ -261,12 +261,12 @@ agrupadas) y **Paneles**: la lista de tareas y, al lado, la elegida con
 El pulso del servicio, de lo que corre ahora en él:
 
 - cuatro cifras: el **programador** (en marcha o no, desde cuándo y cada cuánto mira), su **última vuelta** (cuándo,
-  qué tareas hizo y cuánto tardó), las **tareas en segundo plano** que van y las que acaban de terminar, y los
+  qué tareas hizo y cuánto tardó), los **trabajos en segundo plano** que van y los que acaban de terminar, y los
   **hilos del servicio**;
 - **Vueltas del programador**: una raya por minuto de la última hora, alta si hizo alguna tarea (al pasar el ratón,
   cuáles), baja si miró y no tocaba nada, y vacía si no hubo vuelta. Se guarda en memoria: tras reiniciar empieza de
   cero;
-- las **tareas en segundo plano** de todas las personas (eliminar, mover o copiar varios, restaurar o vaciar la
+- los **trabajos en segundo plano** de todas las personas (eliminar, mover o copiar varios, restaurar o vaciar la
   papelera, *Ejecutar ahora*), con quién, su barra de avance, cómo van y cuándo empezaron;
 - los **hilos del servicio**: el programador, el envío de las notificaciones, el reenvío de la auditoría al SIEM con
   su cola, las mediciones de cuotas, la comprobación de vulnerabilidades.
@@ -274,7 +274,7 @@ El pulso del servicio, de lo que corre ahora en él:
 Si el programador no está en marcha (por ejemplo, la web corre en un servidor de otro tipo sin `storageweb serve`),
 las tareas solo se hacen a mano.
 
-![En segundo plano: el programador, las tareas y los hilos del servicio](../../img/admin/mantenimiento-segundo-plano.webp)
+![En segundo plano: el programador, los trabajos y los hilos del servicio](../../img/admin/mantenimiento-segundo-plano.webp)
 
 ### Servicios
 
@@ -314,7 +314,7 @@ La ficha de la base de datos:
 - **Cómo ha crecido**: lo que ocupaba cada día de los últimos 30 y cuánto crece al día de media. Lo anota una vez al
   día la tarea *Espacio de almacenamiento*; la gráfica sale a partir del segundo día;
 - **Compactar** (reescribe el archivo sin el espacio libre; mientras dura, la web espera unos segundos; sin recargar,
-  auditoría `db_vacuum`) y **Comprobar la integridad**: la tarea *Comprobar la base de datos* (`PRAGMA integrity_check`,
+  auditoría `db_vacuum`) y **Comprobar la base de datos**: la tarea *Comprobar la base de datos* (`PRAGMA integrity_check`,
   lee el archivo entero), con la misma ventana de progreso que *Ejecutar ahora*; de serie no se ejecuta sola, pero se
   puede programar en *Programación*. Lo que encuentra sale en la ficha y en el historial de la tarea. *Compactar* es
   igual: la tarea *Compactar la base de datos*, que pregunta antes y abre la misma ventana.
@@ -330,7 +330,7 @@ enlace aquí): la auditoría (`maintenance.audit_keep_days`, con sus atajos y cu
 enlaces revocados o caducados y su historial (`links.keep_days`, `links.history_keep_days`), los envíos de las
 notificaciones (`notifications.history_keep_days`), lo contado y los casos aceptados de Integridad
 (`integrity.activity_keep_days`, `integrity.closed_keep_days`), las búsquedas recordadas, las mudanzas y lo desaparecido del
-buscador (`search.max_history`, `search.moves_keep_days`, `search.gone_keep_hours`, en horas), las
+buscador (`finder.max_history`, `finder.moves_keep_days`, `finder.gone_keep_hours`, en horas), las
 subidas a medias (`uploads.keep_unused_hours`, en horas: lo que llevaban está en el disco), lo de *Recientes* de cada
 persona (`storage.recent_keep_days`, 365 días de serie), las lecturas de las métricas para Prometheus
 (`metrics.reads_keep_days`, 30 días de serie), las miniaturas sin usar

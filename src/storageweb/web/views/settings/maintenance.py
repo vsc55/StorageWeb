@@ -49,8 +49,8 @@ TABS = (("now", _l("Now")), ("tasks", _l("Scheduled tasks")), ("schedule", _l("S
         ("keep", _l("How long it is kept")))
 TAB_KEYS = tuple(key for key, _label in TABS)
 # Los parámetros de la dirección que son de una pestaña (sus vistas, su periodo): la que se pinta entera
-TAB_ARGS = {"nview": "now", "mperiod": "now", "view": "tasks", "task": "tasks", "history": "tasks", "sview": "schedule",
-            "stask": "schedule", "kview": "keep"}
+TAB_ARGS = {"nview": "now", "mperiod": "now", "view": "tasks", "task": "tasks", "sview": "schedule",
+            "schedule_task": "schedule", "kview": "keep"}
 TAB_KEY = "maintenance_tab"        # la sesión: la última abierta (sin ?mtab=, al volver a la página)
 
 
@@ -110,7 +110,7 @@ def _tabs(cfg: dict, tab: str, rows: list[dict], services_state: str) -> dict[st
 def context(cfg: dict, maint_state: dict, error_field: str | None = None) -> dict:
     """Lo que enseña la página: la banda (en todas) y lo de la pestaña abierta (:func:`open_tab`); las demás se traen
     al abrirlas. Cada tarea con cada cuánto (horas; 0 = desactivada), la última vez, lo último que encontró y si está
-    en marcha (la banda, *Tareas programadas* y *Programación*); con ``?history=<tarea>``, su historial (sin
+    en marcha (la banda, *Tareas programadas* y *Programación*); con ``?task=<tarea>``, su historial (sin
     JavaScript); la base de datos, lo que corre, los servicios y cuánto se guarda, solo en su pestaña."""
     tab = open_tab(error_field)
     results = maint_state.get(maintenance.RESULTS_KEY) or {}
@@ -150,22 +150,19 @@ def context(cfg: dict, maint_state: dict, error_field: str | None = None) -> dic
                      "topic": t.topic,
                      "topic_label": GROUPS.get(t.topic, GROUPS["other"]), "tones": tones.get(t.name, []),
                      "details": details})
-    shown = request.args.get("history", "") if tab == "tasks" else ""
-    history = None
-    if shown:
-        task = maintenance.find_task(shown)
-        if task is not None:
-            history = {"name": task.name, "label": task.label, "runs": _runs(task.name)}
     view = forms.remembered("view", "maintenance_view", [k for k, _label, _icon in VIEWS], "compact")
     chosen = next((r for r in rows if r["name"] == request.args.get("task")), None) or \
         next((r for r in rows if r["tone"] in ("warn", "bad", "run")), rows[0] if rows else None)
+    # ``?task=``: en Paneles, la elegida; en las demás vistas, la que enseña su historial debajo (sin JavaScript)
+    pointed = maintenance.find_task(request.args.get("task", "")) if tab == "tasks" and view != "panels" else None
+    history = {"name": pointed.name, "label": pointed.label, "runs": _runs(pointed.name)} if pointed is not None else None
     sview = forms.remembered("sview", "maintenance_sview", [k for k, _label, _icon in SCHEDULE_VIEWS], "table")
     schedule_extras(rows)
     # Paneles: la elegida (también una que se programa en otra página: dice dónde), si no la primera de aquí
-    stask = next((r for r in rows if r["name"] == request.args.get("stask")), None) or \
+    schedule_task = next((r for r in rows if r["name"] == request.args.get("schedule_task")), None) or \
         next((r for r in rows if r["configurable"]), None)
-    if stask and sview == "panels" and tab == "schedule":
-        stask["timeline"] = _timeline(stask, maintenance.find_task(stask["name"]), cfg)
+    if schedule_task and sview == "panels" and tab == "schedule":
+        schedule_task["timeline"] = _timeline(schedule_task, maintenance.find_task(schedule_task["name"]), cfg)
     # La vista Agenda: lo que viene (por la próxima vez), lo último que corrió y las que solo van a mano
     agenda = {"next": sorted((r for r in rows if r["hours"] or r["running"]), key=lambda r: r["next_at"]),
               "latest": sorted((r for r in rows if r["last"]), key=lambda r: r["last"], reverse=True),
@@ -176,7 +173,7 @@ def context(cfg: dict, maint_state: dict, error_field: str | None = None) -> dic
     out = {"tasks": rows, "agenda": agenda, "db_check_task": database.CHECK_TASK,
            "db_vacuum_task": database.VACUUM_TASK, "active": sum(1 for r in rows if r["hours"]), "history": history,
            "sview": sview, "schedule_views": SCHEDULE_VIEWS,
-           "stask": stask, "week_days": _week_days(), "week_letters": _week_days("narrow"),
+           "schedule_task": schedule_task, "week_days": _week_days(), "week_letters": _week_days("narrow"),
            "server_tz": maintenance.server_tz_label(),
            "views": VIEWS, "view": view, "chosen": chosen,
            "chosen_runs": _runs(chosen["name"], 5) if chosen and view == "panels" and tab == "tasks" else [],
@@ -503,7 +500,7 @@ def _threads() -> list[dict]:
             job = advisories.job_status()
             detail = f"{job.get('percent', 0)} %" if job.get("running") else ""
         elif key in JOB_LABELS or key == "maintenance":
-            label = _("A background task (above)")
+            label = _("A background job (above)")
         else:
             label = key
         out.append({"name": name, "label": label, "detail": detail, "icon": THREAD_ICONS.get(key.split("-")[0], "sync")})
@@ -640,12 +637,12 @@ def maintenance_keep_growth():
 @admin_required
 def maintenance_history(task: str):
     """El historial de una tarea: JSON para la ventana de la página (``admin/maintenance.js``); sin JavaScript, la
-    página con su historial debajo de la tabla (``?history=``)."""
+    página con su historial debajo de la tabla (``?task=``)."""
     found = maintenance.find_task(task)
     if found is None:
         abort(404)
     if not wants_json():
-        return to_page("maintenance", anchor="mt-task-history", history=found.name)
+        return to_page("maintenance", anchor="mt-task-history", task=found.name)
     return jsonify(task=found.name, label=str(found.label), runs=_runs(found.name))
 
 
@@ -735,7 +732,7 @@ def maintenance_run():
     page_key = back if re.fullmatch(r"[a-z_]{1,40}", back) else "maintenance"     # siempre una página de ajustes
     try:
         job = start_maintenance([n for n in request.form.getlist("task") if n], everything=request.form.get("all") == "1",
-                                only=request.form.get("only", ""))
+                                location=request.form.get("location", ""))
     except jobs.JobError as exc:
         flash(exc.message, "info" if exc.status == 409 else "error")
         return to_page(page_key)

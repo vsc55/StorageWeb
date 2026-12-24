@@ -22,7 +22,7 @@ def can_skip(cfg: dict, user, root: dict) -> bool:
     """Si la persona puede borrar en ``root`` sin pasar por la papelera («Eliminar para siempre»): quien de todos
     modos podría eliminarlo luego de ella (administradores y el permiso «Ver la papelera» en esa carpeta). Al resto,
     la papelera le protege también de sí mismo (y de un borrado malintencionado)."""
-    return user is not None and (is_admin(user) or "trash" in effective_for_root(permissions_for(user, cfg), root))
+    return user is not None and (is_admin(user) or "view_trash" in effective_for_root(permissions_for(user, cfg), root))
 
 
 def discard(conn: Connection, cfg: dict, root: dict, rel: str, user, via: str = "web", forever: bool = False,
@@ -55,17 +55,17 @@ def discard(conn: Connection, cfg: dict, root: dict, rel: str, user, via: str = 
     # Una carpeta enorme no se termina de medir aquí: «al menos» y la tarea trash_measure la termina
     size, size_complete = quota.measure(backend, rel, seconds=MEASURE_SECONDS)
     uid = uuid.uuid4().hex
-    folder = shard_of(uid)
+    stored_rel = shard_of(uid)
     _ensure_dir(backend, TRASH_DIR)
     _ensure_dir(backend, backends.join_rel(TRASH_DIR, uid[:2]))
-    backend.mkdir(backends.join_rel(TRASH_DIR, folder))
+    backend.mkdir(backends.join_rel(TRASH_DIR, stored_rel))
     try:
-        backend.move(rel, backends.join_rel(TRASH_DIR, folder, common["name"]))
+        backend.move(rel, backends.join_rel(TRASH_DIR, stored_rel, common["name"]))
     except Exception:
-        _remove_quietly(backend, backends.join_rel(TRASH_DIR, folder))
+        _remove_quietly(backend, backends.join_rel(TRASH_DIR, stored_rel))
         raise
-    item_id = repo.create(conn, uid=uid, is_dir=entry.is_dir, size=size, folder=folder, size_complete=size_complete,
-                          ext=kind_of(common["name"], entry.is_dir), fold=fold(common["name"]), **common)
+    item_id = repo.create(conn, uid=uid, is_dir=entry.is_dir, size=size, stored_rel=stored_rel, size_complete=size_complete,
+                          ext=kind_of(common["name"], entry.is_dir), name_fold=fold(common["name"]), **common)
     repo.stash_favorites(conn, item_id, root["key"], rel, owner_id)
     links.deleted(conn, home_user or user, root["key"], rel)
     if not counts_quota(cfg):
@@ -90,7 +90,7 @@ def delete_item(conn: Connection, cfg: dict, user, root: dict, raw: str, ip: str
     from .. import integrity  # noqa: PLC0415
     try:                                       # lo bloqueado por Integridad no se borra hasta que lo liberen
         integrity.refuse(conn, cfg, user, root, rel, is_dir=True, attempt="delete", ip=ip)
-    except integrity.Blocked as exc:
+    except integrity.QuarantinedError as exc:
         raise TrashError(exc.message) from exc
     try:
         if not rel or storage.is_hidden(cfg, rel) or root["backend"].stat(rel) is None:

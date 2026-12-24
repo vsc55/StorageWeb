@@ -266,8 +266,8 @@
     var text = toTrash ? t("Move %(num)s items to the trash?", { num: sel.length })
       + (toTrash === "slow" ? " " + t("It may take a while: this storage copies each file to move it.") : "")
       : t("Delete %(num)s items? This cannot be undone.", { num: sel.length });
-    // Con papelera y si se puede saltar (data-forever): también «Eliminar para siempre»
-    var forever = toTrash && table.dataset.forever;
+    // Con papelera y si se puede saltar (data-can-skip-trash): también «Eliminar para siempre»
+    var forever = toTrash && table.dataset.canSkipTrash;
     window.SW.confirm(text, { danger: true, ok: toTrash ? t("Move to the trash") : undefined,
       extra: forever ? { label: t("Delete for good"), value: "forever" } : undefined })
       .then(function (ok) {

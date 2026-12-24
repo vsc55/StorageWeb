@@ -20,10 +20,10 @@ def can_replace(cfg: dict, user, root: dict) -> bool:
     return "delete" in effective_for_root(permissions_for(user, cfg), root)
 
 
-def restore(conn: Connection, cfg: dict, user, row, mode: str | None = None, ip: str | None = None,
+def restore(conn: Connection, cfg: dict, user, row, on_conflict: str | None = None, ip: str | None = None,
             sub: str = "") -> tuple[dict, str]:
     """Devuelve ``row`` a su sitio (``sub``: solo algo de dentro, que vuelve a donde estaba dentro de su carpeta) y
-    da ``(carpeta de StorageWeb, ruta)``. Si ya hay algo con ese nombre: :class:`TrashConflict` sin ``mode``; ``keep``
+    da ``(carpeta de StorageWeb, ruta)``. Si ya hay algo con ese nombre: :class:`TrashConflict` sin ``on_conflict``; ``keep``
     lo restaura con otro nombre y ``replace`` manda lo que hay a la papelera. :class:`TrashError` si no se puede (solo
     lectura, cuota, la carpeta de encima es un archivo…)."""
     sub = listing.clean_sub(cfg, row, sub)
@@ -51,9 +51,9 @@ def restore(conn: Connection, cfg: dict, user, row, mode: str | None = None, ip:
             raise TrashError(_("«%(name)s» is not allowed here.", name=name))
         existing = backend.stat(target)
         if existing is not None:
-            if mode == KEEP:
+            if on_conflict == KEEP:
                 target = _restored_name(backend, target)
-            elif mode == REPLACE:
+            elif on_conflict == REPLACE:
                 if not can_replace(cfg, user, root):
                     # Sustituir es borrar lo que hay (quizá de otra persona): hace falta poder eliminar ahí
                     raise TrashError(_("You cannot delete «%(name)s» here, so it cannot be replaced.",

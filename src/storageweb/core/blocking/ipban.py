@@ -323,7 +323,7 @@ def remove(conn: Connection, rule_id: int) -> dict | None:
     return dict(rule) if rule else None
 
 
-@task("ip_ban_cleanup", minutes=60, order=15, icon="ban", topic="access", details="blocking",
+@task("ip_ban_cleanup", minutes=60, order=15, icon="ban", topic="access", details_page="blocking",
       label=_l("Expired IP blocks"),
       hint=_l("Removes the IP blocks that already expired."))
 def cleanup(conn: Connection, cfg: dict, run=None) -> None:

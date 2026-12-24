@@ -51,7 +51,7 @@ def browse_root(cfg: dict, root: dict, rel: str, with_files: bool = True) -> dic
     if storage.is_hidden(cfg, rel):
         return _answer("", None, [], _("That path is hidden for everyone (Hidden for everyone)."))
     try:
-        listing = storage.list_directory(root, rel, cfg["storage"]["show_hidden"], hidden=patterns.of(cfg))
+        listing = storage.list_directory(root, rel, cfg["storage"]["show_dotfiles"], hidden=patterns.of(cfg))
     except FileNotFoundError:
         return _answer(rel, _parent_rel(rel), [], _("That folder does not exist."))
     except (PermissionError, backends.BackendError) as exc:

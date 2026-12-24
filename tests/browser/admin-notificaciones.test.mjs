@@ -134,22 +134,22 @@ test("el inicio de sesión con Microsoft (registrar la aplicación del correo) s
 });
 test("notificaciones, qué se avisa: chips por canal, ↺ de la fila, «Ninguno» del grupo y «no llega a nadie»", async () => {
   await page.go(`${BASE}/admin/settings/notifications`);
-  const row = "document.querySelector('.nev-row[data-event=ip_banned]')";
+  const row = "document.querySelector('.notify-event-row[data-event=ip_banned]')";
   // De serie va a todos los canales: quitar uno la marca como cambiada y ↺ la devuelve
   await page.evaluate(`${row}.querySelector('input[value=email]').click()`);
-  await page.waitFor(`${row}.classList.contains('is-mod') && ${row}.querySelector('.nev-reset').classList.contains('is-shown')`);
-  await page.evaluate(`${row}.querySelector('.nev-reset').click()`);
+  await page.waitFor(`${row}.classList.contains('is-mod') && ${row}.querySelector('.notify-event-reset').classList.contains('is-shown')`);
+  await page.evaluate(`${row}.querySelector('.notify-event-reset').click()`);
   await page.waitFor(`!${row}.classList.contains('is-mod') && ${row}.querySelector('input[value=email]').checked`);
   // «Ninguno» del grupo: todas las de Seguridad, apagadas (también en los canales apagados); «Todos a todos», todas
-  await page.evaluate("document.querySelector('.nev-group[data-group=security] [data-nev-all=off]').click()");
-  assert.equal(await page.evaluate("[...document.querySelectorAll('.nev-group[data-group=security] input')].some((b) => b.checked)"), false);
-  await page.evaluate("document.querySelector('.nev-group[data-group=security] [data-nev-all=on]').click()");
-  assert.equal(await page.evaluate("[...document.querySelectorAll('.nev-group[data-group=security] input')].every((b) => b.checked)"), true);
-  await page.evaluate("document.querySelector('.nev-group[data-group=security] [data-nev-all=off]').click()");
+  await page.evaluate("document.querySelector('.notify-event-group[data-group=security] [data-notify-event-all=off]').click()");
+  assert.equal(await page.evaluate("[...document.querySelectorAll('.notify-event-group[data-group=security] input')].some((b) => b.checked)"), false);
+  await page.evaluate("document.querySelector('.notify-event-group[data-group=security] [data-notify-event-all=on]').click()");
+  assert.equal(await page.evaluate("[...document.querySelectorAll('.notify-event-group[data-group=security] input')].every((b) => b.checked)"), true);
+  await page.evaluate("document.querySelector('.notify-event-group[data-group=security] [data-notify-event-all=off]').click()");
   // Solo en un canal apagado (en estas pruebas no hay ninguno encendido): «no llega a nadie»
   await page.evaluate(`${row}.querySelector('input[value=webhook]').click()`);
-  await page.waitFor(`!${row}.querySelector('.nev-warn').hidden`);
-  assert.match(await page.evaluate(`${row}.querySelector('.nev-warn').textContent`), /No llega a nadie/);
+  await page.waitFor(`!${row}.querySelector('.notify-event-warn').hidden`);
+  assert.match(await page.evaluate(`${row}.querySelector('.notify-event-warn').textContent`), /No llega a nadie/);
   // Lo deja como estaba (Descartar)
   await page.evaluate("document.querySelector('[data-save-bar] button[type=reset]').click()");
   noErrors(page);

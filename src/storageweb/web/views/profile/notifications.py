@@ -154,10 +154,10 @@ def telegram_poll():
         return answer("pending", "" if wants_json() else _("Telegram has not told yet that you pressed Start: "
                                                            "press it in the bot and try again."))
     session.pop(LINK_KEY, None)
-    people.update(get_db(), g.user["id"], telegram_chat=found["id"])
+    people.update(get_db(), g.user["id"], telegram_chat_id=found["id"])
     audit_event("telegram_connected", None, found["name"][:100])
     try:
-        telegram.send(token, [found["id"]], [_("This Telegram is linked to %(app)s (%(user)s): your personal notices "
+        telegram.send(token, [found["id"]], [_("This Telegram is linked to %(app)s (%(user)s): your personal notifications "
                                                "will arrive here.", app=settings()["app_name"],
                                                user=g.user["username"])])
     except telegram.TelegramError:
@@ -176,8 +176,8 @@ def telegram_cancel():
 @login_required
 def telegram_disconnect():
     """Desvincula el Telegram de la persona: sus avisos personales dejan de ir allí."""
-    if g.user["telegram_chat"]:
-        people.update(get_db(), g.user["id"], telegram_chat=None)
+    if g.user["telegram_chat_id"]:
+        people.update(get_db(), g.user["id"], telegram_chat_id=None)
         audit_event("telegram_disconnected")
-        flash(_("Telegram unlinked: your personal notices no longer go there."), "info")
+        flash(_("Telegram unlinked: your personal notifications no longer go there."), "info")
     return redirect(url_for("profile.page", page_key="notifications"))

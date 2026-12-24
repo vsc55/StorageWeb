@@ -84,11 +84,11 @@ class Target:
 
     def save(self, fields: dict):
         """Guarda ``fields`` (como un cambio hecho por código: ``strict``). Un secreto nuevo de una aplicación que usa
-        una credencial guardada va a la credencial (core/credentials.place_secret). El error, o ``None``."""
+        una credencial guardada va a la credencial (core/credentials.put_secret). El error, o ``None``."""
         from ....core import credentials as saved_credentials  # noqa: PLC0415
         cfg = settings()
         stored = oidc_method.find(cfg, self.key) or {}
-        fields, extra = saved_credentials.place_secret(
+        fields, extra = saved_credentials.put_secret(
             cfg, stored.get("client_credential", ""), fields, secret_key="client_secret", expires_key="secret_expires_at",
             client_key="client_id", link_key="client_credential", by=g.user["username"] if getattr(g, "user", None) else "system")
         _draft, error = save_partial(lambda: {**self.partial(fields), **extra}, strict=True)

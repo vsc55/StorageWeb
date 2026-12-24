@@ -214,9 +214,9 @@ def test_backend_for_and_client_cache(tmp_path, monkeypatch):
     def broken(_loc):
         raise RuntimeError("DNS")
     monkeypatch.setitem(backends.CLIENT_FACTORIES, "smb", broken)
-    failed = backends.backend_for({"uid": L("nas"), "label": "nas", "type": "smb", "server": "x", "share": "y"}, "", tmp_path)
+    failed = backends.backend_for({"uid": L("nas"), "label": "nas", "type": "smb", "host":"x", "share": "y"}, "", tmp_path)
     assert isinstance(failed, UnavailableBackend) and "DNS" in failed.message
-    assert locations.connection_error({"data_dir": str(tmp_path)}, {"uid": L("nas"), "label": "nas", "type": "smb", "server": "x",
+    assert locations.connection_error({"data_dir": str(tmp_path)}, {"uid": L("nas"), "label": "nas", "type": "smb", "host": "x",
                                                          "share": "y"})
     backends.clear_cache()
 
@@ -233,36 +233,36 @@ def test_missing_library_is_reported(tmp_path, monkeypatch):
     backends.clear_cache()
     backend = backends.backend_for({"uid": L("s3"), "label": "s3", "type": "s3", "bucket": "b"}, "", tmp_path)
     assert isinstance(backend, UnavailableBackend) and "boto3" in backend.message
-    backend = backends.backend_for({"uid": L("nas"), "label": "nas", "type": "smb", "server": "s", "share": "x"}, "", tmp_path)
+    backend = backends.backend_for({"uid": L("nas"), "label": "nas", "type": "smb", "host":"s", "share": "x"}, "", tmp_path)
     assert isinstance(backend, UnavailableBackend) and "smbprotocol" in backend.message
 
 
 def test_locations_helpers():
     s3 = {"uid": L("s3"), "label": "S3", "type": "s3", "bucket": "b", "prefix": "p"}
-    nas = {"uid": L("nas"), "label": "NAS", "type": "smb", "server": "srv", "share": "files", "path": "sw"}
+    nas = {"uid": L("nas"), "label": "NAS", "type": "smb", "host":"srv", "share": "files", "path": "sw"}
     assert locations.describe(s3, "docs") == "s3://b/p/docs"
     assert locations.describe(nas) == "\\\\srv\\files\\sw"
     cfg = {"storage": {"locations": [s3, nas], "home_location": L("nas"),
                        "shares": [{"uid": S("docs"), "address": "docs", "label": "Docs", "location_uid": L("s3"), "path": "docs"}]}}
     assert locations.where(cfg, L("s3"), "docs") == "s3://b/p/docs"
     assert locations.where(cfg, "", "/srv/x") == "/srv/x"
-    assert locations.users_of(cfg, L("s3")) == ["Docs"]
-    assert locations.users_of(cfg, L("nas")) == ["Carpetas personales"]
+    assert locations.use_labels(cfg, L("s3")) == ["Docs"]
+    assert locations.use_labels(cfg, L("nas")) == ["Carpetas personales"]
     with pytest.raises(locations.LocationError, match="Docs"):
         locations.remove(cfg, L("s3"))
     assert locations.local_exists(L("s3"), "docs") is None
     stored = {**nas, "password": "viejo", "username": "u", "port": 445, "encrypt": True}
-    form = {"label": "NAS 2", "server": "srv2", "share": "files", "path": "", "username": "u", "password": "",
+    form = {"label": "NAS 2", "host":"srv2", "share": "files", "path": "", "username": "u", "password": "",
             "port": "445", "encrypt": "on"}
     # Otro servidor con la contraseña vacía: no se reusa la guardada (iría a otro sitio), se pide otra vez
     with pytest.raises(locations.LocationError, match="srv2|Servidor"):
         locations.from_form(form, stored)
-    edited = locations.from_form({**form, "server": stored["server"]}, stored)
+    edited = locations.from_form({**form, "host": stored["host"]}, stored)
     assert edited["password"] == "viejo" and edited["uid"] == L("nas") and edited["label"] == "NAS 2"
     assert locations.from_form({**form, "password": "nuevo"}, stored)["password"] == "nuevo"
     # Quitar un interruptor de protección (aquí, cifrar en SMB; en FTP, TLS o comprobar el certificado; en WebDAV, el
     # certificado) con la contraseña vacía: tampoco se reusa, se mandaría con menos protección
-    same_server = {**form, "server": stored["server"]}
+    same_server = {**form, "host": stored["host"]}
     with pytest.raises(locations.LocationError, match="Cifrar|encrypt"):
         locations.from_form({k: v for k, v in same_server.items() if k != "encrypt"}, stored)
 
@@ -280,7 +280,7 @@ def test_a_draft_client_is_its_own_and_is_closed(monkeypatch):
 
     monkeypatch.setitem(backends.CLIENT_FACTORIES, "smb", lambda loc: Client())
     backends.clear_cache()
-    loc = {"type": "smb", "server": "srv", "share": "s"}
+    loc = {"type": "smb", "host":"srv", "share": "s"}
     mine = backends.new_client(loc)
     assert isinstance(mine, Client) and backends._clients == {}               # fuera de la caché
     other = backends.new_client(dict(loc))                                    # otra prueba idéntica a la vez

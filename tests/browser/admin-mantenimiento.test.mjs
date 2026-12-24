@@ -21,10 +21,10 @@ test("mantenimiento: «Ejecutar ahora» abre su ventana: lo que va haciendo, seg
   const modal = "document.querySelector('dialog.job-modal[open]')";
   const card = "document.querySelector('.job-dock .job-card')";
   const button = (text) => `[...${modal}.querySelectorAll('button')].find((b) => b.textContent === '${text}')`;
-  await page.waitFor(`!!${modal} && ${modal}.querySelector('.jm-title').textContent === 'Comprobar la papelera'`);
-  await page.waitFor(`!!${modal} && !!${modal}.querySelector('.jm-steps li.is-now') && ` +
-    `${modal}.querySelector('.jm-steps li.is-now').textContent.startsWith('paso')`);
-  assert.match(await page.evaluate(`${modal}.querySelector('.jm-pct').textContent`), /^\d+ %$/);
+  await page.waitFor(`!!${modal} && ${modal}.querySelector('.job-title').textContent === 'Comprobar la papelera'`);
+  await page.waitFor(`!!${modal} && !!${modal}.querySelector('.job-steps li.is-now') && ` +
+    `${modal}.querySelector('.job-steps li.is-now').textContent.startsWith('paso')`);
+  assert.match(await page.evaluate(`${modal}.querySelector('.job-pct').textContent`), /^\d+ %$/);
   assert.ok(await page.evaluate(`!${button("Cancelar")}.hidden`), "esta tarea se puede cancelar");
   // Seguir en segundo plano: una línea abajo a la izquierda; en otra página sigue ahí y vuelve a abrir la ventana
   await page.evaluate(`${button("Seguir en segundo plano")}.click()`);
@@ -39,9 +39,9 @@ test("mantenimiento: «Ejecutar ahora» abre su ventana: lo que va haciendo, seg
   // Al acabar: el titular, lo revisado y el informe con cada cifra; la tabla se pone al día
   await page.waitFor(`!!${modal} && !${modal}.classList.contains('is-running')`, 15000);
   // Las cifras de solo información, una por fila (no en un párrafo debajo del titular)
-  assert.match(await page.evaluate(`${modal}.querySelector('.jm-info').textContent`), /Elementos revisados\s*\d+\s*Papeleras\s*\d+/);
-  assert.match(await page.evaluate(`${modal}.querySelector('.jm-figures').textContent`), /Huérfanos recuperados/);
-  assert.match(await page.evaluate(`${modal}.querySelector('.jm-time').textContent`), /^Tardó \d+ s$/);
+  assert.match(await page.evaluate(`${modal}.querySelector('.job-info').textContent`), /Elementos revisados\s*\d+\s*Papeleras\s*\d+/);
+  assert.match(await page.evaluate(`${modal}.querySelector('.job-figures').textContent`), /Huérfanos recuperados/);
+  assert.match(await page.evaluate(`${modal}.querySelector('.job-time').textContent`), /^Tardó \d+ s$/);
   // Solo cambia la fila de la tarea (la última vez y lo que encontró): el resto de la tabla sigue igual
   await page.waitFor("!!document.querySelector('#mt-task-trash_check .mt-view-figures') && " +
     "document.querySelector('#mt-task-trash_check .mt-view-figures').textContent.includes('Huérfanos recuperados')");
@@ -127,7 +127,7 @@ test("mantenimiento: cambiar de diseño en Programación cambia solo su tarjeta 
   await page.waitFor(`${shown(".mt-schedule-mode-every")} && !(${shown(".mt-schedule-mode-at")}) && ${picked} === '10'`);
   // Lo no guardado queda como borrador al ir a otra página y volver; F5 enseña lo guardado (y lo descarta)
   await page.go(`${BASE}/admin/settings/backups`);
-  await page.go(`${BASE}/admin/settings/maintenance?sview=panels&stask=session_cleanup`);
+  await page.go(`${BASE}/admin/settings/maintenance?sview=panels&schedule_task=session_cleanup`);
   await page.waitFor(`${picked} === '10' && !!document.querySelector('#f-schedule-session_cleanup label.is-dirty')`);
   await page.markPrevious();
   await page.send("Page.reload");
@@ -148,7 +148,7 @@ test("mantenimiento: cambiar de diseño en Programación cambia solo su tarjeta 
   await page.waitFor("document.querySelector('.mt-schedule-view').dataset.sview === 'table'");
   assert.equal(await page.evaluate("window.__misma"), 1);
   // «Apagada ahora: hay que activar algo en Monitorización»: lleva a su campo, a la vista
-  await page.evaluate("document.querySelector('#f-schedule-monitoring a[href*=\"#f-metrics-enabled\"]').click()");
+  await page.evaluate("document.querySelector('#f-schedule-monitoring_measure a[href*=\"#f-metrics-enabled\"]').click()");
   await page.waitFor("location.pathname === '/admin/settings/monitoring' && (() => { const f = document.getElementById('f-metrics-enabled'); return !!f && f.parentElement.offsetParent !== null; })()");
   // Se enseña ya montada: la carga entera, con «sw-ready» (js/ready.js); sin recargar, sin «sw-mounting» al acabar
   assert.ok(await page.evaluate("document.documentElement.classList.contains('sw-ready')"));
@@ -180,10 +180,10 @@ test("mantenimiento: elegir varias tareas y ejecutarlas juntas, con una línea p
   assert.ok(await page.evaluate("document.getElementById('mt-task-all').indeterminate"));
   await page.evaluate(`${run}.click()`);
   const modal = "document.querySelector('dialog.job-modal[open]')";
-  await page.waitFor(`!!${modal} && ${modal}.querySelector('.jm-title').textContent === '2 tareas de mantenimiento'`);
+  await page.waitFor(`!!${modal} && ${modal}.querySelector('.job-title').textContent === '2 tareas de mantenimiento'`);
   await page.waitFor(`!!${modal} && !${modal}.classList.contains('is-running')`, 15000);
-  assert.match(await page.evaluate(`${modal}.querySelector('.jm-banner').textContent`), /2 tareas ejecutadas/);
-  assert.equal(await page.evaluate(`${modal}.querySelectorAll('.jm-tasks dt').length`), 2);
+  assert.match(await page.evaluate(`${modal}.querySelector('.job-banner').textContent`), /2 tareas ejecutadas/);
+  assert.equal(await page.evaluate(`${modal}.querySelectorAll('.job-tasks dt').length`), 2);
   await page.evaluate(`[...${modal}.querySelectorAll('button')].find((b) => b.textContent === 'Cerrar').click()`);
   await page.waitFor(`!${modal}`);
   // Sus filas, al día y sin marcar: el botón vuelve a no poder pulsarse
@@ -192,7 +192,7 @@ test("mantenimiento: elegir varias tareas y ejecutarlas juntas, con una línea p
   await page.evaluate("document.querySelector('#mt-task-session_cleanup a.mt-task-history').click()");
   const history = "document.querySelector('dialog.mt-history-modal[open]')";
   await page.waitFor(`!!${history}`);
-  assert.match(await page.evaluate(`${history}.querySelector('.jm-title').textContent`), /Historial de «Cerrar las sesiones caducadas»/);
+  assert.match(await page.evaluate(`${history}.querySelector('.job-title').textContent`), /Historial de «Cerrar las sesiones caducadas»/);
   assert.match(await page.evaluate(`${history}.querySelector('tbody tr').textContent`), /Todo en orden/);
   await page.evaluate(`[...${history}.querySelectorAll('button')].find((b) => b.textContent === 'Cerrar').click()`);
   await page.waitFor(`!${history}`);

@@ -179,7 +179,7 @@ Clic derecho sobre la carpeta → **Empezar de cero la sincronización** olvida 
   ```
   Este fichero **también se sincroniza**, así que vale para todos los equipos que usen la carpeta. Las líneas con `!` (excepciones) no se admiten: se ignoran y se avisa en el registro.
 - **Lo que pongas en `storageweb.exclude`** (ajustes de VS Code), solo en este equipo: por ejemplo `["dist/**", "**/*.log"]`.
-- **Lo que el administrador oculta en el servidor** (`storage.hidden`, ver [Ocultos para todos](../administracion/sistema/archivos.md#ocultos)): si tienes un archivo así en tu carpeta, el servidor no lo acepta. La extensión lo apunta, **no lo sube ni lo borra de tu equipo**, y lo vuelve a probar una vez al día (por si deja de estar oculto). El registro dice cuántos hay.
+- **Lo que el administrador oculta en el servidor** (`storage.hidden_patterns`, ver [Ocultos para todos](../administracion/sistema/archivos.md#ocultos)): si tienes un archivo así en tu carpeta, el servidor no lo acepta. La extensión lo apunta, **no lo sube ni lo borra de tu equipo**, y lo vuelve a probar una vez al día (por si deja de estar oculto). El registro dice cuántos hay.
 
 Lo más rápido: en el *Explorador*, clic derecho sobre un archivo o carpeta → **No sincronizar**. Lo añade al `.storagewebignore` (creándolo si no existe). En el panel *Sincronización*, clic derecho → **Editar exclusiones (.storagewebignore)** lo abre. Al guardarlo, la sincronización vuelve a empezar con las exclusiones nuevas. Lo que ya estaba en el servidor **se queda allí**: excluir no borra nada, ni aquí ni allí.
 
@@ -331,7 +331,7 @@ La lógica está en módulos sin VS Code que se prueban con Node:
 Pruebas:
 - `test/extension.test.js` carga la extensión con un `vscode` simulado (`test/vscode-mock.js`) y comprueba que cada comando del `package.json` existe.
 - `test/robust.test.js` cubre los casos que salieron usándola: archivos que el servidor no lista, bucles, cancelar, exclusiones y archivos ocultos.
-- `tests/integration/api/test_vscode_extension.py` arranca un StorageWeb de verdad (con `storage.hidden`) y ejecuta todo contra él, sin omitir nada:
+- `tests/integration/api/test_vscode_extension.py` arranca un StorageWeb de verdad (con `storage.hidden_patterns`) y ejecuta todo contra él, sin omitir nada:
   - **dos equipos** sincronizando la misma carpeta;
   - los paneles y `storageweb://`;
   - el bucle;

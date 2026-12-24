@@ -19,12 +19,12 @@ from storageweb.db.repositories import trash as repo
 from storageweb.web.context import get_db, settings
 from tests.helpers import S, last_audit, update_settings, visible
 
-ROWS = re.compile(r'class="trash-row" data-uid="[0-9a-f]+" data-name="([^"]+)"')
+ROWS = re.compile(r'class="trash-check" value="[0-9a-f]+" aria-label="Seleccionar ([^"]+)"')
 
 
 @pytest.fixture
 def app(make_app):
-    return make_app({"permissions": {"user": {"trash": True}}, "tables": {"folder_page_size": 50}})
+    return make_app({"permissions": {"user": {"view_trash": True}}, "tables": {"folder_page_size": 50}})
 
 
 def _delete(client, token, rel):
@@ -45,8 +45,8 @@ def _fake(app, like, count: int, prefix: str = "f") -> None:
             uid, name = uuid.uuid4().hex, f"{prefix}{i:03d}.txt"
             repo.create(conn, uid=uid, root_key=like["root_key"], owner_id=like["owner_id"], owner=like["owner"],
                         location_uid=like["location_uid"], base=like["base"], rel=name, name=name, is_dir=False, size=10,
-                        deleted_by="ana", deleted_by_id=like["deleted_by_id"], via="web", folder=trash.shard_of(uid),
-                        ext="TXT", fold=name)
+                        deleted_by="ana", deleted_by_id=like["deleted_by_id"], via="web", stored_rel=trash.shard_of(uid),
+                        ext="TXT", name_fold=name)
 
 
 def _age(path, hours: float = 2) -> None:
@@ -58,7 +58,7 @@ def _age(path, hours: float = 2) -> None:
 
 def _place(app, like):
     with app.app_context():
-        return repo.place(get_db(), like["location_uid"], like["base"])
+        return repo.usage(get_db(), like["location_uid"], like["base"])
 
 
 def test_new_items_are_spread_in_parts_of_the_trash_folder(app, logged, home):
@@ -66,7 +66,7 @@ def test_new_items_are_spread_in_parts_of_the_trash_folder(app, logged, home):
     (home / "a.txt").write_text("a")
     _delete(client, token, "a.txt")
     [item] = _row(app)
-    assert item["folder"] == f"{item['uid'][:2]}/{item['uid']}" and item["fold"] == "a.txt" and item["ext"] == "TXT"
+    assert item["stored_rel"] == f"{item['uid'][:2]}/{item['uid']}" and item["name_fold"] == "a.txt" and item["ext"] == "TXT"
     assert (home / TRASH_DIR / item["uid"][:2] / item["uid"] / "a.txt").read_text() == "a"
     client.post(f"/trash/{item['uid']}/restore", data={"_csrf": token})
     assert (home / "a.txt").read_text() == "a" and not (home / TRASH_DIR / item["uid"][:2] / item["uid"]).exists()
@@ -139,7 +139,7 @@ def test_the_list_is_filtered_by_when_it_was_deleted(app, logged, home):
 
 
 def test_totals_are_kept_without_reading_the_table(app, logged, home):
-    """trash_places (sus disparadores): cuántos y cuánto en cada sitio, al borrar, restaurar y
+    """trash_usage (sus disparadores): cuántos y cuánto en cada sitio, al borrar, restaurar y
     eliminar."""
     client, token = logged
     for name in ("a.txt", "b.txt", "c.txt"):
@@ -164,7 +164,7 @@ def test_empty_is_a_background_job_with_one_audit_entry(app, logged, home):
     assert "data-job=" in page and "&#34;empty&#34;" in page                     # con JavaScript: su barra
     job = client.post("/jobs", json={"action": "empty"}, headers={"X-CSRF-Token": token}).get_json()
     assert job["action"] == "empty" and job["state"] == "done" and job["done"] == 31 and job["total"] == 31
-    assert not _row(app, state="trash") and not (home / TRASH_DIR / real["folder"]).exists()
+    assert not _row(app, state="trash") and not (home / TRASH_DIR / real["stored_rel"]).exists()
     assert last_audit(app, "trash_emptied")["detail"] == "31" and last_audit(app, "trash_purged") is None
     # Sin JavaScript: el formulario también la empieza (aquí, de una vez) y avisa
     (home / "b.txt").write_text("b")
@@ -214,7 +214,7 @@ def test_the_check_goes_part_by_part_and_resumes(app, logged, home, monkeypatch)
         _delete(client, token, name)
     gone, kept = _row(app)
     import shutil
-    shutil.rmtree(home / TRASH_DIR / gone["folder"])
+    shutil.rmtree(home / TRASH_DIR / gone["stored_rel"])
     late = "ff" + "0" * 30                          # en el último trozo
     (home / TRASH_DIR / "ff" / late).mkdir(parents=True)
     (home / TRASH_DIR / "ff" / late / "huerfano.txt").write_text("h")
@@ -234,14 +234,14 @@ def test_the_check_goes_part_by_part_and_resumes(app, logged, home, monkeypatch)
         second = trash.check(get_db(), settings(), start=tuple(first["cursor"]))
     assert second["cursor"] is None and second["adopted"] == 1
     adopted = _row(app, uid=late)[0]
-    assert adopted["folder"] == f"ff/{late}" and adopted["state"] == "trash"
+    assert adopted["stored_rel"] == f"ff/{late}" and adopted["state"] == "trash"
     assert _row(app, uid=gone["uid"])[0]["purge_reason"] == "missing" and first["missing"] + second["missing"] == 1
     assert _row(app, uid=kept["uid"])[0]["state"] == "trash"
     # La tarea: una vuelta completa al día (la siguiente pasada no hace nada hasta entonces)
     with app.app_context():
         trash._check_task(get_db(), settings())
         from storageweb.core import maintenance
-        progress = maintenance.state(get_db())[trash.CHECK_STATE]
+        progress = maintenance.state(get_db())[trash.CHECK_CURSOR]
         assert progress["cursor"] is None and progress["done"]
         other = "fe" + "1" * 30
         (home / TRASH_DIR / "fe" / other).mkdir(parents=True)
@@ -249,7 +249,7 @@ def test_the_check_goes_part_by_part_and_resumes(app, logged, home, monkeypatch)
         _age(home / TRASH_DIR / "fe" / other)
         trash._check_task(get_db(), settings())
         assert not _row(app, uid=other)
-        maintenance.put_state(get_db(), trash.CHECK_STATE, {"cursor": None, "done": "2000-01-01T00:00:00+00:00"})
+        maintenance.put_state(get_db(), trash.CHECK_CURSOR, {"cursor": None, "done": "2000-01-01T00:00:00+00:00"})
         trash._check_task(get_db(), settings())
     assert _row(app, uid=other)
 
@@ -330,7 +330,7 @@ def test_recent_still_fills_up_when_many_were_deleted_for_good(app, logged, home
 
 
 def test_size_limit_works_by_batches_from_the_totals(app, logged, home, monkeypatch):
-    """Lo que ocupa, de trash_places; lo más antiguo se va por tandas (más de una: 100 por tanda)."""
+    """Lo que ocupa, de trash_usage; lo más antiguo se va por tandas (más de una: 100 por tanda)."""
     client, token = logged
     (home / "a.bin").write_bytes(b"x" * 10)
     _delete(client, token, "a.bin")
@@ -366,8 +366,8 @@ def test_pages_join_up_whatever_the_order(app, logged, home, sort, descending):
                         owner=None if shared else "ana", location_uid="", base="/otra" if shared else real["base"],
                         rel=f"x{i % 4}/{name}", name=name, is_dir=is_dir, size=(i * 13) % 11,
                         deleted_by=("ana", "luis")[i % 2], deleted_by_id=real["deleted_by_id"], via="web",
-                        deleted_at=f"2026-11-{1 + i % 9:02d}T00:00:00+00:00", folder=trash.shard_of(uid),
-                        ext=trash.kind_of(name, is_dir), fold=name.lower())
+                        deleted_at=f"2026-11-{1 + i % 9:02d}T00:00:00+00:00", stored_rel=trash.shard_of(uid),
+                        ext=trash.kind_of(name, is_dir), name_fold=name.lower())
         rows = conn.execute("SELECT * FROM trash WHERE state = 'trash'").fetchall()
         cols = repo.SORTS[sort]
 
@@ -409,7 +409,7 @@ def test_the_check_does_not_lose_what_is_being_deleted(app, logged, home, monkey
         repo.mark_purged(get_db(), row["id"], "system", "missing")
         found = trash.check(get_db(), settings())
     assert found["adopted"] == 1 and found["leftover"] == 0
-    assert _row(app, uid=row["uid"])[0]["state"] == "trash" and (home / TRASH_DIR / row["folder"] / "a.txt").exists()
+    assert _row(app, uid=row["uid"])[0]["state"] == "trash" and (home / TRASH_DIR / row["stored_rel"] / "a.txt").exists()
     # Una fila que aparece entre leer las filas y listar (un borrado que acaba justo entonces) no sale «missing»
     (home / "b.txt").write_text("b")
     real = repo.uid_range
@@ -446,7 +446,7 @@ def test_emptying_rereads_what_the_person_sees_each_batch(app, logged, home):
 def test_others_deletions_in_a_share_are_not_shown_as_a_percent(make_app, tmp_path):
     from tests.helpers import signed_in
     (tmp_path / "compartida").mkdir()
-    app = make_app({"permissions": {"user": {"trash": True}}, "trash": {"max_mb": 1},
+    app = make_app({"permissions": {"user": {"view_trash": True}}, "trash": {"max_mb": 1},
                     "storage": {"shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(tmp_path / "compartida"),
                                             "users": ["*"]}]}})
     client, token = signed_in(app, "ana")

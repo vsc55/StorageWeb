@@ -74,12 +74,12 @@ def _auth_alerts(ctx):
             continue
         name = section.get("label") or m.label
         if why_not:
-            out.append(alert("warn", f"auth_unavailable_{m.key}", _("%(name)s is on but cannot work here", name=name),
+            out.append(alert("warn", f"auth_unavailable:{m.key}", _("%(name)s is on but cannot work here", name=name),
                              str(why_not), "auth", _("See it")))
             continue
         found = m.status(section)
         if found and found[0] in ("warn", "bad"):
-            out.append(alert("warn" if found[0] == "bad" else "info", f"auth_state_{m.key}", str(name), str(found[1]),
+            out.append(alert("warn" if found[0] == "bad" else "info", f"auth_state:{m.key}", str(name), str(found[1]),
                              "auth", _("See it"), mark=found[0] == "warn"))
     if auth and not any_on:
         out.append(alert("info", "auth_none", _("No sign-in method is on"),

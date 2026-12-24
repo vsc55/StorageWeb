@@ -110,8 +110,8 @@ test("contra StorageWeb: una carpeta que contiene la copia del servidor no se si
   assert.deepEqual((await client.list("home/bucle")).map((e) => e.name), [], "no queda nada en el servidor");
 });
 
-test("contra StorageWeb: lo oculto en el servidor (storage.hidden) se queda solo en el equipo", {
-  skip: !(URL && process.env.STORAGEWEB_TEST_HIDDEN) && "sin servidor con storage.hidden",
+test("contra StorageWeb: lo oculto en el servidor (storage.hidden_patterns) se queda solo en el equipo", {
+  skip: !(URL && process.env.STORAGEWEB_TEST_HIDDEN) && "sin servidor con storage.hidden_patterns",
 }, async () => {
   const m = await machine("oculto");
   // Patrón configurado en el servidor de la prueba: *.oculto

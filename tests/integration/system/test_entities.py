@@ -8,7 +8,7 @@ from storageweb.settings import runtime_view
 from storageweb.web.context import get_db, runtime, settings
 from tests.helpers import PU, S, L, add_user, get_csrf, login, update_settings, G
 
-SMB = {"uid": L("nas"), "label": "NAS", "type": "smb", "server": "nas.local", "share": "datos", "username": "u",
+SMB = {"uid": L("nas"), "label": "NAS", "type": "smb", "host":"nas.local", "share": "datos", "username": "u",
        "password": "clave-smb"}
 
 
@@ -29,7 +29,7 @@ def test_shares_and_locations_live_in_their_tables(make_app, tmp_path):
         {("user", PU("ana"), "read"), ("group", "rrhh", "write")}
     assert _db(app, "SELECT ref FROM share_access WHERE share_uid = ?", S("nas-docs")) == [{"ref": "*"}]   # sin users: todos
     options = {r["name"]: r for r in _db(app, f"SELECT * FROM location_options WHERE location_uid = '{L('nas')}'")}
-    assert options["server"]["value"] == '"nas.local"'
+    assert options["host"]["value"] == '"nas.local"'
     assert _db(app, "SELECT COUNT(*) AS n FROM settings_values WHERE field IN "
                     "('storage.shares', 'storage.locations', 'quotas.group_quotas')")[0]["n"] == 0
     with app.test_request_context():

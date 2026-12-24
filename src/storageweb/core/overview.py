@@ -4,7 +4,7 @@ pasado contado en frases.
 
 Al pedir la página nada recorre carpetas ni conecta con una ubicación remota: los discos del servidor se miran al
 momento (``shutil.disk_usage``, inmediato), y lo remoto y la historia los anota la tarea ``storage_usage`` una vez
-al día (en ``maintenance_state``). Las cuotas salen de lo ya medido (``quota.peek``).
+al día (en ``state:maintenance``). Las cuotas salen de lo ya medido (``quota.peek``).
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from .locations import modes as location_modes, space as location_space
 VIEWS = ("zones", "pending", "trends", "space", "security")
 DEFAULT_VIEW = "zones"
 PERIODS = (7, 30)                   # días de la vista Tendencias
-STATE_KEY = location_space.STATE_KEY  # en maintenance_state: lo que anotó la tarea (discos, ubicaciones, historia)
+STATE_KEY = location_space.STATE_KEY  # en state:maintenance: lo que anotó la tarea (discos, ubicaciones, historia)
 HISTORY_DAYS = location_space.HISTORY_DAYS  # cuántos días de historia del espacio se guardan
 FILE_ACTIONS = ("upload", "copy", "download", "delete", "rename", "move", "mkdir", "edit")
 WARN_PERCENT = 90                   # un disco o una cuota a partir de aquí se pinta como aviso
@@ -153,7 +153,7 @@ def space(conn: Connection, cfg: dict, maint_state: dict) -> dict:
     for loc in cfg["storage"].get("locations", []):
         got = (sample.get("locations") or {}).get(loc["uid"]) or {}
         row = {"uid": loc["uid"], "label": loc.get("label") or loc["uid"], "type": loc.get("type", ""),
-               "where": location_core.describe(loc), "uses": location_core.users_of(cfg, loc["uid"]),
+               "where": location_core.describe(loc), "uses": location_core.use_labels(cfg, loc["uid"]),
                "measured_at": sample.get("at"), **got}
         if row.get("total"):
             row["used"] = row["total"] - row["free"]
@@ -180,7 +180,7 @@ def quotas(conn: Connection, cfg: dict, limit: int | None = None) -> list[dict]:
     return out[:limit] if limit else out
 
 
-@maintenance.task("storage_usage", minutes=1440, order=63, icon="package", topic="monitoring", details="overview",
+@maintenance.task("storage_usage", minutes=1440, order=63, icon="package", topic="monitoring", details_page="overview",
                   label=_l("Storage space"),
                   hint=_l("Notes once a day how much space is left on the server's disks and in each storage "
                           "location, for the Overview: how full they are and how fast they fill up; and the size of "
@@ -197,7 +197,7 @@ def _sample(conn: Connection, cfg: dict, run) -> None:
             continue
         found[loc["uid"]] = location_space.measure(cfg, loc)
         if found[loc["uid"]]["ok"]:     # y lo que ocupan ahí las carpetas de StorageWeb (con un tiempo acotado)
-            found[loc["uid"]]["ours"] = location_space.ours(conn, cfg, loc)
+            found[loc["uid"]]["ours"] = location_space.measure_own(conn, cfg, loc)
         run.step(None)
     state = maintenance.state(conn).get(STATE_KEY) or {}
     today = local_today(cfg).isoformat()

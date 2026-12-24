@@ -45,7 +45,7 @@ def _blocked(link, root, rel: str, is_dir: bool):
     try:
         integrity.refuse(get_db(), settings(), None, root, rel, is_dir=is_dir, ip=client_ip(),
                          attempt=f"{(request.endpoint or '').rsplit('.', 1)[-1]} via=links")
-    except integrity.Blocked:
+    except integrity.QuarantinedError:
         _record(link, "refused", rel=rel, detail="integrity")
         return render_template("links/gone.html", current_user=None, code=404, ref=QUARANTINE_REF), 404
     return None
@@ -143,7 +143,7 @@ def public(token: str):
                        path=path, fingerprint=_fingerprint(root, rel, entry))
         return render_template("links/public.html", **context)
     try:
-        listing = storage.list_directory(root, rel, cfg["storage"]["show_hidden"], hidden=patterns.of(cfg))
+        listing = storage.list_directory(root, rel, cfg["storage"]["show_dotfiles"], hidden=patterns.of(cfg))
     except (PermissionError, backends.BackendError):
         abort(502)
     size = cfg["tables"]["folder_page_size"]

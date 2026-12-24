@@ -17,7 +17,7 @@ pytestmark = pytest.mark.skipif(NODE is None, reason="hace falta Node 18 o poste
 
 
 def test_extension_against_a_real_server(make_app, tmp_path):
-    app = make_app({"storage": {"hidden": ["*.oculto"]}})
+    app = make_app({"storage": {"hidden_patterns": ["*.oculto"]}})
     add_user(app, "ana")
     plain = api_token(app, name="vscode")
     with serve_in_thread(app) as port:

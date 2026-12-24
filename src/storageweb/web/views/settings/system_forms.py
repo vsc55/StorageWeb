@@ -41,7 +41,7 @@ def _appearance() -> dict:
             "storage": {
                 "recent_hours": form_int("recent_hours", "storage.recent_hours",
                                          _("Mark files modified in the last (hours)")),
-                "show_hidden": checked("show_hidden"),
+                "show_dotfiles": checked("show_dotfiles"),
             }}
 
 
@@ -67,7 +67,7 @@ def _files() -> dict:
         "max_file_size_mb": form_int("max_file_size_mb", "uploads.max_file_size_mb", _("Maximum size per file")),
     }, "storage": {
         "create_shares": checked("create_shares"),
-        "hidden": split_lines("hidden"),
+        "hidden_patterns": split_lines("hidden_patterns"),
         "live_seconds": form_int("live_seconds", "storage.live_seconds",
                                  _("Keep open pages up to date (every … seconds)")),
         "live_scan_seconds": form_int("live_scan_seconds", "storage.live_scan_seconds",
@@ -75,18 +75,18 @@ def _files() -> dict:
     }}
 
 
-def _search() -> dict:
-    return {"search": {
-        "engine": request.form.get("search_engine", "").strip(),
-        "index_content": checked("search_index_content"),
-        "hashes": checked("search_hashes"),
-        "service_hashes": checked("search_service_hashes"),
-        "hash_min_mb": form_int("search_hash_min_mb", "search.hash_min_mb", _("Minimum size (MB)")),
-        "max_results": form_int("search_max_results", "search.max_results", _("Search: at most (results)")),
-        "max_seconds": form_int("search_max_seconds", "search.max_seconds", _("Search: at most (seconds)")),
-        "max_folders": form_int("search_max_folders", "search.max_folders", _("Search: at most (folders looked at)")),
-        "content": checked("search_content"),
-        "content_max_mb": form_int("search_content_max_mb", "search.content_max_mb", _("Search inside files of at most (MB)")),
+def _finder() -> dict:
+    return {"finder": {
+        "engine": request.form.get("finder_engine", "").strip(),
+        "index_content": checked("finder_index_content"),
+        "hashes": checked("finder_hashes"),
+        "service_hashes": checked("finder_service_hashes"),
+        "hash_min_mb": form_int("finder_hash_min_mb", "finder.hash_min_mb", _("Minimum size (MB)")),
+        "max_results": form_int("finder_max_results", "finder.max_results", _("Search: at most (results)")),
+        "max_seconds": form_int("finder_max_seconds", "finder.max_seconds", _("Search: at most (seconds)")),
+        "max_folders": form_int("finder_max_folders", "finder.max_folders", _("Search: at most (folders looked at)")),
+        "content": checked("finder_content"),
+        "content_max_mb": form_int("finder_content_max_mb", "finder.content_max_mb", _("Search inside files of at most (MB)")),
     }}
 
 
@@ -159,4 +159,4 @@ def _monitoring() -> dict:
 
 
 # Página → lo que se lee de su formulario (forms.PARSERS los junta)
-PARSERS = {"general": _general, "appearance": _appearance, "files": _files, "search": _search, "trash": _trash, "network": _network, "preview": _preview, "backups": _backups, "monitoring": _monitoring}
+PARSERS = {"general": _general, "appearance": _appearance, "files": _files, "finder": _finder, "trash": _trash, "network": _network, "preview": _preview, "backups": _backups, "monitoring": _monitoring}

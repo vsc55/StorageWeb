@@ -24,7 +24,7 @@
 <div class="ov-two ov-two-wide">
   <div class="ov-pending">
     {% if not (now or week or later) %}
-    {{ empty_state('check', _("Nothing to do"), _("There are no notices. If something needs your attention, it will appear here.")) }}
+    {{ empty_state('check', _("Nothing to do"), _("There are no alerts. If something needs your attention, it will appear here.")) }}
     {% endif %}
     {% if now %}
     <section aria-labelledby="pd-now"><h2 class="section-label ov-label-danger" id="pd-now">{{ _("Now") }}</h2>

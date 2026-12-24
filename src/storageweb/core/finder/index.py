@@ -1,9 +1,9 @@
-"""El índice de Buscar (``search.engine = "index"``): lo que hay en cada carpeta (nombre, extensión, tamaño,
-fecha) y, si se permite, su texto, en la base de datos (la única puerta a ``search_index``).
+"""El índice de Buscar (``finder.engine = "index"``): lo que hay en cada carpeta (nombre, extensión, tamaño,
+fecha) y, si se permite, su texto, en la base de datos (la única puerta a ``finder_index``).
 
 - **Sitios** (:func:`place_of`): cada almacenamiento una vez (``tipo|descripción``, como ``changes.folder_key``), así
   la carpeta personal de cada persona y cada compartida está una sola vez aunque lleguen varias personas a ella.
-- **La tarea** ``search_index`` (:func:`_index_task`) lista carpetas, de las nunca listadas y las cambiadas a las que
+- **La tarea** ``finder_index`` (:func:`_index_task`) lista carpetas, de las nunca listadas y las cambiadas a las que
   hace más que se listaron, con un tiempo por vuelta, y lee el texto de lo nuevo o cambiado. Lo que ya no está, se
   quita; los sitios que ya no se buscan (una carpeta borrada, una ubicación en «No buscar»), también.
 - **Lo cambiado por StorageWeb** (web, unidad de red, API: :func:`storageweb.changes.on_touch`) marca su carpeta, y
@@ -12,9 +12,9 @@ fecha) y, si se permite, su texto, en la base de datos (la única puerta a ``sea
 - **Buscar** (:func:`matches`): la base de datos filtra lo que puede (nombre, extensión, tipo, tamaño, fecha y el
   texto, con trigramas) y :meth:`Query.check` decide. Un sitio que aún no se ha listado entero se busca en el momento
   (:func:`ready`): nunca falta nada.
-- **Lo movido o renombrado**: lo que deja de estar se guarda ``search.gone_keep_hours`` horas (``gone_at``); si
+- **Lo movido o renombrado**: lo que deja de estar se guarda ``finder.gone_keep_hours`` horas (``gone_at``); si
   aparece en otro sitio con el mismo id (``Entry.storage_id``: inodo, File ID de SMB…) o, sin id, el mismo tamaño, fecha
-  y marca y el mismo nombre o carpeta, es el mismo: se cambia su ruta y no se vuelve a leer (``search_moves``).
+  y marca y el mismo nombre o carpeta, es el mismo: se cambia su ruta y no se vuelve a leer (``finder_moves``).
 - **Huellas** (:func:`_hash_files`): el SHA-256 de lo que comparte tamaño con otro (primero los 64 KB del principio,
   :data:`HEAD_BYTES`; enteros solo si coinciden), para los duplicados (``core/finder/duplicates.py``)."""
 from __future__ import annotations
@@ -28,7 +28,7 @@ from sqlite3 import Connection
 from ... import changes, patterns
 from ...clock import iso_ago, now_iso, utcnow
 from ...db.connection import contains
-from ...db.repositories import search_index as repo
+from ...db.repositories import finder_index as repo
 from ...i18n import N_, _, _l, duration_since, format_size
 from ...text import fold
 from .. import alerts, backends, maintenance, people, preview, storage
@@ -38,9 +38,9 @@ from .query import KINDS, Query
 
 TASK_SECONDS = 120.0            # lo que dura como mucho cada vuelta programada (a mano, hasta acabar)
 REFRESH_FOLDERS = 40            # carpetas cambiadas que se repasan antes de buscar en un sitio
-TEXT_MAX = 1024 * 1024          # el texto que se guarda de cada archivo
+INDEXED_TEXT_BYTES = 1024 * 1024          # el texto que se guarda de cada archivo
 BATCH = 500                     # filas que se piden de cada vez al buscar
-GONE_HOURS = 48                 # lo que ya no está se guarda tanto por si aparece en otro sitio (search.gone_keep_hours)
+GONE_HOURS = 48                 # lo que ya no está se guarda tanto por si aparece en otro sitio (finder.gone_keep_hours)
 MOVES_DAYS = 90                 # las mudanzas reconocidas que se recuerdan (la historia de un archivo)
 HEAD_BYTES = 64 * 1024          # el principio de un archivo: la primera huella, barata
 CHUNK = 1024 * 1024
@@ -63,7 +63,7 @@ def location_overview(conn: Connection, cfg: dict, uid: str) -> dict | None:
 OLD_DAYS = 365                     # «sin cambios desde hace un año» (Inicio: Ordenar tu espacio)
 
 
-def tidy(conn: Connection, cfg: dict, root: dict, limit: int = 4) -> dict | None:
+def space_hints(conn: Connection, cfg: dict, root: dict, limit: int = 4) -> dict | None:
     """Para ordenar el espacio de una carpeta (el Inicio): lo que más ocupa y lo que no cambia desde hace
     :data:`OLD_DAYS` días, sacado del índice (nunca recorre el almacenamiento). ``None``: sin el motor de índice o la
     carpeta no se busca; ``{"ready": False}``: aún no se ha listado entera."""
@@ -83,18 +83,18 @@ def summary(conn: Connection, cfg: dict, maint_state: dict) -> dict:
     if not enabled(cfg):
         return {"on": False}
     folders, pending = repo.folder_progress(conn)
-    hours = maintenance.scheduled_hours(cfg, "search_index")
+    hours = maintenance.scheduled_hours(cfg, "finder_index")
     return {"on": True, "percent": (folders - pending) * 100 // folders if folders else 0, "started": folders > 0,
-            "last": maint_state.get("search_index"), "minutes": round(hours * 60)}
+            "last": maint_state.get("finder_index"), "minutes": round(hours * 60)}
 
 
 def enabled(cfg: dict) -> bool:
-    return cfg["search"].get("engine") == "index"
+    return cfg["finder"].get("engine") == "index"
 
 
 def place_of(root: dict) -> str:
     backend = root["backend"]
-    return f"{backend.kind}|{backend.describe()}"
+    return f"{backend.type}|{backend.describe()}"
 
 
 # --- lo que cambia por StorageWeb ---------------------------------------------------------------------------------------
@@ -111,9 +111,9 @@ MAX_WRITTEN = 200000
 def _touched(backend, rel: str) -> None:
     """Una escritura: su carpeta, a repasar (en memoria; la tarea o la próxima búsqueda lo pasan a la base de datos), y
     ella, escrita por StorageWeb."""
-    if not isinstance(backend, backends.Backend) or backend.kind == "unavailable":
+    if not isinstance(backend, backends.Backend) or backend.type == "unavailable":
         return
-    place = f"{backend.kind}|{backend.describe()}"
+    place = f"{backend.type}|{backend.describe()}"
     now = time.monotonic()
     with _DIRTY_LOCK:
         if len(_DIRTY) < MAX_DIRTY:
@@ -194,7 +194,7 @@ def _location_mode(cfg: dict, root: dict) -> str:
     if not root.get("location_uid"):
         return "content"
     loc = backends.find_location(cfg, root["location_uid"])
-    return (loc or {}).get("search") or "names"
+    return (loc or {}).get("search_mode") or "names"
 
 
 def searchable(cfg: dict, root: dict) -> bool:
@@ -205,20 +205,20 @@ def searchable(cfg: dict, root: dict) -> bool:
 def text_allowed(cfg: dict, root: dict) -> bool:
     """Si se lee el texto de sus archivos: el ajuste encendido y, en una ubicación, «También el contenido» (o
     «Dentro y huella»)."""
-    return bool(cfg["search"].get("content", True)) and _location_mode(cfg, root) in ("content", "hash")
+    return bool(cfg["finder"].get("content", True)) and _location_mode(cfg, root) in ("content", "hash")
 
 
 def hash_allowed(cfg: dict, root: dict) -> bool:
     """Si se calcula la huella de sus archivos: con el índice y las huellas encendidas; en una ubicación, solo en
     «Dentro y huella» (calcularla es descargar)."""
-    if not enabled(cfg) or not cfg["search"].get("hashes", True):
+    if not enabled(cfg) or not cfg["finder"].get("hashes", True):
         return False
     return not root.get("location_uid") or _location_mode(cfg, root) == "hash"
 
 
 def hash_min_bytes(cfg: dict) -> int:
-    """Lo más pequeño que se mira para los duplicados (``search.hash_min_mb``); los vacíos, nunca."""
-    return max(1, int(cfg["search"].get("hash_min_mb") or 0) * 1024 * 1024)
+    """Lo más pequeño que se mira para los duplicados (``finder.hash_min_mb``); los vacíos, nunca."""
+    return max(1, int(cfg["finder"].get("hash_min_mb") or 0) * 1024 * 1024)
 
 
 FRESH_SECONDS = 2.0             # lo que se dedica, al abrir Duplicados o el panel de un archivo, a ponerlo al día
@@ -239,7 +239,7 @@ def freshen(conn: Connection, cfg: dict, roots: dict[str, dict], seconds: float 
 
 
 def text_indexed(cfg: dict, root: dict) -> bool:
-    return text_allowed(cfg, root) and bool(cfg["search"].get("index_content", True))
+    return text_allowed(cfg, root) and bool(cfg["finder"].get("index_content", True))
 
 
 def index_roots(conn: Connection, cfg: dict) -> dict[str, dict]:
@@ -247,7 +247,7 @@ def index_roots(conn: Connection, cfg: dict) -> dict[str, dict]:
     (sin las ubicaciones en «No buscar», las que no están disponibles o en mantenimiento)."""
     def skipped(uid: str) -> bool:
         """Una ubicación en «Nada»: ni se crea su carpeta (eso ya conecta: un servidor caído haría esperar)."""
-        return bool(uid) and ((backends.find_location(cfg, uid) or {}).get("search") or "names") == "off"
+        return bool(uid) and ((backends.find_location(cfg, uid) or {}).get("search_mode") or "names") == "off"
 
     roots = [storage.share_root(cfg, s) for s in cfg["storage"]["shares"] if not skipped(s.get("location_uid", ""))]
     home_location = cfg["storage"].get("home_location", "")
@@ -256,7 +256,7 @@ def index_roots(conn: Connection, cfg: dict) -> dict[str, dict]:
                                        storage.home_path_for(user, cfg), key=storage.HOME))
     out = {}
     for root in roots:
-        if root["backend"].kind == "unavailable" or not searchable(cfg, root):
+        if root["backend"].type == "unavailable" or not searchable(cfg, root):
             continue
         out.setdefault(place_of(root), root)
     return out
@@ -289,7 +289,7 @@ def _list_folder(conn: Connection, cfg: dict, root: dict, place: str, rel: str, 
         conn.commit()
         return 0, 0, 0
     known = repo.children(conn, place, rel)
-    service = bool(cfg["search"].get("service_hashes", True))
+    service = bool(cfg["finder"].get("service_hashes", True))
     changed = removed = moved = 0
     seen = set()
     for child in children:
@@ -445,9 +445,9 @@ def _hash_files(conn: Connection, cfg: dict, roots: dict[str, dict], deadline: f
                     repo.set_hash(conn, row["id"], head, full, now_iso())
                     _hashed(conn, cfg, row["place"], row["rel"], full)
                 elif whole:
-                    repo.set_head(conn, row["id"], "!")    # no se pudo leer entero
+                    repo.set_head_hash(conn, row["id"], "!")    # no se pudo leer entero
                 else:
-                    repo.set_head(conn, row["id"], head)
+                    repo.set_head_hash(conn, row["id"], head)
                 conn.commit()
                 done += 1
     return done
@@ -487,7 +487,7 @@ def _read_texts(conn: Connection, cfg: dict, roots: dict[str, dict], deadline: f
     repo.skip_text(conn, [p for p in roots if p not in places])
     repo.unskip_text(conn, places)
     conn.commit()
-    biggest = int(cfg["search"].get("content_max_mb") or 20) * 1024 * 1024
+    biggest = int(cfg["finder"].get("content_max_mb") or 20) * 1024 * 1024
     read = 0
     while time.monotonic() < deadline and not (run and run.cancel):
         rows = repo.pending_text(conn, places, 50)
@@ -498,13 +498,13 @@ def _read_texts(conn: Connection, cfg: dict, roots: dict[str, dict], deadline: f
                 break
             root = roots[row["place"]]
             text = content.text_of(root["backend"], row["rel"], row["name"], row["size"], biggest)
-            repo.set_text(conn, row["id"], fold(text)[:TEXT_MAX], text[:TEXT_MAX])
+            repo.set_text(conn, row["id"], fold(text)[:INDEXED_TEXT_BYTES], text[:INDEXED_TEXT_BYTES])
             conn.commit()
             read += 1
     return read
 
 
-_LISTING = threading.Lock()        # una vuelta de listado a la vez (la tarea del índice o «Verificar integridad»)
+_LISTING = threading.Lock()        # una vuelta de listado a la vez (la tarea del índice o «Verificar la integridad»)
 
 
 def list_round(conn: Connection, cfg: dict, roots: dict[str, dict], deadline: float, run) -> tuple[int, int, int, int]:
@@ -546,25 +546,25 @@ def after_round(conn: Connection, cfg: dict, roots: dict[str, dict]) -> None:
         fn(conn, cfg, roots)
 
 
-@maintenance.task("search_index", minutes=15, order=64, cancellable=True, icon="search", topic="files",
-                  details="search", page="search", needs=enabled,
+@maintenance.task("finder_index", minutes=15, order=64, cancellable=True, icon="search", topic="files",
+                  details_page="finder", page="finder", needs=enabled,
                   label=_l("Search index"),
                   hint=_l("Keeps the search index up to date: lists the folders bit by bit and reads the text of what "
                           "is new or changed. Only with the index engine (System → Finder)."))
 def _index_task(conn: Connection, cfg: dict, run) -> None:
     """Una vuelta: lo cambiado primero, luego las carpetas que hace más que se listaron, hasta :data:`TASK_SECONDS`
-    (a mano, todo); después, el texto pendiente. Con ``run.only`` (el uid de una ubicación: «Indexar ahora» de su
+    (a mano, todo); después, el texto pendiente. Con ``run.location`` (el uid de una ubicación: «Indexar ahora» de su
     ficha), solo sus sitios."""
     roots = prepare(conn, cfg)
-    if getattr(run, "only", ""):
-        roots = {place: root for place, root in roots.items() if root.get("location_uid") == run.only}
+    if getattr(run, "location", ""):
+        roots = {place: root for place, root in roots.items() if root.get("location_uid") == run.location}
     deadline = time.monotonic() + (float("inf") if run.by_hand else TASK_SECONDS)
     with _LISTING:
         listed, changed, removed, moved = list_round(conn, cfg, roots, deadline, run)
     texts = _read_texts(conn, cfg, roots, deadline if not run.by_hand else float("inf"), run)
     hashed = _hash_files(conn, cfg, roots, deadline if not run.by_hand else float("inf"), run)
-    moves_days = int(cfg["search"].get("moves_keep_days", MOVES_DAYS))
-    gone_hours = int(cfg["search"].get("gone_keep_hours", GONE_HOURS))
+    moves_days = int(cfg["finder"].get("moves_keep_days", MOVES_DAYS))
+    gone_hours = int(cfg["finder"].get("gone_keep_hours", GONE_HOURS))
     repo.delete_gone_before(conn, iso_ago(hours=gone_hours), iso_ago(days=moves_days) if moves_days else "")
     conn.commit()
     after_round(conn, cfg, roots)
@@ -585,32 +585,32 @@ class IndexBusy(Exception):
 STALE_ROUNDS = 3                   # vueltas seguidas sin hacerse (o una hora más, lo que sea mayor) para avisar
 
 
-@alerts.source("search_index", order=31)
+@alerts.source("finder_index", order=31)
 def _index_alerts(ctx):
     """Con el motor de índice, que no se quede parado sin que nadie se entere: si se para, la búsqueda vuelve a ir en el
     momento (más lenta) y, sobre todo, Integridad deja de ver lo que cambia fuera. Avisa si su tarea está apagada, si
     la última vuelta falló o si hace demasiado que no termina ninguna (el programador parado o la tarea atascada)."""
     if not enabled(ctx.cfg):
         return []
-    hours = maintenance.scheduled_hours(ctx.cfg, "search_index")
-    page, action = "search", _("See the index")
+    hours = maintenance.scheduled_hours(ctx.cfg, "finder_index")
+    page, action = "finder", _("See the index")
     if not hours:
-        return [alerts.alert("warn", "search_index_off", _("The search index is not kept up to date"),
+        return [alerts.alert("warn", "finder_index_off", _("The search index is not kept up to date"),
                              _("Its task is set to Never: what changes is not indexed and Integrity does not see "
                                "what changes outside StorageWeb."), page, action)]
-    result = (ctx.maint_state.get(maintenance.RESULTS_KEY) or {}).get("search_index") or {}
+    result = (ctx.maint_state.get(maintenance.RESULTS_KEY) or {}).get("finder_index") or {}
     if result.get("error"):
-        return [alerts.alert("warn", "search_index_failed", _("The search index task failed"),
-                             _("The last round ended with an error: %(error)s", error=result["error"]), page, action)]
-    last = ctx.maint_state.get("search_index")
+        return [alerts.alert("warn", "finder_index_failed", _("The search index task failed"),
+                             _("The last run ended with an error: %(error)s", error=result["error"]), page, action)]
+    last = ctx.maint_state.get("finder_index")
     if last:
         try:
             ago = (utcnow() - datetime.fromisoformat(last)).total_seconds() / 3600
         except (TypeError, ValueError):
             ago = 0
         if ago > max(hours * STALE_ROUNDS, hours + 1):
-            return [alerts.alert("warn", "search_index_stale", _("The search index is not being updated"),
-                                 _("Its last round ended %(time)s ago, and it goes every %(num)s minutes.",
+            return [alerts.alert("warn", "finder_index_stale", _("The search index is not being updated"),
+                                 _("Its last run ended %(time)s ago, and it runs every %(num)s minutes.",
                                    time=duration_since(last), num=round(hours * 60)), page, action)]
     return []
 
@@ -630,7 +630,7 @@ def clear(conn: Connection, progress=None, stopped=None) -> int:
     ``stopped()``: parar a medias, que deja el índice a medio vaciar, sin más). Se rehace en las vueltas siguientes.
     Mientras, la tarea no arranca; si ya está en marcha, :class:`IndexBusy` (vaciarlo a medias de una vuelta dejaría
     lo que esta escriba después). Devuelve cuántas filas quitó."""
-    with maintenance.holding("search_index") as held:
+    with maintenance.holding("finder_index") as held:
         if not held:
             raise IndexBusy()
         _CLEARING.set()
@@ -669,16 +669,16 @@ def refresh_dirty(conn: Connection, cfg: dict, root: dict) -> None:
         _list_folder(conn, cfg, root, place, row["rel"], text_indexed(cfg, root))
 
 
-def _prefilter(query: Query, with_text: bool) -> tuple[list[str], list]:
+def _prefilter(parsed: Query, with_text: bool) -> tuple[list[str], list]:
     """Lo que la base de datos puede filtrar sin cambiar el resultado: con «todas», cada condición positiva."""
     where, args = [], []
-    if query.match != "all":
+    if parsed.match != "all":
         return where, args
-    for term in query.filters:
+    for term in parsed.filters:
         if term.negate:
             continue
-        if term.key == "name" and not query.search_content:
-            where.append("f.fold LIKE ? ESCAPE '\\'")
+        if term.key == "name" and not parsed.search_content:
+            where.append("f.name_fold LIKE ? ESCAPE '\\'")
             args.append(contains(term.value))
         elif term.key == "ext":
             where.append(f"f.is_dir = 0 AND f.ext IN ({', '.join('?' for _ in term.value)})")
@@ -705,23 +705,23 @@ def _prefilter(query: Query, with_text: bool) -> tuple[list[str], list]:
                 where.append("f.mtime < ?")
                 args.append(high.timestamp())
         elif term.key == "content" and with_text:
-            where.append("f.id IN (SELECT rowid FROM search_text WHERE body LIKE ? ESCAPE '\\')")
+            where.append("f.id IN (SELECT rowid FROM finder_text WHERE body LIKE ? ESCAPE '\\')")
             args.append(contains(term.value))
     return where, args
 
 
-def matches(conn: Connection, cfg: dict, root: dict, start: str, query: Query, result, stopped=None):
-    """Lo de ``root`` bajo ``start`` que cumple ``query``, del índice: cada resultado como los de la búsqueda en el
+def matches(conn: Connection, cfg: dict, root: dict, start: str, parsed: Query, result, stopped=None):
+    """Lo de ``root`` bajo ``start`` que cumple ``parsed``, del índice: cada resultado como los de la búsqueda en el
     momento (:func:`storageweb.core.finder.engine.search`), que cuenta en ``result`` lo mirado."""
     place = place_of(root)
     hidden = patterns.of(cfg)
-    show_dot = cfg["storage"]["show_hidden"]
-    with_text = query.wants_text and text_indexed(cfg, root)
-    live_text = query.wants_text and text_allowed(cfg, root) and not with_text
-    biggest = int(cfg["search"].get("content_max_mb") or 20) * 1024 * 1024
-    where, args = _prefilter(query, with_text)
+    show_dot = cfg["storage"]["show_dotfiles"]
+    with_text = parsed.wants_text and text_indexed(cfg, root)
+    live_text = parsed.wants_text and text_allowed(cfg, root) and not with_text
+    biggest = int(cfg["finder"].get("content_max_mb") or 20) * 1024 * 1024
+    where, args = _prefilter(parsed, with_text)
     now = utcnow()
-    needles = query.words()
+    needles = parsed.words()
     offset = 0
     while True:
         rows = repo.find(conn, place, start, where, args, with_text, BATCH, offset)
@@ -737,7 +737,7 @@ def matches(conn: Connection, cfg: dict, root: dict, start: str, query: Query, r
             result.files += 1
             entry = {"name": name, "is_dir": is_dir, "size": row["size"], "mtime": row["mtime"]}
             raw = ""
-            verdict = query.check(entry, None, now)
+            verdict = parsed.check(entry, None, now)
             if verdict is None:
                 if with_text:
                     raw = row["raw"] or ""
@@ -748,7 +748,7 @@ def matches(conn: Connection, cfg: dict, root: dict, start: str, query: Query, r
                     result.read += 1
                 else:
                     body = ""
-                verdict = query.check(entry, body, now)
+                verdict = parsed.check(entry, body, now)
             if verdict:
                 yield {"root": root, "rel": rel, "name": name, "is_dir": is_dir,
                        "size": row["size"], "size_text": "" if is_dir else format_size(row["size"]),

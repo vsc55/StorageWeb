@@ -47,7 +47,7 @@ def context(cfg: dict) -> dict:
                 "next": next_text(task, eff, state.get(task.name)) if scheduled else "", "zone": str(zone_of(eff)),
                 "stale": _stale(eff, found["newest"])}
     on = offsite.enabled(eff)
-    last_sent = state.get("offsite") if on and isinstance(state.get("offsite"), dict) else None
+    last_sent = state.get("backup_offsite") if on and isinstance(state.get("backup_offsite"), dict) else None
     label = _offsite_label(eff)
     band = {"tone": "warn" if schedule["stale"] or (last_sent and not last_sent.get("ok", True))
             else ("ok" if rows else "off"), "offsite_label": label, "last_sent": last_sent}
