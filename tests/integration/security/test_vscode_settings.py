@@ -20,8 +20,8 @@ API = "/api/v1/clients/vscode/settings"
 
 def _group(app, label: str, *members: str) -> str:
     with app.app_context():
-        gid = group_core.create_group(get_db(), label=label)
-        group = group_core.get_by_id(get_db(), gid)
+        group_id = group_core.create_group(get_db(), label=label)
+        group = group_core.get_by_id(get_db(), group_id)
         for name in members:
             group_core.add_member(get_db(), group, users.get_by_username(get_db(), name))
         return group["uid"]
@@ -43,9 +43,9 @@ def test_only_folder_settings_of_the_extension_come_from_it():
               if s.get("scope") == "resource" and k[len("storageweb."):] not in pkg["storageweb"]["folderBinding"]]
     found = vscode_client.settings()
     assert list(found) == wanted
-    assert not set(found) & {"logLevel", "logFile", "refreshSeconds", "server", "username", "remoteFolder"}
-    assert {k: v for k, v in found["pollSeconds"].items() if k != "_group"} == props["storageweb.pollSeconds"]
-    assert found["pollSeconds"]["_group"] == "%cfg.group.sync%"             # su tema, el de su categoría
+    assert not set(found) & {"logLevel", "logFile", "refreshSeconds", "server", "user", "remoteFolder"}
+    assert {k: v for k, v in found["pollSeconds"].items() if k != "_topic"} == props["storageweb.pollSeconds"]
+    assert found["pollSeconds"]["_topic"] == "%cfg.group.sync%"             # su tema, el de su categoría
 
 
 def test_read_from_the_vsix_of_an_installation(tmp_path, monkeypatch):
@@ -60,7 +60,7 @@ def test_read_from_the_vsix_of_an_installation(tmp_path, monkeypatch):
     try:
         rows = {row["key"]: row for row in vscode_client.items({"defaults": {}, "locked": {}, "groups": []})}
         assert rows["pollSeconds"]["title"] == "Segundos entre sincronizaciones completas"   # policies.nls, en el .vsix
-        assert rows["pollSeconds"]["group"] == "Sincronizar"
+        assert rows["pollSeconds"]["topic"] == "Sincronizar"
         assert dict(rows["previewOnResume"]["choices"])["risky"] == "Si es arriesgado"     # enumItemLabels
         monkeypatch.setattr(vsix, "BUNDLED", tmp_path / "nada")
         vsix._read.clear()
@@ -90,13 +90,13 @@ def test_clean_and_resolve():
     with pytest.raises(ConfigError, match="proponer y obligar"):
         vscode_client.clean({"defaults": {"pollSeconds": 60}, "locked": {"pollSeconds": 90}, "groups": []})
     with pytest.raises(ConfigError, match="dos veces"):
-        vscode_client.clean({"defaults": {}, "locked": {}, "groups": [{"group": a}, {"group": a.upper()}]})
+        vscode_client.clean({"defaults": {}, "locked": {}, "groups": [{"group_uid": a}, {"group_uid": a.upper()}]})
     with pytest.raises(ConfigError, match="uid de su grupo"):
-        vscode_client.clean({"defaults": {}, "locked": {}, "groups": [{"group": "desarrollo"}]})
+        vscode_client.clean({"defaults": {}, "locked": {}, "groups": [{"group_uid": "desarrollo"}]})
     vs = vscode_client.clean({
         "defaults": {"pollSeconds": 120.0, "exclude": [" dist/ ", ""]}, "locked": {"autoSync": False},
-        "groups": [{"group": a, "locked": {"pollSeconds": 300}, "free": ["autoSync"]},
-                   {"group": b, "defaults": {"pollSeconds": 30}, "locked": {"conflictWinner": "server"}}]})
+        "groups": [{"group_uid": a, "locked": {"pollSeconds": 300}, "free": ["autoSync"]},
+                   {"group_uid": b, "defaults": {"pollSeconds": 30}, "locked": {"conflictWinner": "server"}}]})
     assert vs["defaults"] == {"pollSeconds": 120, "exclude": ["dist/"]}
     # Sin grupos: lo de todo el mundo
     assert vscode_client.resolve(vs, set()) == ({"pollSeconds": 120, "exclude": ["dist/"]}, {"autoSync": False})
@@ -118,7 +118,7 @@ def test_everyone_and_a_group_from_the_page_and_what_each_person_gets(app):
     assert 'name="vscode_pollSeconds_mode" value="locked"' in page and "storageweb.conflictWinner" in page
     assert 'value="inherit"' not in page                                      # «como para todo el mundo»: solo un grupo
     # Todo el mundo: propone 120 s, obliga a no subir con cada cambio y las exclusiones
-    form = {"_csrf": get_csrf(admin, PAGE), "vscode_profile": "",
+    form = {"_csrf": get_csrf(admin, PAGE), "vscode_group_uid": "",
             "vscode_pollSeconds_mode": "default", "vscode_pollSeconds": "120",
             "vscode_exclude_mode": "locked", "vscode_exclude": "*.tmp\n\ndist/\n",
             "vscode_autoSync_mode": "locked",                                 # casilla de valor apagada: false
@@ -128,28 +128,28 @@ def test_everyone_and_a_group_from_the_page_and_what_each_person_gets(app):
         vs = settings()["vscode"]
     assert vs["defaults"] == {"pollSeconds": 120}
     assert vs["locked"] == {"exclude": ["*.tmp", "dist/"], "autoSync": False}
-    page = admin.get(PAGE + "?s=exclude").get_data(as_text=True)
+    page = admin.get(PAGE + "?setting=exclude").get_data(as_text=True)
     assert 'data-vsc-count="server">3<' in page and 'data-vsc-row="exclude" data-mode="locked" class="is-current"' in page
     # Un grupo: se añade en la pantalla Grupos (sin recargar) y aparece en «Ajustes para»
     dev = _group(app, "Desarrollo", "ana")
     page = admin.get(PAGE).get_data(as_text=True)
     picker = page[page.index('id="vsc-profile"'):]
     assert f'value="{dev}"' not in picker[:picker.index("</select>")]        # en «Ajustes para», uno sin añadir, no
-    assert admin.get(f"{PAGE}?p={dev}").get_data(as_text=True).count('value="inherit"') == 0   # ?p= de uno fuera: todo el mundo
+    assert admin.get(f"{PAGE}?group_uid={dev}").get_data(as_text=True).count('value="inherit"') == 0   # ?group_uid= de uno fuera: todo el mundo
     groups = admin.get(PAGE + "?view=groups").get_data(as_text=True)
     assert "Ningún grupo tiene ajustes propios" in groups and f'<option value="{dev}">Desarrollo (1 persona)' in groups
-    added = admin.post("/admin/settings/vscode/groups/add", data={"_csrf": get_csrf(admin, PAGE), "group": dev},
+    added = admin.post("/admin/settings/vscode/groups/add", data={"_csrf": get_csrf(admin, PAGE), "group_uid": dev},
                        headers={"Accept": "application/json"})
     assert added.status_code == 200 and added.get_json()["ok"]
-    page = admin.get(f"{PAGE}?p={dev}").get_data(as_text=True)
+    page = admin.get(f"{PAGE}?group_uid={dev}").get_data(as_text=True)
     assert f'<option value="{dev}" selected>1 · Desarrollo' in page and 'value="inherit"' in page
     assert _api(app, "ana")["defaults"] == {"pollSeconds": 120}               # vacío: como para todo el mundo
-    form = {"_csrf": get_csrf(admin, f"{PAGE}?p={dev}"), "vscode_profile": dev,
+    form = {"_csrf": get_csrf(admin, f"{PAGE}?group_uid={dev}"), "vscode_group_uid": dev,
             "vscode_pollSeconds_mode": "locked", "vscode_pollSeconds": "300",
             "vscode_autoSync_mode": "free", "vscode_exclude_mode": "inherit", "vscode_inherit": "on"}
-    assert admin.post(f"{PAGE}?p={dev}", data=form).status_code == 302
+    assert admin.post(f"{PAGE}?group_uid={dev}", data=form).status_code == 302
     with app.app_context():
-        assert settings()["vscode"]["groups"] == [{"group": dev, "defaults": {}, "locked": {"pollSeconds": 300},
+        assert settings()["vscode"]["groups"] == [{"group_uid": dev, "defaults": {}, "locked": {"pollSeconds": 300},
                                                    "free": ["autoSync"], "inherit": True}]
     groups = admin.get(PAGE + "?view=groups").get_data(as_text=True)
     assert "Obliga 1" in groups and "Cada persona 1" in groups                 # lo que dice, en cifras, en Grupos
@@ -162,7 +162,7 @@ def test_everyone_and_a_group_from_the_page_and_what_each_person_gets(app):
     assert app.test_client().get("/api/v1/clients/otro/settings").status_code in (401, 404)
     assert app.test_client().get(API).status_code == 401
     # Un valor que no vale
-    bad = admin.post(f"{PAGE}?p={dev}", data={**form, "vscode_pollSeconds": "5"})
+    bad = admin.post(f"{PAGE}?group_uid={dev}", data={**form, "vscode_pollSeconds": "5"})
     assert bad.status_code == 400 and "como poco 15" in bad.get_data(as_text=True)
 
 
@@ -176,7 +176,7 @@ def test_group_priority_and_removal_do_not_reload(app):
         from storageweb.settings import runtime_view
         from storageweb.web.context import runtime
         runtime().save(get_db(), {**runtime().current(get_db()), "vscode": {"defaults": {}, "locked": {}, "groups": [
-            {"group": a, "locked": {"pollSeconds": 300}}, {"group": b, "locked": {"pollSeconds": 30}}]}},
+            {"group_uid": a, "locked": {"pollSeconds": 300}}, {"group_uid": b, "locked": {"pollSeconds": 30}}]}},
             "root", base=runtime_view(settings()))
     assert _api(app, "ana")["locked"] == {"pollSeconds": 300}                 # manda el de más arriba
     page = admin.get(PAGE).get_data(as_text=True)
@@ -185,10 +185,10 @@ def test_group_priority_and_removal_do_not_reload(app):
             f"vscode_inherit_{a}": "on", f"vscode_inherit_{b}": "on"}
     assert admin.post(PAGE, data=form).status_code == 302
     with app.app_context():
-        assert [g["group"] for g in settings()["vscode"]["groups"]] == [b, a]
+        assert [g["group_uid"] for g in settings()["vscode"]["groups"]] == [b, a]
         assert settings()["vscode"]["groups"][0]["locked"] == {"pollSeconds": 30}      # el orden, sin tocar lo demás
     assert _api(app, "ana")["locked"] == {"pollSeconds": 30}
-    gone = admin.post("/admin/settings/vscode/groups/remove", data={"_csrf": csrf, "group": b},
+    gone = admin.post("/admin/settings/vscode/groups/remove", data={"_csrf": csrf, "group_uid": b},
                       headers={"Accept": "application/json"})
     assert gone.get_json()["ok"]
     assert _api(app, "ana")["locked"] == {"pollSeconds": 300}
@@ -251,20 +251,20 @@ def test_a_group_can_stop_inheriting(app):
         from storageweb.web.context import runtime
         runtime().save(get_db(), {**runtime().current(get_db()), "vscode": {
             "defaults": {"pollSeconds": 120}, "locked": {"autoSync": False},
-            "groups": [{"group": dev, "locked": {"confirmDeletesOver": 3}}]}}, "root", base=runtime_view(settings()))
+            "groups": [{"group_uid": dev, "locked": {"confirmDeletesOver": 3}}]}}, "root", base=runtime_view(settings()))
     assert _api(app, "ana")["locked"] == {"autoSync": False, "confirmDeletesOver": 3}     # hereda
-    page = admin.get(f"{PAGE}?p={dev}").get_data(as_text=True)
+    page = admin.get(f"{PAGE}?group_uid={dev}").get_data(as_text=True)
     assert 'name="vscode_inherit" data-switch checked' in page
-    form = {"_csrf": get_csrf(admin, f"{PAGE}?p={dev}"), "vscode_part": "settings", "vscode_profile": dev,
+    form = {"_csrf": get_csrf(admin, f"{PAGE}?group_uid={dev}"), "vscode_part": "settings", "vscode_group_uid": dev,
             "vscode_confirmDeletesOver_mode": "locked", "vscode_confirmDeletesOver": "3",
             "vscode_autoSync_mode": "inherit"}                    # sin herencia, «como para todos» no cuenta
-    assert admin.post(f"{PAGE}?p={dev}", data=form).status_code == 302          # sin vscode_inherit: apagada
+    assert admin.post(f"{PAGE}?group_uid={dev}", data=form).status_code == 302          # sin vscode_inherit: apagada
     with app.app_context():
         assert settings()["vscode"]["groups"][0]["inherit"] is False
     got = _api(app, "ana")
     assert (got["defaults"], got["locked"]) == ({}, {"confirmDeletesOver": 3})              # lo demás, de cada persona
-    page = admin.get(f"{PAGE}?p={dev}").get_data(as_text=True)
+    page = admin.get(f"{PAGE}?group_uid={dev}").get_data(as_text=True)
     assert "Desarrollo · no hereda" in page and 'name="vscode_inherit" data-switch>' in page
     assert "No hereda" in admin.get(PAGE).get_data(as_text=True)                         # en la tabla de Grupos
-    admin.post(f"{PAGE}?p={dev}", data={**form, "vscode_inherit": "on"})
+    admin.post(f"{PAGE}?group_uid={dev}", data={**form, "vscode_inherit": "on"})
     assert _api(app, "ana")["defaults"] == {"pollSeconds": 120}

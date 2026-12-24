@@ -331,7 +331,7 @@ def search_peek():
     cfg = settings()
     query = _args_query()
     needles = query.words()
-    uid = request.args.get("uid", "")
+    uid = request.args.get("trash_uid", "")
     if uid:
         row = trash.find(get_db(), cfg, g.user, uid)
         if row is None:
@@ -339,7 +339,7 @@ def search_peek():
         row = trash.describe(cfg, row, g.user)
         item = {"name": row["name"], "is_dir": bool(row["is_dir"]), "size_text": format_size(int(row["size"] or 0)),
                 "where": f"{row['folder_label']}{' / ' + row['where'] if row['where'] else ''}",
-                "at_text": format_datetime(row["deleted_at"]), "by": row.get("deleted_by"), "in_trash": True,
+                "at_text": format_datetime(row["deleted_at"]), "deleted_by": row.get("deleted_by"), "in_trash": True,
                 "href": url_for("trash.item", uid=uid)}
         return render_template("files/_search_peek.html", item=item, lines=[], note=_(
             "It is in the trash: restore it to open it or see what is inside."))
@@ -417,12 +417,12 @@ def _group_view(group: finder_dups.Group, facts: dict | None = None, back: str |
     copies = []
     for c in group.copies:
         f = (facts or {}).get((c.root["address"], c.rel)) or {}
-        by = f.get("by")
+        author = f.get("author")
         copies.append({"root": c.root["address"], "key": c.root["key"], "rel": c.rel, "name": c.name, "where": c.where,
                        "folder": c.folder,
-                       "remote": bool(c.root.get("location")), "oldest": c is keep, "removable": _can_remove(c.root),
+                       "remote": bool(c.root.get("location_uid")), "oldest": c is keep, "removable": _can_remove(c.root),
                        "mtime_text": storage.mtime_text(c.mtime) if c.mtime else "", "target": f"{c.root['address']}:/{c.rel}",
-                       "by": by, "links": f.get("links", 0), "downloads": f.get("downloads", 0),
+                       "author": author, "links": f.get("links", 0), "downloads": f.get("downloads", 0),
                        "folder_url": url_for("files.browse", root=c.root["address"], sub=c.folder, focus=c.name)})
     return {"key": group.key, "name": group.name, "ext": preview.extension(group.name), "size": group.size, "size_text": format_size(group.size),
             "count": len(group.copies), "extra": format_size(group.extra), "copies": copies,

@@ -24,7 +24,7 @@
   <legend>{{ _("Summary") }}</legend>
   {%- if summary %}{% include "admin/settings/audit/_summary.html" %}
   {%- else %}{# Se trae al abrir la pestaña (admin/forms.js, data-tab-load): calcularlo cuesta y casi siempre se abre el registro #}
-  <div class="stack" id="audit-summary" data-tab-load="{{ url_for('settings.section', name='audit', summary=1) }}" aria-busy="true">
+  <div class="stack" id="audit-summary" data-tab-load="{{ url_for('settings.section', section='audit', summary=1) }}" aria-busy="true">
     <p class="muted small">{{ _("Loading…") }}</p></div>{% endif %}
 </fieldset>
 <fieldset class="tab-panel">
@@ -37,7 +37,7 @@
 </fieldset>
 </div>
 {# Los ajustes de Ajustes y SIEM: sus campos llevan form="audit-form" (admin/forms.js los vigila igual) #}
-<form id="audit-form" method="post" action="{{ url_for('settings.section', name='audit') }}" class="settings-form" data-watch>
+<form id="audit-form" method="post" action="{{ url_for('settings.section', section='audit') }}" class="settings-form" data-watch>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   {{ save_bar() }}
 </form>

@@ -16,7 +16,7 @@ from ..db.connection import (count_before, count_by_month, db_file, db_size, int
 from ..i18n import N_, _, _l, format_date, format_size, ngettext
 
 SIZE_KEY = "db_size_history"         # estado del mantenimiento: [{date, size}], un tamaño por día
-INTEGRITY_KEY = "db_integrity"       # la última comprobación: {at, ok, seconds, by, problems}
+INTEGRITY_KEY = "db_integrity"       # la última comprobación: {at, ok, seconds, checked_by, problems}
 SIZE_DAYS = 90                       # los días de tamaño que se guardan
 CHART_DAYS = 30                      # los que dibuja «Cómo ha crecido»
 CHART_MONTHS = 12                    # los meses que dibuja «Cómo ha ido creciendo» de cada límite (Cuánto se guarda)
@@ -84,7 +84,7 @@ def _note(key: str, counts: dict[str, int], oldest: str | None, keep: int) -> st
 
 def parts(conn: Connection, oldest: str | None, keep: int = maintenance.HISTORY_KEEP, path: str = "") -> dict:
     """Lo que guarda cada parte: su nota (filas) y su barra (``percent`` frente a la mayor), por lo que ocupa si este
-    SQLite lo sabe (``by`` = ``bytes``, con ``size``) o, si no, por filas (``by`` = ``rows``)."""
+    SQLite lo sabe (``measured_in`` = ``bytes``, con ``size``) o, si no, por filas (``measured_in`` = ``rows``)."""
     # search_text no se cuenta: es FTS5 y contarla recorre todo el índice (150 ms con unos miles de archivos)
     plain = sorted({t for _k, _l2, tables, _p in PARTS for t in tables if not t.endswith("*")})
     counts = row_counts(conn, plain)
@@ -105,7 +105,7 @@ def parts(conn: Connection, oldest: str | None, keep: int = maintenance.HISTORY_
     for p in out:
         p["percent"] = max(1, round(p["measure"] * 100 / top)) if p["measure"] else 0
     out.sort(key=lambda p: -p["measure"])
-    return {"rows": out, "by": "bytes" if sizes is not None else "rows"}
+    return {"rows": out, "measured_in": "bytes" if sizes is not None else "rows"}
 
 
 def growth(state: dict, today: date, now: int | None = None, known: dict[str, int] | None = None) -> dict:
@@ -250,7 +250,7 @@ def check_integrity(conn: Connection, by: str) -> dict:
     start = time.monotonic()
     problems = integrity_problems(conn)
     found = {"at": now_iso(), "ok": not problems, "problems": problems, "seconds": round(time.monotonic() - start, 2),
-             "by": by}
+             "checked_by": by}
     maintenance.put_state(conn, INTEGRITY_KEY, found)
     return found
 
@@ -258,7 +258,7 @@ def check_integrity(conn: Connection, by: str) -> dict:
 CHECK_TASK = "db_check"
 
 
-@maintenance.task(CHECK_TASK, minutes=0, order=96, icon="check-circle", group="records", details="maintenance",
+@maintenance.task(CHECK_TASK, minutes=0, order=96, icon="check-circle", topic="records", details="maintenance",
                   label=_l("Check the database"),
                   hint=_l("Reads the whole database file looking for damage (PRAGMA integrity_check). It changes nothing; "
                           "on a large database it takes a while. From Maintenance → Database, or scheduled."))
@@ -275,7 +275,7 @@ def _check_task(conn: Connection, cfg: dict, run) -> None:
 VACUUM_TASK = "db_vacuum"
 
 
-@maintenance.task(VACUUM_TASK, minutes=0, order=97, icon="minimize", group="records", details="maintenance",
+@maintenance.task(VACUUM_TASK, minutes=0, order=97, icon="minimize", topic="records", details="maintenance",
                   label=_l("Compact the database"),
                   hint=_l("Rewrites the database file without its free space. Meanwhile the web waits (a few seconds; "
                           "longer on a large database). From Maintenance → Database, or scheduled."))

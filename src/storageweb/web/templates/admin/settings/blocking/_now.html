@@ -21,7 +21,7 @@
     {% call stat_tile(_("Accounts"), blocked_accounts|length + waiting|length, href="#account-blocks", state='warn' if blocked_accounts or waiting else None, icon='user') -%}
       {{ ngettext("%(num)s blocked", "%(num)s blocked", blocked_accounts|length) }} · {{ ngettext("%(num)s slowed down", "%(num)s slowed down", waiting|length) }} · {{ ngettext("%(num)s name tried", "%(num)s names tried", b.names) }}
     {%- endcall %}
-    {% call stat_tile(_("Services"), _("%(num)s of %(total)s", num=closable|length - closures|length, total=closable|length), href=url_for('settings.section', name='maintenance') ~ '#service-closures', state='warn' if closures else None, icon='server') -%}
+    {% call stat_tile(_("Services"), _("%(num)s of %(total)s", num=closable|length - closures|length, total=closable|length), href=url_for('settings.section', section='maintenance') ~ '#service-closures', state='warn' if closures else None, icon='server') -%}
       {%- if closures %}{{ ngettext("%(num)s closed", "%(num)s closed", closures|length) }}: {% for s in closures %}{{ service_labels[s] }}{% if not loop.last %}, {% endif %}{% endfor %}
       {%- else %}{{ _("all in service") }}{% endif %}
     {%- endcall %}
@@ -46,9 +46,9 @@
             <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="service" value="{{ a.key }}">
             <button class="btn btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-unlock"></use></svg>{{ _("Open") }}</button></form>
           {%- elif a.kind == 'account' %}
-          <svg class="icon icon-sm is-bad" aria-hidden="true"><use href="#i-user"></use></svg><div class="blk-what">{{ who(person(a.name, uid=a.uid)) }} <span class="badge badge-err">{{ _("blocked") }}</span>
+          <svg class="icon icon-sm is-bad" aria-hidden="true"><use href="#i-user"></use></svg><div class="blk-what">{{ who(person(a.name, uid=a.user_uid)) }} <span class="badge badge-err">{{ _("blocked") }}</span>
           <span class="muted small">{% if a.note %}{{ a.note }} · {% endif %}{% if a.until %}{{ _("until %(time)s", time=a.until|datetime) }}{% else %}{{ _("until it is unblocked") }}{% endif %}</span></div>
-          <form method="post" action="{{ url_for('settings.account_unblock', user_uid=a.uid) }}" class="inline blk-act" data-quiet data-quiet-swap="{{ now_swap }}">
+          <form method="post" action="{{ url_for('settings.account_unblock', user_uid=a.user_uid) }}" class="inline blk-act" data-quiet data-quiet-swap="{{ now_swap }}">
             <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
             <button class="btn btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-unlock"></use></svg>{{ _("Unblock") }}</button></form>
           {%- elif a.kind in ('slowed_account', 'slowed_ip') %}
@@ -133,7 +133,7 @@
         {% if b.accounts %}
         <ul class="blk-meters is-two">
           {% for a in b.accounts %}
-          <li{% if not a.exists %} class="is-unknown"{% endif %}><span class="blk-name"><span class="blk-cell">{% if a.exists %}{{ who(person(a.username, uid=a.uid)) }}{% else %}<code>{{ a.username }}</code>{% endif %}
+          <li{% if not a.exists %} class="is-unknown"{% endif %}><span class="blk-name"><span class="blk-cell">{% if a.exists %}{{ who(person(a.username, uid=a.user_uid)) }}{% else %}<code>{{ a.username }}</code>{% endif %}
               <button type="button" class="btn btn-small btn-ghost btn-icon" data-ip-stats="{{ url_for('settings.account_stats', username=a.username) }}" data-title="{{ a.username }}" title="{{ _('Statistics of this account') }}" aria-label="{{ _('Statistics of %(network)s', network=a.username) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trend"></use></svg></button></span>
               <span class="muted small">{% if not a.exists %}<span class="is-warn" title="{{ _('Someone is guessing user names') }}">{{ _("does not exist") }}</span> · {% endif %}{{ ngettext("%(num)s address", "%(num)s addresses", a.ips) }} · <span title="{{ a.last_at|datetime }}">{{ _("%(time)s ago", time=a.last_at|ago) }}</span></span></span>
             <span class="signin-meter" aria-hidden="true"><span class="is-{{ 'm4' if not a.exists else 'm1' }}" data-percent="{{ (a.n * 100 / b.accounts[0].n)|round|int }}"></span></span>
@@ -179,12 +179,12 @@
   <section class="stack" aria-labelledby="blk-story-title">
     <div class="sec-title-row">
       <h3 class="sec-title" id="blk-story-title">{{ _("What happened") }}</h3>
-      <a class="small" href="{{ url_for('settings.section', name='audit') }}#audit-log">{{ _("See the audit log") }} →</a>
+      <a class="small" href="{{ url_for('settings.section', section='audit') }}#audit-log">{{ _("See the audit log") }} →</a>
     </div>
     {% if story %}
     {% call(e) activity_timeline(story, {"failed": "alert", "block": "ban", "unblock": "unlock", "change": "clock"}, bad=("failed",), tones={"block": "banned"}) -%}
       {%- if e.kind == 'failed' %}
-      <strong>{% if e.failed > 1 %}{{ ngettext("%(name)s failed once", "%(name)s failed %(num)s times", e.failed, name=e.user or '—') }}{% elif e.failed == 1 %}{{ _("Failed attempt as %(name)s", name=e.user or '—') }}{% else %}{{ ngettext("%(name)s: %(num)s attempt refused by a slowdown", "%(name)s: %(num)s attempts refused by a slowdown", e.refused, name=e.user or '—') }}{% endif %}</strong>
+      <strong>{% if e.failed > 1 %}{{ ngettext("%(name)s failed once", "%(name)s failed %(num)s times", e.failed, name=e.username or '—') }}{% elif e.failed == 1 %}{{ _("Failed attempt as %(name)s", name=e.username or '—') }}{% else %}{{ ngettext("%(name)s: %(num)s attempt refused by a slowdown", "%(name)s: %(num)s attempts refused by a slowdown", e.refused, name=e.username or '—') }}{% endif %}</strong>
       <span class="muted"> · {{ e.how }}{% if e.ip %} · {{ _("from %(ip)s", ip=e.ip) }}{% endif %}</span>
       {%- if e.banned or (e.refused and e.failed) %}
       <div class="signin-sub">

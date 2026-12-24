@@ -179,7 +179,7 @@
 <tr class="picked-member{% if not p.enabled %} row-disabled{% endif %}">
   <td class="name"><span class="user-cell"><span class="avatar avatar-user{% if not p.enabled %} avatar-off{% endif %}" aria-hidden="true">{{ p.initials }}</span>
     <span><strong>{{ p.label }}</strong><span class="muted small">{{ p.sub }}</span></span></span>
-    <input type="hidden" name="members" value="{{ p.uid }}"></td>
+    <input type="hidden" name="user_uids" value="{{ p.uid }}"></td>
   <td>{% if p.enabled %}<span class="status status-on">{{ _("Active") }}</span>{% else %}<span class="status status-off">{{ _("Disabled") }}</span>{% endif %}</td>
   <td class="actions"><button class="btn btn-small btn-danger" type="button" data-unpick aria-label="{{ _('Remove %(name)s', name=p.label) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Remove") }}</button></td>
 </tr>
@@ -196,7 +196,7 @@
         data-quiet data-quiet-swap="{{ swap }}" data-member-add="{{ url_for('groups.member_candidates', group_uid=group['uid']) }}">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     <input type="hidden" name="next" value="{{ next }}">
-    <input type="hidden" name="user" value="">
+    <input type="hidden" name="user_uid" value="">
     {# Un solo control: «＋ Añadir miembro» pegado al buscador, en el mismo borde (el desplegable cuelga del campo) #}
     <span class="member-add-field">
       <label class="member-add-label" for="add-member-{{ group['uid'] }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add a member") }}</label>

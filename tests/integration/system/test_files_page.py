@@ -55,7 +55,7 @@ def test_now_counts_uploads_by_way_and_why_they_were_refused(app, admin):
     assert found["uploads"] == 5 and found["bytes"] == 3 * 1024 * 1024 + 2048 + 10 + 5 + 7
     assert found["refused"] == 3 and found["reasons"]["too_large"] == 1 and found["reasons"]["cut"] == 1
     assert found["reasons"]["quota"] == 1
-    assert found["people"][0]["name"] == "ana" and any(p["link"] for p in found["people"])
+    assert found["people"][0]["username"] == "ana" and any(p["link"] for p in found["people"])
     kinds = [it["kind"] for day in found["story"] for it in day["items"]]
     assert "upload" in kinds and kinds.count("refused") == 3
     page = visible(client.get(URL + "?fperiod=24h").get_data(as_text=True))

@@ -37,7 +37,7 @@ class Claim:
     rel: str
     kind: str              # share | home | offsite
     label: str
-    name: str = ""         # la carpeta compartida (share: su uid) o la cuenta (home: su nombre)
+    ref: str = ""          # la carpeta compartida (share: su uid) o la cuenta (home: su nombre)
 
 
 @dataclass(frozen=True)
@@ -61,14 +61,14 @@ def map_of(conn: Connection, cfg: dict, loc: dict) -> Map:
     """Las carpetas de StorageWeb que hay en la ubicación ``loc`` (rutas relativas a ella)."""
     from .. import people as people_core
     from .. import storage  # noqa: PLC0415
-    name = loc["uid"]
+    location_uid = loc["uid"]
     claims = [Claim(_clean(s["path"]), "share", s.get("label") or s["address"], s["uid"])
-              for s in cfg["storage"]["shares"] if s.get("location") == name]
+              for s in cfg["storage"]["shares"] if s.get("location_uid") == location_uid]
     maint = cfg.get("maintenance") or {}
-    if maint.get("offsite_location") == name:
+    if maint.get("offsite_location") == location_uid:
         claims.append(Claim(_clean(maint.get("offsite_path") or ""), "offsite", str(_("Copy of the backups outside the server"))))
     home_base, people = None, 0
-    if cfg["storage"].get("home_location") == name:
+    if cfg["storage"].get("home_location") == location_uid:
         template = storage.home_template_of(cfg)
         parts = [p for p in template.split("/") if p]
         cut = next((i for i, p in enumerate(parts) if "{" in p), len(parts))
@@ -134,23 +134,23 @@ def can_enter(m: Map, rel: str) -> bool:
 
 # --------------------------------------------------------------------------- tamaños
 
-def sizes(state: dict, name: str) -> dict[str, dict]:
-    return (state.get(SIZES_KEY) or {}).get(name) or {}
+def sizes(state: dict, uid: str) -> dict[str, dict]:
+    return (state.get(SIZES_KEY) or {}).get(uid) or {}
 
 
-def _note_sizes(conn: Connection, name: str, found: dict[str, dict], keep: int = MAX_SIZES) -> None:
+def _note_sizes(conn: Connection, uid: str, found: dict[str, dict], keep: int = MAX_SIZES) -> None:
     from .. import maintenance  # noqa: PLC0415
     every = dict(maintenance.state(conn).get(SIZES_KEY) or {})
-    mine = {**every.get(name, {}), **found}
-    every[name] = dict(sorted(mine.items(), key=lambda item: item[1].get("at") or "")[-keep:])
+    mine = {**every.get(uid, {}), **found}
+    every[uid] = dict(sorted(mine.items(), key=lambda item: item[1].get("at") or "")[-keep:])
     maintenance.put_state(conn, SIZES_KEY, every)
 
 
-def _forget_sizes(conn: Connection, name: str, rel: str) -> None:
+def _forget_sizes(conn: Connection, uid: str, rel: str) -> None:
     from .. import maintenance  # noqa: PLC0415
     every = dict(maintenance.state(conn).get(SIZES_KEY) or {})
-    mine = {k: v for k, v in (every.get(name) or {}).items() if not (k == rel or k.startswith(rel + "/"))}
-    every[name] = mine
+    mine = {k: v for k, v in (every.get(uid) or {}).items() if not (k == rel or k.startswith(rel + "/"))}
+    every[uid] = mine
     maintenance.put_state(conn, SIZES_KEY, every)
 
 
@@ -161,7 +161,7 @@ def known_size(cfg: dict, state: dict, loc: dict, m: Map, rel: str) -> dict | No
     got = sizes(state, loc["uid"]).get(rel)
     claim = next((c for c in m.claims if c.rel == rel), None)
     if claim is not None and claim.kind in ("share", "home"):
-        key = claim.name if claim.kind == "share" else storage.HOME
+        key = claim.ref if claim.kind == "share" else storage.HOME
         root = storage.make_root(cfg, key, claim.label, loc["uid"], rel, key=key)
         hit = quota.peek(root)
         if hit is not None:

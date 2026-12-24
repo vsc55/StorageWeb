@@ -62,7 +62,7 @@ def test_everyone_is_not_shown_as_disabled(app, admin):
 def test_search_by_name_user_or_email_without_accents(admin, people):
     client, token = admin
     found = _json(client, "/admin/access/candidates", token, {"q": "garcia"}).get_json()
-    assert [p["ref"] for p in found["people"]] == [PU("ana")] and found["people"][0]["label"] == "Ana García"   # su uid
+    assert [p["uid"] for p in found["people"]] == [PU("ana")] and found["people"][0]["label"] == "Ana García"   # su uid
     found = _json(client, "/admin/access/candidates", token, {"q": "DISEÑO"}).get_json()
     assert [g["ref"] for g in found["groups"]] == [people["diseno"]] and "2 miembros" in found["groups"][0]["sub"]
     found = _json(client, "/admin/access/candidates", token, {"q": "sopor"}).get_json()
@@ -78,20 +78,20 @@ def test_check_a_person_with_the_current_entries(admin, people):
     client, token = admin
     entries = [{"kind": "user", "ref": PU("ana"), "level": "write"},
                {"kind": "group", "ref": people["diseno"], "level": "read"}]
-    got = _json(client, "/admin/access/check", token, {"user": PU("ana"), "entries": entries}).get_json()
+    got = _json(client, "/admin/access/check", token, {"user_uid": PU("ana"), "entries": entries}).get_json()
     assert got["level"] == "write" and "Ana García entra con lectura y escritura" in got["text"] and "Diseño" in got["text"]
-    got = _json(client, "/admin/access/check", token, {"user": PU("luis"), "entries": entries}).get_json()
+    got = _json(client, "/admin/access/check", token, {"user_uid": PU("luis"), "entries": entries}).get_json()
     assert got["level"] == "read"
-    assert _json(client, "/admin/access/check", token, {"user": PU("marta"), "entries": entries}).get_json()["level"] == "none"
-    assert "deshabilitada" in _json(client, "/admin/access/check", token, {"user": PU("pedro"), "entries": entries}).get_json()["text"]
-    assert _json(client, "/admin/access/check", token, {"user": PU("nadie"), "entries": []}).status_code == 404
-    assert _json(client, "/admin/access/check", token, {"user": "ana", "entries": []}).status_code == 404   # su nombre, no
+    assert _json(client, "/admin/access/check", token, {"user_uid": PU("marta"), "entries": entries}).get_json()["level"] == "none"
+    assert "deshabilitada" in _json(client, "/admin/access/check", token, {"user_uid": PU("pedro"), "entries": entries}).get_json()["text"]
+    assert _json(client, "/admin/access/check", token, {"user_uid": PU("nadie"), "entries": []}).status_code == 404
+    assert _json(client, "/admin/access/check", token, {"user_uid": "ana", "entries": []}).status_code == 404   # su nombre, no
 
 
 def test_rows_added_by_the_search_are_saved(app, admin, people):
     """Lo que añade el buscador son filas más de la tabla (entry_kind/entry_ref/entry_level): se guardan como siempre."""
     client, token = admin
-    form = {"_csrf": token, "label": "Proyectos", "address": "proyectos", "location": "", "path": "pro", "trash": "on",
+    form = {"_csrf": token, "label": "Proyectos", "address": "proyectos", "location_uid": "", "path": "pro", "trash": "on",
             "quota_mb": "0", "entry_kind": ["user", "group", "user"], "entry_ref": [PU("ana"), people["diseno"], PU("marta")],
             "entry_level": ["write", "read", "read"]}
     assert client.post(f"/admin/access/folders/{S('proyectos')}", data=form).status_code == 302
@@ -104,5 +104,5 @@ def test_rows_added_by_the_search_are_saved(app, admin, people):
 def test_only_for_administrators(logged):
     client, token = logged
     assert _json(client, "/admin/access/candidates", token, {"q": "a"}).status_code == 403
-    assert _json(client, "/admin/access/check", token, {"user": "ana", "entries": []}).status_code == 403
+    assert _json(client, "/admin/access/check", token, {"user_uid": "ana", "entries": []}).status_code == 403
     assert "Quién entra" not in visible(client.get(f"/admin/access/folders/{S('proyectos')}").get_data(as_text=True))

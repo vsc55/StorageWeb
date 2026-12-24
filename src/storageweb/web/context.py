@@ -43,10 +43,10 @@ def person_name(name: str | None = None, uid: str | None = None, id: int | None 
     return (found.name if found is not None else "") or (name if isinstance(name, str) else "") or empty
 
 
-def people_for(rows, uid: str | None = None, id: str | None = None) -> str:
-    """Busca de una vez a las personas de una lista (``uid``/``id``: la columna de su cuenta) antes de pintarla fila a
+def people_for(rows, uid_column: str | None = None, id_column: str | None = None) -> str:
+    """Busca de una vez a las personas de una lista (``uid_column``/``id_column``: la columna de su cuenta) antes de pintarla fila a
     fila con ``person``. Devuelve «» para poder llamarla desde una plantilla."""
-    people.of_rows(get_db(), rows, uid=uid, id=id, into=known_people())
+    people.of_rows(get_db(), rows, uid_column=uid_column, id_column=id_column, into=known_people())
     return ""
 
 

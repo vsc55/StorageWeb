@@ -76,7 +76,7 @@
   <input type="password" name="repeat_password" autocomplete="new-password" minlength="{{ password_min_length() }}" required data-password-repeat>
   <small class="pw-match" aria-live="polite" hidden></small></label>
 <div class="span2 pw-meter" data-check="{{ url_for('profile.password_check') }}" data-generate="{{ url_for('profile.password_generate') }}"
-     {%- if user %} data-user="{{ user }}"{% endif %}{% if username_from %} data-username-from="{{ username_from }}"{% endif %} hidden>
+     {%- if user %} data-user-uid="{{ user }}"{% endif %}{% if username_from %} data-username-from="{{ username_from }}"{% endif %} hidden>
   <div class="pw-meter-head pw-strength">
     {{ strength_bar() }}
     <span class="pw-meter-tools">

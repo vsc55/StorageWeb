@@ -15,9 +15,9 @@ from .common import bp
 
 def _password_owner() -> str:
     """El nombre de usuario de quien tendrá la contraseña que se comprueba o se genera: el propio o, para un
-    administrador, el de ``user`` (el modal de *Cambiar contraseña* de otra cuenta) o ``username`` (el alta de una
+    administrador, el de ``user_uid`` (el modal de *Cambiar contraseña* de otra cuenta) o ``username`` (el alta de una
     cuenta que aún no existe): la regla del nombre de usuario es la de esa persona."""
-    uid = request.form.get("user", "")
+    uid = request.form.get("user_uid", "")
     name = request.form.get("username")
     if (uid and uid != g.user["uid"]) or name is not None:
         if not is_admin(g.user):

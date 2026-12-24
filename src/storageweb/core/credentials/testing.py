@@ -132,7 +132,7 @@ def test_uses(conn, cfg: dict, uid: str) -> dict[str, dict]:
         found = locations.probe(cfg, locs)
         locations.note_probes(conn, cfg, found)
         out.update({f"location:{name}": test for name, (test, _space) in found.items()})
-    others = {p["key"]: {**_check(cfg, p, None), "by": "web"} for p in using if p["kind"] != "location"}
+    others = {p["key"]: {**_check(cfg, p, None), "test_origin": "web"} for p in using if p["kind"] != "location"}
     note(conn, others)
     out.update(others)
     return out

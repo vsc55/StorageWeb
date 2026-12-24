@@ -50,7 +50,7 @@ def _dedupe(conn, cfg: dict, job: Job, ip: str | None) -> None:
                                              name=job.current))
                 if job.move_links:
                     files_core.path_moved(conn, user, drop_root, drop_rel, keep_root, keep_rel)
-                if trash.delete_item(conn, cfg, user, src, drop_rel, ip=ip, batch=job.id):
+                if trash.delete_item(conn, cfg, user, src, drop_rel, ip=ip, job_id=job.id):
                     job.trashed += 1
                 if job.shortcut:
                     files_core.leave_shortcut(conn, cfg, user, src, drop_rel, keep, keep_rel)

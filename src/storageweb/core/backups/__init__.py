@@ -51,16 +51,16 @@ def create_backup(cfg: dict, prune: bool = True, progress=None) -> Path:
     return archive.create(cfg, backup_dir(cfg), keep=keep or None, progress=progress)
 
 
-def backup_made(conn: Connection, cfg: dict, path: Path, actor: str, detail: str, *, ip: str | None = None,
+def backup_made(conn: Connection, cfg: dict, path: Path, by: str, detail: str, *, ip: str | None = None,
                 send: bool = True) -> str | None:
     """Lo que sigue a hacer una copia (la automática, la de la web y la de ``storageweb backup``): apuntarla
     (``backup_created``; ``detail`` dice cuál: auto, web, cli) y, salvo ``send=False``, enviarla fuera del servidor
     si está configurado. ``cfg`` son los ajustes efectivos. Devuelve el error del envío o ``None``."""
-    audit.log(conn, "backup_created", path.name, username=actor, ip=ip, detail=detail)
-    return send_offsite(conn, cfg, path, actor) if send else None
+    audit.log(conn, "backup_created", path.name, username=by, ip=ip, detail=detail)
+    return send_offsite(conn, cfg, path, by) if send else None
 
 
-def send_offsite(conn: Connection, cfg: dict, path: Path, actor: str) -> str | None:
+def send_offsite(conn: Connection, cfg: dict, path: Path, by: str) -> str | None:
     """Envía la copia ``path`` fuera del servidor, si está configurado (``maintenance.offsite_location``), y
     apunta el resultado (el aviso del *Resumen* y la página de copias lo leen). Devuelve el error o ``None``.
     ``cfg`` son los ajustes efectivos (necesita las ubicaciones)."""
@@ -73,10 +73,10 @@ def send_offsite(conn: Connection, cfg: dict, path: Path, actor: str) -> str | N
         _log.warning("Could not send the backup %s to %s: %s", path.name, where, exc)
         maintenance.put_state(conn, "offsite", {"at": now_iso(), "ok": False, "name": path.name,
                                                 "error": str(exc)[:300]})
-        audit.log(conn, "backup_offsite_failed", path.name, username=actor, detail=f"{where}: {exc}"[:300])
+        audit.log(conn, "backup_offsite_failed", path.name, username=by, detail=f"{where}: {exc}"[:300])
         return str(exc)
     maintenance.put_state(conn, "offsite", {"at": now_iso(), "ok": True, "name": path.name, "error": ""})
-    audit.log(conn, "backup_offsite", path.name, username=actor,
+    audit.log(conn, "backup_offsite", path.name, username=by,
               detail=where + (f" (-{len(removed)})" if removed else ""))
     return None
 
@@ -107,7 +107,7 @@ def add_backup(cfg: dict, upload: Path, filename: str) -> Path:
     return target
 
 
-def restore_backup(conn_factory: Callable[[], Connection], cfg: dict, name: str, *, actor: str,
+def restore_backup(conn_factory: Callable[[], Connection], cfg: dict, name: str, *, by: str,
                    ip: str | None = None) -> dict:
     """Restaura la copia ``name`` con el servicio en marcha:
 
@@ -132,7 +132,7 @@ def restore_backup(conn_factory: Callable[[], Connection], cfg: dict, name: str,
         conn = conn_factory()
         try:
             closed = sessions.delete_all(conn)  # las de la copia no deben revivir
-            audit.log(conn, "backup_restored", name, username=actor, ip=ip,
+            audit.log(conn, "backup_restored", name, username=by, ip=ip,
                       detail=f"schema {manifest.get('schema_version')}->{manifest.get('restored_schema_version')}; "
                              f"safety {named.name}; sessions {closed}")
         finally:
@@ -147,7 +147,7 @@ def restore_backup(conn_factory: Callable[[], Connection], cfg: dict, name: str,
 # --------------------------------------------------------------------------- la copia automática y sus avisos
 
 # De serie, nunca: dónde y cuántas se guardan es de *Copias de seguridad*; el timer de systemd puede hacerlas en su lugar
-@maintenance.task("backup", minutes=0, order=30, icon="save", group="records", details="backups",
+@maintenance.task("backup", minutes=0, order=30, icon="save", topic="records", details="backups",
                   label=_l("Automatic backup"), hand_label=_l("Backup"),
                   hint=_l("Makes a backup (and sends it outside the server if set up)."))
 def _automatic_backup(conn: Connection, cfg: dict, run: maintenance.Run) -> None:

@@ -223,23 +223,23 @@ def _storage(cfg, base_dir) -> None:
         if uid in seen_uids:
             raise ConfigError(_("Duplicate shared folder uid: %(uid)s", uid=repr(uid)), "storage.shares")
         seen_uids.add(uid)
-        location = str(share.get("location") or "").strip().lower()
-        if location and location not in location_names:
+        location_uid = str(share.get("location_uid") or "").strip().lower()
+        if location_uid and location_uid not in location_names:
             raise ConfigError(_("Shared folder %(name)s uses the storage location %(location)s, which does not exist",
-                                name=repr(name), location=repr(location)), "storage.shares")
-        if not share.get("path") and not location:
+                                name=repr(name), location=repr(location_uid)), "storage.shares")
+        if not share.get("path") and not location_uid:
             raise ConfigError(_("Shared folder %(name)s has no path", name=repr(name)), "storage.shares")
         raw_path = str(share.get("path") or "").strip()
-        if not location:
+        if not location_uid:
             _check_allowed(str(_resolve(base_dir, raw_path)), storage["allowed_folders"], "storage.shares",
                            _("the shared folder %(name)s", name=name))
         shares.append({
             "uid": uid,
             "address": name,
             "label": str(share.get("label") or name).strip(),
-            "location": location,
+            "location_uid": location_uid,
             # En el disco: ruta absoluta (las relativas, respecto al config.json). En una ubicación: ruta dentro de ella
-            "path": _inside_location(raw_path, "storage.shares") if location else str(_resolve(base_dir, raw_path)),
+            "path": _inside_location(raw_path, "storage.shares") if location_uid else str(_resolve(base_dir, raw_path)),
             "read_only": bool(share.get("read_only", False)),
             "quota_mb": _non_negative_int(share.get("quota_mb", 0) or 0, "storage.shares"),
             "trash": bool(share.get("trash", True)),

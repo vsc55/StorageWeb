@@ -88,7 +88,7 @@ def overview(conn: Connection, cfg: dict, period: str) -> dict:
                 flow = "forever"
             who = row["username"] or ""
             if who:
-                p = people_n.setdefault(who, {"name": who, "uid": row["user_uid"], "n": 0})
+                p = people_n.setdefault(who, {"username": who, "user_uid": row["user_uid"], "n": 0})
                 p["n"] += 1
         elif action == "trash_restored":
             got["restored"] += 1
@@ -139,15 +139,15 @@ def story(rows) -> list[dict]:
         where = _folder(row["target"])
         last = items[-1] if items else None
         if (kind in ("delete", "forever", "restored", "purged") and last and last["kind"] == kind
-                and last["user"] == (row["username"] or "") and last["where"] == where
+                and last["username"] == (row["username"] or "") and last["where"] == where
                 and (parse_iso(last["first_at"]) - parse_iso(row["at"])).total_seconds() <= RUN_GAP_MINUTES * 60):
             last["first_at"] = row["at"]
             last["n"] += 1
             continue
         if len(items) >= STORY_ITEMS:
             break
-        items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "user": row["username"] or "",
-                      "uid": row["user_uid"], "where": where, "rel": rel,
+        items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "username": row["username"] or "",
+                      "user_uid": row["user_uid"], "where": where, "rel": rel,
                       "name": rel.rpartition("/")[2] or rel, "n": _first_number(row["detail"]) if kind == "emptied" else 1,
                       "pairs": _pairs(row["detail"]), "dav": (row["detail"] or "").startswith("webdav")})
     return items

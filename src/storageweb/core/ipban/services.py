@@ -56,7 +56,7 @@ def _in_force(stored: dict) -> dict[str, dict]:
 
 
 def closures(cfg: dict) -> dict[str, dict]:
-    """Los servicios cerrados ahora, de los ajustes efectivos: ``{servicio: {reason, until, by, at}}`` (los de hora de
+    """Los servicios cerrados ahora, de los ajustes efectivos: ``{servicio: {reason, until, closed_by, closed_at}}`` (los de hora de
     vuelta pasada, no)."""
     return _in_force(cfg.get("service_closures") or {})
 
@@ -76,8 +76,8 @@ def close(conn: Connection, service: str, *, by: str, reason: str = "", minutes:
     """Cierra ``service`` para todos ``minutes`` (0 = hasta abrirlo); ya cerrado, cambia su motivo y su hora."""
     if service not in CLOSABLE:
         raise ServiceError(_("That service cannot be closed."))
-    entry = {"reason": reason.strip()[:200], "until": iso_in(minutes=minutes) if minutes else None, "by": by,
-             "at": now_iso()}
+    entry = {"reason": reason.strip()[:200], "until": iso_in(minutes=minutes) if minutes else None, "closed_by": by,
+             "closed_at": now_iso()}
     store.put_service_closures(conn, {**stored(conn), service: entry}, username=by)
     return entry
 
@@ -138,19 +138,19 @@ def history(conn: Connection, limit: int = HISTORY) -> list[dict]:
             if entry is not None and (not entry["until"] or entry["until"] > row["at"]):
                 entry.update(until=until, reason=reason or entry["reason"])     # el mismo cierre, alargado
                 continue
-            entry = {"service": service, "label": SERVICE_LABELS.get(service, service), "at": row["at"],
-                     "by": row["username"] or "", "uid": row["user_uid"], "reason": reason, "until": until,
-                     "end_reason": "open", "ended_at": None, "opened_by": "", "opened_uid": None}
+            entry = {"service": service, "label": SERVICE_LABELS.get(service, service), "closed_at": row["at"],
+                     "closed_by": row["username"] or "", "closed_by_uid": row["user_uid"], "reason": reason, "until": until,
+                     "end_reason": "open", "ended_at": None, "opened_by": "", "opened_by_uid": None}
             current[service] = entry
             out.append(entry)
         else:
             entry = current.pop(service, None)
             if entry is not None and not (entry["until"] and entry["until"] <= row["at"]):
-                entry.update(end_reason="manual", ended_at=row["at"], opened_by=row["username"] or "", opened_uid=row["user_uid"])
+                entry.update(end_reason="manual", ended_at=row["at"], opened_by=row["username"] or "", opened_by_uid=row["user_uid"])
     for entry in out:
         if entry["end_reason"] == "open" and entry["until"] and entry["until"] <= now:
             entry.update(end_reason="timer", ended_at=entry["until"])
-        start, end = parse_iso(entry["at"]), parse_iso(entry["ended_at"]) if entry["ended_at"] else None
+        start, end = parse_iso(entry["closed_at"]), parse_iso(entry["ended_at"]) if entry["ended_at"] else None
         entry["lasted"] = (end - start).total_seconds() if start and end else None
     return list(reversed(out))[:limit]
 
@@ -162,7 +162,7 @@ def preview(service: str, entry: dict | None) -> dict:
     text = closed_text(service, entry)
     kind = {"dav": "text", "api": "json", "links": "page"}.get(service, "page")
     return {"service": service, "label": SERVICE_LABELS[service], "kind": kind, "text": text,
-            "json": json.dumps({"error": text}, ensure_ascii=False), "example": entry.get("at") is None}
+            "json": json.dumps({"error": text}, ensure_ascii=False), "example": entry.get("closed_at") is None}
 
 
 @alerts.source("service_closures", order=62)
@@ -171,7 +171,7 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
     y la pestaña *Servicios* de *Mantenimiento*)."""
     out = []
     for service, entry in closures(ctx.cfg).items():
-        text = _("Since %(time)s.", time=format_datetime(entry["at"])) if entry.get("at") else ""
+        text = _("Since %(time)s.", time=format_datetime(entry["closed_at"])) if entry.get("closed_at") else ""
         if entry.get("reason"):
             text = f"{entry['reason'].rstrip('.')}. {text}".strip()
         if entry.get("until"):

@@ -12,11 +12,11 @@
       data-confirm="{{ _('Delete what %(name)s sent in its last sign-in?', name=s.label) }}">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
-<form id="ldap-check-{{ s.uid }}" method="post" action="{{ url_for('settings.ldap_check', pid=s.uid) }}" hidden data-quiet data-quiet-swap="#ldap-state-{{ m.key }}">
+<form id="ldap-check-{{ s.uid }}" method="post" action="{{ url_for('settings.ldap_check', provider_uid=s.uid) }}" hidden data-quiet data-quiet-swap="#ldap-state-{{ m.key }}">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 {% if not ldap_locked %}
-<form id="ldap-remove-{{ s.uid }}" method="post" action="{{ url_for('settings.ldap_remove', pid=s.uid) }}" class="js-confirm" hidden
+<form id="ldap-remove-{{ s.uid }}" method="post" action="{{ url_for('settings.ldap_remove', provider_uid=s.uid) }}" class="js-confirm" hidden
       data-confirm="{{ _('Remove the directory «%(name)s»? Its accounts can no longer sign in this way. It cannot be removed while it has accounts or groups.', name=s.label) }}">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>

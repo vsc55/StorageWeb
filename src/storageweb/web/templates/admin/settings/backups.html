@@ -53,7 +53,7 @@
       data-jobs-swap="#bk-band, #bk-now, #backups, #task-backup, #bk-sending, #bk-restore">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="task" value="{{ bk_task.name }}"><input type="hidden" name="back" value="backups"></form>
 {% if bk_restore %}
-<form id="bk-restore-form" method="post" action="{{ url_for('settings.backup_restore', name=bk_restore.name) }}" data-no-soft hidden>
+<form id="bk-restore-form" method="post" action="{{ url_for('settings.backup_restore', filename=bk_restore.name) }}" data-no-soft hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 {% endif %}

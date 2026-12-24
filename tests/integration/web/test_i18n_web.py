@@ -108,7 +108,7 @@ def test_english_pages_have_no_spanish(admin, url):
     assert not leftovers, leftovers
 
 
-@pytest.mark.parametrize("url", ["/admin/settings/auth", f"/admin/settings/entra/register?provider={ENTRA_ID}"])
+@pytest.mark.parametrize("url", ["/admin/settings/auth", f"/admin/settings/entra/register?provider_uid={ENTRA_ID}"])
 def test_english_entra_pages_have_no_spanish(make_app, url):
     """La pestaña de un Entra ID (un proveedor de la lista OAuth2 / OIDC) y su asistente de registro, en inglés."""
     app = make_app({"auth": entra_auth(**entra_cfg())})

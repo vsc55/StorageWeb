@@ -27,26 +27,26 @@
 {# Las cifras (cada una con su etiqueta, una línea de contexto y su estado: borde y fondo; nunca solo el color) #}
 <div class="stat-grid security-tiles section-gap" role="list">
   {% call stat_tile(_("Known vulnerabilities"), tl.vulns.value if tl.vulns.value is not none else '—',
-                    href=url_for('settings.section', name='vulnerabilities'), state='bad' if tl.vulns.value else None, icon='alert') -%}
+                    href=url_for('settings.section', section='vulnerabilities'), state='bad' if tl.vulns.value else None, icon='alert') -%}
     {% if tl.vulns.value is none %}{{ _("Never checked") if not tl.vulns.at else _("The last check could not ask") }}
       {% elif tl.vulns.value %}{{ _("worst: %(severity)s", severity=severity_names.get(tl.vulns.worst, tl.vulns.worst)) }} · {{ tl.vulns.at|datetime }}
       {% else %}{{ _("checked %(date)s", date=tl.vulns.at|datetime) }}{% endif %}
   {%- endcall %}
   {{ stat_tile(_("Integrity: to review"), tl.integrity.value if tl.integrity.value is not none else '—',
                (_("%(num)s %% of the round checked", num=tl.integrity.percent) if tl.integrity.value is not none else _("Off: it needs the search index")),
-               href=url_for('settings.section', name='integrity'), state=tl.integrity.state, icon='fingerprint') }}
+               href=url_for('settings.section', section='integrity'), state=tl.integrity.state, icon='fingerprint') }}
   {% set mfa_value %}{{ tl.mfa.value }}<small> / {{ tl.mfa.total }}</small>{% endset %}
-  {{ stat_tile(_("Two-step verification"), mfa_value, _("accounts with a password that have it"), href=url_for('settings.section', name='auth'),
+  {{ stat_tile(_("Two-step verification"), mfa_value, _("accounts with a password that have it"), href=url_for('settings.section', section='auth'),
                state=tl.mfa.state,
                icon='shield') }}
   {{ stat_tile(_("Failed sign-ins (24 h)"), tl.failed.value, ngettext("%(num)s lockout", "%(num)s lockouts", tl.failed.blocked),
-               href=url_for('settings.section', name='audit', _anchor='audit-log', action='login_failed'), state='warn' if tl.failed.blocked else None, icon='lock') }}
+               href=url_for('settings.section', section='audit', _anchor='audit-log', action='login_failed'), state='warn' if tl.failed.blocked else None, icon='lock') }}
   {{ stat_tile(_("Blocked IPs"), tl.bans.value, ngettext("%(num)s automatic", "%(num)s automatic", tl.bans.automatic),
-               href=url_for('settings.section', name='security') ~ '#ip-rules', icon='ban') }}
+               href=url_for('settings.section', section='security') ~ '#ip-rules', icon='ban') }}
   {{ stat_tile(_("Open sessions"), tl.sessions.value, ngettext("%(num)s of an administrator", "%(num)s of administrators", tl.sessions.admins),
-               href=url_for('settings.section', name='sessions'), icon='monitor') }}
-  {{ stat_tile(_("Valid API tokens"), tl.tokens.value, _("scripts, apps and WebDAV"), href=url_for('settings.section', name='sessions'), icon='key') }}
-  {% call stat_tile(_("Backup"), (_("%(time)s ago", time=tl.backup.last|ago) if tl.backup.last else '—'), href=url_for('settings.section', name='backups'), state=tl.backup.state, icon='save') -%}
+               href=url_for('settings.section', section='sessions'), icon='monitor') }}
+  {{ stat_tile(_("Valid API tokens"), tl.tokens.value, _("scripts, apps and WebDAV"), href=url_for('settings.section', section='sessions'), icon='key') }}
+  {% call stat_tile(_("Backup"), (_("%(time)s ago", time=tl.backup.last|ago) if tl.backup.last else '—'), href=url_for('settings.section', section='backups'), state=tl.backup.state, icon='save') -%}
     {% if not tl.backup.hours %}{{ _("no automatic backup") }}
     {% elif tl.backup.last %}{{ _("automatic, every %(num)s h", num=tl.backup.hours|round|int) }}
     {% else %}{{ _("automatic, every %(num)s h · none made yet", num=tl.backup.hours|round|int) }}{% endif %}
@@ -82,7 +82,7 @@
   <section class="sec-events" aria-labelledby="events-title">
     <div class="sec-title-row">
       <h3 class="sec-title" id="events-title">{{ _("Latest security events") }}</h3>
-      <a class="small" href="{{ url_for('settings.section', name='audit', _anchor='audit-log', level='warning') }}">{{ _("See the audit log") }} →</a>
+      <a class="small" href="{{ url_for('settings.section', section='audit', _anchor='audit-log', level='warning') }}">{{ _("See the audit log") }} →</a>
     </div>
     {% if events %}
     {% call(e) activity_timeline(events, {"warning": "alert", "error": "x", "critical": "shield"}, bad=("warning",), tones={"error": "banned", "critical": "banned"}) -%}

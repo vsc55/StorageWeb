@@ -46,8 +46,8 @@ def test_create_validates(db_conn):
         gc.create_group(db_conn, label="  ")
     with pytest.raises(gc.GroupError, match="identificador del grupo externo"):
         gc.create_group(db_conn, label="IT", source=ENTRA_KEY)
-    gid = gc.create_group(db_conn, label="Recursos Humanos")
-    group = repo.get_by_id(db_conn, gid)
+    group_id = gc.create_group(db_conn, label="Recursos Humanos")
+    group = repo.get_by_id(db_conn, group_id)
     assert group["label"] == "Recursos Humanos" and group["source"] == "local" and group["external_id"] is None
     assert "name" not in group.keys()                        # se nombra por su uid
     assert not uids.is_reserved(group["uid"])
@@ -95,14 +95,14 @@ def test_manual_membership_wins_and_sync_cannot_be_removed(db_conn):
 
 def test_registering_group_syncs_existing_users(db_conn):
     user = _login(db_conn, ["oid-nuevo"])
-    gid = gc.create_group(db_conn, label="Nuevo", source=ENTRA_KEY, external_id="oid-nuevo")
-    group = repo.get_by_id(db_conn, gid)
+    group_id = gc.create_group(db_conn, label="Nuevo", source=ENTRA_KEY, external_id="oid-nuevo")
+    group = repo.get_by_id(db_conn, group_id)
     assert group["uid"] in _eff(db_conn, user["id"])
     gc.update_group(db_conn, group, label="Nuevo", description="", source=ENTRA_KEY, external_id="otro-oid")
     assert group["uid"] not in _eff(db_conn, user["id"])
-    gc.update_group(db_conn, repo.get_by_id(db_conn, gid), label="Nuevo", description="", source=ENTRA_KEY,
+    gc.update_group(db_conn, repo.get_by_id(db_conn, group_id), label="Nuevo", description="", source=ENTRA_KEY,
                     external_id="oid-nuevo")
-    gc.delete_group(db_conn, repo.get_by_id(db_conn, gid))
+    gc.delete_group(db_conn, repo.get_by_id(db_conn, group_id))
     assert _eff(db_conn, user["id"]) == {"oid-nuevo"}
 
 

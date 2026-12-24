@@ -112,7 +112,7 @@ def _render(section: str):
                        user_locale=normalize_locale(user["locale"]) or "",
                        user_theme=normalize_theme(user["theme"]) or "system")
     elif section == "security":
-        context.update(my_sessions=sessions.list_all(get_db(), user["id"]), current_sid=g.get("session_id"),
+        context.update(my_sessions=sessions.list_all(get_db(), user["id"]), current_session_id=g.get("session_id"),
                        mfa_applies=mfa.applies(user), mfa=mfa.status(get_db(), user),
                        mfa_required=mfa.required(cfg, user), passkeys_on=mfa_views.passkeys_available(),
                        passwordless=mfa.passwordless_on(cfg) and mfa.passwordless_allowed(cfg, user),

@@ -21,14 +21,14 @@ def test_shares_and_locations_live_in_their_tables(make_app, tmp_path):
     app = make_app({"storage": {"locations": [SMB], "shares": [
         {"uid": S("obra"), "address": "obra", "label": "Obra", "path": str(tmp_path / "obra"), "users": [PU("ana")], "read_only_users": [PU("ana")],
          "groups": ["rrhh"]},
-        {"uid": S("nas-docs"), "address": "nas-docs", "label": "Docs", "location": L("nas"), "path": "docs"}]}})
+        {"uid": S("nas-docs"), "address": "nas-docs", "label": "Docs", "location_uid": L("nas"), "path": "docs"}]}})
     assert [r["address"] for r in _db(app, "SELECT address FROM shares ORDER BY position")] == ["obra", "nas-docs"]
     # Cada carpeta, por su uid; una persona, por el suyo
-    assert {(r["kind"], r["ref"], r["level"]) for r in _db(app, "SELECT * FROM share_access WHERE share = ?",
+    assert {(r["kind"], r["ref"], r["level"]) for r in _db(app, "SELECT * FROM share_access WHERE share_uid = ?",
                                                             S("obra"))} == \
         {("user", PU("ana"), "read"), ("group", "rrhh", "write")}
-    assert _db(app, "SELECT ref FROM share_access WHERE share = ?", S("nas-docs")) == [{"ref": "*"}]   # sin users: todos
-    options = {r["name"]: r for r in _db(app, f"SELECT * FROM location_options WHERE location = '{L('nas')}'")}
+    assert _db(app, "SELECT ref FROM share_access WHERE share_uid = ?", S("nas-docs")) == [{"ref": "*"}]   # sin users: todos
+    options = {r["name"]: r for r in _db(app, f"SELECT * FROM location_options WHERE location_uid = '{L('nas')}'")}
     assert options["server"]["value"] == '"nas.local"'
     assert _db(app, "SELECT COUNT(*) AS n FROM settings_values WHERE path IN "
                     "('storage.shares', 'storage.locations', 'storage.group_quotas')")[0]["n"] == 0
@@ -45,12 +45,12 @@ def test_web_share_can_use_a_location_from_config_json(write_config, tmp_path):
     with app.test_request_context():
         base = runtime_view(settings())
         new = json.loads(json.dumps(base))
-        new["storage"]["shares"].append({"uid": S("docs"), "address": "docs", "label": "Docs", "location": L("nas"), "path": "docs",
+        new["storage"]["shares"].append({"uid": S("docs"), "address": "docs", "label": "Docs", "location_uid": L("nas"), "path": "docs",
                                          "users": ["*"]})
         runtime().save(get_db(), new, "root", strict=True, base=base)
     with app.test_request_context():
         cfg = settings()["storage"]
-        assert [(s["address"], s["location"], s["origin"]) for s in cfg["shares"]] == [("docs", L("nas"), "web")]
+        assert [(s["address"], s["location_uid"], s["origin"]) for s in cfg["shares"]] == [("docs", L("nas"), "web")]
         assert [(loc["uid"], loc["origin"]) for loc in cfg["locations"]] == [(L("nas"), "file")]
         assert runtime().config_entities()["group_quotas"] == {uids.GROUP_ADMINS}
         base = runtime_view(settings())
@@ -86,14 +86,14 @@ def test_group_quota_is_a_column_of_the_group(make_app):
     app = make_app()
     add_user(app, "root", role="admin")
     with app.app_context():
-        gid = gc.create_group(get_db(), label="RRHH")
+        group_id = gc.create_group(get_db(), label="RRHH")
     admin = app.test_client()
     login(admin, "root")
-    form = {"_csrf": get_csrf(admin, f"/admin/groups/{G(gid)}"), "label": "RRHH", "description": "", "source": "local",
+    form = {"_csrf": get_csrf(admin, f"/admin/groups/{G(group_id)}"), "label": "RRHH", "description": "", "source": "local",
             "external_id": "", "home_quota_mb": "30"}
-    admin.post(f"/admin/groups/{G(gid)}", data=form)
-    assert _db(app, f"SELECT home_quota_mb FROM groups WHERE uid = '{G(gid)}'") == [{"home_quota_mb": 30}]
+    admin.post(f"/admin/groups/{G(group_id)}", data=form)
+    assert _db(app, f"SELECT home_quota_mb FROM groups WHERE uid = '{G(group_id)}'") == [{"home_quota_mb": 30}]
     with app.test_request_context():
-        assert settings()["storage"]["group_quotas"] == {G(gid): 30}      # por el uid del grupo
+        assert settings()["storage"]["group_quotas"] == {G(group_id): 30}      # por el uid del grupo
     update_settings(app, storage={"group_quotas": {}})       # como si se quitaran todas
-    assert _db(app, f"SELECT home_quota_mb FROM groups WHERE uid = '{G(gid)}'") == [{"home_quota_mb": None}]
+    assert _db(app, f"SELECT home_quota_mb FROM groups WHERE uid = '{G(group_id)}'") == [{"home_quota_mb": None}]

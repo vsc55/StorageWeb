@@ -9,7 +9,7 @@
   try { opener = window.opener && window.opener.location.origin === location.origin ? window.opener : null; }
   catch (e) { opener = null; }      // de otro sitio: no se le avisa
   if (!opener) { location.replace(box.dataset.full); return; }
-  opener.postMessage({ swSsoTest: box.dataset.id }, location.origin);
+  opener.postMessage({ swSsoTest: box.dataset.testId }, location.origin);
   var close = box.querySelector("[data-close]");
   var see = box.querySelector("[data-see]");
   close.hidden = false;

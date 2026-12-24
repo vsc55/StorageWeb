@@ -89,7 +89,7 @@ AFTER_SAVE = {"notifications": lambda before, after: _notifications_saved(before
               "appearance": lambda before, after: _appearance_saved(before, after)}
 # Lo que se conserva de la dirección al volver tras guardar (Apariencia → Explorador: la persona elegida)
 # Lo de la dirección que sigue al volver tras guardar (Mantenimiento: la pestaña abierta, la única que se pinta entera)
-KEEP_ARGS = {"appearance": ("person",), "vscode": ("p", "s"), "maintenance": ("mtab",)}
+KEEP_ARGS = {"appearance": ("user_uid",), "vscode": ("group_uid", "setting"), "maintenance": ("mtab",)}
 
 
 def _appearance_saved(before: dict, after: dict) -> None:
@@ -149,8 +149,8 @@ def _link_kind_ok(row: dict, kind: str, soon: str) -> bool:
 
 def _admin_links(every) -> tuple[list[dict], dict]:
     """Los enlaces de la pestaña Enlaces con la búsqueda (?q=: el archivo, la carpeta o quién lo compartió, sin
-    acentos ni mayúsculas), el tipo (?lkind=), los de un solo archivo (?file=raíz:/ruta y, en una carpeta personal,
-    ?fowner=<uid de su dueño>: «home:/» es de cada uno) y
+    acentos ni mayúsculas), el tipo (?lkind=), los de un solo archivo (?target=raíz:/ruta y, en una carpeta personal,
+    ?owner_uid=<uid de su dueño>: «home:/» es de cada uno) y
     lo de la lista por estado (link_listing); con la vista por archivo (?lview=files, se recuerda), también sus filas
     (``link_files``: link_page.by_file)."""
     from ....clock import iso, utcnow  # noqa: PLC0415
@@ -159,8 +159,8 @@ def _admin_links(every) -> tuple[list[dict], dict]:
     from datetime import timedelta  # noqa: PLC0415
     query = query_arg()
     kind = remembered("lkind", "admin_links_kind", list(LINK_KINDS), "all")
-    one = (request.args.get("file") or "").strip()
-    one_owner = (request.args.get("fowner") or "").strip()
+    one = (request.args.get("target") or "").strip()
+    one_owner = (request.args.get("owner_uid") or "").strip()
     view = "links" if one else remembered("lview", "admin_links_view", list(LINK_VIEWS), "links")
     soon = iso(utcnow() + timedelta(days=7))
     q = fold(query)
@@ -168,17 +168,17 @@ def _admin_links(every) -> tuple[list[dict], dict]:
     owners: dict = {}            # el uid de cada dueño: la ventana de sus enlaces (links.at) y su carpeta personal
     rows = []
     for r in _share_rows(every):
-        if r["user_id"] not in owners:
-            person = people.get_by_id(get_db(), r["user_id"]) if r["user_id"] else None
-            owners[r["user_id"]] = person["uid"] if person else None
-        r["owner_uid"] = owners[r["user_id"]]
-        r["fowner"] = r["owner_uid"] if r["root"] == HOME else None
+        if r["owner_id"] not in owners:
+            person = people.get_by_id(get_db(), r["owner_id"]) if r["owner_id"] else None
+            owners[r["owner_id"]] = person["uid"] if person else None
+        r["owner_uid"] = owners[r["owner_id"]]
+        r["home_owner_uid"] = r["owner_uid"] if r["root"] == HOME else None
         if not _link_kind_ok(r, kind, soon):
             continue
-        if one and (f"{r['root']}:/{r['rel']}" != one or (r["fowner"] or "") != one_owner):
+        if one and (f"{r['root']}:/{r['rel']}" != one or (r["home_owner_uid"] or "") != one_owner):
             continue
         if q:
-            who = names.setdefault(r["user_id"], person_name(r["owner"], id=r["user_id"]))
+            who = names.setdefault(r["owner_id"], person_name(r["owner"], id=r["owner_id"]))
             if q not in fold(f"{r['folder']} {r['name']} {r['owner']} {who}"):
                 continue
         rows.append(r)
@@ -190,7 +190,7 @@ def _admin_links(every) -> tuple[list[dict], dict]:
     sort = sort if sort in sorts else ""
     descending = request.args.get("order") == "desc"
     shown = link_page.sort_rows(files if view == "files" else listed, sorts, sort, descending,
-                                name_of=lambda r: names.setdefault(r["user_id"], person_name(r["owner"], id=r["user_id"])),
+                                name_of=lambda r: names.setdefault(r["owner_id"], person_name(r["owner"], id=r["owner_id"])),
                                 activity=extra["link_activity"])
     size, sizes = per_page("admin_links_per_page", arg="lper")
     page, pages = page_of(len(shown), size, arg="lpage")
@@ -205,7 +205,7 @@ def _admin_links(every) -> tuple[list[dict], dict]:
     one_folder, _slash, one_name = one_rel.rpartition("/")
     # «link_type»: «link_kind» es ya una macro de links/_filter.html, que la taparía en la plantilla
     return listed, {**extra, "link_query": query, "link_type": kind, "link_types": LINK_KINDS, "link_view": view,
-                    "link_views": LINK_VIEWS, "link_files": files, "link_pager": pager, "link_file": one, "link_file_owner": one_owner,
+                    "link_views": LINK_VIEWS, "link_files": files, "link_pager": pager, "link_target": one, "link_target_owner_uid": one_owner,
                     "link_file_name": one_name or one,
                     "link_file_where": f"{storage.address_of(settings(), one_root)}:/{one_folder}",
                     "link_narrowed": bool(q or one or kind != "all")}
@@ -355,7 +355,7 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
         ctx.update(maintenance_context(settings(), maintenance_state(), error.field if error else None))
     if section == "sessions":
         rows = sessions.list_all(get_db())
-        ctx.update(sessions=rows, current_sid=g.get("session_id"), all_tokens=tokens.list_all(get_db()),
+        ctx.update(sessions=rows, current_session_id=g.get("session_id"), all_tokens=tokens.list_all(get_db()),
                    session_users=len({r["user_id"] for r in rows}),
                    lifetime_hours=boot_config()["session"]["lifetime_hours"],
                    max_hours=boot_config()["session"]["max_hours"])
@@ -373,30 +373,30 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
 @bp.route("", methods=["GET", "POST"])
 @admin_required
 def index():
-    return redirect(url_for("settings.section", name="general"), code=303 if request.method == "POST" else 302)
+    return redirect(url_for("settings.section", section="general"), code=303 if request.method == "POST" else 302)
 
 
-@bp.route("/<name>", methods=["GET", "POST"])
+@bp.route("/<section>", methods=["GET", "POST"])
 @admin_required
-def section(name: str):
-    if name == "server_folders":        # la de antes: ahora, el disco del servidor en Sistema → Almacenamiento
+def section(section: str):
+    if section == "server_folders":        # la de antes: ahora, el disco del servidor en Sistema → Almacenamiento
         return redirect(url_for("locations.disk", ltab="allowed"))
-    if name not in SECTIONS:
+    if section not in SECTIONS:
         abort(404)
     if request.method == "POST":
-        if name not in PARSERS:
+        if section not in PARSERS:
             abort(405)
         before = settings()
-        draft, error = save_partial(PARSERS[name])
+        draft, error = save_partial(PARSERS[section])
         if error:
-            return _render(name, _display(draft), 400, error)
-        if name in AFTER_SAVE:
-            AFTER_SAVE[name](before, settings())
-        audit_event("settings_updated", None, name)
+            return _render(section, _display(draft), 400, error)
+        if section in AFTER_SAVE:
+            AFTER_SAVE[section](before, settings())
+        audit_event("settings_updated", None, section)
         flash(_("Settings saved and applied."), "info")
-        keep = {k: request.args[k] for k in KEEP_ARGS.get(name, ()) if request.args.get(k)}
-        return redirect(url_for("settings.section", name=name, **keep))
-    return _render(name, settings())
+        keep = {k: request.args[k] for k in KEEP_ARGS.get(section, ()) if request.args.get(k)}
+        return redirect(url_for("settings.section", section=section, **keep))
+    return _render(section, settings())
 
 
 @bp.route("/reset", methods=["POST"])

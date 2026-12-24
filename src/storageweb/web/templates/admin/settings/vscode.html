@@ -4,13 +4,13 @@
 {# Seguridad → VS Code (vscode.defaults, vscode.locked, vscode.groups), dos pestañas a la izquierda, como
    las demás páginas (la primera, Ahora: solo datos, vscode/_now.html):
    - Ajustes: arriba, quién manda (la organización, este servidor, cada persona) en el perfil elegido («Ajustes para»:
-     todo el mundo o un grupo de la lista, ?p=); debajo, la tabla de los ajustes y, a la derecha, el elegido (?s=;
+     todo el mundo o un grupo de la lista, ?group_uid=); debajo, la tabla de los ajustes y, a la derecha, el elegido (?setting=;
      admin/vscode-settings.js cambia de uno a otro sin recargar).
    - Servidores: si la extensión lo usa solo o solo con otros (por su identificador), con su propio formulario.
    - Conexión: la extensión para descargar, conectar desde el navegador, la cuenta del equipo, los equipos conectados
      y las plantillas de directivas de la organización.
    - Grupos: los grupos con ajustes propios, por prioridad (añadir, subir, bajar, quitar: sin recargar). Su botón
-     «Ajustes» lleva a ?p=<grupo>#f-vscode-groups: el ancla abre la pestaña Ajustes.
+     «Ajustes» lleva a ?group_uid=<grupo>#f-vscode-groups: el ancla abre la pestaña Ajustes.
    Los ajustes, su forma y sus textos vienen de la propia extensión (settings/vscode_client.py); lo que se enseña lo
    prepara views/settings/vscode.context #}
 {% include "admin/settings/vscode/_band.html" %}
@@ -57,10 +57,10 @@
 <form method="get" id="vsc-picker-form"></form>
 {{ form_start() }}
   <input type="hidden" name="vscode_part" value="settings">
-  <input type="hidden" name="vscode_profile" value="{{ vscode_group }}">
+  <input type="hidden" name="vscode_group_uid" value="{{ vscode_group }}">
   <div class="vsc-picker" id="vsc-picker">
     <label for="vsc-profile">{{ _("Settings for") }}</label>
-    <select id="vsc-profile" name="p" form="vsc-picker-form" class="js-autosubmit">
+    <select id="vsc-profile" name="group_uid" form="vsc-picker-form" class="js-autosubmit">
       <option value="">{{ _("Everyone") }}</option>
       {%- for p in vscode_profiles %}<option value="{{ p.uid }}"{% if p.uid == vscode_group %} selected{% endif %}>{{ p.priority }} · {{ p.label }}{% if not p.inherit %} · {{ _("does not inherit") }}{% endif %}</option>{% endfor %}
     </select>
@@ -90,8 +90,8 @@
           <tbody>
           {%- for it in vscode_items %}
             <tr data-vsc-row="{{ it.key }}" data-mode="{{ it.mode }}"{% if it.key == vscode_selected %} class="is-current" aria-current="true"{% endif %}>
-              <td><a href="?p={{ vscode_group }}&amp;s={{ it.key }}" data-vsc-pick="{{ it.key }}" class="vsc-name">{{ it.title }}</a><code class="muted">storageweb.{{ it.key }}</code></td>
-              <td class="muted">{{ it.group }}</td>
+              <td><a href="?group_uid={{ vscode_group }}&amp;setting={{ it.key }}" data-vsc-pick="{{ it.key }}" class="vsc-name">{{ it.title }}</a><code class="muted">storageweb.{{ it.key }}</code></td>
+              <td class="muted">{{ it.topic }}</td>
               <td class="muted">{{ it.default_shown }}</td>
               <td><span class="vsc-state" data-vsc-state>
                 {%- if it.mode == 'locked' %}<span class="chip chip-sync"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("Required") }}: {{ it.shown }}</span>
@@ -109,7 +109,7 @@
       {%- for it in vscode_items %}
       <div class="vsc-editor" data-vsc-editor="{{ it.key }}"{% if it.key != vscode_selected %} hidden{% endif %}>
         <div>
-          <div class="vsc-editor-group muted">{{ it.group }}</div>
+          <div class="vsc-editor-group muted">{{ it.topic }}</div>
           <h2 class="vsc-editor-title">{{ it.title }}</h2>
           <code class="muted">storageweb.{{ it.key }}</code>
         </div>

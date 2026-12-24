@@ -38,7 +38,7 @@ FORBIDDEN: dict[str, dict[str, str]] = {
                   "fowner": "owner_uid", "person": "user_uid", "who": "q", "which": "lo que sea", "ts": "at"},
     "formulario": {**_IDS, "p": "path", "p_list": "paths", "sub": "path", "rel": "path",
                    "root": "address o root_key", "dest_root": "dest_address", "sids": "session_ids", "u": "user_uid",
-                   "r": "role", "fowner": "owner_uid", "who": "q", "browse_person": "user_uid"},
+                   "r": "role", "fowner": "owner_uid", "who": "q", "browse_user_uid": "user_uid"},
     # Los campos y parámetros de openapi.yaml
     "api": {**_DATES, **_IDS, "root": "address o root_key", "sub": "path", "rel": "path", "created": "created_at",
             "modified": "modified_at", "dest_root": "destination", "by": "<papel>_by"},

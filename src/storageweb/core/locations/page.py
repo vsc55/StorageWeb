@@ -225,7 +225,7 @@ def story(conn: Connection, cfg: dict, rows: list[dict], period: str, now: datet
     for row in audit.recent(conn, limit=STORY * 4, actions=ACTIONS, since=since):
         kind, detail, target = row["action"], row["detail"] or "", row["target"] or ""
         day = parse_iso(row["at"]).astimezone(zone).date()
-        base = {"kind": kind, "first_at": row["at"], "last_at": row["at"], "user": row["username"], "uid": row["user_uid"], "target": target,
+        base = {"kind": kind, "first_at": row["at"], "last_at": row["at"], "username": row["username"], "user_uid": row["user_uid"], "target": target,
                 "detail": detail, "draft": detail.startswith("draft: ")}
         if kind == "location_tested" and detail not in ("ok", "draft: ok"):
             base["kind"] = "tested_bad"
@@ -250,7 +250,7 @@ def story(conn: Connection, cfg: dict, rows: list[dict], period: str, now: datet
             continue
         items.append(base)
     for r in rows:
-        changes = [c for c in (r["test"] or {}).get("changes") or [] if c.get("by") != "web"]
+        changes = [c for c in (r["test"] or {}).get("changes") or [] if c.get("test_origin") != "web"]
         for i, c in enumerate(changes):
             if not c.get("at") or c["at"] < since:
                 continue
@@ -294,8 +294,8 @@ def state_history(conn: Connection, cfg: dict, label: str, limit: int = 12) -> l
     """Los cambios de estado de una ubicación (por su nombre, el de la auditoría), por días para la cronología común
     (admin/settings/_timeline.html): cada uno con ``kind`` (su acción), ``was`` (el estado de antes, si era una
     pausa) y ``lasted`` (cuánto duró, en segundos)."""
-    found = [{"kind": row["action"], "first_at": row["at"], "last_at": row["at"], "user": row["username"],
-              "uid": row["user_uid"], "detail": row["detail"] or ""}
+    found = [{"kind": row["action"], "first_at": row["at"], "last_at": row["at"], "username": row["username"],
+              "user_uid": row["user_uid"], "detail": row["detail"] or ""}
              for row in audit.on_targets(conn, [label], STATE_ACTIONS, limit=limit + 1)]
     for newer, older in zip(found, found[1:]):
         if older["kind"] in ("location_maintenance", "location_read_only"):

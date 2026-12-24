@@ -168,6 +168,8 @@ def test_users(api):
     assert resp.status_code == 201, resp.get_json()
     beto = resp.get_json()
     obra = api("GET", f"/users/{beto['uid']}").get_json()["memberships"]
+    found = api("GET", f"/users?group_uid={obra[0]['uid']}").get_json()["users"]
+    assert [u["username"] for u in found] == ["beto"]
     assert [m["label"] for m in obra] == ["obra"]                       # el grupo que no existía, creado con ese nombre
     assert beto["source"] == "local" and beto["groups"] == [obra[0]["uid"]] and beto["mfa"] is False
     assert resp.headers["Location"].endswith(f"/users/{beto['uid']}")
@@ -407,8 +409,8 @@ def test_maintenance(api):
     followed = api.app.test_client().get(f"/api/v1/jobs/{job['id']}", headers=_bearer(api.token))
     assert followed.status_code == 200 and followed.get_json()["state"] == "done"
     runs = api("GET", "/maintenance/tasks/cleanup/history").get_json()["runs"]
-    assert runs and runs[0]["by_hand"] is True and runs[0]["by"] == "root"
-    assert runs[0]["by_uid"] == U(get_user(api.app, "root")) and "by_id" not in runs[0]     # fuera de la base, el uid
+    assert runs and runs[0]["by_hand"] is True and runs[0]["created_by"] == "root"
+    assert runs[0]["created_by_uid"] == U(get_user(api.app, "root")) and "created_by_id" not in runs[0]     # fuera de la base, el uid
     assert api("POST", "/maintenance/runs", js={"tasks": ["no-existe"]}).status_code == 404
     assert api("GET", "/maintenance/tasks/no-existe/history").status_code == 404
     vacuum = api("POST", "/maintenance/vacuum").get_json()

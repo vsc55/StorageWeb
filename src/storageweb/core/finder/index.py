@@ -13,7 +13,7 @@ fecha) y, si se permite, su texto, en la base de datos (la única puerta a ``sea
   texto, con trigramas) y :meth:`Query.check` decide. Un sitio que aún no se ha listado entero se busca en el momento
   (:func:`ready`): nunca falta nada.
 - **Lo movido o renombrado**: lo que deja de estar se guarda ``storage.search_gone_hours`` horas (``gone_at``); si
-  aparece en otro sitio con el mismo id (``Entry.file_id``: inodo, File ID de SMB…) o, sin id, el mismo tamaño, fecha
+  aparece en otro sitio con el mismo id (``Entry.storage_id``: inodo, File ID de SMB…) o, sin id, el mismo tamaño, fecha
   y marca y el mismo nombre o carpeta, es el mismo: se cambia su ruta y no se vuelve a leer (``search_moves``).
 - **Huellas** (:func:`_hash_files`): el SHA-256 de lo que comparte tamaño con otro (primero los 64 KB del principio,
   :data:`HEAD_BYTES`; enteros solo si coinciden), para los duplicados (``core/finder/duplicates.py``)."""
@@ -54,7 +54,7 @@ def location_overview(conn: Connection, cfg: dict, uid: str) -> dict | None:
     las conocidas, la última vez que se listó una, archivos y lo que ocupan; ``None`` si el índice no la conoce."""
     if not enabled(cfg):
         return None
-    places = [p for p, r in index_roots(conn, cfg).items() if r.get("location") == uid]
+    places = [p for p, r in index_roots(conn, cfg).items() if r.get("location_uid") == uid]
     if not places:
         return None
     return {"places": places, **repo.places_overview(conn, places)}
@@ -191,9 +191,9 @@ def _flush_dirty(conn: Connection, place: str | None = None) -> None:
 # --- qué se indexa -------------------------------------------------------------------------------------------------------
 
 def _location_mode(cfg: dict, root: dict) -> str:
-    if not root.get("location"):
+    if not root.get("location_uid"):
         return "content"
-    loc = backends.find_location(cfg, root["location"])
+    loc = backends.find_location(cfg, root["location_uid"])
     return (loc or {}).get("search") or "names"
 
 
@@ -213,7 +213,7 @@ def hash_allowed(cfg: dict, root: dict) -> bool:
     «Dentro y huella» (calcularla es descargar)."""
     if not enabled(cfg) or not cfg["storage"].get("search_hashes", True):
         return False
-    return not root.get("location") or _location_mode(cfg, root) == "hash"
+    return not root.get("location_uid") or _location_mode(cfg, root) == "hash"
 
 
 def hash_min_bytes(cfg: dict) -> int:
@@ -232,7 +232,7 @@ def freshen(conn: Connection, cfg: dict, roots: dict[str, dict], seconds: float 
         return
     for root in roots.values():
         refresh_dirty(conn, cfg, root)
-    local = {place: root for place, root in roots.items() if not root.get("location")}
+    local = {place: root for place, root in roots.items() if not root.get("location_uid")}
     if local:
         _hash_files(conn, cfg, local, time.monotonic() + seconds, None)
         conn.commit()
@@ -249,7 +249,7 @@ def index_roots(conn: Connection, cfg: dict) -> dict[str, dict]:
         """Una ubicación en «Nada»: ni se crea su carpeta (eso ya conecta: un servidor caído haría esperar)."""
         return bool(uid) and ((backends.find_location(cfg, uid) or {}).get("search") or "names") == "off"
 
-    roots = [storage.share_root(cfg, s) for s in cfg["storage"]["shares"] if not skipped(s.get("location", ""))]
+    roots = [storage.share_root(cfg, s) for s in cfg["storage"]["shares"] if not skipped(s.get("location_uid", ""))]
     home_location = cfg["storage"].get("home_location", "")
     for user in people.list_all(conn, status="active") if not skipped(home_location) else ():
         roots.append(storage.make_root(cfg, storage.HOME, user["username"], home_location,
@@ -274,7 +274,7 @@ def _list_folder(conn: Connection, cfg: dict, root: dict, place: str, rel: str, 
     listed_before = repo.folder_listed_at(conn, place, rel)
     found: list[dict] = []
     try:
-        children = storage.list_directory(root, rel, True, hidden=patterns.of(cfg), ids=True)
+        children = storage.list_directory(root, rel, True, hidden=patterns.of(cfg), with_ids=True)
     except (PathError, FileNotFoundError):
         if rel:
             repo.mark_gone(conn, place, rel, now)        # la carpeta ya no existe (quizá se movió: se guarda un rato)
@@ -298,7 +298,7 @@ def _list_folder(conn: Connection, cfg: dict, root: dict, place: str, rel: str, 
         seen.add(child["rel"])
         old = known.get(child["rel"])
         size, mtime, is_dir = int(child["size"] or 0), child["mtime"], bool(child["is_dir"])
-        etag, ident = child["etag"] or "", child["file_id"] or ""
+        etag, storage_id = child["etag"] or "", child["storage_id"] or ""
         own = (child["hash"], child["hash_kind"]) if service and child["hash"] and not is_dir else ("", "")
         if is_dir:
             repo.want_folder(conn, place, child["rel"])
@@ -320,8 +320,8 @@ def _list_folder(conn: Connection, cfg: dict, root: dict, place: str, rel: str, 
                 found.append({"what": "created", "rel": child["rel"], "old": None, "new": child})
         if old is not None and bool(old["is_dir"]) == is_dir and old["size"] == size and (
                 old["mtime"] == mtime or (etag and old["etag"] == etag)):
-            if (old["etag"], old["file_id"], old["mtime"]) != (etag, ident, mtime):
-                repo.set_facts(conn, old["id"], etag, ident, mtime)
+            if (old["etag"], old["storage_id"], old["mtime"]) != (etag, storage_id, mtime):
+                repo.set_facts(conn, old["id"], etag, storage_id, mtime)
             if own[0] and old["hash_kind"] != "sha256" and (old["hash"], old["hash_kind"]) != own:
                 repo.set_service_hash(conn, old["id"], *own)
             continue
@@ -333,7 +333,7 @@ def _list_folder(conn: Connection, cfg: dict, root: dict, place: str, rel: str, 
             repo.delete_under(conn, place, child["rel"])
         state = "none" if is_dir or not content.readable(child["name"]) else ("" if with_text else "skip")
         repo.upsert_file(conn, place, child["rel"], rel, child["name"], fold(child["name"]),
-                         preview.extension(child["name"]), is_dir, size, mtime, state, etag, ident, *own)
+                         preview.extension(child["name"]), is_dir, size, mtime, state, etag, storage_id, *own)
         changed += 1
     for gone in set(known) - seen:
         if _went(conn, place, known[gone], now):
@@ -353,8 +353,8 @@ def _list_folder(conn: Connection, cfg: dict, root: dict, place: str, rel: str, 
 def _came_back(conn: Connection, place: str, child: dict, parent: str):
     """Algo que se fue de este sitio y es ``child``, que acaba de aparecer: el mismo id o, sin él, el mismo tamaño,
     fecha y marca y el mismo nombre (movido) o carpeta (renombrado)."""
-    if child["file_id"]:
-        return repo.gone_by_id(conn, place, child["file_id"], bool(child["is_dir"]), int(child["size"] or 0),
+    if child["storage_id"]:
+        return repo.gone_by_id(conn, place, child["storage_id"], bool(child["is_dir"]), int(child["size"] or 0),
                                child["mtime"])
     if child["is_dir"]:
         return None
@@ -419,7 +419,7 @@ def _hash_files(conn: Connection, cfg: dict, roots: dict[str, dict], deadline: f
     places = [p for p, r in roots.items() if hash_allowed(cfg, r)]
     if not places:
         return 0
-    local = [p for p in places if not roots[p].get("location")]
+    local = [p for p in places if not roots[p].get("location_uid")]
     smallest = hash_min_bytes(cfg)
     stopped = (lambda: run.cancel) if run else (lambda: False)
     done = 0
@@ -467,7 +467,7 @@ def fingerprint_now(conn: Connection, cfg: dict, root: dict, rel: str, force: bo
         return False
     if row["hash"]:
         return True
-    if not force and (root.get("location") or row["size"] > NOW_MAX):
+    if not force and (root.get("location_uid") or row["size"] > NOW_MAX):
         return False
     try:
         got = _digest(root["backend"], rel, row["size"], True, lambda: False)
@@ -546,7 +546,7 @@ def after_round(conn: Connection, cfg: dict, roots: dict[str, dict]) -> None:
         fn(conn, cfg, roots)
 
 
-@maintenance.task("search_index", minutes=15, order=64, cancellable=True, icon="search", group="files",
+@maintenance.task("search_index", minutes=15, order=64, cancellable=True, icon="search", topic="files",
                   details="search", page="search", needs=enabled,
                   label=_l("Search index"),
                   hint=_l("Keeps the search index up to date: lists the folders bit by bit and reads the text of what "
@@ -557,7 +557,7 @@ def _index_task(conn: Connection, cfg: dict, run) -> None:
     ficha), solo sus sitios."""
     roots = prepare(conn, cfg)
     if getattr(run, "only", ""):
-        roots = {place: root for place, root in roots.items() if root.get("location") == run.only}
+        roots = {place: root for place, root in roots.items() if root.get("location_uid") == run.only}
     deadline = time.monotonic() + (float("inf") if run.by_hand else TASK_SECONDS)
     with _LISTING:
         listed, changed, removed, moved = list_round(conn, cfg, roots, deadline, run)

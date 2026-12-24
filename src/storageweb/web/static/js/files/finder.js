@@ -297,7 +297,7 @@
       const args = new URLSearchParams({ q: cfg.q });
       if (cfg.match === "any") args.set("match", "any");
       if (cfg.inside) args.set("inside", "1");
-      if (row.dataset.uid) args.set("uid", row.dataset.uid);
+      if (row.dataset.trashUid) args.set("trash_uid", row.dataset.trashUid);
       else { args.set("root", row.dataset.root); args.set("path", row.dataset.path); }
       const mine = ++peekSeq;
       root.querySelector("[data-finder-layout]").classList.add("has-peek");

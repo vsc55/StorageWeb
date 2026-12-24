@@ -30,8 +30,8 @@ def _locked() -> bool:
     return auth_forms.family_locked("ldap")
 
 
-def _item_locked(pid: str) -> str | None:
-    return auth_forms.item_locked("ldap", pid)
+def _item_locked(provider_uid: str) -> str | None:
+    return auth_forms.item_locked("ldap", provider_uid)
 
 
 @auth_forms.family_parser("ldap")
@@ -110,15 +110,15 @@ def ldap_add():
         return action_done("auth", "p-ldap-new", runtime().lock_message(PATH), ok=False)
     f = request.form
     preset = presets.get(f.get("preset", "generic"))
-    pid = uids.new()
-    item = ldap.new_item(uid=pid, label=(f.get("label") or "").strip()[:60] or str(preset.label), preset=preset.key,
+    provider_uid = uids.new()
+    item = ldap.new_item(uid=provider_uid, label=(f.get("label") or "").strip()[:60] or str(preset.label), preset=preset.key,
                          **_typed(f))
     items = _items(settings())
     _draft, error = save_partial(lambda: {"auth": {"ldap": {"providers": [*items, item]}}})
     if error is not None:
         return action_done("auth", "p-ldap-new", str(error), ok=False)
-    audit_event("ldap_provider_added", None, f"{ldap.PREFIX}{pid}:{preset.key}")
-    return to_section("auth", f"p-{ldap.PREFIX}{pid}")
+    audit_event("ldap_provider_added", None, f"{ldap.PREFIX}{provider_uid}:{preset.key}")
+    return to_section("auth", f"p-{ldap.PREFIX}{provider_uid}")
 
 
 def _typed(f) -> dict:
@@ -134,11 +134,11 @@ def _typed(f) -> dict:
     return out
 
 
-@bp.post("/auth/ldap/<pid>/remove")
+@bp.post("/auth/ldap/<provider_uid>/remove")
 @admin_required
-def ldap_remove(pid: str):
+def ldap_remove(provider_uid: str):
     """Quita un directorio; no si hay cuentas o grupos suyos (se apaga, en su lugar)."""
-    return auth_forms.remove_provider("ldap", pid, "ldap_provider_removed",
+    return auth_forms.remove_provider("ldap", provider_uid, "ldap_provider_removed",
                                       after=lambda key: session.pop(_check_key(key), None))
 
 
@@ -151,12 +151,12 @@ def _run_check(section: dict) -> list[dict]:
         return [{"key": "connect", "ok": False, "message": str(exc)[:300]}]
 
 
-@bp.post("/auth/ldap/<pid>/check")
+@bp.post("/auth/ldap/<provider_uid>/check")
 @admin_required
-def ldap_check(pid: str):
+def ldap_check(provider_uid: str):
     """*Probar conexión* de un directorio con lo guardado: llegar, enlazar con la cuenta de servicio y buscar personas y
     grupos (sin que nadie entre). Sin recargar la página (``data-quiet``): el resultado queda en su pestaña."""
-    key = ldap.PREFIX + pid
+    key = ldap.PREFIX + provider_uid
     section = ldap.find(settings(), key)
     if section is None:
         return action_done("auth", "", _("That provider no longer exists."), ok=False)

@@ -177,9 +177,9 @@ def test_what_each_storage_gives_when_listing(tmp_path):
     (tmp_path / "a.txt").write_text("a")
     disk = LocalBackend(tmp_path, tmp_path)
     entry = next(e for e in disk.listdir_ids("") if e.name == "a.txt")
-    assert entry.file_id and entry.file_id != "0:0"
+    assert entry.storage_id and entry.storage_id != "0:0"
     (tmp_path / "a.txt").rename(tmp_path / "b.txt")                  # renombrado: el mismo id
-    assert next(e for e in disk.listdir_ids("") if e.name == "b.txt").file_id == entry.file_id
+    assert next(e for e in disk.listdir_ids("") if e.name == "b.txt").storage_id == entry.storage_id
     assert etag_hash("9f2c" * 8) == {"hash": "9f2c" * 8, "hash_kind": "s3-etag"} and etag_hash("abc") == {}
     xml = ('<?xml version="1.0"?><d:multistatus xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:response>'
            '<d:href>/dav/x.pdf</d:href><d:propstat><d:prop><d:getcontentlength>3</d:getcontentlength>'
@@ -188,7 +188,7 @@ def test_what_each_storage_gives_when_listing(tmp_path):
            '<d:propstat><d:prop><oc:x/></d:prop><d:status>HTTP/1.1 404 Not Found</d:status></d:propstat>'
            '</d:response></d:multistatus>').encode()
     (_href, dav), = _parse_multistatus(xml)
-    assert (dav.etag, dav.file_id, dav.hash, dav.hash_kind) == ("abc123", "00042", "deadbeef", "sha1")
+    assert (dav.etag, dav.storage_id, dav.hash, dav.hash_kind) == ("abc123", "00042", "deadbeef", "sha1")
 
 
 def test_two_folders_of_storageweb_seeing_one_file_count_once(tmp_path):

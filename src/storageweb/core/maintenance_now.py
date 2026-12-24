@@ -161,7 +161,7 @@ def _story(runs: list[dict], names: dict, zone) -> list[dict]:
         described = maintenance.describe(row["result"]) or {}
         out.append({"kind": how if not (row["by_hand"] and how == "ok") else "hand", "task": row["task"],
                     "label": names.get(row["task"], row["task"]), "first_at": row["started_at"], "last_at": row["started_at"],
-                    "by_hand": bool(row["by_hand"]), "user": row["created_by"], "uid": None, "by_id": row.get("created_by_id"),
+                    "by_hand": bool(row["by_hand"]), "created_by": row["created_by"], "created_by_id": row.get("created_by_id"),
                     "headline": described.get("headline", ""), "seconds": row["seconds"]})
         if len(out) >= STORY_ITEMS:
             break

@@ -1,6 +1,6 @@
 {# Acceso → Cuotas, pestaña Ahora: solo datos (core/home_folders.quota_overview), sin recorrer nada: cómo de llenas
    están las personales con cuota, las que pasan del aviso (personales y compartidas), de dónde sale la cuota de cada
-   persona —la suya, la de sus grupos, la de todos— y «Probar con una persona» (?who=, un formulario de fuera: el de
+   persona —la suya, la de sus grupos, la de todos— y «Probar con una persona» (?q=, un formulario de fuera: el de
    ajustes no se puede anidar) #}
 {% set q = quotas_now %}
 <div class="stack">
@@ -39,7 +39,7 @@
         <span class="small muted">{{ ngettext("%(num)s person has it", "%(num)s people have it", q.default_using) }}</span></li>
     </ol>
     <div class="quota-try">
-      <input type="search" name="who" form="quota-try" value="{{ quota_query }}" placeholder="{{ _('Try with a person: which quota and why?') }}" aria-label="{{ _('Try with a person') }}">
+      <input type="search" name="q" form="quota-try" value="{{ quota_query }}" placeholder="{{ _('Try with a person: which quota and why?') }}" aria-label="{{ _('Try with a person') }}">
       <button class="btn" type="submit" form="quota-try">{{ _("Try") }}</button>
     </div>
     {% if quota_tried %}

@@ -5,7 +5,7 @@
 - ``list``: una tabla con las carpetas desplegables (``/trash/<uid>/rows?p=`` da sus filas), buscador y elegir varios
   para restaurarlos o eliminarlos de una vez (tareas en segundo plano, ``core/jobs.py``);
 - ``explorer``: tres paneles como el explorador: las carpetas de StorageWeb con lo que ocupa su papelera, el contenido
-  navegable (``?item=<uid>&p=``) y el detalle, con «Restaurar en otra carpeta…» (``POST /trash/<uid>/restore-to``).
+  navegable (``?uid=<uid>&p=``) y el detalle, con «Restaurar en otra carpeta…» (``POST /trash/<uid>/restore-to``).
 
 **Por trozos** (puede haber millones): cada página pinta ``storage.page_size`` filas, ordenadas (``?sort=&order=``,
 carpetas siempre primero) y buscadas (``?q=``) en la base de datos; ``?offset=`` es desde dónde y ``?rows=1`` devuelve
@@ -153,8 +153,8 @@ def index():
 
 def _explorer(cfg: dict, folder: str, size: int, folders: list[dict], query: str, dated: dict) -> dict:
     """La vista de tres paneles: lo de la carpeta ``folder`` (de ``folders``; con el buscador ``query`` y el filtro de
-    fechas ``dated``) o, con ``?item=``, lo de dentro de una carpeta borrada (por trozos de ``size``)."""
-    uid = request.args.get("item", "")
+    fechas ``dated``) o, con ``?uid=``, lo de dentro de una carpeta borrada (por trozos de ``size``)."""
+    uid = request.args.get("uid", "")
     current = trash.find(get_db(), cfg, g.user, uid) if uid else None
     offset = _offset()
     if current is None:
@@ -178,7 +178,7 @@ def _explorer(cfg: dict, folder: str, size: int, folders: list[dict], query: str
         sub, entries = "", []
     folder_key = f"home:{current['owner_id']}" if current["root"] == storage.HOME else current["root"]
     more = _more("trash.index", size, len(entries) - offset - size, view="explorer", folder=folder_key,
-                 item=current["uid"], p=sub, sort=sort if sort != "name" else None,
+                 uid=current["uid"], p=sub, sort=sort if sort != "name" else None,
                  order="desc" if descending else None) if len(entries) > offset + size else None
     return {"current": current, "entries": entries[offset:offset + size], "crumbs": _crumbs(sub), "sub": sub,
             "explore_folder": folder_key, "more": more, "sort": sort, "order": "desc" if descending else "asc",

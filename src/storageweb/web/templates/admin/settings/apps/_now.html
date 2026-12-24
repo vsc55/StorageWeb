@@ -65,7 +65,7 @@
   <section class="stack" aria-labelledby="apps-recent-title">
     <div class="sec-title-row">
       <h3 class="sec-title" id="apps-recent-title">{{ _("Latest activity") }}</h3>
-      <a class="small" href="{{ url_for('settings.section', name='sessions') }}#tokens">{{ _("All of them in People → Sessions and tokens") }} →</a>
+      <a class="small" href="{{ url_for('settings.section', section='sessions') }}#tokens">{{ _("All of them in People → Sessions and tokens") }} →</a>
     </div>
     {% if a.timeline %}
     {% call(it) activity_timeline(a.timeline, {"sync": "sync", "created": "key", "rotated": "reset", "revoked": "x"}, bad=("revoked",)) -%}
@@ -81,7 +81,7 @@
     {% else %}
     {{ empty_state('key', _("Nothing in this period"), _("What the programs do appears here as it happens."), compact=True) }}
     {% endif %}
-    <a class="small" href="{{ url_for('settings.section', name='vscode') }}">{{ _("What VS Code does, in its page") }} →</a>
+    <a class="small" href="{{ url_for('settings.section', section='vscode') }}">{{ _("What VS Code does, in its page") }} →</a>
   </section>
   </div>
   <p class="foot-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>

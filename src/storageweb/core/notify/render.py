@@ -183,7 +183,7 @@ def item_of(row: dict, link_for: LinkFor) -> Item:
                     _("It stops working on %(date)s. Make a new one if it is still needed.",
                       date=format_datetime(payload.get("expires_at"))),
                     [(_("Link"), payload.get("name", "")), (_("Expires"), format_datetime(payload.get("expires_at")))],
-                    link_for(page, ""), payload.get("at", ""), {"link": payload.get("uid")})
+                    link_for(page, ""), payload.get("at", ""), {"link_uid": payload.get("link_uid")})
     if kind == "quota_near":
         return Item(row["event"], _("Your personal folder is %(percent)s%% full", percent=payload.get("percent")),
                     "warn", _("Delete what you no longer need, or ask the administrator for more space."),
@@ -197,14 +197,14 @@ def item_of(row: dict, link_for: LinkFor) -> Item:
                                 app=payload.get("app", "StorageWeb")))
         facts = [(_("When"), format_datetime(payload.get("at")))]
         if not mine:
-            facts.insert(0, (_("Sent by"), payload.get("by") or "—"))
+            facts.insert(0, (_("Sent by"), payload.get("sent_by") or "—"))
         return Item(row["event"], _("Test notification"), "ok", text, facts,
                     link_for("profile:notifications" if mine else "notifications", ""), payload.get("at", ""), {})
     return Item(row["event"], row["event"])
 
 
 def _params(audit: dict) -> dict:
-    return {"target": audit.get("target") or "—", "user": audit.get("user_name") or audit.get("user") or "—",
+    return {"target": audit.get("target") or "—", "user": audit.get("shown_name") or audit.get("username") or "—",
             "ip": audit.get("ip") or "—"}
 
 
@@ -217,7 +217,7 @@ def _audit_item(key: str, audit: dict, personal: bool, page: str, link_for: Link
     action = audit["action"]
     params = _params(audit)
     when = (_("When"), format_datetime(audit.get("at")))
-    data = {k: audit.get(k) for k in ("at", "level", "user", "user_uid", "action", "target", "target_uid", "ip",
+    data = {k: audit.get(k) for k in ("at", "level", "username", "user_uid", "action", "target", "target_uid", "ip",
                                       "detail")}
     if personal:
         title = _(PERSONAL_TITLES.get(action, action), **params)
@@ -235,7 +235,7 @@ def _audit_item(key: str, audit: dict, personal: bool, page: str, link_for: Link
         return Item(key, title, TONES.get(audit.get("level") or "", "info"), _(advice) if advice else "", facts,
                     link_for(PERSONAL_PAGES.get(action, page), ""), audit.get("at") or "", data)
     title = _(ADMIN_TITLES.get(action, action), **params)
-    facts = [when, (_("By"), audit.get("user_name") or audit.get("user") or _("the system"))]
+    facts = [when, (_("By"), audit.get("shown_name") or audit.get("username") or _("the system"))]
     if audit.get("target") and "%(target)s" not in ADMIN_TITLES.get(action, ""):
         facts.append((_("Item"), audit["target"]))
     if audit.get("ip"):
@@ -262,7 +262,7 @@ def _alert_item(key: str, payload: dict, link_for: LinkFor) -> Item:
                 {"key": payload.get("key"), "state": state, "level": payload.get("level")})
 
 
-def message(rows: list[dict], app: str, footer: str, link_for: LinkFor, home: str | None = None) -> Message:
+def message(rows: list[dict], app_name: str, footer: str, link_for: LinkFor, home: str | None = None) -> Message:
     """El mensaje de las filas que van juntas (las primeras :data:`MAX_ITEMS`; el resto, contadas)."""
     items = [item_of(row, link_for) for row in rows[:MAX_ITEMS]]
-    return Message(app, items, footer, max(len(rows) - MAX_ITEMS, 0), home)
+    return Message(app_name, items, footer, max(len(rows) - MAX_ITEMS, 0), home)

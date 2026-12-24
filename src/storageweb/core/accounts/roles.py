@@ -59,10 +59,10 @@ def resolve_role(section: dict, groups: list[str] | set[str], current_role: str 
     return current_role
 
 
-def _group_rows(conn: Connection, key: str, section: dict, groups: list[str]) -> list[dict]:
+def _group_rows(conn: Connection, method: str, section: dict, groups: list[str]) -> list[dict]:
     """Los grupos que trajo el proveedor, para *Probar SSO*: ``{ref, label}`` (su nombre si está dado de alta en
     StorageWeb, si no vacío), ``role`` (el que le da ``role_mappings``) y ``allowed`` (está en ``allowed_groups``)."""
-    labels = {str(g["external_id"]).lower(): g["label"] for g in group_core.list_all(conn, source=key)
+    labels = {str(g["external_id"]).lower(): g["label"] for g in group_core.list_all(conn, source=method)
               if g["external_id"]}
     roles = {str(k).strip().lower(): v for k, v in (section.get("role_mappings") or {}).items()}
     allowed = {str(g).strip().lower() for g in section.get("allowed_groups") or []}

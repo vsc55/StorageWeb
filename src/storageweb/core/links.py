@@ -112,7 +112,7 @@ def create(conn: Connection, cfg: dict, key: bytes | None, user, root: dict, rel
         raise LinkError(_("The secrets key is not available."))
     token = secrets.token_urlsafe(TOKEN_BYTES)
     link_id = repo.create(
-        conn, user_id=user["id"], token_hash=sha256_hex(token), token_enc=secretbox.encrypt(key, token),
+        conn, owner_id=user["id"], token_hash=sha256_hex(token), token_enc=secretbox.encrypt(key, token),
         root=root["key"], rel=rel, is_dir=entry.is_dir, mode=mode,
         password_hash=generate_password_hash(password) if password else None,
         expires_at=iso_in(days=days) if days else None,
@@ -151,7 +151,7 @@ def at(conn: Connection, user, root: dict, rel: str, *, every: bool = False, vie
     mine_only = storage.home_owner(user, root["key"]) is not None
     rows = repo.on_path(conn, root["key"], rel, now_iso(), user["id"] if mine_only else None, every=every)
     who = (viewer or user)["id"]
-    return [{**dict(r), "mine": r["user_id"] == who, "state": state(r)} for r in rows]
+    return [{**dict(r), "mine": r["owner_id"] == who, "state": state(r)} for r in rows]
 
 
 KEEP = object()          # update(): lo que no se manda se queda como estaba
@@ -164,7 +164,7 @@ def update(conn: Connection, cfg: dict, uid: str, actor, *, admin: bool = False,
     límite de descargas (None: sin límite) y el mensaje; :data:`KEEP`, como estaba. Con las mismas reglas que al
     crearlo. Devuelve la fila nueva; :class:`LinkError` si no se puede."""
     link = repo.get_by_uid(conn, uid)
-    if link is None or link["revoked_at"] or (not admin and link["user_id"] != actor["id"]):
+    if link is None or link["revoked_at"] or (not admin and link["owner_id"] != actor["id"]):
         raise LinkError(_("That link does not exist or is not yours."))
     opts = options(cfg)
     fields = {} if note is KEEP else {"note": (note or "").strip()[:200] or None}
@@ -305,7 +305,7 @@ def history_link(conn: Connection, uid: str) -> dict | None:
     parts = ((created["detail"] or "") if created else "").split(": ", 1)[-1].split(", ")
     mode = parts[0] if parts[0] in MODE_LABELS else "download"
     reason, _sep, by = ((revoked["detail"] or "") if revoked else "").partition(":")
-    return {"uid": uid, "owner": first["owner"], "user_id": first["owner_id"], "root": root, "rel": rel, "mode": mode,
+    return {"uid": uid, "owner": first["owner"], "owner_id": first["owner_id"], "root": root, "rel": rel, "mode": mode,
             "password_hash": "password" in parts, "created_at": created["at"] if created else first["at"],
             "expires_at": None, "max_downloads": None, "revoked_at": revoked["at"] if revoked else None,
             "revoked_by": by or None, "revoked_by_id": None, "revoke_reason": reason or None, "deleted": True}
@@ -325,7 +325,7 @@ def resolve(conn: Connection, cfg: dict, link) -> tuple[object, dict, frozenset]
     puede funcionar (cuenta desactivada, carpeta que ya no tiene, permiso que perdió, enlaces apagados)."""
     if not enabled(cfg):
         raise LinkError(_("Share links are turned off."))
-    owner = people.get_by_id(conn, link["user_id"])
+    owner = people.get_by_id(conn, link["owner_id"])
     if owner is None or not owner["enabled"]:
         raise LinkError(_("This link is no longer available."))
     try:
@@ -368,9 +368,9 @@ def revoke(conn: Connection, uid: str, actor, *, admin: bool = False, ip: str | 
     """Deja de compartir el enlace ``uid``: el de ``actor`` o, con ``admin``, cualquiera. No se borra: queda
     «quitado», con quién y cuándo, y su historial. Lo devuelve, o None si no existe, no es suyo o ya estaba quitado."""
     link = repo.get_by_uid(conn, uid)
-    if link is None or link["revoked_at"] or (not admin and link["user_id"] != actor["id"]):
+    if link is None or link["revoked_at"] or (not admin and link["owner_id"] != actor["id"]):
         return None
-    reason = "owner" if link["user_id"] == actor["id"] else "admin"
+    reason = "owner" if link["owner_id"] == actor["id"] else "admin"
     repo.revoke(conn, link["id"], actor["username"], reason)
     record(conn, link, "revoked", ip=ip, user_agent=user_agent, detail=f"{reason}:{actor['username']}")
     return dict(link)
@@ -387,7 +387,7 @@ def deleted(conn: Connection, user, root: str, rel: str) -> None:
         record(conn, link, "revoked", detail=f"deleted:{user['username']}")
 
 
-@maintenance.task("link_cleanup", minutes=1440, order=75, icon="link-off", group="files", details="sharing",
+@maintenance.task("link_cleanup", minutes=1440, order=75, icon="link-off", topic="files", details="sharing",
                   audit_links={"links": "links_purged", "events": "links_purged"},
                   label=_l("Share links"),
                   hint=_l("Purges the revoked and expired share links, and their old history."))

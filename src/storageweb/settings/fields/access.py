@@ -74,7 +74,7 @@ FIELDS: dict[str, Field] = {
              "apuntadas fuera (marcadores, unidades de red, proyectos de VS Code)."),
         page="folders"),
     "storage.shares[].label": Field(doc="Nombre visible. Por defecto, `address`.", page="folders"),
-    "storage.shares[].location": Field(
+    "storage.shares[].location_uid": Field(
         doc=("Ubicación de `storage.locations` (su `uid`) donde está la carpeta (S3, SMB). Vacía = el disco del "
              "servidor (también lo montado en él: NFS, SMB/CIFS…)."),
         page="folders"),

@@ -134,7 +134,7 @@
 <div class="sched-panels">
   <nav class="sched-plist" aria-label="{{ _('Tasks') }}">{% for t in tasks %}
     <a class="sched-pitem{% if chosen and t.name == chosen.name %} is-on{% endif %}" data-no-soft
-       href="{{ url_for('settings.section', name='maintenance', sview='panels', stask=t.name) }}#f-maintenance-schedule">
+       href="{{ url_for('settings.section', section='maintenance', sview='panels', stask=t.name) }}#f-maintenance-schedule">
       {{ ticon(t) }}<span class="sched-pname">{{ t.label }}</span>{% if t.modified %}<span class="sched-mod"></span>{% endif %}
       <span class="small muted">{{ t.interval_text|replace(_("Every") ~ " ", "") if t.configurable else _("elsewhere") }}</span></a>{% endfor %}
   </nav>

@@ -12,7 +12,7 @@
 
   window.SW.component("#loc-form", function (form, scope) {
     var page = form.closest(".loc-edit") || form;
-    var isNew = !(form.querySelector('input[name="original"]') || {}).value;
+    var isNew = !(form.querySelector('input[name="original_uid"]') || {}).value;
     // Lo que vale cada campo ahora (por nombre); ``conn``: solo los de la conexión
     var snapshot = function (conn) {
       var out = {};

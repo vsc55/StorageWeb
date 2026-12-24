@@ -47,7 +47,7 @@
     {% endif %}
     <div class="inline">
       {{ form_button('backups-quiet', url_for('locations.test', uid=m.offsite_location), _("Test the location"), btn='btn', icon='sync') }}
-      {% if bk_rows %}{{ form_button('backups-act', url_for('settings.backup_send', name=bk_rows[0].name), _("Send the newest again"), btn='btn', icon='upload') }}{% endif %}
+      {% if bk_rows %}{{ form_button('backups-act', url_for('settings.backup_send', filename=bk_rows[0].name), _("Send the newest again"), btn='btn', icon='upload') }}{% endif %}
     </div>
     {% endif %}
   </section>
@@ -57,7 +57,7 @@
   {% if remote_backups is defined %}
   <div class="sec-title-row">
     <h3 class="card-title" id="bk-remote-title">{{ _("The backups there") }}{% if not remote_error %} <span class="muted">· {{ remote_backups|length }}</span>{% endif %}</h3>
-    <a class="btn btn-small" href="{{ url_for('settings.section', name='backups', remote=1) }}" data-soft-parts="#bk-remote"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Read again") }}</a>
+    <a class="btn btn-small" href="{{ url_for('settings.section', section='backups', remote=1) }}" data-soft-parts="#bk-remote"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Read again") }}</a>
   </div>
   {% if remote_error %}
   <p class="flash flash-error">{{ _("The location could not be read: %(error)s", error=remote_error) }}</p>
@@ -83,7 +83,7 @@
   {% else %}
   <h3 class="card-title" id="bk-remote-title">{{ _("The backups there") }}</h3>
   <p class="muted small">{{ _("Opening the page does not connect with the location: they are read when you ask.") }}</p>
-  <div><a class="btn" href="{{ url_for('settings.section', name='backups', remote=1) }}" data-soft-parts="#bk-remote"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("See the backups there") }}</a></div>
+  <div><a class="btn" href="{{ url_for('settings.section', section='backups', remote=1) }}" data-soft-parts="#bk-remote"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("See the backups there") }}</a></div>
   {% endif %}
 </section>
 {% endif %}

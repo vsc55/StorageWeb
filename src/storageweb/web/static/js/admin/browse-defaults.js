@@ -3,7 +3,7 @@
 // sitio (se arrastra por su asa, SW.reorder); lo que se guarda son dos campos ocultos («type, size, mtime» y «name:420, mtime:170»,
 // data-browse-columns/-widths), así que en lo de serie Restablecer (↺), Descartar y los borradores de admin/forms.js
 // van como en cualquier ajuste: cuando cambian por debajo, la tabla se repinta. Elegir en la lista de la izquierda
-// cambia lo de la derecha sin recargar (?person=<uid>: la lista y la persona se piden de nuevo; lo de serie, que son
+// cambia lo de la derecha sin recargar (?user_uid=<uid>: la lista y la persona se piden de nuevo; lo de serie, que son
 // campos del formulario, solo se oculta, con lo escrito).
 (function () {
   "use strict";
@@ -228,7 +228,7 @@
     if (reset) { reset.classList.toggle("is-off", !changed); reset.disabled = !changed; }
   }
 
-  // La lista de la izquierda: elegir es ir a esa dirección (?person=<uid>) sin recargar, y la barra de guardar parte
+  // La lista de la izquierda: elegir es ir a esa dirección (?user_uid=<uid>) sin recargar, y la barra de guardar parte
   // de lo que hay; lo escrito en lo de serie sigue en su borrador. Lo de la persona de ahora sin guardar se perdería
   // (sus campos llevan su uid): antes, se pregunta
   SW.component("[data-browse-master]", function (box, scope) {

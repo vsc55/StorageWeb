@@ -359,11 +359,11 @@ def test_the_server_sets_the_default_layout_of_the_file_browser(shares_app, tmp_
         ana_uid, carla_uid = (people.get_by_username(get_db(), n)["uid"] for n in ("ana", "carla"))
     listing = lambda html: html.split('id="browse-list"', 1)[1].split("</nav>", 1)[0]   # noqa: E731
     page = admin.get("/admin/settings/appearance").get_data(as_text=True)
-    assert f"person={ana_uid}" in listing(page) and f"person={carla_uid}" in listing(page)
+    assert f"user_uid={ana_uid}" in listing(page) and f"user_uid={carla_uid}" in listing(page)
     assert "1 ancho" in listing(page) and "Columnas" in listing(page)
     assert 'id="browse-defaults-pane">' in page and "Guardar su explorador" not in page
-    page = admin.get(f"/admin/settings/appearance?person={carla_uid}").get_data(as_text=True)
-    assert 'id="browse-defaults-pane" hidden' in page and f'name="browse_person" value="{carla_uid}"' in page
+    page = admin.get(f"/admin/settings/appearance?user_uid={carla_uid}").get_data(as_text=True)
+    assert 'id="browse-defaults-pane" hidden' in page and f'name="user_uid" value="{carla_uid}"' in page
     assert f'name="p_{carla_uid}_columns" data-browse-columns value="name"' in page          # Nombre siempre se ve
     # Cada fila con su ↺ (a lo de serie: ancho vacío, y si se ve y dónde: data-default-pos)
     assert 'max="1200" step="1"' in page                # cualquier píxel: el explorador guarda 477, no 470
@@ -371,13 +371,13 @@ def test_the_server_sets_the_default_layout_of_the_file_browser(shares_app, tmp_
     admin_token = get_csrf(admin, "/admin/settings/appearance")
     send = lambda url, data: admin.post(url, data={"_csrf": admin_token, **data}, headers={"Accept": "application/json"})  # noqa: E731
     # Se guarda con la barra de la página, como los ajustes, y se vuelve a la misma persona
-    url = f"/admin/settings/appearance?person={carla_uid}"
+    url = f"/admin/settings/appearance?user_uid={carla_uid}"
     form = page_form(admin, url)
     form[f"p_{carla_uid}_columns"] = ["size, type"]
     form[f"p_{carla_uid}_widths"] = ["name:500, size:x"]
     form[f"p_{carla_uid}_details"] = ["on"]
     saved = admin.post(url, data=form)
-    assert saved.status_code == 302 and saved.headers["Location"].endswith(f"?person={carla_uid}")
+    assert saved.status_code == 302 and saved.headers["Location"].endswith(f"?user_uid={carla_uid}")
     heads = re.findall(r'<th class="[^"]*" scope="col" data-col="(\w+)" data-width="(\d+)"', carla.get("/f/comun/").get_data(as_text=True))
     assert heads == [("name", "500"), ("size", "110"), ("type", "110")]
     assert '<div class="explorer">' in carla.get("/f/comun/").get_data(as_text=True)
@@ -388,15 +388,15 @@ def test_the_server_sets_the_default_layout_of_the_file_browser(shares_app, tmp_
     form[f"p_{carla_uid}_widths"] = ["downloads:140"]
     form.pop(f"p_{carla_uid}_details", None)
     admin.post(url, data=form)
-    assert f"person={carla_uid}" not in listing(admin.get("/admin/settings/appearance").get_data(as_text=True))
+    assert f"user_uid={carla_uid}" not in listing(admin.get("/admin/settings/appearance").get_data(as_text=True))
     carla.post("/files/layout", json={"shown": ["size"]}, headers={"X-CSRF-Token": carla_token})
-    done = send("/admin/settings/appearance/browse-reset", {"user": ana_uid})
+    done = send("/admin/settings/appearance/browse-reset", {"user_uid": ana_uid})
     assert done.status_code == 200 and "vuelve a ver el explorador de serie" in done.get_json()["message"]
     page = admin.get("/admin/settings/appearance").get_data(as_text=True)
-    assert f"person={ana_uid}" not in listing(page) and f"person={carla_uid}" in listing(page)
+    assert f"user_uid={ana_uid}" not in listing(page) and f"user_uid={carla_uid}" in listing(page)
     assert send("/admin/settings/appearance/browse-reset", {"all": "1"}).get_json()["message"].startswith("1 persona")
     assert "Nadie ha cambiado su explorador" in admin.get("/admin/settings/appearance").get_data(as_text=True)
-    assert send("/admin/settings/appearance/browse-reset", {"user": "nada"}).status_code == 404
+    assert send("/admin/settings/appearance/browse-reset", {"user_uid": "nada"}).status_code == 404
     with shares_app.app_context():
         actions = [r["action"] for r in get_db().execute(
             "SELECT action FROM audit_log WHERE action LIKE 'browse_layout_%' ORDER BY id")]
@@ -440,7 +440,7 @@ def test_the_file_browser_layout_is_never_overwritten_and_updates_itself(shares_
     assert stale.status_code == 409 and stale.get_json()["conflict"] is True
     assert 'data-col="size"' in ana.get("/f/comun/").get_data(as_text=True)
     # La administración la tiene cargada; ana la cambia; guardar lo de la administración no la pisa
-    url = f"/admin/settings/appearance?person={ana_row['uid']}"
+    url = f"/admin/settings/appearance?user_uid={ana_row['uid']}"
     form = page_form(admin, url)
     assert form[f"p_{ana_row['uid']}_rev"] == [rev_of()] and form[f"p_{ana_row['uid']}_base"] == ["name, size||1"]
     post({"shown": ["size", "downloads"], "rev": rev_of()})

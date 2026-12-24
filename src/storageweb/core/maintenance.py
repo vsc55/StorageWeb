@@ -79,7 +79,7 @@ class Task:
     minutes: int | None = None  # cada cuánto de serie (se puede cambiar); None = lo dice ``every``
     needs: Callable[[dict], bool] | None = None
     page: str = ""              # la página del ajuste del que depende (sección de ajustes)
-    group: str = "other"        # su tema en la página (access, files, trash, records, monitoring)
+    topic: str = "other"        # su tema en la página (access, files, trash, records, monitoring)
     details: str = ""           # la página de la administración donde se ve lo que encontró (clave de web/nav.py)
     audit_links: dict = field(default_factory=dict)   # cifra → la acción de la auditoría que apunta cada caso
     setting: object = ""        # la ruta del ajuste del que depende, o fn(cfg) → ruta
@@ -416,7 +416,7 @@ RESULTS_KEY = "task_results"        # en maintenance_state: lo último que encon
 
 def task(name: str, every: Callable[[dict], float | None] | None = None, order: int = 50, label=None, hint=None,
          cancellable: bool = False, icon: str = "settings", minutes: int | None = None,
-         needs: Callable[[dict], bool] | None = None, page: str = "", group: str = "other", details: str = "",
+         needs: Callable[[dict], bool] | None = None, page: str = "", topic: str = "other", details: str = "",
          audit_links: dict | None = None, setting: object = "", hand_label=None):
     """Registra ``fn(conn, cfg)`` o ``fn(conn, cfg, run)`` (:class:`Run`) como tarea periódica. ``name`` es la clave
     en ``maintenance_state`` y en ``maintenance.schedule``; ``label`` y ``hint`` (``_l``), cómo se llama y qué hace,
@@ -428,7 +428,7 @@ def task(name: str, every: Callable[[dict], float | None] | None = None, order: 
     def decorate(fn):
         takes_run = len(inspect.signature(fn).parameters) >= 3
         _TASKS.setdefault(name, Task(name, every, fn, order, label or name, hint or "", takes_run, cancellable, icon,
-                                     minutes, needs, page, group, details, dict(audit_links or {}), setting,
+                                     minutes, needs, page, topic, details, dict(audit_links or {}), setting,
                                      hand_label or ""))
         return fn
     return decorate
@@ -519,7 +519,7 @@ def _finish(conn: Connection, run: Run, cfg: dict) -> None:
     current[run.task] = now_iso()
     if run.figures or run.notes or run.error:
         results = dict(current.get(RESULTS_KEY) or {})
-        results[run.task] = {"at": current[run.task], **run.result(), "by": run.by}
+        results[run.task] = {"at": current[run.task], **run.result(), "created_by": run.by}
         current[RESULTS_KEY] = results
     state_core.put(conn, STATE_KEY, current, "system")
     seconds = time.monotonic() - run.started_mono if run.started_mono else 0
@@ -550,8 +550,8 @@ def recent_tones(conn: Connection, per: int = 12) -> dict[str, list[str]]:
 
 
 def history(conn: Connection, task: str, limit: int = 50) -> list[dict]:
-    """Las últimas ejecuciones de ``task`` (la más nueva primero) para enseñarlas: cuándo, quién (``by``: su nombre
-    de entonces, ``system`` la programada; ``by_id``: su cuenta), si fue a mano, cuánto tardó y lo que encontró
+    """Las últimas ejecuciones de ``task`` (la más nueva primero) para enseñarlas: cuándo, quién (``created_by``: su nombre
+    de entonces, ``system`` la programada; ``created_by_id``: su cuenta), si fue a mano, cuánto tardó y lo que encontró
     (:func:`describe`)."""
     return [_shown(row) for row in runs_repo.recent(conn, task, limit)]
 
@@ -564,8 +564,8 @@ def last_runs(conn: Connection, names) -> dict[str, dict]:
 
 def _shown(row) -> dict:
     """Una ejecución guardada para enseñarla (:func:`history`)."""
-    return {"started_at": row["started_at"], "finished_at": row["finished_at"], "seconds": row["seconds"], "by": row["created_by"],
-            "by_id": row["created_by_id"], "by_hand": bool(row["by_hand"]),
+    return {"started_at": row["started_at"], "finished_at": row["finished_at"], "seconds": row["seconds"], "created_by": row["created_by"],
+            "created_by_id": row["created_by_id"], "by_hand": bool(row["by_hand"]),
             "result": describe(row["result"]) or describe({"notes": []})}
 
 

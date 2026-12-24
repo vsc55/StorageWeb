@@ -61,5 +61,5 @@ def drive_check():
                        False)
 
 
-search.action("monitor", _l("Test WebDAV"), "settings.section", {"name": "clients"}, "apps-drive",
+search.action("monitor", _l("Test WebDAV"), "settings.section", {"section": "clients"}, "apps-drive",
               words="probar unidad red webdav conexión test")

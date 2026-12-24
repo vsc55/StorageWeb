@@ -75,7 +75,7 @@ class Job:
     current_run: int = 0                                    # … la que va
     cancellable: bool = True
     summary: str = ""          # mantenimiento: lo que encontró, ya traducido
-    location: str = ""         # orphan_delete: la ubicación y el nombre escrito para confirmar
+    location_uid: str = ""             # orphan_delete: la ubicación y el nombre escrito para confirmar
     confirm: str = ""
     on_conflict: str = "fail"  # mover/copiar: si ya hay uno con ese nombre (files.CONFLICTS)…
     conflicts: dict = field(default_factory=dict)  # … y lo elegido para cada elemento, si no es lo de todos

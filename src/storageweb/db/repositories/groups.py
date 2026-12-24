@@ -165,11 +165,11 @@ def replace_sync(conn: Connection, user_id: int, source: str, group_ids: Iterabl
     now, who = now_iso(), tuple(created().values())
     conn.executemany(
         "INSERT OR IGNORE INTO user_groups (user_id, group_id, origin, created_at, created_by, created_by_id) "
-        "VALUES (?, ?, 'sync', ?, ?, ?)", [(user_id, gid, now, *who) for gid in sorted(ids)])
+        "VALUES (?, ?, 'sync', ?, ?, ?)", [(user_id, group_id, now, *who) for group_id in sorted(ids)])
     conn.commit()
 
 
-def member_uids(conn: Connection, user_id: int) -> set[str]:
+def group_uids_of(conn: Connection, user_id: int) -> set[str]:
     """Los uid de los grupos activos de un usuario (los desactivados no dan nada)."""
     return {r[0] for r in conn.execute(
         "SELECT g.uid FROM user_groups ug JOIN groups g ON g.id = ug.group_id WHERE ug.user_id = ? AND g.enabled = 1",

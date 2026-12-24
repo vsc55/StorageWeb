@@ -60,7 +60,7 @@
                            'entra-test-form-' ~ k if e.entra_check_pending else '') }}
           {% elif not e.entra_check and (s.tenant_id or s.issuer) %}<p class="small muted">{{ _("Not checked yet") }}</p>{% endif %}
           <div class="state-actions">
-            {% if not s.client_id and not oidc_locked %}<a class="btn btn-primary" href="{{ url_for('settings.entra_register_page', provider=s.uid) }}" data-device-setup="entra-register-setup-{{ k }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Register in Entra ID") }}</a>{% endif %}
+            {% if not s.client_id and not oidc_locked %}<a class="btn btn-primary" href="{{ url_for('settings.entra_register_page', provider_uid=s.uid) }}" data-device-setup="entra-register-setup-{{ k }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Register in Entra ID") }}</a>{% endif %}
             {% if s.tenant_id or s.issuer %}<button class="btn" type="submit" form="entra-test-form-{{ k }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test connection") }}</button>{% endif %}
             {% if s.client_id %}<button class="btn{% if e.entra_repairable %} btn-primary{% endif %}" type="submit" form="entra-repair-form-{{ k }}" title="{{ _('Sign in with Microsoft and StorageWeb checks the application and fixes what is missing (redirect URI, permissions and admin consent). What is already right is not touched.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-wrench"></use></svg>{{ _("Repair the application") }}</button>{% endif %}
           </div>
@@ -94,7 +94,7 @@
         {{ group_roles(k, s, base, off, e.group_picker, entra=true) }}
         <div class="form-grid">{{ switch('sync_role_on_login', _("Recalculate the role on every sign-in according to the mapping"), s.sync_role_on_login) }}</div>
         <p class="small muted">{{ _("Accounts that can get in without going through Microsoft (open session, API tokens, WebDAV, VS Code) are checked by the maintenance task") }}
-          <a href="{{ url_for('settings.section', name='maintenance', stask='directory_sync') }}#f-schedule-directory_sync">{{ _("Check the accounts") }}</a>{{ _(": removed or disabled ones, or ones outside the allowed groups, are disabled (and enabled again when they come back), and their groups and role are refreshed. Needs the User.Read.All application permission.") }}</p>
+          <a href="{{ url_for('settings.section', section='maintenance', stask='directory_sync') }}#f-schedule-directory_sync">{{ _("Check the accounts") }}</a>{{ _(": removed or disabled ones, or ones outside the allowed groups, are disabled (and enabled again when they come back), and their groups and role are refreshed. Needs the User.Read.All application permission.") }}</p>
       </section>
     </fieldset>
     {{ vscode_tab(k, s, switch) }}

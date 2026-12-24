@@ -50,6 +50,24 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
     `storageweb_maintenance_task_last_run_timestamp_seconds`.
   - **Extensión de VS Code 0.8.9**: el estado guardado de cada carpeta es de la versión 3; la primera sincronización lo
     compara todo otra vez, sin borrar nada.
+- **Las personas y los identificadores se llaman igual en todas partes** (migración `003_people_and_ids.sql`, que se
+  aplica sola y conserva los datos; una copia de seguridad de antes se restaura igual): `<algo>_id` es el número interno,
+  `<algo>_uid` el UUID público, `username` el nombre de una cuenta, y quién hizo algo se dice según su papel
+  (`created_by`, `blocked_by`, `set_by`, `sent_by`…). Cambia para quien lo use desde fuera:
+  - **Ajustes** en `config.json` y en las variables: `storage.shares[].location` pasa a `location_uid` y, en cada
+    entrada de `vscode.groups`, `group` a `group_uid`.
+  - **API de administración**: una carpeta lleva `location_uid`; una ejecución de una tarea, `created_by` y
+    `created_by_uid` (antes `by` y `by_uid`); los errores al cambiar los miembros de un grupo, `username` (antes `user`).
+    El filtro de las cuentas de un grupo es `?group_uid=` (antes `?group=`); los `?user=`, que admiten el uid o el
+    nombre, siguen igual.
+  - **Webhook y SIEM**: `user` → `username`; en el aviso de un enlace que caduca, `link` → `link_uid`.
+  - **CSV y JSON que se exportan**: bloqueos (`created_by`, `created_at`, `expires_at`), cuentas bloqueadas (`username`,
+    `blocked_by`, `blocked_at`, `blocked_until`), subidas a medias (`filename`, `username`), copias (`username`),
+    duplicados (`filename`), actividad de un enlace (`link_uid`) y *Mi actividad* (`actor_kind`).
+  - **Direcciones de la administración** guardadas en marcadores: `?u=`, `?g=` y `?r=` son `?user_uid=`, `?group_uid=` y
+    `?role=`; en la auditoría, `?user=` y `?t=` son `?username=` y `?topic=`.
+  - Al actualizar **hay que volver a iniciar sesión**: la cookie guarda los mismos datos con los nombres nuevos.
+  - Las subidas por partes sin terminar se van con la cuenta al borrarla (`uploads.user_id` es una clave ajena).
 
 ### Añadido
 

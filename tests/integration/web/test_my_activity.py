@@ -150,7 +150,7 @@ def test_page_watches_her_activity(app, logged):
     html = client.get("/profile/activity?view=table").get_data(as_text=True)
     start = html.index('id="live-config">') + len('id="live-config">')
     config = json.loads(html[start:html.index("</script>", start)])
-    query = "&".join(f"w={i}" for i in config["ids"])
+    query = "&".join(f"watch={i}" for i in config["ids"])
     before = client.get(f"/changes?{query}").get_json()
     _log(app, "upload", "home:/nuevo.txt")
     after = client.get(f"/changes?{query}").get_json()

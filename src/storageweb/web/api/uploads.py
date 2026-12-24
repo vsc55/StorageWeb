@@ -98,12 +98,12 @@ def _chunk_size() -> int:
     return core.chunk_size(boot_config()["server"]["max_upload_mb"])
 
 
-def _writable_dir(root_name: str, rel: str, *, key: bool = False) -> tuple[dict, str]:
+def _writable_dir(root_name: str, rel: str, *, by_key: bool = False) -> tuple[dict, str]:
     """Comprueba (en cada petición) que el usuario sigue teniendo acceso y permiso de subida. ``root_name``: la
-    dirección de la carpeta (al empezar una subida) o, con ``key``, su clave (la que guarda una subida a medias)."""
+    dirección de la carpeta (al empezar una subida) o, con ``by_key``, su clave (la que guarda una subida a medias)."""
     cfg = settings()
     try:
-        find = storage.root_by_key if key else storage.find_root
+        find = storage.root_by_key if by_key else storage.find_root
         root = require_available(find(g.user, cfg, root_name))
         dir_rel = backends.clean_rel(rel)
         if storage.is_hidden(cfg, dir_rel):
@@ -165,7 +165,7 @@ def _owned(upload_id: str):
 
 def _load(upload_id: str):
     row = _owned(upload_id)
-    root, dir_rel = _writable_dir(row["root"], row["dir_rel"], key=True)
+    root, dir_rel = _writable_dir(row["root"], row["dir_rel"], by_key=True)
     return row, root, dir_rel, core.part_path(Path(row["dir_path"]), upload_id)
 
 

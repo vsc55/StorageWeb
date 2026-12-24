@@ -124,7 +124,7 @@ def _on_exception(_app, exception, **_extra) -> None:
 def _on_audit(conn, event: dict) -> None:
     notes = _notes()
     if notes is not None:
-        notes["audit"].append({k: event.get(k) for k in ("action", "level", "user", "target", "detail")})
+        notes["audit"].append({k: event.get(k) for k in ("action", "level", "username", "target", "detail")})
 
 
 def _on_notification(event: str, channel: str, audience: str, user_id) -> None:
@@ -236,11 +236,11 @@ def recent_requests():
     return jsonify(requests=found)
 
 
-@bp.get("/_dev/requests/<int:entry>")
-def one_request(entry: int):
+@bp.get("/_dev/requests/<int:entry_id>")
+def one_request(entry_id: int):
     """Una petición de las recientes, con su perfil si se pidió con ``?_profile=1``."""
     with _lock:
-        found = next((r for r in _recent if r["id"] == entry), None)
+        found = next((r for r in _recent if r["id"] == entry_id), None)
     if found is None:
         abort(404)
     return jsonify(found)

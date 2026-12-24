@@ -83,10 +83,10 @@ def test_full_check(network):
                                                     "versions": {"12.3.0": {}}, "time": {}}
     answers[osv.BATCH_URL] = {"results": [{"vulns": [{"id": "GHSA-aaaa-1111"}, {"id": "PYSEC-2026-1"}]},
                                               {}, {"vulns": [{"id": "<script>"}]}]}
-    answers[osv.VULN_API.format(vid="GHSA-aaaa-1111")] = {
+    answers[osv.VULN_API.format(advisory_id="GHSA-aaaa-1111")] = {
         "aliases": ["PYSEC-2026-1"], "summary": "Algo grave", "database_specific": {"severity": "HIGH"},
         "severity": [{"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}]}
-    answers[osv.VULN_API.format(vid="PYSEC-2026-1")] = {"aliases": ["GHSA-aaaa-1111"]}
+    answers[osv.VULN_API.format(advisory_id="PYSEC-2026-1")] = {"aliases": ["GHSA-aaaa-1111"]}
     rows = [{"name": "flask", "installed": "3.1.0", "ecosystem": "PyPI", "group": "required"},
             {"name": "waitress", "installed": "3.0.2", "ecosystem": "PyPI", "group": "required"},
             {"name": "mermaid", "installed": "12.3.0", "ecosystem": "npm", "group": "javascript"},

@@ -86,13 +86,13 @@
           <span class="muted small">
             {%- if w.reads %}{{ w.ways|join(', ')|lower }} · {{ ngettext("%(num)s read", "%(num)s reads", w.reads) }}{% endif %}
             {%- if w.refused %}{{ ' · ' if w.reads }}<span class="is-warn">{{ ngettext("%(num)s refused", "%(num)s refused", w.refused) }}{% if w.reason_label %}: {{ w.reason_label }}{% endif %}</span>{% endif %}
-            {%- if w.agent %} · <span class="mt-agent" title="{{ w.agent }}">{{ w.agent }}</span>{% endif %}</span></span>
+            {%- if w.user_agent %} · <span class="mt-agent" title="{{ w.user_agent }}">{{ w.user_agent }}</span>{% endif %}</span></span>
         <span class="muted small mt-who-when">{{ _("%(time)s ago", time=w.last_at|ago_short) }}</span>
       </li>
       {% endfor %}
     </ul>
     {% if n.who|selectattr('refused')|list %}
-    <p class="muted small"><a href="{{ url_for('settings.section', name='security') }}">{{ _("See the refused addresses in Blocking") }} →</a> {{ _("A wrong token counts for the blocking of IPs.") }}</p>
+    <p class="muted small"><a href="{{ url_for('settings.section', section='security') }}">{{ _("See the refused addresses in Blocking") }} →</a> {{ _("A wrong token counts for the blocking of IPs.") }}</p>
     {% endif %}
     {% else %}
     {{ empty_state('shield', _("Nobody has read them in this period"), _("When Prometheus reads them, it appears here: from where, how and when.") if cfg.metrics.enabled else _("They are not published: turn them on in the Access tab."), compact=True) }}

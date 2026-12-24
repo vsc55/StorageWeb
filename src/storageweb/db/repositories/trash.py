@@ -101,20 +101,20 @@ def _select(scope: Scope, is_dir: int, sort: str, query: str, order: str = "", f
     return (selects[0] if len(selects) == 1 else "SELECT * FROM (" + " UNION ALL ".join(selects) + ")"), args
 
 
-def create(conn: Connection, *, uid: str, root: str, owner_id: int | None, owner: str | None, location: str,
+def create(conn: Connection, *, uid: str, root: str, owner_id: int | None, owner: str | None, location_uid: str,
            base: str, rel: str, name: str, is_dir: bool, size: int, deleted_by: str | None,
            deleted_by_id: int | None, via: str, state: str = TRASH, purge_reason: str | None = None,
-           deleted_at: str | None = None, batch: str | None = None, folder: str = "", ext: str = "",
+           deleted_at: str | None = None, job_id: str | None = None, folder: str = "", ext: str = "",
            fold: str = "", size_complete: bool = True) -> int:
     now = now_iso()
     cur = conn.execute(
-        """INSERT INTO trash (uid, root, owner_id, owner, location, base, rel, name, is_dir, size, deleted_at,
+        """INSERT INTO trash (uid, root, owner_id, owner, location_uid, base, rel, name, is_dir, size, deleted_at,
                               deleted_by, deleted_by_id, via, state, purged_at, purged_by, purged_by_id,
-                              purge_reason, batch, folder, ext, fold, size_complete, created_by, created_by_id)
+                              purge_reason, job_id, folder, ext, fold, size_complete, created_by, created_by_id)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-        (uid, root, owner_id, owner, location or "", base, rel, name, int(bool(is_dir)), max(int(size or 0), 0),
+        (uid, root, owner_id, owner, location_uid or "", base, rel, name, int(bool(is_dir)), max(int(size or 0), 0),
          deleted_at or now, deleted_by, deleted_by_id, via, state, now if state == PURGED else None,
-         deleted_by if state == PURGED else None, deleted_by_id if state == PURGED else None, purge_reason, batch,
+         deleted_by if state == PURGED else None, deleted_by_id if state == PURGED else None, purge_reason, job_id,
          folder, ext, fold or name.lower(), int(bool(size_complete)), deleted_by, deleted_by_id))
     conn.commit()
     changes.bump(changes.TRASH)                 # la papelera abierta se pone al día
@@ -189,9 +189,9 @@ def after_id(conn: Connection, scope: Scope, last: int, limit: int = 200) -> lis
 
 # --------------------------------------------------------------------------- cada sitio
 
-def place(conn: Connection, location: str, base: str):
+def place(conn: Connection, location_uid: str, base: str):
     """Los totales de la papelera de un sitio (``items``, ``size``, ``partial``…) o ``None`` si está vacía."""
-    return conn.execute("SELECT * FROM trash_places WHERE location = ? AND base = ?", (location or "", base)).fetchone()
+    return conn.execute("SELECT * FROM trash_places WHERE location_uid = ? AND base = ?", (location_uid or "", base)).fetchone()
 
 
 def totals_by_root(conn: Connection) -> list[tuple[str, int, int]]:
@@ -201,22 +201,22 @@ def totals_by_root(conn: Connection) -> list[tuple[str, int, int]]:
 
 
 def places(conn: Connection) -> list:
-    """Cada sitio con algo en la papelera: ``location``, ``base``, ``root``, ``owner_id``, ``owner``, ``items``,
+    """Cada sitio con algo en la papelera: ``location_uid``, ``base``, ``root``, ``owner_id``, ``owner``, ``items``,
     ``size``, ``partial`` y ``oldest`` (lo más antiguo: por el índice, sin recorrer)."""
-    return conn.execute("""SELECT p.*, (SELECT MIN(deleted_at) FROM trash t WHERE t.location = p.location
+    return conn.execute("""SELECT p.*, (SELECT MIN(deleted_at) FROM trash t WHERE t.location_uid = p.location_uid
                                         AND t.base = p.base AND t.state = 'trash') AS oldest
                            FROM trash_places p ORDER BY root, owner""").fetchall()
 
 
-def oldest_batch(conn: Connection, location: str, base: str, after: tuple[str, int] | None = None,
+def oldest_batch(conn: Connection, location_uid: str, base: str, after: tuple[str, int] | None = None,
            limit: int = 100) -> list:
     """Lo más antiguo de un sitio (lo primero que se va al pasarse del tamaño), por tandas: ``after`` = la
     ``(deleted_at, id)`` de la última de la tanda anterior."""
     stamp, last = after or ("", 0)
-    return conn.execute("""SELECT * FROM trash WHERE location = ? AND base = ? AND state = ?
+    return conn.execute("""SELECT * FROM trash WHERE location_uid = ? AND base = ? AND state = ?
                            AND (deleted_at > ? OR (deleted_at = ? AND id > ?))
                            ORDER BY deleted_at, id LIMIT ?""",
-                        (location or "", base, TRASH, stamp, stamp, last, int(limit))).fetchall()
+                        (location_uid or "", base, TRASH, stamp, stamp, last, int(limit))).fetchall()
 
 
 def older_than(conn: Connection, before: str, after: tuple[str, int] | None = None, limit: int = 200) -> list:
@@ -228,18 +228,18 @@ def older_than(conn: Connection, before: str, after: tuple[str, int] | None = No
                         (TRASH, before, stamp, stamp, last, int(limit))).fetchall()
 
 
-def uid_range(conn: Connection, location: str, base: str, prefix: str) -> list:
+def uid_range(conn: Connection, location_uid: str, base: str, prefix: str) -> list:
     """Lo apuntado en un sitio (también lo eliminado) cuyo uid empieza por ``prefix`` (un trozo de ``.sw-trash``:
     la comprobación va de trozo en trozo)."""
     upper = prefix[:-1] + chr(ord(prefix[-1]) + 1)
-    return conn.execute("SELECT * FROM trash WHERE location = ? AND base = ? AND uid >= ? AND uid < ?",
-                        (location or "", base, prefix, upper)).fetchall()
+    return conn.execute("SELECT * FROM trash WHERE location_uid = ? AND base = ? AND uid >= ? AND uid < ?",
+                        (location_uid or "", base, prefix, upper)).fetchall()
 
 
-def has_rows(conn: Connection, location: str, base: str) -> bool:
+def has_rows(conn: Connection, location_uid: str, base: str) -> bool:
     """Si hay algo apuntado en un sitio (en la papelera o eliminado)."""
-    return conn.execute("SELECT 1 FROM trash WHERE location = ? AND base = ? LIMIT 1",
-                        (location or "", base)).fetchone() is not None
+    return conn.execute("SELECT 1 FROM trash WHERE location_uid = ? AND base = ? LIMIT 1",
+                        (location_uid or "", base)).fetchone() is not None
 
 
 UNMEASURED_BATCH = 50

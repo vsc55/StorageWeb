@@ -151,22 +151,22 @@ def family_locked(family: str) -> bool:
     return f"auth.{family}.providers" in runtime().locked()
 
 
-def item_locked(family: str, pid: str) -> str | None:
-    """Por qué no se puede quitar el proveedor ``pid`` (algún campo suyo, fijado fuera de la web), o ``None``."""
-    path = f"auth.{family}.providers.{pid}"
+def item_locked(family: str, provider_uid: str) -> str | None:
+    """Por qué no se puede quitar el proveedor ``provider_uid`` (algún campo suyo, fijado fuera de la web), o ``None``."""
+    path = f"auth.{family}.providers.{provider_uid}"
     return runtime().lock_message(path) if runtime().lock_of(path) else None
 
 
-def remove_provider(family: str, pid: str, event: str, after: Callable[[str], None] | None = None):
+def remove_provider(family: str, provider_uid: str, event: str, after: Callable[[str], None] | None = None):
     """La vista de quitar un proveedor de la lista de ``family``: no si ya no está, si algo suyo está fijado fuera de la
     web o si tiene cuentas o grupos (se quedarían sin forma de entrar ni nombre: se borran o se apaga, antes). La
     auditoría ``event``; ``after(key)``, lo que la familia olvida de él (su última prueba…)."""
-    key = f"{family}-{pid}"
+    key = f"{family}-{provider_uid}"
     items = family_items(settings(), family)
-    if not any(i["uid"] == pid for i in items):
+    if not any(i["uid"] == provider_uid for i in items):
         return action_done("auth", "", _("That provider no longer exists."), ok=False)
-    if family_locked(family) or item_locked(family, pid):
-        why = item_locked(family, pid) or runtime().lock_message(f"auth.{family}.providers")
+    if family_locked(family) or item_locked(family, provider_uid):
+        why = item_locked(family, provider_uid) or runtime().lock_message(f"auth.{family}.providers")
         return action_done("auth", f"p-{key}", why, ok=False)
     accounts = people.count_by_source(get_db()).get(key, 0)
     groups = len(group_core.list_all(get_db(), source=key))
@@ -174,7 +174,7 @@ def remove_provider(family: str, pid: str, event: str, after: Callable[[str], No
         return action_done("auth", f"p-{key}", _("It cannot be removed while it has accounts (%(accounts)s) or groups "
                                                  "(%(groups)s): delete them or turn it off instead.",
                                                  accounts=accounts, groups=groups), ok=False)
-    _draft, error = save_partial(lambda: {"auth": {family: {"providers": [i for i in items if i["uid"] != pid]}}})
+    _draft, error = save_partial(lambda: {"auth": {family: {"providers": [i for i in items if i["uid"] != provider_uid]}}})
     if error is not None:
         return action_done("auth", f"p-{key}", str(error), ok=False)
     audit_event(event, None, key)

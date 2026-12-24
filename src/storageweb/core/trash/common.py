@@ -68,9 +68,9 @@ def slow(root: dict) -> bool:
     return bool(getattr(root["backend"], "slow_move", False))
 
 
-def slow_location(cfg: dict, location: str) -> bool:
+def slow_location(cfg: dict, location_uid: str) -> bool:
     """:func:`slow` de una ubicación por su nombre (la ficha de una carpeta compartida, antes de guardarla)."""
-    loc = backends.find_location(cfg, location) if location else None
+    loc = backends.find_location(cfg, location_uid) if location_uid else None
     if loc is None:
         return False
     try:

@@ -10,11 +10,11 @@ from ..permissions import is_admin
 from .registry import DONE, FAILED, STOPPED, Job, _account, create
 
 
-def create_orphan_delete(user, location: str, label: str, rel: str, confirm: str) -> Job:
-    """Reserva borrar para siempre una carpeta de la ubicación ``location`` que no usa ninguna carpeta de StorageWeb
+def create_orphan_delete(user, location_uid: str, label: str, rel: str, confirm: str) -> Job:
+    """Reserva borrar para siempre una carpeta de la ubicación ``location_uid`` que no usa ninguna carpeta de StorageWeb
     (Almacenamiento externo → Explorar). No se puede cancelar a medias: un borrado parcial dejaría media carpeta."""
     job = create(user, "orphan_delete", [rel], label)
-    job.location, job.confirm, job.cancellable = location, confirm, False
+    job.location_uid, job.confirm, job.cancellable = location_uid, confirm, False
     return job
 
 
@@ -28,9 +28,9 @@ def _orphan_delete(conn, cfg: dict, job: Job, rel: str, ip: str | None) -> None:
         job.state, job.reason = STOPPED, _("You are no longer allowed to do this here.")
         return
     cfg = {**cfg, "location_modes": settings_store.read_location_modes(conn)}
-    loc = locations.find(cfg["storage"].get("locations", []), job.location)
+    loc = locations.find(cfg["storage"].get("locations", []), job.location_uid)
     if loc is None:
-        job.state, job.reason = FAILED, _("The storage location %(name)s does not exist.", name=job.location)
+        job.state, job.reason = FAILED, _("The storage location %(name)s does not exist.", name=job.location_uid)
         return
     job.current = backends.name_of(rel)
     try:

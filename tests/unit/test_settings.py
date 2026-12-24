@@ -102,8 +102,8 @@ S3 = {"uid": L("s3"), "label": "s3", "type": "s3", "bucket": "b", "secret_key": 
     ({"locations": [S3, S3]}, "repetido"),
     ({"locations": [{**S3, "endpoint_url": "minio:9000"}]}, "https://"),
     ({"locations": [S3], "home_location": L("otra")}, "home_location"),
-    ({"locations": [S3], "shares": [{"uid": S("d"), "address": "d", "location": L("otra"), "path": "d"}]}, "no existe"),
-    ({"locations": [S3], "shares": [{"uid": S("d"), "address": "d", "location": L("s3"), "path": "../fuera"}]}, "relativa"),
+    ({"locations": [S3], "shares": [{"uid": S("d"), "address": "d", "location_uid": L("otra"), "path": "d"}]}, "no existe"),
+    ({"locations": [S3], "shares": [{"uid": S("d"), "address": "d", "location_uid": L("s3"), "path": "../fuera"}]}, "relativa"),
     ({"locations": [S3], "home_location": L("s3"), "home_location_template": "C:/homes/{username}"}, "relativa"),
     ({"locations": [S3], "home_location": L("s3"), "home_location_template": "homes"}, "username"),
 ])
@@ -117,11 +117,11 @@ def test_locations_normalized_and_masked(tmp_path):
         "locations": [S3, {"uid": L("nas"), "label": "nas", "type": "smb", "server": "nas", "share": "f", "path": "\\a\\b\\",
                            "password": "CLAVE"}],
         "home_location": L("nas"), "home_location_template": "/homes/{username}/",
-        "shares": [{"uid": S("d"), "address": "d", "location": L("s3"), "path": "/docs/"}, {"uid": S("l"), "address": "l", "path": "local"}]}}))
+        "shares": [{"uid": S("d"), "address": "d", "location_uid": L("s3"), "path": "/docs/"}, {"uid": S("l"), "address": "l", "path": "local"}]}}))
     st = cfg["storage"]
     assert st["locations"][1]["path"] == "a/b" and st["locations"][1]["port"] == 445
     assert st["home_location_template"] == "homes/{username}"
-    assert st["shares"][0]["path"] == "docs" and st["shares"][1]["location"] == ""
+    assert st["shares"][0]["path"] == "docs" and st["shares"][1]["location_uid"] == ""
     masked = str(mask_secrets(cfg))
     assert "SECRETO" not in masked and "CLAVE" not in masked
 

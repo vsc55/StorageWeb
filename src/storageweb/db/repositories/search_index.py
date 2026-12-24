@@ -58,7 +58,7 @@ def never_listed(conn: Connection, place: str) -> int | None:
 # --- lo que hay en cada carpeta --------------------------------------------------------------------------------------
 
 
-FILE_COLS = ("id, place, rel, parent, name, is_dir, size, mtime, text_state, etag, file_id, head, hash, hash_kind, gone_at, "
+FILE_COLS = ("id, place, rel, parent, name, is_dir, size, mtime, text_state, etag, storage_id, head, hash, hash_kind, gone_at, "
              "verified_at")
 
 
@@ -69,22 +69,22 @@ def children(conn: Connection, place: str, parent: str) -> dict:
 
 
 def upsert_file(conn: Connection, place: str, rel: str, parent: str, name: str, fold: str, ext: str, is_dir: bool,
-                size: int, mtime: float | None, text_state: str, etag: str = "", file_id: str = "", hash: str = "",
+                size: int, mtime: float | None, text_state: str, etag: str = "", storage_id: str = "", hash: str = "",
                 hash_kind: str = "") -> None:
     """Nuevo o cambiado: con lo que dio el almacenamiento; su huella, la del servicio o ninguna (por calcular)."""
     conn.execute("INSERT INTO search_files (place, rel, parent, name, fold, ext, is_dir, size, mtime, text_state, etag, "
-                 "file_id, hash, hash_kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+                 "storage_id, hash, hash_kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
                  "ON CONFLICT (place, rel) DO UPDATE SET updated_at = excluded.created_at, name = excluded.name, fold = excluded.fold, ext = excluded.ext, "
                  "is_dir = excluded.is_dir, size = excluded.size, mtime = excluded.mtime, text_state = excluded.text_state, "
-                 "etag = excluded.etag, file_id = excluded.file_id, head = '', hash = excluded.hash, "
+                 "etag = excluded.etag, storage_id = excluded.storage_id, head = '', hash = excluded.hash, "
                  "hash_kind = excluded.hash_kind, gone_at = NULL",
                  (place, rel, parent, name, fold, ext, int(is_dir), int(size or 0), mtime, text_state, etag or "",
-                  file_id or "", hash or "", hash_kind or ""))
+                  storage_id or "", hash or "", hash_kind or ""))
 
 
-def set_facts(conn: Connection, file_id: int, etag: str, ident: str, mtime: float | None) -> None:
+def set_facts(conn: Connection, file_id: int, etag: str, storage_id: str, mtime: float | None) -> None:
     """Lo que no cambia el contenido (la marca, el id, la fecha de un archivo con la misma marca): sin releerlo."""
-    conn.execute("UPDATE search_files SET etag = ?, file_id = ?, mtime = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now') WHERE id = ?", (etag, ident, mtime, file_id))
+    conn.execute("UPDATE search_files SET etag = ?, storage_id = ?, mtime = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now') WHERE id = ?", (etag, storage_id, mtime, file_id))
 
 
 def set_service_hash(conn: Connection, file_id: int, value: str, kind: str) -> None:
@@ -109,11 +109,11 @@ def mark_gone(conn: Connection, place: str, rel: str, at: str) -> None:
 _SAME_FILE = "(is_dir = 1 OR (size = ? AND mtime IS ?))"
 
 
-def gone_by_id(conn: Connection, place: str, ident: str, is_dir: bool, size: int = 0, mtime: float | None = None):
+def gone_by_id(conn: Connection, place: str, storage_id: str, is_dir: bool, size: int = 0, mtime: float | None = None):
     """Lo que se fue de ``place`` con ese id (el más reciente); un archivo, además, con ese tamaño y fecha."""
-    return conn.execute(f"SELECT {FILE_COLS} FROM search_files WHERE place = ? AND file_id = ? AND is_dir = ? "
+    return conn.execute(f"SELECT {FILE_COLS} FROM search_files WHERE place = ? AND storage_id = ? AND is_dir = ? "
                         f"AND {_SAME_FILE} AND gone_at IS NOT NULL ORDER BY gone_at DESC LIMIT 1",
-                        (place, ident, int(is_dir), size, mtime)).fetchone()
+                        (place, storage_id, int(is_dir), size, mtime)).fetchone()
 
 
 def gone_like(conn: Connection, place: str, size: int, mtime: float | None, etag: str, name: str, parent: str):
@@ -128,14 +128,14 @@ def new_twin(conn: Connection, place: str, row) -> object:
     """Lo contrario: para ``row``, que se acaba de ir, un archivo de ``place`` que apareció en otro sitio y aún no
     tiene nada leído (lo listó antes la tarea): el mismo id (un archivo, con su tamaño y fecha) o, sin id, lo mismo que
     :func:`gone_like`."""
-    if row["file_id"]:
-        return conn.execute(f"SELECT {FILE_COLS} FROM search_files WHERE place = ? AND file_id = ? AND is_dir = ? "
+    if row["storage_id"]:
+        return conn.execute(f"SELECT {FILE_COLS} FROM search_files WHERE place = ? AND storage_id = ? AND is_dir = ? "
                             f"AND {_SAME_FILE} AND gone_at IS NULL AND rel != ? LIMIT 1",
-                            (place, row["file_id"], row["is_dir"], row["size"], row["mtime"], row["rel"])).fetchone()
+                            (place, row["storage_id"], row["is_dir"], row["size"], row["mtime"], row["rel"])).fetchone()
     if row["is_dir"]:
         return None
     return conn.execute(f"SELECT {FILE_COLS} FROM search_files WHERE place = ? AND is_dir = 0 AND gone_at IS NULL "
-                        "AND rel != ? AND file_id = '' AND size = ? AND mtime IS ? AND (etag = '' OR ? = '' OR etag = ?) "
+                        "AND rel != ? AND storage_id = '' AND size = ? AND mtime IS ? AND (etag = '' OR ? = '' OR etag = ?) "
                         "AND (name = ? OR parent = ?) AND head = '' AND hash_kind != 'sha256' "
                         "AND text_state IN ('', 'skip', 'none') LIMIT 1",
                         (place, row["rel"], row["size"], row["mtime"], row["etag"], row["etag"], row["name"],

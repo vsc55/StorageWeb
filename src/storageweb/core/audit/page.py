@@ -111,7 +111,7 @@ def summary(conn: Connection, cfg: dict, period: str) -> dict:
                for b, s in zip(labels, starts)]
     totals = {k: sum(c["parts"][k] for c in columns) for k in ("info", "warning", "error")}
     rows = audit.recent(conn, IMPORTANT_ROWS, min_level="warning", since=since)
-    found = people.of_rows(conn, rows, uid="user_uid")
+    found = people.of_rows(conn, rows, uid_column="user_uid")
     important = [{**sentence(r, found.get(r["username"], uid=r["user_uid"])), "ip": r["ip"] or "",
                   "at_text": _short_text(r["at"], zone, now)} for r in rows]
     # Quién hace más, con el nombre con el que se enseña cada cuenta (las que ya no existen, con el guardado)

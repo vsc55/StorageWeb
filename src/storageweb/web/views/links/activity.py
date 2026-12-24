@@ -22,10 +22,10 @@ def _own_link(uid: str):
     link = links.get(get_db(), uid)
     if link is None:
         link = links.history_link(get_db(), uid)
-        if link is None or ((link["user_id"] is None or link["user_id"] != g.user["id"]) and not is_admin(g.user)):
+        if link is None or ((link["owner_id"] is None or link["owner_id"] != g.user["id"]) and not is_admin(g.user)):
             abort(404)
         return link
-    if link["user_id"] != g.user["id"] and not is_admin(g.user):
+    if link["owner_id"] != g.user["id"] and not is_admin(g.user):
         abort(404)
     return link
 
@@ -59,5 +59,5 @@ def activity_csv(uid: str):
     rows = [[e["at"], e["event"], e["path"] or "", e["ip"] or "", e["user_agent"] or "", e["detail"] or "",
              e["link_uid"], e["owner"] or "", links.shown_target(cfg, e["target"])] for e in links.events(get_db(), uid)]
     audit_event("link_activity_exported", storage.target_of(settings(), link["root"], link['rel']), f"owner={link['owner']}")
-    return csv_response(["at", "event", "path", "ip", "user_agent", "detail", "link", "owner", "target"], rows,
+    return csv_response(["at", "event", "path", "ip", "user_agent", "detail", "link_uid", "owner", "target"], rows,
                         f"link-{uid[:8]}.csv")

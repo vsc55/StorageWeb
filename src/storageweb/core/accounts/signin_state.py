@@ -12,13 +12,13 @@ from ...clock import now_iso
 from .. import state
 
 
-def remember_seen(conn: Connection, cfg: dict, key: str, username: str, identity) -> None:
+def remember_seen(conn: Connection, cfg: dict, method: str, username: str, identity) -> None:
     """Lo que mandó el proveedor en esta entrada (su pestaña *Diagnóstico*), solo si su proveedor lo guarda
     (``diagnostics``: apagado de serie, nada de nadie)."""
-    method = providers.get(key)
-    if identity.seen is not None and method is not None and method.section(cfg).get("diagnostics"):
-        state.put(conn, f"state:signin_attributes:{key}", {"at": now_iso(), "username": username,
-                                                           "values": identity.seen})
+    m = providers.get(method)
+    if identity.seen is not None and m is not None and m.section(cfg).get("diagnostics"):
+        state.put(conn, f"state:signin_attributes:{method}", {"at": now_iso(), "username": username,
+                                                              "values": identity.seen})
 
 
 def signin_key(method: str) -> str:

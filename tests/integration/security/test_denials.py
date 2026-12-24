@@ -29,13 +29,13 @@ def app(make_app, tmp_path):
 def _team(app, username="ana") -> int:
     """El grupo IT con ``username`` dentro, que entra en «equipo» (las carpetas guardan el uid del grupo)."""
     with app.app_context():
-        gid = gc.create_group(get_db(), label="IT")
-        group = gc.get_by_id(get_db(), gid)
+        group_id = gc.create_group(get_db(), label="IT")
+        group = gc.get_by_id(get_db(), group_id)
         gc.add_member(get_db(), group, users.get_by_username(get_db(), username))
     current = stored_settings(app)
     next(s for s in current["storage"]["shares"] if s["address"] == "equipo")["groups"] = [group["uid"]]
     store_settings(app, current)
-    return gid
+    return group_id
 
 
 def _disable(app, username):
@@ -182,13 +182,13 @@ def test_a_download_stops_when_the_account_is_disabled(app, home, check_always):
 
 def test_a_webdav_download_stops_when_the_group_is_disabled(app, check_always):
     add_user(app, "ana")
-    gid = _team(app)
+    group_id = _team(app)
     client = app.test_client()
     resp = _dav(client, api_token(app), "GET", "/dav/equipo/grande.bin", buffered=False)
     assert resp.status_code == 200
     body, first = _start(resp)
     with app.app_context():
-        gc.set_enabled(get_db(), gc.get_by_id(get_db(), gid), False)
+        gc.set_enabled(get_db(), gc.get_by_id(get_db(), group_id), False)
     assert first + _rest(body) < BIG
     assert last_audit(app, "download_cut")["detail"].startswith("no_access")
 

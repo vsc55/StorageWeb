@@ -44,11 +44,11 @@ def unused_for(conn: Connection, days: int) -> int:
                         (iso_ago(days=days), now_iso())).fetchone()[0]
 
 
-def touch(conn: Connection, token_id: int, ip: str | None, agent: str | None = None) -> None:
-    """Apunta el último uso: cuándo, desde dónde y con qué programa (``agent``; sin él, se queda el que había)."""
+def touch(conn: Connection, token_id: int, ip: str | None, user_agent: str | None = None) -> None:
+    """Apunta el último uso: cuándo, desde dónde y con qué programa (``user_agent``; sin él, se queda el que había)."""
     stamp, values = updated_sql()
-    conn.execute(f"UPDATE api_tokens SET last_used_at = ?, last_ip = ?, last_agent = COALESCE(?, last_agent), {stamp} "
-                 "WHERE id = ?", (now_iso(), ip, agent, *values, token_id))
+    conn.execute(f"UPDATE api_tokens SET last_used_at = ?, last_ip = ?, last_user_agent = COALESCE(?, last_user_agent), {stamp} "
+                 "WHERE id = ?", (now_iso(), ip, user_agent, *values, token_id))
     conn.commit()
 
 

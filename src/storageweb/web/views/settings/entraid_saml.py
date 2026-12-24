@@ -58,15 +58,15 @@ def _check_context(key: str) -> dict:
             "repairable": entra_check.repairs(check["results"])}
 
 
-def _run_check(pid: str) -> dict:
-    result = {"at": now_iso(), "results": entra_check.check_saml(_entra_item(pid))}
-    session[_check_key(saml.PREFIX + pid)] = result
+def _run_check(provider_uid: str) -> dict:
+    result = {"at": now_iso(), "results": entra_check.check_saml(_entra_item(provider_uid))}
+    session[_check_key(saml.PREFIX + provider_uid)] = result
     return result
 
 
-def _swap(pid: str) -> str:
+def _swap(provider_uid: str) -> str:
     """Las partes de su pestaña que se renuevan sin recargar: su estado y el detalle de la prueba."""
-    key = saml.PREFIX + pid
+    key = saml.PREFIX + provider_uid
     return f"#saml-state-{key}, #saml-check-dialog-{key}"
 
 FLOW_OWNER = "saml_entra"
@@ -78,65 +78,65 @@ FLOW_WHO = _l("Sign in with an account that can register applications (Applicati
 METADATA_TRIES, METADATA_WAIT = 4, 3    # los metadatos de una aplicación (o un certificado) recién creada tardan
 
 
-def _entra_item(pid: str) -> dict:
-    """El proveedor SAML ``pid`` con la plantilla de Entra ID; 404 si no lo es."""
-    item = next((i for i in _items(settings()) if i["uid"] == pid), None)
+def _entra_item(provider_uid: str) -> dict:
+    """El proveedor SAML ``provider_uid`` con la plantilla de Entra ID; 404 si no lo es."""
+    item = next((i for i in _items(settings()) if i["uid"] == provider_uid), None)
     if item is None or item.get("preset") != "entraid":
         abort(404)
     return item
 
 
-def _addresses(pid: str) -> tuple[str, str, bool]:
+def _addresses(provider_uid: str) -> tuple[str, str, bool]:
     """Su Entity ID, su dirección de vuelta y si Entra ID las aceptará (HTTPS, o localhost)."""
-    entity = external_url("auth.sso_metadata", method=saml.PREFIX + pid)
-    acs = external_url("auth.sso_callback", method=saml.PREFIX + pid)
+    entity = external_url("auth.sso_metadata", method=saml.PREFIX + provider_uid)
+    acs = external_url("auth.sso_callback", method=saml.PREFIX + provider_uid)
     parts = urlsplit(acs)
     return entity, acs, parts.scheme == "https" or parts.hostname in LOOPBACK
 
 
-def _back(pid: str) -> str:
-    return url_for("settings.section", name="auth") + f"#p-{saml.PREFIX}{pid}"
+def _back(provider_uid: str) -> str:
+    return url_for("settings.section", section="auth") + f"#p-{saml.PREFIX}{provider_uid}"
 
 
-def _start(kind: str, options: dict, pid: str):
-    back = _back(pid)
+def _start(kind: str, options: dict, provider_uid: str):
+    back = _back(provider_uid)
     if _locked():
         return device_flow.refused(runtime().lock_message(PATH), back)
-    return device_flow.begin(FLOW_OWNER, kind, {**options, "provider": pid}, back, where="saml-",
+    return device_flow.begin(FLOW_OWNER, kind, {**options, "provider_uid": provider_uid}, back, where="saml-",
                              target=options.get("client_id"), title=FLOW_TITLES[kind], who=FLOW_WHO,
                              poll="settings.saml_entra_poll", cancel="settings.saml_entra_cancel")
 
 
-@bp.route("/auth/saml/<pid>/entra", methods=["GET", "POST"])
+@bp.route("/auth/saml/<provider_uid>/entra", methods=["GET", "POST"])
 @admin_required
-def saml_entra_register(pid: str):
+def saml_entra_register(provider_uid: str):
     """El asistente: cómo será la aplicación (su nombre, App Roles, grupos, asignación) y, al enviarlo, el inicio de
     sesión con Microsoft (el modal de ``device_flow``)."""
-    item = _entra_item(pid)
-    entity, acs, https_ok = _addresses(pid)
+    item = _entra_item(provider_uid)
+    entity, acs, https_ok = _addresses(provider_uid)
     if request.method == "POST":
         if not https_ok:
             return device_flow.refused(_("Entra ID only accepts HTTPS return addresses: set the public name in "
-                                         "Network and HTTPS."), url_for("settings.saml_entra_register", pid=pid))
+                                         "Network and HTTPS."), url_for("settings.saml_entra_register", provider_uid=provider_uid))
         return _start("register", {
             "name": request.form.get("app_name", "").strip()[:120] or item["label"], "entity_id": entity,
             "acs_url": acs, "app_roles": checked("app_roles"), "group_claims": checked("group_claims"),
             "require_assignment": checked("require_assignment"),
-            "cert_months": entra_register.cert_months(request.form.get("cert_months") or item["cert_months"])}, pid)
+            "cert_months": entra_register.cert_months(request.form.get("cert_months") or item["cert_months"])}, provider_uid)
     return render_template("admin/settings/auth/entraid_register.html", label=item["label"], entity_id=entity, acs=acs,
                            https_ok=https_ok, registered_app_name=f"{settings()['app_name']} · {item['label']}"[:120],
                            cert_months=item["cert_months"], cert_months_max=entra_register.SAML_CERT_MONTHS,
-                           method_key=saml.PREFIX + pid)
+                           method_key=saml.PREFIX + provider_uid)
 
 
-@bp.post("/auth/saml/<pid>/entra/renew")
+@bp.post("/auth/saml/<provider_uid>/entra/renew")
 @admin_required
-def saml_entra_renew(pid: str):
+def saml_entra_renew(provider_uid: str):
     """*Renovar el certificado en Entra ID*: uno nuevo, el activo, y los metadatos releídos enseguida."""
-    item = _entra_item(pid)
+    item = _entra_item(provider_uid)
     if not item.get("entra_app_id"):
-        return device_flow.refused(_("StorageWeb did not register its application in Entra ID."), _back(pid))
-    return _start("renew", {"client_id": item["entra_app_id"], "months": item["cert_months"]}, pid)
+        return device_flow.refused(_("StorageWeb did not register its application in Entra ID."), _back(provider_uid))
+    return _start("renew", {"client_id": item["entra_app_id"], "months": item["cert_months"]}, provider_uid)
 
 
 @bp.post("/auth/saml/entra/cancel")
@@ -146,8 +146,8 @@ def saml_entra_cancel():
     device_flow.drop(key)
     if flow:
         audit_event("entra_flow_cancelled", (flow.get("options") or {}).get("client_id"), f"saml-{flow.get('kind')}")
-    pid = ((flow or {}).get("options") or {}).get("provider")
-    return device_flow.cancelled(_back(pid) if pid else url_for("settings.section", name="auth"))
+    provider_uid = ((flow or {}).get("options") or {}).get("provider_uid")
+    return device_flow.cancelled(_back(provider_uid) if provider_uid else url_for("settings.section", section="auth"))
 
 
 def _fetch_metadata(url: str) -> tuple[str, str]:
@@ -167,12 +167,12 @@ def _fetch_metadata(url: str) -> tuple[str, str]:
     return "", error
 
 
-def _save_item(pid: str, fields: dict):
-    """Guarda ``fields`` en el proveedor ``pid`` (la lista entera, como cambio hecho por código). El error o ``None``."""
+def _save_item(provider_uid: str, fields: dict):
+    """Guarda ``fields`` en el proveedor ``provider_uid`` (la lista entera, como cambio hecho por código). El error o ``None``."""
     def partial() -> dict:
         items = _items(settings())
         for item in items:
-            if item["uid"] == pid:
+            if item["uid"] == provider_uid:
                 item.update(fields)
         return {"auth": {"saml": {"providers": items}}}
     _draft, error = save_partial(partial, strict=True)
@@ -185,18 +185,18 @@ def saml_entra_poll():
     """Si ya se inició sesión con Microsoft: registra la aplicación (o renueva su certificado), guarda lo que hace
     falta y lee sus metadatos. Como ``entra_register_poll``: JSON para el modal, o una redirección sin JavaScript."""
     as_json = wants_json()
-    auth_page = url_for("settings.section", name="auth")
+    auth_page = url_for("settings.section", section="auth")
     key, flow = device_flow.current(FLOW_OWNER)
     if not flow:
         return device_flow.answer(as_json, "expired", device_flow.missing_message(), auth_page)
     options = dict(flow["options"])
-    pid, kind = options.pop("provider", ""), flow["kind"]
-    item = next((i for i in _items(settings()) if i["uid"] == pid), None)
+    provider_uid, kind = options.pop("provider_uid", ""), flow["kind"]
+    item = next((i for i in _items(settings()) if i["uid"] == provider_uid), None)
     if item is None:
         device_flow.drop(key)
         return device_flow.answer(as_json, "error", _("That provider no longer exists."), auth_page)
-    back = _back(pid)
-    swap = _swap(pid) if kind in ("renew", "repair") else None
+    back = _back(provider_uid)
+    swap = _swap(provider_uid) if kind in ("renew", "repair") else None
 
     def answer(status: str, message: str = "", steps: list[dict] | None = None, interval: int | None = None):
         return device_flow.answer(as_json, status, message, back, interval, steps, None, swap)
@@ -246,13 +246,13 @@ def saml_entra_poll():
     else:
         steps.append({"key": "metadata", "ok": False, "message": _(
             "Its metadata could not be read yet (%(error)s): use «Read the metadata again» in a minute.", error=why)})
-    save_error = _save_item(pid, fields)
+    save_error = _save_item(provider_uid, fields)
     if save_error:
         return answer("error", _("Entra ID did it (%(client)s) but the settings could not be saved: %(error)s",
                                  client=result.get("client_id") or options.get("client_id"), error=save_error),
                       steps)
     steps.append(device_flow.saved_step())
-    session.pop(_check_key(saml.PREFIX + pid), None)        # la prueba de antes ya no vale
+    session.pop(_check_key(saml.PREFIX + provider_uid), None)        # la prueba de antes ya no vale
     if kind == "repair":
         audit_event("entra_app_repaired", options["client_id"], "; ".join(result["fixed"])[:200] or "-")
         message = (_("Repaired: %(list)s.", list="; ".join(result["fixed"])) if result["fixed"]
@@ -271,38 +271,38 @@ def saml_entra_poll():
     return answer("complete", message, steps)
 
 
-@bp.post("/auth/saml/<pid>/entra/test")
+@bp.post("/auth/saml/<provider_uid>/entra/test")
 @admin_required
-def saml_entra_test(pid: str):
+def saml_entra_test(provider_uid: str):
     """*Probar conexión*: sin iniciar sesión (``entra_check.check_saml``). Sin recargar la página (``data-quiet``)."""
-    result = _run_check(pid)
+    result = _run_check(provider_uid)
     ok = entra_check.summary(result["results"])
-    audit_event("entra_tested", _entra_item(pid).get("entra_app_id") or None,
-                f"{'ok' if ok else 'problems'}; {saml.PREFIX}{pid}")       # el nivel sale de lo primero
-    return action_done("auth", f"p-{saml.PREFIX}{pid}",
+    audit_event("entra_tested", _entra_item(provider_uid).get("entra_app_id") or None,
+                f"{'ok' if ok else 'problems'}; {saml.PREFIX}{provider_uid}")       # el nivel sale de lo primero
+    return action_done("auth", f"p-{saml.PREFIX}{provider_uid}",
                        _("Connection with Entra ID checked: everything is correct.") if ok else
                        _("Connection with Entra ID checked: there are problems, see the details."), bool(ok))
 
 
-@bp.post("/auth/saml/<pid>/entra/test/hide")
+@bp.post("/auth/saml/<provider_uid>/entra/test/hide")
 @admin_required
-def saml_entra_test_hide(pid: str):
+def saml_entra_test_hide(provider_uid: str):
     """La X del resultado de la prueba: lo oculta."""
-    _entra_item(pid)
-    key = _check_key(saml.PREFIX + pid)
+    _entra_item(provider_uid)
+    key = _check_key(saml.PREFIX + provider_uid)
     if session.get(key):
         session[key] = {**session[key], "hidden": True}
-    return action_done("auth", f"p-{saml.PREFIX}{pid}")
+    return action_done("auth", f"p-{saml.PREFIX}{provider_uid}")
 
 
-@bp.post("/auth/saml/<pid>/entra/repair")
+@bp.post("/auth/saml/<provider_uid>/entra/repair")
 @admin_required
-def saml_entra_repair(pid: str):
+def saml_entra_repair(provider_uid: str):
     """*Reparar la aplicación*: tras iniciar sesión con Microsoft, pone lo que le falte (``repair_saml_app``) y relee
     sus metadatos."""
-    item = _entra_item(pid)
+    item = _entra_item(provider_uid)
     if not item.get("entra_app_id"):
-        return device_flow.refused(_("Write its Tenant ID and its Application ID."), _back(pid))
-    entity, acs, _https = _addresses(pid)
-    return _start("repair", {"client_id": item["entra_app_id"], "entity_id": entity, "acs_url": acs}, pid)
+        return device_flow.refused(_("Write its Tenant ID and its Application ID."), _back(provider_uid))
+    entity, acs, _https = _addresses(provider_uid)
+    return _start("repair", {"client_id": item["entra_app_id"], "entity_id": entity, "acs_url": acs}, provider_uid)
 

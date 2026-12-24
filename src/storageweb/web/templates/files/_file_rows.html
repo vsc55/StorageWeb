@@ -11,7 +11,7 @@
 {% set slow_note = (' ' ~ _('It may take a while: this storage copies each file to move it.')) if slow_trash else '' %}
 {% set author_labels = {'upload': _('Uploaded by'), 'edit': _('Edited by'), 'mkdir': _('Created by'), 'copy': _('Copy made by')} %}
 {%- set known = (facts or {}).values()|list %}
-{{- people_for(known|map(attribute='added')|select|list + known|map(attribute='edited')|select|list, uid='user_uid') -}}{# sus nombres de ahora, de una vez #}
+{{- people_for(known|map(attribute='added')|select|list + known|map(attribute='edited')|select|list, uid_column='user_uid') -}}{# sus nombres de ahora, de una vez #}
 {% for e in rows %}
 {# En cuarentena (Integridad): ni se abre, ni se descarga, ni se arrastra, ni tiene acciones hasta que lo liberen #}
 {% set is_blocked = blocked and e.rel in blocked %}
@@ -21,7 +21,7 @@
 {% set href = url_for('files.browse', root=root.address, sub=e.rel) if e.is_dir else (view_href or download_href) %}
 {% set thumb_href = url_for('files.thumbnail', root=root.address, sub=e.rel, v=e.mtime|int) if not e.is_dir and can_download and thumbable(e.name) and not is_blocked else '' %}
 {% set f = (facts or {}).get(e.rel) or {} %}
-{% set author = f.by %}
+{% set author = f.author %}
 <tr class="file-row{% if focus and e.name == focus %} is-focus{% endif %}{% if is_blocked %} is-blocked{% endif %}"{% if is_blocked %} data-blocked="1"{% if can_analyse %} data-analyse="1"{% endif %}{% endif %} data-name="{{ e.name }}" data-dir="{{ '1' if e.is_dir else '0' }}" data-href="{{ href }}"
     data-download="{{ download_href }}" data-view="{{ view_href }}" data-fav="{{ '1' if (root.key, e.rel) in favorite_keys else '0' }}"
     data-rel="{{ e.rel }}" data-zip="{{ url_for('files.zip_folder', root=root.address, sub=e.rel) if can_download and not is_blocked else '' }}"

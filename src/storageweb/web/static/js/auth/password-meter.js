@@ -60,7 +60,7 @@
     function body(fields) {
       var data = new FormData();
       Object.keys(fields).forEach(function (key) { data.append(key, fields[key]); });
-      if (meter.dataset.user) data.append("user", meter.dataset.user);
+      if (meter.dataset.userUid) data.append("user_uid", meter.dataset.userUid);
       if (nameInput) data.append("username", nameInput.value);
       return data;
     }

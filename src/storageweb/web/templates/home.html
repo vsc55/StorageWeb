@@ -382,7 +382,7 @@
           <span class="muted">{{ ngettext("file that cannot be opened", "files that cannot be opened", rv.blocked) if rv.quarantine else ngettext("file to review", "files to review", rv.blocked) }}</span></p>
         {% if rv.mass %}<p class="home-warn small">{{ _("Possible encryption of files (ransomware) in «%(name)s»", name=rv.mass.label) }}</p>{% endif %}
         {% if rv['items'] %}{{ review_rows(rv['items'], compact=w.span == 1) }}{% endif %}
-        <a class="small" href="{{ url_for('settings.section', name='integrity') }}">{{ _("Review them in Integrity") }} →</a>
+        <a class="small" href="{{ url_for('settings.section', section='integrity') }}">{{ _("Review them in Integrity") }} →</a>
       </div>
       {% else %}
       <p class="muted home-empty">{{ _("Nothing in quarantine: every watched file is as it was.") }}</p>
@@ -393,7 +393,7 @@
       <ul class="home-list">
         {% for r in data.new_shares %}
         <li><span class="home-new-share"><a href="{{ url_for('files.browse', root=r.address, sub='') }}">{{ entry_icon(True, 'sm') }}{{ r.label }}</a>
-            <span class="muted small">{% if r.by %}{{ _("changed by %(name)s", name=r.by.name) }} · {% endif %}{{ r.way }}{% if r.way %} · {% endif %}{{ _("%(time)s ago", time=r.since|ago) }}</span></span>
+            <span class="muted small">{% if r.changed_by %}{{ _("changed by %(name)s", name=r.changed_by.name) }} · {% endif %}{{ r.way }}{% if r.way %} · {% endif %}{{ _("%(time)s ago", time=r.since|ago) }}</span></span>
           <span class="pill{% if not r.read_only %} pill-web{% endif %}">{{ _("read only") if r.read_only else _("read and write") }}</span></li>
         {% endfor %}
       </ul>

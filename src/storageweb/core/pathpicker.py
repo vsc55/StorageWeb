@@ -61,11 +61,11 @@ def browse_root(cfg: dict, root: dict, rel: str, files: bool = True) -> dict:
     return _answer(rel, _parent_rel(rel), entries)
 
 
-def browse_location(cfg: dict, location: str, rel: str) -> dict:
-    """Las carpetas de ``rel`` dentro de la ubicación ``location``."""
-    if not backends.find_location(cfg, location):
-        return _answer("", None, [], _("The storage location %(name)s does not exist.", name=location))
-    root = storage.make_root(cfg, "pick", location, location, "", key="pick")   # solo para recorrerla: nada se guarda
+def browse_location(cfg: dict, location_uid: str, rel: str) -> dict:
+    """Las carpetas de ``rel`` dentro de la ubicación ``location_uid``."""
+    if not backends.find_location(cfg, location_uid):
+        return _answer("", None, [], _("The storage location %(name)s does not exist.", name=location_uid))
+    root = storage.make_root(cfg, "pick", location_uid, location_uid, "", key="pick")   # solo para recorrerla: nada se guarda
     return browse_root(cfg, root, rel, files=False)
 
 

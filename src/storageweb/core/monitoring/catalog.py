@@ -121,9 +121,9 @@ def rows(families: list[metrics.Family]) -> list[dict]:
     return [g for g in groups.values() if g["items"]]
 
 
-def counts(table: list[dict]) -> dict:
+def counts(families: list[dict]) -> dict:
     """Cuántas métricas y series hay en :func:`rows`."""
-    items = [it for g in table for it in g["items"]]
+    items = [it for g in families for it in g["items"]]
     return {"metrics": len(items), "series": sum(it["series"] for it in items)}
 
 

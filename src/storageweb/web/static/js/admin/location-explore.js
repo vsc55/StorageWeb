@@ -39,7 +39,7 @@
       e.preventDefault();
       if (submit.disabled || !current) return;
       dialog.close();
-      window.SW.jobs.start({ action: "orphan_delete", location: dialog.dataset.location, items: [current.rel],
+      window.SW.jobs.start({ action: "orphan_delete", location_uid: dialog.dataset.locationUid, items: [current.rel],
                              confirm: input.value.trim() });
     });
   });

@@ -19,7 +19,7 @@
                    confirm=_('Close every session except yours? Everybody will have to sign in again.'), icon='logout') }}
     {% endif %}
   </div>
-  {% set others = sessions|rejectattr('id', 'equalto', current_sid)|list %}
+  {% set others = sessions|rejectattr('id', 'equalto', current_session_id)|list %}
   <div class="session-tools">
     <form method="post" action="{{ url_for('settings.sessions_close_selected') }}" id="bulk-form" class="bulk-bar">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
@@ -51,18 +51,18 @@
     <tbody>
       {% for s in sessions %}
       <tr>
-        <td class="col-check">{% if s['id'] != current_sid %}<input type="checkbox" name="sids" value="{{ s['id'] }}" form="bulk-form"
+        <td class="col-check">{% if s['id'] != current_session_id %}<input type="checkbox" name="session_ids" value="{{ s['id'] }}" form="bulk-form"
             class="bulk-check" aria-label="{{ _('Select the session of %(name)s', name=s['username']) }}">{% endif %}</td>
         <td class="name"><a href="{{ url_for('admin.user_edit', user_uid=s['user_uid']) }}">{{ s|shown_name }}</a>
           {% if s['display_name'] and s['display_name'] != s['username'] %}<div class="muted small">{{ s['username'] }}</div>{% endif %}</td>
-        <td title="{{ s['user_agent'] or '' }}">{{ s['user_agent']|ua_summary }}{% if s['id'] == current_sid %} <span class="badge">{{ _("this one") }}</span>{% endif %}</td>
+        <td title="{{ s['user_agent'] or '' }}">{{ s['user_agent']|ua_summary }}{% if s['id'] == current_session_id %} <span class="badge">{{ _("this one") }}</span>{% endif %}</td>
         <td class="nowrap"><code>{{ s['ip'] or '—' }}</code></td>
         <td class="nowrap small">{{ s['created_at']|datetime }}</td>
         <td class="nowrap small">{{ s['last_seen_at']|datetime }}</td>
         {{ stamp_cells(s) }}
         <td class="cell-end"><span class="row-actions">
-          {%- if s['id'] != current_sid %}
-          {{- post_button(url_for('settings.session_close', sid=s['id']), '', btn='btn btn-small btn-icon btn-ghost', next=request.path, icon='logout',
+          {%- if s['id'] != current_session_id %}
+          {{- post_button(url_for('settings.session_close', session_id=s['id']), '', btn='btn btn-small btn-icon btn-ghost', next=request.path, icon='logout',
                          title=_("Close"), aria_label=_("Close")) }}
           {{- post_button(url_for('settings.user_sessions_close', user_uid=s['user_uid']), '', btn='btn btn-small btn-icon btn-ghost',
                          next=request.path, icon='users', title=_('Close all the sessions of %(name)s', name=s['username']),
@@ -88,7 +88,7 @@
 <section class="card" aria-labelledby="tokens-title">
   <h3 class="sr-only" id="tokens-title">{{ _("API tokens") }}</h3>
   <p class="muted small">{{ _("Users create them in their profile. Revoking one stops it at once.") }}
-    <a href="{{ url_for('settings.section', name='clients') }}">{{ _("Allow or forbid tokens in Security → API and WebDAV") }}</a></p>
+    <a href="{{ url_for('settings.section', section='clients') }}">{{ _("Allow or forbid tokens in Security → API and WebDAV") }}</a></p>
   <div class="table-scroll">
   <table class="files small">
     <thead><tr><th>{{ _("User") }}</th><th>{{ _("Name") }}</th><th>{{ _("Scope") }}</th><th>{{ _("Last used") }}</th><th>{{ _("Expires") }}</th>{{ stamp_heads() }}

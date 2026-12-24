@@ -134,7 +134,7 @@
       if (r.error) inner.appendChild(D.traceNode(r.error));
       if (r.profile) inner.appendChild(el("p", "sw-dev-note", "Perfilada: ábrela con ?_profile=1 para ver el perfil en su pestaña."));
       inner.appendChild(kv({ "Vista": r.endpoint, "Plantillas": templatesText(r.templates) || "—", "Pintar": D.ms(r.render_ms) }));
-      section(inner, "Auditoría", r.audit.map(function (a) { return { "acción": a.action, nivel: a.level, persona: a.user || "", objeto: a.target || "", detalle: a.detail || "" }; }));
+      section(inner, "Auditoría", r.audit.map(function (a) { return { "acción": a.action, nivel: a.level, persona: a.username || "", objeto: a.target || "", detalle: a.detail || "" }; }));
       section(inner, "Notificaciones puestas en cola", r.notify.map(function (n) { return { aviso: n.event, canal: n.channel, para: n.audience + (n.user_id ? " #" + n.user_id : "") }; }));
       section(inner, "Log", r.logs.map(function (l) { return { nivel: l.level, origen: l.logger, mensaje: l.message, _warn: l.level !== "INFO" }; }));
       section(inner, "Consultas repetidas", r.repeated.map(function (q) { return { veces: q.times, consulta: q.sql, "de dónde": originsNode(q) }; }));

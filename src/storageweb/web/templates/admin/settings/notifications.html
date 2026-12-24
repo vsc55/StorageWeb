@@ -109,7 +109,7 @@
       data-confirm="{{ _('Unlink the application?') }}"
       data-confirm-points="{{ [_('The tenant, the client and the secret are deleted.'), _('If email is on with it, it is turned off: it could not send.'), _('The application stays in Entra ID: delete it there if you no longer need it.')]|join('\n') }}"
       data-quiet data-quiet-swap="#notify-email-state, #m365-check-slot, #m365-account, #m365-sender">
-  <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="which" value="app">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="unlink" value="app">
 </form>
 {# Dejar de usar la aplicación propia del modo Cuenta: vuelve al cliente público de Microsoft (y desconecta la cuenta) #}
 <form id="m365-unlink-form" method="post" action="{{ url_for('settings.notifications_m365_unlink') }}" hidden class="js-confirm"
@@ -131,11 +131,11 @@
     </header>
     <p class="small muted">{{ _("Add an email address to their account or ask them to link their Telegram in My profile → Notifications.") if 'telegram' in notify_personal_channels else _("Add an email address to their account.") }}</p>
     <ul class="notify-people-list">
-      {% for person in notify_people.none %}
-      <li><a href="{{ url_for('admin.user_edit', user_uid=person.uid) }}">
-        <span class="avatar avatar-user{% if person.role == 'admin' %} avatar-admin{% endif %}" aria-hidden="true">{{ person|initials }}</span>
-        <span class="notify-person"><strong>{{ person|shown_name }}</strong>
-          {% if person.display_name %}<small class="muted">{{ person.username }}</small>{% endif %}</span>
+      {% for account in notify_people.none %}
+      <li><a href="{{ url_for('admin.user_edit', user_uid=account.uid) }}">
+        <span class="avatar avatar-user{% if account.role == 'admin' %} avatar-admin{% endif %}" aria-hidden="true">{{ account|initials }}</span>
+        <span class="notify-person"><strong>{{ account|shown_name }}</strong>
+          {% if account.display_name %}<small class="muted">{{ account.username }}</small>{% endif %}</span>
         <span class="notify-person-missing">
           {% if 'email' in notify_personal_channels %}<span class="pill">{{ _("No email") }}</span>{% endif %}
           {% if 'telegram' in notify_personal_channels %}<span class="pill">{{ _("Telegram not linked") }}</span>{% endif %}

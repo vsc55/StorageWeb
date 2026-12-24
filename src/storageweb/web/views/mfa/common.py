@@ -42,8 +42,8 @@ def passkeys_available() -> bool:
 def _issue(purpose: str, user, **extra) -> str:
     """Un challenge para ``purpose`` y esta cuenta (``None``: entrar sin contraseña, aún sin cuenta)."""
     challenge = mfa.new_challenge()
-    session[_CHALLENGE] = {"c": challenge, "for": purpose, "user": user["id"] if user is not None else None,
-                           "exp": time.time() + mfa.CHALLENGE_SECONDS, **extra}
+    session[_CHALLENGE] = {"challenge": challenge, "purpose": purpose, "user_id": user["id"] if user is not None else None,
+                           "expires_ts": time.time() + mfa.CHALLENGE_SECONDS, **extra}
     return challenge
 
 
@@ -54,10 +54,10 @@ def _take(purpose: str, user, held: dict | None = None) -> str:
     cliente y la de antes aún lo lleva). ``held``: la nota ya sacada de la cookie (para leer lo que lleva además)."""
     held = held if held is not None else (session.pop(_CHALLENGE, None) or {})
     owner = user["id"] if user is not None else None
-    if held.get("for") != purpose or held.get("user") != owner or held.get("exp", 0) < time.time():
+    if held.get("purpose") != purpose or held.get("user_id") != owner or held.get("expires_ts", 0) < time.time():
         return ""
-    challenge = str(held.get("c") or "")
-    return challenge if mfa.spend_challenge(challenge, held.get("exp", 0)) else ""
+    challenge = str(held.get("challenge") or "")
+    return challenge if mfa.spend_challenge(challenge, held.get("expires_ts", 0)) else ""
 
 
 def _resident(user) -> bool:
@@ -148,7 +148,7 @@ def _keep_codes(codes: list[str], next_url: str | None = None) -> None:
     with _SHOWN_LOCK:
         for old in [k for k, (_uid, _data, until) in _SHOWN.items() if until < now]:
             del _SHOWN[old]
-        _SHOWN[ref] = (session.get("uid"), {"codes": codes, "next": next_url or ""}, now + CODES_SECONDS)
+        _SHOWN[ref] = (session.get("user_id"), {"codes": codes, "next": next_url or ""}, now + CODES_SECONDS)
     session[_CODES] = ref
 
 
@@ -159,7 +159,7 @@ def _take_codes() -> dict | None:
         return None
     with _SHOWN_LOCK:
         found = _SHOWN.pop(ref, None)
-    if found is None or found[0] != session.get("uid") or found[2] < time.monotonic():
+    if found is None or found[0] != session.get("user_id") or found[2] < time.monotonic():
         return None
     return found[1]
 

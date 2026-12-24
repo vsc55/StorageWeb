@@ -37,10 +37,10 @@ from ....clock import now_iso
 
 @dataclass(frozen=True)
 class Target:
-    """Un Entra ID de la lista de proveedores: ``pid``, su id en ``auth.oidc.providers``; ``key``, su clave
+    """Un Entra ID de la lista de proveedores: ``provider_uid``, su id en ``auth.oidc.providers``; ``key``, su clave
     (``oidc-<uid>``)."""
     key: str
-    pid: str
+    provider_uid: str
 
     @property
     def anchor(self) -> str:
@@ -61,7 +61,7 @@ class Target:
         return credentials.with_secret(cfg, found, "client_credential", "client_secret")
 
     def path(self, name: str) -> str:
-        return f"auth.oidc.providers.{self.pid}.{name}"
+        return f"auth.oidc.providers.{self.provider_uid}.{name}"
 
     def form(self, name: str) -> str:
         """El nombre de su campo en el formulario de la página (``oidc-contoso_tenant_id``)."""
@@ -78,7 +78,7 @@ class Target:
         secretos de los demás, como estaban)."""
         items = [dict(i) for i in settings()["auth"]["oidc"]["providers"]]
         for item in items:
-            if item["uid"] == self.pid:
+            if item["uid"] == self.provider_uid:
                 item.update(fields)
         return {"auth": {"oidc": {"providers": items}}}
 
@@ -98,25 +98,25 @@ class Target:
         return f"{name}:{self.key}"
 
     def back(self) -> str:
-        return url_for("settings.section", name="auth") + f"#{self.anchor}"
+        return url_for("settings.section", section="auth") + f"#{self.anchor}"
 
     def swap(self) -> str:
         """Las partes de su pestaña que se renuevan sin recargar al probar, reparar o renovar."""
         return f"#entra-state{self.suffix}, #entra-check-dialog{self.suffix}"
 
 
-def target_of(pid: str | None) -> Target | None:
-    """El Entra ID de ``pid`` (el id de un proveedor de la lista con la plantilla de Entra ID), o ``None``."""
-    pid = (pid or "").strip()
-    found = oidc_method.find(settings(), oidc_method.PREFIX + pid) if pid else None
+def target_of(provider_uid: str | None) -> Target | None:
+    """El Entra ID de ``provider_uid`` (el id de un proveedor de la lista con la plantilla de Entra ID), o ``None``."""
+    provider_uid = (provider_uid or "").strip()
+    found = oidc_method.find(settings(), oidc_method.PREFIX + provider_uid) if provider_uid else None
     if found is None or found.get("preset") != "entraid":
         return None
-    return Target(oidc_method.PREFIX + pid, pid)
+    return Target(oidc_method.PREFIX + provider_uid, provider_uid)
 
 
 def _target() -> Target:
     """El Entra ID del campo ``provider`` de la petición; 404 si no es uno."""
-    found = target_of(request.values.get("provider"))
+    found = target_of(request.values.get("provider_uid"))
     if found is None:
         abort(404)
     return found
@@ -180,7 +180,7 @@ def _add_role_mappings(result: dict, t: Target) -> None:
 def _access(t: Target) -> dict:
     """Quién entra y con qué rol (lo común: ``auth_forms.access_fields``). Los roles por grupo pueden llegar también
     como texto, «grupo = rol» por línea, en ``<clave>_role_mappings``."""
-    found = auth_forms.access_fields(t.key, f"auth.oidc.providers.{t.pid}")
+    found = auth_forms.access_fields(t.key, f"auth.oidc.providers.{t.provider_uid}")
     f = request.form
     if t.form("role_mappings") in f:
         mappings = {}
@@ -300,7 +300,7 @@ def card(t: Target, cfg: dict) -> dict:
 @auth_forms.page_context("oidc_entraid")
 def _card(cfg: dict) -> dict:
     """Lo de la pestaña de cada Entra ID de la lista de proveedores, en ``entra_items`` (por su clave)."""
-    return {"entra_items": {t.key: {**card(t, cfg), "pid": t.pid} for t in targets(cfg)}}
+    return {"entra_items": {t.key: {**card(t, cfg), "uid": t.provider_uid} for t in targets(cfg)}}
 
 
 # --------------------------------------------------------------------------- Entra ID: prueba
@@ -370,16 +370,16 @@ def _flow_months(t: Target) -> tuple[int, bool]:
 @bp.route("/entra/register", methods=["GET", "POST"])
 @admin_required
 def entra_register_page():
-    found = target_of(request.values.get("provider"))
+    found = target_of(request.values.get("provider_uid"))
     if found is None:       # sin un Entra ID: se da de alta uno (y su pestaña tiene «Registrar en Entra ID»)
-        return redirect(url_for("settings.section", name="auth") + "#p-oidc-new")
+        return redirect(url_for("settings.section", section="auth") + "#p-oidc-new")
     t = found
     redirect_uri_, https_ok = _register_target(t)
     if request.method == "POST":
         if not https_ok:
             return device_flow.refused(_("Entra ID only accepts HTTPS return addresses: set the public name in "
                                          "Network and HTTPS."), url_for("settings.entra_register_page",
-                                                                        provider=t.pid))
+                                                                        provider_uid=t.provider_uid))
         options = {"name": request.form.get("app_name", "").strip() or settings()["app_name"],
                    "redirect_uri": redirect_uri_, "logout_url": frontchannel_logout_url(t),
                    "app_roles": checked("app_roles"), "group_claims": checked("group_claims"),
@@ -388,7 +388,7 @@ def entra_register_page():
         return _start_flow("register", options, t)
     return render_template("admin/settings/auth/entraid_register.html", redirect_uri=redirect_uri_,
                            https_ok=https_ok, registered_app_name=settings()["app_name"], secret_months=_secret_months(t),
-                           provider=t.pid, method_key=t.key, label=t.section()["label"],
+                           provider_uid=t.provider_uid, method_key=t.key, label=t.section()["label"],
                            secret_months_locked=bool(t.lock("secret_months")),
                            is_locked=lambda path: bool(runtime().lock_of(path)))
 
@@ -400,14 +400,14 @@ FLOW_WRITES = {"register": ("tenant_id", "client_id", "client_secret", "secret_e
 
 def _start_flow(kind: str, options: dict, t: Target):
     """Pide un código de dispositivo (``register``, ``rotate``, ``grant_groups`` o ``repair``): el modal sale en la
-    página a la que se vuelve. El Entra ID al que va lo recuerda el flujo (``options["provider"]``)."""
+    página a la que se vuelve. El Entra ID al que va lo recuerda el flujo (``options["provider_uid"]``)."""
     back = t.back()
     # No se empieza si el resultado no se va a poder guardar (campos fijados en config.json o el entorno)
     writes = () if kind == "repair" and not options.get("new_secret") else FLOW_WRITES.get(kind, ())
     for name in writes:
         if why := t.lock(name):
             return device_flow.refused(why, back)
-    return device_flow.begin("entraid", kind, {**options, "provider": t.pid}, back, target=options.get("client_id"),
+    return device_flow.begin("entraid", kind, {**options, "provider_uid": t.provider_uid}, back, target=options.get("client_id"),
                              title=FLOW_TITLES[kind], who=FLOW_WHO, poll="settings.entra_register_poll",
                              cancel="settings.entra_register_cancel")
 
@@ -449,11 +449,11 @@ def entra_grant_groups():
 
 def _flow_target(flow: dict | None) -> Target | None:
     """El Entra ID de un inicio de sesión en marcha (el que lo empezó), o ``None`` si ya no existe."""
-    return target_of(((flow or {}).get("options") or {}).get("provider"))
+    return target_of(((flow or {}).get("options") or {}).get("provider_uid"))
 
 
 def _auth_page() -> str:
-    return url_for("settings.section", name="auth")
+    return url_for("settings.section", section="auth")
 
 
 @bp.route("/entra/register/cancel", methods=["POST"])
@@ -492,14 +492,14 @@ def entra_register_poll():
         # asistente, otra página)
         swap = None if flow["kind"] == "register" else t.swap()
         return device_flow.answer(as_json, status, message, target or back, interval, steps, checks, swap,
-                                  url_for("settings.entra_test", provider=t.pid))
+                                  url_for("settings.entra_test", provider_uid=t.provider_uid))
 
     got = device_flow.poll(key, flow)
     if (waiting := device_flow.unfinished(got, flow, as_json, answer)) is not None:
         return waiting
 
     options, kind = dict(flow["options"]), flow["kind"]
-    options.pop("provider", None)
+    options.pop("provider_uid", None)
     token = got["body"]["access_token"]
     if kind == "rotate":
         try:
@@ -592,5 +592,5 @@ def entra_register_poll():
     return answer("complete", message, done, steps=[*(result.get("steps") or []), device_flow.saved_step()])
 
 
-search.action("globe", _l("Add a Microsoft Entra ID"), "settings.section", {"name": "auth"}, "p-oidc-new",
+search.action("globe", _l("Add a Microsoft Entra ID"), "settings.section", {"section": "auth"}, "p-oidc-new",
               "entra registrar app microsoft azure tenant", order=70)

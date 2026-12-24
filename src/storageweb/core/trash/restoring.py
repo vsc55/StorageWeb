@@ -103,7 +103,7 @@ def restore_to(conn: Connection, cfg: dict, user, row, dst_root: dict, dst_dir: 
     source = _inner(row, sub)
     name = backends.name_of(source)
     src_backend, dst_backend = place["backend"], dst_root["backend"]
-    same = _base(place) == _base(dst_root) and (place.get("location") or "") == (dst_root.get("location") or "")
+    same = _base(place) == _base(dst_root) and (place.get("location_uid") or "") == (dst_root.get("location_uid") or "")
     try:
         dst_dir = backends.clean_rel(dst_dir)
         if storage.is_hidden(cfg, dst_dir) or not dst_backend.is_dir(dst_dir):

@@ -26,10 +26,10 @@ def can_skip(cfg: dict, user, root: dict) -> bool:
 
 
 def discard(conn: Connection, cfg: dict, root: dict, rel: str, user, via: str = "web", forever: bool = False,
-            batch: str | None = None) -> bool:
+            job_id: str | None = None) -> bool:
     """Borra ``rel`` de ``root``: a la papelera si la hay (``True``) o para siempre (``False``; también con
     ``forever``, que quien llama ya comprobó con :func:`can_skip`). Se ocupa de los favoritos, los enlaces y la cuota.
-    ``batch``: la tarea de «Eliminar» con varios a la que pertenece (se apunta para poder deshacerla entera).
+    ``job_id``: la tarea de «Eliminar» con varios a la que pertenece (se apunta para poder deshacerla entera).
     :class:`OSError` o :class:`backends.BackendError` si no se puede."""
     backend = root["backend"]
     rel = backends.clean_rel(rel)
@@ -40,8 +40,8 @@ def discard(conn: Connection, cfg: dict, root: dict, rel: str, user, via: str = 
     home_user = (root.get("owner") or user) if root["key"] == HOME else None
     owner_id = home_user["id"] if home_user else None
     common = {"root": root["key"], "owner_id": owner_id, "owner": home_user["username"] if home_user else None,
-              "location": root.get("location") or "", "base": _base(root), "rel": rel, "name": backends.name_of(rel),
-              "deleted_by": user["username"], "deleted_by_id": user["id"], "via": via, "batch": batch}
+              "location_uid": root.get("location_uid") or "", "base": _base(root), "rel": rel, "name": backends.name_of(rel),
+              "deleted_by": user["username"], "deleted_by_id": user["id"], "via": via, "job_id": job_id}
     if entry is None or forever or not enabled_for(cfg, root):
         # Sin papelera (o un enlace simbólico roto: no hay qué mover): se elimina ya. La fila «purged» es solo para
         # que «Recientes» no lo enseñe (sin medirlo: recorrer una carpeta grande para nada)
@@ -78,7 +78,7 @@ def discard(conn: Connection, cfg: dict, root: dict, rel: str, user, via: str = 
 
 
 def delete_item(conn: Connection, cfg: dict, user, root: dict, raw: str, ip: str | None = None,
-                forever: bool = False, batch: str | None = None) -> bool:
+                forever: bool = False, job_id: str | None = None) -> bool:
     """Un elemento de «Eliminar» con varios elegidos (las tareas en segundo plano de ``core/jobs/``): comprobar la
     ruta, :func:`discard` y la auditoría. Devuelve si fue a la papelera; :class:`TrashError` (con el nombre) si ese no
     se puede. Los permisos los comprueba quien llama."""
@@ -95,7 +95,7 @@ def delete_item(conn: Connection, cfg: dict, user, root: dict, raw: str, ip: str
     try:
         if not rel or storage.is_hidden(cfg, rel) or root["backend"].stat(rel) is None:
             raise TrashError(_("«%(name)s» no longer exists.", name=name))
-        to_trash = discard(conn, cfg, root, rel, user, forever=forever, batch=batch)
+        to_trash = discard(conn, cfg, root, rel, user, forever=forever, job_id=job_id)
     except (PathError, FileNotFoundError) as exc:
         # Otra persona (u otra pestaña) lo borró o lo movió entre mirarlo y moverlo a la papelera
         raise TrashError(_("«%(name)s» no longer exists.", name=name)) from exc

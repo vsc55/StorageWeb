@@ -161,7 +161,7 @@ La especificación completa está en [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1
 | [Cerrar las sesiones de una cuenta](#adminUsersSessionsClose) | `DELETE /api/v1/admin/users/{uid}/sessions` | administración | — |
 | [Los tokens de API de una cuenta](#adminUsersTokens) | `GET /api/v1/admin/users/{uid}/tokens` | administración | — |
 | [Las sesiones abiertas](#adminSessionsList) | `GET /api/v1/admin/sessions` | administración | — |
-| [Cerrar una sesión](#adminSessionsClose) | `DELETE /api/v1/admin/sessions/{sid}` | administración | — |
+| [Cerrar una sesión](#adminSessionsClose) | `DELETE /api/v1/admin/sessions/{session_id}` | administración | — |
 | [Los tokens de API](#adminTokensList) | `GET /api/v1/admin/tokens` | administración | — |
 | [Revocar un token](#adminTokensRevoke) | `DELETE /api/v1/admin/tokens/{token_id}` | administración | — |
 | [Las IP bloqueadas y las permitidas](#adminIpRulesList) | `GET /api/v1/admin/ip-rules` | administración | — |
@@ -179,12 +179,12 @@ La especificación completa está en [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1
 | Operación | Método y ruta | Token | Permiso |
 |---|---|---|---|
 | [Las tareas de mantenimiento](#adminMaintenanceTasks) | `GET /api/v1/admin/maintenance/tasks` | administración | — |
-| [Las últimas ejecuciones de una tarea](#adminMaintenanceHistory) | `GET /api/v1/admin/maintenance/tasks/{name}/history` | administración | — |
+| [Las últimas ejecuciones de una tarea](#adminMaintenanceHistory) | `GET /api/v1/admin/maintenance/tasks/{task}/history` | administración | — |
 | [Ejecutar tareas de mantenimiento ahora](#adminMaintenanceRun) | `POST /api/v1/admin/maintenance/runs` | administración | — |
 | [Compactar la base de datos](#adminMaintenanceVacuum) | `POST /api/v1/admin/maintenance/vacuum` | administración | — |
 | [Las copias de seguridad](#adminBackupsList) | `GET /api/v1/admin/backups` | administración | — |
 | [Hacer una copia de seguridad ahora](#adminBackupsCreate) | `POST /api/v1/admin/backups` | administración | — |
-| [Eliminar una copia de seguridad](#adminBackupsDelete) | `DELETE /api/v1/admin/backups/{name}` | administración | — |
+| [Eliminar una copia de seguridad](#adminBackupsDelete) | `DELETE /api/v1/admin/backups/{filename}` | administración | — |
 | [Los ajustes](#adminSettingsGet) | `GET /api/v1/admin/settings` | administración | — |
 | [Cambiar ajustes](#adminSettingsUpdate) | `PATCH /api/v1/admin/settings` | administración | — |
 
@@ -970,7 +970,7 @@ Token: **administración**
 | `status` | consulta | Solo las activas o las desactivadas |
 | `source` | consulta | Solo las de ese origen (`local`, `pam`, `entra`…) |
 | `role` | consulta | Solo las de ese rol |
-| `group` | consulta | Solo las de ese grupo (su `uid`) |
+| `group_uid` | consulta | Solo las de ese grupo (su `uid`) |
 | `limit` | consulta | Cuántas como mucho (de serie 100) |
 | `offset` | consulta | Desde cuál |
 
@@ -1566,7 +1566,7 @@ Token: **administración**
 `POST /api/v1/admin/shares`
 
 Una carpeta del disco del servidor (`path` absoluto, dentro de las carpetas permitidas) o de una ubicación
-(`location` + `path` relativo a ella). `access`: quién entra, `[{kind: all|user|group, ref, level:
+(`location_uid` + `path` relativo a ella). `access`: quién entra, `[{kind: all|user|group, ref, level:
 write|read}]` (`ref` de una persona o un grupo, su uid; vacío = nadie salvo los administradores). Su `uid`, el
 que se mande o uno nuevo; su `address`, la que se mande o la de su `label` («RR. HH.» → `rr-hh`). Se valida
 como en la web: `400` con `field`.
@@ -1580,7 +1580,7 @@ Cuerpo (`application/json`):
 | `uid` | string | Opcional: un UUID; sin él, uno nuevo |
 | `address` | string | Opcional: su dirección en las rutas; sin ella, la de su `label` |
 | `label` | string |  |
-| `location` | string | El uid de una ubicación (*Sistema → Almacenamiento*); vacío = el disco del servidor |
+| `location_uid` | string | El uid de una ubicación (*Sistema → Almacenamiento*); vacío = el disco del servidor |
 | `path` * | string |  |
 | `read_only` | boolean |  |
 | `trash` | boolean | Con papelera (de serie, sí) |
@@ -1589,7 +1589,7 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `201` | La carpeta — `uid`, `address`, `label`, `location`, `path`, `read_only`, `trash`, `quota_mb`, `access`, `origin`, `locked` |
+| `201` | La carpeta — `uid`, `address`, `label`, `location_uid`, `path`, `read_only`, `trash`, `quota_mb`, `access`, `origin`, `locked` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
@@ -1609,7 +1609,7 @@ Token: **administración**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | La carpeta — `uid`, `address`, `label`, `location`, `path`, `read_only`, `trash`, `quota_mb`, `access`, `origin`, `locked` |
+| `200` | La carpeta — `uid`, `address`, `label`, `location_uid`, `path`, `read_only`, `trash`, `quota_mb`, `access`, `origin`, `locked` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
@@ -1630,7 +1630,7 @@ Cuerpo (`application/json`): datos binarios.
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | La carpeta, cambiada — `uid`, `address`, `label`, `location`, `path`, `read_only`, `trash`, `quota_mb`, `access`, `origin`, `locked` |
+| `200` | La carpeta, cambiada — `uid`, `address`, `label`, `location_uid`, `path`, `read_only`, `trash`, `quota_mb`, `access`, `origin`, `locked` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
@@ -1811,7 +1811,7 @@ Token: **administración**
 
 ### Cerrar una sesión {#adminSessionsClose}
 
-`DELETE /api/v1/admin/sessions/{sid}`
+`DELETE /api/v1/admin/sessions/{session_id}`
 
 Su siguiente petición vuelve a la entrada. La que estás usando, no (`400`).
 
@@ -1819,7 +1819,7 @@ Token: **administración**
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `sid` * | ruta | El `id` de la sesión |
+| `session_id` * | ruta | El `id` de la sesión |
 
 | Respuesta | Descripción |
 |---|---|
@@ -2066,7 +2066,7 @@ Token: **administración**
 
 ### Las últimas ejecuciones de una tarea {#adminMaintenanceHistory}
 
-`GET /api/v1/admin/maintenance/tasks/{name}/history`
+`GET /api/v1/admin/maintenance/tasks/{task}/history`
 
 
 
@@ -2074,7 +2074,7 @@ Token: **administración**
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `name` * | ruta | El nombre de la tarea (`cleanup`, `backup`…) |
+| `task` * | ruta | El nombre de la tarea (`cleanup`, `backup`…) |
 | `limit` | consulta |  |
 
 | Respuesta | Descripción |
@@ -2153,7 +2153,7 @@ Token: **administración**
 
 ### Eliminar una copia de seguridad {#adminBackupsDelete}
 
-`DELETE /api/v1/admin/backups/{name}`
+`DELETE /api/v1/admin/backups/{filename}`
 
 
 
@@ -2161,7 +2161,7 @@ Token: **administración**
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `name` * | ruta | El nombre de la copia |
+| `filename` * | ruta | El nombre de la copia |
 
 | Respuesta | Descripción |
 |---|---|

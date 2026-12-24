@@ -158,7 +158,7 @@ def test_import_several_at_once(entra_app, graph):
     page = client.post("/admin/users/import", data={"_csrf": token, "source": ENTRA_KEY, "q": "ju", "search": "1"}).get_data(as_text=True)
     assert 'form="import-bulk"' in page and 'id="import-bulk"' in page and "Importar las seleccionadas" in page
     resp = client.post("/admin/users/import", data={"_csrf": token, "source": ENTRA_KEY,
-                                                    "ids": ["oid-juan", "oid-pedro", "oid-juan", "no-existe"]},
+                                                    "external_ids": ["oid-juan", "oid-pedro", "oid-juan", "no-existe"]},
                        follow_redirects=True).get_data(as_text=True)
     assert "2 personas importadas" in resp and "No se encontró a esa persona" in resp
     with app.app_context():

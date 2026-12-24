@@ -22,7 +22,7 @@ def _service(service: str, closures: dict) -> dict:
     entry = closures.get(service)
     return {"service": service, "label": str(ipban.SERVICE_LABELS[service]), "closed": entry is not None,
             "reason": (entry or {}).get("reason") or "", "until": (entry or {}).get("until"),
-            "closed_by": (entry or {}).get("by"), "closed_at": (entry or {}).get("at")}
+            "closed_by": (entry or {}).get("closed_by"), "closed_at": (entry or {}).get("closed_at")}
 
 
 def _known(service: str) -> str:

@@ -16,7 +16,7 @@
         <span class="muted small">{{ s.zone }}{% if s.scheduled %} · {{ _("the next one, %(when)s", when=s.next) }}{% endif %}</span></span>
     </div>
     <div class="inline">
-      <a class="btn" href="{{ url_for('settings.section', name='maintenance', stask='backup') }}#f-schedule-backup">{{ _("Change in Maintenance") }} →</a>
+      <a class="btn" href="{{ url_for('settings.section', section='maintenance', stask='backup') }}#f-schedule-backup">{{ _("Change in Maintenance") }} →</a>
       {{ form_button('bk-run-' ~ bk_task.name, url_for('settings.maintenance_run'), _("Run now"), btn='btn', icon='sync') }}
     </div>
     <p class="muted small">{{ _("It is the task «Automatic backup» of Maintenance: how often or at what time is chosen there. If the systemd timer storageweb-backup.timer makes them, leave it on Never. If twice that time goes by without a backup, the Overview warns.") }}</p>
@@ -40,13 +40,13 @@
 <section class="card stack" id="task-backup" aria-labelledby="bk-runs-title">
   <div class="sec-title-row">
     <h3 class="card-title" id="bk-runs-title">{{ _("The last runs of the task") }}</h3>
-    <a class="small" href="{{ url_for('settings.section', name='maintenance', history='backup') }}">{{ _("All the history in Maintenance") }} →</a>
+    <a class="small" href="{{ url_for('settings.section', section='maintenance', history='backup') }}">{{ _("All the history in Maintenance") }} →</a>
   </div>
   {% if bk_runs %}
   <ul class="bk-runs">
     {% for r in bk_runs %}
     <li class="is-{{ r.result.tone or 'ok' }}"><span>{{ (r.finished_at or r.started_at)|datetime }}</span>
-      <span class="muted">{% if r.by_hand %}{{ _("by hand") }} · {{ person_name(r.by, id=r.by_id) }}{% else %}{{ _("scheduled") }}{% endif %}</span>
+      <span class="muted">{% if r.by_hand %}{{ _("by hand") }} · {{ person_name(r.created_by, id=r.created_by_id) }}{% else %}{{ _("scheduled") }}{% endif %}</span>
       <span><span class="bk-tone" aria-hidden="true"></span>{{ r.result.headline }}{% for note in r.result.notes %} · <span class="muted">{{ note }}</span>{% endfor %}
         {%- for f in r.result.figures if f.kind in ('warn', 'bad') %} · <span class="is-warn">{{ f.label }}</span>{% endfor %}</span>
       <span class="muted num">{{ r.seconds|round(1) }} s</span></li>

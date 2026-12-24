@@ -95,9 +95,9 @@ def test_reuse_one_of_my_tokens_rotates_it(app, logged):
     assert _start(client, challenge).status_code == 200
     page = _start(client, challenge).get_data(as_text=True)
     form = {"_csrf": csrf_from(page), "redirect_uri": REDIRECT, "state": "estado-de-prueba-123", "challenge": challenge,
-            "device": "PORTATIL-01", "action": "allow", "token": "reuse", "reuse_id": str(theirs)}
+            "device": "PORTATIL-01", "action": "allow", "token_choice": "reuse", "token_id": str(theirs)}
     assert client.post("/connect/vscode", data=form).status_code == 400
-    back = _allow(client, challenge, token="reuse", reuse_id=str(mine))
+    back = _allow(client, challenge, token_choice="reuse", token_id=str(mine))
     data = app.test_client().post("/connect/token", json={"code": back["code"][0], "verifier": verifier}).get_json()
     assert data["name"] == "WebDev" and data["token"] != old
     http = app.test_client()
@@ -118,7 +118,7 @@ def test_a_token_revoked_meanwhile_is_not_reused(app, logged):
     with app.app_context():
         _old, mine = tokens.create(get_db(), users.get_by_username(get_db(), "ana"), name="WebDev", scope="write", days=90)
     verifier, challenge = _pkce()
-    back = _allow(client, challenge, token="reuse", reuse_id=str(mine))
+    back = _allow(client, challenge, token_choice="reuse", token_id=str(mine))
     with app.app_context():
         tokens.delete(get_db(), mine)
     assert app.test_client().post("/connect/token", json={"code": back["code"][0], "verifier": verifier}).status_code == 400

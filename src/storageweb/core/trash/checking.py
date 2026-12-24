@@ -25,7 +25,7 @@ def _known_roots(conn: Connection, cfg: dict) -> list[dict]:
     seen: dict[tuple[str, str], dict] = {}
 
     def add(root: dict) -> None:
-        seen.setdefault((root.get("location") or "", _base(root)), root)
+        seen.setdefault((root.get("location_uid") or "", _base(root)), root)
 
     for place in repo.places(conn):
         add(listing.place_root(conn, cfg, place))
@@ -43,7 +43,7 @@ def _known_roots(conn: Connection, cfg: dict) -> list[dict]:
 
 
 def _place_key(root: dict) -> str:
-    return f"{root.get('location') or ''}\x00{_base(root)}"
+    return f"{root.get('location_uid') or ''}\x00{_base(root)}"
 
 
 def check(conn: Connection, cfg: dict, seconds: float | None = None, start: tuple[str, str] | None = None,
@@ -73,12 +73,12 @@ def check(conn: Connection, cfg: dict, seconds: float | None = None, start: tupl
         if run is not None:
             run.current = str(root.get("where") or root.get("label") or root["address"])
         backend = root["backend"]
-        location, base = root.get("location") or "", _base(root)
+        location_uid, base = root.get("location_uid") or "", _base(root)
         try:
             if not backend.root_exists():
                 # Desmontada, sin conexión…: mejor no concluir nada (no cuenta si no hay nada apuntado: una
                 # carpeta personal que aún no se ha creado)
-                found["skipped"] += 1 if repo.has_rows(conn, location, base) else 0
+                found["skipped"] += 1 if repo.has_rows(conn, location_uid, base) else 0
                 _skip(run)
                 continue
             top = backend.listdir(TRASH_DIR) if backend.is_dir(TRASH_DIR) else []
@@ -88,7 +88,7 @@ def check(conn: Connection, cfg: dict, seconds: float | None = None, start: tupl
             _skip(run)
             continue
         names = {e.name for e in top if e.is_dir}
-        if not names and not repo.has_rows(conn, location, base):
+        if not names and not repo.has_rows(conn, location_uid, base):
             _skip(run)
             continue                        # nada apuntado ni nada en el disco
         found["places"] += 1
@@ -125,8 +125,8 @@ def _check_part(conn: Connection, root: dict, prefix: str, names: set[str], loca
     recién llegado no se adopta (:data:`ADOPT_AFTER`) y lo que se dio por desaparecido y vuelve a estar se recupera
     (nunca se borra)."""
     backend = root["backend"]
-    location, base = root.get("location") or "", _base(root)
-    known = {row["uid"]: row for row in repo.uid_range(conn, location, base, prefix)}
+    location_uid, base = root.get("location_uid") or "", _base(root)
+    known = {row["uid"]: row for row in repo.uid_range(conn, location_uid, base, prefix)}
     present: dict[str, object] = {}
     shard = backends.join_rel(TRASH_DIR, prefix)
     if (prefix in names or known) and _SHARD.match(prefix) and backend.is_dir(shard):
@@ -193,7 +193,7 @@ def _adopt(conn: Connection, root: dict, where: str) -> int:
     size, complete = quota.measure(backend, backends.join_rel(TRASH_DIR, where, child.name), seconds=MEASURE_SECONDS)
     try:
         repo.create(conn, uid=uid, root=root["key"], owner_id=owner["id"] if owner else None,
-                    owner=owner["username"] if owner else None, location=root.get("location") or "", base=_base(root),
+                    owner=owner["username"] if owner else None, location_uid=root.get("location_uid") or "", base=_base(root),
                     rel=child.name, name=child.name, is_dir=child.is_dir, size=size, deleted_by=None,
                     deleted_by_id=None, via="check", folder=where, ext=kind_of(child.name, child.is_dir),
                     fold=fold(child.name), size_complete=complete)
@@ -204,7 +204,7 @@ def _adopt(conn: Connection, root: dict, where: str) -> int:
     return 1
 
 
-@maintenance.task("trash_check", minutes=60, order=79, cancellable=True, icon="search", group="trash", details="trash",
+@maintenance.task("trash_check", minutes=60, order=79, cancellable=True, icon="search", topic="trash", details="trash",
                   audit_links={"missing": "trash_missing", "adopted": "trash_adopted"},
                   label=_l("Check the trash"),
                   hint=_l("Takes out of the trash what is no longer on the storage, and brings back the orphan items found in .sw-trash."))
@@ -275,7 +275,7 @@ def measure_pending(conn: Connection, cfg: dict, seconds: float | None = None, a
     return done, (last if len(rows) == repo.UNMEASURED_BATCH else 0)
 
 
-@maintenance.task("trash_measure", minutes=60, order=80, cancellable=True, icon="compass", group="trash", details="trash",
+@maintenance.task("trash_measure", minutes=60, order=80, cancellable=True, icon="compass", topic="trash", details="trash",
                   label=_l("Measure the trash"),
                   hint=_l("Finishes measuring the large folders that were deleted."))
 def _measure_task(conn: Connection, cfg: dict, run: maintenance.Run | None = None) -> None:

@@ -212,23 +212,23 @@ class Places:
 def entry(row, user_uid: str, places: Places) -> dict:
     """Una fila de la auditoría lista para enseñar: ``parts`` (la frase), ``icon``, ``tone`` (file, del, link,
     acct, warn, admin), ``kind``, ``where`` (la carpeta, con ``root``/``folder`` para abrirla), ``via``, ``ip``,
-    ``hint`` (``failed``: qué hacer si no fue ella), ``by`` (you | admin | system | others)."""
+    ``hint`` (``failed``: qué hacer si no fue ella), ``actor_kind`` (you | admin | system | others)."""
     action, detail = row["action"], str(row["detail"] or "")
     actor = row["username"]
     root, rel = _split_target(row["target"])
     name = posixpath.basename(rel) if rel else (places.label(root) if root else "")
     out = {"id": row["id"], "at": row["at"], "action": action, "kind": kind_of(action), "ip": row["ip"] or "",
            "root": root, "rel": rel, "folder": posixpath.dirname(rel) if rel else "", "via": via_of(row),
-           "where": "", "hint": "", "extra": "", "by": "you", "name": name, "to_trash": False, "forever": False,
+           "where": "", "hint": "", "extra": "", "actor_kind": "you", "name": name, "to_trash": False, "forever": False,
            "size": None, "gone": action in GONE}
     if root:
         parent = posixpath.dirname(rel)
         out["where"] = places.label(root) + (f" / {parent}" if parent else "")
     if action in MEMBER or (row["user_uid"] != user_uid and action in ABOUT):
-        out["by"] = "system" if actor in SYSTEM_ACTORS else "admin"
-        out["via"] = out["by"]
+        out["actor_kind"] = "system" if actor in SYSTEM_ACTORS else "admin"
+        out["via"] = out["actor_kind"]
         template, icon = ABOUT_SENTENCES[action]
-        if out["by"] == "system" and action in SYSTEM_SENTENCES:
+        if out["actor_kind"] == "system" and action in SYSTEM_SENTENCES:
             template = SYSTEM_SENTENCES[action]
         names = {}
         if action in MEMBER:
@@ -242,7 +242,7 @@ def entry(row, user_uid: str, places: Places) -> dict:
         out.update(parts=_parts(_(template), **names), icon=icon, tone="admin")
         return out
     if action in LINKS_OTHERS:
-        out["by"] = "others"
+        out["actor_kind"] = "others"
     template, icon, tone = SENTENCES.get(action, (action, "doc", "acct"))
     names = {}
     if "%(name)s" in template:
@@ -292,11 +292,11 @@ def note(entry_: dict) -> str:
         return str(_("Deleted for good: it cannot be restored"))
     if entry_["hint"] == "failed":
         return str(_("Someone tried to sign in with your name"))
-    if entry_["by"] == "admin":
+    if entry_["actor_kind"] == "admin":
         return str(_("An administrator did it on your account"))
-    if entry_["by"] == "system":
+    if entry_["actor_kind"] == "system":
         return str(_("StorageWeb did it on its own"))
-    if entry_["by"] == "others":
+    if entry_["actor_kind"] == "others":
         return str(_("With one of your share links"))
     return ""
 
@@ -476,12 +476,12 @@ def plain(entry_: dict) -> str:
     return f"{text} ({entry_['extra']})" if entry_.get("extra") else text
 
 
-EXPORT_HEADER = ["at", "action", "kind", "text", "where", "via", "by", "ip"]
+EXPORT_HEADER = ["at", "action", "kind", "text", "where", "via", "actor_kind", "ip"]
 EXPORT_LIMIT = 100_000             # como mucho, en un archivo
 
 
 def export(conn: Connection, cfg: dict, user, kind: str, period: str, query: str) -> list[list]:
     """Lo de ``user`` con esos filtros, como filas de :data:`EXPORT_HEADER` (la vista lo da en CSV o JSON:
     ``downloads.table_response``)."""
-    return [[e["at"], e["action"], e["kind"], plain(e), e["where"], str(VIA_LABELS.get(e["via"], e["via"])), e["by"],
+    return [[e["at"], e["action"], e["kind"], plain(e), e["where"], str(VIA_LABELS.get(e["via"], e["via"])), e["actor_kind"],
              e["ip"]] for e in entries(conn, cfg, user, kind, period, query, limit=EXPORT_LIMIT)]

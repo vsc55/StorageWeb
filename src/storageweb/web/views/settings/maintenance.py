@@ -102,7 +102,7 @@ def _tabs(cfg: dict, tab: str, rows: list[dict], services_state: str) -> dict[st
               "background": "" if current_app.testing or scheduler_status(current_app)["running"]
               else _("The scheduled tasks are not running")}
     return {key: {"key": key, "label": label, "eager": key == tab,
-             "url": url_for("settings.section", name="maintenance", mtab=key),
+             "url": url_for("settings.section", section="maintenance", mtab=key),
              "changed": " ".join(sorted(changed.get(key, ()))), "anchors": " ".join(anchors.get(key, ())),
              "state": states.get(key, "")} for key, label in TABS}
 
@@ -138,7 +138,7 @@ def context(cfg: dict, state: dict, error_field: str | None = None) -> dict:
                      "every": how_often(t, cfg), "last": last, "running": running,
                      # A una hora (Programación): el modo y lo que lleva el formulario
                      **_calendar_fields(cal),
-                     "result": described, "result_by": result.get("by") if result else None,
+                     "result": described, "result_created_by": result.get("created_by") if result else None,
                      "configurable": t.configurable, "minutes": minutes, "default_minutes": t.minutes,
                      "available": t.available(cfg),
                      "choices": [(m, _every(m / 60)) for m in choices] if t.configurable else [],
@@ -147,8 +147,8 @@ def context(cfg: dict, state: dict, error_field: str | None = None) -> dict:
                      "tone": "run" if running else ("off" if not hours else (described["tone"] if described else "none")),
                      "headline": described["headline"] if described else _("No result yet"),
                      "last_rel": _ago(last), "next_rel": next_text(t, cfg, last), "next_at": _next_at(t, cfg, last, running),
-                     "group": t.group,
-                     "group_label": GROUPS.get(t.group, GROUPS["other"]), "tones": tones.get(t.name, []),
+                     "topic": t.topic,
+                     "topic_label": GROUPS.get(t.topic, GROUPS["other"]), "tones": tones.get(t.name, []),
                      "details": details})
     shown = request.args.get("history", "") if tab == "tasks" else ""
     history = None
@@ -180,8 +180,8 @@ def context(cfg: dict, state: dict, error_field: str | None = None) -> dict:
            "server_tz": maintenance.server_tz_label(),
            "views": VIEWS, "view": view, "chosen": chosen,
            "chosen_runs": _runs(chosen["name"], 5) if chosen and view == "panels" and tab == "tasks" else [],
-           "groups": [(key, label, [r for r in rows if r["group"] == key]) for key, label in GROUPS.items()
-                      if any(r["group"] == key for r in rows)],
+           "groups": [(key, label, [r for r in rows if r["topic"] == key]) for key, label in GROUPS.items()
+                      if any(r["topic"] == key for r in rows)],
            "db": db, "maint_band": band_context(cfg, rows, db["size"] if db else None), "maint_state": state,
            "maint_tab": tab, "maint_tabs": _tabs(cfg, tab, rows, services["services_state"]), **services}
     if tab == "now":
@@ -372,7 +372,7 @@ def _timeline(row: dict, task, cfg: dict) -> dict:
             continue
         if when < start:
             break
-        who = run["by"] if run["by_hand"] else _("Scheduled")
+        who = run["created_by"] if run["by_hand"] else _("Scheduled")
         past.append({"left": left(when), "tone": run["result"]["tone"],
                      "title": f"{format_datetime(when.astimezone(tz))} · {who} · {run['result']['headline']}"})
     upcoming = [{"left": left(when), "title": format_datetime(when.astimezone(tz))}
@@ -602,11 +602,11 @@ def _calendar_fields(cal: dict | None) -> dict:
 def _runs(task: str, limit: int = 50) -> list[dict]:
     """El historial de ``task`` para enseñarlo: las fechas y la duración ya con el formato del idioma."""
     out, runs = [], maintenance.history(get_db(), task, limit)
-    found = people.of_rows(get_db(), runs, id="by_id")       # quién la lanzó, con su nombre de ahora
+    found = people.of_rows(get_db(), runs, id_column="created_by_id")       # quién la lanzó, con su nombre de ahora
     for run in runs:
-        who = found.get(run["by"], id=run["by_id"])
+        who = found.get(run["created_by"], id=run["created_by_id"])
         out.append({**run, "at_text": format_datetime(run["started_at"]), "duration_text": _took(run["seconds"]),
-                    "by_name": _("Scheduled") if run["by"] == "system" else (who.name if who else "")})
+                    "created_by_name": _("Scheduled") if run["created_by"] == "system" else (who.name if who else "")})
     return out
 
 
@@ -751,9 +751,9 @@ def maintenance_run():
     return to_section(section)
 
 
-search.action("sync", _l("Compact the database"), "settings.section", {"name": "maintenance"},
+search.action("sync", _l("Compact the database"), "settings.section", {"section": "maintenance"},
               words="base datos compactar vacuum", order=100)
-search.action("sync", _l("Check the trash"), "settings.section", {"name": "maintenance"},
+search.action("sync", _l("Check the trash"), "settings.section", {"section": "maintenance"},
               words="papelera comprobar huérfanos orphan sw-trash mantenimiento tareas", order=101)
 
 
@@ -773,8 +773,8 @@ def services_context(cfg: dict) -> dict:
         until = parse_iso(entry["until"]) if entry and entry.get("until") else None
         rows.append({"key": key, "label": ipban.SERVICE_LABELS[key], "short": SERVICE_SHORT.get(key) or ipban.SERVICE_LABELS[key],
                      "hint": ipban.SERVICE_HINTS[key],
-                     "icon": SERVICE_ICONS[key], "closure": entry, "by_name": _shown_by(conn, entry),
-                     "since_text": _when_short(entry.get("at"), cfg) if entry else "",
+                     "icon": SERVICE_ICONS[key], "closure": entry, "closed_by_name": _shown_by(conn, entry),
+                     "since_text": _when_short(entry.get("closed_at"), cfg) if entry else "",
                      "until_text": _when_short(entry.get("until"), cfg) if entry else "",
                      "left": format_until((until - utcnow()).total_seconds()) if until else "",
                      "preview": ipban.closure_preview(key, entry), "use": _service_use(conn, key)})
@@ -818,10 +818,10 @@ def _service_use(conn, key: str) -> str:
 
 def _shown_by(conn, entry: dict | None) -> str:
     """Quién cerró un servicio, con el nombre con el que se enseña su cuenta (el cierre guarda el usuario)."""
-    if not entry or not entry.get("by"):
+    if not entry or not entry.get("closed_by"):
         return ""
-    user = people.get_by_username(conn, entry["by"])
-    return people.shown_name(user) if user else entry["by"]
+    user = people.get_by_username(conn, entry["closed_by"])
+    return people.shown_name(user) if user else entry["closed_by"]
 
 
 SERVICE_ICONS = {"dav": "server", "api": "code", "links": "link"}

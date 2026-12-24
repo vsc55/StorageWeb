@@ -215,7 +215,7 @@ class FTPBackend(RemoteBackend):
             entries.append(Entry(posixpath.basename(name.rstrip("/")), is_dir,
                                  0 if is_dir else int(facts.get("size") or 0), _mtime(facts.get("modify", "")),
                                  # «unique» (RFC 3659): el id del archivo en el servidor, si lo da (dispositivo + inodo)
-                                 file_id=str(facts.get("unique") or "")[:80]))
+                                 storage_id=str(facts.get("unique") or "")[:80]))
         return entries
 
     def _entries_nlst(self, ftp, path: str) -> list[Entry]:

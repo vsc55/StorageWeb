@@ -58,9 +58,9 @@ def test_quotas_say_where_each_one_comes_from(app, admin):
     assert 'id="quotas-band"' in html and "Cuotas en vigor" in html and "1 por encima del aviso" in html
     assert "Cómo de llenas están" in html and "De dónde sale la cuota de cada persona" in html
     assert "Puestas a mano" in html and "pablo" in html
-    tried = visible(client.get("/admin/settings/quotas?who=pablo").get_data(as_text=True))
+    tried = visible(client.get("/admin/settings/quotas?q=pablo").get_data(as_text=True))
     assert "la suya, puesta a mano" in tried
-    tried = visible(client.get("/admin/settings/quotas?who=luis").get_data(as_text=True))
+    tried = visible(client.get("/admin/settings/quotas?q=luis").get_data(as_text=True))
     assert "la de todos" in tried
     assert "Ninguna persona" not in tried and team is not None
 

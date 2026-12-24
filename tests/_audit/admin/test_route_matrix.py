@@ -19,7 +19,7 @@ JS = {"role": "admin", "enabled": True, "label": "X", "permissions": ["download"
 
 def _fill(rule, w) -> str:
     values = {"user_uid": w.uid["ana"], "group_uid": w.group_uid, "name": "general", "key": "poder",
-              "sid": w.root_sid, "token_id": str(w.root_token_id), "rule_id": "1", "uid": w.uid["ana"],
+              "session_id": w.root_sid, "token_id": str(w.root_token_id), "rule_id": "1", "uid": w.uid["ana"],
               "job_id": "x"}
     url = rule.rule
     for arg in rule.arguments:

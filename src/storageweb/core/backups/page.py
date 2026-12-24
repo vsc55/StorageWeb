@@ -125,8 +125,8 @@ def rows(conn: Connection, items: list[dict], folder: Path) -> list[dict]:
         sent, failed = acts.get("backup_offsite"), acts.get("backup_offsite_failed")
         offsite = "sent" if sent and (not failed or sent["at"] >= failed["at"]) else ("failed" if failed else "")
         manifest = peek(folder / b["name"]).get("manifest") or {}
-        out.append({**b, "kind": kind, "user": (who["username"] or "") if who else "",
-                    "uid": who["user_uid"] if who else None, "version": manifest.get("storageweb_version") or "",
+        out.append({**b, "kind": kind, "username": (who["username"] or "") if who else "",
+                    "user_uid": who["user_uid"] if who else None, "version": manifest.get("storageweb_version") or "",
                     "schema": manifest.get("schema_version"), "readable": bool(manifest),
                     "rotates": archive.in_rotation(b["name"]), "offsite": offsite,
                     "resent": offsite == "sent" and failed is not None})
@@ -235,17 +235,17 @@ def story(found, by_name: dict) -> list[dict]:
             removed = _REMOVED.search(last["detail"])
             last.update(kind="created", first_at=row["at"], sent=_where(last["detail"]),
                         removed=int(removed.group(1)) if removed else 0, origin=_origin(detail),
-                        user=row["username"] or "", uid=row["user_uid"])
+                        username=row["username"] or "", user_uid=row["user_uid"])
             continue
-        if kind == "deleted" and close and last["kind"] == "deleted" and last["user"] == (row["username"] or ""):
+        if kind == "deleted" and close and last["kind"] == "deleted" and last["username"] == (row["username"] or ""):
             last["first_at"] = row["at"]
             last["n"] += 1
             continue
         if len(items) >= STORY_ITEMS:
             break
         restored = _RESTORED.search(detail) if kind == "restored" else None
-        items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "user": row["username"] or "",
-                      "uid": row["user_uid"], "name": name, "detail": detail, "n": 1,
+        items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "username": row["username"] or "",
+                      "user_uid": row["user_uid"], "name": name, "detail": detail, "n": 1,
                       "origin": _origin(detail) if kind == "created" else "",
                       "size": (by_name.get(name) or {}).get("size"), "sent": "", "removed": 0,
                       "where": _where(detail) if kind in ("offsite", "fetched") else "",
@@ -305,7 +305,7 @@ def events(conn: Connection, name: str, limit: int = 30) -> list[dict]:
     for row in audit.on_targets(conn, [name], HISTORY, limit=limit):
         detail = row["detail"] or ""
         out.append({"kind": kinds[row["action"]], "at": row["at"], "first_at": row["at"], "last_at": row["at"],
-                    "user": row["username"] or "", "uid": row["user_uid"],
+                    "username": row["username"] or "", "user_uid": row["user_uid"],
                     "origin": _origin(detail) if row["action"] == "backup_created" else "",
                     "where": _where(detail) if row["action"] in ("backup_offsite", "backup_fetched") else "",
                     "error": detail.split(": ", 1)[-1] if row["action"] == "backup_offsite_failed" else ""})
@@ -332,7 +332,7 @@ def restorations(conn: Connection) -> list[dict]:
     out = []
     for row in audit.recent(conn, limit=RESTORATIONS, actions=("backup_restored",)):
         found = _RESTORED.search(row["detail"] or "")
-        out.append({"at": row["at"], "user": row["username"] or "", "uid": row["user_uid"], "name": row["target"] or "",
+        out.append({"at": row["at"], "username": row["username"] or "", "user_uid": row["user_uid"], "name": row["target"] or "",
                     "schema_from": found.group(1) if found else "", "schema_to": found.group(2) if found else "",
                     "safety": found.group(3) if found else "", "sessions": int(found.group(4)) if found else 0})
     return out

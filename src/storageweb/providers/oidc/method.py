@@ -255,7 +255,7 @@ def identity_from_claims(section: dict, claims: dict) -> Identity:
     two_step = bool(MFA_AMR & {str(x).lower() for x in amr}) if isinstance(amr, list) and amr else None
     return Identity(username=raw, external_id=sub, display_name=name or None,
                     email=_claim(claims, section.get("email_claim") or "email") or None, groups=groups,
-                    session_id=_claim(claims, "sid") or None, two_step=two_step)
+                    provider_sid=_claim(claims, "sid") or None, two_step=two_step)
 
 
 class OIDCMethod(ListMethod):

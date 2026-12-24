@@ -59,13 +59,13 @@ def refresh(cfg: dict, run=None) -> dict:
 
 @maintenance.task("monitoring", minutes=10, needs=enabled, page="monitoring", setting="metrics.enabled", order=60,
                   icon="monitor",
-                  group="monitoring", details="locations",
+                  topic="monitoring", details="locations",
                   label=_l("Monitoring measures"),
                   hint=_l("Measures the shared folders and tests the storage locations for the metrics."))
 def _refresh(conn: Connection, cfg: dict, run) -> None:
     done = refresh(cfg, run)
     with _lock:      # la última prueba de cada ubicación, para Almacenamiento externo
-        tested = {name: {"ok": got["up"], "error": got["error"], "ms": None, "at": iso_from_ts(got["at"]), "by": "task"}
+        tested = {name: {"ok": got["up"], "error": got["error"], "ms": None, "at": iso_from_ts(got["at"]), "test_origin": "task"}
                   for name, got in _locations.items()}
     if tested:
         locations.note_tests(conn, tested)

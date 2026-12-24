@@ -13,7 +13,7 @@
 {% macro accept_form(id, label, root='', kind='') -%}
 <form method="post" action="{{ url_for('settings.integrity_accept') }}" class="inline" data-quiet data-quiet-swap="#integrity-mass, #integrity-review, #integrity-evolution">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-  {% if id %}<input type="hidden" name="id" value="{{ id }}">{% endif %}
+  {% if id %}<input type="hidden" name="event_id" value="{{ id }}">{% endif %}
   {% if root %}<input type="hidden" name="root" value="{{ root }}">{% endif %}
   {% if kind %}<input type="hidden" name="kind" value="{{ kind }}">{% endif %}
   <button class="btn btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ label }}</button>
@@ -58,7 +58,7 @@
 {% include "_live.html" %}
 {% if not ig.active %}
 <p class="notice is-warn" role="status">{{ _("Integrity needs the search index (System → Finder, engine «With an index»): it is what lists the folders and keeps the fingerprints.") }}
-  <a href="{{ url_for('settings.section', name='search') }}">{{ _("Go to Finder") }}</a></p>
+  <a href="{{ url_for('settings.section', section='search') }}">{{ _("Go to Finder") }}</a></p>
 {% endif %}
 
 {# I4: el aviso crítico de un cambio masivo (posible ransomware), con lo que lo frena #}
@@ -77,11 +77,11 @@
       {% if m.can_lock %}
       <form method="post" action="{{ url_for('settings.integrity_read_only') }}" class="inline js-confirm" data-quiet data-quiet-swap="#integrity-mass, #integrity-review, #integrity-evolution"
             data-confirm="{{ _('Set «%(name)s» to read only? Nobody will be able to change anything in it until you undo it in its record.', name=m.label) }}">
-        <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ m.id }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="event_id" value="{{ m.id }}">
         <button class="btn btn-small btn-danger" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("Set «%(name)s» to read only", name=m.label) }}</button>
       </form>
       {% endif %}
-      <a class="btn btn-small" href="{{ url_for('settings.section', name='audit', _anchor='audit-log', action='integrity_mass_change') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-audit"></use></svg>{{ _("See in the audit log") }}</a>
+      <a class="btn btn-small" href="{{ url_for('settings.section', section='audit', _anchor='audit-log', action='integrity_mass_change') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-audit"></use></svg>{{ _("See in the audit log") }}</a>
       {{ accept_form(m.id, _("It is not a problem")) }}
     </div>
   </div>
@@ -112,7 +112,7 @@
           <span class="menu-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"></use></svg>{{ _("Checks by itself: %(when)s", when=ig.task.often) }}</span>
           <span class="menu-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{{ _("Next: %(when)s", when=ig.task.next) }}</span>
           {% endif %}
-          <a class="menu-item" href="{{ url_for('settings.section', name='maintenance') }}#task-integrity_check"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Change the schedule…") }}</a>
+          <a class="menu-item" href="{{ url_for('settings.section', section='maintenance') }}#task-integrity_check"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Change the schedule…") }}</a>
         </div>
       </details>
     </span>

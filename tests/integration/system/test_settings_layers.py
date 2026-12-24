@@ -89,7 +89,7 @@ def test_shares_from_config_are_read_only_and_others_can_be_added(locked_app, tm
     assert '<fieldset class="plain-fieldset" disabled>' in html and "está definida en config.json" in html
     resp = client.post(f"/admin/access/folders/{S('fija')}/delete", data={"_csrf": token}, follow_redirects=True)
     assert "no se puede cambiar desde la web" in resp.get_data(as_text=True)
-    form = {"_csrf": token, "address": "web", "label": "De la web", "location": "", "path": str(tmp_path / "web"),
+    form = {"_csrf": token, "address": "web", "label": "De la web", "location_uid": "", "path": str(tmp_path / "web"),
             "entry_kind": ["all"], "entry_ref": ["*"], "entry_level": ["write"]}
     client.post("/admin/access/folders/new", data=form)
     with locked_app.test_request_context():
@@ -104,10 +104,10 @@ def test_entra_flows_refuse_locked_fields(locked_app):
     """Con su tenant y su cliente fijados fuera de la web, registrar no empieza (no podría guardar lo que obtenga);
     renovar el secreto, que no está fijado, no lo impide eso."""
     client, token = _admin(locked_app)
-    html = client.post("/admin/settings/entra/register", data={"_csrf": token, "provider": ENTRA_ID},
+    html = client.post("/admin/settings/entra/register", data={"_csrf": token, "provider_uid": ENTRA_ID},
                        follow_redirects=True).get_data(as_text=True)
     assert f"lo fija la variable de entorno {ENTRA_VAR}__" in html and 'id="device-flow"' not in html
-    html = client.post("/admin/settings/entra/rotate", data={"_csrf": token, "provider": ENTRA_ID},
+    html = client.post("/admin/settings/entra/rotate", data={"_csrf": token, "provider_uid": ENTRA_ID},
                        follow_redirects=True).get_data(as_text=True)
     assert "lo fija la variable de entorno" not in html
 

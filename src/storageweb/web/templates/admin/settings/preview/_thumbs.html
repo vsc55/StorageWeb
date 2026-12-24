@@ -38,7 +38,7 @@
   <section class="card" aria-labelledby="pv-thtask-title">
     <div class="pv-task">
       <div><strong id="pv-thtask-title">{{ _("Thumbnail cleanup") }}</strong>
-        <span class="muted small">· <a href="{{ url_for('settings.section', name='maintenance') }}#task-{{ th.task.name }}">{{ _("scheduled in Maintenance") }}</a></span>
+        <span class="muted small">· <a href="{{ url_for('settings.section', section='maintenance') }}#task-{{ th.task.name }}">{{ _("scheduled in Maintenance") }}</a></span>
         <div class="muted small">{% if th.task.last_at %}{{ _("The last one, %(time)s ago:", time=th.task.last_at|ago) }} {{ th.task.result.headline }}
           {%- for f in th.task.result.figures if f.value %} · {{ f.label }} {{ f.text }}{% endfor %}{% else %}{{ _("It has not run yet.") }}{% endif %}</div></div>
       {{ form_button('pv-run-' ~ th.task.name, url_for('settings.maintenance_run'), _("Run now"), btn='btn btn-small') }}

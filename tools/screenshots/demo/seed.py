@@ -189,7 +189,7 @@ def build(base: Path, port: int) -> Path:
             conn.execute("UPDATE sessions SET created_at = ?, last_seen_at = ? WHERE id = ?",
                          (_ago(hours=hours + 2), _ago(hours=hours), sid))
         ana = users.get_by_id(conn, ids["ana.garcia"])
-        # Aplicaciones y API: tokens con su último uso y el programa con que se usaron (api_tokens.last_agent)
+        # Aplicaciones y API: tokens con su último uso y el programa con que se usaron (api_tokens.last_user_agent)
         for who, name, scope, days, used, ip, agent in (
                 ("ana.garcia", "Visual Studio Code (PORTATIL-ANA)", "write", 90, 0.1, "192.0.2.15", "StorageWeb-Sync/0.8.1 (Visual Studio Code 1.107.0; PORTATIL-ANA)"),
                 ("ana.garcia", "Script de copias", "read", 90, 30, "192.0.2.15", "python-requests/2.32"),
@@ -199,7 +199,7 @@ def build(base: Path, port: int) -> Path:
                 ("javier.moreno@ejemplo.com", "Visual Studio Code (MAC-JAVIER)", "write", 90, 26, "198.51.100.40", "StorageWeb-Sync/0.8.0 (Cursor 2.2.0; MAC-JAVIER)"),
                 ("carlos.diaz", "Script viejo", "read", 0, 24 * 140, None, "curl/8.4.0")):
             _plain, tid = tokens.create(conn, users.get_by_id(conn, ids[who]), name=name, scope=scope, days=days)
-            conn.execute("UPDATE api_tokens SET last_used_at = ?, last_ip = ?, last_agent = ?, created_at = ? WHERE id = ?",
+            conn.execute("UPDATE api_tokens SET last_used_at = ?, last_ip = ?, last_user_agent = ?, created_at = ? WHERE id = ?",
                          (_ago(hours=used), ip, agent, _ago(hours=used + 200), tid))
         conn.commit()
 
@@ -261,8 +261,8 @@ def _demo_notifications(conn, ids) -> None:
                          "new_sign_in": ["email", "telegram"], "account_security": ["email", "telegram"],
                          "quota_near": ["email"]}, ["email", "telegram"])
 
-    def audit_event(minutes, action, target, user=None, ip=None, detail=None, level="info"):
-        return {"kind": "audit", "event": {"at": _ago(minutes=minutes), "level": level, "user": user,
+    def audit_event(minutes, action, target, username=None, ip=None, detail=None, level="info"):
+        return {"kind": "audit", "event": {"at": _ago(minutes=minutes), "level": level, "username": username,
                                            "action": action, "target": target, "ip": ip, "detail": detail}}
     rows = [
         (2900, "user_created", "teams", "admin", None, audit_event(2900, "user_created", "carlos.diaz",
@@ -355,7 +355,7 @@ def _demo_maintenance(conn, runtime) -> None:
     maintenance.put_state(conn, "dependency_check", now_iso())          # (saldría a internet: la demo no puede)
     # Almacenamiento externo: el NAS de la demo (desde aquí no se llega) con su última prueba y su espacio
     from storageweb.core import locations as location_core
-    location_core.note_tests(conn, {NAS_UID: {"ok": True, "error": None, "ms": 38, "at": _ago(hours=2), "by": "web"}})
+    location_core.note_tests(conn, {NAS_UID: {"ok": True, "error": None, "ms": 38, "at": _ago(hours=2), "test_origin": "web"}})
     # (8 días de historia: unos 4 GB más al día, para el ritmo y «se llenaría en»)
     space = maintenance.state(conn).get("storage_space") or {}
     total, free = 4 * 1024 ** 4, int(1.2 * 1024 ** 4)

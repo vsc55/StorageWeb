@@ -21,10 +21,10 @@ def end_session():
     probarlo; pestaña Sesión del panel)."""
     from ...core import sessions  # noqa: PLC0415
     from ..context import get_db  # noqa: PLC0415
-    sid = session.get("sid")
-    if sid:
-        sessions.delete(get_db(), sid)
-    return jsonify(ok=bool(sid))
+    session_id = session.get("session_id")
+    if session_id:
+        sessions.delete(get_db(), session_id)
+    return jsonify(ok=bool(session_id))
 
 
 PAM_MARK = "dev-pam-simulated"     # en data_dir: la simulación de PAM sigue tras reiniciar (el recargador de --dev)
@@ -53,7 +53,7 @@ def pam_sim():
         on = bool((request.get_json(silent=True) or {}).get("on"))
         mark = _pam_mark(current_app)
         if not on and pam.simulated() and settings()["auth"].get("pam", {}).get("enabled"):
-            _draft, error = save_partial(lambda: {"auth": {"pam": {"enabled": False}}}, actor="system")
+            _draft, error = save_partial(lambda: {"auth": {"pam": {"enabled": False}}}, by="system")
             if error is not None:
                 return jsonify(error=error.message, **_pam_status())
         pam.simulate(on)
@@ -88,11 +88,17 @@ def people():
 @bp.get("/_dev/background")
 def background():
     """Lo que corre por detrás: el programador, los trabajos y las tareas de mantenimiento."""
-    from ...core import jobs, maintenance  # noqa: PLC0415
+    from ...core import jobs, maintenance, people  # noqa: PLC0415
     from ..background import scheduler_status  # noqa: PLC0415
+    from ..context import get_db  # noqa: PLC0415
+
+    def owner(job) -> str:
+        user = people.get_by_id(get_db(), job.user_id)
+        return user["username"] if user is not None else ""
+
     status = scheduler_status(current_app)
     return jsonify(scheduler={k: v for k, v in status.items() if k != "last_ran"} | {"last_ran": status["last_ran"]},
-                   jobs=[j.view() for j in jobs.everyone()][:50],
+                   jobs=[{**j.view(), "username": owner(j)} for j in jobs.everyone()[:50]],
                    tasks=[{"name": t.name, "label": str(t.label), "minutes": t.minutes} for t in maintenance.tasks()],
                    threads=sorted(t.name for t in threading.enumerate() if t.name.startswith("storageweb")))
 

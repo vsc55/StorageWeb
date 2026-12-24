@@ -86,7 +86,7 @@ def ours(conn: Connection, cfg: dict, loc: dict, seconds: float = OURS_SECONDS) 
     deadline = time.monotonic() + seconds
     folders = []
     for share in cfg["storage"]["shares"]:
-        if share.get("location") != name:
+        if share.get("location_uid") != name:
             continue
         root = storage.share_root(cfg, share)
         used, complete = _size(root, deadline)

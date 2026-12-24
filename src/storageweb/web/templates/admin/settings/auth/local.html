@@ -19,7 +19,7 @@
   <div class="page-split signin-split section-gap">
     <section class="card stack" aria-labelledby="local-pw-title">
       <div class="apps-card-head"><h3 class="card-title" id="local-pw-title">{{ _("Their passwords") }}</h3>
-        <a class="btn btn-small" href="{{ url_for('settings.section', name='passwords') }}">{{ _("Change in Passwords") }} →</a></div>
+        <a class="btn btn-small" href="{{ url_for('settings.section', section='passwords') }}">{{ _("Change in Passwords") }} →</a></div>
       <dl class="signin-rows">
         <dt>{{ _("Length") }}</dt><dd>{{ _("%(num)s characters at least", num=sec.password_min_length) }}</dd>
         <dt>{{ _("Common ones") }}</dt><dd><span class="signin-state is-{{ 'on' if sec.password_check else 'off' }}">{{ _("rejected") if sec.password_check else _("allowed") }}</span></dd>
@@ -32,7 +32,7 @@
       <dl class="signin-rows">
         <dt>{{ _("With user name and password") }}</dt><dd>{{ ngettext("%(num)s person", "%(num)s people", it.people - it.passkey_only) }}</dd>
         <dt>{{ _("With a passkey, without a password") }}</dt><dd>{{ ngettext("%(num)s person", "%(num)s people", it.passkey_only) }}</dd>
-        <dt>{{ _("Slowing down whoever gets it wrong") }}</dt><dd><a href="{{ url_for('settings.section', name='security') }}">{{ _("Blocking") }} →</a></dd>
+        <dt>{{ _("Slowing down whoever gets it wrong") }}</dt><dd><a href="{{ url_for('settings.section', section='security') }}">{{ _("Blocking") }} →</a></dd>
       </dl>
       {% if cfg.auth.local.enabled and acc.get('total') %}
       <p class="info-note is-warn"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg>

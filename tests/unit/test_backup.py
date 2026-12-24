@@ -154,9 +154,25 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
                      (json.dumps([{"uid": "x", "enabled": True, "secret_expires": when}, {"uid": "y"}]), when))
         conn.execute("INSERT INTO notifications (channel, audience, event, payload) "
                      "VALUES ('email', 'admin', 'login_blocked', ?)",
-                     (json.dumps({"event": {"ts": when, "action": "login_blocked"}, "expires": when}),))
+                     (json.dumps({"event": {"ts": when, "action": "login_blocked", "user": "ana", "user_name": "Ana"},
+                                  "by": "root", "expires": when}),))
         conn.execute("INSERT INTO settings (key, value, updated_at) VALUES ('maintenance_state', ?, ?)",
-                     (json.dumps({"notify_alerts_seen": {"backup": {"level": "warn", "since": when, "sent": when}}}), when))
+                     (json.dumps({"notify_alerts_seen": {"backup": {"level": "warn", "since": when, "sent": when}},
+                                  "db_integrity": {"ok": True, "by": "ana"},
+                                  "task_results": {"cleanup": {"by": "ana", "error": ""}, "backup": {"error": ""}},
+                                  "location_tests": {"n": {"ok": True, "by": "web", "changes": [{"by": "task"}, {}]}}}),
+                      when))
+        conn.executemany("INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)", [
+            ("state:location_modes", json.dumps({"n": {"mode": "maintenance", "at": when, "by": "ana", "by_id": 7}}), when),
+            ("state:service_closures", json.dumps({"dav": {"reason": "obra", "at": when, "by": "ana"}}), when),
+            ("notify_m365_account", json.dumps({"account": "avisos@x.es", "at": when, "by": "ana", "by_id": 7}), when)])
+        conn.execute("INSERT INTO settings_values (profile, path, value, updated_at) VALUES ('default', 'vscode.groups', ?, ?)",
+                     (json.dumps([{"group": "g", "locked": {"pollSeconds": 5}, "inherit": False}]), when))
+        # Las subidas a medias: la de una cuenta que ya no está no pasa (user_id es ahora una clave ajena)
+        conn.execute("INSERT INTO users (id, uid, username, source, created_at, updated_at) "
+                     "VALUES (7, 'u-ana', 'ana', 'local', ?, ?)", (when, when))
+        conn.executemany("INSERT INTO uploads (id, user_id, root, dir_rel, dir_path, filename, size, created_at, updated_at) "
+                         "VALUES (?, ?, 'home', '', '/x', 'a.bin', 3, ?, ?)", [("mia", 7, when, when), ("huerfana", 99, when, when)])
         conn.commit()
         conn.close()
         made = archive.create(old, tmp_path / "copias")
@@ -166,10 +182,25 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
     assert manifest["restored_schema_version"] == available_migrations()[-1][0]
     conn = connect(cfg["database"])
     assert conn.execute("SELECT at FROM audit_log WHERE action = 'login'").fetchone()["at"] == when
-    assert json.loads(conn.execute("SELECT value FROM settings_values").fetchone()["value"]) == [
+    values = {r["path"]: json.loads(r["value"]) for r in conn.execute("SELECT path, value FROM settings_values")}
+    assert values["auth.oidc.providers"] == [
         {"uid": "x", "enabled": True, "secret_expires_at": when}, {"uid": "y"}]
     assert json.loads(conn.execute("SELECT payload FROM notifications").fetchone()["payload"]) == {
-        "event": {"at": when, "action": "login_blocked"}, "expires_at": when}
+        "event": {"at": when, "action": "login_blocked", "username": "ana", "shown_name": "Ana"}, "sent_by": "root",
+        "expires_at": when}
     state = json.loads(conn.execute("SELECT value FROM settings WHERE key = 'maintenance_state'").fetchone()["value"])
     assert state["notify_alerts_seen"] == {"backup": {"level": "warn", "alert_since": when, "sent_at": when}}
+    # 003: quién lo hizo se llama según su papel y cada identificador dice de qué es
+    assert values["vscode.groups"] == [{"group_uid": "g", "locked": {"pollSeconds": 5}, "inherit": False}]
+    assert state["db_integrity"] == {"ok": True, "checked_by": "ana"}
+    assert state["task_results"] == {"cleanup": {"created_by": "ana", "error": ""}, "backup": {"error": ""}}
+    assert state["location_tests"] == {"n": {"ok": True, "test_origin": "web", "changes": [{"test_origin": "task"}, {}]}}
+    stored = {r["key"]: json.loads(r["value"]) for r in conn.execute("SELECT key, value FROM settings")
+              if r["key"] in ("state:location_modes", "state:service_closures", "notify_m365_account")}
+    assert stored == {
+        "state:location_modes": {"n": {"mode": "maintenance", "set_at": when, "set_by": "ana", "set_by_id": 7}},
+        "state:service_closures": {"dav": {"reason": "obra", "closed_at": when, "closed_by": "ana"}},
+        "notify_m365_account": {"account": "avisos@x.es", "connected_at": when, "connected_by": "ana", "connected_by_id": 7}}
+    assert [tuple(r) for r in conn.execute("SELECT id, user_id FROM uploads")] == [("mia", 7)]
+    assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
     conn.close()

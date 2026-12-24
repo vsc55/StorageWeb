@@ -83,14 +83,14 @@ def _band(cfg: dict, overview: dict) -> dict:
 
 def _token(cfg: dict) -> dict | None:
     """El token guardado, para verlo sin enseñarlo: su principio y su final (``mask``) y quién y cuándo lo guardó
-    desde la web (``at``, ``by``, ``by_id``; sin ellos si viene de config.json o del entorno)."""
+    desde la web (``updated_at``, ``updated_by``, ``updated_by_id``; sin ellos si viene de config.json o del entorno)."""
     token = cfg["metrics"]["token"]
     if not token:
         return None
     stamp = runtime().field_stamp(get_db(), "metrics.token")
     head = token[:4] if token.startswith(TOKEN_PREFIX) else ""
-    return {"mask": f"{head}{'•' * 20}{token[-4:]}", "at": stamp["updated_at"] if stamp else None,
-            "by": stamp["updated_by"] if stamp else None, "by_id": stamp["updated_by_id"] if stamp else None}
+    return {"mask": f"{head}{'•' * 20}{token[-4:]}", "updated_at": stamp["updated_at"] if stamp else None,
+            "updated_by": stamp["updated_by"] if stamp else None, "updated_by_id": stamp["updated_by_id"] if stamp else None}
 
 
 def _token_user(overview: dict) -> dict | None:
@@ -172,14 +172,14 @@ def metrics_preview():
     return Response(body, 200, headers={"Content-Type": content_type, "Cache-Control": "no-store"})
 
 
-@bp.route("/monitoring/file/<which>")
+@bp.route("/monitoring/file/<file_key>")
 @admin_required
-def metrics_file(which: str):
+def metrics_file(file_key: str):
     """Descarga uno de los archivos de *Conectar*: ``rules`` o el de un sitio (:data:`recipes.PLACES`)."""
-    if which == "rules":
+    if file_key == "rules":
         found = recipes.rules()
-    elif which in recipes.PLACES:
-        found = recipes.scrape(which, external_url("metrics.metrics_page"), boot_config()["server"]["port"],
+    elif file_key in recipes.PLACES:
+        found = recipes.scrape(file_key, external_url("metrics.metrics_page"), boot_config()["server"]["port"],
                                bool(settings()["metrics"]["token"]))
     else:
         abort(404)

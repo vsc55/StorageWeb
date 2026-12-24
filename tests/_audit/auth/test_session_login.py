@@ -147,14 +147,14 @@ def test_disabled_account_session_ends(app):
 
 
 def test_session_row_of_other_user_rejected(app):
-    """Una cookie cuyo ``sid`` es de otra cuenta no vale (sid y uid deben casar)."""
+    """Una cookie cuya ``session_id`` es de otra cuenta no vale (la sesión y la cuenta deben casar)."""
     a, _ = signed_in(app, "ana")
     b, _ = signed_in(app, "beto")
     with app.app_context():
         rows = {r["user_id"]: r["id"] for r in get_db().execute("SELECT id, user_id FROM sessions")}
     with b.session_transaction() as s:
-        other = next(sid for uid, sid in rows.items() if uid != s["uid"])
-        s["sid"] = other
+        other = next(session_id for user_id, session_id in rows.items() if user_id != s["user_id"])
+        s["session_id"] = other
     assert b.get("/f/home/").status_code == 302
 
 

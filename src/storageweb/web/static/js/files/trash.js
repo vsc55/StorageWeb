@@ -62,7 +62,7 @@
   // La Lista y el Explorador (lo de una carpeta; dentro de una carpeta borrada, Buscar o Intro vuelven a la carpeta)
   SW.component("#trash-search", function (search, scope) {
     var table = document.getElementById("trash-table") || document.getElementById("trash-pick");
-    if (!table || new URL(window.location.href).searchParams.get("item")) return;
+    if (!table || new URL(window.location.href).searchParams.get("uid")) return;
     var timer = null;
     var asked = 0;            // las respuestas que llegan tarde (de una búsqueda anterior) no pisan la última
     scope.on(search, "input", function () {
@@ -89,7 +89,7 @@
   });
 
   // ------------------------------------------------------------------ Lista: desplegar carpetas
-  function keyOf(row) { return row.dataset.sub ? row.dataset.item + "/" + row.dataset.sub : row.dataset.item; }
+  function keyOf(row) { return row.dataset.sub ? row.dataset.uid + "/" + row.dataset.sub : row.dataset.uid; }
 
   function collapse(key) {
     document.querySelectorAll("tr[data-of]").forEach(function (r) {

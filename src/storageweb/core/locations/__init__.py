@@ -2,7 +2,7 @@
 
 Una ubicación es una conexión a un almacenamiento externo, con su etiqueta (lo que ve la gente, se puede cambiar)
 y su ``uid`` (un UUID: la web lo crea al guardarla, en config.json se escribe uno; no cambia nunca). Las carpetas
-compartidas y las personales, y la copia fuera, la eligen por su uid (``location``); su estado (la última prueba, el
+compartidas y las personales, y la copia fuera, la eligen por su uid (``location_uid``); su estado (la última prueba, el
 espacio, el modo) y sus avisos también van por él, así que una nueva nunca hereda nada de una borrada.
 
 Nada aquí depende del tipo: sus opciones están en su ``schema`` (``settings.location_types``), que
@@ -169,38 +169,38 @@ def _same_form(value) -> str:
     return str(bool(value)) if isinstance(value, bool) else str(value if value is not None else "")
 
 
-def replace(locations: list[dict], original: str | None, loc: dict) -> list[dict]:
+def replace(locations: list[dict], original_uid: str | None, loc: dict) -> list[dict]:
     return named.replace(
-        locations, original, loc,
+        locations, original_uid, loc,
         duplicate=lambda: LocationError(_("Duplicate storage location uid: %(uid)s", uid=repr(loc["uid"]))),
-        missing=lambda: LocationError(_("The storage location %(name)s does not exist.", name=original)), key="uid")
+        missing=lambda: LocationError(_("The storage location %(name)s does not exist.", name=original_uid)), key="uid")
 
 
-def uses(cfg: dict, name: str) -> list[dict]:
+def uses(cfg: dict, uid: str) -> list[dict]:
     """Qué la usa, cada cosa con su tipo (``home``, ``share`` con su ``uid``, ``offsite``) y su ruta dentro: para
     enlazarla."""
     found = ([{"kind": "home", "label": str(_("Personal folders")),
                "path": cfg["storage"].get("home_location_template") or ""}]
-             if cfg["storage"].get("home_location") == name else [])
+             if cfg["storage"].get("home_location") == uid else [])
     found += [{"kind": "share", "uid": s["uid"], "label": s["label"] or s["address"], "path": s.get("path") or ""}
-              for s in cfg["storage"]["shares"] if s.get("location") == name]
-    if (cfg.get("maintenance") or {}).get("offsite_location") == name:
+              for s in cfg["storage"]["shares"] if s.get("location_uid") == uid]
+    if (cfg.get("maintenance") or {}).get("offsite_location") == uid:
         found.append({"kind": "offsite", "label": str(_("Copy of the backups outside the server")),
                       "path": (cfg.get("maintenance") or {}).get("offsite_path") or ""})
     return found
 
 
-def users_of(cfg: dict, name: str) -> list[str]:
+def users_of(cfg: dict, uid: str) -> list[str]:
     """Qué la usa: etiquetas de las carpetas compartidas y «Carpetas personales»."""
-    return [u["label"] for u in uses(cfg, name)]
+    return [u["label"] for u in uses(cfg, uid)]
 
 
-def remove(cfg: dict, name: str) -> list[dict]:
-    used = users_of(cfg, name)
+def remove(cfg: dict, uid: str) -> list[dict]:
+    used = users_of(cfg, uid)
     if used:
         raise LocationError(_("It is in use by: %(names)s. Move those folders to another location first.",
                               names=", ".join(used)))
-    return [copy.deepcopy(loc) for loc in cfg["storage"]["locations"] if loc["uid"] != name]
+    return [copy.deepcopy(loc) for loc in cfg["storage"]["locations"] if loc["uid"] != uid]
 
 
 def describe(loc: dict, path: str = "") -> str:
@@ -235,17 +235,17 @@ def address_of_form(form: dict) -> str:
         return ""
 
 
-def where(cfg: dict, location: str, path: str) -> str:
+def where(cfg: dict, location_uid: str, path: str) -> str:
     """Dónde está una carpeta, para mostrarlo en la administración."""
-    if not location:
+    if not location_uid:
         return path
-    loc = find(cfg["storage"].get("locations", []), location)
-    return describe(loc, path) if loc else f"{location}:/{path}"
+    loc = find(cfg["storage"].get("locations", []), location_uid)
+    return describe(loc, path) if loc else f"{location_uid}:/{path}"
 
 
-def local_exists(location: str, path: str) -> bool | None:
+def local_exists(location_uid: str, path: str) -> bool | None:
     """Si la carpeta existe en el disco del servidor; ``None`` si está en una ubicación remota."""
-    if location:
+    if location_uid:
         return None
     return bool(path) and Path(path).exists()
 
@@ -292,9 +292,9 @@ def probe(cfg: dict, locs: list[dict]) -> dict[str, tuple[dict, dict | None]]:
 
 
 def note_probes(conn, cfg: dict, found: dict[str, tuple[dict, dict | None]]) -> None:
-    """Apunta lo de :func:`probe`: la última prueba (``by`` web) y el espacio de las que conectaron."""
+    """Apunta lo de :func:`probe`: la última prueba (``test_origin`` web) y el espacio de las que conectaron."""
     from . import space as location_space  # noqa: PLC0415
-    note_tests(conn, {name: {**test, "by": "web"} for name, (test, _space) in found.items()})
+    note_tests(conn, {name: {**test, "test_origin": "web"} for name, (test, _space) in found.items()})
     spaces = {name: space for name, (_test, space) in found.items() if space is not None}
     if spaces:
         location_space.note(conn, cfg, spaces)
@@ -305,7 +305,7 @@ CHANGES_KEPT = 30                   # los cambios de conecta a falla (y vuelta) 
 
 
 def note_tests(conn, found: dict[str, dict]) -> None:
-    """Apunta la última prueba de cada ubicación (``{nombre: {ok, error, ms, at, by}}``): la anotan el botón
+    """Apunta la última prueba de cada ubicación (``{nombre: {ok, error, ms, at, test_origin}}``): la anotan el botón
     *Probar*, la tarea de monitorización y la del espacio; la enseñan la lista y la ficha sin conectarse. Con ella,
     ``log`` (cada hora con pruebas, en UTC ``AAAA-MM-DDTHH``: ``ok`` o ``bad`` si alguna falló esa hora; la rejilla
     «Las pruebas de cada día») y ``changes`` (cuándo dejó de conectar y cuándo volvió, con el error y quién probó:
@@ -321,7 +321,7 @@ def note_tests(conn, found: dict[str, dict]) -> None:
         changes = list(before.get("changes") or [])
         if before and "ok" in before and bool(before["ok"]) != bool(test.get("ok")):
             changes.append({"at": test.get("at"), "ok": bool(test.get("ok")), "error": test.get("error"),
-                            "by": test.get("by")})
+                            "test_origin": test.get("test_origin")})
         current[uid] = {**test, "log": dict(sorted(log.items())[-LOG_HOURS:]), "changes": changes[-CHANGES_KEPT:]}
     maintenance.put_state(conn, TESTS_KEY, current)
 

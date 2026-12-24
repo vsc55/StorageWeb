@@ -74,10 +74,10 @@ def refresh(authority: str, client_id: str, refresh_token: str) -> dict:
     return data
 
 
-def app_token(app: dict) -> str:
-    """El token de la aplicación (``app``: ``tenant_id``, ``client_id``, ``client_secret``, como los de Entra ID)."""
+def app_token(entra_app: dict) -> str:
+    """El token de la aplicación (``entra_app``: ``tenant_id``, ``client_id``, ``client_secret``, como los de Entra ID)."""
     try:
-        return directory.app_token(app)
+        return directory.app_token(entra_app)
     except register.RegisterError as exc:
         raise MailError(f"Entra ID: {exc}") from exc
 
@@ -95,18 +95,18 @@ def send(token: str, to: list[str], subject: str, html: str, sender: str | None 
         raise MailError(f"Microsoft Graph: {register._message(data) or f'HTTP {status}'}")  # noqa: SLF001
 
 
-def app_checks(app: dict, secret_is_new: bool) -> tuple[list[dict], bool]:
+def app_checks(entra_app: dict, secret_is_new: bool) -> tuple[list[dict], bool]:
     """La aplicación del correo, sin enviar nada: el tenant (sus metadatos), el secreto, que la aplicación existe,
     el permiso ``Mail.Send`` de aplicación (``fixable`` si falta: lo arregla *Reparar*) y los que sobran. Devuelve
     ``(resultados, acabado)``: con ``acabado``, lo de después (el remitente, la caducidad) no se mira."""
-    results = [metadata_result(f"{common.MS_LOGIN}/{app['tenant_id']}/v2.0/.well-known/openid-configuration", TIMEOUT)]
+    results = [metadata_result(f"{common.MS_LOGIN}/{entra_app['tenant_id']}/v2.0/.well-known/openid-configuration", TIMEOUT)]
     if not results[0]["ok"]:
         return results, True
-    if not app.get("client_secret"):
+    if not entra_app.get("client_secret"):
         results.append({**_result("secret", False, _("There is no client secret.")), "fixable": True})
         return results, True
     try:
-        body = common.app_token_request(app, TIMEOUT)
+        body = common.app_token_request(entra_app, TIMEOUT)
     except SSOError as exc:
         results.append(_result("secret", None, _("The secret could not be checked: %(error)s", error=exc)))
         return results, True

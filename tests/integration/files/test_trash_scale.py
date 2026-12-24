@@ -44,7 +44,7 @@ def _fake(app, like, count: int, prefix: str = "f") -> None:
         for i in range(count):
             uid, name = uuid.uuid4().hex, f"{prefix}{i:03d}.txt"
             repo.create(conn, uid=uid, root=like["root"], owner_id=like["owner_id"], owner=like["owner"],
-                        location=like["location"], base=like["base"], rel=name, name=name, is_dir=False, size=10,
+                        location_uid=like["location_uid"], base=like["base"], rel=name, name=name, is_dir=False, size=10,
                         deleted_by="ana", deleted_by_id=like["deleted_by_id"], via="web", folder=trash.shard_of(uid),
                         ext="TXT", fold=name)
 
@@ -58,7 +58,7 @@ def _age(path, hours: float = 2) -> None:
 
 def _place(app, like):
     with app.app_context():
-        return repo.place(get_db(), like["location"], like["base"])
+        return repo.place(get_db(), like["location_uid"], like["base"])
 
 
 def test_new_items_are_spread_in_parts_of_the_trash_folder(app, logged, home):
@@ -363,7 +363,7 @@ def test_pages_join_up_whatever_the_order(app, logged, home, sort, descending):
             name = f"{'D' if is_dir else 'f'}{(i * 7) % 37:02d}{'' if is_dir else '.' + 'abc'[i % 3]}"
             shared = i % 5 == 0
             repo.create(conn, uid=uid, root="equipo" if shared else "home", owner_id=None if shared else real["owner_id"],
-                        owner=None if shared else "ana", location="", base="/otra" if shared else real["base"],
+                        owner=None if shared else "ana", location_uid="", base="/otra" if shared else real["base"],
                         rel=f"x{i % 4}/{name}", name=name, is_dir=is_dir, size=(i * 13) % 11,
                         deleted_by=("ana", "luis")[i % 2], deleted_by_id=real["deleted_by_id"], via="web",
                         deleted_at=f"2026-11-{1 + i % 9:02d}T00:00:00+00:00", folder=trash.shard_of(uid),

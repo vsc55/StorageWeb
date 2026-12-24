@@ -10,33 +10,33 @@ from ... import changes
 from . import users
 
 _SELECT = """SELECT l.*, u.username AS owner, u.enabled AS owner_enabled
-             FROM share_links l JOIN users u ON u.id = l.user_id"""
+             FROM share_links l JOIN users u ON u.id = l.owner_id"""
 
 
-def create(conn: Connection, *, user_id: int, token_hash: str, token_enc: str, root: str, rel: str, is_dir: bool,
+def create(conn: Connection, *, owner_id: int, token_hash: str, token_enc: str, root: str, rel: str, is_dir: bool,
            mode: str, password_hash: str | None, expires_at: str | None, max_downloads: int | None,
            note: str | None) -> int:
     cur = conn.execute(
-        """INSERT INTO share_links (uid, user_id, token_hash, token_enc, root, rel, is_dir, mode, password_hash,
+        """INSERT INTO share_links (uid, owner_id, token_hash, token_enc, root, rel, is_dir, mode, password_hash,
                                     expires_at, max_downloads, note, created_at, created_by, created_by_id)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-        (str(uuid.uuid4()), user_id, token_hash, token_enc, root, rel, int(bool(is_dir)), mode, password_hash,
+        (str(uuid.uuid4()), owner_id, token_hash, token_enc, root, rel, int(bool(is_dir)), mode, password_hash,
          expires_at, max_downloads, note, now_iso(), *created().values()))
     conn.commit()
-    _around(root, rel, user_id)
+    _around(root, rel, owner_id)
     return int(cur.lastrowid)
 
 
-def _around(root: str, rel: str, user_id: int) -> None:
+def _around(root: str, rel: str, owner_id: int) -> None:
     """La columna «Compartido» de la carpeta de ``rel``, al día: para todos en una compartida, solo para su dueño en la
     carpeta personal."""
-    changes.item_around(root, rel, user_id if root == changes.HOME else None)
+    changes.item_around(root, rel, owner_id if root == changes.HOME else None)
 
 
 def _around_of(conn: Connection, link_id: int) -> None:
-    row = conn.execute("SELECT root, rel, user_id FROM share_links WHERE id = ?", (link_id,)).fetchone()
+    row = conn.execute("SELECT root, rel, owner_id FROM share_links WHERE id = ?", (link_id,)).fetchone()
     if row is not None:
-        _around(row["root"], row["rel"], row["user_id"])
+        _around(row["root"], row["rel"], row["owner_id"])
 
 
 def get_by_id(conn: Connection, link_id: int):
@@ -51,8 +51,8 @@ def get_by_hash(conn: Connection, token_hash: str):
     return conn.execute(f"{_SELECT} WHERE l.token_hash = ?", (token_hash,)).fetchone()
 
 
-def list_for_user(conn: Connection, user_id: int) -> list:
-    return conn.execute(f"{_SELECT} WHERE l.user_id = ? ORDER BY l.created_at DESC, l.id DESC", (user_id,)).fetchall()
+def list_for_user(conn: Connection, owner_id: int) -> list:
+    return conn.execute(f"{_SELECT} WHERE l.owner_id = ? ORDER BY l.created_at DESC, l.id DESC", (owner_id,)).fetchall()
 
 
 def list_all(conn: Connection) -> list:
@@ -88,9 +88,9 @@ def touch(conn: Connection, link_id: int) -> None:
     conn.commit()
 
 
-def moved(conn: Connection, root: str, old: str, new_root: str, new: str, user_id: int | None = None) -> None:
-    """``old`` (y lo que haya dentro) pasa a ser ``new`` (en ``new_root``). Con ``user_id``, solo los suyos."""
-    owner, args = owner_filter(user_id)
+def moved(conn: Connection, root: str, old: str, new_root: str, new: str, owner_id: int | None = None) -> None:
+    """``old`` (y lo que haya dentro) pasa a ser ``new`` (en ``new_root``). Con ``owner_id``, solo los suyos."""
+    owner, args = owner_filter(owner_id, "owner_id")
     inside, paths = subtree("rel", old)
     stamp, values = updated_sql()
     conn.execute(f"UPDATE share_links SET root = ?, rel = ? || SUBSTR(rel, ?), {stamp} WHERE root = ? AND {inside}{owner}",
@@ -98,19 +98,19 @@ def moved(conn: Connection, root: str, old: str, new_root: str, new: str, user_i
     conn.commit()
 
 
-def matching(conn: Connection, root: str, rel: str, user_id: int | None = None) -> list:
+def matching(conn: Connection, root: str, rel: str, owner_id: int | None = None) -> list:
     """Los enlaces activos (sin quitar) de ``rel`` y de lo que tiene dentro."""
-    owner, args = owner_filter(user_id, "l.user_id")
+    owner, args = owner_filter(owner_id, "l.owner_id")
     inside, paths = subtree("l.rel", rel)
     return conn.execute(f"{_SELECT} WHERE l.revoked_at IS NULL AND l.root = ? AND {inside}{owner}",
                         (root, *paths, *args)).fetchall()
 
 
-def active_on(conn: Connection, root: str, rels, now_iso: str, user_id: int | None = None) -> list:
-    """Cuántos enlaces activos (sin quitar ni caducados) tiene cada una de ``rels`` de ``root`` (con ``user_id``, solo
+def active_on(conn: Connection, root: str, rels, now_iso: str, owner_id: int | None = None) -> list:
+    """Cuántos enlaces activos (sin quitar ni caducados) tiene cada una de ``rels`` de ``root`` (con ``owner_id``, solo
     los de esa cuenta: la carpeta personal). Filas ``(rel, n)``."""
     rels, rows = list(rels), []
-    owner, args = owner_filter(user_id)
+    owner, args = owner_filter(owner_id, "owner_id")
     for start in range(0, len(rels), 500):
         part = rels[start:start + 500]
         marks = ", ".join("?" for _ in part)
@@ -120,11 +120,11 @@ def active_on(conn: Connection, root: str, rels, now_iso: str, user_id: int | No
     return rows
 
 
-def on_path(conn: Connection, root: str, rel: str, now_iso: str, user_id: int | None = None, *,
+def on_path(conn: Connection, root: str, rel: str, now_iso: str, owner_id: int | None = None, *,
             every: bool = False) -> list:
     """Los enlaces activos (sin quitar ni caducados; con ``every``, también esos) de exactamente ``rel`` en ``root``,
-    los más nuevos primero (con ``user_id``, solo los de esa cuenta: la carpeta personal)."""
-    owner, args = owner_filter(user_id, "l.user_id")
+    los más nuevos primero (con ``owner_id``, solo los de esa cuenta: la carpeta personal)."""
+    owner, args = owner_filter(owner_id, "l.owner_id")
     active, when = ("", ()) if every else (" AND l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at > ?)",
                                            (now_iso,))
     return conn.execute(f"{_SELECT} WHERE l.root = ? AND l.rel = ?{active}{owner} "  # noqa: S608
@@ -191,7 +191,7 @@ def log_event(conn: Connection, link, event: str, *, path: str | None = None, ip
     conn.execute("""INSERT INTO share_link_events (link_uid, owner, owner_id, target, event, path, ip, user_agent,
                                                    detail, at, created_by, created_by_id)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                 (link["uid"], link["owner"], link["user_id"], f"{link['root']}:/{link['rel']}", event, path, ip,
+                 (link["uid"], link["owner"], link["owner_id"], f"{link['root']}:/{link['rel']}", event, path, ip,
                   (user_agent or "")[:400] or None, detail, now_iso(), *created().values()))
     conn.commit()
 

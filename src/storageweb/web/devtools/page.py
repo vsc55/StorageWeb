@@ -24,7 +24,7 @@ def _page_settings() -> list[dict]:
         return []
     from ...settings import fields  # noqa: PLC0415
     from ..context import get_db, runtime, settings  # noqa: PLC0415
-    section = (request.view_args or {}).get("name")
+    section = (request.view_args or {}).get("section")
     cfg = settings()
     origins = runtime().origins(get_db())
     rows = []

@@ -24,9 +24,9 @@ def test_create_edit_and_delete_a_role(app, admin):
     assert resp.status_code == 302 and resp.location.endswith("/admin/access/roles/list")    # a la lista
     assert "Editores" in client.get("/admin/access/roles/list").get_data(as_text=True)
     # En la vista Paneles: vuelve a ella, con el nuevo elegido
-    assert "Editores" in client.get("/admin/access/roles/panel?r=editores").get_data(as_text=True)
+    assert "Editores" in client.get("/admin/access/roles/panel?role=editores").get_data(as_text=True)
     resp = client.post("/admin/access/roles/new", data={"_csrf": token, "label": "Revisores", "permissions": []})
-    assert resp.location.endswith("/admin/access/roles/panel?r=revisores")
+    assert resp.location.endswith("/admin/access/roles/panel?role=revisores")
     assert client.get("/admin/access/roles/").location.endswith("/admin/access/roles/panel")
     client.get("/admin/access/roles/list")
     # Una clave que choca con una ruta se cambia
@@ -58,17 +58,17 @@ def test_permissions_of_a_person_and_of_their_groups(app, admin):
     with app.app_context():
         ana = users.get_by_username(get_db(), "ana")
         assert permissions_for(ana, settings()) == {"download"}
-        gid = group_core.create_group(get_db(), label="Limpieza")
-        group = group_repo.get_by_id(get_db(), gid)
+        group_id = group_core.create_group(get_db(), label="Limpieza")
+        group = group_repo.get_by_id(get_db(), group_id)
         group_core.add_member(get_db(), group, ana)
         group_core.set_role(get_db(), group, "borradores")
     with app.app_context():                     # cada petición lee los ajustes (y los roles) de nuevo
         ana = users.get_by_username(get_db(), "ana")
         assert permissions_for(ana, settings()) == {"download", "delete", "rename"}   # el suyo más el del grupo
         with pytest.raises(group_core.GroupError, match="administradores"):
-            group_core.set_role(get_db(), group_repo.get_by_id(get_db(), gid), "admin")
+            group_core.set_role(get_db(), group_repo.get_by_id(get_db(), group_id), "admin")
     # Desde la web: la ficha del grupo tiene su rol
-    page = client.get(f"/admin/groups/{G(gid)}").get_data(as_text=True)
+    page = client.get(f"/admin/groups/{G(group_id)}").get_data(as_text=True)
     assert 'name="role"' in page and "Borradores" in page and '<option value="admin"' not in page.split('name="role"')[1].split("</select>")[0]
 
 
@@ -88,7 +88,7 @@ def test_assign_a_role_to_a_person(app, admin):
             accounts.set_role(get_db(), users.get_by_username(get_db(), "ana"), users.get_by_username(get_db(), "root"),
                               "no-existe")
     # En bloque
-    client.post("/admin/users/bulk", data={"_csrf": token, "action": "role:user", "ids": [U(ana)]})
+    client.post("/admin/users/bulk", data={"_csrf": token, "action": "role:user", "user_uids": [U(ana)]})
     assert get_user(app, "ana")["role"] == "user"
     # Y lo que ve: con «lectores» no puede subir
     client.post(f"/admin/users/{U(ana)}", data={"_csrf": token, "role": "lectores"})
@@ -152,7 +152,7 @@ def test_user_role_and_none(app, admin, write_config, make_app):
     with app.app_context():
         assert settings()["permissions"]["user"]["download"] and not settings()["permissions"]["user"]["upload"]
         assert permissions_for({"role": "none", "groups": "[]"}, settings()) == frozenset()
-    panel = client.get("/admin/access/roles/panel?r=none").get_data(as_text=True)
+    panel = client.get("/admin/access/roles/panel?role=none").get_data(as_text=True)
     assert "Ningún permiso sobre los archivos" in panel
     # Con los permisos de Usuario en config.json (los tests ponen ahí upload…delete): bloqueados, no cambian
     from storageweb import create_app
@@ -173,10 +173,10 @@ def test_panel_tabs_save_only_their_part(app, admin):
     client, token = admin
     client.post("/admin/access/roles/new", data={"_csrf": token, "label": "Editores", "description": "Web",
                                                  "permissions": ["download", "upload"]})
-    page = client.get("/admin/access/roles/panel?r=editores").get_data(as_text=True)
+    page = client.get("/admin/access/roles/panel?role=editores").get_data(as_text=True)
     assert 'form="role-tab-form"' in page and "Quién lo tiene (0)" in page and "Permisos (2)" in page
     resp = client.post("/admin/access/roles/editores", data={"_csrf": token, "part": "general", "label": "Redactores",
-                                                             "description": "", "next": "/admin/access/roles/panel?r=editores&tab=general"})
+                                                             "description": "", "next": "/admin/access/roles/panel?role=editores&tab=general"})
     assert resp.status_code == 302 and resp.location.endswith("tab=general")
     with app.app_context():
         role = settings()["roles"]["editores"]
@@ -186,7 +186,7 @@ def test_panel_tabs_save_only_their_part(app, admin):
         role = settings()["roles"]["editores"]
         assert role["label"] == "Redactores" and role["permissions"] == ["share"]
     # Administrador y Sin permisos: sus permisos se ven, desactivados, sin botón de guardar
-    page = client.get("/admin/access/roles/panel?r=admin&tab=permissions").get_data(as_text=True)
+    page = client.get("/admin/access/roles/panel?role=admin&tab=permissions").get_data(as_text=True)
     assert 'value="upload" checked disabled' in page and 'form="role-tab-form"' not in page
 
 
@@ -266,10 +266,10 @@ def test_band_groups_compare_and_alert(app, admin):
     """La banda de Roles, los permisos por tema, Comparar y el aviso de cuentas nuevas administradoras."""
     from tests.helpers import update_settings
     client, _ = admin
-    html = visible(client.get("/admin/access/roles/panel?r=user&tab=permissions").get_data(as_text=True))
+    html = visible(client.get("/admin/access/roles/panel?role=user&tab=permissions").get_data(as_text=True))
     assert 'id="roles-band"' in html and "las cuentas nuevas reciben" in html
     assert "Archivos" in html and "Papelera" in html and "abrir archivos y bajarlos" in html
-    compare = visible(client.get("/admin/access/roles/panel?r=user&tab=compare&with=admin").get_data(as_text=True))
+    compare = visible(client.get("/admin/access/roles/panel?role=user&tab=compare&compare_with=admin").get_data(as_text=True))
     assert "Comparar con" in compare and 'class="files role-compare"' in compare
     update_settings(app, permissions={"default_role": "admin"})
     html = client.get("/admin/access/roles/list").get_data(as_text=True)

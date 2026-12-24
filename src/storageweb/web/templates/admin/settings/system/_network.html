@@ -4,7 +4,7 @@
 <div class="card">
   <div class="card-title-row">
     <h3 class="card-title">{{ _("How this page arrived") }}</h3>
-    <a class="small" href="{{ url_for('settings.section', name='network') }}">{{ _("Network and HTTPS") }}</a>
+    <a class="small" href="{{ url_for('settings.section', section='network') }}">{{ _("Network and HTTPS") }}</a>
   </div>
   <div class="info-plate section-gap">
     {% call plate_item(_("Address"), wide=True) %}<code>{{ net.scheme }}://{{ net.host }}</code>{% endcall %}

@@ -91,12 +91,12 @@ def format_syslog(event: dict, fmt: str, facility: str = "local0", host: str | N
     pri = FACILITIES.get(facility, FACILITIES["local0"]) * 8 + severity(event)
     stamp = event.get("at") or now_iso()
     head = f"<{pri}>1 {stamp} {host or socket.gethostname() or '-'} storageweb {os.getpid()} {_msgid(event['action'])}"
-    fields = {k: event.get(k) for k in ("level", "user", "user_uid", "ip", "target", "target_uid", "detail")
+    fields = {k: event.get(k) for k in ("level", "username", "user_uid", "ip", "target", "target_uid", "detail")
               if event.get(k)}
     if fmt == "json":
         return _one_line(f"{head} - {json.dumps(event, ensure_ascii=False, separators=(',', ':'))}")
     if fmt == "cef":
-        ext = {"rt": stamp, "suser": event.get("user"), "suid": event.get("user_uid"), "src": event.get("ip"),
+        ext = {"rt": stamp, "suser": event.get("username"), "suid": event.get("user_uid"), "src": event.get("ip"),
                "fname": event.get("target"), "duid": event.get("target_uid"), "msg": event.get("detail")}
         extension = " ".join(f"{k}={_cef_value(str(v))}" for k, v in ext.items() if v)
         sev = CEF_SEVERITY.get(event.get("level") or audit_levels.level_of(event["action"], event.get("detail")), 3)
@@ -104,7 +104,7 @@ def format_syslog(event: dict, fmt: str, facility: str = "local0", host: str | N
                f"{_cef_header(event['action'])}|{sev}|{extension}")
         return _one_line(f"{head} - {cef}")
     sd = "[" + SD_ID + "".join(f' {k}="{_sd_value(str(v))}"' for k, v in fields.items()) + "]"
-    text = " ".join(str(v) for v in (event.get("user"), event["action"], event.get("target")) if v)
+    text = " ".join(str(v) for v in (event.get("username"), event["action"], event.get("target")) if v)
     return _one_line(f"{head} {sd} {text}")
 
 
@@ -112,7 +112,7 @@ def event_of(at: str, username, action: str, target, ip, detail, level: str | No
              user_uid: str | None = None, target_uid: str | None = None) -> dict:
     """El evento que se reenvía (y que reciben quienes escuchan la auditoría: las notificaciones). ``user_uid``: la
     cuenta de quien lo hizo; ``target_uid``: la de la persona a la que le pasa."""
-    return {"at": at, "level": level or audit_levels.level_of(action, detail), "user": username, "user_uid": user_uid,
+    return {"at": at, "level": level or audit_levels.level_of(action, detail), "username": username, "user_uid": user_uid,
             "action": action, "target": target, "target_uid": target_uid, "ip": ip, "detail": detail,
             "app": "storageweb"}
 

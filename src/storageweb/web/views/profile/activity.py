@@ -30,7 +30,7 @@ def _activity_detail(items: list[dict]) -> dict:
         detail[e["id"]] = {"text": activity.plain(e), "note": activity.note(e), "icon": e["icon"], "tone": e["tone"],
                            "at": e["at"], "where": e["where"], "folder_url": folder_url,
                            "via": str(activity.VIA_LABELS.get(e["via"], e["via"])),
-                           "ip": "" if e["by"] == "admin" else e["ip"],
+                           "ip": "" if e["actor_kind"] == "admin" else e["ip"],
                            "size_text": format_size(e["size"]) if e["size"] is not None else "",
                            "trash_url": url_for("trash.index", q=e["name"]) if e["to_trash"] else "",
                            "hint": e["hint"]}

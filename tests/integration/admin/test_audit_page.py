@@ -4,6 +4,8 @@ nombre, la frase de un intento fallido), lo que borraría la retención, «Limpi
 recargar, el ajuste de *Mi actividad* por niveles y los atajos de días."""
 from __future__ import annotations
 
+import re
+
 import pytest
 
 from storageweb.core import audit
@@ -40,13 +42,13 @@ def test_new_filters(admin, app):
     assert "Presupuesto Año.xlsx" in log and "otra.txt" not in log
     log = audit_log_part(client.get(URL + "?q=trap").get_data(as_text=True))
     assert "203.0.113.9" in log and "otra.txt" not in log
-    html = client.get(URL + "?t=security&t=sharing").get_data(as_text=True)
+    html = client.get(URL + "?topic=security&topic=sharing").get_data(as_text=True)
     log = audit_log_part(html)
     assert "203.0.113.9" in log and "otra.txt" not in log
     # Lo puesto, en su control: «Qué» resaltado y su ✕ quita los temas; cuántas hay en total, en la paginación
     assert 'class="audit-pick is-on"' in log and 'class="audit-x" href="/admin/settings/audit"' in log
     assert "en total" in log and "audit-chips" not in log
-    csv = client.get("/admin/audit/export?format=csv&t=files&q=presupuesto").get_data(as_text=True)
+    csv = client.get("/admin/audit/export?format=csv&topic=files&q=presupuesto").get_data(as_text=True)
     assert "Presupuesto" in csv and "otra.txt" not in csv and "203.0.113.9" not in csv
 
 
@@ -276,7 +278,7 @@ def test_who_also_offers_names_without_account(admin, app):
     got = client.post("/admin/audit/people", json={"q": "luis"}, headers=h).get_json()["options"]
     assert [(o["label"], o["group"]) for o in got] == [("Luis Martín", "accounts"), ("luisito", "loose")]
     assert got[0]["value"].startswith("u:") and got[1]["sub"] == "sin cuenta"
-    log = audit_log_part(client.get(URL + "?user=luisito").get_data(as_text=True))
+    log = audit_log_part(client.get(URL + "?username=luisito").get_data(as_text=True))
     assert "como luisito" in log or "luisito" in log
     assert "a.txt" not in log
 
@@ -303,7 +305,7 @@ def test_audit_page_filters(app, admin):
     login(app.test_client(), "nadie", "x")
     html = client.get("/admin/settings/audit?action=login_failed").get_data(as_text=True)
     assert "nadie" in html
-    html = audit_log_part(client.get("/admin/settings/audit?user=root").get_data(as_text=True))
+    html = audit_log_part(client.get("/admin/settings/audit?username=root").get_data(as_text=True))
     assert "nadie" not in visible(html)            # (el catálogo de textos de JavaScript dice «Nadie coincide…»)
 
 
@@ -318,7 +320,7 @@ def test_audit_page_updates_itself(app, admin):
     html = client.get("/admin/settings/audit").get_data(as_text=True)
     cfg = json.loads(re.search(r'<script type="application/json" id="live-config">(.*?)</script>', html).group(1))
     assert cfg["ids"] == [changes.watch_id(changes.AUDIT)]
-    ask = lambda: client.get(cfg["url"], query_string={"w": cfg["ids"]}).get_json()["v"]   # noqa: E731
+    ask = lambda: client.get(cfg["url"], query_string={"watch": cfg["ids"]}).get_json()["v"]   # noqa: E731
     before = ask()
     client.get("/admin/settings/audit")                                   # mirarla no la cambia
     assert ask() == before
@@ -334,29 +336,29 @@ def test_audit_pagination(app, admin):
         conn = get_db()
         for i in range(250):
             audit_repo.log(conn, "upload", f"home:/archivo-{i:03d}.txt", username="ana", ip="127.0.0.1")
-    html = client.get("/admin/settings/audit?user=ana").get_data(as_text=True)
+    html = client.get("/admin/settings/audit?username=ana").get_data(as_text=True)
     assert "archivo-249" in html and "archivo-150" in html and "archivo-149" not in html  # 100 por página
     assert "de 250" in html and "Página 1 de 3" in html
-    html = client.get("/admin/settings/audit?user=ana&page=3").get_data(as_text=True)
+    html = client.get("/admin/settings/audit?username=ana&page=3").get_data(as_text=True)
     assert "archivo-049" in html and "archivo-000" in html and "archivo-050" not in html
     assert "201–250 de 250" in html
-    assert "user=ana" in html and "page=2" in html          # los enlaces conservan el filtro
-    assert "archivo-000" in client.get("/admin/settings/audit?user=ana&page=99").get_data(as_text=True)  # la última
+    assert re.search(r'href="[^"]*username=ana[^"]*page=2', html)        # los enlaces conservan el filtro
+    assert "archivo-000" in client.get("/admin/settings/audit?username=ana&page=99").get_data(as_text=True)  # la última
     assert html.count('aria-label="Páginas"') == 2, "encima y debajo de la tabla"
 
     # Registros por página: los elegidos, y se mantienen al pasar de página
-    html = client.get("/admin/settings/audit?user=ana&per_page=25").get_data(as_text=True)
+    html = client.get("/admin/settings/audit?username=ana&per_page=25").get_data(as_text=True)
     assert "Página 1 de 10" in html and "archivo-225" in html and "archivo-224" not in html
     assert 'value="25" selected' in html and "per_page=25" in html and "page=2" in html
     # Uno que no está en la lista: el último elegido (se recuerda en la sesión), aquí 25
-    assert "Página 1 de 10" in client.get("/admin/settings/audit?user=ana&per_page=7").get_data(as_text=True)
-    assert "Página 1 de 10" in client.get("/admin/settings/audit?user=ana").get_data(as_text=True)
-    assert "Página 1 de 1" not in client.get("/admin/settings/audit?user=ana&per_page=500").get_data(as_text=True)
+    assert "Página 1 de 10" in client.get("/admin/settings/audit?username=ana&per_page=7").get_data(as_text=True)
+    assert "Página 1 de 10" in client.get("/admin/settings/audit?username=ana").get_data(as_text=True)
+    assert "Página 1 de 1" not in client.get("/admin/settings/audit?username=ana&per_page=500").get_data(as_text=True)
 
 
 def test_audit_shows_people_by_their_name_now(app, admin):
     """Quién hizo cada cosa sale con su nombre visible de ahora (core/people), la cuenta al pasar el ratón; filtrar por
-    una persona va por su cuenta (?u=), también lo de antes de renombrarla; el CSV lleva lo guardado y los uids."""
+    una persona va por su cuenta (?user_uid=), también lo de antes de renombrarla; el CSV lleva lo guardado y los uids."""
     import csv
     import io
 
@@ -372,11 +374,11 @@ def test_audit_shows_people_by_their_name_now(app, admin):
     html = client.get("/admin/settings/audit?action=upload").get_data(as_text=True)
     assert '<span class="person-name" title="ana@new.example">Ana García</span>' in html
     assert "ana@old.example</td>" not in html
-    by_account = client.get(f"/admin/settings/audit?u={ana['uid']}").get_data(as_text=True)
-    assert "antes.txt" in by_account and "despues.txt" in by_account and f"u={ana['uid']}" in by_account
-    by_name = client.get("/admin/settings/audit?user=ana@new.example").get_data(as_text=True)   # el nombre de ahora: su cuenta
+    by_account = client.get(f"/admin/settings/audit?user_uid={ana['uid']}").get_data(as_text=True)
+    assert "antes.txt" in by_account and "despues.txt" in by_account and f"user_uid={ana['uid']}" in by_account
+    by_name = client.get("/admin/settings/audit?username=ana@new.example").get_data(as_text=True)   # el nombre de ahora: su cuenta
     assert "antes.txt" in by_name and "despues.txt" in by_name
-    rows = list(csv.DictReader(io.StringIO(client.get(f"/admin/audit/export?u={ana['uid']}").get_data(as_text=True)
+    rows = list(csv.DictReader(io.StringIO(client.get(f"/admin/audit/export?user_uid={ana['uid']}").get_data(as_text=True)
                                            .lstrip("﻿"))))
     assert {r["username"] for r in rows} >= {"ana@old.example", "ana@new.example"}
     assert {r["user_uid"] for r in rows if r["action"] == "upload"} == {ana["uid"]} and "target_uid" in rows[0]

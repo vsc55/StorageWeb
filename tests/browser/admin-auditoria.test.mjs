@@ -33,13 +33,13 @@ test("auditoría: recargar cambia solo las filas de la tabla (la página no se v
   // Lo que no debe cambiar: la página (una marca en ella) y lo escrito en el filtro sin enviar
   await page.evaluate(`(() => {
     document.querySelector('.app-main').swMark = 'antes';
-    document.querySelector('input[name=user]').value = 'a medias';
+    document.querySelector('input[name=username]').value = 'a medias';
     window.__oldBody = document.querySelector('table[data-table=audit] tbody');
   })()`);
   await page.evaluate("document.querySelector('#audit-tools [data-reload=rows]').click()");
   await page.waitFor("document.querySelector('table[data-table=audit] tbody') !== window.__oldBody && !document.querySelector('#audit-tools [data-reload].is-busy')");
   assert.equal(await page.evaluate("document.querySelector('.app-main').swMark"), "antes", "la página es la misma");
-  assert.equal(await page.evaluate("document.querySelector('input[name=user]').value"), "a medias", "el filtro se queda");
+  assert.equal(await page.evaluate("document.querySelector('input[name=username]').value"), "a medias", "el filtro se queda");
   assert.ok(await page.evaluate("!!document.querySelector('#audit-tools .table-columns')"), "Columnas sigue en su sitio");
   // Las filas nuevas abren su modal (escuchas delegadas)
   await page.evaluate("document.querySelector('tr.audit-row').click()");
@@ -94,15 +94,15 @@ test("auditoría: los filtros se aplican solos (buscar con una pausa, «Qué» a
   await page.evaluate("document.querySelector('[data-audit-topics]').open = true");
   await page.evaluate("document.querySelector('[data-audit-topics] input[value=signin]').click()");
   await page.evaluate("new Promise((r) => setTimeout(r, 300))");
-  assert.equal(await page.evaluate("new URLSearchParams(location.search).get('t')"), null, "marcar no aplica todavía");
+  assert.equal(await page.evaluate("new URLSearchParams(location.search).get('topic')"), null, "marcar no aplica todavía");
   await page.evaluate("document.querySelector('[data-audit-topics]').open = false");
-  await page.waitFor("new URLSearchParams(location.search).get('t') === 'signin'");
+  await page.waitFor("new URLSearchParams(location.search).get('topic') === 'signin'");
   // «Quién»: escribir busca personas; elegir una aplica el filtro por su cuenta
   await page.evaluate(`(() => { const w = document.querySelector('input[data-audit-who]'); w.focus(); w.value = 'st';
                                  w.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await page.waitFor("!!document.querySelector('.combo-menu:not([hidden]) .combo-opt')");
   await page.evaluate("document.querySelector('.combo-menu:not([hidden]) .combo-opt[id]').click()");
-  await page.waitFor("new URLSearchParams(location.search).get('user') === 'system'");
+  await page.waitFor("new URLSearchParams(location.search).get('username') === 'system'");
   // Sin moverse: lo que filtra cambia solo el registro (data-soft-parts), la página sigue donde estaba
   await page.evaluate("window.scrollTo(0, 120)");
   const y = await page.evaluate("Math.round(window.scrollY)");

@@ -9,7 +9,7 @@
     <span class="segmented" role="group" aria-label="{{ _('Show') }}">
       {% for key, label in [('open', _("Pending review") ~ ' · ' ~ ig.counts.open), ('accepted', _("Accepted")), ('', _("All"))] %}
       <a class="segment{% if f.state == key %} active{% endif %}" href="{{ ig.link(state=key or 'all') }}">{{ label }}</a>{% endfor %}</span>
-    <form class="inline" method="get" action="{{ url_for('settings.section', name='integrity') }}">
+    <form class="inline" method="get" action="{{ url_for('settings.section', section='integrity') }}">
       <input type="hidden" name="state" value="{{ f.state or 'all' }}">
       {% if f.kind %}<input type="hidden" name="kind" value="{{ f.kind }}">{% endif %}
       <label class="sr-only" for="integrity-root">{{ _("Folder") }}</label>
@@ -72,7 +72,7 @@
   {# Una fila: ``grouped`` (en su grupo) sin las columnas Gravedad y Qué ha pasado, que ya dice la cabecera #}
   {% macro case_row(e, grouped=False) -%}
     <div class="integrity-row" id="integrity-{{ e.id }}">
-      <span>{% if e.state == 'open' %}<input type="checkbox" name="ids" value="{{ e.id }}" form="bulk-form" class="bulk-check" aria-label="{{ _('Select «%(name)s»', name=e.name) }}">{% endif %}</span>
+      <span>{% if e.state == 'open' %}<input type="checkbox" name="event_ids" value="{{ e.id }}" form="bulk-form" class="bulk-check" aria-label="{{ _('Select «%(name)s»', name=e.name) }}">{% endif %}</span>
       {% if not grouped %}
       <span class="integrity-sev is-{{ e.severity }}">{{ e.severity_label }}</span>
       <span><span class="chip integrity-chip is-{{ e.kind }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-{{ e.icon }}"></use></svg>{{ e.kind_label }}</span></span>
@@ -90,7 +90,7 @@
   {# Por páginas (Lista y Por tipo): el paginador común arriba y abajo; cambiar de página cambia solo esta parte #}
   {% set paged = ig.rows and not (ig.view == 'folders' and ig.folders) %}
   {% set pg = ig.pager %}
-  {% if paged %}{{ pager('top', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, keep=pg.keep, route={'name': 'integrity'}, parts='#integrity-review') }}{% endif %}
+  {% if paged %}{{ pager('top', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, keep=pg.keep, route={'section': 'integrity'}, parts='#integrity-review') }}{% endif %}
   {% if not ig.rows %}
   {{ empty_state('shield', _("Nothing to review."), _("Nothing changed outside StorageWeb and every file checked still matches its fingerprint.") if f.state == 'open' else _("Nothing here.")) }}
   {% elif ig.view == 'groups' %}
@@ -149,7 +149,7 @@
         <div class="integrity-row is-head"><span>{% if f.state == 'open' %}<input type="checkbox" id="bulk-all" aria-label="{{ _('Select all') }}">{% endif %}</span><span>{{ _("File") }}</span><span>{{ _("What happened") }}</span><span>{{ _("Size · when") }}</span><span></span></div>
         {% for e in fo.files %}
         <div class="integrity-row" id="integrity-{{ e.id }}">
-          <span>{% if e.state == 'open' %}<input type="checkbox" name="ids" value="{{ e.id }}" form="bulk-form" class="bulk-check" aria-label="{{ _('Select «%(name)s»', name=e.name) }}">{% endif %}</span>
+          <span>{% if e.state == 'open' %}<input type="checkbox" name="event_ids" value="{{ e.id }}" form="bulk-form" class="bulk-check" aria-label="{{ _('Select «%(name)s»', name=e.name) }}">{% endif %}</span>
           <span class="integrity-file"><b title="{{ e.name }}"><svg class="icon icon-sm file-icon" aria-hidden="true"><use href="#i-file"></use></svg><span>{{ e.name }}</span></b></span>
           <span><span class="chip integrity-chip is-{{ e.kind }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-{{ e.icon }}"></use></svg>{{ e.kind_label }}</span></span>
           <span class="muted small">{% if e.size_text %}{{ e.size_text }} · {% endif %}{{ e.seen_text }}</span>
@@ -167,6 +167,6 @@
     {% for e in ig.rows %}{{ case_row(e) }}{% endfor %}
   </div>
   {% endif %}
-  {% if paged %}{{ pager('bottom', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, keep=pg.keep, route={'name': 'integrity'}, parts='#integrity-review') }}{{ quarantine_note }}{% endif %}
+  {% if paged %}{{ pager('bottom', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, keep=pg.keep, route={'section': 'integrity'}, parts='#integrity-review') }}{{ quarantine_note }}{% endif %}
 </div>
 </fieldset>

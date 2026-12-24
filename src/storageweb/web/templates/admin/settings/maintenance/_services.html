@@ -45,7 +45,7 @@
           {% endif %}
           {% if e %}
           <div class="svc-strip">
-            <span title="{{ e.at|datetime }}"><span class="muted small">{{ _("Since") }}</span>{{ r.since_text }}<span class="muted small">{{ r.by_name }}</span></span>
+            <span title="{{ e.closed_at|datetime }}"><span class="muted small">{{ _("Since") }}</span>{{ r.since_text }}<span class="muted small">{{ r.closed_by_name }}</span></span>
             <span{% if e.until %} title="{{ e.until|datetime }}"{% endif %}><span class="muted small">{{ _("Back at") }}</span>{% if e.until %}{{ r.until_text }}<span class="muted small">{{ r.left }}</span>{% else %}{{ _("when you open it") }}{% endif %}</span>
             <span class="svc-strip-reason"><span class="muted small">{{ _("Reason") }}</span>{{ e.reason or '—' }}</span>
             <span class="svc-strip-actions">
@@ -103,11 +103,11 @@ X-StorageWeb-Reason: service_closed
       <thead><tr><th>{{ _("Service") }}</th><th class="col-date">{{ _("Closed") }}</th><th>{{ _("How long") }}</th><th>{{ _("Reason") }}</th><th>{{ _("Who") }}</th><th>{{ _("How it ended") }}</th></tr></thead>
       <tbody>
         {% for h in svc_history %}
-        <tr><td><strong>{{ h.label }}</strong></td><td class="col-date">{{ h.at|datetime }}</td>
+        <tr><td><strong>{{ h.label }}</strong></td><td class="col-date">{{ h.closed_at|datetime }}</td>
           <td class="nowrap">{% if h.lasted_text %}{{ h.lasted_text }}{% elif h.until %}{{ _("until %(time)s", time=h.until|datetime) }}{% else %}{{ _("until it is opened") }}{% endif %}</td>
-          <td>{{ h.reason or '—' }}</td><td>{{ person_name(h.by, uid=h.uid) }}</td>
+          <td>{{ h.reason or '—' }}</td><td>{{ person_name(h.closed_by, uid=h.closed_by_uid) }}</td>
           <td>{% if h.end_reason == 'open' %}<span class="pill tone-bad">{{ _("still closed") }}</span>
-            {%- elif h.end_reason == 'manual' %}<span class="muted">{{ _("opened by %(name)s", name=person_name(h.opened_by, uid=h.opened_uid)) }}</span>
+            {%- elif h.end_reason == 'manual' %}<span class="muted">{{ _("opened by %(name)s", name=person_name(h.opened_by, uid=h.opened_by_uid)) }}</span>
             {%- else %}<span class="muted">{{ _("it opened by itself") }}</span>{% endif %}</td></tr>
         {% endfor %}
       </tbody>

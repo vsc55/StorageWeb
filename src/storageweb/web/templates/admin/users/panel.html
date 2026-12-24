@@ -9,7 +9,7 @@
 
 <div class="master-detail" data-partial>
   {% call(u) md_list(_('List of users'), users, _("No users.")) %}
-    {%- call md_item(url_for('admin.users_panel', u=u['uid'], tab=tab, q=filters.q or None, status=filters.status if filters.status != 'all' else None, source=filters.source or None, role=filters.role or None),
+    {%- call md_item(url_for('admin.users_panel', user_uid=u['uid'], tab=tab, q=filters.q or None, status=filters.status if filters.status != 'all' else None, source=filters.source or None, role=filters.role or None),
                      current and u['id'] == current['id'], 'md-user') %}
         {{ avatar(u) }}
         <span class="md-item-text"><strong>{{ u|shown_name }}</strong>
@@ -20,11 +20,11 @@
 
   <section class="md-detail">
     {% if current %}
-    {% set here = url_for('admin.users_panel', u=current['uid'], tab=tab) %}
+    {% set here = url_for('admin.users_panel', user_uid=current['uid'], tab=tab) %}
     {% call user_head(current, heading='h2', heading_cls='md-title') %}{{ head_actions(current, here, delete=True) }}{% endcall %}
 
     {% call(key) tab_nav(_('Sections of the user'), [('profile', _('Profile')), ('groups', _('Groups (%(count)s)', count=memberships|length)), ('access', _('Effective access')), ('favorites', _('Favorites (%(count)s)', count=favorites|length)), ('security', _('Security')), ('activity', _('Activity'))], tab) -%}
-      {{ url_for('admin.users_panel', u=current['uid'], tab=key) }}
+      {{ url_for('admin.users_panel', user_uid=current['uid'], tab=key) }}
     {%- endcall %}
 
     {% if tab == 'profile' %}

@@ -33,8 +33,8 @@ def _locked() -> bool:
     return auth_forms.family_locked("oidc")
 
 
-def _item_locked(pid: str) -> str | None:
-    return auth_forms.item_locked("oidc", pid)
+def _item_locked(provider_uid: str) -> str | None:
+    return auth_forms.item_locked("oidc", provider_uid)
 
 
 @auth_forms.family_parser("oidc")
@@ -139,31 +139,31 @@ def oidc_add():
         return action_done("auth", "p-oidc-new", runtime().lock_message(PATH), ok=False)
     cfg = settings()
     items = _items(cfg)
-    pid = auth_forms.pending_uid()       # el de las direcciones que enseña la página (su clave: oidc-<uid>)
+    provider_uid = auth_forms.pending_uid()       # el de las direcciones que enseña la página (su clave: oidc-<uid>)
     typed = {"client_id": (f.get("client_id") or "").strip(), "client_secret": (f.get("client_secret") or "").strip()}
     if preset.kind:      # una clase propia (Entra ID): su tenant, y lo demás de serie de esa clase
-        item = oidc.new_item(uid=pid, label=label, preset=preset.key) if register else \
-            oidc.new_item(uid=pid, label=label, preset=preset.key, tenant_id=(f.get("tenant_id") or "").strip(), **typed)
+        item = oidc.new_item(uid=provider_uid, label=label, preset=preset.key) if register else \
+            oidc.new_item(uid=provider_uid, label=label, preset=preset.key, tenant_id=(f.get("tenant_id") or "").strip(), **typed)
     else:
-        item = oidc.new_item(uid=pid, label=label, preset=preset.key,
+        item = oidc.new_item(uid=provider_uid, label=label, preset=preset.key,
                              issuer=(f.get("issuer") or "").strip() or preset.issuer, **typed,
                              username_claim=preset.username_claim, groups_claim=preset.groups_claim,
                              scopes=list(preset.scopes), openid=preset.openid, **dict(preset.endpoints))
     _draft, error = save_partial(lambda: {"auth": {"oidc": {"providers": [*items, item]}}})
     if error is not None:
         return action_done("auth", "p-oidc-new", str(error), ok=False)
-    audit_event("oidc_provider_added", None, f"{oidc.PREFIX}{pid}:{preset.key}")
+    audit_event("oidc_provider_added", None, f"{oidc.PREFIX}{provider_uid}:{preset.key}")
     if register:     # «Añadir y registrar en Entra ID»: a su asistente (inicia sesión con Microsoft y la crea)
-        return redirect(url_for("settings.entra_register_page", provider=pid))
-    return to_section("auth", f"p-{oidc.PREFIX}{pid}")
+        return redirect(url_for("settings.entra_register_page", provider_uid=provider_uid))
+    return to_section("auth", f"p-{oidc.PREFIX}{provider_uid}")
 
 
-@bp.post("/auth/oidc/<pid>/remove")
+@bp.post("/auth/oidc/<provider_uid>/remove")
 @admin_required
-def oidc_remove(pid: str):
+def oidc_remove(provider_uid: str):
     """Quita un proveedor. No si hay cuentas o grupos suyos (se quedarían sin forma de entrar ni nombre): primero se
     borran o se pasan a otra forma de entrar, o se apaga."""
-    return auth_forms.remove_provider("oidc", pid, "oidc_provider_removed")
+    return auth_forms.remove_provider("oidc", provider_uid, "oidc_provider_removed")
 
 
 @bp.post("/auth/oidc/check")

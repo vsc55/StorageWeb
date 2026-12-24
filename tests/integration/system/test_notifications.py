@@ -583,7 +583,7 @@ def test_mail_secret_warning_days_and_unlinking_the_application(app, admin):
     assert "El secreto de la aplicación de correo caduca en" in client.get("/admin/?view=pending").get_data(as_text=True)
     html = client.get("/admin/settings/notifications").get_data(as_text=True)
     assert 'name="email_graph_secret_warn_days" value="60"' in html and 'form="m365-unlink-app-form"' in html
-    answer = client.post("/admin/settings/notifications/m365/unlink", data={"_csrf": csrf, "which": "app"},
+    answer = client.post("/admin/settings/notifications/m365/unlink", data={"_csrf": csrf, "unlink": "app"},
                          headers={"Accept": "application/json"}).get_json()
     assert answer["ok"] is True and "se ha desactivado" in answer["message"]
     with app.app_context():

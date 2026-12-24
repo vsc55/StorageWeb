@@ -27,7 +27,7 @@
         <input{{ lock('integrity.run_minutes') }} type="number" name="integrity_run_minutes" value="{{ ic.run_minutes }}" min="1" max="600" data-needs="integrity_verify">
         {{ field_error('integrity.run_minutes') }}</label>
       <div class="span2">{{ kept_in_db('integrity.activity_days') }}</div>
-      <p class="muted small span2">{{ _("When it runs: in Maintenance → Schedule («Verify integrity»).") }} <a href="{{ url_for('settings.section', name='maintenance') }}#task-integrity_check">{{ _("Schedule") }}</a></p>
+      <p class="muted small span2">{{ _("When it runs: in Maintenance → Schedule («Verify integrity»).") }} <a href="{{ url_for('settings.section', section='maintenance') }}#task-integrity_check">{{ _("Schedule") }}</a></p>
     </section>
     <section class="card integrity-exclude">
       <h3 class="card-title">{{ _("Do not watch") }} {{ origin('integrity.exclude') }}</h3>
@@ -36,7 +36,7 @@
         <textarea{{ lock('integrity.exclude') }} name="integrity_exclude" rows="6" class="mono" spellcheck="false" placeholder="Proyectos/resultados/&#10;*.tmp&#10;~$*">{{ ic.exclude|join('\n') }}</textarea>
         {{ field_error('integrity.exclude') }}</label>
       <p class="muted small">{{ _("Who is warned: Overview (always) and the channels of System → Notifications (events «Possible ransomware», «A file no longer matches its fingerprint», «File changed outside StorageWeb»).") }}
-        <a href="{{ url_for('settings.section', name='notifications') }}">{{ _("Notifications") }}</a></p>
+        <a href="{{ url_for('settings.section', section='notifications') }}">{{ _("Notifications") }}</a></p>
     </section>
   </div>
 {{ save_bar() }}

@@ -61,7 +61,7 @@
 <form id="browse-reset-one" method="post" action="{{ url_for('settings.browse_reset') }}" hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
-<form id="browse-reset-all" method="post" action="{{ url_for('settings.browse_reset', **({'person': browse_person['uid']} if browse_person else {})) }}" hidden class="js-confirm"
+<form id="browse-reset-all" method="post" action="{{ url_for('settings.browse_reset', **({'user_uid': browse_user['uid']} if browse_user else {})) }}" hidden class="js-confirm"
       data-confirm="{{ _('Take everyone back to the default file browser? Their own columns, order, widths and panel are lost.') }}">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>

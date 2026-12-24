@@ -482,7 +482,7 @@ def test_settings_page_and_share_switch(app, tmp_path):
 def test_slow_storage_warns(make_app, s3):
     app = make_app({"storage": {"locations": [{"uid": L("nube"), "label": "nube", "type": "s3", "bucket": "bucket", "prefix": "",
                                                "access_key": "AK", "secret_key": "S"}],
-                                "shares": [{"uid": S("s3"), "address": "s3", "label": "S3", "location": L("nube"), "path": "datos",
+                                "shares": [{"uid": S("s3"), "address": "s3", "label": "S3", "location_uid": L("nube"), "path": "datos",
                                             "users": ["*"]}]}})
     s3.put("datos/a.txt", b"hola")
     s3.put("datos/dir/b.txt", b"b")
@@ -596,22 +596,22 @@ def test_the_two_views_render_and_are_remembered(app, logged, home):
     assert "a.py" in client.get(f"/trash/{item['uid']}/rows?p=src").get_data(as_text=True)
     assert client.get(f"/trash/{item['uid']}/rows?p=../..").status_code == 400
     # Explorador: dentro de una carpeta borrada
-    inside = client.get(f"/trash?view=explorer&item={item['uid']}&p=src").get_data(as_text=True)
+    inside = client.get(f"/trash?view=explorer&uid={item['uid']}&p=src").get_data(as_text=True)
     assert "a.py" in inside and 'data-sub="src/a.py"' in inside
 
 
 def test_a_multiple_delete_is_recorded_as_one_operation(app, logged, home):
-    """Lo que se borra junto en una tarea queda apuntado con su operación (trash.batch: para poder deshacerla entera
+    """Lo que se borra junto en una tarea queda apuntado con su operación (trash.job_ids: para poder deshacerla entera
     más adelante) y se puede devolver de una vez con una tarea de restaurar."""
     client, token = logged
     _mark(client, token, home, ["a.txt", "b.txt", "c.txt", "suelto.txt"])
     job = client.post("/jobs", json={"action": "delete", "root": "home", "items": ["a.txt", "b.txt", "c.txt"]},
                       headers={"X-CSRF-Token": token}).get_json()
     _delete(client, token, "home", "suelto.txt")
-    batch = {r["batch"] for r in _items(app, state="trash") if r["name"] != "suelto.txt"}
-    assert batch == {job["id"]} and _items(app, name="suelto.txt")[0]["batch"] is None
+    job_ids = {r["job_id"] for r in _items(app, state="trash") if r["name"] != "suelto.txt"}
+    assert job_ids == {job["id"]} and _items(app, name="suelto.txt")[0]["job_id"] is None
     # Devolverlos todos de una vez (una tarea)
-    uids = [r["uid"] for r in _items(app, state="trash") if r["batch"]]
+    uids = [r["uid"] for r in _items(app, state="trash") if r["job_id"]]
     done = client.post("/jobs", json={"action": "restore", "items": uids}, headers={"X-CSRF-Token": token}).get_json()
     assert done["done"] == 3 and done["state"] == "done"
     assert all((home / n).exists() for n in ("a.txt", "b.txt", "c.txt"))

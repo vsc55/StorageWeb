@@ -64,7 +64,7 @@
         <li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"></use></svg><span>{{ _("Dates in the web") }}</span><b data-tz-sample>{{ clock.sample }}</b></li>
         <li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-wrench"></use></svg>
           {% if next_fixed %}<span>{{ next_fixed.label }}</span><b>{{ next_fixed.at_text }}</b>
-          {% else %}<span>{{ _("Tasks at a fixed time") }}</span><a href="{{ url_for('settings.section', name='maintenance') }}">{{ _("None") }}</a>{% endif %}</li>
+          {% else %}<span>{{ _("Tasks at a fixed time") }}</span><a href="{{ url_for('settings.section', section='maintenance') }}">{{ _("None") }}</a>{% endif %}</li>
         <li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg><span>{{ _("CSV exports") }}</span><b>UTC</b></li>
       </ul>
     </section>

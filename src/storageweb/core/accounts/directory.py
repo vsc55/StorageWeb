@@ -67,40 +67,40 @@ def import_methods(cfg: dict) -> list:
     return [m for m in providers.methods() if m.enabled(cfg) and m.can_import(m.section(cfg))]
 
 
-def import_account(conn: Connection, cfg: dict, key: str, external_id: str) -> tuple[dict, str, str]:
-    """Da de alta (o enlaza) a una persona del directorio de ``key`` antes de que entre: la misma cuenta que le daría
+def import_account(conn: Connection, cfg: dict, method: str, external_id: str) -> tuple[dict, str, str]:
+    """Da de alta (o enlaza) a una persona del directorio de ``method`` antes de que entre: la misma cuenta que le daría
     su primer inicio de sesión (nombre, identificador externo, rol según ``role_mappings`` y sus grupos, si se
     saben). Devuelve ``(cuenta, "created" | "linked", aviso)`` o lanza :class:`AccountError`; ``aviso`` es por qué
     no podría entrar aún (``DirectoryPerson.warning``: p. ej. sin asignar a la aplicación), o ``""``.
 
     La persona se vuelve a leer del directorio por su identificador: nunca se crea con lo que mande el navegador."""
-    method = providers.get(key)
-    if method is None or method not in import_methods(cfg):
+    m = providers.get(method)
+    if m is None or m not in import_methods(cfg):
         raise AccountError(_("People cannot be imported from that sign-in method now."), "not_importable")
-    section = method.section(cfg)
-    person = method.get_person(section, external_id)
+    section = m.section(cfg)
+    person = m.get_person(section, external_id)
     if person is None:
         raise AccountError(_("That person was not found in the directory (or it could not be read)."), "not_found")
-    if people_core.get_by_external(conn, key, person.external_id) is not None:
+    if people_core.get_by_external(conn, method, person.external_id) is not None:
         raise AccountError(_("«%(name)s» is already imported.", name=person.username), "exists")
     allowed = {x.lower() for x in section.get("allowed_groups") or []}
     if allowed and person.groups is not None and not allowed & set(person.groups):
         raise AccountError(_("«%(name)s» is not in the groups allowed to sign in (%(method)s), so they could not "
-                             "enter.", name=person.username, method=method.label), "not_allowed")
+                             "enter.", name=person.username, method=m.label), "not_allowed")
     existing = people_core.get_by_username(conn, person.username)
     if existing is not None:
-        if existing["source"] == key and not existing["external_id"]:
+        if existing["source"] == method and not existing["external_id"]:
             # Dada de alta antes a mano (sin identificador): se enlaza, como haría su primer inicio de sesión
             people_core.update(conn, existing["id"], external_id=person.external_id)
             return people_core.get_by_id(conn, existing["id"]), "linked", person.warning
         raise AccountError(_("There is already an account called «%(name)s».", name=person.username), "conflict")
     check_folder(conn, person.username, code="conflict")
     groups = person.groups or []
-    uid = people_core.create(conn, username=person.username, source=key, external_id=person.external_id,
+    uid = people_core.create(conn, username=person.username, source=method, external_id=person.external_id,
                        role=resolve_role(section, groups, fallback=default_role(cfg)), display_name=person.display_name or None,
                        email=person.email or None, enabled=person.enabled)
-    if method.external_groups and person.groups is not None:
-        group_core.sync_external(conn, uid, key, person.groups)
+    if m.external_groups and person.groups is not None:
+        group_core.sync_external(conn, uid, method, person.groups)
     return people_core.get_by_id(conn, uid), "created", person.warning
 
 
@@ -113,12 +113,12 @@ def _can_sync(cfg: dict) -> bool:
     return any(m.can_sync(m.section(cfg)) for m in providers.methods())
 
 
-def _disable_by_directory(conn: Connection, user, key: str, why: str) -> None:
+def _disable_by_directory(conn: Connection, user, method: str, why: str) -> None:
     people_core.update(conn, user["id"], enabled=False, disabled_reason=people_core.DIRECTORY)
     closed = sessions.delete_for_user(conn, user["id"])
     uploads.discard_for_user(conn, user["id"])
-    _log.warning("Account %s disabled: %s in %s", user["username"], why, key)
-    audit.log(conn, "user_disabled", user["username"], username="system", detail=f"{key}:{why}; sessions={closed}")
+    _log.warning("Account %s disabled: %s in %s", user["username"], why, method)
+    audit.log(conn, "user_disabled", user["username"], username="system", detail=f"{method}:{why}; sessions={closed}")
 
 
 def sync_directory(conn: Connection, cfg: dict, only: str | None = None, run=None) -> dict:
@@ -184,7 +184,7 @@ def sync_directory(conn: Connection, cfg: dict, only: str | None = None, run=Non
 
 
 @maintenance.task("directory_sync", minutes=60, needs=_can_sync, page="auth", order=15, icon="users",
-                  group="access", details="users", audit_links={"disabled": "user_disabled", "enabled": "user_enabled",
+                  topic="access", details="users", audit_links={"disabled": "user_disabled", "enabled": "user_enabled",
                                                 "updated": "role_changed"},
                   label=_l("Check the accounts"),
                   hint=_l("Disables the accounts deleted or disabled where they sign in, enables them again when they come back, and updates their groups and role."))

@@ -23,7 +23,7 @@ SLOW_SQL_MS = 20             # una consulta lenta
 REPEATED = 3                 # la misma consulta tantas veces: repetida
 
 
-SECRET_KEYS = {"sid"}       # el identificador de la sesión (cerrarla es borrar su fila: quien lo tenga, la usa)
+SECRET_KEYS = {"session_id"}       # el identificador de la sesión (cerrarla es borrar su fila: quien lo tenga, la usa)
 
 
 # Lo que se tapa en el panel, por las palabras del nombre de la clave (enteras: «mfa_proof», «csrf_token»,

@@ -51,14 +51,14 @@ def _user_filters() -> dict:
             "sort": choice("sort", USER_SORTS, "user"), "order": choice("order", ("asc", "desc"), "asc"),
             "source": choice("source", accounts.sources(), ""),
             "role": choice("role", (*ROLES, *(settings().get("roles") or {})), ""),
-            "group": a.get("group", "")}  # identificador público del grupo
+            "group_uid": a.get("group_uid", "")}  # identificador público del grupo
 
 
 def _filtered_users(f: dict) -> list:
-    group = group_core.get_by_uid(get_db(), f["group"]) if f["group"] else None
+    group = group_core.get_by_uid(get_db(), f["group_uid"]) if f["group_uid"] else None
     return people_core.list_all(get_db(), search=f["q"], status=None if f["status"] == "all" else f["status"],
                           source=f["source"] or None, role=f["role"] or None,
-                          group_id=group["id"] if group else (-1 if f["group"] else None))
+                          group_id=group["id"] if group else (-1 if f["group_uid"] else None))
 
 
 def _group_names(user_rows) -> dict:
@@ -113,7 +113,7 @@ def _sorted_users(rows, f: dict, mfa_users) -> list:
 def users_bulk():
     """Acción sobre varios usuarios. Se aplica a cada uno con sus protecciones; los errores se listan."""
     action = request.form.get("action", "")
-    ids = [row["id"] for row in (people_core.get_by_uid(get_db(), x) for x in request.form.getlist("ids")) if row]
+    ids = [row["id"] for row in (people_core.get_by_uid(get_db(), x) for x in request.form.getlist("user_uids")) if row]
     # «role:<clave>»: cualquier rol (los de serie y los propios); role_user/role_admin, lo de antes
     if action.startswith("role:") and action[5:] in dict(roles.choices(settings())):
         action, wanted_role = "role", action[5:]
@@ -183,7 +183,7 @@ def users_panel():
     use_view("users_view", "panel")
     f = _user_filters()
     rows = _filtered_users(f)
-    current = pick(rows, request.args.get("u"))
+    current = pick(rows, request.args.get("user_uid"))
     tab = choice("tab", USER_TABS, "profile")
     ctx = {}
     if current is not None:
@@ -277,7 +277,7 @@ def user_import():
     if request.method == "POST" and not searching:
         # Una (el botón de su fila) o varias (las casillas: «Importar seleccionados»)
         single = request.form.get("external_id", "")
-        wanted = [single] if single else list(dict.fromkeys(request.form.getlist("ids")))[:IMPORT_MAX]
+        wanted = [single] if single else list(dict.fromkeys(request.form.getlist("external_ids")))[:IMPORT_MAX]
         imported = 0
         for external_id in wanted:
             try:

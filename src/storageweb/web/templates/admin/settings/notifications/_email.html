@@ -108,7 +108,7 @@
               <div class="notify-account-text">
                 {% if m365_account %}
                 <span><span class="pill tone-ok"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Connected") }}</span> <strong>{{ m365_account.account or '?' }}</strong></span>
-                <span class="muted small">{{ _("Signed in %(when)s by %(by)s. The email is sent as this account.", when=m365_account.at|datetime, by=who(person(m365_account.by, id=m365_account.by_id))) }}</span>
+                <span class="muted small">{{ _("Signed in %(when)s by %(by)s. The email is sent as this account.", when=m365_account.connected_at|datetime, by=who(person(m365_account.connected_by, id=m365_account.connected_by_id))) }}</span>
                 {% else %}
                 <span><span class="pill tone-warn">{{ _("Not connected") }}</span> <span class="muted small">{{ _("Nothing is sent until someone signs in with the account.") }}</span></span>
                 {% endif %}

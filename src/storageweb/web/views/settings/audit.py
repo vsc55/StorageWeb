@@ -43,7 +43,7 @@ def context(cfg: dict) -> dict:
     rows = audit.recent(conn, limit=size, offset=(page - 1) * size, sort=sort, descending=order == "desc",
                         **found["query"])
     # Cada fila, en una frase (quién, con su nombre de ahora, y qué), y su detalle en pares «clave=valor» si lo es
-    who = people.of_rows(conn, rows, uid="user_uid")
+    who = people.of_rows(conn, rows, uid_column="user_uid")
     items = [{"row": r, "sentence": audit_page.sentence(r, who.get(r["username"], uid=r["user_uid"])),
               "pairs": pairs_of(r["detail"])} for r in rows]
     period = remembered("speriod", "audit_summary_period", audit_page.SUMMARY_PERIODS, "24h")
@@ -57,7 +57,7 @@ def context(cfg: dict) -> dict:
     def log_url(anchor: str = "audit-log", **changes) -> str:
         """El registro con los filtros de ahora cambiados por ``changes`` (``None`` o vacío = quitarlo)."""
         merged = {k: v for k, v in {**args, **changes}.items() if v}
-        return url_for("settings.section", name="audit", **merged) + (f"#{anchor}" if anchor else "")
+        return url_for("settings.section", section="audit", **merged) + (f"#{anchor}" if anchor else "")
 
     # La banda y el punto de la pestaña SIEM: naranja si el reenvío está encendido y no llega
     siem_on = bool(cfg["audit"]["syslog"] or cfg["audit"]["file"])
@@ -177,7 +177,7 @@ def audit_would_remove():
     return jsonify(days=days, count=audit_page.would_remove(get_db(), days), total=audit.count(get_db()))
 
 
-search.action("audit", _l("Clean the audit log now"), "settings.section", {"name": "audit"}, "audit-settings",
+search.action("audit", _l("Clean the audit log now"), "settings.section", {"section": "audit"}, "audit-settings",
               words="auditoría limpiar retención borrar purge", order=91)
 
 

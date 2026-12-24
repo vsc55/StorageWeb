@@ -46,7 +46,7 @@ def test_formats():
     event = siem.event_of("2026-11-20T10:00:00+00:00", "ana", "login_failed", "home:/a|b", "192.0.2.1", 'x"]=')
     rfc = siem.format_syslog(event, "rfc5424", "local0", "srv")
     assert rfc.startswith("<132>1 2026-11-20T10:00:00+00:00 srv storageweb ")      # local0 (16) * 8 + warning (4)
-    assert (' login_failed [storageweb@32473 level="warning" user="ana" ip="192.0.2.1" target="home:/a|b" '
+    assert (' login_failed [storageweb@32473 level="warning" username="ana" ip="192.0.2.1" target="home:/a|b" '
             'detail="x\\"\\]="]') in rfc
     as_json = siem.format_syslog(event, "json", "auth", "srv")
     assert as_json.startswith("<36>1 ") and json.loads(as_json.split(" - ", 1)[1])["action"] == "login_failed"
@@ -69,7 +69,7 @@ def test_udp_and_file_from_the_web(make_app, udp, tmp_path):
             break
         if any(e["action"] == "login" for e in received):
             break
-    assert any(e["action"] == "login" and e["user"] == "root" for e in received)
+    assert any(e["action"] == "login" and e["username"] == "root" for e in received)
     lines = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()]
     assert any(e["action"] == "login" for e in lines) and siem.FORWARDER.status()["sent"] >= 1
 

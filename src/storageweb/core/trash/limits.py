@@ -42,13 +42,13 @@ def _enforce_size(conn: Connection, cfg: dict, root: dict, seconds: float | None
     limit = size_limit(cfg, root)
     if not limit:
         return 0
-    location, base = root.get("location") or "", _base(root)
-    place = repo.place(conn, location, base)
+    location_uid, base = root.get("location_uid") or "", _base(root)
+    place = repo.place(conn, location_uid, base)
     total = int(place["size"] or 0) if place else 0
     deadline = _deadline(seconds)
     removed, after = 0, None
     while total > limit and not _late(deadline):
-        batch = repo.oldest_batch(conn, location, base, after)
+        batch = repo.oldest_batch(conn, location_uid, base, after)
         if not batch:
             break
         for item in batch:
@@ -67,7 +67,7 @@ def _enforce_size(conn: Connection, cfg: dict, root: dict, seconds: float | None
 
 def summary(conn: Connection, cfg: dict) -> list[dict]:
     """Cada carpeta con algo en la papelera (para *Sistema → Papelera*): ``label``, ``count``, ``size``, ``oldest``,
-    ``folder`` (la de ``/trash?folder=``), ``location`` (su ubicación, o vacío en el disco), ``limit`` (bytes, 0 = sin
+    ``folder`` (la de ``/trash?folder=``), ``location_uid`` (su ubicación, o vacío en el disco), ``limit`` (bytes, 0 = sin
     límite) y ``percent`` del límite."""
     rows = []
     for place in repo.places(conn):
@@ -76,7 +76,7 @@ def summary(conn: Connection, cfg: dict) -> list[dict]:
         rows.append({"label": listing.folder_label(cfg, place), "count": place["items"], "size": size, "oldest": place["oldest"],
                      # La carpeta, como la pide la papelera (?folder=): la personal de alguien o la compartida
                      "folder": f"home:{place['owner_id']}" if place["root"] == HOME else place["root"],
-                     "location": place["location"] or "",
+                     "location_uid": place["location_uid"] or "",
                      "partial": int(place["partial"] or 0), "limit": limit,
                      "percent": round(size * 100 / limit) if limit else None})
     return rows
@@ -101,7 +101,7 @@ def _cheap_limit(conn: Connection, cfg: dict, place) -> int:
     """El límite de la papelera de un sitio sin tocar su almacenamiento (los avisos se calculan en cada página de la
     administración): en una ubicación remota, solo ``max_mb`` y el % de la cuota (no el del tamaño, que habría que
     preguntar); en el disco, :func:`size_limit` (medir el disco es inmediato)."""
-    if not place["location"]:
+    if not place["location_uid"]:
         return size_limit(cfg, listing.place_root(conn, cfg, place))
     opts = section(cfg)
     limits = [int(opts["max_mb"]) * MB] if int(opts.get("max_mb") or 0) else []
@@ -176,7 +176,7 @@ def cleanup(conn: Connection, cfg: dict, seconds: float | None = None, run=None)
     return found
 
 
-@maintenance.task("trash_cleanup", minutes=60, order=78, cancellable=True, icon="delete", group="trash", details="trash",
+@maintenance.task("trash_cleanup", minutes=60, order=78, cancellable=True, icon="delete", topic="trash", details="trash",
                   audit_links={"days": "trash_cleaned", "size": "trash_cleaned"},
                   label=_l("Trash cleanup"),
                   hint=_l("Deletes for good what is past the days or the size of the trash."))

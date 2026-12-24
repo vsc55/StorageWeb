@@ -223,13 +223,13 @@ def resolve(conn: Connection, *, ids: Iterable = (), uids: Iterable = ()) -> Peo
     return People().need(conn, ids=ids, uids=uids)
 
 
-def of_rows(conn: Connection, rows, *, uid: str | None = None, id: str | None = None,
+def of_rows(conn: Connection, rows, *, uid_column: str | None = None, id_column: str | None = None,
             into: People | None = None) -> People:
-    """Las personas de una lista de filas guardadas (``uid``/``id`` = las columnas que dicen su cuenta), añadidas a
+    """Las personas de una lista de filas guardadas (``uid_column``/``id_column`` = las columnas que dicen su cuenta), añadidas a
     ``into`` si se da."""
     rows = list(rows)
-    return (into or People()).need(conn, uids=[r[uid] for r in rows] if uid else (),
-                                   ids=[r[id] for r in rows] if id else ())
+    return (into or People()).need(conn, uids=[r[uid_column] for r in rows] if uid_column else (),
+                                   ids=[r[id_column] for r in rows] if id_column else ())
 
 
 def one(conn: Connection, name: str | None = None, *, uid: str | None = None, id: int | None = None) -> Person | None:

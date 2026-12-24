@@ -73,15 +73,15 @@ def _ensure_sp(access_token: str, client_id: str, *, lookup: bool = True) -> tup
     return "", False
 
 
-def _ensure_access(access_token: str, app: dict, wanted: list[tuple[str, str]]) -> bool:
+def _ensure_access(access_token: str, entra_app: dict, wanted: list[tuple[str, str]]) -> bool:
     """Añade a la aplicación los permisos de Microsoft Graph de ``wanted`` (``(id, "Role" | "Scope")``) que no tenga,
     sin tocar los demás. True si añadió alguno."""
-    access, graph = _graph_access(app)
+    access, graph = _graph_access(entra_app)
     have = {(a.get("id"), a.get("type")) for a in graph["resourceAccess"]}
     missing = [w for w in wanted if w not in have]
     if missing:
         graph["resourceAccess"] += [{"id": i, "type": kind} for i, kind in missing]
-        http._graph("PATCH", f"/applications/{app['id']}", access_token, {"requiredResourceAccess": access})
+        http._graph("PATCH", f"/applications/{entra_app['id']}", access_token, {"requiredResourceAccess": access})
     return bool(missing)
 
 
@@ -122,17 +122,17 @@ def _step(warnings: list[str], what: str, action, steps: list[dict] | None = Non
     _note(steps, what)
 
 
-def secret_expiry(app: dict, secret: str) -> str:
+def secret_expiry(entra_app: dict, secret: str) -> str:
     """Cuándo caduca ``secret`` entre los secretos de la aplicación (``passwordCredentials``): Graph guarda sus tres
     primeros caracteres en ``hint``. ``""`` si no es ninguno de ellos."""
-    found = [c.get("endDateTime") or "" for c in app.get("passwordCredentials") or []
+    found = [c.get("endDateTime") or "" for c in entra_app.get("passwordCredentials") or []
              if secret and c.get("hint") and secret.startswith(c["hint"])]
     return max(found) if found else ""
 
 
-def _read_expiry(app: dict, secret: str, result: dict) -> None:
+def _read_expiry(entra_app: dict, secret: str, result: dict) -> None:
     """Para «Reparar»: la caducidad del secreto guardado, leída de la aplicación (si lo hicieron a mano, no se sabía)."""
-    expires = secret_expiry(app, secret)
+    expires = secret_expiry(entra_app, secret)
     if not expires:
         raise RegisterError(_("the saved secret is not among the secrets of the application"))
     result["secret_expires_at"] = expires
@@ -178,10 +178,10 @@ def rotate_secret(access_token: str, client_id: str, *, secret_months: int = SEC
     return _add_secret(access_token, app["id"], name, secret_months)
 
 
-def _graph_access(app: dict) -> tuple[list, dict]:
+def _graph_access(entra_app: dict) -> tuple[list, dict]:
     """``(requiredResourceAccess, la entrada de Microsoft Graph)`` de una aplicación; la de Graph se añade (vacía) a
     la lista si no estaba, para sumarle permisos y enviar la lista entera."""
-    access = app.get("requiredResourceAccess") or []
+    access = entra_app.get("requiredResourceAccess") or []
     graph = next((r for r in access if r.get("resourceAppId") == GRAPH_APP_ID), None)
     if graph is None:
         graph = {"resourceAppId": GRAPH_APP_ID, "resourceAccess": []}

@@ -28,7 +28,7 @@ def test_session_cookie_is_signed_and_tamper_proof(app):
     client, _ = signed_in(app, "ana")
     cookie = client.get_cookie("storageweb_session").value
     content = _readable(cookie)
-    assert "uid" in content and "sid" in content
+    assert "user_id" in content and "session_id" in content
     other = app.test_client()
     forged = base64.urlsafe_b64encode(json.dumps({**content, "uid": 999}).encode()).rstrip(b"=").decode()
     other.set_cookie("storageweb_session", forged + "." + ".".join(cookie.split(".")[-2:]))

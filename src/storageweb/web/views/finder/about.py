@@ -37,7 +37,7 @@ def search_about():
     group = finder_dups.copies_of(get_db(), cfg, roots, r, rel)
     others = []
     if group is not None:
-        others = [{"where": c.where, "remote": bool(c.root.get("location")),
+        others = [{"where": c.where, "remote": bool(c.root.get("location_uid")),
                    "url": url_for("files.browse", root=c.root["address"], sub=c.folder, focus=c.name)}
                   for c in group.copies if not (c.root["address"] == r["address"] and c.rel == rel)]
     events = finder_dups.history(get_db(), r, rel)
@@ -49,5 +49,5 @@ def search_about():
                            # Sin huella aún (grande o externa): el botón que la calcula (con el índice y si se puede leer)
                            compute_url=url_for("files.search_about") if (fingerprint is None and can_read
                                                                          and finder_dups.available(cfg)) else "",
-                           root_name=r["address"], rel=rel, remote=bool(r.get("location")),
+                           root_name=r["address"], rel=rel, remote=bool(r.get("location_uid")),
                            follows_id=bool(r["backend"].kind in ("local", "smb")))

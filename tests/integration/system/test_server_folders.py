@@ -61,7 +61,7 @@ def test_saving_checks_the_folders(tmp_path):
     _normalize(tmp_path, {"allowed_folders": [base], "home_location": L("nas"),
                           "home_template": str(base) + "/homes/{username}", "home_location_template": "homes/{username}",
                           "locations": [{"uid": L("nas"), "label": "nas", "type": "smb", "server": "nas", "share": "x"}],
-                          "shares": [{"uid": S("obra"), "address": "obra", "location": L("nas"), "path": "/obra"}]})
+                          "shares": [{"uid": S("obra"), "address": "obra", "location_uid": L("nas"), "path": "/obra"}]})
     with pytest.raises(ConfigError):
         _normalize(tmp_path, {"allowed_folders": ["/tmp\x00x"]})
 

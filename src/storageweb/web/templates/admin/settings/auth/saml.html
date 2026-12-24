@@ -83,7 +83,7 @@
           {% elif entra and not o.check and s.entra_app_id %}<p class="small muted">{{ _("Not checked yet") }}</p>{% endif %}
           <div class="state-actions">
             {% if entra %}
-            {% if not s.entra_app_id and not saml_locked %}<a class="btn btn-primary" href="{{ url_for('settings.saml_entra_register', pid=s.uid) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Register in Entra ID") }}</a>{% endif %}
+            {% if not s.entra_app_id and not saml_locked %}<a class="btn btn-primary" href="{{ url_for('settings.saml_entra_register', provider_uid=s.uid) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Register in Entra ID") }}</a>{% endif %}
             {% if s.entra_tenant_id and s.entra_app_id %}<button class="btn" type="submit" form="saml-check-{{ s.uid }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test connection") }}</button>{% endif %}
             {% if s.entra_app_id and not saml_locked %}<button class="btn{% if o.repairable %} btn-primary{% endif %}" type="submit" form="saml-entra-repair-{{ s.uid }}" title="{{ _('Sign in with Microsoft and StorageWeb checks the application and fixes what is missing (its identifier, its return address, SAML, the App Roles and the certificate). What is already right is not touched.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-wrench"></use></svg>{{ _("Repair the application") }}</button>{% endif %}
             {% endif %}

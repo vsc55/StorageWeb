@@ -71,31 +71,31 @@
   <section class="stack" aria-labelledby="bk-story-title">
     <div class="sec-title-row">
       <h3 class="sec-title" id="bk-story-title">{{ _("What happened") }}</h3>
-      <a class="small" href="{{ url_for('settings.section', name='audit') }}#audit-log">{{ _("See the audit log") }} →</a>
+      <a class="small" href="{{ url_for('settings.section', section='audit') }}#audit-log">{{ _("See the audit log") }} →</a>
     </div>
     {% if n.story %}
     {% call(e) activity_timeline(n.story, {"created": "save", "failed": "alert", "downloaded": "download", "deleted": "delete", "uploaded": "upload", "restored": "restore", "offsite": "cloud", "offsite_failed": "alert", "fetched": "download"}, bad=("failed", "offsite_failed"), tones={"restored": "banned"}) -%}
       {%- set file = e.name|replace('.tar.gz', '') %}
       {%- if e.kind == 'created' %}
-      <strong>{% if e.origin == 'auto' %}{{ _("Automatic backup made") }}{% elif e.origin == 'cli' %}{{ _("Backup made from the command line") }}{% else %}{{ _("%(name)s made a backup", name=person_name(e.user, uid=e.uid)) }}{% endif %}</strong>
+      <strong>{% if e.origin == 'auto' %}{{ _("Automatic backup made") }}{% elif e.origin == 'cli' %}{{ _("Backup made from the command line") }}{% else %}{{ _("%(name)s made a backup", name=person_name(e.username, uid=e.user_uid)) }}{% endif %}</strong>
       <span class="muted">{% if e.size %} · {{ e.size|filesize }}{% endif %}{% if e.sent %} · {{ _("sent to %(where)s", where=e.sent) }}{% endif %}{% if e.removed %} · {{ ngettext("%(num)s old one deleted there", "%(num)s old ones deleted there", e.removed) }}{% endif %}</span>
       {%- elif e.kind == 'failed' %}
       <strong>{{ _("The automatic backup failed") }}</strong><span class="muted"> · {{ e.error }}</span>
       {%- elif e.kind == 'downloaded' %}
-      <strong>{{ _("%(name)s downloaded %(file)s", name=person_name(e.user, uid=e.uid), file=file) }}</strong>
+      <strong>{{ _("%(name)s downloaded %(file)s", name=person_name(e.username, uid=e.user_uid), file=file) }}</strong>
       {%- elif e.kind == 'deleted' %}
-      <strong>{% if e.n > 1 %}{{ ngettext("%(name)s deleted %(num)s backup", "%(name)s deleted %(num)s backups", e.n, name=person_name(e.user, uid=e.uid)) }}{% else %}{{ _("%(name)s deleted %(file)s", name=person_name(e.user, uid=e.uid), file=file) }}{% endif %}</strong>
+      <strong>{% if e.n > 1 %}{{ ngettext("%(name)s deleted %(num)s backup", "%(name)s deleted %(num)s backups", e.n, name=person_name(e.username, uid=e.user_uid)) }}{% else %}{{ _("%(name)s deleted %(file)s", name=person_name(e.username, uid=e.user_uid), file=file) }}{% endif %}</strong>
       {%- elif e.kind == 'uploaded' %}
-      <strong>{{ _("%(name)s uploaded %(file)s", name=person_name(e.user, uid=e.uid), file=file) }}</strong>{% if e.size %}<span class="muted"> · {{ e.size|filesize }}</span>{% endif %}
+      <strong>{{ _("%(name)s uploaded %(file)s", name=person_name(e.username, uid=e.user_uid), file=file) }}</strong>{% if e.size %}<span class="muted"> · {{ e.size|filesize }}</span>{% endif %}
       {%- elif e.kind == 'restored' %}
-      <strong>{{ _("%(name)s restored %(file)s", name=person_name(e.user, uid=e.uid), file=file) }}</strong>
+      <strong>{{ _("%(name)s restored %(file)s", name=person_name(e.username, uid=e.user_uid), file=file) }}</strong>
       <span class="muted">{% if e.schema_from %} · {{ _("schema %(old)s → %(new)s", old=e.schema_from, new=e.schema_to) }}{% endif %} · {{ ngettext("%(num)s session closed", "%(num)s sessions closed", e.sessions) }}</span>
       {%- elif e.kind == 'offsite' %}
       <strong>{{ _("%(file)s sent outside the server", file=file) }}</strong><span class="muted"> · {{ e.where }}</span>
       {%- elif e.kind == 'offsite_failed' %}
       <strong>{{ _("%(file)s could not be sent outside the server", file=file) }}</strong><span class="muted"> · {{ e.error }}</span>
       {%- else %}
-      <strong>{{ _("%(name)s brought %(file)s to this server", name=person_name(e.user, uid=e.uid), file=file) }}</strong><span class="muted"> · {{ e.where }}</span>
+      <strong>{{ _("%(name)s brought %(file)s to this server", name=person_name(e.username, uid=e.user_uid), file=file) }}</strong><span class="muted"> · {{ e.where }}</span>
       {%- endif %}
     {%- endcall %}
     {% else %}

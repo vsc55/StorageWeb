@@ -73,7 +73,7 @@
     var version = cfg.version, timer = null, gone = false, notice = null, asking = false;
     var last = null, nextAt = 0;
 
-    var query = cfg.ids.map(function (id) { return "w=" + encodeURIComponent(id); }).join("&");
+    var query = cfg.ids.map(function (id) { return "watch=" + encodeURIComponent(id); }).join("&");
     if (cfg.scan) query += "&root=" + encodeURIComponent(cfg.scan.root) + "&p=" + encodeURIComponent(cfg.scan.p);
 
     function later() {

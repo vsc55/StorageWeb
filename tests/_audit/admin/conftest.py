@@ -8,7 +8,7 @@ import pytest
 from tests.helpers import add_user, api_token, signed_in
 
 ADMIN_BLUEPRINTS = {"admin", "access", "roles", "groups", "settings", "locations", "api_v1_admin"}
-VOLATILE = {"sessions": {"last_seen_at", "ip"}, "api_tokens": {"last_used_at", "last_ip", "last_agent"}}   # al usarse
+VOLATILE = {"sessions": {"last_seen_at", "ip"}, "api_tokens": {"last_used_at", "last_ip", "last_user_agent"}}   # al usarse
 # Quién y cuándo (001_initial.sql): cambian con cualquier escritura, también al usar una sesión o un token
 STAMPS = {"updated_at", "updated_by", "updated_by_id"}
 SKIP_TABLES = {"audit_log", "ip_offenses", "sqlite_sequence"}
@@ -58,14 +58,14 @@ def world(make_app):
         conn = get_db()
         roles.create(conn, "Poder", permissions=["upload", "download", "mkdir", "rename", "delete", "edit", "share",
                                                   "trash"], key="poder")
-        gid = group_core.create_group(conn, label="Equipo")
-        group_core.set_role(conn, group_repo.get_by_id(conn, gid), "poder")
+        group_id = group_core.create_group(conn, label="Equipo")
+        group_core.set_role(conn, group_repo.get_by_id(conn, group_id), "poder")
     root_client, root_csrf = signed_in(app, "root", role="admin")
     ana_client, ana_csrf = signed_in(app, "ana")
     pepe_client, pepe_csrf = signed_in(app, "pepe", role="poder")
     with app.app_context():
         conn = get_db()
-        group_core.add_member(conn, group_repo.get_by_id(conn, gid),
+        group_core.add_member(conn, group_repo.get_by_id(conn, group_id),
                               users.get_by_username(conn, "pepe"))
     w = type("World", (), {})()
     w.app = app
@@ -83,7 +83,7 @@ def world(make_app):
         conn = get_db()
         w.uid = {u["username"]: u["uid"] for u in conn.execute("SELECT username, uid FROM users")}
         w.id = {u["username"]: u["id"] for u in conn.execute("SELECT username, id FROM users")}
-        w.group_uid = group_repo.get_by_id(conn, gid)["uid"]
+        w.group_uid = group_repo.get_by_id(conn, group_id)["uid"]
         w.root_sid = conn.execute("SELECT id FROM sessions WHERE user_id=?", (w.id["root"],)).fetchone()[0]
         w.root_token_id = conn.execute("SELECT id FROM api_tokens WHERE user_id=? AND scope='admin'",
                                        (w.id["root"],)).fetchone()[0]

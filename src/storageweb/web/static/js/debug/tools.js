@@ -341,7 +341,7 @@
                          "Siguiente": s.next || "—", "Cada": (s.every || "—") + " s", "Hilos": (D.bg.threads || []).join(", ") }));
     D.section(box, "Trabajos", (D.bg.jobs || []).map(function (j) {
       return { trabajo: j.title || j.action || j.id, estado: j.state || (j.done ? "terminado" : "en marcha"),
-               "%": j.percent === null || j.percent === undefined ? "—" : j.percent, persona: j.by || "" };
+               "%": j.percent === null || j.percent === undefined ? "—" : j.percent, persona: j.username || "" };
     }));
     box.appendChild(D.el("p", "sw-dev-note", "Tareas de mantenimiento (Ejecutar = como «Ejecutar ahora», con su barra)"));
     box.appendChild(D.table((D.bg.tasks || []).map(function (t) {

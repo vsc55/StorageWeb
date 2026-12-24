@@ -20,11 +20,11 @@ from . import bp
 
 
 def _who_filter() -> tuple[str | None, str | None, str]:
-    """De quién (``?u=`` el uid de una cuenta, o ``?user=`` un nombre escrito): ``(username, user_uid, el texto del
+    """De quién (``?user_uid=`` el uid de una cuenta, o ``?username=`` un nombre escrito): ``(username, user_uid, el texto del
     campo)``. Una cuenta sale con todo lo suyo, también lo de antes de renombrarse (core/people.filter_of). El
-    paginador y la exportación llevan los dos (``u`` manda); el formulario, solo el texto."""
-    uid = request.args.get("u", "").strip() or None
-    name = request.args.get("user", "").strip() or None
+    paginador y la exportación llevan los dos (``user_uid`` manda); el formulario, solo el texto."""
+    uid = request.args.get("user_uid", "").strip() or None
+    name = request.args.get("username", "").strip() or None
     username, user_uid = people.filter_of(get_db(), uid=uid, name=name)
     shown = name or ""
     if uid and not name:
@@ -69,7 +69,7 @@ def log_filters() -> dict:
     since, until = date_filter(settings(), "custom", start, end) if period == "custom" else (audit_page.since_of(period), None)
     ip = _ip_filter()
     # Los temas: repetidos (las casillas del desplegable «Qué») o separados por comas (los enlaces y el paginador)
-    topics = list(dict.fromkeys(t for value in request.args.getlist("t") for t in value.split(",")
+    topics = list(dict.fromkeys(t for value in request.args.getlist("topic") for t in value.split(",")
                                 if t in audit_page.TOPICS))
     text = query_arg("q")
     action = request.args.get("action", "").strip() or None
@@ -79,10 +79,10 @@ def log_filters() -> dict:
              "text": fold(text) if text else None, "ip": ip or None}
     args = {k: v for k, v in (("q", text), ("period", period if period != "all" else ""),
                                ("from", start.isoformat() if start else ""), ("to", end.isoformat() if end else ""),
-                               ("t", ",".join(topics)), ("level", level or ""), ("u", request.args.get("u", "").strip()),
-                               ("user", request.args.get("user", "").strip()), ("action", action or ""), ("ip", ip)) if v}
+                               ("topic", ",".join(topics)), ("level", level or ""), ("user_uid", request.args.get("user_uid", "").strip()),
+                               ("username", request.args.get("username", "").strip()), ("action", action or ""), ("ip", ip)) if v}
     return {"query": query, "args": args, "text": text, "period": period, "topics": topics, "level": level or "",
-            "user": user_text, "action": action or "", "uid": request.args.get("u", "").strip(), "ip": ip,
+            "username": user_text, "action": action or "", "user_uid": request.args.get("user_uid", "").strip(), "ip": ip,
             "from": start.isoformat() if start else "", "to": end.isoformat() if end else "",
             "today": local_today(settings()).isoformat()}
 

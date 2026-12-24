@@ -186,7 +186,7 @@ def browse(root, sub):
         # Ordenar por quién lo subió, las descargas…: lo de toda la carpeta (las mismas cuatro consultas, por trozos)
         every = browse_core.facts(get_db(), g.user, r, [e["rel"] for e in entries])
         _with_copies(r, every)
-        people_for([x for f in every.values() for x in (f["added"], f["edited"]) if x], uid="user_uid")
+        people_for([x for f in every.values() for x in (f["added"], f["edited"]) if x], uid_column="user_uid")
         entries = browse_core.sort_entries(
             entries, every, sort, descending, favorites={k for root_key, k in favorite_keys if root_key == r["key"]},
             name_of=lambda row: getattr(person(row["username"], uid=row["user_uid"]), "name", None) or row["username"] or "")

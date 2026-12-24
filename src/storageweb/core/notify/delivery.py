@@ -213,7 +213,7 @@ def test_personal(conn: Connection, cfg: dict, user, link_for, key: bytes | None
     if not targets:
         raise NotifyError(_("There is nowhere to send it: choose where your notices arrive and save."))
     row = {"id": 0, "event": "test", "audience": "user", "user_id": user["id"], "tries": 0, "created_at": now_iso(),
-           "payload": {"kind": "test", "by": user["username"], "at": now_iso(),
+           "payload": {"kind": "test", "sent_by": user["username"], "at": now_iso(),
                        "app": cfg.get("app_name") or "StorageWeb"}}
     done = []
     for channel in targets:
@@ -235,7 +235,7 @@ def test(conn: Connection, cfg: dict, channel: str, link_for, by: str, fallback:
     if not channels.configured(cfg, channel):       # apagado se puede probar: antes de encenderlo
         raise NotifyError(_("The channel is not set up yet: fill it in and save first."))
     row = {"id": 0, "event": "test", "audience": "admin", "user_id": None, "tries": 0, "created_at": now_iso(),
-           "payload": {"kind": "test", "by": by, "at": now_iso(), "app": cfg.get("app_name") or "StorageWeb"}}
+           "payload": {"kind": "test", "sent_by": by, "at": now_iso(), "app": cfg.get("app_name") or "StorageWeb"}}
     to = None
     if channel == "email":
         to = admin_recipients(conn, cfg) or ([fallback] if fallback else [])

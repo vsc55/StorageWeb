@@ -109,7 +109,7 @@
     }
 
     function option(ui, prefix, item, query, square) {
-      var value = prefix + ":" + item.ref;
+      var value = prefix + ":" + (item.ref || item.uid);
       known[value] = item;
       ui.option(value, item.label, item.sub, null, query, {
         avatar: { text: item.initials, square: square, off: item.enabled === false },
@@ -179,14 +179,14 @@
           if (!found) { ui.note(t("Searching…")); return; }
           if (!found.people.length) { ui.note(t("Nobody matches «%(text)s».", { text: query.trim() })); return; }
           found.people.forEach(function (p) {
-            people[p.ref] = p;
-            ui.option(p.ref, p.label, p.sub, null, query.trim(), { avatar: { text: p.initials, off: p.enabled === false } });
+            people[p.uid] = p;
+            ui.option(p.uid, p.label, p.sub, null, query.trim(), { avatar: { text: p.initials, off: p.enabled === false } });
           });
         },
-        choose: function (ref) {
-          check.value = (people[ref] || {}).label || ref;
+        choose: function (uid) {
+          check.value = (people[uid] || {}).label || uid;
           var readOnly = form.querySelector('input[name="read_only"]');
-          post(box.dataset.check, { user: ref, entries: current(), read_only: Boolean(readOnly && readOnly.checked) })
+          post(box.dataset.check, { user_uid: uid, entries: current(), read_only: Boolean(readOnly && readOnly.checked) })
             .then(function (data) {
               result.textContent = data.text;
               result.className = "small who-check-result is-" + data.level;

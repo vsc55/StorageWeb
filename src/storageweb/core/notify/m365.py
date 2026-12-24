@@ -64,7 +64,7 @@ def device_client(mail: dict) -> tuple[str, str]:
 
 
 def account(conn: Connection) -> dict | None:
-    """La cuenta conectada (sin el token): ``{account, name, tenant, client_id, at, by}``, o ``None``."""
+    """La cuenta conectada (sin el token): ``{account, name, tenant, client_id, connected_at, connected_by}``, o ``None``."""
     stored = state.get(conn, ACCOUNT_KEY)
     if not stored or not stored.get("refresh_token"):
         return None
@@ -79,7 +79,7 @@ def connect(conn: Connection, key: bytes | None, token_body: dict, client_id: st
     stored = {"refresh_token": _seal(key, token_body["refresh_token"]),
               "account": claims.get("preferred_username") or claims.get("upn") or claims.get("email") or "",
               "name": claims.get("name") or "", "tenant": claims.get("tid") or "", "client_id": client_id,
-              "authority": authority, "at": now_iso(), "by": by, "by_id": people.id_of(conn, by)}
+              "authority": authority, "connected_at": now_iso(), "connected_by": by, "connected_by_id": people.id_of(conn, by)}
     state.put(conn, ACCOUNT_KEY, stored, by)
     forget_tokens()
     return {k: v for k, v in stored.items() if k != "refresh_token"}
@@ -99,7 +99,7 @@ def user_token(conn: Connection, key: bytes | None) -> str:
     stored = state.get(conn, ACCOUNT_KEY) or {}
     if not stored.get("refresh_token"):
         raise NotifyError("no account signed in: use «Sign in with the account»")
-    cache = (stored.get("tenant"), stored.get("client_id"), stored.get("at"))
+    cache = (stored.get("tenant"), stored.get("client_id"), stored.get("connected_at"))
     with _lock:
         found = _tokens.get(cache)
     if found and found[1] > time.time() + 60:

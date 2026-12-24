@@ -139,7 +139,7 @@ Una **ubicación** es una conexión a un almacenamiento externo (`storage.locati
 
 - En la web se crea solo al guardarla: solo hay que poner la etiqueta.
 - En `config.json` (o en `STORAGEWEB_STORAGE__LOCATIONS`) se escribe uno. Para sacar uno nuevo: `python -c "import uuid; print(uuid.uuid4())"`, o cópialo del ejemplo de la ⓘ de cualquier campo de una ubicación nueva.
-- Las carpetas compartidas (`location`), las carpetas personales (`storage.home_location`) y la copia fuera (`maintenance.offsite_location`) se refieren a ella por ese `uid`.
+- Las carpetas compartidas (`location_uid`), las carpetas personales (`storage.home_location`) y la copia fuera (`maintenance.offsite_location`) se refieren a ella por ese `uid`.
 - Una ubicación nueva nunca hereda nada de una borrada (su última prueba, su espacio, su estado, sus avisos), aunque tenga la misma etiqueta.
 
 Se gestionan en *Sistema → Almacenamiento*:

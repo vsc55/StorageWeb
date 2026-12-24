@@ -63,18 +63,18 @@ DESKTOP_SCOPE = "access_as_user"                          # = access_token.SCOPE
 VSCODE_CLIENT_ID = "aebc6443-996d-45c2-90f0-388ff96faa56"
 
 
-def expose_desktop_api(access_token: str, app: dict) -> list[str]:
+def expose_desktop_api(access_token: str, entra_app: dict) -> list[str]:
     """Que VS Code pueda pedir con la cuenta de Windows un token para StorageWeb (``desktop_sign_in`` del Entra ID):
     la aplicación expone la API ``api://<client_id>`` con el permiso ``access_as_user`` (tokens v2) y da por
     autorizada a la aplicación de VS Code, así nadie tiene que consentir nada. No toca lo que ya esté. Devuelve lo
     que ha cambiado."""
     done: list[str] = []
-    client_id, path = app["appId"], f"/applications/{app['id']}"
+    client_id, path = entra_app["appId"], f"/applications/{entra_app['id']}"
     uri = f"api://{client_id}"
-    if uri not in (app.get("identifierUris") or []):
-        http._graph("PATCH", path, access_token, {"identifierUris": [*(app.get("identifierUris") or []), uri]})
+    if uri not in (entra_app.get("identifierUris") or []):
+        http._graph("PATCH", path, access_token, {"identifierUris": [*(entra_app.get("identifierUris") or []), uri]})
         done.append(_("Application ID URI set: %(uri)s", uri=uri))
-    api = app.get("api") or {}
+    api = entra_app.get("api") or {}
     scopes = list(api.get("oauth2PermissionScopes") or [])
     scope = next((s for s in scopes if s.get("value") == DESKTOP_SCOPE), None)
     if scope is None:

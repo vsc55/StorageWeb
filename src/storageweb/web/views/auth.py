@@ -92,7 +92,7 @@ def login():
 @bp.route("/logout", methods=["POST"])
 def logout():
     user = g.get("user")
-    method = providers.get(session.get("src") or "")
+    method = providers.get(session.get("source") or "")
     if user:
         audit.log(get_db(), "logout", username=user["username"], ip=client_ip())
     end_session()
@@ -105,17 +105,17 @@ def logout():
     return to_login()
 
 
-def redirect_uri(key: str) -> str:
+def redirect_uri(method: str) -> str:
     """Dirección de vuelta del método: ``/auth/<método>/callback`` en la dirección pública (``network.public_url``)
     o, sin ella, en la dirección con la que entró el navegador. Nunca se guarda: así sigue a la dirección pública."""
-    return external_url("auth.sso_callback", method=key)
+    return external_url("auth.sso_callback", method=method)
 
 
-def _sso_method(key: str):
-    method = providers.get(key)
-    if method is None or not method.sso:
+def _sso_method(method: str):
+    m = providers.get(method)
+    if m is None or not m.sso:
         abort(404)
-    return method
+    return m
 
 
 @bp.route("/auth/<method>/login")
@@ -233,7 +233,7 @@ def sso_callback(method: str):
         flash(exc.message, "error")
         return to_login()
 
-    start_session(user, identity.session_id)
+    start_session(user, identity.provider_sid)
     audit.log(get_db(), "login", username=user["username"], ip=ip, detail=accounts.login_detail(m.key, identity))
     response = redirect(safe_next(pending.get("next", "")))
     if m.post_callback:
@@ -251,8 +251,8 @@ def _sso_test_done(m, cfg: dict, pending: dict, ip: str):
     admin = people.get_by_uid(get_db(), pending["test"])
     audit.log(get_db(), "login_tested", found["username"] or None, username=admin["username"] if admin else None,
               ip=ip, detail=f"{m.key}:sso:{'ok' if found['ok'] else found['reason']}"[:200])
-    tid = signin.remember_sso_test(pending["test"], found)
-    response = redirect(url_for("settings.auth_test_sso_done", tid=tid))
+    test_id = signin.remember_sso_test(pending["test"], found)
+    response = redirect(url_for("settings.auth_test_sso_done", test_id=test_id))
     if m.post_callback:
         response.delete_cookie(SSO_BROWSER_COOKIE, path=f"/auth/{m.key}/callback")
     return response

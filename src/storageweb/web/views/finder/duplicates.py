@@ -76,7 +76,7 @@ def search_duplicates():
                            min_sizes=[(k, format_size(v) if v else _("Any size")) for k, v in MIN_SIZES])
 
 
-DUPLICATE_COLUMNS = ("file", "bytes", "copies", "extra_bytes", "folder", "path", "modified_at", "oldest", "hash_kind",
+DUPLICATE_COLUMNS = ("filename", "bytes", "copies", "extra_bytes", "folder", "path", "modified_at", "oldest", "hash_kind",
                      "hash")
 
 

@@ -165,11 +165,11 @@ def test_every_read_is_noted_without_the_token(app):
     assert client.get("/metrics", environ_base=OTHER, headers={"Authorization": "Bearer otro-token-que-no-vale"}).status_code == 403
     assert client.get("/metrics", environ_base=OTHER, headers={"Authorization": f"Bearer {TOKEN}"}).status_code == 200
     with app.app_context():
-        rows = get_db().execute("SELECT ip, way, reason, reads, agent, bytes FROM metrics_reads ORDER BY ip, way").fetchall()
+        rows = get_db().execute("SELECT ip, way, reason, reads, user_agent, bytes FROM metrics_reads ORDER BY ip, way").fetchall()
     got = {(r["ip"], r["way"], r["reason"]): r["reads"] for r in rows}
     assert got == {("127.0.0.1", "local", ""): 2, ("203.0.113.9", "refused", "bad_token"): 1,
                    ("203.0.113.9", "token", ""): 1}
-    assert all(TOKEN not in (r["agent"] or "") for r in rows) and any(r["bytes"] > 0 for r in rows)
+    assert all(TOKEN not in (r["user_agent"] or "") for r in rows) and any(r["bytes"] > 0 for r in rows)
     admin, _csrf = _admin(app)
     page = admin.get("/admin/settings/monitoring?mperiod=24h").get_data(as_text=True)
     assert "203.0.113.9" in page and "127.0.0.1" in page and "token equivocado" in page

@@ -72,7 +72,7 @@ def test_admin_actions_never_name_the_admin(db_conn):
     items = activity.entries(db_conn, cfg(), ANA, "all", "all", limit=10)
     texts = [activity.plain(e) for e in items]
     assert all("root" not in t for t in texts)
-    assert {e["by"] for e in items} == {"admin", "system"}
+    assert {e["actor_kind"] for e in items} == {"admin", "system"}
     assert any("editor" in t for t in texts)
 
 
@@ -127,7 +127,7 @@ def test_export_rows(db_conn):
     rows = activity.export(db_conn, cfg(), ANA, "all", "all", "")
     assert len(rows) == 1 and activity.EXPORT_HEADER[:4] == ["at", "action", "kind", "text"]
     record = dict(zip(activity.EXPORT_HEADER, rows[0]))
-    assert record["action"] == "upload" and record["by"] == "you" and record["text"].endswith("=HYPERLINK(1).txt")
+    assert record["action"] == "upload" and record["actor_kind"] == "you" and record["text"].endswith("=HYPERLINK(1).txt")
     text = csv_text(activity.EXPORT_HEADER, rows)            # lo que da la descarga en CSV: sin fórmulas
     assert not list(csv.reader(io.StringIO(text.lstrip("﻿"))))[1][3].startswith("=")
 

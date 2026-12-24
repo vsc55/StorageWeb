@@ -140,16 +140,16 @@ def transfer_guard(items, perm: str = "download") -> TransferGuard:
     """Para las descargas del usuario de la petición (``items`` = ``[(raíz, ruta)]``): se corta si su cuenta se
     desactiva o se borra, si se cierra su sesión, si se revoca o caduca su token, o si pierde el acceso o el
     permiso en la carpeta (también al desactivar el grupo que se lo daba) o la ruta pasa a estar oculta."""
-    uid, sid, token = g.user["id"], g.get("session_id"), g.get("api_token")
+    user_id, session_id, token = g.user["id"], g.get("session_id"), g.get("api_token")
     keys = {root["key"] for root, _rel in items}           # por su clave: renombrarla no corta la descarga
     first_root, first_rel = items[0]
 
     def check() -> str:
         conn, cfg = get_db(), settings()
-        user = people.get_by_id(conn, uid)
+        user = people.get_by_id(conn, user_id)
         if user is None or not user["enabled"]:
             return "account_disabled"
-        if sid is not None and sessions.get(conn, sid) is None:
+        if session_id is not None and sessions.get(conn, session_id) is None:
             return "signed_out"
         if token is not None and not tokens.still_valid(conn, token["id"], cfg["security"]["api_token_max_days"]):
             return "token_invalid"

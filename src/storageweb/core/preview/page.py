@@ -85,7 +85,7 @@ def overview(conn: Connection, cfg: dict, period: str) -> dict:
             files[row["target"]] = files.get(row["target"], 0) + 1
             who = row["username"] or ""
             if who:
-                u = users.setdefault(who, {"name": who, "uid": row["user_uid"], "n": 0})
+                u = users.setdefault(who, {"username": who, "user_uid": row["user_uid"], "n": 0})
                 u["n"] += 1
             at = frame.place(row["at"])
             if at is not None:
@@ -125,8 +125,8 @@ def story(conn: Connection, rows, options: dict, since: str | None) -> list[dict
             if row["detail"] == "preview":
                 if len(items) >= STORY_ITEMS:
                     break
-                items.append({"kind": "settings", "first_at": row["at"], "last_at": row["at"], "user": row["username"] or "",
-                              "uid": row["user_uid"]})
+                items.append({"kind": "settings", "first_at": row["at"], "last_at": row["at"], "username": row["username"] or "",
+                              "user_uid": row["user_uid"]})
             continue
         name = _name(row["target"])
         if (row["detail"] or "").startswith("view"):
@@ -137,7 +137,7 @@ def story(conn: Connection, rows, options: dict, since: str | None) -> list[dict
             continue
         where = _folder(row["target"])
         last = items[-1] if items else None
-        if (last and last["kind"] == kind and last["user"] == (row["username"] or "") and last["where"] == where
+        if (last and last["kind"] == kind and last["username"] == (row["username"] or "") and last["where"] == where
                 and (parse_iso(last["first_at"]) - parse_iso(row["at"])).total_seconds() <= RUN_GAP_MINUTES * 60):
             last["first_at"] = row["at"]
             last["n"] += 1
@@ -145,8 +145,8 @@ def story(conn: Connection, rows, options: dict, since: str | None) -> list[dict
             continue
         if len(items) >= STORY_ITEMS:
             break
-        items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "user": row["username"] or "",
-                      "uid": row["user_uid"], "where": where, "folder": where.partition(":/")[2], "name": name, "n": 1,
+        items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "username": row["username"] or "",
+                      "user_uid": row["user_uid"], "where": where, "folder": where.partition(":/")[2], "name": name, "n": 1,
                       "parts": {extra: 1}})
     for run in maintenance.history(conn, THUMB_TASK, STORY_ITEMS):
         removed = sum(f["value"] for f in (run["result"] or {}).get("figures", []) if f["value"])

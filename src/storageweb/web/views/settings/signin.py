@@ -45,7 +45,7 @@ def context(cfg: dict, ctx: dict) -> dict:
             "failure_vias": auth_page.FAILURE_VIAS, "default_role_key": default_role(cfg),
             "signin_testable": providers.testable(), "signin_group_roles": group_roles(cfg),
             "sso_testable": [m for m in providers.methods() if m.sso and not m.unavailable()],
-            "sso_tests": sso_tests_of(g.user["uid"], request.args.get("sso_test", ""))}
+            "sso_tests": sso_tests_of(g.user["uid"], request.args.get("test_id", ""))}
 
 
 def _urgent_secret(cfg: dict, entra: dict) -> int | None:
@@ -130,26 +130,26 @@ SSO_TESTS_SECONDS = 3600
 _SSO_TESTS_LOCK = threading.Lock()
 
 
-def remember_sso_test(by: str, found: dict) -> str:
-    """Guarda el resultado de una prueba de ``by`` (el uid del administrador) y devuelve su id."""
-    tid = secrets.token_urlsafe(12)
+def remember_sso_test(user_uid: str, found: dict) -> str:
+    """Guarda el resultado de una prueba de ``user_uid`` (el uid del administrador) y devuelve su id."""
+    test_id = secrets.token_urlsafe(12)
     now = time.time()
     with _SSO_TESTS_LOCK:
         for key in [k for k, v in SSO_TESTS.items() if now - v["at"] > SSO_TESTS_SECONDS]:
             SSO_TESTS.pop(key, None)
-        mine = sorted((k for k, v in SSO_TESTS.items() if v["by"] == by), key=lambda k: SSO_TESTS[k]["at"])
+        mine = sorted((k for k, v in SSO_TESTS.items() if v["user_uid"] == user_uid), key=lambda k: SSO_TESTS[k]["at"])
         for key in mine[:max(0, len(mine) - SSO_TESTS_KEEP + 1)]:
             SSO_TESTS.pop(key, None)
-        SSO_TESTS[tid] = {"by": by, "at": now, "result": found}
-    return tid
+        SSO_TESTS[test_id] = {"user_uid": user_uid, "at": now, "result": found}
+    return test_id
 
 
-def sso_tests_of(by: str, latest: str = "") -> dict:
-    """Las pruebas de ``by``: ``{"now": la de ``latest`` (la que acaba de volver), "before": las demás}``, de la más
+def sso_tests_of(user_uid: str, latest: str = "") -> dict:
+    """Las pruebas de ``user_uid``: ``{"now": la de ``latest`` (la que acaba de volver), "before": las demás}``, de la más
     nueva a la más vieja. Nunca las de otro administrador."""
     now = time.time()
     with _SSO_TESTS_LOCK:
-        mine = sorted(((k, v) for k, v in SSO_TESTS.items() if v["by"] == by and now - v["at"] <= SSO_TESTS_SECONDS),
+        mine = sorted(((k, v) for k, v in SSO_TESTS.items() if v["user_uid"] == user_uid and now - v["at"] <= SSO_TESTS_SECONDS),
                       key=lambda kv: kv[1]["at"], reverse=True)
     current = next((v["result"] for k, v in mine if k == latest), None)
     return {"now": current, "before": [v["result"] for k, v in mine if k != latest]}
@@ -164,7 +164,7 @@ def auth_test_sso():
     abre sesión: enseña lo que pasaría aquí (``remember_sso_test``)."""
     from ..auth import start_sso  # noqa: PLC0415 (auth importa esta página)
     m = providers.get(str(request.form.get("method") or "")[:64])
-    back = url_for("settings.section", name="auth") + "#p-test-sso"
+    back = url_for("settings.section", section="auth") + "#p-test-sso"
     if m is None or not m.sso or m.unavailable():
         flash(_("That way cannot be tested with its provider."), "error")
         return redirect(back)
@@ -179,23 +179,23 @@ def auth_test_sso():
         return redirect(back)
 
 
-@bp.get("/auth/test-sso/<tid>/done")
+@bp.get("/auth/test-sso/<test_id>/done")
 @admin_required
-def auth_test_sso_done(tid: str):
+def auth_test_sso_done(test_id: str):
     """El final de *Probar SSO* en su ventana (la abre admin/signin.js para no perder la página si el
     proveedor falla): dice si la prueba salió bien (``t``), avisa a la página que la abrió (``postMessage``: pone el
     detalle en su pestaña) y se cierra sola (js/admin/sso-test-done.js); sin ella (bloqueada, sin JavaScript), va a la
     pestaña con el resultado."""
-    full = url_for("settings.section", name="auth", sso_test=tid) + "#p-test-sso"
-    return render_template("admin/settings/auth/sso_test_done.html", tid=tid, full=full,
-                           t=sso_tests_of(g.user["uid"], tid)["now"])
+    full = url_for("settings.section", section="auth", test_id=test_id) + "#p-test-sso"
+    return render_template("admin/settings/auth/sso_test_done.html", test_id=test_id, full=full,
+                           t=sso_tests_of(g.user["uid"], test_id)["now"])
 
 
-@bp.get("/auth/test-sso/<tid>")
+@bp.get("/auth/test-sso/<test_id>")
 @admin_required
-def auth_test_sso_result(tid: str):
+def auth_test_sso_result(test_id: str):
     """El resultado de una prueba (``{"html"}``), para ponerlo en la pestaña sin recargar. Solo las de quien probó."""
-    found = sso_tests_of(g.user["uid"], tid)["now"]
+    found = sso_tests_of(g.user["uid"], test_id)["now"]
     if found is None:
         abort(404)
     return jsonify(html=render_template("admin/settings/auth/_test_sso_result.html", t=found))

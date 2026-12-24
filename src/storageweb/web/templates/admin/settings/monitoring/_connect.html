@@ -18,7 +18,7 @@
 # Docker: GF_INSTALL_PLUGINS={{ mt_infinity }}{% endcall %}
           {% endcall %}
           {% call step(2, _("Add StorageWeb as a data source"), p.where) %}
-            {% call file_block('mt-scrape-' ~ p.key, p.name, p.where, download=url_for('settings.metrics_file', which=p.key)) %}{{ p.text }}{% endcall %}
+            {% call file_block('mt-scrape-' ~ p.key, p.name, p.where, download=url_for('settings.metrics_file', file_key=p.key)) %}{{ p.text }}{% endcall %}
             {% if metrics_token_set %}<p class="muted small">{{ _("Grafana reads the token from its environment variable %(name)s (the one of the Access tab). Or add it by hand: Connections → Data sources → Infinity, header Authorization = Bearer and the token.", name=mt_token_env) }}</p>
             {% elif not cfg.metrics.allowed_networks %}<p class="muted small is-warn">{{ _("From another computer it needs the token or an allowed network: set one of them in the Access tab.") }}</p>{% endif %}
           {% endcall %}
@@ -34,12 +34,12 @@
         {% else %}
         <ol class="net-steps">
           {% call step(1, _("Tell it where to read"), p.where) %}
-            {% call file_block('mt-scrape-' ~ p.key, p.name, p.where, download=url_for('settings.metrics_file', which=p.key)) %}{{ p.text }}{% endcall %}
+            {% call file_block('mt-scrape-' ~ p.key, p.name, p.where, download=url_for('settings.metrics_file', file_key=p.key)) %}{{ p.text }}{% endcall %}
             {% if metrics_token_set %}<p class="muted small">{{ _("The token goes alone in that file (the one of the Access tab), never written in the configuration.") }}</p>
             {% elif p.key in ('remote', 'compose') and not cfg.metrics.allowed_networks %}<p class="muted small is-warn">{{ _("From another computer it needs the token or an allowed network: set one of them in the Access tab.") }}</p>{% endif %}
           {% endcall %}
           {% call step(2, _("Alert rules, if you want it to warn"), _("The same things the Overview warns about, for those who already watch Alertmanager.")) %}
-            {% call file_block('mt-rules-' ~ p.key, mt_rules.name, mt_rules.where, download=url_for('settings.metrics_file', which='rules')) %}{{ mt_rules.text }}{% endcall %}
+            {% call file_block('mt-rules-' ~ p.key, mt_rules.name, mt_rules.where, download=url_for('settings.metrics_file', file_key='rules')) %}{{ mt_rules.text }}{% endcall %}
           {% endcall %}
           {% call step(3, _("Check that it arrives")) %}
             {% if n.last %}

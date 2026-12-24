@@ -180,8 +180,8 @@ class Graph:
                                 if child not in trail]
             return item
 
-        def by_group(group: str) -> list[str]:
-            return sorted((k for k, r in self.rows.items() if r.get("group") == group), key=self._sort_key)
+        def by_origin(origin: str) -> list[str]:
+            return sorted((k for k, r in self.rows.items() if r.get("group") == origin), key=self._sort_key)
 
         def branch(kind: str, label: str, keys: list[str], feature: str = "") -> dict:
             nodes = [node(k, ()) for k in keys]
@@ -189,13 +189,13 @@ class Graph:
             return {"kind": kind, "label": label, "feature": feature, "nodes": nodes, "size": len(keys),
                     **self._tally(inside)}
 
-        own = branch("required", "", by_group("required"))
+        own = branch("required", "", by_origin("required"))
         extras: dict[str, list[str]] = {}
-        for key in by_group("optional"):
+        for key in by_origin("optional"):
             extras.setdefault(str(self.rows[key].get("feature") or ""), []).append(key)
         optional = [branch("optional", "", keys, feature) for feature, keys in sorted(extras.items())]
-        tools = branch("tools", "", by_group("tools"))
-        included = branch("javascript", "", by_group("javascript"))
+        tools = branch("tools", "", by_origin("tools"))
+        included = branch("javascript", "", by_origin("javascript"))
         # Las que no cuelgan de nada de lo anterior: las de arriba (sin quien las pida) y, si queda alguna (un ciclo
         # suelto), también
         loose = [k for k in sorted(self.rows, key=self._sort_key) if k not in seen and not self.parents.get(k)]

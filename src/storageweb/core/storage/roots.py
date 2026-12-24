@@ -66,14 +66,14 @@ def home_after_rename(user, new_username: str, cfg: dict) -> tuple[dict, str]:
     new = home_path_for({**dict(user), "username": new_username}, cfg)
     if old == new:
         return {}, ""
-    location = cfg["storage"].get("home_location", "")
+    location_uid = cfg["storage"].get("home_location", "")
     try:
-        exists = make_root(cfg, HOME, "", location, old, key=HOME)["backend"].root_exists()
+        exists = make_root(cfg, HOME, "", location_uid, old, key=HOME)["backend"].root_exists()
     except Exception:  # noqa: BLE001 (en la duda, se conserva la carpeta antigua)
         exists = True
     if not exists:
         return {}, ""
-    if not location:
+    if not location_uid:
         src, dst = Path(old), Path(new)
         if not dst.exists():
             try:
@@ -85,23 +85,23 @@ def home_after_rename(user, new_username: str, cfg: dict) -> tuple[dict, str]:
     return {"home_path": old}, "kept"
 
 
-def make_root(cfg: dict, address: str, label: str, location: str, path: str, *, key: str, **extra) -> dict:
+def make_root(cfg: dict, address: str, label: str, location_uid: str, path: str, *, key: str, **extra) -> dict:
     """Raíz con su backend: ``address`` su dirección, ``key`` su identidad (``home`` o el uid de una carpeta compartida).
     ``path`` (Path) solo existe si está en el disco del servidor."""
-    loc = backends.find_location(cfg, location) if location else None
+    loc = backends.find_location(cfg, location_uid) if location_uid else None
     staging = backends.staging_dir(cfg)
     allowed = cfg["storage"].get("allowed_folders") or []
-    if location and loc is None:
-        backend = backends.UnavailableBackend(_("The storage location %(name)s does not exist.", name=location),
+    if location_uid and loc is None:
+        backend = backends.UnavailableBackend(_("The storage location %(name)s does not exist.", name=location_uid),
                                               staging)
-    elif not location and not server_paths.permitted(path, allowed):
+    elif not location_uid and not server_paths.permitted(path, allowed):
         # Una carpeta del disco que ya existía antes de restringirlas (o una carpeta personal propia): no se abre
         backend = backends.UnavailableBackend(
             _("This folder is a network path outside the allowed server folders.") if server_paths.network_path(path)
             else _("This folder is outside the allowed server folders."), staging)
-    elif (paused := location_modes.of(cfg, location) if loc else None) and paused["mode"] == location_modes.MAINTENANCE:
+    elif (paused := location_modes.of(cfg, location_uid) if loc else None) and paused["mode"] == location_modes.MAINTENANCE:
         # En mantenimiento: ni se conecta (la web y WebDAV contestan 503 con este texto)
-        backend = backends.PausedBackend(location_modes.text(paused, loc.get("label") or location), staging)
+        backend = backends.PausedBackend(location_modes.text(paused, loc.get("label") or location_uid), staging)
     else:
         try:
             backend = backends.backend_for(backends.connectable(cfg, loc), path, staging)
@@ -109,13 +109,13 @@ def make_root(cfg: dict, address: str, label: str, location: str, path: str, *, 
             backend = backends.UnavailableBackend(_("Invalid path: %(path)s", path=path), staging)
         if paused:                # solo lectura por ahora: se ve y se descarga, nada más (y se dice por qué)
             extra["read_only"] = True
-            extra["location_mode"] = {**paused, "text": location_modes.text(paused, loc.get("label") or location)}
+            extra["location_mode"] = {**paused, "text": location_modes.text(paused, loc.get("label") or location_uid)}
     if loc is not None and loc.get("quota_exempt"):
         extra["quota_mb"] = 0     # «No cuenta para la cuota»: sus carpetas no tienen
     # Lo que no se suma al medir el uso: la papelera, salvo que cuente para la cuota (trash.counts_quota)
     extra.setdefault("quota_skip", () if (cfg.get("trash") or {}).get("counts_quota") else (TRASH_DIR,))
-    return {**extra, "address": address, "key": key, "label": label, "location": location, "backend": backend,
-            "path": None if location else Path(path), "where": f"{location}:{path}"}
+    return {**extra, "address": address, "key": key, "label": label, "location_uid": location_uid, "backend": backend,
+            "path": None if location_uid else Path(path), "where": f"{location_uid}:{path}"}
 
 
 def address_of(cfg: dict, key: str) -> str:
@@ -134,7 +134,7 @@ def target_of(cfg: dict, key: str, rel: str) -> str:
 
 def share_root(cfg: dict, share: dict, **extra) -> dict:
     """La raíz de una carpeta compartida de ``storage.shares`` (su dirección, su clave y dónde está)."""
-    return make_root(cfg, share["address"], share.get("label") or share["address"], share.get("location", ""),
+    return make_root(cfg, share["address"], share.get("label") or share["address"], share.get("location_uid", ""),
                      share["path"], key=share["uid"], **extra)
 
 
@@ -158,7 +158,7 @@ def disk_folders(conn, cfg: dict, allowed: list[str] | None = None) -> list[dict
             found[-1]["path"] = trimmed
         found += [row("user", u["uid"], u["username"], u["home_path"]) for u in people.with_own_home(conn)]
     found += [row("share", s["uid"], s.get("label") or s["address"], s["path"])
-              for s in cfg["storage"].get("shares", []) if not s.get("location")]
+              for s in cfg["storage"].get("shares", []) if not s.get("location_uid")]
     return found
 
 
@@ -190,38 +190,38 @@ def available_roots(user, cfg: dict) -> list[dict]:
     """Raíces accesibles: su home + las carpetas compartidas permitidas por usuario o grupo."""
     roots = [make_root(cfg, HOME, _("My folder"), cfg["storage"].get("home_location", ""), home_path_for(user, cfg),
                        key=HOME, read_only=False, quota_mb=home_quota_mb(user, cfg))]
-    person = user["uid"]
-    ugroups = effective_groups(user)
+    user_uid = user["uid"]
+    groups = effective_groups(user)
     for share in cfg["storage"]["shares"]:
-        level = share_access(share, person, ugroups)
+        level = share_access(share, user_uid, groups)
         if level != "none":
             roots.append(share_root(cfg, share, read_only=level == "read",
                                     **{k: v for k, v in share.items()
-                                       if k not in ("uid", "address", "label", "location", "path", "read_only")}))
+                                       if k not in ("uid", "address", "label", "location_uid", "path", "read_only")}))
     return roots
 
 
-def share_access(share: dict, person: str, ugroups: set[str]) -> str:
-    """Nivel (``none``/``read``/``write``) que da la carpeta a la persona ``person`` (su uid) con esos grupos.
+def share_access(share: dict, user_uid: str, groups: set[str]) -> str:
+    """Nivel (``none``/``read``/``write``) que da la carpeta a la persona ``user_uid`` con esos grupos.
 
     Se entra en persona, por ``*`` (todos) o por grupo; se puede escribir si **alguna** de esas vías
     no es de solo lectura, salvo que la carpeta entera lo sea.
     """
     ro_users = set(share.get("read_only_users", []))
     paths = []  # una entrada por vía de acceso: True si permite escribir
-    if person in share["users"]:
-        paths.append(person not in ro_users)
+    if user_uid in share["users"]:
+        paths.append(user_uid not in ro_users)
     if "*" in share["users"]:
         paths.append("*" not in ro_users)
     ro_groups = set(share.get("read_only_groups", []))
-    paths += [g not in ro_groups for g in ugroups.intersection(share["groups"])]
+    paths += [g not in ro_groups for g in groups.intersection(share["groups"])]
     if not paths:
         return "none"
     return "write" if any(paths) and not share["read_only"] else "read"
 
 
-def share_reasons(share: dict, person: str, ugroups: set[str], labels: dict[str, str] | None = None) -> list[str]:
-    """Por qué vías entra en la carpeta la persona ``person`` (su uid) con esos grupos (cada una con «(solo lectura)»
+def share_reasons(share: dict, user_uid: str, groups: set[str], labels: dict[str, str] | None = None) -> list[str]:
+    """Por qué vías entra en la carpeta la persona ``user_uid`` con esos grupos (cada una con «(solo lectura)»
     si lo es) y si la carpeta entera es de solo lectura; vacía si no entra. ``labels``: el nombre visible de cada
     grupo."""
     labels = labels or {}
@@ -230,9 +230,9 @@ def share_reasons(share: dict, person: str, ugroups: set[str], labels: dict[str,
     ro_groups = set(share.get("read_only_groups", []))
     if "*" in share["users"]:
         reasons.append(_("open to all users") + (_(" (read only)") if "*" in ro_users else ""))
-    if person in share["users"]:
-        reasons.append(_("in person") + (_(" (read only)") if person in ro_users else ""))
-    for ref in sorted(ugroups.intersection(share["groups"])):
+    if user_uid in share["users"]:
+        reasons.append(_("in person") + (_(" (read only)") if user_uid in ro_users else ""))
+    for ref in sorted(groups.intersection(share["groups"])):
         reasons.append(_("group %(name)s", name=labels.get(ref, ref)) + (_(" (read only)") if ref in ro_groups else ""))
     if reasons and share["read_only"]:
         reasons.append(_("read-only folder"))
@@ -246,13 +246,13 @@ def explain_access(user, cfg: dict, group_labels: dict[str, str] | None = None) 
     grupo (o Object IDs) a su nombre visible.
     """
     labels = group_labels or {}
-    ugroups = effective_groups(user)
+    groups = effective_groups(user)
     result = [{"address": HOME, "key": HOME, "label": _("My folder"), "level": "write", "reasons": [_("personal folder")]}]
     for root in available_roots(user, cfg)[1:]:
         share = next(s for s in cfg["storage"]["shares"] if s["uid"] == root["key"])
         result.append({"address": root["address"], "key": root["key"], "label": root["label"],
                        "level": "read" if root["read_only"] else "write",
-                       "reasons": share_reasons(share, user["uid"], ugroups, labels)})
+                       "reasons": share_reasons(share, user["uid"], groups, labels)})
     return result
 
 

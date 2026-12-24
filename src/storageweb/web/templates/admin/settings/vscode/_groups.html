@@ -33,7 +33,7 @@
   <form method="post" action="{{ url_for('settings.vscode_group_add') }}" class="vsc-add-group" data-quiet data-quiet-swap="{{ swap }}">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     <label class="sr-only" for="vsc-add-group">{{ _("Group") }}</label>
-    <select id="vsc-add-group" name="group" required{{ off }}>
+    <select id="vsc-add-group" name="group_uid" required{{ off }}>
       <option value="">{{ _("Choose a group…") }}</option>
       {%- for uid, label, members in vscode_addable %}<option value="{{ uid }}">{{ label }} ({{ ngettext("%(num)s person", "%(num)s people", members) }})</option>{% endfor %}
     </select>
@@ -56,8 +56,8 @@
           <small class="muted">{% if p.gone %}{{ _("It no longer exists: remove it") }}{% else %}{{ ngettext("%(num)s person", "%(num)s people", p.members) }}{% endif %}</small></span>
         {{ summary(p.counts, p.inherit) }}
         <label class="check"><input type="checkbox" name="vscode_inherit_{{ p.uid }}" data-switch{{ off }}{% if p.inherit %} checked{% endif %}><span>{{ _("Inherits from everyone") }}</span></label>
-        <a class="btn" href="?p={{ p.uid }}#f-vscode-groups"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Settings") }}</a>
-        <button class="btn btn-ghost btn-icon" type="submit" form="vsc-remove-group" name="group" value="{{ p.uid }}"{{ off }}
+        <a class="btn" href="?group_uid={{ p.uid }}#f-vscode-groups"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Settings") }}</a>
+        <button class="btn btn-ghost btn-icon" type="submit" form="vsc-remove-group" name="group_uid" value="{{ p.uid }}"{{ off }}
                 data-confirm="{{ _('Remove «%(name)s» from the list? Its people get what everyone gets.', name=p.label) }}"
                 aria-label="{{ _('Remove this group') }}" title="{{ _('Remove this group') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg></button>
       </li>
@@ -72,7 +72,7 @@
       <span class="vsc-group-name"><strong><svg class="icon icon-sm" aria-hidden="true"><use href="#i-globe"></use></svg>{{ _("Everyone") }}</strong>
         <small class="muted">{{ _("always the last") }}</small></span>
       {{ summary(vscode_everyone_counts, everyone=True) }}
-      <a class="btn" href="?p=#f-vscode-locked"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Settings") }}</a>
+      <a class="btn" href="?group_uid=#f-vscode-locked"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Settings") }}</a>
       <span class="vsc-row-gap" aria-hidden="true"></span>
     </div>
     {{ save_bar() }}

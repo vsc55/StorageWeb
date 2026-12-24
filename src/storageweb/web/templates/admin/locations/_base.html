@@ -35,7 +35,7 @@
     {%- if c.maintenance %} · {{ ngettext("%(num)s under maintenance", "%(num)s under maintenance", c.maintenance) }}{% endif %}
     {%- if c.failing %} · <span class="text-danger">{{ ngettext("%(num)s fails", "%(num)s fail", c.failing) }}</span>{% endif %}</strong>
   <span class="muted">
-    {%- if c.maintenance == 1 %} · {{ _("«%(label)s» since %(date)s", label=c.maintenance_rows[0].loc.label or c.maintenance_rows[0].loc.uid, date=c.maintenance_rows[0].mode.at|date('d MMM')) }}{% endif %}
+    {%- if c.maintenance == 1 %} · {{ _("«%(label)s» since %(date)s", label=c.maintenance_rows[0].loc.label or c.maintenance_rows[0].loc.uid, date=c.maintenance_rows[0].mode.set_at|date('d MMM')) }}{% endif %}
     {%- if c.soonest and c.soonest.space.days_left < 60 %} · {{ _("«%(label)s» will be full in %(time)s", label=c.soonest.loc.label or c.soonest.loc.uid, time=ngettext("%(num)s day", "%(num)s days", c.soonest.space.days_left)) }}
     {%- elif c.told %} · {{ _("%(free)s free in those that tell it", free=c.space_free|filesize) }}{% endif %}
     {%- if c.low %} · {{ ngettext("%(num)s with little space", "%(num)s with little space", c.low) }}{% endif %}</span>

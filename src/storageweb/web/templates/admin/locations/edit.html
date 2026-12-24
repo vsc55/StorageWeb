@@ -13,7 +13,7 @@
    de la ubicación (#loc-form) abarca las pestañas y su barra de abajo; lo que envía otros (el estado, medir, quitar)
    va con form= a los de fuera, al final #}
 {# ⓘ de un campo: la misma macro que en los ajustes, sin raya ni ↺ (una ubicación se guarda entera) y con su ficha #}
-{% macro fi(name) -%}{{ origin('storage.locations[].' ~ name, marks=False, info_url=url_for('locations.field_info', type=loc.type, option=name, uid=original or '')) }}{%- endmacro %}
+{% macro fi(name) -%}{{ origin('storage.locations[].' ~ name, marks=False, info_url=url_for('locations.field_info', type=loc.type, option=name, uid=original_uid or '')) }}{%- endmacro %}
 {% macro option_field(o) -%}
 {% set value = loc[o.name] %}
 {% if o.kind == 'bool' %}
@@ -46,10 +46,10 @@
 {%- endmacro %}
 {% block title %}{{ title }} · {{ _("Storage locations") }} · {{ app_name }}{% endblock %}
 {% block loc_main %}
-<section class="loc-edit loc-ficha stack" aria-labelledby="loc-title"{% if original %} data-jobs-swap="#loc-search, #loc-explore"{% endif %}>
+<section class="loc-edit loc-ficha stack" aria-labelledby="loc-title"{% if original_uid %} data-jobs-swap="#loc-search, #loc-explore"{% endif %}>
   <div class="card loc-head" id="loc-head">
     <span class="loc-tag is-large" aria-hidden="true">{{ schema.tag }}</span>
-    {% if original %}
+    {% if original_uid %}
     <div class="loc-head-text"><h2 id="loc-title">{{ title }}
       {%- if not locked_message %} <button class="btn btn-ghost btn-icon btn-small loc-name-edit" type="button" data-open-dialog="loc-name-dialog" title="{{ _('Edit the name and the description') }}" aria-label="{{ _('Edit the name and the description') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rename"></use></svg></button>{% endif %}</h2>
       <span class="muted small">{{ schema.short_label }} · {{ uses_text or _("no folder uses it yet") }}</span></div>
@@ -67,22 +67,22 @@
       <span class="muted small">{{ _("New storage location") }} · {{ schema.short_label }} · {{ schema.description or schema.label }}</span></div>
     <a class="btn btn-danger loc-new-cancel" href="{{ url_for('locations.edit', uid=request.args.get('copy')) if request.args.get('copy') else url_for('locations.new', pick=schema.kind) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Cancel") }}</a>
     {% endif %}
-    {% if original %}
-    <span class="inline">{{ test_button(original, '#loc-head, #loc-band, #loc-nav, #loc-summary, #loc-space, #loc-conn-test', primary=False) }}
+    {% if original_uid %}
+    <span class="inline">{{ test_button(original_uid, '#loc-head, #loc-band, #loc-nav, #loc-summary, #loc-space, #loc-conn-test', primary=False) }}
       <a class="btn btn-small" href="#loc-explore"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Explore") }}</a>
-      {% if not locked_message %}<a class="btn btn-small" href="{{ url_for('locations.new', copy=original) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Clone") }}</a>{% endif %}</span>
+      {% if not locked_message %}<a class="btn btn-small" href="{{ url_for('locations.new', copy=original_uid) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Clone") }}</a>{% endif %}</span>
     {% endif %}
   </div>
   {# El nombre y la descripción son de la ubicación entera, no de cómo conecta: en una guardada se cambian en esta
      ventana (el lápiz junto al nombre, en la cabecera; sus campos son de #loc-form, form=); «Guardar» guarda en el momento (apagado,
      como el de la barra, mientras falte probar un cambio de la conexión) y «Cancelar» deja lo de antes
      (admin/location-form.js). Al crear una, van en la cabecera, como campos #}
-  {% if original and not locked_message %}
+  {% if original_uid and not locked_message %}
   <dialog class="sw-modal is-wide is-info" id="loc-name-dialog" aria-labelledby="loc-name-title">
     <form method="dialog">
     <div class="sw-modal-message has-icon">
       <span class="sw-modal-icon" aria-hidden="true"><svg class="icon"><use href="#i-rename"></use></svg></span>
-      <span><strong class="sw-modal-title" id="loc-name-title">{{ _("Name and description of «%(name)s»", name=loc.label or original) }}</strong>
+      <span><strong class="sw-modal-title" id="loc-name-title">{{ _("Name and description of «%(name)s»", name=loc.label or original_uid) }}</strong>
         <span class="muted small loc-name-sub">{{ _("What people see in the lists and in the folders that use it. It does not change how it connects.") }}</span></span>
     </div>
     <label><span class="label-row">{{ _("Name") }} {{ fi('label') }}</span>
@@ -99,15 +99,15 @@
   {% endif %}
   {% if error %}<div class="flash flash-error" role="alert">{{ _("The changes were not saved: %(error)s", error=error) }}</div>{% endif %}
 
-  <form method="post" class="settings-form" id="loc-form" action="{{ url_for('locations.edit', uid=original) if original else url_for('locations.new') }}">
+  <form method="post" class="settings-form" id="loc-form" action="{{ url_for('locations.edit', uid=original_uid) if original_uid else url_for('locations.new') }}">
   {# Fijada en config.json o el entorno: Búsqueda y Conexión, de solo lectura (su fieldset disabled); el estado no es
      configuración y se cambia igual #}
   <fieldset class="plain-fieldset">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <input type="hidden" name="type" value="{{ loc.type }}">
-  <input type="hidden" name="original" value="{{ original or '' }}">
+  <input type="hidden" name="original_uid" value="{{ original_uid or '' }}">
   <div class="js-tabs loc-tabs" data-tabs-row data-tab-param="ltab">
-    {% if original %}
+    {% if original_uid %}
     {# Resumen: el estado si no está en servicio, tres cifras (la última prueba, el espacio, lo que ocupa StorageWeb),
        qué es y quitarla #}
     <fieldset class="tab-panel" data-tab-key="summary"{% if test and not test.ok and not mode %} data-tab-state="err" data-tab-state-text="{{ _('The last test failed') }}"{% endif %}>
@@ -116,14 +116,14 @@
       <div class="stack" id="loc-summary" data-tab-state-part="{{ 'err' if test and not test.ok and not mode else '' }}" data-tab-state-text="{{ _('The last test failed') }}">
         {% if mode %}
         <div class="loc-mode-strip is-{{ mode.mode }}"><span class="loc-state-dot is-{{ mode.mode }}" aria-hidden="true"></span>
-          <span><strong>{{ _("%(state)s since %(time)s", state=mode.label, time=mode.at|datetime) }}</strong>
-            <span class="muted">{% if mode.by %} · {{ who(person(mode.by, id=mode.by_id)) }}{% endif %}{% if mode.message %} · «{{ mode.message }}»{% endif %}
+          <span><strong>{{ _("%(state)s since %(time)s", state=mode.label, time=mode.set_at|datetime) }}</strong>
+            <span class="muted">{% if mode.set_by %} · {{ who(person(mode.set_by, id=mode.set_by_id)) }}{% endif %}{% if mode.message %} · «{{ mode.message }}»{% endif %}
               · {{ _("nobody enters until it is active again") if mode.mode == 'maintenance' else _("it can be seen, nothing is written") }}</span></span>
-          {{ form_button('loc-mode-form', url_for('locations.mode', uid=original), _("Reactivate"), btn='btn btn-small', icon='power', name='mode', value='active') }}</div>
+          {{ form_button('loc-mode-form', url_for('locations.mode', uid=original_uid), _("Reactivate"), btn='btn btn-small', icon='power', name='mode', value='active') }}</div>
         {% endif %}
         <div class="loc-figs is-three">
           {% call fig(_("Last test"), (_("Connects") if test.ok else _("Fails")) if test else _("Not tested"), ('ok' if test.ok else 'bad') if test else '') -%}
-            {%- if test %}{{ _("%(time)s ago", time=test.ago) }}{% if test.ms %} · {{ _("%(ms)s ms", ms=test.ms) }}{% endif %}{% if mode and mode.mode == 'maintenance' and test.at < mode.at %} · {{ _("before the maintenance") }}{% endif %}{% if not test.ok %} · {{ test.error }}{% endif %}
+            {%- if test %}{{ _("%(time)s ago", time=test.ago) }}{% if test.ms %} · {{ _("%(ms)s ms", ms=test.ms) }}{% endif %}{% if mode and mode.mode == 'maintenance' and test.at < mode.set_at %} · {{ _("before the maintenance") }}{% endif %}{% if not test.ok %} · {{ test.error }}{% endif %}
             {%- else %}{{ _("«Test» tries it now") }}{% endif %}
           {%- endcall %}
           {% call fig(_("Space"), _("%(size)s free", size=space.free|filesize) if space.state == 'ok' else ('—' if space.state != 'unlimited' else _("No limit")), 'warn' if space.state == 'ok' and space.level != 'ok' else '') -%}
@@ -162,7 +162,7 @@
         </section>
         {% if not locked_message %}
         <div class="loc-remove"><span><strong>{{ _("Remove the location") }}</strong> <span class="muted small">· {{ _("not possible while a folder uses it") if used_by else _("its files are not deleted") }}</span></span>
-          {{ form_button('loc-delete-form', url_for('locations.delete', uid=original), _("Remove"), btn='btn btn-small btn-danger', icon='delete',
+          {{ form_button('loc-delete-form', url_for('locations.delete', uid=original_uid), _("Remove"), btn='btn btn-small btn-danger', icon='delete',
                          confirm=_('Remove the storage location %(name)s? Its files stay where they are.', name=loc.label), disabled=used_by) }}</div>
         {% endif %}
       </div>
@@ -244,7 +244,7 @@
         {% set current = mode.mode if mode else 'active' %}
         <section class="card stack">
           <div class="loc-card-head"><h3 class="card-title">{{ _("How is it?") }}</h3>
-            {% if mode %}<span class="muted small">{{ _("Since %(time)s", time=mode.at|datetime) }}{% if mode.by %} · {{ who(person(mode.by, id=mode.by_id)) }}{% endif %}</span>{% endif %}</div>
+            {% if mode %}<span class="muted small">{{ _("Since %(time)s", time=mode.set_at|datetime) }}{% if mode.set_by %} · {{ who(person(mode.set_by, id=mode.set_by_id)) }}{% endif %}</span>{% endif %}</div>
           <div class="loc-modes">
             {%- for key, title, text in [('active', _("Active location"), _("People enter and write as usual.")),
                                           ('read_only', _("Read only"), _("It can be seen and downloaded, but nobody uploads, changes or deletes.")),
@@ -301,7 +301,7 @@
         <section class="stack" aria-labelledby="loc-before-title">
           <h3 class="sec-title" id="loc-before-title">{{ _("Before") }}</h3>
           {% call(h) activity_timeline(state_history, icons, tones=tones) -%}
-            {%- set name = person_name(h.user, uid=h.uid) %}
+            {%- set name = person_name(h.username, uid=h.user_uid) %}
             <strong>{% if h.kind == 'location_maintenance' %}{{ _("%(name)s put it under maintenance", name=name) }}{% elif h.kind == 'location_read_only' %}{{ _("%(name)s made it read only", name=name) }}{% else %}{{ _("%(name)s reactivated it", name=name) }}{% endif %}</strong>
             {%- if h.detail %}<span class="muted"> · «{{ h.detail }}»</span>{% endif %}
             {%- if h.was|default('') %}<span class="muted"> · {{ _("after %(time)s under maintenance", time=h.lasted|duration) if h.was|default('') == 'location_maintenance' else _("after %(time)s read only", time=h.lasted|duration) }}</span>{% endif %}
@@ -319,8 +319,8 @@
     <fieldset class="tab-panel" data-tab-key="explore"{% if explore|default('') %} data-tab-default{% endif %}>
       <legend>{{ _("Explore") }}</legend>
       {% if explore|default('') %}{% include "admin/locations/_explore.html" %}
-      {% else %}<div id="loc-explore" class="loc-explore" data-tab-load="{{ url_for('locations.explore', uid=original) }}"><p class="muted small">{{ _("Connecting to the location…") }}</p>
-        <noscript><a class="btn btn-small" href="{{ url_for('locations.explore', uid=original) }}#loc-explore">{{ _("Explore") }}</a></noscript></div>{% endif %}
+      {% else %}<div id="loc-explore" class="loc-explore" data-tab-load="{{ url_for('locations.explore', uid=original_uid) }}"><p class="muted small">{{ _("Connecting to the location…") }}</p>
+        <noscript><a class="btn btn-small" href="{{ url_for('locations.explore', uid=original_uid) }}#loc-explore">{{ _("Explore") }}</a></noscript></div>{% endif %}
     </fieldset>
     {% endif %}
 
@@ -345,7 +345,7 @@
             {% endfor %}
           </div>
         </section>
-        {% if original %}
+        {% if original_uid %}
         <section class="card stack">
           {# «Indexar ahora»: la tarea «Índice de búsqueda», a mano y solo con los sitios de esta (Run.only), en segundo
              plano con su ventana de progreso (jobs.js; #loc-index-run, fuera del formulario); al acabar se renueva
@@ -359,7 +359,7 @@
             {% call fig(_("Folders listed"), _("%(done)s of %(total)s", done=(indexed.folders - indexed.pending)|number, total=indexed.folders|number)) %}{% if indexed.pending %}{{ ngettext("%(num)s left: it is searched live meanwhile", "%(num)s left: they are searched live meanwhile", indexed.pending) }}{% else %}{{ _("ready to search") }}{% endif %}{% endcall %}
             {% call fig(_("Last round"), _("%(time)s ago", time=indexed.listed_ago) if indexed.listed_ago else '—') %}{% if mode and mode.mode == 'maintenance' %}{{ _("before the maintenance") }}{% else %}{{ _("the task «Search index» goes on by itself") }}{% endif %}{% endcall %}
             {% call fig(_("Files"), indexed.files|number) %}{{ indexed.bytes|filesize }} · {{ search_text }}{% endcall %}
-            {% call fig(_("Changed outside"), indexed.open_cases|number, 'warn' if indexed.open_cases else '') %}<a href="{{ url_for('settings.section', name='integrity') }}">{{ _("see in Integrity") }}</a>{% endcall %}
+            {% call fig(_("Changed outside"), indexed.open_cases|number, 'warn' if indexed.open_cases else '') %}<a href="{{ url_for('settings.section', section='integrity') }}">{{ _("see in Integrity") }}</a>{% endcall %}
           </div>
           <p class="muted small">{{ _("While a folder is not fully listed it is searched live. What is written from StorageWeb is listed again before searching.") }}</p>
           {% elif search_engine == 'index' %}
@@ -398,7 +398,7 @@
             {% endif %}
           </section>
         </div>
-        {% if original %}
+        {% if original_uid %}
         <section class="card loc-dups">
           <div><h3 class="card-title">{{ _("Duplicates") }}</h3>
             <span class="muted small">{{ _("With «Inside and fingerprint», its repeated files appear in Search → Duplicates, with those of the others.") }}</span></div>
@@ -412,7 +412,7 @@
     {# Conexión: cómo se llama, dónde está y con qué entra (las opciones del esquema, por secciones: data-loc-conn,
        lo que pide probar antes de guardar) y cómo se usa; al lado, la última prueba con «Probar lo escrito», la
        dirección completa con su identificador y la búsqueda #}
-    <fieldset class="tab-panel" data-tab-key="connection"{% if not original or error %} data-tab-default{% endif %}>
+    <fieldset class="tab-panel" data-tab-key="connection"{% if not original_uid or error %} data-tab-default{% endif %}>
       <legend>{{ _("Connection") }}</legend>
       {# Cómo se ve (de prueba, para comparar): E con el esquema al lado (de serie y sin JavaScript) o D como
          un asistente; los mismos campos, colocados de otra manera (admin/location-conn.js: el selector no es un campo
@@ -436,7 +436,7 @@
             {# Con qué entra: una credencial guardada (Seguridad → Credenciales: cambiarla allí la cambia aquí y en los
                demás sitios que la usan) o lo escrito aquí. La parte que no se usa va en un fieldset desactivado (ni se
                envía ni se exige; admin/location-form.js lo cambia al elegir) #}
-            {% set by_saved = loc.credential or (not original and saved_credentials) %}
+            {% set by_saved = loc.credential or (not original_uid and saved_credentials) %}
             <div class="segmented is-radio loc-cred-choice span2" role="radiogroup" aria-label="{{ _('What it enters with') }}" data-cred-choice>
               <label class="segment"><input type="radio" name="credential_mode" value="saved"{% if by_saved %} checked{% endif %}{% if not saved_credentials and not loc.credential %} disabled{% endif %}><span>{{ _("A saved credential") }}</span></label>
               <label class="segment"><input type="radio" name="credential_mode" value="here"{% if not by_saved %} checked{% endif %}><span>{{ _("Written here") }}</span></label>
@@ -452,7 +452,7 @@
                 {%- if chosen_credential %}{{ _("It is changed in the credential, not here: changing it there changes it in every place that uses it.") }}
                 <a href="{{ url_for('credentials.edit', uid=chosen_credential.uid) }}">{{ _("Open «%(name)s»", name=chosen_credential.label) }} →</a> ·
                 {%- elif not saved_credentials %}{{ _("There is no saved credential of a type it can use yet.") }}{% endif %}
-                <a href="{{ url_for('credentials.new', kind=schema.credential_kinds[0], use=('location:' ~ original) if original else '') }}">+ {{ _("New credential…") }}</a></p>
+                <a href="{{ url_for('credentials.new', kind=schema.credential_kinds[0], use=('location:' ~ original_uid) if original_uid else '') }}">+ {{ _("New credential…") }}</a></p>
             </fieldset>
             {% endif %}
             {% set from_credential = credential_options if section == 'credentials' and schema.credential_kinds else () %}
@@ -461,7 +461,7 @@
             {% for o in options if o.name in from_credential %}{{ option_field(o) }}{% endfor %}
             {% if schema.credentials_help %}<p class="muted small span2">{{ schema.credentials_help }}</p>{% endif %}
             {% if schema.secrets %}<p class="muted small span2">{{ _("Secrets are kept encrypted and never shown again. If you change where or how it connects, the password has to be written again.") }}</p>{% endif %}
-            {% if original and not loc.credential and not locked_message %}
+            {% if original_uid and not loc.credential and not locked_message %}
             <p class="small span2"><button class="btn btn-small" type="submit" form="loc-to-credential"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("Save it as a credential") }}</button>
               <span class="muted">{{ _("moves what is saved here to Security → Credentials and links it, to use it in more places") }}</span></p>
             {% endif %}
@@ -485,7 +485,7 @@
               <span>{{ _("Does not count for the quota") }} {{ fi('quota_exempt') }}
                 <small class="muted">{{ _("Its folders have no quota and their usage is not measured (a NAS with its own quotas).") }}</small></span></label>
           </section>
-          {% if original %}<p class="muted small loc-conn-id">{{ _("Identifier") }} <code id="loc-uid-2">{{ original }}</code>{{ copy_icon('#loc-uid-2') }}</p>{% endif %}
+          {% if original_uid %}<p class="muted small loc-conn-id">{{ _("Identifier") }} <code id="loc-uid-2">{{ original_uid }}</code>{{ copy_icon('#loc-uid-2') }}</p>{% endif %}
         </div>
         {# Al lado, cómo conecta con lo escrito: StorageWeb → el protocolo (cifrado, puerto) → el servidor → la cuenta →
            la carpeta, de las opciones de su tipo (core/locations/page.diagram_parts: cada parte dice de qué campos sale,
@@ -532,8 +532,8 @@
             <p class="muted small loc-diag-note">{{ _("«Save» is enabled when what is written passes the test: a connection that does not work is never saved.") }}</p>
             {% endif %}
             <span class="loc-copy loc-diag-addr"><code id="loc-where-2" title="{{ _('Full address') }}" data-live-address>{{ where or '—' }}</code>{{ copy_icon('#loc-where-2') }}</span>
-            {% if original %}
-            <span class="loc-copy loc-diag-id"><span class="muted small">id</span><code id="loc-uid" title="{{ original }}">{{ original }}</code>{{ copy_icon('#loc-uid') }}</span>
+            {% if original_uid %}
+            <span class="loc-copy loc-diag-id"><span class="muted small">id</span><code id="loc-uid" title="{{ original_uid }}">{{ original_uid }}</code>{{ copy_icon('#loc-uid') }}</span>
             {% else %}
             <span class="muted small">{{ _("Its identifier shows when it is saved.") }}</span>
             {% endif %}
@@ -558,18 +558,18 @@
 </section>
 {#- Fuera del formulario de la ubicación (no se anidan): el estado (Estado, «Reactivar»), quitarla, medir en el
     explorador y borrar lo que no usa nadie (admin/location-explore.js) #}
-{% if original %}
-<form id="loc-mode-form" method="post" action="{{ url_for('locations.mode', uid=original) }}" data-quiet data-quiet-swap="#loc-head, #loc-band, #loc-nav, #loc-state, #loc-summary" hidden>
+{% if original_uid %}
+<form id="loc-mode-form" method="post" action="{{ url_for('locations.mode', uid=original_uid) }}" data-quiet data-quiet-swap="#loc-head, #loc-band, #loc-nav, #loc-state, #loc-summary" hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 <form id="loc-index-run" method="post" action="{{ url_for('settings.maintenance_run') }}" hidden
-      data-job="{{ {'action': 'maintenance', 'task': 'search_index', 'only': original}|tojson|forceescape }}">
+      data-job="{{ {'action': 'maintenance', 'task': 'search_index', 'only': original_uid}|tojson|forceescape }}">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="task" value="search_index">
-  <input type="hidden" name="only" value="{{ original }}"><input type="hidden" name="back" value="search">
+  <input type="hidden" name="only" value="{{ original_uid }}"><input type="hidden" name="back" value="search">
 </form>
-{% if original and not loc.credential and not locked_message and schema.credential_kinds %}
+{% if original_uid and not loc.credential and not locked_message and schema.credential_kinds %}
 {# «Guardarla como credencial»: lo guardado en esta ubicación pasa a Seguridad → Credenciales y queda enlazado #}
-<form id="loc-to-credential" method="post" action="{{ url_for('credentials.from_use', kind='location', uid=original) }}" hidden>
+<form id="loc-to-credential" method="post" action="{{ url_for('credentials.from_use', use_kind='location', use_uid=original_uid) }}" hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 {% endif %}
@@ -579,8 +579,8 @@
 <form id="ex-form" method="post" data-quiet data-quiet-swap="#loc-explore" hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="back" value="{{ explore.rel if explore|default('') else '' }}">
 </form>
-<dialog class="sw-modal is-wide is-danger ex-delete" id="orphan-dialog" aria-labelledby="orphan-title" data-location="{{ original }}">
-  <form method="post" action="{{ url_for('locations.explore_delete', uid=original) }}">
+<dialog class="sw-modal is-wide is-danger ex-delete" id="orphan-dialog" aria-labelledby="orphan-title" data-location-uid="{{ original_uid }}">
+  <form method="post" action="{{ url_for('locations.explore_delete', uid=original_uid) }}">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="p" value=""><input type="hidden" name="back" value="{{ explore.rel if explore|default('') else '' }}">
     <p class="sw-modal-title" id="orphan-title" data-orphan-title="{{ _('Delete «%(name)s» from %(location)s?', name='__NAME__', location=loc.label) }}"></p>
     <ul class="sw-modal-points">

@@ -85,7 +85,7 @@ def warn_percent() -> int:
 
 
 def _key(root: dict) -> str:
-    return str(root.get("where") or f"{root.get('location', '')}:{root.get('path')}")
+    return str(root.get("where") or f"{root.get('location_uid', '')}:{root.get('path')}")
 
 
 class QuotaExceeded(UserError):
@@ -283,7 +283,7 @@ def quota_roots(conn: Connection, cfg: dict) -> list[dict]:
 
 
 @maintenance.task("quota_measure", minutes=DEFAULT_REFRESH_MINUTES, page="quotas", order=62, icon="package",
-                  group="files", details="quotas",
+                  topic="files", details="quotas",
                   label=_l("Quota usage"),
                   hint=_l("Measures again how much each folder with a quota uses, to pick up what others change "
                           "directly in the storage."))

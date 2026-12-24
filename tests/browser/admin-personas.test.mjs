@@ -38,14 +38,14 @@ test("roles, vista Paneles: elegir, pestañas, guardar, la estrella y borrar sin
       await fetch('/admin/access/roles/new', { method: 'POST', body });
     }
   })()`);
-  await page.go(`${BASE}/admin/access/roles/panel?r=alfa`);
+  await page.go(`${BASE}/admin/access/roles/panel?role=alfa`);
   await page.evaluate("window.__sinRecargar = true");
   const kept = "window.__sinRecargar === true";
   // Elegir otro en la lista
   await page.evaluate("[...document.querySelectorAll('.md-list .md-item')].find((a) => a.textContent.includes('Gamma')).click()");
   await page.waitFor("document.querySelector('.md-detail .md-title').textContent.trim() === 'Gamma'");
   assert.ok(await page.evaluate(kept), "elegir no recarga");
-  assert.match(await page.evaluate("location.search"), /r=gamma/);
+  assert.match(await page.evaluate("location.search"), /role=gamma/);
   // Pestaña Permisos y guardar
   await page.evaluate("[...document.querySelectorAll('.md-detail .tabs a')].find((a) => a.textContent.startsWith('Permisos')).click()");
   await page.waitFor("!!document.querySelector('#role-tab-form input[value=upload]')");
@@ -67,7 +67,7 @@ test("roles, vista Paneles: elegir, pestañas, guardar, la estrella y borrar sin
   assert.ok(await page.evaluate(kept), "borrar no recarga");
   // Atrás vuelve a la ficha anterior, también sin recargar
   await page.evaluate("history.back()");
-  await page.waitFor("location.search.includes('r=beta') || location.search.includes('r=gamma')");
+  await page.waitFor("location.search.includes('role=beta') || location.search.includes('role=gamma')");
   assert.ok(await page.evaluate(kept));
   noErrors(page);
 });
@@ -112,7 +112,7 @@ test("usuarios y grupos, vista Paneles: elegir y cambiar de pestaña sin recarga
   await page.evaluate("const i = document.querySelector('#new-group-member'); i.focus(); i.value = 'luis'; i.dispatchEvent(new Event('input', { bubbles: true }))");
   await page.waitFor("!!document.querySelector('.combo-opt:not(.is-done)')");
   await page.evaluate("document.querySelector('.combo-opt:not(.is-done)').dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); document.querySelector('.combo-opt:not(.is-done)').click()");
-  await page.waitFor("document.querySelectorAll('.picked-member input[name=members]').length === 1");
+  await page.waitFor("document.querySelectorAll('.picked-member input[name=user_uids]').length === 1");
   assert.equal(await page.evaluate("document.querySelector('#new-group-member').value"), "", "el buscador queda vacío");
   assert.ok(await page.evaluate("!document.querySelector('#new-group-member').name"), "lo escrito no se envía");
   assert.ok(await page.evaluate("document.querySelector('.combo-menu').hidden"), "elegir cierra el desplegable");
@@ -124,7 +124,7 @@ test("usuarios y grupos, vista Paneles: elegir y cambiar de pestaña sin recarga
   await page.go(`${BASE}/admin/groups/panel`);
   await page.evaluate("window.__sinRecargar = true");
   await page.evaluate("[...document.querySelectorAll('.md-list .md-item')].find((a) => a.textContent.includes('ventas')).click()");
-  await page.waitFor("document.querySelector('.md-detail').textContent.includes('ventas') && location.search.includes('g=')");
+  await page.waitFor("document.querySelector('.md-detail').textContent.includes('ventas') && location.search.includes('group_uid=')");
   assert.ok(await page.evaluate(kept), "elegir un grupo no recarga");
   noErrors(page);
 });
@@ -138,7 +138,7 @@ test("cambiar la contraseña de otra cuenta en un modal: el error sale dentro y 
   assert.match(await page.evaluate("document.querySelector('dialog.password-modal .sw-modal-title').textContent"), /luis/);
   // El medidor también en el modal (llega después: SW.onWire), con las reglas de luis
   await page.waitFor("!document.querySelector('dialog.password-modal .pw-meter').hidden");
-  assert.ok(await page.evaluate("!!document.querySelector('dialog.password-modal .pw-meter[data-user]')"));
+  assert.ok(await page.evaluate("!!document.querySelector('dialog.password-modal .pw-meter[data-user-uid]')"));
   // Dos que no coinciden: el error se ve en el modal, que sigue abierto
   await page.evaluate(`${field("password")}.value = 'Una-Clave-Larga-2026'; ${field("repeat_password")}.value = 'Otra-Distinta-2026'`);
   await page.evaluate("document.querySelector('dialog.password-modal button[type=submit]').click()");

@@ -157,9 +157,9 @@ def _extras(prop) -> dict:
     etag = (prop.findtext(f"{DAV}getetag") or "").strip()
     if etag:
         out["etag"] = etag.removeprefix("W/").strip('"')[:200]
-    file_id = (prop.findtext(f"{OC}fileid") or "").strip()
-    if file_id:
-        out["file_id"] = file_id[:80]
+    storage_id = (prop.findtext(f"{OC}fileid") or "").strip()
+    if storage_id:
+        out["storage_id"] = storage_id[:80]
     node = prop.find(f"{OC}checksums")             # <oc:checksums><oc:checksum>SHA1:… MD5:…</oc:checksum></oc:checksums>
     sums = " ".join(t.strip() for t in node.itertext() if t.strip()) if node is not None else ""
     found = dict(part.split(":", 1) for part in sums.split() if ":" in part)

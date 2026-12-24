@@ -30,7 +30,7 @@ def _result(client, q) -> str:
     assert done.status_code == 302 and "/admin/settings/auth/test-sso/" in done.location
     page = client.get(done.location).get_data(as_text=True)
     full = re.search(r'data-full="([^"]+)"', page).group(1).replace("&amp;", "&")
-    assert full.startswith(f"{URL}?sso_test=") and full.endswith("#p-test-sso")
+    assert full.startswith(f"{URL}?test_id=") and full.endswith("#p-test-sso")
     return visible(client.get(full).get_data(as_text=True))
 
 
@@ -85,7 +85,7 @@ def test_results_are_only_of_who_tested(entra_app, token_endpoint):
     assert "juan@contoso.com entraría" in visible(got["html"])
     other, _token = signed_in(app, "otra", role="admin", csrf_url=URL)
     assert other.get(f"{URL}/test-sso/{tid}").status_code == 404
-    assert "juan@contoso.com entraría" not in visible(other.get(f"{URL}?sso_test={tid}").get_data(as_text=True))
+    assert "juan@contoso.com entraría" not in visible(other.get(f"{URL}?test_id={tid}").get_data(as_text=True))
 
 
 def test_only_admins_and_only_sso_ways(entra_app, token_endpoint):

@@ -51,13 +51,13 @@ CONFIG_ORIGINS = ("file", "env")    # elementos (carpetas, ubicaciones) de confi
 
 
 # La clave de cada elemento de las entidades de ``storage``: su uid (un UUID, también en config.json: nunca un nombre
-# escrito a mano). El ``name`` de una carpeta compartida es solo su dirección (/f/<name>/): se puede cambiar (ADR 0024)
+# escrito a mano). El ``address`` de una carpeta compartida es solo su dirección (/f/<address>/): se puede cambiar (ADR 0024)
 ENTITY_ID = {"shares": "uid", "locations": "uid"}
 
 
-def entity_id(key: str, item: dict) -> str:
-    """La clave de ``item`` en la entidad ``key`` (``shares``, ``locations``)."""
-    return str(item.get(ENTITY_ID[key], "")).strip()
+def entity_id(entity: str, item: dict) -> str:
+    """La clave de ``item`` en la entidad ``entity`` (``shares``, ``locations``)."""
+    return str(item.get(ENTITY_ID[entity], "")).strip()
 
 
 def without_origin(item: dict) -> dict:

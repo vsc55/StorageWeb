@@ -102,12 +102,12 @@ def _context_of(context: dict) -> dict:
     return out
 
 
-def keep(entry: int, contexts: dict) -> None:
+def keep(entry_id: int, contexts: dict) -> None:
     """Guarda el contexto de las plantillas de una petición (el registro de la petición, al acabar)."""
     if not contexts:
         return
     with _lock:
-        _kept[entry] = contexts
+        _kept[entry_id] = contexts
         while len(_kept) > KEPT_REQUESTS:
             _kept.popitem(last=False)
 
@@ -122,12 +122,12 @@ def context_json(name: str, found: dict) -> dict:
     return {key: value if key == "…" else _masked(key, value) for key, value in found.items()}
 
 
-@bp.get("/_dev/contexts/<int:entry>")
-def template_context(entry: int):
-    """Lo que recibió una plantilla (``?name=``) en la petición ``entry`` (de las últimas guardadas)."""
+@bp.get("/_dev/contexts/<int:entry_id>")
+def template_context(entry_id: int):
+    """Lo que recibió una plantilla (``?name=``) en la petición ``entry_id`` (de las últimas guardadas)."""
     name = request.args.get("name", "")
     with _lock:
-        found = (_kept.get(entry) or {}).get(name)
+        found = (_kept.get(entry_id) or {}).get(name)
     if found is None:
         abort(404)
     return jsonify(name=name, vars=context_json(name, found))

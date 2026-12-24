@@ -38,8 +38,8 @@ def test_other_user_cannot_touch_trash_web(world, trashed):
         assert luis.get(f"/trash/{uid}").status_code == 404
         assert luis.get(f"/trash/{uid}/rows").status_code == 404
         assert luis.get(f"/trash/{uid}/download").status_code == 404
-        assert luis.get(f"/trash?view=explorer&item={uid}").status_code == 200
-        assert "secreto.txt" not in luis.get(f"/trash?view=explorer&item={uid}").get_data(as_text=True)
+        assert luis.get(f"/trash?view=explorer&uid={uid}").status_code == 200
+        assert "secreto.txt" not in luis.get(f"/trash?view=explorer&uid={uid}").get_data(as_text=True)
         assert luis.post(f"/trash/{uid}/restore", data={"_csrf": tok}).status_code == 404
         assert luis.post(f"/trash/{uid}/restore-to", data={"_csrf": tok, "dest_root": "home",
                                                            "dest_path": ""}).status_code == 404

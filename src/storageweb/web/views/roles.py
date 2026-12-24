@@ -23,10 +23,10 @@ bp = Blueprint("roles", __name__, url_prefix="/admin/access/roles")
 KINDS = ("builtin", "custom")
 
 
-def _list_url(r: str | None = None):
-    """La lista de roles en la vista en la que estaba (Lista o Paneles, con el rol ``r`` elegido)."""
+def _list_url(role: str | None = None):
+    """La lista de roles en la vista en la que estaba (Lista o Paneles, con el rol ``role`` elegido)."""
     if last_view("roles_view") == "panel":
-        return url_for("roles.panel_view", r=r)
+        return url_for("roles.panel_view", role=role)
     return url_for("roles.list_view")
 
 
@@ -100,14 +100,14 @@ def _tabs(role: dict) -> list[tuple[str, str]]:
 @bp.route("/panel")
 @admin_required
 def panel_view():
-    """Vista Paneles: los roles a la izquierda y la ficha del elegido (``?r=``) a la derecha, en pestañas
+    """Vista Paneles: los roles a la izquierda y la ficha del elegido (``?role=``) a la derecha, en pestañas
     (``?tab=``)."""
     use_view("roles_view", "panel")
     cfg = settings()
     all_roles = roles.all_roles(get_db(), cfg)
     f = _filters()
     shown = _filtered(all_roles, f)
-    current = pick(shown, request.args.get("r"), key="key")
+    current = pick(shown, request.args.get("role"), key="key")
     form, usage, tabs, tab = {}, {"users": [], "groups": []}, [], ""
     if current is not None:
         tabs = _tabs(current)
@@ -122,7 +122,7 @@ def panel_view():
                     "permissions": current["permissions"]}
     comparison = None
     if current is not None and tab == "compare":
-        other = request.args.get("with") or next((r["key"] for r in all_roles if r["key"] != current["key"]), "")
+        other = request.args.get("compare_with") or next((r["key"] for r in all_roles if r["key"] != current["key"]), "")
         comparison = roles.compare(all_roles, current["key"], other)
     return render_template("admin/roles/panel.html", roles_list=shown, current=current, form=form, usage=usage,
                            tabs=tabs, tab=tab, locked=_locked(current), comparison=comparison, all_roles=all_roles,
@@ -162,7 +162,7 @@ def _edit_user():
         now = settings()["permissions"]["user"]
         audit_event("role_updated", USER, ",".join(p for p in PERMISSIONS if now.get(p)))
         flash(_("Changes saved."), "info")
-        return back(_list_url(r=USER))
+        return back(_list_url(role=USER))
     return _render(role, form)
 
 
@@ -199,7 +199,7 @@ def new():
             return _render(None, form, 400)
         audit_event("role_created", key, ",".join(form["permissions"]))
         flash(_("Role «%(name)s» created. Give it to people in their record or to a group.", name=form["label"]), "info")
-        return redirect(_list_url(r=key))       # a la lista, en la vista en la que estaba (en Paneles, ya elegido)
+        return redirect(_list_url(role=key))       # a la lista, en la vista en la que estaba (en Paneles, ya elegido)
     return _render(None, form)
 
 
@@ -222,7 +222,7 @@ def edit(key: str):
             return _render(role, form, 400)
         audit_event("role_updated", key, ",".join(form["permissions"]))
         flash(_("Changes saved."), "info")
-        return back(_list_url(r=key))
+        return back(_list_url(role=key))
     return _render(role, form)
 
 

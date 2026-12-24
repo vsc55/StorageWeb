@@ -487,7 +487,7 @@
     });
     if (!ids.length) detailsDone = true;
     else window.SW.getJSON(cfg.details, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: ids })
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ external_ids: ids })
     }).then(function (data) {
       Object.keys(data.known || {}).forEach(function (k) { known[low(k)] = data.known[k]; });
       detailsDone = true;

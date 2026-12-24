@@ -15,18 +15,18 @@ def find(items: list[dict], name: str, key: str = "name") -> dict | None:
     return next((item for item in items if item.get(key) == name), None)
 
 
-def replace(items: list[dict], original: str | None, item: dict, *, duplicate: Callable[[], Exception],
+def replace(items: list[dict], original_uid: str | None, item: dict, *, duplicate: Callable[[], Exception],
             missing: Callable[[], Exception], key: str = "name") -> list[dict]:
-    """Copia de ``items`` con ``original`` sustituido por ``item``, o con ``item`` añadido si ``original`` es
-    ``None``. Lanza ``duplicate()`` si se añade una clave (``key``) que ya está y ``missing()`` si ``original`` no
+    """Copia de ``items`` con ``original_uid`` sustituido por ``item``, o con ``item`` añadido si ``original_uid`` es
+    ``None``. Lanza ``duplicate()`` si se añade una clave (``key``) que ya está y ``missing()`` si ``original_uid`` no
     está."""
     result = copy.deepcopy(items)
-    if original is None:
+    if original_uid is None:
         if find(result, item[key], key) is not None:
             raise duplicate()
         return result + [item]
     for i, current in enumerate(result):
-        if current.get(key) == original:
+        if current.get(key) == original_uid:
             result[i] = item
             return result
     raise missing()

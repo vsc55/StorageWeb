@@ -27,7 +27,7 @@ def test_purge_and_vacuum(db_conn, tmp_path):
     audit_part = next(p for p in found["parts"]["rows"] if p["key"] == "audit")
     assert found["size"] > 0 and "1 entrada" in audit_part["note"] and found["schema"] > 0
     assert found["integrity"] is None and db_core.check_integrity(db_conn, "ana")["ok"]
-    assert db_core.overview(db_conn, {"timezone": "UTC"}, None, None)["integrity"]["by"] == "ana"
+    assert db_core.overview(db_conn, {"timezone": "UTC"}, None, None)["integrity"]["checked_by"] == "ana"
 
 
 def test_database_size_history_and_growth(db_conn):

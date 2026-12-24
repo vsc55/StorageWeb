@@ -66,7 +66,7 @@ def index():
     return render_template("admin/credentials/index.html", due=core.due_list(cfg),
                            story=credential_page.story(get_db(), cfg), icons=credential_page.ICONS,
                            tones=credential_page.TONES, where_labels=credential_page.WHERE,
-                           where_icons=credential_page.WHERE_ICONS, original=None, **shell)
+                           where_icons=credential_page.WHERE_ICONS, original_uid=None, **shell)
 
 
 def _render(uid: str, status: int = 200, error: str | None = None, form: dict | None = None):
@@ -81,7 +81,7 @@ def _render(uid: str, status: int = 200, error: str | None = None, form: dict | 
         if use.get("test"):
             use["ago"] = duration_since(use["test"].get("at"))
     return render_template(
-        "admin/credentials/edit.html", row=row, cred=cred, spec=spec, original=uid, error=error, form=form or {},
+        "admin/credentials/edit.html", row=row, cred=cred, spec=spec, original_uid=uid, error=error, form=form or {},
         has_secret={name: bool(cred.get(name)) for name in spec.secrets},
         public={name: cred.get(name) for name in spec.public},
         linkable=_with_urls(core.can_link(cfg, cred)), env_names=_env_names(uid, ("kind", "label", *spec.names)),
@@ -104,12 +104,12 @@ def _place_url(kind: str, uid: str) -> str:
     if kind == "location":
         return url_for("locations.edit", uid=uid, ltab="connection")
     if kind == "ldap":
-        return url_for("settings.section", name="auth", _anchor=f"p-ldap-{uid}")
+        return url_for("settings.section", section="auth", _anchor=f"p-ldap-{uid}")
     if kind == "oidc":
-        return url_for("settings.section", name="auth", _anchor=f"p-oidc-{uid}")
+        return url_for("settings.section", section="auth", _anchor=f"p-oidc-{uid}")
     if kind == "m365":
-        return url_for("settings.section", name="notifications", _anchor="f-notifications-email-graph_credential")
-    return url_for("settings.section", name="notifications", _anchor="f-notifications-email-credential")
+        return url_for("settings.section", section="notifications", _anchor="f-notifications-email-graph_credential")
+    return url_for("settings.section", section="notifications", _anchor="f-notifications-email-credential")
 
 
 def _place_label(cfg: dict, kind: str, uid: str) -> str:
@@ -136,7 +136,7 @@ def new():
             draft["client_id"] = found["client_id"]          # de esa misma aplicación
     return render_template("admin/credentials/new.html", draft=draft, use=use if place else "",
                            back=_place_url(*place) if place else url_for("credentials.index"), error=None,
-                           original=None, **_shell())
+                           original_uid=None, **_shell())
 
 
 def _create(place: tuple[str, str] | None, use: str):
@@ -168,7 +168,7 @@ def _new_again(place, use: str, message: str):
              **{k: v for k, v in request.form.items() if k not in kinds.SECRETS and not k.startswith("_")}}
     return render_template("admin/credentials/new.html", draft=draft, use=use if place else "",
                            back=_place_url(*place) if place else url_for("credentials.index"), error=message,
-                           original=None, **_shell()), 400
+                           original_uid=None, **_shell()), 400
 
 
 @bp.route("/<uid>", methods=["GET", "POST"])
@@ -303,26 +303,26 @@ def link(uid: str):
     return _done(_("«%(location)s» uses «%(name)s» now.", location=label, name=row["credential"]["label"]), True, uid)
 
 
-@bp.route("/from/<kind>/<uid>", methods=["POST"])
+@bp.route("/from/<use_kind>/<use_uid>", methods=["POST"])
 @admin_required
-def from_use(kind: str, uid: str):
+def from_use(use_kind: str, use_uid: str):
     """*Guardarla como credencial* (donde se elige una, o *Ahora*): lo escrito en ese sitio pasa a una credencial
     nueva, que el sitio usa desde ya."""
-    if kind not in KINDS_OF_PLACE:
+    if use_kind not in KINDS_OF_PLACE:
         abort(404)
     cfg = settings()
-    label = _place_label(cfg, kind, uid)
+    label = _place_label(cfg, use_kind, use_uid)
     try:
-        partial, cred = core.from_use(cfg, kind, uid, g.user["username"], request.form.get("label", ""))
+        partial, cred = core.from_use(cfg, use_kind, use_uid, g.user["username"], request.form.get("label", ""))
     except core.CredentialError as exc:
         flash(exc.message, "error")
-        return redirect(_place_url(kind, uid))
+        return redirect(_place_url(use_kind, use_uid))
     _draft, error = save_partial(lambda: partial)
     if error:
         flash(str(error), "error")
-        return redirect(_place_url(kind, uid))
+        return redirect(_place_url(use_kind, use_uid))
     audit_event("credential_created", cred["label"], f"{cred['kind']} from={label}")
-    audit_event("credential_linked", cred["label"], f"{kind}={label}")
+    audit_event("credential_linked", cred["label"], f"{use_kind}={label}")
     flash(_("Credential «%(name)s» created with what «%(location)s» had; it uses it now.", name=cred["label"],
             location=label), "info")
     return redirect(url_for("credentials.edit", uid=cred["uid"]))

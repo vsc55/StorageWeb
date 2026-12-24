@@ -32,12 +32,12 @@ def metrics_page():
         abort(404)
     header = request.headers.get("Authorization", "")
     bearer = header[7:].strip() if header[:7].lower() == "bearer " else None
-    started, ip, agent = time.perf_counter(), client_ip(), request.headers.get("User-Agent", "")
+    started, ip, user_agent = time.perf_counter(), client_ip(), request.headers.get("User-Agent", "")
     way = monitoring.access(cfg, ip, bearer)
     if way is None:
         if bearer:  # un token equivocado cuenta para el bloqueo de IPs, como los de la API
             ipban.offense(get_db(), cfg, ip, "bad_token")
-        reads.note(get_db(), cfg, ip, "refused", monitoring.refusal(bearer), time.perf_counter() - started, 0, agent)
+        reads.note(get_db(), cfg, ip, "refused", monitoring.refusal(bearer), time.perf_counter() - started, 0, user_agent)
         return Response("403 Forbidden\n", 403, mimetype="text/plain")
     fmt = format_of(request.args.get("format"))
     if fmt is None:
@@ -45,7 +45,7 @@ def metrics_page():
     body, content_type = monitoring.export(get_db(), cfg, {**boot_config(), "maintenance": cfg["maintenance"]}, fmt,
                                            wanted())
     # Cada lectura, sumada por hora (Sistema → Monitorización → Ahora): cuándo, desde dónde, cómo entró, lo que tardó
-    reads.note(get_db(), cfg, ip, way, "", time.perf_counter() - started, len(body.encode()), agent)
+    reads.note(get_db(), cfg, ip, way, "", time.perf_counter() - started, len(body.encode()), user_agent)
     return Response(body, 200, headers={"Content-Type": content_type, "Cache-Control": "no-store"})
 
 

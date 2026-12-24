@@ -312,10 +312,10 @@ def test_a_location_can_be_left_out_of_the_search():
     from storageweb.core.finder import index
     cfg = {"storage": {"search_content": True, "locations": [
         {"uid": "a", "search": "off"}, {"uid": "b", "search": "names"}, {"uid": "c", "search": "content"}]}}
-    root = lambda uid: {"location": uid}                  # noqa: E731
+    root = lambda uid: {"location_uid": uid}                  # noqa: E731
     assert not index.searchable(cfg, root("a")) and index.searchable(cfg, root("b"))
     assert not index.text_allowed(cfg, root("b")) and index.text_allowed(cfg, root("c"))
-    assert index.text_allowed(cfg, {"location": ""})            # el disco del servidor, siempre
+    assert index.text_allowed(cfg, {"location_uid": ""})            # el disco del servidor, siempre
 
 
 

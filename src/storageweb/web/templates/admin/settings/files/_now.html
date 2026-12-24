@@ -36,7 +36,7 @@
       {% if files_pending %}
       <ul class="files-progress">
         {% for p in files_pending[:4] %}
-        <li><div class="files-progress-what"><strong>{{ p.filename }}</strong> <span class="muted small">· {{ who(person(p.username, uid=p.uid)) if p.uid else '—' }} · {{ p.where }}</span>
+        <li><div class="files-progress-what"><strong>{{ p.filename }}</strong> <span class="muted small">· {{ who(person(p.username, uid=p.user_uid)) if p.user_uid else '—' }} · {{ p.where }}</span>
             <span class="muted small">{% if p.moving %}<span class="is-ok">{{ _("uploading now") }}</span>{% else %}{{ _("%(time)s without progress", time=p.idle|duration) }} · {{ _("discarded in %(time)s", time=p.expires_in|duration) }}{% endif %}</span></div>
           <div class="files-progress-bar"><span class="signin-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ p.percent }}"></span></span>
             <span class="muted small">{{ _("%(done)s of %(size)s", done=p.received|filesize, size=p.size|filesize) }}</span></div>
@@ -83,7 +83,7 @@
         {% if f.people %}
         <ul class="blk-meters is-two">
           {% for p in f.people %}
-          <li><span class="blk-name"><span class="blk-cell">{% if p.link %}{{ _("Upload links of %(name)s", name=person_name(p.name)) }}{% else %}{{ who(person(p.name, uid=p.uid)) }}{% endif %}</span>
+          <li><span class="blk-name"><span class="blk-cell">{% if p.link %}{{ _("Upload links of %(name)s", name=person_name(p.username)) }}{% else %}{{ who(person(p.username, uid=p.user_uid)) }}{% endif %}</span>
               <span class="muted small">{{ ngettext("%(num)s file", "%(num)s files", p.n) }}</span></span>
             <span class="signin-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ (p.bytes * 100 / f.most_bytes)|round|int }}"></span></span>
             <span class="blk-meters-num">{{ p.bytes|filesize if p.bytes else "—" }}</span></li>
@@ -100,18 +100,18 @@
   <section class="stack" aria-labelledby="files-story-title">
     <div class="sec-title-row">
       <h3 class="sec-title" id="files-story-title">{{ _("What happened") }}</h3>
-      <a class="small" href="{{ url_for('settings.section', name='audit') }}#audit-log">{{ _("See the audit log") }} →</a>
+      <a class="small" href="{{ url_for('settings.section', section='audit') }}#audit-log">{{ _("See the audit log") }} →</a>
     </div>
     {% if f.story %}
     {% call(e) activity_timeline(f.story, {"upload": "upload", "refused": "alert", "discarded": "delete", "cleanup": "delete"}, bad=("refused",)) -%}
       {%- if e.kind == 'upload' %}
-      <strong>{% if e.link %}{{ ngettext("Someone uploaded %(num)s file with a link of %(name)s", "Someone uploaded %(num)s files with a link of %(name)s", e.n, name=person_name(e.user)) }}{% elif e.n > 1 %}{{ ngettext("%(name)s uploaded %(num)s file", "%(name)s uploaded %(num)s files", e.n, name=person_name(e.user, uid=e.uid)) }}{% else %}{{ _("%(name)s uploaded %(file)s", name=person_name(e.user, uid=e.uid), file=e.name) }}{% endif %}</strong>
+      <strong>{% if e.link %}{{ ngettext("Someone uploaded %(num)s file with a link of %(name)s", "Someone uploaded %(num)s files with a link of %(name)s", e.n, name=person_name(e.username)) }}{% elif e.n > 1 %}{{ ngettext("%(name)s uploaded %(num)s file", "%(name)s uploaded %(num)s files", e.n, name=person_name(e.username, uid=e.user_uid)) }}{% else %}{{ _("%(name)s uploaded %(file)s", name=person_name(e.username, uid=e.user_uid), file=e.name) }}{% endif %}</strong>
       <span class="muted"> ·{% if e.bytes %} {{ e.bytes|filesize }} ·{% endif %} {{ via_labels[e.via] }} · {{ e.where }}</span>
       {%- elif e.kind == 'refused' %}
-      <strong>{{ _("%(name)s could not upload %(file)s", name=person_name(e.user, uid=e.uid, empty=_('Someone')), file=e.name) }}</strong>
+      <strong>{{ _("%(name)s could not upload %(file)s", name=person_name(e.username, uid=e.user_uid, empty=_('Someone')), file=e.name) }}</strong>
       <span class="muted"> · {{ refusal_labels[e.reason]|lower }} · {{ e.where }}</span>
       {%- elif e.kind == 'discarded' %}
-      <strong>{{ _("%(name)s discarded an unfinished upload", name=person_name(e.user, uid=e.uid)) }}</strong>
+      <strong>{{ _("%(name)s discarded an unfinished upload", name=person_name(e.username, uid=e.user_uid)) }}</strong>
       <span class="muted"> · {{ e.name }}{% if e.owner %} · {{ _("of %(name)s", name=person_name(e.owner)) }}{% endif %}</span>
       {%- else %}
       <strong>{{ ngettext("%(num)s unfinished upload was discarded", "%(num)s unfinished uploads were discarded", e.n) }}</strong>

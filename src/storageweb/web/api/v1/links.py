@@ -31,7 +31,7 @@ def _link(row, *, with_url: bool = False) -> dict:
            "last_used_at": row["last_used_at"]}
     if "owner" in row.keys():
         out["owner"] = row["owner"]
-    if with_url and row["user_id"] == g.user["id"] and out["state"] != "revoked":
+    if with_url and row["owner_id"] == g.user["id"] and out["state"] != "revoked":
         token = links.token_of(row, runtime().secrets_key)
         out["url"] = external_url("links.public", token=token) if token else None
     return out
@@ -41,7 +41,7 @@ def _own_link(uid: str):
     """El enlace ``uid`` si es de quien pregunta; si no, 404 (no se dice si existe). Los de otros, un administrador
     en ``/api/v1/admin/links``."""
     row = links.get(get_db(), uid)
-    if row is None or row["user_id"] != g.user["id"]:
+    if row is None or row["owner_id"] != g.user["id"]:
         abort(404)
     return row
 

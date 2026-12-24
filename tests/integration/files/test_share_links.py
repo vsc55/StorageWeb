@@ -648,7 +648,7 @@ def test_the_admin_table_searches_filters_and_says_when(app, sharer):
 
 def test_the_admin_table_groups_by_file_and_opens_its_links(app, sharer):
     """La vista por archivo (?lview=files, se recuerda): una fila por archivo con lo de todos sus enlaces junto; su
-    nombre lleva a solo los enlaces de ese archivo (?file=), que vuelven a la vista de enlaces."""
+    nombre lleva a solo los enlaces de ese archivo (?target=), que vuelven a la vista de enlaces."""
     client, token = sharer
     _share(client, token, "Docs/plan.txt")
     _share(client, token, "Docs/plan.txt")
@@ -663,16 +663,16 @@ def test_the_admin_table_groups_by_file_and_opens_its_links(app, sharer):
     assert html.count("data-detail-toggle") == 2                       # su desplegable: un enlace por fila, en sus
     assert html.count('<tr data-detail class="link-child is-ok"') == 3  # columnas, con la raya de su estado,
     assert html.count('<tr data-detail class="link-child"') == 2          # y «Solo los enlaces de…»
-    assert "file=home:/Docs/plan.txt" in html and "· 2 activos" not in html  # todos funcionan: sin «· N activos»
+    assert "target=home:/Docs/plan.txt" in html and "· 2 activos" not in html  # todos funcionan: sin «· N activos»
     again = client.get("/admin/settings/sharing?show=all").get_data(as_text=True)
     assert 'data-table="admin-link-files"' in again                     # se recuerda
-    one = visible(client.get(f"/admin/settings/sharing?show=all&file=home:/Docs/plan.txt&fowner={ana_uid}").get_data(as_text=True))
+    one = visible(client.get(f"/admin/settings/sharing?show=all&target=home:/Docs/plan.txt&owner_uid={ana_uid}").get_data(as_text=True))
     assert 'data-table="admin-links"' in one and "Solo los enlaces de plan.txt" in one
     assert one.count("<strong>plan.txt</strong>") == 2 and "<strong>fuera.txt</strong>" not in one
     assert "data-reorder" in one and "data-resize" in one
     assert one.count('<tr class="is-ok">') == 2                        # la raya del color de su estado
     assert "home:/Docs</span>" in one                                 # el chip: el archivo y su carpeta
-    none = visible(client.get("/admin/settings/sharing?show=all&file=home:/no.txt").get_data(as_text=True))
+    none = visible(client.get("/admin/settings/sharing?show=all&target=home:/no.txt").get_data(as_text=True))
     assert "Ningún enlace coincide" in none and "Nadie ha compartido" not in none
 
 
@@ -702,7 +702,7 @@ def test_the_admin_table_goes_by_pages_sorted_on_the_server(app, sharer):
 
 def test_an_admin_opens_the_links_window_of_someone_elses_file(app, sharer):
     """Desde Acceso → Enlaces para compartir, la ventana de los enlaces de un archivo (links.at, la del explorador)
-    con ?owner=<uid>: la carpeta personal es la de quien lo compartió, no la del administrador; sin ?owner, la suya
+    con ?owner_uid=<uid>: la carpeta personal es la de quien lo compartió, no la del administrador; sin ?owner_uid, la suya
     (vacía). Solo un administrador puede pedir la de otro."""
     from tests.helpers import add_user
     client, token = sharer
@@ -712,7 +712,7 @@ def test_an_admin_opens_the_links_window_of_someone_elses_file(app, sharer):
     add_user(app, "jefa", role="admin")
     boss, _boss_token = signed_in(app, "jefa", create=False, csrf_url=None)
     page = boss.get("/admin/settings/sharing?show=all&lview=links").get_data(as_text=True)
-    assert "data-links-modal" in page and f"owner={ana_uid}" in page
+    assert "data-links-modal" in page and f"owner_uid={ana_uid}" in page
     assert f'data-link="{data["uid"]}"' in page                                       # abierta en ese enlace
     # Su actividad (la columna Actividad) vuelve aquí con la flecha, no a Mi perfil (?next=; antes solo los borrados)
     import html as _html
@@ -720,15 +720,15 @@ def test_an_admin_opens_the_links_window_of_someone_elses_file(app, sharer):
     back = re.search(r'class="back-link" href="([^"]+)"', boss.get(act_href).get_data(as_text=True)).group(1)
     assert _html.unescape(back).startswith("/admin/settings/sharing")
     base = "/links/at?root=home&path=Docs/plan.txt"
-    modal = boss.get(f"{base}&owner={ana_uid}").get_data(as_text=True)
+    modal = boss.get(f"{base}&owner_uid={ana_uid}").get_data(as_text=True)
     assert "Ver y descargar" in modal and f'/links/{data["uid"]}/edit' in modal      # un administrador lo cambia
     assert data["url"] not in modal                                                   # pero no ve su dirección
     assert "no tiene enlaces activos" in boss.get(base).get_data(as_text=True)        # su propia carpeta
     files = boss.get("/admin/settings/sharing?show=all&lview=files").get_data(as_text=True)
-    assert f"fowner={ana_uid}" in files                                               # home:/ es de cada uno
-    one = visible(boss.get(f"/admin/settings/sharing?show=all&file=home:/Docs/plan.txt&fowner={ana_uid}").get_data(as_text=True))
+    assert f"owner_uid={ana_uid}" in files                                               # home:/ es de cada uno
+    one = visible(boss.get(f"/admin/settings/sharing?show=all&target=home:/Docs/plan.txt&owner_uid={ana_uid}").get_data(as_text=True))
     assert one.count("<strong>plan.txt</strong>") == 1
-    other = visible(boss.get("/admin/settings/sharing?show=all&file=home:/Docs/plan.txt&fowner=x").get_data(as_text=True))
+    other = visible(boss.get("/admin/settings/sharing?show=all&target=home:/Docs/plan.txt&owner_uid=x").get_data(as_text=True))
     assert "Ningún enlace coincide" in other                                          # el mismo nombre, de otro
     # Quien no es administrador no pide la de otro: ?owner no cuenta
-    assert "no tiene enlaces activos" not in client.get(f"{base}&owner=nadie").get_data(as_text=True)
+    assert "no tiene enlaces activos" not in client.get(f"{base}&owner_uid=nadie").get_data(as_text=True)

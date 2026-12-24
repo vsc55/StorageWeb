@@ -23,9 +23,9 @@ DISK_CAPS = {"change_token": "date", "stable_id": "yes", "own_hash": "no"}
 
 def _caps(cfg: dict, root: dict) -> dict:
     """Lo que da al listar el almacenamiento de una carpeta: marca de cambio, id y huella propia."""
-    if not root.get("location"):
+    if not root.get("location_uid"):
         return {**DISK_CAPS, "kind": _("disk")}
-    loc = backends.find_location(cfg, root["location"]) or {}
+    loc = backends.find_location(cfg, root["location_uid"]) or {}
     try:
         schema = backends.type_of(loc).schema
     except backends.BackendError:
@@ -45,9 +45,9 @@ def _percent(done: int, total: int) -> int:
 
 
 def _mode(cfg: dict, root: dict) -> str:
-    if not root.get("location"):
+    if not root.get("location_uid"):
         return "content" if index.text_allowed(cfg, root) else "names"
-    loc = backends.find_location(cfg, root["location"]) or {}
+    loc = backends.find_location(cfg, root["location_uid"]) or {}
     return loc.get("search") or "names"
 
 
@@ -71,7 +71,7 @@ def context(cfg: dict) -> dict:
             texts, text_total = texts + got["text"], text_total + to_read
         # El texto: sin nada que leer, todo leído (si ya se miraron sus carpetas)
         text_percent = (_percent(got["text"], to_read) if to_read else (100 if listed_all else 0)) if keeps else None
-        loc_uid = root.get("location") or ""
+        loc_uid = root.get("location_uid") or ""
         places.append({"label": _place_label(root), "remote": bool(loc_uid), "files": format_number(got["files"]), "n_files": got["files"],
                        "percent": _percent(done, got["folders"]), "started": bool(got["folders"]),
                        "ready": listed_all, "keeps_text": keeps, "text_percent": text_percent,
@@ -84,8 +84,8 @@ def context(cfg: dict) -> dict:
     places.sort(key=lambda p: (p["remote"], p["label"].lower()))
     stats = index.stats(conn)
     caps = []
-    for place, root in sorted(roots.items(), key=lambda kv: (bool(kv[1].get("location")), _place_label(kv[1]).lower())):
-        loc_uid = root.get("location") or ""
+    for place, root in sorted(roots.items(), key=lambda kv: (bool(kv[1].get("location_uid")), _place_label(kv[1]).lower())):
+        loc_uid = root.get("location_uid") or ""
         caps.append({"label": _place_label(root), "remote": bool(loc_uid), **_caps(cfg, root),
                      "hashes": index.hash_allowed(cfg, root), "percent": hashed.get(place),
                      "mode": _mode(cfg, root),
@@ -96,7 +96,7 @@ def context(cfg: dict) -> dict:
     moved = duplicates.moved_lately(conn)
     task = maintenance.find_task("search_index")
     task_minutes = task.interval(cfg) if task else 0
-    disk = [root for root in roots.values() if not root.get("location")]
+    disk = [root for root in roots.values() if not root.get("location_uid")]
     disk_mode = _mode(cfg, disk[0]) if disk else ("content" if cfg["storage"].get("search_content") else "names")
     off = [{"label": loc.get("label") or loc["uid"], "edit": url_for("locations.edit", uid=loc["uid"])}
            for loc in cfg["storage"].get("locations") or [] if (loc.get("search") or "names") == "off"]

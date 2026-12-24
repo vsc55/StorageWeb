@@ -240,7 +240,7 @@ def identity_from_claims(section: dict, claims: dict) -> Identity:
     return Identity(username=username, external_id=oid, display_name=claims.get("name"),
                     email=claims.get("email") or raw_username, groups=groups,
                     granted_scopes=granted_scopes(claims.get(GRANTED_KEY)),
-                    session_id=str(claims["sid"]) if claims.get("sid") else None,
+                    provider_sid=str(claims["sid"]) if claims.get("sid") else None,
                     links_by_name=tenant not in MULTI_TENANT, two_step=two_step_of(claims))
 
 

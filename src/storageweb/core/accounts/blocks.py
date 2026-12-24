@@ -71,7 +71,7 @@ def lift_if_due(conn: Connection, user):
     return user
 
 
-@task("account_unblock", minutes=5, order=16, icon="unlock", group="access", details="security",
+@task("account_unblock", minutes=5, order=16, icon="unlock", topic="access", details="security",
       label=_l("Blocked accounts"),
       hint=_l("Enables again the accounts whose block has ended."))
 def lift_due(conn: Connection, cfg: dict, run=None) -> None:

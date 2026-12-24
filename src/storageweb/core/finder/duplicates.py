@@ -252,7 +252,7 @@ def location_cost(conn: Connection, cfg: dict, uid: str) -> dict | None:
     if not index.enabled(cfg):
         return None
     roots = index.index_roots(conn, cfg)
-    places = [p for p, r in roots.items() if r.get("location") == uid]
+    places = [p for p, r in roots.items() if r.get("location_uid") == uid]
     if not places:
         return None
     got = repo.cost(conn, places, list(roots), index.hash_min_bytes(cfg))

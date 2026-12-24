@@ -66,7 +66,7 @@
    tema lo dice con un enlace a su campo (``path``: el primero; la pestaña se abre sola) #}
 {% macro kept_in_db(path) -%}
 <p class="muted small kept-in-db"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>
-  <span>{{ _("How long it is kept:") }} <a href="{{ url_for('settings.section', name='maintenance') }}#f-{{ path|replace('.', '-') }}">{{ _("Maintenance → How long it is kept") }}</a></span></p>
+  <span>{{ _("How long it is kept:") }} <a href="{{ url_for('settings.section', section='maintenance') }}#f-{{ path|replace('.', '-') }}">{{ _("Maintenance → How long it is kept") }}</a></span></p>
 {%- endmacro %}
 
 {% macro form_start() -%}
@@ -154,13 +154,13 @@
 {% macro period_head(name, arg, labels, current, part) -%}
 <div class="blk-now-head">
   <span class="blk-now-left">
-  <a class="btn btn-small" href="{{ url_for('settings.section', name=name, **{arg: current}) }}" data-soft-parts="{{ part }}"
+  <a class="btn btn-small" href="{{ url_for('settings.section', section=name, **{arg: current}) }}" data-soft-parts="{{ part }}"
      ><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Refresh") }}</a>
   {%- if caller is defined %}{{ caller() }}{% endif %}
   </span>
   <span class="muted small">{{ _("Period") }}</span>
   <span class="segmented" role="group" aria-label="{{ _('Period') }}">
-    {%- for key, label in labels.items() %}<a class="segment{% if current == key %} active{% endif %}" href="{{ url_for('settings.section', name=name, **{arg: key}) }}" data-soft-parts="{{ part }}"{% if current == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}
+    {%- for key, label in labels.items() %}<a class="segment{% if current == key %} active{% endif %}" href="{{ url_for('settings.section', section=name, **{arg: key}) }}" data-soft-parts="{{ part }}"{% if current == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}
   </span>
 </div>
 {%- endmacro %}

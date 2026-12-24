@@ -49,7 +49,7 @@
     </div>
     <ul class="add-box-notes" aria-live="polite" hidden></ul>
   </form>
-  {% call pager('bans-top', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'name': 'security'}, parts='#ip-rules', arg=pg.arg, size_arg=pg.size_arg) %}
+  {% call pager('bans-top', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'section': 'security'}, parts='#ip-rules', arg=pg.arg, size_arg=pg.size_arg) %}
     {#- Exportar (CSV o JSON): siempre en su sitio, a la derecha del todo; con la lista vacía, desactivado #}
     {{- export_menu(export_options('ban'), small=True, empty=None if pg.total else _('The list is empty: nothing to export')) -}}
   {% endcall %}
@@ -121,7 +121,7 @@
     </tbody>
   </table>
   </div>
-  {% if pg.pages > 1 %}{{ pager('bans-bottom', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'name': 'security'}, parts='#ip-rules', arg=pg.arg, size_arg=pg.size_arg) }}{% endif %}
+  {% if pg.pages > 1 %}{{ pager('bans-bottom', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'section': 'security'}, parts='#ip-rules', arg=pg.arg, size_arg=pg.size_arg) }}{% endif %}
   <p class="foot-note section-gap"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>
     <span>{{ _("Your address: %(ip)s. Rescue from the server: storageweb-admin ip-unban --all", ip=my_ip) }}</span></p>
   {# La ventana de la duración (admin/blocking.js la copia): cuánto, desde ahora #}

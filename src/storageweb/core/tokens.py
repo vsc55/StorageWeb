@@ -173,7 +173,7 @@ def rotate(conn: Connection, user, token, max_days: int = 0) -> tuple[str, int]:
     return plain, token_id
 
 
-def check(conn: Connection, plain: str, ip: str | None = None, max_days: int = 0, agent: str | None = None):
+def check(conn: Connection, plain: str, ip: str | None = None, max_days: int = 0, user_agent: str | None = None):
     """``((usuario, token), "")`` si vale; si no, ``(None, motivo)``: ``token_invalid`` (no existe: revocado,
     borrado o inventado), ``token_expired`` (caducó por su fecha o por la política ``max_days``) o
     ``account_disabled`` (su cuenta está desactivada). El motivo se le dice al cliente (cabecera
@@ -194,7 +194,7 @@ def check(conn: Connection, plain: str, ip: str | None = None, max_days: int = 0
         user = lift_if_due(conn, user)          # bloqueada y ya pasó su hora: entra sin esperar a la tarea
         if not user["enabled"]:
             return None, "account_disabled"
-    repo.touch(conn, token["id"], ip, (agent or "")[:200] or None)
+    repo.touch(conn, token["id"], ip, (user_agent or "")[:200] or None)
     return (user, token), ""
 
 

@@ -43,9 +43,9 @@ def folder(root: dict, rel: str) -> dict | None:
 @bp.get("/changes")
 @login_required
 def changes_view():
-    """La versión de lo que mira una página (``?w=<id>`` las veces que haga falta). Con ``?root=&p=``, antes mira si
+    """La versión de lo que mira una página (``?watch=<id>`` las veces que haga falta). Con ``?root=&p=``, antes mira si
     esa carpeta se cambió fuera de StorageWeb (solo disco local, como mucho cada ``storage.live_scan_seconds``)."""
-    ids = request.args.getlist("w")[:MAX_WATCHED]
+    ids = request.args.getlist("watch")[:MAX_WATCHED]
     if not ids:
         abort(400)
     cfg = settings()

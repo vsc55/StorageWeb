@@ -5,7 +5,7 @@
    La incluye oidc_forms.html con ``m`` (su forma de entrar), ``s`` (sus ajustes) y ``e`` (lo de su tarjeta) #}
 {% from "admin/settings/auth/_entraid_register_fields.html" import register_fields with context %}
 {% set k = m.key %}
-{% macro provider() %}<input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="provider" value="{{ s.uid }}">{% endmacro %}
+{% macro provider() %}<input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="provider_uid" value="{{ s.uid }}">{% endmacro %}
 <dialog class="sw-modal is-wide device-modal" id="entra-register-setup-{{ k }}" aria-labelledby="entra-setup-title-{{ k }}">
   <form id="entra-register-setup-form-{{ k }}" method="post" action="{{ url_for('settings.entra_register_page') }}" class="device-setup" data-device-flow>
     {{ provider() }}

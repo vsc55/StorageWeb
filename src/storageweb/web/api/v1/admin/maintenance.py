@@ -31,20 +31,20 @@ def maintenance_tasks():
                       for t in maintenance.tasks()]}
 
 
-@admin_bp.route("/maintenance/tasks/<name>/history")
-def maintenance_history(name: str):
-    if maintenance.find_task(name) is None:
+@admin_bp.route("/maintenance/tasks/<task>/history")
+def maintenance_history(task: str):
+    if maintenance.find_task(task) is None:
         abort(404)
-    runs = maintenance.history(get_db(), name, limit=_int_arg("limit", 50, 200))
-    found = people.of_rows(get_db(), runs, id="by_id")
-    return {"task": name, "runs": [_run(run, found) for run in runs]}
+    runs = maintenance.history(get_db(), task, limit=_int_arg("limit", 50, 200))
+    found = people.of_rows(get_db(), runs, id_column="created_by_id")
+    return {"task": task, "runs": [_run(run, found) for run in runs]}
 
 
 def _run(run: dict, found) -> dict:
     """Una ejecución como la da la API: quién la lanzó, por el uid de su cuenta (el id es interno; ``None``: la
     programada, o una cuenta que ya no existe)."""
-    person = found.get(run["by"], id=run["by_id"]) if run["by_id"] else None
-    return {**{k: v for k, v in run.items() if k != "by_id"}, "by_uid": person.uid if person else None}
+    person = found.get(run["created_by"], id=run["created_by_id"]) if run["created_by_id"] else None
+    return {**{k: v for k, v in run.items() if k != "created_by_id"}, "created_by_uid": person.uid if person else None}
 
 
 @admin_bp.route("/maintenance/runs", methods=["POST"])

@@ -1,5 +1,5 @@
 """Sistema → Apariencia → Explorador, como maestro y detalle: a la izquierda «Lo de serie» y quién tiene sus propios
-ajustes; a la derecha, el editor de lo elegido (``?person=<uid>``). Los dos se guardan con la barra de la página: lo de
+ajustes; a la derecha, el editor de lo elegido (``?user_uid=<uid>``). Los dos se guardan con la barra de la página: lo de
 serie son ajustes (``forms``) y lo de la persona elegida, campos con su uid en el nombre (``p_<uid>_columns``…, así un
 borrador nunca va a otra persona) que guarda :func:`save_person` después de los ajustes. Devolverle lo de serie (a una o
 a todas) es una acción aparte."""
@@ -34,12 +34,12 @@ def parse_widths(text: str) -> dict:
     return out
 
 
-def editor(cfg: dict, person=None) -> dict:
-    """Lo que pinta la tabla de columnas (``_browse.html``) para lo de serie (``person=None``: el ancho vacío es el de
+def editor(cfg: dict, user=None) -> dict:
+    """Lo que pinta la tabla de columnas (``_browse.html``) para lo de serie (``user=None``: el ancho vacío es el de
     StorageWeb) o para una persona (vacío = el de serie de aquí; ``changed``: lo que se aparta de lo de serie).
     ``default_pos``: dónde va cada columna en lo de serie (-1: no se ve), para el ↺ de cada fila."""
-    layout = browse_core.browse_layout(person, cfg)
-    if person is None:
+    layout = browse_core.browse_layout(user, cfg)
+    if user is None:
         own, diff = cfg["storage"]["browse_widths"], None
         base = DEFAULTS["storage"]["browse_columns"]          # lo de serie de lo de serie: lo de StorageWeb
     else:
@@ -48,13 +48,13 @@ def editor(cfg: dict, person=None) -> dict:
     keys = diff["keys"] if diff else set()
     rows = [{"key": c["key"], "label": c["label"], "visible": c["visible"], "keep": c["keep"],
              "value": own.get(c["key"], ""),
-             "placeholder": c["builtin_width"] if person is None else c["default_width"],
+             "placeholder": c["builtin_width"] if user is None else c["default_width"],
              "changed": c["key"] in keys, "index": browse_core.ORDER_KEYS.index(c["key"]),
              "default_pos": base.index(c["key"]) if c["key"] in base else -1}
             for c in layout["columns"]]
     columns, widths = ", ".join(layout["shown"]), ", ".join(f"{k}:{v}" for k, v in own.items())
     return {"rows": rows, "columns": columns, "widths": widths, "details": layout["details"], "diff": diff,
-            "own": person is not None and layout["custom"], "rev": layout["rev"],
+            "own": user is not None and layout["custom"], "rev": layout["rev"],
             # Lo cargado, tal cual: al guardar dice si se tocó (save_person)
             "base": f"{columns}|{widths}|{'1' if layout['details'] else ''}"}
 
@@ -63,15 +63,15 @@ def context() -> dict:
     """La pestaña: lo de serie, quién tiene sus propios ajustes y, si se eligió a alguien, su editor. Se pone al día
     sola (``live``) cuando alguien cambia su explorador o lo de serie (si no se está a medias de algo: entonces avisa)."""
     cfg, conn = settings(), get_db()
-    uid = request.args.get("person", "")
+    uid = request.args.get("user_uid", "")
     person = people.get_by_uid(conn, uid) if uid else None
     return {"browse": editor(cfg), "browse_people": browse_core.custom_layouts(conn, cfg),
-            "browse_person": person, "browse_person_editor": editor(cfg, person) if person is not None else None,
+            "browse_user": person, "browse_user_editor": editor(cfg, person) if person is not None else None,
             "live": live.config([changes.LAYOUTS, changes.BROWSE_DEFAULTS])}
 
 
 def _person_or_404():
-    user = people.get_by_uid(get_db(), request.form.get("user", ""))
+    user = people.get_by_uid(get_db(), request.form.get("user_uid", ""))
     if user is None:
         abort(404)
     return user
@@ -84,12 +84,12 @@ def _raw(columns: str, widths: str, details: bool) -> dict:
 
 
 def save_person(before: dict) -> None:
-    """Lo de la persona elegida en la pestaña (``browse_person`` y sus ``p_<uid>_*``), al guardar la página, como si lo
+    """Lo de la persona elegida en la pestaña (``user_uid`` y sus ``p_<uid>_*``), al guardar la página, como si lo
     hubiera cambiado ella (después de los ajustes: se compara con lo de serie ya guardado); igual que lo de serie =
     deja de tener ajustes propios. Sin tocar (igual que ``p_<uid>_base``, lo cargado), nada. Si la persona (u otra
     pestaña) lo cambió desde que se cargó (``p_<uid>_rev``, con los ajustes de antes de guardar, ``before``), no se
     pisa: se avisa y queda lo suyo."""
-    uid = request.form.get("browse_person", "")
+    uid = request.form.get("user_uid", "")
     prefix = f"p_{uid}_"
     if not uid or prefix + "columns" not in request.form:
         return
@@ -124,19 +124,19 @@ def defaults_saved(before: dict, after: dict) -> None:
         changes.bump(changes.BROWSE_DEFAULTS)
 
 
-def _done(message: str, person: str = ""):
+def _done(message: str, user_uid: str = ""):
     """Como :func:`common.action_done`, pero sin JavaScript (o por la navegación sin recarga) vuelve a lo elegido."""
     if wants_json():
         return jsonify(ok=True, message=message)
     flash(message, "info")
-    return redirect(url_for("settings.section", name="appearance", **({"person": person} if person else {}))
+    return redirect(url_for("settings.section", section="appearance", **({"user_uid": user_uid} if user_uid else {}))
                     + "#f-storage-browse_columns")
 
 
 @bp.route("/appearance/browse-reset", methods=["POST"])
 @admin_required
 def browse_reset():
-    """``user=<uid>``: esa persona vuelve a lo de serie; ``all=1``: todas las que tenían algo propio."""
+    """``user_uid=<uid>``: esa persona vuelve a lo de serie; ``all=1``: todas las que tenían algo propio."""
     conn = get_db()
     if request.form.get("all"):
         users = [row["user"] for row in browse_core.custom_layouts(conn, settings())]
@@ -144,7 +144,7 @@ def browse_reset():
         audit_event("browse_layout_reset", None, f"all={done}")
         message = ngettext("%(num)s person sees the default file browser again.",
                            "%(num)s people see the default file browser again.", done)
-        return _done(message, request.args.get("person", ""))
+        return _done(message, request.args.get("user_uid", ""))
     else:
         user = _person_or_404()
         browse_core.reset_layouts(conn, [user])

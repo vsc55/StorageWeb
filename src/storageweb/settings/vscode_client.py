@@ -57,7 +57,7 @@ def _categories(pkg: dict) -> list[dict]:
 
 def settings() -> dict[str, dict]:
     """Los ajustes que el servidor puede fijar, por su clave (sin ``storageweb.``), con su forma del package.json y el
-    título de su categoría en ``_group`` (``%cfg.group.sync%``), en el orden de allí. Vacío si la extensión no está en
+    título de su categoría en ``_topic`` (``%cfg.group.sync%``), en el orden de allí. Vacío si la extensión no está en
     esta instalación."""
     pkg = _json("package.json")
     binding = set((pkg.get("storageweb") or {}).get("folderBinding") or [])
@@ -66,7 +66,7 @@ def settings() -> dict[str, dict]:
         for full, schema in (cat.get("properties") or {}).items():
             key = full[len(PREFIX):]
             if full.startswith(PREFIX) and schema.get("scope") == "resource" and key not in binding:
-                out[key] = {**schema, "_group": cat.get("title") or ""}
+                out[key] = {**schema, "_topic": cat.get("title") or ""}
     return out
 
 
@@ -142,13 +142,13 @@ def clean(vscode: dict) -> dict:
         raise ConfigError(_("vscode.groups must be a list"), "vscode.groups")
     groups, seen = [], set()
     for item in raw:
-        if not isinstance(item, dict) or not uids.is_uuid(str(item.get("group") or "")):
-            raise ConfigError(_("vscode.groups: each one needs the uid of its group (group)"), "vscode.groups")
-        uid = str(item["group"]).lower()
+        if not isinstance(item, dict) or not uids.is_uuid(str(item.get("group_uid") or "")):
+            raise ConfigError(_("vscode.groups: each one needs the uid of its group (group_uid)"), "vscode.groups")
+        uid = str(item["group_uid"]).lower()
         if uid in seen:
             raise ConfigError(_("vscode.groups: the group %(uid)s is twice", uid=uid), "vscode.groups")
         seen.add(uid)
-        entry = {"group": uid, "defaults": clean_values(item.get("defaults"), "vscode.groups"),
+        entry = {"group_uid": uid, "defaults": clean_values(item.get("defaults"), "vscode.groups"),
                  "locked": clean_values(item.get("locked"), "vscode.groups"),
                  # Sin herencia: lo que no dice no es lo de todo el mundo sino de cada persona
                  "inherit": item.get("inherit", True) is not False}
@@ -186,7 +186,7 @@ def _decides(entry: dict, key: str) -> tuple[str, object] | None:
 def resolve(vscode: dict, groups: set[str]) -> tuple[dict, dict]:
     """Lo que le toca a una persona con esos grupos (uids): (lo que se le propone, lo que se le obliga). Por cada
     ajuste, el primer grupo suyo de la lista que diga algo de él; si ninguno, lo de todo el mundo."""
-    mine = [g for g in vscode.get("groups") or [] if g["group"] in groups]
+    mine = [g for g in vscode.get("groups") or [] if g["group_uid"] in groups]
     keys = set(settings()) or {k for e in [vscode, *mine] for k in (*e.get("defaults", {}), *e.get("locked", {}))}
     defaults, locked = {}, {}
     for key in keys:
@@ -209,19 +209,19 @@ def _text(nls: dict, ref) -> str:
     return str(nls.get(ref[1:-1], ref)) if ref.startswith("%") and ref.endswith("%") else ref
 
 
-def group_entry(vscode: dict, uid: str) -> dict:
+def group_entry(vscode: dict, group_uid: str) -> dict:
     """El perfil de un grupo (vacío si aún no está en la lista)."""
-    return next((g for g in vscode.get("groups") or [] if g["group"] == uid),
-                {"group": uid, "defaults": {}, "locked": {}, "free": [], "inherit": True})
+    return next((g for g in vscode.get("groups") or [] if g["group_uid"] == group_uid),
+                {"group_uid": group_uid, "defaults": {}, "locked": {}, "free": [], "inherit": True})
 
 
-def items(vscode: dict, group: str | None = None) -> list[dict]:
+def items(vscode: dict, group_uid: str | None = None) -> list[dict]:
     """Cada ajuste para la página, en el idioma de ahora, del perfil de todo el mundo o de un grupo: su clave, su forma,
     su título, su tema, su descripción (Markdown), los textos de sus valores, lo que hace (``mode``: free, default,
     locked o, en un grupo, inherit) y con qué valor, y lo de todo el mundo (``everyone_mode``/``everyone_value``)."""
     lang = get_locale()
     texts, titles = _nls("package.nls", lang), _nls("policies/policies.nls", lang)
-    entry = group_entry(vscode, group) if group else None
+    entry = group_entry(vscode, group_uid) if group_uid else None
     out = []
     for key, schema in settings().items():
         everyone = _decides(vscode, key) or (FREE, None)
@@ -235,7 +235,7 @@ def items(vscode: dict, group: str | None = None) -> list[dict]:
             "key": key, "type": schema.get("type"), "minimum": schema.get("minimum"), "maximum": schema.get("maximum"),
             # El título es el de su directiva (la misma clave con mayúscula: logLevel → LogLevel)
             "title": titles.get(key[:1].upper() + key[1:]) or key,
-            "group": _text(texts, schema.get("_group")),
+            "topic": _text(texts, schema.get("_topic")),
             "description": _text(texts, schema.get("markdownDescription") or schema.get("description")),
             "default": schema.get("default"),
             "choices": [(v, labels[i] if i < len(labels) else v) for i, v in enumerate(schema.get("enum") or [])],

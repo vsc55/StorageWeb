@@ -90,12 +90,12 @@ def change_password():
     return redirect(section_url("security") + "#password")
 
 
-@bp.route("/profile/sessions/<sid>/close", methods=["POST"])
+@bp.route("/profile/sessions/<session_id>/close", methods=["POST"])
 @login_required
-def session_close(sid: str):
-    row = sessions.get(get_db(), sid)
-    if row is not None and row["user_id"] == g.user["id"] and sid != g.get("session_id"):
-        sessions.delete(get_db(), sid)
+def session_close(session_id: str):
+    row = sessions.get(get_db(), session_id)
+    if row is not None and row["user_id"] == g.user["id"] and session_id != g.get("session_id"):
+        sessions.delete(get_db(), session_id)
         _audit("session_closed", row["ip"])
         flash(_("Session closed."), "info")
     return redirect(section_url("security") + "#sessions")

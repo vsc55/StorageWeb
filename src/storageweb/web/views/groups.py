@@ -79,10 +79,10 @@ DETAILS_MAX = 200      # cuántos grupos se preguntan de una vez (los de la tabl
 @bp.route("/directory/<method>/details", methods=["POST"])
 @admin_required
 def directory_details(method: str):
-    """Lo que sabe el directorio de un método de los grupos dados (``{"ids": [Object IDs]}`` en el cuerpo, nunca en la
+    """Lo que sabe el directorio de un método de los grupos dados (``{"external_ids": [Object IDs]}`` en el cuerpo, nunca en la
     URL): ``{"known": {id en minúsculas: {name, kind}}}``. La tabla de grupos y roles de la pestaña del proveedor lo pide
     después de pintarse (admin/group-picker.js): abrir la página nunca espera al directorio."""
-    ids = (request.get_json(silent=True) or {}).get("ids")
+    ids = (request.get_json(silent=True) or {}).get("external_ids")
     wanted = sorted({str(i).strip().lower() for i in ids if isinstance(i, str) and i.strip()}
                     if isinstance(ids, list) else set())[:DETAILS_MAX]
     if not any(True for _m in group_core.directories(settings(), method)):
@@ -187,7 +187,7 @@ def _original():
 def _after_create(group):
     """A dónde ir tras crear un grupo: desde Paneles, a su ficha en Paneles; si no, a ``next`` o a su ficha."""
     if request.form.get("next", "").startswith(url_for("groups.panel_view")):
-        return redirect(url_for("groups.panel_view", g=group["uid"]))
+        return redirect(url_for("groups.panel_view", group_uid=group["uid"]))
     return back(url_for("groups.edit", group_uid=group["uid"]))
 
 
@@ -217,15 +217,15 @@ def new():
             if missing:
                 raise group_core.GroupError(_("These users do not exist: %(names)s", names=", ".join(missing)))
             if original is not None:
-                gid = group_core.clone_group(get_db(), original, label=data["label"],
-                                             description=data["description"],
-                                             members=request.form.get("copy_members") == "1")
+                group_id = group_core.clone_group(get_db(), original, label=data["label"],
+                                                  description=data["description"],
+                                                  members=request.form.get("copy_members") == "1")
             else:
-                gid = group_core.create_group(get_db(), **data)
+                group_id = group_core.create_group(get_db(), **data)
         except group_core.GroupError as exc:
             flash(exc.message, "error")
         else:
-            group = group_core.get_by_id(get_db(), gid)
+            group = group_core.get_by_id(get_db(), group_id)
             _audit("group_created", group_core.label(group), f"{group['source']}:{group['external_id'] or ''}"
                    + (f" copy={group_core.label(original)}" if original is not None else ""))
             for person in picked:
@@ -241,10 +241,10 @@ def new():
 
 
 def _picked_people() -> tuple[list, list[str]]:
-    """Las personas elegidas en el alta: las del buscador (``members``, su uid) y, sin JavaScript, las escritas
+    """Las personas elegidas en el alta: las del buscador (``user_uids``) y, sin JavaScript, las escritas
     (``member_names``, usuarios separados por comas). Devuelve (personas sin repetir, usuarios que no existen)."""
     found, missing, seen = [], [], set()
-    wanted = [people.get_by_uid(get_db(), uid) for uid in request.form.getlist("members") if uid]
+    wanted = [people.get_by_uid(get_db(), uid) for uid in request.form.getlist("user_uids") if uid]
     for name in [n.strip() for n in request.form.get("member_names", "").split(",") if n.strip()]:
         person = people.get_by_username(get_db(), name)
         if person is None:
@@ -312,7 +312,7 @@ def register_detected():
     """Da de alta de una vez los grupos sin dar de alta que llegan de un proveedor, con el nombre y la
     descripción de su directorio (Entra ID)."""
     pending = [d for d in _detected()[0] if d["source"]]   # sin App Roles
-    wanted = set(request.form.getlist("id"))
+    wanted = set(request.form.getlist("external_ids"))
     if wanted:
         pending = [d for d in pending if d["id"] in wanted]
     infos = {}
@@ -322,12 +322,12 @@ def register_detected():
     created, errors = [], []
     for d in pending:
         try:
-            gid = group_core.register_external(get_db(), source=d["source"], external_id=d["id"],
-                                               info=infos.get(d["id"]))
+            group_id = group_core.register_external(get_db(), source=d["source"], external_id=d["id"],
+                                                    info=infos.get(d["id"]))
         except group_core.GroupError as exc:
             errors.append(f"{d['id']}: {exc.message}")
             continue
-        group = group_core.get_by_id(get_db(), gid)
+        group = group_core.get_by_id(get_db(), group_id)
         _audit("group_created", group_core.label(group), f"{group['source']}:{group['external_id'] or ''}")
         created.append(group_core.label(group))
     flash_outcome(ngettext("Group registered: %(names)s.", "%(num)s groups registered: %(names)s.", len(created),
@@ -502,9 +502,9 @@ def _people_found(inside: set[str]):
 @bp.route("/<group_uid>/members", methods=["POST"])
 @admin_required
 def member_add(group_uid: str):
-    """Añade a una persona: la elegida en el buscador (``user``, su uid) o, sin JavaScript, la escrita (``username``)."""
+    """Añade a una persona: la elegida en el buscador (``user_uid``) o, sin JavaScript, la escrita (``username``)."""
     group = _get_group(group_uid)
-    uid = request.form.get("user", "").strip()
+    uid = request.form.get("user_uid", "").strip()
     username = request.form.get("username", "").strip()
     user = people.get_by_uid(get_db(), uid) if uid else (people.get_by_username(get_db(), username) if username else None)
     if user is None:
@@ -536,7 +536,7 @@ def member_remove(group_uid: str, user_uid: str):
 def panel_view():
     use_view("groups_view", "panel")
     filters, rows = _filtered()
-    current = pick(rows, request.args.get("g"))
+    current = pick(rows, request.args.get("group_uid"))
     tab = choice("tab", TABS, "members")
     ctx = {"from_directory": False}
     if current is not None:
@@ -569,7 +569,7 @@ def import_view():
     show_all = request.values.get("all") == "1" and not query
     if request.method == "POST" and not searching:
         single = request.form.get("external_id", "")
-        wanted = [single] if single else list(dict.fromkeys(request.form.getlist("ids")))[:IMPORT_MAX]
+        wanted = [single] if single else list(dict.fromkeys(request.form.getlist("external_ids")))[:IMPORT_MAX]
         infos = directory.details([w.lower() for w in wanted]) if wanted else {}
         created, errors = [], []
         for external_id in wanted:
@@ -578,11 +578,11 @@ def import_view():
                 errors.append(_("The group %(id)s is not in the directory.", id=external_id))
                 continue
             try:
-                gid = group_core.register_external(get_db(), source=method.key, external_id=external_id, info=info)
+                group_id = group_core.register_external(get_db(), source=method.key, external_id=external_id, info=info)
             except group_core.GroupError as exc:
                 errors.append(f"{info['name']}: {exc.message}")
                 continue
-            group = group_core.get_by_id(get_db(), gid)
+            group = group_core.get_by_id(get_db(), group_id)
             _audit("group_created", group_core.label(group), f"{group['source']}:{group['external_id'] or ''} import")
             created.append(group_core.label(group))
         flash_outcome(ngettext("Group registered: %(names)s.", "%(num)s groups registered: %(names)s.", len(created),

@@ -202,7 +202,7 @@ def groups_members_replace(uid: str):
                 audit_event("group_member_added", group_core.label(row), person["username"])
                 added.append(person["username"])
             except group_core.GroupError as exc:
-                errors.append({"user": person["username"], "error": exc.message})
+                errors.append({"username": person["username"], "error": exc.message})
     for user_id in current:
         if user_id not in wanted:
             person = people.get_by_id(get_db(), user_id)
@@ -211,7 +211,7 @@ def groups_members_replace(uid: str):
                 audit_event("group_member_removed", group_core.label(row), person["username"])
                 removed.append(person["username"])
             except group_core.GroupError as exc:
-                errors.append({"user": person["username"], "error": exc.message})
+                errors.append({"username": person["username"], "error": exc.message})
     return {"added": added, "removed": removed, "errors": errors}
 
 

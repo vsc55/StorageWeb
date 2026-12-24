@@ -189,16 +189,16 @@ def place_root(conn: Connection, cfg: dict, row) -> dict:
         owner = people.get_by_id(conn, row["owner_id"]) if row["owner_id"] else None
         extra["owner"] = owner if owner is not None else {"id": row["owner_id"], "username": row["owner"]}
         if owner is not None and storage.home_path_for(owner, cfg) == row["base"] and \
-                (cfg["storage"].get("home_location") or "") == row["location"]:
+                (cfg["storage"].get("home_location") or "") == row["location_uid"]:
             extra.update(quota_mb=storage.home_quota_mb(owner, cfg), in_place=True)
     else:
         share = next((s for s in cfg["storage"]["shares"] if s["uid"] == row["root"]), None)
-        if share is not None and share["path"] == row["base"] and (share.get("location") or "") == row["location"]:
+        if share is not None and share["path"] == row["base"] and (share.get("location_uid") or "") == row["location_uid"]:
             extra.update(read_only=share["read_only"], quota_mb=share.get("quota_mb", 0), trash=share.get("trash", True),
                          in_place=True)
         if share is not None:
             name = share["address"]          # la clave (``root``) no cambia al renombrarla; la dirección, sí
-    return storage.make_root(cfg, name, folder_label(cfg, row), row["location"], row["base"], key=row["root"],
+    return storage.make_root(cfg, name, folder_label(cfg, row), row["location_uid"], row["base"], key=row["root"],
                              **extra)
 
 
@@ -232,7 +232,7 @@ def download_target(conn: Connection, cfg: dict, row, sub: str = "") -> tuple[di
     sub = clean_sub(cfg, row, sub)
     place = place_root(conn, cfg, row)
     base = str(_base(place)).rstrip("/\\")
-    root = storage.make_root(cfg, place["address"], row["name"], place.get("location") or "",
+    root = storage.make_root(cfg, place["address"], row["name"], place.get("location_uid") or "",
                              f"{base}/{TRASH_DIR}/{row['folder'] or row['uid']}", key=place["key"], read_only=True,
                              quota_mb=0)
     return root, backends.join_rel(row["name"], sub) if sub else row["name"]
@@ -266,7 +266,7 @@ def roots_cache(conn: Connection, cfg: dict):
     cache: dict[tuple[str, str], dict] = {}
 
     def root_of(row) -> dict:
-        key = (row["location"] or "", row["base"])
+        key = (row["location_uid"] or "", row["base"])
         if key not in cache:
             cache[key] = place_root(conn, cfg, row)
         return cache[key]

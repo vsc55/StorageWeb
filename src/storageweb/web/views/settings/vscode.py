@@ -2,7 +2,7 @@
 todo el mundo y, por encima, a algunos grupos (``vscode.defaults``, ``vscode.locked``, ``vscode.groups``;
 settings/vscode_client.py). Dos pestañas, a la izquierda como en las demás páginas:
 
-- **Ajustes**: los de un perfil, elegido arriba (``?p=`` un grupo de la lista; sin él, todo el mundo): la
+- **Ajustes**: los de un perfil, elegido arriba (``?group_uid=`` un grupo de la lista; sin él, todo el mundo): la
   tabla y el ajuste elegido (``?s=``). Lo que se guarda con el formulario lo lee ``security_forms._vscode``.
 - **Servidores**: si la extensión lo usa solo (``vscode.exclusive``) o solo con otros, por su identificador
   (``vscode.allowed_servers``).
@@ -54,16 +54,16 @@ def _text(row: dict, value) -> str:
 
 
 def chosen_group(vscode: dict) -> str:
-    """El grupo del perfil elegido (``?p=``, o el del formulario): uno de la lista; ``""``, todo el mundo."""
-    wanted = (request.args.get("p") or request.form.get("vscode_profile") or "").strip().lower()
-    return wanted if any(g["group"] == wanted for g in vscode["groups"]) else ""
+    """El grupo del perfil elegido (``?group_uid=``, o el del formulario): uno de la lista; ``""``, todo el mundo."""
+    wanted = (request.args.get("group_uid") or request.form.get("vscode_group_uid") or "").strip().lower()
+    return wanted if any(g["group_uid"] == wanted for g in vscode["groups"]) else ""
 
 
-def _rows(vscode: dict, group: str | None) -> list[dict]:
+def _rows(vscode: dict, group_uid: str | None) -> list[dict]:
     """Las filas de un perfil, listas para enseñar: la descripción en HTML (Markdown seguro, como la ficha ⓘ), los
     textos de sus valores en texto y cómo se enseña lo suyo, lo de serie y lo de todo el mundo."""
     from ....core.preview import markdown  # noqa: PLC0415 (solo esta página)
-    rows = vscode_client.items(vscode, group)
+    rows = vscode_client.items(vscode, group_uid)
     for row in rows:
         row["description_html"] = Markup(markdown.render(row["description"]).html)
         row["choices"] = [(value, Markup(markdown.render(label).html).striptags()) for value, label in row["choices"]]
@@ -80,22 +80,22 @@ def _profiles(vscode: dict, every_group: list) -> list[dict]:
     known = {g["uid"]: g for g in every_group}
     out = []
     for i, entry in enumerate(vscode["groups"]):
-        row = known.get(entry["group"])
+        row = known.get(entry["group_uid"])
         out.append({
-            "uid": entry["group"], "priority": i + 1,
-            "label": group_core.label(row) if row else _("Deleted group (%(uid)s)", uid=entry["group"][:8]),
+            "uid": entry["group_uid"], "priority": i + 1,
+            "label": group_core.label(row) if row else _("Deleted group (%(uid)s)", uid=entry["group_uid"][:8]),
             "members": row["members"] if row else 0, "gone": row is None, "inherit": entry.get("inherit", True),
         })
     return out
 
 
-def _says_shown(vscode: dict, group: str | None) -> list[dict]:
+def _says_shown(vscode: dict, group_uid: str | None) -> list[dict]:
     """Lo que dice un perfil de verdad (lo que propone, obliga o, un grupo, deja a cada persona a propósito), con sus
     valores en texto (la tabla de grupos). Lo que un grupo sin herencia no dice no se repite ajuste a ajuste: la tabla
     lo dice en una sola ficha."""
-    entry = vscode_client.group_entry(vscode, group) if group else vscode
+    entry = vscode_client.group_entry(vscode, group_uid) if group_uid else vscode
     said = set(entry.get("defaults", {})) | set(entry.get("locked", {})) | set(entry.get("free", []))
-    return [{"title": r["title"], "mode": r["mode"], "shown": r["shown"]} for r in _rows(vscode, group) if r["key"] in said]
+    return [{"title": r["title"], "mode": r["mode"], "shown": r["shown"]} for r in _rows(vscode, group_uid) if r["key"] in said]
 
 
 def _devices(found: list[dict]) -> dict:
@@ -152,7 +152,7 @@ def context(cfg: dict) -> dict:
     group = chosen_group(vscode)
     rows = _rows(vscode, group or None)
     keys = [row["key"] for row in rows]
-    wanted = request.args.get("s", "")
+    wanted = request.args.get("setting", "")
     said = [row["key"] for row in rows if row["mode"] in (DEFAULT, LOCKED)]
     exclusive = "list" if vscode["exclusive"] and vscode["allowed_servers"] else ("only" if vscode["exclusive"] else "any")
     return {
@@ -214,7 +214,7 @@ def _done(message: str, ok: bool, error: str):
         return action_done("vscode", "", text, ok=not error)
     if text:
         flash(text, "error" if error else "info")
-    return redirect(url_for("settings.section", name="vscode") + "#vsc-groups")   # (el ancla abre la pestaña Grupos)
+    return redirect(url_for("settings.section", section="vscode") + "#vsc-groups")   # (el ancla abre la pestaña Grupos)
 
 
 @bp.route("/vscode/groups/add", methods=["POST"])
@@ -222,11 +222,11 @@ def _done(message: str, ok: bool, error: str):
 def vscode_group_add():
     """Añade un grupo al final de la lista (la menor prioridad), sin ajustes propios: lo que no dice, como para todo el
     mundo; sus ajustes se ponen en la pantalla Ajustes, eligiéndolo arriba."""
-    uid = request.form.get("group", "").strip().lower()
+    uid = request.form.get("group_uid", "").strip().lower()
     if not group_core.get_by_uid(get_db(), uid):
         abort(404)
-    ok, error = _groups_changed(lambda groups: None if any(g["group"] == uid for g in groups)
-                                else [*groups, {"group": uid, "defaults": {}, "locked": {}, "free": [], "inherit": True}])
+    ok, error = _groups_changed(lambda groups: None if any(g["group_uid"] == uid for g in groups)
+                                else [*groups, {"group_uid": uid, "defaults": {}, "locked": {}, "free": [], "inherit": True}])
     return _done(_("Group added: choose it in Settings to give it its own settings."), ok, error)
 
 
@@ -234,9 +234,9 @@ def vscode_group_add():
 @admin_required
 def vscode_group_remove():
     """Quita un grupo de la lista: sus personas vuelven a tener lo de todo el mundo."""
-    uid = request.form.get("group", "").strip().lower()
-    ok, error = _groups_changed(lambda groups: [g for g in groups if g["group"] != uid]
-                                if any(g["group"] == uid for g in groups) else None)
+    uid = request.form.get("group_uid", "").strip().lower()
+    ok, error = _groups_changed(lambda groups: [g for g in groups if g["group_uid"] != uid]
+                                if any(g["group_uid"] == uid for g in groups) else None)
     return _done(_("Group removed: its people get what everyone gets."), ok, error)
 
 

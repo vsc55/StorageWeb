@@ -94,7 +94,7 @@ def _active_now(frozen: list, waiting: list, blocked: list, closures: dict, rule
     now = now_iso()
     items = [{"kind": "service", "key": s, "name": str(ipban.SERVICE_LABELS[s]), "note": e.get("reason") or "",
               "until": e.get("until")} for s, e in closures.items()]
-    items += [{"kind": "account", "uid": u["uid"], "name": u["username"], "note": u["disabled_note"] or "",
+    items += [{"kind": "account", "user_uid": u["uid"], "name": u["username"], "note": u["disabled_note"] or "",
                "until": u["disabled_until"]} for u in blocked]
     items += [{"kind": "slowed_account", "name": w["username"], "seconds": w["seconds"], "blocked": w["blocked"],
                "failures": w["failures"]} for w in waiting]
@@ -112,7 +112,7 @@ def _story(cfg: dict, period: str, failed: list | None = None) -> list[dict]:
     un servicio, con su nombre) con su nota."""
     items = ipban_page.story(get_db(), period, failed)
     rows = [it["row"] for it in items]
-    found = people.of_rows(get_db(), rows, uid="user_uid", into=known_people())
+    found = people.of_rows(get_db(), rows, uid_column="user_uid", into=known_people())
     out = []
     for it in items:
         r = it["row"]
@@ -213,7 +213,7 @@ def ip_add():
     return action_done("security", anchor, message, ok=not failed)
 
 
-EXPORT_COLUMNS = ("network", "reason", "by", "since", "until")
+EXPORT_COLUMNS = ("network", "reason", "created_by", "created_at", "expires_at")
 
 
 def export_options(kind: str) -> list[dict]:
@@ -286,7 +286,7 @@ def ip_export():
     return downloads.table_response(fmt, EXPORT_COLUMNS, rows, name)
 
 
-ACCOUNT_EXPORT_COLUMNS = ("account", "state", "reason", "by", "since", "until")
+ACCOUNT_EXPORT_COLUMNS = ("username", "state", "reason", "blocked_by", "blocked_at", "blocked_until")
 
 
 def account_export_options() -> list[dict]:
@@ -404,5 +404,5 @@ def ip_review(rule_id: int):
     return action_done("security", "ip-rules", _("%(network)s marked as reviewed: it stays blocked.", network=rule["network"]))
 
 
-search.action("lock", _l("Block an IP address"), "settings.section", {"name": "security"}, "ip-rules",
+search.action("lock", _l("Block an IP address"), "settings.section", {"section": "security"}, "ip-rules",
               "ip bloquear ban", order=50)

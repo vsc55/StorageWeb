@@ -57,7 +57,7 @@
   <section class="stack" aria-labelledby="signin-latest-title">
     <div class="sec-title-row">
       <h3 class="sec-title" id="signin-latest-title">{{ _("Latest sign-ins") }}</h3>
-      <a class="small" href="{{ url_for('settings.section', name='audit', action='login*') }}#audit-log">{{ _("See them in the audit log") }} →</a>
+      <a class="small" href="{{ url_for('settings.section', section='audit', action='login*') }}#audit-log">{{ _("See them in the audit log") }} →</a>
     </div>
     {#- Por día (Hoy, Ayer, la fecha) y lo seguido junto: varios fallos de la misma cuenta y dirección en poco tiempo
         son una línea con cuántos, de cuándo a cuándo y cómo acabó (bloqueada, frenada o entró después).
@@ -68,11 +68,11 @@
           {%- if it.kind == 'failed' %}
           {%- set via, why = failure_reason(r['detail']) %}
           {%- set how = [] %}{% if it.code %}{% set _x = how.append(_("wrong code")) %}{% elif via in vias or labels.get(via) %}{% set _x = how.append(vias.get(via) or labels.get(via)) %}{% if why %}{% set _x = how.append(reasons.get(why, why)) %}{% endif %}{% else %}{% set _x = how.append(reasons.get(why, why)) %}{% endif %}
-          <strong>{% if it.count > 1 %}{{ ngettext("%(name)s failed once", "%(name)s failed %(num)s times", it.count, name=it.user or '—') }}{% else %}{{ _("Failed attempt as %(name)s", name=it.user or '—') }}{% endif %}</strong>
+          <strong>{% if it.count > 1 %}{{ ngettext("%(name)s failed once", "%(name)s failed %(num)s times", it.count, name=it.username or '—') }}{% else %}{{ _("Failed attempt as %(name)s", name=it.username or '—') }}{% endif %}</strong>
           <span class="muted"> · {{ how|select|join(' · ') }}{% if it.ip %} · {{ _("from %(ip)s", ip=it.ip) }}{% endif %}</span>
           {%- if it.banned or it.locked or it.then_in %}
           <div class="signin-sub">
-            {%- if it.banned %}<span class="is-bad">{{ _("the address ended up blocked at %(time)s", time=it.banned|time) }}</span> <a href="{{ url_for('settings.section', name='security') }}">{{ _("Blocking") }} →</a>{% endif %}
+            {%- if it.banned %}<span class="is-bad">{{ _("the address ended up blocked at %(time)s", time=it.banned|time) }}</span> <a href="{{ url_for('settings.section', section='security') }}">{{ _("Blocking") }} →</a>{% endif %}
             {%- if it.locked %}<span class="is-warn">{{ _("the account was slowed down") }}</span>{% endif %}
             {%- if it.then_in %}<span class="is-ok">{{ _("and then signed in") }}</span>{% endif %}
           </div>{% endif %}

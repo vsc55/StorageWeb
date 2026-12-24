@@ -181,7 +181,7 @@ def take_new_hash(conn: Connection, place: str, rel: str, value: str) -> None:
         repo.set_hash(conn, row["id"], "", value, now_iso())
 
 
-@maintenance.task("integrity_check", minutes=1440, order=66, cancellable=True, icon="shield", group="monitoring",
+@maintenance.task("integrity_check", minutes=1440, order=66, cancellable=True, icon="shield", topic="monitoring",
                   details="integrity", page="integrity", needs=integrity.verifying,
                   audit_links={"outside": "integrity_changed", "mismatch": "integrity_mismatch"},
                   label=_l("Verify integrity"),

@@ -119,11 +119,11 @@ class SMBBackend(RemoteBackend):
                 st = item.stat()
                 # El File ID del servidor (FileIdFullDirectoryInformation): sigue igual al mover o renombrar
                 try:
-                    file_id = str(item.inode() or "")
+                    storage_id = str(item.inode() or "")
                 except (AttributeError, OSError):
-                    file_id = ""
+                    storage_id = ""
                 entries.append(Entry(item.name, is_dir, 0 if is_dir else st.st_size, st.st_mtime,
-                                     file_id=file_id if file_id != "0" else ""))
+                                     storage_id=storage_id if storage_id != "0" else ""))
         except OSError as exc:
             raise _error(exc) from exc
         return entries

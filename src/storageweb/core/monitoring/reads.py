@@ -30,13 +30,13 @@ def _hour(at: datetime) -> str:
     return iso(at.replace(minute=0, second=0, microsecond=0))
 
 
-def note(conn: Connection, cfg: dict, ip: str, way: str, reason: str, seconds: float, size: int, agent: str) -> None:
+def note(conn: Connection, cfg: dict, ip: str, way: str, reason: str, seconds: float, size: int, user_agent: str) -> None:
     """Apunta una lectura (``way``: token, network, local o refused, con su ``reason``). Al empezar cada hora borra
     lo de más de ``metrics.reads_days`` días."""
     global _purged
     now = utcnow()
     hour = _hour(now)
-    repo.add(conn, hour, ip, way, reason if way == "refused" else "", seconds, size, (agent or "")[:AGENT_MAX], iso(now))
+    repo.add(conn, hour, ip, way, reason if way == "refused" else "", seconds, size, (user_agent or "")[:AGENT_MAX], iso(now))
     with _purge_lock:
         if _purged == hour:
             return
@@ -73,7 +73,7 @@ def overview(conn: Connection, cfg: dict, period: str) -> dict:
         if row["way"] != "refused":
             seconds, size, taken = seconds + row["seconds"], size + row["bytes"], taken + row["reads"]
         one = who.setdefault(row["ip"], {"ip": row["ip"], "reads": 0, "refused": 0, "ways": set(), "reason": "",
-                                         "agent": "", "last_at": "", "way": ""})
+                                         "user_agent": "", "last_at": "", "way": ""})
         if row["way"] == "refused":
             one["refused"] += row["reads"]
             one["reason"] = row["reason"]
@@ -81,7 +81,7 @@ def overview(conn: Connection, cfg: dict, period: str) -> dict:
             one["reads"] += row["reads"]
             one["ways"].add(row["way"])
         if row["last_at"] >= one["last_at"]:
-            one.update(last_at=row["last_at"], agent=row["agent"], way=row["way"])
+            one.update(last_at=row["last_at"], user_agent=row["user_agent"], way=row["way"])
     readers = sorted(who.values(), key=lambda w: w["last_at"], reverse=True)[:WHO_MAX]
     for one in readers:
         one["ways"] = [LABELS[w] for w in ("token", "network", "local") if w in one["ways"]]

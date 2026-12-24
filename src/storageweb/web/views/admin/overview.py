@@ -87,7 +87,7 @@ def _index(conn, cfg, state) -> dict:
 
 def _recent(conn) -> list[dict]:
     rows = audit.recent(conn, RECENT, min_level="info")      # sin lo de depuración
-    found = people.of_rows(conn, rows, uid="user_uid")        # quién, con su nombre de ahora, de una vez
+    found = people.of_rows(conn, rows, uid_column="user_uid")        # quién, con su nombre de ahora, de una vez
     return [audit_page.sentence(r, found.get(r["username"], uid=r["user_uid"])) for r in rows]
 
 

@@ -21,7 +21,7 @@
         <td><a href="{{ row.url }}">{{ row.label }}</a>{% if row.label != row.path %} <code class="muted small">{{ row.path }}</code>{% endif %}</td>
         <td class="value-cell">{{ row.value }}</td>
         <td class="nowrap">{{ origin_badge(row.origin, row.path, show_env=True) }}</td>
-        <td class="nowrap small muted">{% if row.changed %}{{ row.changed.at|datetime }} · {{ who(person(row.changed.by, id=row.changed.by_id)) }}{% endif %}</td>
+        <td class="nowrap small muted">{% if row.changed %}{{ row.changed.updated_at|datetime }} · {{ who(person(row.changed.updated_by, id=row.changed.updated_by_id)) }}{% endif %}</td>
         <td class="actions">{% if row.origin == 'web' %}<button class="mod-reset" type="submit" form="reset-field-form" name="path" value="{{ row.path }}"
                 title="{{ _('Back to the default value: %(value)s', value=default_text(row.path)) }}" aria-label="{{ _('Back to the default value: %(value)s', value=default_text(row.path)) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg></button>{% endif %}</td>
       </tr>

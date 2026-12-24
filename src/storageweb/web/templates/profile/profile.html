@@ -218,12 +218,12 @@
         </div>
         <ul class="profile-list">
           {% for s in my_sessions %}
-          <li{% if s['id'] == current_sid %} class="is-current"{% endif %}>
+          <li{% if s['id'] == current_session_id %} class="is-current"{% endif %}>
             <svg class="icon" aria-hidden="true"><use href="#i-monitor"></use></svg>
-            <span class="profile-list-text"><strong>{{ s['user_agent']|ua_summary }}</strong>{% if s['id'] == current_sid %} <span class="badge">{{ _("this one") }}</span>{% endif %}
+            <span class="profile-list-text"><strong>{{ s['user_agent']|ua_summary }}</strong>{% if s['id'] == current_session_id %} <span class="badge">{{ _("this one") }}</span>{% endif %}
               <span class="muted small">{{ s['ip'] or '—' }} · {{ _("active %(when)s", when=s['last_seen_at']|datetime) }}</span></span>
-            {% if s['id'] != current_sid %}
-            {{ post_button(url_for('profile.session_close', sid=s['id']), _("Close"), btn='btn btn-small', icon='logout') }}
+            {% if s['id'] != current_session_id %}
+            {{ post_button(url_for('profile.session_close', session_id=s['id']), _("Close"), btn='btn btn-small', icon='logout') }}
             {% endif %}
           </li>
           {% endfor %}

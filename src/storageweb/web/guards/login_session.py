@@ -24,23 +24,23 @@ def start_session(user, provider_sid: str | None = None) -> None:
     """``provider_sid``: la sesión del proveedor SSO (claim ``sid``), para su cierre de sesión de canal frontal."""
     clear_session()
     session.permanent = True
-    session["uid"] = user["id"]
-    session["src"] = user["source"]
+    session["user_id"] = user["id"]
+    session["source"] = user["source"]
     with acting_as(user["id"], user["username"]):        # la abre quien entra (aún no es g.user)
-        session["sid"] = _new_session(user["id"], provider_sid)
+        session["session_id"] = _new_session(user["id"], provider_sid)
 
 
 def _new_session(user_id: int, provider_sid: str | None = None) -> str:
-    sid = secrets.token_urlsafe(24)
-    sessions.create(get_db(), sid, user_id, client_ip(), request.headers.get("User-Agent"), provider_sid)
-    return sid
+    session_id = secrets.token_urlsafe(24)
+    sessions.create(get_db(), session_id, user_id, client_ip(), request.headers.get("User-Agent"), provider_sid)
+    return session_id
 
 
 def end_session() -> None:
     """Cierra la sesión actual (también en el servidor)."""
-    sid = session.get("sid")
-    if sid:
-        sessions.delete(get_db(), sid)
+    session_id = session.get("session_id")
+    if session_id:
+        sessions.delete(get_db(), session_id)
     clear_session()
 
 

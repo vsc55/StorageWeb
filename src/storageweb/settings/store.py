@@ -74,9 +74,9 @@ def info(conn: Connection, profile: str = DEFAULT_PROFILE):
 
 
 def changes(conn: Connection, profile: str = DEFAULT_PROFILE) -> dict[str, dict]:
-    """Quién (su nombre de entonces y su cuenta) y cuándo cambió cada campo guardado: ``{ruta: {"by", "by_id",
-    "at"}}``."""
-    return {row["path"]: {"by": row["updated_by"], "by_id": row["updated_by_id"], "at": row["updated_at"]}
+    """Quién (su nombre de entonces y su cuenta) y cuándo cambió cada campo guardado: ``{ruta: {"updated_by", "updated_by_id",
+    "updated_at"}}``."""
+    return {row["path"]: {"updated_by": row["updated_by"], "updated_by_id": row["updated_by_id"], "updated_at": row["updated_at"]}
             for row in repo.rows(conn, profile)}
 
 
@@ -169,10 +169,10 @@ def field_stamp(conn: Connection, profile: str, path: str):
     return repo.stamp(conn, profile, path)
 
 
-def entity_stamps(conn: Connection, profile: str, kind: str, key: str):
-    """Quién y cuándo de una carpeta compartida (``kind`` = ``shares``) o una ubicación (``locations``), por su uid,
+def entity_stamps(conn: Connection, profile: str, entity: str, uid: str):
+    """Quién y cuándo de una carpeta compartida (``entity`` = ``shares``) o una ubicación (``locations``), por su uid,
     guardada desde la web; ``None`` si no está en la base (config.json, entorno)."""
-    return catalog.stamps(conn, profile, kind, key)
+    return catalog.stamps(conn, profile, entity, uid)
 
 
 def read_entities(conn: Connection, profile: str = DEFAULT_PROFILE) -> dict:

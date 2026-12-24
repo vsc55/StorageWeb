@@ -42,9 +42,9 @@ def test_index_remembers_last_view(admin):
 
 def test_list_filters_and_counts(app, admin):
     client, _ = admin
-    gid = _group(app, "it", "Sistemas")
+    group_id = _group(app, "it", "Sistemas")
     ana = add_user(app, "ana")
-    _join(app, ana, gid)
+    _join(app, ana, group_id)
     update_settings(app, auth=entra_auth())          # un Entra ID dado de alta (apagado): el origen de eva
     add_user(app, "eva@x.com", password=None, source=ENTRA_KEY)
     add_user(app, "baja", enabled=False)
@@ -58,7 +58,7 @@ def test_list_filters_and_counts(app, admin):
         return {n for n in ("ana", "eva@x.com", "baja", "root") if f'aria-label="Seleccionar {n}"' in page}
     assert names(f"source={ENTRA_KEY}") == {"eva@x.com"}
     assert names("role=admin") == {"root"}
-    assert names(f"group={G(gid)}") == {"ana"}
+    assert names(f"group_uid={G(group_id)}") == {"ana"}
     assert names("status=disabled") == {"baja"}
 
 
@@ -74,22 +74,22 @@ def test_list_pagination(app, admin):
 
 def test_bulk_actions(app, admin):
     client, token = admin
-    gid = _group(app, "it", "Sistemas")
+    group_id = _group(app, "it", "Sistemas")
     a, b = add_user(app, "ana"), add_user(app, "beto")
     me = get_user(app, "root")["id"]
 
-    client.post("/admin/users/bulk", data={"_csrf": token, "action": "disable", "ids": [U(a), U(b), U(me)]})
+    client.post("/admin/users/bulk", data={"_csrf": token, "action": "disable", "user_uids": [U(a), U(b), U(me)]})
     assert not get_user(app, "ana")["enabled"] and not get_user(app, "beto")["enabled"]
     assert get_user(app, "root")["enabled"]                              # no se desactiva a sí mismo
     html = client.get("/admin/users").get_data(as_text=True)
     assert "No puedes deshabilitar tu propia cuenta" in html
 
-    client.post("/admin/users/bulk", data={"_csrf": token, "action": "enable", "ids": [U(a), U(b)]})
-    client.post("/admin/users/bulk", data={"_csrf": token, "action": "role_admin", "ids": [U(a)]})
+    client.post("/admin/users/bulk", data={"_csrf": token, "action": "enable", "user_uids": [U(a), U(b)]})
+    client.post("/admin/users/bulk", data={"_csrf": token, "action": "role_admin", "user_uids": [U(a)]})
     assert get_user(app, "ana")["role"] == "admin"
-    client.post("/admin/users/bulk", data={"_csrf": token, "action": "add_group", "group_uid": G(gid), "ids": [U(a), U(b)]})
-    assert G(gid) in get_user(app, "beto")["groups"]
-    resp = client.post("/admin/users/bulk", data={"_csrf": token, "action": "add_group", "ids": [U(a)],
+    client.post("/admin/users/bulk", data={"_csrf": token, "action": "add_group", "group_uid": G(group_id), "user_uids": [U(a), U(b)]})
+    assert G(group_id) in get_user(app, "beto")["groups"]
+    resp = client.post("/admin/users/bulk", data={"_csrf": token, "action": "add_group", "user_uids": [U(a)],
                                                   "next": "/admin/users?status=active"})
     assert resp.location == "/admin/users?status=active"
     actions = audit_actions(app, 20)
@@ -100,11 +100,11 @@ def test_bulk_actions(app, admin):
 
 def test_record_shows_effective_access_and_activity(app, admin):
     client, token = admin
-    gid = _group(app, "it", "Sistemas")
-    client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(gid)}-{S('software')}": "write"})
+    group_id = _group(app, "it", "Sistemas")
+    client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S('software')}": "write"})
     ana = add_user(app, "ana")
     login(app.test_client(), "ana")
-    _join(app, ana, gid)
+    _join(app, ana, group_id)
     html = client.get(f"/admin/users/{U(ana)}").get_data(as_text=True)
     assert "Acceso efectivo" in html and "grupo Sistemas" in html and "abierta a todos los usuarios" in html
     assert "Actividad reciente" in html and "<code>login</code>" in html        # la fixture logged inició sesión
@@ -118,14 +118,14 @@ def test_record_shows_effective_access_and_activity(app, admin):
 def test_panel_tabs_and_edit_returns_to_panel(app, admin):
     client, token = admin
     ana = add_user(app, "ana", display_name="Ana López")
-    html = client.get(f"/admin/users/panel?u={U(ana)}").get_data(as_text=True)
+    html = client.get(f"/admin/users/panel?user_uid={U(ana)}").get_data(as_text=True)
     assert '<h2 class="md-title">Ana López</h2>' in html and 'name="display_name"' in html
     for tab, text in (("groups", "Añadir a un grupo"), ("access", "Mi carpeta"), ("activity", "auditoría")):
-        assert text in client.get(f"/admin/users/panel?u={U(ana)}&tab={tab}").get_data(as_text=True)
+        assert text in client.get(f"/admin/users/panel?user_uid={U(ana)}&tab={tab}").get_data(as_text=True)
     resp = client.post(f"/admin/users/{U(ana)}", data={
         "_csrf": token, "display_name": "Ana L.", "email": "", "role": "user", "home_path": "", "enabled": "on",
-        "next": f"/admin/users/panel?u={U(ana)}&tab=profile"})
-    assert resp.location.endswith(f"/admin/users/panel?u={U(ana)}&tab=profile")
+        "next": f"/admin/users/panel?user_uid={U(ana)}&tab=profile"})
+    assert resp.location.endswith(f"/admin/users/panel?user_uid={U(ana)}&tab=profile")
     assert get_user(app, "ana")["display_name"] == "Ana L."
 
 
@@ -151,10 +151,10 @@ def test_public_ids_in_addresses_and_forms(app, admin):
     with app.app_context():
         from storageweb.core import groups as gc
         from storageweb.web.context import get_db
-        gid = gc.create_group(get_db(), label="Finanzas")
+        group_id = gc.create_group(get_db(), label="Finanzas")
     assert re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}", U(ana))
     assert client.get(f"/admin/users/{ana}").status_code == 404              # el número interno no vale
-    assert client.get(f"/admin/groups/{gid}").status_code == 404
+    assert client.get(f"/admin/groups/{group_id}").status_code == 404
     assert client.get(f"/admin/users/{U(ana)}").status_code == 200
 
     class Fields(HTMLParser):                                                # lo que enviaría el navegador
@@ -169,12 +169,12 @@ def test_public_ids_in_addresses_and_forms(app, admin):
 
     reader = Fields()
     reader.feed(client.get("/admin/users").get_data(as_text=True))
-    assert ("input", "ids", U(ana)) in reader.found
-    assert ("select", "group_uid", None) in reader.found and ("option", None, G(gid)) in reader.found
+    assert ("input", "user_uids", U(ana)) in reader.found
+    assert ("select", "group_uid", None) in reader.found and ("option", None, G(group_id)) in reader.found
     reader = Fields()
     reader.feed(client.get(f"/admin/users/{U(ana)}").get_data(as_text=True))
-    assert ("select", "group_uid", None) in reader.found and ("option", None, G(gid)) in reader.found
-    client.post(f"/admin/users/{U(ana)}/groups", data={"_csrf": token, "group_uid": G(gid)})
+    assert ("select", "group_uid", None) in reader.found and ("option", None, G(group_id)) in reader.found
+    client.post(f"/admin/users/{U(ana)}/groups", data={"_csrf": token, "group_uid": G(group_id)})
     assert "Finanzas" in client.get(f"/admin/users/{U(ana)}").get_data(as_text=True)
 
 

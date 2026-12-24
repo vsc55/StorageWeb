@@ -66,7 +66,7 @@ def refresh_user(conn: Connection, user_id: int) -> None:
     user = people.get_by_id(conn, user_id)
     if user is None:
         return
-    effective = (split(user["external_groups"]) | repo.member_uids(conn, user_id)) - repo.disabled_refs(conn)
+    effective = (split(user["external_groups"]) | repo.group_uids_of(conn, user_id)) - repo.disabled_refs(conn)
     people.update(conn, user_id, groups=sorted(effective))
 
 

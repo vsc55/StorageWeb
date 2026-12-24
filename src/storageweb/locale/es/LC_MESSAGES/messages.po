@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 12:05+0100\n"
+"POT-Creation-Date: 2026-12-24 13:02+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -10627,8 +10627,8 @@ msgid "vscode.groups must be a list"
 msgstr "vscode.groups tiene que ser una lista"
 
 #: storageweb/settings/vscode_client.py
-msgid "vscode.groups: each one needs the uid of its group (group)"
-msgstr "vscode.groups: cada uno necesita el uid de su grupo (group)"
+msgid "vscode.groups: each one needs the uid of its group (group_uid)"
+msgstr "vscode.groups: cada uno necesita el uid de su grupo (group_uid)"
 
 #: storageweb/settings/vscode_client.py
 #, python-format

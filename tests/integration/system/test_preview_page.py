@@ -47,7 +47,7 @@ def test_now_counts_what_opened_and_what_could_not(app, admin):
     assert found["downloaded"] == 4 and found["viewable"] == 1 and found["viewable_percent"] == 25
     states = {u["ext"]: u["state"] for u in found["unviewable"]}
     assert states == {"cnf": "offer", "xlsx": "binary"} and found["unviewable"][0]["ext"] == "cnf"
-    assert found["top"][0]["name"] == "foto.jpg" and found["users"][0]["name"] == "ana"
+    assert found["top"][0]["name"] == "foto.jpg" and found["users"][0]["username"] == "ana"
     kinds = [it["kind"] for day in found["story"] for it in day["items"]]
     assert "opened" in kinds and "unviewable" in kinds
     page = visible(client.get(URL + "?pperiod=24h").get_data(as_text=True))

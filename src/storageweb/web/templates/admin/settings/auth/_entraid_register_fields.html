@@ -22,7 +22,7 @@
 <div class="field span2"><span class="label-row"><span class="label">Redirect URI</span></span>{{ copy_field(ids ~ '-redirect', redirect_uri, 'Redirect URI') }}
 {% endif %}
   {% if not https_ok %}<span class="field-error">{{ _("Entra ID only accepts HTTPS return addresses (or localhost).") }}
-    <a href="{{ url_for('settings.section', name='network') }}">{{ _("Set the public name in Network and HTTPS") }}</a></span>
+    <a href="{{ url_for('settings.section', section='network') }}">{{ _("Set the public name in Network and HTTPS") }}</a></span>
   {% else %}<small class="muted">{{ _("It comes from the public name (Network and HTTPS) or, if empty, from the address you are using now.") }}</small>{% endif %}</div>
 <label class="check span2"><input type="checkbox" name="app_roles" data-switch checked>
   <span>{{ _("Create the App Roles StorageWeb.Admin, StorageWeb.User and StorageWeb.None") }}

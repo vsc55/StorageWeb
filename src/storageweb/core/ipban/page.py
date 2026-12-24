@@ -145,14 +145,14 @@ def story(conn: Connection, period: str = "24h", failed: list | None = None) -> 
     for row in (failed_rows(conn, period) if failed is None else failed):     # lo más reciente primero
         refused = row["action"] in STORY_REFUSED
         last = runs[-1] if runs else None
-        if (last and last["user"] == row["username"] and last["ip"] == row["ip"]
+        if (last and last["username"] == row["username"] and last["ip"] == row["ip"]
                 and datetime.fromisoformat(last["first_at"]) - datetime.fromisoformat(row["at"]) <= STORY_GAP):
             last["first_at"] = row["at"]
             last["refused" if refused else "failed"] += 1
             if not refused and last["row"]["action"] in STORY_REFUSED:
                 last["row"] = row                       # el detalle que enseña: el de un fallo, no el de un rechazo
             continue
-        runs.append({"kind": "failed", "first_at": row["at"], "last_at": row["at"], "row": row, "user": row["username"],
+        runs.append({"kind": "failed", "first_at": row["at"], "last_at": row["at"], "row": row, "username": row["username"],
                      "ip": row["ip"], "failed": 0 if refused else 1, "refused": 1 if refused else 0, "banned": None})
     bans = audit.recent(conn, limit=500, actions=("ip_banned",), since=since)
     for run in runs:
@@ -265,7 +265,7 @@ def activity(conn: Connection, cfg: dict, period: str = "24h") -> dict:
     for row in names:
         person = known.get(row["username"])
         accounts.append({"username": row["username"], "n": row["n"], "ips": row["ips"], "last_at": row["last_at"],
-                         "exists": person is not None, "uid": person["uid"] if person else None,
+                         "exists": person is not None, "user_uid": person["uid"] if person else None,
                          "id": person["id"] if person else None})
     now = now_iso()
     rules = list_rules(conn)                                            # una consulta: las dos listas
@@ -448,7 +448,7 @@ def _story(rows, cfg: dict, banned_now: bool, labels: list[str]) -> tuple[list[d
             e["state"], open_ban = None, e
         elif e["action"] == "ip_unbanned" and open_ban is not None:
             open_ban.update(state="ended", ended_at=e["at"], seconds=_seconds(open_ban["at"], e["at"]),
-                            by=e["username"], by_uid=e["user_uid"])
+                            ended_by=e["username"], ended_by_uid=e["user_uid"])
             open_ban = None
     if open_ban is not None:
         if banned_now:
@@ -659,7 +659,7 @@ def account_stats(conn: Connection, cfg: dict, username: str, period: str = "30d
             break
     person = people.get_by_username(conn, username)
     seen_first, seen_last = audit.seen_span_of_username(conn, username)
-    return {"username": username, "exists": person is not None, "uid": person["uid"] if person else None,
+    return {"username": username, "exists": person is not None, "user_uid": person["uid"] if person else None,
             "id": person["id"] if person else None, "enabled": bool(person["enabled"]) if person else None,
             "waiting": waiting, "period": period, "days": span, "step": step, "columns": columns, "top": top,
             "kinds": {k: sum(c["parts"][k] for c in columns) for k in kinds},

@@ -22,7 +22,7 @@ AUTHOR_ACTIONS = ("upload", "copy", "edit", "mkdir")
 def facts(conn, user, root: dict, rels) -> dict[str, dict]:
     """Lo que StorageWeb sabe de cada ruta de ``rels`` en ``root`` (el explorador: los detalles y sus columnas
     opcionales), por ruta: ``added`` (la última subida o creación) y ``edited`` (la última edición), cada una
-    ``{at, username, user_uid, action}``; ``by`` (la más reciente de las dos), ``downloads`` (las descargas que guarda
+    ``{at, username, user_uid, action}``; ``author`` (la más reciente de las dos), ``downloads`` (las descargas que guarda
     la auditoría), ``links`` (enlaces activos) y ``opened`` (cuándo la usó esta persona: Recientes). Cuatro
     consultas para todo el trozo. Lo puesto en el disco por otra vía no consta. La carpeta personal tiene el mismo
     objetivo (``home:/…``) para todos: ahí, solo cuenta lo de su dueño."""
@@ -30,12 +30,12 @@ def facts(conn, user, root: dict, rels) -> dict[str, dict]:
     mine = storage.home_owner(user, root["key"]) is not None
     targets = {f"{root['address']}:/{rel}": rel for rel in rels}
     owner_uid = user["uid"] if mine else None
-    out = {rel: {"added": None, "edited": None, "by": None, "downloads": 0, "links": 0, "opened": None} for rel in rels}
+    out = {rel: {"added": None, "edited": None, "author": None, "downloads": 0, "links": 0, "opened": None} for rel in rels}
     for row in audit.last_on_targets(conn, targets, AUTHOR_ACTIONS, owner_uid):
         item = out[targets[row["target"]]]
         item["edited" if row["action"] == "edit" else "added"] = dict(row)
-        if item["by"] is None or row["at"] > item["by"]["at"]:
-            item["by"] = dict(row)
+        if item["author"] is None or row["at"] > item["author"]["at"]:
+            item["author"] = dict(row)
     for row in audit.count_on_targets(conn, targets, "download", owner_uid):
         out[targets[row["target"]]]["downloads"] = row["n"]
     for row in links.active_on(conn, root["key"], rels, now_iso(), user["id"] if mine else None):

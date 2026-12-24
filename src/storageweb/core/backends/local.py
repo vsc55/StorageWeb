@@ -34,9 +34,9 @@ class LocalBackend(Backend):
         return Entry(path.name, path.is_dir(), 0 if path.is_dir() else st.st_size, st.st_mtime)
 
     def listdir_ids(self, rel: str) -> list[Entry]:
-        return self.listdir(rel, ids=True)
+        return self.listdir(rel, with_ids=True)
 
-    def listdir(self, rel: str, ids: bool = False) -> list[Entry]:
+    def listdir(self, rel: str, with_ids: bool = False) -> list[Entry]:
         entries = []
         with os.scandir(self._path(rel)) as it:
             for item in it:
@@ -50,10 +50,10 @@ class LocalBackend(Backend):
                 except OSError:
                     continue
                 # El inodo (en Windows, el índice del archivo en NTFS): sigue igual al mover o renombrar dentro del
-                # mismo disco. Al listar solo lo da POSIX; en Windows cuesta una llamada más, solo con ``ids``
-                inode = st.st_ino or (item.inode() if ids else 0)
+                # mismo disco. Al listar solo lo da POSIX; en Windows cuesta una llamada más, solo con ``with_ids``
+                inode = st.st_ino or (item.inode() if with_ids else 0)
                 entries.append(Entry(item.name, is_dir, 0 if is_dir else st.st_size, st.st_mtime,
-                                     file_id=f"{st.st_dev}:{inode}" if inode else ""))
+                                     storage_id=f"{st.st_dev}:{inode}" if inode else ""))
         return entries
 
     def _link_outside(self, item: os.DirEntry, rel: str) -> bool:

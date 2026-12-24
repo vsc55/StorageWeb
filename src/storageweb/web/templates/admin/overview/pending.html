@@ -48,7 +48,7 @@
         {% else %}{{ _("The scheduler is not running in this process") }}{% endif %}</p>
       {% if scheduler.jobs %}<p class="small">{{ ngettext("%(num)s job running", "%(num)s jobs running", scheduler.jobs) }}</p>{% endif %}
       {% if backups.next %}<p class="small muted">{{ _("Next backup: %(when)s", when=backups.next|datetime) }}</p>{% endif %}
-      <a class="small" href="{{ url_for('settings.section', name='maintenance') }}">{{ _("Maintenance") }} →</a>
+      <a class="small" href="{{ url_for('settings.section', section='maintenance') }}">{{ _("Maintenance") }} →</a>
     </section>
     <section class="ov-card">
       <h2 class="ov-h3">{{ _("Postponed") }}</h2>

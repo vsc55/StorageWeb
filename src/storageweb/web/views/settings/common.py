@@ -31,11 +31,11 @@ def form_int(name: str, field: str, label: str) -> int:
         raise ConfigError(_("%(field)s must be a number", field=label), field) from exc
 
 
-def save_partial(partial_builder, strict: bool = False, actor: str | None = None) -> tuple[dict | None, ConfigError | None]:
+def save_partial(partial_builder, strict: bool = False, by: str | None = None) -> tuple[dict | None, ConfigError | None]:
     """Combina lo del formulario con los ajustes efectivos, valida y guarda. Devuelve (vista, error).
 
     Los campos bloqueados (config.json o entorno) no se guardan. Con ``strict`` (cambios hechos por
-    código: logo, Entra ID…) intentar cambiar uno es un error en vez de ignorarse. ``actor``: quién lo guarda
+    código: logo, Entra ID…) intentar cambiar uno es un error en vez de ignorarse. ``by``: quién lo guarda
     si no es el usuario de la petición (``system`` al entrar con SSO).
     """
     draft = None
@@ -49,9 +49,9 @@ def save_partial(partial_builder, strict: bool = False, actor: str | None = None
             value = get_path(base, path)
             if value is not None:
                 set_path(draft, path, value)
-        if actor is None:
+        if by is None:
             _own_second_step(base, draft)
-        runtime().save(get_db(), draft, actor or g.user["username"], strict=strict, base=base)
+        runtime().save(get_db(), draft, by or g.user["username"], strict=strict, base=base)
     except ConfigError as exc:
         return draft, exc
     invalidate_settings()
@@ -96,7 +96,7 @@ def network_context(cfg: dict) -> dict:
 
 def to_section(name: str, anchor: str = "", **args):
     """Vuelve a la página de ajustes ``name`` (``#anchor``: una pestaña o un apartado)."""
-    return redirect(url_for("settings.section", name=name, **args) + (f"#{anchor}" if anchor else ""))
+    return redirect(url_for("settings.section", section=name, **args) + (f"#{anchor}" if anchor else ""))
 
 
 def action_done(name: str, anchor: str = "", message: str = "", ok: bool = True, **extra):

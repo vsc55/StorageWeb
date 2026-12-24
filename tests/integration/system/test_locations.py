@@ -41,7 +41,7 @@ def _api(client, token, method, url, body=None):
 
 
 def test_shared_folder_in_s3(make_app, s3, nas):
-    app = make_app(_storage(shares=[{"uid": S("docs"), "address": "docs", "label": "Docs", "location": L("s3"), "path": "docs"}]))
+    app = make_app(_storage(shares=[{"uid": S("docs"), "address": "docs", "label": "Docs", "location_uid": L("s3"), "path": "docs"}]))
     client, token = signed_in(app, "ana")
 
     # La carpeta se crea en el bucket al entrar (create_shares) y se puede usar como cualquier otra
@@ -96,7 +96,7 @@ def test_personal_folders_in_smb(make_app, s3, nas):
 
 
 def test_unreachable_location_only_breaks_its_folder(make_app, s3, nas):
-    app = make_app(_storage(shares=[{"uid": S("docs"), "address": "docs", "label": "Docs", "location": L("s3"), "path": "docs"}]))
+    app = make_app(_storage(shares=[{"uid": S("docs"), "address": "docs", "label": "Docs", "location_uid": L("s3"), "path": "docs"}]))
     client, _ = signed_in(app, "ana", csrf_url=None)
     s3.fail = "AccessDenied"
     r = client.get("/f/docs/")
@@ -111,7 +111,7 @@ def test_admin_manages_locations(make_app, s3, nas):
     assert "Las carpetas, fuera de este servidor" in empty and "Para qué sirve una" in empty    # sin ninguna, qué es
     # Sin ubicaciones, la carpeta nueva ya ofrece dónde guardar (solo el disco) y cómo añadir una
     page = client.get("/admin/access/folders/new").get_data(as_text=True)
-    assert 'name="location"' in page and "Disco del servidor" in page and "añade una ubicación" in page
+    assert 'name="location_uid"' in page and "Disco del servidor" in page and "añade una ubicación" in page
     assert 'name="home_location"' in client.get("/admin/settings/storage").get_data(as_text=True)
 
     form = {"_csrf": token, "type": "s3", "uid": L("s3"), "label": "Bucket", "bucket": "bucket", "prefix": "",
@@ -138,7 +138,7 @@ def test_admin_manages_locations(make_app, s3, nas):
 
     # Usarla en una carpeta compartida; no se puede quitar mientras la use
     r = client.post("/admin/access/folders/new", data={"_csrf": token, "address": "docs", "label": "Docs",
-                                                       "location": uid, "path": "docs", "add_kind": "all"})
+                                                       "location_uid": uid, "path": "docs", "add_kind": "all"})
     assert r.status_code == 302
     folders = client.get("/admin/access/folders").get_data(as_text=True)
     assert "s3://bucket/docs" in folders
@@ -245,7 +245,7 @@ def test_locations_locked_by_config_file(write_config, s3):
 def test_the_last_test_is_kept_and_shown(make_app, s3, nas):
     """«Probar» apunta la última prueba (con su hora, si funcionó y lo que tardó): la lista y la ficha la enseñan sin
     conectarse; desde la página contesta en JSON (sin recargar) y la tarjeta y el resumen se renuevan."""
-    app = make_app(_storage(shares=[{"uid": S("proyectos"), "address": "proyectos", "path": "proyectos", "location": L("nas"), "users": ["*"]}]))
+    app = make_app(_storage(shares=[{"uid": S("proyectos"), "address": "proyectos", "path": "proyectos", "location_uid": L("nas"), "users": ["*"]}]))
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/storage/")
     index = client.get("/admin/storage/").get_data(as_text=True)
     assert "2 sin probar" in index and 'id="loc-band"' in index and 'id="loc-now"' in index
@@ -267,14 +267,14 @@ def test_the_last_test_is_kept_and_shown(make_app, s3, nas):
     with app.app_context():
         from storageweb.core import locations, maintenance
         tests = locations.last_tests(maintenance.state(get_db()))
-    assert tests[L("nas")]["ok"] and tests[L("nas")]["by"] == "web" and not tests[L("s3")]["ok"]
+    assert tests[L("nas")]["ok"] and tests[L("nas")]["test_origin"] == "web" and not tests[L("s3")]["ok"]
 
 
 def test_space_is_measured_shown_and_warned(make_app, s3, nas, monkeypatch):
     """«Probar» mide también el espacio (SMB lo dice): la tarjeta y la ficha lo enseñan sin conectarse, en rojo con
     menos libre que el aviso de la ubicación, que es un campo de la ficha; el Resumen avisa. S3 no tiene límite."""
     monkeypatch.setattr(FakeSMB, "volume", (100 * 1024 ** 3, 6 * 1024 ** 3))      # 6 % libre
-    app = make_app(_storage(shares=[{"uid": S("proyectos"), "address": "proyectos", "path": "proyectos", "location": L("nas"), "users": ["*"]}]))
+    app = make_app(_storage(shares=[{"uid": S("proyectos"), "address": "proyectos", "path": "proyectos", "location_uid": L("nas"), "users": ["*"]}]))
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/storage/")
     assert "Sin medir todavía" in client.get("/admin/storage/").get_data(as_text=True)
     for name in ("nas", "s3"):
@@ -307,7 +307,7 @@ def test_daily_task_measures_what_storageweb_takes(make_app, s3, nas, monkeypatc
     monkeypatch.setattr(FakeSMB, "volume", (100 * 1024 ** 3, 40 * 1024 ** 3))
     (nas / "proyectos").mkdir()
     (nas / "proyectos" / "plano.dwg").write_bytes(b"x" * 5000)
-    app = make_app(_storage(shares=[{"uid": S("proyectos"), "address": "proyectos", "path": "proyectos", "location": L("nas"), "users": ["*"]}]))
+    app = make_app(_storage(shares=[{"uid": S("proyectos"), "address": "proyectos", "path": "proyectos", "location_uid": L("nas"), "users": ["*"]}]))
     with app.app_context():
         from storageweb.core import maintenance
         from storageweb.core.locations import space as location_space
@@ -327,7 +327,7 @@ def test_maintenance_and_read_only(make_app, s3, nas):
     """En mantenimiento, las carpetas de la ubicación no se abren (503 location_maintenance, con el mensaje) y el
     Resumen lo dice; en solo lectura se ven pero no se escribe; «Reactivar» la deja como siempre. Todo sin recargar."""
     (nas / "proyectos").mkdir()
-    app = make_app(_storage(shares=[{"uid": S("proyectos"), "address": "proyectos", "path": "proyectos", "location": L("nas"), "users": ["*"]}]))
+    app = make_app(_storage(shares=[{"uid": S("proyectos"), "address": "proyectos", "path": "proyectos", "location_uid": L("nas"), "users": ["*"]}]))
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/storage/", display_name="Rosa Ortiz")
     page = client.get(f"/admin/storage/{L('nas')}").get_data(as_text=True)
     # La pestaña Estado: los tres en tarjetas (envían #loc-mode-form, sin recargar), lo que verá quien entre y hasta
@@ -353,11 +353,11 @@ def test_maintenance_and_read_only(make_app, s3, nas):
         users.update(get_db(), users.get_by_username(get_db(), "root")["id"], display_name=None)
         users.rename(get_db(), users.get_by_username(get_db(), "root")["id"], "raiz")
     assert '<span class="person-name" title="raiz">raiz</span>' in client.get(f"/admin/storage/{L('nas')}").get_data(as_text=True)
-    # Un estado guardado sin la cuenta (``by_id``: uno de antes) se enseña con el nombre guardado, en todas las vistas
+    # Un estado guardado sin la cuenta (``set_by_id``: uno de antes) se enseña con el nombre guardado, en todas las vistas
     with app.app_context():
         from storageweb.settings import store
         store.put_location_modes(get_db(), {L("nas"): {"mode": "maintenance", "message": "Discos", "until": None,
-                                                       "at": "2026-01-01T00:00:00+00:00", "by": "antigua"}})
+                                                       "set_at": "2026-01-01T00:00:00+00:00", "set_by": "antigua"}})
     assert ">antigua</span>" in client.get(f"/admin/storage/{L('nas')}").get_data(as_text=True)
     assert "«NAS» está en mantenimiento" in client.get("/admin/?view=pending").get_data(as_text=True)
     ficha = client.get(f"/admin/storage/{L('nas')}").get_data(as_text=True)
@@ -416,7 +416,7 @@ def test_list_and_record(make_app, s3, nas):
     assert client.get("/admin/storage/?period=30d").get_data(as_text=True).count('class="loc-dot is-') == 2 * 30
     # Clonar: la misma, con la etiqueta de copia y sin sus secretos
     clone = client.get(f"/admin/storage/new?copy={uid}").get_data(as_text=True)
-    assert 'value="NAS (copia)"' in clone and 'name="original" value=""' in clone
+    assert 'value="NAS (copia)"' in clone and 'name="original_uid" value=""' in clone
 
 
 def test_test_all_at_once(make_app, s3, nas, monkeypatch):
@@ -454,7 +454,7 @@ def test_explore_a_location(make_app, s3, nas):
     (nas / "viejo" / "sub").mkdir(parents=True)
     (nas / "viejo" / "sub" / "a.bin").write_bytes(b"x" * 3000)
     (nas / "LEEME.txt").write_text("hola")
-    app = make_app(_storage(shares=[{"uid": S("proyectos"), "address": "proyectos", "label": "Proyectos", "path": "proyectos", "location": L("nas"),
+    app = make_app(_storage(shares=[{"uid": S("proyectos"), "address": "proyectos", "label": "Proyectos", "path": "proyectos", "location_uid": L("nas"),
                                       "users": ["*"]}], home_location=L("nas"), home_location_template="homes/{username}"))
     add_user(app, "ana")
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/storage/")
@@ -483,7 +483,7 @@ def test_explore_a_location(make_app, s3, nas):
     jobs_headers = {"X-CSRF-Token": token, "Accept": "application/json"}
 
     def delete(rel, confirm):
-        return client.post("/jobs", json={"action": "orphan_delete", "location": L("nas"), "items": [rel], "confirm": confirm},
+        return client.post("/jobs", json={"action": "orphan_delete", "location_uid": L("nas"), "items": [rel], "confirm": confirm},
                            headers=jobs_headers)
 
     assert delete("viejo", "otro").status_code == 400
@@ -534,7 +534,7 @@ def test_try_what_is_written_without_saving(make_app, nas):
     answer = client.post("/admin/storage/try", data={**form, "server": ""}, headers=headers).get_json()
     assert answer["ok"] is False and answer["message"]
     # Una guardada: la contraseña vacía es la de antes
-    answer = client.post("/admin/storage/try", data={**form, "original": L("nas"), "password": ""},
+    answer = client.post("/admin/storage/try", data={**form, "original_uid": L("nas"), "password": ""},
                          headers=headers).get_json()
     assert answer["ok"]
 
@@ -546,7 +546,7 @@ def test_a_saved_secret_only_goes_to_the_same_place(make_app, nas):
     app = make_app(_storage())
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/storage/")
     headers = {"X-CSRF-Token": token, "Accept": "application/json"}
-    form = {"_csrf": token, "type": "smb", "original": L("nas"), "label": "NAS", "server": "nas",
+    form = {"_csrf": token, "type": "smb", "original_uid": L("nas"), "label": "NAS", "server": "nas",
             "share": "files", "path": "sw", "port": "445", "username": "u", "password": "", "encrypt": "on"}
     before = set(backends._clients)
     assert client.post("/admin/storage/try", data=form, headers=headers).get_json()["ok"]
@@ -583,7 +583,7 @@ def test_a_locked_location_is_tested_as_it_is(write_config, nas):
     client, _ = signed_in(app, "root", role="admin", csrf_url=None)
     token = get_csrf(client, "/admin/storage/")
     answer = client.post("/admin/storage/try", headers={"X-CSRF-Token": token, "Accept": "application/json"},
-                         data={"_csrf": token, "type": "smb", "original": L("nas"), "label": "nas", "server": "servidor-mio",
+                         data={"_csrf": token, "type": "smb", "original_uid": L("nas"), "label": "nas", "server": "servidor-mio",
                                "share": "files", "path": "sw", "username": "u", "password": ""}).get_json()
     assert answer["ok"] and "Conecta" in answer["message"]
 
@@ -654,7 +654,7 @@ def test_index_one_location_now(make_app, s3, nas):
     sitios de esa ubicación (POST /jobs con ``only``); 404 con una que no existe o con otra tarea."""
     (nas / "proyectos").mkdir()
     (nas / "proyectos" / "plano.txt").write_text("hola")
-    app = make_app(_storage(shares=[{"uid": S("proyectos"), "address": "proyectos", "path": "proyectos", "location": L("nas"), "users": ["*"]}],
+    app = make_app(_storage(shares=[{"uid": S("proyectos"), "address": "proyectos", "path": "proyectos", "location_uid": L("nas"), "users": ["*"]}],
                             search_engine="index"))
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/storage/")
     page = client.get(f"/admin/storage/{L('nas')}").get_data(as_text=True)

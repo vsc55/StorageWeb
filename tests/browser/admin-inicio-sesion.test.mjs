@@ -269,7 +269,7 @@ test("importar de Entra ID: varias a la vez entre búsquedas, «Mostrar todos» 
   await pick("Pedro Ruiz");
   assert.match(await page.evaluate("document.getElementById('import-count').textContent"), /^2 /);
   // Juan, que no está a la vista, viaja en un campo oculto del formulario
-  assert.equal(await page.evaluate("document.querySelectorAll('#import-kept input[name=ids]').length"), 1);
+  assert.equal(await page.evaluate("document.querySelectorAll('#import-kept input[name=external_ids]').length"), 1);
   // Mostrar todos: la primera página y, al bajar, la siguiente; la selección se conserva
   await page.evaluate("document.getElementById('import-all').click()");
   await page.waitFor("document.querySelector('#import-results tbody tr')");

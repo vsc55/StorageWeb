@@ -21,10 +21,10 @@ def watch(fn):
 
 
 def add(conn: Connection, event: str, channel: str, audience: str, payload: dict, *, user_id: int | None = None,
-        ref: str | None = None, commit: bool = True) -> int:
-    cur = conn.execute("""INSERT INTO notifications (created_at, event, channel, audience, user_id, ref, payload)
+        dedupe_key: str | None = None, commit: bool = True) -> int:
+    cur = conn.execute("""INSERT INTO notifications (created_at, event, channel, audience, user_id, dedupe_key, payload)
                           VALUES (?, ?, ?, ?, ?, ?, ?)""",
-                       (now_iso(), event, channel, audience, user_id, ref, json.dumps(payload, ensure_ascii=False)))
+                       (now_iso(), event, channel, audience, user_id, dedupe_key, json.dumps(payload, ensure_ascii=False)))
     if commit:
         conn.commit()
     for fn in WATCHERS:
@@ -35,11 +35,11 @@ def add(conn: Connection, event: str, channel: str, audience: str, payload: dict
     return cur.lastrowid
 
 
-def sent_since(conn: Connection, event: str, ref: str, since: str, user_id: int | None = None) -> bool:
-    """Si ya hay un aviso de ``event`` sobre ``ref`` (de esa persona) desde ``since``, enviado o por enviar."""
-    sql = ("SELECT 1 FROM notifications WHERE event = ? AND ref = ? AND created_at >= ? "
+def sent_since(conn: Connection, event: str, dedupe_key: str, since: str, user_id: int | None = None) -> bool:
+    """Si ya hay un aviso de ``event`` sobre lo mismo (``dedupe_key``) (de esa persona) desde ``since``, enviado o por enviar."""
+    sql = ("SELECT 1 FROM notifications WHERE event = ? AND dedupe_key = ? AND created_at >= ? "
            "AND state IN ('pending', 'sent')")
-    params: list = [event, ref, since]
+    params: list = [event, dedupe_key, since]
     if user_id is not None:
         sql += " AND user_id = ?"
         params.append(user_id)

@@ -60,11 +60,11 @@ def outbox():
     return jsonify(capture=_state["capture"], messages=found)
 
 
-@bp.get("/_dev/outbox/<int:entry>")
-def outbox_html(entry: int):
+@bp.get("/_dev/outbox/<int:entry_id>")
+def outbox_html(entry_id: int):
     """El correo como se vería: su HTML, con una CSP propia (los correos llevan estilos en línea)."""
     with _lock:
-        found = next((m for m in _outbox if m["id"] == entry), None)
+        found = next((m for m in _outbox if m["id"] == entry_id), None)
     if found is None or not found.get("html"):
         abort(404)
     response = current_app.response_class(found["html"], mimetype="text/html")

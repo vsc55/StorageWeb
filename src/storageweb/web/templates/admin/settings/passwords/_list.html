@@ -52,7 +52,7 @@
     <p class="small">{% if auto.scheduled %}{{ _("Downloads it by itself: %(when)s", when=auto.every) }} · {{ _("Next: %(when)s", when=auto.next) }}
       {%- else %}{{ _("Only with the button: it does not download it by itself.") }}{% endif %}</p>
     {% if auto.scheduled and not auto.runs %}<p class="small pw-list-warn">{{ _("It does not run while «Reject common passwords» is off or there is no address.") }}</p>{% endif %}
-    <a class="small" href="{{ url_for('settings.section', name='maintenance') }}#f-schedule-password_list">{{ _("Change the schedule…") }}</a>
+    <a class="small" href="{{ url_for('settings.section', section='maintenance') }}#f-schedule-password_list">{{ _("Change the schedule…") }}</a>
   </div>
   <p class="muted small">{{ _("Only passwords of 10 characters or more are kept (shorter ones are already rejected by the length), in lower case. The command line does the same: storageweb-admin password-list.") }}</p>
 </section>

@@ -114,20 +114,20 @@
   <section class="stack" aria-labelledby="search-story-title">
     <div class="sec-title-row">
       <h3 class="sec-title" id="search-story-title">{{ _("What happened") }}</h3>
-      <a class="small" href="{{ url_for('settings.section', name='maintenance') }}#task-search_index">{{ _("History of the task") }} →</a>
+      <a class="small" href="{{ url_for('settings.section', section='maintenance') }}#task-search_index">{{ _("History of the task") }} →</a>
     </div>
     {% if search_story %}
     {% call(e) activity_timeline(search_story, {"runs": "sync", "hand": "sync", "cleared": "delete", "resolved": "copy", "settings": "settings"}, tones={"cleared": "banned"}) -%}
       {%- if e.kind in ('runs', 'hand') %}
-      <strong>{% if e.kind == 'hand' %}{{ _("%(name)s updated the index by hand", name=person_name(e.by)) }}{% else %}{{ ngettext("%(num)s round of the task", "%(num)s rounds of the task", e.n) }}{% endif %}</strong>
+      <strong>{% if e.kind == 'hand' %}{{ _("%(name)s updated the index by hand", name=person_name(e.created_by, id=e.created_by_id)) }}{% else %}{{ ngettext("%(num)s round of the task", "%(num)s rounds of the task", e.n) }}{% endif %}</strong>
       <span class="muted"> · {% for key, n in e.done %}{{ story_labels[key]|lower }} {{ n|number }}{{ ' · ' if not loop.last }}{% else %}{{ _("no changes") }}{% endfor %}</span>
       {%- elif e.kind == 'cleared' %}
-      <strong>{{ _("%(name)s emptied the index", name=person_name(e.user, uid=e.uid)) }}</strong>{% if e.detail.n %}<span class="muted"> · {{ ngettext("%(num)s row", "%(num)s rows", e.detail.n) }}</span>{% endif %}
+      <strong>{{ _("%(name)s emptied the index", name=person_name(e.username, uid=e.user_uid)) }}</strong>{% if e.detail.n %}<span class="muted"> · {{ ngettext("%(num)s row", "%(num)s rows", e.detail.n) }}</span>{% endif %}
       {%- elif e.kind == 'resolved' %}
-      <strong>{{ ngettext("%(name)s resolved %(num)s group of duplicates", "%(name)s resolved %(num)s groups of duplicates", e.detail.groups or 0, name=person_name(e.user, uid=e.uid)) }}</strong>
+      <strong>{{ ngettext("%(name)s resolved %(num)s group of duplicates", "%(name)s resolved %(num)s groups of duplicates", e.detail.groups or 0, name=person_name(e.username, uid=e.user_uid)) }}</strong>
       {%- if e.detail.trash %}<span class="muted"> · {{ ngettext("%(num)s copy to the trash", "%(num)s copies to the trash", e.detail.trash) }}</span>{% endif %}
       {%- else %}
-      <strong>{{ _("%(name)s changed the settings of the Finder", name=person_name(e.user, uid=e.uid)) }}</strong>
+      <strong>{{ _("%(name)s changed the settings of the Finder", name=person_name(e.username, uid=e.user_uid)) }}</strong>
       {%- endif %}
     {%- endcall %}
     {% else %}

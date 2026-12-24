@@ -91,8 +91,8 @@ def _tls(item: dict):
                      ca_certs_data=(item.get("ca_cert") or "").strip() or None)
 
 
-def connection(item: dict, user: str | None, password: str | None):
-    """La conexión (sin abrir ni enlazar) con el directorio de ``item``, como ``user``/``password`` (``None``:
+def connection(item: dict, bind_name: str | None, password: str | None):
+    """La conexión (sin abrir ni enlazar) con el directorio de ``item``, como ``bind_name``/``password`` (``None``:
     anónima). Solo lectura, sin seguir referencias (no lleva la contraseña a otro servidor)."""
     import ldap3  # noqa: PLC0415
     timeout = int(item.get("timeout") or 10)
@@ -102,8 +102,8 @@ def connection(item: dict, user: str | None, password: str | None):
     if not found:
         raise LDAPUnavailable("unreachable", "no server")
     target = found[0] if len(found) == 1 else ldap3.ServerPool(found, ldap3.FIRST, active=1, exhaust=True)
-    return ldap3.Connection(target, user=user, password=password,
-                            authentication=ldap3.SIMPLE if user else ldap3.ANONYMOUS, read_only=True,
+    return ldap3.Connection(target, user=bind_name, password=password,
+                            authentication=ldap3.SIMPLE if bind_name else ldap3.ANONYMOUS, read_only=True,
                             raise_exceptions=False, auto_referrals=False, receive_timeout=timeout)
 
 
@@ -119,14 +119,14 @@ def _reason(result: dict | None) -> str:
     return "bad_password"
 
 
-def bind(item: dict, user: str | None, password: str | None):
-    """Una conexión abierta y enlazada como ``user`` (``None``: anónima). :class:`LDAPUnavailable` si no se llega;
+def bind(item: dict, bind_name: str | None, password: str | None):
+    """Una conexión abierta y enlazada como ``bind_name`` (``None``: anónima). :class:`LDAPUnavailable` si no se llega;
     :class:`BindRefused` si las credenciales no valen (nunca se manda una contraseña vacía)."""
     from ldap3.core.exceptions import LDAPException  # noqa: PLC0415
-    if user and not password:
+    if bind_name and not password:
         raise BindRefused("bad_password", "empty password")
     try:
-        conn = FACTORY(item, user, password)
+        conn = FACTORY(item, bind_name, password)
         conn.open()
         if item.get("security") == "starttls" and not conn.start_tls():
             raise LDAPUnavailable("unreachable", str((conn.result or {}).get("description") or "StartTLS"))

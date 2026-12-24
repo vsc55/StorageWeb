@@ -93,7 +93,7 @@ def _linker(state: str, kind: str, root: str, view: str):
     def link(**over) -> str:
         args = {"state": state or "all", "kind": kind or None, "root": root or None, "view": view}
         args.update(over)
-        return url_for("settings.section", name="integrity", **args)
+        return url_for("settings.section", section="integrity", **args)
     return link
 
 
@@ -378,7 +378,7 @@ def context(cfg: dict) -> dict:
         info = m.get("info") or {}
         share = named.find(cfg["storage"].get("shares") or [], m["root"], "uid")     # ``root``: su clave
         m["can_lock"] = bool(share) and not share.get("read_only") and (
-            share.get("origin") not in ("file", "env") or bool(share.get("location")))
+            share.get("origin") not in ("file", "env") or bool(share.get("location_uid")))
         m["exts"] = ", ".join(f"{ext} ({format_number(n)})" for ext, n in (info.get("exts") or {}).items())
         m["sample"] = info.get("sample") or []
         m["window"] = f"{(info.get('from') or '')[11:16]}–{(info.get('to') or '')[11:16]}"
@@ -421,7 +421,7 @@ def _places(roots: dict[str, dict]) -> list[dict]:
         label = _("Personal folder of %(name)s", name=root["label"]) if owner is not None else (
             root.get("label") or root["address"])
         out.append({"place": place, "root": root["key"], "label": label,        # «root»: su clave (el filtro)
-                    "browse": url_for("admin.browse", scope="root", user=(owner or g.user)["uid"])})
+                    "browse": url_for("admin.browse", scope="root", user_uid=(owner or g.user)["uid"])})
     return sorted(out, key=lambda p: (p["root"] == storage.HOME, p["label"].casefold()))
 
 
@@ -432,14 +432,14 @@ def _done(message: str, ok: bool = True):
 @bp.route("/integrity/accept", methods=["POST"])
 @admin_required
 def integrity_accept():
-    """«Es correcto»: un caso (``id``), los elegidos (``ids``, varios) o, con ``all``, todos los abiertos (de la
+    """«Es correcto»: un caso (``event_id``), los elegidos (``event_ids``, varios) o, con ``all``, todos los abiertos (de la
     carpeta ``root`` y del tipo ``kind`` si se filtran): se cierran y su archivo deja de estar bloqueado; de uno que no
     coincidía, su huella de ahora pasa a ser la buena."""
     conn = get_db()
     if request.form.get("all"):
         ids = integrity.open_ids(conn, root=request.form.get("root", ""), kind=request.form.get("kind", ""))
     else:
-        ids = [int(raw) for raw in (request.form.getlist("ids") or [request.form.get("id", "")]) if raw.isdigit()]
+        ids = [int(raw) for raw in (request.form.getlist("event_ids") or [request.form.get("event_id", "")]) if raw.isdigit()]
     return _accept(ids)
 
 
@@ -511,17 +511,17 @@ def integrity_read_only():
     from ...context import settings  # noqa: PLC0415
     from ....core import shares as share_core  # noqa: PLC0415
     cfg = settings()
-    event = integrity.get(get_db(), request.form.get("id", type=int) or 0)
+    event = integrity.get(get_db(), request.form.get("event_id", type=int) or 0)
     if event is None:
         return _done(_("That warning no longer exists."), ok=False)
     share = named.find(cfg["storage"].get("shares") or [], event["root"], "uid")
     if share is None:
         return _done(_("Only a shared folder can be set to read only from here."), ok=False)
     if share.get("origin") in CONFIG_ORIGINS:
-        if not share.get("location"):
+        if not share.get("location_uid"):
             return _done(_("That folder is set in config.json: change it there."), ok=False)
-        location_modes.set_mode(get_db(), cfg, share["location"], location_modes.READ_ONLY,
-                                _("Mass change of files (Integrity)"), actor=g.user["username"], actor_id=g.user["id"])
+        location_modes.set_mode(get_db(), cfg, share["location_uid"], location_modes.READ_ONLY,
+                                _("Mass change of files (Integrity)"), by=g.user["username"], by_id=g.user["id"])
     else:
         base = {k: v for k, v in share.items() if k != "origin"}
         base["read_only"] = True

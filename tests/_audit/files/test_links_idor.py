@@ -177,7 +177,7 @@ def test_moving_shared_file_into_home_does_not_retarget_others_links(world):
                                     "dest_root": "home", "dest_path": ""})
     assert r.status_code == 302 and (world.home("ana") / "mov.txt").exists()
     with world.app.app_context():
-        row = get_db().execute("SELECT root, rel FROM share_links WHERE user_id = "
+        row = get_db().execute("SELECT root, rel FROM share_links WHERE owner_id = "
                                "(SELECT id FROM users WHERE username='luis')").fetchone()
     assert row["root"] == S("equipo")                       # la carpeta, por su uid
     assert world.app.test_client().get(f"/s/{token}/download").status_code == 404

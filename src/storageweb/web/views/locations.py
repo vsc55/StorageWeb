@@ -91,30 +91,30 @@ def _credential_context(cfg: dict, loc: dict, schema) -> dict:
             "credential_options": core.credential_options(loc["type"])}
 
 
-def _render(loc: dict, original: str | None, status: int = 200, error: str | None = None, explore_rel: str | None = None):
+def _render(loc: dict, original_uid: str | None, status: int = 200, error: str | None = None, explore_rel: str | None = None):
     """La ficha (lista y ficha: la pestaña Ubicaciones). Con ``explore_rel`` (o ``?ltab=explore``), con el explorador
     ya dentro: es lo que se conecta a la ubicación; si no, su pestaña lo pide al abrirla."""
-    title = (loc["label"] or loc["uid"]) if original else _("New storage location")
-    stored = core.find(_locations(), original) if original else None
+    title = (loc["label"] or loc["uid"]) if original_uid else _("New storage location")
+    stored = core.find(_locations(), original_uid) if original_uid else None
     schema = core.schema(loc["type"])
     has_secret = {name: bool(stored and stored.get(name)) for name in schema.secrets}
     cfg = settings()
-    uses = core.uses(cfg, original) if original else []
+    uses = core.uses(cfg, original_uid) if original_uid else []
     cost = None
     ctx = {}
-    if original:
+    if original_uid:
         from ...core.finder import duplicates, index as search_index  # noqa: PLC0415
         from ...core import integrity  # noqa: PLC0415
-        cost = duplicates.location_cost(get_db(), cfg, original)
+        cost = duplicates.location_cost(get_db(), cfg, original_uid)
         status_now = _status(stored)
         space = status_now["space"]
-        indexed = search_index.location_overview(get_db(), cfg, original)
+        indexed = search_index.location_overview(get_db(), cfg, original_uid)
         if indexed:
             indexed.update(listed_ago=duration_since(indexed["listed_at"]) if indexed["listed_at"] else "",
                            open_cases=integrity.open_in_places(get_db(), indexed["places"]))
         user = next(((str(o.label), stored.get(o.name)) for o in schema.options
                      if o.section == "credentials" and not o.secret and stored.get(o.name)), None)
-        ctx.update(status_now, chart=location_page.space_chart(maintenance_state(), original, space),
+        ctx.update(status_now, chart=location_page.space_chart(maintenance_state(), original_uid, space),
                    state_history=location_page.state_history(get_db(), cfg, _shown(stored)), indexed=indexed,
                    icons=location_page.ICONS, tones=location_page.TONES,
                    uses_text=location_page.uses_text(uses), credential=user,
@@ -126,11 +126,11 @@ def _render(loc: dict, original: str | None, status: int = 200, error: str | Non
     else:
         ctx.update(space=location_space.view(loc, None))
     ctx.update(_credential_context(cfg, loc, schema))
-    return render_template("admin/locations/edit.html", loc=loc, schema=schema, original=original, title=title,
-                           stamps=runtime().entity_stamps(get_db(), "locations", original) if original else None,
+    return render_template("admin/locations/edit.html", loc=loc, schema=schema, original_uid=original_uid, title=title,
+                           stamps=runtime().entity_stamps(get_db(), "locations", original_uid) if original_uid else None,
                            error=error, used_by=[u["label"] for u in uses], uses=uses,
                            search_cost={**cost, "bytes_text": format_size(cost["bytes"])} if cost else None,
-                           where=core.describe(loc) if original else "", search_engine=cfg["storage"].get("search_engine"),
+                           where=core.describe(loc) if original_uid else "", search_engine=cfg["storage"].get("search_engine"),
                            has_secret=has_secret, diagram=location_page.diagram_parts(schema),
                            **ctx, **_shell(), **_lock_context(stored)), status
 
@@ -180,7 +180,7 @@ def disk():
                                                                       settings()["storage"]["allowed_folders"]),
                            allowed_lock=runtime().lock_of("storage.allowed_folders"),
                            is_locked=lambda path: bool(runtime().lock_of(path)),
-                           error=error, error_field=error_field, original="server", **_shell(),
+                           error=error, error_field=error_field, original_uid=None, **_shell(),
                            **_lock_context()), status
 
 
@@ -197,8 +197,8 @@ def index():
                            story=story, icons=location_page.ICONS, tones=location_page.TONES, **shell, **_lock_context())
 
 
-def _store(original: str | None):
-    stored = core.find(_locations(), original) if original else None
+def _store(original_uid: str | None):
+    stored = core.find(_locations(), original_uid) if original_uid else None
     refused = _refuse_if_locked(stored)
     if refused:
         return refused
@@ -207,15 +207,15 @@ def _store(original: str | None):
     except core.LocationError as exc:
         if getattr(exc, "location", None) is None:
             abort(400)
-        return _render(exc.location, original, 400, exc.message)      # el aviso, con lo escrito
+        return _render(exc.location, original_uid, 400, exc.message)      # el aviso, con lo escrito
     try:
-        new_list = core.replace(_locations(), original, loc)
+        new_list = core.replace(_locations(), original_uid, loc)
     except core.LocationError as exc:
-        return _render(loc, original, 400, exc.message)
+        return _render(loc, original_uid, 400, exc.message)
     _draft, error = save_partial(lambda: {"storage": {"locations": new_list}}, strict=True)
     if error:
-        return _render(loc, original, 400, str(error))
-    audit_event("location_created" if original is None else "location_updated", _shown(loc), core.describe(loc))
+        return _render(loc, original_uid, 400, str(error))
+    audit_event("location_created" if original_uid is None else "location_updated", _shown(loc), core.describe(loc))
     flash(_("Storage location «%(label)s» saved.", label=loc["label"] or loc["uid"]), "info")
     if request.form.get("then") == "test":
         return _test(loc["uid"])
@@ -360,9 +360,9 @@ def try_draft():
     """«Probar» del formulario: prueba lo escrito sin guardar nada (los secretos vacíos, los guardados). No se apunta
     como «última prueba» (no es la ubicación guardada); se audita como ``location_tested`` con ``draft``. JSON para
     static/js/admin/location-form.js, que solo activa «Guardar» cuando esto pasa con lo que hay escrito."""
-    original = request.form.get("original") or None
-    stored = core.find(_locations(), original) if original else None
-    if original and stored is None:
+    original_uid = request.form.get("original_uid") or None
+    stored = core.find(_locations(), original_uid) if original_uid else None
+    if original_uid and stored is None:
         abort(404)
     if entity_lock("locations", stored):
         loc = stored                    # fijada en config.json o el entorno: no se cambia desde aquí, se prueba esa

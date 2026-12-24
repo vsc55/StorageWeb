@@ -135,9 +135,9 @@ class RuntimeSettings:
         """Quién y cuándo se guardó un campo de este perfil desde la web (``store.field_stamp``)."""
         return store.field_stamp(conn, self.profile, path)
 
-    def entity_stamps(self, conn: Connection, kind: str, key: str):
+    def entity_stamps(self, conn: Connection, entity: str, uid: str):
         """Quién y cuándo de una carpeta compartida o una ubicación de este perfil (``store.entity_stamps``)."""
-        return store.entity_stamps(conn, self.profile, kind, key)
+        return store.entity_stamps(conn, self.profile, entity, uid)
 
     def modified_paths(self, conn: Connection, cfg: dict | None = None) -> set[str]:
         """Campos cuyo valor efectivo no es el predeterminado (las entidades tienen sus propias páginas). ``cfg``: los
@@ -229,7 +229,7 @@ class RuntimeSettings:
         return store.info(conn, self.profile)
 
     def changes(self, conn: Connection) -> dict[str, dict]:
-        """Quién y cuándo cambió cada campo guardado desde la web: ``{ruta: {"by", "at"}}``."""
+        """Quién y cuándo cambió cada campo guardado desde la web: ``{ruta: {"updated_by", "updated_by_id", "updated_at"}}``."""
         return store.changes(conn, self.profile)
 
     def validate(self, runtime: dict) -> dict:

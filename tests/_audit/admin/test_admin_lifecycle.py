@@ -97,9 +97,9 @@ def test_last_admin_cannot_be_removed_any_way(lone):
         root.post(f"/admin/users/{uid}", data={"_csrf": csrf, "role": "user"}),
         root.post(f"/admin/users/{uid}/status", data={"_csrf": csrf, "enabled": "0"}),
         root.post(f"/admin/users/{uid}/delete", data={"_csrf": csrf}),
-        root.post("/admin/users/bulk", data={"_csrf": csrf, "action": "role_user", "ids": [uid]}),
-        root.post("/admin/users/bulk", data={"_csrf": csrf, "action": "role:none", "ids": [uid]}),
-        root.post("/admin/users/bulk", data={"_csrf": csrf, "action": "disable", "ids": [uid]}),
+        root.post("/admin/users/bulk", data={"_csrf": csrf, "action": "role_user", "user_uids": [uid]}),
+        root.post("/admin/users/bulk", data={"_csrf": csrf, "action": "role:none", "user_uids": [uid]}),
+        root.post("/admin/users/bulk", data={"_csrf": csrf, "action": "disable", "user_uids": [uid]}),
         root.post(f"/admin/groups/{admins_uid}/members/{uid}/remove", data={"_csrf": csrf}),
     ]
     row = get_user(app, "root")

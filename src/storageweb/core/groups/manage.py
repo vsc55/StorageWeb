@@ -49,10 +49,10 @@ def create_group(conn: Connection, *, label: str = "", description: str = "", so
     """Da de alta un grupo: su uid lo da StorageWeb (nuevo cada vez: uno nuevo nunca hereda nada de uno borrado)."""
     label = (label or "").strip()[:200]
     external_id = _validate(conn, label=label, source=source, external_id=external_id)
-    gid = repo.create(conn, label=label, description=(description or "").strip(), source=source,
-                      external_id=external_id)
+    group_id = repo.create(conn, label=label, description=(description or "").strip(), source=source,
+                           external_id=external_id)
     _resync(conn, [], source)
-    return gid
+    return group_id
 
 
 def update_builtin(conn: Connection, group, *, label: str, description: str) -> None:
@@ -114,12 +114,12 @@ def clone_group(conn: Connection, original, *, label: str, description: str = ""
     """Un grupo local nuevo a partir de otro (también de uno de un proveedor o del de serie): sus miembros pasan a ser
     manuales (los del de serie, quienes tienen el rol Administrador; la copia no da ese rol). El rol, la cuota y el
     acceso a carpetas los copia quien llama (son ajustes)."""
-    gid = create_group(conn, label=label, description=description, source=LOCAL)
+    group_id = create_group(conn, label=label, description=description, source=LOCAL)
     if members:
         for member in members_of(conn, original):
-            repo.add_member(conn, member["id"], gid, "manual")
+            repo.add_member(conn, member["id"], group_id, "manual")
             refresh_user(conn, member["id"])
-    return gid
+    return group_id
 
 
 def delete_group(conn: Connection, group) -> None:
@@ -167,6 +167,6 @@ def set_manual_groups(conn: Connection, user_id: int, names: Iterable[str], crea
     for row in repo.memberships(conn, user_id):
         if row["origin"] == "manual" and row["id"] not in wanted and not row["builtin"]:
             repo.remove_member(conn, user_id, row["id"])
-    for gid in wanted:
-        repo.add_member(conn, user_id, gid, "manual")
+    for group_id in wanted:
+        repo.add_member(conn, user_id, group_id, "manual")
     sync_user(conn, people.get_by_id(conn, user_id))

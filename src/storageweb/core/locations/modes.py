@@ -33,9 +33,9 @@ def _expired(entry: dict) -> bool:
     return bool(until) and until <= now_iso()
 
 
-def of(cfg: dict, name: str) -> dict | None:
-    """El estado en vigor de una ubicación (``{mode, message, until, at, by, by_id}``) o ``None`` si está activa."""
-    entry = (cfg.get("location_modes") or {}).get(name)
+def of(cfg: dict, uid: str) -> dict | None:
+    """El estado en vigor de una ubicación (``{mode, message, until, set_at, set_by, set_by_id}``) o ``None`` si está activa."""
+    entry = (cfg.get("location_modes") or {}).get(uid)
     if not entry or entry.get("mode") not in (READ_ONLY, MAINTENANCE) or _expired(entry):
         return None
     return entry
@@ -68,26 +68,26 @@ def parse_until(value: str, cfg: dict) -> str | None:
     return when.isoformat()
 
 
-def set_mode(conn: Connection, cfg: dict, name: str, mode: str, message: str = "", until: str | None = None,
-             actor: str | None = None, actor_id: int | None = None) -> dict | None:
+def set_mode(conn: Connection, cfg: dict, uid: str, mode: str, message: str = "", until: str | None = None,
+             by: str | None = None, by_id: int | None = None) -> dict | None:
     """Cambia el estado de una ubicación (``active`` lo quita). Devuelve el nuevo (``None``: activa). Quién lo puso se
-    guarda por su nombre de entonces (``by``) y por su cuenta (``by_id``), con la que core/people da su nombre de
+    guarda por su nombre de entonces (``set_by``) y por su cuenta (``set_by_id``), con la que core/people da su nombre de
     ahora."""
     if mode not in MODES:
         raise ModeError(_("Unknown state: %(mode)s", mode=mode))
-    names = {loc["uid"] for loc in cfg["storage"].get("locations", [])}
-    if name not in names:
-        raise ModeError(_("The storage location %(name)s does not exist.", name=name))
+    uids = {loc["uid"] for loc in cfg["storage"].get("locations", [])}
+    if uid not in uids:
+        raise ModeError(_("The storage location %(name)s does not exist.", name=uid))
     # Lo que ya no vale (vencido o de ubicaciones que ya no existen) se va de paso
-    modes = {k: v for k, v in store.read_location_modes(conn).items() if k in names and not _expired(v)}
+    modes = {k: v for k, v in store.read_location_modes(conn).items() if k in uids and not _expired(v)}
     entry = None
     if mode == ACTIVE:
-        modes.pop(name, None)
+        modes.pop(uid, None)
     else:
         entry = {"mode": mode, "message": " ".join(str(message or "").split())[:MAX_MESSAGE], "until": until,
-                 "at": now_iso(), "by": actor, "by_id": actor_id}
-        modes[name] = entry
-    store.put_location_modes(conn, modes, actor)
+                 "set_at": now_iso(), "set_by": by, "set_by_id": by_id}
+        modes[uid] = entry
+    store.put_location_modes(conn, modes, by)
     return entry
 
 
@@ -112,7 +112,7 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
         label = loc.get("label") or loc["uid"]
         title = (_("«%(label)s» is under maintenance", label=label) if entry["mode"] == MAINTENANCE
                  else _("«%(label)s» is read only for now", label=label))
-        detail = _("Since %(time)s.", time=format_datetime(entry["at"])) if entry.get("at") else ""
+        detail = _("Since %(time)s.", time=format_datetime(entry["set_at"])) if entry.get("set_at") else ""
         if entry.get("message"):
             detail = f"{entry['message']}. {detail}".strip()
         if entry.get("until"):

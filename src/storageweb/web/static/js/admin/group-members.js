@@ -1,10 +1,10 @@
 // @ts-check
 // «Añadir miembro» de un grupo (admin/groups/_macros.html): busca personas mientras se escribe (nombre, usuario o
 // correo; POST a data-member-add con lo buscado en el cuerpo, nunca en la URL) con su avatar. Dos usos:
-// - En la pestaña Miembros (form[data-member-add], member_list): la elegida se añade sin recargar: su uid va en «user»
+// - En la pestaña Miembros (form[data-member-add], member_list): la elegida se añade sin recargar: su uid va en «user_uid»
 //   y el formulario (data-quiet, common.js) renueva la lista y su número. Las que ya son miembros salen marcadas.
 // - En el alta (data-member-pick, member_picker): el grupo aún no existe, así que la elegida va a la lista de debajo
-//   ([data-picked]: una fila con su uid en «members» y «Quitar») y se añade al crearlo; las de la lista salen
+//   ([data-picked]: una fila con su uid en «user_uids» y «Quitar») y se añade al crearlo; las de la lista salen
 //   marcadas.
 // Sin JavaScript, en Miembros se escribe el usuario y se envía; en el alta, los usuarios separados por comas.
 (function () {
@@ -16,7 +16,7 @@
   window.SW.component("[data-member-add]", function (box, ctx) {
     var pick = box.hasAttribute("data-member-pick");
     var input = /** @type {HTMLInputElement} */ (box.querySelector('input[type="text"]'));
-    var chosen = /** @type {HTMLInputElement | null} */ (box.querySelector('input[name="user"]'));
+    var chosen = /** @type {HTMLInputElement | null} */ (box.querySelector('input[name="user_uid"]'));
     var holder = box.closest("fieldset") || box.parentNode;
     var list = /** @type {HTMLElement | null} */ (pick && holder ? holder.querySelector("[data-picked]") : null);
     if (!input || (pick ? !list : !chosen)) return;
@@ -25,7 +25,7 @@
     var found = {};
 
     function picked(uid) {
-      return Boolean(list && list.querySelector('input[name="members"][value="' + uid + '"]'));
+      return Boolean(list && list.querySelector('input[name="user_uids"][value="' + uid + '"]'));
     }
 
     function search(query) {
@@ -50,7 +50,7 @@
       who.appendChild(cell);
       var keep = el("input");
       keep.type = "hidden";
-      keep.name = "members";
+      keep.name = "user_uids";
       keep.value = p.uid;
       who.appendChild(keep);
       row.appendChild(who);

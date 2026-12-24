@@ -92,7 +92,7 @@ def test_non_admin_cannot_run_maintenance_jobs(world):
 
 def test_password_meter_for_other_accounts_is_admin_only(world):
     w = world
-    for data in ({"password": "x", "user": w.uid["root"]}, {"password": "x", "username": "nuevo"}):
+    for data in ({"password": "x", "user_uid": w.uid["root"]}, {"password": "x", "username": "nuevo"}):
         resp = w.ana.post("/profile/password/check", data={**data, "_csrf": w.ana_csrf})
         assert resp.status_code == 403
         resp = w.ana.post("/profile/password/generate", data={**data, "_csrf": w.ana_csrf})

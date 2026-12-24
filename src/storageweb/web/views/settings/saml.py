@@ -41,8 +41,8 @@ def _locked() -> bool:
     return auth_forms.family_locked("saml")
 
 
-def _item_locked(pid: str) -> str | None:
-    return auth_forms.item_locked("saml", pid)
+def _item_locked(provider_uid: str) -> str | None:
+    return auth_forms.item_locked("saml", provider_uid)
 
 
 @auth_forms.family_parser("saml")
@@ -165,11 +165,11 @@ def add_provider(f, files, preset, label: str, *, register: bool = False):
             return action_done("auth", "p-oidc-new", exc.message, ok=False)
     cfg = settings()
     items = _items(cfg)
-    pid = auth_forms.pending_uid()       # el de las direcciones que enseña la página: la clave saml-<uid>, sus cuentas
+    provider_uid = auth_forms.pending_uid()       # el de las direcciones que enseña la página: la clave saml-<uid>, sus cuentas
     sp_key, sp_cert = protocol.new_sp_keypair(label)
     hints = preset.saml or presets.SamlPreset()
     uploaded = bool(files.get("metadata_file") and files["metadata_file"].filename)
-    item = saml.new_item(uid=pid, label=label, preset=preset.key, metadata_url="" if uploaded else url,
+    item = saml.new_item(uid=provider_uid, label=label, preset=preset.key, metadata_url="" if uploaded else url,
                          metadata_xml=xml, metadata_at=now_iso() if xml else "",
                          username_attribute=hints.username_attribute, email_attribute=hints.email_attribute,
                          name_attribute=hints.name_attribute, groups_attribute=hints.groups_attribute,
@@ -177,24 +177,24 @@ def add_provider(f, files, preset, label: str, *, register: bool = False):
     _draft, error = save_partial(lambda: {"auth": {"saml": {"providers": [*items, item]}}})
     if error is not None:
         return action_done("auth", "p-oidc-new", str(error), ok=False)
-    audit_event("saml_provider_added", None, f"{saml.PREFIX}{pid}:{preset.key}")
+    audit_event("saml_provider_added", None, f"{saml.PREFIX}{provider_uid}:{preset.key}")
     if register:
-        return redirect(url_for("settings.saml_entra_register", pid=pid))
-    return to_section("auth", f"p-{saml.PREFIX}{pid}")
+        return redirect(url_for("settings.saml_entra_register", provider_uid=provider_uid))
+    return to_section("auth", f"p-{saml.PREFIX}{provider_uid}")
 
 
-@bp.post("/auth/saml/<pid>/metadata")
+@bp.post("/auth/saml/<provider_uid>/metadata")
 @admin_required
-def saml_metadata(pid: str):
+def saml_metadata(provider_uid: str):
     """*Releer los metadatos* (de su dirección) o *Subir los metadatos* (un fichero): los guarda si valen (un
     certificado nuevo del proveedor llega así). Sin recargar la página (``data-quiet``)."""
-    key = saml.PREFIX + pid
+    key = saml.PREFIX + provider_uid
     items = _items(settings())
-    item = next((i for i in items if i["uid"] == pid), None)
+    item = next((i for i in items if i["uid"] == provider_uid), None)
     if item is None:
         return action_done("auth", "", _("That provider no longer exists."), ok=False)
-    fixed = next((f"{PATH}.{pid}.{name}" for name in ("metadata_xml", "metadata_at")
-                  if runtime().lock_of(f"{PATH}.{pid}.{name}")), None)
+    fixed = next((f"{PATH}.{provider_uid}.{name}" for name in ("metadata_xml", "metadata_at")
+                  if runtime().lock_of(f"{PATH}.{provider_uid}.{name}")), None)
     if _locked() or fixed:                       # sus metadatos los pone config.json o el entorno
         return action_done("auth", f"p-{key}", runtime().lock_message(fixed or PATH), ok=False)
     upload = request.files.get("metadata_file")
@@ -241,8 +241,8 @@ def metadata_news(before, after, uploaded: bool = False) -> str:
     return f"{lead} {_('Changes: %(list)s.', list='; '.join(changes))}"
 
 
-@bp.post("/auth/saml/<pid>/remove")
+@bp.post("/auth/saml/<provider_uid>/remove")
 @admin_required
-def saml_remove(pid: str):
+def saml_remove(provider_uid: str):
     """Quita un proveedor SAML; no si hay cuentas o grupos suyos (se apaga, en su lugar)."""
-    return auth_forms.remove_provider("saml", pid, "saml_provider_removed")
+    return auth_forms.remove_provider("saml", provider_uid, "saml_provider_removed")

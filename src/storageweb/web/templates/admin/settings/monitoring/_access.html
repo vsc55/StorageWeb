@@ -43,7 +43,7 @@
       </div>
       {% elif mt_token %}
       <div class="mt-token-box"><code>{{ mt_token.mask }}</code>
-        <span class="muted small">{% if mt_token.at %}{{ _("saved %(time)s ago by %(name)s", time=mt_token.at|ago, name=person_name(mt_token.by, id=mt_token.by_id)) }}{% else %}{{ _("from config.json or the environment") }}{% endif %}</span></div>
+        <span class="muted small">{% if mt_token.updated_at %}{{ _("saved %(time)s ago by %(name)s", time=mt_token.updated_at|ago, name=person_name(mt_token.updated_by, id=mt_token.updated_by_id)) }}{% else %}{{ _("from config.json or the environment") }}{% endif %}</span></div>
       {% else %}
       <div class="mt-token-box is-none"><span class="muted small">{{ _("No token yet: without it, only the allowed networks or this server can read them. Creating one is the simplest way to let a Prometheus on another computer in.") }}</span></div>
       {% endif %}

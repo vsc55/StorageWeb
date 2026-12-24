@@ -284,7 +284,7 @@ def plan(uids: dict) -> list[dict]:
          "wait": 1500},
         # Seguridad → Auditoría: el registro y una captura por pestaña (Resumen, Ajustes, SIEM)
         # (con filtros puestos: cada control con lo suyo, resaltado y con su ✕)
-        {"file": "admin/auditoria.webp", "path": "/admin/settings/audit?level=warning&t=security&u=",
+        {"file": "admin/auditoria.webp", "path": "/admin/settings/audit?level=warning&topic=security&user_uid=",
          "as": "ana.garcia", "height": 1000},
         {"file": "admin/auditoria-resumen.webp", "path": "/admin/settings/audit?speriod=30d", "as": "ana.garcia",
          "height": 1050, "js": "document.querySelectorAll('.js-tabs .tabs .tab')[1].click()", "wait": 600},

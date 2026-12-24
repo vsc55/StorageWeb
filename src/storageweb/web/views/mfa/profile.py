@@ -29,11 +29,11 @@ def _own_account(*, notify: bool = True):
 def proof_ok(user) -> bool:
     """Si esta sesión demostró el segundo factor hace menos de :data:`PROOF_SECONDS` (para *Mi perfil*)."""
     held = session.get(_PROOF) or {}
-    return held.get("user") == user["id"] and held.get("exp", 0) > time.time()
+    return held.get("user_id") == user["id"] and held.get("expires_ts", 0) > time.time()
 
 
 def _grant_proof(user) -> None:
-    session[_PROOF] = {"user": user["id"], "exp": time.time() + PROOF_SECONDS}
+    session[_PROOF] = {"user_id": user["id"], "expires_ts": time.time() + PROOF_SECONDS}
 
 
 def _manage_blocked(user) -> bool:

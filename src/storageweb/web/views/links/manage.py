@@ -83,11 +83,11 @@ def at():
     cualquiera, un administrador)."""
     cfg = settings()
     key, admin, db = runtime().secrets_key, is_admin(g.user), get_db()
-    # ?owner=<uid> (solo un administrador, desde Acceso → Enlaces para compartir): las carpetas de quien creó el enlace
+    # ?owner_uid=<uid> (solo un administrador, desde Acceso → Enlaces para compartir): las carpetas de quien creó el enlace
     # (su carpeta personal, no la del administrador; una compartida en la que el administrador no entra)
     owner = g.user
-    if admin and request.args.get("owner"):
-        owner = people.get_by_uid(db, request.args["owner"]) or abort(404)
+    if admin and request.args.get("owner_uid"):
+        owner = people.get_by_uid(db, request.args["owner_uid"]) or abort(404)
     try:
         root = storage.root_by_key(owner, cfg, request.args.get("root", ""))    # su clave: la de lo guardado
         rel = backends.clean_rel(request.args.get("path", ""))
@@ -140,7 +140,7 @@ def qr_image(uid: str):
     """El código QR de la dirección de un enlace como imagen PNG (para verlo, copiarlo o, con ``?download=1``,
     descargarlo). Solo su dueño, como la dirección, y mientras no esté quitado."""
     link = links.get(get_db(), uid)
-    token = links.token_of(link, runtime().secrets_key) if link is not None and link["user_id"] == g.user["id"]         and not link["revoked_at"] else ""
+    token = links.token_of(link, runtime().secrets_key) if link is not None and link["owner_id"] == g.user["id"]         and not link["revoked_at"] else ""
     image = qr.png(external_url("links.public", token=token)) if token else b""
     if not image:
         abort(404)

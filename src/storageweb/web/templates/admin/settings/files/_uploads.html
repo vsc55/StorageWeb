@@ -16,14 +16,14 @@
       {{ field_error('storage.max_file_size_mb') }}</label>
     <p class="muted small">{{ _("A larger file is refused before it starts to upload (web, WebDAV, the API and upload links). Large uploads are sent in parts, so the limit does not depend on the proxy.") }}</p>
     {%- if not lim %}{# Se trae al abrir la pestaña (admin/forms.js, data-tab-load): un mes de subidas cuesta leerlo #}
-    <div class="say-box" id="files-limits" data-tab-load="{{ url_for('settings.section', name='files', limits=1) }}" aria-busy="true">
+    <div class="say-box" id="files-limits" data-tab-load="{{ url_for('settings.section', section='files', limits=1) }}" aria-busy="true">
       <span class="muted small">{{ _("Loading…") }}</span></div>
     {%- else %}
     <div class="say-box" id="files-limits">
       <strong>{{ ngettext("In the last %(num)s day:", "In the last %(num)s days:", lim.days) }}</strong>
       {{ ngettext("%(num)s refused for being too large.", "%(num)s refused for being too large.", lim.too_large) }}
       {%- if lim.largest %} {{ _("The largest that arrived:") }}
-        {% for s in lim.largest %}<strong>{{ s.bytes|filesize }}</strong> ({% if s.link %}{{ _("a link of %(name)s", name=person_name(s.user)) }}{% else %}{{ person_name(s.user, uid=s.uid) }}{% endif %}){{ ', ' if not loop.last else '.' }}{% endfor %}
+        {% for s in lim.largest %}<strong>{{ s.bytes|filesize }}</strong> ({% if s.link %}{{ _("a link of %(name)s", name=person_name(s.username)) }}{% else %}{{ person_name(s.username, uid=s.user_uid) }}{% endif %}){{ ', ' if not loop.last else '.' }}{% endfor %}
       {%- else %} {{ _("Nothing was uploaded.") }}{% endif %}
       {%- if lim.half_mb and lim.over_half %} {{ ngettext("With %(size)s, %(num)s more would have been refused.", "With %(size)s, %(num)s more would have been refused.", lim.over_half, size=(lim.half_mb * 1048576)|filesize) }}{% endif %}
     </div>
@@ -37,7 +37,7 @@
     <div class="say-box">
       <strong>{{ _("The «Unfinished uploads» task does it, every hour.") }}</strong>
       {% if files_cleanup %}{{ ngettext("Last time, %(time)s ago, it discarded %(num)s.", "Last time, %(time)s ago, it discarded %(num)s.", files_cleanup.removed, time=files_cleanup.last_at|ago) }}{% else %}{{ _("It has not run yet.") }}{% endif %}
-      <a href="{{ url_for('settings.section', name='maintenance') }}#task-upload_cleanup">{{ _("Maintenance") }} →</a><br>
+      <a href="{{ url_for('settings.section', section='maintenance') }}#task-upload_cleanup">{{ _("Maintenance") }} →</a><br>
       {{ _("Each person has at most %(num)s unfinished at a time.", num=max_pending) }}
     </div>
   </section>
@@ -58,7 +58,7 @@
       {% for p in files_pending %}
       <tr>
         <td><strong>{{ p.filename }}</strong></td>
-        <td>{{ who(person(p.username, uid=p.uid)) if p.uid else '—' }}</td>
+        <td>{{ who(person(p.username, uid=p.user_uid)) if p.user_uid else '—' }}</td>
         <td class="muted">{{ p.where }}</td>
         <td data-sort-value="{{ p.received }}"><span class="signin-meter files-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ p.percent }}"></span></span>
           <span class="muted small">{{ _("%(done)s of %(size)s", done=p.received|filesize, size=p.size|filesize) }}</span></td>

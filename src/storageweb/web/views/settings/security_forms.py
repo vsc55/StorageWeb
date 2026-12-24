@@ -117,7 +117,7 @@ def _audit() -> dict:
 
 # Página → lo que se lee de su formulario (forms.PARSERS los junta)
 def _vscode() -> dict:
-    """Extensión de VS Code (pantalla Ajustes): lo que dice el perfil enviado (``vscode_profile``: vacío, todo el mundo;
+    """Extensión de VS Code (pantalla Ajustes): lo que dice el perfil enviado (``vscode_group_uid``: vacío, todo el mundo;
     si no, el uid de un grupo de la lista) de cada ajuste (``vscode_<ajuste>_mode``: free, default, locked o, en un
     grupo, inherit) y su valor; un grupo, también si hereda de todo el mundo (``vscode_inherit``). Un grupo cambia solo
     su entrada; la lista y su orden, en la pantalla Grupos."""
@@ -135,9 +135,9 @@ def _vscode() -> dict:
         # Pestaña Grupos: el orden (uno por fila, como quedaron al arrastrarlas) y si cada uno hereda de todo el mundo;
         # los que no llegaron (añadidos mientras tanto), detrás, como estaban
         order = list(dict.fromkeys(u.strip().lower() for u in request.form.getlist("vscode_group_order")))
-        by = {g["group"]: g for g in current["groups"]}
-        ordered = [by[u] for u in order if u in by] + [g for g in current["groups"] if g["group"] not in order]
-        return {"vscode": {"groups": [{**g, "inherit": checked(f"vscode_inherit_{g['group']}")} if g["group"] in order
+        by = {g["group_uid"]: g for g in current["groups"]}
+        ordered = [by[u] for u in order if u in by] + [g for g in current["groups"] if g["group_uid"] not in order]
+        return {"vscode": {"groups": [{**g, "inherit": checked(f"vscode_inherit_{g['group_uid']}")} if g["group_uid"] in order
                                       else dict(g) for g in ordered]}}
     group = chosen_group(current)
     defaults, locked, free = {}, {}, []
@@ -162,8 +162,8 @@ def _vscode() -> dict:
     # Solo el suyo cambia (se añade y se quita en la pantalla Grupos; vacío, sigue: hace como para todo el mundo), con
     # su «Hereda de Todos» (sin herencia, «Como para todos» no cuenta: lo que no dice, cada persona)
     inherit = checked("vscode_inherit")
-    groups = [{"group": group, "defaults": defaults, "locked": locked, "free": free, "inherit": inherit}
-              if g["group"] == group else dict(g) for g in current["groups"]]
+    groups = [{"group_uid": group, "defaults": defaults, "locked": locked, "free": free, "inherit": inherit}
+              if g["group_uid"] == group else dict(g) for g in current["groups"]]
     return {"vscode": {"groups": groups}}
 
 

@@ -6,7 +6,7 @@
 
 {% macro icon(name) -%}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ name }}"></use></svg>{%- endmacro %}
 
-{% macro who(l) -%}{{ person_name(l.owner, id=l.user_id) }}{%- endmacro %}
+{% macro who(l) -%}{{ person_name(l.owner, id=l.owner_id) }}{%- endmacro %}
 
 {% macro title(l) -%}{{ l.note or MODE_LABELS[l.mode] }}{%- endmacro %}
 

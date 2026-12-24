@@ -89,7 +89,7 @@ def grants(cfg: dict, config: Path, python: Path, paths: list[str]) -> list[tupl
         if base is not None:
             out.append((base, "M"))
     for share in storage["shares"]:
-        if not share.get("location") and share.get("path"):
+        if not share.get("location_uid") and share.get("path"):
             out.append((Path(share["path"]), "M"))
     seen, unique = set(), []
     for path, perm in out:

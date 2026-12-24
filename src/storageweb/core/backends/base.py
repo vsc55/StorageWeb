@@ -75,7 +75,7 @@ class Entry:
     mtime: float = 0.0  # marca de tiempo Unix
     # Lo que el almacenamiento da gratis al listar (el índice de Buscar: core/finder/index.py), vacío si no lo da:
     etag: str = ""       # marca de cambio (ETag de S3, Azure, WebDAV): cambia con cada escritura
-    file_id: str = ""    # id que sobrevive a mover o renombrar (inodo, File ID de SMB, «unique» de FTP, oc:fileid)
+    storage_id: str = ""    # id que sobrevive a mover o renombrar (inodo, File ID de SMB, «unique» de FTP, oc:fileid)
     hash: str = ""       # huella del contenido que da el propio servicio (``hash_kind``: md5, sha1, s3-etag)
     hash_kind: str = ""
 
@@ -258,7 +258,7 @@ class Backend:
         raise NotImplementedError
 
     def listdir_ids(self, rel: str) -> list[Entry]:
-        """Como :meth:`listdir`, con el ``file_id`` aunque cueste algo más (el índice de Buscar; el disco de Windows
+        """Como :meth:`listdir`, con el ``storage_id`` aunque cueste algo más (el índice de Buscar; el disco de Windows
         no lo da al listar). De serie, lo mismo que :meth:`listdir`."""
         return self.listdir(rel)
 

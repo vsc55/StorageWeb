@@ -332,7 +332,7 @@ def test_run_a_maintenance_task_now(app, admin, tmp_path):
         assert get_db().execute("SELECT state FROM trash WHERE uid = ?", (uid,)).fetchone()["state"] == "trash"
         result = maintenance.state(get_db())[maintenance.RESULTS_KEY]["trash_check"]
     assert {f["key"]: f["value"] for f in result["figures"]}["adopted"] == 1
-    assert result["by"] == "root" and not result["error"]
+    assert result["created_by"] == "root" and not result["error"]
     html = client.get("/admin/settings/maintenance?mtab=tasks").get_data(as_text=True)
     assert "Huérfanos recuperados: <a href=\"/admin/settings/audit?action=trash_adopted#audit-log\"><b>1</b></a>" in html
     assert "1 cambio hecho" in html and "por root" in html
@@ -484,10 +484,10 @@ def test_history_of_a_task(app, admin):
     with app.app_context():
         maintenance.run_task(get_db(), settings(), maintenance.find_task("ipban_prune"))     # la programada
         runs = maintenance.history(get_db(), "ipban_prune")
-    assert len(runs) == 2 and runs[0]["by"] == "system" and runs[1]["by"] == "root" and runs[1]["by_hand"]
+    assert len(runs) == 2 and runs[0]["created_by"] == "system" and runs[1]["created_by"] == "root" and runs[1]["by_hand"]
     assert runs[0]["result"]["figures"][0]["label"] == "Bloqueos de IP caducados quitados"
     data = client.get("/admin/settings/maintenance/history/ipban_prune", headers={"Accept": "application/json"}).get_json()
-    assert data["label"] == "Bloqueos de IP caducados" and [r["by_name"] for r in data["runs"]] == ["Programada", "root"]
+    assert data["label"] == "Bloqueos de IP caducados" and [r["created_by_name"] for r in data["runs"]] == ["Programada", "root"]
     assert data["runs"][0]["result"]["headline"] == "Todo en orden" and data["runs"][0]["duration_text"].endswith(" s")
     resp = client.get("/admin/settings/maintenance/history/ipban_prune")
     assert resp.status_code == 302 and "history=ipban_prune" in resp.location

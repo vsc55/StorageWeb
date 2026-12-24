@@ -26,7 +26,7 @@ def _live(html: str) -> dict | None:
 
 
 def _version(client, cfg: dict, scan: bool = True) -> str:
-    args = [("w", ident) for ident in cfg["ids"]]
+    args = [("watch", ident) for ident in cfg["ids"]]
     if scan and cfg.get("scan"):
         args += [("root", cfg["scan"]["root"]), ("p", cfg["scan"]["p"])]
     answer = client.get(cfg["url"], query_string=args)
@@ -105,17 +105,17 @@ def test_what_cannot_be_asked(app, logged, home):
     client, _token = logged
     cfg = _live(client.get("/f/home/").get_data(as_text=True))
     assert client.get(cfg["url"]).status_code == 400                                     # sin nada que mirar
-    assert client.get(cfg["url"], query_string={"w": "x", "root": "no-existe", "p": ""}).status_code == 404
-    assert client.get(cfg["url"], query_string={"w": "x", "root": "home", "p": "../fuera"}).status_code == 404
+    assert client.get(cfg["url"], query_string={"watch": "x", "root": "no-existe", "p": ""}).status_code == 404
+    assert client.get(cfg["url"], query_string={"watch": "x", "root": "home", "p": "../fuera"}).status_code == 404
     anonymous = app.test_client()
-    assert anonymous.get(cfg["url"], query_string={"w": "x"}, headers={"Accept": "application/json"}).status_code == 401
+    assert anonymous.get(cfg["url"], query_string={"watch": "x"}, headers={"Accept": "application/json"}).status_code == 401
 
 
 def test_asking_does_not_keep_the_session_alive(app, logged, home):
     client, _token = logged
     cfg = _live(client.get("/f/home/").get_data(as_text=True))
     with client.session_transaction() as s:
-        sid = s["sid"]
+        sid = s["session_id"]
     with app.app_context():
         get_db().execute("UPDATE sessions SET last_seen_at = '2000-01-01T00:00:00+00:00' WHERE id = ?", (sid,))
         get_db().commit()

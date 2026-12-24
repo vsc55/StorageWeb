@@ -94,7 +94,7 @@ def now(cfg: dict, frame: periods.Frame, rows, events) -> dict:
             # Por archivo (``target``), no por enlace: tres enlaces al mismo archivo son una fila
             target = e["target"] or ""
             item = used.setdefault(target, {"target": target, "owner": e["owner"], "owner_id": e["owner_id"],
-                                            "uid": e["link_uid"], "downloads": 0, "uploads": 0, "last_at": e["at"]})
+                                            "link_uid": e["link_uid"], "downloads": 0, "uploads": 0, "last_at": e["at"]})
             item["downloads" if series == "download" else "uploads"] += 1
             if series == "download":
                 targets_down.add(e["link_uid"])
@@ -118,7 +118,7 @@ def story_of(cfg: dict, events) -> list[dict]:
         if kind not in STORY_EVENTS:
             continue
         last = items[-1] if items else None
-        if (last and last["kind"] == kind and last["uid"] == e["link_uid"]
+        if (last and last["kind"] == kind and last["link_uid"] == e["link_uid"]
                 and (parse_iso(last["first_at"]) - parse_iso(e["at"])).total_seconds() <= RUN_GAP_MINUTES * 60):
             last["first_at"] = e["at"]
             last["n"] += 1
@@ -129,7 +129,7 @@ def story_of(cfg: dict, events) -> list[dict]:
             break
         target = e["target"] or ""
         rel = target.partition(":/")[2] if ":/" in target else target
-        items.append({"kind": kind, "first_at": e["at"], "last_at": e["at"], "n": 1, "uid": e["link_uid"],
+        items.append({"kind": kind, "first_at": e["at"], "last_at": e["at"], "n": 1, "link_uid": e["link_uid"],
                       "target": links.shown_target(cfg, target),
                       "name": rel.rpartition("/")[2] or rel or target, "owner": e["owner"], "owner_id": e["owner_id"],
                       "ips": [e["ip"]] if e["ip"] else []})
@@ -171,10 +171,10 @@ def by_file(rows, activity: dict) -> list[dict]:
     files: dict[str, dict] = {}
     for r in rows:
         key = f"{r['root']}:/{r['rel']}"
-        group = (key, r.get("fowner"))        # «home:/» es de cada uno: un archivo por persona
+        group = (key, r.get("home_owner_uid"))        # «home:/» es de cada uno: un archivo por persona
         f = files.get(group)
         if f is None:
-            f = files[group] = {"key": key, "fowner": r.get("fowner"), "name": r["name"], "folder": r["folder"], "root": r["root"], "rel": r["rel"],
+            f = files[group] = {"key": key, "home_owner_uid": r.get("home_owner_uid"), "name": r["name"], "folder": r["folder"], "root": r["root"], "rel": r["rel"],
                               "owner_uid": r.get("owner_uid"), "is_dir": False, "box": False,
                               "links": 0, "active": 0, "people": [], "downloads": 0, "uploads": 0, "visits": 0,
                               "created_at": "", "last_used_at": "", "rows": []}
@@ -183,8 +183,8 @@ def by_file(rows, activity: dict) -> list[dict]:
         f["active"] += r["state"] == "ok"
         f["is_dir"] = f["is_dir"] or bool(r["is_dir"])
         f["box"] = f["box"] or r["mode"] == "upload"
-        if (r["owner"], r["user_id"]) not in f["people"]:
-            f["people"].append((r["owner"], r["user_id"]))
+        if (r["owner"], r["owner_id"]) not in f["people"]:
+            f["people"].append((r["owner"], r["owner_id"]))
         f["downloads"] += r["downloads"] or 0
         f["uploads"] += r["uploads"] or 0
         f["visits"] += activity.get(r["uid"], {}).get("opened", 0)
@@ -216,7 +216,7 @@ FILE_SORTS = {
     "file": lambda f, ctx: fold(f["name"]),
     "folder": lambda f, ctx: fold(f["folder"]),
     "links": lambda f, ctx: f["links"],
-    "person": lambda f, ctx: fold(ctx["name_of"]({"owner": f["people"][0][0], "user_id": f["people"][0][1]})),
+    "person": lambda f, ctx: fold(ctx["name_of"]({"owner": f["people"][0][0], "owner_id": f["people"][0][1]})),
     "downloads": lambda f, ctx: f["downloads"],
     "received": lambda f, ctx: f["uploads"] if f["box"] else None,
     "visits": lambda f, ctx: f["visits"],

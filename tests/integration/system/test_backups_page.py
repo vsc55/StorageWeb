@@ -46,7 +46,7 @@ def test_each_backup_says_where_it_came_from(admin_app):
         folder = backups.backup_dir(boot_config())
         rows = backups_page.rows(conn, backups.list_backups(boot_config()), folder)
     row = rows[0]
-    assert row["name"] == name and row["kind"] == "web" and row["user"] == "root" and row["rotates"]
+    assert row["name"] == name and row["kind"] == "web" and row["username"] == "root" and row["rotates"]
     assert row["readable"] and row["schema"] and row["offsite"] == ""
     html = client.get(URL).get_data(as_text=True)
     assert "Desde la web" in html and name in html

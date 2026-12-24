@@ -10,7 +10,7 @@
   // cada cosa vigilada (/_dev/live) y botones para probarlo: preguntar ya, simular un cambio, mirar el disco ya
   var liveServer = null, liveLoading = false;
   function liveIds() { var st = SW.live && SW.live.state(); return st ? st.ids : []; }
-  function liveQuery(ids) { return ids.map(function (i) { return "w=" + encodeURIComponent(i); }).join("&"); }
+  function liveQuery(ids) { return ids.map(function (i) { return "watch=" + encodeURIComponent(i); }).join("&"); }
   function loadLiveServer() {
     var ids = liveIds();
     if (!ids.length || liveLoading) return;

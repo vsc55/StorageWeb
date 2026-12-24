@@ -10,7 +10,7 @@
     <div class="ov-card-head"><h2 id="zc-people"><a href="{{ z.people.first.url() }}">{{ _("People") }}</a></h2>{{ state_pill(zone_state.people) }}</div>
     <div class="ov-tiles">
       <a class="ov-tile" href="{{ url_for('admin.users_index') }}"><strong>{{ user_counts.all }}</strong><span>{{ _("accounts") }}</span></a>
-      <a class="ov-tile" href="{{ url_for('settings.section', name='sessions') }}"><strong>{{ online }}</strong><span>{{ _("signed in now") }}</span></a>
+      <a class="ov-tile" href="{{ url_for('settings.section', section='sessions') }}"><strong>{{ online }}</strong><span>{{ _("signed in now") }}</span></a>
       <a class="ov-tile" href="{{ url_for('groups.index') }}"><strong>{{ groups }}</strong><span>{{ _("Groups") }}</span></a>
     </div>
     <dl class="ov-kv">
@@ -26,7 +26,7 @@
     {% if quotas %}
     <ul class="ov-quota-list">
       {% for q in quotas %}
-      <li><a href="{{ url_for('settings.section', name='quotas') }}">{{ q.label }}</a>
+      <li><a href="{{ url_for('settings.section', section='quotas') }}">{{ q.label }}</a>
         {% if q.percent is not none %}{{ meter(q.percent, q.level, _("Quota used: %(percent)s%%", percent=q.percent)) }}
         <span class="ov-percent{% if q.level != 'ok' %} ov-percent-warn{% endif %}">{{ q.percent }} %</span>
         {% else %}<span class="muted small">{{ _("not measured yet") }}</span><span></span>{% endif %}</li>
@@ -42,7 +42,7 @@
 
   <section class="ov-card" aria-labelledby="zc-security">
     <div class="ov-card-head"><h2 id="zc-security"><a href="{{ z.security.first.url() }}">{{ _("Security") }}</a></h2>{{ state_pill(zone_state.security) }}</div>
-    <a class="ov-posture" href="{{ url_for('settings.section', name='security_status') }}">{{ ring(sum.ok, checks) }}
+    <a class="ov-posture" href="{{ url_for('settings.section', section='security_status') }}">{{ ring(sum.ok, checks) }}
       <span><strong>{{ _("%(ok)s of %(total)s", ok=sum.ok, total=checks) }}</strong><br><span class="muted small">{{ _("checks in order") }}</span></span></a>
     <dl class="ov-kv">
       <dt>{{ _("Failed sign-ins (24 h)") }}</dt><dd>{{ tiles.failed.value }}</dd>
@@ -80,17 +80,17 @@
         <span><strong>{{ _("New user") }}</strong><small>{{ _("a local account") }}</small></span></a>
       <a class="ov-action" href="{{ url_for('access.folders') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>
         <span><strong>{{ _("Give access to a folder") }}</strong><small>{{ _("to a group or a user") }}</small></span></a>
-      <a class="ov-action" href="{{ url_for('settings.section', name='backups') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>
+      <a class="ov-action" href="{{ url_for('settings.section', section='backups') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>
         <span><strong>{{ _("Create a backup now") }}</strong><small>{% if backups.newest %}{{ _("latest: %(date)s", date=backups.newest.created_at|datetime) }}{% else %}{{ _("none yet") }}{% endif %}</small></span></a>
       <a class="ov-action" href="{{ url_for('trash.index') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>
         <span><strong>{{ _("Restore something deleted") }}</strong><small>{{ ngettext("%(num)s item in the trash", "%(num)s items in the trash", trash.count) if trash.count else _("the trash is empty") }}</small></span></a>
-      <a class="ov-action" href="{{ url_for('settings.section', name='security') ~ '#ip-rules' }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>
+      <a class="ov-action" href="{{ url_for('settings.section', section='security') ~ '#ip-rules' }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>
         <span><strong>{{ _("Block an IP address") }}</strong><small>{{ ngettext("%(num)s blocked", "%(num)s blocked", tiles.bans.value) }}</small></span></a>
       {% if explorer %}
       <a class="ov-action" href="{{ url_for('api_docs.explorer') }}" target="_blank" rel="noopener"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-code"></use></svg>
         <span><strong>{{ _("Explore the API") }}</strong><small>/api/v1/docs</small></span></a>
       {% else %}
-      <a class="ov-action" href="{{ url_for('settings.section', name='sessions') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-users"></use></svg>
+      <a class="ov-action" href="{{ url_for('settings.section', section='sessions') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-users"></use></svg>
         <span><strong>{{ _("Who is signed in") }}</strong><small>{{ ngettext("%(num)s user now", "%(num)s users now", online) }}</small></span></a>
       {% endif %}
     </div>
@@ -98,7 +98,7 @@
 
   <section aria-labelledby="recent-title">
     <div class="ov-section-head"><h2 class="section-label" id="recent-title">{{ _("Recent activity") }}</h2>
-      <a class="small" href="{{ url_for('settings.section', name='audit', _anchor='audit-log') }}">{{ _("All the audit log") }} →</a></div>
+      <a class="small" href="{{ url_for('settings.section', section='audit', _anchor='audit-log') }}">{{ _("All the audit log") }} →</a></div>
     <ul class="ov-events">
       {% for e in recent %}{{ event_line(e) }}{% else %}
       <li class="list-empty">{{ empty_state('list', _("No activity yet"), None, compact=True) }}</li>

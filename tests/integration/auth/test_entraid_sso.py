@@ -351,7 +351,7 @@ def test_entra_name_and_email_come_from_entra(entra_app, token_endpoint):
     with app.app_context():
         juan = users.get_by_id(get_db(), juan["id"])
     assert juan["display_name"] == "Juan Pérez" and juan["email"] == "juan@contoso.com"
-    html = admin.get(f"/admin/users/panel?u={U(juan['id'])}").get_data(as_text=True)
+    html = admin.get(f"/admin/users/panel?user_uid={U(juan['id'])}").get_data(as_text=True)
     assert 'value="Juan Pérez" maxlength="200" readonly' in html
     # Al volver a entrar se actualizan desde Entra ID (también el email)
     client.post("/logout", data={"_csrf": get_csrf(client, "/f/home/")})

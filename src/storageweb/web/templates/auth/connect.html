@@ -36,16 +36,16 @@
     {% if reusable %}
     <div class="choices">
       <div class="choice has-more">
-        <label class="choice-row"><input type="radio" name="token" value="new" checked>
+        <label class="choice-row"><input type="radio" name="token_choice" value="new" checked>
           <span class="choice-text"><span class="choice-title">{{ _("A new token for this computer") }}</span>
           <small>{{ _("It appears in My profile → API tokens with the name of this computer.") }}</small></span></label>
         <div class="choice-more stack">{{ new_fields }}</div>
       </div>
       <div class="choice has-more">
-        <label class="choice-row"><input type="radio" name="token" value="reuse">
+        <label class="choice-row"><input type="radio" name="token_choice" value="reuse">
           <span class="choice-text"><span class="choice-title">{{ _("Reuse one of my tokens") }}</span>
           <small>{{ _("It keeps its name, scope and history and gets a new value: wherever it was used before, it stops working.") }}</small></span></label>
-        <div class="choice-more"><label>{{ _("Token") }}<select name="reuse_id">
+        <div class="choice-more"><label>{{ _("Token") }}<select name="token_id">
           {%- for t in reusable %}<option value="{{ t['id'] }}">{{ t['name'] }} · {{ SCOPE_LABELS.get(t['scope'], t['scope']) }} · {% if t['last_used_at'] %}{{ _("used %(time)s ago", time=t['last_used_at']|ago) }}{% else %}{{ _("never used") }}{% endif %}</option>{% endfor -%}
         </select></label></div>
       </div>

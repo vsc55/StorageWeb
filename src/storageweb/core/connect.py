@@ -228,11 +228,11 @@ def desktop_token(conn: Connection, user, client: str, device: str, max_days: in
     return plain, name, days, replaced
 
 
-def _token_for(conn: Connection, user, app: Client, device: str, scope: str, days: int, max_days: int,
+def _token_for(conn: Connection, user, client: Client, device: str, scope: str, days: int, max_days: int,
                max_scope: str = "write", per_user: int = 0):
     """El token de API de una aplicación conectada, con su nombre («Visual Studio Code (PC-ANA)»). Con la política
     de solo lectura (``max_scope``), uno de lectura aunque pida escribir."""
-    name = (f"{app.label} ({device})" if device else app.label)[:80]
+    name = (f"{client.label} ({device})" if device else client.label)[:80]
     days = tokens.clamp_days(days, max_days)   # la política pudo cambiar entre medias
     if scope not in tokens.scopes_for(max_scope):
         scope = "read"

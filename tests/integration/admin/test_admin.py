@@ -167,7 +167,7 @@ def test_disable_is_checked_by_the_server(app, admin):
     client, token = admin
     me = get_user(app, "root")
     client.post(f"/admin/users/{U(me['id'])}/status", data={"_csrf": token, "enabled": "0"})
-    client.post("/admin/users/bulk", data={"_csrf": token, "action": "disable", "ids": [U(me["id"])]})
+    client.post("/admin/users/bulk", data={"_csrf": token, "action": "disable", "user_uids": [U(me["id"])]})
     client.post(f"/admin/users/{U(me['id'])}", data={"_csrf": token, "role": "admin"})
     assert get_user(app, "root")["enabled"]
     with app.app_context():

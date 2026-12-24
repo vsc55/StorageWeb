@@ -54,7 +54,7 @@ La web no se recarga: se navega cambiando solo el contenido, las tablas cambian 
   window.SW.component("#mi-tarjeta", function (card, scope) {
     // Escuchas en el propio elemento, delegadas en lo de dentro: valen para las filas que lleguen después
     card.addEventListener("click", function (e) {
-      var row = e.target.closest("tr[data-id]");
+      var row = e.target.closest("tr[data-uid]");
       if (row) abrir(row);
     });
     // En document o window, con scope.on: se quitan solas cuando la tarjeta se va

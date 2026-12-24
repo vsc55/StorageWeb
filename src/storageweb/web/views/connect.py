@@ -141,8 +141,8 @@ def authorize(client: str):
             days = tokens.clamp_days(int(request.form.get("days", "365")), max_days)
             # Reutilizar uno de los suyos (se rota al canjear el código): solo uno de los que se le ofrecen
             reuse = 0
-            if request.form.get("token") == "reuse":
-                reuse = int(request.form.get("reuse_id", "0"))
+            if request.form.get("token_choice") == "reuse":
+                reuse = int(request.form.get("token_id", "0"))
                 if reuse not in {t["id"] for t in connect.reusable(get_db(), g.user, max_days,
                                                                    security["api_token_max_scope"])}:
                     raise connect.ConnectError(_("That token cannot be reused: choose another one."))

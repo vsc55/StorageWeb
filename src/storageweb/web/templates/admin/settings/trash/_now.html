@@ -72,7 +72,7 @@
         {% if b.people %}
         <ul class="blk-meters">
           {% for p in b.people %}
-          <li><span class="blk-name">{{ who(person(p.name, uid=p.uid)) }}</span><span class="signin-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ (p.n * 100 / b.most_people)|round|int }}"></span></span><span class="blk-meters-num">{{ p.n|number }}</span></li>
+          <li><span class="blk-name">{{ who(person(p.username, uid=p.user_uid)) }}</span><span class="signin-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ (p.n * 100 / b.most_people)|round|int }}"></span></span><span class="blk-meters-num">{{ p.n|number }}</span></li>
           {% endfor %}
         </ul>
         <p class="muted small">{{ _("by items deleted in the period") }}</p>
@@ -85,19 +85,19 @@
   <section class="stack" aria-labelledby="bin-story-title">
     <div class="sec-title-row">
       <h3 class="sec-title" id="bin-story-title">{{ _("What happened") }}</h3>
-      <a class="small" href="{{ url_for('settings.section', name='audit') }}#audit-log">{{ _("See the audit log") }} →</a>
+      <a class="small" href="{{ url_for('settings.section', section='audit') }}#audit-log">{{ _("See the audit log") }} →</a>
     </div>
     {% if b.story %}
     {% call(e) activity_timeline(b.story, {"delete": "delete", "forever": "delete", "restored": "reset", "purged": "delete", "emptied": "delete", "cleaned": "clock", "missing": "alert", "adopted": "check"}, bad=("forever", "missing"), tones={"emptied": "banned"}) -%}
       {%- if e.kind in ('delete', 'forever') %}
-      <strong>{% if e.n > 1 %}{{ ngettext("%(name)s deleted %(num)s item", "%(name)s deleted %(num)s items", e.n, name=person_name(e.user, uid=e.uid)) }}{% else %}{{ _("%(name)s deleted %(file)s", name=person_name(e.user, uid=e.uid), file=e.name) }}{% endif %}</strong>
+      <strong>{% if e.n > 1 %}{{ ngettext("%(name)s deleted %(num)s item", "%(name)s deleted %(num)s items", e.n, name=person_name(e.username, uid=e.user_uid)) }}{% else %}{{ _("%(name)s deleted %(file)s", name=person_name(e.username, uid=e.user_uid), file=e.name) }}{% endif %}</strong>
       <span class="muted"> · {{ _("to the trash") if e.kind == 'delete' else _("for good") }}{% if e.dav %} · WebDAV{% endif %}</span>
       {%- elif e.kind == 'restored' %}
-      <strong>{% if e.n > 1 %}{{ ngettext("%(name)s restored %(num)s item", "%(name)s restored %(num)s items", e.n, name=person_name(e.user, uid=e.uid)) }}{% else %}{{ _("%(name)s restored %(file)s", name=person_name(e.user, uid=e.uid), file=e.name) }}{% endif %}</strong>
+      <strong>{% if e.n > 1 %}{{ ngettext("%(name)s restored %(num)s item", "%(name)s restored %(num)s items", e.n, name=person_name(e.username, uid=e.user_uid)) }}{% else %}{{ _("%(name)s restored %(file)s", name=person_name(e.username, uid=e.user_uid), file=e.name) }}{% endif %}</strong>
       {%- elif e.kind == 'purged' %}
-      <strong>{{ ngettext("%(name)s deleted %(num)s item of the trash for good", "%(name)s deleted %(num)s items of the trash for good", e.n, name=person_name(e.user, uid=e.uid)) }}</strong>
+      <strong>{{ ngettext("%(name)s deleted %(num)s item of the trash for good", "%(name)s deleted %(num)s items of the trash for good", e.n, name=person_name(e.username, uid=e.user_uid)) }}</strong>
       {%- elif e.kind == 'emptied' %}
-      <strong>{{ _("%(name)s emptied the trash", name=person_name(e.user, uid=e.uid)) }}</strong><span class="muted"> · {{ ngettext("%(num)s item", "%(num)s items", e.n) }}</span>
+      <strong>{{ _("%(name)s emptied the trash", name=person_name(e.username, uid=e.user_uid)) }}</strong><span class="muted"> · {{ ngettext("%(num)s item", "%(num)s items", e.n) }}</span>
       {%- elif e.kind == 'cleaned' %}
       <strong>{{ ngettext("The cleanup deleted %(num)s item", "The cleanup deleted %(num)s items", (e.pairs.days or 0) + (e.pairs.size or 0)) }}</strong>
       <span class="muted"> · {{ _("for the days %(days)s · for the size %(size)s", days=e.pairs.days or 0, size=e.pairs.size or 0) }}</span>

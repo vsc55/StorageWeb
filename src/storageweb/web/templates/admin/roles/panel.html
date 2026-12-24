@@ -11,7 +11,7 @@
 <div class="master-detail" data-partial>
   {% call(r) md_list(_('List of roles'), roles_list, _("No role matches."), 'md-row') %}
     {{- default_star(r, request.full_path) }}
-    {%- call md_item(url_for('roles.panel_view', r=r.key, tab=tab or None, q=filters.q or None, kind=filters.kind or None), current and r.key == current.key) %}
+    {%- call md_item(url_for('roles.panel_view', role=r.key, tab=tab or None, q=filters.q or None, kind=filters.kind or None), current and r.key == current.key) %}
         <span class="md-item-text"><span class="md-item-line"><strong>{{ r.label }}</strong>{{ builtin_mark(r) }}</span>
           <span class="muted small">{{ ngettext("%(num)s person", "%(num)s people", r.users) }}
             · {% if r.key == 'admin' %}{{ _("everything") }}{% else %}{{ ngettext("%(num)s permission", "%(num)s permissions", r.permissions|length) }}{% endif %}</span></span>
@@ -20,7 +20,7 @@
 
   <section class="md-detail">
     {% if current %}
-    {% set here = url_for('roles.panel_view', r=current.key, tab=tab) %}
+    {% set here = url_for('roles.panel_view', role=current.key, tab=tab) %}
     <div class="user-head">
       <div class="user-head-text">
         <div class="role-name role-title">{{ default_star(current, here) }}<h2 class="md-title">{{ current.label }}</h2>{{ builtin_mark(current) }}</div>
@@ -40,7 +40,7 @@
     </div>
 
     {% call(key) tab_nav(_('Sections of the role'), tabs, tab) -%}
-      {{ url_for('roles.panel_view', r=current.key, tab=key, q=filters.q or None, kind=filters.kind or None) }}
+      {{ url_for('roles.panel_view', role=current.key, tab=key, q=filters.q or None, kind=filters.kind or None) }}
     {%- endcall %}
 
     {% if tab == 'general' %}
@@ -63,12 +63,12 @@
         {% endcall %}
       {% endif %}
     {% elif tab == 'compare' %}
-      {# Comparar: este rol al lado de otro (?with=), permiso a permiso (core/roles.compare) #}
+      {# Comparar: este rol al lado de otro (?compare_with=), permiso a permiso (core/roles.compare) #}
       <div class="card stack">
         <form method="get" action="{{ url_for('roles.panel_view') }}" class="inline role-compare-form">
-          <input type="hidden" name="r" value="{{ current.key }}"><input type="hidden" name="tab" value="compare">
+          <input type="hidden" name="role" value="{{ current.key }}"><input type="hidden" name="tab" value="compare">
           <label class="inline"><span>{{ _("Compare with") }}</span>
-            <select name="with" class="js-autosubmit">
+            <select name="compare_with" class="js-autosubmit">
               {% for r in all_roles if r.key != current.key %}<option value="{{ r.key }}"{% if comparison and comparison.other.key == r.key %} selected{% endif %}>{{ r.label }}</option>{% endfor %}
             </select></label>
           <noscript><button class="btn btn-small" type="submit">{{ _("Compare") }}</button></noscript>

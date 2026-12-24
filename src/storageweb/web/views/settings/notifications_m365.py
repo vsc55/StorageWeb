@@ -45,7 +45,7 @@ def _start(kind: str, options: dict | None = None, **client):
     needs_secret = options.get("new_secret") or (kind == "register" and not options.get("delegated_only"))
     writes = (FLOW_WRITES["register_user"] if kind == "register" and options.get("delegated_only") else
               FLOW_WRITES[kind]) + (SECRET_WRITES if needs_secret else ())
-    back = url_for("settings.section", name=BACK[0]) + "#" + BACK[1]
+    back = url_for("settings.section", section=BACK[0]) + "#" + BACK[1]
     for path in writes:
         if runtime().lock_of(path):
             return device_flow.refused(runtime().lock_message(path), back)
@@ -75,7 +75,7 @@ def _admin_flow(kind: str, options: dict):
     client = settings()["notifications"]["email"]["graph_client_id"]
     if not client:
         return device_flow.refused(_("Write the Application (client) ID first, or register the application."),
-                                   url_for("settings.section", name=BACK[0]) + "#" + BACK[1])
+                                   url_for("settings.section", section=BACK[0]) + "#" + BACK[1])
     return _start(kind, {**options, "app": client})
 
 
@@ -111,7 +111,7 @@ def notifications_m365_cancel():
     device_flow.drop(key)
     if flow:
         audit_event("entra_flow_cancelled", None, f"notifications-{flow['kind']}")
-    return device_flow.cancelled(url_for("settings.section", name=BACK[0]) + "#" + BACK[1])
+    return device_flow.cancelled(url_for("settings.section", section=BACK[0]) + "#" + BACK[1])
 
 
 @bp.route("/notifications/m365/disconnect", methods=["POST"])
@@ -130,11 +130,11 @@ def notifications_m365_disconnect():
 def notifications_m365_unlink():
     """Deja de usar una aplicación de Entra ID del correo; sigue en Entra ID (se borra allí, si ya no se quiere).
 
-    * ``which=app`` (modo aplicación): borra tenant, cliente y secreto; si el correo estaba encendido con ese modo, se
+    * ``unlink=app`` (modo aplicación): borra tenant, cliente y secreto; si el correo estaba encendido con ese modo, se
       apaga (no podría enviar).
     * si no (modo cuenta): la aplicación propia de iniciar sesión (``graph_user_client_id``); vuelve el cliente
       público de Microsoft y la cuenta conectada se desconecta (su token es de esa aplicación)."""
-    if request.form.get("which") == "app":
+    if request.form.get("unlink") == "app":
         return _unlink_app()
     client = settings()["notifications"]["email"]["graph_user_client_id"]
     if runtime().lock_of("notifications.email.graph_user_client_id"):
@@ -190,7 +190,7 @@ def notifications_m365_poll():
     """Si ya se inició sesión, termina: registra la aplicación o guarda la cuenta. JSON para el JavaScript de la
     página; sin él (el botón «Ya he iniciado sesión»), vuelve a la página."""
     as_json = wants_json()
-    back = url_for("settings.section", name=BACK[0]) + "#" + BACK[1]
+    back = url_for("settings.section", section=BACK[0]) + "#" + BACK[1]
 
     def answer(status: str, message: str = "", interval: int | None = None, steps: list[dict] | None = None):
         # La comprobación de después, también en el modal; no tras registrar la aplicación de solo iniciar sesión:

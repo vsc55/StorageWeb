@@ -69,7 +69,7 @@ class Zone:
 
 
 def _settings(key: str, label, kind: str = "config", hint="", also: tuple[str, ...] = (), words: str = "") -> Page:
-    return Page(key, label, "settings.section", {"name": key}, kind, hint, also, words)
+    return Page(key, label, "settings.section", {"section": key}, kind, hint, also, words)
 
 
 OVERVIEW = Page("overview", _l("Overview"), "admin.index", kind="info", also=("admin.search",))

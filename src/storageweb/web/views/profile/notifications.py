@@ -104,7 +104,7 @@ def _bot_token() -> str | None:
 def telegram_pending() -> dict | None:
     """El vínculo que se está haciendo (en la sesión): ``{code, url, until}``; ``None`` si no hay o caducó."""
     found = session.get(LINK_KEY)
-    if not found or found.get("user") != g.user["id"] or time.time() > found.get("until", 0):
+    if not found or found.get("user_id") != g.user["id"] or time.time() > found.get("until", 0):
         return None
     return found
 
@@ -124,7 +124,7 @@ def telegram_link():
         flash(_("Telegram did not answer: %(error)s", error=exc), "error")
         return redirect(back)
     code = secrets.token_urlsafe(16)
-    session[LINK_KEY] = {"user": g.user["id"], "code": code, "until": time.time() + LINK_SECONDS,
+    session[LINK_KEY] = {"user_id": g.user["id"], "code": code, "until": time.time() + LINK_SECONDS,
                          "url": telegram.start_link(bot["username"], code), "bot": bot["username"]}
     return redirect(back)
 

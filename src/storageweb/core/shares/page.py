@@ -38,22 +38,22 @@ ICONS = {"upload": "upload", "download": "download", "delete": "delete", "rename
 def _usage_key(share: dict) -> dict:
     """Lo que ``quota`` necesita para leer lo medido de una carpeta sin crear su root (que, en una ubicación remota,
     podría conectar)."""
-    return {"where": f"{share.get('location', '')}:{share['path']}", "quota_mb": share.get("quota_mb", 0)}
+    return {"where": f"{share.get('location_uid', '')}:{share['path']}", "quota_mb": share.get("quota_mb", 0)}
 
 
 def where_of(cfg: dict, share: dict) -> dict:
     """Dónde está: ``kind`` disk|location, su nombre, el icono de su tipo y la ruta tal como se enseña."""
-    loc = locations.find(cfg["storage"].get("locations", []), share.get("location", "")) if share.get("location") else None
+    loc = locations.find(cfg["storage"].get("locations", []), share.get("location_uid", "")) if share.get("location_uid") else None
     schema = location_types.get(loc["type"]) if loc else None
     return {"kind": "location" if loc else "disk", "label": (loc.get("label") or loc["uid"]) if loc else "",
             "icon": (schema.icon if schema else "nas") if loc else "server",
-            "text": locations.where(cfg, share.get("location", ""), share["path"])}
+            "text": locations.where(cfg, share.get("location_uid", ""), share["path"])}
 
 
 def row_of(cfg: dict, share: dict, last=None) -> dict:
     """Una carpeta, lista para la página: dónde está, si existe, lo que ocupa frente a su cuota (``percent`` y
     ``level`` ok|warn|over, o sin cuota), su estado (ok, warn casi llena, bad no existe) y lo último que pasó."""
-    exists = locations.local_exists(share.get("location", ""), share["path"])
+    exists = locations.local_exists(share.get("location_uid", ""), share["path"])
     key = _usage_key(share)
     seen = quota.peek(key)
     limit = quota.limit_bytes(key)
@@ -137,8 +137,8 @@ def story(conn: Connection, cfg: dict, share: dict) -> list[dict]:
     for row in audit.under(conn, f"{share['address']}:/", share["address"], STORY):
         day = parse_iso(row["at"]).astimezone(zone).date()
         target = row["target"] or ""
-        item = {"kind": row["action"], "first_at": row["at"], "last_at": row["at"], "user": row["username"],
-                "uid": row["user_uid"], "path": target.partition(":/")[2] if ":/" in target else "",
+        item = {"kind": row["action"], "first_at": row["at"], "last_at": row["at"], "username": row["username"],
+                "user_uid": row["user_uid"], "path": target.partition(":/")[2] if ":/" in target else "",
                 "detail": row["detail"] or ""}
         if day not in groups:
             groups[day] = {"day": day.isoformat(), "today": day == today, "yesterday": (today - day).days == 1,

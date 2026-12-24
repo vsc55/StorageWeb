@@ -65,11 +65,11 @@ def test_profile_sessions_and_password_change(app, client):
 
 
 def test_cookie_without_a_registered_session_is_rejected(app, client):
-    """Una cookie firmada sin sesión registrada (sin «sid») no da acceso: toda sesión pasa por la tabla."""
-    uid = add_user(app, "ana")
+    """Una cookie firmada sin sesión registrada (sin «session_id») no da acceso: toda sesión pasa por la tabla."""
+    user_id = add_user(app, "ana")
     with client.session_transaction() as s:
-        s["uid"] = uid
-        s["src"] = "local"
+        s["user_id"] = user_id
+        s["source"] = "local"
     assert client.get("/f/home/").status_code == 302
     assert _sessions(app, "ana") == []
 
@@ -179,9 +179,9 @@ def test_close_selected_sessions(app, admin):
     beto_sid = _sessions(app, "beto")[0]["id"]
     own_sid = _sessions(app, "root")[0]["id"]
     html = client.get("/admin/settings/sessions").get_data(as_text=True)
-    assert f'name="sids" value="{beto_sid}"' in html and f'name="sids" value="{own_sid}"' not in html
+    assert f'name="session_ids" value="{beto_sid}"' in html and f'name="session_ids" value="{own_sid}"' not in html
     # La propia nunca se cierra aunque llegue en la lista
-    client.post("/admin/settings/sessions/close-selected", data={"_csrf": token, "sids": [beto_sid, own_sid]})
+    client.post("/admin/settings/sessions/close-selected", data={"_csrf": token, "session_ids": [beto_sid, own_sid]})
     assert {r["username"] for r in _sessions(app)} == {"root", "carla"}
     html = client.post("/admin/settings/sessions/close-selected", data={"_csrf": token},
                        follow_redirects=True).get_data(as_text=True)

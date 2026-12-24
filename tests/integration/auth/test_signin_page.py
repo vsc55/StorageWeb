@@ -347,7 +347,7 @@ def test_latest_sign_ins_as_a_timeline(app):
         conn.execute("UPDATE audit_log SET at = ? WHERE id = (SELECT MAX(id) FROM audit_log)", (at(29),))
         conn.commit()
         items = [i for d in auth_page.overview(conn, {"timezone": "UTC"})["timeline"] for i in d["items"]]
-    runs = [(i["kind"], i["user"], i["ip"], i["count"]) for i in items]
+    runs = [(i["kind"], i["username"], i["ip"], i["count"]) for i in items]
     assert runs[:4] == [("failed", "root", "198.51.100.1", 1), ("ok", "carlos", "192.0.2.7", 1),
                         ("failed", "carlos", "192.0.2.7", 1), ("failed", "root", "203.0.113.9", 3)]
     assert items[2]["then_in"] and not items[0]["then_in"]

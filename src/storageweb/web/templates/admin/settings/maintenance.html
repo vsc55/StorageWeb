@@ -39,7 +39,7 @@
   {# Las vistas de prueba de la lista (?view=, se recuerda): se irán quitando hasta quedarse con una #}
   <nav class="segmented is-views maintenance-views" aria-label="{{ _('View') }}">
     {% for key, label, icon in views %}
-    <a href="{{ url_for('settings.section', name='maintenance', view=key) }}" class="segment{% if view == key %} active{% endif %}"
+    <a href="{{ url_for('settings.section', section='maintenance', view=key) }}" class="segment{% if view == key %} active{% endif %}"
        {% if view == key %}aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ label }}</a>
     {% endfor %}
   </nav>
@@ -73,7 +73,7 @@
     <thead><tr><th class="col-date">{{ _("When") }}</th><th>{{ _("Who") }}</th><th>{{ _("Took") }}</th><th>{{ _("Result") }}</th></tr></thead>
     <tbody>
       {% for run in history.runs %}
-      <tr><td class="col-date">{{ run.at_text }}</td><td>{{ run.by_name }}</td><td class="nowrap">{{ run.duration_text }}</td>
+      <tr><td class="col-date">{{ run.at_text }}</td><td>{{ run.created_by_name }}</td><td class="nowrap">{{ run.duration_text }}</td>
         <td><strong>{{ run.result.headline }}</strong>
           {%- for f in run.result.figures if f.value %} · {{ f.label }}: {{ f.text }}{% endfor %}
           {%- for n in run.result.notes %} · {{ n }}{% endfor %}</td></tr>
@@ -95,7 +95,7 @@
     {# Los diseños de prueba (?sview=, se recuerda): cambiar recarga la página, en esta pestaña #}
     <nav class="segmented is-views sched-views" aria-label="{{ _('View') }}">
       {% for key, label, icon in schedule_views %}
-      <a data-no-soft href="{{ url_for('settings.section', name='maintenance', sview=key) }}#f-maintenance-schedule" class="segment{% if sview == key %} active{% endif %}"
+      <a data-no-soft href="{{ url_for('settings.section', section='maintenance', sview=key) }}#f-maintenance-schedule" class="segment{% if sview == key %} active{% endif %}"
          {% if sview == key %}aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ label }}</a>
       {% endfor %}
     </nav>
@@ -111,7 +111,7 @@
       <span class="sched-tick-tz">
         <svg class="icon icon-sm" aria-hidden="true"><use href="#i-globe"></use></svg>
         <span>{{ _("The fixed times go by the time zone %(name)s", name=cfg.timezone or server_tz) }}</span>
-        <a class="small" href="{{ url_for('settings.section', name='general') }}#f-timezone">{{ _("Change it in General") }}</a>
+        <a class="small" href="{{ url_for('settings.section', section='general') }}#f-timezone">{{ _("Change it in General") }}</a>
       </span>
     </div>{% endset %}
     <div class="sched-view {{ err_class('maintenance.schedule') }}" data-sview="{{ sview }}">

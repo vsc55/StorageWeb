@@ -3,7 +3,7 @@
    (admin/forms.js abre la que contiene el ancla). Uso:
      <div class="js-tabs tabs-side">{{ auth_tabs('oidc-contoso') }}<div class="tab-panel">…</div></div> #}
 {% macro auth_tabs(active) -%}
-{% set base = url_for('settings.section', name='auth') %}
+{% set base = url_for('settings.section', section='auth') %}
 <nav class="tabs" aria-label="{{ _('Sign-in') }}">
   <a class="tab{% if active == 'mfa' %} active{% endif %}" href="{{ base }}#f-security-mfa_required"{% if active == 'mfa' %} aria-current="page"{% endif %}>{{ _("Two-step verification") }}</a>
   {% for m in sign_in_methods() %}

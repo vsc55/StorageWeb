@@ -2,9 +2,9 @@
 // y autocompletado mientras se escribe (lo que hay en la carpeta que llevas escrita). Lo que lista lo da el servidor
 // (/admin/browse, admin.browse → core/pathpicker). Cada campo dice a dónde mira:
 //
-//   <input data-browse="/admin/browse?scope=root&user=…"  data-root-from="select[name=root]" data-files="1">  favoritos
-//   <input data-browse="/admin/browse?scope=location" data-location-from="select[name=location]" data-start="/srv">
-//   <input data-browse="/admin/browse?scope=location" data-location="nas">        (una ubicación fija)
+//   <input data-browse="/admin/browse?scope=root&user_uid=…"  data-root-from="select[name=root]" data-files="1">  favoritos
+//   <input data-browse="/admin/browse?scope=location" data-location-from="select[name=location_uid]" data-start="/srv">
+//   <input data-browse="/admin/browse?scope=location" data-location-uid="nas">        (una ubicación fija)
 //
 // Sin ubicación (vacía), el disco del servidor: rutas absolutas y solo carpetas. Al elegir, el campo cambia como si
 // se hubiera escrito (eventos input y change: la barra de guardar lo ve).
@@ -18,12 +18,12 @@
     // Dónde mira ahora: depende del desplegable de al lado, si lo hay
     var form = input.form || document;
     var params = new URLSearchParams();
-    var location = input.dataset.location || "";
+    var locationUid = input.dataset.locationUid || "";
     if (input.dataset.locationFrom) {
       var select = form.querySelector(input.dataset.locationFrom) || document.querySelector(input.dataset.locationFrom);
-      location = select ? select.value : "";
+      locationUid = select ? select.value : "";
     }
-    if (location) params.set("location", location);
+    if (locationUid) params.set("location_uid", locationUid);
     if (input.dataset.rootFrom) {
       var rootSelect = form.querySelector(input.dataset.rootFrom) || document.querySelector(input.dataset.rootFrom);
       if (rootSelect) params.set("root", rootSelect.value);
@@ -32,7 +32,7 @@
     if (input.dataset.files) params.set("files", "1");
     // El disco del servidor: una carpeta para una ubicación sin ubicación elegida, o una carpeta permitida (rutas
     // absolutas: «D:\Datos», «/srv»; nunca con «/» delante como las de dentro de una carpeta)
-    var disk = (input.dataset.browse.indexOf("scope=location") !== -1 && !location) ||
+    var disk = (input.dataset.browse.indexOf("scope=location") !== -1 && !locationUid) ||
       input.dataset.browse.indexOf("scope=allowed") !== -1;
     return { params: params, disk: disk };
   }

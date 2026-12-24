@@ -12,7 +12,7 @@
 </head>
 <body>
   {% include "_icons.html" %}
-  <main id="sso-test-done" data-id="{{ tid }}" data-full="{{ full }}" class="sso-test-done is-{{ 'ok' if t and t.ok else 'bad' }}">
+  <main id="sso-test-done" data-test-id="{{ test_id }}" data-full="{{ full }}" class="sso-test-done is-{{ 'ok' if t and t.ok else 'bad' }}">
     <svg class="icon sso-test-done-icon" aria-hidden="true"><use href="#i-{{ 'check' if t and t.ok else 'x' }}"></use></svg>
     <h1>{% if t and t.ok %}{{ _("Test passed") }}{% else %}{{ _("Test failed") }}{% endif %}</h1>
     {% if t %}<p>{% if t.ok %}{{ _("%(name)s would sign in with %(way)s.", name=t.username, way=t.label) }}{% elif t.username %}{{ _("%(name)s would not sign in with %(way)s.", name=t.username, way=t.label) }}{% else %}{{ _("It would not sign in with %(way)s.", way=t.label) }}{% endif %}</p>{% endif %}

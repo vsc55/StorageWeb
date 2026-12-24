@@ -93,7 +93,7 @@ def test_its_tab_has_the_entra_design_and_wizards(admin, app):
     html = client.get(URL).get_data(as_text=True)
     assert f'id="p-{KEY}"' in html and f'id="entra-state-{KEY}"' in html
     assert f'name="{KEY}_tenant_id"' in html and f'id="entra-test-form-{KEY}"' in html
-    assert f'id="entra-rotate-form-{KEY}"' in html and f'name="provider" value="{P("contoso")}"' in html
+    assert f'id="entra-rotate-form-{KEY}"' in html and f'name="provider_uid" value="{P("contoso")}"' in html
     assert f'id="group-picker-config-{KEY}"' in html and "s3cr3t-entra" not in html
     # Los sí/no, como filas con interruptor (data-switch: no son un ajuste cada uno, pero se ven como los de siempre)
     assert f'name="{KEY}_auto_provision" data-switch' in html
@@ -145,7 +145,7 @@ def test_test_and_rotate_go_to_its_provider(entra_item_admin, monkeypatch):
     seen = []
     monkeypatch.setattr(entra_check, "check", lambda ecfg, uri, secret_is_new=False, **_kw: seen.append((ecfg, uri)) or [
         {"key": "secret", "ok": True, "message": "ok"}])
-    got = client.post("/admin/settings/entra/test", data={"_csrf": token, "provider": P("contoso")},
+    got = client.post("/admin/settings/entra/test", data={"_csrf": token, "provider_uid": P("contoso")},
                       headers={"Accept": "application/json"}).get_json()
     assert got["ok"] and seen[0][0]["tenant_id"] == TENANT and seen[0][1].endswith(f"/auth/{KEY}/callback")
     html = client.get(URL).get_data(as_text=True)
@@ -155,7 +155,7 @@ def test_test_and_rotate_go_to_its_provider(entra_item_admin, monkeypatch):
     assert "El secreto de Entra ID ha caducado" in client.get("/f/home/").get_data(as_text=True)
     monkeypatch.setattr(entra_register, "rotate_secret", lambda tok, cid, **kw: {
         "client_secret": "nuevo", "secret_expires_at": "2099-01-01T00:00:00+00:00"})
-    client.post("/admin/settings/entra/rotate", data={"_csrf": token, "provider": P("contoso")})
+    client.post("/admin/settings/entra/rotate", data={"_csrf": token, "provider_uid": P("contoso")})
     resp = client.post("/admin/settings/entra/register/poll", data={"_csrf": token})
     assert resp.location.endswith(f"#p-{KEY}")
     with app.test_request_context():
@@ -173,7 +173,7 @@ def test_register_fills_its_provider(entra_item_admin, monkeypatch):
         "tenant_id": "t-nuevo", "client_id": "c-nuevo", "client_secret": "s-nuevo",
         "secret_expires_at": "2099-01-01T00:00:00+00:00", "role_mappings": {}, "warnings": [], "steps": []})
     monkeypatch.setattr(entra_check, "check", lambda *a, **kw: [])
-    client.post("/admin/settings/entra/register", data={"_csrf": token, "provider": P("contoso"), "app_name": "SW"})
+    client.post("/admin/settings/entra/register", data={"_csrf": token, "provider_uid": P("contoso"), "app_name": "SW"})
     client.post("/admin/settings/entra/register/poll", data={"_csrf": token})
     with app.test_request_context():
         found = settings()["auth"]["oidc"]["providers"][0]
@@ -182,7 +182,7 @@ def test_register_fills_its_provider(entra_item_admin, monkeypatch):
 
 def test_unknown_provider_is_404(entra_item_admin):
     _app, client, token = entra_item_admin
-    assert client.post("/admin/settings/entra/test", data={"_csrf": token, "provider": "nada"}).status_code == 404
+    assert client.post("/admin/settings/entra/test", data={"_csrf": token, "provider_uid": "nada"}).status_code == 404
     assert client.post("/admin/settings/entra/test", data={"_csrf": token}).status_code == 404
     # El asistente sin un Entra ID: a dar de alta uno
     assert client.get("/admin/settings/entra/register").location.endswith("/admin/settings/auth#p-oidc-new")
@@ -191,7 +191,7 @@ def test_unknown_provider_is_404(entra_item_admin):
 def test_no_unlink_any_more(entra_item_admin):
     """Sin «Desvincular la aplicación»: para usar otra se cambian sus datos."""
     app, client, token = entra_item_admin
-    assert client.post("/admin/settings/entra/unlink", data={"_csrf": token, "provider": P("contoso")}).status_code == 404
+    assert client.post("/admin/settings/entra/unlink", data={"_csrf": token, "provider_uid": P("contoso")}).status_code == 404
     assert "entra-unlink-form" not in client.get(URL).get_data(as_text=True)
     assert add_user  # (importado para otras pruebas)
 
@@ -207,9 +207,9 @@ def test_add_and_register_right_away(admin, app):
     resp = client.post(URL + "/oidc/add", data={"_csrf": token, "preset": "entraid", "label": "Contoso",
                                                   "entra_way": "register", "client_id": "olvidado"})
     contoso = stored_settings(app)["auth"]["oidc"]["providers"][0]["uid"]          # su uid, el que le dio la web
-    assert resp.location.endswith(f"/admin/settings/entra/register?provider={contoso}")
+    assert resp.location.endswith(f"/admin/settings/entra/register?provider_uid={contoso}")
     page = client.get(resp.location).get_data(as_text=True)
-    assert f'name="provider" value="{contoso}"' in page and 'name="app_name"' in page
+    assert f'name="provider_uid" value="{contoso}"' in page and 'name="app_name"' in page
     resp = client.post(URL + "/oidc/add", data={"_csrf": token, "preset": "entraid", "label": "Fabrikam",
                                                   "entra_way": "own", "tenant_id": "t-fab", "client_id": "c-fab"})
     items = {i["label"]: i for i in stored_settings(app)["auth"]["oidc"]["providers"]}
@@ -251,7 +251,7 @@ def test_saving_its_tab_keeps_what_it_does_not_show(entra_item_admin):
 # --------------------------------------------------------------------------- configurarlo a mano y probarlo
 
 # Probar la conexión de su Entra ID (el campo «provider», su id) desde Inicio de sesión
-TEST = {"provider": ENTRA_ID, "next": "/admin/settings/auth"}
+TEST = {"provider_uid": ENTRA_ID, "next": "/admin/settings/auth"}
 
 
 @pytest.fixture
@@ -384,14 +384,14 @@ def test_register_only_without_an_application(blank_app, blank_client, check_ok)
     _save_card(client, tenant_id="t1", client_id="c1", client_secret="x")
     html = client.get("/admin/settings/auth").get_data(as_text=True)
     assert f'data-device-setup="entra-register-setup-{ENTRA_KEY}"' not in html and "entra-unlink-form" not in html
-    assert client.post("/admin/settings/entra/unlink", data={"_csrf": token, "provider": ENTRA_ID}).status_code == 404
+    assert client.post("/admin/settings/entra/unlink", data={"_csrf": token, "provider_uid": ENTRA_ID}).status_code == 404
 
 
 # --------------------------------------------------------------------------- Registrar en Entra ID
 
 JSON = {"Accept": "application/json"}
 # El Entra ID (aún sin aplicación) al que va el asistente: su id, en el campo «provider»
-REGISTER = f"/admin/settings/entra/register?provider={ENTRA_ID}"
+REGISTER = f"/admin/settings/entra/register?provider_uid={ENTRA_ID}"
 
 
 @pytest.fixture
@@ -435,7 +435,7 @@ def test_register_flow_end_to_end(register_client, microsoft):
     assert f"https://files.example.com/auth/{ENTRA_KEY}/callback" in html and "Iniciar sesión con Microsoft y registrar" in html
 
     assert 'name="secret_months" value="24"' in html             # cuánto dura el secreto: del asistente
-    client.post("/admin/settings/entra/register", data={"_csrf": token, "provider": ENTRA_ID, "app_name": "Archivos",
+    client.post("/admin/settings/entra/register", data={"_csrf": token, "provider_uid": ENTRA_ID, "app_name": "Archivos",
                                                         "app_roles": "on", "group_claims": "on", "secret_months": "60"})
     html = client.get(REGISTER).get_data(as_text=True)
     assert 'value="WXYZ-9876"' in html and "microsoft.com/devicelogin" in html
@@ -468,7 +468,7 @@ def test_register_flow_end_to_end(register_client, microsoft):
 
 def test_poll_without_javascript_redirects(register_client, microsoft):
     _app, client, token = register_client
-    client.post("/admin/settings/entra/register", data={"_csrf": token, "provider": ENTRA_ID, "app_name": "X"})
+    client.post("/admin/settings/entra/register", data={"_csrf": token, "provider_uid": ENTRA_ID, "app_name": "X"})
     resp = client.post("/admin/settings/entra/register/poll", data={"_csrf": token}, follow_redirects=True)
     assert "todavía no ha confirmado" in resp.get_data(as_text=True)
     resp = client.post("/admin/settings/entra/register/poll", data={"_csrf": token})
@@ -479,10 +479,10 @@ def test_declined_and_cancel(register_client, monkeypatch, microsoft):
     _app, client, token = register_client
     monkeypatch.setattr(entra_register, "device_poll", lambda *a: {"error": "authorization_declined",
                                                          "error_description": "AADSTS70000: declined"})
-    client.post("/admin/settings/entra/register", data={"_csrf": token, "provider": ENTRA_ID, "app_name": "X"})
+    client.post("/admin/settings/entra/register", data={"_csrf": token, "provider_uid": ENTRA_ID, "app_name": "X"})
     data = client.post("/admin/settings/entra/register/poll", headers={**JSON, "X-CSRF-Token": token}).get_json()
     assert data["status"] == "error" and "declined" in data["message"]
-    client.post("/admin/settings/entra/register", data={"_csrf": token, "provider": ENTRA_ID, "app_name": "X"})
+    client.post("/admin/settings/entra/register", data={"_csrf": token, "provider_uid": ENTRA_ID, "app_name": "X"})
     client.post("/admin/settings/entra/register/cancel", data={"_csrf": token})
     assert 'value="WXYZ-9876"' not in client.get(REGISTER).get_data(as_text=True)
 
@@ -492,7 +492,7 @@ def test_http_public_name_is_refused(make_app, microsoft):
     client, token = signed_in(app, "root", role="admin", csrf_url=REGISTER)
     html = client.get(REGISTER).get_data(as_text=True)
     assert "solo acepta direcciones de vuelta HTTPS" in html
-    client.post("/admin/settings/entra/register", data={"_csrf": token, "provider": ENTRA_ID, "app_name": "X"})
+    client.post("/admin/settings/entra/register", data={"_csrf": token, "provider_uid": ENTRA_ID, "app_name": "X"})
     assert 'value="WXYZ-9876"' not in client.get(REGISTER).get_data(as_text=True)
 
 
@@ -505,7 +505,7 @@ def test_register_requires_admin(logged):
 def test_register_without_a_provider(register_client):
     """Sin un Entra ID (o con uno que no existe) el asistente lleva a darlo de alta en la lista de proveedores."""
     _app, client, token = register_client
-    for url in ("/admin/settings/entra/register", "/admin/settings/entra/register?provider=nada"):
+    for url in ("/admin/settings/entra/register", "/admin/settings/entra/register?provider_uid=nada"):
         assert client.get(url).location.endswith("/admin/settings/auth#p-oidc-new")
 
 
@@ -530,8 +530,8 @@ def test_secret_expiry_banner_and_rotation(entra_admin, monkeypatch):
     assert "El secreto de Entra ID ha caducado" in html and "Renovar el secreto" in html
     monkeypatch.setattr(entra_register, "rotate_secret", lambda tok, cid, **kw: {
         "client_secret": "nuevo", "secret_expires_at": "2099-01-01T00:00:00+00:00"})
-    client.post("/admin/settings/entra/rotate", data={"_csrf": token, "provider": ENTRA_ID})
-    assert 'value="CODE-1"' in client.get(f"/admin/settings/entra/register?provider={ENTRA_ID}").get_data(as_text=True)
+    client.post("/admin/settings/entra/rotate", data={"_csrf": token, "provider_uid": ENTRA_ID})
+    assert 'value="CODE-1"' in client.get(f"/admin/settings/entra/register?provider_uid={ENTRA_ID}").get_data(as_text=True)
     resp = client.post("/admin/settings/entra/register/poll", data={"_csrf": token})
     assert resp.location.endswith(f"/admin/settings/auth#p-{ENTRA_KEY}")
     with app.test_request_context():
@@ -545,7 +545,7 @@ def test_grant_groups_and_group_names(entra_admin, monkeypatch):
     app, client, token = entra_admin
     granted = []
     monkeypatch.setattr(entra_register, "grant_group_read", lambda tok, cid: granted.append(cid))
-    client.post("/admin/settings/entra/grant-groups", data={"_csrf": token, "provider": ENTRA_ID})
+    client.post("/admin/settings/entra/grant-groups", data={"_csrf": token, "provider_uid": ENTRA_ID})
     client.post("/admin/settings/entra/register/poll", data={"_csrf": token})
     assert granted == ["c1"]
 
@@ -589,7 +589,7 @@ def test_check_shows_grant_button_when_groups_missing(entra_admin, monkeypatch):
         {"key": "secret", "ok": True, "message": "ok"},
         {"key": "groups", "ok": False, "message": "sin permiso", "fixable": True}])
     assert client.post("/admin/settings/entra/test", data={"_csrf": token}).status_code == 404   # ¿cuál Entra ID?
-    client.post("/admin/settings/entra/test", data={"_csrf": token, "provider": ENTRA_ID})
+    client.post("/admin/settings/entra/test", data={"_csrf": token, "provider_uid": ENTRA_ID})
     html = client.get("/admin/settings/auth").get_data(as_text=True)
     assert "Reparar automáticamente" in html and f'form="entra-repair-form-{ENTRA_KEY}"' in html
     assert PASSWORD
@@ -647,13 +647,13 @@ def test_entra_settings_show_group_names_and_search(make_app, monkeypatch):
     assert picker["suggest"] == ["StorageWeb.Admin", "StorageWeb.User", "StorageWeb.None"]
     assert picker["known"] == {}
     # Lo que pide el navegador después: los Object IDs en el cuerpo, nunca en la URL; solo esos, no los App Roles
-    found = client.post(picker["details"], json={"ids": [gid.upper(), other]}, headers={"X-CSRF-Token": token})
+    found = client.post(picker["details"], json={"external_ids": [gid.upper(), other]}, headers={"X-CSRF-Token": token})
     assert found.get_json() == {"known": {gid: {"name": "Sistemas", "kind": "security"}}}
     assert asked == [sorted([gid, other])]
-    assert client.post(picker["details"], json={"ids": "no-es-una-lista"},
+    assert client.post(picker["details"], json={"external_ids": "no-es-una-lista"},
                        headers={"X-CSRF-Token": token}).get_json() == {"known": {}}
-    assert client.post(picker["details"], json={"ids": [gid]}).status_code in (400, 403)       # sin CSRF
-    assert client.post("/admin/groups/directory/oidc-nadie/details", json={"ids": [gid]},
+    assert client.post(picker["details"], json={"external_ids": [gid]}).status_code in (400, 403)       # sin CSRF
+    assert client.post("/admin/groups/directory/oidc-nadie/details", json={"external_ids": [gid]},
                        headers={"X-CSRF-Token": token}).status_code == 404
 
 
@@ -678,7 +678,7 @@ def test_repair_flow_fixes_and_saves_a_new_secret(entra_admin, monkeypatch):
                {"key": "redirect", "ok": False, "message": "no registrada", "fixable": True},
                {"key": "secret", "ok": False, "message": "no válido", "fixable": True}]
     monkeypatch.setattr(entra_check, "check", lambda ecfg, uri, secret_is_new=False, **_kw: results)
-    client.post("/admin/settings/entra/test", data={"_csrf": token, "provider": ENTRA_ID})
+    client.post("/admin/settings/entra/test", data={"_csrf": token, "provider_uid": ENTRA_ID})
     calls = []
 
     def repair(tok, client_id, *, redirect_uri, new_secret, logout_url, **kw):
@@ -687,7 +687,7 @@ def test_repair_flow_fixes_and_saves_a_new_secret(entra_admin, monkeypatch):
                 "signin_consent": ["openid", "profile", "email", "User.Read"],
                 "client_secret": "nuevo-secreto", "secret_expires_at": "2028-11-15T00:00:00+00:00"}
     monkeypatch.setattr(entra_register, "repair_app", repair)
-    resp = client.post("/admin/settings/entra/repair", data={"_csrf": token, "provider": ENTRA_ID})
+    resp = client.post("/admin/settings/entra/repair", data={"_csrf": token, "provider_uid": ENTRA_ID})
     # El código, en el modal común sobre la pestaña de Entra ID (no en otra página)
     assert resp.status_code == 302 and resp.location.endswith(f"/admin/settings/auth#p-{ENTRA_KEY}")
     page = client.get(resp.location).get_data(as_text=True)
@@ -711,12 +711,12 @@ def test_cancel_a_repair_goes_back_to_the_entra_tab(entra_admin, monkeypatch):
     _app, client, token = entra_admin
     results = [{"key": "redirect", "ok": False, "message": "no registrada", "fixable": True}]
     monkeypatch.setattr(entra_check, "check", lambda ecfg, uri, secret_is_new=False, **_kw: results)
-    client.post("/admin/settings/entra/test", data={"_csrf": token, "provider": ENTRA_ID})
-    resp = client.post("/admin/settings/entra/repair", data={"_csrf": token, "provider": ENTRA_ID})
+    client.post("/admin/settings/entra/test", data={"_csrf": token, "provider_uid": ENTRA_ID})
+    resp = client.post("/admin/settings/entra/repair", data={"_csrf": token, "provider_uid": ENTRA_ID})
     assert resp.location.endswith(f"#p-{ENTRA_KEY}")
     back = client.post("/admin/settings/entra/register/cancel", data={"_csrf": token})
     assert back.location.endswith(f"/admin/settings/auth#p-{ENTRA_KEY}")
-    client.post("/admin/settings/entra/rotate", data={"_csrf": token, "provider": ENTRA_ID})
+    client.post("/admin/settings/entra/rotate", data={"_csrf": token, "provider_uid": ENTRA_ID})
     assert client.post("/admin/settings/entra/register/cancel", data={"_csrf": token}).location.endswith(f"#p-{ENTRA_KEY}")
 
 
@@ -725,13 +725,13 @@ def test_the_details_of_the_test_can_be_hidden(entra_admin, monkeypatch):
     _app, client, token = entra_admin
     results = [{"key": "metadata", "ok": True, "message": "El tenant existe y responde"}]
     monkeypatch.setattr(entra_check, "check", lambda ecfg, uri, secret_is_new=False, **_kw: results)
-    client.post("/admin/settings/entra/test", data={"_csrf": token, "provider": ENTRA_ID})
+    client.post("/admin/settings/entra/test", data={"_csrf": token, "provider_uid": ENTRA_ID})
     assert "El tenant existe y responde" in client.get("/admin/settings/auth").get_data(as_text=True)
-    back = client.post("/admin/settings/entra/test/hide", data={"_csrf": token, "provider": ENTRA_ID})
+    back = client.post("/admin/settings/entra/test/hide", data={"_csrf": token, "provider_uid": ENTRA_ID})
     assert back.location.endswith(f"/admin/settings/auth#p-{ENTRA_KEY}")
     page = client.get("/admin/settings/auth").get_data(as_text=True)
     assert "El tenant existe y responde" not in page and "data-check-result" not in page
-    client.post("/admin/settings/entra/test", data={"_csrf": token, "provider": ENTRA_ID})
+    client.post("/admin/settings/entra/test", data={"_csrf": token, "provider_uid": ENTRA_ID})
     assert "El tenant existe y responde" in client.get("/admin/settings/auth").get_data(as_text=True)
 
 
@@ -739,7 +739,7 @@ def test_no_repair_button_when_nothing_can_be_fixed(entra_admin, monkeypatch):
     _app, client, token = entra_admin
     monkeypatch.setattr(entra_check, "check", lambda ecfg, uri, secret_is_new=False, **_kw: [
         {"key": "metadata", "ok": False, "message": "el tenant no existe"}])
-    client.post("/admin/settings/entra/test", data={"_csrf": token, "provider": ENTRA_ID})
+    client.post("/admin/settings/entra/test", data={"_csrf": token, "provider_uid": ENTRA_ID})
     html = client.get("/admin/settings/auth").get_data(as_text=True)
     assert "Reparar automáticamente" not in html
     # Siempre a mano con una aplicación

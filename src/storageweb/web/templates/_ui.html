@@ -38,9 +38,9 @@
 
 {# El avatar del grupo: un cuadrado de bordes redondeados con sus iniciales (el de una persona es redondo); gris y
    con el icono de prohibido si está desactivado #}
-{% macro group_avatar(gr, size='') -%}
-<span class="avatar group-avatar{% if size %} avatar-{{ size }}{% endif %}{% if gr['builtin'] %} avatar-admin{% endif %}{% if not gr['enabled'] %} avatar-off{% endif %}" aria-hidden="true">{{ gr|group_initials }}
-  {%- if not gr['enabled'] %}<svg class="avatar-ban"><use href="#i-ban"></use></svg>{% endif %}</span>
+{% macro group_avatar(group, size='') -%}
+<span class="avatar group-avatar{% if size %} avatar-{{ size }}{% endif %}{% if group['builtin'] %} avatar-admin{% endif %}{% if not group['enabled'] %} avatar-off{% endif %}" aria-hidden="true">{{ group|group_initials }}
+  {%- if not group['enabled'] %}<svg class="avatar-ban"><use href="#i-ban"></use></svg>{% endif %}</span>
 {%- endmacro %}
 
 {% macro brand_logo() -%}

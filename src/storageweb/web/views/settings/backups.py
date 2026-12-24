@@ -47,11 +47,11 @@ def _offsite_result(error: str | None) -> None:
         flash(_("Also sent to %(where)s.", where=offsite.where(settings())), "info")
 
 
-@bp.route("/maintenance/backups/<name>/offsite", methods=["POST"])
+@bp.route("/maintenance/backups/<filename>/offsite", methods=["POST"])
 @admin_required
-def backup_send(name: str):
+def backup_send(filename: str):
     """Envía otra vez una copia de este servidor a la ubicación externa (p. ej. tras un fallo)."""
-    path = backups.backup_path(boot_config(), name)
+    path = backups.backup_path(boot_config(), filename)
     if path is None or not offsite.enabled(settings()):
         abort(404)
     _offsite_result(backups.send_offsite(get_db(), settings(), path, g.user["username"]))
@@ -69,20 +69,20 @@ def backup_fetch():
         path = offsite.fetch(settings(), name, backups.backup_dir(boot_config()))
     except (BackupError, OSError) as exc:
         flash(_("The backup could not be brought: %(error)s", error=exc), "error")
-        return redirect(url_for("settings.section", name="backups", remote=1) + "#offsite")
+        return redirect(url_for("settings.section", section="backups", remote=1) + "#offsite")
     audit_event("backup_fetched", path.name, offsite.where(settings()))
     flash(_("Backup %(name)s brought to this server. You can restore it from the list.", name=path.name), "info")
     return to_section("backups")
 
 
-@bp.route("/maintenance/backups/<name>")
+@bp.route("/maintenance/backups/<filename>")
 @admin_required
-def backup_download(name: str):
-    path = backups.backup_path(boot_config(), name)
+def backup_download(filename: str):
+    path = backups.backup_path(boot_config(), filename)
     if path is None:
         abort(404)
-    audit_event("backup_downloaded", name)
-    return send_file(path, as_attachment=True, download_name=name, mimetype="application/gzip")
+    audit_event("backup_downloaded", filename)
+    return send_file(path, as_attachment=True, download_name=filename, mimetype="application/gzip")
 
 
 
@@ -126,43 +126,43 @@ def forget_caches() -> None:
             found.clear_cache()
 
 
-def _restore_tab(name: str):
+def _restore_tab(filename: str):
     """La pestaña *Restaurar* de la página con esa copia elegida."""
-    return redirect(url_for("settings.section", name="backups", restore=name) + "#" + RESTORE_ANCHOR)
+    return redirect(url_for("settings.section", section="backups", restore=filename) + "#" + RESTORE_ANCHOR)
 
 
-@bp.route("/maintenance/backups/<name>/restore", methods=["GET", "POST"])
+@bp.route("/maintenance/backups/<filename>/restore", methods=["GET", "POST"])
 @admin_required
-def backup_restore(name: str):
+def backup_restore(filename: str):
     """Restaurar una copia con el servicio en marcha (con confirmación fuerte): ver ``backups.restore_backup``. Se
     elige y se confirma en la pestaña *Restaurar* de la página (``GET`` lleva allí con esa copia elegida)."""
     boot = boot_config()
-    path = backups.backup_path(boot, name)
+    path = backups.backup_path(boot, filename)
     if path is None:
         abort(404)
     if request.method == "GET":
-        return _restore_tab(name)
+        return _restore_tab(filename)
     try:
         archive.check_restorable(path)
     except BackupError as exc:
         flash(_("This backup cannot be restored here: %(error)s", error=exc), "error")
-        return _restore_tab(name)
+        return _restore_tab(filename)
     typed = request.form.get("confirm", "").strip().upper()
     if typed not in {str(RESTORE_WORD).upper(), "RESTORE"}:
         flash(_("Type %(word)s to confirm.", word=RESTORE_WORD), "error")
-        return _restore_tab(name)
+        return _restore_tab(filename)
     me = dict(g.user)
     close_db()  # la conexión de esta petición no se queda abierta mientras se sustituye la base de datos
     try:
-        result = backups.restore_backup(lambda: connect(boot["database"]), boot, name,
-                                            actor=me["username"], ip=client_ip())
+        result = backups.restore_backup(lambda: connect(boot["database"]), boot, filename,
+                                            by=me["username"], ip=client_ip())
     except BackupError as exc:
         flash(_("The backup could not be restored: %(error)s", error=exc), "error")
-        return _restore_tab(name)
+        return _restore_tab(filename)
     forget_caches()
     back = people.get_by_id(get_db(), me["id"])
     message = _("Backup %(name)s restored. The previous state was saved as %(safety)s, in case you need to "
-                "go back. Everyone has to sign in again.", name=name, safety=result["safety"])
+                "go back. Everyone has to sign in again.", name=filename, safety=result["safety"])
     if back is not None and back["username"] == me["username"] and back["enabled"] and back["role"] == ADMIN:
         start_session(back)  # quien restaura sigue dentro si su cuenta está en la copia
         flash(message, "info")
@@ -212,19 +212,19 @@ def backup_send_many():
     return to_section("backups")
 
 
-@bp.route("/maintenance/backups/<name>/delete", methods=["POST"])
+@bp.route("/maintenance/backups/<filename>/delete", methods=["POST"])
 @admin_required
-def backup_delete(name: str):
-    path = backups.backup_path(boot_config(), name)
+def backup_delete(filename: str):
+    path = backups.backup_path(boot_config(), filename)
     if path is None:
         abort(404)
     archive.remove(path)     # y su fichero de al lado
-    audit_event("backup_deleted", name)
-    flash(_("Backup %(name)s deleted.", name=name), "info")
+    audit_event("backup_deleted", filename)
+    flash(_("Backup %(name)s deleted.", name=filename), "info")
     return to_section("backups")
 
 
-search.action("download", _l("Create a backup now"), "settings.section", {"name": "backups"}, "backups",
+search.action("download", _l("Create a backup now"), "settings.section", {"section": "backups"}, "backups",
               "copia seguridad backup ahora", order=40)
-search.action("upload", _l("Restore a backup"), "settings.section", {"name": "backups"}, "backups",
+search.action("upload", _l("Restore a backup"), "settings.section", {"section": "backups"}, "backups",
               "restaurar copia seguridad backup restore recuperar", order=41)

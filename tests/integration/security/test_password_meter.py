@@ -48,10 +48,10 @@ def test_an_admin_checks_with_the_rules_of_the_other_account(app):
     client, csrf = signed_in(app, "root", role="admin")
     luis = add_user(app, "luis")
     mine = _post(client, csrf, CHECK, password="luis-Clave-2026!")
-    theirs = _post(client, csrf, CHECK, password="luis-Clave-2026!", user=U(luis))
+    theirs = _post(client, csrf, CHECK, password="luis-Clave-2026!", user_uid=U(luis))
     assert mine.get_json()["ok"] and not theirs.get_json()["ok"]          # contiene SU nombre de usuario
     other, csrf2 = signed_in(app, "ana")
-    assert _post(other, csrf2, CHECK, password="x", user=U(luis)).status_code == 403   # solo un admin
+    assert _post(other, csrf2, CHECK, password="x", user_uid=U(luis)).status_code == 403   # solo un admin
 
 
 def test_generate_and_it_needs_a_session(app):
@@ -69,7 +69,7 @@ def test_the_pages_have_the_meter(app):
     page = client.get("/profile/security").get_data(as_text=True)
     assert 'class="span2 pw-meter"' in page and "password-meter.js" in page and "js-pw-generate" in page
     modal = client.get(f"/admin/users/{U(luis)}/password?modal=1").get_data(as_text=True)
-    assert f'data-user="{U(luis)}"' in modal
+    assert f'data-user-uid="{U(luis)}"' in modal
     assert "password-meter.js" in client.get("/admin/users").get_data(as_text=True)
 
 

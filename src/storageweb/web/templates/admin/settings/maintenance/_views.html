@@ -83,7 +83,7 @@
     </tr>
     <tr class="mv-detail" id="detail-{{ t.name }}" hidden><td></td><td colspan="6"><p class="muted small mv-hint">{{ t.hint }}</p>
       <div class="mv-figures">{{ figures(t) }}
-      {%- if t.result_by and t.result_by != 'system' %}<span class="muted">{{ _("by %(name)s", name=t.result_by) }}</span>{% endif %}</div>
+      {%- if t.result_created_by and t.result_created_by != 'system' %}<span class="muted">{{ _("by %(name)s", name=t.result_created_by) }}</span>{% endif %}</div>
       {{ details_link(t) }}</td></tr>
   </tbody>
   {% endfor %}
@@ -142,7 +142,7 @@
   <nav class="mv-plist" aria-label="{{ _('Tasks') }}">
     {% for t in tasks %}
     <div class="mv-pitem{% if chosen and t.name == chosen.name %} is-on{% endif %}" id="task-{{ t.name }}">{{ check(t) }}
-      <a href="{{ url_for('settings.section', name='maintenance', view='panels', task=t.name) }}">{{ ticon(t) }}<span class="mv-ellipsis">{{ t.label }}</span></a>{{ dot(t) }}</div>
+      <a href="{{ url_for('settings.section', section='maintenance', view='panels', task=t.name) }}">{{ ticon(t) }}<span class="mv-ellipsis">{{ t.label }}</span></a>{{ dot(t) }}</div>
     {% endfor %}
   </nav>
   {% if chosen %}{% set t = chosen %}
@@ -163,7 +163,7 @@
     {% if runs %}
     <div><strong class="small">{{ _("History") }}</strong>
       <table class="files small" data-plain><tbody>
-        {% for run in runs %}<tr><td class="nowrap">{{ run.at_text }}</td><td>{{ run.by_name }}</td><td class="nowrap">{{ run.duration_text }}</td>
+        {% for run in runs %}<tr><td class="nowrap">{{ run.at_text }}</td><td>{{ run.created_by_name }}</td><td class="nowrap">{{ run.duration_text }}</td>
           <td><span class="tone-dot tone-{{ run.result.tone }}"></span> {{ run.result.headline }}</td></tr>{% endfor %}
       </tbody></table></div>
     {% endif %}

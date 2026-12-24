@@ -34,9 +34,9 @@ def _find(app, ref):
         return gc.find(get_db(), ref)
 
 
-def _get(app, gid):
+def _get(app, group_id):
     with app.app_context():
-        return repo.get_by_id(get_db(), gid)
+        return repo.get_by_id(get_db(), group_id)
 
 
 @pytest.mark.parametrize("url", ["/admin/groups/", "/admin/groups/list", "/admin/groups/panel",
@@ -91,23 +91,23 @@ def test_create_edit_delete_group(app, admin):
 
 def test_members_manual_and_sync(app, admin):
     client, token = admin
-    gid = _group(app, "it", label="Sistemas", source=ENTRA_KEY, external_id="oid-it")
+    group_id = _group(app, "it", label="Sistemas", source=ENTRA_KEY, external_id="oid-it")
     eva = add_user(app, "eva@x.com", password=None, source=ENTRA_KEY, external_id="o-eva")
     with app.app_context():
         gc.sync_external(get_db(), eva, ENTRA_KEY, ["oid-it"])
     ana = add_user(app, "ana")
 
-    client.post(f"/admin/groups/{G(gid)}/members", data={"_csrf": token, "username": "ana"})
-    html = client.get(f"/admin/groups/{G(gid)}").get_data(as_text=True)
+    client.post(f"/admin/groups/{G(group_id)}/members", data={"_csrf": token, "username": "ana"})
+    html = client.get(f"/admin/groups/{G(group_id)}").get_data(as_text=True)
     assert "Sincronizado" in html and "Manual" in html and "Se gestiona en Entra ID" in html
 
-    html = client.post(f"/admin/groups/{G(gid)}/members/{U(eva)}/remove", data={"_csrf": token},
+    html = client.post(f"/admin/groups/{G(group_id)}/members/{U(eva)}/remove", data={"_csrf": token},
                        follow_redirects=True).get_data(as_text=True)
     assert "se cambia allí" in html
-    client.post(f"/admin/groups/{G(gid)}/members/{U(ana)}/remove", data={"_csrf": token})
+    client.post(f"/admin/groups/{G(group_id)}/members/{U(ana)}/remove", data={"_csrf": token})
     with app.app_context():
-        assert repo.get_membership(get_db(), ana, gid) is None
-    html = client.post(f"/admin/groups/{G(gid)}/members", data={"_csrf": token, "username": "nadie"},
+        assert repo.get_membership(get_db(), ana, group_id) is None
+    html = client.post(f"/admin/groups/{G(group_id)}/members", data={"_csrf": token, "username": "nadie"},
                        follow_redirects=True).get_data(as_text=True)
     assert "no existe" in html
     assert {"group_member_added", "group_member_removed"} <= set(audit_actions(app))
@@ -117,27 +117,27 @@ def test_add_members_by_searching_without_reloading(app, admin):
     """«Añadir» busca personas por nombre, usuario o correo (sin tildes; lo buscado en el cuerpo) y marca a los que ya
     son miembros; la elegida va por su uid, y añadir y quitar contestan JSON (data-quiet: la página no se recarga)."""
     client, token = admin
-    gid = _group(app, "ventas", label="Ventas")
+    group_id = _group(app, "ventas", label="Ventas")
     ana = add_user(app, "ana", display_name="Ana García", email="ana@corp.example")
     add_user(app, "beto")
-    url = f"/admin/groups/{G(gid)}/members/candidates"
+    url = f"/admin/groups/{G(group_id)}/members/candidates"
     ask = lambda q: client.post(url, json={"q": q}, headers={"X-CSRF-Token": token}).get_json()   # noqa: E731
     found = ask("garcia")                                           # sin tilde: por su nombre visible
     assert [p["label"] for p in found["people"]] == ["Ana García"] and found["people"][0]["member"] is False
     assert found["people"][0]["sub"] == "ana · ana@corp.example" and found["people"][0]["uid"] == U(ana)
     assert [p["username"] for p in ask("corp.example")["people"]] == ["ana"]           # por su correo
     json_headers = {"Accept": "application/json"}
-    got = client.post(f"/admin/groups/{G(gid)}/members", data={"_csrf": token, "user": U(ana)}, headers=json_headers)
+    got = client.post(f"/admin/groups/{G(group_id)}/members", data={"_csrf": token, "user_uid": U(ana)}, headers=json_headers)
     assert got.get_json() == {"ok": True, "message": "«Ana García» añadido al grupo «Ventas»."}
     assert ask("ana")["people"][0]["member"] is True                # ya es miembro: marcado
-    page = client.get(f"/admin/groups/{G(gid)}").get_data(as_text=True)
+    page = client.get(f"/admin/groups/{G(group_id)}").get_data(as_text=True)
     assert 'id="group-members"' in page and 'data-quiet-swap="#group-member-count, #group-members"' in page
-    assert f'data-member-add="/admin/groups/{G(gid)}/members/candidates"' in page
-    got = client.post(f"/admin/groups/{G(gid)}/members/{U(ana)}/remove", data={"_csrf": token}, headers=json_headers)
+    assert f'data-member-add="/admin/groups/{G(group_id)}/members/candidates"' in page
+    got = client.post(f"/admin/groups/{G(group_id)}/members/{U(ana)}/remove", data={"_csrf": token}, headers=json_headers)
     assert got.get_json()["ok"] is True and ask("ana")["people"][0]["member"] is False
-    got = client.post(f"/admin/groups/{G(gid)}/members", data={"_csrf": token, "user": "no-existe"}, headers=json_headers)
+    got = client.post(f"/admin/groups/{G(group_id)}/members", data={"_csrf": token, "user_uid": "no-existe"}, headers=json_headers)
     assert got.get_json()["ok"] is False
-    panel = client.get(f"/admin/groups/panel?g={G(gid)}&tab=members").get_data(as_text=True)
+    panel = client.get(f"/admin/groups/panel?group_uid={G(group_id)}&tab=members").get_data(as_text=True)
     assert 'id="group-tabs"' in panel and 'data-quiet-swap="#group-tabs, #group-member-count, #group-members"' in panel
 
 
@@ -164,36 +164,36 @@ def test_panel_view_tabs(app, admin):
     second = _group(app, "bbb", label="Beta")
     html = client.get("/admin/groups/panel").get_data(as_text=True)
     assert '<h2 class="md-title">Administradores</h2>' in html          # el grupo de serie va primero
-    html = client.get(f"/admin/groups/panel?g={G(first)}").get_data(as_text=True)
+    html = client.get(f"/admin/groups/panel?group_uid={G(first)}").get_data(as_text=True)
     assert '<h2 class="md-title">Alfa</h2>' in html
     # Propiedades, Rol y Cuota: cada pestaña con sus campos, y cada una guarda solo lo suyo
-    html = client.get(f"/admin/groups/panel?g={G(second)}&tab=properties").get_data(as_text=True)
+    html = client.get(f"/admin/groups/panel?group_uid={G(second)}&tab=properties").get_data(as_text=True)
     assert '<h2 class="md-title">Beta</h2>' in html and 'name="label"' in html and 'name="role"' not in html
     assert ">Propiedades<" in html and ">Rol<" in html and ">Cuota<" in html
     # Guardar, en la cabecera (sale al cambiar algo, admin/forms.js), y solo en las pestañas con formulario
     head = html[html.index('class="head-actions"'):]
     assert 'form="group-tab-form" data-record-save="group-tab-form"' in head[:head.index("</div>")]
     assert 'id="group-tab-form" data-record' in html and "form-actions" not in html
-    assert "data-record-save" not in client.get(f"/admin/groups/panel?g={G(second)}&tab=members").get_data(as_text=True)
+    assert "data-record-save" not in client.get(f"/admin/groups/panel?group_uid={G(second)}&tab=members").get_data(as_text=True)
     from storageweb.core import roles
     with app.app_context():
         role = roles.create(get_db(), "Editores", permissions=["edit"])     # existe, pero el grupo aún no lo da
     update = {"role": ("role", role), "quota": ("home_quota_mb", "300")}
     for tab, (field, value) in update.items():
-        html = client.get(f"/admin/groups/panel?g={G(second)}&tab={tab}").get_data(as_text=True)
+        html = client.get(f"/admin/groups/panel?group_uid={G(second)}&tab={tab}").get_data(as_text=True)
         assert f'name="{field}"' in html and 'name="label"' not in html
         resp = client.post(f"/admin/groups/{G(second)}", data={
-            "_csrf": token, field: value, "next": f"/admin/groups/panel?g={G(second)}&tab={tab}"})
-        assert resp.location.endswith(f"/admin/groups/panel?g={G(second)}&tab={tab}")
+            "_csrf": token, field: value, "next": f"/admin/groups/panel?group_uid={G(second)}&tab={tab}"})
+        assert resp.location.endswith(f"/admin/groups/panel?group_uid={G(second)}&tab={tab}")
     resp = client.post(f"/admin/groups/{G(second)}", data={
         "_csrf": token, "label": "Beta 2", "description": "", "source": "local", "external_id": "",
-        "next": f"/admin/groups/panel?g={G(second)}&tab=properties"})
-    assert resp.location.endswith(f"/admin/groups/panel?g={G(second)}&tab=properties")
+        "next": f"/admin/groups/panel?group_uid={G(second)}&tab=properties"})
+    assert resp.location.endswith(f"/admin/groups/panel?group_uid={G(second)}&tab=properties")
     with app.app_context():
         beta = gc.get_by_id(get_db(), second)
         quota = settings()["storage"]["group_quotas"].get(beta["uid"])
     assert (beta["label"], beta["role"], quota) == ("Beta 2", role, 300)   # nada pisó lo de otra pestaña
-    html = client.get(f"/admin/groups/panel?g={G(first)}&tab=shares").get_data(as_text=True)
+    html = client.get(f"/admin/groups/panel?group_uid={G(first)}&tab=shares").get_data(as_text=True)
     assert "no da acceso a ninguna carpeta" in html
 
 
@@ -201,45 +201,45 @@ def test_panel_view_tabs(app, admin):
 
 def test_matrix_changes_share_access(app, admin):
     client, token = admin
-    gid = _group(app, "it", label="Sistemas")
+    group_id = _group(app, "it", label="Sistemas")
     uid = add_user(app, "luis")
     with app.app_context():
-        gc.set_manual_groups(get_db(), uid, [G(gid)])
+        gc.set_manual_groups(get_db(), uid, [G(group_id)])
 
     html = client.get("/admin/groups/matrix").get_data(as_text=True)
-    assert f'name="access-{G(gid)}-{S("software")}"' in html
-    assert f'name="access-{G(gid)}-{S("publico")}"' not in html and "Todos" in html   # abierta a todos
+    assert f'name="access-{G(group_id)}-{S("software")}"' in html
+    assert f'name="access-{G(group_id)}-{S("publico")}"' not in html and "Todos" in html   # abierta a todos
 
     def roots():
         with app.test_request_context():
             return {r["address"]: r["read_only"] for r in available_roots(users.get_by_id(get_db(), uid), settings())}
     assert "software" not in roots()
 
-    resp = client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(gid)}-{S('software')}": "write",
-                                                     f"access-{G(gid)}-{S('facturas')}": "write"})
+    resp = client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S('software')}": "write",
+                                                     f"access-{G(group_id)}-{S('facturas')}": "write"})
     assert resp.status_code == 302
     assert roots()["software"] is False and roots()["facturas"] is True      # carpeta de solo lectura
-    client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(gid)}-{S('software')}": "read",
-                                              f"access-{G(gid)}-{S('facturas')}": "read"})
+    client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S('software')}": "read",
+                                              f"access-{G(group_id)}-{S('facturas')}": "read"})
     assert roots()["software"] is True
-    html = client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(gid)}-{S('software')}": "read"},
+    html = client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S('software')}": "read"},
                        follow_redirects=True).get_data(as_text=True)
     assert "No había cambios" in html
-    client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(gid)}-{S('software')}": "none"})
+    client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S('software')}": "none"})
     assert "software" not in roots()
     assert "group_access_updated" in audit_actions(app)
 
 
 def test_settings_page_keeps_read_only_groups(app, admin):
     client, token = admin
-    gid = _group(app, "it")
-    client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(gid)}-{S('software')}": "read"})
+    group_id = _group(app, "it")
+    client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S('software')}": "read"})
     # La ficha de la carpeta lo muestra y guardarla sin cambios lo conserva
     data = page_form(client, f"/admin/access/folders/{S('software')}")
-    assert data["entry_ref"] == [G(gid)] and data["entry_level"] == ["read"]
+    assert data["entry_ref"] == [G(group_id)] and data["entry_level"] == ["read"]
     assert client.post(f"/admin/access/folders/{S('software')}", data=data).status_code == 302
     with app.test_request_context():
-        assert settings()["storage"]["shares"][0]["read_only_groups"] == [G(gid)]
+        assert settings()["storage"]["shares"][0]["read_only_groups"] == [G(group_id)]
 
 
 # --------------------------------------------------------------------------- ficha de usuario
@@ -250,7 +250,7 @@ def test_user_form_groups_tab(app, admin):
     (App Roles: no son grupos), con el rol de StorageWeb que dan por el mapeo de roles."""
     client, token = admin
     update_settings(app, auth=entra_auth(**entra_cfg(role_mappings={"StorageWeb.Admin": "admin"})))
-    gid = _group(app, "fin", label="Finanzas")
+    group_id = _group(app, "fin", label="Finanzas")
     entra = _group(app, "it", label="Sistemas", source=ENTRA_KEY, external_id="oid-it")
     eva = add_user(app, "eva@x.com", password=None, source=ENTRA_KEY, external_id="o-eva")
     raro = "0b5c6a2e-0000-4000-8000-00000000abcd"                                   # un grupo: su Object ID
@@ -263,16 +263,16 @@ def test_user_form_groups_tab(app, admin):
     # El App Role, aparte: no es un grupo; da el rol Administrador por el mapeo
     assert "Roles de la aplicación en Entra ID (1)" in html and "storageweb.admin" in html
     assert "Da el rol Administrador" in html and "Dar de alta como grupo" in html
-    assert f'<option value="{G(gid)}">Finanzas</option>' in html and f'value="{G(entra)}"' not in html
+    assert f'<option value="{G(group_id)}">Finanzas</option>' in html and f'value="{G(entra)}"' not in html
 
-    got = client.post(f"/admin/users/{U(eva)}/groups", data={"_csrf": token, "group_uid": G(gid)},
+    got = client.post(f"/admin/users/{U(eva)}/groups", data={"_csrf": token, "group_uid": G(group_id)},
                       headers={"Accept": "application/json"})
     assert got.get_json()["ok"] is True                                            # sin recargar
     with app.app_context():
         assert gc.split(users.get_by_id(get_db(), eva)["groups"]) == {"oid-it", raro, "storageweb.admin", G(entra),
-                                                                      G(gid)}
+                                                                      G(group_id)}
     html = client.get(f"/admin/users/{U(eva)}").get_data(as_text=True)
-    assert "Pertenece a (2)" in html and f'/admin/groups/{G(gid)}/members/{U(eva)}/remove' in html
+    assert "Pertenece a (2)" in html and f'/admin/groups/{G(group_id)}/members/{U(eva)}/remove' in html
     assert 'data-quiet-swap="#user-groups"' in html
 
 
@@ -342,7 +342,7 @@ def test_builtin_admins_group_pages(app, admin):
     with app.app_context():
         assert users.get_by_id(get_db(), ana)["role"] == "user"
     # En Paneles también se cambian su nombre y su descripción; ni rol, ni vínculo, ni Eliminar
-    html = client.get(f"/admin/groups/panel?g={G(admins['id'])}&tab=properties").get_data(as_text=True)
+    html = client.get(f"/admin/groups/panel?group_uid={G(admins['id'])}&tab=properties").get_data(as_text=True)
     assert "no se puede eliminar" in html and 'name="label"' in html
     assert 'name="role"' not in html and 'name="external_id"' not in html
     assert f"/admin/groups/{G(admins['id'])}/delete" not in html
@@ -397,14 +397,14 @@ def test_new_group_with_its_members(app, admin):
                         headers={"X-CSRF-Token": token}).get_json()["people"]
     assert [(p["label"], p["member"]) for p in found] == [("Eva Ruiz", False)]
     # Un usuario que no existe: no se crea nada y se vuelve con los elegidos
-    resp = client.post("/admin/groups/new", data={"_csrf": token, "label": "Obra", "members": [U(eva)],
+    resp = client.post("/admin/groups/new", data={"_csrf": token, "label": "Obra", "user_uids": [U(eva)],
                                                   "member_names": "ana, nadie"})
     page = resp.get_data(as_text=True)
     assert resp.status_code == 200 and "Estos usuarios no existen: nadie" in page
-    assert f'name="members" value="{U(eva)}"' in page
+    assert f'name="user_uids" value="{U(eva)}"' in page
     with app.app_context():
         assert gc.find(get_db(), "Obra") is None
-    resp = client.post("/admin/groups/new", data={"_csrf": token, "label": "Obra", "members": [U(eva), U(eva)],
+    resp = client.post("/admin/groups/new", data={"_csrf": token, "label": "Obra", "user_uids": [U(eva), U(eva)],
                                                   "member_names": "ana"})
     assert resp.status_code == 302
     with app.app_context():
@@ -449,8 +449,8 @@ def _roots(app, uid):
         return {r["address"] for r in available_roots(users.get_by_id(get_db(), uid), settings())}
 
 
-def _with_access(client, token, gid, share="software", level="write"):
-    client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(gid)}-{S(share)}": level})
+def _with_access(client, token, group_id, share="software", level="write"):
+    client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S(share)}": level})
 
 
 def _builtin(app):
@@ -458,27 +458,27 @@ def _builtin(app):
         return repo.get_builtin(get_db())
 
 
-def _editors_role(app, gid):
+def _editors_role(app, group_id):
     from storageweb.core import roles
     with app.app_context():
         role = roles.create(get_db(), "Editores", permissions=["edit"])
-        gc.set_role(get_db(), _get(app, gid), role)
+        gc.set_role(get_db(), _get(app, group_id), role)
     return role
 
 
 def test_a_disabled_group_gives_nothing_until_enabled(app, admin):
     client, token = admin
-    gid = _group(app, "it", label="Sistemas")
+    group_id = _group(app, "it", label="Sistemas")
     ana = add_user(app, "ana")
     with app.app_context():
-        gc.add_member(get_db(), _get(app, gid), users.get_by_id(get_db(), ana))
-    role = _editors_role(app, gid)
-    _with_access(client, token, gid)
+        gc.add_member(get_db(), _get(app, group_id), users.get_by_id(get_db(), ana))
+    role = _editors_role(app, group_id)
+    _with_access(client, token, group_id)
     assert "software" in _roots(app, ana)
-    resp = client.post(f"/admin/groups/{G(gid)}/status", data={"_csrf": token, "enabled": "0"})
+    resp = client.post(f"/admin/groups/{G(group_id)}/status", data={"_csrf": token, "enabled": "0"})
     assert resp.status_code == 302
     with app.app_context():
-        assert G(gid) not in users.groups_of(users.get_by_id(get_db(), ana)) and not _get(app, gid)["enabled"]
+        assert G(group_id) not in users.groups_of(users.get_by_id(get_db(), ana)) and not _get(app, group_id)["enabled"]
     assert "software" not in _roots(app, ana)                         # ni su carpeta…
     html = client.get("/admin/groups/list").get_data(as_text=True)
     assert 'class="row-disabled"' in html and "avatar-ban" in html
@@ -486,9 +486,9 @@ def test_a_disabled_group_gives_nothing_until_enabled(app, admin):
     assert "Sistemas" not in visible(client.get("/admin/groups/list?status=active").get_data(as_text=True))
     # …pero se conserva entero: miembros, rol y acceso
     with app.app_context():
-        assert [m["username"] for m in gc.members(get_db(), _get(app, gid))] == ["ana"]
-        assert _get(app, gid)["role"] == role
-    client.post(f"/admin/groups/{G(gid)}/status", data={"_csrf": token, "enabled": "1"})
+        assert [m["username"] for m in gc.members(get_db(), _get(app, group_id))] == ["ana"]
+        assert _get(app, group_id)["role"] == role
+    client.post(f"/admin/groups/{G(group_id)}/status", data={"_csrf": token, "enabled": "1"})
     assert "software" in _roots(app, ana)
     assert audit_actions(app)[:2] == ["group_enabled", "group_disabled"]
     admins = _builtin(app)
@@ -499,32 +499,32 @@ def test_a_disabled_group_gives_nothing_until_enabled(app, admin):
 def test_the_provider_cannot_bring_back_a_disabled_group(make_app):
     from tests.sso_helpers import entra_auth
     app = make_app({"auth": entra_auth()})           # sus grupos y sus cuentas son de un Entra ID dado de alta
-    gid = _group(app, "it", label="Sistemas", source=ENTRA_KEY, external_id="oid-it")
+    group_id = _group(app, "it", label="Sistemas", source=ENTRA_KEY, external_id="oid-it")
     eva = add_user(app, "eva@x.com", password=None, source=ENTRA_KEY, external_id="o-eva")
     with app.app_context():
-        gc.set_enabled(get_db(), _get(app, gid), False)
+        gc.set_enabled(get_db(), _get(app, group_id), False)
         gc.sync_external(get_db(), eva, ENTRA_KEY, ["oid-it", "oid-otro"])
         assert users.groups_of(users.get_by_id(get_db(), eva)) == {"oid-otro"}   # ni el uid ni el Object ID
-        gc.set_enabled(get_db(), _get(app, gid), True)
-        assert users.groups_of(users.get_by_id(get_db(), eva)) == {"oid-it", "oid-otro", G(gid)}
+        gc.set_enabled(get_db(), _get(app, group_id), True)
+        assert users.groups_of(users.get_by_id(get_db(), eva)) == {"oid-it", "oid-otro", G(group_id)}
 
 
 def test_clone_with_members_role_and_access(app, admin):
     client, token = admin
-    gid = _group(app, "it", label="Sistemas", source=ENTRA_KEY, external_id="oid-it", description="Soporte")
+    group_id = _group(app, "it", label="Sistemas", source=ENTRA_KEY, external_id="oid-it", description="Soporte")
     eva = add_user(app, "eva@x.com", password=None, source=ENTRA_KEY, external_id="o-eva")
     ana = add_user(app, "ana")
     with app.app_context():
         gc.sync_external(get_db(), eva, ENTRA_KEY, ["oid-it"])            # sincronizada
-        gc.add_member(get_db(), _get(app, gid), users.get_by_id(get_db(), ana))
-    role = _editors_role(app, gid)
-    _with_access(client, token, gid, level="read")
-    page = client.get(f"/admin/groups/new?copy={G(gid)}").get_data(as_text=True)
+        gc.add_member(get_db(), _get(app, group_id), users.get_by_id(get_db(), ana))
+    role = _editors_role(app, group_id)
+    _with_access(client, token, group_id, level="read")
+    page = client.get(f"/admin/groups/new?copy={G(group_id)}").get_data(as_text=True)
     assert "Clonar «Sistemas»" in page and 'value="Sistemas (copia)"' in page and '>Soporte</textarea>' in page
     assert "Sus miembros (2)" in page and "Su acceso a 1 carpeta compartida" in page
     assert 'name="source" value="local"' in page and 'name="external_id" value=""' in page
     resp = client.post("/admin/groups/new", data={
-        "_csrf": token, "copy": G(gid), "label": "Sistemas (copia)", "description": "Soporte",
+        "_csrf": token, "copy": G(group_id), "label": "Sistemas (copia)", "description": "Soporte",
         "source": ENTRA_KEY, "role": role, "home_quota_mb": "", "copy_members": "1", "copy_access": "1"})
     assert resp.status_code == 302
     with app.app_context():
@@ -536,7 +536,7 @@ def test_clone_with_members_role_and_access(app, admin):
     assert gc.share_level(clone, software) == "read"
     assert "copy=Sistemas" in last_audit(app, "group_created")["detail"]
     # Sin las casillas: solo los datos
-    client.post("/admin/groups/new", data={"_csrf": token, "copy": G(gid), "label": "Vacío", "source": "local"})
+    client.post("/admin/groups/new", data={"_csrf": token, "copy": G(group_id), "label": "Vacío", "source": "local"})
     with app.app_context():
         empty = gc.find(get_db(), "Vacío")
         software = next(s for s in settings()["storage"]["shares"] if s["address"] == "software")
@@ -548,13 +548,13 @@ def test_clone_with_members_role_and_access(app, admin):
 
 def test_clone_from_the_panels_goes_to_the_new_group(app, admin):
     client, token = admin
-    gid = _group(app, "it", label="Sistemas")
-    page = client.get(f"/admin/groups/panel?g={G(gid)}").get_data(as_text=True)
-    assert f"/admin/groups/new?copy={G(gid)}" in page and "Desactivar" in page
-    resp = client.post("/admin/groups/new", data={"_csrf": token, "copy": G(gid), "label": "Otro",
-                                                  "source": "local", "next": f"/admin/groups/panel?g={G(gid)}"})
+    group_id = _group(app, "it", label="Sistemas")
+    page = client.get(f"/admin/groups/panel?group_uid={G(group_id)}").get_data(as_text=True)
+    assert f"/admin/groups/new?copy={G(group_id)}" in page and "Desactivar" in page
+    resp = client.post("/admin/groups/new", data={"_csrf": token, "copy": G(group_id), "label": "Otro",
+                                                  "source": "local", "next": f"/admin/groups/panel?group_uid={G(group_id)}"})
     new = _find(app, "Otro")
-    assert resp.location.endswith(f"/admin/groups/panel?g={new['uid']}")
+    assert resp.location.endswith(f"/admin/groups/panel?group_uid={new['uid']}")
 
 
 def test_group_avatar_with_initials(app, admin):
@@ -602,7 +602,7 @@ def test_import_groups_from_entra(entra_app, groups_directory):
         sales = repo.get_by_external(get_db(), ENTRA_KEY, G_SALES)
     assert (sales["label"], sales["description"]) == ("Ventas España", "Equipo comercial")
     assert "ya dado de alta" in find("ven")
-    client.post("/admin/groups/import", data={"_csrf": token, "source": ENTRA_KEY, "ids": [G_SALES, G_IT, "no-existe"]})
+    client.post("/admin/groups/import", data={"_csrf": token, "source": ENTRA_KEY, "external_ids": [G_SALES, G_IT, "no-existe"]})
     with app.app_context():
         assert repo.get_by_external(get_db(), ENTRA_KEY, G_IT)["label"] == "Permitir Instalación"
         assert len([g for g in repo.list_all(get_db()) if g["source"] == ENTRA_KEY]) == 2
@@ -622,7 +622,7 @@ def test_clone_the_builtin_group(app, admin):
     client, token = admin
     admins = _builtin(app)
     _with_access(client, token, admins["id"], level="read")
-    page = client.get(f"/admin/groups/panel?g={admins['uid']}").get_data(as_text=True)
+    page = client.get(f"/admin/groups/panel?group_uid={admins['uid']}").get_data(as_text=True)
     assert f"/admin/groups/new?copy={admins['uid']}" in page and "Desactivar" not in page
     page = client.get(f"/admin/groups/new?copy={admins['uid']}").get_data(as_text=True)
     assert "Sus miembros (1)" in page or "Su miembro (1)" in page
@@ -642,12 +642,12 @@ def test_a_disabled_group_gives_no_permissions_or_quota(app, admin):
     from storageweb.core.storage import home_quota_mb
     from storageweb.db.repositories import catalog
     client, token = admin
-    gid = _group(app, "it", label="Sistemas")
+    group_id = _group(app, "it", label="Sistemas")
     ana = add_user(app, "ana")
-    _editors_role(app, gid)
+    _editors_role(app, group_id)
     with app.app_context():
-        gc.add_member(get_db(), _get(app, gid), users.get_by_id(get_db(), ana))
-        catalog.set_group_quota(get_db(), G(gid), 50)
+        gc.add_member(get_db(), _get(app, group_id), users.get_by_id(get_db(), ana))
+        catalog.set_group_quota(get_db(), G(group_id), 50)
         catalog.bump_all(get_db(), None)
         get_db().commit()
 
@@ -656,13 +656,13 @@ def test_a_disabled_group_gives_no_permissions_or_quota(app, admin):
             user = users.get_by_id(get_db(), ana)
             return "edit" in permissions_for(user, settings()), home_quota_mb(user, settings())
     assert gives() == (True, 50)
-    client.post(f"/admin/groups/{G(gid)}/status", data={"_csrf": token, "enabled": "0"})
+    client.post(f"/admin/groups/{G(group_id)}/status", data={"_csrf": token, "enabled": "0"})
     assert gives() == (False, 0)
     # La persona lo ve marcado en su ficha y en la lista (sigue siendo miembro)
     page = client.get(f"/admin/users/{U(ana)}").get_data(as_text=True)
     assert 'class="row-disabled"' in page and "desactivado: no da nada" in page
     assert 'class="group-tag is-off"' in client.get("/admin/users").get_data(as_text=True)
-    client.post(f"/admin/groups/{G(gid)}/status", data={"_csrf": token, "enabled": "1"})
+    client.post(f"/admin/groups/{G(group_id)}/status", data={"_csrf": token, "enabled": "1"})
     assert gives() == (True, 50)
 
 
@@ -676,9 +676,9 @@ def _software(app):
 def test_deleting_a_group_removes_its_access_to_the_shares(app, admin):
     """Borrar un grupo lo quita de las carpetas compartidas guardadas desde la web (su uid no queda colgando)."""
     client, token = admin
-    gid = _group(app, "it", label="Sistemas")
-    uid = G(gid)
-    _with_access(client, token, gid, level="read")
+    group_id = _group(app, "it", label="Sistemas")
+    uid = G(group_id)
+    _with_access(client, token, group_id, level="read")
     assert uid in _software(app)["groups"] and uid in _software(app)["read_only_groups"]
     # Eliminar está en la cabecera (con Clonar y Desactivar) y su confirmación dice qué carpetas lo usan
     page = client.get(f"/admin/groups/{uid}").get_data(as_text=True)

@@ -8,7 +8,7 @@
 Una ubicación de almacenamiento (`storage.locations`) tenía un **nombre** escrito a mano (`nas`, `s3`…) que hacía tres papeles a la vez:
 
 1. **Su dirección en la web:** `/admin/storage/<nombre>`. Una llamada `new`, `try` o `field-info` chocaba con las páginas fijas de *Almacenamiento externo*, así que había que reservar esos nombres.
-2. **La referencia desde lo que la usa:** las carpetas compartidas (`shares[].location`), las carpetas personales (`storage.home_location`) y la copia fuera (`maintenance.offsite_location`).
+2. **La referencia desde lo que la usa:** las carpetas compartidas (`shares[].location_uid`), las carpetas personales (`storage.home_location`) y la copia fuera (`maintenance.offsite_location`).
 3. **La clave de todo lo que se guarda de ella:** la última prueba, el espacio y su historial, el modo (mantenimiento, solo lectura), los tamaños del explorador, los avisos del Resumen y sus aplazamientos, las métricas y las filas de la papelera.
 
 Por el tercer papel, si se borraba «nas» y se creaba otra «nas», la nueva heredaba la última prueba, el historial de espacio, el modo y los avisos de la vieja. Además, el nombre era un dato técnico que había que inventar, con reglas de caracteres, y no se podía cambiar después.
@@ -19,7 +19,7 @@ Por el tercer papel, si se borraba «nas» y se creaba otra «nas», la nueva he
 
 - **En la web lo crea el servidor al guardarla** (UUID v4, aleatorio). El formulario solo pide la **etiqueta**, que es lo que ve la gente, es obligatoria y se puede cambiar.
 - **En `config.json` (y en `STORAGEWEB_STORAGE__LOCATIONS`) se escribe uno**, junto a su `label`. No hay campo `name`; un fichero con el formato anterior da error al cargar.
-- **Todo va por el `uid`:** las referencias (`location`, `home_location`, `offsite_location`), las URL (`/admin/storage/<uid>`), el estado guardado y los avisos. En el código, el campo de cada ubicación es `uid` (la columna de la tabla `locations` también), y `settings/layers.ENTITY_ID` dice la clave de cada entidad: las carpetas compartidas siguen yendo por su nombre, que es también su URL (`/f/<nombre>/`).
+- **Todo va por el `uid`:** las referencias (`location_uid`, `home_location`, `offsite_location`), las URL (`/admin/storage/<uid>`), el estado guardado y los avisos. En el código, el campo de cada ubicación es `uid` (la columna de la tabla `locations` también), y `settings/layers.ENTITY_ID` dice la clave de cada entidad: las carpetas compartidas siguen yendo por su nombre, que es también su URL (`/f/<nombre>/`).
 - **Lo que se enseña a la gente es la etiqueta:** listas, avisos, el buscador y la auditoría (su *target* es la etiqueta, como el nombre de la persona en los sucesos de cuentas).
 
 ## Alternativas consideradas

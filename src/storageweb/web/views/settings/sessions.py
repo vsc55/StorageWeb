@@ -49,7 +49,7 @@ IDLE_CHOICES = (1, 24, 24 * 7, 24 * 30)  # horas
 @admin_required
 def sessions_close_selected():
     """Cierra las sesiones marcadas en la lista (nunca la del admin que lo pide)."""
-    closed = _close(row for row in (sessions.get(get_db(), sid) for sid in set(request.form.getlist("sids")))
+    closed = _close(row for row in (sessions.get(get_db(), session_id) for session_id in set(request.form.getlist("session_ids")))
                     if row is not None)
     if closed:
         audit_event("sessions_closed", "selected", str(closed))
@@ -73,16 +73,16 @@ def sessions_close_idle():
     return to_section("sessions")
 
 
-@bp.route("/sessions/<sid>/close", methods=["POST"])
+@bp.route("/sessions/<session_id>/close", methods=["POST"])
 @admin_required
-def session_close(sid: str):
-    row = sessions.get(get_db(), sid)
+def session_close(session_id: str):
+    row = sessions.get(get_db(), session_id)
     if row is not None:
-        sessions.delete(get_db(), sid)
+        sessions.delete(get_db(), session_id)
         user = people.get_by_id(get_db(), row["user_id"])
         audit_event("session_closed", user["username"] if user else None, row["ip"])
         flash(_("Session closed."), "info")
-    return back(url_for("settings.section", name="sessions"))
+    return back(url_for("settings.section", section="sessions"))
 
 
 @bp.route("/sessions/user/<user_uid>/close", methods=["POST"])
@@ -109,5 +109,5 @@ def user_token_delete(user_uid: str, token_id: int):
     return back(url_for("admin.user_edit", user_uid=user_uid))
 
 
-search.action("logout", _l("Close all sessions"), "settings.section", {"name": "sessions"},
+search.action("logout", _l("Close all sessions"), "settings.section", {"section": "sessions"},
               words="sesiones cerrar todas logout", order=80)

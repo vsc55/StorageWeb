@@ -78,7 +78,7 @@ def run(job: Job, database: str, cfg: dict, src: dict | None, items: list[str], 
                     if job.forever and not trash.can_skip(cfg, user, src):
                         job.state, job.reason = STOPPED, _("You are no longer allowed to do this here.")
                         break
-                    if trash.delete_item(conn, cfg, user, src, raw, ip=ip, forever=job.forever, batch=job.id):
+                    if trash.delete_item(conn, cfg, user, src, raw, ip=ip, forever=job.forever, job_id=job.id):
                         job.trashed += 1
                 else:
                     choice = job.conflicts.get(str(raw), job.on_conflict)

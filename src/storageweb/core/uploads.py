@@ -185,7 +185,7 @@ def discard_for_user(conn: Connection, user_id: int) -> int:
     return _drop(conn, repo.of_user(conn, user_id))
 
 
-@maintenance.task("upload_cleanup", minutes=60, order=12, icon="upload", group="files",
+@maintenance.task("upload_cleanup", minutes=60, order=12, icon="upload", topic="files",
                   label=_l("Unfinished uploads"),
                   hint=_l("Deletes the parts of large uploads that were never finished."))
 def _cleanup_task(conn: Connection, cfg: dict, run) -> None:

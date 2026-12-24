@@ -1,6 +1,6 @@
 """*Seguridad → API y WebDAV*: lo que enseña la página y no tiene otra casa. Cómo entran los programas (los
 tokens, de :mod:`core.tokens`; lo que hicieron, de la auditoría) y con qué se conectan (el último programa de cada
-token, ``api_tokens.last_agent``); los equipos con la extensión de VS Code; lo que necesitan las aplicaciones (la
+token, ``api_tokens.last_user_agent``); los equipos con la extensión de VS Code; lo que necesitan las aplicaciones (la
 dirección pública, HTTPS, la unidad de red…) y la prueba de la unidad de red (``check_drive``: una petición a la propia
 dirección, como la haría un cliente).
 
@@ -61,7 +61,7 @@ def program_of(token) -> str:
     Code; si no, por su último User-Agent."""
     if is_vscode(token["name"]):
         return "vscode"
-    agent = (token["last_agent"] or "").lower()
+    agent = (token["last_user_agent"] or "").lower()
     for key, _label, words in PROGRAMS:
         if words and any(w in agent for w in words):
             return key
@@ -73,9 +73,9 @@ def is_vscode(name: str) -> bool:
     return connect.device_of(name) is not None
 
 
-def is_extension_agent(agent: str | None) -> bool:
+def is_extension_agent(user_agent: str | None) -> bool:
     """Si quien pide se presenta como la extensión de VS Code (:data:`AGENT`)."""
-    return (agent or "").lower().startswith(AGENT)
+    return (user_agent or "").lower().startswith(AGENT)
 
 
 # Lo que hace la extensión queda marcado en la auditoría (``… app=vscode token=<nombre>``, web/guards/auditing): su
@@ -92,12 +92,12 @@ def from_extension(row) -> bool:
 def is_vscode_token(token) -> bool:
     """Si un token lo usa la extensión de VS Code: lo creó ella (su nombre) o es uno hecho a mano con el que la
     extensión se presentó (su último programa, :func:`is_extension_agent`)."""
-    return is_vscode(token["name"]) or is_extension_agent(token["last_agent"])
+    return is_vscode(token["name"]) or is_extension_agent(token["last_user_agent"])
 
 
-def agent_device(agent: str | None) -> str:
+def agent_device(user_agent: str | None) -> str:
     """El equipo que dice el User-Agent de la extensión («StorageWeb-Sync/0.8.1 (Code 1.99; PC-ANA)» → «PC-ANA»)."""
-    found = re.search(r"\(([^()]*)\)", agent or "") if is_extension_agent(agent) else None
+    found = re.search(r"\(([^()]*)\)", user_agent or "") if is_extension_agent(user_agent) else None
     parts = found.group(1).split(";") if found else []
     return parts[-1].strip()[:80] if len(parts) > 1 else ""
 
@@ -263,9 +263,9 @@ def devices(conn: Connection, cfg: dict) -> list[dict]:
         t["online"] = bool(t["last_used_at"]) and t["last_used_at"] >= online_since
         t["state"] = ("online" if t["online"] else "never" if not t["last_used_at"]
                       else "idle" if t["last_used_at"] < idle_before else "recent")
-        t["version"], t["editor"] = agent_parts(t["last_agent"])
+        t["version"], t["editor"] = agent_parts(t["last_user_agent"])
         # Su equipo: el del nombre (los que crea la conexión) o el que dice la extensión; si no, el nombre del token
-        t["device"] = connect.device_of(t["name"]) or agent_device(t["last_agent"]) or t["name"]
+        t["device"] = connect.device_of(t["name"]) or agent_device(t["last_user_agent"]) or t["name"]
         # Cómo se conectó: desde el navegador, con la cuenta del equipo o con un token hecho a mano
         t["how"] = how.get(t["name"]) or ("" if is_vscode(t["name"]) else "token")
     return sorted(valid, key=lambda t: t["last_used_at"] or "", reverse=True)
@@ -275,13 +275,13 @@ def devices(conn: Connection, cfg: dict) -> list[dict]:
 DEVICE_HOW = {"connect": "browser", "connect-desktop": "computer", "token": "token"}
 
 
-def agent_parts(agent: str | None) -> tuple[str, str]:
+def agent_parts(user_agent: str | None) -> tuple[str, str]:
     """La versión de la extensión y el editor que dice su User-Agent («StorageWeb-Sync/0.8.1 (Visual Studio Code 1.99;
     PC)» → «0.8.1», «Visual Studio Code»); ``("", "")`` si no es de la extensión."""
-    if not is_extension_agent(agent):
+    if not is_extension_agent(user_agent):
         return "", ""
-    version = agent[len(AGENT):].split(" ", 1)[0].strip()[:20]
-    found = re.search(r"\(([^()]*)\)", agent)
+    version = user_agent[len(AGENT):].split(" ", 1)[0].strip()[:20]
+    found = re.search(r"\(([^()]*)\)", user_agent)
     editor = found.group(1).split(";")[0].strip() if found else ""
     return version, re.sub(r"\s+[\d.]+$", "", editor)[:60]
 
@@ -327,7 +327,7 @@ def vscode_overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT, 
     def tally(key):
         found_by: dict[str, int] = {}
         for d in found:
-            value = agent_parts(d["last_agent"])[key]
+            value = agent_parts(d["last_user_agent"])[key]
             if value:
                 found_by[value] = found_by.get(value, 0) + 1
         most = max(found_by.values(), default=0) or 1
@@ -348,12 +348,12 @@ DETAIL_LAST = 8                   # los últimos archivos
 _UPLOADED = re.compile(r"^[a-z-]+:(\d+)\b")       # «webdav:236560 …»: lo que se subió, en bytes (web/writing.py)
 
 
-def device_detail(conn: Connection, device: dict) -> dict:
+def device_detail(conn: Connection, vscode_device: dict) -> dict:
     """La ficha de un equipo (*Seguridad → VS Code → Conexión*, al abrir su fila), de la auditoría de su token
     (:func:`audit.token_history`): desde qué direcciones entró (cuántas veces y la última), lo que hizo en
     :data:`DETAIL_DAYS` días (por tipo y lo subido en bytes), las carpetas que más toca (la raíz y su primer nivel), la
     historia del token (creado, rotado, revocado: :data:`TOKEN_KINDS`) y los últimos archivos."""
-    rows = audit.token_history(conn, device["name"])
+    rows = audit.token_history(conn, vscode_device["name"])
     since = iso_ago(days=DETAIL_DAYS)
     ips: dict[str, dict] = {}
     ops = {k: 0 for k in OP_KEYS}

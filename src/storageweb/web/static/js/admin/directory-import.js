@@ -47,7 +47,7 @@
       if (visible[id]) return;
       var hidden = document.createElement("input");
       hidden.type = "hidden";
-      hidden.name = "ids";
+      hidden.name = "external_ids";
       hidden.value = id;
       kept.appendChild(hidden);
     });

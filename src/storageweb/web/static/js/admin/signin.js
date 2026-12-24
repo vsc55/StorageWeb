@@ -170,7 +170,7 @@
   // ([data-test-sso]) abre la pestaña (el ancla #p-test-sso) con el suyo elegido. La entrada con el proveedor va en una
   // ventana aparte (si el proveedor falla, esta página sigue): al acabar, su página (js/admin/sso-test-done.js) avisa
   // con postMessage, se cierra, y el resultado se pide (settings.auth_test_sso_result) y se pone a la derecha; el de
-  // antes baja a «Antes». Si el navegador no deja abrirla, en esta misma pestaña (vuelve aquí con ?sso_test=)
+  // antes baja a «Antes». Si el navegador no deja abrirla, en esta misma pestaña (vuelve aquí con ?test_id=)
   window.SW.component("[data-sso-test]", function (box, scope) {
     var select = box.querySelector("[data-test-sso-select]");
     var now = box.querySelector("[data-sso-now]");

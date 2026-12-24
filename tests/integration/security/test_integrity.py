@@ -81,7 +81,7 @@ def test_a_change_outside_is_a_case_and_blocks_the_file(setup):
     row = html[html.index('data-name="doc.txt"') - 200:html.index('data-name="doc.txt"') + 900]
     assert 'data-blocked="1"' in row and 'data-download=""' in row and 'data-view=""' in row and "draggable" not in row
 
-    resp = admin.post("/admin/settings/integrity/accept", data={"_csrf": admin_token, "id": events[0]["id"]},
+    resp = admin.post("/admin/settings/integrity/accept", data={"_csrf": admin_token, "event_id": events[0]["id"]},
                       headers={"Accept": "application/json"})
     assert resp.status_code == 200
     assert _events(app) == [] and _events(app, "accepted")[0]["closed_by"] == "jefa"
@@ -163,7 +163,7 @@ def test_the_task_finds_what_no_longer_matches_its_fingerprint(setup):
     assert last_audit(app, "integrity_mismatch") is not None
     assert ana.get("/download/equipo/informes/doc.txt").status_code == 423
 
-    admin.post("/admin/settings/integrity/accept", data={"_csrf": admin_token, "id": events[0]["id"]},
+    admin.post("/admin/settings/integrity/accept", data={"_csrf": admin_token, "event_id": events[0]["id"]},
                headers={"Accept": "application/json"})
     with app.app_context():
         get_db().execute("UPDATE search_files SET verified_at = '2000-01-01T00:00:00+00:00'")
@@ -185,7 +185,7 @@ def test_a_mass_change_warns_and_can_set_the_folder_read_only(setup):
     assert "Poner «Equipo» en solo lectura" in html
     assert "Posible cifrado de archivos (ransomware) en «Equipo»" in visible(admin.get("/admin/").get_data(as_text=True))
 
-    resp = admin.post("/admin/settings/integrity/read-only", data={"_csrf": admin_token, "id": mass[0]["id"]},
+    resp = admin.post("/admin/settings/integrity/read-only", data={"_csrf": admin_token, "event_id": mass[0]["id"]},
                       headers={"Accept": "application/json"})
     assert resp.status_code == 200
     with app.test_request_context():
@@ -203,7 +203,7 @@ def test_an_accepted_mass_warning_does_not_come_back_for_the_same_changes(setup)
     _run(app, "search_index")
     mass = [e for e in _events(app) if e["kind"] == "mass"]
     assert len(mass) == 1
-    admin.post("/admin/settings/integrity/accept", data={"_csrf": admin_token, "id": mass[0]["id"]},
+    admin.post("/admin/settings/integrity/accept", data={"_csrf": admin_token, "event_id": mass[0]["id"]},
                headers={"Accept": "application/json"})
     _run(app, "integrity_check")
     _run(app, "search_index")
@@ -388,7 +388,7 @@ def test_blocks_releases_and_refused_attempts_are_audited(setup):
     got = refused()
     assert got.count(("ana", "web:download")) == 1 and ("ana", "web:view") in got
     assert ("ana", "webdav:GET") in got and ("ana", "delete") in got
-    admin.post("/admin/settings/integrity/accept", data={"_csrf": admin_token, "id": _events(app)[0]["id"]},
+    admin.post("/admin/settings/integrity/accept", data={"_csrf": admin_token, "event_id": _events(app)[0]["id"]},
                headers={"Accept": "application/json"})
     assert last_audit(app, "integrity_accepted")["target"] == "equipo:/informes/doc.txt"
 
@@ -455,7 +455,7 @@ def test_the_page_follows_new_cases_by_itself_and_has_reload(setup):
     assert 'data-reload' in page
 
     def version():
-        return admin.get(cfg["url"], query_string=[("w", i) for i in cfg["ids"]]).get_json()["v"]
+        return admin.get(cfg["url"], query_string=[("watch", i) for i in cfg["ids"]]).get_json()["v"]
 
     start = version()
     assert version() == start
@@ -580,7 +580,7 @@ def test_the_watch_tab_shows_now_coverage_and_the_latest(setup):
     assert "Con huella" in watch and "se pueden verificar" in watch
     assert "doc.txt quedó en cuarentena" in watch
     assert "2 intentos de usar archivos en cuarentena (ana)" in watch                 # seguidos: en una línea
-    admin.post("/admin/settings/integrity/accept", data={"_csrf": admin_token, "id": _events(app)[0]["id"]},
+    admin.post("/admin/settings/integrity/accept", data={"_csrf": admin_token, "event_id": _events(app)[0]["id"]},
                headers={"Accept": "application/json"})
     page = re.sub(r"<[^>]+>", "", visible(admin.get("/admin/settings/integrity").get_data(as_text=True)))
     assert "jefa aceptó doc.txt" in page and "Liberados (7 días): 1" in page
@@ -603,7 +603,7 @@ def test_deleted_outside_is_a_case_and_several_can_be_accepted_at_once(setup):
     assert "Desapareció fuera" in html and "Aceptar los elegidos" in html and "Aceptar todos (3)" in html
 
     resp = admin.post("/admin/settings/integrity/accept", headers={"Accept": "application/json"},
-                      data={"_csrf": admin_token, "ids": [events["nuevo1.txt"]["id"], events["otro.txt"]["id"]]})
+                      data={"_csrf": admin_token, "event_ids": [events["nuevo1.txt"]["id"], events["otro.txt"]["id"]]})
     assert resp.status_code == 200
     assert [e["rel"] for e in _events(app)] == ["nuevo2.txt"]
     admin.post("/admin/settings/integrity/accept", headers={"Accept": "application/json"},
@@ -623,12 +623,12 @@ def test_a_reused_file_id_is_not_taken_for_a_move(setup, monkeypatch):
     with app.test_request_context():
         cfg, conn = settings(), get_db()
         root = next(r for r in index.prepare(conn, cfg).values() if r["address"] == "equipo")
-        old_id = repo.file_at(conn, index.place_of(root), "otro.txt")["file_id"]
+        old_id = repo.file_at(conn, index.place_of(root), "otro.txt")["storage_id"]
     assert old_id
     real = storage.list_directory
 
     def reusing(*args, **kwargs):                       # el nuevo, con el id del que se borró
-        return [{**e, "file_id": old_id} if e["name"] == "nuevo.txt" else e for e in real(*args, **kwargs)]
+        return [{**e, "storage_id": old_id} if e["name"] == "nuevo.txt" else e for e in real(*args, **kwargs)]
 
     monkeypatch.setattr(storage, "list_directory", reusing)
     (shared / "otro.txt").unlink()
@@ -679,8 +679,8 @@ def test_an_admin_with_the_quarantine_role_downloads_it_to_analyse_it(setup):
     assert admin.get("/download/equipo/informes/doc.txt").status_code == 423
     with app.app_context():
         conn = get_db()
-        gid = group_core.create_group(conn, label="Analistas")
-        group_core.set_role(conn, group_core.get_by_id(conn, gid), "quarantine")
+        group_id = group_core.create_group(conn, label="Analistas")
+        group_core.set_role(conn, group_core.get_by_id(conn, group_id), "quarantine")
         group_core.set_manual_groups(conn, people.get_by_username(conn, "jefa")["id"], ["Analistas"])
         conn.commit()
     resp = admin.get("/download/equipo/informes/doc.txt")

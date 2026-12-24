@@ -35,11 +35,11 @@ def backups_create():
             "offsite_error": str(offsite_error) if offsite_error else None}, 201
 
 
-@admin_bp.route("/backups/<name>", methods=["DELETE"])
-def backups_delete(name: str):
-    path = backups.backup_path(boot_config(), name)
+@admin_bp.route("/backups/<filename>", methods=["DELETE"])
+def backups_delete(filename: str):
+    path = backups.backup_path(boot_config(), filename)
     if path is None:
         abort(404)
     path.unlink()
-    audit_event("backup_deleted", name)
+    audit_event("backup_deleted", filename)
     return "", 204

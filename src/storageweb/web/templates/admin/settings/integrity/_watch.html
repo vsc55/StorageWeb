@@ -38,7 +38,7 @@
   {# Lo último (diseño V6): lo que ha pasado, en frases, de la auditoría #}
   <section class="integrity-latest">
     <div class="integrity-latest-head"><b>{{ _("Latest") }}</b>
-      <a class="small" href="{{ url_for('settings.section', name='audit', _anchor='audit-log', action='integrity_*') }}">{{ _("See in the audit log") }} →</a></div>
+      <a class="small" href="{{ url_for('settings.section', section='audit', _anchor='audit-log', action='integrity_*') }}">{{ _("See in the audit log") }} →</a></div>
     {% for e in w.latest %}
     <div class="integrity-latest-row"><svg class="icon icon-sm is-{{ e.tone }}" aria-hidden="true"><use href="#i-{{ e.icon }}"></use></svg>
       <small class="muted">{{ e.at_text }}</small><span>{{ e.text }}</span></div>
@@ -51,7 +51,7 @@
   <div class="integrity-evo-head">
     <b>{{ _("Changed outside StorageWeb, per day") }}</b>
     <span class="segmented" role="group" aria-label="{{ _('Period') }}">
-      {% for d in ig.ranges %}<a class="segment{% if ev.days == d %} active{% endif %}" href="{{ url_for('settings.section', name='integrity', days=d) }}#integrity-evo">{{ ngettext("%(num)d day", "%(num)d days", d) }}</a>{% endfor %}</span>
+      {% for d in ig.ranges %}<a class="segment{% if ev.days == d %} active{% endif %}" href="{{ url_for('settings.section', section='integrity', days=d) }}#integrity-evo">{{ ngettext("%(num)d day", "%(num)d days", d) }}</a>{% endfor %}</span>
   </div>
   <div class="integrity-evo" id="integrity-evo">
     <svg class="integrity-chart" viewBox="0 0 {{ ev.width }} {{ ev.height }}" preserveAspectRatio="none" role="img"

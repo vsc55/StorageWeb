@@ -52,7 +52,7 @@ FIELDS: dict[str, Field] = {
     "vscode.groups": Field(
         doc=("Lo que se propone u obliga a **algunos grupos**, por encima de lo de todo el mundo: una lista por "
              "prioridad (si alguien está en varios, manda el de más arriba que diga algo de ese ajuste), cada uno "
-             "`{\"group\": \"<uid del grupo>\", \"defaults\": {…}, \"locked\": {…}, \"free\": [\"<ajuste>\"…]}` "
+             "`{\"group_uid\": \"<uid del grupo>\", \"defaults\": {…}, \"locked\": {…}, \"free\": [\"<ajuste>\"…]}` "
              "(`free`: lo deja a cada persona aunque a todo el mundo se le proponga u obligue). Lo que un grupo no "
              "dice, como para todo el mundo; con `\"inherit\": false`, lo decide cada persona (y, por prioridad, ese "
              "grupo gana en todo a los de debajo)."),

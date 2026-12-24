@@ -37,7 +37,7 @@ SUMMARY_NAMES = 20          # los nombres que lleva el resumen de una comprobaci
 
 
 def job_status() -> dict:
-    """``running``, ``phase``, ``done``, ``total``, ``percent``, ``started_at``, ``by`` y, al acabar, ``finished_at`` y
+    """``running``, ``phase``, ``done``, ``total``, ``percent``, ``started_at``, ``started_by`` y, al acabar, ``finished_at`` y
     ``summary`` (las cifras, ``checked`` y los nombres de las que tienen vulnerabilidades o versión nueva)."""
     with _JOB_LOCK:
         job = dict(_JOB)
@@ -56,7 +56,7 @@ def try_start(by: str, total: int = 0) -> bool:
         if _JOB.get("running"):
             return False
         _JOB.clear()
-        _JOB.update(running=True, phase="versions", done=0, total=total, by=by,
+        _JOB.update(running=True, phase="versions", done=0, total=total, started_by=by,
                     started_at=now_iso())
         return True
 
@@ -104,7 +104,7 @@ def run_job(rows: list[dict], database: str, username: str, ip: str | None = Non
     return summary
 
 
-@maintenance.task("dependency_check", minutes=1440, order=60, icon="shield", group="monitoring", details="vulnerabilities",
+@maintenance.task("dependency_check", minutes=1440, order=60, icon="shield", topic="monitoring", details="vulnerabilities",
                   label=_l("Vulnerabilities"),
                   hint=_l("Checks the installed libraries against the known vulnerabilities."))
 def _periodic_check(conn, cfg: dict, run) -> None:

@@ -1,9 +1,9 @@
 // Seguridad → VS Code (admin/settings/vscode.html). Pestaña Grupos: el orden, arrastrando (al final).
 // Pestaña Ajustes: la tabla de los ajustes de la extensión del perfil
 // elegido (todo el mundo o un grupo) y, a la derecha, el elegido. Elegir una fila enseña su ficha sin recargar (todas
-// van en el formulario, ocultas: se guardan todas juntas) y deja ?s= en la dirección; «Todos | Propone | Obliga» filtra
+// van en el formulario, ocultas: se guardan todas juntas) y deja ?setting= en la dirección; «Todos | Propone | Obliga» filtra
 // la tabla. Al cambiar quién decide o el valor, la ficha de su fila («Obliga: 120», «Propone: 120», «Cada persona»,
-// «Como para todo el mundo») y las cuentas de arriba se ponen al día. Sin JavaScript, cada fila es un enlace a ?s= y la
+// «Como para todo el mundo») y las cuentas de arriba se ponen al día. Sin JavaScript, cada fila es un enlace a ?setting= y la
 // página se ve igual.
 (function () {
   "use strict";
@@ -29,7 +29,7 @@
         editor.hidden = editor.getAttribute("data-vsc-editor") !== key;
       });
       var url = new URL(location.href);
-      url.searchParams.set("s", key);
+      url.searchParams.set("setting", key);
       history.replaceState(history.state, "", url.pathname + url.search + url.hash);
     };
 

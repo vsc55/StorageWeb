@@ -27,12 +27,12 @@ from ....guards import audit_event, deny
 from ..common import _json
 from .common import _save, admin_bp
 
-FIELDS = ("label", "location", "path", "read_only", "trash", "quota_mb")
+FIELDS = ("label", "location_uid", "path", "read_only", "trash", "quota_mb")
 
 
 def _share(share: dict) -> dict:
     return {"uid": share["uid"], "address": share["address"], "label": share.get("label") or "",
-            "location": share.get("location") or "", "path": share.get("path") or "",
+            "location_uid": share.get("location_uid") or "", "path": share.get("path") or "",
             "read_only": bool(share.get("read_only")), "trash": bool(share.get("trash", True)),
             "quota_mb": share.get("quota_mb") or 0, "access": share_core.entries(share),
             "origin": share.get("origin", "web"), "locked": share.get("origin") in CONFIG_ORIGINS}

@@ -20,8 +20,8 @@ __all__ = ["RATINGS", "advisory_url", "cve_of", "cve_url", "cvss_score", "detail
 
 # Solo por HTTPS: estas respuestas deciden qué se actualiza, y una petición degradada la contesta otro
 BATCH_URL = "https://api.osv.dev/v1/querybatch"
-VULN_API = "https://api.osv.dev/v1/vulns/{vid}"
-VULN_PAGE = "https://osv.dev/vulnerability/{vid}"
+VULN_API = "https://api.osv.dev/v1/vulns/{advisory_id}"
+VULN_PAGE = "https://osv.dev/vulnerability/{advisory_id}"
 CVE_PAGE = "https://www.cve.org/CVERecord?id={cve}"
 
 ID_RE = re.compile(r"^[A-Za-z][A-Za-z0-9._-]{2,63}$")
@@ -29,9 +29,9 @@ CVE_RE = re.compile(r"^CVE-\d{4}-\d{4,}$")
 SUMMARY_CHARS = 300
 
 
-def advisory_url(vid: str) -> str:
+def advisory_url(advisory_id: str) -> str:
     """Dónde se lee un aviso (osv.dev), o ``""`` si el identificador no lo parece."""
-    return VULN_PAGE.format(vid=vid) if ID_RE.match(str(vid or "")) else ""
+    return VULN_PAGE.format(advisory_id=advisory_id) if ID_RE.match(str(advisory_id or "")) else ""
 
 
 def cve_of(*names) -> str:
@@ -73,12 +73,12 @@ def _published_rating(record: dict) -> str:
     return "moderate" if raw == "medium" else (raw if raw in RATINGS else "")
 
 
-def details(vid: str, timeout: float) -> dict:
+def details(advisory_id: str, timeout: float) -> dict:
     """Lo grave que es un aviso y de qué trata, de su propio registro: ``severity`` (la publicada o, sin ella, la de
     su vector CVSS 3.x), ``published``, ``score``, ``vector``, ``summary`` y ``aliases``."""
-    if not advisory_url(vid):
+    if not advisory_url(advisory_id):
         return {"ok": False, "error": "bad_id"}
-    got = httpclient.fetch_json(VULN_API.format(vid=vid), timeout=timeout)
+    got = httpclient.fetch_json(VULN_API.format(advisory_id=advisory_id), timeout=timeout)
     if not got["ok"]:
         return got
     record = got["data"] if isinstance(got["data"], dict) else {}

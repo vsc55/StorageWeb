@@ -241,12 +241,12 @@ def wanted(cfg: dict) -> dict[str, list[str]]:
 
 # --------------------------------------------------------------------------- apuntar
 
-def admin(conn: Connection, key: str, payload: dict, *, ref: str | None = None, commit: bool = True) -> int:
+def admin(conn: Connection, key: str, payload: dict, *, dedupe_key: str | None = None, commit: bool = True) -> int:
     """Apunta el aviso de administración ``key`` en cada canal encendido que lo recibe. Devuelve cuántas filas."""
     event = BY_KEY[key]
     targets = _targets(event)
     for channel in targets:
-        repo.add(conn, key, channel, "admin", payload, ref=ref, commit=False)
+        repo.add(conn, key, channel, "admin", payload, dedupe_key=dedupe_key, commit=False)
     if targets:
         if commit:
             conn.commit()
@@ -254,7 +254,7 @@ def admin(conn: Connection, key: str, payload: dict, *, ref: str | None = None, 
     return len(targets)
 
 
-def personal(conn: Connection, user, key: str, payload: dict, *, ref: str | None = None) -> bool:
+def personal(conn: Connection, user, key: str, payload: dict, *, dedupe_key: str | None = None) -> bool:
     """Apunta el aviso personal ``key`` para ``user`` (fila o id) si se ofrece y lo quiere: por cada canal de los
     personales que tenga (correo con dirección, Telegram vinculado) y quiera (:func:`via`). La dirección o el chat se
     leen al enviarlo."""
@@ -267,16 +267,16 @@ def personal(conn: Connection, user, key: str, payload: dict, *, ref: str | None
     on, wanted_here = via(user), channels_of(user, key)
     targets = [c for c in _config["personal_channels"] if c in on and c in wanted_here and reachable(user, c)]
     for channel in targets:
-        repo.add(conn, key, channel, "user", payload, user_id=user["id"], ref=ref, commit=False)
+        repo.add(conn, key, channel, "user", payload, user_id=user["id"], dedupe_key=dedupe_key, commit=False)
     if targets:
         conn.commit()
         wake()
     return bool(targets)
 
 
-def already(conn: Connection, key: str, ref: str, days: float, user_id: int | None = None) -> bool:
-    """Si ya se avisó de ``key`` sobre ``ref`` en los últimos ``days`` días (para no repetir)."""
-    return repo.sent_since(conn, key, ref, iso_ago(days=days), user_id)
+def already(conn: Connection, key: str, dedupe_key: str, days: float, user_id: int | None = None) -> bool:
+    """Si ya se avisó de ``key`` sobre ``dedupe_key`` en los últimos ``days`` días (para no repetir)."""
+    return repo.sent_since(conn, key, dedupe_key, iso_ago(days=days), user_id)
 
 
 # --------------------------------------------------------------------------- la auditoría
@@ -287,10 +287,10 @@ def _on_audit(conn: Connection, event: dict) -> None:
     if _config is None:
         return
     kinds = BY_ACTION.get(event["action"], ())
-    if kinds and event.get("user"):
+    if kinds and event.get("username"):
         # Quién lo hizo, con el nombre que se enseña (el visible de su cuenta, no el UPN): el aviso lo dice así
-        who = people_core.one(conn, event["user"], uid=event.get("user_uid"))
-        event = {**event, "user_name": who.name if who else event["user"]}
+        who = people_core.one(conn, event["username"], uid=event.get("user_uid"))
+        event = {**event, "shown_name": who.name if who else event["username"]}
     for kind in kinds:
         if kind.personal:
             _personal_audit(conn, kind, event)

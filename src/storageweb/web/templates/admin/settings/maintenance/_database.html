@@ -42,22 +42,22 @@
     </section>
     <section class="card" aria-labelledby="db-parts-title">
       <div class="card-head-row"><h3 class="card-title" id="db-parts-title">{{ _("What it keeps") }}</h3>
-        <span class="muted small">{% if db.parts.by == 'bytes' %}{{ _("what each part takes") }}{% else %}{{ _("rows of each part") }}{% endif %}</span></div>
-      <ul class="db-parts{% if db.parts.by != 'bytes' %} is-rows{% endif %}">
+        <span class="muted small">{% if db.parts.measured_in == 'bytes' %}{{ _("what each part takes") }}{% else %}{{ _("rows of each part") }}{% endif %}</span></div>
+      <ul class="db-parts{% if db.parts.measured_in != 'bytes' %} is-rows{% endif %}">
         {% for p in db.parts.rows %}
         <li><span class="db-part-text"><strong>{% if p.url %}<a href="{{ p.url }}" title="{{ p.page_label }}">{{ p.label }}</a>{% else %}{{ p.label }}{% endif %}</strong><span class="muted small">{{ p.note }}</span></span>
           <span class="signin-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ p.percent }}"></span></span>
           <span class="db-part-size">{% if p.size is not none %}{{ p.size|filesize }}{% endif %}</span></li>
         {% endfor %}
       </ul>
-      {% if db.parts.by != 'bytes' %}<p class="muted small">{{ _("This SQLite does not say what each table takes (it is built without dbstat): the lines count rows.") }}</p>{% endif %}
+      {% if db.parts.measured_in != 'bytes' %}<p class="muted small">{{ _("This SQLite does not say what each table takes (it is built without dbstat): the lines count rows.") }}</p>{% endif %}
     </section>
   </div>
   <section class="card db-actions" aria-labelledby="db-compact-title">
     <span class="mt-icon" aria-hidden="true"><svg class="icon"><use href="#i-minimize"></use></svg></span>
     <div class="db-actions-text"><h3 class="card-title" id="db-compact-title">{{ _("Compact the database") }}</h3>
       <span class="muted small">{{ _("It rewrites the file without the free space (about %(size)s now); meanwhile the web waits.", size=db.free|filesize) }}
-        {%- if db.last_vacuum %} {{ _("Last time: %(time)s, %(name)s", time=db.last_vacuum.at|datetime, name=person_name(db.last_vacuum.user, uid=db.last_vacuum.uid)) }}{% if db.last_vacuum.before %} · {{ db.last_vacuum.before }} → {{ db.last_vacuum.after }}{% endif %}.{% endif %}</span></div>
+        {%- if db.last_vacuum %} {{ _("Last time: %(time)s, %(name)s", time=db.last_vacuum.at|datetime, name=person_name(db.last_vacuum.username, uid=db.last_vacuum.user_uid)) }}{% if db.last_vacuum.before %} · {{ db.last_vacuum.before }} → {{ db.last_vacuum.after }}{% endif %}.{% endif %}</span></div>
     <div class="db-actions-buttons">
     <form method="post" action="{{ url_for('settings.maintenance_run') }}" class="inline"
           data-job="{{ {'action': 'maintenance', 'task': db_check_task}|tojson|forceescape }}" data-jobs-swap="#maint-db, #maint-band, #task-{{ db_check_task }}">

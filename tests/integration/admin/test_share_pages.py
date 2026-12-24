@@ -81,7 +81,7 @@ def test_a_new_folder_takes_its_address_from_the_label(app, admin, tmp_path):
     assert 'data-address-from="label"' in page and 'data-taken="home,obra,plantillas,proyectos"' in page
     assert "share-address.js" in page and "/dav/…" in page                       # dónde quedará, también sin JS
     (tmp_path / "rrhh").mkdir()
-    form = {"_csrf": token, "label": "Proyectos", "address": "", "path": str(tmp_path / "rrhh"), "location": "",
+    form = {"_csrf": token, "label": "Proyectos", "address": "", "path": str(tmp_path / "rrhh"), "location_uid": "",
             "add_kind": "all", "add_ref": "*", "add_level": "write"}
     assert client.post("/admin/access/folders/new", data=form).status_code == 302
     with app.app_context():

@@ -108,7 +108,7 @@ def purge_older(conn: Connection, days: int) -> int:
 
 
 @maintenance.task("audit_purge", minutes=1440, needs=lambda cfg: bool(cfg["maintenance"]["audit_retention_days"]),
-                  page="maintenance", setting="maintenance.audit_retention_days", order=20, icon="audit", group="records",
+                  page="maintenance", setting="maintenance.audit_retention_days", order=20, icon="audit", topic="records",
                   details="audit", audit_links={"removed": "audit_purged"}, label=_l("Audit retention"),
                   hint=_l("Deletes the audit entries older than the retention."))
 def _purge_audit(conn: Connection, cfg: dict, run: maintenance.Run) -> None:

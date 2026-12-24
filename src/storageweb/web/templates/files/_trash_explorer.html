@@ -22,9 +22,9 @@
       {% set folder_label = (folders|selectattr('key', 'equalto', explore_folder)|first).label if explore_folder else '' %}
       {% if current %}<a href="{{ url_for('trash.index', view='explorer', folder=explore_folder, q=query or None, **dated.args) }}">{{ folder_label }}</a>
         <span class="sep" aria-hidden="true">/</span>
-        {% if crumbs %}<a href="{{ url_for('trash.index', view='explorer', folder=explore_folder, item=current.uid) }}">{{ current.name }}</a>{% else %}<strong aria-current="page">{{ current.name }}</strong>{% endif %}
+        {% if crumbs %}<a href="{{ url_for('trash.index', view='explorer', folder=explore_folder, uid=current.uid) }}">{{ current.name }}</a>{% else %}<strong aria-current="page">{{ current.name }}</strong>{% endif %}
         {% for c in crumbs %}<span class="sep" aria-hidden="true">/</span>
-          {% if loop.last %}<strong aria-current="page">{{ c.name }}</strong>{% else %}<a href="{{ url_for('trash.index', view='explorer', folder=explore_folder, item=current.uid, p=c.sub) }}">{{ c.name }}</a>{% endif %}
+          {% if loop.last %}<strong aria-current="page">{{ c.name }}</strong>{% else %}<a href="{{ url_for('trash.index', view='explorer', folder=explore_folder, uid=current.uid, p=c.sub) }}">{{ c.name }}</a>{% endif %}
         {% endfor %}
       {% else %}<strong aria-current="page">{{ folder_label }}</strong>{% endif %}
     </nav>

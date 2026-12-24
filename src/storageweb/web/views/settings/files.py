@@ -20,7 +20,7 @@ from .common import action_done
 # Lo que renuevan las acciones de la tabla de subidas a medias (data-quiet-swap): la banda, la tabla y la de Ahora
 SWAP = "#files-band, #files-pending, #files-now"
 # La tabla de subidas a medias, en CSV o JSON
-EXPORT_COLUMNS = ("file", "account", "folder", "received", "size", "created_at", "updated_at", "expires_at")
+EXPORT_COLUMNS = ("filename", "username", "folder", "received", "size", "created_at", "updated_at", "expires_at")
 # Ocultos → Probar una ruta: cuántas rutas a la vez como mucho
 TEST_PATHS = 20
 # Ocultos → Añadir de un clic: lo que suelen dejar otros sistemas (los que ya están en la lista no salen)
@@ -58,7 +58,7 @@ def context(cfg: dict) -> dict:
     # Las personas que salen en la página, buscadas de una vez (si no, una consulta por cada una al pintarla)
     shown = [*found["people"], *(it for day in found["story"] for it in day["items"]), *pending,
              *(limits["largest"] if limits else ())]
-    people_for([r for r in shown if r.get("uid")], uid="uid")
+    people_for([r for r in shown if r.get("user_uid")], uid_column="user_uid")
     return {"files": found, "files_pending": pending, "files_band": band,
             "files_limits": limits, "files_cleanup": files_page.last_cleanup(conn),
             "files_shares": files_page.shares(cfg), "period_labels": periods.LABELS,

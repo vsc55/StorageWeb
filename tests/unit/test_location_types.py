@@ -73,7 +73,7 @@ def test_new_type_needs_no_general_code(memoria, tmp_path):
     with pytest.raises(ConfigError, match="cuota"):
         load_config(_cfg(tmp_path, {"locations": [{"uid": L("m"), "label": "m", "type": "memoria", "almacen": "a", "cuota": "x"}]}))
     cfg = load_config(_cfg(tmp_path, {"locations": [{"uid": L("m"), "label": "m", "type": "memoria", "almacen": "a", "token": "T"}],
-                                      "shares": [{"uid": S("d"), "address": "d", "location": L("m"), "path": "docs"}]}))
+                                      "shares": [{"uid": S("d"), "address": "d", "location_uid": L("m"), "path": "docs"}]}))
     loc = cfg["storage"]["locations"][0]
     assert loc["cuota"] == 1234 and loc["label"] == "m"
     assert "T" not in str(mask_secrets(cfg)["storage"]["locations"])

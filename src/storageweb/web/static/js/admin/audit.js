@@ -141,7 +141,7 @@
     var timer = null;
     scope.on(form, "input", function (e) {
       var input = e.target;
-      if (input.name === "user") form.elements.u.value = "";          // escribir otro nombre deja la cuenta elegida
+      if (input.name === "username") form.elements.user_uid.value = "";          // escribir otro nombre deja la cuenta elegida
       if (!input.hasAttribute("data-audit-autosubmit")) return;
       clearTimeout(timer);
       timer = setTimeout(function () { if (input.value !== input.defaultValue) apply(input); }, 700);
@@ -153,7 +153,7 @@
     if (topics) {
       var before = "";
       var state = function () {
-        return Array.prototype.map.call(topics.querySelectorAll("input[name=t]:checked"), function (i) { return i.value; }).join(",");
+        return Array.prototype.map.call(topics.querySelectorAll("input[name=topic]:checked"), function (i) { return i.value; }).join(",");
       };
       scope.on(topics, "toggle", function () {
         if (topics.open) { before = state(); return; }
@@ -198,7 +198,7 @@
         },
         choose: function (value) {
           var account = value.indexOf("u:") === 0;
-          form.elements.u.value = account ? value.slice(2) : "";
+          form.elements.user_uid.value = account ? value.slice(2) : "";
           who.value = account ? "" : value.slice(2);
           apply(null);
         },

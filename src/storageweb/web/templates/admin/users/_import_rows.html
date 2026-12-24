@@ -2,7 +2,7 @@
 {% from "_forms.html" import post_button with context %}
       {% for row in people %}{% set p = row.person %}
       <tr>
-        <td class="check-col">{% if not row.imported and not row.conflict %}<input type="checkbox" name="ids" value="{{ p.external_id }}"
+        <td class="check-col">{% if not row.imported and not row.conflict %}<input type="checkbox" name="external_ids" value="{{ p.external_id }}"
                form="import-bulk" class="import-pick" data-name="{{ p|shown_name }}" aria-label="{{ _('Select %(name)s', name=p|shown_name) }}">{% endif %}</td>
         <td><strong>{{ p|shown_name }}</strong>{% if p.detail %}<br><span class="muted small">{{ p.detail }}</span>{% endif %}</td>
         <td><code>{{ p.username }}</code></td>

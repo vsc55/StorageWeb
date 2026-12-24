@@ -245,7 +245,7 @@ def keep_days(cfg: dict) -> int:
     return int((cfg.get("storage") or {}).get("recent_days", DAYS) or 0)
 
 
-@maintenance.task("recent_cleanup", minutes=1440, order=13, icon="clock", group="files",
+@maintenance.task("recent_cleanup", minutes=1440, order=13, icon="clock", topic="files",
                   needs=lambda cfg: bool(keep_days(cfg)), page="maintenance", setting="storage.recent_days",
                   label=_l("Old recent files"),
                   hint=_l("Removes from everyone's Recent what was opened, downloaded, uploaded or edited too long ago "

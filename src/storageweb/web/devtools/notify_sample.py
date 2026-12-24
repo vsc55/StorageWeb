@@ -20,12 +20,12 @@ def _sample_row(event, user) -> dict:
                    "detail": "Revisa la carpeta de copias.", "page": "backups", "alert_since": now, "at": now}
     elif event.key == "link_expiring":
         payload = {"kind": "link_expiring", "name": "Informe 2026.pdf", "expires_at": clock.iso_in(days=2), "at": now,
-                   "uid": "ejemplo"}
+                   "link_uid": "ejemplo"}
     elif event.key == "quota_near":
         payload = {"kind": "quota_near", "percent": 92, "used": 9_420_000_000, "limit": 10_240_000_000, "at": now}
     else:
         action = event.actions[0] if event.actions else event.key
-        payload = {"kind": "audit", "event": {"at": now, "level": level_of(action, ""), "user": who, "action": action,
+        payload = {"kind": "audit", "event": {"at": now, "level": level_of(action, ""), "username": who, "action": action,
                                               "target": "home:/Proyectos/informe.pdf", "ip": "192.0.2.10",
                                               "detail": "ejemplo"}}
     return {"id": 0, "event": event.key, "audience": "user" if event.personal else "admin", "user_id": None,

@@ -22,18 +22,18 @@ from .common import (HOLD_SECONDS, _CHALLENGE, _PENDING, _assert, _body, _error,
 def hold(user, typed_username: str, next_url: str, step: str):
     """Aparca un inicio de sesión con contraseña correcta que aún debe el segundo factor y lleva a su página."""
     clear_session()
-    session[_PENDING] = {"user": user["id"], "name": typed_username, "next": next_url, "step": step,
-                         "exp": time.time() + HOLD_SECONDS}
+    session[_PENDING] = {"user_id": user["id"], "username": typed_username, "next": next_url, "step": step,
+                         "expires_ts": time.time() + HOLD_SECONDS}
     return redirect(url_for("mfa.login_enrol" if step == "enrol" else "mfa.login_verify"))
 
 
 def _pending():
     """``(usuario, nota)`` del inicio de sesión aparcado, o ``None`` si no hay, caducó o la cuenta ya no vale."""
     held = session.get(_PENDING)
-    if not held or held.get("exp", 0) < time.time():
+    if not held or held.get("expires_ts", 0) < time.time():
         session.pop(_PENDING, None)
         return None
-    user = people.get_by_id(get_db(), held["user"])
+    user = people.get_by_id(get_db(), held["user_id"])
     if user is None or not user["enabled"]:
         session.pop(_PENDING, None)
         return None
@@ -76,7 +76,7 @@ def _enrolling(json: bool = False):
 
 def _blocked(user, held: dict) -> int:
     """Segundos que faltan para poder probar otro código (``0`` = ya; :meth:`LoginThrottle.wait`)."""
-    wait = _limiter().wait(client_ip(), held["name"])
+    wait = _limiter().wait(client_ip(), held["username"])
     if wait:
         audit.log(get_db(), throttle_action(wait), username=user["username"], ip=client_ip(), detail=f"mfa wait={wait}")
     return wait
@@ -87,7 +87,7 @@ def _failed(user, held: dict, stage: str, code: str = "", *, error: str = "", no
     ip = client_ip()
     why = error or ("empty" if not code.strip() else "bad_code")
     audit.log(get_db(), "mfa_failed", username=user["username"], ip=ip, detail=f"stage={stage} error={why}")
-    _limiter().failure(ip, held["name"])
+    _limiter().failure(ip, held["username"])
     ipban.offense(get_db(), settings(), ip, "mfa_failed")
     if notify:
         # Lo mismo para vacío que para equivocado: cuál fue no se le dice a quien los está mandando
@@ -101,7 +101,7 @@ def _finish(user, held: dict, detail: str):
         session.pop(_PENDING, None)
         flash(_("Your account is disabled."), "error")
         return None
-    _limiter().success(client_ip(), held["name"])
+    _limiter().success(client_ip(), held["username"])
     start_session(user)   # también quita la nota, el challenge y la prueba
     audit.log(get_db(), "login", username=user["username"], ip=client_ip(), detail=detail)
     return user
@@ -173,7 +173,7 @@ def login_enrol():
         return answer
     if request.method == "POST":
         code = request.form.get("code") or ""
-        if wait := _limiter().wait(client_ip(), held["name"]):
+        if wait := _limiter().wait(client_ip(), held["username"]):
             flash(throttle_message(wait), "error")
         else:
             codes = mfa.enroll_confirm(get_db(), _key(), user, code)
@@ -231,7 +231,7 @@ def login_enrol_passkey():
 def login_cancel():
     held = session.get(_PENDING) or {}
     if held:
-        audit_event("login_cancelled", held.get("name"), "mfa", username=held.get("name"))
+        audit_event("login_cancelled", held.get("username"), "mfa", username=held.get("username"))
     session.pop(_PENDING, None)
     session.pop(_CHALLENGE, None)
     return to_login()

@@ -125,7 +125,7 @@ def test_profile_entra_user_cannot_change_name(app, client):
     with app.app_context():                             # como un inicio de sesión con Microsoft: sesión registrada
         sessions.create(get_db(), "sesion-juan", juan["id"], "127.0.0.1", "pruebas")
     with client.session_transaction() as sess:
-        sess["uid"], sess["sid"], sess["src"] = juan["id"], "sesion-juan", ENTRA_KEY
+        sess["user_id"], sess["session_id"], sess["source"] = juan["id"], "sesion-juan", ENTRA_KEY
     html = client.get("/profile").get_data(as_text=True)
     assert "readonly" in html and 'id="password"' not in html
     token = get_csrf(client, "/profile")

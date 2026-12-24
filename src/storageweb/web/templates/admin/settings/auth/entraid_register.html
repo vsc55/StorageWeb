@@ -11,7 +11,7 @@
    ``cert_months``…); si no, OpenID Connect (``provider``, ``redirect_uri``, ``secret_months``). Dentro de su pestaña
    de Inicio de sesión: las pestañas, a la izquierda, llevan a las demás #}
 {% set saml = entity_id is defined and entity_id %}
-{% set back = url_for('settings.section', name='auth') ~ '#p-' ~ method_key %}
+{% set back = url_for('settings.section', section='auth') ~ '#p-' ~ method_key %}
 <section class="settings-main">
 <div class="js-tabs tabs-side">
   {{ auth_tabs(method_key) }}
@@ -26,7 +26,7 @@
                        cert_months_max=cert_months_max) }}
     {%- else %}
     {#- Cuál de los Entra ID de la lista de proveedores OAuth2 / OIDC #}
-    <input type="hidden" name="provider" value="{{ provider }}">
+    <input type="hidden" name="provider_uid" value="{{ provider_uid }}">
     {{ register_fields(registered_app_name, https_ok, redirect_uri=redirect_uri, secret_months=secret_months) }}
     {%- endif %}
     <div class="span2 form-actions">

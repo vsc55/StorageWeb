@@ -3,7 +3,7 @@
    ``endpoint``: la vista (los enlaces conservan los demás ?…); ``keep``: los filtros que el formulario de «Por página»
    tiene que llevar (los demás se pierden al cambiarlo, como al filtrar); ``tools_id``: arriba, el hueco donde
    tables.js pone Columnas y Recargar (data-tools de la tabla). Va dentro de las regiones data-soft (softnav.js).
-   ``route``: los parámetros de la ruta de ``endpoint`` (p. ej. ``{'name': 'integrity'}`` de una página de ajustes);
+   ``route``: los parámetros de la ruta de ``endpoint`` (p. ej. ``{'section': 'integrity'}`` de una página de ajustes);
    ``parts``: sus enlaces cambian solo esas partes de la página (data-soft-parts, softnav.js), no la página entera.
    ``arg``/``size_arg``: los nombres de la página y de «Por página» en la dirección (dos listas en la misma página,
    como Seguridad → Bloqueos; ``forms.page_of``/``per_page`` con los mismos). Con ``{% call %}``, lo de dentro (los

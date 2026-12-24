@@ -191,12 +191,12 @@ def saver(paths: dict):
     return save
 
 
-def save_secret(app: str, save, result: dict):
+def save_secret(app_name: str, save, result: dict):
     """Guarda el secreto que acaba de crear Entra ID (``client_secret`` y ``secret_expires_at`` de ``result``) con
-    ``save`` (:func:`saver`) y lo apunta como recién creado para ``app``. El error si no se pudo guardar, o ``None``."""
+    ``save`` (:func:`saver`) y lo apunta como recién creado para ``app_name``. El error si no se pudo guardar, o ``None``."""
     error = save({"client_secret": result["client_secret"], "secret_expires_at": result["secret_expires_at"]})
     if error is None:
-        mark_new_secret(app)
+        mark_new_secret(app_name)
     return error
 
 
@@ -239,12 +239,12 @@ def save_expiry(save, expires: str) -> list[dict]:
                                                          date=format_datetime(expires))}]
 
 
-def mark_new_secret(app: str) -> None:
-    session[f"new_secret:{app}"] = time.time()
+def mark_new_secret(app_name: str) -> None:
+    session[f"new_secret:{app_name}"] = time.time()
 
 
-def secret_is_new(app: str) -> bool:
-    at = session.get(f"new_secret:{app}")
+def secret_is_new(app_name: str) -> bool:
+    at = session.get(f"new_secret:{app_name}")
     return isinstance(at, (int, float)) and 0 <= time.time() - at < SECRET_SETTLE_SECONDS
 
 

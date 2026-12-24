@@ -117,7 +117,7 @@ def test_session_masked_settings_with_origin_view_as_language_and_untranslated(d
     assert server["session"]["telegram_check"]["results"][0]["key"] == "token"
     assert server["session"]["new_secret:entra"] == 1796155779.38
     assert server["session"]["mfa_proof"] == "••••" and server["session"].get("csrf_token", "••••") == "••••"
-    assert server["session"]["sid"] == "••••"                    # el identificador de la sesión, tapado
+    assert server["session"]["session_id"] == "••••"                    # el identificador de la sesión, tapado
     rows = {r["path"]: r for r in server["settings"]}
     assert "app_name" in rows and rows["app_name"]["origin"] in ("default", "web", "file", "env")
     # Ver como: otro idioma sin tocar la configuración (y se recuerda hasta quitarlo)
@@ -352,7 +352,7 @@ def test_the_session_id_is_nowhere_in_the_page(dev_app):
     client = dev_app.test_client()
     login(client, "root")
     with client.session_transaction() as s:
-        sid = s["sid"]
+        sid = s["session_id"]
     html = client.get("/admin/users").get_data(as_text=True)
     server = _info(html)["server"]
     asked = [q for q in server["sql"] if "FROM sessions" in q["sql"]]
@@ -372,7 +372,7 @@ def test_live_pages_state_and_simulated_change(dev_app):
     from storageweb import changes
     client = dev_app.test_client()
     ident = changes.watch_id("folder|local|x|")
-    before = client.get("/_dev/live", query_string={"w": ident}, environ_base=LOCAL).get_json()
+    before = client.get("/_dev/live", query_string={"watch": ident}, environ_base=LOCAL).get_json()
     assert before["ids"][ident] == {"seq": None, "scanned_ago": None} and before["boot"] == changes.BOOT
     bumped = _post(client, "/_dev/live/bump", {"ids": [ident]}).get_json()
     assert bumped["ids"][ident]["seq"] == bumped["seq"] > 0

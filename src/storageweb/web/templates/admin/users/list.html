@@ -4,13 +4,13 @@
 {% block title %}{{ _("Users") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
 {% set summary %}{{ _("%(all)s users · %(active)s active · %(disabled)s disabled", all=counts.all, active=counts.active, disabled=counts.disabled) }}
-  · <a href="{{ url_for('settings.section', name='sessions') }}">{{ ngettext("%(num)s open session", "%(num)s open sessions", session_count) }}</a>{% endset %}
+  · <a href="{{ url_for('settings.section', section='sessions') }}">{{ ngettext("%(num)s open session", "%(num)s open sessions", session_count) }}</a>{% endset %}
 {{ page_head('list', summary) }}
 
 {% call filters_form(filters, 'admin.users_list') %}
-  <select name="group" aria-label="{{ _('Group') }}">
+  <select name="group_uid" aria-label="{{ _('Group') }}">
     <option value="">{{ _("Any group") }}</option>
-    {% for gr in all_groups %}<option value="{{ gr['uid'] }}" {% if filters.group == gr['uid'] %}selected{% endif %}>{{ (gr|group_label) }}</option>{% endfor %}
+    {% for gr in all_groups %}<option value="{{ gr['uid'] }}" {% if filters.group_uid == gr['uid'] %}selected{% endif %}>{{ (gr|group_label) }}</option>{% endfor %}
   </select>
 {% endcall %}
 
@@ -44,7 +44,7 @@
   <tbody>
     {% for u in users %}
     <tr{% if not u['enabled'] %} class="row-disabled"{% endif %}>
-      <td class="col-check"><input type="checkbox" name="ids" value="{{ u['uid'] }}" form="bulk-form" class="bulk-check"
+      <td class="col-check"><input type="checkbox" name="user_uids" value="{{ u['uid'] }}" form="bulk-form" class="bulk-check"
                                    aria-label="{{ _('Select %(name)s', name=u['username']) }}"></td>
       <td class="name"><a class="user-cell" href="{{ url_for('admin.user_edit', user_uid=u['uid']) }}">{{ avatar(u) }}
         <span><strong>{{ u|shown_name }}</strong>{% if u['display_name'] and u['display_name'] != u['username'] %}<span class="muted small">{{ u['username'] }}</span>{% endif %}</span></a></td>

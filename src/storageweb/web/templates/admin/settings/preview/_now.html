@@ -75,7 +75,7 @@
         {% if n.users %}
         <ul class="blk-meters">
           {% for u in n.users %}
-          <li><span class="blk-name">{{ who(person(u.name, uid=u.uid)) }}</span><span class="signin-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ (u.n * 100 / n.most_users)|round|int }}"></span></span><span class="blk-meters-num">{{ u.n|number }}</span></li>
+          <li><span class="blk-name">{{ who(person(u.username, uid=u.user_uid)) }}</span><span class="signin-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ (u.n * 100 / n.most_users)|round|int }}"></span></span><span class="blk-meters-num">{{ u.n|number }}</span></li>
           {% endfor %}
         </ul>
         {% else %}
@@ -87,18 +87,18 @@
   <section class="stack" aria-labelledby="pv-story-title">
     <div class="sec-title-row">
       <h3 class="sec-title" id="pv-story-title">{{ _("What happened") }}</h3>
-      <a class="small" href="{{ url_for('settings.section', name='audit') }}#audit-log">{{ _("See the audit log") }} →</a>
+      <a class="small" href="{{ url_for('settings.section', section='audit') }}#audit-log">{{ _("See the audit log") }} →</a>
     </div>
     {% if n.story %}
     {% call(e) activity_timeline(n.story, {"opened": "eye", "unviewable": "download", "settings": "settings", "cleanup": "delete"}, bad=("unviewable",)) -%}
       {%- if e.kind == 'opened' %}
-      <strong>{% if e.n > 1 %}{{ ngettext("%(name)s opened %(num)s file", "%(name)s opened %(num)s files", e.n, name=person_name(e.user, uid=e.uid)) }}{% else %}{{ _("%(name)s opened %(file)s", name=person_name(e.user, uid=e.uid), file=e.name) }}{% endif %}</strong>
+      <strong>{% if e.n > 1 %}{{ ngettext("%(name)s opened %(num)s file", "%(name)s opened %(num)s files", e.n, name=person_name(e.username, uid=e.user_uid)) }}{% else %}{{ _("%(name)s opened %(file)s", name=person_name(e.username, uid=e.user_uid), file=e.name) }}{% endif %}</strong>
       <span class="muted"> · {% for k, num in e.parts.items() %}{{ kind_labels[k] }}{% if e.n > 1 %} {{ num }}{% endif %}{{ ' · ' if not loop.last }}{% endfor %}{% if e.folder %} · {{ e.folder }}{% endif %}</span>
       {%- elif e.kind == 'unviewable' %}
-      <strong>{% if e.n > 1 %}{{ ngettext("%(name)s downloaded %(num)s file", "%(name)s downloaded %(num)s files", e.n, name=person_name(e.user, uid=e.uid)) }}{% else %}{{ _("%(name)s downloaded %(file)s", name=person_name(e.user, uid=e.uid), file=e.name) }}{% endif %}</strong>
+      <strong>{% if e.n > 1 %}{{ ngettext("%(name)s downloaded %(num)s file", "%(name)s downloaded %(num)s files", e.n, name=person_name(e.username, uid=e.user_uid)) }}{% else %}{{ _("%(name)s downloaded %(file)s", name=person_name(e.username, uid=e.user_uid), file=e.name) }}{% endif %}</strong>
       <span class="muted"> · {{ _("they cannot be seen:") }} {% for k in e.parts %}.{{ k }}{{ ', ' if not loop.last }}{% endfor %}</span>
       {%- elif e.kind == 'settings' %}
-      <strong>{{ _("%(name)s changed the settings of File preview", name=person_name(e.user, uid=e.uid)) }}</strong>
+      <strong>{{ _("%(name)s changed the settings of File preview", name=person_name(e.username, uid=e.user_uid)) }}</strong>
       {%- else %}
       <strong>{{ ngettext("The thumbnail cleanup deleted %(num)s", "The thumbnail cleanup deleted %(num)s", e.n) }}</strong>
       {%- endif %}

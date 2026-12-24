@@ -295,7 +295,7 @@ def news(conn: Connection, cfg: dict, user, limit: int = 6) -> list[dict]:
     out = []
     if roots:
         rows = audit.by_others_in_roots(conn, roots, NEWS_ACTIONS, since, user["uid"], limit * 4)
-        found = people.of_rows(conn, rows, uid="user_uid")          # quién, con su nombre de ahora
+        found = people.of_rows(conn, rows, uid_column="user_uid")          # quién, con su nombre de ahora
         for row in rows:
             root, sep, rel = (row["target"] or "").partition(":/")
             if not sep or root not in roots or storage.is_hidden(cfg, rel):
@@ -306,7 +306,7 @@ def news(conn: Connection, cfg: dict, user, limit: int = 6) -> list[dict]:
                         "root_label": str(roots[root]["label"]), "rel": rel, "folder": folder,
                         "name": backends.name_of(rel), "gone": row["action"] == "delete"})
     for row in links.downloads_by_link(conn, user["id"], since, limit):
-        out.append({"kind": "link", "who": None, "at": row["last_at"], "count": row["n"], "uid": row["link_uid"],
+        out.append({"kind": "link", "who": None, "at": row["last_at"], "count": row["n"], "link_uid": row["link_uid"],
                     "name": backends.name_of((row["target"] or "").partition(":/")[2]) or row["target"] or ""})
     out.sort(key=lambda e: e["at"] or "", reverse=True)
     return out[:limit]
@@ -407,7 +407,7 @@ def new_shares(conn: Connection, cfg: dict, user) -> list[dict]:
     labels = dict(zip(refs, group_core.names_of(conn, refs)))
     # La auditoría nombra la carpeta por su dirección (la de entonces): se busca por la de ahora
     changes = audit.last_on_targets(conn, [r["address"] for r in fresh], ("share_created", "share_updated"))
-    found = people.of_rows(conn, changes, uid="user_uid")
+    found = people.of_rows(conn, changes, uid_column="user_uid")
     out = []
     for r in fresh:
         since = seen[r["key"]]
@@ -417,7 +417,7 @@ def new_shares(conn: Connection, cfg: dict, user) -> list[dict]:
         ways = storage.share_reasons(share, user["uid"], groups, labels) if share else []
         out.append({"address": r["address"], "label": str(r["label"]), "read_only": bool(r["read_only"]), "since": since,
                     "way": ways[0] if ways else "",
-                    "by": found.get(last["username"], uid=last["user_uid"]) if last else None})
+                    "changed_by": found.get(last["username"], uid=last["user_uid"]) if last else None})
     return sorted(out, key=lambda x: x["since"], reverse=True)
 
 

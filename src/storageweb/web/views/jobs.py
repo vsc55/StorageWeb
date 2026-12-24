@@ -3,7 +3,7 @@
 ``POST /jobs`` (JSON ``action`` delete|move|copy, ``root``, ``items``; mover y copiar, además ``dest_root`` y
 ``dest_path``; restore|purge con ``items`` de la papelera; empty con ``folder``, o sin él todo lo que se ve;
 maintenance con ``task``, solo administradores: «Ejecutar ahora» de *Sistema → Mantenimiento*; orphan_delete con
-``location``, ``items`` = [la ruta] y ``confirm`` = su nombre, solo administradores: Almacenamiento externo → Explorar;
+``location_uid``, ``items`` = [la ruta] y ``confirm`` = su nombre, solo administradores: Almacenamiento externo → Explorar;
 dedupe con ``items`` = claves de grupos de duplicados, ``keep`` y ``move_links``/``shortcut``: «Quedarme con una»)
 comprueba los permisos como las rutas de siempre y empieza la tarea (202 con cómo va). ``GET /jobs``
 (las de la persona, para el aviso de cualquier página), ``GET /jobs/<id>``, ``POST /jobs/<id>/cancel`` y
@@ -70,7 +70,7 @@ def start():
         return jsonify(view_of(job)), 202
     if action == "orphan_delete":
         try:
-            job = start_orphan_delete(str(data.get("location") or ""), items[0] if items else "",
+            job = start_orphan_delete(str(data.get("location_uid") or ""), items[0] if items else "",
                                       str(data.get("confirm") or ""))
         except jobs.JobError as exc:
             return jsonify(error=exc.message), exc.status
@@ -119,7 +119,7 @@ def task_links(task) -> tuple[dict | None, dict[str, str]]:
     por cifra, la auditoría filtrada por la acción que apunta cada caso (``audit_links``)."""
     page = next((p for zone in nav.ZONES for p in zone.pages if p.key == task.details), None) if task.details else None
     details = {"label": str(page.label), "url": page.url()} if page else None
-    audit = {key: url_for("settings.section", name="audit", _anchor="audit-log", action=action) for key, action in task.audit_links.items()}
+    audit = {key: url_for("settings.section", section="audit", _anchor="audit-log", action=action) for key, action in task.audit_links.items()}
     return details, audit
 
 
@@ -243,7 +243,7 @@ def start_index_clear() -> jobs.Job:
     return job
 
 
-def start_orphan_delete(location: str, rel: str, confirm: str) -> jobs.Job:
+def start_orphan_delete(location_uid: str, rel: str, confirm: str) -> jobs.Job:
     """Borrar para siempre una carpeta de una ubicación que no usa nadie (Almacenamiento externo → Explorar), en
     segundo plano. Solo administradores; se comprueba ya (que no la use nadie y que ``confirm`` sea su nombre) y otra
     vez justo antes de borrar. :class:`jobs.JobError` si no vale."""
@@ -252,7 +252,7 @@ def start_orphan_delete(location: str, rel: str, confirm: str) -> jobs.Job:
     if not is_admin(g.user):
         abort(403, description=_("This section is for administrators only."))
     cfg = settings()
-    loc = locations.find(cfg["storage"].get("locations", []), location)
+    loc = locations.find(cfg["storage"].get("locations", []), location_uid)
     if loc is None:
         abort(404)
     try:

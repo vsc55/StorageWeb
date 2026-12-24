@@ -1,6 +1,6 @@
 """API de administración: las cuentas (*Personas → Usuarios*).
 
-    GET    /api/v1/admin/users[?q=&status=&source=&role=&group=&limit=&offset=]   las cuentas, con filtros
+    GET    /api/v1/admin/users[?q=&status=&source=&role=&group_uid=&limit=&offset=]   las cuentas, con filtros
     POST   /api/v1/admin/users                     crear una cuenta
     GET    /api/v1/admin/users/{uid}               una cuenta, con sus grupos (``memberships``)
     PATCH  /api/v1/admin/users/{uid}               cambiar lo que se mande (también activar/desactivar)
@@ -55,8 +55,8 @@ def _group_names(value) -> list[str] | None:
 def users_list():
     conn, args = get_db(), request.args
     group_id = None
-    if args.get("group"):
-        group = group_core.get_by_uid(conn, args["group"])
+    if args.get("group_uid"):
+        group = group_core.get_by_uid(conn, args["group_uid"])
         group_id = group["id"] if group else -1
     rows = people.list_all(conn, args.get("q", "").strip(), status=args.get("status") or None,
                           source=args.get("source") or None, role=args.get("role") or None, group_id=group_id)

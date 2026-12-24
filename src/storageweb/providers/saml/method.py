@@ -220,7 +220,7 @@ def identity_from(section: dict, found: dict) -> Identity:
     return Identity(username=raw, external_id=external,
                     display_name=_first(attributes, section.get("name_attribute") or "") or None,
                     email=_first(attributes, section.get("email_attribute") or "") or None, groups=groups,
-                    session_id=found["session_index"] or None, two_step=protocol.two_step(found["authn_context"]),
+                    provider_sid=found["session_index"] or None, two_step=protocol.two_step(found["authn_context"]),
                     seen=seen)
 
 

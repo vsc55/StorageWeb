@@ -105,7 +105,7 @@ def _timeline(rows, bans, zone, now) -> list[dict]:
         ok = row["action"] == SIGNED_IN
         kind = ("passkey" if passkey_only(row["detail"]) else "ok") if ok else "failed"
         last = items[-1] if items else None
-        if (not ok and last and last["kind"] == "failed" and last["user"] == row["username"]
+        if (not ok and last and last["kind"] == "failed" and last["username"] == row["username"]
                 and last["ip"] == row["ip"]
                 and datetime.fromisoformat(last["first_at"]) - datetime.fromisoformat(row["at"]) <= RUN_GAP):
             last["first_at"] = row["at"]
@@ -116,7 +116,7 @@ def _timeline(rows, bans, zone, now) -> list[dict]:
         if len(items) >= LATEST:
             break
         items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "count": 1, "row": row,
-                      "user": row["username"], "ip": row["ip"], "locked": row["action"] == "login_blocked",
+                      "username": row["username"], "ip": row["ip"], "locked": row["action"] == "login_blocked",
                       "code": row["action"] == "mfa_failed", "banned": None, "then_in": False,
                       "two_step": _two_step(row["detail"], password_methods, sso_methods) if kind == "ok" else None})
     for i, item in enumerate(items):
@@ -124,7 +124,7 @@ def _timeline(rows, bans, zone, now) -> list[dict]:
             continue
         end = datetime.fromisoformat(item["last_at"])
         # Entró después (una entrada más reciente de la misma cuenta, poco después)
-        item["then_in"] = any(o["kind"] != "failed" and o["user"] == item["user"]
+        item["then_in"] = any(o["kind"] != "failed" and o["username"] == item["username"]
                               and timedelta(0) <= datetime.fromisoformat(o["first_at"]) - end <= OUTCOME_WITHIN
                               for o in items[:i])
         # Su dirección terminó bloqueada (ip_banned de esa IP durante o poco después de los fallos)

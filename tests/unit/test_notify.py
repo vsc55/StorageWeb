@@ -64,7 +64,7 @@ def test_admin_sign_in_only_for_administrators(db_conn):
     audit.log(db_conn, "login", username="ana", ip="10.0.0.1")
     audit.log(db_conn, "login", username="root", ip="10.0.0.2")
     rows = repo.ready(db_conn, "9999")
-    assert [r["payload"]["event"]["user"] for r in rows] == ["root"]
+    assert [r["payload"]["event"]["username"] for r in rows] == ["root"]
 
 
 def test_a_notice_names_who_did_it_by_their_name_now(db_conn):
@@ -74,10 +74,10 @@ def test_a_notice_names_who_did_it_by_their_name_now(db_conn):
     notify.configure(notify_cfg(webhook=WEBHOOK, events={"user_created": ["webhook"]}))
     audit.log(db_conn, "user_created", "eva", username="root@corp.example")
     row = repo.ready(db_conn, "9999")[0]
-    assert row["payload"]["event"]["user_name"] == "Rosa Ortiz"
+    assert row["payload"]["event"]["shown_name"] == "Rosa Ortiz"
     item = render.message([row], "StorageWeb", "pie", no_links).items[0]
     assert ("Por", "Rosa Ortiz") in [(str(n), v) for n, v in item.facts]
-    assert item.data["user"] == "root@corp.example" and item.data["target_uid"] == eva["uid"]
+    assert item.data["username"] == "root@corp.example" and item.data["target_uid"] == eva["uid"]
     assert item.data["user_uid"] == users.get_by_username(db_conn, "root@corp.example")["uid"]
 
 
@@ -124,7 +124,7 @@ def test_by_admin_actions_go_to_the_account_acted_upon(db_conn):
 
 def test_a_message_in_the_recipient_language():
     row = {"event": "ip_banned", "audience": "admin", "payload": {"kind": "audit", "event": {
-        "at": "2026-12-01T10:00:00+00:00", "level": "critical", "user": None, "action": "ip_banned",
+        "at": "2026-12-01T10:00:00+00:00", "level": "critical", "username": None, "action": "ip_banned",
         "target": "203.0.113.7", "ip": "203.0.113.7", "detail": "auto:login_failed:20"}}}
     with render.speaking("es", notify_cfg()):
         msg = render.message([row], "StorageWeb", "pie", lambda page, anchor="": f"https://x/{page}")
@@ -138,7 +138,7 @@ def test_a_message_in_the_recipient_language():
 
 def test_several_notifications_make_one_digest_and_the_html_is_escaped():
     rows = [{"event": "user_created", "audience": "admin", "payload": {"kind": "audit", "event": {
-        "at": "2026-12-01T10:00:00+00:00", "level": "info", "user": "root", "action": "user_created",
+        "at": "2026-12-01T10:00:00+00:00", "level": "info", "username": "root", "action": "user_created",
         "target": f"<b>u{i}</b>", "ip": None, "detail": None}}} for i in range(render.MAX_ITEMS + 3)]
     with render.speaking("es", notify_cfg()):
         msg = render.message(rows, "Mi <app>", "pie", no_links)

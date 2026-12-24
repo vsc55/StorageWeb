@@ -243,7 +243,7 @@ def test_locations_helpers():
     assert locations.describe(s3, "docs") == "s3://b/p/docs"
     assert locations.describe(nas) == "\\\\srv\\files\\sw"
     cfg = {"storage": {"locations": [s3, nas], "home_location": L("nas"),
-                       "shares": [{"uid": S("docs"), "address": "docs", "label": "Docs", "location": L("s3"), "path": "docs"}]}}
+                       "shares": [{"uid": S("docs"), "address": "docs", "label": "Docs", "location_uid": L("s3"), "path": "docs"}]}}
     assert locations.where(cfg, L("s3"), "docs") == "s3://b/p/docs"
     assert locations.where(cfg, "", "/srv/x") == "/srv/x"
     assert locations.users_of(cfg, L("s3")) == ["Docs"]

@@ -7,7 +7,7 @@
 <div class="ip-stats stack">
   <div class="ip-stats-head">
   <p class="ip-stats-now">
-    {%- if s.exists %}<a class="badge" href="{{ url_for('admin.user_edit', user_uid=s.uid) }}">{{ person(s.username, uid=s.uid).name }} →</a>
+    {%- if s.exists %}<a class="badge" href="{{ url_for('admin.user_edit', user_uid=s.user_uid) }}">{{ person(s.username, uid=s.user_uid).name }} →</a>
       {%- if not s.enabled %} <span class="badge badge-err">{{ _("disabled") }}</span>{% endif %}
     {%- else %}<span class="badge badge-warn" title="{{ _('Someone is guessing user names') }}">{{ _("does not exist") }}</span>{% endif %}
     {%- if s.waiting %} <span class="badge badge-err">{% if s.waiting.blocked %}{{ ngettext("blocked: %(num)s minute left", "blocked: %(num)s minutes left", ((s.waiting.seconds + 59) // 60)|int) }}{% else %}{{ ngettext("waits %(num)s second before the next attempt", "waits %(num)s seconds before the next attempt", s.waiting.seconds) }}{% endif %}</span>{% endif %}</p>

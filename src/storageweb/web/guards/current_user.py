@@ -60,23 +60,23 @@ def load_current_user() -> None:
     if header[:7].lower() == "bearer ":
         _load_token_user(header[7:].strip())
         return
-    uid = session.get("uid")
-    if uid is None:
+    user_id = session.get("user_id")
+    if user_id is None:
         return
-    user = people.get_by_id(get_db(), uid)
+    user = people.get_by_id(get_db(), user_id)
     if user is None or not user["enabled"]:
         session.clear()
         g.session_ended = True
         return
-    sid = session.get("sid")
-    row = sessions.get(get_db(), sid) if sid else None
+    session_id = session.get("session_id")
+    row = sessions.get(get_db(), session_id) if session_id else None
     if row is None or row["user_id"] != user["id"]:
         clear_session()  # cerrada por un admin, por cambio de contraseña o caducada
         g.session_ended = True
         return
     why = _session_over(row, user)
     if why:
-        sessions.delete(get_db(), sid)
+        sessions.delete(get_db(), session_id)
         audit.log(get_db(), "session_closed", user["username"], username=user["username"], user_uid=user["uid"],
                   target_uid=user["uid"], ip=client_ip(), detail=why)
         clear_session()
@@ -86,9 +86,9 @@ def load_current_user() -> None:
     # como mucho una escritura por minuto; y lo que la página pregunta sola (¿cambió algo?) no es actividad: una
     # pestaña abierta no mantiene viva la sesión para siempre
     if (row["last_seen_at"][:16] < now[:16] or row["ip"] != client_ip()) and request.endpoint not in PASSIVE_ENDPOINTS:
-        sessions.touch(get_db(), sid, client_ip())
+        sessions.touch(get_db(), session_id, client_ip())
     g.user = user
-    g.session_id = sid
+    g.session_id = session_id
 
 
 def _session_over(row, user) -> str:
@@ -110,7 +110,7 @@ def _load_token_user(plain: str) -> None:
     if not cfg["security"]["api_tokens"]:
         deny(401, "tokens_disabled", _("API tokens are disabled."))
     found, why = tokens.check(get_db(), plain, client_ip(), cfg["security"]["api_token_max_days"],
-                              agent=client_agent())
+                              user_agent=client_agent())
     if not found:
         # Solo un token inventado o revocado cuenta como intento: uno caducado o de una cuenta desactivada es de un
         # programa legítimo que reintenta solo (bloquearía la IP de la oficina)
@@ -193,7 +193,7 @@ def _load_dav_user(header: str) -> None:
             g.deny_reason = "tokens_disabled"
             return
         found, why = tokens.check(get_db(), password, ip, cfg["security"]["api_token_max_days"],
-                                  agent=client_agent())
+                                  user_agent=client_agent())
         if found and found[0]["username"].lower() == username.lower():
             user, token = found
             if token["scope"] == "admin" and not admin_token_network_ok(cfg, ip):

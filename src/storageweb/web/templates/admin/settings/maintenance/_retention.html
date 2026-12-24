@@ -12,7 +12,7 @@
   <section class="card db-keep" aria-labelledby="db-keep-title">
     <div class="card-head-row"><h3 class="card-title" id="db-keep-title">{{ _("How long it is kept") }}</h3>
       <span class="segmented mn-views" role="group" aria-label="{{ _('View') }}">
-        {%- for key, label in keep_views.items() %}<a class="segment{% if keep_view == key %} active{% endif %}" href="{{ url_for('settings.section', name='maintenance', kview=key) }}" data-soft-parts="#db-keep"{% if keep_view == key %} aria-current="true"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ keep_view_icons[key] }}"></use></svg>{{ label }}</a>{% endfor -%}
+        {%- for key, label in keep_views.items() %}<a class="segment{% if keep_view == key %} active{% endif %}" href="{{ url_for('settings.section', section='maintenance', kview=key) }}" data-soft-parts="#db-keep"{% if keep_view == key %} aria-current="true"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ keep_view_icons[key] }}"></use></svg>{{ label }}</a>{% endfor -%}
       </span></div>
     <p class="muted small">{{ _("What deletes itself, theme by theme. Each theme's page links here.") }}</p>
 

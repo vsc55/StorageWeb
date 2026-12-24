@@ -22,7 +22,7 @@
       {% for s in files_shares %}
       <tr>
         <td><strong>{{ s.label }}</strong></td>
-        <td>{% if s.state == 'remote' %}{{ s.location }} <span class="muted">· /{{ s.path|trim('/') }}</span>{% else %}<code>{{ s.path }}</code>{% endif %}</td>
+        <td>{% if s.state == 'remote' %}{{ s.location_label }} <span class="muted">· /{{ s.path|trim('/') }}</span>{% else %}<code>{{ s.path }}</code>{% endif %}</td>
         <td>{% if s.state == 'exists' %}<span class="badge badge-ok">{{ _("exists") }}</span>
           {%- elif s.state == 'missing' %}<span class="badge badge-warn">{{ _("missing") }}</span>
           {%- elif s.state == 'not_allowed' %}<span class="badge badge-err">{{ _("not allowed") }}</span>

@@ -25,7 +25,7 @@ SEVERITY = {"danger": 2, "warn": 1}
 
 
 @maintenance.task("notify_alerts", minutes=5, needs=channels.any_enabled, page="notifications", order=58, icon="bell",
-                  group="monitoring", details="notifications",
+                  topic="monitoring", details="notifications",
                   label=_l("Notifications"),
                   hint=_l("Notifies the new warnings of the Overview (and reminds the pending ones) and the share links "
                           "about to expire, and deletes the old notification history (Notifications → history days)."))
@@ -71,7 +71,7 @@ def watch_alerts(conn: Connection, cfg: dict) -> tuple[int, int, int, int]:
         if state:
             notify_admin(conn, "alert", {"kind": "alert", "state": state, "key": key, "title": item["title"],
                                          "detail": item["detail"], "level": item["level"], "page": item["page"],
-                                         "anchor": item["anchor"], "alert_since": note["alert_since"], "at": now}, ref=key)
+                                         "anchor": item["anchor"], "alert_since": note["alert_since"], "at": now}, dedupe_key=key)
             note["sent_at"] = now
             counts[state] += 1
         seen[key] = note
@@ -79,7 +79,7 @@ def watch_alerts(conn: Connection, cfg: dict) -> tuple[int, int, int, int]:
         if key not in current:
             notify_admin(conn, "alert_resolved", {"kind": "alert", "state": "resolved", "key": key,
                                                   "title": before.get("title") or key, "level": before.get("level"),
-                                                  "alert_since": before.get("alert_since"), "at": now}, ref=key)
+                                                  "alert_since": before.get("alert_since"), "at": now}, dedupe_key=key)
             counts["resolved"] += 1
     if seen != previous:
         maintenance.put_state(conn, STATE_KEY, seen)
@@ -91,13 +91,13 @@ def expiring_links(conn: Connection) -> int:
     rows = links.expiring(conn, now_iso(), iso_in(days=LINK_DAYS))
     told = 0
     for link in rows:
-        ref = f"link:{link['uid']}"
-        if links.state(link) != "ok" or already(conn, "link_expiring", ref, LINK_DAYS + 1, link["user_id"]):
+        dedupe_key = f"link:{link['uid']}"
+        if links.state(link) != "ok" or already(conn, "link_expiring", dedupe_key,  LINK_DAYS + 1, link["owner_id"]):
             continue
         name = basename(link["rel"].rstrip("/")) or link["rel"] or "/"
-        told += personal(conn, link["user_id"], "link_expiring",
-                         {"kind": "link_expiring", "name": name, "expires_at": link["expires_at"], "uid": link["uid"],
-                          "at": now_iso()}, ref=ref)
+        told += personal(conn, link["owner_id"], "link_expiring",
+                         {"kind": "link_expiring", "name": name, "expires_at": link["expires_at"], "link_uid": link["uid"],
+                          "at": now_iso()}, dedupe_key=dedupe_key)
     return told
 
 
@@ -108,11 +108,11 @@ def quota_near(conn: Connection, username: str, used: int, limit: int) -> bool:
     user = people.get_by_username(conn, username)
     if user is None or not limit:
         return False
-    ref = f"quota:{user['uid']}"
-    if already(conn, "quota_near", ref, QUOTA_DAYS, user["id"]):
+    dedupe_key = f"quota:{user['uid']}"
+    if already(conn, "quota_near", dedupe_key,  QUOTA_DAYS, user["id"]):
         return False
     return personal(conn, user, "quota_near", {"kind": "quota_near", "used": used, "limit": limit,
-                                              "percent": min(int(used * 100 / limit), 999), "at": now_iso()}, ref=ref)
+                                              "percent": min(int(used * 100 / limit), 999), "at": now_iso()}, dedupe_key=dedupe_key)
 
 
 def delivery_purge(conn: Connection, days: int = KEEP_DAYS) -> int:

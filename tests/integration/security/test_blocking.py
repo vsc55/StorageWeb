@@ -303,7 +303,7 @@ def test_stats_history_tells_each_block(admin, app):
     now, unban, old = got["history"]
     assert now["state"] == "now" and now["auto"] and now["offense"] == "csrf"
     assert unban["action"] == "ip_unbanned"
-    assert old["state"] == "ended" and old["count"] == 20 and old["by"] == "admin" and "2 días" in old["duration"]
+    assert old["state"] == "ended" and old["count"] == 20 and old["ended_by"] == "admin" and "2 días" in old["duration"]
     states = [c["blocked"] for c in got["columns"]]
     assert states.count("past") == 3 and states.count("now") == 2
     assert next(c for c in got["columns"] if c["blocked"] == "past")["run"] == 3
@@ -579,7 +579,7 @@ def test_warnings_tab(admin, app):
         notify_repo.mark(conn, [sent], "sent")
         notify_repo.mark(conn, [failed], "failed", error="HTTP 400")
         notify_repo.add(conn, "account_locked", "email", "admin",
-                        {"kind": "audit", "event": {"action": "login_blocked", "user": "ana", "ip": "198.51.100.7"}})
+                        {"kind": "audit", "event": {"action": "login_blocked", "username": "ana", "ip": "198.51.100.7"}})
         notify_repo.add(conn, "share_created", "webhook", "admin", {"title": "otra cosa"})
         items = notify.sent_of(conn, ("ip_banned", "account_locked"))
         figures = notify.figures_of(conn, ("ip_banned", "account_locked"))
@@ -780,7 +780,7 @@ def test_block_an_account_for_a_while(app, admin):
     assert "1 cuenta bloqueada" in html and "Contraseña filtrada" in html
     assert client.get("/api/v1/admin/users/" + U(row)).get_json()["blocked_reason"] == "Contraseña filtrada"
     got = client.get("/admin/settings/security/account/export?format=json").get_json()          # Exportar
-    assert [(r["account"], r["state"], r["reason"], r["by"]) for r in got] == [("ana", "blocked", "Contraseña filtrada", "root")]
+    assert [(r["username"], r["state"], r["reason"], r["blocked_by"]) for r in got] == [("ana", "blocked", "Contraseña filtrada", "root")]
     assert last_detail(app, "accounts_exported") == "json 1"
     client.post(f"/admin/settings/security/account/{U(row)}/unblock", data={"_csrf": token})
     assert login(app.test_client(), "ana").status_code == 302

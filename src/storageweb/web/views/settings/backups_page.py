@@ -22,7 +22,7 @@ from ...forms import remembered
 from ...guards import admin_required, audit_event
 from . import bp
 
-EXPORT_COLUMNS = ("name", "created_at", "kind", "user", "storageweb_version", "schema_version", "size", "rotates",
+EXPORT_COLUMNS = ("name", "created_at", "kind", "username", "storageweb_version", "schema_version", "size", "rotates",
                   "offsite")
 RESTORE_ANCHOR = "f-backup-restore"     # la pestaña Restaurar (forms.js abre la de un ancla #f-…)
 RESTORE_TABS = ("restore", "contents", "history")   # las pestañas de la ficha de una copia en Restaurar (?rtab=)
@@ -55,7 +55,7 @@ def context(cfg: dict) -> dict:
     story = [it for day in found["story"] for it in day["items"]]
     restore = restore_context(conn, eff, boot, rows, label)
     # Las personas que salen en la página, buscadas de una vez (si no, una consulta por cada una al pintarla)
-    people_for([r for r in (*rows, *story) if r.get("uid")], uid="uid")
+    people_for([r for r in (*rows, *story) if r.get("user_uid")], uid_column="user_uid")
     sends = backups_page.sends(conn) if on else []
     ctx = {**restore, "bk_rows": rows, "bk_now": found, "bk_list": backups_page.listing(cfg, rows, found["free"]), "bk_schedule": schedule, "bk_band": band, "bk_runs": runs,
            "bk_sends": sends, "bk_sends_ok": sum(1 for x in sends if x["ok"]),
@@ -81,7 +81,7 @@ def restore_context(conn, eff: dict, boot: dict, rows: list[dict], label: str) -
     restore = _restore_choice(conn, boot, rows)
     restorations = backups_page.restorations(conn)
     history = [it for day in ((restore or {}).get("history") or ()) for it in day["items"]]
-    people_for([r for r in (*restorations, *history) if r.get("uid")], uid="uid")
+    people_for([r for r in (*restorations, *history) if r.get("user_uid")], uid_column="user_uid")
     return {"bk_restore": restore, "bk_restorations": restorations, "restore_word": RESTORE_WORD,
             "bk_kinds": backups_page.KINDS, "bk_kind_icons": backups_page.KIND_ICONS,
             "backup_folder": str(backups.backup_dir(boot)), "offsite_where": offsite.where(eff) if on else "",
@@ -105,17 +105,17 @@ def backups_restore_part():
                            **restore_context(conn, eff, boot, rows, _offsite_label(eff)), bk_rows=rows, cfg=eff)
 
 
-@bp.route("/maintenance/backups/<name>/info")
+@bp.route("/maintenance/backups/<filename>/info")
 @admin_required
-def backup_info(name: str):
+def backup_info(filename: str):
     """El contenido de la ventana ⓘ de una copia en *Copias* (admin/backups-page.js): todo lo que se sabe de ella sin
     abrirla —su origen, su manifiesto y si se puede restaurar aquí, lo que lleva fichero a fichero y su historial—."""
     conn, boot, eff = get_db(), boot_config(), settings()
-    path = backups.backup_path(boot, name)
+    path = backups.backup_path(boot, filename)
     if path is None:
         abort(404)
     rows = backups_page.rows(conn, backups.list_backups(boot), backups.backup_dir(boot))
-    row = next(r for r in rows if r["name"] == name)
+    row = next(r for r in rows if r["name"] == filename)
     found = backups_page.peek(path)
     manifest, problem = found.get("manifest"), found.get("error")
     if manifest and not problem:
@@ -123,8 +123,8 @@ def backup_info(name: str):
             archive.check_version(manifest)
         except BackupError as exc:
             problem = str(exc)
-    events, more = backups_page.latest(conn, name)
-    people_for([r for r in (row, *events) if r.get("uid")], uid="uid")
+    events, more = backups_page.latest(conn, filename)
+    people_for([r for r in (row, *events) if r.get("user_uid")], uid_column="user_uid")
     return render_template("admin/settings/backups/_info.html", b=row, manifest=manifest, problem=problem,
                            contents=backups_page.contents(path), events=events, more_events=more,
                            current_schema=archive.current_schema(conn), bk_kinds=backups_page.KINDS,
@@ -185,7 +185,7 @@ def backups_export():
     if fmt not in downloads.EXPORT_FORMATS:
         abort(404)
     boot = boot_config()
-    rows = [[r["name"], r["created_at"], r["kind"], r["user"], r["version"], r["schema"] or "", r["size"], r["rotates"],
+    rows = [[r["name"], r["created_at"], r["kind"], r["username"], r["version"], r["schema"] or "", r["size"], r["rotates"],
              r["offsite"]] for r in backups_page.rows(get_db(), backups.list_backups(boot), backups.backup_dir(boot))]
     audit_event("backups_exported", None, f"{fmt} {len(rows)}")
     return downloads.table_response(fmt, EXPORT_COLUMNS, rows, "backups")

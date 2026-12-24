@@ -51,7 +51,7 @@
         {% for u in n.top %}
         <li>
           <span class="link-rank-name"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'folder' if u.is_dir or u.box else 'file' }}"></use></svg>
-            <a href="{{ url_for('links.activity', uid=u.uid, next=request.full_path) }}" title="{{ u.target }}"><strong>{{ u.name }}</strong></a>
+            <a href="{{ url_for('links.activity', uid=u.link_uid, next=request.full_path) }}" title="{{ u.target }}"><strong>{{ u.name }}</strong></a>
             <span class="muted small">{{ u.where }}</span></span>
           <strong class="link-rank-num">{{ u.total|number }}</strong>
           <span class="link-rank-bar" aria-hidden="true"><span class="is-download" data-percent="{{ u.down_pct }}"></span><span class="is-upload" data-percent="{{ u.up_pct }}"></span></span>
@@ -72,7 +72,7 @@
     </div>
     {% if n.story %}
     {% call(e) activity_timeline(n.story, link_icons, bad=('password_failed',), tones={'revoked': 'banned'}) -%}
-      {%- set file %}<a href="{{ url_for('links.activity', uid=e.uid, next=request.full_path) }}" title="{{ e.target }}">{{ e.name }}</a>{% endset %}
+      {%- set file %}<a href="{{ url_for('links.activity', uid=e.link_uid, next=request.full_path) }}" title="{{ e.target }}">{{ e.name }}</a>{% endset %}
       {%- set owner = person_name(e.owner, id=e.owner_id) %}
       {%- if e.kind == 'created' %}<strong>{{ _("%(name)s shared %(file)s", name=owner, file=file) }}</strong>
       {%- elif e.kind == 'revoked' %}<strong>{{ _("%(name)s removed the link to %(file)s", name=owner, file=file) }}</strong>

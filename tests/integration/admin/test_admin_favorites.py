@@ -73,14 +73,14 @@ def test_the_panel_view_has_a_favorites_tab(app, admin, home):
     (home / "Docs").mkdir(parents=True)
     with app.app_context():
         repo.add(get_db(), ana["id"], "home", "Docs", True)
-    page = client.get(f"/admin/users/panel?u={U(ana)}&tab=favorites").get_data(as_text=True)
+    page = client.get(f"/admin/users/panel?user_uid={U(ana)}&tab=favorites").get_data(as_text=True)
     assert "Favoritos (1)" in page and "Docs" in page and 'name="path"' in page
-    here = f"/admin/users/panel?u={U(ana)}&tab=favorites"
+    here = f"/admin/users/panel?user_uid={U(ana)}&tab=favorites"
     resp = client.post(f"/admin/users/{U(ana)}/favorites/remove",
                        data={"_csrf": token, "root": "home", "rel": "Docs", "next": here})
     assert resp.status_code == 302 and resp.location.endswith(here)              # vuelve a la pestaña
     # La carpeta personal: la ayuda va debajo del campo (alineado con el rol de al lado)
-    profile = client.get(f"/admin/users/panel?u={U(ana)}").get_data(as_text=True)
+    profile = client.get(f"/admin/users/panel?user_uid={U(ana)}").get_data(as_text=True)
     assert "Vacío = la plantilla por defecto." in profile
 
 
@@ -92,7 +92,7 @@ def test_the_panel_view_has_what_the_full_record_has(app, admin, home):
     from storageweb.core import tokens
     with app.app_context():
         tokens.create(get_db(), ana, name="script-de-ana", scope="read", days=0)
-    base = f"/admin/users/panel?u={U(ana)}"
+    base = f"/admin/users/panel?user_uid={U(ana)}"
     profile = client.get(base).get_data(as_text=True)
     assert "user-plate" in profile and "Local" in profile          # origen, alta y último acceso (la franja)
     assert 'name="quota_mb"' in profile

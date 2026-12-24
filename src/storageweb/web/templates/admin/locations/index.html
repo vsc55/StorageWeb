@@ -120,11 +120,11 @@
     <section class="stack loc-story" aria-labelledby="loc-story-title">
       <div class="sec-title-row">
         <h2 class="sec-title" id="loc-story-title">{{ _("What happened") }}</h2>
-        <a class="small" href="{{ url_for('settings.section', name='audit') }}">{{ _("Audit log") }} →</a>
+        <a class="small" href="{{ url_for('settings.section', section='audit') }}">{{ _("Audit log") }} →</a>
       </div>
       {% if story %}
       {% call(e) activity_timeline(story, icons, tones=tones) -%}
-        {%- set name = person_name(e.user, uid=e.uid) if e.user else '' %}
+        {%- set name = person_name(e.username, uid=e.user_uid) if e.username else '' %}
         {%- if e.kind == 'location_created' %}<strong>{{ _("%(name)s created «%(location)s»", name=name, location=e.target) }}</strong>{% if e.detail %}<span class="muted"> · {{ e.detail }}</span>{% endif %}
         {%- elif e.kind == 'location_updated' %}<strong>{{ _("%(name)s changed «%(location)s»", name=name, location=e.target) }}</strong>
         {%- elif e.kind == 'location_deleted' %}<strong>{{ _("%(name)s removed «%(location)s»", name=name, location=e.target) }}</strong>

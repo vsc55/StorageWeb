@@ -112,7 +112,7 @@ def _local_paths(cfg: dict) -> list[tuple[str, str]]:
     storage_cfg = cfg["storage"]
     if not storage_cfg.get("home_location"):
         out.append((str(home_base(storage_cfg.get("home_template", "")) or ""), _("Personal folders")))
-    out += [(s["path"], s.get("label") or s["address"]) for s in storage_cfg.get("shares", []) if not s.get("location")]
+    out += [(s["path"], s.get("label") or s["address"]) for s in storage_cfg.get("shares", []) if not s.get("location_uid")]
     return [(p, what) for p, what in out if p]
 
 
@@ -193,7 +193,7 @@ def quotas(conn: Connection, cfg: dict, limit: int | None = None) -> list[dict]:
     return out[:limit] if limit else out
 
 
-@maintenance.task("storage_usage", minutes=1440, order=63, icon="package", group="monitoring", details="overview",
+@maintenance.task("storage_usage", minutes=1440, order=63, icon="package", topic="monitoring", details="overview",
                   label=_l("Storage space"),
                   hint=_l("Notes once a day how much space is left on the server's disks and in each storage "
                           "location, for the Overview: how full they are and how fast they fill up; and the size of "
@@ -223,7 +223,7 @@ def _sample(conn: Connection, cfg: dict, run) -> None:
     if found:            # también es una prueba de cada ubicación (Almacenamiento externo la enseña)
         from . import locations as location_core  # noqa: PLC0415 (locations importa storage, que importa de aquí)
         location_core.note_tests(conn, {name: {"ok": bool(got.get("ok")), "error": got.get("error"), "ms": None,
-                                               "at": now_iso(), "by": "task"} for name, got in found.items()})
+                                               "at": now_iso(), "test_origin": "task"} for name, got in found.items()})
     failing = sum(1 for got in found.values() if not got.get("ok"))
     run.figure("disks", len(disks), N_("server disks"))
     if locations:

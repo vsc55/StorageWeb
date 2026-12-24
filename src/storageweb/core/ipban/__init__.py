@@ -223,7 +223,7 @@ def _on_failed_sign_in(conn: Connection, event: dict) -> None:
     if _config is None or event.get("action") not in ("login_failed", "mfa_failed"):
         return
     sec = _config["security"]
-    name, addr = (event.get("user") or "").strip(), _ip(event.get("ip") or "")
+    name, addr = (event.get("username") or "").strip(), _ip(event.get("ip") or "")
     if (not sec.get("ipban_enabled") or not name or addr is None or addr.is_loopback
             or (event.get("detail") or "") == "account_disabled"):
         return
@@ -326,7 +326,7 @@ def remove(conn: Connection, rule_id: int) -> dict | None:
     return dict(rule) if rule else None
 
 
-@task("ipban_prune", minutes=60, order=15, icon="ban", group="access", details="security",
+@task("ipban_prune", minutes=60, order=15, icon="ban", topic="access", details="security",
       label=_l("Expired IP blocks"),
       hint=_l("Removes the IP blocks that already expired."))
 def prune(conn: Connection, cfg: dict, run=None) -> None:

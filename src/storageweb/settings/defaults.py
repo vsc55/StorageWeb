@@ -236,7 +236,7 @@ DEFAULTS: dict = {
         #   "groups": [], "read_only_groups": []}]: uid = su identidad (UUID); name = su dirección; personas y grupos,
         #   por su uid
         "shares": [],
-        # Almacenamientos externos con nombre; las carpetas los eligen con «location».
+        # Almacenamientos externos con nombre; las carpetas los eligen con «location_uid».
         # [{"name", "label", "type", <opciones del tipo>}]: cada tipo (S3, SMB…) declara sus opciones
         # en su backend (core/backends/<tipo>.py, settings/location_types.py)
         "locations": [],
@@ -586,5 +586,5 @@ DEFAULTS: dict = {
 # La documentación de cada campo (y su etiqueta, página y sinónimos) está en settings/fields/
 
 # Campos de cada elemento de storage.shares (lista; no aparecen en DEFAULTS)
-SHARE_FIELDS = ("uid", "address", "label", "location", "path", "read_only", "quota_mb", "trash", "users", "read_only_users",
+SHARE_FIELDS = ("uid", "address", "label", "location_uid", "path", "read_only", "quota_mb", "trash", "users", "read_only_users",
                 "groups", "read_only_groups")

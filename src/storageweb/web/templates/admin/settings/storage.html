@@ -36,7 +36,7 @@
         <input{{ lock('storage.home_location_template') }} type="text" name="home_location_template" value="{{ st.home_location_template }}" class="mono" placeholder="homes/{username}">
         <small class="muted">{{ _("Folder inside the storage location, relative to it (for example homes/{username}). Must contain {username}.") }}</small>
         {{ field_error('storage.home_location_template') }}</label>
-      {% if homes_example %}<p class="span2 small muted homes-example"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow-right"></use></svg>{{ _("For example: %(user)s →", user=homes_example.user) }} <code>{{ homes_example.path }}</code></p>{% endif %}
+      {% if homes_example %}<p class="span2 small muted homes-example"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow-right"></use></svg>{{ _("For example: %(user)s →", user=homes_example.username) }} <code>{{ homes_example.path }}</code></p>{% endif %}
     </div>
   </fieldset>
 
