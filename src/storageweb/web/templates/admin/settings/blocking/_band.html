@@ -15,10 +15,10 @@
       {%- if b.ban_count %} {{ ngettext("%(num)s address blocked", "%(num)s addresses blocked", b.ban_count) }}{% if b.automatic %} ({{ ngettext("%(num)s automatic", "%(num)s automatic", b.automatic) }}{% if b.pending %}, {{ ngettext("%(num)s to review", "%(num)s to review", b.pending) }}{% endif %}){% endif %}
       {%- else %} {{ _("no address blocked") }}{% endif %}
       · {{ ngettext("%(num)s failed sign-in in 24 h", "%(num)s failed sign-ins in 24 h", b.failed_24h) }}
-      {%- if throttled_addresses %} · <a href="#ip-rules">{{ ngettext("%(num)s address slowed down now", "%(num)s addresses slowed down now", throttled_addresses|length) }}</a>{% endif %}
-      {%- if throttled_accounts %} · <a href="#account-blocks">{{ ngettext("%(num)s account slowed down now", "%(num)s accounts slowed down now", throttled_accounts|length) }}</a>{% endif %}
-      {%- if blocked_accounts %} · <a href="#account-blocks">{{ ngettext("%(num)s account blocked", "%(num)s accounts blocked", blocked_accounts|length) }}</a>{% endif %}
-      {%- for service in closures %} · <a href="{{ url_for('settings.section', section='maintenance') }}#service-closures">{{ _("%(service)s closed", service=service_labels[service]) }}</a>{% endfor %}
+      {%- if throttled_addresses %} · <a href="#blk-ip-rules">{{ ngettext("%(num)s address slowed down now", "%(num)s addresses slowed down now", throttled_addresses|length) }}</a>{% endif %}
+      {%- if throttled_accounts %} · <a href="#blk-account-blocks">{{ ngettext("%(num)s account slowed down now", "%(num)s accounts slowed down now", throttled_accounts|length) }}</a>{% endif %}
+      {%- if blocked_accounts %} · <a href="#blk-account-blocks">{{ ngettext("%(num)s account blocked", "%(num)s accounts blocked", blocked_accounts|length) }}</a>{% endif %}
+      {%- for service in closures %} · <a href="{{ url_for('settings.section', section='maintenance') }}#mt-service-closures">{{ _("%(service)s closed", service=service_labels[service]) }}</a>{% endfor %}
       {%- if not sec.ip_ban_enabled %} · {{ _("addresses with many offenses are not blocked by themselves: turn it on in the Rules tab") }}{% endif %}</span>
     {%- endif %}
 {% endcall %}

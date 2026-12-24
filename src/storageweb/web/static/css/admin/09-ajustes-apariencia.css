@@ -119,12 +119,12 @@ label.check > .browse-panel-reset { order: 2; flex: none; }
 /* Apariencia → Carpetas: cuántos de una vez (contador y atajos), el modo con su dibujo y filas de ejemplo */
 .brand-zones-row.is-even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 1100px) { .brand-zones-row.is-even { grid-template-columns: minmax(0, 1fr); } }
-.fz-count { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.fz-count > .label-row { font-weight: 500; }
-.fz-presets { display: inline-flex; gap: 6px; margin-left: 6px; }
-.fz-preset { padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--muted);
+.folders-count { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.folders-count > .label-row { font-weight: 500; }
+.folders-presets { display: inline-flex; gap: 6px; margin-left: 6px; }
+.folders-preset { padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--muted);
   font: inherit; font-size: 12px; cursor: pointer; }
-.fz-preset[aria-pressed=true] { border-color: var(--primary); background: var(--primary-soft); color: var(--fg); }
+.folders-preset[aria-pressed=true] { border-color: var(--primary); background: var(--primary-soft); color: var(--fg); }
 .mode-card { width: 200px; }
 .mode-art { display: flex; flex-direction: column; gap: 5px; height: 72px; padding: 8px; box-sizing: border-box; border: 1px solid var(--line);
   border-radius: 8px; background: var(--bg-soft); }
@@ -170,13 +170,13 @@ label.check > .browse-panel-reset { order: 2; flex: none; }
 [data-recent-zone].is-no-recent .sample-dot { display: none; }
 [data-dotfiles-zone]:has(input[name=show_hidden]:not(:checked)) .sample-row.is-dotfile { display: none; }
 /* En las zonas, ⓘ ↺ junto a su texto (no al otro extremo) */
-.brand-zone > .label-row, .fz-count > .label-row, .fz-big-controls > .label-row { display: inline-flex; align-self: flex-start; gap: 8px; }
-.brand-zone > .label-row .mod-actions, .fz-count > .label-row .mod-actions, .fz-big-controls > .label-row .mod-actions { margin-left: 0; }
+.brand-zone > .label-row, .folders-count > .label-row, .folders-big-controls > .label-row { display: inline-flex; align-self: flex-start; gap: 8px; }
+.brand-zone > .label-row .mod-actions, .folders-count > .label-row .mod-actions, .folders-big-controls > .label-row .mod-actions { margin-left: 0; }
 /* Carpetas grandes: los controles y, a la derecha, una carpeta de ejemplo que sigue a lo elegido (su pie, según el modo) */
-.fz-big { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; }
-@media (max-width: 1300px) { .fz-big { grid-template-columns: minmax(0, 1fr); } }
-.fz-big-controls { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.fz-big .mode-card { width: 170px; }
+.folders-big { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; }
+@media (max-width: 1300px) { .folders-big { grid-template-columns: minmax(0, 1fr); } }
+.folders-big-controls { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.folders-big .mode-card { width: 170px; }
 .big-preview { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg-soft); font-size: 12.5px; }
 .big-preview .sample-rows.is-bare { border: 0; border-radius: 0; background: none; }
 .big-preview-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); }

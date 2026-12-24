@@ -154,5 +154,5 @@ def glance(families: list[metrics.Family]) -> list[dict]:
          "tone": "" if last_backup and time.time() - last_backup < 2 * 86400 else "warn"},
         {"key": "alerts", "page": "overview", "bad_count": int(alerts.get("bad", 0)), "warn_count": int(alerts.get("warn", 0)),
          "tone": "bad" if alerts.get("bad") else ("warn" if alerts.get("warn") else "")},
-        {"key": "bans", "page": "security", "value": int(total("storageweb_ip_bans")), "tone": ""},
+        {"key": "bans", "page": "blocking", "value": int(total("storageweb_ip_bans")), "tone": ""},
     ]

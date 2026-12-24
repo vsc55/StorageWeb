@@ -130,7 +130,7 @@ def caches_clear():
     """Vacía las cachés del proceso: las de una restauración (``settings.backups.forget_caches``), las traducciones y
     Telegram."""
     from ...providers import telegram  # noqa: PLC0415
-    from ..views.settings.backups import forget_caches  # noqa: PLC0415
+    from ..views.settings.backups_actions import forget_caches  # noqa: PLC0415
     forget_caches()
     i18n.translations.cache_clear()
     telegram.forget()

@@ -7,7 +7,7 @@
 - ``explorer``: tres paneles como el explorador: las carpetas de StorageWeb con lo que ocupa su papelera, el contenido
   navegable (``?uid=<uid>&path=``) y el detalle, con «Restaurar en otra carpeta…» (``POST /trash/<uid>/restore-to``).
 
-**Por trozos** (puede haber millones): cada página pinta ``storage.page_size`` filas, ordenadas (``?sort=&order=``,
+**Por trozos** (puede haber millones): cada página pinta ``tables.folder_page_size`` filas, ordenadas (``?sort=&order=``,
 carpetas siempre primero) y buscadas (``?q=``) en la base de datos; ``?offset=`` es desde dónde y ``?rows=1`` devuelve
 solo las filas (con la fila «Mostrar más» al final si hay más) para que ``static/js/files/trash.js`` las añada. Lo de dentro
 de una carpeta borrada se lista entero del almacenamiento (como el explorador) y se pinta por trozos igual.
@@ -55,7 +55,7 @@ def _back():
 
 
 def _page_size() -> int:
-    return int(settings()["storage"]["page_size"])
+    return int(settings()["tables"]["folder_page_size"])
 
 
 MAX_OFFSET = 1 << 40        # más que cualquier papelera; lo de encima no cabe en SQLite

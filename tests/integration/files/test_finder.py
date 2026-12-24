@@ -72,7 +72,7 @@ def test_background_search_by_name_content_and_filters(setup):
 
 def test_content_can_be_switched_off(setup):
     app, client, token, _home, _shared = setup
-    update_settings(app, storage={"search_content": False})
+    update_settings(app, search={"content": False})
     assert _run(client, token, 'contenido:"fase 1"')["count"] == 0
 
 
@@ -167,7 +167,7 @@ def test_search_history_counts_found_and_reloads(setup):
 def test_search_history_pinned(setup):
     from tests.helpers import update_settings
     app, client, token, _home, _shared = setup
-    update_settings(app, storage={"search_max_history": 3})      # las no fijadas que se recuerdan
+    update_settings(app, search={"max_history": 3})      # las no fijadas que se recuerdan
     headers = {"X-CSRF-Token": token, "Accept": "application/json"}
     client.get("/search?q=presupuesto")
     answer = client.post("/search/history/pin", json={"q": "presupuesto", "pinned": True}, headers=headers).get_json()
@@ -201,7 +201,7 @@ def test_search_history_filter_and_search_page(setup):
     assert "data-finder-history-pop" not in page                  # el botón «Historial» de antes ya no está
 
 
-# --------------------------------------------------------------------------- el índice (storage.search_engine)
+# --------------------------------------------------------------------------- el índice (search.engine)
 def _index(app, by_hand=True):
     from storageweb.core import maintenance
     from storageweb.web.context import get_db, settings
@@ -213,7 +213,7 @@ def _index(app, by_hand=True):
 
 def test_the_index_is_filled_and_searched(setup):
     app, client, token, home, _shared = setup
-    update_settings(app, storage={"search_engine": "index"})
+    update_settings(app, search={"engine": "index"})
     figures = _index(app)
     assert figures["listed"] >= 4 and figures["texts"] >= 2        # carpetas listadas y el texto leído
     with app.test_request_context():
@@ -231,7 +231,7 @@ def test_the_index_is_filled_and_searched(setup):
 
 def test_the_index_follows_what_changes_through_storageweb(setup):
     app, client, token, home, _shared = setup
-    update_settings(app, storage={"search_engine": "index"})
+    update_settings(app, search={"engine": "index"})
     _index(app)
     up = client.post("/upload/home/", data={"_csrf": token, "files": (io.BytesIO(b"acta del lunes"), "acta-nueva.txt")},
                      content_type="multipart/form-data")
@@ -248,13 +248,13 @@ def test_the_index_follows_what_changes_through_storageweb(setup):
 
 def test_a_place_not_indexed_yet_is_searched_live(setup):
     app, client, token, _home, _shared = setup
-    update_settings(app, storage={"search_engine": "index"})        # sin pasar la tarea: nada indexado aún
+    update_settings(app, search={"engine": "index"})        # sin pasar la tarea: nada indexado aún
     assert _run(client, token, "presupuesto")["count"] == 2
 
 
 def test_emptying_the_index(setup):
     app, _client, _token, _home, _shared = setup
-    update_settings(app, storage={"search_engine": "index"})
+    update_settings(app, search={"engine": "index"})
     _index(app)
     with app.test_request_context():
         from storageweb.core.finder import index
@@ -283,7 +283,7 @@ def test_the_finder_settings_page(setup):
     assert admin.post("/admin/settings/search", data=form).status_code == 302
     with app.test_request_context():
         from storageweb.web.context import settings
-        assert settings()["storage"]["search_engine"] == "index"
+        assert settings()["search"]["engine"] == "index"
     signed_in(app, "luis")                                     # una cuenta sin carpeta personal en el disco aún
     _index(app)
     html = admin.get("/admin/settings/search").get_data(as_text=True)
@@ -310,8 +310,8 @@ def test_the_finder_settings_page(setup):
 
 def test_a_location_can_be_left_out_of_the_search():
     from storageweb.core.finder import index
-    cfg = {"storage": {"search_content": True, "locations": [
-        {"uid": "a", "search": "off"}, {"uid": "b", "search": "names"}, {"uid": "c", "search": "content"}]}}
+    cfg = {"storage": {"locations": [
+        {"uid": "a", "search": "off"}, {"uid": "b", "search": "names"}, {"uid": "c", "search": "content"}]}, "search": {"content": True}}
     root = lambda uid: {"location_uid": uid}                  # noqa: E731
     assert not index.searchable(cfg, root("a")) and index.searchable(cfg, root("b"))
     assert not index.text_allowed(cfg, root("b")) and index.text_allowed(cfg, root("c"))
@@ -320,7 +320,7 @@ def test_a_location_can_be_left_out_of_the_search():
 
 
 def test_search_stops_at_the_configured_results(make_app, home):
-    app = make_app({"storage": {"search_max_results": 10}})
+    app = make_app({"search": {"max_results": 10}})
     client, _ = signed_in(app, "ana", csrf_url=None)
     home.mkdir(parents=True, exist_ok=True)
     for i in range(15):

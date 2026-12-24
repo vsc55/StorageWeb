@@ -7,7 +7,7 @@
 from flask import abort, request, url_for
 
 from ....core import backends, storage
-from ....core.security import safe_filename
+from ....core.safe_paths import safe_filename
 from ....i18n import _
 from ...context import settings
 from ...downloads import etag, send_entry

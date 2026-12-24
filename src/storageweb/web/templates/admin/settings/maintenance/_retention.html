@@ -7,23 +7,23 @@
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, save_bar, lock with context %}
 {% from "admin/settings/_macros.html" import plate_item with context %}
 {% import "admin/settings/maintenance/_keep.html" as k with context %}
-<form method="post" class="settings-form" id="db-keep" data-watch>
+<form method="post" class="settings-form" id="mt-db-keep" data-watch>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-  <section class="card db-keep" aria-labelledby="db-keep-title">
-    <div class="card-head-row"><h3 class="card-title" id="db-keep-title">{{ _("How long it is kept") }}</h3>
-      <span class="segmented mn-views" role="group" aria-label="{{ _('View') }}">
-        {%- for key, label in keep_views.items() %}<a class="segment{% if keep_view == key %} is-active{% endif %}" href="{{ url_for('settings.section', section='maintenance', kview=key) }}" data-soft-parts="#db-keep"{% if keep_view == key %} aria-current="true"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ keep_view_icons[key] }}"></use></svg>{{ label }}</a>{% endfor -%}
+  <section class="card mt-db-keep" aria-labelledby="mt-db-keep-title">
+    <div class="card-head-row"><h3 class="card-title" id="mt-db-keep-title">{{ _("How long it is kept") }}</h3>
+      <span class="segmented mt-now-views" role="group" aria-label="{{ _('View') }}">
+        {%- for key, label in keep_views.items() %}<a class="segment{% if keep_view == key %} is-active{% endif %}" href="{{ url_for('settings.section', section='maintenance', kview=key) }}" data-soft-parts="#mt-db-keep"{% if keep_view == key %} aria-current="true"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ keep_view_icons[key] }}"></use></svg>{{ label }}</a>{% endfor -%}
       </span></div>
     <p class="muted small">{{ _("What deletes itself, theme by theme. Each theme's page links here.") }}</p>
 
     {% if keep_view == 'table' %}
     {#- A · Una tabla #}
     <div class="table-scroll">
-    <table class="files small keep-table" data-plain>
+    <table class="files small mt-keep-table" data-plain>
       <thead><tr><th>{{ _("What") }}</th><th>{{ _("How long") }}</th><th>{{ _("There is now") }}</th><th>{{ _("The oldest") }}</th><th>{{ _("Would go") }}</th></tr></thead>
       <tbody>
         {% for g in retention_groups %}
-        <tr class="keep-theme"><th colspan="5" scope="colgroup"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ g.icon }}"></use></svg>{{ g.label }}</th></tr>
+        <tr class="mt-keep-theme"><th colspan="5" scope="colgroup"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ g.icon }}"></use></svg>{{ g.label }}</th></tr>
         {% for f in g.fields %}
         <tr>
           <td>{{ f.label }}</td>
@@ -40,33 +40,33 @@
     {#- Lista y ficha, con las piezas de los paneles de Usuarios y de Copias → Restaurar (.master-detail, 15-paneles.css):
         la lista de temas a la izquierda y, a la derecha, la ficha del elegido (admin/maintenance.js; sin JavaScript,
         todas una debajo de otra y cada tema de la lista salta a la suya) #}
-    <div class="master-detail keep-panels" data-keep-panels>
+    <div class="master-detail mt-keep-panels" data-keep-panels>
       <aside class="md-list" aria-label="{{ _('Themes') }}">
         <ul>
           {% for g in retention_groups %}
-          <li><a class="md-item{% if loop.first %} is-selected{% endif %}" href="#keep-{{ g.key }}" data-keep-topic="{{ g.key }}"{% if loop.first %} aria-current="true"{% endif %}>
-            <span class="avatar group-avatar keep-avatar" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ g.icon }}"></use></svg></span>
+          <li><a class="md-item{% if loop.first %} is-selected{% endif %}" href="#mt-keep-{{ g.key }}" data-keep-topic="{{ g.key }}"{% if loop.first %} aria-current="true"{% endif %}>
+            <span class="avatar group-avatar mt-keep-avatar" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ g.icon }}"></use></svg></span>
             <span class="md-item-text"><strong>{{ g.short }}</strong><span class="muted small">{{ ngettext("%(num)s limit", "%(num)s limits", g.fields|length) }}</span></span>
-            <span class="muted small keep-topic-value">{% if g.fields|length <= 2 %}{% for f in g.fields %}{{ k.keep_short(f) }}{% if not loop.last %} · {% endif %}{% endfor %}{% else %}{{ _("several") }}{% endif %}</span></a></li>
+            <span class="muted small mt-keep-topic-value">{% if g.fields|length <= 2 %}{% for f in g.fields %}{{ k.keep_short(f) }}{% if not loop.last %} · {% endif %}{% endfor %}{% else %}{{ _("several") }}{% endif %}</span></a></li>
           {% endfor %}
         </ul>
       </aside>
-      <div class="md-detail keep-details">
+      <div class="md-detail mt-keep-details">
         {% for g in retention_groups %}
-        <section class="keep-detail" id="keep-{{ g.key }}" data-keep-detail="{{ g.key }}" aria-labelledby="keep-title-{{ g.key }}">
+        <section class="mt-keep-detail" id="mt-keep-{{ g.key }}" data-keep-detail="{{ g.key }}" aria-labelledby="mt-keep-title-{{ g.key }}">
           <div class="user-head">
             <div class="user-head-top">
-              <span class="avatar group-avatar avatar-xl keep-avatar" aria-hidden="true"><svg class="icon"><use href="#i-{{ g.icon }}"></use></svg></span>
+              <span class="avatar group-avatar avatar-xl mt-keep-avatar" aria-hidden="true"><svg class="icon"><use href="#i-{{ g.icon }}"></use></svg></span>
               <div class="user-head-text">
-                <h4 class="md-title" id="keep-title-{{ g.key }}">{{ g.label }}</h4>
+                <h4 class="md-title" id="mt-keep-title-{{ g.key }}">{{ g.label }}</h4>
                 <span class="muted small">{{ g.about }}</span></div>
               {% if g.url %}<div class="user-head-actions"><a class="small" href="{{ g.url }}">{% if g.zone_label %}{{ g.zone_label }} → {% endif %}{{ g.page_label }} →</a></div>{% endif %}
             </div>
           </div>
           {% for f in g.fields %}
-          <div class="keep-detail-field">
+          <div class="mt-keep-detail-field">
             {%- if f.fact.text|default('') or f.fact.oldest|default('') or f.fact.size|default('') %}
-            <div class="info-plate keep-plate">
+            <div class="info-plate mt-keep-plate">
               {% if f.fact.text %}{% call plate_item(_("There is now")) %}{{ f.fact.text }}{% endcall %}{% endif %}
               {% if f.fact.oldest %}{% call plate_item(_("The oldest")) %}{{ f.fact.oldest|date('medium') }}{% endcall %}{% endif %}
               {% if f.fact.size|default('') %}{% call plate_item(_("Takes")) %}{{ f.fact.size|filesize }}{% endcall %}{% endif %}
@@ -75,13 +75,13 @@
             {{ k.keep_input(f, hint=True, would=False) }}
             {%- if f.field == 'maintenance.audit_keep_days' %}
             {%- set tone = f.fact.notice.tone if f.fact.notice else ('forever' if not f.value else 'none') %}
-            <div class="keep-note is-{{ tone }}"><span class="keep-note-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ keep_icons[tone] }}"></use></svg></span>{{ k.audit_would(f.fact.notice.text if f.fact.notice else None) }}</div>
+            <div class="mt-keep-note is-{{ tone }}"><span class="mt-keep-note-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ keep_icons[tone] }}"></use></svg></span>{{ k.audit_would(f.fact.notice.text if f.fact.notice else None) }}</div>
             {%- elif f.fact.notice|default('') %}
-            <div class="keep-note is-{{ f.fact.notice.tone }}"><span class="keep-note-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ keep_icons[f.fact.notice.tone] }}"></use></svg></span><span>{{ f.fact.notice.text }}</span></div>
+            <div class="mt-keep-note is-{{ f.fact.notice.tone }}"><span class="mt-keep-note-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ keep_icons[f.fact.notice.tone] }}"></use></svg></span><span>{{ f.fact.notice.text }}</span></div>
             {%- endif %}
             {%- if f.fact.chart|default('') and f.fact.count %}
-            <div class="keep-growth">
-              <span class="keep-growth-title">{{ _("How it has grown") }}{% if g.fields|length > 1 %} · <span class="muted">{{ f.label }}</span>{% endif %}</span>
+            <div class="mt-keep-growth">
+              <span class="mt-keep-growth-title">{{ _("How it has grown") }}{% if g.fields|length > 1 %} · <span class="muted">{{ f.label }}</span>{% endif %}</span>
               <div data-keep-growth="{{ url_for('settings.maintenance_keep_growth', field=f.field) }}"><p class="muted small">{{ _("Loading…") }}</p></div>
             </div>
             {%- endif %}

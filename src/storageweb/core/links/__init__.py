@@ -29,7 +29,7 @@ from ...settings import secretbox
 from .. import backends, maintenance, storage
 from ..audit.details import split_target
 from ..permissions import effective_for_root, permissions_for
-from ..security import PathError
+from ..safe_paths import PathError
 from ...settings.errors import UserError
 from ...clock import iso_ago, iso_in, now_iso, utcnow
 from ...text import offered_days, sha256_hex

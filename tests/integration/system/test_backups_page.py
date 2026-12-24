@@ -21,7 +21,7 @@ def admin_app(make_app):
 
 
 def _create(app, client) -> str:
-    client.post("/admin/settings/maintenance/backups", data={"_csrf": get_csrf(client, URL)})
+    client.post("/admin/settings/backups/create", data={"_csrf": get_csrf(client, URL)})
     with app.app_context():
         return backups.list_backups(boot_config())[0]["name"]
 
@@ -51,7 +51,7 @@ def test_each_backup_says_where_it_came_from(admin_app):
     html = client.get(URL).get_data(as_text=True)
     assert "Desde la web" in html and name in html
     assert f'href="/admin/settings/backups?restore={name}#f-backup-restore" data-bk-restore' in html
-    csv = client.get("/admin/settings/maintenance/backups/export?format=csv")
+    csv = client.get("/admin/settings/backups/export?format=csv")
     assert csv.status_code == 200 and name in csv.get_data(as_text=True)
 
 
@@ -82,12 +82,12 @@ def test_the_restore_tab_shows_the_chosen_backup(admin_app):
     first = _create(app, client)
     html = client.get(URL + f"?restore={first}").get_data(as_text=True)
     assert "Se puede restaurar aquí" in html and "Escribe RESTAURAR para confirmar" in html
-    assert f'data-restore-action="/admin/settings/maintenance/backups/{first}/restore"' in html
+    assert f'data-restore-action="/admin/settings/backups/{first}/restore"' in html
     # Una copia que no está en la lista: la más nueva
-    chosen = f'data-bk-restore="/admin/settings/maintenance/backups/restore-part?restore={first}" aria-current="true"'
+    chosen = f'data-bk-restore="/admin/settings/backups/restore-part?restore={first}" aria-current="true"'
     assert chosen in client.get(URL + "?restore=../otra").get_data(as_text=True)
     # Elegir otra copia o pestaña pide solo esta parte (sin el resto de la página)
-    part = client.get(f"/admin/settings/maintenance/backups/restore-part?restore={first}&rtab=contents")
+    part = client.get(f"/admin/settings/backups/restore-part?restore={first}&rtab=contents")
     html = part.get_data(as_text=True)
     assert part.status_code == 200 and html.lstrip().startswith('<div id="bk-restore"') and "Base de datos" in html
 
@@ -108,7 +108,7 @@ def test_a_backup_keeps_its_details_beside_it(admin_app):
     side.write_text('{"size": 1, "mtime": 1, "manifest": {}, "sizes": {}}', encoding="utf-8")   # de otro fichero
     assert archive.info(path)["sizes"]["storageweb.db"] > 0                  # se vuelve a sacar de la copia
     assert name not in [p.name for p in path.parent.iterdir() if p.name.endswith(".json") and not p.name.startswith(name)]
-    client.post(f"/admin/settings/maintenance/backups/{name}/delete", data={"_csrf": get_csrf(client, URL)})
+    client.post(f"/admin/settings/backups/{name}/delete", data={"_csrf": get_csrf(client, URL)})
     assert not path.exists() and not side.exists()
 
 
@@ -135,7 +135,7 @@ def test_create_now_is_a_job_with_its_steps(make_app):
 def test_the_record_of_a_backup_has_what_it_carries_and_its_history(admin_app):
     app, client = admin_app
     name = _create(app, client)
-    client.get(f"/admin/settings/maintenance/backups/{name}")                          # descargada
+    client.get(f"/admin/settings/backups/{name}")                          # descargada
     carries = client.get(URL + f"?restore={name}&rtab=contents").get_data(as_text=True)
     assert "Base de datos" in carries and ("config.json" in carries or "secrets.key" in carries)
     history = client.get(URL + f"?restore={name}&rtab=history").get_data(as_text=True)
@@ -150,7 +150,7 @@ def test_several_backups_can_be_deleted_at_once(admin_app):
     second = _create(app, client)
     html = client.get(URL).get_data(as_text=True)
     assert 'name="names" value="%s" form="bk-many"' % first in html and 'id="bk-many"' in html
-    resp = client.post("/admin/settings/maintenance/backups/delete-many",
+    resp = client.post("/admin/settings/backups/delete-many",
                        data={"_csrf": get_csrf(client, URL), "names": [first, second, "../config.json"]})
     assert resp.status_code == 302
     with app.app_context():
@@ -163,10 +163,10 @@ def test_the_info_window_of_a_backup(admin_app):
     """ⓘ de una copia: su origen, su manifiesto, lo que lleva y su historial, sin abrirla."""
     app, client = admin_app
     name = _create(app, client)
-    assert f'data-bk-info="/admin/settings/maintenance/backups/{name}/info"' in client.get(URL).get_data(as_text=True)
-    html = client.get(f"/admin/settings/maintenance/backups/{name}/info").get_data(as_text=True)
+    assert f'data-bk-info="/admin/settings/backups/{name}/info"' in client.get(URL).get_data(as_text=True)
+    html = client.get(f"/admin/settings/backups/{name}/info").get_data(as_text=True)
     for text in ("Manifiesto", "Qué lleva", "Historial", "Base de datos", "Desde la web", "hizo una copia", name):
         assert text in html, text
     assert 'class="bk-info-cols"' in html                     # dos columnas, sin scroll
     assert f"/admin/settings/audit?q={name}#audit-log" in html   # el resto del historial, en la auditoría
-    assert client.get("/admin/settings/maintenance/backups/otra.tar.gz/info").status_code == 404
+    assert client.get("/admin/settings/backups/otra.tar.gz/info").status_code == 404

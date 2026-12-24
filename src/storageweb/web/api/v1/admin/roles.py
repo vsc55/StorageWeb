@@ -105,5 +105,5 @@ def roles_default():
     failed = _save({"permissions": {"default_role": key}})
     if failed:
         return failed
-    audit_event("settings_updated", None, "permissions")
+    audit_event("settings_updated", None, "roles")
     return {"default": key}

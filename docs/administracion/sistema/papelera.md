@@ -101,7 +101,7 @@ La papelera está pensada para millones de elementos sin que nada lea todo de go
 
 - **En el almacenamiento**, cada borrado va a `.sw-trash/<ab>/<uid>/` (`ab` = los dos primeros caracteres de su
   identificador): nunca millones de carpetas en un mismo sitio.
-- **La página** pinta solo un trozo (*Archivos → Elementos por página*, `storage.page_size`) y carga el siguiente al
+- **La página** pinta solo un trozo (*Sistema → Apariencia → Explorador*, *Elementos que se muestran de una vez*, `tables.folder_page_size`) y carga el siguiente al
   bajar (*Mostrar más*); se ordena y se busca en la base de datos. Lo de dentro de una carpeta borrada se lista del
   almacenamiento, como en el explorador, y se pinta por trozos igual.
 - **Lo que ocupa cada papelera** se lleva al día en la base de datos (tabla `trash_places`): el límite de tamaño, las

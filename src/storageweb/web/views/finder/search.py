@@ -136,14 +136,14 @@ def search():
     places, missing = finder.resolve_places(settings(), query, roots)
     if scope_address:                                     # un programa con address (y path): solo ahí, como siempre
         places = [(_root(scope_address), _rel(request.args.get("path", "")))]
-    st = cfg["storage"]
+    st = cfg["search"]
     now = api or request.args.get("now") == "1"           # sin JavaScript (o un programa): en el momento
     result = None
     if now and not query.empty:
-        result = finder.search(cfg, places, query, limit=st["search_max_results"], seconds=st["search_max_seconds"],
-                               max_folders=st["search_max_folders"],
+        result = finder.search(cfg, places, query, limit=st["max_results"], seconds=st["max_seconds"],
+                               max_folders=st["max_folders"],
                                trash_rows=None if api else (lambda: finder.trash_items(get_db(), cfg, g.user, query,
-                                                                                      st["search_max_results"])),
+                                                                                      st["max_results"])),
                                conn=get_db())
         audit_event("search", "*:/", f"{query.text} ({len(result.items)})")
     # La página con una consulta la apunta en el historial (y ya sale en su lista); sin consulta, el de la cuenta
@@ -173,7 +173,7 @@ def _page_context(cfg: dict, query: finder.Query, roots: list[dict]) -> dict:
         "fields": [(k, str(finder_query.LABELS[k])) for k in FIELDS],
         "places": [{"token": _place_token(r, "", roots), "label": r.get("label") or r["address"]} for r in roots
                    if finder.index.searchable(cfg, r)],
-        "content_on": bool(cfg["storage"].get("search_content", True)),
+        "content_on": bool(cfg["search"].get("content", True)),
         "pdf": finder_content.pdf_available(),
         "base": {"q": query.text, "match": query.match, "search_content": "1" if query.search_content else ""},
         "js": {"q": query.text, "match": query.match, "search_content": query.search_content, "empty": query.empty,
@@ -260,13 +260,13 @@ def search_start():
         return jsonify(error=_("Write what you are looking for.")), 400
     roots = storage.available_roots(g.user, cfg)
     places, missing = finder.resolve_places(settings(), query, roots)
-    st = cfg["storage"]
+    st = cfg["search"]
     found = finder.runs.create(g.user, query)
     audit_event("search", "*:/", query.text)
     database = boot_config()["database"]
     args = (found, database, cfg, g.user, places)
-    kwargs = {"limit": st["search_max_results"], "seconds": st["search_max_seconds"],
-              "max_folders": st["search_max_folders"], "locale": get_locale()}
+    kwargs = {"limit": st["max_results"], "seconds": st["max_seconds"],
+              "max_folders": st["max_folders"], "locale": get_locale()}
     if current_app.config.get("SW_SYNC_JOBS", current_app.testing):
         finder.runs.run(*args, **kwargs)
     else:
@@ -469,8 +469,8 @@ def _summary_view(found: list[finder_dups.Group]) -> dict:
 
 
 def _history_max(cfg: dict) -> int:
-    """Las búsquedas que recuerda el historial de cada persona (``storage.search_max_history``)."""
-    return int(cfg["storage"].get("search_max_history", finder.history.MAX))
+    """Las búsquedas que recuerda el historial de cada persona (``search.max_history``)."""
+    return int(cfg["search"].get("max_history", finder.history.MAX))
 
 
 def _duplicates_query(cfg: dict, query: finder.Query, roots: list[dict]):

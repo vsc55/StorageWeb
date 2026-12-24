@@ -31,7 +31,7 @@ test("vulnerabilidades: barra de progreso, segundo plano, la banda, la tabla por
   assert.ok(await page.evaluate("document.querySelector('.adv-band').classList.contains('is-ok')"), "todo en orden");
   // La flecha del botón abre el menú con cada cuánto se comprueba sola y el enlace a la Programación
   await page.evaluate("document.querySelector('.adv-more-btn').click()");
-  assert.ok(await page.evaluate("document.querySelector('details.adv-more').open && !!document.querySelector('.adv-menu a[href*=schedule-dependency_check]')"));
+  assert.ok(await page.evaluate("document.querySelector('details.adv-more').open && !!document.querySelector('.adv-menu a[href*=schedule-vulnerability_check]')"));
   await page.evaluate("document.querySelector('.adv-more-btn').click()");
   // De serie, «Listas para actualizar», «Esperando» y «Con vulnerabilidades» encendidas a la vez (aquí, ninguna: el
   // aviso de vacío); «Todas» enseña las dos y apaga las otras; volver a encender una la filtra

@@ -67,8 +67,8 @@
   {#- Lo que ha pasado, como en las demás pestañas Ahora: sin tarjeta, una frase por suceso y lo mismo con el mismo
       enlace seguido en una línea (core/links/page.story_of) #}
   <section class="stack" aria-labelledby="links-story-title">
-    <div class="sec-title-row">
-      <h3 class="sec-title" id="links-story-title">{{ _("What happened") }}</h3>
+    <div class="section-title-row">
+      <h3 class="section-title" id="links-story-title">{{ _("What happened") }}</h3>
     </div>
     {% if n.story %}
     {% call(e) activity_timeline(n.story, link_icons, tones={'password_failed': 'warn', 'revoked': 'bad'}) -%}

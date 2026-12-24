@@ -153,7 +153,7 @@
     <h3 class="card-title span2">{{ _("Availability") }}</h3>
     <label class="check span2"><input{{ lock('links.enabled') }} type="checkbox" name="links_enabled" {% if sh.enabled %}checked{% endif %}>
       <span>{{ _("Share links") }} {{ origin('links.enabled') }}
-        <small class="muted">{{ _("Links for people without an account, with an expiry, an optional password and a download limit. They are created by whoever has the permission «Share with links» (Role permissions; administrators always). Off, none works, not even the ones already created.") }}</small></span></label>
+        <small class="muted">{{ _("Links for people without an account, with an expiry, an optional password and a download limit. They are created by whoever has the permission «Share with links» (Access → Roles; administrators always). Off, none works, not even the ones already created.") }}</small></span></label>
     {% if not cfg.permissions.user.share_links %}
     <p class="span2 muted small">{{ _("The «User» role cannot create links now: only administrators.") }}
       <a href="{{ url_for('roles.index') }}">{{ _("Roles") }}</a></p>

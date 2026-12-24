@@ -90,7 +90,7 @@ def test_pages(make_app, smb):
     assert 'name="kind" value="ssh_key"' in types and 'data-cred-kind="azure"' in types
     assert client.get("/admin/credentials/new?kind=nada").status_code == 404
     # La ubicación la ofrece en su pestaña Conexión
-    conn = client.get(f"/admin/storage/{L('nas')}?ltab=connection").get_data(as_text=True)
+    conn = client.get(f"/admin/locations/{L('nas')}?ltab=connection").get_data(as_text=True)
     assert 'name="credential_mode" value="saved" checked' in conn and f'value="{C}" selected' in conn
 
 
@@ -171,16 +171,16 @@ def test_link_and_from_location(make_app, smb):
 
 def test_location_form_chooses_one(make_app, smb):
     app = _app(make_app, locs=[_nas(username="x", password="y")])
-    client, token = signed_in(app, "root", role="admin", csrf_url="/admin/storage/")
+    client, token = signed_in(app, "root", role="admin", csrf_url="/admin/locations/")
     form = {"_csrf": token, "label": "NAS", "server": "nas", "share": "files", "path": "sw", "port": "445",
             "timeout": "30", "credential_mode": "saved", "credential": C, "username": "", "password": ""}
-    assert client.post(f"/admin/storage/{L('nas')}", data=form).status_code == 302
+    assert client.post(f"/admin/locations/{L('nas')}", data=form).status_code == 302
     with app.app_context():
         loc = settings()["storage"]["locations"][0]
     assert loc["credential"] == C and loc["username"] == "" and loc["password"] == ""
     # Y de vuelta a lo escrito aquí
     form.update(credential_mode="here", username="DOM\\svc", password="CLAVE")
-    assert client.post(f"/admin/storage/{L('nas')}", data=form).status_code == 302
+    assert client.post(f"/admin/locations/{L('nas')}", data=form).status_code == 302
     with app.app_context():
         loc = settings()["storage"]["locations"][0]
     assert loc["credential"] == "" and loc["password"] == "CLAVE"

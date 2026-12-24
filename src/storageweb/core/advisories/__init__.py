@@ -5,7 +5,7 @@ Lo único de *Sistema → Información* que sale a internet, así que:
 
 * **Nunca lo hace sin que se pida.** Ni al arrancar ni al abrir la página: un servidor en una red aislada que llama
   a pypi.org porque alguien abrió una página es un fallo. Se hace al pulsar un botón o con la tarea de
-  mantenimiento ``dependency_check`` (de serie, una vez al día; ``maintenance.schedule``, «Nunca» = solo a mano); las
+  mantenimiento ``vulnerability_check`` (de serie, una vez al día; ``maintenance.schedule``, «Nunca» = solo a mano); las
   dos cosas se auditan.
 * **No puede costar nada.** Tiempos de espera cortos, pocas conexiones a la vez, y todo fallo es una frase en la
   página, nunca una excepción; también los parciales: un paquete que PyPI no contesta es una celda desconocida.

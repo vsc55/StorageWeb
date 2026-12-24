@@ -22,7 +22,7 @@
 <div class="mt-tab" id="mt-{{ key }}" data-tab-load="{{ maint_tabs[key].url }}" aria-busy="true"><p class="muted small mt-tab-loading">{{ _("Loading…") }}</p></div>
 {%- endmacro %}
 {% include "admin/settings/maintenance/_band.html" %}
-<div class="js-tabs maint-tabs" data-tab-param="mtab">
+<div class="js-tabs mt-tabs" data-tab-param="mtab">
 {{ tab_head('now') }}
 {% if maint_tab == 'now' %}<div class="mt-tab" id="mt-now">
 {% include "admin/settings/maintenance/_now.html" %}
@@ -30,32 +30,32 @@
 </fieldset>
 {{ tab_head('tasks') }}
 {% if maint_tab == 'tasks' %}<div class="mt-tab" id="mt-tasks">
-<section class="card" aria-labelledby="tasks-title">
-  <h3 class="card-title" id="tasks-title">{{ _("Scheduled tasks") }}</h3>
+<section class="card" aria-labelledby="mt-tasks-title">
+  <h3 class="card-title" id="mt-tasks-title">{{ _("Scheduled tasks") }}</h3>
   <p class="muted small">{{ _("The service runs them by itself, each one when it is due (the scheduler looks every few seconds, also when nobody is using the web); how often, in the Schedule tab. «Run now» does it once without waiting and all the way through, in the background: you see how it is going and what it found, and you can keep working or go to another page meanwhile. The cleanups and checks are safe to repeat.") }}</p>
   {# Varias a la vez: las elegidas (casillas con form=) o todas las activas; una sola tarea en segundo plano que las hace
      una detrás de otra. Con JavaScript, jobs.js (data-job-list: las casillas marcadas van en «items») y
      admin/maintenance.js (elegir todas, cuántas) #}
   {# Las vistas de prueba de la lista (?view=, se recuerda): se irán quitando hasta quedarse con una #}
-  <nav class="segmented is-views maintenance-views" aria-label="{{ _('View') }}">
+  <nav class="segmented is-views mt-views" aria-label="{{ _('View') }}">
     {% for key, label, icon in views %}
     <a href="{{ url_for('settings.section', section='maintenance', view=key) }}" class="segment{% if view == key %} is-active{% endif %}"
        {% if view == key %}aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ label }}</a>
     {% endfor %}
   </nav>
-  <div class="maintenance-bar">
-    <label class="check maintenance-all"><input type="checkbox" id="maintenance-all"> {{ _("Select all") }}</label>
-    <form id="maintenance-many" class="inline" method="post" action="{{ url_for('settings.maintenance_run') }}"
+  <div class="mt-task-bar">
+    <label class="check mt-task-all"><input type="checkbox" id="mt-task-all"> {{ _("Select all") }}</label>
+    <form id="mt-task-many" class="inline" method="post" action="{{ url_for('settings.maintenance_run') }}"
           data-job='{"action": "maintenance"}' data-job-list="task">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-      <button class="btn btn-small" type="submit" id="maintenance-run-selected"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg><span>{{ _("Run the selected ones") }}</span></button>
+      <button class="btn btn-small" type="submit" id="mt-task-run-selected"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg><span>{{ _("Run the selected ones") }}</span></button>
     </form>
     {{ post_button(url_for('settings.maintenance_run'), _("Run all"), btn='btn btn-small', hidden={'all': '1'}, icon='sync',
                    title=_("Runs every task that is on (the ones that have an interval), one after the other"),
                    confirm=ngettext("Run the %(num)s task that is on now?", "Run the %(num)s tasks that are on now, one after the other?", active),
                    confirm_ok=_("Run all"), job={'action': 'maintenance', 'all': True}) }}
   </div>
-  <div class="maintenance-tasks-view" data-view="{{ view }}">
+  <div class="mt-tasks-view" data-view="{{ view }}">
   {% if view == 'groups' %}{{ mv.view_groups(groups) }}
   {% elif view == 'agenda' %}{{ mv.view_agenda(agenda) }}
   {% elif view == 'panels' %}{{ mv.view_panels(tasks, chosen, chosen_runs) }}
@@ -65,8 +65,8 @@
 </section>
 {% if history %}
 {# El historial de una tarea sin JavaScript (?history=); con él, admin/maintenance.js lo enseña en una ventana #}
-<section class="card section-gap" id="task-history" aria-labelledby="history-title">
-  <h3 class="card-title" id="history-title">{{ _("History of «%(name)s»", name=history.label) }}</h3>
+<section class="card section-gap" id="mt-task-history" aria-labelledby="mt-history-title">
+  <h3 class="card-title" id="mt-history-title">{{ _("History of «%(name)s»", name=history.label) }}</h3>
   {% if history.runs %}
   <div class="table-scroll">
   <table class="files small" data-plain>
@@ -89,35 +89,35 @@
 {{ tab_head('schedule') }}
 {% if maint_tab == 'schedule' %}<div class="mt-tab" id="mt-schedule">
 {{ form_start() }}
-  <div class="card" id="schedule-card">
+  <div class="card" id="mt-schedule-card">
     <h3 class="card-title">{{ _("How often each task runs") }} {{ origin('maintenance.schedule') }}</h3>
     <p class="muted small">{{ _("«Never» leaves it only for «Run now».") }}</p>
     {# Los diseños de prueba (?sview=, se recuerda): cambiar recarga la página, en esta pestaña #}
-    <nav class="segmented is-views sched-views" aria-label="{{ _('View') }}">
+    <nav class="segmented is-views mt-schedule-views" aria-label="{{ _('View') }}">
       {% for key, label, icon in schedule_views %}
       <a data-no-soft href="{{ url_for('settings.section', section='maintenance', sview=key) }}#f-maintenance-schedule" class="segment{% if sview == key %} is-active{% endif %}"
          {% if sview == key %}aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ label }}</a>
       {% endfor %}
     </nav>
     {# El intervalo del programador, en una línea: la primera fila de la tarjeta del diseño (en Por tema, su tarjeta encima) #}
-    {% set tick %}<div class="sched-tick {{ err_class('maintenance.scheduler_seconds') }}">
+    {% set tick %}<div class="mt-schedule-tick {{ err_class('maintenance.scheduler_seconds') }}">
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>
       <label for="scheduler-seconds">{{ _("The scheduler looks every") }}</label>
-      <span class="sched-tick-n"><input{{ lock('maintenance.scheduler_seconds') }} id="scheduler-seconds" type="number" name="scheduler_seconds" value="{{ cfg.maintenance.scheduler_seconds }}" min="10" max="300">
+      <span class="mt-schedule-tick-n"><input{{ lock('maintenance.scheduler_seconds') }} id="scheduler-seconds" type="number" name="scheduler_seconds" value="{{ cfg.maintenance.scheduler_seconds }}" min="10" max="300">
       <span>{{ _("seconds") }}</span></span> {{ origin('maintenance.scheduler_seconds') }}
       <span class="muted small">{{ _("(from 10 to 300; a task can be late by up to this)") }}</span>
       {{ field_error('maintenance.scheduler_seconds') }}
       {# En qué zona van las horas fijas: la de StorageWeb (Sistema → General) #}
-      <span class="sched-tick-tz">
+      <span class="mt-schedule-tick-tz">
         <svg class="icon icon-sm" aria-hidden="true"><use href="#i-globe"></use></svg>
         <span>{{ _("The fixed times go by the time zone %(name)s", name=cfg.timezone or server_tz) }}</span>
         <a class="small" href="{{ url_for('settings.section', section='general') }}#f-timezone">{{ _("Change it in General") }}</a>
       </span>
     </div>{% endset %}
-    <div class="sched-view {{ err_class('maintenance.schedule') }}" data-sview="{{ sview }}">
-    {% if sview == 'groups' %}<div class="sched-box is-alone">{{ tick }}</div>{{ ms.view_groups(groups) }}
-    {% elif sview == 'panels' %}<div class="sched-box">{{ tick }}{{ ms.view_panels(tasks, stask) }}</div>
-    {% else %}<div class="sched-box">{{ tick }}<div class="sched-body is-{{ sview }}">{{ ms.view_table(tasks) }}</div></div>{% endif %}
+    <div class="mt-schedule-view {{ err_class('maintenance.schedule') }}" data-sview="{{ sview }}">
+    {% if sview == 'groups' %}<div class="mt-schedule-box is-alone">{{ tick }}</div>{{ ms.view_groups(groups) }}
+    {% elif sview == 'panels' %}<div class="mt-schedule-box">{{ tick }}{{ ms.view_panels(tasks, stask) }}</div>
+    {% else %}<div class="mt-schedule-box">{{ tick }}<div class="mt-schedule-body is-{{ sview }}">{{ ms.view_table(tasks) }}</div></div>{% endif %}
     </div>
     {{ field_error('maintenance.schedule') }}
   </div>
@@ -148,4 +148,4 @@
 </div>
 {% endblock %}
 {% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/maintenance.js') }}"></script>
-<script src="{{ url_for('static', filename='js/admin/audit-settings.js') }}"></script>{% endblock %}
+<script src="{{ url_for('static', filename='js/admin/audit.js') }}"></script>{% endblock %}

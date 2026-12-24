@@ -178,6 +178,6 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
         if entry.get("until"):
             text += " " + _("Back around %(time)s.", time=format_datetime(entry["until"]))
         out.append(alerts.alert("info", f"service_closed_{service}",
-                                _("%(service)s is closed", service=SERVICE_LABELS[service]), text.strip(), "security",
-                                _("Open it"), "service-closures", mark=True, also=("maintenance",)))
+                                _("%(service)s is closed", service=SERVICE_LABELS[service]), text.strip(), "blocking",
+                                _("Open it"), "mt-service-closures", mark=True, also=("maintenance",)))
     return out

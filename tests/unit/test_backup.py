@@ -213,6 +213,21 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
         conn.executemany("INSERT INTO audit_log (ts, username, action, target, detail) VALUES (?, 'system', ?, 'fase-7', ?)", [
             (when, "maintenance_scheduled", "task=ipban_prune removed=1"), (when, "login_throttle_released", "ip"),
             (when, "settings_updated", "sharing")])
+        # Las páginas y las secciones de los ajustes
+        conn.execute("UPDATE users SET notify = ? WHERE id = 7", ('{"_via": ["email"]}',))
+        conn.executemany("INSERT INTO settings_values (profile, path, value, updated_at) VALUES ('default', ?, ?, ?)", [
+            ("storage.search_engine", '"index"', when), ("storage.quota_enforce", "false", when),
+            ("storage.browse_details", "false", when), ("storage.max_file_size_mb", "50", when),
+            ("storage.show_hidden", "true", when), ("advisories.min_days", "9", when),
+            ("maintenance.schedule_at", '{"dependency_check": "03:00"}', when)])
+        conn.execute("INSERT INTO maintenance_runs (task, started, finished) VALUES ('dependency_check', ?, ?)", (when, when))
+        conn.execute("INSERT INTO notifications (channel, audience, event, payload) VALUES ('email', 'admin', 'alert', ?)",
+                     (json.dumps({"kind": "alert", "key": "backup", "page": "system"}),))
+        conn.executemany("INSERT INTO audit_log (ts, username, action, target, detail) VALUES (?, 'ana', ?, 'fase-8', ?)", [
+            (when, "dependencies_checked", "packages=3"), (when, "settings_updated", "storage"),
+            (when, "settings_updated", "security"), (when, "settings_updated", "general"),
+            (when, "settings_field_reset", "storage.search_engine"),
+            (when, "maintenance_run", "task=dependency_check packages=3")])
         conn.commit()
         conn.close()
         made = archive.create(old, tmp_path / "copias")
@@ -272,8 +287,21 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
         "maintenance.schedule": {"ip_ban_prune": 120, "cleanup": 60}}
     assert dict(tuple(r) for r in conn.execute("SELECT key, permissions FROM roles WHERE key IN ('socios', 'solo')")) == {
         "socios": "download,share_links", "solo": "share_links"}
-    assert (state["ip_ban_prune"], conn.execute("SELECT task FROM maintenance_runs").fetchone()["task"]) == (when, "ip_ban_prune")
+    assert (state["ip_ban_prune"], conn.execute("SELECT task FROM maintenance_runs ORDER BY id").fetchone()["task"]) == (when, "ip_ban_prune")
     assert [tuple(r) for r in conn.execute("SELECT action, detail FROM audit_log WHERE target = 'fase-7' ORDER BY id")] == [
         ("maintenance_scheduled", "task=ip_ban_prune removed=1"), ("login_throttle_removed", "ip"), ("settings_updated", "links")]
+    # 008: la clave de cada página y la sección de cada ajuste
+    assert conn.execute("SELECT notification_choices FROM users WHERE id = 7").fetchone()[0] == '{"_via": ["email"]}'
+    assert {k: v for k, v in values.items() if k.split(".")[0] in ("storage", "search", "quotas", "uploads", "tables",
+                                                                  "vulnerabilities")} == {
+        "search.engine": "index", "quotas.enforce": False, "tables.browse_details": False, "uploads.max_file_size_mb": 50,
+        "storage.show_hidden": True, "vulnerabilities.min_days": 9}
+    assert values["maintenance.schedule_at"] == {"vulnerability_check": "03:00"}
+    assert [r["task"] for r in conn.execute("SELECT task FROM maintenance_runs ORDER BY id")] == ["ip_ban_prune", "vulnerability_check"]
+    assert [json.loads(r["payload"])["page"] for r in conn.execute("SELECT payload FROM notifications WHERE event = 'alert'")] == ["about"]
+    assert [tuple(r) for r in conn.execute("SELECT action, detail FROM audit_log WHERE target = 'fase-8' ORDER BY id")] == [
+        ("vulnerabilities_checked", "packages=3"), ("settings_updated", "homes"), ("settings_updated", "blocking"),
+        ("settings_updated", "general"), ("settings_field_reset", "search.engine"),
+        ("maintenance_run", "task=vulnerability_check packages=3")]
     assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
     conn.close()

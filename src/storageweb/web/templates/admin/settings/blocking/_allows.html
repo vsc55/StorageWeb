@@ -2,11 +2,11 @@
    (?apage= y ?aper_page=). Sin tarjeta, como Direcciones. Sin recargar #}
 {% from "_pager.html" import pager with context %}
 {% from "_ui.html" import export_menu, stamp_heads, stamp_cells with context %}
-{% set swap = "#blk-band, #blk-now, #ip-allow" %}
+{% set swap = "#blk-band, #blk-now, #blk-ip-allow" %}
 {% set pg = ip_allows %}
-<section class="list-section" id="ip-allow" aria-label="{{ _('Allow list') }}">
+<section class="list-section" id="blk-ip-allow" aria-label="{{ _('Allow list') }}">
   {# Añadir una: las etiquetas encima y, mientras se escribe, qué va a pasar (si deja sin efecto un bloqueo…) #}
-  <form method="post" action="{{ url_for('settings.ip_add') }}" class="add-box ip-form" data-quiet data-quiet-swap="{{ swap }}"
+  <form method="post" action="{{ url_for('settings.ip_add') }}" class="add-box blk-ip-form" data-quiet data-quiet-swap="{{ swap }}"
         data-ip-check="{{ url_for('settings.ip_check') }}">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     <input type="hidden" name="kind" value="allow">
@@ -29,12 +29,12 @@
     <button class="btn btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add it") }}</button>
   </form>
   {% endif %}
-  {% call pager('allows-top', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'section': 'security'}, parts='#ip-allow', arg=pg.arg, size_arg=pg.size_arg) %}
+  {% call pager('allows-top', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'section': 'blocking'}, parts='#blk-ip-allow', arg=pg.arg, size_arg=pg.size_arg) %}
     {#- Exportar (CSV o JSON): siempre en su sitio, a la derecha del todo; con la lista vacía, desactivado #}
     {{- export_menu(export_options('allow'), small=True, empty=None if pg.total else _('The list is empty: nothing to export')) -}}
   {% endcall %}
   <div class="table-scroll">
-  <table class="files small" data-table="ip-allows">
+  <table class="files small" data-table="blk-ip-allows">
     <thead><tr><th>{{ _("Address or network") }}</th><th>{{ _("Note") }}</th><th>{{ _("Added by") }}</th><th>{{ _("Added") }}</th>{{ stamp_heads() }}
       <th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
     <tbody>
@@ -62,7 +62,7 @@
     </tbody>
   </table>
   </div>
-  {% if pg.pages > 1 %}{{ pager('allows-bottom', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'section': 'security'}, parts='#ip-allow', arg=pg.arg, size_arg=pg.size_arg) }}{% endif %}
+  {% if pg.pages > 1 %}{{ pager('allows-bottom', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'section': 'blocking'}, parts='#blk-ip-allow', arg=pg.arg, size_arg=pg.size_arg) }}{% endif %}
   <p class="foot-note section-gap"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>
     <span>{{ _("These addresses are never blocked, automatically or by hand (for example the office network or your VPN).") }}</span></p>
   {# Lo de dentro de la ventana de quitar (admin/blocking.js la copia y rellena los datos de la fila) #}

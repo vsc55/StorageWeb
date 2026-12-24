@@ -96,10 +96,10 @@ def clean_layout(raw, cfg: dict) -> dict | None:
     """Lo que manda la página (o lo guardado), validado: ``order`` (todas las claves, las que falten al final),
     ``shown`` (las visibles), ``widths`` (píxeles por clave, también ``name``: solo las que la persona cambió) y
     ``details`` (el panel de la derecha abierto). Lo que falte, lo de serie de este servidor
-    (``storage.browse_columns``/``browse_details``). ``None`` si no es un objeto."""
+    (``tables.browse_columns``/``browse_details``). ``None`` si no es un objeto."""
     if not isinstance(raw, dict):
         return None
-    st = cfg["storage"]
+    st = cfg["tables"]
     order = [k for k in dict.fromkeys(str(k) for k in raw.get("order") or st["browse_columns"]) if k in ORDER_KEYS]
     if "name" not in order:                     # lo guardado antes de poder moverla: la primera, como era
         order.insert(0, "name")
@@ -128,7 +128,7 @@ def browse_layout(user, cfg: dict) -> dict:
     (alguna con su ancho propio) y ``details`` (el panel de la derecha abierto)."""
     mine = people.ui(user, "browse") if user is not None else None
     layout = clean_layout(mine or {}, cfg)
-    system = cfg["storage"]["browse_widths"]
+    system = cfg["tables"]["browse_widths"]
     columns = [{"key": k, "label": column(k).label, "cls": column(k).cls,
                 "width": layout["widths"].get(k, system.get(k, column(k).width)),
                 "default_width": system.get(k, column(k).width), "builtin_width": column(k).width,

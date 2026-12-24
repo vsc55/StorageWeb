@@ -12,7 +12,7 @@ import pytest
 
 from storageweb import clock
 from storageweb.core import quota, trash
-from storageweb.core.security import TRASH_DIR
+from storageweb.core.safe_paths import TRASH_DIR
 from storageweb.core.trash import checking as trash_checking
 from storageweb.core.trash import limits as trash_limits
 from storageweb.db.repositories import trash as repo
@@ -24,7 +24,7 @@ ROWS = re.compile(r'class="trash-row" data-uid="[0-9a-f]+" data-name="([^"]+)"')
 
 @pytest.fixture
 def app(make_app):
-    return make_app({"permissions": {"user": {"trash": True}}, "storage": {"page_size": 50}})
+    return make_app({"permissions": {"user": {"trash": True}}, "tables": {"folder_page_size": 50}})
 
 
 def _delete(client, token, rel):

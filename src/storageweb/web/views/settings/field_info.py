@@ -29,8 +29,8 @@ UNSHOWN = {"secret_key"}
 
 def _events_shape(value, default) -> dict:
     """Qué se avisa: cada aviso (la clave; ● si va distinto de su valor de serie) y los canales que puede llevar."""
-    from ....core.notify.channels import CHANNELS  # noqa: PLC0415
-    from ....core.notify.events import ADMIN, CHANNEL_LABELS  # noqa: PLC0415
+    from ....core.notifications.channels import CHANNELS  # noqa: PLC0415
+    from ....core.notifications.events import ADMIN, CHANNEL_LABELS  # noqa: PLC0415
     value = value or {}
     keys = [{"value": e.key, "text": str(e.label), "help": str(e.hint or ""), "now": e.key in value,
              "default": False} for e in ADMIN]

@@ -34,7 +34,7 @@
     </ul>
     {% endif %}
     <dl class="ov-kv">
-      <dt>{{ _("Shared folders") }}</dt><dd><a href="{{ url_for('access.folders') }}">{{ share_count }}</a></dd>
+      <dt>{{ _("Shared folders") }}</dt><dd><a href="{{ url_for('access.shares') }}">{{ share_count }}</a></dd>
       <dt>{{ _("Share links") }}</dt><dd>{{ ngettext("%(num)s active", "%(num)s active", links_active) }}</dd>
       <dt>{{ _("Role «User»") }}</dt><dd title="{{ role_perms|join(', ') }}">{{ ngettext("%(num)s permission", "%(num)s permissions", role_perms|length) if role_perms else _("nothing") }}</dd>
     </dl>
@@ -78,13 +78,13 @@
     <div class="ov-actions">
       <a class="ov-action" href="{{ url_for('admin.user_new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>
         <span><strong>{{ _("New user") }}</strong><small>{{ _("a local account") }}</small></span></a>
-      <a class="ov-action" href="{{ url_for('access.folders') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>
+      <a class="ov-action" href="{{ url_for('access.shares') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>
         <span><strong>{{ _("Give access to a folder") }}</strong><small>{{ _("to a group or a user") }}</small></span></a>
       <a class="ov-action" href="{{ url_for('settings.section', section='backups') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>
         <span><strong>{{ _("Create a backup now") }}</strong><small>{% if backups.newest %}{{ _("latest: %(date)s", date=backups.newest.created_at|datetime) }}{% else %}{{ _("none yet") }}{% endif %}</small></span></a>
       <a class="ov-action" href="{{ url_for('trash.index') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>
         <span><strong>{{ _("Restore something deleted") }}</strong><small>{{ ngettext("%(num)s item in the trash", "%(num)s items in the trash", trash.count) if trash.count else _("the trash is empty") }}</small></span></a>
-      <a class="ov-action" href="{{ url_for('settings.section', section='security') ~ '#ip-rules' }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>
+      <a class="ov-action" href="{{ url_for('settings.section', section='blocking') ~ '#blk-ip-rules' }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>
         <span><strong>{{ _("Block an IP address") }}</strong><small>{{ ngettext("%(num)s blocked", "%(num)s blocked", tiles.bans.value) }}</small></span></a>
       {% if explorer %}
       <a class="ov-action" href="{{ url_for('api_docs.explorer') }}" target="_blank" rel="noopener"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-code"></use></svg>

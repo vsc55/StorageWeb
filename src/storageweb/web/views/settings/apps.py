@@ -46,20 +46,20 @@ def context(cfg: dict) -> dict:
             "live": live.config([changes.APPS])}
 
 
-@bp.route("/clients/drive-check", methods=["POST"])
+@bp.route("/apps/drive-check", methods=["POST"])
 @admin_required
 def drive_check():
     """«Probar la conexión» de la unidad de red: una petición a su dirección, como un cliente (``apps.check_drive``).
     Sin recargar: el aviso y la línea del resultado."""
     if not settings()["security"]["webdav_enabled"]:
-        return action_done("clients", "apps-drive", _("WebDAV is off: turn it on and save first."), False)
+        return action_done("apps", "apps-drive", _("WebDAV is off: turn it on and save first."), False)
     found = apps.check_drive(get_db(), external_url("dav.root"))
     audit_event("webdav_checked", found["url"], "ok" if found["ok"] else f"error={found['error'][:120]}")
     if found["ok"]:
-        return action_done("clients", "apps-drive", _("WebDAV answers (%(ms)s ms).", ms=found["ms"]))
-    return action_done("clients", "apps-drive", _("WebDAV does not answer: %(error)s", error=found["error"]),
+        return action_done("apps", "apps-drive", _("WebDAV answers (%(ms)s ms).", ms=found["ms"]))
+    return action_done("apps", "apps-drive", _("WebDAV does not answer: %(error)s", error=found["error"]),
                        False)
 
 
-search.action("monitor", _l("Test WebDAV"), "settings.section", {"section": "clients"}, "apps-drive",
+search.action("monitor", _l("Test WebDAV"), "settings.section", {"section": "apps"}, "apps-drive",
               words="probar unidad red webdav conexión test")

@@ -10,7 +10,7 @@ from sqlite3 import Connection
 
 from ...clock import iso, iso_ago, utcnow, zone_of
 from ...i18n import _l
-from .. import audit, ipban, maintenance, people
+from .. import audit, blocking, maintenance, people
 from .details import split_target
 
 # Los temas del filtro «Qué»: un nombre y las acciones que reúne (``x_*`` = las que empiezan así). Una acción que no
@@ -25,7 +25,7 @@ TOPICS = {
     "sharing": (_l("Sharing"), ("link_*", "links_purged", "share_*")),
     "security": (_l("Security"), ("ip_*", "integrity_*", "csrf_rejected", "access_denied", "api_token_*",
                                   "app_authorized", "webdav_checked", "quarantine", "secrets_key_rotated",
-                                  "dependencies_checked")),
+                                  "vulnerabilities_checked")),
     "admin": (_l("Administration"), ("user_*", "group_*", "role_*", "settings_*", "backup_*", "maintenance_*",
                                      "location_*", "audit_*", "notification_test", "entra_*", "mail_*", "branding_*",
                                      "directory_synced", "db_vacuum", "system_report", "alert_*", "password_list_*",
@@ -124,7 +124,7 @@ def summary(conn: Connection, cfg: dict, period: str) -> dict:
                   for r in tops]
     return {"period": period, "step": step, "columns": columns, "totals": totals, "total": sum(totals.values()),
             "user_count": audit.distinct_since(conn, "username", since), "ip_count": audit.distinct_since(conn, "ip", since),
-            "banned_count": len(ipban.list_rules(conn, "ban")), "important": important,
+            "banned_count": len(blocking.list_rules(conn, "ban")), "important": important,
             "top_actions": audit.top_of(conn, "action", since, TOP_ROWS), "top_people": people_top,
             "top_ips": audit.top_of(conn, "ip", since, TOP_ROWS)}
 
@@ -200,7 +200,7 @@ SENTENCES = {
     "api_token_revoked": _l("revoked the API token of %(target)s"),
     "maintenance_run": _l("ran the maintenance task %(target)s"),
     "maintenance_scheduled": _l("scheduled task %(target)s done"),
-    "dependencies_checked": _l("checked the installed libraries for vulnerabilities"),
+    "vulnerabilities_checked": _l("checked the installed libraries for vulnerabilities"),
     "maintenance_failed": _l("the maintenance task %(target)s failed"),
     "trash_emptied": _l("emptied the trash"),
     "password_list_updated": _l("updated the list of common passwords"),

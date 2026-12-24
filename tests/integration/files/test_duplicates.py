@@ -21,8 +21,7 @@ OTHER = b"x" * len(BIG)                      # el mismo tamaño que BIG, distint
 def setup(make_app, tmp_path):
     shared = tmp_path / "equipo"
     shared.mkdir()
-    app = make_app({"storage": {"shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}],
-                                "search_engine": "index", "search_hash_min_mb": 0},
+    app = make_app({"storage": {"shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}]}, "search": {"engine": "index", "hash_min_mb": 0},
                     "permissions": {"user": {"trash": True}}})
     client, token = signed_in(app, "ana")
     home = tmp_path / "data" / "homes" / "ana"
@@ -99,7 +98,7 @@ def test_the_duplicates_query_and_tab(setup):
 
 def test_without_the_index_there_is_no_duplicates_tab(setup):
     app, client, _token, _home, _shared = setup
-    update_settings(app, storage={"search_engine": "live"})
+    update_settings(app, search={"engine": "live"})
     assert client.get("/search/duplicates").status_code == 302
     assert "Duplicados" not in visible(client.get("/search").get_data(as_text=True)).split("Cómo buscar")[0]
     assert "necesitan el índice" in visible(client.get("/search?q=duplicados:").get_data(as_text=True))
@@ -142,8 +141,7 @@ def test_a_read_only_copy_is_never_removed(make_app, tmp_path):
     shared.mkdir()
     (shared / "a.bin").write_bytes(BIG)
     app = make_app({"storage": {"shares": [{"uid": S("archivo"), "address": "archivo", "label": "Archivo", "path": str(shared), "users": ["*"],
-                                            "read_only_users": ["*"]}],
-                                "search_engine": "index", "search_hash_min_mb": 0}})
+                                            "read_only_users": ["*"]}]}, "search": {"engine": "index", "hash_min_mb": 0}})
     client, token = signed_in(app, "ana")
     home = tmp_path / "data" / "homes" / "ana"
     home.mkdir(parents=True, exist_ok=True)
@@ -161,7 +159,7 @@ def test_the_explorer_shows_copies_history_and_fingerprint(setup):
     app, client, token, home, _shared = setup
     _index(app)
     page = client.get("/f/home/informes").get_data(as_text=True)
-    assert 'id="details-about"' in page and "js/files/about.js" in page
+    assert 'id="details-about"' in page and "js/files/file-about.js" in page
     about = visible(client.get("/search/about?address=home&path=informes/Presupuesto.pdf").get_data(as_text=True))
     assert "Copias idénticas" in about and "Equipo" in about and "Huella SHA-256" in about
     # Renombrado desde StorageWeb: la historia lo dice, con quién
@@ -192,10 +190,10 @@ def test_the_finder_settings_and_a_location_say_what_they_give(setup, monkeypatc
     page = visible(admin.get("/admin/settings/search").get_data(as_text=True))
     assert "Huellas y duplicados" in page and "Lo que da cada carpeta" in page and "Calcular huellas" in page
     assert "Movidos sin releer" in page
-    # las cifras y la tabla se renuevan solas con el bloque del índice (search-settings.js); con el motor de índice,
+    # las cifras y la tabla se renuevan solas con el bloque del índice (search.js); con el motor de índice,
     # el bloque pide renovarse
     assert 'id="search-fp-tiles"' in page and 'id="search-fp-caps"' in page and 'data-index-poll=' in page
-    loc = visible(admin.get(f"/admin/storage/{L('nas')}").get_data(as_text=True))
+    loc = visible(admin.get(f"/admin/locations/{L('nas')}").get_data(as_text=True))
     assert "Dentro y huella" in loc and "Lo que da SMB" in loc and "Id al mover" in loc
 
 
@@ -209,7 +207,7 @@ def test_programs_do_not_get_everything_with_the_duplicates_term(setup):
 def test_a_fresh_copy_is_a_duplicate_at_once_and_says_where_it_comes_from(make_app, tmp_path):
     """Copiar un archivo pequeño en su misma carpeta: Duplicados lo enseña sin esperar a la tarea (se pone al día al
     abrirse), y la copia dice quién la creó y de cuál viene."""
-    app = make_app({"storage": {"search_engine": "index"}})
+    app = make_app({"search": {"engine": "index"}})
     client, token = signed_in(app, "ana")
     home = tmp_path / "data" / "homes" / "ana"
     home.mkdir(parents=True, exist_ok=True)
@@ -276,7 +274,7 @@ def test_every_file_on_the_disk_has_its_fingerprint(setup):
 
 def test_the_panel_computes_it_when_missing(setup, monkeypatch):
     """Sin huella aún (la tarea no ha pasado): el panel la calcula ya si es pequeña; si es grande, ofrece «Calcular la
-    huella», que la calcula con POST (sin recargar: files/about.js)."""
+    huella», que la calcula con POST (sin recargar: files/file-about.js)."""
     import hashlib
     from storageweb.core.finder import duplicates, index
     app, client, token, home, _shared = setup

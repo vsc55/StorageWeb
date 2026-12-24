@@ -1,7 +1,7 @@
 """El límite de intentos de inicio de sesión (:class:`LoginThrottle`), por IP y por cuenta: lo usan la entrada con
 contraseña, la verificación en dos pasos, la unidad de red y los enlaces con contraseña (cada uno con su ``scope``).
 Los fallos se guardan en la base de datos (``login_failures``, esta es su única puerta): un reinicio no los olvida.
-Una dirección de la lista de permitidas (core/ipban) no se frena por dirección: sus cuentas, sí."""
+Una dirección de la lista de permitidas (core/blocking) no se frena por dirección: sus cuentas, sí."""
 from __future__ import annotations
 
 import math
@@ -9,7 +9,7 @@ from sqlite3 import Connection
 
 from .. import clock
 from ..db.repositories import login_failures as repo
-from . import ipban
+from . import blocking
 
 
 def _now() -> float:
@@ -62,7 +62,7 @@ class LoginThrottle:
 
     def _allowed(self, ip: str) -> bool:
         """Si ``ip`` está en la lista de permitidas: entonces no se frena por dirección (la cuenta sigue con lo suyo)."""
-        return bool(ip) and ipban.is_allowed(self.conn, ip)
+        return bool(ip) and blocking.is_allowed(self.conn, ip)
 
     def wait(self, ip: str, username: str | None, scope: str = "") -> int:
         """Segundos que faltan para poder intentarlo otra vez (``0`` = ya): el bloqueo de la IP, el de la cuenta o la

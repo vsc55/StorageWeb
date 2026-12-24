@@ -241,7 +241,7 @@
     </div>
 
     {% if listing.partial %}
-    {# Carpeta con más elementos que storage.page_size: se pinta un trozo (files._listing). Sin JavaScript, el
+    {# Carpeta con más elementos que tables.folder_page_size: se pinta un trozo (files._listing). Sin JavaScript, el
        paginador vale en los tres modos; con él, «scroll» carga más al bajar y el filtro pregunta al servidor #}
     <div class="listing-foot" id="listing-foot" data-mode="{{ listing.mode }}" data-next="{{ listing.next_rows or '' }}"
          data-filter="{{ listing.filter_rows }}" data-total="{{ listing.total }}" data-page="{{ listing.page if not listing.query else 1 }}">
@@ -296,7 +296,7 @@
         <dt id="details-by-label" hidden></dt><dd id="details-by" hidden></dd>
         <dt>{{ _("Location") }}</dt><dd>{{ location_label }}</dd>
       </dl>
-      {# Lo que sabe el índice de búsqueda: sus copias idénticas, su historia y su huella (files/about.js) #}
+      {# Lo que sabe el índice de búsqueda: sus copias idénticas, su historia y su huella (files/file-about.js) #}
       {% if about_url %}<div id="details-about" class="details-about" data-about="{{ about_url }}" hidden></div>{% endif %}
       <div class="details-quarantine" id="details-blocked" role="status" hidden>
         <svg class="icon quarantine-icon" aria-hidden="true"><use href="#i-lock"></use></svg>
@@ -356,6 +356,6 @@
 <script src="{{ url_for('static', filename='js/files/links-list.js') }}"></script>
 <script src="{{ url_for('static', filename='js/files/live-merge.js') }}"></script>
 <script src="{{ url_for('static', filename='js/files/thumbs.js') }}"></script>
-{% if about_url %}<script src="{{ url_for('static', filename='js/files/about.js') }}"></script>{% endif %}
+{% if about_url %}<script src="{{ url_for('static', filename='js/files/file-about.js') }}"></script>{% endif %}
 {% if link_config %}<script type="application/json" id="links-config">{{ link_config|tojson }}</script>
 <script src="{{ url_for('static', filename='js/files/links.js') }}"></script>{% endif %}{% endblock %}

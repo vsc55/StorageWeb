@@ -9,7 +9,7 @@ import zipfile
 
 from ... import patterns
 from .. import backends, storage
-from ..security import PathError
+from ..safe_paths import PathError
 
 
 CHUNK = 1024 * 1024

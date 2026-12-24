@@ -22,7 +22,7 @@ from ...core import quota
 from ...core.audit.details import pair
 from ...core.finder import duplicates as finder_dups
 from ...core.permissions import PERMISSION_LABELS
-from ...core.security import PathError, safe_filename
+from ...core.safe_paths import PathError, safe_filename
 from ...i18n import _, format_size, ngettext
 from ..context import boot_config, get_db, people_for, person, settings, vscode_link
 from ...settings.errors import UserError
@@ -231,7 +231,7 @@ def browse(address, path):
                            max_upload_mb=boot_config()["server"]["max_upload_mb"],
                            sort=sort, descending=descending, layout=layout,
                            favorites=favorites.listing(get_db(), g.user, settings(), starred), link_config=_link_config(r),
-                           max_file_size_mb=settings()["storage"]["max_file_size_mb"], live=live.folder(r, rel),
+                           max_file_size_mb=settings()["uploads"]["max_file_size_mb"], live=live.folder(r, rel),
                            resume=_resume(r, rel))
 
 
@@ -279,11 +279,11 @@ def _link_config(root: dict) -> dict | None:
 
 
 def _listing(entries: list[dict], sort: str, descending: bool) -> dict:
-    """El trozo del listado que se pinta (``storage.page_size``, ``storage.listing_mode``): ``?q=`` filtra por
+    """El trozo del listado que se pinta (``tables.folder_page_size``, ``tables.listing_mode``): ``?q=`` filtra por
     nombre entre todos (el filtro del explorador cuando la carpeta no está entera en la página) y ``?page=`` es
     la página. ``next_rows``: la URL de las filas siguientes (cargar más), o ``None``."""
-    options = settings()["storage"]
-    size, mode = options["page_size"], options["listing_mode"]
+    options = settings()["tables"]
+    size, mode = options["folder_page_size"], options["listing_mode"]
     query = request.args.get("q", "").strip()
     matching = files_core.filter_by_name(entries, query) if query else entries
     total = len(matching)

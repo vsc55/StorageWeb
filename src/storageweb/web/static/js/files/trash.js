@@ -1,5 +1,5 @@
 // La papelera (templates/files/trash.html), en sus dos vistas, y lo de dentro de una carpeta borrada (files/trash_item.html).
-// - Por trozos (puede haber millones): cada tabla trae storage.page_size filas y al final «Mostrar más»
+// - Por trozos (puede haber millones): cada tabla trae tables.folder_page_size filas y al final «Mostrar más»
 //   (.trash-more): al verla al bajar, o al pulsarla, se piden las siguientes (?rows=1) y se ponen en su lugar.
 //   Buscar y ordenar los hace el servidor: buscar cambia solo las filas; ordenar, la página sin recargar.
 // - Lista: desplegar una carpeta borrada en la misma tabla (sus filas, de trash.rows) y elegir varios para

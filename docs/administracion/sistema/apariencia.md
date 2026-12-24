@@ -21,9 +21,9 @@ Las opciones de **Por página** de las listas que van por páginas (auditoría, 
 
 En la pestaña **Explorador** se decide cómo ve el explorador quien no lo ha cambiado:
 
-- **Columnas y su orden** (`storage.browse_columns`, de serie *Nombre*, *Tipo*, *Tamaño* y *Modificado*): dos listas lado a lado, las columnas que se ven (en su orden) y las *Sin usar*, cada una con su recuento. Se arrastran por su asa para ordenarlas o para pasarlas de una lista a otra; con el teclado, Alt+↑/↓ sobre el asa y los botones −/+. *Nombre* también se mueve, pero siempre se ve. Debajo, **Así se ve**: la cabecera del explorador a escala con lo elegido y el panel de detalles, que cambia según se edita.
-- **Ancho (píxeles)** (`storage.browse_widths`): vacío = el de StorageWeb (el número en gris); lo que le sobre a la tabla queda en un hueco al final.
-- **Panel de detalles abierto** (`storage.browse_details`, encendido de serie): el panel de la derecha con lo seleccionado.
+- **Columnas y su orden** (`tables.browse_columns`, de serie *Nombre*, *Tipo*, *Tamaño* y *Modificado*): dos listas lado a lado, las columnas que se ven (en su orden) y las *Sin usar*, cada una con su recuento. Se arrastran por su asa para ordenarlas o para pasarlas de una lista a otra; con el teclado, Alt+↑/↓ sobre el asa y los botones −/+. *Nombre* también se mueve, pero siempre se ve. Debajo, **Así se ve**: la cabecera del explorador a escala con lo elegido y el panel de detalles, que cambia según se edita.
+- **Ancho (píxeles)** (`tables.browse_widths`): vacío = el de StorageWeb (el número en gris); lo que le sobre a la tabla queda en un hueco al final.
+- **Panel de detalles abierto** (`tables.browse_details`, encendido de serie): el panel de la derecha con lo seleccionado.
 
 Cada persona puede cambiarlo para sí desde el propio explorador ([Columnas](../../uso/archivos.md)); *Volver a las columnas de serie* y *Restablecer los anchos* la devuelven a lo de aquí. Un ancho que nunca tocó sigue a lo que se ponga aquí, también después.
 
@@ -45,7 +45,7 @@ Nadie pisa lo de otro:
 
 En la pestaña **Carpetas**, cómo se ven las carpetas en el explorador:
 
-- **Elementos que se muestran de una vez** (`storage.page_size`, de 50 a 5000) y qué pasa con el resto en las **carpetas con muchos elementos** (`storage.listing_mode`): se cargan más al bajar, por páginas, o solo los primeros y el resto con el filtro. En los tres, el filtro de la carpeta busca entre todos. La API y la unidad de red listan siempre la carpeta entera.
+- **Elementos que se muestran de una vez** (`tables.folder_page_size`, de 50 a 5000) y qué pasa con el resto en las **carpetas con muchos elementos** (`tables.listing_mode`): se cargan más al bajar, por páginas, o solo los primeros y el resto con el filtro. En los tres, el filtro de la carpeta busca entre todos. La API y la unidad de red listan siempre la carpeta entera.
 - **Mostrar los archivos ocultos en la web** (`storage.show_hidden`): los que empiezan por punto (`.env`, `.git`…). La unidad de red y la extensión de VS Code los muestran siempre. No es lo mismo que [Ocultos para todos](archivos.md#ocultos), que no se ven en ningún sitio.
 
 ### Lo modificado hace poco

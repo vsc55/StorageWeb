@@ -26,7 +26,7 @@ def test_the_page(admin):
     for name in ("max_file_size_mb", "hidden", "create_shares", "live_seconds", "live_scan_seconds"):
         assert f'name="{name}"' in html
     # Cuándo se descartan las subidas a medias, en Mantenimiento → Cuánto se guarda (aquí, el valor y el enlace)
-    assert 'name="upload_keep_unused_hours"' not in html and "#f-storage-upload_keep_unused_hours" in html
+    assert 'name="upload_keep_unused_hours"' not in html and "#f-uploads-keep_unused_hours" in html
     assert '<form id="files-act" method="post" class="js-confirm" data-quiet' in html
     assert "No hay subidas a medias." in page and "Probar una ruta" in page and 'data-pattern="@eaDir/"' in html
 

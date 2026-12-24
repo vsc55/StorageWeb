@@ -1,6 +1,6 @@
 /* Notificaciones (administración y Mi perfil), los paneles de estado de las tarjetas y la comprobación de Microsoft 365. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos y en su
    orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
-/* Sistema → Notificaciones → Qué se avisa (static/js/admin/notify-events.js): los canales con su estado arriba; por
+/* Sistema → Notificaciones → Qué se avisa (static/js/admin/notifications-events.js): los canales con su estado arriba; por
    grupo, una lista de filas (como los sí/no) con un chip por canal —la casilla ev_<aviso> de siempre, escondida—; un
    canal apagado, chip discontinuo; la raya y ↺ cuando la fila no va como de serie; el aviso si no llega a nadie */
 .nev { display: flex; flex-direction: column; gap: 4px; }

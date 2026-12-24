@@ -141,7 +141,7 @@ def make_default(key: str):
     if error:
         flash(str(error), "error")
     else:
-        audit_event("settings_updated", None, "permissions")
+        audit_event("settings_updated", None, "roles")
         flash(_("New accounts will get the role «%(name)s».", name=roles.label_of(settings(), key)), "info")
     return back(_list_url())
 

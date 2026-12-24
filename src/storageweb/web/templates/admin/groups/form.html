@@ -58,7 +58,7 @@
   <section class="card" aria-label="{{ _('Shared folders') }}">
     <div class="card-head-row">
       <p class="muted small">{{ _("Shared folders this group gives access to.") }}</p>
-      <a class="small" href="{{ url_for('groups.matrix_view') }}">{{ _("Change in the access matrix") }}</a>
+      <a class="small" href="{{ url_for('access.matrix_view') }}">{{ _("Change in the access matrix") }}</a>
     </div>
     {{ share_chips(shares) }}
   </section>

@@ -47,7 +47,7 @@
      comparte y qué) o none (sin texto: la tarjeta en el centro) #}
   <main class="links-public-stage is-{{ link_layout }} panel-{{ link_panel }}{% if state == 'open' and not file|default('') and link['mode'] != 'upload' %} is-wide{% endif %}">
     <img class="links-public-art" alt=""
-         src="{{ url_for('brand.' ~ link_bg.image, v=brand.version) if link_bg.image|default('') else url_for('static', filename='img/login-' ~ link_bg.art ~ '.svg') }}">
+         src="{{ url_for('branding.' ~ link_bg.image, v=brand.version) if link_bg.image|default('') else url_for('static', filename='img/login-' ~ link_bg.art ~ '.svg') }}">
 
     {% set private_note %}<p class="links-public-private"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>
       <span>{{ _("Private link: only whoever has it can open it. Every visit and every download is recorded for whoever shared it.") }}</span></p>{% endset %}

@@ -4,7 +4,7 @@ compartir y «Recientes» de todos, a la vez (``path_moved``, ``path_deleted``);
 from __future__ import annotations
 
 from .. import audit, backends, favorites, links, quota, recent, storage
-from ..security import safe_filename
+from ..safe_paths import safe_filename
 
 
 def path_moved(conn, user, src_root_key: str, rel: str, dst_root_key: str, new_rel: str) -> None:

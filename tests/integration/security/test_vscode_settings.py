@@ -214,8 +214,8 @@ def test_only_this_server_by_identifier(app):
     admin, _ = signed_in(app, "root", role="admin", csrf_url=None)
     add_user(app, "ana", "Secreta-1234")
     with app.app_context():
-        from storageweb.core import identity
-        own = identity.server_id(get_db(), settings())
+        from storageweb.core import server_id
+        own = server_id.server_id(get_db(), settings())
     page = admin.get(PAGE).get_data(as_text=True)
     assert f'value="{own}"' in page and 'name="vscode_exclusive" value="any" checked' in page
     assert 'id="vsc-band"' in page and "Cada persona decide en su VS Code" in page    # la banda: no dice nada

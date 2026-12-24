@@ -1,4 +1,4 @@
-"""El índice de Buscar (``storage.search_engine = "index"``): lo que hay en cada carpeta (nombre, extensión, tamaño,
+"""El índice de Buscar (``search.engine = "index"``): lo que hay en cada carpeta (nombre, extensión, tamaño,
 fecha) y, si se permite, su texto, en la base de datos (la única puerta a ``search_index``).
 
 - **Sitios** (:func:`place_of`): cada almacenamiento una vez (``tipo|descripción``, como ``changes.folder_key``), así
@@ -12,7 +12,7 @@ fecha) y, si se permite, su texto, en la base de datos (la única puerta a ``sea
 - **Buscar** (:func:`matches`): la base de datos filtra lo que puede (nombre, extensión, tipo, tamaño, fecha y el
   texto, con trigramas) y :meth:`Query.check` decide. Un sitio que aún no se ha listado entero se busca en el momento
   (:func:`ready`): nunca falta nada.
-- **Lo movido o renombrado**: lo que deja de estar se guarda ``storage.search_gone_keep_hours`` horas (``gone_at``); si
+- **Lo movido o renombrado**: lo que deja de estar se guarda ``search.gone_keep_hours`` horas (``gone_at``); si
   aparece en otro sitio con el mismo id (``Entry.storage_id``: inodo, File ID de SMB…) o, sin id, el mismo tamaño, fecha
   y marca y el mismo nombre o carpeta, es el mismo: se cambia su ruta y no se vuelve a leer (``search_moves``).
 - **Huellas** (:func:`_hash_files`): el SHA-256 de lo que comparte tamaño con otro (primero los 64 KB del principio,
@@ -32,7 +32,7 @@ from ...db.repositories import search_index as repo
 from ...i18n import N_, _, _l, duration_since, format_size
 from ...text import fold
 from .. import alerts, backends, maintenance, people, preview, storage
-from ..security import UPLOAD_TMP_PREFIX, PathError
+from ..safe_paths import UPLOAD_TMP_PREFIX, PathError
 from . import content
 from .query import KINDS, Query
 
@@ -40,7 +40,7 @@ TASK_SECONDS = 120.0            # lo que dura como mucho cada vuelta programada 
 REFRESH_FOLDERS = 40            # carpetas cambiadas que se repasan antes de buscar en un sitio
 TEXT_MAX = 1024 * 1024          # el texto que se guarda de cada archivo
 BATCH = 500                     # filas que se piden de cada vez al buscar
-GONE_HOURS = 48                 # lo que ya no está se guarda tanto por si aparece en otro sitio (storage.search_gone_keep_hours)
+GONE_HOURS = 48                 # lo que ya no está se guarda tanto por si aparece en otro sitio (search.gone_keep_hours)
 MOVES_DAYS = 90                 # las mudanzas reconocidas que se recuerdan (la historia de un archivo)
 HEAD_BYTES = 64 * 1024          # el principio de un archivo: la primera huella, barata
 CHUNK = 1024 * 1024
@@ -89,7 +89,7 @@ def summary(conn: Connection, cfg: dict, maint_state: dict) -> dict:
 
 
 def enabled(cfg: dict) -> bool:
-    return cfg["storage"].get("search_engine") == "index"
+    return cfg["search"].get("engine") == "index"
 
 
 def place_of(root: dict) -> str:
@@ -205,20 +205,20 @@ def searchable(cfg: dict, root: dict) -> bool:
 def text_allowed(cfg: dict, root: dict) -> bool:
     """Si se lee el texto de sus archivos: el ajuste encendido y, en una ubicación, «También el contenido» (o
     «Dentro y huella»)."""
-    return bool(cfg["storage"].get("search_content", True)) and _location_mode(cfg, root) in ("content", "hash")
+    return bool(cfg["search"].get("content", True)) and _location_mode(cfg, root) in ("content", "hash")
 
 
 def hash_allowed(cfg: dict, root: dict) -> bool:
     """Si se calcula la huella de sus archivos: con el índice y las huellas encendidas; en una ubicación, solo en
     «Dentro y huella» (calcularla es descargar)."""
-    if not enabled(cfg) or not cfg["storage"].get("search_hashes", True):
+    if not enabled(cfg) or not cfg["search"].get("hashes", True):
         return False
     return not root.get("location_uid") or _location_mode(cfg, root) == "hash"
 
 
 def hash_min_bytes(cfg: dict) -> int:
-    """Lo más pequeño que se mira para los duplicados (``storage.search_hash_min_mb``); los vacíos, nunca."""
-    return max(1, int(cfg["storage"].get("search_hash_min_mb") or 0) * 1024 * 1024)
+    """Lo más pequeño que se mira para los duplicados (``search.hash_min_mb``); los vacíos, nunca."""
+    return max(1, int(cfg["search"].get("hash_min_mb") or 0) * 1024 * 1024)
 
 
 FRESH_SECONDS = 2.0             # lo que se dedica, al abrir Duplicados o el panel de un archivo, a ponerlo al día
@@ -239,7 +239,7 @@ def freshen(conn: Connection, cfg: dict, roots: dict[str, dict], seconds: float 
 
 
 def text_indexed(cfg: dict, root: dict) -> bool:
-    return text_allowed(cfg, root) and bool(cfg["storage"].get("search_index_content", True))
+    return text_allowed(cfg, root) and bool(cfg["search"].get("index_content", True))
 
 
 def index_roots(conn: Connection, cfg: dict) -> dict[str, dict]:
@@ -289,7 +289,7 @@ def _list_folder(conn: Connection, cfg: dict, root: dict, place: str, rel: str, 
         conn.commit()
         return 0, 0, 0
     known = repo.children(conn, place, rel)
-    service = bool(cfg["storage"].get("search_service_hashes", True))
+    service = bool(cfg["search"].get("service_hashes", True))
     changed = removed = moved = 0
     seen = set()
     for child in children:
@@ -487,7 +487,7 @@ def _read_texts(conn: Connection, cfg: dict, roots: dict[str, dict], deadline: f
     repo.skip_text(conn, [p for p in roots if p not in places])
     repo.unskip_text(conn, places)
     conn.commit()
-    biggest = int(cfg["storage"].get("search_content_max_mb") or 20) * 1024 * 1024
+    biggest = int(cfg["search"].get("content_max_mb") or 20) * 1024 * 1024
     read = 0
     while time.monotonic() < deadline and not (run and run.cancel):
         rows = repo.pending_text(conn, places, 50)
@@ -563,8 +563,8 @@ def _index_task(conn: Connection, cfg: dict, run) -> None:
         listed, changed, removed, moved = list_round(conn, cfg, roots, deadline, run)
     texts = _read_texts(conn, cfg, roots, deadline if not run.by_hand else float("inf"), run)
     hashed = _hash_files(conn, cfg, roots, deadline if not run.by_hand else float("inf"), run)
-    moves_days = int(cfg["storage"].get("search_moves_keep_days", MOVES_DAYS))
-    gone_hours = int(cfg["storage"].get("search_gone_keep_hours", GONE_HOURS))
+    moves_days = int(cfg["search"].get("moves_keep_days", MOVES_DAYS))
+    gone_hours = int(cfg["search"].get("gone_keep_hours", GONE_HOURS))
     repo.purge_gone(conn, iso_ago(hours=gone_hours), iso_ago(days=moves_days) if moves_days else "")
     conn.commit()
     after_round(conn, cfg, roots)
@@ -718,7 +718,7 @@ def matches(conn: Connection, cfg: dict, root: dict, start: str, query: Query, r
     show_dot = cfg["storage"]["show_hidden"]
     with_text = query.wants_text and text_indexed(cfg, root)
     live_text = query.wants_text and text_allowed(cfg, root) and not with_text
-    biggest = int(cfg["storage"].get("search_content_max_mb") or 20) * 1024 * 1024
+    biggest = int(cfg["search"].get("content_max_mb") or 20) * 1024 * 1024
     where, args = _prefilter(query, with_text)
     now = utcnow()
     needles = query.words()

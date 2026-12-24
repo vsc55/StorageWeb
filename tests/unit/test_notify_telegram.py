@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from storageweb.core.notify import channels, delivery, render
+from storageweb.core.notifications import channels, delivery, render
 from storageweb.providers import telegram
 from storageweb.settings import ConfigError, load_config
 from tests.helpers import no_links, notify_cfg
@@ -118,18 +118,18 @@ def test_telegram_check_says_what_the_bot_can_do_without_sending(bot):
 
 
 def test_telegram_quiet_unless_urgent_and_each_group_to_its_topic(db_conn, bot):
-    from storageweb.core import notify
+    from storageweb.core import notifications
     from storageweb.db.repositories import audit
     bot.chats = {"-1001": {"id": -1001, "type": "supergroup", "title": "Sistemas", "is_forum": True},
                  "-1002": {"id": -1002, "type": "group", "title": "Sin temas"}}
     cfg = notify_cfg(telegram={"enabled": True, "token": TOKEN, "chats": ["-1001", "-1002"], "topics": {"security": 12}})
-    notify.configure(cfg)
+    notifications.configure(cfg)
     try:
         audit.log(db_conn, "user_disabled", "eva", username="root")            # info → sin sonido, al general
         audit.log(db_conn, "ip_banned", "203.0.113.9", ip="203.0.113.9")       # crítico → suena, a su tema
         delivery.deliver(db_conn, cfg, no_links, gather=False)
     finally:
-        notify.configure(None)
+        notifications.configure(None)
     sent = {(p["chat_id"], p.get("message_thread_id"), p["disable_notification"]) for p in bot.sent()}
     assert sent == {("-1001", None, True), ("-1001", 12, False), ("-1002", None, True), ("-1002", None, False)}
     ip = [p for p in bot.sent() if "203.0.113.9" in p["text"]]
@@ -142,14 +142,14 @@ def test_telegram_quiet_unless_urgent_and_each_group_to_its_topic(db_conn, bot):
 
 
 def test_personal_notices_by_telegram_to_whoever_linked_it(db_conn, bot):
-    from storageweb.core import notify
+    from storageweb.core import notifications
     from storageweb.db.repositories import audit, users
     from storageweb.db.repositories import notifications as repo
     ana = users.create(db_conn, username="ana", source="local", email="ana@example.com")
     eva = users.create(db_conn, username="eva", source="local")
     users.update(db_conn, eva, telegram_chat="5005")
     cfg = notify_cfg(telegram={"enabled": True, "token": TOKEN})                   # sin chats de la administración
-    notify.configure(cfg)
+    notifications.configure(cfg)
     try:
         assert channels.personal_channels(cfg) == ["telegram"]
         audit.log(db_conn, "password_changed", "ana", username="ana")          # ana no lo vinculó: nada
@@ -161,15 +161,15 @@ def test_personal_notices_by_telegram_to_whoever_linked_it(db_conn, bot):
         # Por correo y Telegram: cada persona elige por dónde
         cfg = notify_cfg(email={"enabled": True, "host": "smtp.example.com", "sender": "sw@example.com"},
                    telegram={"enabled": True, "token": TOKEN})
-        notify.configure(cfg)
+        notifications.configure(cfg)
         users.update(db_conn, ana, telegram_chat="4004")
-        notify.save_choices(db_conn, users.get_by_id(db_conn, ana), {}, ["telegram"])
-        assert notify.via(users.get_by_id(db_conn, ana)) == ["telegram"]
+        notifications.save_choices(db_conn, users.get_by_id(db_conn, ana), {}, ["telegram"])
+        assert notifications.via(users.get_by_id(db_conn, ana)) == ["telegram"]
         audit.log(db_conn, "password_changed", "ana", username="ana")
         rows = [r for r in repo.ready(db_conn, "9999") if r["audience"] == "user" and r["user_id"] == ana]
         assert [r["channel"] for r in rows] == ["telegram"]
         # Aviso por aviso: la seguridad solo por correo
-        notify.save_choices(db_conn, users.get_by_id(db_conn, ana), {"account_security": ["email"]},
+        notifications.save_choices(db_conn, users.get_by_id(db_conn, ana), {"account_security": ["email"]},
                             ["email", "telegram"])
         audit.log(db_conn, "password_changed", "ana", username="ana")
         rows = [r for r in repo.ready(db_conn, "9999") if r["audience"] == "user" and r["user_id"] == ana]
@@ -178,7 +178,7 @@ def test_personal_notices_by_telegram_to_whoever_linked_it(db_conn, bot):
         cfg["notifications"]["telegram"]["personal_enabled"] = False
         assert channels.personal_channels(cfg) == ["email"]
     finally:
-        notify.configure(None)
+        notifications.configure(None)
 
 
 def test_start_code_finds_who_pressed_start(bot):

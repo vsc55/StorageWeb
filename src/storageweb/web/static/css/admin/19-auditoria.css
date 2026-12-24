@@ -21,10 +21,10 @@
   margin-left: 6px; border-radius: 50%; background: var(--pending); vertical-align: middle; }
 .save-also { font-size: 13px; }
 
-/* Auditoría: filas que se pulsan y el modal con los datos de una (admin/audit.js) */
+/* Auditoría: filas que se pulsan y el modal con los datos de una (admin/audit-log.js) */
 .audit-row { cursor: pointer; }
 /* El detalle en la tabla: en una línea, lo que no cabe con puntos suspensivos y ⌄ (solo si no cabe: .has-more, que
-   pone admin/audit.js) lo despliega en esa fila con formato: un «clave=valor» por línea, el texto suelto partido donde
+   pone admin/audit-log.js) lo despliega en esa fila con formato: un «clave=valor» por línea, el texto suelto partido donde
    haga falta. Entero, también en el modal de la fila */
 .audit-cell { min-width: 16em; }
 .audit-row:hover td, .audit-row:focus-visible td { background: var(--bg-hover); }
@@ -141,7 +141,7 @@ td.mono > .audit-filter-link:hover { text-decoration: underline dotted; text-und
 .audit-top .apps-meter > span { background: var(--series-1); }
 .audit-top a, .audit-top a:hover { color: var(--fg); text-decoration: none; }
 /* Ajustes: los días con sus atajos, lo que hay y lo que se borraría, y la escalera de niveles (el elegido y los de
-   encima se guardan: is-kept, admin/audit-settings.js) */
+   encima se guardan: is-kept, admin/audit.js) */
 .audit-days { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .audit-days > input { width: 110px; }
 .audit-meter { display: flex; flex-direction: column; gap: 6px; }

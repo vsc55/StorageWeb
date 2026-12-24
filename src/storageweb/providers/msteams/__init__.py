@@ -1,10 +1,10 @@
 """Microsoft Teams: un canal recibe tarjetas por un flujo de *Workflows* («Publicar en un canal cuando se recibe una
 solicitud de webhook»).
 
-* :func:`post` publica una tarjeta adaptativa (``AdaptiveCard``, la escribe ``core/notify/render``) en la dirección
+* :func:`post` publica una tarjeta adaptativa (``AdaptiveCard``, la escribe ``core/notifications/render``) en la dirección
   del flujo; si no se pudo, :class:`TeamsError` con lo que dijo.
 
-Lo usan las notificaciones (``core/notify/channels.py``, canal *Teams*). HTTP con :mod:`storageweb.httpclient` (sin
+Lo usan las notificaciones (``core/notifications/channels.py``, canal *Teams*). HTTP con :mod:`storageweb.httpclient` (sin
 redirecciones, con tiempo máximo).
 """
 from __future__ import annotations

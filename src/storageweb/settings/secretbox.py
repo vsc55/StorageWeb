@@ -204,7 +204,7 @@ def _reseal(value: str, old: bytes | None, new: bytes, what: str) -> str | None:
         return None
 
 
-# La cuenta de Microsoft 365 conectada para enviar las notificaciones (core/notify/m365.py): su refresh token, cifrado
+# La cuenta de Microsoft 365 conectada para enviar las notificaciones (core/notifications/m365.py): su refresh token, cifrado
 MAIL_ACCOUNT_KEY = "notify_m365_account"
 
 

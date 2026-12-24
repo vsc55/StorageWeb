@@ -150,7 +150,7 @@
 .loc-remove { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px;
   border: 1px solid var(--danger-line); border-radius: 10px; font-size: 13px; }
 /* Espacio: cómo se ha llenado (una columna por día, lo de StorageWeb abajo y lo demás encima; su alto de data-height
-   y la raya del aviso de data-bottom: admin/location-page.js), lo de cada carpeta y el aviso */
+   y la raya del aviso de data-bottom: admin/locations.js), lo de cada carpeta y el aviso */
 .loc-history { position: relative; display: flex; align-items: flex-end; gap: 3px; height: 150px; border-bottom: 1px solid var(--line); }
 .loc-history-col { flex: 1; min-width: 2px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
 .loc-history-col > span { display: block; }
@@ -239,7 +239,7 @@
 .loc-dups > div { flex: 1 1 300px; display: flex; flex-direction: column; gap: 2px; }
 .loc-dups .card-title { margin: 0; }
 /* Conexión: el formulario y, al lado, el esquema de cómo conecta con lo escrito (StorageWeb → protocolo → servidor →
-   cuenta → carpeta: nodos con su icono unidos por un trazo, admin/location-page.js lo rehace al escribir) y, debajo,
+   cuenta → carpeta: nodos con su icono unidos por un trazo, admin/locations.js lo rehace al escribir) y, debajo,
    la última prueba, «Probar lo escrito», la dirección guardada y su identificador */
 .loc-conn { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 14px; align-items: start; }
 .loc-conn .card-title { margin: 0; }
@@ -336,7 +336,7 @@
 .ex-delete label { display: flex; flex-direction: column; gap: 6px; }
 
 /* Nueva ubicación: los pasos, una tarjeta por tipo (su etiqueta, para qué sirve, lo que da) y, del elegido, lo que va
-   a hacer falta y lo que costará (con JavaScript solo la del elegido: admin/location-page.js) */
+   a hacer falta y lo que costará (con JavaScript solo la del elegido: admin/locations.js) */
 .loc-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 16px; padding: 0; font-size: 13px; }
 .loc-steps li { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
 .loc-steps li.is-current { background: var(--primary); border-color: var(--primary); color: var(--on-primary, #fff); font-weight: 600; }

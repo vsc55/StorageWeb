@@ -40,7 +40,7 @@
     {% elif tab == 'shares' %}
       <p class="muted small">{{ _("Shared folders this group gives access to.") }}</p>
       {{ share_chips(shares) }}
-      <p><a class="small" href="{{ url_for('groups.matrix_view') }}">{{ _("Change in the access matrix") }}</a></p>
+      <p><a class="small" href="{{ url_for('access.matrix_view') }}">{{ _("Change in the access matrix") }}</a></p>
     {% else %}
       {# Propiedades (también el de serie: su nombre visible y su descripción), Rol o Cuota: solo sus campos #}
       {# «Guardar cambios», en la cabecera (group_actions save_form): sale al cambiar algo #}

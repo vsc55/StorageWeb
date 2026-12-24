@@ -1,6 +1,6 @@
 # Cuotas
 
-Las cuotas **impiden escribir lo que no quepa** (`storage.quota_enforce`, activado por defecto): no se puede subir, copiar ni mover a una carpeta lo que la deje por encima de su cuota. La web lo explica en cada archivo rechazado, la unidad de red y la API responden `507 Insufficient Storage` con el motivo, y la extensión de VS Code para y lo avisa. Desactivado, las cuotas solo avisan. En los dos casos se ven en el explorador (barra en el panel de la carpeta y un aviso encima de la lista a partir del 90 %, `storage.quota_warn_percent`, y al superarla), en *Mi perfil* y en la administración.
+Las cuotas **impiden escribir lo que no quepa** (`quotas.enforce`, activado por defecto): no se puede subir, copiar ni mover a una carpeta lo que la deje por encima de su cuota. La web lo explica en cada archivo rechazado, la unidad de red y la API responden `507 Insufficient Storage` con el motivo, y la extensión de VS Code para y lo avisa. Desactivado, las cuotas solo avisan. En los dos casos se ven en el explorador (barra en el panel de la carpeta y un aviso encima de la lista a partir del 90 %, `quotas.warn_percent`, y al superarla), en *Mi perfil* y en la administración.
 
 *Acceso → Cuotas* tiene arriba una **banda** (la cuota de todos, si se rechaza lo que no cabe y cuántas pasan del
 aviso) y cuatro pestañas:
@@ -27,8 +27,8 @@ flowchart TD
     OK --> R[Se suma al uso guardado]
 ```
 
-- **Carpetas personales:** cuota por defecto en *Acceso → Cuotas* (`storage.home_quota_mb`, en MB; `0` = sin cuota).
-    - **Por grupo:** en la ficha de cada grupo (*Personas → Grupos*), la cuota de la carpeta personal de sus miembros (`storage.group_quotas`). Si alguien está en varios grupos con cuota se aplica la mayor (`0` = sin cuota gana).
+- **Carpetas personales:** cuota por defecto en *Acceso → Cuotas* (`quotas.home_quota_mb`, en MB; `0` = sin cuota).
+    - **Por grupo:** en la ficha de cada grupo (*Personas → Grupos*), la cuota de la carpeta personal de sus miembros (`quotas.group_quotas`). Si alguien está en varios grupos con cuota se aplica la mayor (`0` = sin cuota gana).
     - **Por usuario:** en su ficha (*Personas → Usuarios*), y manda sobre la de sus grupos: vacío = la de sus grupos o la de por defecto, `0` = sin cuota. La ficha muestra también cuánto ocupa su carpeta.
 - **Carpetas compartidas:** cuota de cada una en su ficha (*Acceso → Carpetas compartidas*; `storage.shares[].quota_mb`). La ficha muestra cuánto ocupa.
 

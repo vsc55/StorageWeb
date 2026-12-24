@@ -73,7 +73,7 @@ def users_index():
     return redirect(url_for("admin.users_panel" if last_view("users_view") == "panel" else "admin.users_list"))
 
 
-@bp.route("/users")
+@bp.route("/users/list")
 @admin_required
 def users_list():
     use_view("users_view", "list")

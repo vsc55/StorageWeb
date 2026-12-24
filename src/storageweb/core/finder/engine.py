@@ -3,7 +3,7 @@
 la base de datos (solo por el nombre, el tipo, el tamaño y la fecha de borrado: lo borrado no se abre).
 
 Con límites, como siempre: resultados, segundos y carpetas recorridas (``storage.search_*``). El contenido se lee
-con ``storage.search_content`` encendido, de los archivos de hasta ``storage.search_content_max_mb``, en el disco del
+con ``search.content`` encendido, de los archivos de hasta ``search.content_max_mb``, en el disco del
 servidor y en las ubicaciones externas que lo permiten (``search_content`` en su ficha: leerlo es descargarlo).
 
 Quien busca en segundo plano (:mod:`.runs`) pasa ``on_hit`` (cada resultado según aparece), ``progress`` (lo que
@@ -20,7 +20,7 @@ from ...clock import utcnow
 from ...i18n import format_datetime, format_size
 from ...text import fold
 from .. import backends, storage, trash
-from ..security import UPLOAD_TMP_PREFIX, PathError
+from ..safe_paths import UPLOAD_TMP_PREFIX, PathError
 from . import content, index
 from .query import Query
 
@@ -40,7 +40,7 @@ content_allowed = index.text_allowed      # si se lee lo de dentro de los archiv
 
 
 def max_bytes(cfg: dict) -> int:
-    return int(cfg["storage"].get("search_content_max_mb") or 20) * 1024 * 1024
+    return int(cfg["search"].get("content_max_mb") or 20) * 1024 * 1024
 
 
 def search(cfg: dict, places: list[tuple[dict, str]], query: Query, *, limit: int = 200, seconds: float = 8.0,
@@ -51,7 +51,7 @@ def search(cfg: dict, places: list[tuple[dict, str]], query: Query, *, limit: in
     lo de la papelera ya pedido a la base de datos (:func:`trash_hits`), que se mira primero. Cada resultado es un
     dict como los del explorador (``root``, ``rel``, ``name``, ``is_dir``, ``size``, ``size_text``, ``mtime``, ``mtime_text``,
     ``parent_rel``) más ``snippet`` (el trozo del contenido que coincide, si se leyó) e ``in_trash``. Con ``conn`` y el
-    motor «index» (``storage.search_engine``), cada sitio ya indexado se busca en el índice (:mod:`.index`); los demás
+    motor «index» (``search.engine``), cada sitio ya indexado se busca en el índice (:mod:`.index`); los demás
     y las ubicaciones en «No buscar» (que se saltan), como siempre."""
     result = Result()
     if query.empty:

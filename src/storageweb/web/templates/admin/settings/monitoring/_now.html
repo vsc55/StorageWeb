@@ -5,11 +5,11 @@
 {% from "admin/settings/_macros.html" import period_head, kept_in_db with context %}
 {% from "_ui.html" import stacked_column, empty_state, stat_tile with context %}
 {% set n = mt_now %}
-<div id="mt-now" class="stack">
+<div id="mon-now" class="stack">
   {% if not cfg.metrics.enabled %}
   {% include "admin/settings/monitoring/_off.html" %}
   {% else %}
-  {{ period_head('monitoring', 'mperiod', period_labels, n.period, '#mt-now') }}
+  {{ period_head('monitoring', 'mperiod', period_labels, n.period, '#mon-now') }}
   <div class="stat-grid security-tiles" role="list">
     {% call stat_tile(_("Reads"), n.total|number, icon='trend') -%}
       {%- if n.total %}{{ _("in %(period)s", period=period_labels[n.period]|lower) }}{% if n.size %} · {{ _("%(size)s each", size=n.size|filesize) }}{% endif %}
@@ -45,12 +45,12 @@
         {% for key, num in n.made.items() %}<li class="is-{{ mt_series[key] }}{% if not num %} is-none{% endif %}"><span class="blk-key" aria-hidden="true"></span>{{ mt_labels[key] }} <strong>{{ num|number }}</strong></li>{% endfor %}
       </ul>
     </figure>
-    <section class="card stack" aria-labelledby="mt-glance-title">
-      <h3 class="card-title" id="mt-glance-title">{{ _("What Prometheus will see now") }}</h3>
-      <div class="mt-glance">
+    <section class="card stack" aria-labelledby="mon-glance-title">
+      <h3 class="card-title" id="mon-glance-title">{{ _("What Prometheus will see now") }}</h3>
+      <div class="mon-glance">
         {% for g in mt_glance %}
         {% set tag = 'a' if g.url else 'div' %}
-        <{{ tag }} class="mt-figure{% if g.tone %} is-{{ g.tone }}{% endif %}"{% if g.url %} href="{{ g.url }}"{% endif %}>
+        <{{ tag }} class="mon-figure{% if g.tone %} is-{{ g.tone }}{% endif %}"{% if g.url %} href="{{ g.url }}"{% endif %}>
           {%- if g.key == 'requests' %}
           <span class="muted small">{{ _("Requests answered") }}</span><strong>{{ g.value|number }}</strong>
           <span class="muted small">{{ ngettext("%(num)s with a server error", "%(num)s with a server error", g.errors) }} · {{ _("since %(time)s ago", time=g.since|ago) }}</span>
@@ -75,24 +75,24 @@
       </div>
     </section>
   </div>
-  <section class="card stack" aria-labelledby="mt-who-title">
-    <h3 class="card-title" id="mt-who-title">{{ _("Who reads them") }}</h3>
+  <section class="card stack" aria-labelledby="mon-who-title">
+    <h3 class="card-title" id="mon-who-title">{{ _("Who reads them") }}</h3>
     {% if n.who %}
-    <ul class="mt-who">
+    <ul class="mon-who">
       {% for w in n.who %}
       <li class="{{ 'is-refused' if not w.reads }}">
-        <span class="mt-who-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ 'key' if w.access_method == 'token' else ('server' if w.access_method == 'local' else ('ban' if w.access_method == 'refused' else 'globe')) }}"></use></svg></span>
-        <span class="mt-who-main"><strong>{{ w.ip }}</strong>
+        <span class="mon-who-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ 'key' if w.access_method == 'token' else ('server' if w.access_method == 'local' else ('ban' if w.access_method == 'refused' else 'globe')) }}"></use></svg></span>
+        <span class="mon-who-main"><strong>{{ w.ip }}</strong>
           <span class="muted small">
             {%- if w.reads %}{{ w.access_methods|join(', ')|lower }} · {{ ngettext("%(num)s read", "%(num)s reads", w.reads) }}{% endif %}
             {%- if w.refused %}{{ ' · ' if w.reads }}<span class="is-warn">{{ ngettext("%(num)s refused", "%(num)s refused", w.refused) }}{% if w.reason_label %}: {{ w.reason_label }}{% endif %}</span>{% endif %}
-            {%- if w.user_agent %} · <span class="mt-agent" title="{{ w.user_agent }}">{{ w.user_agent }}</span>{% endif %}</span></span>
-        <span class="muted small mt-who-when">{{ _("%(time)s ago", time=w.last_at|ago_short) }}</span>
+            {%- if w.user_agent %} · <span class="mon-agent" title="{{ w.user_agent }}">{{ w.user_agent }}</span>{% endif %}</span></span>
+        <span class="muted small mon-who-when">{{ _("%(time)s ago", time=w.last_at|ago_short) }}</span>
       </li>
       {% endfor %}
     </ul>
     {% if n.who|selectattr('refused')|list %}
-    <p class="muted small"><a href="{{ url_for('settings.section', section='security') }}">{{ _("See the refused addresses in Blocking") }} →</a> {{ _("A wrong token counts for the blocking of IPs.") }}</p>
+    <p class="muted small"><a href="{{ url_for('settings.section', section='blocking') }}">{{ _("See the refused addresses in Blocking") }} →</a> {{ _("A wrong token counts for the blocking of IPs.") }}</p>
     {% endif %}
     {% else %}
     {{ empty_state('shield', _("Nobody has read them in this period"), _("When Prometheus reads them, it appears here: from where, how and when.") if cfg.metrics.enabled else _("They are not published: turn them on in the Access tab."), compact=True) }}

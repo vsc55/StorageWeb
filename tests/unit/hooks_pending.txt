@@ -36,7 +36,6 @@ clase-sin-uso	page-head-actions
 clase-sin-uso	progress-panel
 clase-sin-uso	quick-action
 clase-sin-uso	register-shortcut
-clase-sin-uso	schedule-elsewhere
 clase-sin-uso	search-engine-card
 clase-sin-uso	search-form
 clase-sin-uso	signin-chips

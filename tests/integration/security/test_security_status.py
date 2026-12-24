@@ -1,5 +1,5 @@
 """Seguridad → Estado de la seguridad: el tablero, la lista de comprobación (core/posture.py), las vulnerabilidades de
-las bibliotecas con su comprobación automática (la tarea dependency_check, en Mantenimiento) y que nada de eso sale a internet
+las bibliotecas con su comprobación automática (la tarea vulnerability_check, en Mantenimiento) y que nada de eso sale a internet
 sin pedirlo."""
 from __future__ import annotations
 
@@ -36,19 +36,19 @@ def test_the_dashboard_and_the_checklist(app, admin):
     assert '<details class="sec-group is-ok">' in page and re.search(r'<details class="sec-group is-(bad|warn)" open>', page)
     assert 'class="settings-form"' not in page                            # el tablero es solo de lectura
     vuln = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
-    for text in ("Cambiar la programación…", "#f-schedule-dependency_check", 'id="advisories"',
+    for text in ("Cambiar la programación…", "#f-schedule-vulnerability_check", 'id="advisories"',
                  "/static/js/admin/advisories.js", "/static/js/tables.js"):
         assert text in vuln, text
     # En pestañas (Estado, Bibliotecas de serie, Ajustes) y solo sus ajustes: el plazo y el historial
     assert 'class="js-tabs adv-tabs"' in vuln and 'data-tabs-row' not in vuln and vuln.count('class="settings-form"') == 1
     assert "<legend>Estado</legend>" in vuln and "<legend>Bibliotecas</legend>" in vuln and "data-tab-default" in vuln
-    assert set(re.findall(r'data-field="([^"]+)"', vuln)) == {"advisories.min_days"}
-    assert "#f-advisories-history_keep_days" in vuln                 # el historial, en Mantenimiento → Cuánto se guarda
+    assert set(re.findall(r'data-field="([^"]+)"', vuln)) == {"vulnerabilities.min_days"}
+    assert "#f-vulnerabilities-history_keep_days" in vuln                 # el historial, en Mantenimiento → Cuánto se guarda
     # root es administrador con contraseña y sin verificación en dos pasos, y la política no la exige: a corregir
     assert "Verificación en dos pasos de los administradores" in page and "root" in page
     assert "posture-bad" in page
     # La comprobación vive aquí: Información ya no la tiene (ni una pestaña que solo enlazaba)
-    info = client.get("/admin/settings/system").get_data(as_text=True)
+    info = client.get("/admin/settings/about").get_data(as_text=True)
     assert 'id="advisories-form"' not in info and "<legend>Vulnerabilidades</legend>" not in info
 
 
@@ -86,7 +86,7 @@ def test_posture_checks(app, make_app):
     # Sin ninguna conocida pero de hace más de 30 días: a revisar si no se comprueba sola, al día si sí
     old = {**_result(), "at": (datetime.now(timezone.utc) - timedelta(days=40)).isoformat(timespec="seconds")}
     for minutes, state in ((0, "warn"), (1440, "ok")):
-        update_settings(app, maintenance={"schedule": {"dependency_check": minutes}})
+        update_settings(app, maintenance={"schedule": {"vulnerability_check": minutes}})
         with app.app_context():
             maintenance.put_state(get_db(), advisories.STATE_KEY, old)
             ctx = posture.Context(get_db(), settings(), app.config["SW"], maintenance.state(get_db()), {"notices": []},
@@ -97,10 +97,10 @@ def test_posture_checks(app, make_app):
 def test_the_automatic_check_setting_and_task(app, admin, monkeypatch):
     client, token = admin
     # Cada cuánto, en Mantenimiento → Programación (en minutos: 720 = cada 12 horas)
-    resp = client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_dependency_check": "720"})
+    resp = client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_vulnerability_check": "720"})
     assert resp.status_code in (200, 302)
-    assert stored_settings(app)["maintenance"]["schedule"]["dependency_check"] == 720
-    bad = client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_dependency_check": "3"},
+    assert stored_settings(app)["maintenance"]["schedule"]["vulnerability_check"] == 720
+    bad = client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_vulnerability_check": "3"},
                       follow_redirects=True)
     assert "minutos de 5 a 43200" in bad.get_data(as_text=True)
     calls = []
@@ -113,13 +113,13 @@ def test_the_automatic_check_setting_and_task(app, admin, monkeypatch):
     from storageweb.web.context import settings
     with app.app_context():
         cfg = settings()
-        assert "dependency_check" in maintenance.run_due(get_db(), cfg)
+        assert "vulnerability_check" in maintenance.run_due(get_db(), cfg)
         assert calls and maintenance.state(get_db())[advisories.STATE_KEY]["vulns_ok"]
-        assert last_audit(app, "dependencies_checked")["username"] == "system"
-        assert "dependency_check" not in maintenance.run_due(get_db(), cfg)       # hasta dentro de 12 horas, no
+        assert last_audit(app, "vulnerabilities_checked")["username"] == "system"
+        assert "vulnerability_check" not in maintenance.run_due(get_db(), cfg)       # hasta dentro de 12 horas, no
         # Si alguien la tiene en marcha, la automática no empieza otra
         state = maintenance.state(get_db())
-        state.pop("dependency_check")
+        state.pop("vulnerability_check")
         from storageweb.db.repositories import settings as settings_repo
         settings_repo.put(get_db(), maintenance.STATE_KEY, state, "system")
         assert advisories.try_start("root")
@@ -132,18 +132,18 @@ def test_the_automatic_check_setting_and_task(app, admin, monkeypatch):
 
 def test_once_a_day_by_default_and_off_in_the_tests(app):
     from storageweb.web.context import settings
-    task = maintenance.find_task("dependency_check")
+    task = maintenance.find_task("vulnerability_check")
     assert task.minutes == 1440 and task.configurable                 # una vez al día, y se cambia en Programación
     with app.app_context():
         assert task.hours(settings()) == 0                             # conftest: los tests no salen
-        assert "dependency_check" not in maintenance.run_due(get_db(), settings())
+        assert "vulnerability_check" not in maintenance.run_due(get_db(), settings())
 
 
 def test_only_administrators(app, make_app):
     client, _ = signed_in(app, "ana", csrf_url=None)
     assert client.get("/admin/settings/security_status").status_code == 403
     assert client.get("/admin/settings/vulnerabilities").status_code == 403
-    assert client.get("/admin/settings/system/advisories/status").status_code == 403
+    assert client.get("/admin/settings/vulnerabilities/check/status").status_code == 403
 
 
 def test_one_table_by_state_with_the_band(app, admin):
@@ -207,9 +207,9 @@ def test_one_table_by_state_with_the_band(app, admin):
                  'title="x, y, z"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-branch"></use></svg>La piden x, y +1'):
         assert text in html, text
     # Cada cuánto se comprueba sola, en el menú del botón (de serie, cada día; aquí, en las pruebas, desactivada)
-    assert "Cambiar la programación…" in html and "#f-schedule-dependency_check" in html
+    assert "Cambiar la programación…" in html and "#f-schedule-vulnerability_check" in html
     assert "Solo con el botón: no se comprueba sola" in html
-    update_settings(app, maintenance={"schedule": {"dependency_check": 1440}})
+    update_settings(app, maintenance={"schedule": {"vulnerability_check": 1440}})
     html = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
     assert "Se comprueba sola: cada día" in html and "Siguiente: toca ya" in html       # nunca se hizo: toca
     # Una más nueva que no se puede instalar: «al día», con la última aparte y quién la bloquea

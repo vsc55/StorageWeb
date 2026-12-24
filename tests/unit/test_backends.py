@@ -6,7 +6,7 @@ from storageweb.core import backends, locations
 from storageweb.core.backends import BackendError, LocalBackend, UnavailableBackend
 from storageweb.core.backends.s3 import S3Backend
 from storageweb.core.backends.smb import SMBBackend
-from storageweb.core.security import PathError
+from storageweb.core.safe_paths import PathError
 
 from storageweb.core.backends.azure import AzureBlobBackend
 from storageweb.core.backends.ftp import FTPBackend, FTPConnector
@@ -156,7 +156,7 @@ def test_clean_rel():
 def test_same_or_inside(tmp_path, monkeypatch):
     """Si dos rutas son la misma cosa: sin mayúsculas donde el almacenamiento no las distingue."""
     from storageweb.core.backends import base
-    from storageweb.core.security import is_internal_name
+    from storageweb.core.safe_paths import is_internal_name
     disk = LocalBackend(tmp_path, tmp_path)
     for caseless in (True, False):
         monkeypatch.setattr(base, "CASELESS_DISK", caseless)

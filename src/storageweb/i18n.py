@@ -188,6 +188,20 @@ def lazy_gettext(message: str, **params) -> LazyProxy:
     return LazyProxy(gettext, message, enable_cache=False, **params)
 
 
+def pgettext(context: str, message: str) -> str:
+    """Como :func:`gettext`, para un texto que según dónde sale se traduce de otra forma (``context``: dónde). En el
+    menú plegado, «Backups» es «Copias» y no «Copias de seguridad»."""
+    text = translations(get_locale()).pgettext(context, message)
+    if _missing is not None:
+        _check(message, f"{context}\x04{message}")
+    return pseudo(text) if _pseudo.get() else text
+
+
+def _lp(context: str, message: str) -> LazyProxy:
+    """:func:`pgettext` diferida, para constantes de módulo."""
+    return LazyProxy(pgettext, context, message, enable_cache=False)
+
+
 def raw_gettext(message: str) -> str:
     """Sin formatear: para Jinja (``newstyle``), que formatea y escapa los parámetros."""
     if _missing is not None:

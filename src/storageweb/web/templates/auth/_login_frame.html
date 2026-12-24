@@ -8,7 +8,7 @@
   {# Lateral con la imagen: la subida en Sistema → Apariencia o la ilustración de serie elegida (en el color principal) #}
   <aside class="login-aside{% if brand.login_image %} has-image{% endif %}">
     <img class="login-art" alt=""
-         src="{{ url_for('brand.login_image', v=brand.version) if brand.login_image else url_for('static', filename='img/login-' ~ brand.login_art ~ '.svg') }}">
+         src="{{ url_for('branding.login_image', v=brand.version) if brand.login_image else url_for('static', filename='img/login-' ~ brand.login_art ~ '.svg') }}">
     <a class="brand login-brand" href="{{ url_for('files.index') }}">
       <span class="brand-mark{% if brand.logo %} has-logo{% endif %}">{{ brand_logo() }}</span>{{ app_name }}
     </a>

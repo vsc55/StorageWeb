@@ -195,7 +195,7 @@ ecurso`) |
 | `browse_layout_changed` | `info` | Un administrador cambia el explorador de una persona (columnas, su orden, anchos, panel de detalles) desde *Sistema → Archivos → Explorador* | La persona; `browse=<columnas, en orden>`, ` details=off` si plegó el panel y ` widths=<cuántos anchos propios>` |
 | `settings_reset` | `critical` | Ajustes web descartados (web o `settings-reset`) | |
 | `system_report` | `info` | Informe de *Sistema → Información* descargado (versión, máquina, base de datos, carpetas y componentes; sin secretos) | Formato: `txt` o `json` |
-| `dependencies_checked` | `info` | Comprobadas las bibliotecas instaladas contra PyPI, npm y OSV.dev (*Seguridad → Vulnerabilidades*: el botón *Comprobar ahora* o la comprobación automática, con *usuario* `system`; sale a internet) | `packages=N vulnerable=N advisories=N behind=N`, y `error=…` si OSV.dev no contestó |
+| `vulnerabilities_checked` | `info` | Comprobadas las bibliotecas instaladas contra PyPI, npm y OSV.dev (*Seguridad → Vulnerabilidades*: el botón *Comprobar ahora* o la comprobación automática, con *usuario* `system`; sale a internet) | `packages=N vulnerable=N advisories=N behind=N`, y `error=…` si OSV.dev no contestó |
 | `upload` | `info` | Archivo subido (también al copiar por la unidad de red) | Tamaño en bytes; `shortcut` el acceso directo que deja *Quedarme con una* |
 | `download` | `info` (`debug` en el visor) | Archivo descargado | `view` si se abrió en el visor; `zip` dentro de un ZIP; `trash` desde la papelera |
 | `link_created` | `info` | Se creó un enlace para compartir (*Compartir enlace* en el explorador); *target* `carpeta:/ruta` | Tipo (`download` o `upload`), días, `password` y `max=N` si los tiene |

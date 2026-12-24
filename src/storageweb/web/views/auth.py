@@ -15,7 +15,7 @@ from flask import (Blueprint, abort, current_app, flash, g, redirect, render_tem
                    url_for)
 
 from ... import providers
-from ...core import accounts, ipban, mfa
+from ...core import accounts, blocking, mfa
 from ...core import audit
 from ...core import sessions
 from ...core import people
@@ -78,7 +78,7 @@ def login():
                 return redirect(safe_next(next_url))
             limiter.record_failure(ip, username)
             audit.log(get_db(), "login_failed", username=username, ip=ip)
-            ipban.record_offense(get_db(), cfg, ip, "login_failed")
+            blocking.record_offense(get_db(), cfg, ip, "login_failed")
             flash(_("Wrong user name or password."), "error")
 
     buttons = [(m.key, m.login_button(m.section(cfg))) for m in _enabled(cfg, sso=True)]

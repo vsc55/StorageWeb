@@ -19,10 +19,10 @@
 <div class="share-filters">
   <nav class="share-buckets" aria-label="{{ _('Show') }}">
     {%- for b in buckets %}
-    <a class="share-bucket{% if b.key == state %} is-active{% endif %}" href="{{ url_for('access.folders', view='list', state=b.key, q=query or None) }}"{% if b.key == state %} aria-current="true"{% endif %}>{{ b.label }} · {{ b.count }}</a>
+    <a class="share-bucket{% if b.key == state %} is-active{% endif %}" href="{{ url_for('access.shares', view='list', state=b.key, q=query or None) }}"{% if b.key == state %} aria-current="true"{% endif %}>{{ b.label }} · {{ b.count }}</a>
     {%- endfor %}
   </nav>
-  <form method="get" action="{{ url_for('access.folders') }}" class="share-search" role="search">
+  <form method="get" action="{{ url_for('access.shares') }}" class="share-search" role="search">
     <input type="hidden" name="view" value="list"><input type="hidden" name="state" value="{{ state }}">
     <input type="search" name="q" value="{{ query }}" placeholder="{{ _('Search a folder or who enters') }}" aria-label="{{ _('Search a folder or who enters') }}">
   </form>
@@ -64,5 +64,5 @@
 </div>
 {% endif %}
 <p class="muted small section-gap">{{ _("Administrators also enter any folder open to the «Administrators» group. Who can upload, rename or delete inside a folder with write access depends on the role permissions.") }}
-  <a href="{{ url_for('roles.index') }}">{{ _("Role permissions") }}</a></p>
+  <a href="{{ url_for('roles.index') }}">{{ _("Access → Roles") }}</a></p>
 {% endblock %}

@@ -28,9 +28,9 @@ def search():
     if request.args.get("address"):
         r = _root(request.args["address"])
         places = [(r, _rel(request.args.get("path", "")))]
-    st = cfg["storage"]
-    result = finder.search(cfg, places, found, limit=st["search_max_results"], seconds=st["search_max_seconds"],
-                           max_folders=st["search_max_folders"], conn=get_db())
+    st = cfg["search"]
+    result = finder.search(cfg, places, found, limit=st["max_results"], seconds=st["max_seconds"],
+                           max_folders=st["max_folders"], conn=get_db())
     audit_event("search", f"{places[0][0]['address']}:/{places[0][1]}" if len(places) == 1 else "*:/",
                 f"{query} ({len(result.items)})")
     return {"query": query, "truncated": result.truncated, "items": [

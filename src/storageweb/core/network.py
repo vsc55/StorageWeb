@@ -276,7 +276,7 @@ def warnings(diagnosis: dict) -> list[tuple[str, str]]:
 def _network_alerts(ctx):
     """Los avisos del diagnóstico de la petición (también los enseña la pestaña *Red* de *Sistema → Información*) y,
     sin dirección pública, uno informativo con punto (la pestaña *Nombre público* en naranja)."""
-    out = [alert(level, "network", text, "", "network", _("Review the network"), also=("system",))
+    out = [alert(level, "network", text, "", "network", _("Review the network"), also=("about",))
            for level, text in (warnings(ctx.network) if ctx.network else [])]
     if "network" in ctx.cfg and not (ctx.cfg["network"] or {}).get("public_url"):
         out.append(alert("info", "public_url_missing", _("There is no public address"),

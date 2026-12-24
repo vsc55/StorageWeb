@@ -5,7 +5,7 @@
    Ahora (solo datos: las copias hechas, lo enviado fuera, lo que ocupan, lo que llevan, la cronología), Copias (la
    lista, subir una), Automáticas (cada cuánto —se programa en Mantenimiento— y cuántas se guardan), Fuera del servidor
    (adónde, cómo va el envío, las copias de allí) y Restaurar. Un solo formulario para los ajustes de todas; las
-   acciones envían formularios de fuera (no se anidan). web/views/settings/backups_page.py, core/backups/page #}
+   acciones envían formularios de fuera (no se anidan). web/views/settings/backups.py, core/backups/page #}
 {% include "admin/settings/backups/_band.html" %}
 {{ form_start() }}
   <div class="js-tabs">
@@ -36,21 +36,21 @@
     adónde (formaction) y, si hace falta, qué pregunta antes (data-confirm). «Probar la ubicación»: sin recargar
     (data-quiet). Las copias marcadas en la lista: #bk-many. «Hacer una copia ahora» y «Ejecutar ahora»: la tarea, un trabajo en segundo plano
     (jobs.js), que al acabar renueva solo las partes de data-jobs-swap. Subir una copia y restaurar: los suyos #}
-<form id="backups-act" method="post" class="js-confirm" hidden>
+<form id="bk-act" method="post" class="js-confirm" hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 <form id="bk-many" method="post" class="js-confirm" hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
-<form id="backups-quiet" method="post" data-quiet hidden>
+<form id="bk-quiet" method="post" data-quiet hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
-<form id="backup-upload" method="post" action="{{ url_for('settings.backup_upload') }}" enctype="multipart/form-data" data-no-soft hidden>
+<form id="bk-upload-form" method="post" action="{{ url_for('settings.backup_upload') }}" enctype="multipart/form-data" data-no-soft hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 <form id="bk-run-{{ bk_task.name }}" method="post" action="{{ url_for('settings.maintenance_run') }}" hidden
       data-job="{{ {'action': 'maintenance', 'task': bk_task.name}|tojson|forceescape }}"
-      data-jobs-swap="#bk-band, #bk-now, #backups, #task-backup, #bk-sending, #bk-restore">
+      data-jobs-swap="#bk-band, #bk-now, #backups, #mt-task-backup, #bk-sending, #bk-restore">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="task" value="{{ bk_task.name }}"><input type="hidden" name="back" value="backups"></form>
 {% if bk_restore %}
 <form id="bk-restore-form" method="post" action="{{ url_for('settings.backup_restore', filename=bk_restore.name) }}" data-no-soft hidden>
@@ -59,4 +59,4 @@
 {% endif %}
 {% endblock %}
 {% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/path-picker.js') }}"></script>
-<script src="{{ url_for('static', filename='js/admin/backups-page.js') }}"></script>{% endblock %}
+<script src="{{ url_for('static', filename='js/admin/backups.js') }}"></script>{% endblock %}

@@ -9,7 +9,7 @@
 {% from "admin/settings/_timeline.html" import activity_timeline, ops_text with context %}
 {% set a = apps %}
 <div class="stack" id="apps-now">
-  {{ period_head('clients', 'aperiod', period_labels, a.period, '#apps-now') }}
+  {{ period_head('apps', 'aperiod', period_labels, a.period, '#apps-now') }}
   <div class="stat-grid security-tiles" role="list">
     {{ stat_tile(_("Valid tokens"), a.valid, _("%(read)s read · %(write)s read and write", read=a.by_scope.read, write=a.by_scope.write), icon='key') }}
     {% call stat_tile(_("For administration"), a.admin|length, state='warn' if a.admin else None, icon='shield') -%}
@@ -63,8 +63,8 @@
   {#- La cronología, como «Últimas entradas» de Inicio de sesión: cada token (o la unidad de red con la contraseña de una
       cuenta) con lo que hizo seguido en una línea, con qué programa y por dónde; y cuándo se creó o se revocó #}
   <section class="stack" aria-labelledby="apps-recent-title">
-    <div class="sec-title-row">
-      <h3 class="sec-title" id="apps-recent-title">{{ _("Latest activity") }}</h3>
+    <div class="section-title-row">
+      <h3 class="section-title" id="apps-recent-title">{{ _("Latest activity") }}</h3>
       <a class="small" href="{{ url_for('settings.section', section='sessions') }}#tokens">{{ _("All of them in People → Sessions and tokens") }} →</a>
     </div>
     {% if a.timeline %}

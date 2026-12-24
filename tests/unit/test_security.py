@@ -4,10 +4,10 @@ import subprocess
 import pytest
 
 from storageweb.core import files as files_core
-from storageweb.core import security
+from storageweb.core import safe_paths
 from storageweb.core.backends import LocalBackend
 from storageweb.core.backends.smb import SMBBackend
-from storageweb.core.security import (PathError, check_short_names, resolve_entry, resolve_inside, safe_filename,
+from storageweb.core.safe_paths import (PathError, check_short_names, resolve_entry, resolve_inside, safe_filename,
     safe_username_for_path)
 from storageweb.web.guards import safe_next
 from tests.fakes import FakeSMB
@@ -27,7 +27,7 @@ def test_safe_filename(raw, expected):
     assert safe_filename(raw) == expected
 
 
-@pytest.mark.parametrize("raw", ["", ".", "..", "   ", "/", security.UPLOAD_TMP_PREFIX + "x.part"])
+@pytest.mark.parametrize("raw", ["", ".", "..", "   ", "/", safe_paths.UPLOAD_TMP_PREFIX + "x.part"])
 def test_safe_filename_rejects(raw):
     with pytest.raises(ValueError):
         safe_filename(raw)
@@ -40,7 +40,7 @@ def test_safe_filename_truncates_to_255_bytes_keeping_extension():
 
 
 def test_safe_filename_windows_reserved(monkeypatch):
-    monkeypatch.setattr(security, "IS_WINDOWS", True)
+    monkeypatch.setattr(safe_paths, "IS_WINDOWS", True)
     with pytest.raises(ValueError):
         safe_filename("CON.txt")
     assert safe_filename("CONSOLA.txt") == "CONSOLA.txt"

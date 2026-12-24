@@ -171,7 +171,7 @@ def _index(app):
 
 
 def test_tidy_up_your_space(make_app, tmp_path):
-    app = make_app({"storage": {"search_engine": "index", "search_hash_min_mb": 0, "home_quota_mb": 1}})
+    app = make_app({"search": {"engine": "index", "hash_min_mb": 0}, "quotas": {"home_quota_mb": 1}})
     home = tmp_path / "data" / "homes" / "ana"            # antes de entrar: la cuota se mide (y se guarda) al abrir
     (home / "Vídeos").mkdir(parents=True)
     (home / "Vídeos" / "grande.mp4").write_bytes(b"v" * 600_000)
@@ -268,8 +268,7 @@ def test_in_review_only_for_administrators(make_app, tmp_path):
     shared = tmp_path / "equipo"
     shared.mkdir()
     (shared / "contrato.pdf").write_bytes(b"original")
-    app = make_app({"storage": {"search_engine": "index", "search_hash_min_mb": 0,
-                                "shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}]}})
+    app = make_app({"storage": {"shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}]}, "search": {"engine": "index", "hash_min_mb": 0}})
     admin, csrf = signed_in(app, "jefa", role="admin", csrf_url="/home")
     user, _ = signed_in(app, "ana", csrf_url=None)
 
@@ -296,7 +295,7 @@ def test_in_review_only_for_administrators(make_app, tmp_path):
 
 
 def test_pieces_that_need_attention_are_tinted(make_app, tmp_path):
-    app = make_app({"storage": {"home_quota_mb": 1, "quota_enforce": False}})      # (sin cortar la subida de abajo)
+    app = make_app({"quotas": {"home_quota_mb": 1, "enforce": False}})      # (sin cortar la subida de abajo)
     home = tmp_path / "data" / "homes" / "ana"
     home.mkdir(parents=True)
     (home / "grande.bin").write_bytes(b"x" * 1_200_000)                    # cuota pasada

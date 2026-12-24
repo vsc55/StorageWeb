@@ -30,7 +30,7 @@ from storageweb.i18n import LOCALES, SOURCE_LOCALE  # noqa: E402
 
 METHOD_MAP = [("**.py", "python"), ("web/templates/**.html", "jinja2")]
 OPTIONS_MAP = {"web/templates/**.html": {"newstyle_gettext": "true"}}
-KEYWORDS = {**DEFAULT_KEYWORDS, "_l": None, "lazy_gettext": None}
+KEYWORDS = {**DEFAULT_KEYWORDS, "_l": None, "lazy_gettext": None, "_lp": ((1, "c"), 2)}
 TARGETS = [loc for loc in LOCALES if loc != SOURCE_LOCALE]
 
 
@@ -104,16 +104,16 @@ def _translated(message) -> bool:
 def check() -> list[str]:
     """Devuelve la lista de problemas (vacía si todo está bien)."""
     problems = singular_clashes()
-    template_ids = {m.id for m in extract() if m.id}
+    template_ids = {(m.id, m.context) for m in extract() if m.id}
     for locale in TARGETS:
         if not po_path(locale).exists():
             problems.append(f"{locale}: no existe {po_path(locale)}")
             continue
         catalog = read(locale)
-        ids = {m.id for m in catalog if m.id}
-        for msgid in sorted(map(str, template_ids - ids)):
+        ids = {(m.id, m.context) for m in catalog if m.id}
+        for msgid in sorted(str(i) for i, _ctx in template_ids - ids):
             problems.append(f"{locale}: texto nuevo sin catálogo (ejecuta update): {msgid!r}")
-        for msgid in sorted(map(str, ids - template_ids)):
+        for msgid in sorted(str(i) for i, _ctx in ids - template_ids):
             problems.append(f"{locale}: texto que ya no existe en el código (ejecuta update): {msgid!r}")
         for message in catalog:
             if not message.id:

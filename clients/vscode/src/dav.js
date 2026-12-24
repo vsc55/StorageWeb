@@ -8,7 +8,7 @@
  * ("home/proyecto/src/a.js"); cada parte se codifica al montar la URL.
  */
 
-/** Qué servidor es (core/identity.py del servidor): el mismo aunque cambie su dirección o su puerto */
+/** Qué servidor es (core/server_id.py del servidor): el mismo aunque cambie su dirección o su puerto */
 const SERVER_HEADER = "X-StorageWeb-Server";
 /**
  * Los motivos (X-StorageWeb-Reason de un 401) por los que unas credenciales no valen hasta que se cambien: con ellos el

@@ -120,7 +120,7 @@ def test_invalid_requests(logged):
 
 
 def test_max_file_size(make_app):
-    app = make_app({"storage": {"max_file_size_mb": 1}})
+    app = make_app({"uploads": {"max_file_size_mb": 1}})
     client, token = signed_in(app, "ana")
     assert init(client, token, size=core.MB).status_code == 201
     r = init(client, token, size=core.MB + 1)
@@ -295,7 +295,7 @@ def test_folder_upload_needs_mkdir_and_respects_hidden(make_app, home):
 def test_parallel_uploads_respect_the_quota(make_app):
     """Varias subidas a la vez: lo que ya está a medias cuenta al empezar otra, y al acabar se vuelve a mirar la
     cuota (antes, cinco de 900 KB entraban en una carpeta de 1 MB)."""
-    app = make_app({"storage": {"home_quota_mb": 1, "quota_enforce": True}})
+    app = make_app({"quotas": {"home_quota_mb": 1, "enforce": True}})
     client, token = signed_in(app, "ana")
     first = init(client, token, name="a.bin", size=600_000)
     assert first.status_code == 201
@@ -343,7 +343,7 @@ def test_upload_cleanup_uses_the_setting(make_app, monkeypatch):
     from storageweb.web.context import get_db, settings
     asked = []
     monkeypatch.setattr(core.repo, "stale", lambda conn, hours: asked.append(hours) or [])
-    app = make_app({"storage": {"upload_keep_unused_hours": 72}})
+    app = make_app({"uploads": {"keep_unused_hours": 72}})
     with app.test_request_context():
         assert "upload_cleanup" in maintenance.run_due(get_db(), settings())
     assert asked == [72]

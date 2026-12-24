@@ -1,13 +1,12 @@
 {# Sistema → Buscador, pestaña Ahora (solo datos, salvo «Actualizar ahora» y «Vaciar»): el estado del índice (sus cifras
    y, en #search-places, cada carpeta con lo mirado, el texto leído y lo que tiene huella; los dos se renuevan solos:
-   admin/search-settings.js), lo que hizo la tarea en sus últimas vueltas, lo que se lee por dentro, lo más repetido y
+   admin/search.js), lo que hizo la tarea en sus últimas vueltas, lo que se lee por dentro, lo más repetido y
    la cronología. web/views/settings/search.py, core/finder/page #}
 {% from "admin/settings/_macros.html" import period_head with context %}
 {% from "_ui.html" import stacked_column, empty_state, stat_tile, who with context %}
 {% from "admin/settings/_timeline.html" import activity_timeline with context %}
-{% set st = cfg.storage %}
 {% set ix = index %}
-{% set on_index = st.search_engine == 'index' %}
+{% set on_index = cfg.search.engine == 'index' %}
 {% set tc = task_chart %}
 <div class="stack" id="search-now">
   {# data-index-poll: cada cuánto se renueva (rápido mientras indexa; despacio con el motor de índice, para enterarse de
@@ -87,12 +86,12 @@
     <div class="blk-pair">
       <section class="card stack" aria-labelledby="search-read-title">
         <h3 class="card-title" id="search-read-title">{{ _("What is read inside") }}</h3>
-        {% if st.search_content %}
+        {% if cfg.search.content %}
         <ul class="pair-list">
           <li><span>{{ _("Text and code") }}</span><span class="is-ok">{{ _("yes") }}</span></li>
           <li><span>{{ _("Word, Excel, PowerPoint, OpenDocument") }}</span><span class="is-ok">{{ _("yes") }}</span></li>
           <li><span>PDF</span>{% if ix.pdf %}<span class="is-ok">{{ _("yes") }}</span>{% else %}<span class="is-warn">{{ _("missing pypdf") }}</span>{% endif %}</li>
-          <li><span>{{ _("Up to") }}</span><span>{{ st.search_content_max_mb }} MB</span></li>
+          <li><span>{{ _("Up to") }}</span><span>{{ cfg.search.content_max_mb }} MB</span></li>
         </ul>
         {% else %}
         <p class="muted small">{{ _("Searching inside the files is off: only by name.") }}</p>
@@ -112,9 +111,9 @@
     </div>
   </div>
   <section class="stack" aria-labelledby="search-story-title">
-    <div class="sec-title-row">
-      <h3 class="sec-title" id="search-story-title">{{ _("What happened") }}</h3>
-      <a class="small" href="{{ url_for('settings.section', section='maintenance') }}#task-search_index">{{ _("History of the task") }} →</a>
+    <div class="section-title-row">
+      <h3 class="section-title" id="search-story-title">{{ _("What happened") }}</h3>
+      <a class="small" href="{{ url_for('settings.section', section='maintenance') }}#mt-task-search_index">{{ _("History of the task") }} →</a>
     </div>
     {% if search_story %}
     {% call(e) activity_timeline(search_story, {"runs": "sync", "hand": "sync", "cleared": "delete", "resolved": "copy", "settings": "settings"}, tones={"cleared": "bad"}) -%}

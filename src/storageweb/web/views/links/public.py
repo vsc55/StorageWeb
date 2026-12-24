@@ -16,7 +16,7 @@ from flask import abort, flash, redirect, render_template, request, session, url
 
 from .... import patterns
 from ....clock import utcnow
-from ....core import backends, ipban, links, preview, quota, storage
+from ....core import backends, blocking, links, preview, quota, storage
 from ....core import files as files_core
 from ....i18n import _, duration_until, format_datetime, format_size, ngettext
 from ...context import boot_config, get_db, login_limiter, settings
@@ -55,7 +55,7 @@ def _open(token: str):
     """``(enlace, dueño, carpeta, permisos)`` o una respuesta de error (no existe, caducó, ya no funciona)."""
     link = links.find(get_db(), token)
     if link is None:
-        ipban.record_offense(get_db(), settings(), client_ip(), "bad_token")
+        blocking.record_offense(get_db(), settings(), client_ip(), "bad_token")
         return None, _gone(404)
     state = links.state(link)
     if state != "ok":
@@ -128,7 +128,7 @@ def public(token: str):
     if link["mode"] == "upload":
         _record(link, "opened")
         context.update(max_upload_mb=boot_config()["server"]["max_upload_mb"],
-                       max_file_size_mb=cfg["storage"]["max_file_size_mb"])
+                       max_file_size_mb=cfg["uploads"]["max_file_size_mb"])
         return render_template("links/public.html", **context)
     path = request.args.get("path", "")
     rel, entry = _target(link, root, path)
@@ -146,7 +146,7 @@ def public(token: str):
         listing = storage.list_directory(root, rel, cfg["storage"]["show_hidden"], hidden=patterns.of(cfg))
     except (PermissionError, backends.BackendError):
         abort(502)
-    size = cfg["storage"]["page_size"]
+    size = cfg["tables"]["folder_page_size"]
     here = path.strip("/")
     crumbs = [("", link["rel"].split("/")[-1] if link["rel"] else root["label"])]
     acc = []
@@ -217,7 +217,7 @@ def _try_password(token: str, link, root):
         return redirect(url_for("links.public", token=token))
     else:
         limiter.record_failure(ip, link["uid"], scope="links")
-        ipban.record_offense(get_db(), cfg, ip, "login_failed")
+        blocking.record_offense(get_db(), cfg, ip, "login_failed")
         _audit("link_password_failed", link, root, link["rel"])
         _record(link, "password_failed")
         flash(_("Wrong password."), "error")
@@ -308,7 +308,7 @@ def public_upload(token: str):
     if not entry.is_dir:
         abort(404)
     cfg = settings()
-    limit = int(cfg["storage"]["max_file_size_mb"] or 0) * 1024 * 1024
+    limit = int(cfg["uploads"]["max_file_size_mb"] or 0) * 1024 * 1024
     saved, errors = [], []
     for item in request.files.getlist("files"):
         if not item or not item.filename:

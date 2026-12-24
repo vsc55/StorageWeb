@@ -31,7 +31,7 @@ from werkzeug.exceptions import HTTPException
 from ... import patterns, xmlsafe
 from ...core import backends, files as files_core, quota, storage, trash
 from ...core.audit.details import pair
-from ...core.security import PathError, safe_filename
+from ...core.safe_paths import PathError, safe_filename
 from ...i18n import _
 from ..context import get_db, settings
 from .. import writing
@@ -165,9 +165,9 @@ def _check_name(rel: str) -> None:
 
 @bp.after_request
 def _server_id(response):
-    """Cada respuesta dice qué servidor es (core/identity.py): la extensión de VS Code sabe así si una dirección nueva
+    """Cada respuesta dice qué servidor es (core/server_id.py): la extensión de VS Code sabe así si una dirección nueva
     es el mismo servidor."""
-    from ...core.identity import HEADER  # noqa: PLC0415
+    from ...core.server_id import HEADER  # noqa: PLC0415
     server = current_app.config.get("SW_SERVER_ID")
     if server:
         response.headers[HEADER] = server

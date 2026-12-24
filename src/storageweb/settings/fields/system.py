@@ -96,23 +96,23 @@ FIELDS: dict[str, Field] = {
         label=_l("Show hidden files on the web"),
         page="appearance",
         words="ocultos punto hidden dotfiles"),
-    "storage.search_max_results": Field(
+    "search.max_results": Field(
         doc="La búsqueda por nombre (web y API) para al llegar a tantos resultados (de 10 a 5000) y lo dice.",
         label=_l("Search: at most (results)"),
         page="search",
         words="buscar búsqueda resultados límite search results limit"),
-    "storage.search_max_seconds": Field(
+    "search.max_seconds": Field(
         doc=("Segundos como mucho que dura una búsqueda por nombre (de 1 a 120); al cumplirlos para y enseña lo que "
              "lleva. En almacenamiento remoto recorrer carpetas es lento: súbelo si hace falta."),
         label=_l("Search: at most (seconds)"),
         page="search",
         words="buscar búsqueda tiempo segundos lenta search time seconds"),
-    "storage.search_max_folders": Field(
+    "search.max_folders": Field(
         doc="Carpetas como mucho que recorre una búsqueda por nombre (de 100 a 1 000 000).",
         label=_l("Search: at most (folders looked at)"),
         page="search",
         words="buscar búsqueda carpetas recorrer límite search folders"),
-    "storage.search_engine": Field(
+    "search.engine": Field(
         doc=("Cómo busca la página Buscar: `live` (de serie) = en el momento, recorriendo las carpetas (siempre al "
              "día, más lento en carpetas grandes o remotas); `index` = en un índice de la base de datos, mucho más "
              "rápido. El índice lo rellena la tarea de mantenimiento *Índice de búsqueda* poco a poco, y lo que "
@@ -121,13 +121,13 @@ FIELDS: dict[str, Field] = {
         label=_l("Search engine"),
         page="search",
         words="buscar motor índice indexar base de datos rápido search engine index fast"),
-    "storage.search_index_content": Field(
+    "search.index_content": Field(
         doc=("El índice guarda también el texto de dentro de los archivos (donde se busca por contenido): buscar por "
              "contenido es inmediato, pero la base de datos crece. Apagado, el contenido se lee en el momento."),
         label=_l("The index also keeps the text inside the files"),
         page="search",
         words="índice contenido texto guardar tamaño base de datos index content text"),
-    "storage.search_hashes": Field(
+    "search.hashes": Field(
         doc=("Con el índice, calcular la huella (SHA-256 del contenido) de cada archivo y guardarla: encuentra "
              "**duplicados** (*Buscar → Duplicados*) y el panel de detalles del explorador la enseña para comprobar una "
              "descarga. Se vuelve a calcular cuando el archivo cambia. Primero lo que podría estar repetido (lo que "
@@ -138,20 +138,20 @@ FIELDS: dict[str, Field] = {
         label=_l("Compute fingerprints"),
         page="search",
         words="huella hash duplicados repetidos copias sha256 fingerprint duplicates copies"),
-    "storage.search_service_hashes": Field(
+    "search.service_hashes": Field(
         doc=("Aprovechar la huella que da el propio servicio al listar, sin descargar nada: el MD5 de S3 (su ETag, si "
              "se subió de una vez) o de Azure, y la que guarda Nextcloud u ownCloud. Solo se compara con otras de su "
              "mismo tipo."),
         label=_l("Use the one of the service"),
         page="search",
         words="huella servicio md5 etag s3 azure nextcloud duplicados service hash"),
-    "storage.search_hash_min_mb": Field(
+    "search.hash_min_mb": Field(
         doc=("Los archivos más pequeños que esto (en MB, de 0 a 10240; de serie 0, todos) no se miran para los "
              "duplicados. Los vacíos no cuentan nunca."),
         label=_l("Minimum size (MB)"),
         page="search",
         words="huella duplicados tamaño mínimo pequeños hash minimum size"),
-    "storage.search_content": Field(
+    "search.content": Field(
         doc=("La página Buscar puede buscar también dentro de los archivos: texto, código, Word, Excel, PowerPoint, "
              "OpenDocument y, con el extra `[search]` (`pypdf`), PDF. Se lee en el momento, sin índice. En el disco "
              "del servidor, siempre; en una ubicación externa, solo si su ficha lo permite (*Buscar dentro de sus "
@@ -159,26 +159,26 @@ FIELDS: dict[str, Field] = {
         label=_l("Search inside the files too"),
         page="search",
         words="buscar contenido dentro texto pdf word excel search content inside full text"),
-    "storage.search_moves_keep_days": Field(
+    "search.moves_keep_days": Field(
         doc=("Cuántos días recuerda el índice del buscador las **mudanzas** que reconoce (un archivo movido o "
              "renombrado: su historia, en el panel del buscador); de serie `90`, `0` = siempre."),
         label=_l("Moves remembered (days)"),
         page="maintenance",
         words="mudanzas movidos renombrados historia índice buscador días recordar"),
-    "storage.search_gone_keep_hours": Field(
+    "search.gone_keep_hours": Field(
         doc=("Cuántas horas guarda el índice del buscador lo que deja de estar (de 1 a 720; de serie `48`): si en "
              "ese tiempo aparece en otro sitio, lo reconoce como **movido o renombrado** y conserva su historia; "
              "después se olvida."),
         label=_l("What disappeared, kept (hours)"),
         page="maintenance",
         words="índice buscador desaparecido borrado movido renombrado horas gone moved"),
-    "storage.search_max_history": Field(
+    "search.max_history": Field(
         doc=("Cuántas búsquedas recuerda el **historial** de cada persona (*Buscar*), sin contar las fijadas, que "
              "son aparte (20 como mucho); de serie `20`, de `1` a `500`."),
         label=_l("Searches remembered per person"),
         page="maintenance",
         words="historial búsquedas recordar persona últimas límite"),
-    "storage.search_content_max_mb": Field(
+    "search.content_max_mb": Field(
         doc="Los archivos más grandes que esto (en MB, de 1 a 200) se buscan solo por el nombre.",
         label=_l("Search inside files of at most (MB)"),
         page="search",
@@ -190,7 +190,7 @@ FIELDS: dict[str, Field] = {
         label=_l("Recent files kept (days)"),
         page="maintenance",
         words="recientes historial abiertos descargados lista días recent history"),
-    "storage.upload_keep_unused_hours": Field(
+    "uploads.keep_unused_hours": Field(
         doc=("Horas sin actividad tras las que se descarta una subida por partes a medias (de 1 a 720): hasta entonces "
              "se puede reanudar; después se borra su `.part`."),
         label=_l("Discard unfinished uploads after (hours)"),
@@ -220,20 +220,20 @@ FIELDS: dict[str, Field] = {
         label=_l("Mark files modified in the last (hours)"),
         page="appearance",
         words="reciente nuevo modificado marca cambiado últimas horas recent new modified badge"),
-    "storage.page_size": Field(
+    "tables.folder_page_size": Field(
         doc="Elementos de una carpeta que el explorador muestra de una vez (de 50 a 5000). Las carpetas con más se "
-            "ven según `storage.listing_mode`. La API y la unidad de red siempre listan la carpeta entera.",
+            "ven según `tables.listing_mode`. La API y la unidad de red siempre listan la carpeta entera.",
         label=_l("Items shown at once"),
         page="appearance",
         words="paginar paginación página miles elementos listado scroll"),
-    "storage.listing_mode": Field(
-        doc="Cómo se ve una carpeta con más de `storage.page_size` elementos: `scroll` (se cargan más al bajar), "
+    "tables.listing_mode": Field(
+        doc="Cómo se ve una carpeta con más de `tables.folder_page_size` elementos: `scroll` (se cargan más al bajar), "
             "`pages` (por páginas, con *Anterior* y *Siguiente*) o `search` (solo los primeros; el resto, con el "
             "filtro). En los tres, el filtro de la carpeta busca entre todos sus elementos.",
         label=_l("Folders with many items"),
         page="appearance",
         words="paginar paginación páginas scroll desplazamiento cargar más buscar filtro miles"),
-    "storage.browse_columns": Field(
+    "tables.browse_columns": Field(
         doc="Las columnas que ve en el explorador quien no las ha cambiado, **en su orden**: `name` (*Nombre*, que "
             "siempre se ve: si no está, va la primera), `type` (tipo), `size` (tamaño), `mtime` (modificado), "
             "`added_by` y `added_at` (quién lo subió y cuándo), `edited_by` y `edited_at` (quién lo editó y cuándo), "
@@ -243,9 +243,9 @@ FIELDS: dict[str, Field] = {
         label=_l("Default columns of the file browser"),
         page="appearance",
         words="columnas explorador tabla orden visibles predeterminadas serie todos columns browser default"),
-    "storage.browse_widths": Field(
+    "tables.browse_widths": Field(
         doc="El ancho de serie de las columnas del explorador, en píxeles (de 50 a 1200), por su clave (las de "
-            "`storage.browse_columns`, y `name` para *Nombre*); las que no estén, el suyo (*Nombre*, 360). Lo que "
+            "`tables.browse_columns`, y `name` para *Nombre*); las que no estén, el suyo (*Nombre*, 360). Lo que "
             "sobra de la tabla queda en un hueco al final. Cada persona puede ensancharlas para sí; *Restablecer los "
             "anchos* vuelve a estos. Ej.: `{\"name\": 420, \"mtime\": 170}`.",
         label=_l("Default widths of the columns"),
@@ -253,7 +253,7 @@ FIELDS: dict[str, Field] = {
         words="ancho anchura columnas píxeles explorador predeterminado width",
         # «clave:píxeles, …» (el campo oculto de la tabla de admin/browse-defaults.js)
         form=lambda value: ", ".join(f"{k}:{v}" for k, v in (value or {}).items())),
-    "storage.browse_details": Field(
+    "tables.browse_details": Field(
         doc="Si el **panel de detalles** de la derecha del explorador empieza abierto para quien no lo ha plegado "
             "(cada persona lo pliega o abre para sí con su botón).",
         label=_l("Details panel open by default"),
@@ -270,7 +270,7 @@ FIELDS: dict[str, Field] = {
         page="files",
         words="ocultar ocultos patrones ignorar gitignore excluir hidden",
         form=lambda value: "\n".join(value or ())),          # un patrón por línea (la lista de etiquetas data-list="pattern"),
-    "storage.max_file_size_mb": Field(
+    "uploads.max_file_size_mb": Field(
         doc="Tamaño máximo por archivo en MB; `0` = sin límite.",
         label=_l("Maximum size per file (MB)"),
         page="files",
@@ -302,7 +302,7 @@ FIELDS: dict[str, Field] = {
              "las búsquedas); `names` (de serie) = el nombre, el tamaño y la fecha, que es solo listar; `content` = "
              "también lo de dentro de los archivos, que es descargarlos (tráfico y, en S3 o Azure, coste); `hash` = "
              "lo mismo y, además, la huella de los que comparten tamaño con otro, para encontrar duplicados "
-             "(`storage.search_hashes`)."),
+             "(`search.hashes`)."),
         label=_l("What the search looks at"),
         page="locations",
         words="buscar contenido dentro nombres índice descargar search content names index"),
@@ -521,7 +521,7 @@ FIELDS: dict[str, Field] = {
              "del mes; si el mes no llega, el último); una o varias horas (`\"03:00,15:00\"`). Si el servicio estaba "
              "parado a esa hora, la hace al arrancar; si nunca se hizo, espera a su hora. En la zona horaria "
              "`timezone` (*Sistema → General*). Una tarea en *Nunca* (`maintenance.schedule` a `0`) no va ni a su "
-             "hora. Ej.: `{\"backup\": \"03:00\", \"dependency_check\": \"7 04:30\"}`."),
+             "hora. Ej.: `{\"backup\": \"03:00\", \"vulnerability_check\": \"7 04:30\"}`."),
         label=_l("At what time each task runs"),
         page="maintenance",
         words="hora fija programar a las madrugada cron día semana mes lunes"),

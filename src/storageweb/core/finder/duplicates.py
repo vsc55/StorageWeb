@@ -6,7 +6,7 @@ servicio (MD5 de Azure, ETag de S3, la de Nextcloud), que solo se compara con ot
 
 Cada persona ve solo lo de sus carpetas (``storage.available_roots``): un grupo es lo que ella ve, aunque haya más
 copias en carpetas de otros. Una misma copia vista desde dos carpetas de StorageWeb (una compartida dentro de otra)
-cuenta una vez (:func:`_physical`). Todo sale del índice: sin él (``storage.search_engine`` en «live»), no hay
+cuenta una vez (:func:`_physical`). Todo sale del índice: sin él (``search.engine`` en «live»), no hay
 duplicados."""
 from __future__ import annotations
 

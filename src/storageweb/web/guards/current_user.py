@@ -15,7 +15,7 @@ from flask import abort, g, request, session
 
 from ... import providers
 from ...clock import iso_ago, now_iso
-from ...core import accounts, audit, ipban, mfa, people, sessions, tokens
+from ...core import accounts, audit, blocking, mfa, people, sessions, tokens
 from ...core.permissions import without_admin
 from ...i18n import _
 from ..context import get_db, login_limiter, settings, static_request
@@ -115,7 +115,7 @@ def _load_token_user(plain: str) -> None:
         # Solo un token inventado o revocado cuenta como intento: uno caducado o de una cuenta desactivada es de un
         # programa legítimo que reintenta solo (bloquearía la IP de la oficina)
         if reason == "token_invalid":
-            ipban.record_offense(get_db(), cfg, client_ip(), "bad_token")
+            blocking.record_offense(get_db(), cfg, client_ip(), "bad_token")
         deny(401, reason, _("Your account is disabled.") if reason == "account_disabled"
              else _("Invalid or expired API token."))
     g.user, g.api_token = found
@@ -237,7 +237,7 @@ def _load_dav_user(header: str) -> None:
             g.deny_reason = "token_invalid"
         limiter.record_failure(ip, username, "webdav")
         audit.log(get_db(), "login_failed", username=username, ip=ip, detail=f"{reason} via=webdav")
-        ipban.record_offense(get_db(), cfg, ip, "login_failed")
+        blocking.record_offense(get_db(), cfg, ip, "login_failed")
         return
     limiter.record_success(ip, username, "webdav")
     g.user, g.api_token = user, token

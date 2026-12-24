@@ -14,7 +14,7 @@ from ... import audit_levels, changes, metrics, siem, uids
 
 _log = logging.getLogger(__name__)
 
-# Quien quiere enterarse de cada evento ya guardado (las notificaciones, core/notify/): ``fn(conn, event)`` con el
+# Quien quiere enterarse de cada evento ya guardado (las notificaciones, core/notifications/): ``fn(conn, event)`` con el
 # diccionario de ``siem.event_of``. Lo registra el módulo que escucha al importarse; aquí no se sabe quién es.
 LISTENERS: list[Callable[[Connection, dict], None]] = []
 

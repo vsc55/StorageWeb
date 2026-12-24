@@ -20,7 +20,7 @@
     {%- endcall %}
     {% call stat_tile(_("Unfinished"), files_pending|length, href='#files-pending', icon='clock') -%}
       {%- if files_pending %}{{ files_pending|sum(attribute='received')|filesize }} · {{ _("the oldest, %(time)s without progress", time=files_pending[0].idle|duration) }}
-      {%- else %}{{ _("discarded after %(num)s h", num=st.upload_keep_unused_hours) }}{% endif %}
+      {%- else %}{{ _("discarded after %(num)s h", num=cfg.uploads.keep_unused_hours) }}{% endif %}
     {%- endcall %}
     {% call stat_tile(_("Live updates"), _("every %(num)s s", num=st.live_seconds) if st.live_seconds else _("Off"), icon='sync') -%}
       {%- if st.live_scan_seconds %}{{ _("changes made outside StorageWeb: every %(num)s s, local disk only", num=st.live_scan_seconds) }}{% else %}{{ _("changes made outside StorageWeb are not looked for") }}{% endif %}
@@ -98,8 +98,8 @@
   {#- Sin tarjeta, como la cronología de Inicio de sesión: las subidas seguidas de una persona a una carpeta por una vía
       en una línea, cada rechazo con su motivo y lo que se descartó (a mano o la tarea de limpieza) #}
   <section class="stack" aria-labelledby="files-story-title">
-    <div class="sec-title-row">
-      <h3 class="sec-title" id="files-story-title">{{ _("What happened") }}</h3>
+    <div class="section-title-row">
+      <h3 class="section-title" id="files-story-title">{{ _("What happened") }}</h3>
       <a class="small" href="{{ url_for('settings.section', section='audit') }}#audit-log">{{ _("See the audit log") }} →</a>
     </div>
     {% if f.story %}

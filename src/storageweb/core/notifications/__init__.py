@@ -34,7 +34,7 @@ _config: dict | None = None             # los ajustes efectivos que hacen falta 
 _wake = threading.Event()               # algo nuevo en la cola: el hilo que envía no espera a su siguiente vuelta
 NEW_ADDRESS_DAYS = 120                  # «inicio de sesión desde una dirección nueva»: no vista en tantos días
 
-# La puerta al historial de avisos (db/repositories/notifications): nada fuera de core/notify lo importa
+# La puerta al historial de avisos (db/repositories/notifications): nada fuera de core/notifications lo importa
 history = repo.history                  # lo enviado, por páginas (Sistema → Notificaciones)
 counts = repo.counts                    # cuántos por estado desde una fecha
 queue_counts = repo.queue_counts        # las que esperan y las fallidas, por canal (métricas)
@@ -153,7 +153,7 @@ def offered(cfg: dict) -> list[Event]:
 
 
 def channels_of(user, key: str) -> list[str]:
-    """Por qué canales quiere la persona el aviso personal ``key`` (lo suyo en ``users.notify``; si no lo eligió, el
+    """Por qué canales quiere la persona el aviso personal ``key`` (lo suyo en ``users.notification_choices``; si no lo eligió, el
     de serie: todos o ninguno)."""
     chosen = choices(user)
     if key in chosen:
@@ -169,7 +169,7 @@ def wants(user, key: str, channel: str | None = None) -> bool:
 
 
 def _stored(user) -> dict:
-    raw = user["notify"] if user is not None and "notify" in user.keys() else None
+    raw = user["notification_choices"] if user is not None and "notification_choices" in user.keys() else None
     try:
         found = json.loads(raw) if raw else {}
     except ValueError:
@@ -190,7 +190,7 @@ def choices(user) -> dict[str, list[str]]:
 
 
 def via(user) -> list[str]:
-    """Por dónde quiere la persona sus avisos personales (``_via`` en ``users.notify``); de serie, por todos los
+    """Por dónde quiere la persona sus avisos personales (``_via`` en ``users.notification_choices``); de serie, por todos los
     que tenga (el correo si tiene dirección, Telegram si lo vinculó)."""
     chosen = _stored(user).get("_via")
     return [c for c in chosen if c in PERSONAL_CHANNELS] if isinstance(chosen, list) else list(PERSONAL_CHANNELS)
@@ -208,7 +208,7 @@ def save_choices(conn: Connection, user, chosen: dict, channels: list[str] | Non
     kept = _stored(user).get("_via") if channels is None else channels
     if isinstance(kept, list):
         clean["_via"] = [c for c in kept if c in PERSONAL_CHANNELS]
-    people_core.update(conn, user["id"], notify=json.dumps(clean) if clean else None)
+    people_core.update(conn, user["id"], notification_choices=json.dumps(clean) if clean else None)
 
 
 def reachable(user, channel: str) -> bool:

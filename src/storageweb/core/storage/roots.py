@@ -12,7 +12,7 @@ from .. import backends, people
 from ..groups import ADMINS_GROUP
 from ..locations import modes as location_modes
 from ..permissions import ADMIN
-from ..security import TRASH_DIR, PathError, safe_username_for_path
+from ..safe_paths import TRASH_DIR, PathError, safe_username_for_path
 
 
 HOME = "home"       # la raíz de la carpeta personal (la de cada uno): su dirección y su clave
@@ -164,21 +164,21 @@ def disk_folders(conn, cfg: dict, allowed: list[str] | None = None) -> list[dict
 
 def home_quota_source(user, cfg: dict) -> dict:
     """De dónde sale la cuota de la carpeta personal de ``user``: ``{mb, source, ref}`` con ``source`` own (la suya,
-    puesta a mano), group (la de sus grupos —``storage.group_quotas``: si alguno no tiene límite, ninguno; si no, la
-    mayor—; ``ref``, el grupo que la da) o default (``storage.home_quota_mb``). ``mb`` 0 = sin cuota."""
+    puesta a mano), group (la de sus grupos —``quotas.group_quotas``: si alguno no tiene límite, ninguno; si no, la
+    mayor—; ``ref``, el grupo que la da) o default (``quotas.home_quota_mb``). ``mb`` 0 = sin cuota."""
     try:
         value = user["home_quota_mb"]
     except (KeyError, IndexError):
         value = None
     if value is not None:
         return {"mb": int(value), "source": "own", "ref": ""}
-    by_group = cfg["storage"].get("group_quotas") or {}
+    by_group = cfg["quotas"].get("group_quotas") or {}
     if by_group:
         found = {n: int(by_group[n]) for n in effective_groups(user) if n in by_group}
         if found:
             ref = next((n for n, mb in found.items() if mb == 0), None) or max(found, key=found.get)
             return {"mb": found[ref], "source": "group", "ref": ref}
-    return {"mb": int(cfg["storage"].get("home_quota_mb", 0) or 0), "source": "default", "ref": ""}
+    return {"mb": int(cfg["quotas"].get("home_quota_mb", 0) or 0), "source": "default", "ref": ""}
 
 
 def home_quota_mb(user, cfg: dict) -> int:

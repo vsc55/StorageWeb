@@ -22,7 +22,7 @@
 /* En cuarentena (Integridad): la fila sin enlaces ni acciones, el nombre apagado y el candado donde irían los botones */
 .file-row.is-blocked .name-cell > span:not(.mark):not(.ext) { color: var(--muted); }
 .file-row.is-blocked .row-blocked { display: inline-flex; color: var(--danger); padding: 0 6px; cursor: help; }
-/* El panel de uno en cuarentena: el candado en grande y el porqué; sin acciones ni copias (app.js, files/about.js) */
+/* El panel de uno en cuarentena: el candado en grande y el porqué; sin acciones ni copias (app.js, files/file-about.js) */
 .details-quarantine { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 14px 0; padding: 18px 16px;
   text-align: center; border: 1px solid var(--danger-line); border-radius: 12px; background: var(--err-bg); }
 .details-quarantine .quarantine-icon { width: 44px; height: 44px; color: var(--danger); stroke-width: 1.6; }

@@ -1,4 +1,4 @@
-"""Carpetas con muchos elementos (storage.page_size, storage.listing_mode, files._listing): el explorador pinta
+"""Carpetas con muchos elementos (tables.folder_page_size, tables.listing_mode, files._listing): el explorador pinta
 un trozo y el resto llega al bajar, por páginas o buscando con el filtro; la API sigue listando entera."""
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from tests.helpers import signed_in, config_file
 
 
 def _browser(make_app, home, mode, count=120):
-    app = make_app({"storage": {"page_size": 50, "listing_mode": mode}})
+    app = make_app({"tables": {"folder_page_size": 50, "listing_mode": mode}})
     c, _ = signed_in(app, "ana", csrf_url=None)
     home.mkdir(parents=True, exist_ok=True)
     for i in range(count):
@@ -74,11 +74,11 @@ def test_small_folders_are_whole(make_app, home):
 
 
 def test_settings_are_validated(tmp_path):
-    def load(storage):
-        path = config_file(tmp_path, {"storage": storage})
+    def load(tables):
+        path = config_file(tmp_path, {"tables": tables})
         return load_config(path)
-    assert load({})["storage"]["listing_mode"] == "scroll"
-    with pytest.raises(ConfigError, match="page_size"):
-        load({"page_size": 10})
+    assert load({})["tables"]["listing_mode"] == "scroll"
+    with pytest.raises(ConfigError, match="folder_page_size"):
+        load({"folder_page_size": 10})
     with pytest.raises(ConfigError, match="listing_mode"):
         load({"listing_mode": "todo"})

@@ -322,9 +322,9 @@ Cuerpo (`application/json`):
 Lo que cumple la consulta `q`, escrita como en la página *Buscar*: las palabras van en el nombre (todas, sin
 distinguir mayúsculas ni tildes; con `-` delante, sin ella) y los filtros `ext:pdf,docx`, `tipo:imagen`,
 `tamaño:>10MB`, `modificado:<7d`, `en:"Carpeta/subcarpeta"` y `contenido:"una frase"` (texto, Office,
-OpenDocument y PDF con el extra `[search]`, si `storage.search_content` lo permite). En todas tus carpetas o
-solo bajo una (`address` y `path`); nunca en la papelera. Se para al llegar a `storage.search_max_results`
-resultados (200 de serie), a `storage.search_max_seconds` segundos o a `storage.search_max_folders` carpetas:
+OpenDocument y PDF con el extra `[search]`, si `search.content` lo permite). En todas tus carpetas o
+solo bajo una (`address` y `path`); nunca en la papelera. Se para al llegar a `search.max_results`
+resultados (200 de serie), a `search.max_seconds` segundos o a `search.max_folders` carpetas:
 entonces `truncated` es `true`.
 
 Token: **lectura**
@@ -360,7 +360,7 @@ En la carpeta `{path}` (`/api/v1/files/{address}/` = la raíz), según lo que se
   y su nombre final) y `400` si ninguno; lo que no se pudo va en `errors`, uno por archivo. Para escribir en una
   ruta exacta (y sustituir), `PUT /api/v1/content/…`; para archivos grandes, las subidas por partes.
 
-Cada petición está limitada por `server.max_upload_mb`; cada archivo, por `storage.max_file_size_mb` y la cuota.
+Cada petición está limitada por `server.max_upload_mb`; cada archivo, por `uploads.max_file_size_mb` y la cuota.
 
 Token: **escritura** · permiso: mkdir (carpeta) · upload (archivos)
 
@@ -490,7 +490,7 @@ Cuerpo (`application/octet-stream`): datos binarios.
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 | `409` | Ya hay algo con ese nombre, o falta la carpeta donde iría — `error`, `field`, `name` |
 | `412` | No se cumple `If-Match` o `If-None-Match` |
-| `413` | Supera `storage.max_file_size_mb` o `server.max_upload_mb` |
+| `413` | Supera `uploads.max_file_size_mb` o `server.max_upload_mb` |
 | `502` | El almacenamiento (disco, S3, SMB…) falló — `error`, `field`, `name` |
 | `507` | No cabe en la cuota de la carpeta o en el almacenamiento — `error`, `field`, `name` |
 
@@ -531,7 +531,7 @@ Archivos grandes en trozos, que se pueden reanudar si se corta la conexión.
 Para archivos grandes o conexiones inestables: se declara el archivo, se envía en trozos (`PUT`) y se
 termina (`complete`). Si se corta, `GET` dice cuánto llegó y se sigue desde ahí. Aquí se comprueban el
 permiso, el nombre, el tamaño máximo, la cuota (contando lo que ya tienes a medias en esa carpeta) y el
-espacio libre. Como mucho 20 subidas a medias por persona; las que llevan `storage.upload_keep_unused_hours` sin
+espacio libre. Como mucho 20 subidas a medias por persona; las que llevan `uploads.keep_unused_hours` sin
 moverse (24 de serie) se borran solas. Al terminar, nunca sobrescribe (` (1)`, ` (2)`…).
 
 Token: **escritura** · permiso: `upload`
@@ -553,7 +553,7 @@ Cuerpo (`application/json`):
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
-| `413` | El archivo supera `storage.max_file_size_mb` — `error`, `field`, `name` |
+| `413` | El archivo supera `uploads.max_file_size_mb` — `error`, `field`, `name` |
 | `429` | Ya tienes 20 subidas a medias; termina o cancela alguna — `error`, `field`, `name` |
 | `507` | No cabe en la cuota de la carpeta o en el almacenamiento — `error`, `field`, `name` |
 

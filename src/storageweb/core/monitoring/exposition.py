@@ -11,10 +11,10 @@ from sqlite3 import Connection
 from ...clock import parse_iso
 from ... import __version__, metrics
 from ...db.connection import db_size
-from .. import advisories, alerts, backups, integrity, ipban, maintenance, notify, people, quota, sessions, storage, tokens
+from .. import advisories, alerts, backups, integrity, blocking, maintenance, notifications, people, quota, sessions, storage, tokens
 from .. import trash
 from ..backups import offsite
-from ..notify import delivery as notify_delivery
+from ..notifications import delivery as notify_delivery
 from . import process
 from .measure import location_states, share_roots
 
@@ -43,7 +43,7 @@ def snapshot(conn: Connection, cfg: dict, boot: dict) -> list[metrics.Family]:
     out.append(F("storageweb_api_tokens", "gauge", "API tokens that have not expired.",
                  [({}, tokens.count_valid(conn))]))
     out.append(F("storageweb_ip_bans", "gauge", "Blocked IP addresses or networks in force.",
-                 [({}, ipban.count_bans_in_force(conn))]))
+                 [({}, blocking.count_bans_in_force(conn))]))
 
     used = F("storageweb_share_used_bytes", "gauge", "Space used by each shared folder (measured every 10 minutes).")
     limit = F("storageweb_share_quota_bytes", "gauge", "Quota of each shared folder (0 = none).")
@@ -150,7 +150,7 @@ def _notifications(conn: Connection, maint_state: dict) -> list[metrics.Family]:
     """Las notificaciones que esperan y las que fallaron del todo, por canal; y si el último envío de cada canal llegó."""
     F = metrics.Family
     queue = F("storageweb_notifications", "gauge", "Notifications waiting (pending) or that failed for good, by channel.",
-              [({"channel": channel, "state": kind}, n) for channel, kind, n in notify.queue_counts(conn)])
+              [({"channel": channel, "state": kind}, n) for channel, kind, n in notifications.queue_counts(conn)])
     health = F("storageweb_notify_channel_ok", "gauge", "Whether the last delivery of each notification channel arrived (1).",
                [({"channel": channel}, 1 if got.get("ok") else 0)
                 for channel, got in sorted(notify_delivery.health(maint_state).items()) if isinstance(got, dict)])

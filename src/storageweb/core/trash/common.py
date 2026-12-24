@@ -7,7 +7,7 @@ import time
 
 from ...settings.errors import UserError
 from .. import backends, quota, storage
-from ..security import TRASH_DIR
+from ..safe_paths import TRASH_DIR
 
 _log = logging.getLogger("storageweb.core.trash")
 

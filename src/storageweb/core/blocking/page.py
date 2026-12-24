@@ -1,4 +1,4 @@
-"""*Seguridad → Bloqueos*: lo que la página necesita además de las reglas (``core/ipban``). *Ahora* (los intentos
+"""*Seguridad → Bloqueos*: lo que la página necesita además de las reglas (``ipban.py``). *Ahora* (los intentos
 fallidos por hora y tipo, las direcciones con más fallos, de dónde llegan, si están bloqueadas o permitidas:
 :func:`activity`), comprobar una dirección (:func:`check`, :func:`check_many`), la historia de un bloqueo
 (:func:`ban_detail`) y las estadísticas de una IP (:func:`stats`) o de una cuenta (:func:`account_stats`)."""
@@ -12,8 +12,9 @@ from .. import alerts, audit
 from ...i18n import _, _l, format_duration, format_number, ngettext
 from ...clock import iso_ago, local_days, local_today, now_iso, parse_iso, tz_offset, utcnow, zone_of
 
-from ..ipban import (SERVICES, IPBanError, _ip, _rules, banned, is_allowed, list_rules, normalize_network,
-                    pending_review, services_of, shared_logins, split_networks)
+from .ipban import (IPBanError, _ip, _rules, banned, is_allowed, list_rules, normalize_network,
+                    pending_review, shared_logins, split_networks)
+from .services import SERVICES, services_of
 
 
 # Cada tipo de intento fallido (la acción de la auditoría; ``webdav``: una contraseña de la unidad de red), en el
@@ -182,7 +183,7 @@ def why_blocked(conn: Connection, period: str = "24h", failed: list | None = Non
 
 
 def by_service(kinds: dict, throttled_addresses: list[dict], rules: list, closures: dict) -> dict:
-    """*Ahora → Por servicio*: de cada servicio (core/ipban/services.SERVICES), los intentos fallidos del periodo
+    """*Ahora → Por servicio*: de cada servicio (core/blocking/services.SERVICES), los intentos fallidos del periodo
     (``failed``; la API no los apunta: ``None``) y lo que lo bloquea ahora (``blocked``: las reglas de IP en vigor que
     valen en él, las direcciones frenadas en esa entrada y, si está cerrado, ``closed``)."""
     now = now_iso()
@@ -299,7 +300,7 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
     base de datos y los ajustes."""
     import sqlite3  # noqa: PLC0415
 
-    from .. import notify, people  # noqa: PLC0415 (solo para los avisos: no hacen falta para bloquear)
+    from .. import notifications, people  # noqa: PLC0415 (solo para los avisos: no hacen falta para bloquear)
     from ..throttle import LoginThrottle  # noqa: PLC0415
     sec = (ctx.cfg or {}).get("security")
     if not sec or not ctx.cfg.get("database"):
@@ -307,7 +308,7 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
     out = []
     if not sec.get("ip_ban_enabled"):
         out.append(alerts.alert("info", "blocking_off", _("Automatic IP blocking is off"),
-                                _("An address that keeps failing is only slowed down, never blocked."), "security",
+                                _("An address that keeps failing is only slowed down, never blocked."), "blocking",
                                 _("Turn it on"), "f-security-ip_ban_enabled", mark=True))
     try:
         with ctx.database() as conn:
@@ -323,11 +324,11 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
     if proxy:
         out.append(alerts.alert("info", "blocking_proxy", _("The failed sign-ins look like they come from a proxy"),
                                 _("Almost all of them come from %(ip)s: StorageWeb sees the proxy, not who signs in. "
-                                  "Trust it in Network and HTTPS.", ip=proxy), "security", _("See it"), mark=True))
+                                  "Trust it in Network and HTTPS.", ip=proxy), "blocking", _("See it"), mark=True))
     if pending:
         out.append(alerts.alert("info", "blocking_review",
                                 ngettext("%(num)s automatic block to review", "%(num)s automatic blocks to review", pending),
-                                _("Look at why each address was blocked and mark it as seen, or remove it."), "security",
+                                _("Look at why each address was blocked and mark it as seen, or remove it."), "blocking",
                                 _("Review them"), mark=True))
     if blocked or throttled:
         parts = []
@@ -336,10 +337,10 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
         if throttled:
             parts.append(ngettext("%(num)s account slowed down now", "%(num)s accounts slowed down now", throttled))
         out.append(alerts.alert("info", "blocking_accounts", _("Accounts that cannot sign in now"), " · ".join(parts),
-                                "security", _("See them"), mark=True))
-    if not any(r["on"] for key in NOTIFY_EVENTS for r in notify.routes(ctx.cfg, key)):
+                                "blocking", _("See them"), mark=True))
+    if not any(r["on"] for key in NOTIFY_EVENTS for r in notifications.routes(ctx.cfg, key)):
         out.append(alerts.alert("info", "blocking_unheard", _("Nobody gets the blocking warnings"),
-                                _("Choose a channel for them in System → Notifications."), "security",
+                                _("Choose a channel for them in System → Notifications."), "blocking",
                                 _("See them"), mark=True))
     return out
 

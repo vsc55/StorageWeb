@@ -10,8 +10,8 @@
   <p class="muted small span2">{{ _("When someone enters a shared folder whose folder is not there, it is created empty. Off, it says «Not available» until someone creates it on the server.") }}</p>
 </div>
 <section class="stack" aria-labelledby="files-shares-title">
-  <div class="sec-title-row">
-    <h3 class="sec-title" id="files-shares-title">{{ _("How they are now") }}
+  <div class="section-title-row">
+    <h3 class="section-title" id="files-shares-title">{{ _("How they are now") }}
       {%- set missing = files_shares|selectattr('state', 'equalto', 'missing')|list %}
       <span class="muted small"> · {{ ngettext("%(num)s shared folder", "%(num)s shared folders", files_shares|length) }}{% if missing %} · {{ ngettext("%(num)s missing", "%(num)s missing", missing|length) }}{% endif %}</span></h3>
     <a class="small" href="{{ url_for('access.index') }}">{{ _("Access → Shared folders") }} →</a>

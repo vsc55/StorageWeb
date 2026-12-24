@@ -40,7 +40,7 @@
           <label class="art-option">
             <input{{ lock('branding.link_art') }} type="radio" name="link_art_mode" value="login" {% if not arts %}checked{% endif %}>
             <span class="art-swatch brand-link-swatch" aria-hidden="true">
-              {%- if brand.login_image %}<img class="login-art" alt="" src="{{ url_for('brand.login_image', v=brand.version) }}">
+              {%- if brand.login_image %}<img class="login-art" alt="" src="{{ url_for('branding.login_image', v=brand.version) }}">
               {%- elif cfg.branding.login_art == 'random' %}<span class="brand-link-swatch-icon"><svg class="icon"><use href="#i-sync"></use></svg></span>
               {%- else %}<img class="login-art" alt="" src="{{ url_for('static', filename='img/login-' ~ cfg.branding.login_art ~ '.svg') }}">{% endif -%}</span>
             <span>{{ _("Like the sign-in") }}</span>
@@ -55,7 +55,7 @@
           {% if brand.link_image %}
           <label class="art-option">
             <input{{ lock('branding.link_art') }} type="checkbox" name="link_art" value="photo" data-field="branding.link_art" {% if 'photo' in arts %}checked{% endif %}>
-            <span class="art-swatch brand-link-swatch" aria-hidden="true"><img class="login-art" alt="" src="{{ url_for('brand.link_image', v=brand.version) }}"></span>
+            <span class="art-swatch brand-link-swatch" aria-hidden="true"><img class="login-art" alt="" src="{{ url_for('branding.link_image', v=brand.version) }}"></span>
             <span>{{ _("Your own photo") }}</span>
           </label>
           {% endif %}

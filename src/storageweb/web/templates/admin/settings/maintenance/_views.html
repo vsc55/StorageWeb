@@ -1,13 +1,13 @@
 {# Las vistas de prueba de la lista de tareas de Sistema → Mantenimiento (admin/settings/maintenance.html, ?view=):
    cada una pinta las mismas tareas (web/views/settings/maintenance.py, context: tone, headline, last_rel, next_rel,
-   group, tones…) con su casilla de elegir (form="maintenance-many"), «Ejecutar ahora» y su historial. Lo que cambia
+   group, tones…) con su casilla de elegir (form="mt-task-many"), «Ejecutar ahora» y su historial. Lo que cambia
    al acabar una tarea lo pone al día jobs.js: los elementos con data-task-part, o todo el contenedor si lleva
    data-jobs-reload="whole" (las vistas en las que una tarea sale en dos sitios o cambia de sitio).
    Importar «with context». #}
 {% from "_forms.html" import post_button with context %}
 
 {% macro ticon(t, cls='') -%}
-<span class="task-icon{% if t.tone == 'off' %} is-off{% endif %}{% if cls %} {{ cls }}{% endif %}" aria-hidden="true"><svg class="icon"><use href="#i-{{ t.icon }}"></use></svg></span>
+<span class="mt-task-icon{% if t.tone == 'off' %} is-off{% endif %}{% if cls %} {{ cls }}{% endif %}" aria-hidden="true"><svg class="icon"><use href="#i-{{ t.icon }}"></use></svg></span>
 {%- endmacro %}
 
 {% macro tone_pill(t) -%}
@@ -23,7 +23,7 @@
 {%- endmacro %}
 
 {% macro check(t) -%}
-<input type="checkbox" name="task" value="{{ t.name }}" form="maintenance-many" class="maintenance-check"
+<input type="checkbox" name="task" value="{{ t.name }}" form="mt-task-many" class="mt-task-check"
        aria-label="{{ _('Select «%(name)s»', name=t.label) }}"{% if t.running %} disabled{% endif %}>
 {%- endmacro %}
 
@@ -34,11 +34,11 @@
 
 {# «Ver el detalle en …» (la página donde se ve lo que encontró) y qué quiere decir cada color #}
 {% macro details_link(t) -%}
-{%- if t.details %}<a class="mv-details small" href="{{ t.details.url }}">{{ _("See the detail in %(page)s", page=t.details.label) }} →</a>{% endif %}
+{%- if t.details %}<a class="mt-view-details small" href="{{ t.details.url }}">{{ _("See the detail in %(page)s", page=t.details.label) }} →</a>{% endif %}
 {%- endmacro %}
 
 {% macro legend() -%}
-<p class="mv-legend small muted"><span class="figure is-fixed"><b>■</b></span>{{ _("done or fixed") }}
+<p class="mt-view-legend small muted"><span class="figure is-fixed"><b>■</b></span>{{ _("done or fixed") }}
   <span class="figure is-warn"><b>■</b></span>{{ _("to look at") }} <span class="figure is-bad"><b>■</b></span>{{ _("a problem") }}</p>
 {%- endmacro %}
 
@@ -50,13 +50,13 @@
 
 {# ▶ Ejecutar ahora (o «En marcha») y el reloj del historial; ``text``: el botón con su texto #}
 {% macro actions(t, text=False, history=True) -%}
-<div class="task-actions">
+<div class="mt-task-actions">
   {% if t.running %}<span class="pill tone-run"><svg class="icon icon-sm is-spinning" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Running…") }}</span>
   {% else %}{{ post_button(url_for('settings.maintenance_run'), _("Run now") if text else '', btn='btn btn-small' ~ ('' if text else ' btn-icon'),
                            hidden={'task': t.name}, icon='sync', title=_('Run «%(name)s» now', name=t.label),
                            aria_label=None if text else _('Run «%(name)s» now', name=t.label),
                            job={'action': 'maintenance', 'task': t.name}) }}{% endif %}
-  {% if history %}<a class="btn btn-small btn-ghost btn-icon task-history" href="{{ url_for('settings.maintenance_history', task=t.name) }}"
+  {% if history %}<a class="btn btn-small btn-ghost btn-icon mt-task-history" href="{{ url_for('settings.maintenance_history', task=t.name) }}"
      data-task="{{ t.name }}" title="{{ _('History of «%(name)s»', name=t.label) }}"
      aria-label="{{ _('History of «%(name)s»', name=t.label) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg></a>{% endif %}
 </div>
@@ -64,16 +64,16 @@
 
 {# A · Compacta: una línea por tarea; las cifras, al desplegarla #}
 {% macro view_compact(tasks) -%}
-<div class="table-scroll mv-card">
-<table class="files small mv-compact" data-plain data-jobs-reload>
+<div class="table-scroll mt-view-card">
+<table class="files small mt-view-compact" data-plain data-jobs-reload>
   <thead><tr><th class="col-check"></th><th>{{ _("Task") }}</th><th>{{ _("Status") }}</th><th>{{ _("How often") }}</th>
     <th>{{ _("Last time") }}</th><th>{{ _("Next run") }}</th><th class="row-actions"><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
   {% for t in tasks %}
-  <tbody data-task-part="{{ t.name }}" id="task-{{ t.name }}">
+  <tbody data-task-part="{{ t.name }}" id="mt-task-{{ t.name }}">
     <tr>
       <td class="col-check">{{ check(t) }}</td>
-      <td><div class="mv-name">
-        <button class="mv-toggle" type="button" aria-expanded="false" aria-controls="detail-{{ t.name }}" title="{{ _('See the detail') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg></button>
+      <td><div class="mt-view-name">
+        <button class="mt-view-toggle" type="button" aria-expanded="false" aria-controls="detail-{{ t.name }}" title="{{ _('See the detail') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg></button>
         {{ ticon(t) }}<strong>{{ t.label }}</strong></div></td>
       <td>{{ tone_pill(t) }}</td>
       <td class="nowrap{% if not t.hours %} muted{% endif %}">{{ t.every }}</td>
@@ -81,8 +81,8 @@
       <td class="nowrap{% if not t.hours %} muted{% endif %}">{{ t.next_rel }}</td>
       <td class="row-actions">{{ actions(t) }}</td>
     </tr>
-    <tr class="mv-detail" id="detail-{{ t.name }}" hidden><td></td><td colspan="6"><p class="muted small mv-hint">{{ t.hint }}</p>
-      <div class="mv-figures">{{ figures(t) }}
+    <tr class="mt-view-detail" id="detail-{{ t.name }}" hidden><td></td><td colspan="6"><p class="muted small mt-view-hint">{{ t.hint }}</p>
+      <div class="mt-view-figures">{{ figures(t) }}
       {%- if t.result_created_by and t.result_created_by != 'system' %}<span class="muted">{{ _("by %(name)s", name=t.result_created_by) }}</span>{% endif %}</div>
       {{ details_link(t) }}</td></tr>
   </tbody>
@@ -93,17 +93,17 @@
 
 {# C · Por tema: grupos con «Ejecutar el grupo» #}
 {% macro view_groups(groups) -%}
-<div class="mv-groups" data-jobs-reload>
+<div class="mt-view-groups" data-jobs-reload>
   {% for key, label, list in groups %}
-  <section class="mv-group mv-card">
-    <header class="mv-ghead"><h4>{{ label }} <span class="muted small">· {{ ngettext("%(num)s task", "%(num)s tasks", list|length) }}</span></h4>
+  <section class="mt-view-group mt-view-card">
+    <header class="mt-view-ghead"><h4>{{ label }} <span class="muted small">· {{ ngettext("%(num)s task", "%(num)s tasks", list|length) }}</span></h4>
       {{ post_button(url_for('settings.maintenance_run'), _("Run the group"), btn='btn btn-small', icon='sync',
                      job={'action': 'maintenance', 'items': list|map(attribute='name')|list}) }}</header>
     {% for t in list %}
-    <div class="mv-grow" data-task-part="{{ t.name }}" id="task-{{ t.name }}">
+    <div class="mt-view-grow" data-task-part="{{ t.name }}" id="mt-task-{{ t.name }}">
       {{ check(t) }}
-      <div class="mv-name">{{ ticon(t) }}<div class="mv-text"><strong>{{ t.label }}</strong><span class="muted small mv-ellipsis">{{ t.hint }}</span></div></div>
-      <div class="mv-state">{{ dot(t) }}<span class="mv-ellipsis">{{ t.headline if t.tone != 'off' else _("Off") }}</span></div>
+      <div class="mt-view-name">{{ ticon(t) }}<div class="mt-view-text"><strong>{{ t.label }}</strong><span class="muted small mt-view-ellipsis">{{ t.hint }}</span></div></div>
+      <div class="mt-view-state">{{ dot(t) }}<span class="mt-view-ellipsis">{{ t.headline if t.tone != 'off' else _("Off") }}</span></div>
       <div class="small{% if not t.hours %} muted{% endif %}">{{ t.every }}</div>
       <div class="small"><span title="{{ t.last|datetime if t.last else '' }}">{{ t.last_rel }}</span><br><span class="muted">→ {{ t.next_rel }}</span></div>
       {{ actions(t) }}
@@ -116,49 +116,49 @@
 
 {# D · Agenda: lo que viene y lo último #}
 {% macro view_agenda(agenda) -%}
-<div class="mv-agenda" data-jobs-reload="whole">
-  <section class="mv-card mv-col"><h4><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{{ _("What comes next") }}</h4>
-    <ol class="mv-line">
+<div class="mt-view-agenda" data-jobs-reload="whole">
+  <section class="mt-view-card mt-view-col"><h4><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{{ _("What comes next") }}</h4>
+    <ol class="mt-view-line">
       {% for t in agenda.next %}
-      <li class="tone-{{ t.tone }}" id="task-{{ t.name }}">{{ check(t) }}<span class="mv-when">{{ _("now") if t.running else t.next_rel }}</span>
-        <span class="mv-name">{{ ticon(t) }}<span class="mv-ellipsis">{{ t.label }}</span></span>{{ actions(t) }}</li>
+      <li class="tone-{{ t.tone }}" id="mt-task-{{ t.name }}">{{ check(t) }}<span class="mt-view-when">{{ _("now") if t.running else t.next_rel }}</span>
+        <span class="mt-view-name">{{ ticon(t) }}<span class="mt-view-ellipsis">{{ t.label }}</span></span>{{ actions(t) }}</li>
       {% endfor %}
     </ol></section>
-  <section class="mv-card mv-col"><h4><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("The latest") }}</h4>
-    <ol class="mv-line">
+  <section class="mt-view-card mt-view-col"><h4><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("The latest") }}</h4>
+    <ol class="mt-view-line">
       {% for t in agenda.latest %}
-      <li class="tone-{{ t.tone }}"><span class="mv-when" title="{{ t.last|datetime }}">{{ t.last_rel }}</span>
-        <span class="mv-ellipsis">{{ t.label }}</span>{{ tone_pill(t) }}</li>
+      <li class="tone-{{ t.tone }}"><span class="mt-view-when" title="{{ t.last|datetime }}">{{ t.last_rel }}</span>
+        <span class="mt-view-ellipsis">{{ t.label }}</span>{{ tone_pill(t) }}</li>
       {% endfor %}
     </ol>
-    {% if agenda.off %}<p class="mv-off small muted">{{ _("Off (only by hand):") }} {{ agenda.off|map(attribute='label')|join(' · ') }}</p>{% endif %}
+    {% if agenda.off %}<p class="mt-view-off small muted">{{ _("Off (only by hand):") }} {{ agenda.off|map(attribute='label')|join(' · ') }}</p>{% endif %}
   </section>
 </div>
 {%- endmacro %}
 
 {# E · Paneles: la lista y la tarea elegida (?task=) #}
 {% macro view_panels(tasks, chosen, runs) -%}
-<div class="mv-panels mv-card" data-jobs-reload="whole">
-  <nav class="mv-plist" aria-label="{{ _('Tasks') }}">
+<div class="mt-view-panels mt-view-card" data-jobs-reload="whole">
+  <nav class="mt-view-plist" aria-label="{{ _('Tasks') }}">
     {% for t in tasks %}
-    <div class="mv-pitem{% if chosen and t.name == chosen.name %} is-selected{% endif %}" id="task-{{ t.name }}">{{ check(t) }}
-      <a href="{{ url_for('settings.section', section='maintenance', view='panels', task=t.name) }}">{{ ticon(t) }}<span class="mv-ellipsis">{{ t.label }}</span></a>{{ dot(t) }}</div>
+    <div class="mt-view-pitem{% if chosen and t.name == chosen.name %} is-selected{% endif %}" id="mt-task-{{ t.name }}">{{ check(t) }}
+      <a href="{{ url_for('settings.section', section='maintenance', view='panels', task=t.name) }}">{{ ticon(t) }}<span class="mt-view-ellipsis">{{ t.label }}</span></a>{{ dot(t) }}</div>
     {% endfor %}
   </nav>
   {% if chosen %}{% set t = chosen %}
-  <div class="mv-pdetail">
-    <div class="mv-hero">{{ ticon(t, 'is-big') }}<div><h4>{{ t.label }}</h4><p class="muted small">{{ t.hint }}</p></div>
-      <div class="mv-heroacts">{{ actions(t, text=True, history=False) }}</div></div>
-    <dl class="mv-kv">
+  <div class="mt-view-pdetail">
+    <div class="mt-view-hero">{{ ticon(t, 'is-big') }}<div><h4>{{ t.label }}</h4><p class="muted small">{{ t.hint }}</p></div>
+      <div class="mt-view-heroacts">{{ actions(t, text=True, history=False) }}</div></div>
+    <dl class="mt-view-kv">
       <div><dt>{{ _("How often") }}</dt><dd>{{ t.every }} {{ change_link(t) }}</dd></div>
       <div><dt>{{ _("Last time") }}</dt><dd>{{ t.last_rel }}</dd></div>
       <div><dt>{{ _("Next run") }}</dt><dd>{{ t.next_rel }}</dd></div>
     </dl>
     <div>{{ tone_pill(t) }}</div>
     {% if t.result and t.result.figures %}
-    <dl class="mv-report">{% for f in t.result.figures %}<dt>{{ f.label }}</dt><dd class="is-{{ f.kind }}{% if not f.value %} is-zero{% endif %}">
+    <dl class="mt-view-report">{% for f in t.result.figures %}<dt>{{ f.label }}</dt><dd class="is-{{ f.kind }}{% if not f.value %} is-zero{% endif %}">
       {%- if f.url|default('') %}<a href="{{ f.url }}">{{ f.text }}</a>{% else %}{{ f.text }}{% endif %}</dd>{% endfor %}</dl>
-    <div class="mv-reportfoot">{{ legend() }}{{ details_link(t) }}</div>
+    <div class="mt-view-reportfoot">{{ legend() }}{{ details_link(t) }}</div>
     {% endif %}
     {% if runs %}
     <div><strong class="small">{{ _("History") }}</strong>
@@ -174,16 +174,16 @@
 
 {# F · Salud: las últimas 12, en barras #}
 {% macro view_health(tasks) -%}
-<div class="table-scroll mv-card">
+<div class="table-scroll mt-view-card">
 <table class="files small" data-plain data-jobs-reload>
   <thead><tr><th class="col-check"></th><th>{{ _("Task") }}</th><th>{{ _("The last 12") }}</th><th>{{ _("Status") }}</th>
     <th>{{ _("Last / next") }}</th><th class="row-actions"><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
   <tbody>
   {% for t in tasks %}
-    <tr data-task-part="{{ t.name }}" id="task-{{ t.name }}">
+    <tr data-task-part="{{ t.name }}" id="mt-task-{{ t.name }}">
       <td class="col-check">{{ check(t) }}</td>
-      <td><div class="mv-name">{{ ticon(t) }}<div class="mv-text"><strong>{{ t.label }}</strong><span class="muted small">{{ t.every }}</span></div></div></td>
-      <td><a class="mv-bars task-history" href="{{ url_for('settings.maintenance_history', task=t.name) }}" data-task="{{ t.name }}"
+      <td><div class="mt-view-name">{{ ticon(t) }}<div class="mt-view-text"><strong>{{ t.label }}</strong><span class="muted small">{{ t.every }}</span></div></div></td>
+      <td><a class="mt-view-bars mt-task-history" href="{{ url_for('settings.maintenance_history', task=t.name) }}" data-task="{{ t.name }}"
              title="{{ _('History of «%(name)s»', name=t.label) }}">
         {%- for _i in range(12 - t.tones|length) %}<i class="tone-none"></i>{% endfor %}
         {%- for tone in t.tones %}<i class="tone-{{ tone }}"></i>{% endfor %}</a></td>

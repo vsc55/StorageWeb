@@ -99,8 +99,8 @@ def test_logout_keeps_language(logged):
     assert "You have signed out." in resp.get_data(as_text=True)
 
 
-@pytest.mark.parametrize("url", ["/f/home/", "/admin/users", "/admin/users/new", "/admin/settings/auth",
-                                 "/admin/settings/system", "/admin/settings/audit", "/f/no-existe/"])
+@pytest.mark.parametrize("url", ["/f/home/", "/admin/users/list", "/admin/users/new", "/admin/settings/auth",
+                                 "/admin/settings/about", "/admin/settings/audit", "/f/no-existe/"])
 def test_english_pages_have_no_spanish(admin, url):
     client, _ = admin
     html = client.get(url, headers=EN).get_data(as_text=True)
@@ -151,8 +151,8 @@ def test_404_page_translated(logged):
 
 def test_dates_follow_language(app, admin):
     client, _ = admin
-    es = client.get("/admin/users").get_data(as_text=True)
-    en = client.get("/admin/users", headers=EN).get_data(as_text=True)
+    es = client.get("/admin/users/list").get_data(as_text=True)
+    en = client.get("/admin/users/list", headers=EN).get_data(as_text=True)
     assert "Último acceso" in es and "Last sign-in" in en
     # root ha iniciado sesión: su fecha aparece con el formato de cada idioma
     assert re.search(r"\d{1,2}/\d{1,2}/\d{2}", es) and re.search(r"\d{1,2}/\d{1,2}/\d{2}", en)

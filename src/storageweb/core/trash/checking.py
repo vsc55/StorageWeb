@@ -13,7 +13,7 @@ from ...db.repositories import trash as repo
 from .. import people
 from ...text import fold
 from .. import backends, maintenance, quota, storage
-from ..security import TRASH_DIR
+from ..safe_paths import TRASH_DIR
 from . import listing
 from .common import (_SHARD, _UID, ADOPT_AFTER, CHECK_HOURS, CHECK_STATE, HOME, MEASURE_SECONDS, MEASURE_STATE,
                      MEASURE_TASK_SECONDS, PREFIXES, TASK_SECONDS, _base, _deadline, _folder, _in_trash, _late, _log,

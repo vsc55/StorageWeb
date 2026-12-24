@@ -10,7 +10,7 @@ from ...text import fold
 from .. import backends, storage
 from ..permissions import effective_for_root, is_admin, permissions_for
 from ..vias import VIA_LABELS
-from ..security import TRASH_DIR, PathError, is_internal_name
+from ..safe_paths import TRASH_DIR, PathError, is_internal_name
 from . import limits
 from .common import BATCH, HOME, TrashError, _base, _inner, kind_of, section
 

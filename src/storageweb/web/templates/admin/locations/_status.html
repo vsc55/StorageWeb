@@ -14,7 +14,7 @@
    servidor) #}
 {% macro use_link(u) -%}
 {%- if u.kind == 'share' -%}<a href="{{ url_for('access.share', uid=u.uid) }}">{{ u.label }}</a>
-{%- elif u.kind == 'home' -%}<a href="{{ url_for('settings.section', section='storage') }}">{{ u.label }}</a>
+{%- elif u.kind == 'home' -%}<a href="{{ url_for('settings.section', section='homes') }}">{{ u.label }}</a>
 {%- else -%}<a href="{{ url_for('settings.section', section='backups') }}">{{ u.label }}</a>{%- endif -%}
 {%- endmacro %}
 

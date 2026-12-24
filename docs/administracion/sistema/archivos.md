@@ -19,8 +19,8 @@ Solo datos, del periodo elegido (24 horas, 7 días, 30 días o todo), sacados de
 
 ## Subidas
 
-- **Tamaño máximo por archivo (MB)** (`storage.max_file_size_mb`, 0 = sin límite): uno más grande se rechaza antes de empezar a subir, por cualquier vía. Las subidas grandes van por partes, así que el límite no depende del de cada petición del servidor ni del proxy. Al lado, lo que ha supuesto en el último mes: cuántas se rechazaron por grandes, las más grandes que llegaron y, con un límite puesto, cuántas más se habrían rechazado con la mitad.
-- **Descartar las subidas a medias tras (horas)** (`storage.upload_keep_unused_hours`, 24 de serie, de 1 a 720; en [*Mantenimiento → Cuánto se guarda*](mantenimiento.md#cuanto-se-guarda)): una subida grande que se corta (navegador cerrado, conexión perdida) se puede reanudar hasta entonces; después la tarea *Subidas a medias* ([Mantenimiento](mantenimiento.md), cada hora) borra lo que llevaba. Cada persona tiene como mucho 20 a medias a la vez.
+- **Tamaño máximo por archivo (MB)** (`uploads.max_file_size_mb`, 0 = sin límite): uno más grande se rechaza antes de empezar a subir, por cualquier vía. Las subidas grandes van por partes, así que el límite no depende del de cada petición del servidor ni del proxy. Al lado, lo que ha supuesto en el último mes: cuántas se rechazaron por grandes, las más grandes que llegaron y, con un límite puesto, cuántas más se habrían rechazado con la mitad.
+- **Descartar las subidas a medias tras (horas)** (`uploads.keep_unused_hours`, 24 de serie, de 1 a 720; en [*Mantenimiento → Cuánto se guarda*](mantenimiento.md#cuanto-se-guarda)): una subida grande que se corta (navegador cerrado, conexión perdida) se puede reanudar hasta entonces; después la tarea *Subidas a medias* ([Mantenimiento](mantenimiento.md), cada hora) borra lo que llevaba. Cada persona tiene como mucho 20 a medias a la vez.
 
 Debajo, **Subidas a medias**: todas las de ahora, de quien sean, con **Descartar** en cada una y **Exportar** (CSV o JSON). Descartar una deja `upload_discarded` en la auditoría.
 

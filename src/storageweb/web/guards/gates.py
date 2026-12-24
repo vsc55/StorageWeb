@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from flask import Response, g, request
 
-from ...core import backups, ipban
+from ...core import backups, blocking
 from ...i18n import _
 from ..context import get_db, settings, static_request
 from .common import client_ip, deny, wants_json
@@ -17,7 +17,7 @@ PROGRAM_PATHS = ("/api/v1", "/connect/token", "/connect/desktop")
 
 
 def request_service() -> str:
-    """A qué servicio va esta petición (core/ipban.SERVICES), para los bloqueos de IP de un servicio: ``webdav`` (la
+    """A qué servicio va esta petición (core/blocking.SERVICES), para los bloqueos de IP de un servicio: ``webdav`` (la
     unidad de red), ``api`` (la API, el canje de /connect y cualquier petición con un token Bearer), ``links`` (los
     enlaces para compartir, /s/…) o ``web`` (lo demás: la web con su sesión, también /api/uploads desde el navegador)."""
     path = request.path
@@ -35,10 +35,10 @@ def ip_gate() -> None:
     base de datos por cada uno). Un bloqueo de solo unos servicios, solo en ellos (:func:`request_service`)."""
     if static_request():
         return
-    rule = ipban.banned(get_db(), client_ip(), request_service())
+    rule = blocking.banned(get_db(), client_ip(), request_service())
     if rule:
         deny(403, "ip_banned", _("Your IP address is blocked for this service. Contact the administrator.")
-             if ipban.services_of(rule) else _("Your IP address is blocked. Contact the administrator."))
+             if blocking.services_of(rule) else _("Your IP address is blocked. Contact the administrator."))
 
 
 # Lo que un servicio cerrado no corta: la API de administración (con ella se vuelve a abrir), las métricas y la salud
@@ -47,16 +47,16 @@ ADMIN_API = "/api/v1/admin"
 
 
 def service_gate() -> None:
-    """Un servicio cerrado (``core/ipban/services``: la unidad de red, la API, los enlaces para compartir) contesta 503
+    """Un servicio cerrado (``core/blocking/services``: la unidad de red, la API, los enlaces para compartir) contesta 503
     ``service_closed`` con su motivo y su hora de vuelta, a todos. Las peticiones de la web no consultan nada."""
     if static_request() or request.endpoint in OPEN_ALWAYS or request.path.startswith(ADMIN_API):
         return
     service = request_service()
-    if service not in ipban.CLOSABLE:
+    if service not in blocking.CLOSABLE:
         return
-    entry = ipban.closed(settings(), service)       # de los ajustes efectivos: sin consultar nada
+    entry = blocking.closed(settings(), service)       # de los ajustes efectivos: sin consultar nada
     if entry:
-        deny(503, "service_closed", ipban.closed_text(service, entry))
+        deny(503, "service_closed", blocking.closed_text(service, entry))
 
 
 def maintenance_gate():

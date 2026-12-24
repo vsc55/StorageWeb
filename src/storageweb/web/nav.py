@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 
 from flask import request, url_for
 
-from ..i18n import _l
+from ..i18n import _l, _lp
 from ..settings import fields, get_path
 from ..settings.defaults import DEFAULTS
 
@@ -86,19 +86,16 @@ ZONES: tuple[Zone, ...] = (
                   words="sesiones conectados tokens api signed"),
     )),
     Zone("access", _l("Access"), "key", (
-        Page("folders", _l("Shared folders"), "access.folders",
+        Page("shares", _l("Shared folders"), "access.shares",
              hint=_l("Each folder, who enters and with which permission"),
-             # Dos vistas (Lista | Matriz, la de grupos × carpetas): la matriz sigue en /admin/groups/matrix
-             also=("access.*", "groups.matrix_view"),
+             also=("access.*",),
              words="carpetas compartidas shares acceso permiso folders matriz accesos grupos matrix"),
         _settings("links", _l("Share links"), hint=_l("Links for people without an account and drop boxes"),
                   words="enlaces compartir fuera público buzón subir link share drop box caducidad"),
-        # Roles (web/views/roles.py): vistas Lista y Paneles como Usuarios y Grupos; la clave sigue siendo
-        # «permissions» (la página de sus ajustes: permissions.user.*, permissions.default_role)
-        Page("permissions", _l("Roles"), "roles.index", kind="op", hint=_l("What each person can do with the files"),
+        Page("roles", _l("Roles"), "roles.index", kind="op", hint=_l("What each person can do with the files"),
              also=("roles.*",),
              words="roles permisos rol crear nuevo subir descargar borrar renombrar compartir upload delete rename"),
-        _settings("storage", _l("Personal folders"), hint=_l("Where personal folders live and how they are created"),
+        _settings("homes", _l("Personal folders"), hint=_l("Where personal folders live and how they are created"),
                   words="almacenamiento home carpeta personal plantilla crear storage"),
         _settings("quotas", _l("Quotas"), hint=_l("Space of personal folders, blocking and measuring the usage"),
                   words="cuota cuotas espacio límite bloquear medir uso quota"),
@@ -109,7 +106,7 @@ ZONES: tuple[Zone, ...] = (
                   words="estado seguridad resumen tablero revisar sucesos dashboard posture"),
         _settings("vulnerabilities", _l("Vulnerabilities"), "op",
                   _l("Known vulnerabilities and new versions of the installed libraries"),
-                  also=("settings.system_advisories*",),
+                  also=("settings.vulnerabilities_check*",),
                   words="vulnerabilidades cve osv bibliotecas dependencias versiones nuevas comprobar automático"),
         _settings("integrity", _l("Integrity"), "op",
                   _l("What changed outside StorageWeb, what no longer matches its fingerprint and mass changes"),
@@ -123,10 +120,10 @@ ZONES: tuple[Zone, ...] = (
              hint=_l("Users, passwords and keys saved once and used in several places"), also=("credentials.*",),
              words="credenciales credencial almacén vault contraseña clave secreto cuenta de servicio usuario ssh "
                    "access key azure rotar caducar credentials secret"),
-        _settings("security", _l("Blocking"), hint=_l("Failed sign-ins, blocked addresses and the allow list"),
+        _settings("blocking", _l("Blocking"), hint=_l("Failed sign-ins, blocked addresses and the allow list"),
                   words="bloqueo bloqueos intentos fallidos contraseña ip automático block bloqueadas desbloquear "
                         "ban unban lista permitidas allow"),
-        _settings("clients", _l("API and WebDAV"),
+        _settings("apps", _l("API and WebDAV"),
                   hint=_l("API tokens, the administration API, WebDAV and other applications"),
                   words="tokens api webdav unidad red rclone scripts aplicaciones network drive"),
         _settings("vscode", _l("VS Code"),
@@ -169,7 +166,7 @@ ZONES: tuple[Zone, ...] = (
         _settings("notifications", _l("Notifications"), hint=_l("Email, Microsoft Teams, Telegram and webhooks: what is notified and to whom"),
                   also=("settings.notifications_*",),
                   words="notificaciones avisos alertas correo email smtp microsoft 365 graph teams telegram bot webhook enviar personales notifications"),
-        _settings("system", _l("Information"), "info", _l("Startup settings and where each value comes from"),
+        _settings("about", _l("Information"), "info", _l("Startup settings and where each value comes from"),
                   words="sistema información versión config.json system info"),
     )),
 )
@@ -185,10 +182,10 @@ HELP = {
     "users": "administracion/personas/usuarios.md",
     "groups": "administracion/personas/grupos.md",
     "sessions": "administracion/personas/sesiones.md",
-    "folders": "administracion/acceso/carpetas.md",
+    "shares": "administracion/acceso/carpetas.md",
     "links": "administracion/acceso/enlaces.md",
-    "permissions": "administracion/personas/roles.md",
-    "storage": "administracion/acceso/carpetas-personales.md",
+    "roles": "administracion/personas/roles.md",
+    "homes": "administracion/acceso/carpetas-personales.md",
     "quotas": "administracion/acceso/cuotas.md",
     "security_status": "administracion/seguridad/estado.md",
     "vulnerabilities": "administracion/seguridad/vulnerabilidades.md",
@@ -196,8 +193,8 @@ HELP = {
     "auth": "administracion/seguridad/inicio-sesion.md",
     "passwords": "administracion/seguridad/contrasenas.md",
     "credentials": "administracion/seguridad/credenciales.md",
-    "security": "administracion/seguridad/intentos.md",
-    "clients": "administracion/seguridad/aplicaciones.md",
+    "blocking": "administracion/seguridad/intentos.md",
+    "apps": "administracion/seguridad/aplicaciones.md",
     "vscode": "administracion/seguridad/vscode.md",
     "audit": "administracion/seguridad/auditoria.md",
     "general": "administracion/sistema/general.md",
@@ -212,7 +209,7 @@ HELP = {
     "maintenance": "administracion/sistema/mantenimiento.md",
     "monitoring": "administracion/sistema/monitorizacion.md",
     "notifications": "administracion/sistema/notificaciones.md",
-    "system": "operacion/solucion-problemas.md",
+    "about": "operacion/solucion-problemas.md",
 }
 
 
@@ -233,21 +230,21 @@ ZONE_OF: dict[str, Zone] = {p.key: z for z in ZONES for p in z.pages}
 KIND_LABELS = {"info": _l("Read only")}
 KIND_CHIPS = {"info": (_l("Read only"), "eye")}
 # El icono de cada página de ajustes en su cabecera (los de _icons.html); sin él, el de su zona
-PAGE_ICONS = {"users": "user", "groups": "users", "folders": "share", "permissions": "lock",
+PAGE_ICONS = {"users": "user", "groups": "users", "shares": "share", "roles": "lock",
               "locations": "nas",
-              "sessions": "clock", "links": "link", "storage": "home", "quotas": "gauge",
+              "sessions": "clock", "links": "link", "homes": "home", "quotas": "gauge",
               "security_status": "shield", "vulnerabilities": "alert", "integrity": "fingerprint", "auth": "login", "passwords": "key", "credentials": "vault",
-              "security": "ban", "clients": "monitor", "vscode": "vscode", "audit": "audit", "general": "settings",
+              "blocking": "ban", "apps": "monitor", "vscode": "vscode", "audit": "audit", "general": "settings",
               "appearance": "eye", "network": "globe", "files": "folder", "search": "search", "trash": "delete",
               "preview": "file", "backups": "restore", "maintenance": "wrench", "monitoring": "trend",
-              "notifications": "bell", "system": "info"}
+              "notifications": "bell", "about": "info"}
 
 # El nombre de cada página en el menú de la zona plegado (debajo de su icono, en ~90 px): solo las que no caben
-SHORT_LABELS = {"sessions": _l("Sessions"), "folders": _l("Folders"), "links": _l("Links"),
-                "storage": _l("Personal"), "security_status": _l("Status"), "vulnerabilities": _l("Vulns."),
-                "auth": _l("Log-in"), "network": _l("Network"),
+SHORT_LABELS = {"sessions": _l("Sessions"), "shares": _l("Folders"), "links": _l("Links"),
+                "homes": _l("Personal"), "security_status": _l("Status"), "vulnerabilities": _l("Vulns."),
+                "auth": _lp("menu", "Sign-in"), "network": _l("Network"),
                 "locations": _l("Storage"), "preview": _l("Preview"),
-                "backups": _l("Copies"), "system": _l("Info")}
+                "backups": _lp("menu", "Backups"), "about": _l("Info")}
 
 # Hasta cuántas letras cabe un nombre en una línea del menú de la zona (220 px) con un número o un candado al lado:
 # «Matriz de accesos» sí; «Copias de seguridad», «Extensión de VS Code» no (se enseña :data:`SHORT_LABELS`)

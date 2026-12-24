@@ -588,12 +588,12 @@ En los ejemplos, el token de administración está en `SW_ADMIN`:
 
     ```bash
     # Las cuentas desactivadas
-    curl -H "Authorization: Bearer $SW_ADMIN" "$API/admin/users?enabled=0"
+    curl -H "Authorization: Bearer $SW_ADMIN" "$API/admin/users/list?enabled=0"
 
     # Una cuenta nueva, en un grupo
     curl -H "Authorization: Bearer $SW_ADMIN" -H "Content-Type: application/json" \
          -d '{"username": "beto", "password": "Una-clave-larga-9", "email": "beto@example.com", "groups": ["obra"]}' \
-         "$API/admin/users"
+         "$API/admin/users/list"
 
     # El grupo «obra» lee la carpeta compartida «contabilidad» (cada carpeta, por su uid: GET /admin/shares)
     curl -X PUT -H "Authorization: Bearer $SW_ADMIN" -H "Content-Type: application/json" \
@@ -636,11 +636,11 @@ Todo lo que hay, con sus parámetros, en la referencia: [Personas](../referencia
 | Qué | Cuánto | Ajuste (lo pone el administrador) |
 |---|---|---|
 | Tamaño de cada petición (subir, escribir, cada parte) | 2 GB de serie | `server.max_upload_mb` |
-| Tamaño de cada archivo | Sin límite de serie | `storage.max_file_size_mb` |
+| Tamaño de cada archivo | Sin límite de serie | `uploads.max_file_size_mb` |
 | Lo que cabe en cada carpeta | Su cuota (`507` si no cabe) | [Cuotas](../administracion/acceso/cuotas.md) |
 | Elementos por petición al ver una carpeta | 10000 (`limit` y `offset` para más) | |
 | Subidas por partes a medias | 20 por persona | |
-| Resultados de una búsqueda | 200, 8 segundos | `storage.search_max_results`, `storage.search_max_seconds` |
+| Resultados de una búsqueda | 200, 8 segundos | `search.max_results`, `search.max_seconds` |
 | Duración de un token | La que elijas (con un máximo si lo hay) | `security.api_token_max_days` |
 | Duración de un token de administración | 30 días como mucho | |
 | Tareas en segundo plano a la vez | 3 por persona | |

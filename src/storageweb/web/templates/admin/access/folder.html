@@ -51,7 +51,7 @@
 
 <div class="loc-page side-tabs share-page">
   <nav class="tabs" id="share-nav" aria-label="{{ _('Shared folders') }}">
-    <a class="tab" href="{{ url_for('access.folders', view='list') }}" data-label="{{ _('All folders') }}">{{ _("All folders") }}<span class="tab-note">{{ ngettext("%(num)s folder", "%(num)s folders", rows|length) }}{% if band.used|default('') %} · {{ band.used|filesize }}{% endif %}</span></a>
+    <a class="tab" href="{{ url_for('access.shares', view='list') }}" data-label="{{ _('All folders') }}">{{ _("All folders") }}<span class="tab-note">{{ ngettext("%(num)s folder", "%(num)s folders", rows|length) }}{% if band.used|default('') %} · {{ band.used|filesize }}{% endif %}</span></a>
     <div class="loc-sub">
       {% for r in rows %}
       <a class="tab is-sub{% if r.share.uid == original_uid %} is-active{% endif %}" href="{{ url_for('access.share', uid=r.share.uid) }}"{% if r.share.uid == original_uid %} aria-current="page"{% endif %} data-label="{{ r.share.label or r.share.address }}">
@@ -77,7 +77,7 @@
       {{ form_button('share-delete-form', url_for('access.share_delete', uid=original_uid), _("Remove"), btn='btn btn-small btn-danger', icon='delete',
                      confirm=_('Remove the shared folder %(name)s? Its files stay on the server.', name=share.label or share.address)) }}{% endif %}
       {% else %}
-      <a class="btn btn-small btn-danger" href="{{ url_for('access.folders', view='list') }}">{{ _("Cancel") }}</a>
+      <a class="btn btn-small btn-danger" href="{{ url_for('access.shares', view='list') }}">{{ _("Cancel") }}</a>
       {% endif %}
     </div>
 

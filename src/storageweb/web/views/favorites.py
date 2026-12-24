@@ -9,7 +9,7 @@ from __future__ import annotations
 from flask import abort, g, jsonify, redirect, request, url_for
 
 from ...core import backends, favorites, storage
-from ...core.security import PathError
+from ...core.safe_paths import PathError
 from ..context import get_db, settings
 from ..forms import next_url
 from ..guards import audit_event, login_required, require_unblocked, wants_json

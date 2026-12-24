@@ -6,7 +6,7 @@ import time
 
 from flask import flash, jsonify, redirect, render_template, request, session, url_for
 
-from ....core import ipban, mfa
+from ....core import blocking, mfa
 from ....core import audit
 from ....core import people
 from ....i18n import _
@@ -88,7 +88,7 @@ def _failed(user, held: dict, stage: str, code: str = "", *, error: str = "", no
     reason = error or ("empty" if not code.strip() else "bad_code")
     audit.log(get_db(), "mfa_failed", username=user["username"], ip=ip, detail=f"stage={stage} error={reason}")
     _limiter().record_failure(ip, held["username"])
-    ipban.record_offense(get_db(), settings(), ip, "mfa_failed")
+    blocking.record_offense(get_db(), settings(), ip, "mfa_failed")
     if notify:
         # Lo mismo para vacío que para equivocado: cuál fue no se le dice a quien los está mandando
         flash(_("The code is not valid."), "error")

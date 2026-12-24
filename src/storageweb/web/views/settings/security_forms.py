@@ -29,8 +29,8 @@ def _passwords() -> dict:
 def _vulnerabilities() -> dict:
     """Seguridad → Vulnerabilidades, pestaña Ajustes: desde cuántos días publicada se recomienda una versión y cuánto se
     guarda el historial de comprobaciones."""
-    return {"advisories": {
-        "min_days": form_int("advisories_min_days", "advisories.min_days",
+    return {"vulnerabilities": {
+        "min_days": form_int("vulnerabilities_min_days", "vulnerabilities.min_days",
                              _("Recommend versions published at least (days)"))}}
 
 
@@ -49,7 +49,7 @@ def _integrity() -> dict:
     }}
 
 
-def _security() -> dict:
+def _blocking() -> dict:
     return {"security": {
         "ip_max_failures": form_int("ip_max_failures", "security.ip_max_failures", _("Failed attempts")),
         "account_max_failures": form_int("account_max_failures", "security.account_max_failures",
@@ -74,7 +74,7 @@ def _security() -> dict:
     }}
 
 
-def _clients() -> dict:
+def _apps() -> dict:
     return {"security": {
         "api_tokens_enabled": checked("api_tokens_enabled"),
         "api_explorer_enabled": checked("api_explorer_enabled"),
@@ -167,4 +167,4 @@ def _vscode() -> dict:
     return {"vscode": {"groups": groups}}
 
 
-PARSERS = {"vscode": _vscode, "vulnerabilities": _vulnerabilities, "integrity": _integrity, "passwords": _passwords, "security": _security, "clients": _clients, "audit": _audit}
+PARSERS = {"vscode": _vscode, "vulnerabilities": _vulnerabilities, "integrity": _integrity, "passwords": _passwords, "blocking": _blocking, "apps": _apps, "audit": _audit}

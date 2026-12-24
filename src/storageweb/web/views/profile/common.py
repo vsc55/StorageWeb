@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from flask import Blueprint, abort, g, render_template, session, url_for
 
-from ....core import links, mfa, notify, quota, storage, tokens
+from ....core import links, mfa, notifications, quota, storage, tokens
 from ....core.permissions import is_admin, permissions_for
 from ....core.accounts import source_labels, stores_password
 from ....core import audit
@@ -12,8 +12,8 @@ from ....core import sessions
 from ....i18n import LOCALES, _l, locale_display_name
 from ....i18n import normalize as normalize_locale
 from ....settings.defaults import THEMES
-from ....core.notify.channels import personal_channels
-from ....core.notify.events import CHANNEL_LABELS, TOPICS
+from ....core.notifications.channels import personal_channels
+from ....core.notifications.events import CHANNEL_LABELS, TOPICS
 from ...context import external_url, get_db, runtime, settings
 from ...guards import client_ip
 from .. import mfa as mfa_views
@@ -75,7 +75,7 @@ def _visible_sections(cfg, home_quota, home_space) -> list[str]:
         shown.add("space")
     if links.enabled(cfg) and ("share_links" in permissions_for(g.user, cfg) or links.for_user(get_db(), g.user)):
         shown.add("links")
-    if notify.offered(cfg):
+    if notifications.offered(cfg):
         shown.add("notifications")
     if cfg["audit"]["own_activity_enabled"]:
         shown.add("activity")
@@ -140,12 +140,12 @@ def _render(section: str):
     elif section == "space":
         context.update(home_quota=home_quota, home_space=home_space)
     elif section == "notifications":
-        offered = notify.offered(cfg)
+        offered = notifications.offered(cfg)
         context.update(notify_topics=[(key, label, [e for e in offered if e.topic == key])
                                       for key, label in TOPICS.items() if any(e.topic == key for e in offered)],
-                       notify_choice={e.key: notify.channels_of(user, e.key) for e in offered},
-                       notify_channels=personal_channels(cfg), notify_via=notify.via(user),
-                       notify_reach={c: notify.reachable(user, c) for c in personal_channels(cfg)},
+                       notify_choice={e.key: notifications.channels_of(user, e.key) for e in offered},
+                       notify_channels=personal_channels(cfg), notify_via=notifications.via(user),
+                       notify_reach={c: notifications.reachable(user, c) for c in personal_channels(cfg)},
                        channel_labels=CHANNEL_LABELS, telegram_link=telegram_pending())
     elif section == "links":
         key = runtime().secrets_key

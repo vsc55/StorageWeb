@@ -65,13 +65,13 @@ FIELDS: dict[str, Field] = {
              "archivos que se sobrescriben (subir o guardar encima, mover o copiar un archivo encima de otro) no van "
              "nunca. Encendido de serie."),
         label=_l("Replaced folders go to the trash"),
-        page="clients",
+        page="apps",
         words="papelera sustituir reemplazar sobrescribir carpeta mover copiar webdav overwrite"),
     "integrity.watch_outside_enabled": Field(
         doc=("Avisar de lo que cambia **fuera de StorageWeb**: un archivo que el índice de búsqueda ve cambiado (otro "
              "tamaño, fecha o marca) sin que pasara por la web, la unidad de red, la API o la sincronización. Sale en "
              "*Seguridad → Integridad* para revisarlo, en la auditoría (`integrity_changed`) y en las notificaciones. "
-             "Necesita el índice (`storage.search_engine = index`)."),
+             "Necesita el índice (`search.engine = index`)."),
         label=_l("Warn about what changes outside StorageWeb"),
         page="integrity",
         words="integridad cambiado fuera modificado sin autorización segundo plano integrity outside tamper"),
@@ -108,7 +108,7 @@ FIELDS: dict[str, Field] = {
         label=_l("Mass change: in minutes"),
         page="integrity",
         words="integridad masivo umbral minutos mass threshold minutes"),
-    "advisories.min_days": Field(
+    "vulnerabilities.min_days": Field(
         doc=("Cuántos días (de 0 a 365) tiene que llevar publicada una versión para recomendarla. En "
              "*Vulnerabilidades*, una versión nueva más reciente va a *Esperando*, con su barra de madurez y el día en "
              "que estará lista; si entre la instalada y ella hay otra que ya los cumple, va a *Listas para "
@@ -118,7 +118,7 @@ FIELDS: dict[str, Field] = {
         label=_l("Recommend versions published at least (days)"),
         page="vulnerabilities",
         words="vulnerabilidades versión nueva reciente días publicada madura recomendada min days"),
-    "advisories.history_keep_days": Field(
+    "vulnerabilities.history_keep_days": Field(
         doc=("Cuántos días (de 0 a 3650) se guarda el historial de las comprobaciones de vulnerabilidades: lo que "
              "dibuja la pestaña *Estado* (las cifras, los gráficos y lo que ha pasado). Por cada comprobación, sus "
              "cifras y qué bibliotecas estaban instaladas en qué versión, listas, esperando o con vulnerabilidades "
@@ -161,7 +161,7 @@ FIELDS: dict[str, Field] = {
         doc=("Intentos fallidos desde una misma **IP** (contraseñas, códigos de la verificación en dos pasos, "
              "contraseñas de enlaces) antes de bloquearla `security.block_minutes`."),
         label=_l("Failed attempts from one address before blocking it"),
-        page="security",
+        page="blocking",
         words="intentos fallidos contraseña bloqueo ip"),
     "security.account_max_failures": Field(
         doc=("Intentos fallidos contra una misma **cuenta** (desde cualquier IP) antes de bloquearla "
@@ -170,14 +170,14 @@ FIELDS: dict[str, Field] = {
              "otra vez: quien prueba contraseñas desde muchas IPs va a un intento por minuto, y nadie deja fuera a "
              "una persona con unas pocas contraseñas malas."),
         label=_l("Failed attempts on one account before blocking it"),
-        page="security",
+        page="blocking",
         words="intentos fallidos cuenta bloqueo esperar retraso fuerza bruta block"),
     "security.account_free_failures": Field(
         doc=("Fallos contra una cuenta que **no hacen esperar** (de 0 a 100): desde el siguiente, cada uno obliga a "
              "esperar el doble que el anterior antes de otro intento, empezando por 1 segundo. `0` = desde el "
              "primero. 2 de serie: equivocarse un par de veces escribiendo no hace esperar a nadie."),
         label=_l("Failed attempts on one account without waiting"),
-        page="security",
+        page="blocking",
         words="intentos fallidos cuenta libres esperar retraso"),
     "security.account_max_wait_seconds": Field(
         doc=("La **espera más larga** entre intentos contra una cuenta, en segundos (de 1 a 3600): las esperas se "
@@ -185,32 +185,32 @@ FIELDS: dict[str, Field] = {
              "(`security.account_max_failures`). Es el ritmo máximo de quien prueba contraseñas de una cuenta "
              "desde muchas IPs: con 60 (de serie), un intento por minuto."),
         label=_l("Longest wait between attempts on one account (seconds)"),
-        page="security",
+        page="blocking",
         words="intentos fallidos cuenta espera máxima segundos retraso"),
     "security.block_minutes": Field(
         doc="Duración del bloqueo tras demasiados intentos fallidos, en minutos.",
         label=_l("Block minutes"),
-        page="security",
+        page="blocking",
         words="bloqueo minutos block"),
     "security.ip_ban_enabled": Field(
         doc=("Bloquear automáticamente las IPs con muchas infracciones (contraseñas erróneas, CSRF no válido, tokens"
          " de API no válidos). Las direcciones de loopback y las de la lista de permitidas nunca se bloquean."),
         label=_l("Block addresses with many offenses"),
-        page="security",
+        page="blocking",
         words="ip bloqueo automático ban infracciones"),
     "security.ip_ban_threshold": Field(
         doc="Infracciones que bloquean una IP.",
         label=_l("Offenses"),
-        page="security",
+        page="blocking",
         words="ip bloqueo infracciones umbral"),
     "security.ip_ban_window_minutes": Field(
         doc="Ventana en la que se cuentan las infracciones, en minutos.",
         label=_l("In (minutes)"),
-        page="security"),
+        page="blocking"),
     "security.ip_ban_minutes": Field(
         doc="Duración del bloqueo automático, en minutos; `0` = hasta que un admin lo quite.",
         label=_l("Block for (minutes)"),
-        page="security",
+        page="blocking",
         words="ip bloqueo duración"),
     "security.ip_ban_escalate": Field(
         doc=("Reincidentes: cada bloqueo automático de la misma dirección en 30 días dura más que el anterior: la "
@@ -218,45 +218,45 @@ FIELDS: dict[str, Field] = {
              "(`security.ip_ban_shared_accounts`): una oficina detrás de una sola dirección no acaba bloqueada para "
              "siempre por los despistes de unos pocos."),
         label=_l("Longer blocks for repeat offenders"),
-        page="security",
+        page="blocking",
         words="reincidentes repetidores escalado bloqueo más largo"),
     "security.ip_ban_names_threshold": Field(
         doc=("Probar muchos nombres: con tantos nombres **que no existen** desde una misma dirección en "
              "`security.ip_ban_names_window_minutes`, se bloquea (adivinar cuentas, o probar una contraseña en "
              "muchas). Solo cuentan los que no existen, y nunca con una dirección compartida. `0` = no."),
         label=_l("Different names that do not exist"),
-        page="security",
+        page="blocking",
         words="nombres distintos adivinar cuentas spraying"),
     "security.ip_ban_names_window_minutes": Field(
         doc="La ventana, en minutos, de `security.ip_ban_names_threshold`.",
         label=_l("In (minutes)"),
-        page="security",
+        page="blocking",
         words="nombres ventana minutos"),
     "security.ip_ban_trap_names": Field(
         doc=("Nombres trampa: nombres que nadie usa aquí (`admin`, `root`, `test`…). Si no existe una cuenta con "
              "ese nombre, la dirección que lo intente queda bloqueada al momento; desde una dirección compartida, "
              "cuenta como una infracción más. Uno por línea, sin distinguir mayúsculas."),
         label=_l("Trap names"),
-        page="security",
+        page="blocking",
         words="nombres trampa admin root honeypot"),
     "security.ip_ban_shared_accounts": Field(
         doc=("Una dirección desde la que entraron bien al menos tantas personas distintas en los últimos 7 días es "
              "compartida (una oficina, una VPN): no se le aplican los reincidentes, probar muchos nombres ni los "
              "nombres trampa, solo el bloqueo normal. `0` = ninguna es compartida."),
         label=_l("A shared address: people who signed in from it (7 days)"),
-        page="security",
+        page="blocking",
         words="compartida oficina vpn nat falsos positivos"),
     "security.api_tokens_enabled": Field(
         doc="Permitir tokens de API personales (`Authorization: Bearer sw_…`) para scripts.",
         label=_l("Allow personal API tokens"),
-        page="clients",
+        page="apps",
         words="api tokens scripts"),
     "security.webdav_enabled": Field(
         doc=("Unidad de red: servidor WebDAV en `/dav/` (Windows, macOS, Linux, rclone…). Se entra con el nombre "
              "de usuario y un token de API como contraseña. Necesita `api_tokens` salvo que se admita la "
              "contraseña de la cuenta."),
         label=_l("WebDAV"),
-        page="clients",
+        page="apps",
         words="webdav unidad red network drive dav rclone mapear windows finder"),
     "security.api_explorer_enabled": Field(
         doc=("El **explorador de la API** en `/api/v1/docs`: cada operación con sus parámetros, sus respuestas, "
@@ -264,7 +264,7 @@ FIELDS: dict[str, Field] = {
              "con un token o con la propia sesión. Solo para quien ha iniciado sesión; lo que se prueba tiene los "
              "permisos de quien lo prueba. Apagado, la dirección da 404."),
         label=_l("API explorer"),
-        page="clients",
+        page="apps",
         words="api explorador documentación probar swagger openapi scalar"),
     "security.admin_tokens_enabled": Field(
         doc=("Tokens de API de alcance **administración**: con uno, un programa usa la API de administración "
@@ -274,26 +274,26 @@ FIELDS: dict[str, Field] = {
              "`security.admin_token_networks` si se ponen redes, y el Resumen avisa mientras haya alguno. Apagarlo "
              "deja sin valor los que existan para la administración (siguen valiendo para los archivos)."),
         label=_l("Allow administration API tokens"),
-        page="clients",
+        page="apps",
         words="token api administración admin automatizar scim"),
     "security.admin_token_networks": Field(
         doc=("Desde qué direcciones o redes (CIDR) valen los tokens de administración; vacío = desde cualquiera. Desde "
              "otra, `403` con el motivo `network_not_allowed`. Pon aquí el servidor o la red desde la que se automatiza."),
         label=_l("Networks allowed for administration tokens"),
-        page="clients",
+        page="apps",
         words="token administración redes ip permitidas cidr"),
     "security.api_token_max_days": Field(
         doc=("Días como mucho que puede durar un token de API; `0` = sin límite (se pueden crear sin caducidad). "
              "Con un límite no se pueden crear sin caducidad ni más largos, al rotarlos o conectar una aplicación se "
              "recortan, y los que ya existen dejan de valer al cumplir ese tiempo desde que se crearon."),
         label=_l("Longest API token lifetime (days)"),
-        page="clients",
+        page="apps",
         words="tokens caducidad máximo días política expiry lifetime"),
     "security.api_token_unused_days": Field(
         doc=("Días sin usarse tras los que el Resumen avisa de los tokens de API que siguen valiendo (mejor "
              "revocarlos: si uno se filtra, sigue funcionando). `0` = sin aviso; de 0 a 3650."),
         label=_l("Warn about tokens unused for (days)"),
-        page="clients",
+        page="apps",
         words="tokens sin usar aviso revocar días unused"),
     "security.api_token_max_scope": Field(
         doc=("Lo más que puede pedir un token personal o el de una aplicación conectada (VS Code): `write` (lectura y "
@@ -301,20 +301,20 @@ FIELDS: dict[str, Field] = {
              "aplicación que pide escribir recibe uno de lectura). Los que ya existen no cambian; los de "
              "administración, aparte."),
         label=_l("What personal tokens can ask for"),
-        page="clients",
+        page="apps",
         words="tokens alcance lectura escritura solo lectura scope read write"),
     "security.api_token_max_per_user": Field(
         doc=("Cuántos tokens vigentes puede tener cada persona a la vez (los personales y los de las aplicaciones "
              "conectadas; los de administración, aparte). Al llegar, tiene que revocar uno para crear otro. `0` = sin "
              "límite."),
         label=_l("Tokens per person, at most"),
-        page="clients",
+        page="apps",
         words="tokens máximo por persona límite cuántos"),
     "security.api_token_mfa": Field(
         doc=("Pedir la **verificación en dos pasos** para crear o rotar un token personal, a quien la tiene (como ya se "
              "pide para los de administración): una sesión abierta en un equipo ajeno no basta para sacar un token."),
         label=_l("Ask for the two-step verification to create one"),
-        page="clients",
+        page="apps",
         words="tokens verificación dos pasos mfa crear rotar"),
     "security.app_connect_enabled": Field(
         doc=("Conectar una aplicación **desde el navegador** (`/connect/<aplicación>`: la extensión de VS Code abre "
@@ -328,20 +328,20 @@ FIELDS: dict[str, Field] = {
         doc=("La unidad de red **solo para ver y descargar**: subir, crear carpetas, renombrar, mover, copiar y borrar "
              "se rechazan (`403`, motivo `read_only`) para todos. La web sigue igual."),
         label=_l("Read only for everyone"),
-        page="clients",
+        page="apps",
         words="webdav unidad red solo lectura read only"),
     "security.webdav_networks": Field(
         doc=("Desde qué direcciones o redes (CIDR) se puede usar la unidad de red; vacío = desde cualquiera. Desde "
              "otra, `403` con el motivo `network_not_allowed` (no cuenta como intento fallido). Para dejarla solo en "
              "la oficina o la VPN."),
         label=_l("Networks it can be used from"),
-        page="clients",
+        page="apps",
         words="webdav unidad red redes ip permitidas cidr oficina vpn"),
     "security.webdav_passwords_enabled": Field(
         doc=("Admitir también la contraseña de la cuenta (usuarios locales y PAM) en WebDAV. Desactivado: solo "
              "tokens, que se pueden revocar y limitar a lectura."),
         label=_l("Also accept the account password in WebDAV"),
-        page="clients",
+        page="apps",
         words="webdav contraseña password"),
     "security.mfa_required": Field(
         doc=("Quién debe tener la **verificación en dos pasos** (TOTP): `off` (nadie, quien quiera la activa en *Mi "

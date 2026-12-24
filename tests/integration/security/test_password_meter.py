@@ -70,7 +70,7 @@ def test_the_pages_have_the_meter(app):
     assert 'class="span2 pw-meter"' in page and "password-meter.js" in page and "js-pw-generate" in page
     modal = client.get(f"/admin/users/{U(luis)}/password?modal=1").get_data(as_text=True)
     assert f'data-user-uid="{U(luis)}"' in modal
-    assert "password-meter.js" in client.get("/admin/users").get_data(as_text=True)
+    assert "password-meter.js" in client.get("/admin/users/list").get_data(as_text=True)
 
 
 def test_new_user_form_has_the_meter_and_checks_the_repeat(app):

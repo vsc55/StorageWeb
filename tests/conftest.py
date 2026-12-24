@@ -92,11 +92,11 @@ def no_internet(monkeypatch):
 
 @pytest.fixture
 def fresh_ipban():
-    """Sin las reglas de IP que core/ipban guarda en memoria de otro test (antes y después)."""
-    from storageweb.core import ipban
-    ipban.invalidate()
+    """Sin las reglas de IP que core/blocking guarda en memoria de otro test (antes y después)."""
+    from storageweb.core import blocking
+    blocking.invalidate()
     yield
-    ipban.invalidate()
+    blocking.invalidate()
 
 
 @pytest.fixture
@@ -115,7 +115,7 @@ def write_config(tmp_path: Path):
             # defecto (sin renombrar/borrar) se prueban aparte
             "permissions": {"user": {p: True for p in ("upload", "download", "mkdir", "rename", "delete")}},
             # La comprobación automática de vulnerabilidades sale a internet: en los tests, nunca sola
-            "maintenance": {"schedule": {"dependency_check": 0}},
+            "maintenance": {"schedule": {"vulnerability_check": 0}},
         }
         deep_update(cfg, overrides or {})
         path = tmp_path / "config.json"

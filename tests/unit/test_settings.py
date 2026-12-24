@@ -70,9 +70,10 @@ def test_invalid_shares(tmp_path, shares):
 def test_tables_are_configurable(tmp_path):
     """tables (Tablas y listas): las opciones de «Por página» (una lista o un texto con comas, sin repetir y en
     orden) y la de serie."""
-    assert load_config(_cfg(tmp_path, {}))["tables"] == {"page_sizes": [10, 25, 50, 100, 250, 500], "per_page": 25}
+    assert load_config(_cfg(tmp_path, {}))["tables"] == DEFAULTS["tables"]
+    assert (DEFAULTS["tables"]["page_sizes"], DEFAULTS["tables"]["per_page"]) == ([10, 25, 50, 100, 250, 500], 25)
     got = load_config(_cfg(tmp_path, {"tables": {"page_sizes": "50, 5 15,5", "per_page": 15}}))["tables"]
-    assert got == {"page_sizes": [5, 15, 50], "per_page": 15}
+    assert (got["page_sizes"], got["per_page"]) == ([5, 15, 50], 15)
 
 
 @pytest.mark.parametrize("tables, field", [
@@ -384,36 +385,35 @@ def test_strip_domain_needs_a_single_tenant(tmp_path, tenant):
                                                                        strip_domain=True)})))["strip_domain"]
 
 
-@pytest.mark.parametrize("storage, field", [
-    ({"shares": [{"uid": S("s"), "address": "s", "path": ".", "groups": ["00000000-0000-5000-8000-000000000002"]}]}, "storage.shares"),
-    ({"shares": [{"uid": S("s"), "address": "s", "path": ".", "groups": ["x"],
-                  "read_only_groups": ["00000000-0000-5000-8000-0000000000AB"]}]}, "storage.shares"),
-    ({"group_quotas": {"00000000-0000-1000-8000-000000000009": 100}}, "storage.group_quotas"),
+@pytest.mark.parametrize("doc, field", [
+    ({"storage": {"shares": [{"uid": S("s"), "address": "s", "path": ".",
+                              "groups": ["00000000-0000-5000-8000-000000000002"]}]}}, "storage.shares"),
+    ({"storage": {"shares": [{"uid": S("s"), "address": "s", "path": ".", "groups": ["x"],
+                              "read_only_groups": ["00000000-0000-5000-8000-0000000000AB"]}]}}, "storage.shares"),
+    ({"quotas": {"group_quotas": {"00000000-0000-1000-8000-000000000009": 100}}}, "quotas.group_quotas"),
 ])
-def test_unknown_reserved_group_uid_is_an_error(tmp_path, storage, field):
+def test_unknown_reserved_group_uid_is_an_error(tmp_path, doc, field):
     """Un uid del rango reservado (uids.py) que no es de serie no lo tiene ningún grupo ni lo tendrá: es un error."""
     with pytest.raises(ConfigError, match="reservado") as err:
-        load_config(_cfg(tmp_path, {"storage": storage}))
+        load_config(_cfg(tmp_path, doc))
     assert err.value.field == field
 
 
 def test_group_refs_by_uid_and_builtin_admins(tmp_path):
     """Los grupos se escriben por su uid (en minúsculas) o por su identificador externo; el de serie, por su uid fijo."""
     from storageweb import uids
-    cfg = load_config(_cfg(tmp_path, {"storage": {
-        "shares": [{"uid": S("s"), "address": "s", "path": ".", "groups": [uids.GROUP_ADMINS.upper(), " OID-Externo "],
-                    "read_only_groups": ["oid-externo"]}],
-        "group_quotas": {uids.GROUP_ADMINS: 0, "6F1C2A3B-0D4E-4F5A-8B6C-7D8E9F0A1B2C": 2048}}}))
+    cfg = load_config(_cfg(tmp_path, {"storage": {"shares": [{"uid": S("s"), "address": "s", "path": ".", "groups": [uids.GROUP_ADMINS.upper(), " OID-Externo "],
+                    "read_only_groups": ["oid-externo"]}]}, "quotas": {"group_quotas": {uids.GROUP_ADMINS: 0, "6F1C2A3B-0D4E-4F5A-8B6C-7D8E9F0A1B2C": 2048}}}))
     share = next(s for s in cfg["storage"]["shares"] if s["address"] == "s")
     assert share["groups"] == [uids.GROUP_ADMINS, "oid-externo"] and share["read_only_groups"] == ["oid-externo"]
-    assert cfg["storage"]["group_quotas"] == {uids.GROUP_ADMINS: 0, "6f1c2a3b-0d4e-4f5a-8b6c-7d8e9f0a1b2c": 2048}
+    assert cfg["quotas"]["group_quotas"] == {uids.GROUP_ADMINS: 0, "6f1c2a3b-0d4e-4f5a-8b6c-7d8e9f0a1b2c": 2048}
 
 
 
 def test_defaults_keep_the_old_values():
-    st, sec = DEFAULTS["storage"], DEFAULTS["security"]
-    assert (st["search_max_results"], st["search_max_seconds"], st["search_max_folders"]) == (200, 8, 20000)
-    assert st["upload_keep_unused_hours"] == 24 and st["quota_warn_percent"] == 90
+    search, sec = DEFAULTS["search"], DEFAULTS["security"]
+    assert (search["max_results"], search["max_seconds"], search["max_folders"]) == (200, 8, 20000)
+    assert DEFAULTS["uploads"]["keep_unused_hours"] == 24 and DEFAULTS["quotas"]["warn_percent"] == 90
     assert sec["password_min_length"] == 10 and sec["api_token_unused_days"] == 90
     # Los de un Entra ID (un proveedor de la lista OAuth2 / OIDC): sus valores de serie viven en su proveedor
     from storageweb.providers.entraid.method import DEFAULTS as ENTRA
@@ -423,10 +423,10 @@ def test_defaults_keep_the_old_values():
 @pytest.mark.parametrize("overrides, field", [
     ({"security": {"password_min_length": 9}}, "security.password_min_length"),       # nunca menos de 10
     ({"security": {"password_min_length": 129}}, "security.password_min_length"),
-    ({"storage": {"quota_warn_percent": 100}}, "storage.quota_warn_percent"),
-    ({"storage": {"search_max_seconds": 0}}, "storage.search_max_seconds"),
-    ({"storage": {"search_max_results": "muchos"}}, "storage.search_max_results"),
-    ({"storage": {"upload_keep_unused_hours": 721}}, "storage.upload_keep_unused_hours"),
+    ({"quotas": {"warn_percent": 100}}, "quotas.warn_percent"),
+    ({"search": {"max_seconds": 0}}, "search.max_seconds"),
+    ({"search": {"max_results": "muchos"}}, "search.max_results"),
+    ({"uploads": {"keep_unused_hours": 721}}, "uploads.keep_unused_hours"),
     ({"security": {"api_token_unused_days": -1}}, "security.api_token_unused_days"),
     ({"auth": entra_auth(secret_months=1201)}, f"auth.oidc.providers.{ENTRA_ID}.secret_months"),     # más de 24 sí (por la API)
     ({"notifications": {"email": {"graph_secret_months": 1201}}}, "notifications.email.graph_secret_months"),

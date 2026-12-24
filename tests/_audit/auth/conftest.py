@@ -8,12 +8,12 @@ from tests.integration.conftest import entra_app, token_endpoint  # noqa: F401 (
 def _clean_memory():
     """Lo que vive en memoria del proceso (códigos de /connect, caché de WebDAV, reglas de IP) no pasa de un test a
     otro."""
-    from storageweb.core import connect, ipban
+    from storageweb.core import connect, blocking
     from storageweb.web import guards
     connect.clear()
-    ipban.invalidate()
+    blocking.invalidate()
     guards._DAV_CACHE.clear()
     yield
     connect.clear()
-    ipban.invalidate()
+    blocking.invalidate()
     guards._DAV_CACHE.clear()

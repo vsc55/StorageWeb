@@ -24,19 +24,19 @@ def app(make_app, tmp_path):
 
 def test_the_list_has_its_band_filters_and_search(admin):
     client, _ = admin
-    html = visible(client.get("/admin/access/folders?view=list").get_data(as_text=True))
+    html = visible(client.get("/admin/access/shares?view=list").get_data(as_text=True))
     assert 'class="status-bar is-bad" id="shares-band"' in html
     assert "3 carpetas compartidas · 1 no existe en el servidor" in html and "Ver la que falla" in html
     assert "Con problemas · 1" in html and "Solo lectura · 1" in html and "Abiertas a todos · 1" in html
     assert "Casi llenas" not in html                                   # un filtro vacío no se enseña
-    only = visible(client.get("/admin/access/folders?view=list&state=problems").get_data(as_text=True))
+    only = visible(client.get("/admin/access/shares?view=list&state=problems").get_data(as_text=True))
     assert "Obra 2025" in only and f'id="share-{S("proyectos")}"' not in only
     # El filtro se recuerda; la búsqueda mira también quién entra
-    again = visible(client.get("/admin/access/folders?view=list").get_data(as_text=True))
+    again = visible(client.get("/admin/access/shares?view=list").get_data(as_text=True))
     assert f'id="share-{S("proyectos")}"' not in again
-    found = visible(client.get("/admin/access/folders?view=list&state=all&q=todos").get_data(as_text=True))
+    found = visible(client.get("/admin/access/shares?view=list&state=all&q=todos").get_data(as_text=True))
     assert f'id="share-{S("plantillas")}"' in found and f'id="share-{S("proyectos")}"' not in found
-    none = visible(client.get("/admin/access/folders?view=list&q=zzz").get_data(as_text=True))
+    none = visible(client.get("/admin/access/shares?view=list&q=zzz").get_data(as_text=True))
     assert "Ninguna carpeta coincide." in none
 
 
@@ -44,21 +44,21 @@ def test_the_record_has_the_list_tabs_and_what_happened(app, admin):
     client, _ = admin
     with app.app_context():
         audit.log(get_db(), "upload", "proyectos:/informe.pdf", username="ana")
-    html = visible(client.get(f"/admin/access/folders/{S('proyectos')}").get_data(as_text=True))
-    assert 'id="share-nav"' in html and f'href="/admin/access/folders/{S("obra")}"' in html     # todas, a la izquierda
+    html = visible(client.get(f"/admin/access/shares/{S('proyectos')}").get_data(as_text=True))
+    assert 'id="share-nav"' in html and f'href="/admin/access/shares/{S("obra")}"' in html     # todas, a la izquierda
     for key in ("summary", "who", "where", "settings", "story"):
         assert f'data-tab-key="{key}"' in html
     assert "informe.pdf" in html and "subió" in html                                  # Lo que ha pasado
-    assert 'href="/f/proyectos/"' in html and f'href="/admin/access/folders/new?copy={S("proyectos")}"' in html
+    assert 'href="/f/proyectos/"' in html and f'href="/admin/access/shares/new?copy={S("proyectos")}"' in html
     assert 'form="share-delete-form"' in html
     # La que no existe: su pestaña Dónde está, en rojo
-    missing = client.get(f"/admin/access/folders/{S('obra')}").get_data(as_text=True)
+    missing = client.get(f"/admin/access/shares/{S('obra')}").get_data(as_text=True)
     assert 'data-tab-key="where" data-tab-state="bad"' in missing
 
 
 def test_clone_proposes_another_address_and_label(admin):
     client, _ = admin
-    html = client.get(f"/admin/access/folders/new?copy={S('proyectos')}").get_data(as_text=True)
+    html = client.get(f"/admin/access/shares/new?copy={S('proyectos')}").get_data(as_text=True)
     assert 'name="address" value="proyectos-copia"' in html and 'name="label" value="Proyectos (copia)"' in html
     assert f'name="entry_ref" value="{PU("ana")}"' in html                              # quién entra, también
     assert 'data-tab-key="summary"' not in html                                       # una nueva: sin Resumen
@@ -67,7 +67,7 @@ def test_clone_proposes_another_address_and_label(admin):
 def test_the_matrix_shows_the_state_of_each_folder(admin):
     client, _ = admin
     client.post("/admin/groups/new", data={"_csrf": admin[1], "label": "Equipo"})
-    html = client.get("/admin/groups/matrix").get_data(as_text=True)
+    html = client.get("/admin/access/shares/matrix").get_data(as_text=True)
     assert 'id="shares-band"' in html and "no existe" in html
     assert 'data-matrix-filter' in html and 'data-matrix-only' in html
 
@@ -77,15 +77,15 @@ def test_a_new_folder_takes_its_address_from_the_label(app, admin, tmp_path):
     share-address.js la va rellenando con las ocupadas de data-taken); al editarla, el campo es obligatorio."""
     from storageweb.web.context import settings
     client, token = admin
-    page = client.get("/admin/access/folders/new").get_data(as_text=True)
+    page = client.get("/admin/access/shares/new").get_data(as_text=True)
     assert 'data-address-from="label"' in page and 'data-taken="home,obra,plantillas,proyectos"' in page
     assert "share-address.js" in page and "/dav/…" in page                       # dónde quedará, también sin JS
     (tmp_path / "rrhh").mkdir()
     form = {"_csrf": token, "label": "Proyectos", "address": "", "path": str(tmp_path / "rrhh"), "location_uid": "",
             "add_kind": "all", "add_ref": "*", "add_access_level": "write"}
-    assert client.post("/admin/access/folders/new", data=form).status_code == 302
+    assert client.post("/admin/access/shares/new", data=form).status_code == 302
     with app.app_context():
         made = [s["address"] for s in settings()["storage"]["shares"] if s["label"] == "Proyectos"]
     assert sorted(made) == ["proyectos", "proyectos-2"]                            # la de antes, y la nueva con -2
-    record = client.get(f"/admin/access/folders/{S('proyectos')}").get_data(as_text=True)
+    record = client.get(f"/admin/access/shares/{S('proyectos')}").get_data(as_text=True)
     assert 'name="address" value="proyectos" required' in record and "data-address-from" not in record

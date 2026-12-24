@@ -22,7 +22,7 @@ FIELDS: dict[str, Field] = {
              "servidores distintos no deben compartirlo.")),
     "server.max_upload_mb": Field(
         doc=("Tamaño máximo de cada petición HTTP: cada parte de una subida y la subida clásica sin JavaScript. No "
-         "limita el tamaño de los archivos (ver `storage.max_file_size_mb`).")),
+         "limita el tamaño de los archivos (ver `uploads.max_file_size_mb`).")),
     "secret_key": Field(
         doc=("Clave para firmar las cookies de sesión, de al menos 32 caracteres. Vacía = se genera y guarda en "
              "`<data_dir>/secret_key`.")),

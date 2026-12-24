@@ -227,12 +227,12 @@ def _vscode(cfg) -> None:
     cfg["vscode"] = vscode_client.clean(cfg["vscode"])
 
 
-def _advisories(cfg) -> None:
+def _vulnerabilities(cfg) -> None:
     """Las vulnerabilidades."""
-    adv = cfg["advisories"]
-    adv["min_days"] = _int_range(adv.get("min_days", DEFAULTS["advisories"]["min_days"]), 0, 365, "advisories.min_days")
-    adv["history_keep_days"] = _int_range(adv.get("history_keep_days", DEFAULTS["advisories"]["history_keep_days"]), 0, 3650,
-                                     "advisories.history_keep_days")
+    adv = cfg["vulnerabilities"]
+    adv["min_days"] = _int_range(adv.get("min_days", DEFAULTS["vulnerabilities"]["min_days"]), 0, 365, "vulnerabilities.min_days")
+    adv["history_keep_days"] = _int_range(adv.get("history_keep_days", DEFAULTS["vulnerabilities"]["history_keep_days"]), 0, 3650,
+                                     "vulnerabilities.history_keep_days")
 
 
 def _integrity(cfg) -> None:

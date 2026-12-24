@@ -138,7 +138,7 @@ def sample_tokens(line: str) -> list[tuple[str, str]]:
     return out
 
 
-# «stage=passkey error=bad_code» → pares (como admin/audit.js): solo si TODO el detalle tiene esa forma; un valor puede
+# «stage=passkey error=bad_code» → pares (como admin/audit-log.js): solo si TODO el detalle tiene esa forma; un valor puede
 # llevar espacios, hasta la siguiente «clave=»
 PAIR_SPLIT = re.compile(r"\s+(?=[\w.-]+=)")
 
@@ -172,7 +172,7 @@ def hint_of(error: str, kind: str = "") -> str:
 @admin_required
 def audit_would_remove():
     """Cuántas entradas borraría una retención de ``?days=`` (sin guardarla): la pestaña Ajustes lo dice mientras se
-    escribe (static/js/admin/audit-settings.js)."""
+    escribe (static/js/admin/audit.js)."""
     days = max(0, request.args.get("days", 0, type=int) or 0)
     return jsonify(days=days, count=audit_page.would_remove(get_db(), days), total=audit.count(get_db()))
 
@@ -181,7 +181,7 @@ search.action("audit", _l("Clean the audit log now"), "settings.section", {"sect
               words="auditoría limpiar retención borrar purge", order=91)
 
 
-@bp.route("/maintenance/audit-forward/test", methods=["POST"])
+@bp.route("/audit/forward/test", methods=["POST"])
 @admin_required
 def audit_forward_test():
     """Envía un evento de prueba al syslog o al fichero de ``audit.*`` (los ajustes guardados), sin la cola."""

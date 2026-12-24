@@ -114,7 +114,7 @@ def quota_overview(conn: Connection, cfg: dict) -> dict:
             + [{"kind": "share", "label": s["share"].get("label") or s["share"]["address"], "uid": s["share"]["uid"],
                 "used": s["used"], "limit": s["limit"], "percent": s["percent"], "tone": s["quota_tone"]}
                for s in shares if s["quota_tone"] in ("warn", "bad")])
-    by_group = cfg["storage"].get("group_quotas") or {}
+    by_group = cfg["quotas"].get("group_quotas") or {}
     known = {g["uid"]: g for g in groups.list_all(conn)}
     names = dict(zip(by_group, groups.names_of(conn, list(by_group)))) if by_group else {}
     group_rows = [{"ref": ref, "label": names.get(ref, ref), "mb": int(mb), "uid": known[ref]["uid"] if ref in known else "",
@@ -124,7 +124,7 @@ def quota_overview(conn: Connection, cfg: dict) -> dict:
     own_rows = [r for r in rows if r["quota"]["source"] == "own"]
     return {"rows": rows, "histogram": histogram(with_quota), "measured_count": sum(1 for r in with_quota if r["percent"] is not None),
             "with_quota": len(with_quota), "over": sorted(over, key=lambda o: -(o["percent"] or 0)),
-            "default_mb": int(cfg["storage"].get("home_quota_mb", 0) or 0),
+            "default_mb": int(cfg["quotas"].get("home_quota_mb", 0) or 0),
             "default_using": sum(1 for r in rows if r["quota"]["source"] == "default"),
             "groups": group_rows, "own": own_rows, "shares_total": len(cfg["storage"]["shares"]),
             "shares_with_quota": len(shares), "enforce": quota.enforced(cfg)}

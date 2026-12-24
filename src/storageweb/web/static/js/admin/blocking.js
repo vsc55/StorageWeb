@@ -2,7 +2,7 @@
 // (form[data-ip-check]: pregunta a settings.ip_check: si tu dirección está dentro —bloquearla no se puede: el botón se
 // desactiva—, si es una red enorme, si choca con las permitidas o ya está, qué bloqueos deja sin efecto).
 // En la pestaña Reglas, la escalera de lo que le pasa a una cuenta fallo tras fallo con los valores
-// que hay en el formulario (también sin guardar), como core/security.LoginThrottle: los primeros «sin esperar» van
+// que hay en el formulario (también sin guardar), como core/throttle.LoginThrottle: los primeros «sin esperar» van
 // libres; desde ahí cada fallo hace esperar el doble (1 s, 2 s, 4 s…) hasta la espera más larga; y al llegar a su
 // límite, la cuenta queda bloqueada los minutos de bloqueo. Debajo, lo de una dirección. Se vuelve a dibujar al cambiar
 // cualquier campo y tras «Descartar».
@@ -157,8 +157,8 @@
 
   // Dentro de la ventana: al pasar por encima de una cuenta (o con el foco), el gráfico atenúa lo de todos y dibuja
   // encima los fallos de esa cuenta en cada columna, con la misma escala; la cifra de arriba pasa a ser la suya
-  window.SW.component(".ip-stats", function (box, scope) {
-    var bars = box.querySelector(".ip-bars");
+  window.SW.component(".blk-ip-stats", function (box, scope) {
+    var bars = box.querySelector(".blk-ip-bars");
     var now = box.querySelector(".mini-chart-now");
     if (!bars || !now) return;
     var total = now.textContent;
@@ -169,7 +169,7 @@
       clear();
       current = row;
       var cols = row.dataset.ipAccount.split(",").map(Number);
-      Array.prototype.forEach.call(bars.querySelectorAll(".ip-focus"), function (bar, i) {
+      Array.prototype.forEach.call(bars.querySelectorAll(".blk-ip-focus"), function (bar, i) {
         var n = cols[i] || 0;
         bar.hidden = !n;
         bar.style.height = (n ? Math.max(n * 100 / top, 3) : 0) + "%";
@@ -186,26 +186,26 @@
       now.textContent = total;
     }
     scope.on(box, "mouseover", function (e) {
-      var row = e.target.closest && e.target.closest("tr.ip-account");
+      var row = e.target.closest && e.target.closest("tr.blk-ip-account");
       if (row) show(row);
     });
     scope.on(box, "mouseout", function (e) {
-      var row = e.target.closest && e.target.closest("tr.ip-account");
+      var row = e.target.closest && e.target.closest("tr.blk-ip-account");
       if (row && !row.contains(e.relatedTarget)) clear();
     });
     scope.on(box, "focusin", function (e) {
-      var row = e.target.closest && e.target.closest("tr.ip-account");
+      var row = e.target.closest && e.target.closest("tr.blk-ip-account");
       if (row) show(row);
     });
     scope.on(box, "focusout", function (e) {
-      if (e.target.closest && e.target.closest("tr.ip-account")) clear();
+      if (e.target.closest && e.target.closest("tr.blk-ip-account")) clear();
     });
   });
 
   // Dentro de la ventana: otro periodo renueva su contenido (sin cerrarla ni abrir otra)
   window.SW.component("[data-ip-stats-swap]", function (button, scope) {
     scope.on(button, "click", function () {
-      var box = button.closest(".ip-stats");
+      var box = button.closest(".blk-ip-stats");
       if (!box || button.getAttribute("aria-pressed") === "true") return;
       button.disabled = true;
       window.SW.page(button.dataset.ipStatsSwap)
@@ -213,7 +213,7 @@
         .then(function (html) {
           var holder = document.createElement("div");
           holder.innerHTML = html;
-          var fresh = holder.querySelector(".ip-stats");
+          var fresh = holder.querySelector(".blk-ip-stats");
           if (fresh) window.SW.swap(box, fresh);
         })
         .catch(function () { button.disabled = false; window.SW.error(t("Network error.")); });

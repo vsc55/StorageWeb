@@ -19,7 +19,7 @@ from ..db.repositories import catalog
 from ..db.repositories import roles as roles_repo
 from ..db.repositories import settings as state_repo
 from ..db.repositories import settings_values as repo
-from .layers import _set, entity_id, flatten, without_origin
+from .layers import ENTITY_PATHS, _set, entity_id, flatten, without_origin
 
 DEFAULT_PROFILE = "default"
 _MISSING = object()
@@ -138,7 +138,7 @@ def put_location_modes(conn: Connection, modes: dict, username: str | None = Non
 
 # --------------------------------------------------------------------------- servicios cerrados
 
-# WebDAV, la API o los enlaces para compartir cerrados para todos un tiempo (core/ipban/services): como los modos de las
+# WebDAV, la API o los enlaces para compartir cerrados para todos un tiempo (core/blocking/services): como los modos de las
 # ubicaciones, va en los ajustes efectivos (``cfg["service_closures"]``), así cada petición lo sabe sin consultarlo
 SERVICE_CLOSURES = "state:service_closures"
 
@@ -159,7 +159,6 @@ def put_service_closures(conn: Connection, closures: dict, username: str | None 
 
 # No son ajustes sino entidades con su propia tabla (``db.repositories.catalog``). Las de
 # config.json o del entorno no se guardan: se leen de allí y se ven de solo lectura junto a estas.
-ENTITY_PATHS = ("storage.shares", "storage.locations", "storage.group_quotas")
 _SHARES, _LOCATIONS, _QUOTAS = "shares", "locations", "group_quotas"
 
 
@@ -216,7 +215,7 @@ def apply_entities(conn: Connection, profile: str, current: dict, wanted: dict, 
         for name in before.keys() | after.keys():
             if before.get(name) != after.get(name):
                 if not catalog.set_group_quota(conn, name, after.get(name)):
-                    raise ConfigError(_("The group %(name)s does not exist.", name=repr(name)), "storage.group_quotas")
+                    raise ConfigError(_("The group %(name)s does not exist.", name=repr(name)), "quotas.group_quotas")
                 changed = True
         if before != after:
             catalog.bump_all(conn, username)

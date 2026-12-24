@@ -193,7 +193,7 @@
         details.fav.querySelector("span").textContent = on ? t("Remove from favorites") : t("Add to favorites");
       }
     }
-    // Lo elegido cambió: lo que el panel añade por su cuenta (files/about.js: copias, historia y huella) lo sigue
+    // Lo elegido cambió: lo que el panel añade por su cuenta (files/file-about.js: copias, historia y huella) lo sigue
     details.body.dispatchEvent(new CustomEvent("sw:details", { bubbles: true, detail: { row: n === 1 ? sel[0] : null } }));
   }
 

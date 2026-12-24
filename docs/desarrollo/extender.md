@@ -182,7 +182,7 @@ Todo lo de hablar con un servicio de fuera (OSV.dev, PyPI, npm, Telegram…) viv
 4. **Tests**: `tests/helpers.fake_http(monkeypatch, answer)` sustituye el único punto por el que sale todo (`httpclient.transport`); `answer(method, url, body)` devuelve `(código, datos)` o una `HTTPFailure`. Sin él, `tests/conftest.no_internet` contesta «inalcanzable» a todo lo que no sea el propio equipo.
 5. `tests/unit/test_network_boundary.py` falla si un módulo fuera de `httpclient`, `tls`, `siem`, `core/backends/` y los dos proveedores que hablan un protocolo propio (`providers/smtp`, el correo; `providers/entraid/msal.py`, la biblioteca de Microsoft) importa una biblioteca de red (`urllib.request`, `smtplib`, `socket`, `msal`…). Lo que aún no se haya pasado a un proveedor iría en su lista `PENDING`: al pasarlo, se quita de ahí.
 
-Un **canal de notificaciones** es un proveedor igual (`smtp`, `msteams`, `telegram`, `webhook`), salvo que su función de enviar lanza su propio error con el motivo; `core/notify/channels.py` lee los ajustes, lo llama y convierte ese error en el que se enseña en el historial.
+Un **canal de notificaciones** es un proveedor igual (`smtp`, `msteams`, `telegram`, `webhook`), salvo que su función de enviar lanza su propio error con el motivo; `core/notifications/channels.py` lee los ajustes, lo llama y convierte ese error en el que se enseña en el historial.
 
 ## Añadir un tipo de almacenamiento externo
 
@@ -256,7 +256,7 @@ En el módulo de `core` que sabe del asunto, registra una función con `@alerts.
 
 ## Añadir una tarea de mantenimiento
 
-Con `@maintenance.task("nombre", every=lambda cfg: horas, order=…)` sobre una función `(conn, cfg)` en su módulo de `core` (ejemplo: `prune` en `core/ipban/`). `every` devuelve cada cuántas horas toca según los ajustes (`0` = desactivada). `run_due` las ejecuta en el hilo de mantenimiento, apunta cuándo se hizo cada una en `maintenance_state` y, si una falla, la registra y sigue con las demás.
+Con `@maintenance.task("nombre", every=lambda cfg: horas, order=…)` sobre una función `(conn, cfg)` en su módulo de `core` (ejemplo: `prune` en `core/blocking/`). `every` devuelve cada cuántas horas toca según los ajustes (`0` = desactivada). `run_due` las ejecuta en el hilo de mantenimiento, apunta cuándo se hizo cada una en `maintenance_state` y, si una falla, la registra y sigue con las demás.
 
 ## Añadir algo al buscador (Ctrl+K)
 

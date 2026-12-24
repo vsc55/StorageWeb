@@ -618,7 +618,7 @@ paths:
           y su nombre final) y `400` si ninguno; lo que no se pudo va en `errors`, uno por archivo. Para escribir en una
           ruta exacta (y sustituir), `PUT /api/v1/content/…`; para archivos grandes, las subidas por partes.
 
-        Cada petición está limitada por `server.max_upload_mb`; cada archivo, por `storage.max_file_size_mb` y la cuota.
+        Cada petición está limitada por `server.max_upload_mb`; cada archivo, por `uploads.max_file_size_mb` y la cuota.
       requestBody:
         required: true
         content:
@@ -780,7 +780,7 @@ paths:
         "404": {$ref: "#/components/responses/NotFound"}
         "409": {$ref: "#/components/responses/Conflict"}
         "412": {description: "No se cumple `If-Match` o `If-None-Match`"}
-        "413": {description: "Supera `storage.max_file_size_mb` o `server.max_upload_mb`"}
+        "413": {description: "Supera `uploads.max_file_size_mb` o `server.max_upload_mb`"}
         "502": {$ref: "#/components/responses/StorageError"}
         "507": {$ref: "#/components/responses/NoSpace"}
 
@@ -875,9 +875,9 @@ paths:
         Lo que cumple la consulta `q`, escrita como en la página *Buscar*: las palabras van en el nombre (todas, sin
         distinguir mayúsculas ni tildes; con `-` delante, sin ella) y los filtros `ext:pdf,docx`, `tipo:imagen`,
         `tamaño:>10MB`, `modificado:<7d`, `en:"Carpeta/subcarpeta"` y `contenido:"una frase"` (texto, Office,
-        OpenDocument y PDF con el extra `[search]`, si `storage.search_content` lo permite). En todas tus carpetas o
-        solo bajo una (`address` y `path`); nunca en la papelera. Se para al llegar a `storage.search_max_results`
-        resultados (200 de serie), a `storage.search_max_seconds` segundos o a `storage.search_max_folders` carpetas:
+        OpenDocument y PDF con el extra `[search]`, si `search.content` lo permite). En todas tus carpetas o
+        solo bajo una (`address` y `path`); nunca en la papelera. Se para al llegar a `search.max_results`
+        resultados (200 de serie), a `search.max_seconds` segundos o a `search.max_folders` carpetas:
         entonces `truncated` es `true`.
       parameters:
         - {name: q, in: query, required: true, schema: {type: string}, description: La consulta}
@@ -911,7 +911,7 @@ paths:
         Para archivos grandes o conexiones inestables: se declara el archivo, se envía en trozos (`PUT`) y se
         termina (`complete`). Si se corta, `GET` dice cuánto llegó y se sigue desde ahí. Aquí se comprueban el
         permiso, el nombre, el tamaño máximo, la cuota (contando lo que ya tienes a medias en esa carpeta) y el
-        espacio libre. Como mucho 20 subidas a medias por persona; las que llevan `storage.upload_keep_unused_hours` sin
+        espacio libre. Como mucho 20 subidas a medias por persona; las que llevan `uploads.keep_unused_hours` sin
         moverse (24 de serie) se borran solas. Al terminar, nunca sobrescribe (` (1)`, ` (2)`…).
       requestBody:
         required: true
@@ -935,7 +935,7 @@ paths:
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
         "413":
-          description: El archivo supera `storage.max_file_size_mb`
+          description: El archivo supera `uploads.max_file_size_mb`
           content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
         "429":
           description: Ya tienes 20 subidas a medias; termina o cancela alguna

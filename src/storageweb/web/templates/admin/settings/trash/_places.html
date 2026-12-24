@@ -3,8 +3,8 @@
 {% from "_ui.html" import empty_state, export_menu with context %}
 {% set t = bin_totals %}
 <section class="stack" aria-labelledby="bin-places-title">
-  <div class="sec-title-row">
-    <h3 class="sec-title" id="bin-places-title">{{ _("The trash of each folder") }}
+  <div class="section-title-row">
+    <h3 class="section-title" id="bin-places-title">{{ _("The trash of each folder") }}
       {%- if bin_places %} <span class="muted small">· {{ ngettext("%(num)s folder", "%(num)s folders", t.folders) }} · {{ ngettext("%(num)s item", "%(num)s items", t.count) }} · {% if t.partial_items %}≥ {% endif %}{{ t.size|filesize }}</span>{% endif %}</h3>
     <span class="title-tools"><span id="bin-places-tools" class="table-tools-slot"></span>{{ export_menu(bin_export_options, small=True, empty=None if bin_places else _('The list is empty: nothing to export')) }}</span>
   </div>

@@ -3,14 +3,14 @@ como el registro de Entra ID del inicio de sesión. *Registrar la aplicación en
 aplicación con ``Mail.Send`` y guarda tenant, cliente y secreto), renovar su secreto, repararla o desvincularla, e
 *Iniciar sesión con la cuenta* (la que enviará: su token, cifrado). Los flujos a medias viven en la memoria del
 proceso (``device_flow``); la sesión solo lleva una clave aleatoria. Lo que habla con Microsoft está en
-``providers/entraid/mail.py`` y ``core/notify/m365.py``.
+``providers/entraid/mail.py`` y ``core/notifications/m365.py``.
 """
 from __future__ import annotations
 
 from flask import g, request, session, url_for
 
-from ....core import notify
-from ....core.notify import m365
+from ....core import notifications
+from ....core.notifications import m365
 from ....i18n import _, _l, format_datetime
 from ....settings import credentials
 from ....providers.entraid import check as entra_check
@@ -333,7 +333,7 @@ def _finish_connect(body: dict, flow: dict) -> tuple[str, str, list[dict] | None
     try:
         found = m365.connect(get_db(), runtime().secrets_key, body, flow["client_id"], flow["authority"],
                              g.user["username"])
-    except notify.NotifyError as exc:
+    except notifications.NotifyError as exc:
         return "error", exc.message, None
     _draft, error = save_partial(lambda: {"notifications": {"email": {"method": "graph", "graph_auth": "user"}}},
                                  strict=True)

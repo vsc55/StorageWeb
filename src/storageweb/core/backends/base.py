@@ -23,7 +23,7 @@ from typing import BinaryIO
 from ... import changes
 from ...i18n import _
 from ...settings.location_types import LocationSchema
-from ..security import IS_WINDOWS, UPLOAD_TMP_PREFIX, PathError, check_short_names, check_windows_parts, is_internal_name
+from ..safe_paths import IS_WINDOWS, UPLOAD_TMP_PREFIX, PathError, check_short_names, check_windows_parts, is_internal_name
 from ...settings.errors import UserError
 
 # El disco de Windows y el de macOS no distinguen mayúsculas (de serie): «A.txt» abre «a.txt»

@@ -163,7 +163,7 @@ def test_go_marks_the_file_in_its_folder(app, logged, home):
     for mode, check in (("scroll", lambda p: p.count('class="file-row') == 150),     # hasta su trozo
                         ("pages", lambda p: "Página 3 de 4" in p),                     # su página
                         ("search", lambda p: p.count('class="file-row') == 1)):        # filtrado
-        update_settings(app, storage={"page_size": 50, "listing_mode": mode})
+        update_settings(app, tables={"folder_page_size": 50, "listing_mode": mode})
         browse = client.get(go).get_data(as_text=True)
         assert 'class="file-row is-focus" data-name="f110.txt"' in browse, mode
         assert check(browse), mode

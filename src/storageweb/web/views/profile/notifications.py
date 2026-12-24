@@ -7,9 +7,9 @@ import time
 
 from flask import abort, current_app, flash, g, jsonify, redirect, request, session, url_for
 
-from ....core import notify, people
-from ....core.notify import delivery
-from ....core.notify.channels import PERSONAL_CHANNELS, personal_channels
+from ....core import notifications, people
+from ....core.notifications import delivery
+from ....core.notifications.channels import PERSONAL_CHANNELS, personal_channels
 from ....i18n import _
 from ....providers import telegram
 from ...context import get_db, runtime, settings
@@ -22,21 +22,21 @@ from .common import bp
 def notifications_save():
     """Los avisos personales que la persona quiere (de los que se ofrecen; lo demás no cambia) y por dónde."""
     cfg = settings()
-    offered = notify.offered(cfg)
+    offered = notifications.offered(cfg)
     if not offered:
         abort(404)
     # Solo cambian los canales que la página enseña marcables (ofrecidos y con dirección / vinculado); los demás
     # quedan como estaban (sin dirección todavía, o con Telegram apagado por el administrador, no llegan)
-    shown = [c for c in personal_channels(cfg) if notify.reachable(g.user, c)]
+    shown = [c for c in personal_channels(cfg) if notifications.reachable(g.user, c)]
 
     def picked(key: str) -> list[str]:
-        kept = [c for c in notify.channels_of(g.user, key) if c not in shown]
+        kept = [c for c in notifications.channels_of(g.user, key) if c not in shown]
         found = kept + [c for c in shown if request.form.get(f"n_{key}_{c}") == "on"]
         return [c for c in PERSONAL_CHANNELS if c in found]
-    chosen = {**notify.choices(g.user), **{e.key: picked(e.key) for e in offered}}
-    channels = [c for c in notify.via(g.user) if c not in shown]
+    chosen = {**notifications.choices(g.user), **{e.key: picked(e.key) for e in offered}}
+    channels = [c for c in notifications.via(g.user) if c not in shown]
     channels += [c for c in shown if request.form.get(f"via_{c}") == "on"]
-    notify.save_choices(get_db(), g.user, chosen, channels)
+    notifications.save_choices(get_db(), g.user, chosen, channels)
     # Por canal, los avisos que llegan por él (y los canales encendidos): pares con espacios, que se leen en la
     # tabla de la auditoría y su modal los enseña uno por línea
     by_channel = {c: [k for k, v in sorted(chosen.items()) if c in v] for c in PERSONAL_CHANNELS}
@@ -56,7 +56,7 @@ def notifications_test():
     cola, y dice cómo fue sin recargar la página (JSON para ``form[data-quiet]``)."""
     from ...background import notify_links  # noqa: PLC0415 (background importa las vistas)
     cfg = settings()
-    if not notify.offered(cfg):
+    if not notifications.offered(cfg):
         abort(404)
     if time.time() - session.get("notify_test_at", 0) < TEST_EVERY:
         return _answer(_("Wait a few seconds before sending another one."), False)
@@ -67,7 +67,7 @@ def notifications_test():
     try:
         done = delivery.test_personal(get_db(), cfg, g.user, notify_links(current_app, cfg),
                                       key=runtime().secrets_key, only=only)
-    except notify.NotifyError as exc:
+    except notifications.NotifyError as exc:
         return _answer(exc.message, False)
     labels = {"email": _("By email"), "telegram": _("By Telegram")}
     audit_event("notification_test", "profile", " ".join(

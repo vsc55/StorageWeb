@@ -223,8 +223,8 @@ def quota_app(make_app, tmp_path):
     shared = tmp_path / "equipo"
     shared.mkdir()
     (shared / "grande.bin").write_bytes(b"x" * (3 * 1024 * 1024))       # 3 MB de una cuota de 2: superada
-    app = make_app({"storage": {"home_quota_mb": 10, "shares": [
-        {"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"], "quota_mb": 2}]}})
+    app = make_app({"storage": {"shares": [
+        {"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"], "quota_mb": 2}]}, "quotas": {"home_quota_mb": 10}})
     add_user(app, "ana")
     add_user(app, "root", role="admin")
     client = app.test_client()
@@ -250,14 +250,14 @@ def test_quota_of_personal_and_shared_folders(quota_app):
     assert "Cuota superada (150%)" in html
 
 
-def _set_storage(app, **values):
-    """Cambia ajustes de storage como si los guardara un admin desde la web."""
-    update_settings(app, storage=values)
+def _set_quotas(app, **values):
+    """Cambia los ajustes de cuotas como si los guardara un admin desde la web."""
+    update_settings(app, quotas=values)
 
 
 def test_quota_only_warns_and_is_recalculated_after_writing(quota_app):
     app, client, token, home = quota_app
-    _set_storage(app, quota_enforce=False)                                 # modo «solo avisar»
+    _set_quotas(app, enforce=False)                                 # modo «solo avisar»
     assert "quota-notice" not in client.get("/f/home/").get_data(as_text=True)
     for name in ("mucho-1.bin", "mucho-2.bin", "mucho-3.bin"):               # 12 MB de una cuota de 10
         resp = client.post("/upload/home/", data={"files": [(io.BytesIO(b"x" * (4 * 1024 * 1024)), name)]},
@@ -307,7 +307,7 @@ def test_quota_of_a_shared_folder_in_its_page(quota_app):
     app, _client, _token, _home = quota_app
     admin = app.test_client()
     login(admin, "root")
-    html = admin.get(f"/admin/access/folders/{S('equipo')}").get_data(as_text=True)
+    html = admin.get(f"/admin/access/shares/{S('equipo')}").get_data(as_text=True)
     assert 'name="quota_mb" min="0" value="2"' in html and "Cuota superada" in html and "3.0 MB" in html.replace(",", ".")
     with app.app_context():
         assert settings()["storage"]["shares"][0]["quota_mb"] == 2
@@ -345,7 +345,7 @@ def test_quota_blocks_uploads_that_do_not_fit(quota_app):
     # 9 MB usados + 4 MB pasaría de 10, pero sustituye a los 8 MB de base.bin
     assert client.put("/dav/home/base.bin", data=b"x" * (4 * 1024 * 1024), headers=auth).status_code == 204
     # Con «solo avisar», entra
-    _set_storage(app, quota_enforce=False)
+    _set_quotas(app, enforce=False)
     assert client.put("/dav/home/dav.bin", data=b"x" * (2 * 1024 * 1024), headers=auth).status_code == 201
 
 
@@ -392,22 +392,22 @@ def test_group_quota_for_personal_folders(quota_app):
             return home_quota_mb(users.get_by_username(get_db(), "ana"), settings())
 
     with app.app_context():
-        assert settings()["storage"]["group_quotas"] == {rrhh: 50}
+        assert settings()["quotas"]["group_quotas"] == {rrhh: 50}
     assert ana_quota() == 50                                                   # la del grupo
     with app.app_context():
         gc.add_member(get_db(), it, users.get_by_username(get_db(), "ana"))
-    _set_storage(app, group_quotas={rrhh: 50, it["uid"]: 80})
+    _set_quotas(app, group_quotas={rrhh: 50, it["uid"]: 80})
     assert ana_quota() == 80                                                   # la mayor
     with app.app_context():
         users.update(get_db(), users.get_by_username(get_db(), "ana")["id"], home_quota_mb=5)
     assert ana_quota() == 5                                                    # la suya, siempre
     with app.app_context():
         users.update(get_db(), users.get_by_username(get_db(), "ana")["id"], home_quota_mb=None)
-    _set_storage(app, group_quotas={rrhh: 50, it["uid"]: 0})
+    _set_quotas(app, group_quotas={rrhh: 50, it["uid"]: 0})
     assert ana_quota() == 0                                                    # 0 = sin cuota gana
     admin.post(f"/admin/groups/{G(group_id)}", data={**form, "home_quota_mb": ""})     # vacía = sin cuota de grupo
     with app.app_context():
-        assert rrhh not in settings()["storage"]["group_quotas"]
+        assert rrhh not in settings()["quotas"]["group_quotas"]
 
 
 def test_webdav_reports_quota_to_windows_explorer(quota_app):

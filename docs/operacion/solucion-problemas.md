@@ -42,7 +42,7 @@
 : Lo devuelve el proxy: en nginx, `client_max_body_size`; en Apache, `LimitRequestBody` (desde la 2.4.54 limita a 1 GB por defecto). Debe ser al menos 33 MB para las subidas por partes, y al menos `server.max_upload_mb` para la subida sin JavaScript y la unidad de red.
 
 **«El archivo supera el máximo permitido».**
-: `storage.max_file_size_mb`.
+: `uploads.max_file_size_mb`.
 
 **«No hay espacio suficiente en el servidor» (507).**
 : El disco no tiene espacio para el archivo más un margen de 64 MB.
@@ -54,7 +54,7 @@
 : `mod_reqtimeout` corta un cuerpo de petición que llega despacio. Pon `RequestReadTimeout header=20-40,MinRate=500 body=300,MinRate=1` (está en la plantilla).
 
 **Quedan ficheros `.sw-upload-*.part`.**
-: Son subidas interrumpidas. Se borran solos a las 24 horas de inactividad (`storage.upload_keep_unused_hours`, en *Sistema → Mantenimiento → Cuánto se guarda*), cuando alguien inicia otra subida. Se pueden borrar a mano con el servicio en marcha.
+: Son subidas interrumpidas. Se borran solos a las 24 horas de inactividad (`uploads.keep_unused_hours`, en *Sistema → Mantenimiento → Cuánto se guarda*), cuando alguien inicia otra subida. Se pueden borrar a mano con el servicio en marcha.
 
 ## Servicio
 

@@ -57,7 +57,7 @@ Con esta separación, la lógica se prueba sin servidor (`tests/unit`, unos 3 se
    - `select_locale` fija el idioma (usuario → sesión → navegador → `default_locale`);
    - `check_csrf` valida el token en los métodos que modifican datos. Va el último para que su error salga traducido.
 3. La vista obtiene la configuración efectiva (`context.settings()`, cacheada por petición y por revisión de los ajustes web) y la conexión (`context.get_db()`, una por petición).
-4. La vista llama a `core`, por ejemplo `storage.root_at` → `security.resolve_inside` → `permissions.permissions_for`, y escribe en la auditoría.
+4. La vista llama a `core`, por ejemplo `storage.root_at` → `safe_paths.resolve_inside` → `permissions.permissions_for`, y escribe en la auditoría.
 5. `after_request` añade las cabeceras de seguridad (CSP, `X-Frame-Options`…). `teardown` cierra la conexión.
 
 ## Procesos y concurrencia

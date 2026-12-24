@@ -96,7 +96,7 @@ test("apariencia: las zonas de soltar el logo y las fotos (data-dropzone de admi
 test("ubicaciones: cambiar solo una opción (Búsqueda) cuenta como cambio sin guardar", async () => {
   // Las opciones cuentan por cuál está marcada, no por su valor (SW.formState, admin/forms.js): antes, cambiar solo
   // «Búsqueda» no marcaba la ficha ni pedía confirmación al salir
-  await page.go(`${BASE}/admin/storage/new?type=sftp`);
+  await page.go(`${BASE}/admin/locations/new?type=sftp`);
   await page.waitFor("!!document.querySelector('#loc-form input[name=search]')");
   const changed = "document.querySelector('.loc-edit').classList.contains('is-changed')";
   assert.equal(await page.evaluate(changed), false);

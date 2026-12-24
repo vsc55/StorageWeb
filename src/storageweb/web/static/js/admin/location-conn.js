@@ -1,7 +1,7 @@
 // Almacenamiento externo → la pestaña Conexión, cómo se ve (de prueba, para comparar diseños): el selector
 // (.loc-conn-views, botones: no es un campo del formulario) cambia data-view de .loc-conn y se recuerda en el
 // navegador. Los mismos campos en las dos; cada parte del formulario es un [data-conn-part]:
-// - e (de serie, también sin JavaScript): el formulario y el esquema de la conexión al lado (location-page.js);
+// - e (de serie, también sin JavaScript): el formulario y el esquema de la conexión al lado (locations.js);
 // - d, asistente: una fila de pasos (una por parte, también «Cómo se usa», y «Probar»), cada uno con lo que tiene puesto
 //   y ✓ si está completo; uno abierto cada vez, con su explicación y los botones al anterior y al siguiente por su
 //   nombre; el último paso, el esquema con la prueba.

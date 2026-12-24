@@ -21,17 +21,17 @@ def test_users_are_sorted_by_the_server(app):
         uid = add_user(app, name)
         with app.app_context():
             users.update(get_db(), uid, last_login_at=login)
-    html = client.get("/admin/users").get_data(as_text=True)
+    html = client.get("/admin/users/list").get_data(as_text=True)
     assert 'data-sort-key="user"' in html and 'data-sort-server="last_login_at"' in html
     assert _order(html, ["ana", "bea", "carla"]) == ["ana", "bea", "carla"]
-    html = client.get("/admin/users?sort=user&order=desc").get_data(as_text=True)
+    html = client.get("/admin/users/list?sort=user&order=desc").get_data(as_text=True)
     assert _order(html, ["ana", "bea", "carla"]) == ["carla", "bea", "ana"]
     # Por último acceso: el más reciente primero en descendente, y quien nunca entró, al final en los dos sentidos
-    html = client.get("/admin/users?sort=last_login_at&order=desc").get_data(as_text=True)
+    html = client.get("/admin/users/list?sort=last_login_at&order=desc").get_data(as_text=True)
     assert _order(html, ["ana", "bea", "carla"]) == ["ana", "bea", "carla"]
-    html = client.get("/admin/users?sort=last_login_at&order=asc").get_data(as_text=True)
+    html = client.get("/admin/users/list?sort=last_login_at&order=asc").get_data(as_text=True)
     assert _order(html, ["ana", "bea", "carla"]) == ["bea", "ana", "carla"]
-    assert client.get("/admin/users?sort=password_hash").status_code == 200        # lo que no es una columna, ignorado
+    assert client.get("/admin/users/list?sort=password_hash").status_code == 200        # lo que no es una columna, ignorado
 
 
 def test_the_audit_log_is_sorted_by_the_server(app):
@@ -54,6 +54,6 @@ def test_the_audit_log_is_sorted_by_the_server(app):
 
 def test_every_page_loads_the_table_script(app):
     client, _csrf = signed_in(app, "root", role="admin")
-    for url in ("/admin/groups/list", "/admin/settings/system", "/f/home/"):
+    for url in ("/admin/groups/list", "/admin/settings/about", "/f/home/"):
         assert "/static/js/tables.js" in client.get(url).get_data(as_text=True), url
     assert "data-plain" in client.get("/f/home/").get_data(as_text=True)          # el explorador ordena a su manera

@@ -82,7 +82,7 @@ def _check_oidc(cfg: dict, uid: str, values: dict | None) -> dict:
 
 
 def _check_m365(cfg: dict, values: dict | None) -> dict:
-    from ..notify import m365  # noqa: PLC0415
+    from ..notifications import m365  # noqa: PLC0415
     mail = kinds.with_secret(cfg, cfg["notifications"]["email"], "graph_credential", "graph_client_secret")
     ecfg = m365.app_cfg(mail)
     if values is not None:

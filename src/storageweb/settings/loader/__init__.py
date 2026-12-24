@@ -29,7 +29,6 @@ from .reading import (  # noqa: F401
     read_config_file,
 )
 from .combine import (  # noqa: F401
-    ENTITY_KEYS,
     normalize,
 )
 from .values import (  # noqa: F401
@@ -66,7 +65,7 @@ from .check_access import (  # noqa: F401
     _trash,
 )
 from .check_security import (  # noqa: F401
-    _advisories,
+    _vulnerabilities,
     _audit,
     _integrity,
     _network,

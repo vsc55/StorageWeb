@@ -9,7 +9,7 @@ Con los ajustes ya guardados por campo ([0017](0017-ajustes-web-por-campo.md)), 
 
 - `storage.shares`: las carpetas compartidas, cada una con su ruta, su ubicación, su cuota y la lista de quién entra;
 - `storage.locations`: las conexiones a S3, SMB, SFTP…, cada una con opciones distintas según su tipo y con secretos;
-- `storage.group_quotas`: un diccionario grupo → MB, que es un dato del grupo.
+- `quotas.group_quotas`: un diccionario grupo → MB, que es un dato del grupo.
 
 Cambiar una carpeta reescribía la lista entera; no se sabía quién cambió cuál; y si una lista estaba en `config.json`, la página entera quedaba bloqueada aunque solo se quisiera añadir otra.
 

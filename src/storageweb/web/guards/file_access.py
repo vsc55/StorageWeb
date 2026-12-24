@@ -8,7 +8,7 @@ from flask import abort, g, request
 
 from ...core import backends, people, sessions, storage, tokens
 from ...core.permissions import PERMISSION_LABELS, effective_for_root, permissions_for
-from ...core.security import PathError
+from ...core.safe_paths import PathError
 from ...i18n import _
 from ..context import get_db, settings
 from .auditing import audit_event, audit_path

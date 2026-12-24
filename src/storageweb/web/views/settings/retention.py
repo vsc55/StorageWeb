@@ -42,11 +42,11 @@ GROUPS = (
          _l("The open ones are never deleted. 0 = never."), 0, 36500),
     )),
     (_l("Finder"), _l("Finder"), _l("The searches of each person and what the index recognises"), "search", (
-        ("storage.search_max_history", "search_max_history", _l("Searches remembered per person"),
+        ("search.max_history", "search_max_history", _l("Searches remembered per person"),
          _l("The history of each person (Search → History), without the pinned ones. From 1 to 500."), 1, 500),
-        ("storage.search_moves_keep_days", "search_moves_keep_days", _l("Moves remembered (days)"),
+        ("search.moves_keep_days", "search_moves_keep_days", _l("Moves remembered (days)"),
          _l("The history of a moved or renamed file. 0 = forever."), 0, 36500),
-        ("storage.search_gone_keep_hours", "search_gone_keep_hours", _l("What disappeared, kept (hours)"),
+        ("search.gone_keep_hours", "search_gone_keep_hours", _l("What disappeared, kept (hours)"),
          _l("If it shows up elsewhere in this time, it is a move or a rename and keeps its history. From 1 to 720."),
          1, 720),
     )),
@@ -55,7 +55,7 @@ GROUPS = (
          _l("Older entries leave everyone's Recent once a day; the files are not touched. 0 = forever."), 0, 36500),
     )),
     (_l("Files"), _l("Uploads"), _l("Large uploads left halfway"), "upload", (
-        ("storage.upload_keep_unused_hours", "upload_keep_unused_hours", _l("Discard unfinished uploads after (hours)"),
+        ("uploads.keep_unused_hours", "upload_keep_unused_hours", _l("Discard unfinished uploads after (hours)"),
          _l("A large upload that stops can be resumed until then; after that its part is deleted (on the disk, not in "
             "the database). From 1 to 720."), 1, 720),
     )),
@@ -64,7 +64,7 @@ GROUPS = (
          _l("A thumbnail nobody asked for in these days is deleted. 0 = only by the size of the cache."), 0, 36500),
     )),
     (_l("Vulnerabilities"), _l("Vulnerabilities"), _l("The checks of the libraries"), "shield", (
-        ("advisories.history_keep_days", "advisories_history_keep_days", _l("Keep the history of checks (days)"),
+        ("vulnerabilities.history_keep_days", "vulnerabilities_history_keep_days", _l("Keep the history of checks (days)"),
          _l("What the Status tab draws: for each check, its figures and which libraries were installed in which "
             "version, ready, waiting or with vulnerabilities (a few KB). 0 = forever."), 0, 3650),
     )),
@@ -87,8 +87,8 @@ GROUPS = (
 PATHS = tuple(field for *_group, fields in GROUPS for field, *_rest in fields)
 
 # Los que no van por días: su unidad (los demás, días; 0 = siempre)
-UNITS = {"storage.search_max_history": _l("searches"), "maintenance.max_history_runs": _l("runs"),
-         "storage.upload_keep_unused_hours": _l("hours"), "storage.search_gone_keep_hours": _l("hours"),
+UNITS = {"search.max_history": _l("searches"), "maintenance.max_history_runs": _l("runs"),
+         "uploads.keep_unused_hours": _l("hours"), "search.gone_keep_hours": _l("hours"),
          "maintenance.location_max_sizes": _l("measures")}
 # La página de cada tema (nav), para «Ir a su página» en la ficha
 PAGES = {"audit": "audit", "link": "links", "bell": "notifications", "fingerprint": "integrity", "search": "search", "trend": "monitoring",

@@ -1,7 +1,7 @@
 /* Vulnerabilidades: la versión más nueva que la instalada. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos y en su
    orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
 /* Vulnerabilidades: a qué versión actualizar (admin/settings/_advisories.html, advisories.ripeness). Lista: en verde;
-   esperando al plazo (advisories.min_days): en gris, con la barra de madurez y el día en que estará lista, en ámbar
+   esperando al plazo (vulnerabilities.min_days): en gris, con la barra de madurez y el día en que estará lista, en ámbar
    (el ámbar, mezclado con el color del texto: solo no se lee sobre blanco) */
 .adv-ready { color: var(--ok-fg); }
 .adv-wait { color: var(--muted); font-weight: 600; }

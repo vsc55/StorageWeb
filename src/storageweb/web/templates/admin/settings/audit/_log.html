@@ -1,5 +1,5 @@
 {# Auditoría, pestaña Registro (cabecera B). Los filtros a la vista, en dos líneas, y sin botón «Filtrar»: todo se
-   aplica al elegirlo (admin/audit.js). Arriba, buscar en todo (al escribir, con una pausa, o con Intro), «Quién» (un
+   aplica al elegirlo (admin/audit-log.js). Arriba, buscar en todo (al escribir, con una pausa, o con Intro), «Quién» (un
    buscador de personas: admin.audit_people con SW.combo), el periodo y «Fechas…» (de un día a otro); abajo, el nivel
    (desde Información hasta Crítico), «Qué» (los temas, un desplegable con casillas que no crece aunque haya más; se
    aplica al cerrarlo) y la IP o red. Lo puesto se ve en su control, resaltado y con ✕ para quitarlo; una acción
@@ -7,7 +7,7 @@
    Exportar va en la barra de la tabla, junto a Columnas. La tabla: cada suceso en una frase en una línea (la acción y
    la IP, en su title, en sus columnas ocultas de serie y en el modal), el detalle «clave=valor» en una línea (⌄ lo
    despliega) y una raya del color del nivel desde Aviso. Quién, el nivel, la acción y la IP de una fila filtran al
-   pulsarlos; el resto de la fila abre sus datos (admin/audit.js). Fuera de la primera página (u otro orden), lo nuevo
+   pulsarlos; el resto de la fila abre sus datos (admin/audit-log.js). Fuera de la primera página (u otro orden), lo nuevo
    no cambia las filas: avisa (data-live-hold, live.js) #}
 {% from "_pager.html" import pager as list_pager with context %}
 {% set lg = log %}
@@ -94,7 +94,7 @@
       {% for it in lg.entries %}
       {% set r = it.row %}{% set s = it.sentence %}
       {% set actor = person(r['username'], uid=r['user_uid']) %}{% set affected = person(None, uid=r['target_uid']) %}
-      {# Pulsar la fila (o Enter) abre sus datos en un modal (admin/audit.js); los datos van en JSON en data-entry. El
+      {# Pulsar la fila (o Enter) abre sus datos en un modal (admin/audit-log.js); los datos van en JSON en data-entry. El
          filtro por persona va por su cuenta (?user_uid=: también lo de antes de renombrarse) o, sin cuenta, por el nombre #}
       {% set entry = {"id": r['id'], "at": r['at'], "at_text": r['at']|datetime("medium"), "level": r['level'],
                       "level_label": level_label(r['level']), "user": actor.name if actor else '',
@@ -120,7 +120,7 @@
         <td><a data-soft-parts="#audit-log" class="audit-filter-link" href="{{ entry.action_url }}" title="{{ _('Only this action') }}"><code class="small">{{ r['action'] }}</code></a></td>
         <td class="mono small">{% if r['ip'] %}<a data-soft-parts="#audit-log" class="audit-filter-link" href="{{ log_url('', ip=r['ip']) }}" title="{{ _('Only this address') }}">{{ r['ip'] }}</a>{% endif %}</td>
         {#- El detalle, en una línea; si no cabe, ⌄ lo despliega con formato (un «clave=valor» por línea) solo en esa fila
-            (admin/audit.js); entero también en el modal #}
+            (admin/audit-log.js); entero también en el modal #}
         <td class="audit-cell">{% if r['detail'] %}<div class="audit-detail-line">
           {%- if it.pairs %}<span class="audit-kv">{% for k, v in it.pairs %}<code title="{{ k }}={{ v }}">{{ k }}={{ v }}</code> {% endfor %}</span>
           {%- else %}<span class="audit-plain muted">{{ r['detail'] }}</span>{% endif -%}

@@ -14,10 +14,10 @@ from tests.helpers import add_user, last_audit, login, stored_settings, visible
 
 def test_the_page_shows_each_block(app, admin):
     client, _token = admin
-    page = client.get("/admin/settings/system").get_data(as_text=True)
+    page = client.get("/admin/settings/about").get_data(as_text=True)
     for text in ("Esta instalación", f"<strong>{__version__}</strong>", "Se ejecuta como", "Hora del servidor",
                  "Sistema operativo", "Esquema", "al día", "Carpetas", "Datos", "Componentes",
-                 "Cómo ha llegado esta página", "/admin/settings/system/report?format=txt",
+                 "Cómo ha llegado esta página", "/admin/settings/about/report?format=txt",
                  "mermaid", "highlight.js", "Dibujar los diagramas Mermaid"):
         assert text in page, text
     assert "Arranque (solo config.json" in page                     # lo de antes sigue
@@ -31,27 +31,27 @@ def test_the_page_shows_each_block(app, admin):
 def test_the_server_id_and_where_it_comes_from(app, admin, make_app, monkeypatch):
     client, _token = admin
     server_id = app.config["SW_SERVER_ID"]
-    page = client.get("/admin/settings/system").get_data(as_text=True)
+    page = client.get("/admin/settings/about").get_data(as_text=True)
     assert "Identificador del servidor" in page and f'value="{server_id}"' in page and "Generado al azar" in page
-    assert client.get("/admin/settings/system/report?format=json").get_json(force=True)["system"]["server_id"] == server_id
+    assert client.get("/admin/settings/about/report?format=json").get_json(force=True)["system"]["server_id"] == server_id
 
     monkeypatch.setenv("STORAGEWEB_SERVER__INSTANCE_ID", "desde-el-entorno")
     other = make_app()
     browser = other.test_client()
     add_user(other, "jefa", role="admin")
     login(browser, "jefa")
-    html = browser.get("/admin/settings/system").get_data(as_text=True)
+    html = browser.get("/admin/settings/about").get_data(as_text=True)
     assert 'value="desde-el-entorno"' in html and "STORAGEWEB_SERVER__INSTANCE_ID" in html
 
 
 def test_report_in_text_and_json_without_secrets(app, admin, make_app):
     client, _token = admin
-    text = client.get("/admin/settings/system/report")
+    text = client.get("/admin/settings/about/report")
     assert text.status_code == 200 and text.mimetype == "text/plain"
     assert "attachment;" in text.headers["Content-Disposition"] and ".txt" in text.headers["Content-Disposition"]
     body = text.get_data(as_text=True)
     assert body.startswith(f"StorageWeb {__version__}") and "[database]" in body and "[folders]" in body
-    data = client.get("/admin/settings/system/report?format=json").get_json(force=True)
+    data = client.get("/admin/settings/about/report?format=json").get_json(force=True)
     assert set(data) == {"generated", "system", "database", "folders", "components", "javascript", "network"}
     assert {lib["name"] for lib in data["javascript"]} == {"mermaid", "highlight.js", "scalar"}
     assert all(lib["state"] == "ok" and lib["version"] for lib in data["javascript"])
@@ -61,7 +61,7 @@ def test_report_in_text_and_json_without_secrets(app, admin, make_app):
     assert secret
     assert secret not in body and secret not in json.dumps(data)
     # Solo administradores
-    assert app.test_client().get("/admin/settings/system/report").status_code in (302, 403)
+    assert app.test_client().get("/admin/settings/about/report").status_code in (302, 403)
 
 
 def test_folders_states(tmp_path):
@@ -147,21 +147,21 @@ def test_vulnerability_check_from_the_page(app, admin, monkeypatch):
 
     monkeypatch.setattr(advisories.job, "check", fake_check)
     # El plazo se guarda en la misma página (de serie 7; 0–365)
-    assert 'name="advisories_min_days"' in page and 'value="7"' in page
-    bad = client.post("/admin/settings/vulnerabilities", data={"_csrf": token, "advisories_min_days": "400"})
-    assert stored_settings(app).get("advisories", {}).get("min_days") is None, bad.status_code
-    client.post("/admin/settings/vulnerabilities", data={"_csrf": token, "advisories_min_days": "10"})
+    assert 'name="vulnerabilities_min_days"' in page and 'value="7"' in page
+    bad = client.post("/admin/settings/vulnerabilities", data={"_csrf": token, "vulnerabilities_min_days": "400"})
+    assert stored_settings(app).get("vulnerabilities", {}).get("min_days") is None, bad.status_code
+    client.post("/admin/settings/vulnerabilities", data={"_csrf": token, "vulnerabilities_min_days": "10"})
     # El historial, en Mantenimiento → Cuánto se guarda
-    client.post("/admin/settings/maintenance", data={"_csrf": token, "advisories_history_keep_days": "30"})
-    assert stored_settings(app)["advisories"]["min_days"] == 10
-    assert stored_settings(app)["advisories"]["history_keep_days"] == 30
-    assert client.get("/admin/settings/system/advisories").status_code == 405        # solo POST (sale a internet)
+    client.post("/admin/settings/maintenance", data={"_csrf": token, "vulnerabilities_history_keep_days": "30"})
+    assert stored_settings(app)["vulnerabilities"]["min_days"] == 10
+    assert stored_settings(app)["vulnerabilities"]["history_keep_days"] == 30
+    assert client.get("/admin/settings/vulnerabilities/check").status_code == 405        # solo POST (sale a internet)
     # La página se pone al día sola con un resultado nuevo (static/js/live.js): lo que vigila cambia al comprobar
     from storageweb import changes
     assert 'id="live-config"' in page
     watched = [changes.watch_id(changes.ADVISORIES)]
     before = changes.version(watched)
-    resp = client.post("/admin/settings/system/advisories", data={"_csrf": token})
+    resp = client.post("/admin/settings/vulnerabilities/check", data={"_csrf": token})
     assert resp.status_code == 302 and resp.location.endswith("/admin/settings/vulnerabilities#advisories")
     # La lista la hace el servidor: lo instalado (sin StorageWeb) y el JavaScript copiado, con su nombre en OSV
     names = {(r["ecosystem"], r["name"]) for r in asked["rows"]}
@@ -170,7 +170,7 @@ def test_vulnerability_check_from_the_page(app, admin, monkeypatch):
     assert not any(n.lower() == "storageweb" for _e, n in names)
     assert asked["min_days"] == 10
     assert changes.version(watched) != before
-    # La comprobación queda en el historial (pestaña Estado: advisories.history_keep_days, aquí 30)
+    # La comprobación queda en el historial (pestaña Estado: vulnerabilities.history_keep_days, aquí 30)
     from storageweb.core.advisories import history as advisory_history
     with app.app_context():
         from storageweb.web.context import get_db
@@ -182,15 +182,15 @@ def test_vulnerability_check_from_the_page(app, admin, monkeypatch):
     assert "GHSA-aaaa-1111" in page and "crítica 9.8" in page and "Algo grave" in page and "1 vulnerabilidad" in page
     assert "https://osv.dev/vulnerability/GHSA-aaaa-1111" in page
     assert ">Tipo</th>" in page and "<td>JavaScript</td>" in page and "<td>Python</td>" in page
-    assert last_audit(app, "dependencies_checked")["detail"].startswith("packages=2 vulnerable=1 advisories=1")
+    assert last_audit(app, "vulnerabilities_checked")["detail"].startswith("packages=2 vulnerable=1 advisories=1")
     overview = client.get("/admin/").get_data(as_text=True)
     assert "vulnerabilidad conocida en las bibliotecas instaladas" in overview
     # Solo administradores
-    assert app.test_client().post("/admin/settings/system/advisories").status_code in (302, 400, 403)
+    assert app.test_client().post("/admin/settings/vulnerabilities/check").status_code in (302, 400, 403)
 
 
 def test_each_tab_says_how_it_is(app):
-    from storageweb.web.views.settings.system import tab_states
+    from storageweb.web.views.settings.about import tab_states
     diag = {"system": {"version": "1.0", "uptime_seconds": 90, "os": "Linux", "cpus": 4},
             "database": {"schema": 19, "latest": 20},
             "components": {"missing": 0, "stale": False, "optional": [{"installed": ""}], "required": []},

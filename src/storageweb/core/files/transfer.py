@@ -7,7 +7,7 @@ from ... import patterns
 from ...i18n import _
 from .. import audit, backends, quota, recent, storage
 from ..audit.details import pair
-from ..security import PathError
+from ..safe_paths import PathError
 from .common import FilesError
 from .paths import path_moved
 

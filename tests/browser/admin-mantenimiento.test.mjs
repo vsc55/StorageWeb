@@ -17,7 +17,7 @@ const tasksTab = () => openTab("Tareas programadas", "tasks");
 test("mantenimiento: «Ejecutar ahora» abre su ventana: lo que va haciendo, segundo plano, volver a abrirla y el informe", async () => {
   await page.go(`${BASE}/admin/settings/maintenance`);
   await tasksTab();
-  await page.evaluate("document.querySelector('#task-trash_check form button').click()");
+  await page.evaluate("document.querySelector('#mt-task-trash_check form button').click()");
   const modal = "document.querySelector('dialog.job-modal[open]')";
   const card = "document.querySelector('.job-dock .job-card')";
   const button = (text) => `[...${modal}.querySelectorAll('button')].find((b) => b.textContent === '${text}')`;
@@ -33,7 +33,7 @@ test("mantenimiento: «Ejecutar ahora» abre su ventana: lo que va haciendo, seg
   await page.waitFor(`!!${card}`);
   await page.go(`${BASE}/admin/settings/maintenance`);
   await page.waitFor(`!!${card} && ${loaded("tasks")}`);
-  await page.evaluate("document.querySelector('#task-cleanup').swMark = 1");   // la tabla no se vuelve a pintar entera
+  await page.evaluate("document.querySelector('#mt-task-cleanup').swMark = 1");   // la tabla no se vuelve a pintar entera
   await page.evaluate(`${card}.querySelector('.job-card-open').click()`);
   await page.waitFor(`!!${modal}`);
   // Al acabar: el titular, lo revisado y el informe con cada cifra; la tabla se pone al día
@@ -43,9 +43,9 @@ test("mantenimiento: «Ejecutar ahora» abre su ventana: lo que va haciendo, seg
   assert.match(await page.evaluate(`${modal}.querySelector('.jm-figures').textContent`), /Huérfanos recuperados/);
   assert.match(await page.evaluate(`${modal}.querySelector('.jm-time').textContent`), /^Tardó \d+ s$/);
   // Solo cambia la fila de la tarea (la última vez y lo que encontró): el resto de la tabla sigue igual
-  await page.waitFor("!!document.querySelector('#task-trash_check .mv-figures') && " +
-    "document.querySelector('#task-trash_check .mv-figures').textContent.includes('Huérfanos recuperados')");
-  assert.equal(await page.evaluate("document.querySelector('#task-cleanup').swMark"), 1, "la tabla no se repintó");
+  await page.waitFor("!!document.querySelector('#mt-task-trash_check .mt-view-figures') && " +
+    "document.querySelector('#mt-task-trash_check .mt-view-figures').textContent.includes('Huérfanos recuperados')");
+  assert.equal(await page.evaluate("document.querySelector('#mt-task-cleanup').swMark"), 1, "la tabla no se repintó");
   assert.ok(await page.evaluate("!document.documentElement.classList.contains('is-navigating')"));
   await page.evaluate(`${button("Cerrar")}.click()`);
   await page.waitFor(`!${modal}`);
@@ -56,11 +56,11 @@ test("mantenimiento: cambiar de vista o de tarea en Paneles cambia solo la lista
   await page.go(`${BASE}/admin/settings/maintenance?view=compact`);
   await tasksTab();
   await page.evaluate("window.__misma = 1; document.querySelector('.js-tabs').swMark = 1");
-  const segment = (key) => `document.querySelector('.maintenance-views a[href*="view=${key}"]')`;
+  const segment = (key) => `document.querySelector('.mt-views a[href*="view=${key}"]')`;
   await page.evaluate(`${segment("panels")}.click()`);
-  await page.waitFor("document.querySelector('.maintenance-tasks-view').dataset.view === 'panels' && location.search.includes('view=panels')");
-  await page.evaluate("[...document.querySelectorAll('.mv-plist a')].find((a) => a.href.includes('task=ip_ban_prune')).click()");
-  await page.waitFor("!!document.querySelector('.mv-pdetail h4') && document.querySelector('.mv-pdetail h4').textContent === 'Bloqueos de IP caducados'");
+  await page.waitFor("document.querySelector('.mt-tasks-view').dataset.view === 'panels' && location.search.includes('view=panels')");
+  await page.evaluate("[...document.querySelectorAll('.mt-view-plist a')].find((a) => a.href.includes('task=ip_ban_prune')).click()");
+  await page.waitFor("!!document.querySelector('.mt-view-pdetail h4') && document.querySelector('.mt-view-pdetail h4').textContent === 'Bloqueos de IP caducados'");
   assert.ok(await page.evaluate(`${segment("panels")}.classList.contains('is-active')`), "la barra marca la vista elegida");
   assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar la web");
   assert.equal(await page.evaluate("document.querySelector('.js-tabs').swMark"), 1, "las pestañas no se volvieron a montar");
@@ -68,18 +68,18 @@ test("mantenimiento: cambiar de vista o de tarea en Paneles cambia solo la lista
   const rowLook = (sel) => page.evaluate(`(() => { const el = document.querySelector(${JSON.stringify(sel)});
     const a = el.matches('a') ? el : el.querySelector('a');
     return getComputedStyle(el).backgroundColor + '|' + getComputedStyle(a).textDecorationLine; })()`);
-  const idle = "#task-cleanup.mv-pitem";
-  await page.hover(".maintenance-views a.segment");
+  const idle = "#mt-task-cleanup.mt-view-pitem";
+  await page.hover(".mt-views a.segment");
   const before = await rowLook(idle);
   await page.hover(idle);
   await page.waitFor(`getComputedStyle(document.querySelector('${idle}')).backgroundColor !== '${before.split("|")[0]}'`);
   assert.match(await rowLook(idle), /\|none$/, "sin subrayado");
   // «Cambiar» cada cuánto: la pestaña Programación, con el foco en el desplegable de esa tarea
-  await page.evaluate("document.querySelector('.mv-pdetail a[href=\"#f-schedule-ip_ban_prune\"]').click()");
+  await page.evaluate("document.querySelector('.mt-view-pdetail a[href=\"#f-schedule-ip_ban_prune\"]').click()");
   await page.waitFor("document.activeElement && document.activeElement.name === 'schedule_ip_ban_prune'");
   await tasksTab();
   await page.evaluate(`${segment("compact")}.click()`);
-  await page.waitFor("document.querySelector('.maintenance-tasks-view').dataset.view === 'compact'");
+  await page.waitFor("document.querySelector('.mt-tasks-view').dataset.view === 'compact'");
   noErrors(page);
 });
 test("mantenimiento: cambiar de diseño en Programación cambia solo su tarjeta y el formulario sigue contando bien", async () => {
@@ -88,9 +88,9 @@ test("mantenimiento: cambiar de diseño en Programación cambia solo su tarjeta 
   const tabs = await page.evaluate("[...document.querySelectorAll('.js-tabs .tabs .tab')].map((b) => b.textContent).join('|')");
   assert.equal(tabs, "Ahora|Tareas programadas|Programación|En segundo plano|Servicios|Base de datos|Cuánto se guarda");
   await page.evaluate("window.__misma = 1");
-  const sview = (key) => `document.querySelector('.sched-views a[href*="sview=${key}"]')`;
+  const sview = (key) => `document.querySelector('.mt-schedule-views a[href*="sview=${key}"]')`;
   await page.evaluate(`${sview("groups")}.click()`);
-  await page.waitFor("document.querySelector('.sched-view').dataset.sview === 'groups' && location.search.includes('sview=groups')");
+  await page.waitFor("document.querySelector('.mt-schedule-view').dataset.sview === 'groups' && location.search.includes('sview=groups')");
   assert.equal(await page.evaluate("location.hash"), "", "sin el ancla de la pestaña en la dirección (F5 respeta la elegida)");
   assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar la web");
   assert.ok(await page.evaluate("!document.querySelector('form .is-dirty')"), "los controles nuevos no cuentan como cambios");
@@ -103,28 +103,28 @@ test("mantenimiento: cambiar de diseño en Programación cambia solo su tarjeta 
   // Paneles (la primera tarea, elegida de entrada): con el ratón, «Otra…» y luego otro botón: el elegido sin guardar
   // no tapa a los demás
   await page.evaluate(`${sview("panels")}.click()`);
-  await page.waitFor("document.querySelector('.sched-view').dataset.sview === 'panels' && !!document.querySelector('#f-schedule-cleanup .sched-seg')");
-  const btn = (value) => `#f-schedule-cleanup .sched-mode-every label:has(input[value="${value}"]) span`;
-  const picked = "document.querySelector('#f-schedule-cleanup .sched-mode-every input[type=radio]:checked').value";
+  await page.waitFor("document.querySelector('.mt-schedule-view').dataset.sview === 'panels' && !!document.querySelector('#f-schedule-cleanup .mt-schedule-seg')");
+  const btn = (value) => `#f-schedule-cleanup .mt-schedule-mode-every label:has(input[value="${value}"]) span`;
+  const picked = "document.querySelector('#f-schedule-cleanup .mt-schedule-mode-every input[type=radio]:checked').value";
   await page.click(btn("custom"));
-  await page.waitFor(`${picked} === 'custom' && !!document.querySelector('#f-schedule-cleanup .sched-seg:has(label.is-dirty)')`);
+  await page.waitFor(`${picked} === 'custom' && !!document.querySelector('#f-schedule-cleanup .mt-schedule-seg:has(label.is-dirty)')`);
   await page.click(btn("360"));
   await page.waitFor(`${picked} === '360'`);
   await page.click(btn("10"));
   await page.waitFor(`${picked} === '10'`);
   // «Cada cierto tiempo» o «A una hora»: lo de cada modo, solo con él; los días de la semana, solo «Unos días…»
   const shown = (sel) => `getComputedStyle(document.querySelector('#f-schedule-cleanup ${sel}')).display !== 'none'`;
-  const mode = (value) => `#f-schedule-cleanup .sched-mode-pick label:has(input[value="${value}"]) span`;
-  assert.ok(await page.evaluate(shown(".sched-mode-every")) && !(await page.evaluate(shown(".sched-mode-at"))));
+  const mode = (value) => `#f-schedule-cleanup .mt-schedule-mode-pick label:has(input[value="${value}"]) span`;
+  assert.ok(await page.evaluate(shown(".mt-schedule-mode-every")) && !(await page.evaluate(shown(".mt-schedule-mode-at"))));
   await page.click(mode("at"));
-  await page.waitFor(`${shown(".sched-mode-at")} && !(${shown(".sched-mode-every")}) && !(${shown(".sched-cal-wd")})`);
-  await page.evaluate(`(() => { const s = document.querySelector('#f-schedule-cleanup .sched-cal-kind');
+  await page.waitFor(`${shown(".mt-schedule-mode-at")} && !(${shown(".mt-schedule-mode-every")}) && !(${shown(".mt-schedule-cal-wd")})`);
+  await page.evaluate(`(() => { const s = document.querySelector('#f-schedule-cleanup .mt-schedule-cal-kind');
     s.value = 'weekly'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-  await page.waitFor(shown(".sched-cal-wd"));
-  await page.click("#f-schedule-cleanup .sched-day:has(input[value='3']) span");          // el miércoles, con el ratón
-  await page.waitFor("document.querySelector('#f-schedule-cleanup .sched-day input[value=\"3\"]').checked");
+  await page.waitFor(shown(".mt-schedule-cal-wd"));
+  await page.click("#f-schedule-cleanup .mt-schedule-day:has(input[value='3']) span");          // el miércoles, con el ratón
+  await page.waitFor("document.querySelector('#f-schedule-cleanup .mt-schedule-day input[value=\"3\"]').checked");
   await page.click(mode("every"));
-  await page.waitFor(`${shown(".sched-mode-every")} && !(${shown(".sched-mode-at")}) && ${picked} === '10'`);
+  await page.waitFor(`${shown(".mt-schedule-mode-every")} && !(${shown(".mt-schedule-mode-at")}) && ${picked} === '10'`);
   // Lo no guardado queda como borrador al ir a otra página y volver; F5 enseña lo guardado (y lo descarta)
   await page.go(`${BASE}/admin/settings/backups`);
   await page.go(`${BASE}/admin/settings/maintenance?sview=panels&stask=cleanup`);
@@ -137,15 +137,15 @@ test("mantenimiento: cambiar de diseño en Programación cambia solo su tarjeta 
     "el borrador de la página, descartado");
   await page.evaluate("window.__misma = 1");                 // desde aquí, otra vez sin recargar
   await page.evaluate(`${sview("panels")}.click()`);
-  await page.waitFor("document.querySelector('.sched-view').dataset.sview === 'panels'");
-  const pitem = ".sched-pitem:not(.is-selected)";
-  await page.hover(".sched-views a.segment");
+  await page.waitFor("document.querySelector('.mt-schedule-view').dataset.sview === 'panels'");
+  const pitem = ".mt-schedule-pitem:not(.is-selected)";
+  await page.hover(".mt-schedule-views a.segment");
   const idleBg = await page.evaluate(`getComputedStyle(document.querySelector('${pitem}')).backgroundColor`);
   await page.hover(pitem);
   await page.waitFor(`getComputedStyle(document.querySelector('${pitem}')).backgroundColor !== '${idleBg}'`);
   assert.equal(await page.evaluate(`getComputedStyle(document.querySelector('${pitem}')).textDecorationLine`), "none");
   await page.evaluate(`${sview("table")}.click()`);
-  await page.waitFor("document.querySelector('.sched-view').dataset.sview === 'table'");
+  await page.waitFor("document.querySelector('.mt-schedule-view').dataset.sview === 'table'");
   assert.equal(await page.evaluate("window.__misma"), 1);
   // «Apagada ahora: hay que activar algo en Monitorización»: lleva a su campo, a la vista
   await page.evaluate("document.querySelector('#f-schedule-monitoring a[href*=\"#f-metrics-enabled\"]').click()");
@@ -173,11 +173,11 @@ test("mantenimiento: cambiar de diseño en Programación cambia solo su tarjeta 
 test("mantenimiento: elegir varias tareas y ejecutarlas juntas, con una línea por tarea en el resultado", async () => {
   await page.go(`${BASE}/admin/settings/maintenance`);
   await tasksTab();
-  const run = "document.getElementById('maintenance-run-selected')";
+  const run = "document.getElementById('mt-task-run-selected')";
   assert.ok(await page.evaluate(`${run}.disabled`), "sin elegir ninguna no se puede");
-  for (const name of ["cleanup", "ip_ban_prune"]) await page.evaluate(`document.querySelector('#task-${name} .maintenance-check').click()`);
+  for (const name of ["cleanup", "ip_ban_prune"]) await page.evaluate(`document.querySelector('#mt-task-${name} .mt-task-check').click()`);
   assert.match(await page.evaluate(`${run}.textContent`), /Ejecutar las elegidas \(2\)/);
-  assert.ok(await page.evaluate("document.getElementById('maintenance-all').indeterminate"));
+  assert.ok(await page.evaluate("document.getElementById('mt-task-all').indeterminate"));
   await page.evaluate(`${run}.click()`);
   const modal = "document.querySelector('dialog.job-modal[open]')";
   await page.waitFor(`!!${modal} && ${modal}.querySelector('.jm-title').textContent === '2 tareas de mantenimiento'`);
@@ -187,10 +187,10 @@ test("mantenimiento: elegir varias tareas y ejecutarlas juntas, con una línea p
   await page.evaluate(`[...${modal}.querySelectorAll('button')].find((b) => b.textContent === 'Cerrar').click()`);
   await page.waitFor(`!${modal}`);
   // Sus filas, al día y sin marcar: el botón vuelve a no poder pulsarse
-  await page.waitFor(`${run}.disabled && !document.querySelector('#task-cleanup .maintenance-check').checked`);
+  await page.waitFor(`${run}.disabled && !document.querySelector('#mt-task-cleanup .mt-task-check').checked`);
   // El historial de una tarea, en su ventana: la ejecución de ahora, la primera
-  await page.evaluate("document.querySelector('#task-cleanup a.task-history').click()");
-  const history = "document.querySelector('dialog.history-modal[open]')";
+  await page.evaluate("document.querySelector('#mt-task-cleanup a.mt-task-history').click()");
+  const history = "document.querySelector('dialog.mt-history-modal[open]')";
   await page.waitFor(`!!${history}`);
   assert.match(await page.evaluate(`${history}.querySelector('.jm-title').textContent`), /Historial de «Cerrar las sesiones caducadas»/);
   assert.match(await page.evaluate(`${history}.querySelector('tbody tr').textContent`), /Todo en orden/);
@@ -206,14 +206,14 @@ test("mantenimiento: solo la pestaña abierta viene pintada; las demás llegan a
   await openTab("Cuánto se guarda", "keep");
   assert.match(await page.evaluate("location.search"), /mtab=keep/);
   assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar la web");
-  assert.ok(await page.evaluate("!!document.querySelector('#db-keep input[name=notify_history_keep_days]')"));
+  assert.ok(await page.evaluate("!!document.querySelector('#mt-db-keep input[name=notify_history_keep_days]')"));
   // Un enlace a un campo de una pestaña sin traer (#f-…) la abre y lleva a él
   await page.go(`${BASE}/admin/settings/maintenance?mtab=now#f-notifications-history_keep_days`);
   await page.waitFor(`${loaded("keep")} && document.querySelector('.js-tabs .tabs .tab.is-active').textContent === 'Cuánto se guarda'`);
   noErrors(page);
 });
 test("información: versión, servidor, base de datos, carpetas y componentes, sin errores", async () => {
-  await page.go(`${BASE}/admin/settings/system`);
+  await page.go(`${BASE}/admin/settings/about`);
   const text = await page.evaluate("document.body.textContent");
   for (const want of ["Esta instalación", "Hora del servidor", "Esquema", "Carpetas", "Componentes"]) {
     assert.ok(text.includes(want), want);
@@ -224,18 +224,18 @@ test("mantenimiento → Servicios: el interruptor pregunta en una ventana; cerra
   await page.go(`${BASE}/admin/settings/maintenance`);
   await openTab("Servicios", "services");
   await page.evaluate("window.__misma = 1");
-  const row = (n) => `document.querySelectorAll('#service-closures li.svc-row')[${n}]`;
-  await page.click("#service-closures li.svc-row:first-child summary.svc-switch");
-  const modal = "document.querySelector('dialog.sw-modal[open] .svc-close-box')";
-  await page.waitFor(`!!${modal} && ${modal}.querySelector('.svc-close-title').textContent === 'Cerrar WebDAV'`);
+  const row = (n) => `document.querySelectorAll('#mt-service-closures li.mt-service-row')[${n}]`;
+  await page.click("#mt-service-closures li.mt-service-row:first-child summary.mt-service-switch");
+  const modal = "document.querySelector('dialog.sw-modal[open] .mt-service-close-box')";
+  await page.waitFor(`!!${modal} && ${modal}.querySelector('.mt-service-close-title').textContent === 'Cerrar WebDAV'`);
   assert.ok(await page.evaluate(`!${row(0)}.querySelector('details').open`), "el formulario no se despliega en la fila");
   await page.evaluate(`(() => { const f = ${modal}.querySelector('form'); f.querySelector('input[name=note]').value = 'Cambio de discos';
     f.querySelector('button[type=submit]').click(); })()`);
   await page.waitFor(`!${modal} && ${row(0)}.classList.contains('is-closed') && ${row(0)}.textContent.includes('Cambio de discos')`);
-  assert.match(await page.evaluate("document.querySelector('#maint-band').textContent"), /cerrado: WebDAV/);
-  await page.evaluate(`[...${row(0)}.querySelectorAll('.svc-strip button')].find((b) => b.textContent.includes('Abrir ahora')).click()`);
+  assert.match(await page.evaluate("document.querySelector('#mt-band').textContent"), /cerrado: WebDAV/);
+  await page.evaluate(`[...${row(0)}.querySelectorAll('.mt-service-strip button')].find((b) => b.textContent.includes('Abrir ahora')).click()`);
   await page.waitFor(`!${row(0)}.classList.contains('is-closed')`);
-  assert.match(await page.evaluate("document.querySelector('#service-closures table').textContent"), /lo abrió/);
+  assert.match(await page.evaluate("document.querySelector('#mt-service-closures table').textContent"), /lo abrió/);
   assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar la web");
   noErrors(page);
 });

@@ -62,7 +62,7 @@ def diagram_parts(schema) -> dict:
     tiempo: el servidor, el bucket, la URL), ``path`` (las rutas y las demás obligatorias: la compartida, el
     contenedor, la carpeta), ``extra`` (las demás de texto: región, punto de acceso), ``port``, ``flags`` (los
     interruptores de «dónde»: cifrar, comprobar el certificado), ``user`` (la primera credencial que no es secreta) y ``secrets``. Cada una, por su nombre en el formulario
-    (admin/location-page.js las lee mientras se escribe)."""
+    (admin/locations.js las lee mientras se escribe)."""
     out = {"host": None, "extra": [], "port": None, "flags": [], "path": [], "user": None, "secrets": []}
     for o in schema.options:
         if o.section == "credentials":

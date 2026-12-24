@@ -48,7 +48,7 @@ def test_new_filters(admin, app):
     # Lo puesto, en su control: «Qué» resaltado y su ✕ quita los temas; cuántas hay en total, en la paginación
     assert 'class="audit-pick is-active"' in log and 'class="audit-x" href="/admin/settings/audit"' in log
     assert "en total" in log and "audit-chips" not in log
-    csv = client.get("/admin/audit/export?format=csv&topic=files&q=presupuesto").get_data(as_text=True)
+    csv = client.get("/admin/settings/audit/export?format=csv&topic=files&q=presupuesto").get_data(as_text=True)
     assert "Presupuesto" in csv and "otra.txt" not in csv and "203.0.113.9" not in csv
 
 
@@ -74,19 +74,19 @@ def test_would_remove_and_clean_now(admin, app):
     assert got["count"] == 1 and got["days"] == 30
     assert client.get("/admin/settings/audit/would-remove?days=0").get_json()["count"] == 0
     h = {**JSON, "X-CSRF-Token": token}
-    got = client.post("/admin/audit/purge", headers=h).get_json()
+    got = client.post("/admin/settings/audit/purge", headers=h).get_json()
     assert got["ok"] is False                                               # sin retención: no hay nada que limpiar
     update_settings(app, maintenance={"audit_keep_days": 30})
-    got = client.post("/admin/audit/purge", headers=h).get_json()
+    got = client.post("/admin/settings/audit/purge", headers=h).get_json()
     assert got["ok"] and "1" in got["message"]
 
 
 def test_send_a_test_without_reloading(admin, app, tmp_path):
     client, token = admin
-    got = client.post("/admin/settings/maintenance/audit-forward/test", headers={**JSON, "X-CSRF-Token": token}).get_json()
+    got = client.post("/admin/settings/audit/forward/test", headers={**JSON, "X-CSRF-Token": token}).get_json()
     assert got["ok"] is False and "syslog" in got["message"]
     update_settings(app, audit={"file": str(tmp_path / "audit.jsonl")})
-    got = client.post("/admin/settings/maintenance/audit-forward/test", headers={**JSON, "X-CSRF-Token": token}).get_json()
+    got = client.post("/admin/settings/audit/forward/test", headers={**JSON, "X-CSRF-Token": token}).get_json()
     assert got["ok"] and (tmp_path / "audit.jsonl").read_text(encoding="utf-8")
 
 
@@ -229,7 +229,7 @@ def test_header_b_filters(admin, app):
     assert "info.txt" not in log and "depurar" in log
     log = audit_log_part(client.get(URL + f"?period=custom&to={today - timedelta(days=5)}").get_data(as_text=True))
     assert "info.txt" in log and "depurar" not in log
-    csv = client.get(f"/admin/audit/export?format=csv&ip=203.0.113.0/24&period=custom&to={today - timedelta(days=5)}").get_data(as_text=True)
+    csv = client.get(f"/admin/settings/audit/export?format=csv&ip=203.0.113.0/24&period=custom&to={today - timedelta(days=5)}").get_data(as_text=True)
     assert "info.txt" in csv and "depurar" not in csv
     # Desde la tabla: enlaces que filtran (la fila abre el modal con el resto)
     html = audit_log_part(client.get(URL).get_data(as_text=True))
@@ -243,11 +243,11 @@ def test_who_finds_people(admin, app):
     client, token = admin
     add_user(app, "luis", display_name="Luis Martín")
     h = {"X-CSRF-Token": token, "Accept": "application/json"}
-    got = client.post("/admin/audit/people", json={"q": "martin"}, headers=h).get_json()
+    got = client.post("/admin/settings/audit/people", json={"q": "martin"}, headers=h).get_json()
     assert [o["label"] for o in got["options"]] == ["Luis Martín"] and got["options"][0]["value"].startswith("u:")
-    got = client.post("/admin/audit/people", json={"q": "storage"}, headers=h).get_json()
+    got = client.post("/admin/settings/audit/people", json={"q": "storage"}, headers=h).get_json()
     assert got["options"][0] == {"value": "n:system", "label": "StorageWeb", "detail": "system", "initials": "ST", "group": "system"}
-    assert client.post("/admin/audit/people", json={"q": "x"}).status_code in (400, 403)          # sin CSRF
+    assert client.post("/admin/settings/audit/people", json={"q": "x"}).status_code in (400, 403)          # sin CSRF
 
 
 def test_export_next_to_columns_and_new_entries_held(admin, app):
@@ -275,7 +275,7 @@ def test_who_also_offers_names_without_account(admin, app):
     _log(app, "login_failed", None, username="luisito", level="warning")
     _log(app, "upload", "home:/a.txt", username="luis")
     h = {"X-CSRF-Token": token, "Accept": "application/json"}
-    got = client.post("/admin/audit/people", json={"q": "luis"}, headers=h).get_json()["options"]
+    got = client.post("/admin/settings/audit/people", json={"q": "luis"}, headers=h).get_json()["options"]
     assert [(o["label"], o["group"]) for o in got] == [("Luis Martín", "accounts"), ("luisito", "loose")]
     assert got[0]["value"].startswith("u:") and got[1]["detail"] == "sin cuenta"
     log = audit_log_part(client.get(URL + "?username=luisito").get_data(as_text=True))
@@ -292,7 +292,7 @@ def test_zone_menu_folds_and_is_remembered(admin):
     assert '<use href="#i-audit"></use></svg>' in html and 'class="zone-short" aria-hidden="true">Estado</span>' in html
     h = {"X-CSRF-Token": token, "Accept": "application/json"}
     assert client.post("/admin/zone-nav", json={"folded": True}, headers=h).get_json() == {"ok": True, "folded": True}
-    html = client.get("/admin/users").get_data(as_text=True)
+    html = client.get("/admin/users/list").get_data(as_text=True)
     assert 'class="zone-layout is-folded"' in html and 'aria-expanded="false"' in html
     client.post("/admin/zone-nav", json={"folded": False}, headers=h)
     assert 'class="zone-layout"' in client.get(URL).get_data(as_text=True)
@@ -378,7 +378,7 @@ def test_audit_shows_people_by_their_name_now(app, admin):
     assert "antes.txt" in by_account and "despues.txt" in by_account and f"user_uid={ana['uid']}" in by_account
     by_name = client.get("/admin/settings/audit?username=ana@new.example").get_data(as_text=True)   # el nombre de ahora: su cuenta
     assert "antes.txt" in by_name and "despues.txt" in by_name
-    rows = list(csv.DictReader(io.StringIO(client.get(f"/admin/audit/export?user_uid={ana['uid']}").get_data(as_text=True)
+    rows = list(csv.DictReader(io.StringIO(client.get(f"/admin/settings/audit/export?user_uid={ana['uid']}").get_data(as_text=True)
                                            .lstrip("﻿"))))
     assert {r["username"] for r in rows} >= {"ana@old.example", "ana@new.example"}
     assert {r["user_uid"] for r in rows if r["action"] == "upload"} == {ana["uid"]} and "target_uid" in rows[0]

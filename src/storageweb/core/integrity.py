@@ -13,7 +13,7 @@
 - **No vigilar** (``integrity.exclude``): patrones como los de *Ocultos para todos*, dentro de cada carpeta o con la
   carpeta delante (:func:`excluded`).
 
-Todo esto necesita el índice de búsqueda (``storage.search_engine = index``): sin él no se ve nada que vigilar."""
+Todo esto necesita el índice de búsqueda (``search.engine = index``): sin él no se ve nada que vigilar."""
 from __future__ import annotations
 
 import json
@@ -77,7 +77,7 @@ def settings_of(cfg: dict) -> dict:
 
 def active(cfg: dict) -> bool:
     """Si hay algo que vigilar: con el índice de búsqueda (es el que lista y guarda las huellas)."""
-    return cfg["storage"].get("search_engine") == "index"
+    return cfg["search"].get("engine") == "index"
 
 
 def watching(cfg: dict) -> bool:
@@ -466,7 +466,7 @@ def outside_since(conn: Connection, days: int) -> int:
 
 @alerts.source("integrity", order=30)
 def _integrity_alerts(ctx):
-    if ctx.cfg.get("storage", {}).get("search_engine") != "index":
+    if ctx.cfg.get("search", {}).get("engine") != "index":
         return []
     with ctx.database() as conn:
         found = repo.counts_by_kind(conn)

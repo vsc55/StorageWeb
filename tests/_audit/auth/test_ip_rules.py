@@ -1,8 +1,8 @@
-"""Bloqueo de IPs (core/ipban) con direcciones IPv4 vistas como IPv6 («::ffff:a.b.c.d»): las da un servidor que
+"""Bloqueo de IPs (core/blocking) con direcciones IPv4 vistas como IPv6 («::ffff:a.b.c.d»): las da un servidor que
 escucha en «::» con doble pila (Linux, bindv6only=0). ``TrustedProxyFix`` ya las trata como IPv4; ``ipban`` no."""
 import pytest
 
-from storageweb.core import ipban
+from storageweb.core import blocking
 from storageweb.web.context import get_db
 
 from tests.helpers import add_user
@@ -13,8 +13,8 @@ MAPPED = f"::ffff:{V4}"
 
 def _ban(app, network=V4):
     with app.app_context():
-        ipban.ban(get_db(), network, by="root")
-    ipban.invalidate()
+        blocking.ban(get_db(), network, by="root")
+    blocking.invalidate()
 
 
 def test_plain_ipv4_ban_blocks(app):
@@ -27,7 +27,7 @@ def test_loopback_never_auto_banned(make_app):
     app = make_app({"security": {"ip_ban_enabled": True, "ip_ban_threshold": 2}})
     with app.app_context():
         for _ in range(5):
-            assert not ipban.record_offense(get_db(), app.config["SW"] | {"security": {**app.config["SW"]["security"],
+            assert not blocking.record_offense(get_db(), app.config["SW"] | {"security": {**app.config["SW"]["security"],
                                      "ip_ban_enabled": True, "ip_ban_threshold": 2,
                                      "ip_ban_window_minutes": 10, "ip_ban_minutes": 10}}, "127.0.0.1", "login_failed")
 
@@ -42,7 +42,7 @@ def _two_failures(make_app, addrs):
         token = get_csrf(client)
         client.post("/login", data={"username": "ana", "password": "mala-mala-mala", "_csrf": token},
                     environ_base={"REMOTE_ADDR": addr})
-    ipban.invalidate()
+    blocking.invalidate()
     return client
 
 

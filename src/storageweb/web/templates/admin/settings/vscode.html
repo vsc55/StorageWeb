@@ -5,7 +5,7 @@
    las demás páginas (la primera, Ahora: solo datos, vscode/_now.html):
    - Ajustes: arriba, quién manda (la organización, este servidor, cada persona) en el perfil elegido («Ajustes para»:
      todo el mundo o un grupo de la lista, ?group_uid=); debajo, la tabla de los ajustes y, a la derecha, el elegido (?setting=;
-     admin/vscode-settings.js cambia de uno a otro sin recargar).
+     admin/vscode.js cambia de uno a otro sin recargar).
    - Servidores: si la extensión lo usa solo o solo con otros (por su identificador), con su propio formulario.
    - Conexión: la extensión para descargar, conectar desde el navegador, la cuenta del equipo, los equipos conectados
      y las plantillas de directivas de la organización.
@@ -190,4 +190,4 @@
 </div>
 {% endblock %}
 {% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/tag-list.js') }}"></script>
-<script src="{{ url_for('static', filename='js/admin/vscode-settings.js') }}"></script>{% endblock %}
+<script src="{{ url_for('static', filename='js/admin/vscode.js') }}"></script>{% endblock %}

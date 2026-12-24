@@ -6,7 +6,7 @@
 {# Seguridad → Bloqueos: quién intenta entrar a la fuerza. La banda (cómo está, siempre arriba) y cinco pestañas:
    Ahora (solo datos: cifras, intentos por hora, direcciones y cuentas), Direcciones y Cuentas (lo bloqueado o frenado de
    cada cosa, con su caja de añadir arriba) y Permitidas (acciones al momento,
-   sin recargar: web/views/settings/ips.py) y Reglas (el formulario, con la barra de guardar y la escalera de lo que le
+   sin recargar: web/views/settings/blocking.py) y Reglas (el formulario, con la barra de guardar y la escalera de lo que le
    pasa a una cuenta fallo tras fallo: admin/blocking.js) y Avisos (a quién llegan y los últimos enviados: solo se ve) #}
 {% set sec = cfg.security %}
 {% include "admin/settings/blocking/_band.html" %}
@@ -94,7 +94,7 @@
   </section>
   {# Lo que vive en otras páginas y toca a esta #}
   <p class="foot-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>
-    <span>{{ _("The expired blocks are removed by the maintenance task") }} <a href="{{ url_for('settings.section', section='maintenance') }}#task-ip_ban_prune">{{ _("Expired IP blocks") }}</a>.
+    <span>{{ _("The expired blocks are removed by the maintenance task") }} <a href="{{ url_for('settings.section', section='maintenance') }}#mt-task-ip_ban_prune">{{ _("Expired IP blocks") }}</a>.
       {{ _("How far back the history of Now and of each address goes depends on") }} <a href="{{ url_for('settings.section', section='audit') }}#f-maintenance-audit_keep_days">{{ _("how long the audit log is kept") }}</a>.
       {{ _("If everything comes from one address of your network, check") }} <a href="{{ url_for('settings.section', section='network') }}">{{ _("the trusted proxies") }}</a>.</span></p>
   {{ save_bar() }}

@@ -111,7 +111,7 @@ def _missing_folders(ctx):
         return []
     return [alert("warn", "share_missing", _("The shared folder «%(label)s» does not exist on the server",
                                              label=share["label"]),
-                  share["path"], "folders", _("Review the folder"), f"share-{share['uid']}",
+                  share["path"], "shares", _("Review the folder"), f"share-{share['uid']}",
                   also=("files",) if share.get("location_uid") else ("files", "locations"))
             for share in cfg["storage"]["shares"]
             if locations.local_exists(share.get("location_uid", ""), share["path"]) is False]

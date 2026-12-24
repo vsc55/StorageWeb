@@ -10,8 +10,8 @@ from flask import current_app, url_for
 
 from .. import audit_levels, i18n, providers, siem
 from ..clock import now_iso, zone_of
-from ..core import ipban, maintenance, notify, quota
-from ..core.notify import delivery
+from ..core import blocking, maintenance, notifications, quota
+from ..core.notifications import delivery
 from ..db import connect
 
 SCHEDULER_SECONDS = 60       # cada cuánto mira el programador qué tareas tocan, sin ajuste (maintenance.scheduler_seconds)
@@ -31,9 +31,9 @@ def apply_process_settings() -> None:
     try:
         siem.configure(settings()["audit"])
         audit_levels.configure(settings()["audit"]["min_level"])
-        notify.configure(settings())
-        ipban.configure(settings())     # reincidentes, probar nombres y nombres trampa (core/ipban)
-        quota.configure(quota.refresh_minutes(settings()), settings()["storage"]["quota_warn_percent"])
+        notifications.configure(settings())
+        blocking.configure(settings())     # reincidentes, probar nombres y nombres trampa (core/blocking)
+        quota.configure(quota.refresh_minutes(settings()), settings()["quotas"]["warn_percent"])
         providers.sync(settings())      # los proveedores OAuth2 / OIDC dados de alta: una forma de entrar cada uno
         # Los saltos y los proxies de confianza (Red y HTTPS): valen sin reiniciar, desde la petición siguiente
         fix = current_app.extensions.get("storageweb.proxy_fix")
@@ -73,7 +73,7 @@ def start_scheduler(app, every: float | None = None) -> threading.Thread | None:
                         state["interval_seconds"] = int(cfg["maintenance"].get("scheduler_seconds") or SCHEDULER_SECONDS)
                     providers.sync(cfg)                         # sus proveedores (OIDC, SAML), como cada petición
                     siem.configure(cfg["audit"])                # lo que auditen las tareas, también al SIEM
-                    notify.configure(cfg)                       # y a las notificaciones
+                    notifications.configure(cfg)                       # y a las notificaciones
                     i18n.set_timezone(zone_of(cfg))             # las fechas de lo que cuenten, en la de StorageWeb
                     audit_levels.configure(cfg["audit"]["min_level"])
                     state["last_tasks"] = maintenance.run_due(conn, cfg)
@@ -120,19 +120,19 @@ def notify_links(app, cfg: dict):
 
 
 def _notifier_loop(app, stop: threading.Event) -> None:
-    """El hilo que envía las notificaciones (``core/notify/delivery.deliver``): despierta al apuntarse algo en este
+    """El hilo que envía las notificaciones (``core/notifications/delivery.deliver``): despierta al apuntarse algo en este
     proceso y, si no, cada :data:`NOTIFY_IDLE` segundos (lo que apunta la CLI). Vive y para con el programador."""
     runtime_settings = app.extensions["storageweb.runtime"]
     database = app.config["SW"]["database"]
     wait = FIRST_WAIT
     while not stop.is_set():
-        notify.wait(wait)
+        notifications.wait(wait)
         if stop.is_set():
             break
         conn = connect(database)
         try:
             cfg = runtime_settings.current(conn)
-            notify.configure(cfg)
+            notifications.configure(cfg)
             done = delivery.deliver(conn, cfg, notify_links(app, cfg), key=runtime_settings.secrets_key)
             wait = NOTIFY_BUSY if done["waiting"] or done["retry"] else NOTIFY_IDLE
         except Exception:  # noqa: BLE001 (un fallo al enviar no tumba el hilo: se reintenta en la siguiente vuelta)
@@ -160,4 +160,4 @@ def stop_scheduler(app) -> None:
     stop = state.get("stop")
     if stop is not None:
         stop.set()
-        notify.wake()               # que el hilo de las notificaciones lo vea ya
+        notifications.wake()               # que el hilo de las notificaciones lo vea ya

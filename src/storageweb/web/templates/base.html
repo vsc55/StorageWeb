@@ -61,9 +61,9 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/33-credenciales.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/34-carpetas.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/35-acceso.css') }}">
-  {% if brand.color %}<link rel="stylesheet" href="{{ url_for('brand.stylesheet', v=brand.version) }}">{% endif %}
-  {% if brand.logo %}<link rel="icon" href="{{ url_for('brand.logo', v=brand.version) }}">
-  {% else %}<link rel="icon" type="image/svg+xml" href="{{ url_for('brand.favicon', v=brand.version) }}">{% endif %}
+  {% if brand.color %}<link rel="stylesheet" href="{{ url_for('branding.stylesheet', v=brand.version) }}">{% endif %}
+  {% if brand.logo %}<link rel="icon" href="{{ url_for('branding.logo', v=brand.version) }}">
+  {% else %}<link rel="icon" type="image/svg+xml" href="{{ url_for('branding.favicon', v=brand.version) }}">{% endif %}
   {# Textos del JavaScript (no se ejecuta: permitido por la CSP) #}
   <script type="application/json" id="i18n-messages">{{ js_messages()|tojson }}</script>
 </head>

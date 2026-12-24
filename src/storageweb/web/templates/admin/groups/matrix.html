@@ -19,7 +19,7 @@
   {% endcall %}
 {% elif not matrix %}
   {% call empty_state('grid', _("There are no groups yet"), _("The matrix gives each group access to each shared folder: first make a group.")) %}
-    <a class="btn btn-primary" href="{{ url_for('groups.new', next=url_for('groups.matrix_view')) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New group") }}</a>
+    <a class="btn btn-primary" href="{{ url_for('groups.new', next=url_for('access.matrix_view')) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New group") }}</a>
   {% endcall %}
 {% else %}
 <div class="matrix-bar">

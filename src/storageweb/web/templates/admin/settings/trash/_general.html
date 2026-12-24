@@ -11,14 +11,14 @@
         <small class="muted">{{ _("Deleting (web, WebDAV, VS Code) moves the file or the folder to the trash of its folder, in the same storage and invisible, and it can be restored. Off, deleting is for good at once (what is already in the trash stays until it expires).") }}</small></span></label>
     <label class="check span2"><input{{ lock('trash.home_enabled') }} type="checkbox" name="trash_home_enabled" {% if tr.home_enabled %}checked{% endif %}>
       <span>{{ _("Trash in personal folders") }} {{ origin('trash.home_enabled') }}
-        <small class="muted">{{ _("Each shared folder has its own switch in its record: %(with)s of %(of)s have it.", with=bin_shares.with, of=bin_shares.of) if bin_shares.of else _("Each shared folder has its own switch in its record.") }} <a href="{{ url_for('access.folders') }}">{{ _("Shared folders") }}</a></small></span></label>
+        <small class="muted">{{ _("Each shared folder has its own switch in its record: %(with)s of %(of)s have it.", with=bin_shares.with, of=bin_shares.of) if bin_shares.of else _("Each shared folder has its own switch in its record.") }} <a href="{{ url_for('access.shares') }}">{{ _("Shared folders") }}</a></small></span></label>
     <label class="check span2"><input{{ lock('trash.counts_quota') }} type="checkbox" name="trash_counts_quota" {% if tr.counts_quota %}checked{% endif %}>
       <span>{{ _("The trash counts for the quota") }} {{ origin('trash.counts_quota') }}
         <small class="muted">{{ _("Off: deleting frees the quota at once and restoring needs it to fit.") }}</small></span></label>
   </div>
   <div class="card-pair">
     <section class="card stack" aria-labelledby="bin-sees-title">
-      <div class="sec-title-row"><h3 class="card-title" id="bin-sees-title">{{ _("Who sees it") }}</h3><a class="small" href="{{ url_for('roles.index') }}">{{ _("Roles") }} →</a></div>
+      <div class="section-title-row"><h3 class="card-title" id="bin-sees-title">{{ _("Who sees it") }}</h3><a class="small" href="{{ url_for('roles.index') }}">{{ _("Roles") }} →</a></div>
       <ul class="bin-list">
         {% for r in bin_who %}
         <li><span><strong>{{ r.label }}</strong>
@@ -35,7 +35,7 @@
       <h3 class="card-title" id="bin-know-title">{{ _("Good to know") }}</h3>
       {% if bin_slow %}<p class="quota-notice is-warn small">{{ _("In these storage locations moving is copying and deleting each file, so sending a large folder to the trash takes a while: %(names)s.", names=bin_slow|join(', ')) }}</p>{% endif %}
       <p class="small">{{ _("What happens to a folder replaced through WebDAV (it goes to the trash or not) is set in") }}
-        <a href="{{ url_for('settings.section', section='clients') }}#f-trash-replaced_folders">{{ _("API and WebDAV") }}</a>.</p>
+        <a href="{{ url_for('settings.section', section='apps') }}#f-trash-replaced_folders">{{ _("API and WebDAV") }}</a>.</p>
       <p class="small">{{ _("«Delete for good», without going through the trash, is only for whoever sees it.") }}</p>
     </section>
   </div>

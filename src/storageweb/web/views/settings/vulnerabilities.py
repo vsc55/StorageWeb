@@ -1,6 +1,6 @@
 """*Seguridad → Vulnerabilidades* (``core/advisories/``): el último resultado con sus vistas (tabla, árbol y diagrama
 de las dependencias) y la pestaña Estado (:func:`vulnerabilities_context`), y la comprobación: empezarla en segundo
-plano (:func:`system_advisories`) y su barra de progreso (:func:`system_advisories_status`)."""
+plano (:func:`vulnerabilities_check`) y su barra de progreso (:func:`vulnerabilities_check_status`)."""
 from __future__ import annotations
 
 import threading
@@ -33,7 +33,7 @@ def vulnerabilities_context() -> dict:
     # Cada cuánto se comprueba sola (la tarea de mantenimiento) y cuándo toca: el menú del botón
     from ...context import settings  # noqa: PLC0415
     from .maintenance import how_often, next_text  # noqa: PLC0415
-    task, cfg = maintenance.find_task("dependency_check"), settings()
+    task, cfg = maintenance.find_task("vulnerability_check"), settings()
     scheduled = bool(task and task.hours(cfg))
     auto = how_often(task, cfg) if scheduled else ""
     nxt = next_text(task, cfg, maintenance_state().get(task.name)) if scheduled else ""
@@ -57,12 +57,12 @@ def vulnerabilities_context() -> dict:
                                                      str(advisory_history.DEFAULT_RANGE))))}
 
 
-@bp.route("/system/advisories", methods=["POST"])
+@bp.route("/vulnerabilities/check", methods=["POST"])
 @admin_required
-def system_advisories():
+def vulnerabilities_check():
     """Empieza a preguntar a PyPI, npm y OSV.dev por lo instalado (versiones nuevas y vulnerabilidades), en segundo
     plano (``core.advisories.run_job``). Si ya hay una en marcha (otra pestaña, otro administrador o la automática),
-    no empieza otra. El navegador sigue el avance con :func:`system_advisories_status`; sin JavaScript, se vuelve a la
+    no empieza otra. El navegador sigue el avance con :func:`vulnerabilities_check_status`; sin JavaScript, se vuelve a la
     página."""
     as_json = wants_json()
     rows = advisories.default_rows(Path(current_app.static_folder) / "vendor")
@@ -72,8 +72,8 @@ def system_advisories():
         flash(_("A check is already running."), "info")
         return to_section("vulnerabilities", "advisories")
     args = (rows, boot_config()["database"], g.user["username"], client_ip(), None,
-            int(settings()["advisories"]["min_days"]),
-            int(settings()["advisories"]["history_keep_days"]))
+            int(settings()["vulnerabilities"]["min_days"]),
+            int(settings()["vulnerabilities"]["history_keep_days"]))
     # En los tests, de una vez (nada queda corriendo entre un test y otro), salvo que el test pida el hilo
     if current_app.config.get("SW_SYNC_JOBS", current_app.testing):
         advisories.run_job(*args)
@@ -85,8 +85,8 @@ def system_advisories():
     return to_section("vulnerabilities", "advisories")
 
 
-@bp.route("/system/advisories/status")
+@bp.route("/vulnerabilities/check/status")
 @admin_required
-def system_advisories_status():
+def vulnerabilities_check_status():
     """Cómo va la comprobación en marcha (la barra de progreso), o cómo acabó la última."""
     return jsonify(advisories.job_status())

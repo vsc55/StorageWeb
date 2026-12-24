@@ -4,9 +4,9 @@
    freno»). Sin recargar: cada acción renueva esta parte (y el punto de su pestaña) y la banda #}
 {% from "_pager.html" import pager with context %}
 {% from "_ui.html" import export_menu with context %}
-{% set swap = "#blk-band, #account-blocks" %}
+{% set swap = "#blk-band, #blk-account-blocks" %}
 {% set pg = account_rows %}
-<section class="list-section" id="account-blocks" aria-label="{{ _('Blocked accounts') }}"
+<section class="list-section" id="blk-account-blocks" aria-label="{{ _('Blocked accounts') }}"
          data-tab-state-part="{{ 'warn' if blocked_accounts or throttled_accounts else '' }}" data-tab-state-text="{{ accounts_state }}">
   <form method="post" action="{{ url_for('settings.account_block') }}" class="add-box" data-quiet data-quiet-swap="{{ swap }}">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
@@ -27,12 +27,12 @@
     </div>
   </form>
   {#- El paginador común (?cpage= y ?cper_page=), que cambia solo esta parte, como en Direcciones #}
-  {% call pager('accounts-top', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'section': 'security'}, parts='#account-blocks', arg=pg.arg, size_arg=pg.size_arg) %}
+  {% call pager('accounts-top', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'section': 'blocking'}, parts='#blk-account-blocks', arg=pg.arg, size_arg=pg.size_arg) %}
     {#- Exportar (CSV o JSON), a la derecha del todo, como en Direcciones; con la tabla vacía, desactivado #}
     {{- export_menu(account_export_options(), small=True, empty=None if pg.total else _('The list is empty: nothing to export')) -}}
   {% endcall %}
   <div class="table-scroll">
-  <table class="files small" data-table="account-blocks">
+  <table class="files small" data-table="blk-account-blocks">
     <thead><tr><th>{{ _("Account") }}</th><th>{{ _("Reason") }}</th><th>{{ _("Blocked by") }}</th><th>{{ _("Since") }}</th><th>{{ _("Until") }}</th><th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
     <tbody>
       {% for item in pg.rows %}
@@ -74,7 +74,7 @@
     </tbody>
   </table>
   </div>
-  {% if pg.pages > 1 %}{{ pager('accounts-bottom', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'section': 'security'}, parts='#account-blocks', arg=pg.arg, size_arg=pg.size_arg) }}{% endif %}
+  {% if pg.pages > 1 %}{{ pager('accounts-bottom', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'section': 'blocking'}, parts='#blk-account-blocks', arg=pg.arg, size_arg=pg.size_arg) }}{% endif %}
   <p class="foot-note section-gap"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>
     <span>{{ _("A blocked account cannot sign in anywhere (web, WebDAV, its API tokens, its share links) and is told why and until when; it comes back by itself at its time. Rescue from the server: storageweb-admin user-enable or throttle-remove") }}</span></p>
 </section>

@@ -1,4 +1,4 @@
-// Explorador: el filtro de la carpeta y las carpetas que no caben en la página (storage.page_size /
+// Explorador: el filtro de la carpeta y las carpetas que no caben en la página (tables.folder_page_size /
 // listing_mode, files._listing). Con toda la carpeta en la página, el filtro esconde filas al momento; si no
 // (#listing-foot), «scroll» carga más filas al bajar y el filtro pregunta al servidor (entre todas las de la
 // carpeta), también por trozos. Las filas nuevas se preparan solas (componentes de app.js). Necesita el núcleo

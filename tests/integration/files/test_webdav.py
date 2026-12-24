@@ -301,7 +301,7 @@ def test_profile_and_settings(make_app):
     assert "WebDAV" in page and "http://localhost/dav/" in page and "<code>ana</code>" in page
     admin = app.test_client()
     login(admin, "root")
-    page = admin.get("/admin/settings/clients").get_data(as_text=True)     # Seguridad → API y unidad de red
+    page = admin.get("/admin/settings/apps").get_data(as_text=True)     # Seguridad → API y unidad de red
     assert 'name="webdav_enabled"' in page and 'name="webdav_passwords_enabled"' in page
 
 
@@ -379,17 +379,17 @@ def test_a_cached_password_stops_working_when_its_sign_in_method_is_turned_off(m
 
 
 def test_every_answer_says_which_server(dav, make_app, monkeypatch):
-    """El identificador del servidor (core/identity.py) en cada respuesta, también en un error: la extensión de VS Code
+    """El identificador del servidor (core/server_id.py) en cada respuesta, también en un error: la extensión de VS Code
     sabe así si una dirección nueva es el mismo servidor. Se guarda: el mismo tras reiniciar."""
     app, client, call, _tmp = dav
     ident = call("PROPFIND", "/dav/", PROPFIND, {"Depth": "1"}).headers["X-StorageWeb-Server"]
     assert len(ident) == 32 and client.open("/dav/", method="PROPFIND").headers["X-StorageWeb-Server"] == ident
     assert call("GET", "/dav/home/no-existe.txt").headers["X-StorageWeb-Server"] == ident
-    from storageweb.core import identity
+    from storageweb.core import server_id
     from storageweb.db.connection import connect
     conn = connect(app.config["SW"]["database"])
     try:
-        assert identity.server_id(conn, app.config["SW"]) == ident                      # guardado: el mismo
+        assert server_id.server_id(conn, app.config["SW"]) == ident                      # guardado: el mismo
     finally:
         conn.close()
 

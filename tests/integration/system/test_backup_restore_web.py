@@ -21,13 +21,13 @@ def admin_app(make_app):
 
 
 def _create(app, client) -> str:
-    client.post("/admin/settings/maintenance/backups", data={"_csrf": get_csrf(client, BACKUPS)})
+    client.post("/admin/settings/backups/create", data={"_csrf": get_csrf(client, BACKUPS)})
     with app.app_context():
         return backups.list_backups(boot_config())[0]["name"]
 
 
 def _restore(client, name, word="RESTAURAR"):
-    url = f"/admin/settings/maintenance/backups/{name}/restore"
+    url = f"/admin/settings/backups/{name}/restore"
     return client.post(url, data={"_csrf": get_csrf(client, BACKUPS), "confirm": word})
 
 
@@ -45,11 +45,11 @@ def test_restore_brings_back_the_database_and_keeps_a_safety_copy(admin_app):
     update_settings(app, app_name="Después")
 
     # Restaurar se elige y se confirma en la pestaña Restaurar de la página (la dirección de antes lleva allí)
-    resp = client.get(f"/admin/settings/maintenance/backups/{name}/restore")
+    resp = client.get(f"/admin/settings/backups/{name}/restore")
     assert resp.status_code == 302 and resp.location.endswith(f"?restore={name}#f-backup-restore")
     page = client.get(resp.location).get_data(as_text=True)
     assert "Escribe RESTAURAR para confirmar" in page and "Antes se guarda lo de ahora" in page
-    assert f'id="bk-restore-form" method="post" action="/admin/settings/maintenance/backups/{name}/restore"' in page
+    assert f'id="bk-restore-form" method="post" action="/admin/settings/backups/{name}/restore"' in page
     resp = _restore(client, name, word="otra cosa")                         # sin la palabra, nada
     with app.app_context():
         assert users.get_by_username(get_db(), "nuevo") is not None
@@ -102,21 +102,21 @@ def test_upload_a_backup_and_refuse_newer_or_invalid_ones(admin_app):
     with app.app_context():
         data = (Path(boot_config()["data_dir"]) / "backups" / name).read_bytes()
     token = get_csrf(client, BACKUPS)
-    resp = client.post("/admin/settings/maintenance/backups/upload", content_type="multipart/form-data",
+    resp = client.post("/admin/settings/backups/upload", content_type="multipart/form-data",
                        data={"_csrf": token, "backup": (io.BytesIO(data), "copia-de-otro-servidor.tar.gz")})
     uploaded = [n for n in _names(app) if n.startswith("storageweb-backup-subida-")]
     assert resp.status_code == 302 and len(uploaded) == 1
     html = client.get(BACKUPS).get_data(as_text=True)
-    assert "subida" in html and f"/maintenance/backups/{uploaded[0]}/restore" in html
+    assert "subida" in html and f"/settings/backups/{uploaded[0]}/restore" in html
 
-    client.post("/admin/settings/maintenance/backups/upload", content_type="multipart/form-data",
+    client.post("/admin/settings/backups/upload", content_type="multipart/form-data",
                 data={"_csrf": token, "backup": (io.BytesIO(b"no es una copia"), "x.tar.gz")})
     assert "no es una copia válida" in client.get(BACKUPS).get_data(as_text=True)
     assert len(_names(app)) == 2
 
     newer = backup_tar({"storageweb.db": b""}, {"format": archive.FORMAT, "schema_version": 999,
                                                 "created_at": "2030-01-01T00:00:00+00:00", "storageweb_version": "9.0"})
-    client.post("/admin/settings/maintenance/backups/upload", content_type="multipart/form-data",
+    client.post("/admin/settings/backups/upload", content_type="multipart/form-data",
                 data={"_csrf": token, "backup": (io.BytesIO(newer), "storageweb-backup-20300101-000000.tar.gz")})
     assert "más nueva: actualiza antes de restaurar" in client.get(BACKUPS).get_data(as_text=True)
 

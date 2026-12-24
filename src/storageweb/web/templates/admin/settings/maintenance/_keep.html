@@ -1,6 +1,6 @@
 {# Sistema → Mantenimiento → Cuánto se guarda: las piezas de las tres vistas (_retention.html). Un campo con su ayuda,
    los atajos de los de días (30 · 90 · 365 · Siempre: admin/maintenance.js los pone en el número) y, en la auditoría,
-   cuántas entradas borraría lo escrito (audit-settings.js); el valor en palabras; lo que hay de cada uno #}
+   cuántas entradas borraría lo escrito (audit.js); el valor en palabras; lo que hay de cada uno #}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, lock with context %}
 
 {#- El valor en palabras: «Siempre», «90 días», «200 ejecuciones» #}
@@ -20,31 +20,31 @@
 
 {#- Lo que borraría esta noche la limpieza con el valor de ahora (los de horas: la próxima, cada hora) #}
 {% macro keep_would(f) -%}
-{%- if f.fact.would|default('') and not f.days %}<span class="keep-would">{{ _("%(num)s at the next cleanup", num=f.fact.would|number) }}</span>
-{%- elif f.fact.would|default('') %}<span class="keep-would">{{ _("%(num)s tonight", num=f.fact.would|number) }}</span>{% elif f.days and not f.value %}<span class="muted">{{ _("nothing: forever") }}</span>{% else %}<span class="muted">—</span>{% endif -%}
+{%- if f.fact.would|default('') and not f.days %}<span class="mt-keep-would">{{ _("%(num)s at the next cleanup", num=f.fact.would|number) }}</span>
+{%- elif f.fact.would|default('') %}<span class="mt-keep-would">{{ _("%(num)s tonight", num=f.fact.would|number) }}</span>{% elif f.days and not f.value %}<span class="muted">{{ _("nothing: forever") }}</span>{% else %}<span class="muted">—</span>{% endif -%}
 {%- endmacro %}
 
 {#- El número y, en los de días, sus atajos. ``hint``: con la ayuda debajo; ``label``: con su etiqueta encima;
     ``would``: en la auditoría, cuántas borraría (la ficha lo pone aparte, en su aviso) #}
 {% macro keep_input(f, hint=True, label=True, would=True) -%}
-<label class="field-stack keep-field {{ err_class(f.field) }}">
+<label class="field-stack mt-keep-field {{ err_class(f.field) }}">
   {%- if label %}<span class="label-row">{{ f.label }} {{ origin(f.field) }}</span>{% else %}<span class="sr-only">{{ f.label }}</span>{% endif %}
-  <span class="keep-control">
+  <span class="mt-keep-control">
     <input{{ lock(f.field) }} type="number" name="{{ f.name }}" value="{{ f.value }}" min="{{ f.min }}"{% if f.max %} max="{{ f.max }}"{% endif %}
       {%- if f.field == 'maintenance.audit_keep_days' %} data-would-remove="{{ url_for('settings.audit_would_remove') }}"{% endif %}>
     {%- if f.days %}
-    <span class="segmented keep-quick" role="group" aria-label="{{ _('Quick values') }}">
+    <span class="segmented mt-keep-quick" role="group" aria-label="{{ _('Quick values') }}">
       {%- for d, text in [(30, "30"), (90, "90"), (365, "365"), (0, _("Forever"))] %}<button type="button" class="segment{% if f.value == d %} is-active{% endif %}" data-keep-days="{{ d }}"{% if f.value == d %} aria-pressed="true"{% endif %}>{{ text }}</button>{% endfor -%}
     </span>
     {%- else %}<span class="muted small">{{ f.unit }}</span>{% endif %}
-    {%- if not label %}<span class="keep-marks">{{ origin(f.field) }}</span>{% endif %}
+    {%- if not label %}<span class="mt-keep-marks">{{ origin(f.field) }}</span>{% endif %}
   </span>
   {%- if hint %}<small class="muted">{{ f.hint }}</small>{% endif %}
   {%- if hint and would and f.field == 'maintenance.audit_keep_days' %}{{ audit_would() }}{% endif %}
   {{ field_error(f.field) }}</label>
 {%- endmacro %}
 
-{#- La auditoría: cuántas borraría lo escrito (audit-settings.js cambia el texto al escribir); ``first``: lo que dice
+{#- La auditoría: cuántas borraría lo escrito (audit.js cambia el texto al escribir); ``first``: lo que dice
     al abrir con «Siempre» (la ficha: lo que se borraría con 365 días) #}
 {% macro audit_would(first=None) -%}
 {%- set rt = audit_retention -%}

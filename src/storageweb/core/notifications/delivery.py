@@ -205,7 +205,7 @@ def test_personal(conn: Connection, cfg: dict, user, link_for, key: bytes | None
                   only: str | None = None) -> list[tuple[str, str, bool]]:
     """*Enviar una prueba* desde *Mi perfil → Notificaciones*: un aviso de prueba a la persona por ``only`` (la ficha
     de un canal: aunque esté apagado, para probarlo antes) o por cada canal de los personales que tenga encendido
-    (lo guardado: :func:`~storageweb.core.notify.via`), sin la cola. Devuelve ``[(canal, a quién o el motivo,
+    (lo guardado: :func:`~storageweb.core.notifications.via`), sin la cola. Devuelve ``[(canal, a quién o el motivo,
     bien)]``; :class:`NotifyError` si no hay por dónde."""
     from . import reachable, via  # noqa: PLC0415 (el paquete importa este módulo de forma perezosa)
     targets = [c for c in channels.personal_channels(cfg)

@@ -112,7 +112,7 @@ def _ago(days: int) -> str:
 
 
 def test_a_brand_new_version_recommends_the_newest_mature_one(network):
-    """La más nueva salió hoy, pero entre la instalada y ella hay otra de hace un mes: con advisories.min_days se
+    """La más nueva salió hoy, pero entre la instalada y ella hay otra de hace un mes: con vulnerabilities.min_days se
     enseña la de hoy (con su fecha) y se recomienda la de hace un mes; una madura que no es más nueva que la instalada
     no se recomienda; y sin plazo, nada que recomendar."""
     answers, _asked = network

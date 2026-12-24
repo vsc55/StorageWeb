@@ -1,10 +1,10 @@
 {# appearance.html, pestaña «Theme and branding»: la incluye la página (con su contexto) #}
 {# Cuatro zonas (diseño 1): tema y color arriba; logo y pantalla de entrada, lado a lado. El logo y la foto de la
    entrada se suben al soltarlos o elegirlos (admin/appearance.js; sin JavaScript, con su botón Subir) #}
-<section class="brand-zone" aria-labelledby="bz-theme">
-  <header class="brand-zone-head"><h3 id="bz-theme">{{ _("Theme") }} {{ origin('default_theme') }}</h3>
+<section class="brand-zone" aria-labelledby="brand-theme">
+  <header class="brand-zone-head"><h3 id="brand-theme">{{ _("Theme") }} {{ origin('default_theme') }}</h3>
     <small class="muted">{{ _("The one of whoever has not chosen one in their menu or profile, and the one of the sign-in page.") }}</small></header>
-  <div class="theme-cards {{ err_class('default_theme') }}" role="radiogroup" aria-labelledby="bz-theme">
+  <div class="theme-cards {{ err_class('default_theme') }}" role="radiogroup" aria-labelledby="brand-theme">
     {% for code, label, icon in available_themes %}
     <label class="choice-card theme-card">
       <input{{ lock('default_theme') }} type="radio" name="default_theme" value="{{ code }}" {% if cfg.default_theme == code %}checked{% endif %}>
@@ -15,12 +15,12 @@
   </div>
   {{ field_error('default_theme') }}
 </section>
-<section class="brand-zone" aria-labelledby="bz-color">
-  <header class="brand-zone-head"><h3 id="bz-color">{{ _("Main color") }} {{ origin('branding.primary_color') }}</h3>
+<section class="brand-zone" aria-labelledby="brand-color">
+  <header class="brand-zone-head"><h3 id="brand-color">{{ _("Main color") }} {{ origin('branding.primary_color') }}</h3>
     <small class="muted">{{ _("Buttons, links and highlights, in the light and the dark theme.") }}</small></header>
   {% set pc = (cfg.branding.primary_color or '')|lower %}
   {% set preset = not pc or pc in primary_colors|map(attribute=0)|list %}
-  <div class="color-swatches {{ err_class('branding.primary_color') }}" role="radiogroup" aria-labelledby="bz-color">
+  <div class="color-swatches {{ err_class('branding.primary_color') }}" role="radiogroup" aria-labelledby="brand-color">
     <label class="color-swatch-option" title="{{ _('Default') }}">
       <input{{ lock('branding.primary_color') }} type="radio" name="primary_color" value="" {% if not pc %}checked{% endif %}>
       <span class="color-swatch" data-swatch="default" aria-hidden="true"></span><span class="sr-only">{{ _("Default") }}</span></label>
@@ -36,10 +36,10 @@
   </div>
   {{ field_error('branding.primary_color') }}
 </section>
-<section class="brand-zone" aria-labelledby="bz-unsaved">
-  <header class="brand-zone-head"><h3 id="bz-unsaved">{{ _("Unsaved changes") }} {{ origin('branding.unsaved_mark') }}</h3>
+<section class="brand-zone" aria-labelledby="brand-unsaved">
+  <header class="brand-zone-head"><h3 id="brand-unsaved">{{ _("Unsaved changes") }} {{ origin('branding.unsaved_mark') }}</h3>
     <small class="muted">{{ _("How the forms of the administration mark a field changed and not saved yet: always with the amber outline, and besides…") }}</small></header>
-  <div class="theme-cards {{ err_class('branding.unsaved_mark') }}" role="radiogroup" aria-labelledby="bz-unsaved">
+  <div class="theme-cards {{ err_class('branding.unsaved_mark') }}" role="radiogroup" aria-labelledby="brand-unsaved">
     {% for key, label, what in unsaved_marks %}
     <label class="choice-card theme-card mode-card" title="{{ what }}">
       <input{{ lock('branding.unsaved_mark') }} type="radio" name="unsaved_mark" value="{{ key }}" data-field="branding.unsaved_mark" {% if cfg.branding.unsaved_mark == key %}checked{% endif %}>
@@ -51,8 +51,8 @@
   {{ field_error('branding.unsaved_mark') }}
 </section>
 <div class="brand-zones-row">
-  <section class="brand-zone" aria-labelledby="bz-logo">
-    <header class="brand-zone-head"><h3 id="bz-logo">{{ _("Logo") }} {{ origin('branding.logo') }}</h3>
+  <section class="brand-zone" aria-labelledby="brand-logo">
+    <header class="brand-zone-head"><h3 id="brand-logo">{{ _("Logo") }} {{ origin('branding.logo') }}</h3>
       <small class="muted">{{ _("In the side bar, the sign-in page and the browser tab.") }}</small></header>
     <label class="brand-drop" data-dropzone>
       <span class="rail-brand brand-preview{% if brand.logo %} has-logo{% endif %}" aria-hidden="true">{{ brand_logo() }}</span>
@@ -72,7 +72,7 @@
     {% if brand.login_image %}
     <div class="art-custom">
       <span class="login-aside art-swatch has-image" aria-hidden="true">
-        <img class="login-art" alt="" src="{{ url_for('brand.login_image', v=brand.version) }}"></span>
+        <img class="login-art" alt="" src="{{ url_for('branding.login_image', v=brand.version) }}"></span>
       <div class="art-custom-text">
         <strong>{{ _("Your own image") }}</strong> {{ origin('branding.login_image') }}
         <span class="muted small">{{ _("It is shown instead of the illustrations.") }}</span>

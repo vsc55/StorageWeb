@@ -39,21 +39,22 @@ def _appearance() -> dict:
                          "link_panel": request.form.get("link_panel", "").strip(),
                          "unsaved_mark": request.form.get("unsaved_mark", "").strip()},
             "storage": {
-                "page_size": form_int("page_size", "storage.page_size", _("Items shown at once")),
-                "listing_mode": request.form.get("listing_mode", "").strip(),
                 "recent_hours": form_int("recent_hours", "storage.recent_hours",
                                          _("Mark files modified in the last (hours)")),
                 "show_hidden": checked("show_hidden"),
-                "browse_details": checked("browse_details"),
-                # Los dos campos ocultos de la tabla del explorador: solo si llegan (vacío = ninguna columna, que vale)
-                **({"browse_columns": request.form["browse_columns"]} if "browse_columns" in request.form else {}),
-                **({"browse_widths": _browse_widths()} if "browse_widths" in request.form else {}),
             }}
 
 
 def _tables() -> dict:
-    """Tablas y listas (pestaña de Apariencia): solo lo que llega en el formulario."""
-    tables = {}
+    """Tablas y listas, y cómo se ve una carpeta en el explorador (dos pestañas de Apariencia)."""
+    tables = {"folder_page_size": form_int("page_size", "tables.folder_page_size", _("Items shown at once")),
+              "listing_mode": request.form.get("listing_mode", "").strip(),
+              "browse_details": checked("browse_details")}
+    # Los dos campos ocultos de la tabla del explorador: solo si llegan (vacío = ninguna columna, que vale)
+    if "browse_columns" in request.form:
+        tables["browse_columns"] = request.form["browse_columns"]
+    if "browse_widths" in request.form:
+        tables["browse_widths"] = _browse_widths()
     if "tables_page_sizes" in request.form:
         tables["page_sizes"] = request.form.get("tables_page_sizes", "").strip()
     if "tables_per_page" in request.form:
@@ -62,9 +63,10 @@ def _tables() -> dict:
 
 
 def _files() -> dict:
-    return {"storage": {
+    return {"uploads": {
+        "max_file_size_mb": form_int("max_file_size_mb", "uploads.max_file_size_mb", _("Maximum size per file")),
+    }, "storage": {
         "create_shares": checked("create_shares"),
-        "max_file_size_mb": form_int("max_file_size_mb", "storage.max_file_size_mb", _("Maximum size per file")),
         "hidden": split_lines("hidden"),
         "live_seconds": form_int("live_seconds", "storage.live_seconds",
                                  _("Keep open pages up to date (every … seconds)")),
@@ -74,20 +76,17 @@ def _files() -> dict:
 
 
 def _search() -> dict:
-    return {"storage": {
-        "search_engine": request.form.get("search_engine", "").strip(),
-        "search_index_content": checked("search_index_content"),
-        "search_hashes": checked("search_hashes"),
-        "search_service_hashes": checked("search_service_hashes"),
-        "search_hash_min_mb": form_int("search_hash_min_mb", "storage.search_hash_min_mb", _("Minimum size (MB)")),
-        "search_max_results": form_int("search_max_results", "storage.search_max_results",
-                                       _("Search: at most (results)")),
-        "search_max_seconds": form_int("search_max_seconds", "storage.search_max_seconds", _("Search: at most (seconds)")),
-        "search_max_folders": form_int("search_max_folders", "storage.search_max_folders",
-                                       _("Search: at most (folders looked at)")),
-        "search_content": checked("search_content"),
-        "search_content_max_mb": form_int("search_content_max_mb", "storage.search_content_max_mb",
-                                          _("Search inside files of at most (MB)")),
+    return {"search": {
+        "engine": request.form.get("search_engine", "").strip(),
+        "index_content": checked("search_index_content"),
+        "hashes": checked("search_hashes"),
+        "service_hashes": checked("search_service_hashes"),
+        "hash_min_mb": form_int("search_hash_min_mb", "search.hash_min_mb", _("Minimum size (MB)")),
+        "max_results": form_int("search_max_results", "search.max_results", _("Search: at most (results)")),
+        "max_seconds": form_int("search_max_seconds", "search.max_seconds", _("Search: at most (seconds)")),
+        "max_folders": form_int("search_max_folders", "search.max_folders", _("Search: at most (folders looked at)")),
+        "content": checked("search_content"),
+        "content_max_mb": form_int("search_content_max_mb", "search.content_max_mb", _("Search inside files of at most (MB)")),
     }}
 
 

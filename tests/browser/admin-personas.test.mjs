@@ -7,7 +7,7 @@ import { BASE, noErrors, signedIn } from "./common.mjs";
 
 const page = signedIn("root");
 test("ficha de usuario: la barra de guardar sale al cambiar algo y se va al descartar", async () => {
-  await page.go(`${BASE}/admin/users`);
+  await page.go(`${BASE}/admin/users/list`);
   const href = await page.evaluate("document.querySelector('.user-actions a.btn-icon')?.getAttribute('href')");
   assert.ok(href, "hay un enlace a una ficha");
   await page.go(`${BASE}${href}`);
@@ -131,7 +131,7 @@ test("usuarios y grupos, vista Paneles: elegir y cambiar de pestaña sin recarga
 test("cambiar la contraseña de otra cuenta en un modal: el error sale dentro y al acertar se cierra con un aviso", async () => {
   const LUIS = "document.querySelector('a[data-password-modal][aria-label$=\" luis\"]')";
   const field = (name) => `document.querySelector('dialog.password-modal input[name=${name}]')`;
-  await page.go(`${BASE}/admin/users`);
+  await page.go(`${BASE}/admin/users/list`);
   await page.evaluate("window.sinRecargar = true");
   await page.evaluate(`${LUIS}.click()`);
   await page.waitFor("document.querySelector('dialog.password-modal[open]')");

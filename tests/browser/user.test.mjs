@@ -367,7 +367,7 @@ test("papelera: Lista (desplegar, restaurar uno de dentro y ordenar) y Explorado
   };
   await search("zzz-nada", "!!document.querySelector('#trash-table tr.trash-none') && location.search.includes('q=zzz-nada')");
   await search("", "!document.querySelector('#trash-table tr.trash-none') && document.querySelectorAll('tr.trash-row').length > 1");
-  // Por trozos: una carpeta con más de storage.page_size (50) trae 50 y «Mostrar más» trae el resto en su sitio
+  // Por trozos: una carpeta con más de tables.folder_page_size (50) trae 50 y «Mostrar más» trae el resto en su sitio
   const muchos = "[...document.querySelectorAll('tr.trash-row')].find((r) => r.dataset.name === 'Monton')";
   await page.evaluate(`${muchos}.querySelector('.trash-toggle').click()`);
   const inMuchos = `document.querySelectorAll('tr.trash-child[data-of="' + ${muchos}.dataset.uid + '"][data-path]').length`;
@@ -534,7 +534,7 @@ test("contraseña nueva: el medidor dice la fortaleza y las reglas, y Generar po
 });
 
 test("recientes: «Ir» abre la carpeta con el archivo elegido (también lejos del primer trozo) y la X lo quita sin recargar", async () => {
-  // l55 está más allá de los 50 primeros de «Lejos» (storage.page_size)
+  // l55 está más allá de los 50 primeros de «Lejos» (tables.folder_page_size)
   await page.go(`${BASE}/view/home/Lejos/l55.txt`);
   await page.go(`${BASE}/recent`);
   const go = "[...document.querySelectorAll('a.btn')].find((a) => a.href.includes('focus=l55.txt'))";

@@ -19,7 +19,7 @@ def build(base: Path, port: int) -> Path:
     """Crea la configuración, los ajustes, las cuentas, los archivos y el historial. Devuelve el config.json."""
     from storageweb import create_app
     from storageweb.core import groups as group_core
-    from storageweb.core import ipban, tokens
+    from storageweb.core import blocking, tokens
     from storageweb.db.repositories import audit, sessions, users
     from storageweb.settings import store
     from storageweb.web.context import get_db
@@ -88,10 +88,7 @@ def build(base: Path, port: int) -> Path:
                 "bind_dn": "CN=storageweb,OU=Servicios,DC=oficina,DC=local", "bind_password": "demo-secreto",
                 "allowed_groups": ["storageweb"], "role_mappings": {"storageweb": "user", "domain admins": "admin"}}]}},
         "storage": {
-            "home_template": f"{shown}/homes/{{username}}", "home_quota_mb": 5120,
-            "hidden": ["Thumbs.db", "*.tmp"],
-            # El índice de búsqueda (con sus huellas): Buscar → Duplicados y Sistema → Buscador con sus cifras
-            "search_engine": "index",
+            "home_template": f"{shown}/homes/{{username}}", "hidden": ["Thumbs.db", "*.tmp"],
             "shares": [
                 share("proyectos", "Proyectos", users=["ana.garcia"], groups=["diseno", "comerciales"], quota_mb=20480),
                 share("contabilidad", "Contabilidad", users=[], groups=["contabilidad", "direccion"],
@@ -104,9 +101,11 @@ def build(base: Path, port: int) -> Path:
                  "share": "datos", "credential": CRED_UID,
                  "search": "off"},       # (no existe: el índice no intenta listarlo)
             ],
-            "group_quotas": {"diseno": 10240},
             "allowed_folders": [shown],
         },
+        "quotas": {"home_quota_mb": 5120, "group_quotas": {"diseno": 10240}},
+        # El índice de búsqueda (con sus huellas): Buscar → Duplicados y Sistema → Buscador con sus cifras
+        "search": {"engine": "index"},
         "security": {"password_blocklist": ["ejemplo"], "credentials": [
             {"uid": CRED_UID, "label": "Cuenta de servicio del dominio", "kind": "password",
              "description": "La cuenta con la que StorageWeb entra en el NAS. La gestiona Sistemas.",
@@ -141,7 +140,7 @@ def build(base: Path, port: int) -> Path:
     with app.app_context():
         conn = get_db()
         # Carpetas, ubicaciones y cuotas van a sus tablas, al final (las cuotas de grupo necesitan los grupos)
-        entities = {k: doc["storage"].pop(k) for k in ("shares", "locations", "group_quotas")}
+        entities = {key: doc[section].pop(key) for section, key in (f.split(".") for f in store.ENTITY_PATHS)}
         store.put_doc(conn, "default", doc, "demo")
         # Los proveedores de la lista (Entra ID…) son formas de entrar desde que se leen los ajustes: sus grupos, abajo,
         # necesitan que existan (la web lo hace antes de cada petición)
@@ -217,8 +216,8 @@ def build(base: Path, port: int) -> Path:
                                   ("home", "Plan de proyecto.md", False)):
             favorites.add(conn, ana["id"], root, rel, is_dir)
 
-        ipban.allow(conn, "192.0.2.0/24", by="ana.garcia", note="Oficina central")
-        ipban.ban(conn, "203.0.113.0/24", by="ana.garcia", note="Intentos de acceso repetidos")
+        blocking.allow(conn, "192.0.2.0/24", by="ana.garcia", note="Oficina central")
+        blocking.ban(conn, "203.0.113.0/24", by="ana.garcia", note="Intentos de acceso repetidos")
 
         for minutes, username, action, target, ip, detail in sorted(AUDIT, key=lambda a: -a[0]):  # en orden
             audit.log(conn, action, target, username=username, ip=ip, detail=detail)
@@ -248,15 +247,15 @@ def build(base: Path, port: int) -> Path:
 
 def _demo_notifications(conn, ids) -> None:
     """El historial de *Sistema → Notificaciones*: unos envíos ya hechos (la demo no puede enviar nada)."""
-    from storageweb.core.notify.delivery import HEALTH_KEY
+    from storageweb.core.notifications.delivery import HEALTH_KEY
     from storageweb.core import backups, maintenance
-    from storageweb.core import notify
+    from storageweb.core import notifications
     from storageweb.db.repositories import notifications as repo
     from storageweb.db.repositories import users
 
     # Ana tiene su Telegram vinculado y elige por dónde le llega cada aviso (Mi perfil → Notificaciones)
     users.update(conn, ids["ana.garcia"], telegram_chat="5550001")
-    notify.save_choices(conn, users.get_by_id(conn, ids["ana.garcia"]),
+    notifications.save_choices(conn, users.get_by_id(conn, ids["ana.garcia"]),
                         {"link_upload": ["email", "telegram"], "link_download": ["telegram"], "link_expiring": ["email"],
                          "new_sign_in": ["email", "telegram"], "account_security": ["email", "telegram"],
                          "quota_near": ["email"]}, ["email", "telegram"])
@@ -350,9 +349,9 @@ def _demo_maintenance(conn, runtime) -> None:
             # Resumen sería tres veces lo mismo)
             if round_ and task.name == "storage_usage":
                 continue
-            if task.hours(cfg) and task.name not in ("dependency_check", "backup"):
+            if task.hours(cfg) and task.name not in ("vulnerability_check", "backup"):
                 maintenance.run_task(conn, cfg, task)
-    maintenance.put_state(conn, "dependency_check", now_iso())          # (saldría a internet: la demo no puede)
+    maintenance.put_state(conn, "vulnerability_check", now_iso())          # (saldría a internet: la demo no puede)
     # Almacenamiento externo: el NAS de la demo (desde aquí no se llega) con su última prueba y su espacio
     from storageweb.core import locations as location_core
     location_core.note_tests(conn, {NAS_UID: {"ok": True, "error": None, "ms": 38, "at": _ago(hours=2), "test_origin": "web"}})
@@ -395,7 +394,7 @@ def _demo_maintenance_week(conn, cfg) -> None:
                     outcome, figures, seconds = "fixed", {"fixed:changed": 12 + hour}, 6.0
                 elif name == "directory_sync" and hour == 9 and day % 2:
                     outcome, figures = "fixed", {"fixed:updated": 2}
-                elif name == "dependency_check":
+                elif name == "vulnerability_check":
                     outcome, figures, seconds = "warn", {"warn:behind": 7}, 4.0
                 elif name == "integrity_check" and day in (2, 5):
                     outcome, figures, seconds = "warn", {"warn:outside": 3}, 12.0
@@ -623,7 +622,7 @@ def _fake_advisories(conn) -> None:
     from storageweb.core import advisories, backups, maintenance
     from storageweb.providers import osv
 
-    # También para la comprobación automática del servidor (dependency_check), que la repite al arrancar
+    # También para la comprobación automática del servidor (vulnerability_check), que la repite al arrancar
     real_rows = advisories.default_rows
     advisories.default_rows = lambda *args, **kwargs: real_rows(*args, **kwargs) + [FAKE_LIBRARY]
     rows = advisories.default_rows()

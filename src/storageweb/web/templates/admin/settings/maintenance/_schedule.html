@@ -7,12 +7,12 @@
 {% from "admin/settings/maintenance/_views.html" import figures, details_link with context %}
 
 {% macro ticon(t) -%}
-<span class="sched-icon{% if not t.configurable or not t.available %} is-off{% endif %}" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ t.icon }}"></use></svg></span>
+<span class="mt-schedule-icon{% if not t.configurable or not t.available %} is-off{% endif %}" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ t.icon }}"></use></svg></span>
 {%- endmacro %}
 
 {% macro name(t, hint=False) -%}
-<span class="sched-name">{{ ticon(t) }}{% if t.modified %}<span class="sched-mod" title="{{ _('Changed: not as by default') }}"></span>{% endif %}
-  <span class="sched-text"><strong>{{ t.label }}</strong>{% if hint %}<span class="muted small">{{ t.hint }}</span>{% endif %}</span></span>
+<span class="mt-schedule-name">{{ ticon(t) }}{% if t.modified %}<span class="mt-schedule-mod" title="{{ _('Changed: not as by default') }}"></span>{% endif %}
+  <span class="mt-schedule-text"><strong>{{ t.label }}</strong>{% if hint %}<span class="muted small">{{ t.hint }}</span>{% endif %}</span></span>
 {%- endmacro %}
 
 {% macro select(t) -%}
@@ -27,19 +27,19 @@
 {%- endmacro %}
 
 {% macro ext_tag(t) -%}
-<span class="sched-tag is-ext"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("It is scheduled in") }} {% if t.page_url %}<a href="{{ t.page_url }}"{% if t.setting_label %} title="{{ t.setting_label }}"{% endif %}>{{ t.page_label }}</a>{% endif %}</span>
+<span class="mt-schedule-tag is-ext"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("It is scheduled in") }} {% if t.page_url %}<a href="{{ t.page_url }}"{% if t.setting_label %} title="{{ t.setting_label }}"{% endif %}>{{ t.page_label }}</a>{% endif %}</span>
 {%- endmacro %}
 
 {% macro default_tag(t) -%}
-{%- if t.modified %}<span class="sched-tag is-mod">{{ default_of(t) }}</span>{% else %}<span class="muted">{{ default_of(t) }}</span>{% endif %}
+{%- if t.modified %}<span class="mt-schedule-tag is-mod">{{ default_of(t) }}</span>{% else %}<span class="muted">{{ default_of(t) }}</span>{% endif %}
 {%- endmacro %}
 
 {% macro elsewhere(t) -%}
-<span class="sched-ext">{{ t.every }} · {{ _("It is scheduled in") }} {% if t.page_url %}<a href="{{ t.page_url }}"{% if t.setting_label %} title="{{ t.setting_label }}"{% endif %}>{{ t.page_label }}</a>{% endif %}</span>
+<span class="mt-schedule-ext">{{ t.every }} · {{ _("It is scheduled in") }} {% if t.page_url %}<a href="{{ t.page_url }}"{% if t.setting_label %} title="{{ t.setting_label }}"{% endif %}>{{ t.page_label }}</a>{% endif %}</span>
 {%- endmacro %}
 
 {% macro off_reason(t) -%}
-{%- if t.configurable and not t.available %}<span class="sched-warn small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg> {{ _("Off now: it needs something turned on in") }} <a href="{{ t.page_url }}"{% if t.setting_label %} title="{{ t.setting_label }}"{% endif %}>{{ t.page_label }}</a></span>{% endif %}
+{%- if t.configurable and not t.available %}<span class="mt-schedule-warn small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg> {{ _("Off now: it needs something turned on in") }} <a href="{{ t.page_url }}"{% if t.setting_label %} title="{{ t.setting_label }}"{% endif %}>{{ t.page_label }}</a></span>{% endif %}
 {%- endmacro %}
 
 {% macro default_of(t) -%}
@@ -48,14 +48,14 @@
 
 {# Botones de frecuencia (radios) y «Otra…» con número y unidad: un segmentado con un punto en el de serie (Paneles) #}
 {% macro buttons(t) -%}
-<span class="sched-seg" role="radiogroup" aria-label="{{ _('How often: %(name)s', name=t.label) }}">
+<span class="mt-schedule-seg" role="radiogroup" aria-label="{{ _('How often: %(name)s', name=t.label) }}">
   {% for minutes, text in t.presets %}
   <label class="{% if minutes == t.default_minutes %}is-default{% endif %}"><input{{ lock('maintenance.schedule') }} type="radio" name="schedule_{{ t.name }}" value="{{ minutes }}"{% if minutes == t.minutes %} checked{% endif %}>
     <span>{{ text }}</span></label>
   {% endfor %}
-  <label class="sched-other"><input{{ lock('maintenance.schedule') }} type="radio" name="schedule_{{ t.name }}" value="custom"{% if t.custom %} checked{% endif %}>
+  <label class="mt-schedule-other"><input{{ lock('maintenance.schedule') }} type="radio" name="schedule_{{ t.name }}" value="custom"{% if t.custom %} checked{% endif %}>
     <span>{{ _("Other…") }}</span></label>
-  <span class="sched-custom"><input{{ lock('maintenance.schedule') }} type="number" class="sched-n" name="schedule_{{ t.name }}_count" value="{{ t.count }}" min="1" max="43200" aria-label="{{ _('Amount') }}">
+  <span class="mt-schedule-custom"><input{{ lock('maintenance.schedule') }} type="number" class="mt-schedule-n" name="schedule_{{ t.name }}_count" value="{{ t.count }}" min="1" max="43200" aria-label="{{ _('Amount') }}">
   {{ unit_select(t) }}</span>
 </span>
 {%- endmacro %}
@@ -63,33 +63,33 @@
 {# El editor de cada tarea, en las tres vistas: «Cada cierto tiempo» (los botones en Paneles, el desplegable en
    Tabla y Por tema) o «A una hora». Lo del modo que no está elegido se oculta (css/admin/21-mantenimiento.css, :has) #}
 {% macro editor(t, with_buttons=False, with_reset=True) -%}
-<div class="sched-modes{% if not with_buttons %} is-compact{% endif %}">
-  <span class="sched-seg sched-mode-pick" role="radiogroup" aria-label="{{ _('How: %(name)s', name=t.label) }}">
+<div class="mt-schedule-modes{% if not with_buttons %} is-compact{% endif %}">
+  <span class="mt-schedule-seg mt-schedule-mode-pick" role="radiogroup" aria-label="{{ _('How: %(name)s', name=t.label) }}">
     {# En Tabla y Por tema, dos iconos (⟳ cada cierto tiempo, reloj a una hora) y lo suyo en la misma línea #}
     <label title="{{ _('Every so often') }}"><input{{ lock('maintenance.schedule') }} type="radio" name="schedule_{{ t.name }}_mode" value="every" aria-label="{{ _('Every so often') }}"{% if t.cal_mode != 'at' %} checked{% endif %}><span>{% if with_buttons %}{{ _("Every so often") }}{% else %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{% endif %}</span></label>
     <label title="{{ _('At a time') }}"><input{{ lock('maintenance.schedule') }} type="radio" name="schedule_{{ t.name }}_mode" value="at" aria-label="{{ _('At a time') }}"{% if t.cal_mode == 'at' %} checked{% endif %}><span>{% if with_buttons %}{{ _("At a time") }}{% else %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{% endif %}</span></label>
   </span>
-  <div class="sched-mode-every">{% if with_buttons %}{{ buttons(t) }}{% else %}{{ select(t) }}{% endif %}{% if with_reset %} {{ reset(t) }}{% endif %}</div>
-  <div class="sched-mode-at">{{ calendar_fields(t) }}</div>
+  <div class="mt-schedule-mode-every">{% if with_buttons %}{{ buttons(t) }}{% else %}{{ select(t) }}{% endif %}{% if with_reset %} {{ reset(t) }}{% endif %}</div>
+  <div class="mt-schedule-mode-at">{{ calendar_fields(t) }}</div>
 </div>
 {%- endmacro %}
 
 {# A una hora: todos los días, unos días de la semana o unos del mes, y una o varias horas. Lo que no
    toca se oculta según lo elegido (css/admin/21-mantenimiento.css, :has) #}
 {% macro calendar_fields(t) -%}
-<div class="sched-cal">
-  <select{{ lock('maintenance.schedule_at') }} class="sched-cal-kind" name="schedule_{{ t.name }}_cal" aria-label="{{ _('Which days: %(name)s', name=t.label) }}">
+<div class="mt-schedule-cal">
+  <select{{ lock('maintenance.schedule_at') }} class="mt-schedule-cal-kind" name="schedule_{{ t.name }}_cal" aria-label="{{ _('Which days: %(name)s', name=t.label) }}">
     <option value="daily"{% if t.cal_kind == 'daily' %} selected{% endif %}>{{ ngettext("Every day", "Every %(num)s days", 1) }}</option>
     <option value="weekly"{% if t.cal_kind == 'weekly' %} selected{% endif %}>{{ _("Some days of the week") }}</option>
     <option value="monthly"{% if t.cal_kind == 'monthly' %} selected{% endif %}>{{ _("Some days of the month") }}</option>
   </select>
-  <span class="sched-cal-wd" role="group" aria-label="{{ _('Days of the week') }}">
-    {%- for num, letter in week_letters %}<label class="sched-day" title="{{ week_days[num - 1][1] }}"><input{{ lock('maintenance.schedule_at') }} type="checkbox" name="schedule_{{ t.name }}_wd" value="{{ num }}"{% if num in t.cal_days %} checked{% endif %}><span>{{ letter }}</span></label>{% endfor %}</span>
-  <label class="sched-cal-md"><span class="small muted">{{ _("days") }}</span>
+  <span class="mt-schedule-cal-wd" role="group" aria-label="{{ _('Days of the week') }}">
+    {%- for num, letter in week_letters %}<label class="mt-schedule-day" title="{{ week_days[num - 1][1] }}"><input{{ lock('maintenance.schedule_at') }} type="checkbox" name="schedule_{{ t.name }}_wd" value="{{ num }}"{% if num in t.cal_days %} checked{% endif %}><span>{{ letter }}</span></label>{% endfor %}</span>
+  <label class="mt-schedule-cal-md"><span class="small muted">{{ _("days") }}</span>
     <input{{ lock('maintenance.schedule_at') }} type="text" name="schedule_{{ t.name }}_md" value="{{ t.cal_mdays }}" placeholder="1, 15" size="7" inputmode="numeric" aria-label="{{ _('Days of the month') }}"></label>
-  <label class="sched-cal-times"><span class="small muted">{{ _("at") }}</span>
+  <label class="mt-schedule-cal-times"><span class="small muted">{{ _("at") }}</span>
     <input{{ lock('maintenance.schedule_at') }} type="text" name="schedule_{{ t.name }}_times" value="{{ t.cal_times }}" placeholder="03:00" size="12" aria-label="{{ _('At what time: %(name)s', name=t.label) }}"></label>
-  <span class="small muted sched-cal-hint">{{ _("(several: 03:00, 15:00)") }}</span>
+  <span class="small muted mt-schedule-cal-hint">{{ _("(several: 03:00, 15:00)") }}</span>
 </div>
 {%- endmacro %}
 
@@ -103,7 +103,7 @@
 
 {# A · Tabla #}
 {% macro view_table(tasks) -%}
-<div class="table-scroll"><table class="files small sched-table" data-plain>
+<div class="table-scroll"><table class="files small mt-schedule-table" data-plain>
   <thead><tr><th>{{ _("Task") }}</th><th>{{ _("How often") }}</th><th>{{ _("By default") }}</th><th>{{ _("Next run") }}</th></tr></thead>
   <tbody>{% for t in tasks %}<tr id="f-schedule-{{ t.name }}">
     <td>{{ name(t) }}</td>
@@ -117,10 +117,10 @@
 {# B · Por tema #}
 {% macro view_groups(groups) -%}
 {% for key, label, list in groups %}
-<section class="sched-group">
+<section class="mt-schedule-group">
   <h4>{{ label }} <span class="muted small">· {{ ngettext("%(num)s task", "%(num)s tasks", list|length) }}</span>
-    {% set changed = list|selectattr('modified')|list|length %}{% if changed %}<span class="sched-tag is-mod">{{ ngettext("%(num)s changed", "%(num)s changed", changed) }}</span>{% endif %}</h4>
-  {% for t in list %}<div class="sched-grow" id="f-schedule-{{ t.name }}">
+    {% set changed = list|selectattr('modified')|list|length %}{% if changed %}<span class="mt-schedule-tag is-mod">{{ ngettext("%(num)s changed", "%(num)s changed", changed) }}</span>{% endif %}</h4>
+  {% for t in list %}<div class="mt-schedule-grow" id="f-schedule-{{ t.name }}">
     {{ name(t) }}
     <div>{% if t.configurable %}{{ editor(t) }}{% else %}{{ ext_tag(t) }}{% endif %}</div>
     <div class="small muted">{% if t.configurable and not t.available %}{{ off_reason(t) }}{% elif t.hours %}{{ _("Next run") }}: {{ t.next_rel }}{% endif %}</div>
@@ -131,48 +131,48 @@
 
 {# H · Paneles: la lista y la elegida (?stask=) #}
 {% macro view_panels(tasks, chosen) -%}
-<div class="sched-panels">
-  <nav class="sched-plist" aria-label="{{ _('Tasks') }}">{% for t in tasks %}
-    <a class="sched-pitem{% if chosen and t.name == chosen.name %} is-selected{% endif %}" data-no-soft
+<div class="mt-schedule-panels">
+  <nav class="mt-schedule-plist" aria-label="{{ _('Tasks') }}">{% for t in tasks %}
+    <a class="mt-schedule-pitem{% if chosen and t.name == chosen.name %} is-selected{% endif %}" data-no-soft
        href="{{ url_for('settings.section', section='maintenance', sview='panels', stask=t.name) }}#f-maintenance-schedule">
-      {{ ticon(t) }}<span class="sched-pname">{{ t.label }}</span>{% if t.modified %}<span class="sched-mod"></span>{% endif %}
+      {{ ticon(t) }}<span class="mt-schedule-pname">{{ t.label }}</span>{% if t.modified %}<span class="mt-schedule-mod"></span>{% endif %}
       <span class="small muted">{{ t.interval_text|replace(_("Every") ~ " ", "") if t.configurable else _("elsewhere") }}</span></a>{% endfor %}
   </nav>
   {% if chosen %}{% set t = chosen %}
-  <div class="sched-pdetail" id="f-schedule-{{ t.name }}">
-    <div class="sched-phead">{{ ticon(t) }}<div><strong>{{ t.label }}</strong><div class="muted small">{{ t.hint }}</div></div></div>
+  <div class="mt-schedule-pdetail" id="f-schedule-{{ t.name }}">
+    <div class="mt-schedule-phead">{{ ticon(t) }}<div><strong>{{ t.label }}</strong><div class="muted small">{{ t.hint }}</div></div></div>
     {# Ayer, hoy y mañana: las hechas (puntos del color de cómo fueron), ahora y las que tocan (huecos);
        maintenance.js las coloca (data-left, la CSP no deja style=) #}
     {% set tl = t.timeline %}
     {% if tl %}<div>
-      <div class="small muted sched-plabel">{{ _("Yesterday, today and tomorrow") }}</div>
-      <div class="sched-tl{% if tl.dense %} is-dense{% endif %}">
-        <span class="sched-tl-axis"></span>
-        {%- for m in tl.past %}<span class="sched-tl-mark is-{{ m.tone }}" data-left="{{ m.left }}" title="{{ m.title }}"></span>{% endfor %}
-        {%- for m in tl.next %}<span class="sched-tl-mark is-next" data-left="{{ m.left }}" title="{{ m.title }}"></span>{% endfor %}
-        <span class="sched-tl-now" data-left="50"><span>{{ _("now") }}</span></span>
-        {%- for left, label in tl.ticks %}<span class="sched-tl-tick" data-left="{{ left }}">{{ label }}</span>{% endfor %}
+      <div class="small muted mt-schedule-plabel">{{ _("Yesterday, today and tomorrow") }}</div>
+      <div class="mt-schedule-tl{% if tl.dense %} is-dense{% endif %}">
+        <span class="mt-schedule-tl-axis"></span>
+        {%- for m in tl.past %}<span class="mt-schedule-tl-mark is-{{ m.tone }}" data-left="{{ m.left }}" title="{{ m.title }}"></span>{% endfor %}
+        {%- for m in tl.next %}<span class="mt-schedule-tl-mark is-next" data-left="{{ m.left }}" title="{{ m.title }}"></span>{% endfor %}
+        <span class="mt-schedule-tl-now" data-left="50"><span>{{ _("now") }}</span></span>
+        {%- for left, label in tl.ticks %}<span class="mt-schedule-tl-tick" data-left="{{ left }}">{{ label }}</span>{% endfor %}
       </div>
-      <div class="sched-tl-legend"><span class="sched-tl-key is-ok"></span>{{ _("done, coloured by how it went") }}
-        <span class="sched-tl-key is-next"></span>{{ _("the ones coming") }}</div>
+      <div class="mt-schedule-tl-legend"><span class="mt-schedule-tl-key is-ok"></span>{{ _("done, coloured by how it went") }}
+        <span class="mt-schedule-tl-key is-next"></span>{{ _("the ones coming") }}</div>
     </div>{% endif %}
-    <div class="sched-ptwo">
+    <div class="mt-schedule-ptwo">
       <div>
-        <div class="small muted sched-plabel">{{ _("How often") }}</div>
+        <div class="small muted mt-schedule-plabel">{{ _("How often") }}</div>
         {% if t.configurable %}{{ editor(t, with_buttons=True) }}{% else %}<span class="muted">{{ t.every }}</span> {{ ext_tag(t) }}{% endif %}
-        {% if t.configurable and not t.available %}<div class="sched-pwarn">{{ off_reason(t) }}</div>{% endif %}
+        {% if t.configurable and not t.available %}<div class="mt-schedule-pwarn">{{ off_reason(t) }}</div>{% endif %}
       </div>
-      <div class="sched-plast">
+      <div class="mt-schedule-plast">
         {% if t.result %}
-        <div class="sched-plast-main">
-          <div class="small muted sched-plabel">{{ _("The last one: %(when)s", when=t.last_rel) }}</div>
+        <div class="mt-schedule-plast-main">
+          <div class="small muted mt-schedule-plabel">{{ _("The last one: %(when)s", when=t.last_rel) }}</div>
           <span class="pill tone-{{ t.result.tone }}">{{ t.result.headline }}</span>
-          <div class="sched-pfigs">{{ figures(t) }}</div>
+          <div class="mt-schedule-pfigs">{{ figures(t) }}</div>
           {{ details_link(t) }}
         </div>
-        {% if t.tones %}<div class="sched-pstrip">
-          <div class="small muted sched-plabel">{{ _("The last %(num)s (from the oldest to the newest)", num=12) }}</div>
-          <span class="mv-bars sched-bars" role="img" aria-label="{{ _('How the last runs went') }}">
+        {% if t.tones %}<div class="mt-schedule-pstrip">
+          <div class="small muted mt-schedule-plabel">{{ _("The last %(num)s (from the oldest to the newest)", num=12) }}</div>
+          <span class="mt-view-bars mt-schedule-bars" role="img" aria-label="{{ _('How the last runs went') }}">
             {%- for _i in range(12 - t.tones|length) %}<i class="tone-none"></i>{% endfor %}
             {%- for tone in t.tones %}<i class="tone-{{ tone }}"></i>{% endfor %}</span>
         </div>{% endif %}

@@ -2,31 +2,31 @@
    métricas para Prometheus» es el mismo ajuste que el interruptor de Acceso (admin/monitoring.js lo cambia allí: sale
    el panel de Guardar y Descartar, como con cualquier ajuste); sin JavaScript, el enlace lleva a ese campo.
    Bloqueado por config.json o el entorno, desactivado #}
-<div class="mt-off">
-  <section class="card mt-off-main">
-    <svg class="mt-off-art" width="132" height="84" viewBox="0 0 132 84" fill="none" aria-hidden="true">
+<div class="mon-off">
+  <section class="card mon-off-main">
+    <svg class="mon-off-art" width="132" height="84" viewBox="0 0 132 84" fill="none" aria-hidden="true">
       <rect x="1" y="1" width="130" height="82" rx="10" stroke="currentColor" stroke-opacity=".3" stroke-width="2"></rect>
-      <path class="mt-off-line" d="M16 64l24-22 18 14 26-30 32 20" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 7"></path>
-      <circle class="mt-off-dot" cx="84" cy="26" r="5" stroke-width="2.5"></circle></svg>
-    <h3 class="mt-off-title">{{ _("Let Prometheus watch this server") }}</h3>
+      <path class="mon-off-line" d="M16 64l24-22 18 14 26-30 32 20" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 7"></path>
+      <circle class="mon-off-dot" cx="84" cy="26" r="5" stroke-width="2.5"></circle></svg>
+    <h3 class="mon-off-title">{{ _("Let Prometheus watch this server") }}</h3>
     <p>{{ _("StorageWeb publishes in /metrics what it does and how it is: requests and errors, uploads and downloads, sign-ins, the space of each folder, whether the locations answer, the backups and the alerts. Prometheus reads it every few seconds and Grafana draws it.") }}</p>
-    <a href="#f-metrics-enabled" class="mt-turn-on{{ ' is-locked' if is_locked('metrics.enabled') }}" role="switch" aria-checked="false" data-mt-publish
+    <a href="#f-metrics-enabled" class="mon-turn-on{{ ' is-locked' if is_locked('metrics.enabled') }}" role="switch" aria-checked="false" data-mon-publish
        {%- if is_locked('metrics.enabled') %} aria-disabled="true"{% endif %}>
-      <span class="mt-turn-on-text"><strong>{{ _("Publish metrics for Prometheus") }}</strong>
+      <span class="mon-turn-on-text"><strong>{{ _("Publish metrics for Prometheus") }}</strong>
         <span class="muted small">{{ _("At first, only from this server: then you choose who else.") }}</span></span>
-      <span class="mt-switch" aria-hidden="true"></span></a>
+      <span class="mon-switch" aria-hidden="true"></span></a>
     <p class="muted small">{{ _("Without Prometheus you do not need it: the Overview and its alerts already tell you the same inside StorageWeb.") }}</p>
   </section>
-  <section class="mt-off-steps" aria-labelledby="mt-off-steps-title">
-    <h3 class="mt-off-steps-title" id="mt-off-steps-title">{{ _("What you will have, in three steps") }}</h3>
+  <section class="mon-off-steps" aria-labelledby="mon-off-steps-title">
+    <h3 class="mon-off-steps-title" id="mon-off-steps-title">{{ _("What you will have, in three steps") }}</h3>
     <ol>
-      <li><span class="mt-off-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-plus"></use></svg></span>
+      <li><span class="mon-off-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-plus"></use></svg></span>
         <span><strong>{{ _("Publish them") }}</strong><span class="muted small">{{ _("A switch. Nothing is measured while reading: space and locations come from the «Monitoring measures» task of Maintenance, every 10 minutes.") }}</span></span></li>
-      <li><span class="mt-off-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-key"></use></svg></span>
+      <li><span class="mon-off-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-key"></use></svg></span>
         <span><strong>{{ _("Decide who reads them") }}</strong><span class="muted small">{{ _("A token that Prometheus sends, some networks, or only this server. A wrong token counts for the blocking of IPs.") }}</span></span></li>
-      <li><span class="mt-off-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-list"></use></svg></span>
+      <li><span class="mon-off-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-list"></use></svg></span>
         <span><strong>{{ _("Connect what reads them") }}</strong><span class="muted small">{{ _("Prometheus, Grafana Alloy or Grafana by itself: what to write in each one comes ready in the Connect tab, with the alert rules.") }}</span></span></li>
     </ol>
-    <p class="mt-off-note muted small">{{ _("The other tabs can be looked at and prepared before publishing: nothing is seen outside until the switch is on.") }}</p>
+    <p class="mon-off-note muted small">{{ _("The other tabs can be looked at and prepared before publishing: nothing is seen outside until the switch is on.") }}</p>
   </section>
 </div>

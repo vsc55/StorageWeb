@@ -48,7 +48,7 @@ def test_locked_fields_are_shown_disabled(locked_app):
     assert f'<input disabled type="text" name="{ENTRA_KEY}_tenant_id" value="t1"' in html
     assert f'<input type="number" name="{ENTRA_KEY}_secret_warn_days"' in html
     assert f"<code>{ENTRA_VAR}__TENANT_ID</code>" in html       # arriba, qué variable fija cada uno
-    html = client.get("/admin/settings/system").get_data(as_text=True)
+    html = client.get("/admin/settings/about").get_data(as_text=True)
     assert f"<code>{ENTRA_VAR}__CLIENT_ID</code>" in html
     assert "Carpetas compartidas</a>" not in html          # las carpetas no son ajustes: se bloquea cada una
     html = client.get("/admin/?view=pending").get_data(as_text=True)      # un aviso informativo: en Pendientes
@@ -83,20 +83,20 @@ def test_locked_field_cannot_be_reset(locked_app):
 def test_shares_from_config_are_read_only_and_others_can_be_added(locked_app, tmp_path):
     """Las carpetas de config.json se ven, de solo lectura, junto a las de la web (tabla shares), que se editan."""
     client, token = _admin(locked_app)
-    html = client.get("/admin/access/folders").get_data(as_text=True)
+    html = client.get("/admin/access/shares").get_data(as_text=True)
     assert "Nueva carpeta compartida</a>" in html and "config.json</span>" in html
-    html = client.get(f"/admin/access/folders/{S('fija')}").get_data(as_text=True)
+    html = client.get(f"/admin/access/shares/{S('fija')}").get_data(as_text=True)
     assert '<fieldset class="plain-fieldset" disabled>' in html and "está definida en config.json" in html
-    resp = client.post(f"/admin/access/folders/{S('fija')}/delete", data={"_csrf": token}, follow_redirects=True)
+    resp = client.post(f"/admin/access/shares/{S('fija')}/delete", data={"_csrf": token}, follow_redirects=True)
     assert "no se puede cambiar desde la web" in resp.get_data(as_text=True)
     form = {"_csrf": token, "address": "web", "label": "De la web", "location_uid": "", "path": str(tmp_path / "web"),
             "entry_kind": ["all"], "entry_ref": ["*"], "entry_access_level": ["write"]}
-    client.post("/admin/access/folders/new", data=form)
+    client.post("/admin/access/shares/new", data=form)
     with locked_app.test_request_context():
         shares = settings()["storage"]["shares"]
         assert [(s["address"], s["origin"]) for s in shares] == [("fija", "file"), ("web", "web")]
         assert [r["address"] for r in get_db().execute("SELECT address FROM shares")] == ["web"]
-    resp = client.post("/admin/access/folders/new", data={**form, "address": "fija"}, follow_redirects=True)
+    resp = client.post("/admin/access/shares/new", data={**form, "address": "fija"}, follow_redirects=True)
     assert resp.status_code == 400 and "fija" in resp.get_data(as_text=True)          # el nombre ya es de config.json
 
 
@@ -155,14 +155,14 @@ def test_reset_button_carries_the_default_and_messages_use_labels(app, admin):
     html = client.get("/admin/settings/files").get_data(as_text=True)
     # El JavaScript pone estos valores en el formulario sin guardar (se aplican con «Guardar»)
     assert 'value="storage.create_shares"' in html and 'data-default="false"' in html
-    assert 'value="storage.max_file_size_mb"' in html and 'data-default="0"' in html
+    assert 'value="uploads.max_file_size_mb"' in html and 'data-default="0"' in html
     assert 'data-field="storage.create_shares"' in html
     # Sin JavaScript, el botón restablece en el servidor y el aviso nombra el campo por su etiqueta
     html = client.post("/admin/settings/reset-field", data={"_csrf": token, "field": "storage.create_shares"},
                        follow_redirects=True).get_data(as_text=True)
     assert "«Crear carpetas compartidas si no existen» vuelve a tener su valor predeterminado." in html
-    html = client.get("/admin/settings/system").get_data(as_text=True)
-    assert "Tamaño máximo por archivo (MB)" in html and "storage.max_file_size_mb" in html
+    html = client.get("/admin/settings/about").get_data(as_text=True)
+    assert "Tamaño máximo por archivo (MB)" in html and "uploads.max_file_size_mb" in html
 
 
 def test_location_with_a_disk_template_fixed_in_config(tmp_path, monkeypatch):
@@ -186,13 +186,13 @@ def test_location_with_a_disk_template_fixed_in_config(tmp_path, monkeypatch):
         with app.app_context():
             runtime().save(get_db(), {**runtime().current(get_db()), "default_locale": "es"}, "test")
         app.testing = True
-        client, _ = signed_in(app, "root", role="admin", csrf_url="/admin/settings/storage")
-        page = client.get("/admin/settings/storage").get_data(as_text=True)
-        assert 'name="home_location_template" value="homes/{username}"' in page and "home-for-disk" in page
-        data = page_form(client, "/admin/settings/storage")
+        client, _ = signed_in(app, "root", role="admin", csrf_url="/admin/settings/homes")
+        page = client.get("/admin/settings/homes").get_data(as_text=True)
+        assert 'name="home_location_template" value="homes/{username}"' in page and "homes-for-disk" in page
+        data = page_form(client, "/admin/settings/homes")
         data["home_location"] = [L("s3")]
         data["home_location_template"] = ["personales/{username}"]
-        assert client.post("/admin/settings/storage", data=data).status_code == 302
+        assert client.post("/admin/settings/homes", data=data).status_code == 302
         with app.app_context():
             cfg = settings()
             assert cfg["storage"]["home_location"] == L("s3") and storage.home_template_of(cfg) == "personales/{username}"
@@ -217,12 +217,12 @@ def test_settings_pages_save_them(make_app):
                                                 "search_hashes": "on", "search_hash_min_mb": "1"})
     client.post("/admin/settings/quotas", data={"_csrf": token, "home_quota_mb": "0", "quota_enforce": "on",
                                                 "quota_refresh_minutes": "60", "quota_warn_percent": "80"})
-    client.post("/admin/settings/clients", data={"_csrf": token, "api_tokens_enabled": "on", "api_token_max_days": "0",
+    client.post("/admin/settings/apps", data={"_csrf": token, "api_tokens_enabled": "on", "api_token_max_days": "0",
                                                  "api_token_unused_days": "0", "webdav_enabled": "on"})
     stored = stored_settings(app)
-    assert stored["storage"]["upload_keep_unused_hours"] == 48 and stored["storage"]["search_max_seconds"] == 20
-    assert stored["storage"]["search_gone_keep_hours"] == 12
-    assert stored["storage"]["search_max_results"] == 500 and stored["storage"]["quota_warn_percent"] == 80
+    assert stored["uploads"]["keep_unused_hours"] == 48 and stored["search"]["max_seconds"] == 20
+    assert stored["search"]["gone_keep_hours"] == 12
+    assert stored["search"]["max_results"] == 500 and stored["quotas"]["warn_percent"] == 80
     assert stored["security"]["api_token_unused_days"] == 0
     page = client.get("/admin/settings/auth").get_data(as_text=True)
     assert 'name="password_min_length"' not in page and f'name="{ENTRA_KEY}_secret_months"' in page

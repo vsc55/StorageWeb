@@ -561,7 +561,7 @@ def test_the_public_page_says_what_is_left_and_shows_the_fingerprint(app, sharer
         assert text in html, text
     assert "Huella" not in html and "Comprobable" not in html     # sin el índice, no hay huella que enseñar
 
-    update_settings(app, storage={"search_engine": "index", "search_hash_min_mb": 0}, integrity={"block_enabled": False})
+    update_settings(app, search={"engine": "index", "hash_min_mb": 0}, integrity={"block_enabled": False})
     with app.test_request_context():
         run = maintenance.Run("search_index", by_hand=True)
         maintenance.run_task(get_db(), settings(), maintenance.find_task("search_index"), run)

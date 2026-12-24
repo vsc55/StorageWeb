@@ -7,7 +7,7 @@
 // segundo plano» la cierra y deja la tarea como una línea en el panel de abajo a la izquierda (.job-dock), con su
 // barra fina, que vuelve a abrir la ventana; ahí se apilan varias y siguen en cualquier página (la tarea sigue en el
 // servidor aunque se cambie de carpeta o se cierre la pestaña). Al acabar, lo que enseña la página se pone al día: en
-// Mantenimiento solo la fila de esa tarea ([data-jobs-reload] + #task-<nombre>); en el explorador y la papelera, la
+// Mantenimiento solo la fila de esa tarea ([data-jobs-reload] + #mt-task-<nombre>); en el explorador y la papelera, la
 // página (SW.nav, sin recargar la web entera). En cada página se mira si quedan (solo si se empezó alguna:
 // localStorage «sw.jobs»).
 (function () {

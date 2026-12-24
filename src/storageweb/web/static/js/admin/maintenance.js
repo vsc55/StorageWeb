@@ -12,12 +12,12 @@
   var base = null;            // el texto del botón sin el número
 
   function boxes() {
-    return Array.prototype.slice.call(document.querySelectorAll("input.maintenance-check:not(:disabled)"));
+    return Array.prototype.slice.call(document.querySelectorAll("input.mt-task-check:not(:disabled)"));
   }
 
   function count() {
-    var run = document.getElementById("maintenance-run-selected");
-    var all = document.getElementById("maintenance-all");
+    var run = document.getElementById("mt-task-run-selected");
+    var all = document.getElementById("mt-task-all");
     if (!run) return;
     var label = run.querySelector("span");
     if (base === null) base = label.textContent;
@@ -31,7 +31,7 @@
     }
   }
 
-  SW.component("#maintenance-all", function (all, scope) {
+  SW.component("#mt-task-all", function (all, scope) {
     scope.on(all, "change", function () {
       boxes().forEach(function (b) { b.checked = all.checked; });
       count();
@@ -44,17 +44,17 @@
   // página entera (las pestañas se volverían a montar y parpadearía). La dirección queda en el historial; Atrás lo
   // hace softnav.js con la página entera.
   function swapView(url) {
-    var view = document.querySelector(".maintenance-tasks-view");
-    var views = document.querySelector(".maintenance-views");
+    var view = document.querySelector(".mt-tasks-view");
+    var views = document.querySelector(".mt-views");
     if (!view) { window.location.href = url; return; }
     view.classList.add("is-loading");
     SW.page(url).then(function (r) { return r.ok ? r.text() : null; }).then(function (html) {
       var doc = html && new DOMParser().parseFromString(html, "text/html");
-      var fresh = doc && doc.querySelector(".maintenance-tasks-view");
+      var fresh = doc && doc.querySelector(".mt-tasks-view");
       if (!fresh) { window.location.href = url; return; }
       view.setAttribute("data-view", fresh.getAttribute("data-view") || "");
       SW.fill(view, fresh);
-      var freshViews = doc.querySelector(".maintenance-views");
+      var freshViews = doc.querySelector(".mt-views");
       if (views && freshViews) views.replaceChildren.apply(views, Array.prototype.slice.call(freshViews.childNodes));
       history.pushState({ soft: true }, "", url);
       count();
@@ -81,10 +81,10 @@
       return;
     }
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    var link = e.target.closest && e.target.closest(".maintenance-views a.segment, .mv-plist a");
+    var link = e.target.closest && e.target.closest(".mt-views a.segment, .mt-view-plist a");
     if (!link) return;
     e.preventDefault();
-    if (link.classList.contains("is-active") || (link.closest(".mv-pitem") && link.closest(".mv-pitem").classList.contains("is-selected"))) return;
+    if (link.classList.contains("is-active") || (link.closest(".mt-view-pitem") && link.closest(".mt-view-pitem").classList.contains("is-selected"))) return;
     swapView(link.href);
   });
 
@@ -106,7 +106,7 @@
       tr.appendChild(SW.el("td", "col-date nowrap", run.at_text));
       tr.appendChild(SW.el("td", "", run.created_by_name));
       tr.appendChild(SW.el("td", "nowrap", run.duration_text));
-      var cell = SW.el("td", "history-result");
+      var cell = SW.el("td", "mt-history-result");
       cell.appendChild(SW.el("strong", "is-" + run.result.tone, run.result.headline));
       var rest = run.result.figures.filter(function (f) { return f.value; })
         .map(function (f) { return f.label + ": " + f.text; }).concat(run.result.notes || []);
@@ -124,7 +124,7 @@
     var box = document.createDocumentFragment();
     var top = SW.el("div", "jm-top");
     var title = SW.el("h2", "jm-title", SW.t("History of «%(name)s»", { name: data.label }));
-    title.id = "history-modal-title";
+    title.id = "mt-history-modal-title";
     top.appendChild(title);
     top.appendChild(historyTable(data.runs || []));
     var foot = SW.el("div", "jm-foot");
@@ -136,23 +136,23 @@
     foot.appendChild(actions);
     box.appendChild(top);
     box.appendChild(foot);
-    SW.dialog({ cls: "job-modal history-modal", label: "history-modal-title", content: box });
+    SW.dialog({ cls: "job-modal mt-history-modal", label: "mt-history-modal-title", content: box });
   }
 
   // La lista de tareas: elegir (el número del botón), el historial de una tarea y desplegar sus cifras
-  SW.component(".maintenance-tasks-view", function (view, scope) {
+  SW.component(".mt-tasks-view", function (view, scope) {
   scope.on(view, "change", function (e) {
-    if (e.target.classList && e.target.classList.contains("maintenance-check")) count();
+    if (e.target.classList && e.target.classList.contains("mt-task-check")) count();
   });
   scope.on(view, "click", function (e) {
-    var link = e.target.closest && e.target.closest("a.task-history");
+    var link = e.target.closest && e.target.closest("a.mt-task-history");
     if (link) {
       e.preventDefault();
       SW.getJSON(link.href).then(showHistory, function () { SW.error(SW.t("Network error.")); });
       return;
     }
     // Vista compacta: la flecha despliega las cifras de la tarea
-    var toggle = e.target.closest && e.target.closest(".mv-toggle");
+    var toggle = e.target.closest && e.target.closest(".mt-view-toggle");
     if (toggle) {
       var detail = document.getElementById(toggle.getAttribute("aria-controls"));
       var open = toggle.getAttribute("aria-expanded") !== "true";
@@ -166,21 +166,21 @@
   // ------------------------------------------------------------------ Programación (los diseños de prueba)
 
   // Paneles: cada marca de la línea en su hora (la CSP no deja style= en el HTML)
-  SW.component(".sched-tl [data-left]", function (el) {
+  SW.component(".mt-schedule-tl [data-left]", function (el) {
     el.style.left = el.getAttribute("data-left") + "%";
   });
 
   // Cambiar de diseño (o de tarea en «Paneles»): solo la tarjeta de la pestaña, traída de la página; recargarla entera
   // vuelve a montar las pestañas y parpadea. Con cambios sin guardar, la navegación normal (pregunta antes de irse).
   function swapSchedule(url) {
-    var schedule = document.getElementById("schedule-card");
+    var schedule = document.getElementById("mt-schedule-card");
     if (!schedule) { window.location.href = url; return; }
     var form = schedule.closest("form");
     if (form && form.querySelector(".is-dirty")) { window.location.href = url; return; }
     schedule.classList.add("is-loading");
     SW.page(url).then(function (r) { return r.ok ? r.text() : null; }).then(function (html) {
       var doc = html && new DOMParser().parseFromString(html, "text/html");
-      var fresh = doc && doc.getElementById("schedule-card");
+      var fresh = doc && doc.getElementById("mt-schedule-card");
       if (!fresh) { window.location.href = url; return; }
       SW.fill(schedule, fresh);
       // Sin el #f-maintenance-schedule del enlace (sin JavaScript abre la pestaña): en la dirección, F5 volvería a
@@ -191,10 +191,10 @@
       .then(function () { schedule.classList.remove("is-loading"); });
   }
 
-  SW.component("#schedule-card", function (schedule, scope) {
+  SW.component("#mt-schedule-card", function (schedule, scope) {
     scope.on(schedule, "click", function (e) {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      var link = e.target.closest && e.target.closest(".sched-views a.segment, .sched-plist a.sched-pitem");
+      var link = e.target.closest && e.target.closest(".mt-schedule-views a.segment, .mt-schedule-plist a.mt-schedule-pitem");
       if (!link) return;
       e.preventDefault();
       if (link.classList.contains("is-active") || link.classList.contains("is-selected")) return;
@@ -233,19 +233,19 @@
   // Servicios: apagar el interruptor de un servicio pregunta cuánto tiempo y el motivo en una ventana (sin JavaScript,
   // el formulario se despliega debajo, <details>). La ventana lleva una copia del formulario (data-quiet: al ir bien
   // se renuevan la tabla y la banda, y «sw:quiet-done» la cierra)
-  SW.component("[data-svc-close]", function (details, scope) {
+  SW.component("[data-mt-service-close]", function (details, scope) {
     var summary = details.querySelector("summary");
     scope.on(summary, "click", function (e) {
       e.preventDefault();
       var form = details.querySelector("form").cloneNode(true);
-      var title = SW.el("h2", "svc-close-title");
-      title.id = "svc-close-title";
-      title.textContent = details.getAttribute("data-svc-close");
-      var box = SW.el("div", "svc-close-box");
+      var title = SW.el("h2", "mt-service-close-title");
+      title.id = "mt-service-close-title";
+      title.textContent = details.getAttribute("data-mt-service-close");
+      var box = SW.el("div", "mt-service-close-box");
       box.appendChild(title);
       box.appendChild(form);
       form.querySelectorAll("[data-close][hidden]").forEach(function (b) { b.hidden = false; });
-      var modal = SW.dialog({ content: box, label: "svc-close-title", focus: summary });
+      var modal = SW.dialog({ content: box, label: "mt-service-close-title", focus: summary });
       form.addEventListener("sw:quiet-done", function () { modal.close(); });
       var note = form.querySelector("input[name=note]");
       if (note) note.focus();
@@ -253,9 +253,9 @@
   });
 
   // Ahora → Cuadrícula: un clic en una casilla abre el historial de su tarea (la misma ventana que en la lista)
-  SW.component("#maint-now", function (now, scope) {
+  SW.component("#mt-now-body", function (now, scope) {
     scope.on(now, "click", function (e) {
-      var link = e.target.closest && e.target.closest("a.task-history");
+      var link = e.target.closest && e.target.closest("a.mt-task-history");
       if (!link) return;
       e.preventDefault();
       SW.getJSON(link.href).then(showHistory, function () { SW.error(SW.t("Network error.")); });
@@ -269,7 +269,7 @@
     input.dispatchEvent(new Event("input", { bubbles: true }));
     input.dispatchEvent(new Event("change", { bubbles: true }));
   }
-  SW.component(".keep-field", function (field, scope) {
+  SW.component(".mt-keep-field", function (field, scope) {
     var input = field.querySelector("input[type=number]");
     if (!input) return;
     function mark() {

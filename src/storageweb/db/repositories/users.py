@@ -10,7 +10,7 @@ from ... import uids
 
 _UPDATABLE = {"display_name", "email", "groups", "home_path", "enabled", "role", "password_hash",
               "external_id", "last_login_at", "locale", "theme", "external_groups", "home_quota_mb", "disabled_reason",
-              "home_widgets", "notify", "telegram_chat", "ui", "blocked_until", "blocked_note", "blocked_at",
+              "home_widgets", "notification_choices", "telegram_chat", "ui", "blocked_until", "blocked_note", "blocked_at",
               "blocked_by", "blocked_by_id"}
 DIRECTORY = "directory"  # disabled_reason: lo desactivó el proveedor (se reactiva solo)
 BLOCKED = "blocked"      # disabled_reason: bloqueada un tiempo (Seguridad → Bloqueos; se activa sola a su hora)

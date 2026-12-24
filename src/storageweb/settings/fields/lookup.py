@@ -16,7 +16,7 @@ FIELDS: dict[str, Field] = {**startup.FIELDS, **access.FIELDS, **security.FIELDS
 # Los permisos del rol «user» se llaman como el permiso
 for _perm in PERMISSIONS:
     _path = f"permissions.user.{_perm}"
-    FIELDS[_path] = Field(doc=FIELDS[_path].doc, page="permissions", words="permiso rol usuario permission role")
+    FIELDS[_path] = Field(doc=FIELDS[_path].doc, page="roles", words="permiso rol usuario permission role")
 
 
 def item_path(field: str) -> tuple[str, str, str] | None:
@@ -95,7 +95,7 @@ def label(field: str) -> str:
 def page_of(field: str) -> str:
     """Página de la administración donde se edita el campo (``system`` si no se edita en la web)."""
     info = _info_of(field)
-    return info.page if info and info.page else "system"
+    return info.page if info and info.page else "about"
 
 
 def display(field: str, value, limit: int = 120) -> str:

@@ -51,7 +51,7 @@ def test_a_test_sign_in_does_not_sign_in_nor_create(entra_app, token_endpoint):
     assert "juan@contoso.com entraría" in html and "Aún no existe: se crearía al entrar" in html
     assert "está desactivada: hoy no entraría" in html and "Claims · " in html and "Cambiaría al entrar" in html
     # La sesión sigue siendo la del administrador
-    assert client.get("/admin/users").status_code == 200
+    assert client.get("/admin/users/list").status_code == 200
     row = _audit(app)
     assert (row["username"], row["target"], row["detail"]) == ("root", "juan@contoso.com", f"{ENTRA_KEY}:sso:ok")
 
@@ -92,7 +92,7 @@ def test_only_admins_and_only_sso_ways(entra_app, token_endpoint):
     app = entra_app()
     client, token = signed_in(app, "ana", csrf_url="/f/home/")
     assert client.post(f"{URL}/test-sso", data={"_csrf": token, "method": ENTRA_KEY}).status_code in (302, 403)
-    assert client.get("/admin/users").status_code == 403
+    assert client.get("/admin/users/list").status_code == 403
     admin, token = signed_in(app, "root", role="admin", csrf_url=URL)
     resp = admin.post(f"{URL}/test-sso", data={"_csrf": token, "method": "local"})
     assert resp.status_code == 302 and resp.location.endswith("#p-test-sso")

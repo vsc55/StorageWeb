@@ -1,7 +1,7 @@
 """Repositorio de las carpetas compartidas, las ubicaciones y las cuotas de grupo guardadas desde la web.
 
 Trabaja con los mismos diccionarios que la configuración (``storage.shares[]``, ``storage.locations[]``,
-``storage.group_quotas``): la conversión a filas está aquí. Las escrituras no hacen ``commit``: las agrupa
+``quotas.group_quotas``): la conversión a filas está aquí. Las escrituras no hacen ``commit``: las agrupa
 quien llama en una transacción (``settings.runtime``).
 """
 from __future__ import annotations

@@ -1,7 +1,7 @@
 """Acceso → Carpetas compartidas (solo rol admin): cada carpeta con quién entra y con qué permiso.
 
 Edita ``storage.shares`` como el resto de ajustes (se guarda la diferencia con config.json y se
-aplica al guardar). La vista por grupos de lo mismo es la matriz de accesos (``groups.matrix_view``).
+aplica al guardar). La vista por grupos de lo mismo es la matriz de accesos (``access.matrix_view``).
 """
 from __future__ import annotations
 
@@ -151,7 +151,7 @@ def _lock_context(share: dict | None = None) -> dict:
 
 
 def _refuse_if_locked(share: dict | None):
-    return refuse_if_locked("shares", share, "access.folders")
+    return refuse_if_locked("shares", share, "access.shares")
 
 
 def _share_usage(uid: str | None) -> dict | None:
@@ -185,7 +185,7 @@ def _render_share(share: dict, original_uid: str | None, status: int = 200, erro
                            story=share_page.story(get_db(), settings(), share) if original_uid else [],
                            story_icons=share_page.ICONS, action_labels=share_page.ACTION_TEXT,
                            stamps=runtime().entity_stamps(get_db(), "shares", original_uid) if original_uid else None,
-                           cfg_quota_enforce=settings()["storage"]["quota_enforce"],
+                           cfg_quota_enforce=settings()["quotas"]["enforce"],
                            entries=_describe(share, directory, people), people=people, directory=directory,
                            has_directory=group_core.has_directories(settings()),
                            error=error,
@@ -239,20 +239,20 @@ def _entries_detail(share: dict) -> str:
 @bp.route("/")
 @admin_required
 def index():
-    return redirect(url_for("access.folders"))
+    return redirect(url_for("access.shares"))
 
 
 FOLDER_VIEW_KEY = "folders_view"        # la vista de Carpetas compartidas que se recuerda: list | matrix
 
 
-@bp.route("/folders")
+@bp.route("/shares")
 @admin_required
-def folders():
+def shares():
     """Las carpetas en Lista (la banda, los filtros ``?state=`` —se recuerda— y la búsqueda ``?q=``). Sin ``?view=``, la
-    última vista elegida (la Matriz, ``groups.matrix_view``, va aparte)."""
+    última vista elegida (la Matriz, ``access.matrix_view``, va aparte)."""
     asked = request.args.get("view")
     if asked == "matrix" or (asked is None and session.get(FOLDER_VIEW_KEY) == "matrix"):
-        return redirect(url_for("groups.matrix_view"))
+        return redirect(url_for("access.matrix_view"))
     session[FOLDER_VIEW_KEY] = "list"
     items, band = page_rows()
     state = remembered("state", "folders_state", list(share_page.BUCKETS), "all")
@@ -353,7 +353,7 @@ def check_person():
     return jsonify(access_level=level, text=text)
 
 
-@bp.route("/folders/new", methods=["GET", "POST"])
+@bp.route("/shares/new", methods=["GET", "POST"])
 @admin_required
 def share_new():
     if request.method == "POST":
@@ -369,7 +369,7 @@ def share_new():
     return _render_share(blank, None)
 
 
-@bp.route("/folders/<uid>", methods=["GET", "POST"])
+@bp.route("/shares/<uid>", methods=["GET", "POST"])
 @admin_required
 def share(uid: str):
     """La ficha de una carpeta compartida, por su uid (su dirección, ``address``, se puede cambiar)."""
@@ -381,7 +381,7 @@ def share(uid: str):
     return _render_share(share, uid)
 
 
-@bp.route("/folders/<uid>/delete", methods=["POST"])
+@bp.route("/shares/<uid>/delete", methods=["POST"])
 @admin_required
 def share_delete(uid: str):
     share = share_core.find(_shares(), uid)
@@ -396,7 +396,7 @@ def share_delete(uid: str):
         return redirect(url_for("access.share", uid=uid))
     _audit("share_deleted", share["address"], location_core.where(settings(), share["location_uid"], share["path"]))
     flash(_("Shared folder «%(label)s» removed. Its files are still on the server.", label=share["label"]), "info")
-    return redirect(url_for("access.folders"))
+    return redirect(url_for("access.shares"))
 
 
 search.action("share", _l("New shared folder"), "access.share_new",
@@ -408,3 +408,7 @@ def _search_shares(terms, conn, cfg):
     return [search.item("share", s["label"], f"/f/{s['address']}", url_for("access.share", uid=s["uid"]),
                         icon="folder")
             for s in cfg["storage"]["shares"] if search.matches(terms, s["label"], s["address"], s["path"])]
+
+
+# La vista Matriz (access.matrix_view), en su propio módulo con las rutas de este blueprint
+from . import matrix  # noqa: E402,F401

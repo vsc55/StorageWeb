@@ -18,7 +18,7 @@ from ...clock import now_iso
 from ...i18n import _, ngettext
 from ...settings.errors import UserError
 from .. import backends
-from ..security import TRASH_DIR, PathError
+from ..safe_paths import TRASH_DIR, PathError
 
 SIZES_KEY = "location_explore_sizes"   # en maintenance_state: {ubicación: {ruta: {used, size_complete, at}}}
 MAX_SIZES = 500                        # cuántas medidas se guardan por ubicación, de serie (maintenance.location_max_sizes)

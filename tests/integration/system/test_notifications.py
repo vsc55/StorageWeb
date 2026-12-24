@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from storageweb.core import notify
-from storageweb.core.notify import channels, delivery, tasks
+from storageweb.core import notifications
+from storageweb.core.notifications import channels, delivery, tasks
 from storageweb.db.repositories import notifications as repo
 from storageweb.web.background import notify_links
 from storageweb.web.context import get_db, settings
@@ -18,7 +18,7 @@ WEBHOOK = {"enabled": True, "url": "https://hooks.example.com/sw?token=abc"}
 @pytest.fixture(autouse=True)
 def _reset():
     yield
-    notify.configure(None)
+    notifications.configure(None)
 
 
 @pytest.fixture
@@ -114,7 +114,7 @@ def test_from_the_event_to_the_webhook_with_its_link(app, admin, posted):
     assert done["sent"] == 1
     import json
     item = json.loads(posted[0]["body"])["items"][0]
-    assert item["title"] == "IP 203.0.113.7 bloqueada" and item["link"] == "https://files.example.com/admin/settings/security"
+    assert item["title"] == "IP 203.0.113.7 bloqueada" and item["link"] == "https://files.example.com/admin/settings/blocking"
     html = client.get("/admin/settings/notifications").get_data(as_text=True)
     assert "Enviada" in html and "Funciona" in html
 
@@ -171,9 +171,9 @@ def test_personal_notifications_in_the_profile(app, client):
     assert client.post("/profile/notifications", data=data).status_code == 302
     with app.app_context():
         user = get_user(app, "ana")
-        assert notify.wants(user, "link_upload", "email") and not notify.wants(user, "new_sign_in", "email")
+        assert notifications.wants(user, "link_upload", "email") and not notifications.wants(user, "new_sign_in", "email")
         # Telegram (no ofrecido ahora) se queda como estaba: de serie, sí
-        assert notify.channels_of(user, "link_upload") == ["email", "telegram"]
+        assert notifications.channels_of(user, "link_upload") == ["email", "telegram"]
     detail = last_audit(app, "preference_changed")["detail"]
     assert detail.startswith("email=link_upload telegram=") and "new_sign_in" in detail.split()[1]
     assert detail.endswith(" via=telegram,email") and " " in detail      # por canal, con espacios: la tabla lo parte
@@ -292,7 +292,7 @@ def _token(claims: dict) -> str:
 
 
 def test_check_the_mail_app(app, admin, monkeypatch):
-    from storageweb.core.notify import m365
+    from storageweb.core.notifications import m365
     client, csrf = admin
     update_settings(app, notifications={"email": MAIL_APP})
     from storageweb.providers.entraid import check as entra_check
@@ -326,7 +326,7 @@ def test_check_the_mail_app(app, admin, monkeypatch):
 
 def test_rotate_and_repair_the_mail_app(app, admin, device, monkeypatch):
     from storageweb.providers.entraid import register
-    from storageweb.core.notify import m365
+    from storageweb.core.notifications import m365
     client, csrf = admin
     update_settings(app, notifications={"email": MAIL_APP})
     monkeypatch.setattr(m365, "check", lambda *a, **k: [{"key": "secret", "ok": True, "message": "ok"}])
@@ -512,7 +512,7 @@ def test_a_sign_in_lost_by_a_restart_says_so(app, admin, device):
 def test_stop_using_the_own_sign_in_application(app, admin, device):
     """Modo Cuenta con aplicación propia: «Desvincular la aplicación» vuelve al cliente público de Microsoft y
     desconecta la cuenta (su token era de esa aplicación), sin tocar la del modo aplicación; sin recargar (JSON)."""
-    from storageweb.core.notify import m365
+    from storageweb.core.notifications import m365
     client, csrf = admin
     update_settings(app, notifications={"email": {"method": "graph", "graph_auth": "user",
                                                   "graph_client_id": "22222222-2222-2222-2222-222222222222",
@@ -548,7 +548,7 @@ def test_account_mode_in_two_steps(app, admin):
 def test_choosing_the_public_client_and_saving_unlinks_the_own_application(app, admin, device):
     """La tarjeta del modo cuenta es un ajuste: el cliente público y Guardar dejan de usar la aplicación propia (y la
     cuenta conectada, que era de ella, se desconecta); la propia sin registrar no se puede guardar."""
-    from storageweb.core.notify import m365
+    from storageweb.core.notifications import m365
     client, csrf = admin
     update_settings(app, notifications={"email": {"method": "graph", "graph_auth": "user"}})
     form = settings_form(client, "notifications")
@@ -682,7 +682,7 @@ def test_link_your_telegram_from_the_profile(app, client, bot):
     assert 'name="via_telegram" checked' in html and "Desvincular" in html
     client.post("/profile/notifications", data={"_csrf": csrf})              # quita Telegram
     with app.app_context():
-        assert notify.via(get_user(app, "ana")) == ["email"]      # el correo, como estaba (sin dirección, no se toca)
+        assert notifications.via(get_user(app, "ana")) == ["email"]      # el correo, como estaba (sin dirección, no se toca)
     # Desvincular
     client.post("/profile/telegram/unlink", data={"_csrf": csrf})
     assert get_user(app, "ana")["telegram_chat"] is None
@@ -756,9 +756,9 @@ def test_each_notice_by_its_own_channels(app, client, bot, monkeypatch):
                                                 "n_link_upload_telegram": "on"})
     with app.app_context():
         ana = get_user(app, "ana")
-        assert notify.channels_of(ana, "account_security") == ["email", "telegram"]
-        assert notify.channels_of(ana, "link_upload") == ["telegram"] and notify.channels_of(ana, "quota_near") == []
-        notify.configure(settings())
+        assert notifications.channels_of(ana, "account_security") == ["email", "telegram"]
+        assert notifications.channels_of(ana, "link_upload") == ["telegram"] and notifications.channels_of(ana, "quota_near") == []
+        notifications.configure(settings())
         audit.log(get_db(), "password_changed", "ana", username="ana")
         audit.log(get_db(), "link_upload", "home:/buzon/a.pdf", detail="link=abcd1234 owner=ana 10")
         rows = [(r["event"], r["channel"]) for r in repo.ready(get_db(), "9999") if r["audience"] == "user"]
@@ -788,7 +788,7 @@ def test_the_personal_tab_says_who_they_can_reach(app, admin):
         uid = users.create(get_db(), username="leo", source="local")
         users.create(get_db(), username="sin", source="local")
         users.update(get_db(), uid, telegram_chat="7007")
-        people = notify.people(get_db(), settings())
+        people = notifications.people(get_db(), settings())
     names = [p["username"] for p in people["none"]]
     assert people["telegram"] == 1 and "sin" in names and "eva" not in names and "leo" not in names
     html = client.get("/admin/settings/notifications").get_data(as_text=True)

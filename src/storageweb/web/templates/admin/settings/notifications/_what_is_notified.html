@@ -6,7 +6,7 @@
   <h3 class="card-title span2" id="notify-events-title">{{ _("What is notified, and where") }} {{ origin('notifications.events') }}</h3>
   <p class="muted small span2">{{ _("Notifications for the administration. A channel that is off sends nothing even if it is marked here. What arrives together goes in one message.") }}</p>
   {# Diseño B: cada aviso, una fila con un chip por canal (las casillas ev_<aviso> de siempre, dibujadas como chips;
-     static/js/admin/notify-events.js: la raya y ↺ de la fila según su valor de serie —todos los canales o ninguno—,
+     static/js/admin/notifications-events.js: la raya y ↺ de la fila según su valor de serie —todos los canales o ninguno—,
      «Todos a todos / Ninguno» por grupo y el aviso de que no llega a nadie si solo va a canales apagados) #}
   <div class="span2 nev" data-notify-events data-locked="{{ 'true' if is_locked('notifications.events') else 'false' }}">
     <div class="nev-channels">

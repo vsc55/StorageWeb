@@ -2,7 +2,7 @@
    admin/tag-list.js), lo más descargado que no se puede ver para añadirlo de un clic (en la primera) y, a
    la derecha, «¿Se abre este archivo?»: con lo escrito en la página (aunque no esté guardado), si se abre, se descarga
    o está bloqueado, y por qué; empieza con unos ejemplos ya probados (settings.preview_test,
-   core/preview/page.test_names y probe_examples; admin/preview-page.js) #}
+   core/preview/page.test_names y probe_examples; admin/preview.js) #}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, lock with context %}
 {% set pv = cfg.preview %}
 {% set offers = pv_now.unviewable|selectattr('state', 'equalto', 'offer')|list %}

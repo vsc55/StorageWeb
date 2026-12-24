@@ -52,9 +52,9 @@ def test_a_windows_account_gets_a_token(app):
 
 
 def test_a_bad_microsoft_token_is_refused_and_counted(app, monkeypatch):
-    from storageweb.core import ipban
+    from storageweb.core import blocking
     offenses = []
-    monkeypatch.setattr(ipban, "record_offense", lambda conn, cfg, ip, kind: offenses.append(kind))
+    monkeypatch.setattr(blocking, "record_offense", lambda conn, cfg, ip, kind: offenses.append(kind))
     for bad in (desktop_token(key=OTHER_KEY), desktop_token(scp="User.Read"), "no-es-un-token"):
         resp = _redeem(app.test_client(), bad)
         assert resp.status_code == 401 and resp.get_json()["error"] == "invalid_token"

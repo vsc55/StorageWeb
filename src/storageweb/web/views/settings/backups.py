@@ -1,230 +1,192 @@
-"""Copias de seguridad y base de datos (Sistema → Copias de seguridad)."""
+"""Sistema → Copias de seguridad (la sección ``backups``): *Ahora* (solo datos: ``core/backups/page``), *Copias* (la
+lista con su origen, versión y si también está fuera, subir una copia, Exportar), *Automáticas* (cada cuánto —se
+programa en Mantenimiento— y cuántas se guardan, con las últimas vueltas de la tarea), *Fuera del servidor* (adónde,
+cómo va el envío y, solo si se pide, las copias de allí) y *Restaurar* (la copia elegida, si se puede restaurar aquí,
+lo que pasará y la confirmación). Las acciones (crear, enviar, borrar, subir, restaurar) son las rutas de
+``backups_actions.py``."""
 from __future__ import annotations
 
-import os
-import tempfile
-from pathlib import Path
+from datetime import timedelta
 
-from flask import abort, flash, g, redirect, request, send_file, url_for
+from flask import abort, render_template, request
 
-from .... import providers
-from ....core import backends, backups, ipban, monitoring, quota
-from ....core.backups import archive
-from ....core.backups import offsite
+from ....clock import parse_iso, utcnow, zone_of
+from ....core import backups, maintenance, periods
+from ....core.backups import archive, offsite
+from ....core.backups import page as backups_page
 from ....core.backups.archive import BackupError
-from ....core.permissions import ADMIN
-from ....db import connect
-from ....core import people
-from ....i18n import _, _l, ngettext
-from ...context import boot_config, close_db, get_db, invalidate_settings, settings
-from ...forms import uploaded
-from ...guards import admin_required, audit_event, clear_session, client_ip, start_session, to_login
-from ... import search
+from ....i18n import _l
+from ... import downloads
+from ...context import boot_config, get_db, maintenance_state, people_for, settings
+from ...forms import remembered
+from ...guards import admin_required, audit_event
 from . import bp
-from .backups_page import RESTORE_ANCHOR, RESTORE_WORD
-from .common import to_section
+
+EXPORT_COLUMNS = ("name", "created_at", "kind", "username", "storageweb_version", "schema_version", "size", "rotates",
+                  "offsite")
+RESTORE_ANCHOR = "f-backup-restore"     # la pestaña Restaurar (forms.js abre la de un ancla #f-…)
+RESTORE_TABS = ("restore", "contents", "history")   # las pestañas de la ficha de una copia en Restaurar (?rtab=)
+RESTORE_WORD = _l("RESTORE")            # lo que hay que escribir para confirmar (backups.backup_restore lo comprueba)
 
 
-@bp.route("/maintenance/backups", methods=["POST"])
+def context(cfg: dict) -> dict:
+    """Lo de la página: *Ahora* del periodo elegido (24 h, 7 días, 30 días o todo: core/periods, recordado), la lista,
+    la tarea y su programación, el envío fuera, la copia elegida para restaurar (``?restore=``) y la banda."""
+    conn = get_db()
+    boot, eff = boot_config(), settings()
+    folder = backups.backup_dir(boot)
+    period = remembered("bperiod", "backups_period", list(periods.PERIODS), periods.DEFAULT)
+    rows = backups_page.rows(conn, backups.list_backups(boot), folder)
+    found = backups_page.overview(conn, cfg, period, rows, folder)
+    state = maintenance_state()
+    task = maintenance.find_task(backups_page.TASK)
+    from .maintenance import how_often, next_text  # noqa: PLC0415 (importa este paquete)
+    scheduled = bool(task.hours(eff))
+    every = how_often(task, eff)
+    schedule = {"scheduled": scheduled, "every": every, "every_inline": every[:1].lower() + every[1:],
+                "next": next_text(task, eff, state.get(task.name)) if scheduled else "", "zone": str(zone_of(eff)),
+                "stale": _stale(eff, found["newest"])}
+    on = offsite.enabled(eff)
+    last_sent = state.get("offsite") if on and isinstance(state.get("offsite"), dict) else None
+    label = _offsite_label(eff)
+    band = {"tone": "warn" if schedule["stale"] or (last_sent and not last_sent.get("ok", True))
+            else ("ok" if rows else "off"), "offsite_label": label, "last_sent": last_sent}
+    runs = backups_page.runs(conn)
+    story = [it for day in found["story"] for it in day["items"]]
+    restore = restore_context(conn, eff, boot, rows, label)
+    # Las personas que salen en la página, buscadas de una vez (si no, una consulta por cada una al pintarla)
+    people_for([r for r in (*rows, *story) if r.get("user_uid")], uid_column="user_uid")
+    sends = backups_page.sends(conn) if on else []
+    ctx = {**restore, "bk_rows": rows, "bk_now": found, "bk_list": backups_page.listing(cfg, rows, found["free"]), "bk_schedule": schedule, "bk_band": band, "bk_runs": runs,
+           "bk_sends": sends, "bk_sends_ok": sum(1 for x in sends if x["ok"]),
+           "bk_task": task, "bk_origin_labels": backups_page.ORIGIN_LABELS, "bk_origin_series": backups_page.ORIGIN_SERIES,
+           "period_labels": periods.LABELS, "maint_state": state,
+           "bk_export_options": downloads.export_options("settings.backups_export",
+                                                         _l("For programs: every backup with all its data"))}
+    if on and request.args.get("remote") == "1":
+        # Solo si se pide: listar la ubicación es una conexión (no cada vez que se abre la página)
+        try:
+            here = {r["name"] for r in rows}
+            ctx.update(remote_backups=[{**b, "here": b["name"] in here} for b in offsite.list_remote(eff)],
+                       remote_error="")
+        except BackupError as exc:
+            ctx.update(remote_backups=[], remote_error=exc.message)
+    return ctx
+
+
+def restore_context(conn, eff: dict, boot: dict, rows: list[dict], label: str) -> dict:
+    """Lo que necesita la pestaña *Restaurar* (``_restore.html``): la página entera y su parte sola
+    (:func:`backups_restore_part`, al elegir otra copia o pestaña). ``label``: el nombre de la ubicación de fuera."""
+    on = offsite.enabled(eff)
+    restore = _restore_choice(conn, boot, rows)
+    restorations = backups_page.restorations(conn)
+    history = [it for day in ((restore or {}).get("history") or ()) for it in day["items"]]
+    people_for([r for r in (*restorations, *history) if r.get("user_uid")], uid_column="user_uid")
+    return {"bk_restore": restore, "bk_restorations": restorations, "restore_word": RESTORE_WORD,
+            "bk_kinds": backups_page.KINDS, "bk_kind_icons": backups_page.KIND_ICONS,
+            "backup_folder": str(backups.backup_dir(boot)), "offsite_where": offsite.where(eff) if on else "",
+            "restore_anchor": RESTORE_ANCHOR, "bk_offsite_label": label}
+
+
+def _offsite_label(eff: dict) -> str:
+    m = eff["maintenance"]
+    return next((loc.get("label") or loc["uid"] for loc in eff["storage"]["locations"]
+                 if loc["uid"] == m.get("offsite_location")), m.get("offsite_location") or "")
+
+
+@bp.route("/backups/restore-part")
 @admin_required
-def backup_create():
-    try:
-        path = backups.create_backup({**boot_config(), "maintenance": settings()["maintenance"]})
-    except (BackupError, OSError) as exc:
-        flash(_("The backup failed: %(error)s", error=exc), "error")
-    else:
-        flash(_("Backup %(name)s created.", name=path.name), "info")
-        _offsite_result(backups.backup_made(get_db(), settings(), path, g.user["username"], "web",
-                                                ip=client_ip()))
-    return to_section("backups")
+def backups_restore_part():
+    """Solo la pestaña *Restaurar* (``#bk-restore``) con la copia (``?restore=``) y la pestaña de su ficha (``?rtab=``)
+    elegidas: lo que pide admin/backups.js al cambiar de copia o de pestaña, sin calcular el resto de la página."""
+    conn, boot, eff = get_db(), boot_config(), settings()
+    rows = backups_page.rows(conn, backups.list_backups(boot), backups.backup_dir(boot))
+    return render_template("admin/settings/backups/_restore.html",
+                           **restore_context(conn, eff, boot, rows, _offsite_label(eff)), bk_rows=rows, cfg=eff)
 
 
-def _offsite_result(error: str | None) -> None:
-    """Dice cómo fue el envío de la copia fuera del servidor (si está configurado)."""
-    if error:
-        flash(_("It could not be sent outside the server: %(error)s", error=error), "error")
-    elif offsite.enabled(settings()):
-        flash(_("Also sent to %(where)s.", where=offsite.where(settings())), "info")
-
-
-@bp.route("/maintenance/backups/<filename>/offsite", methods=["POST"])
+@bp.route("/backups/<filename>/info")
 @admin_required
-def backup_send(filename: str):
-    """Envía otra vez una copia de este servidor a la ubicación externa (p. ej. tras un fallo)."""
-    path = backups.backup_path(boot_config(), filename)
-    if path is None or not offsite.enabled(settings()):
-        abort(404)
-    _offsite_result(backups.send_offsite(get_db(), settings(), path, g.user["username"]))
-    return to_section("backups")
-
-
-@bp.route("/maintenance/backups/offsite/fetch", methods=["POST"])
-@admin_required
-def backup_fetch():
-    """Trae una copia de la ubicación externa a este servidor, para restaurarla desde la lista."""
-    if not offsite.enabled(settings()):
-        abort(404)
-    name = request.form.get("name", "")
-    try:
-        path = offsite.fetch(settings(), name, backups.backup_dir(boot_config()))
-    except (BackupError, OSError) as exc:
-        flash(_("The backup could not be brought: %(error)s", error=exc), "error")
-        return redirect(url_for("settings.section", section="backups", remote=1) + "#offsite")
-    audit_event("backup_fetched", path.name, offsite.where(settings()))
-    flash(_("Backup %(name)s brought to this server. You can restore it from the list.", name=path.name), "info")
-    return to_section("backups")
-
-
-@bp.route("/maintenance/backups/<filename>")
-@admin_required
-def backup_download(filename: str):
-    path = backups.backup_path(boot_config(), filename)
-    if path is None:
-        abort(404)
-    audit_event("backup_downloaded", filename)
-    return send_file(path, as_attachment=True, download_name=filename, mimetype="application/gzip")
-
-
-
-
-@bp.route("/maintenance/backups/upload", methods=["POST"])
-@admin_required
-def backup_upload():
-    """Sube una copia (de este u otro servidor) a la lista, para poder restaurarla."""
-    item = uploaded("backup")
-    if item is None:
-        flash(_("Choose a backup file (.tar.gz)."), "error")
-        return to_section("backups")
-    folder = backups.backup_dir(boot_config())
-    folder.mkdir(parents=True, exist_ok=True)
-    handle, tmp = tempfile.mkstemp(dir=folder, prefix=".subida-", suffix=".part")
-    os.close(handle)
-    try:
-        item.save(tmp)
-        path = backups.add_backup(boot_config(), Path(tmp), item.filename)
-    except (BackupError, OSError) as exc:
-        flash(_("The file is not a valid backup: %(error)s", error=exc), "error")
-        return to_section("backups")
-    finally:
-        Path(tmp).unlink(missing_ok=True)
-    audit_event("backup_uploaded", path.name, str(path.stat().st_size))
-    flash(_("Backup %(name)s uploaded. You can restore it from the list.", name=path.name), "info")
-    return to_section("backups")
-
-
-def forget_caches() -> None:
-    """Lo que el proceso guarda en memoria de la base de datos anterior (también el botón de vaciar las cachés del
-    panel de desarrollo, web/devtools/)."""
-    invalidate_settings()
-    quota.clear()
-    ipban.invalidate()
-    backends.clear_clients()
-    monitoring.reset()
-    for method in providers.methods():  # p. ej. los nombres de grupos de Entra ID
-        found = method.directory(method.section(settings()))
-        if found is not None:
-            found.clear_cache()
-
-
-def _restore_tab(filename: str):
-    """La pestaña *Restaurar* de la página con esa copia elegida."""
-    return redirect(url_for("settings.section", section="backups", restore=filename) + "#" + RESTORE_ANCHOR)
-
-
-@bp.route("/maintenance/backups/<filename>/restore", methods=["GET", "POST"])
-@admin_required
-def backup_restore(filename: str):
-    """Restaurar una copia con el servicio en marcha (con confirmación fuerte): ver ``backups.restore_backup``. Se
-    elige y se confirma en la pestaña *Restaurar* de la página (``GET`` lleva allí con esa copia elegida)."""
-    boot = boot_config()
+def backup_info(filename: str):
+    """El contenido de la ventana ⓘ de una copia en *Copias* (admin/backups.js): todo lo que se sabe de ella sin
+    abrirla —su origen, su manifiesto y si se puede restaurar aquí, lo que lleva fichero a fichero y su historial—."""
+    conn, boot, eff = get_db(), boot_config(), settings()
     path = backups.backup_path(boot, filename)
     if path is None:
         abort(404)
-    if request.method == "GET":
-        return _restore_tab(filename)
-    try:
-        archive.check_restorable(path)
-    except BackupError as exc:
-        flash(_("This backup cannot be restored here: %(error)s", error=exc), "error")
-        return _restore_tab(filename)
-    typed = request.form.get("confirm", "").strip().upper()
-    if typed not in {str(RESTORE_WORD).upper(), "RESTORE"}:
-        flash(_("Type %(word)s to confirm.", word=RESTORE_WORD), "error")
-        return _restore_tab(filename)
-    me = dict(g.user)
-    close_db()  # la conexión de esta petición no se queda abierta mientras se sustituye la base de datos
-    try:
-        result = backups.restore_backup(lambda: connect(boot["database"]), boot, filename,
-                                            by=me["username"], ip=client_ip())
-    except BackupError as exc:
-        flash(_("The backup could not be restored: %(error)s", error=exc), "error")
-        return _restore_tab(filename)
-    forget_caches()
-    back = people.get_by_id(get_db(), me["id"])
-    message = _("Backup %(name)s restored. The previous state was saved as %(safety)s, in case you need to "
-                "go back. Everyone has to sign in again.", name=filename, safety=result["safety"])
-    if back is not None and back["username"] == me["username"] and back["enabled"] and back["role"] == ADMIN:
-        start_session(back)  # quien restaura sigue dentro si su cuenta está en la copia
-        flash(message, "info")
-        return to_section("backups")
-    clear_session()
-    flash(message, "info")
-    return to_login()
+    rows = backups_page.rows(conn, backups.list_backups(boot), backups.backup_dir(boot))
+    row = next(r for r in rows if r["name"] == filename)
+    found = backups_page.peek(path)
+    manifest, problem = found.get("manifest"), found.get("error")
+    if manifest and not problem:
+        try:
+            archive.check_version(manifest)
+        except BackupError as exc:
+            problem = exc.message
+    events, more = backups_page.latest(conn, filename)
+    people_for([r for r in (row, *events) if r.get("user_uid")], uid_column="user_uid")
+    return render_template("admin/settings/backups/_info.html", b=row, manifest=manifest, problem=problem,
+                           contents=backups_page.contents(path), events=events, more_events=more,
+                           current_schema=archive.current_schema(conn), bk_kinds=backups_page.KINDS,
+                           bk_kind_icons=backups_page.KIND_ICONS, offsite_where=offsite.where(eff) if offsite.enabled(eff) else "",
+                           bk_offsite_label=_offsite_label(eff), restore_anchor=RESTORE_ANCHOR)
 
 
-def _chosen() -> list:
-    """Las copias marcadas en la lista (``names``, solo nombres de copias que existen: nada de rutas)."""
+def _stale(cfg: dict, newest: dict | None) -> bool:
+    """Si las automáticas no se están haciendo (como el aviso del *Resumen*): programadas y la más nueva, de hace más
+    de dos veces el intervalo (o ninguna, si la tarea ya lo intentó)."""
+    hours = maintenance.scheduled_hours(cfg, backups_page.TASK)
+    if not hours:
+        return False
+    if newest is None:
+        return bool(maintenance_state().get(backups_page.TASK))
+    return parse_iso(newest["created_at"]) < utcnow() - timedelta(hours=hours * 2 + 1)
+
+
+def _restore_choice(conn, boot: dict, rows: list[dict]) -> dict | None:
+    """*Restaurar*: la copia elegida (``?restore=``, si no la más nueva), su manifiesto y si se puede restaurar aquí
+    (``problem``), la lista de la izquierda (``choices``: si cada una se puede restaurar aquí) y la pestaña abierta de su
+    ficha (``?rtab=``: restaurar, lo que lleva o su historial, que solo se leen si se abren); ``None`` sin copias."""
+    if not rows:
+        return None
+    names = [r["name"] for r in rows]
+    name = request.args.get("restore") or ""
+    name = name if name in names else names[0]
+    path = backups.backup_path(boot, name)
+    # Con su manifiesto (leído de su principio y recordado: abrir entera una copia de 100 MB tarda casi un segundo);
+    # lo demás que lleva se comprueba al restaurarla de verdad (backups.backup_restore → archive.check_restorable)
+    found = backups_page.peek(path)
+    manifest, problem = found.get("manifest"), found.get("error")
+    if manifest and not problem:
+        try:
+            archive.check_version(manifest)
+        except BackupError as exc:
+            problem = exc.message
+    row = rows[names.index(name)]
+    current = archive.current_schema(conn)
+    # La lista de la izquierda: si cada una se puede restaurar aquí, con lo que ya se sabe de ella (su manifiesto,
+    # leído una vez por fichero): que se lea y que su esquema no sea más nuevo que el de aquí
+    choices = [{**r, "restorable": r["readable"] and (r["schema"] or 0) <= current, "chosen": r["name"] == name}
+               for r in rows]
+    tab = request.args.get("rtab") if request.args.get("rtab") in RESTORE_TABS else RESTORE_TABS[0]
+    return {"name": name, "row": row, "manifest": manifest, "problem": problem, "choices": choices, "tab": tab,
+            "restorable": sum(1 for c in choices if c["restorable"]),
+            "contents": backups_page.contents(path) if tab == "contents" else None,
+            "history": backups_page.history(conn, settings(), name) if tab == "history" else [],
+            "made": (manifest or {}).get("created_at") or row["created_at"], "files": (manifest or {}).get("files") or [],
+            "current_schema": current}
+
+
+@bp.route("/backups/export")
+@admin_required
+def backups_export():
+    """La lista de copias en CSV o JSON (``?format=``)."""
+    fmt = request.args.get("format", "csv")
+    if fmt not in downloads.EXPORT_FORMATS:
+        abort(404)
     boot = boot_config()
-    return [p for p in (backups.backup_path(boot, n) for n in dict.fromkeys(request.form.getlist("names"))) if p]
+    rows = [[r["name"], r["created_at"], r["kind"], r["username"], r["version"], r["schema"] or "", r["size"], r["rotates"],
+             r["offsite"]] for r in backups_page.rows(get_db(), backups.list_backups(boot), backups.backup_dir(boot))]
+    audit_event("backups_exported", None, f"{fmt} {len(rows)}")
+    return downloads.table_response(fmt, EXPORT_COLUMNS, rows, "backups")
 
-
-@bp.route("/maintenance/backups/delete-many", methods=["POST"])
-@admin_required
-def backup_delete_many():
-    """Eliminar las copias marcadas en *Copias* (cada una, con su fichero de al lado y su ``backup_deleted``)."""
-    paths = _chosen()
-    for path in paths:
-        archive.remove(path)
-        audit_event("backup_deleted", path.name)
-    flash(ngettext("%(num)s backup deleted.", "%(num)s backups deleted.", len(paths)) if paths
-          else _("Choose at least one backup."), "info" if paths else "error")
-    return to_section("backups")
-
-
-@bp.route("/maintenance/backups/send-many", methods=["POST"])
-@admin_required
-def backup_send_many():
-    """Enviar fuera del servidor las copias marcadas en *Copias* (como «Enviar fuera» de cada una)."""
-    if not offsite.enabled(settings()):
-        abort(404)
-    paths, failed = _chosen(), []
-    for path in paths:
-        error = backups.send_offsite(get_db(), settings(), path, g.user["username"])
-        if error:
-            failed.append(error)
-    if failed:
-        flash(_("It could not be sent outside the server: %(error)s", error=failed[0]), "error")
-    elif paths:
-        flash(ngettext("%(num)s backup sent to %(where)s.", "%(num)s backups sent to %(where)s.", len(paths),
-                       where=offsite.where(settings())), "info")
-    else:
-        flash(_("Choose at least one backup."), "error")
-    return to_section("backups")
-
-
-@bp.route("/maintenance/backups/<filename>/delete", methods=["POST"])
-@admin_required
-def backup_delete(filename: str):
-    path = backups.backup_path(boot_config(), filename)
-    if path is None:
-        abort(404)
-    archive.remove(path)     # y su fichero de al lado
-    audit_event("backup_deleted", filename)
-    flash(_("Backup %(name)s deleted.", name=filename), "info")
-    return to_section("backups")
-
-
-search.action("download", _l("Create a backup now"), "settings.section", {"section": "backups"}, "backups",
-              "copia seguridad backup ahora", order=40)
-search.action("upload", _l("Restore a backup"), "settings.section", {"section": "backups"}, "backups",
-              "restaurar copia seguridad backup restore recuperar", order=41)

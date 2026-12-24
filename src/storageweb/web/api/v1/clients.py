@@ -7,7 +7,7 @@ pregunta (lo de todo el mundo y, por encima, lo de sus grupos).
 """
 from flask import abort, g
 
-from ....core import identity, storage
+from ....core import server_id, storage
 from ....settings import vscode_client
 from ...context import get_db, settings
 from .common import bp
@@ -23,6 +23,6 @@ def client_settings(client: str):
     # Solo este servidor (y los permitidos, por su identificador): la extensión no lo usa junto a otros
     servers = {"exclusive": vscode["exclusive"], "allowed": vscode["allowed_servers"] if vscode["exclusive"] else []}
     # La cuenta (su uid: el mismo aunque se renombre): la extensión la guarda con su conexión y nota si cambia
-    return {"client": client, "server_id": identity.server_id(get_db(), cfg),
+    return {"client": client, "server_id": server_id.server_id(get_db(), cfg),
             "user": {"uid": g.user["uid"], "username": g.user["username"]}, "defaults": defaults, "required": required,
             "servers": servers, "revision": vscode_client.revision({"defaults": defaults, "required": required, "servers": servers})}

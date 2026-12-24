@@ -10,7 +10,7 @@ from ...i18n import _
 from ...text import fold
 from .. import backends, links, quota, storage
 from ..permissions import effective_for_root, is_admin, permissions_for
-from ..security import TRASH_DIR, PathError
+from ..safe_paths import TRASH_DIR, PathError
 from . import limits
 from .common import (HOME, MEASURE_SECONDS, TrashError, _account, _base, _ensure_dir, _remove_quietly, counts_quota,
                      enabled_for, kind_of, shard_of)

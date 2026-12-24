@@ -16,7 +16,7 @@ test("Ctrl+K abre el buscador de la administración y encuentra ajustes", async 
   noErrors(page);
 });
 test("componentes: lo que llega sin recargar queda preparado y al cambiar de página no se acumulan", async () => {
-  await page.go(`${BASE}/admin/users?view=list`);
+  await page.go(`${BASE}/admin/users/list?view=list`);
   await page.waitFor("SW.component.list().includes('#bulk-form')");
   assert.deepEqual(await page.evaluate("SW.component.pending()"), [], "todo preparado al cargar");
   const before = await page.evaluate("SW.component.list().length");
@@ -35,8 +35,8 @@ test("componentes: lo que llega sin recargar queda preparado y al cambiar de pá
   await page.evaluate("SW.nav.go('/admin/settings/audit')");
   await page.waitFor("location.pathname === '/admin/settings/audit' && SW.component.list().includes('table[data-table=audit]')");
   assert.ok(await page.evaluate("!SW.component.list().includes('#bulk-form')"), "la barra de usuarios ya no está");
-  await page.evaluate("SW.nav.go('/admin/users')");
-  await page.waitFor("location.pathname === '/admin/users' && SW.component.list().includes('#bulk-form')");
+  await page.evaluate("SW.nav.go('/admin/users/list')");
+  await page.waitFor("location.pathname === '/admin/users/list' && SW.component.list().includes('#bulk-form')");
   // Los scripts de la página llegan uno tras otro: se espera a que estén todos (si se acumularan, nunca sería igual)
   await page.waitFor(`SW.component.list().length === ${before}`);
   assert.deepEqual(await page.evaluate("SW.component.pending()"), []);
@@ -70,7 +70,7 @@ test("componentes: lo que llega sin recargar queda preparado y al cambiar de pá
   noErrors(page);
 });
 test("rutas: Examinar abre las carpetas para elegir y al escribir se autocompleta", async () => {
-  await page.go(`${BASE}/admin/users?q=ana`);               // la lista filtrada: solo ana
+  await page.go(`${BASE}/admin/users/list?q=ana`);               // la lista filtrada: solo ana
   const href = await page.evaluate("document.querySelector('.user-actions a.btn-icon')?.getAttribute('href')");
   assert.ok(href, "la ficha de ana");
   await page.go(`${BASE}${href}`);
@@ -91,15 +91,15 @@ test("rutas: Examinar abre las carpetas para elegir y al escribir se autocomplet
   noErrors(page);
 });
 test("ajustes y operaciones sin recargar la web entera: bloquear y desbloquear una IP, cambiar de página", async () => {
-  await page.go(`${BASE}/admin/settings/security`);
+  await page.go(`${BASE}/admin/settings/blocking`);
   await page.evaluate("[...document.querySelectorAll('button.tab')].find((b) => b.textContent.includes('Direcciones')).click()");
   // Columnas y Recargar, en la última cabecera de la tabla
-  await page.waitFor("document.querySelectorAll('table[data-table=ip-bans] thead button').length >= 2");
+  await page.waitFor("document.querySelectorAll('table[data-table=blk-ip-bans] thead button').length >= 2");
   await page.evaluate("window.__misma = 1");
-  await page.evaluate(`(() => { const f = document.querySelector('form.ip-form input[name=kind][value=ban]').form;
+  await page.evaluate(`(() => { const f = document.querySelector('form.blk-ip-form input[name=kind][value=ban]').form;
     f.querySelector('input[name=network]').value = '198.51.100.77';
     f.querySelector('button[type=submit]').click(); })()`);
-  const row = "[...document.querySelectorAll('#ip-rules tbody tr')].find((r) => r.textContent.includes('198.51.100.77'))";
+  const row = "[...document.querySelectorAll('#blk-ip-rules tbody tr')].find((r) => r.textContent.includes('198.51.100.77'))";
   await page.waitFor(`!!(${row}) && !!document.querySelector('.toast')`);
   assert.equal(await page.evaluate("window.__misma"), 1, "bloquear: sin recargar");
   await page.evaluate(`${row}.querySelector("td.actions form:last-of-type button").click()`);
@@ -119,12 +119,12 @@ test("ajustes y operaciones sin recargar la web entera: bloquear y desbloquear u
   noErrors(page);
 });
 test("barra lateral: entre todas las secciones sin recargar la web", async () => {
-  await page.go(`${BASE}/admin/users`);              // Personas en Lista (la vista se recuerda; Paneles se carga entera)
+  await page.go(`${BASE}/admin/users/list`);              // Personas en Lista (la vista se recuerda; Paneles se carga entera)
   await page.go(`${BASE}/admin/settings/general`);
   const rail = (href) => `document.querySelector('.rail a.rail-item[href="${href}"]')`;
   await page.evaluate("window.__misma = 1");
   // «Archivos» (/files) lleva a la última carpeta vista (o a la personal): una dirección que empieza por /f/
-  for (const [href, path] of [["/files", "/f/"], ["/trash", "/trash"], ["/admin/users/", "/admin/users"],
+  for (const [href, path] of [["/files", "/f/"], ["/trash", "/trash"], ["/admin/users/", "/admin/users/list"],
                               ["/admin/settings/security_status", "/admin/settings/security_status"]]) {
     await page.evaluate(`${rail(href)}.click()`);
     await page.waitFor(`location.pathname.indexOf('${path}') === 0 && ${rail(href)}.classList.contains('is-current')`);
@@ -140,7 +140,7 @@ test("barra lateral: entre todas las secciones sin recargar la web", async () =>
 });
 test("tablas: ordenar al pulsar la cabecera (en el servidor si van por páginas) y elegir columnas, que se recuerdan", async () => {
   // Usuarios va por páginas: ordena el servidor (?sort=&order=)
-  await page.go(`${BASE}/admin/users`);
+  await page.go(`${BASE}/admin/users/list`);
   const names = () => page.evaluate("[...document.querySelectorAll('table.users-table tbody td.name strong')].map((s) => s.textContent.trim())");
   const before = await names();
   assert.equal(await page.evaluate("document.querySelector('th[data-sort-server=user]').getAttribute('aria-sort')"), "ascending");
@@ -160,7 +160,7 @@ test("tablas: ordenar al pulsar la cabecera (en el servidor si van por páginas)
   await page.evaluate("[...document.querySelectorAll('.table-columns-body label')].find((l) => /Origen/.test(l.textContent)).querySelector('input').click()");
   await page.waitFor(sourceHidden);
   assert.ok(await page.evaluate("getComputedStyle(document.querySelector('table.users-table tbody tr td:nth-child(3)')).display === 'none'"));
-  await page.go(`${BASE}/admin/users`);
+  await page.go(`${BASE}/admin/users/list`);
   await page.waitFor(sourceHidden);
   await page.evaluate("document.querySelector('.table-columns summary').click()");
   await page.evaluate("document.querySelector('.table-columns-body .btn').click()");
@@ -183,7 +183,7 @@ test("tablas: ordenar al pulsar la cabecera (en el servidor si van por páginas)
   await page.waitFor("!new URLSearchParams(location.search).get('page') && document.querySelector('tr.audit-row').dataset.entry === window.__first");
   assert.equal(await page.evaluate("document.querySelector('.app-main').swMark"), "auditoria", "atrás, tampoco");
   // En el navegador: una tabla sin páginas (Sistema → Información) se ordena y se le da la vuelta
-  await page.go(`${BASE}/admin/settings/system`);
+  await page.go(`${BASE}/admin/settings/about`);
   const result = await page.evaluate(`(() => {
     const table = [...document.querySelectorAll('table.files')].find((t) => t.tBodies[0] && t.tBodies[0].rows.length > 3 && t.querySelector('.sort-btn'));
     const th = table.querySelector('th .sort-btn').closest('th');

@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 from flask import Flask, Response, g, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 
-from ..core.security import PathError
+from ..core.safe_paths import PathError
 from ..core.storage import RootNotFound
 from ..i18n import _, _l
 

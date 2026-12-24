@@ -26,7 +26,7 @@ from ..settings import server_paths
 from ..settings.server_paths import is_network_path
 from ..i18n import _
 from . import backends, storage
-from .security import PathError
+from .safe_paths import PathError
 
 MAX_ENTRIES = 500       # una carpeta con más: las primeras, y lo dice (``truncated``)
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")

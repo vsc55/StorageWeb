@@ -185,7 +185,7 @@ def test_not_published_now_shows_how_to_start(make_app):
     assert "Sin publicar" in page and "responde 404" in page
     assert "Que Prometheus vigile este servidor" in page and "Lo que tendrás, en tres pasos" in page
     assert "Quién las lee" not in page
-    assert 'data-mt-publish' in page and 'href="#f-metrics-enabled"' in page
+    assert 'data-mon-publish' in page and 'href="#f-metrics-enabled"' in page
     admin.post("/admin/settings/monitoring", data={"_csrf": get_csrf(admin, "/admin/settings/monitoring"),
                                                    "metrics_enabled": "on", "metrics_allowed_networks": ""})
     with app.app_context():
@@ -206,10 +206,10 @@ def test_a_new_token_is_shown_once_and_works(app):
     assert token in first                                                          # una vez…
     again = admin.get("/admin/settings/monitoring").get_data(as_text=True)
     assert token not in again and token[-4:] in again and "guardado hace" in again   # …y luego, solo su final
-    # Lo que depende del token, al día (la página lo renueva sin recargar: #mt-ways, #mt-try, #mt-connect)
-    ways = again[again.index('id="mt-ways"'):again.index('id="mt-token"')]
+    # Lo que depende del token, al día (la página lo renueva sin recargar: #mon-ways, #mon-try, #mon-connect)
+    ways = again[again.index('id="mon-ways"'):again.index('id="mon-token"')]
     assert ways.count('aria-current="true"') == 1 and ways.index("Con un token") > ways.index('aria-current="true"')
-    assert "credentials_file" in again[again.index('id="mt-connect"'):]
+    assert "credentials_file" in again[again.index('id="mon-connect"'):]
     client = app.test_client()
     assert client.get("/metrics", environ_base=OTHER, headers={"Authorization": f"Bearer {token}"}).status_code == 200
     assert client.get("/metrics").status_code == 403                                 # con token, también el servidor
@@ -333,7 +333,7 @@ def test_rows_for_grafana_and_only_some_metrics(app):
     assert TOKEN not in grafana and "${STORAGEWEB_METRICS_TOKEN}" in grafana
     page = admin.get("/admin/settings/monitoring").get_data(as_text=True)
     assert "Grafana, sin Prometheus" in page and "format=rows&amp;metric=storageweb_sessions" in page
-    endpoints = page[page.index('id="mt-endpoints"'):page.index('id="mt-connect"')]   # la pestaña Direcciones
+    endpoints = page[page.index('id="mon-endpoints"'):page.index('id="mon-connect"')]   # la pestaña Direcciones
     for group in ("Prometheus y compatibles", "Grafana, sin Prometheus", "Programas y scripts", "Hojas de cálculo"):
         assert group in endpoints
     for fmt in ("openmetrics", "json", "xml", "yaml", "rows", "csv", "influx"):

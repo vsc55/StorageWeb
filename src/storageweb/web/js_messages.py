@@ -18,7 +18,7 @@ JS_MESSAGES = [
     N_("not written yet"),
     N_("← Back"),
     N_("Next →"),
-    # Sistema → Vista previa → Qué archivos: «¿Se abre este archivo?» (admin/preview-page.js)
+    # Sistema → Vista previa → Qué archivos: «¿Se abre este archivo?» (admin/preview.js)
     N_("opens"),
     N_("is downloaded"),
     N_("blocked"),
@@ -29,7 +29,7 @@ JS_MESSAGES = [
     N_("%(ext)s is not in the list"),
     N_("%(ext)s is in the blocked ones"),
     N_("Add it"),
-    # Sistema → Archivos → Ocultos: «Probar una ruta» (admin/files-page.js)
+    # Sistema → Archivos → Ocultos: «Probar una ruta» (admin/files.js)
     N_("hidden"),
     N_("visible"),
     N_("no pattern hides it"),
@@ -480,7 +480,7 @@ JS_MESSAGES = [
     N_("You cannot delete in the destination folder: replacing is not possible there."),
     N_("The one that was there goes to the trash"),
     N_("%(num)s skipped: there was already one with that name."),
-    # files/about.js: «Calcular la huella»
+    # files/file-about.js: «Calcular la huella»
     N_("Computing…"),
     # files/duplicates.js y jobs.js: «Quedarme con una»
     N_("Removing %(num)s duplicate copies"),
@@ -491,7 +491,7 @@ JS_MESSAGES = [
     N_("a word or a phrase"),
     N_("document, image…"),
     N_("Folder/subfolder"),
-    # Seguridad → VS Code (admin/vscode-settings.js): lo que se enseña de cada ajuste en la tabla
+    # Seguridad → VS Code (admin/vscode.js): lo que se enseña de cada ajuste en la tabla
     N_("On"),
     N_("Off"),
     N_("(none)"),

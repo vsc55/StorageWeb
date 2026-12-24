@@ -330,11 +330,11 @@ enlace aquí): la auditoría (`maintenance.audit_keep_days`, con sus atajos y cu
 enlaces revocados o caducados y su historial (`links.keep_days`, `links.history_keep_days`), los envíos de las
 notificaciones (`notifications.history_keep_days`), lo contado y los casos aceptados de Integridad
 (`integrity.activity_keep_days`, `integrity.closed_keep_days`), las búsquedas recordadas, las mudanzas y lo desaparecido del
-buscador (`storage.search_max_history`, `storage.search_moves_keep_days`, `storage.search_gone_keep_hours`, en horas), las
-subidas a medias (`storage.upload_keep_unused_hours`, en horas: lo que llevaban está en el disco), lo de *Recientes* de cada
+buscador (`search.max_history`, `search.moves_keep_days`, `search.gone_keep_hours`, en horas), las
+subidas a medias (`uploads.keep_unused_hours`, en horas: lo que llevaban está en el disco), lo de *Recientes* de cada
 persona (`storage.recent_keep_days`, 365 días de serie), las lecturas de las métricas para Prometheus
 (`metrics.reads_keep_days`, 30 días de serie), las miniaturas sin usar
-(`preview.thumbnail_keep_unused_days`), el historial de comprobaciones de vulnerabilidades (`advisories.history_keep_days`) y
+(`preview.thumbnail_keep_unused_days`), el historial de comprobaciones de vulnerabilidades (`vulnerabilities.history_keep_days`) y
 lo que apuntan las tareas (`maintenance.max_history_runs`, `summary_keep_days`, `db_size_keep_days`, `space_history_keep_days`,
 `location_max_sizes`). Tiene su propio *Guardar*.
 

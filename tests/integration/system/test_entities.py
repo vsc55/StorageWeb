@@ -31,7 +31,7 @@ def test_shares_and_locations_live_in_their_tables(make_app, tmp_path):
     options = {r["name"]: r for r in _db(app, f"SELECT * FROM location_options WHERE location_uid = '{L('nas')}'")}
     assert options["server"]["value"] == '"nas.local"'
     assert _db(app, "SELECT COUNT(*) AS n FROM settings_values WHERE field IN "
-                    "('storage.shares', 'storage.locations', 'storage.group_quotas')")[0]["n"] == 0
+                    "('storage.shares', 'storage.locations', 'quotas.group_quotas')")[0]["n"] == 0
     with app.test_request_context():
         shares = settings()["storage"]["shares"]
         assert [(s["address"], s["origin"]) for s in shares] == [("obra", "web"), ("nas-docs", "web")]
@@ -39,7 +39,7 @@ def test_shares_and_locations_live_in_their_tables(make_app, tmp_path):
 
 
 def test_web_share_can_use_a_location_from_config_json(write_config, tmp_path):
-    path = write_config({"storage": {"locations": [SMB], "group_quotas": {uids.GROUP_ADMINS: 10}}})
+    path = write_config({"storage": {"locations": [SMB]}, "quotas": {"group_quotas": {uids.GROUP_ADMINS: 10}}})
     app = create_app(str(path))
     app.testing = True
     with app.test_request_context():
@@ -55,7 +55,7 @@ def test_web_share_can_use_a_location_from_config_json(write_config, tmp_path):
         assert runtime().config_entities()["group_quotas"] == {uids.GROUP_ADMINS}
         base = runtime_view(settings())
         changed = json.loads(json.dumps(base))
-        changed["storage"]["group_quotas"][uids.GROUP_ADMINS] = 99                    # la de config.json no se cambia
+        changed["quotas"]["group_quotas"][uids.GROUP_ADMINS] = 99                    # la de config.json no se cambia
         try:
             runtime().save(get_db(), changed, "root", strict=True, base=base)
             raise AssertionError("debía rechazarse")
@@ -94,6 +94,6 @@ def test_group_quota_is_a_column_of_the_group(make_app):
     admin.post(f"/admin/groups/{G(group_id)}", data=form)
     assert _db(app, f"SELECT home_quota_mb FROM groups WHERE uid = '{G(group_id)}'") == [{"home_quota_mb": 30}]
     with app.test_request_context():
-        assert settings()["storage"]["group_quotas"] == {G(group_id): 30}      # por el uid del grupo
-    update_settings(app, storage={"group_quotas": {}})       # como si se quitaran todas
+        assert settings()["quotas"]["group_quotas"] == {G(group_id): 30}      # por el uid del grupo
+    update_settings(app, quotas={"group_quotas": {}})       # como si se quitaran todas
     assert _db(app, f"SELECT home_quota_mb FROM groups WHERE uid = '{G(group_id)}'") == [{"home_quota_mb": None}]

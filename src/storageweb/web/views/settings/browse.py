@@ -40,11 +40,11 @@ def editor(cfg: dict, user=None) -> dict:
     ``default_pos``: dónde va cada columna en lo de serie (-1: no se ve), para el ↺ de cada fila."""
     layout = browse_core.browse_layout(user, cfg)
     if user is None:
-        own, diff = cfg["storage"]["browse_widths"], None
-        base = DEFAULTS["storage"]["browse_columns"]          # lo de serie de lo de serie: lo de StorageWeb
+        own, diff = cfg["tables"]["browse_widths"], None
+        base = DEFAULTS["tables"]["browse_columns"]          # lo de serie de lo de serie: lo de StorageWeb
     else:
         own, diff = layout["own_widths"], browse_core.layout_differences(layout, cfg)
-        base = cfg["storage"]["browse_columns"]
+        base = cfg["tables"]["browse_columns"]
     keys = diff["keys"] if diff else set()
     rows = [{"key": c["key"], "label": c["label"], "visible": c["visible"], "keep": c["keep"],
              "value": own.get(c["key"], ""),
@@ -120,7 +120,7 @@ def save_person(before: dict) -> None:
 def defaults_saved(before: dict, after: dict) -> None:
     """Cambió lo de serie del explorador: los exploradores abiertos (y esta pestaña en otras ventanas) se ponen al día."""
     keys = ("browse_columns", "browse_widths", "browse_details")
-    if any(before["storage"].get(k) != after["storage"].get(k) for k in keys):
+    if any(before["tables"].get(k) != after["tables"].get(k) for k in keys):
         changes.bump(changes.BROWSE_DEFAULTS)
 
 
@@ -130,7 +130,7 @@ def _done(message: str, user_uid: str = ""):
         return jsonify(ok=True, message=message)
     flash(message, "info")
     return redirect(url_for("settings.section", section="appearance", **({"user_uid": user_uid} if user_uid else {}))
-                    + "#f-storage-browse_columns")
+                    + "#f-tables-browse_columns")
 
 
 @bp.route("/appearance/browse-reset", methods=["POST"])

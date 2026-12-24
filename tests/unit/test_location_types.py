@@ -107,24 +107,24 @@ def test_new_type_in_the_admin(memoria, make_app):
     client = app.test_client()
     login(client, "root")
     # En «Nueva ubicación», sin tocar nada más (sin etiqueta propia, su nombre corto)
-    types = client.get("/admin/storage/new").get_data(as_text=True)
+    types = client.get("/admin/locations/new").get_data(as_text=True)
     assert 'name="type" value="memoria"' in types and "<strong>MEM</strong>" in types and ">MEM</span>" in types
-    page = client.get("/admin/storage/new?type=memoria").get_data(as_text=True)
+    page = client.get("/admin/locations/new?type=memoria").get_data(as_text=True)
     assert 'name="almacen"' in page and 'name="cuota"' in page and 'type="password" name="token"' in page
     assert "Almacén" in page
-    token = get_csrf(client, "/admin/storage/")
+    token = get_csrf(client, "/admin/locations/")
     # Sin etiqueta no se guarda (es lo que se ve); el uid lo pone el servidor (uno nuevo: lo que llegue no cuenta)
     form = {"_csrf": token, "type": "memoria", "uid": L("m"), "label": "", "almacen": "a", "cuota": "1234", "token": "T"}
-    assert client.post("/admin/storage/new", data=form).status_code == 400
-    r = client.post("/admin/storage/new", data={**form, "label": "Memoria"})
+    assert client.post("/admin/locations/new", data=form).status_code == 400
+    r = client.post("/admin/locations/new", data={**form, "label": "Memoria"})
     assert r.status_code == 302
     with app.app_context():
         saved = settings()["storage"]["locations"][0]
     assert saved["almacen"] == "a" and saved["label"] == "Memoria"
     assert saved["uid"] != L("m") and re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}",
                                                     saved["uid"])
-    assert "mem://a" in client.get(f"/admin/storage/{saved['uid']}").get_data(as_text=True)
-    assert client.get("/admin/storage/new?type=nada").status_code == 404
+    assert "mem://a" in client.get(f"/admin/locations/{saved['uid']}").get_data(as_text=True)
+    assert client.get("/admin/locations/new?type=nada").status_code == 404
 
 
 def test_s3_schema_matches_the_backend(tmp_path):

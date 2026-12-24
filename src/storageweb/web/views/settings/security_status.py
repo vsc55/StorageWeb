@@ -9,7 +9,7 @@ from ....core.advisories.common import SEVERITY_LABELS
 from ....core import audit, people
 from ....core.audit import page as audit_page
 from ....core import sessions
-from ....core import ipban
+from ....core import blocking
 from ....core import tokens
 from ... import live, nav
 from .... import changes
@@ -22,7 +22,7 @@ EVENTS_SHOWN = 12
 def _active_bans(conn) -> tuple[int, int]:
     """IPs bloqueadas ahora mismo: ``(total, automáticas)`` (las caducadas no cuentan)."""
     now = now_iso()
-    rows = [r for r in ipban.list_rules(conn, "ban") if not r["expires_at"] or r["expires_at"] > now]
+    rows = [r for r in blocking.list_rules(conn, "ban") if not r["expires_at"] or r["expires_at"] > now]
     return len(rows), sum(1 for r in rows if r["automatic"])
 
 
@@ -82,7 +82,7 @@ def security_context(cfg: dict) -> dict:
             "posture_groups": {st: [r for r in checks if r["state"] == st] for st in ("bad", "warn", "info", "ok")},
             "events": periods.by_day(events, zone_of(cfg)), "severity_names": SEVERITY_LABELS, "state_names": posture.STATE_LABELS,
             # Se pone al día sola: sucesos de aviso o más, ajustes, tokens y 2 pasos (core/posture._live), bloqueos e
-            # intentos (core/ipban._live) y un resultado nuevo de vulnerabilidades (static/js/live.js)
+            # intentos (core/blocking._live) y un resultado nuevo de vulnerabilidades (static/js/live.js)
             "live": live.config([changes.SECURITY, changes.BLOCKING, changes.ADVISORIES])}
 
 

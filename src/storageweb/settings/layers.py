@@ -54,6 +54,9 @@ CONFIG_ORIGINS = ("file", "env")    # elementos (carpetas, ubicaciones) de confi
 # escrito a mano). El ``address`` de una carpeta compartida es solo su dirección (/f/<address>/): se puede cambiar (ADR 0024)
 ENTITY_ID = {"shares": "uid", "locations": "uid"}
 
+# Dónde están en los ajustes las que tienen su propia tabla (``settings/store.apply_entities``): no son ajustes
+ENTITY_PATHS = ("storage.shares", "storage.locations", "quotas.group_quotas")
+
 
 def entity_id(entity: str, item: dict) -> str:
     """La clave de ``item`` en la entidad ``entity`` (``shares``, ``locations``)."""

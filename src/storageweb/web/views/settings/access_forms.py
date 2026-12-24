@@ -8,7 +8,7 @@ from ....i18n import _
 from .common import checked, form_int
 
 
-def _storage() -> dict:
+def _homes() -> dict:
     return {"storage": {
         "home_location": request.form.get("home_location", "").strip(),
         "home_template": request.form.get("home_template", "").strip(),
@@ -18,11 +18,10 @@ def _storage() -> dict:
 
 
 def _quotas() -> dict:
-    return {"storage": {
-        "home_quota_mb": form_int("home_quota_mb", "storage.home_quota_mb", _("Quota of personal folders (MB)")),
-        "quota_enforce": checked("quota_enforce"),
-        "quota_warn_percent": form_int("quota_warn_percent", "storage.quota_warn_percent",
-                                       _("Warn from (percent of the quota)")),
+    return {"quotas": {
+        "home_quota_mb": form_int("home_quota_mb", "quotas.home_quota_mb", _("Quota of personal folders (MB)")),
+        "enforce": checked("quota_enforce"),
+        "warn_percent": form_int("quota_warn_percent", "quotas.warn_percent", _("Warn from (percent of the quota)")),
     }}
 
 
@@ -37,4 +36,4 @@ def _links() -> dict:
 
 
 # Página → lo que se lee de su formulario (forms.PARSERS los junta)
-PARSERS = {"storage": _storage, "quotas": _quotas, "links": _links}
+PARSERS = {"homes": _homes, "quotas": _quotas, "links": _links}

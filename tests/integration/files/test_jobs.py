@@ -8,7 +8,7 @@ import pytest
 
 from storageweb.core import jobs, storage
 from storageweb.core.audit import details
-from storageweb.core.security import TRASH_DIR
+from storageweb.core.safe_paths import TRASH_DIR
 from storageweb.db.repositories import users
 from storageweb.web.context import get_db, settings
 from tests.helpers import S, last_audit, signed_in, update_settings
@@ -416,7 +416,7 @@ def test_run_several_maintenance_tasks_at_once(app, admin, monkeypatch):
     monkeypatch.setitem(maintenance._TASKS, "cleanup", original)  # noqa: SLF001
     job = _start(client, token, action="maintenance", all=True).get_json()
     assert job["state"] == "done" and "cleanup" in job["tasks"] and "trash_check" in job["tasks"]
-    assert "dependency_check" not in job["tasks"]
+    assert "vulnerability_check" not in job["tasks"]
 
     assert _start(client, token, action="maintenance", items=["cleanup", "nada"]).status_code == 404
     assert _start(client, token, action="maintenance", items=[]).status_code == 400
@@ -459,7 +459,7 @@ def test_schedule_each_task_from_the_page(app, admin, elsewhere_task):
     resp = client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_cleanup": "0",
                                                             "schedule_trash_check": "360", "schedule_ip_ban_prune": "60"})
     assert resp.status_code == 302
-    assert stored_settings(app)["maintenance"]["schedule"] == {"cleanup": 0, "trash_check": 360, "dependency_check": 0}   # (esta, del conftest)
+    assert stored_settings(app)["maintenance"]["schedule"] == {"cleanup": 0, "trash_check": 360, "vulnerability_check": 0}   # (esta, del conftest)
     with app.test_request_context():
         cfg = current()
         assert maintenance.find_task("cleanup").hours(cfg) == 0
@@ -471,7 +471,7 @@ def test_schedule_each_task_from_the_page(app, admin, elsewhere_task):
     html = client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_cleanup": "3"},
                        follow_redirects=True).get_data(as_text=True)
     assert "minutos de 5 a 43200" in html
-    assert stored_settings(app)["maintenance"]["schedule"] == {"cleanup": 0, "trash_check": 360, "dependency_check": 0}
+    assert stored_settings(app)["maintenance"]["schedule"] == {"cleanup": 0, "trash_check": 360, "vulnerability_check": 0}
 
 
 def test_history_of_a_task(app, admin):
@@ -547,8 +547,8 @@ def test_every_view_of_the_task_list(app, admin):
         html = client.get("/admin/settings/maintenance?view=panels&task=cleanup").get_data(as_text=True)
         assert "Cerrar las sesiones caducadas" in html and "Historial" in html
         assert "Ver el detalle en Sesiones y tokens" in html and 'href="#f-schedule-cleanup"' in html    # y «Cambiar»
-        detail = html[html.index('class="mv-pdetail"'):]
-        assert "task-history" not in detail                       # el historial ya está en el panel
+        detail = html[html.index('class="mt-view-pdetail"'):]
+        assert "mt-task-history" not in detail                       # el historial ya está en el panel
     finally:
         maintenance._release("trash_check")  # noqa: SLF001
 
@@ -627,11 +627,11 @@ def test_every_schedule_design(app, admin, elsewhere_task):
     client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_cleanup": "60"})
     assert "cleanup" not in stored_settings(app)["maintenance"]["schedule"]
     html = client.get("/admin/settings/maintenance?sview=panels&stask=trash_check").get_data(as_text=True)
-    assert 'id="f-schedule-trash_check"' in html and "Ayer, hoy y mañana" in html and "sched-tl-mark is-next" in html
+    assert 'id="f-schedule-trash_check"' in html and "Ayer, hoy y mañana" in html and "mt-schedule-tl-mark is-next" in html
     # Una que se programa en otra página: su etiqueta con el enlace, no los botones
     html = client.get("/admin/settings/maintenance?sview=panels&stask=elsewhere").get_data(as_text=True)
-    detail = html[html.index('class="sched-pdetail"'):]
-    assert "Se programa en" in detail and "sched-seg" not in detail
+    detail = html[html.index('class="mt-schedule-pdetail"'):]
+    assert "Se programa en" in detail and "mt-schedule-seg" not in detail
     html = client.get("/admin/settings/maintenance?sview=groups").get_data(as_text=True)
     assert "Se programa en" in html and "Copias de seguridad" in html
 
@@ -706,18 +706,18 @@ def test_panels_shows_yesterday_today_and_tomorrow(app, admin, elsewhere_task):
     with app.test_request_context():
         maintenance.run_task(get_db(), settings(), maintenance.find_task("cleanup"))
     html = client.get("/admin/settings/maintenance?sview=panels&stask=cleanup").get_data(as_text=True)
-    detail = html[html.index('class="sched-pdetail"'):]
-    assert detail.count('class="sched-tl-mark is-ok"') == 1            # la de ahora mismo, bien
-    assert detail.count("sched-tl-mark is-next") == 24                 # cada hora: las de las próximas 24 h
-    assert 'class="sched-tl is-dense"' in detail and "Ayer, hoy y mañana" in detail
+    detail = html[html.index('class="mt-schedule-pdetail"'):]
+    assert detail.count('class="mt-schedule-tl-mark is-ok"') == 1            # la de ahora mismo, bien
+    assert detail.count("mt-schedule-tl-mark is-next") == 24                 # cada hora: las de las próximas 24 h
+    assert 'class="mt-schedule-tl is-dense"' in detail and "Ayer, hoy y mañana" in detail
     assert "La última:" in detail and "Todo en orden" in detail and "Sesiones caducadas cerradas" in detail
-    strip = detail[detail.index("sched-bars"):]
+    strip = detail[detail.index("mt-schedule-bars"):]
     strip = strip[:strip.index("</span>")]
     assert strip.count('<i class="tone-none">') == 11 and strip.count('<i class="tone-ok">') == 1   # las últimas 12
     # Una que no se programa aquí: sin próximas, y dónde se programa
     html = client.get("/admin/settings/maintenance?sview=panels&stask=elsewhere").get_data(as_text=True)
-    detail = html[html.index('class="sched-pdetail"'):]
-    assert "sched-tl-mark is-next" not in detail and "Se programa en" in detail
+    detail = html[html.index('class="mt-schedule-pdetail"'):]
+    assert "mt-schedule-tl-mark is-next" not in detail and "Se programa en" in detail
 
 
 def test_a_task_at_a_time_from_the_page(app, admin):

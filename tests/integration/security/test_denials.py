@@ -21,9 +21,9 @@ def app(make_app, tmp_path):
     shared = tmp_path / "equipo"
     shared.mkdir()
     (shared / "grande.bin").write_bytes(b"x" * BIG)
-    return make_app({"storage": {"create_shares": True, "max_file_size_mb": 1, "shares": [
+    return make_app({"storage": {"create_shares": True, "shares": [
         {"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": [], "groups": []},   # el grupo IT, con _team
-        {"uid": S("lectura"), "address": "lectura", "path": str(tmp_path / "ro"), "users": ["*"], "read_only": True}]}})
+        {"uid": S("lectura"), "address": "lectura", "path": str(tmp_path / "ro"), "users": ["*"], "read_only": True}]}, "uploads": {"max_file_size_mb": 1}})
 
 
 def _team(app, username="ana") -> int:
@@ -75,9 +75,9 @@ def test_tokens_say_why(app):
 def test_expired_or_disabled_tokens_are_not_offenses(app, monkeypatch):
     """Un programa con un token que fue bueno reintenta solo: no cuenta para bloquear la IP de la oficina (uno
     inventado, sí)."""
-    from storageweb.core import ipban
+    from storageweb.core import blocking
     offenses = []
-    monkeypatch.setattr(ipban, "record_offense", lambda conn, cfg, ip, kind: offenses.append(kind))
+    monkeypatch.setattr(blocking, "record_offense", lambda conn, cfg, ip, kind: offenses.append(kind))
     add_user(app, "ana")
     client = app.test_client()
     plain = api_token(app)
@@ -117,11 +117,11 @@ def test_writes_say_why(app, tmp_path):
 
 
 def test_banned_ip_and_maintenance(app, monkeypatch):
-    from storageweb.core import ipban
+    from storageweb.core import blocking
     add_user(app, "ana")
     client = app.test_client()
     with monkeypatch.context() as m:
-        m.setattr(ipban, "banned", lambda conn, ip, service=None: {"network": ip, "services": ""})
+        m.setattr(blocking, "banned", lambda conn, ip, service=None: {"network": ip, "services": ""})
         resp = client.get("/login")
         assert resp.status_code == 403 and resp.headers[REASON] == "ip_banned"
     backups.RESTORING.set()
@@ -265,9 +265,9 @@ def test_a_page_opened_before_the_session_was_closed(app, home, monkeypatch):
     """Un admin cierra la sesión (o desactiva la cuenta) con la página abierta: su token CSRF se fue con la sesión. Lo
     que envíe esa página no es un ataque: a entrar otra vez (o el 401 para el JavaScript), sin «CSRF no válido» ni
     contar para bloquear la IP, y de vuelta a la página desde la que se hizo."""
-    from storageweb.core import ipban
+    from storageweb.core import blocking
     offenses = []
-    monkeypatch.setattr(ipban, "record_offense", lambda conn, cfg, ip, kind: offenses.append(kind))
+    monkeypatch.setattr(blocking, "record_offense", lambda conn, cfg, ip, kind: offenses.append(kind))
     home.mkdir(parents=True)
     (home / "notas.txt").write_text("hola\n", encoding="utf-8")
     client, csrf = signed_in(app)

@@ -17,7 +17,7 @@ from flask import Blueprint, abort, current_app, g, jsonify, request, url_for
 
 from ...core import backends, jobs, maintenance, storage, trash
 from ...core.permissions import PERMISSION_LABELS, is_admin
-from ...core.security import PathError
+from ...core.safe_paths import PathError
 from ...i18n import _, get_locale
 from ..context import boot_config, get_db, settings
 from .. import nav

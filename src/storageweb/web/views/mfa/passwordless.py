@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from flask import g, jsonify, request, session
 
-from ....core import ipban, mfa
+from ....core import blocking, mfa
 from ....core import audit
 from ....core import people
 from ....i18n import _
@@ -23,7 +23,7 @@ def _passwordless_failed(ip: str, user, reason: str) -> None:
     audit.log(get_db(), "login_failed", username=user["username"] if user is not None else None, ip=ip,
               detail=f"passkey error={reason}")
     _limiter().record_failure(ip, user["username"] if user is not None else None)
-    ipban.record_offense(get_db(), settings(), ip, "login_failed")
+    blocking.record_offense(get_db(), settings(), ip, "login_failed")
 
 
 @bp.route("/login/passkey/options", methods=["POST"])

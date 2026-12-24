@@ -74,8 +74,9 @@ def stored_settings(app, profile: str = "default") -> dict:
     with app.app_context():
         doc = store.read_doc(get_db(), profile)
         entities = {k: v for k, v in store.read_entities(get_db(), profile).items() if v}
-    if entities:
-        doc.setdefault("storage", {}).update(entities)
+    for section, key in (field.split(".") for field in store.ENTITY_PATHS):
+        if key in entities:
+            doc.setdefault(section, {})[key] = entities[key]
     return doc
 
 
@@ -87,17 +88,18 @@ def store_settings(app, doc: dict, profile: str = "default") -> None:
     with app.app_context():
         conn = get_db()
         current = store.read_entities(conn, profile)
-        wanted = {k: (doc.get("storage") or {}).get(k, [] if k != "group_quotas" else {})
-                  for k in ("shares", "locations", "group_quotas")}
+        settings_only = {k: dict(v) if isinstance(v, dict) else v for k, v in doc.items()}
+        wanted = {}
+        for section, key in (field.split(".") for field in store.ENTITY_PATHS):
+            wanted[key] = settings_only.get(section, {}).pop(key, {} if key == "group_quotas" else [])
+            if not settings_only.get(section, True):
+                settings_only.pop(section)
         store.apply_entities(conn, profile, current, wanted, "tests")
-        settings_only = {**doc, "storage": {k: v for k, v in (doc.get("storage") or {}).items() if k not in wanted}}
-        if not settings_only["storage"]:
-            settings_only.pop("storage")
         store.put_doc(conn, profile, settings_only, "tests")
 
 
 def update_settings(app, profile: str = "default", **sections) -> None:
-    """Cambia ajustes web: ``update_settings(app, storage={"quota_enforce": False}, app_name="X")``."""
+    """Cambia ajustes web: ``update_settings(app, quotas={"enforce": False}, app_name="X")``."""
     current = stored_settings(app, profile)
     for name, value in sections.items():
         if isinstance(value, dict):

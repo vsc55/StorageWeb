@@ -5,7 +5,7 @@
    descargado, lo que no se puede ver, la cronología), Visor (abrir en el navegador, el tamaño máximo y los tipos de
    medios), Qué archivos (las listas y «¿Se abre este archivo?»), Miniaturas y Diagramas y colores. Un solo formulario
    para los ajustes de todas; «Ejecutar ahora» de las miniaturas envía un formulario de fuera (no se anidan).
-   web/views/settings/preview_page.py, core/preview/page, admin/preview-page.js #}
+   web/views/settings/preview.py, core/preview/page, admin/preview.js #}
 {% include "admin/settings/preview/_band.html" %}
 {{ form_start() }}
   <div class="js-tabs">
@@ -38,4 +38,4 @@
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="task" value="{{ pv_thumbs.task.name }}"></form>
 {% endblock %}
 {% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/tag-list.js') }}"></script>
-<script src="{{ url_for('static', filename='js/admin/preview-page.js') }}"></script>{% endblock %}
+<script src="{{ url_for('static', filename='js/admin/preview.js') }}"></script>{% endblock %}

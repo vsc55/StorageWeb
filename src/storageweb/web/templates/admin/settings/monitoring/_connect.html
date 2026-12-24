@@ -5,7 +5,7 @@
 {% from "admin/settings/_macros.html" import file_block, step with context %}
 {% from "_forms.html" import copy_field with context %}
 {% set n = mt_now %}
-<div class="stack" id="mt-connect">
+<div class="stack" id="mon-connect">
   <section class="net-recipe">
     <div class="js-tabs net-choice" data-tabs-row="cards" data-choice-label="{{ _('What will read them?') }}">
       {% for p in mt_places %}
@@ -14,18 +14,18 @@
         {% if p.key == 'grafana' %}
         <ol class="net-steps">
           {% call step(1, _("Install the Infinity plugin in Grafana"), _("It reads JSON from an address: StorageWeb gives it a row per value.")) %}
-            {% call file_block('mt-grafana-plugin', _("In Grafana"), _("once, on the computer of Grafana; with Docker, the environment variable instead")) %}grafana cli plugins install {{ mt_infinity }}
+            {% call file_block('mon-grafana-plugin', _("In Grafana"), _("once, on the computer of Grafana; with Docker, the environment variable instead")) %}grafana cli plugins install {{ mt_infinity }}
 # Docker: GF_INSTALL_PLUGINS={{ mt_infinity }}{% endcall %}
           {% endcall %}
           {% call step(2, _("Add StorageWeb as a data source"), p.where) %}
-            {% call file_block('mt-scrape-' ~ p.key, p.name, p.where, download=url_for('settings.metrics_file', file_key=p.key)) %}{{ p.text }}{% endcall %}
+            {% call file_block('mon-scrape-' ~ p.key, p.name, p.where, download=url_for('settings.metrics_file', file_key=p.key)) %}{{ p.text }}{% endcall %}
             {% if metrics_token_set %}<p class="muted small">{{ _("Grafana reads the token from its environment variable %(name)s (the one of the Access tab). Or add it by hand: Connections → Data sources → Infinity, header Authorization = Bearer and the token.", name=mt_token_env) }}</p>
             {% elif not cfg.metrics.allowed_networks %}<p class="muted small is-warn">{{ _("From another computer it needs the token or an allowed network: set one of them in the Access tab.") }}</p>{% endif %}
           {% endcall %}
           {% call step(3, _("Make the panels"), _("In each panel: Infinity, type JSON, source URL, format Table, and one of these addresses; each one brings only its metrics (?metric=).")) %}
-            <ul class="mt-panels">
+            <ul class="mon-panels">
               {% for x in mt_panels %}
-              <li><span>{{ x.label }}</span>{{ copy_field('mt-panel-' ~ loop.index, x.url, x.label, small=True) }}</li>
+              <li><span>{{ x.label }}</span>{{ copy_field('mon-panel-' ~ loop.index, x.url, x.label, small=True) }}</li>
               {% endfor %}
             </ul>
             <p class="muted small">{{ _("Each row has metric, value and a column per label. Grafana only sees the values of now: for graphs over time you need Prometheus or Grafana Alloy (the other cards).") }}</p>
@@ -34,16 +34,16 @@
         {% else %}
         <ol class="net-steps">
           {% call step(1, _("Tell it where to read"), p.where) %}
-            {% call file_block('mt-scrape-' ~ p.key, p.name, p.where, download=url_for('settings.metrics_file', file_key=p.key)) %}{{ p.text }}{% endcall %}
+            {% call file_block('mon-scrape-' ~ p.key, p.name, p.where, download=url_for('settings.metrics_file', file_key=p.key)) %}{{ p.text }}{% endcall %}
             {% if metrics_token_set %}<p class="muted small">{{ _("The token goes alone in that file (the one of the Access tab), never written in the configuration.") }}</p>
             {% elif p.key in ('remote', 'compose') and not cfg.metrics.allowed_networks %}<p class="muted small is-warn">{{ _("From another computer it needs the token or an allowed network: set one of them in the Access tab.") }}</p>{% endif %}
           {% endcall %}
           {% call step(2, _("Alert rules, if you want it to warn"), _("The same things the Overview warns about, for those who already watch Alertmanager.")) %}
-            {% call file_block('mt-rules-' ~ p.key, mt_rules.name, mt_rules.where, download=url_for('settings.metrics_file', file_key='rules')) %}{{ mt_rules.text }}{% endcall %}
+            {% call file_block('mon-rules-' ~ p.key, mt_rules.name, mt_rules.where, download=url_for('settings.metrics_file', file_key='rules')) %}{{ mt_rules.text }}{% endcall %}
           {% endcall %}
           {% call step(3, _("Check that it arrives")) %}
             {% if n.last %}
-            <p class="mt-arrives"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>
+            <p class="mon-arrives"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>
               <span><strong>{{ _("Prometheus already reads them") }}</strong> <span class="muted">· {{ _("the last read came %(time)s ago from %(ip)s", time=n.last.last_at|ago, ip=n.last.ip) }} {{ mt_labels[n.last.access_method]|lower }}</span></span></p>
             {% else %}
             <p class="muted small">{{ _("When it reads them, the band at the top and the Now tab say so: from where, how and when.") }}</p>

@@ -113,9 +113,9 @@ def test_the_task_measures_every_folder_with_a_quota(make_app, tmp_path):
     shared = tmp_path / "equipo"
     shared.mkdir()
     (shared / "a.bin").write_bytes(b"x" * (2 * 1024 * 1024))          # 2 MB de una cuota de 1: por encima
-    app = make_app({"storage": {"home_quota_mb": 0, "shares": [
+    app = make_app({"storage": {"shares": [
         {"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"], "groups": [], "quota_mb": 1},
-        {"uid": S("libre"), "address": "libre", "label": "Libre", "path": str(tmp_path / "libre"), "users": ["*"], "groups": []}]}})
+        {"uid": S("libre"), "address": "libre", "label": "Libre", "path": str(tmp_path / "libre"), "users": ["*"], "groups": []}]}, "quotas": {"home_quota_mb": 0}})
     ana = add_user(app, "ana")
     add_user(app, "luis")                                               # sin cuota: no se mide
     quota.clear()

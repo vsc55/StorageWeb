@@ -147,7 +147,7 @@ def test_webdav_rejects_entities():
 
 def test_local_rename_refuses_unsafe_names(tmp_path):
     from storageweb.core.backends import LocalBackend
-    from storageweb.core.security import PathError
+    from storageweb.core.safe_paths import PathError
     (tmp_path / "raiz").mkdir()
     (tmp_path / "raiz" / "a.txt").write_text("x")
     backend = LocalBackend(tmp_path / "raiz", tmp_path / "st")

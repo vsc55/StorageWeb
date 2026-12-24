@@ -1,6 +1,6 @@
 {% from "admin/settings/_macros.html" import kept_in_db with context %}
 {# Auditoría, pestaña Ajustes: cuánto se guarda (con lo que hay, desde cuándo y cuántas borraría el valor escrito, antes
-   de guardar: admin/audit-settings.js pregunta a settings.audit_would_remove), «Limpiar ahora», desde qué nivel se
+   de guardar: admin/audit.js pregunta a settings.audit_would_remove), «Limpiar ahora», desde qué nivel se
    guarda y desde cuál lo ve cada persona (Niveles: botones y una barra, con los ejemplos de cada nivel) y Mi
    actividad. Campos del formulario de la página (form=) #}
 {% set rt = retention %}
@@ -14,7 +14,7 @@
     <h3 class="card-title" id="audit-retention-title">{{ _("How long it is kept") }}</h3>
     <p class="audit-kept"><strong>{% if rt.days %}{{ ngettext("%(num)s day", "%(num)s days", rt.days) }}{% else %}{{ _("Forever") }}{% endif %}</strong></p>
     {{ kept_in_db('maintenance.audit_keep_days') }}
-    {# Lo que hay y lo que se borraría: el texto lo cambia audit-settings.js al escribir otro valor #}
+    {# Lo que hay y lo que se borraría: el texto lo cambia audit.js al escribir otro valor #}
     <div class="audit-meter">
       <span class="audit-meter-bar" aria-hidden="true"><span data-percent="{{ ((rt.total - rt.to_remove) * 100 / (rt.total or 1))|round|int }}"></span></span>
       <span class="muted small">{{ ngettext("%(num)s entry", "%(num)s entries", rt.total) }}{% if rt.oldest %} · {{ _("the oldest, from %(date)s", date=rt.oldest|date) }}{% endif %}</span>
@@ -32,7 +32,7 @@
 
 {#- Niveles (diseño C): las dos elecciones del registro guardado con los mismos botones que el SIEM, una debajo de otra,
     y una barra que pinta qué niveles abarca cada una (lo de debajo de lo que se guarda, tachado: no se puede ver).
-    La leyenda, los ejemplos de cada nivel. admin/audit-settings.js repinta barras y tachados al cambiar «Se guarda»
+    La leyenda, los ejemplos de cada nivel. admin/audit.js repinta barras y tachados al cambiar «Se guarda»
     (también los botones del SIEM, en su pestaña) #}
 {%- set stored = audit_levels.index(au.min_level) if au.min_level in audit_levels else 0 %}
 {%- macro level_row(field, name, chosen, stored, needs=None) -%}

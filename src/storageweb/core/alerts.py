@@ -155,4 +155,4 @@ def _locked(ctx: Context):
         parts.append(ngettext("%(num)s in environment variables", "%(num)s in environment variables", envs))
     return [alert("info", "locked", ngettext("%(num)s setting is locked", "%(num)s settings are locked",
                                              len(ctx.locked)),
-                  " · ".join(parts), "system", _("See which ones"), "layers-title")]
+                  " · ".join(parts), "about", _("See which ones"), "layers-title")]

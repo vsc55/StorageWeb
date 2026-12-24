@@ -314,7 +314,7 @@ def test_each_person_chooses_the_columns_their_order_width_and_the_details_panel
 
 
 def test_the_server_sets_the_default_layout_of_the_file_browser(shares_app, tmp_path):
-    """*Sistema → Archivos → Explorador* (storage.browse_columns/browse_widths/browse_details): lo de serie para quien no
+    """*Sistema → Archivos → Explorador* (tables.browse_columns/browse_widths/browse_details): lo de serie para quien no
     lo ha cambiado y a lo que vuelve *Volver a las columnas de serie*; los anchos de cada persona solo cuentan si son
     suyos (data-default es el del servidor); el loader rechaza columnas que no existen."""
     from storageweb.settings import ConfigError
@@ -330,7 +330,7 @@ def test_the_server_sets_the_default_layout_of_the_file_browser(shares_app, tmp_
     form["browse_widths"] = ["name:420, mtime:150, downloads:130"]          # 150 = el de StorageWeb: no se guarda
     form.pop("browse_details")
     assert admin.post("/admin/settings/appearance", data=form).status_code in (200, 302)
-    stored = stored_settings(shares_app)["storage"]
+    stored = stored_settings(shares_app)["tables"]
     assert stored["browse_columns"] == ["name", "mtime", "downloads", "type"]
     assert stored["browse_widths"] == {"name": 420, "downloads": 130} and stored["browse_details"] is False
     page = admin.get("/admin/settings/appearance").get_data(as_text=True)
@@ -409,9 +409,9 @@ def test_the_server_sets_the_default_layout_of_the_file_browser(shares_app, tmp_
     for bad in ({"browse_columns": ["nada"]}, {"browse_widths": {"nada": 100}}, {"browse_widths": {"name": 10}},
                 {"browse_widths": "x"}):
         with pytest.raises(ConfigError) as exc:
-            normalize({"storage": bad}, tmp_path / "config.json")
-        assert exc.value.field == "storage." + next(iter(bad))
-    assert normalize({"storage": {"browse_columns": "Size, size,type"}}, tmp_path / "config.json")["storage"]["browse_columns"] == ["name", "size", "type"]
+            normalize({"tables": bad}, tmp_path / "config.json")
+        assert exc.value.field == "tables." + next(iter(bad))
+    assert normalize({"tables": {"browse_columns": "Size, size,type"}}, tmp_path / "config.json")["tables"]["browse_columns"] == ["name", "size", "type"]
 
 
 def test_the_file_browser_layout_is_never_overwritten_and_updates_itself(shares_app):

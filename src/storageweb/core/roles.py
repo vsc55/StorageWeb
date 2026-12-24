@@ -180,7 +180,7 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
     if (ctx.cfg.get("permissions") or {}).get("default_role") != ADMIN:
         return []
     return [alerts.alert("info", "default_role_admin", _("New accounts are administrators"),
-                         _("Everyone who gets an account can do everything, also the administration."), "permissions",
+                         _("Everyone who gets an account can do everything, also the administration."), "roles",
                          _("Change it"), mark=True)]
 
 

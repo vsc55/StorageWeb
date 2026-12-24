@@ -169,12 +169,12 @@ def test_view_as_a_role_or_a_person_only_for_admins(dev_app):
     ana = add_user(dev_app, "ana", role="user")
     client = dev_app.test_client()
     login(client, "root")
-    assert client.get("/admin/users").status_code == 200
+    assert client.get("/admin/users/list").status_code == 200
     as_user = client.get("/home?_as=role:user")
     assert _info(as_user.get_data(as_text=True))["server"]["view_as"]["real"] == "root"
-    assert client.get("/admin/users").status_code == 403          # como el rol «user», sin la administración
+    assert client.get("/admin/users/list").status_code == 403          # como el rol «user», sin la administración
     client.get("/home?_as=off")
-    assert client.get("/admin/users").status_code == 200
+    assert client.get("/admin/users/list").status_code == 200
     from tests.helpers import U
     page = client.get(f"/home?_as=user:{U(ana)}").get_data(as_text=True)
     assert _info(page)["server"]["view_as"]["label"] == "ana"
@@ -183,11 +183,11 @@ def test_view_as_a_role_or_a_person_only_for_admins(dev_app):
     other = dev_app.test_client()
     login(other, "ana")
     other.get("/home?_as=role:admin")
-    assert other.get("/admin/users").status_code == 403
+    assert other.get("/admin/users/list").status_code == 403
 
 
 def test_outbox_keeps_what_would_be_sent(dev_app):
-    from storageweb.core.notify import channels
+    from storageweb.core.notifications import channels
     cfg = {"notifications": {"telegram": {"chats": ["42"]}}}
     answer = channels.send_email(cfg, ["ana@example.com"], "Asunto", "texto", "<p>hola</p>")
     assert answer.startswith("ana@example.com (desarrollo: no se envió")     # a quién iba, y que no salió
@@ -206,7 +206,7 @@ def test_outbox_keeps_what_would_be_sent(dev_app):
 
 
 def test_uninstall_puts_the_real_senders_back(dev_app):
-    from storageweb.core.notify import channels
+    from storageweb.core.notifications import channels
     assert channels.send_email.__name__ == "send"                 # el envoltorio del correo de prueba
     devtools.uninstall()
     assert channels.send_email.__name__ == "send_email"
@@ -299,7 +299,7 @@ def test_template_context_css_version_and_a_sample_notification(dev_app):
     add_user(dev_app, "root", role="admin")
     client = dev_app.test_client()
     login(client, "root")
-    server = _info(client.get("/admin/users").get_data(as_text=True))["server"]
+    server = _info(client.get("/admin/users/list").get_data(as_text=True))["server"]
     # La página solo trae cuántas variables recibe cada plantilla; las variables, al pedirlas
     assert server["contexts"]["admin/users/list.html"] > 0
     url = f"/_dev/contexts/{server['request_id']}?name=admin/users/list.html"
@@ -353,12 +353,12 @@ def test_the_session_id_is_nowhere_in_the_page(dev_app):
     login(client, "root")
     with client.session_transaction() as s:
         sid = s["session_id"]
-    html = client.get("/admin/users").get_data(as_text=True)
+    html = client.get("/admin/users/list").get_data(as_text=True)
     server = _info(html)["server"]
     asked = [q for q in server["sql"] if "FROM sessions" in q["sql"]]
     assert asked and all(set(eval(q["params"])) <= {"••••"} for q in asked)   # noqa: S307 (repr de una tupla)
     assert sid not in html                       # ni en la sesión, ni en los parámetros de las consultas
-    record = [r for r in _recent(client) if r["path"].startswith("/admin/users")][-1]
+    record = [r for r in _recent(client) if r["path"].startswith("/admin/users/list")][-1]
     assert sid not in json.dumps(record)
 
 

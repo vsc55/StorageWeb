@@ -20,8 +20,8 @@
        else ('updates' if (ready or wait) else 'ok')))) %}
   {# Como la barra de la tarea de Integridad: una línea con el estado (el icono y la franja de la izquierda, de su
      color), cuándo se comprobó y cada cuánto se comprueba sola, «Programación» y «Comprobar ahora» #}
-  <form method="post" action="{{ url_for('settings.system_advisories') }}" class="adv-band is-{{ state }}" id="advisories-form"
-        data-status="{{ url_for('settings.system_advisories_status') }}"{% if job.running %} data-running{% endif %}>
+  <form method="post" action="{{ url_for('settings.vulnerabilities_check') }}" class="adv-band is-{{ state }}" id="advisories-form"
+        data-status="{{ url_for('settings.vulnerabilities_check_status') }}"{% if job.running %} data-running{% endif %}>
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     <svg class="icon icon-sm adv-band-ic" aria-hidden="true"><use href="#i-{{ {'ok': 'check-circle', 'updates': 'trend', 'bad': 'alert', 'severe': 'alert', 'running': 'sync', 'idle': 'shield'}[state] }}"></use></svg>
     <span class="adv-band-txt">
@@ -58,7 +58,7 @@
           {% else %}
           <span class="menu-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"></use></svg>{{ _("Only with the button: it does not check by itself") }}</span>
           {% endif %}
-          <a class="menu-item" href="{{ url_for('settings.section', section='maintenance') }}#f-schedule-dependency_check"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Change the schedule…") }}</a>
+          <a class="menu-item" href="{{ url_for('settings.section', section='maintenance') }}#f-schedule-vulnerability_check"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Change the schedule…") }}</a>
         </div>
       </details>
     </span>

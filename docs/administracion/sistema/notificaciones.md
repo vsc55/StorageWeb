@@ -154,7 +154,7 @@ Un `POST` con un JSON a una dirección tuya: un programa propio, n8n, Home Assis
     "title": "IP 203.0.113.7 bloqueada",
     "text": "",
     "at": "2026-12-01T10:14:41+00:00",
-    "link": "https://files.example.com/admin/settings/security",
+    "link": "https://files.example.com/admin/settings/blocking",
     "facts": [{"name": "Cuándo", "value": "1/12/26, 11:14"}, {"name": "Detalle", "value": "auto:login_failed:20"}],
     "data": {"action": "ip_banned", "target": "203.0.113.7", "target_uid": null, "username": null, "user_uid": null,
              "ip": "203.0.113.7", "detail": "auto:login_failed:20", "level": "critical",
@@ -237,7 +237,7 @@ Los avisos personales son:
 | Un enlace está a punto de caducar | sí | Dos días antes de que uno de sus enlaces deje de funcionar (una vez por enlace). |
 | Inicio de sesión desde una dirección nueva | sí | Alguien entró en su cuenta desde una IP que no aparece en sus inicios de sesión de los últimos 120 días. El primer inicio de sesión no cuenta: no hay con qué comparar. Hace falta que la auditoría guarde los inicios de sesión (`audit.min_level` en `info` o `debug`). |
 | Cambios en la seguridad de su cuenta | sí | Su contraseña cambiada o restablecida, la verificación en dos pasos activada, desactivada o restablecida, una passkey añadida o quitada, un token de API nuevo y la entrada bloqueada por intentos. |
-| Carpeta personal casi llena | sí | Su carpeta personal pasó el [aviso de la cuota](../acceso/cuotas.md) (`storage.quota_warn_percent`); como mucho una vez por semana. Lo comprueba la tarea que mide las cuotas. |
+| Carpeta personal casi llena | sí | Su carpeta personal pasó el [aviso de la cuota](../acceso/cuotas.md) (`quotas.warn_percent`); como mucho una vez por semana. Lo comprueba la tarea que mide las cuotas. |
 
 Van en el idioma que cada persona eligió en su perfil (sin elegir, el de las notificaciones). Quien no tiene correo en su cuenta ni Telegram vinculado no recibe nada: su perfil se lo dice y el panel de la pestaña *Personales* lo cuenta. Las cuentas de Entra ID traen el correo de Microsoft.
 

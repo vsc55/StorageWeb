@@ -7,7 +7,7 @@ from flask import Blueprint, abort, g, jsonify, request, url_for
 
 from .. import changes
 from ..core import backends, storage
-from ..core.security import PathError, is_internal_name
+from ..core.safe_paths import PathError, is_internal_name
 from .context import settings
 from .guards import login_required
 

@@ -299,7 +299,7 @@
         </section>
         {% if state_history %}
         <section class="stack" aria-labelledby="loc-before-title">
-          <h3 class="sec-title" id="loc-before-title">{{ _("Before") }}</h3>
+          <h3 class="section-title" id="loc-before-title">{{ _("Before") }}</h3>
           {% call(h) activity_timeline(state_history, icons, tones=tones) -%}
             {%- set name = person_name(h.username, uid=h.user_uid) %}
             <strong>{% if h.kind == 'location_maintenance' %}{{ _("%(name)s put it under maintenance", name=name) }}{% elif h.kind == 'location_read_only' %}{{ _("%(name)s made it read only", name=name) }}{% else %}{{ _("%(name)s reactivated it", name=name) }}{% endif %}</strong>
@@ -489,7 +489,7 @@
         </div>
         {# Al lado, cómo conecta con lo escrito: StorageWeb → el protocolo (cifrado, puerto) → el servidor → la cuenta →
            la carpeta, de las opciones de su tipo (core/locations/page.diagram_parts: cada parte dice de qué campos sale,
-           data-names; admin/location-page.js lo rehace al escribir); debajo, la última prueba (#loc-conn-test, se renueva
+           data-names; admin/locations.js lo rehace al escribir); debajo, la última prueba (#loc-conn-test, se renueva
            al probar), «Probar lo escrito» y la dirección guardada con su identificador #}
         {% set dp = diagram %}
         {% macro joined(names, sep=' / ', empty='', fmt='') -%}
@@ -601,4 +601,4 @@
 {% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/location-form.js') }}"></script>
 <script src="{{ url_for('static', filename='js/admin/location-conn.js') }}"></script>
 <script src="{{ url_for('static', filename='js/admin/location-explore.js') }}"></script>
-<script src="{{ url_for('static', filename='js/admin/location-page.js') }}"></script>{% endblock %}
+<script src="{{ url_for('static', filename='js/admin/locations.js') }}"></script>{% endblock %}

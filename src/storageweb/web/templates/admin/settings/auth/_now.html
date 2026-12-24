@@ -55,8 +55,8 @@
   </div>
   {#- Sin tarjeta, como los últimos sucesos de Estado de la seguridad: el título y su enlace en una fila #}
   <section class="stack" aria-labelledby="signin-latest-title">
-    <div class="sec-title-row">
-      <h3 class="sec-title" id="signin-latest-title">{{ _("Latest sign-ins") }}</h3>
+    <div class="section-title-row">
+      <h3 class="section-title" id="signin-latest-title">{{ _("Latest sign-ins") }}</h3>
       <a class="small" href="{{ url_for('settings.section', section='audit', action='login*') }}#audit-log">{{ _("See them in the audit log") }} →</a>
     </div>
     {#- Por día (Hoy, Ayer, la fecha) y lo seguido junto: varios fallos de la misma cuenta y dirección en poco tiempo
@@ -72,7 +72,7 @@
           <span class="muted"> · {{ how|select|join(' · ') }}{% if it.ip %} · {{ _("from %(ip)s", ip=it.ip) }}{% endif %}</span>
           {%- if it.banned_at or it.throttled or it.then_in %}
           <div class="signin-sub">
-            {%- if it.banned_at %}<span class="is-bad">{{ _("the address ended up blocked at %(time)s", time=it.banned_at|time) }}</span> <a href="{{ url_for('settings.section', section='security') }}">{{ _("Blocking") }} →</a>{% endif %}
+            {%- if it.banned_at %}<span class="is-bad">{{ _("the address ended up blocked at %(time)s", time=it.banned_at|time) }}</span> <a href="{{ url_for('settings.section', section='blocking') }}">{{ _("Blocking") }} →</a>{% endif %}
             {%- if it.throttled %}<span class="is-warn">{{ _("the account was slowed down") }}</span>{% endif %}
             {%- if it.then_in %}<span class="is-ok">{{ _("and then signed in") }}</span>{% endif %}
           </div>{% endif %}

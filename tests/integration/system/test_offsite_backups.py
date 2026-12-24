@@ -30,7 +30,7 @@ def _remote(s3) -> list[str]:
 
 
 def _create(client):
-    return client.post("/admin/settings/maintenance/backups", data={"_csrf": get_csrf(client, BACKUPS)},
+    return client.post("/admin/settings/backups/create", data={"_csrf": get_csrf(client, BACKUPS)},
                        follow_redirects=True).get_data(as_text=True)
 
 
@@ -72,7 +72,7 @@ def test_failure_is_reported_and_alerts(admin_app, s3, monkeypatch):
     monkeypatch.setitem(backends.CLIENT_FACTORIES, "s3", lambda loc: s3)
     with app.app_context():
         name = backups.list_backups(boot_config())[0]["name"]
-    client.post(f"/admin/settings/maintenance/backups/{name}/offsite", data={"_csrf": get_csrf(client, BACKUPS)})
+    client.post(f"/admin/settings/backups/{name}/offsite", data={"_csrf": get_csrf(client, BACKUPS)})
     assert _remote(s3) == [f"sw/copias/{name}"]
 
 
@@ -89,10 +89,10 @@ def test_list_and_bring_back_to_another_server(admin_app, s3, make_app):
     page = c2.get(BACKUPS + "?remote=1").get_data(as_text=True)
     assert name in page and "Traer a este servidor" in page
     assert name not in c2.get(BACKUPS).get_data(as_text=True).split('id="offsite"')[0]
-    c2.post("/admin/settings/maintenance/backups/offsite/fetch", data={"_csrf": get_csrf(c2, BACKUPS), "name": name})
+    c2.post("/admin/settings/backups/offsite/fetch", data={"_csrf": get_csrf(c2, BACKUPS), "name": name})
     with other.app_context():
         assert name in [b["name"] for b in backups.list_backups(boot_config())]
-    bad = c2.post("/admin/settings/maintenance/backups/offsite/fetch",
+    bad = c2.post("/admin/settings/backups/offsite/fetch",
                   data={"_csrf": get_csrf(c2, BACKUPS), "name": "../../config.json"}, follow_redirects=True)
     assert "no existe" in bad.get_data(as_text=True)
 

@@ -15,7 +15,7 @@
   <span class="disk-what">
     {%- if f.kind == 'share' %}<a href="{{ url_for('access.share', uid=f.name) }}">{{ f.label }}</a><small class="muted">{{ _("Shared folder") }}</small>
     {%- elif f.kind == 'user' %}<a href="{{ url_for('admin.user_edit', user_uid=f.name) }}">{{ f.label }}</a><small class="muted">{{ _("Own personal folder") }}</small>
-    {%- else %}<a href="{{ url_for('settings.section', section='storage') }}">{{ f.label }}</a><small class="muted">{{ _("Template of the personal folders") }}</small>{% endif %}</span>
+    {%- else %}<a href="{{ url_for('settings.section', section='homes') }}">{{ f.label }}</a><small class="muted">{{ _("Template of the personal folders") }}</small>{% endif %}</span>
   <span class="disk-path"><code>{{ f.shown or f.path }}</code>{% if f.written %}<small class="muted">{{ _("written as %(path)s", path=f.written) }}</small>{% endif %}</span>
   <span class="disk-state">
     {%- if f.network %}<span class="badge">{{ _("network: not checked") }}</span>
@@ -74,7 +74,7 @@
           <div class="loc-use"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ {'share': 'share', 'user': 'user'}.get(f.kind, 'home') }}"></use></svg>
             {%- if f.kind == 'share' %}<a href="{{ url_for('access.share', uid=f.name) }}">{{ f.label }}</a> <span class="muted small">· {{ _("shared folder") }}</span>
             {%- elif f.kind == 'user' %}<a href="{{ url_for('admin.user_edit', user_uid=f.name) }}">{{ f.label }}</a> <span class="muted small">· {{ _("own personal folder") }}</span>
-            {%- else %}<a href="{{ url_for('settings.section', section='storage') }}">{{ f.label }}</a> <span class="muted small">· {{ _("template of the personal folders") }}</span>{% endif %}
+            {%- else %}<a href="{{ url_for('settings.section', section='homes') }}">{{ f.label }}</a> <span class="muted small">· {{ _("template of the personal folders") }}</span>{% endif %}
             <code>{{ f.shown or f.path }}</code></div>
           {% else %}
           <p class="muted small">{{ _("No folder uses the server disk: they are all in storage locations.") }}</p>
@@ -243,4 +243,4 @@
 {% endblock %}
 {% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/path-picker.js') }}"></script>
 <script src="{{ url_for('static', filename='js/admin/allowed-folders.js') }}"></script>
-<script src="{{ url_for('static', filename='js/admin/location-page.js') }}"></script>{% endblock %}
+<script src="{{ url_for('static', filename='js/admin/locations.js') }}"></script>{% endblock %}

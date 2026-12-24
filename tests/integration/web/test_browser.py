@@ -114,7 +114,7 @@ def test_in_a_real_browser(make_app, home, monkeypatch):
         "expires_in": 900, "interval": 1})
     monkeypatch.setattr(entra_register, "device_poll", lambda *a: {"error": "authorization_pending"})
     from tests.sso_helpers import entra_auth, entra_cfg
-    app = make_app({"storage": {"page_size": 50, "listing_mode": "scroll"},
+    app = make_app({"tables": {"folder_page_size": 50, "listing_mode": "scroll"},
                     "permissions": {"user": {"edit": True, "share_links": True, "trash": True}},
                     "auth": entra_auth(**entra_cfg(role_mappings={"storageweb.admin": "admin", "lectores": "user"}))})
     app.config["SW_SYNC_JOBS"] = False       # la comprobación de vulnerabilidades en su hilo, como de verdad
@@ -158,7 +158,7 @@ def test_in_a_real_browser(make_app, home, monkeypatch):
     (home / "Viejo" / "sub").mkdir(parents=True)          # la papelera: una carpeta borrada que se despliega
     (home / "Viejo" / "sub" / "recuperar.txt").write_text("r", encoding="utf-8")
     (home / "Navegar" / "Sub").mkdir(parents=True)        # navegar sin recargar la web (softnav.js)
-    (home / "Monton").mkdir()                             # más que storage.page_size: «Mostrar más»
+    (home / "Monton").mkdir()                             # más que tables.folder_page_size: «Mostrar más»
     for i in range(60):
         (home / "Monton" / f"m{i:02d}.txt").write_text("m", encoding="utf-8")
     (home / "Lejos").mkdir()                              # «Ir» de Recientes: un archivo más allá del primer trozo

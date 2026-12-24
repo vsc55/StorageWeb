@@ -9,13 +9,13 @@ from tests.sso_helpers import ENTRA_KEY, entra_auth, entra_cfg, entra_section
 
 # --------------------------------------------------------------------------- acceso
 
-@pytest.mark.parametrize("url", ["/admin/", "/admin/users", "/admin/users/new", "/admin/settings", "/admin/settings/audit"])
+@pytest.mark.parametrize("url", ["/admin/", "/admin/users/list", "/admin/users/new", "/admin/settings", "/admin/settings/audit"])
 def test_admin_requires_login(client, url):
     resp = client.get(url)
     assert resp.status_code == 302 and "/login" in resp.location
 
 
-@pytest.mark.parametrize("url", ["/admin/users", "/admin/users/new", "/admin/settings", "/admin/settings/audit"])
+@pytest.mark.parametrize("url", ["/admin/users/list", "/admin/users/new", "/admin/settings", "/admin/settings/audit"])
 def test_user_role_forbidden(logged, url):
     client, _ = logged
     assert client.get(url).status_code == 403
@@ -46,9 +46,9 @@ def test_list_and_search(app, admin):
     client, _ = admin
     add_user(app, "ana", display_name="Ana López")
     add_user(app, "beto")
-    html = client.get("/admin/users").get_data(as_text=True)
+    html = client.get("/admin/users/list").get_data(as_text=True)
     assert "ana" in html and "beto" in html and "root" in html
-    html = client.get("/admin/users?q=López").get_data(as_text=True)
+    html = client.get("/admin/users/list?q=López").get_data(as_text=True)
     assert "ana" in html and "beto" not in html
 
 
@@ -113,7 +113,7 @@ def test_reset_password(app, admin):
                                              "password": "otra-contraseña-9"})
     assert login(app.test_client(), "ana", "otra-contraseña-9").status_code == 200
     url = f"/admin/users/{U(uid)}/password"
-    assert url in client.get("/admin/users").get_data(as_text=True)
+    assert url in client.get("/admin/users/list").get_data(as_text=True)
     record = client.get(f"/admin/users/{U(uid)}").get_data(as_text=True)
     assert url in record and 'name="password"' not in record                    # su botón, nunca un campo
     for title in ("Perfil", "Acceso", "Carpeta personal", "Cuota (MB)", "Inicio de sesión y seguridad"):
@@ -126,8 +126,8 @@ def test_reset_password(app, admin):
     assert "10" in client.post(url, data={"_csrf": token, "password": "corta", "repeat_password": "corta"}).get_data(
         as_text=True)
     resp = client.post(url, data={"_csrf": token, "password": "nueva-contraseña-1", "repeat_password": "nueva-contraseña-1",
-                                  "next": "/admin/users"})
-    assert resp.status_code == 302 and resp.location.endswith("/admin/users")
+                                  "next": "/admin/users/list"})
+    assert resp.status_code == 302 and resp.location.endswith("/admin/users/list")
     assert login(app.test_client(), "ana", "nueva-contraseña-1").status_code == 302
     assert ana_client.get("/f/home/").status_code == 302                       # sus sesiones se cerraron
     with app.app_context():
@@ -145,7 +145,7 @@ def test_reset_password_not_for_self_or_sso(app, admin):
     assert client.post(f"/admin/users/{U(me['id'])}/password", data=new).status_code == 403
     assert login(app.test_client(), "root").status_code == 302                  # la suya no cambió
     uid = add_user(app, "juan@contoso.com", password=None, source=ENTRA_KEY, external_id="oid-1")
-    page = client.get("/admin/users").get_data(as_text=True)
+    page = client.get("/admin/users/list").get_data(as_text=True)
     assert f"/admin/users/{U(uid)}/password" not in page and "disabled" in page   # el botón está, desactivado
     assert client.post(f"/admin/users/{U(uid)}/password", data=new).status_code == 403
     assert client.get(f"/admin/users/{U(uid)}/password").status_code == 403
@@ -214,7 +214,7 @@ def test_last_admin_guard(app, admin):
     uid2 = add_user(app, "admin2", role="admin")
     other = app.test_client()
     login(other, "admin2")
-    tok2 = get_csrf(other, "/admin/users")
+    tok2 = get_csrf(other, "/admin/users/list")
     assert other.post(f"/admin/users/{U(me['id'])}", data={"_csrf": tok2, "role": "user", "enabled": "on"}
                       ).status_code == 302
     # ...pero ahora admin2 es el último y no puede ser degradado por nadie más
@@ -246,24 +246,24 @@ def test_edit_unknown_user(admin):
 def test_settings_sections_render(admin):
     client, _ = admin
     assert client.get("/admin/settings").location.endswith("/admin/settings/general")
-    for section, text in (("general", "Idioma por defecto"), ("storage", "Plantilla de carpeta personal"),
+    for section, text in (("general", "Idioma por defecto"), ("homes", "Plantilla de carpeta personal"),
                           ("auth", "Entra ID"),
-                          ("security", "Minutos de bloqueo"), ("clients", "Permitir tokens de API personales"),
-                          ("security", "Direcciones bloqueadas"),
+                          ("blocking", "Minutos de bloqueo"), ("apps", "Permitir tokens de API personales"),
+                          ("blocking", "Direcciones bloqueadas"),
                           ("quotas", "Cuota de las carpetas personales (MB)"),
                           ("files", "Ocultos para todos"), ("audit", "Mantenimiento → Cuánto se guarda"),
                           ("backups", "Copias que se conservan"), ("monitoring", "Publicar métricas para Prometheus"),
                           ("backups", "Hacer una copia ahora"), ("maintenance", "tareas activas"),   # (la banda: en todas sus pestañas)
-                          ("sessions", "Sesiones y tokens"), ("system", "Arranque")):
+                          ("sessions", "Sesiones y tokens"), ("about", "Arranque")):
         resp = client.get(f"/admin/settings/{section}")
         assert resp.status_code == 200 and text in resp.get_data(as_text=True), section
     assert client.get("/admin/settings/nada").status_code == 404
-    token = get_csrf(client, "/admin/settings/system")
-    assert client.post("/admin/settings/system", data={"_csrf": token}).status_code == 405
+    token = get_csrf(client, "/admin/settings/about")
+    assert client.post("/admin/settings/about", data={"_csrf": token}).status_code == 405
 
 
-@pytest.mark.parametrize("section", ["general", "storage", "quotas", "files", "auth", "security",
-                                     "clients", "network", "preview", "audit", "backups", "monitoring"])
+@pytest.mark.parametrize("section", ["general", "homes", "quotas", "files", "auth", "blocking",
+                                     "apps", "network", "preview", "audit", "backups", "monitoring"])
 def test_settings_roundtrip_unchanged(app, admin, section):
     from storageweb.settings import runtime_view
     from storageweb.web.context import runtime
@@ -283,10 +283,10 @@ def test_settings_change_applies_immediately(app, admin, tmp_path):
     data = settings_form(client, "general")
     data["app_name"] = ["Mi Nube"]
     assert client.post("/admin/settings/general", data=data).status_code == 302
-    data = page_form(client, "/admin/access/folders/new")
+    data = page_form(client, "/admin/access/shares/new")
     data.update({"address": ["equipo"], "label": ["Equipo"], "path": [str(tmp_path / "equipo")],
                  "read_only": ["on"], "add_kind": ["all"], "add_ref": [""], "add_access_level": ["write"]})
-    assert client.post("/admin/access/folders/new", data=data).status_code == 302
+    assert client.post("/admin/access/shares/new", data=data).status_code == 302
     html = client.get("/f/home/").get_data(as_text=True)
     assert "Mi Nube" in html and "Equipo" in html
     assert client.get("/f/equipo/").status_code == 200
@@ -307,14 +307,14 @@ def test_settings_permissions_affect_users(app, admin):
 
 def test_settings_invalid_shows_error_next_to_field(app, admin):
     client, _ = admin
-    data = settings_form(client, "storage")
+    data = settings_form(client, "homes")
     data["home_template"] = ["/srv/sin-placeholder"]
-    resp = client.post("/admin/settings/storage", data=data)
+    resp = client.post("/admin/settings/homes", data=data)
     html = resp.get_data(as_text=True)
     assert resp.status_code == 400 and "{username}" in html
-    assert 'class="span2 home-for-disk has-error"' in html and 'class="field-error"' in html
+    assert 'class="span2 homes-for-disk has-error"' in html and 'class="field-error"' in html
     assert 'value="/srv/sin-placeholder"' in html                     # se conserva lo escrito
-    assert settings_form(client, "storage")["home_template"][0] != "/srv/sin-placeholder"
+    assert settings_form(client, "homes")["home_template"][0] != "/srv/sin-placeholder"
 
 
 def test_settings_cannot_disable_all_logins(app, admin):
@@ -404,16 +404,16 @@ def test_settings_origin_and_field_reset(app, make_app, admin):
     data = settings_form(client, "general")
     data["app_name"] = ["Desde la web"]
     client.post("/admin/settings/general", data=data)
-    data = settings_form(client, "security")
+    data = settings_form(client, "blocking")
     data["block_minutes"] = ["30"]
-    client.post("/admin/settings/security", data=data)
+    client.post("/admin/settings/blocking", data=data)
     with app.app_context():
         saved = runtime().overrides(get_db())
         assert saved["app_name"] == "Desde la web" and saved["security"] == {"block_minutes": 30}
     html = client.get("/admin/settings/general").get_data(as_text=True)
     assert 'value="app_name"' in html and 'class="mod-bar"' in html and "Cambiado · de serie: StorageWeb" in html
     assert "Volver al valor predeterminado: StorageWeb" in html
-    html = client.get("/admin/settings/system").get_data(as_text=True)
+    html = client.get("/admin/settings/about").get_data(as_text=True)
     # Lista de Información: la etiqueta del campo y, al lado, su ruta
     assert "Nombre de la aplicación</a>" in html and "security.block_minutes</code>" in html
 
@@ -436,7 +436,7 @@ def test_settings_reset(app, admin):
 
 def test_settings_audited(app, admin):
     client, _ = admin
-    client.post("/admin/settings/security", data=settings_form(client, "security"))
+    client.post("/admin/settings/blocking", data=settings_form(client, "blocking"))
     html = client.get("/admin/settings/audit?action=settings_updated").get_data(as_text=True)
     assert "settings_updated" in html and "root" in html and "security" in html
 
@@ -492,8 +492,8 @@ def test_disable_ends_open_session(app, admin):
 def test_cannot_disable_self_or_last_admin(app, admin):
     client, token = admin
     me = get_user(app, "root")
-    _toggle(client, token, me["id"], False, next="/admin/users")
-    html = client.get("/admin/users").get_data(as_text=True)
+    _toggle(client, token, me["id"], False, next="/admin/users/list")
+    html = client.get("/admin/users/list").get_data(as_text=True)
     assert "No puedes deshabilitar tu propia cuenta" in html and get_user(app, "root")["enabled"]
     # otro admin no puede dejar el sistema sin administradores activos
     other = add_user(app, "jefa", role="admin")
@@ -508,8 +508,8 @@ def test_disable_redirects_to_next_and_audits(app, admin):
 
     client, token = admin
     uid = add_user(app, "ana")
-    resp = _toggle(client, token, uid, False, next="/admin/users?enabled=all")
-    assert resp.location == "/admin/users?enabled=all"
+    resp = _toggle(client, token, uid, False, next="/admin/users/list?enabled=all")
+    assert resp.location == "/admin/users/list?enabled=all"
     _toggle(client, token, uid, True)
     actions = audit_actions(app, 5)
     assert "user_disabled" in actions and "user_enabled" in actions
@@ -520,9 +520,9 @@ def test_users_status_filter(app, admin):
     uid = add_user(app, "inactivo")
     add_user(app, "activo")
     _toggle(client, token, uid, False)
-    html = client.get("/admin/users?enabled=0").get_data(as_text=True)
+    html = client.get("/admin/users/list?enabled=0").get_data(as_text=True)
     assert "inactivo" in html and ">activo<" not in html
-    html = client.get("/admin/users?enabled=1").get_data(as_text=True)
+    html = client.get("/admin/users/list?enabled=1").get_data(as_text=True)
     assert "inactivo" not in html and "activo" in html
 
 
@@ -549,5 +549,5 @@ def test_change_password_page_never_links_outside(admin, app):
     # «Volver» y «Cancelar» van a la ficha (la URL solo sale en el selector de idioma, que pasa por safe_next)
     assert 'href="https://evil.example' not in page
     assert page.count(f'href="/admin/users/{uid}"') >= 2
-    page = client.get(f"/admin/users/{uid}/password?next=/admin/users?view=panels").get_data(as_text=True)
-    assert 'href="/admin/users?view=panels"' in page
+    page = client.get(f"/admin/users/{uid}/password?next=/admin/users/list?view=panels").get_data(as_text=True)
+    assert 'href="/admin/users/list?view=panels"' in page

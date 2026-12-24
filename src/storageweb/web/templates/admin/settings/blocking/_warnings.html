@@ -1,10 +1,10 @@
 {# Seguridad → Bloqueos, pestaña Avisos: solo se ve (los canales se eligen en Sistema → Notificaciones, una página
    por tema). Por dónde llega cada aviso de esta página (los canales elegidos; tachado, el canal apagado), tres cifras
    (enviados en 7 días, fallidos, el último) y lo que salió: un suceso por línea, con cómo salió por cada canal
-   (core/notify.sent_of, figures_of) #}
+   (core/notifications.sent_of, figures_of) #}
 {% from "_ui.html" import stat_tile with context %}
 {% set f = notify_figures %}
-{# Qué fue: el título y por qué (el detalle del bloqueo, core/ipban/page.ban_detail) #}
+{# Qué fue: el título y por qué (el detalle del bloqueo, core/blocking/page.ban_detail) #}
 {% macro what(item) -%}
   {%- set ev = item.payload.get('event') or {} -%}
   {%- if item.event == 'ip_banned' -%}

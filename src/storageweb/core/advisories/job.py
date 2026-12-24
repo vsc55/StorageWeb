@@ -88,7 +88,7 @@ def run_job(rows: list[dict], database: str, username: str, ip: str | None = Non
             from . import history as advisory_history  # noqa: PLC0415 (lee advisories: sin importarse en círculo)
             advisory_history.record(conn, result, history_keep_days)
             changes.bump(changes.ADVISORIES)        # la página, si está abierta, se pone al día sola (live.js)
-            audit.log(conn, "dependencies_checked", username=username, ip=ip,
+            audit.log(conn, "vulnerabilities_checked", username=username, ip=ip,
                       detail=f"packages={result['checked_count']} vulnerable={result['vulnerable_count']} "
                              f"advisories={result['vuln_total']} behind={result['behind']}"
                              + ("" if result["vulns_ok"] else f" error={result['vulns_error']}"))
@@ -104,7 +104,7 @@ def run_job(rows: list[dict], database: str, username: str, ip: str | None = Non
     return summary
 
 
-@maintenance.task("dependency_check", minutes=1440, order=60, icon="shield", topic="monitoring", details="vulnerabilities",
+@maintenance.task("vulnerability_check", minutes=1440, order=60, icon="shield", topic="monitoring", details="vulnerabilities",
                   label=_l("Vulnerabilities"),
                   hint=_l("Checks the installed libraries against the known vulnerabilities."))
 def _periodic_check(conn, cfg: dict, run) -> None:
@@ -116,8 +116,8 @@ def _periodic_check(conn, cfg: dict, run) -> None:
         run.note(N_("A check was already running (from Security → Vulnerabilities): this one was skipped."))
         return
     summary = run_job(rows, cfg["database"], run.by, ip=run.ip, run=run,
-                      min_days=int((cfg.get("advisories") or {}).get("min_days") or 0),
-                      history_keep_days=int((cfg.get("advisories") or {}).get("history_keep_days") or 0))
+                      min_days=int((cfg.get("vulnerabilities") or {}).get("min_days") or 0),
+                      history_keep_days=int((cfg.get("vulnerabilities") or {}).get("history_keep_days") or 0))
     if not summary.get("vulns_ok"):
         run.error = error_text(str(summary.get("vulns_error") or "failed"))[:200]
         return

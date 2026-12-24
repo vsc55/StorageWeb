@@ -113,7 +113,7 @@
 .bk-sends { display: flex; gap: 4px; height: 22px; }
 .bk-sends > span { flex: 1; border-radius: 3px; background: var(--ok-fg); opacity: .75; }
 .bk-sends > span.is-bad { background: var(--danger); opacity: 1; }
-/* Restaurar, en paneles como Usuarios (.master-detail, 15-paneles.css): del alto de la zona libre (backups-page.js lo
+/* Restaurar, en paneles como Usuarios (.master-detail, 15-paneles.css): del alto de la zona libre (backups.js lo
    ajusta); la lista y la ficha, cada una con su scroll; la franja de subir, fija al pie de la lista */
 .bk-panel { min-height: 480px; }
 .bk-panel > .bk-panel-list { display: flex; flex-direction: column; min-height: 0; }

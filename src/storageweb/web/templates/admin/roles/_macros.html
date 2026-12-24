@@ -103,7 +103,7 @@
     {% endfor %}
   </div>
   <p class="row-note small muted"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-shield"></use></svg>{{ _("In read-only folders only downloading and sharing to download are allowed, whatever the role says.") }}
-    <a href="{{ url_for('access.folders') }}">{{ _("Shared folders") }}</a></p>
+    <a href="{{ url_for('access.shares') }}">{{ _("Shared folders") }}</a></p>
 </fieldset>
 {%- endmacro %}
 

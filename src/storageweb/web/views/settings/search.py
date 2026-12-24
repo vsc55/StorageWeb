@@ -97,7 +97,7 @@ def context(cfg: dict) -> dict:
     task = maintenance.find_task("search_index")
     task_minutes = task.interval(cfg) if task else 0
     disk = [root for root in roots.values() if not root.get("location_uid")]
-    disk_mode = _mode(cfg, disk[0]) if disk else ("content" if cfg["storage"].get("search_content") else "names")
+    disk_mode = _mode(cfg, disk[0]) if disk else ("content" if cfg["search"].get("content") else "names")
     off = [{"label": loc.get("label") or loc["uid"], "edit": url_for("locations.edit", uid=loc["uid"])}
            for loc in cfg["storage"].get("locations") or [] if (loc.get("search") or "names") == "off"]
     return {
@@ -108,7 +108,7 @@ def context(cfg: dict) -> dict:
                   "last": duration_since(stats["last"]) if stats["last"] else "",
                   "pdf": finder.content.pdf_available(), "task_minutes": task_minutes,
                   # La tarea en marcha ahora (programada o «Actualizar ahora»): el botón espera y la página se pone
-                  # al día cada poco (admin/search-settings.js)
+                  # al día cada poco (admin/search.js)
                   "running": maintenance.is_running("search_index") and not index.clearing(),
                   "clearing": index.clearing()},
         # La banda: naranja si el motor es el índice y la tarea que lo rellena está apagada
@@ -121,7 +121,7 @@ def context(cfg: dict) -> dict:
         "search_story": finder_page.timeline(conn, cfg, task_minutes, period),
         "period_labels": periods.LABELS, "history_keep": maintenance.max_history_runs(cfg),
         "where_searched": finder_page.where_searched(cfg, len(disk), disk_mode),
-        "fp": {"caps": caps, "coverage": coverage, "min_mb": int(cfg["storage"].get("search_hash_min_mb") or 0), "hashed": format_number(coverage["hashed"]),
+        "fp": {"caps": caps, "coverage": coverage, "min_mb": int(cfg["search"].get("hash_min_mb") or 0), "hashed": format_number(coverage["hashed"]),
                "candidates": format_number(coverage["candidates"]), "group_count_text": format_number(dup["group_count"]),
                "extra": format_size(dup["extra"]), "moved_count_text": format_number(moved),
                "group_count": dup["group_count"], "moved_count": moved},

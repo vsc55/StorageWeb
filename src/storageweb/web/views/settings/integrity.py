@@ -17,7 +17,7 @@ from ....core.audit.details import split_target
 from ....core.finder import index as finder_index
 from ....core.finder import integrity as finder_integrity
 from ....core.locations import modes as location_modes
-from ....core.security import PathError
+from ....core.safe_paths import PathError
 from ....i18n import _, duration_since, format_date, format_number, format_size, ngettext
 from ....text import natural_key
 from ...context import get_db, settings

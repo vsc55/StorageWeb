@@ -40,7 +40,7 @@ def _get(app, group_id):
 
 
 @pytest.mark.parametrize("url", ["/admin/groups/", "/admin/groups/list", "/admin/groups/panel",
-                                 "/admin/groups/pending", "/admin/groups/matrix", "/admin/groups/new"])
+                                 "/admin/groups/pending", "/admin/access/shares/matrix", "/admin/groups/new"])
 def test_admin_only(logged, url):
     client, _ = logged
     assert client.get(url).status_code == 403
@@ -54,11 +54,11 @@ def test_rail_link_and_last_view(admin):
     client.get("/admin/groups/panel")
     assert client.get("/admin/groups/").location.endswith("/admin/groups/panel")
     # La matriz es de Acceso: visitarla no cambia a dónde lleva Personas → Grupos
-    client.get("/admin/groups/matrix")
+    client.get("/admin/access/shares/matrix")
     assert client.get("/admin/groups/").location.endswith("/admin/groups/panel")
     # La tercera vista, Sin dar de alta, también se recuerda, y es de Personas → Grupos (con el menú de la zona)
     html = client.get("/admin/groups/pending").get_data(as_text=True)
-    assert "Sesiones y tokens" in html and 'href="/admin/users' in html
+    assert "Sesiones y tokens" in html and 'href="/admin/users/"' in html
     assert client.get("/admin/groups/").location.endswith("/admin/groups/pending")
 
 
@@ -191,7 +191,7 @@ def test_panel_view_tabs(app, admin):
     assert resp.location.endswith(f"/admin/groups/panel?group_uid={G(second)}&tab=properties")
     with app.app_context():
         beta = gc.get_by_id(get_db(), second)
-        quota = settings()["storage"]["group_quotas"].get(beta["uid"])
+        quota = settings()["quotas"]["group_quotas"].get(beta["uid"])
     assert (beta["label"], beta["role"], quota) == ("Beta 2", role, 300)   # nada pisó lo de otra pestaña
     html = client.get(f"/admin/groups/panel?group_uid={G(first)}&tab=shares").get_data(as_text=True)
     assert "no da acceso a ninguna carpeta" in html
@@ -206,7 +206,7 @@ def test_matrix_changes_share_access(app, admin):
     with app.app_context():
         gc.set_manual_groups(get_db(), uid, [G(group_id)])
 
-    html = client.get("/admin/groups/matrix").get_data(as_text=True)
+    html = client.get("/admin/access/shares/matrix").get_data(as_text=True)
     assert f'name="access-{G(group_id)}-{S("software")}"' in html
     assert f'name="access-{G(group_id)}-{S("publico")}"' not in html and "Todos" in html   # abierta a todos
 
@@ -215,17 +215,17 @@ def test_matrix_changes_share_access(app, admin):
             return {r["address"]: r["read_only"] for r in available_roots(users.get_by_id(get_db(), uid), settings())}
     assert "software" not in roots()
 
-    resp = client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S('software')}": "write",
+    resp = client.post("/admin/access/shares/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S('software')}": "write",
                                                      f"access-{G(group_id)}-{S('facturas')}": "write"})
     assert resp.status_code == 302
     assert roots()["software"] is False and roots()["facturas"] is True      # carpeta de solo lectura
-    client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S('software')}": "read",
+    client.post("/admin/access/shares/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S('software')}": "read",
                                               f"access-{G(group_id)}-{S('facturas')}": "read"})
     assert roots()["software"] is True
-    html = client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S('software')}": "read"},
+    html = client.post("/admin/access/shares/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S('software')}": "read"},
                        follow_redirects=True).get_data(as_text=True)
     assert "No había cambios" in html
-    client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S('software')}": "none"})
+    client.post("/admin/access/shares/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S('software')}": "none"})
     assert "software" not in roots()
     assert "group_access_updated" in audit_actions(app)
 
@@ -233,11 +233,11 @@ def test_matrix_changes_share_access(app, admin):
 def test_settings_page_keeps_read_only_groups(app, admin):
     client, token = admin
     group_id = _group(app, "it")
-    client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S('software')}": "read"})
+    client.post("/admin/access/shares/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S('software')}": "read"})
     # La ficha de la carpeta lo muestra y guardarla sin cambios lo conserva
-    data = page_form(client, f"/admin/access/folders/{S('software')}")
+    data = page_form(client, f"/admin/access/shares/{S('software')}")
     assert data["entry_ref"] == [G(group_id)] and data["entry_access_level"] == ["read"]
-    assert client.post(f"/admin/access/folders/{S('software')}", data=data).status_code == 302
+    assert client.post(f"/admin/access/shares/{S('software')}", data=data).status_code == 302
     with app.test_request_context():
         assert settings()["storage"]["shares"][0]["read_only_groups"] == [G(group_id)]
 
@@ -450,7 +450,7 @@ def _roots(app, uid):
 
 
 def _with_access(client, token, group_id, share="software", level="write"):
-    client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S(share)}": level})
+    client.post("/admin/access/shares/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S(share)}": level})
 
 
 def _builtin(app):
@@ -661,7 +661,7 @@ def test_a_disabled_group_gives_no_permissions_or_quota(app, admin):
     # La persona lo ve marcado en su ficha y en la lista (sigue siendo miembro)
     page = client.get(f"/admin/users/{U(ana)}").get_data(as_text=True)
     assert 'class="row-off"' in page and "desactivado: no da nada" in page
-    assert 'class="group-tag is-off"' in client.get("/admin/users").get_data(as_text=True)
+    assert 'class="group-tag is-off"' in client.get("/admin/users/list").get_data(as_text=True)
     client.post(f"/admin/groups/{G(group_id)}/status", data={"_csrf": token, "enabled": "1"})
     assert gives() == (True, 50)
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 from flask import Blueprint
 from werkzeug.exceptions import HTTPException
 
-from ...core.security import PathError
+from ...core.safe_paths import PathError
 from ...core.storage import RootNotFound
 from ...i18n import _
 

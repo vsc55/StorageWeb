@@ -137,7 +137,7 @@ def _default_role(ctx: Context) -> dict | None:
     return result("default_role", "bad", _("Role of new accounts"),
                   _("New accounts are administrators: anyone who gets an account, also on their first sign-in with "
                     "an identity provider, can change everything. Choose another role with the star in Roles."),
-                  "permissions")
+                  "roles")
 
 
 @check(20)
@@ -205,20 +205,20 @@ def _guessing(ctx: Context) -> dict:
     if not sec.get("ip_ban_enabled"):
         return result("guessing", "warn", _("Protection against password guessing"),
                       _("Automatic IP blocking is off: only the per-account block slows down an attack."),
-                      "security")
+                      "blocking")
     return result("guessing", "ok", _("Protection against password guessing"),
                   _("An address is blocked after %(fails)s failures and an account after %(account)s (waiting "
                     "longer after each one), for %(minutes)s minutes; an address with %(offenses)s offenses is "
                     "blocked.",
                     fails=sec["ip_max_failures"], account=sec["account_max_failures"],
-                    minutes=sec["block_minutes"], offenses=sec["ip_ban_threshold"]), "security")
+                    minutes=sec["block_minutes"], offenses=sec["ip_ban_threshold"]), "blocking")
 
 
 @check(50)
 def _tokens(ctx: Context) -> dict | None:
     sec = ctx.cfg["security"]
     if not sec.get("api_tokens_enabled"):
-        return result("tokens", "ok", _("API tokens"), _("Turned off."), "clients")
+        return result("tokens", "ok", _("API tokens"), _("Turned off."), "apps")
     days = int(sec.get("api_token_unused_days") or 0)
     unused = tokens.unused_for(ctx.conn, days) if days else 0
     if unused:
@@ -229,9 +229,9 @@ def _tokens(ctx: Context) -> dict | None:
     if not sec.get("api_token_max_days"):
         return result("tokens", "info", _("API tokens"),
                       _("They can be created without expiry. A longest lifetime limits what a leaked one is worth."),
-                      "clients")
+                      "apps")
     return result("tokens", "ok", _("API tokens"),
-                  _("They last %(num)s days at most.", num=sec["api_token_max_days"]), "clients")
+                  _("They last %(num)s days at most.", num=sec["api_token_max_days"]), "apps")
 
 
 @check(55)
@@ -242,8 +242,8 @@ def _webdav(ctx: Context) -> dict | None:
     if sec.get("webdav_passwords_enabled"):
         return result("webdav", "warn", _("WebDAV"),
                       _("It accepts the account password (saved by Windows, macOS or rclone, and without two-step "
-                        "verification). Better API tokens only."), "clients")
-    return result("webdav", "ok", _("WebDAV"), _("Only with API tokens."), "clients")
+                        "verification). Better API tokens only."), "apps")
+    return result("webdav", "ok", _("WebDAV"), _("Only with API tokens."), "apps")
 
 
 @check(60)
@@ -294,15 +294,15 @@ def _audit(ctx: Context) -> dict:
 def _secrets(ctx: Context) -> dict:
     if ctx.secrets_key:
         return result("secrets", "ok", _("Secrets in the settings"),
-                      _("Encrypted with the secrets key (AES-256-GCM)."), "system")
+                      _("Encrypted with the secrets key (AES-256-GCM)."), "about")
     return result("secrets", "bad", _("Secrets in the settings"),
-                  _("There is no secrets key: the secrets saved from the web cannot be encrypted."), "system")
+                  _("There is no secrets key: the secrets saved from the web cannot be encrypted."), "about")
 
 
 @check(90)
 def _libraries(ctx: Context) -> dict:
     last = ctx.maint_state.get(advisories.STATE_KEY) or {}
-    task = maintenance.find_task("dependency_check")
+    task = maintenance.find_task("vulnerability_check")
     minutes = task.interval(ctx.cfg) if task is not None and task.hours(ctx.cfg) else 0
     if not minutes:
         auto = _("Not checked automatically.")

@@ -11,13 +11,13 @@ Con el tiempo, cada uno había crecido donde se usaba. Había varias formas de h
 
 ## Decisión
 
-**Todo lo de hablar con un servicio vive en su carpeta de `src/storageweb/providers/`**: sus direcciones, su formato, sus errores y los enlaces a sus páginas. Quien lo usa (`core/advisories`, `core/passwords`, `core/notify`…) solo llama a sus funciones. Hay tres clases de proveedor:
+**Todo lo de hablar con un servicio vive en su carpeta de `src/storageweb/providers/`**: sus direcciones, su formato, sus errores y los enlaces a sus páginas. Quien lo usa (`core/advisories`, `core/passwords`, `core/notifications`…) solo llama a sus funciones. Hay tres clases de proveedor:
 
 | Clase | Carpetas | Cómo contestan |
 |---|---|---|
 | Métodos de inicio de sesión ([ADR 0015](0015-extensiones-que-se-descubren.md)) | `local/`, `pam/`, `entraid/` | Una subclase de `AuthMethod` que se descubre sola; declara sus orígenes (`origins`) para la CSP |
 | Fuentes de datos | `osv/`, `pypi/`, `npm/`, `hibp/`, `wordlists/` | Nunca lanzan: `{"ok": True, …}` o `{"ok": False, "error": …}`, y quien pregunta decide qué decir |
-| Canales de notificaciones | `smtp/`, `msteams/`, `telegram/`, `webhook/`, `entraid/mail.py` | Lanzan su propio error con el motivo; `core/notify/channels.py` lo convierte en el que se enseña en el historial |
+| Canales de notificaciones | `smtp/`, `msteams/`, `telegram/`, `webhook/`, `entraid/mail.py` | Lanzan su propio error con el motivo; `core/notifications/channels.py` lo convierte en el que se enseña en el historial |
 
 **Solo `storageweb/httpclient.py` hace peticiones HTTP.** Ofrece `fetch` (la respuesta tal cual), `request` (un error HTTP es una excepción) y `fetch_json` (para las fuentes de datos, nunca lanza). Nunca sigue redirecciones, tiene tiempo y tamaño máximos y usa el TLS de `tls.py` y el proxy del sistema. Su único punto de sustitución es `httpclient.transport`: las pruebas lo cambian con `tests/helpers.fake_http`, y `tests/conftest.no_internet` contesta «inalcanzable» a todo lo que no sea el propio equipo.
 

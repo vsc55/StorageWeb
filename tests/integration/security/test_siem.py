@@ -100,7 +100,7 @@ def test_tcp_lines_and_test_button(make_app):
     t = threading.Thread(target=accept, daemon=True)
     t.start()
     app, client = _admin(make_app, {"syslog": f"tcp://127.0.0.1:{server.getsockname()[1]}"})
-    page = client.post("/admin/settings/maintenance/audit-forward/test",
+    page = client.post("/admin/settings/audit/forward/test",
                        data={"_csrf": get_csrf(client, "/admin/settings/audit")}, follow_redirects=True)
     siem.FORWARDER.flush()
     t.join(5)
@@ -126,7 +126,7 @@ def test_failure_is_shown_and_alerts(make_app):
     with app.app_context():
         found = alerts.collect(settings(), boot_config(), maintenance.state(get_db()))
     assert any(a["key"] == "audit_forward_failing" for a in found)
-    bad = client.post("/admin/settings/maintenance/audit-forward/test",
+    bad = client.post("/admin/settings/audit/forward/test",
                       data={"_csrf": get_csrf(client, "/admin/settings/audit")}, follow_redirects=True)
     assert "No se ha podido enviar el evento de prueba" in bad.get_data(as_text=True)
 

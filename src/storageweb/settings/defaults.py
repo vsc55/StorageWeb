@@ -10,7 +10,7 @@ BY_ROLE_ONLY = ("quarantine",)
 MFA_POLICIES = ("off", "admins", "all")
 # Temas de la web (default_theme y el de cada persona): «system» = el del sistema operativo de quien la ve
 THEMES = ("system", "light", "dark")
-# Cómo se ve una carpeta con más elementos que storage.page_size (storage.listing_mode): cargando más al bajar,
+# Cómo se ve una carpeta con más elementos que tables.folder_page_size (tables.listing_mode): cargando más al bajar,
 # por páginas, o solo los primeros y el resto buscando con el filtro
 LISTING_MODES = ("scroll", "pages", "search")
 # Reenvío de la auditoría (audit.*, storageweb/siem.py): formatos del mensaje syslog, facilidades y transportes
@@ -19,7 +19,7 @@ SYSLOG_FACILITIES = {"user": 1, "auth": 4, "authpriv": 10, **{f"local{i}": 16 + 
 SYSLOG_PORTS = {"udp": 514, "tcp": 514, "tls": 6514}
 PAGE_SIZE_RANGE = (50, 5000)
 # Las columnas del explorador además de Nombre, en su orden de serie (core/browse.BROWSE_COLUMNS les pone título y
-# ancho): las claves de storage.browse_columns, storage.browse_widths (más «name») y de lo de cada persona
+# ancho): las claves de tables.browse_columns, tables.browse_widths (más «name») y de lo de cada persona
 BROWSE_COLUMN_KEYS = ("type", "size", "mtime", "added_by", "added_at", "edited_by", "edited_at", "downloads",
                       "links", "favorite", "opened", "copies")
 BROWSE_WIDTH_RANGE = (50, 1200)
@@ -61,9 +61,9 @@ PREVIEW_EXTENSIONS = tuple(sorted({
 # Bloqueadas de serie (preview.blocked_extensions): texto con secretos o claves privadas. `.env` cuenta como `env`
 PREVIEW_BLOCKED = ("asc", "env", "key", "pem", "ppk")
 
-RUNTIME_SECTIONS = ("app_name", "default_locale", "default_theme", "timezone", "tables", "branding", "network", "storage", "permissions", "auth", "security",
-                    "maintenance", "metrics", "preview", "audit", "links", "trash", "notifications", "integrity",
-                    "advisories", "vscode")
+RUNTIME_SECTIONS = ("app_name", "default_locale", "default_theme", "timezone", "tables", "branding", "network",
+                    "storage", "quotas", "uploads", "search", "permissions", "auth", "security", "maintenance", "metrics", "preview",
+                    "audit", "links", "trash", "notifications", "integrity", "vulnerabilities", "vscode")
 
 # Campos secretos: nunca se muestran en la web; si se guardan vacíos se conserva el valor anterior.
 # Los de cada método de inicio de sesión los añade su proveedor (settings/auth_methods.py).
@@ -76,14 +76,14 @@ SECRET_PATHS: set[str] = {".".join(keys) for keys in SECRET_FIELDS}
 # Diccionarios que se tratan como un único valor al combinar ajustes web y config.json (no campo a
 # campo): vaciarlos en la web debe dejarlos vacíos, no heredar las claves del fichero.
 # (Los de los métodos de inicio de sesión, como auth.pam.role_mappings, los añade su proveedor.)
-LEAF_PATHS: list[tuple[str, ...]] = [("storage", "group_quotas"), ("storage", "browse_widths"), ("maintenance", "schedule"),
+LEAF_PATHS: list[tuple[str, ...]] = [("quotas", "group_quotas"), ("tables", "browse_widths"), ("maintenance", "schedule"),
                                      ("maintenance", "schedule_at"), ("notifications", "events"),
                                      ("notifications", "telegram", "topics"), ("vscode", "defaults"),
                                      ("vscode", "locked")]
-# Los grupos de avisos de la administración que pueden ir a un tema de Telegram (core/notify/events.GROUPS)
+# Los grupos de avisos de la administración que pueden ir a un tema de Telegram (core/notifications/events.GROUPS)
 TELEGRAM_TOPIC_GROUPS = ("security", "accounts", "system", "overview")
 
-# Notificaciones (core/notify/): los canales, cómo se protege la conexión al servidor de correo y su puerto de serie
+# Notificaciones (core/notifications/): los canales, cómo se protege la conexión al servidor de correo y su puerto de serie
 NOTIFY_CHANNELS = ("email", "teams", "telegram", "webhook")
 SMTP_SECURITY = {"starttls": 587, "tls": 465, "none": 25}
 # Cómo se envía el correo: por un servidor SMTP o por Microsoft 365 (Graph), y en ese caso, con qué se entra: una
@@ -120,6 +120,15 @@ DEFAULTS: dict = {
         "page_sizes": [10, 25, 50, 100, 250, 500],
         # «Por página» de serie, hasta que cada persona elige otro (se recuerda); si no está en page_sizes, se añade
         "per_page": 25,
+        # Elementos de una carpeta que el explorador pinta de una vez, y qué hace con el resto (LISTING_MODES)
+        "folder_page_size": 200,
+        "listing_mode": "scroll",
+        # Cómo ve el explorador quien no lo ha cambiado (o vuelve a lo de serie): las columnas visibles en su orden
+        # («name» y BROWSE_COLUMN_KEYS; Nombre siempre se ve: si falta, la primera), su ancho en
+        # píxeles por clave (y «name»; las que no estén, el suyo de serie) y el panel de detalles de la derecha abierto. Cada persona lo cambia para sí (users.ui)
+        "browse_columns": ["name", "type", "size", "mtime"],
+        "browse_widths": {},
+        "browse_details": True,
     },
     "server": {
         "host": "127.0.0.1",
@@ -129,7 +138,7 @@ DEFAULTS: dict = {
         "behind_proxy": True,
         # Tamaño máximo de cada petición HTTP (cada parte de una subida y la subida clásica sin JS)
         "max_upload_mb": 2048,
-        # El identificador de este servidor (core/identity.py): vacío = uno al azar, guardado en la base de datos
+        # El identificador de este servidor (core/server_id.py): vacío = uno al azar, guardado en la base de datos
         "instance_id": "",
     },
     # Si se deja vacío se genera y guarda en <data_dir>/secret_key
@@ -168,23 +177,34 @@ DEFAULTS: dict = {
         # Crea las carpetas de los shares si no existen (útil en desarrollo)
         "create_shares": False,
         "show_hidden": False,
-        # Elementos de una carpeta que el explorador pinta de una vez, y qué hace con el resto (LISTING_MODES)
-        "page_size": 200,
-        "listing_mode": "scroll",
-        # Cómo ve el explorador quien no lo ha cambiado (o vuelve a lo de serie): las columnas visibles en su orden
-        # («name» y BROWSE_COLUMN_KEYS; Nombre siempre se ve: si falta, la primera), su ancho en píxeles por clave (y «name»; las que no estén, el suyo de serie) y el
-        # panel de detalles de la derecha abierto. Cada persona lo cambia para sí (users.ui)
-        "browse_columns": ["name", "type", "size", "mtime"],
-        "browse_widths": {},
-        "browse_details": True,
         # Los archivos modificados en las últimas tantas horas llevan la marca «Reciente» (el explorador y Recientes,
         # donde además se marca lo que alguien cambió después de usarlo la persona); 0 = sin marca
         "recent_hours": 24,
         # Patrones (como .gitignore) de lo que no existe para nadie: ni se lista ni se abre ni se crea
         "hidden": [],
-        # Tamaño máximo por archivo en MB (0 = sin límite). Las subidas se hacen por partes,
-        # así que no dependen de server.max_upload_mb (que limita cada petición).
-        "max_file_size_mb": 0,
+        # Lo que se guarda en «Recientes» de cada persona, en días (la tarea diaria borra lo anterior); 0 = siempre
+        "recent_keep_days": 365,
+        # Las páginas abiertas (el explorador, Recientes, la papelera) preguntan cada tantos segundos si algo cambió
+        # (por la web, la unidad de red, la API…) y se ponen al día solas; 0 = nunca (storageweb/changes.py)
+        "live_seconds": 5,
+        # … y, en las carpetas de disco local, miran cada tantos segundos si se cambió algo fuera de StorageWeb
+        # (directamente en el disco); 0 = nunca
+        "live_scan_seconds": 30,
+        # [{"uid", "address", "label", "path", "read_only", "trash_enabled", "users": ["*"], "read_only_users": [],
+        #   "groups": [], "read_only_groups": []}]: uid = su identidad (UUID); address = su dirección; personas y grupos,
+        #   por su uid
+        "shares": [],
+        # Almacenamientos externos; las carpetas los eligen con «location_uid».
+        # [{"uid", "label", "type", <opciones del tipo>}]: cada tipo (S3, SMB…) declara sus opciones
+        # en su backend (core/backends/<tipo>.py, settings/location_types.py)
+        "locations": [],
+        # Ubicación de las carpetas personales: "" = disco local (con home_template); si no, el uid de una ubicación
+        # y home_location_template, la ruta dentro de ella
+        "home_location": "",
+        "home_location_template": "homes/{username}",
+    },
+    # Las cuotas de espacio
+    "quotas": {
         # Cuota por defecto de las carpetas personales en MB (0 = sin cuota). Cada usuario puede tener la suya
         # (users.home_quota_mb), cada grupo la de sus miembros (group_quotas) y cada carpeta compartida, «quota_mb»
         "home_quota_mb": 0,
@@ -192,58 +212,47 @@ DEFAULTS: dict = {
         # la mayor (0 = sin cuota gana); la del propio usuario manda sobre todas
         "group_quotas": {},
         # True: lo que no quepa en la cuota no se puede subir, copiar ni mover (HTTP 507). False: solo avisa
-        "quota_enforce": True,
+        "enforce": True,
         # Desde qué porcentaje de la cuota se avisa (barra en ámbar, Resumen)
-        "quota_warn_percent": 90,
+        "warn_percent": 90,
+    },
+    # Las subidas de archivos
+    "uploads": {
+        # Tamaño máximo por archivo en MB (0 = sin límite). Las subidas se hacen por partes,
+        # así que no dependen de server.max_upload_mb (que limita cada petición).
+        "max_file_size_mb": 0,
+        # Horas sin actividad tras las que se descarta una subida por partes a medias (y su .part)
+        "keep_unused_hours": 24,
+    },
+    # Buscar, el índice, las huellas y los duplicados (core/finder/)
+    "search": {
         # La página Buscar (y la API): para al llegar a tantos resultados, segundos o carpetas recorridas
-        "search_max_results": 200,
-        "search_max_seconds": 8,
-        "search_max_folders": 20000,
+        "max_results": 200,
+        "max_seconds": 8,
+        "max_folders": 20000,
         # Buscar también dentro de los archivos (texto, Office, OpenDocument y PDF con pypdf), de hasta tantos MB; en
         # las ubicaciones externas, solo en las que lo permiten (search_content en su ficha: leer es descargar)
-        "search_content": True,
-        "search_content_max_mb": 20,
+        "content": True,
+        "content_max_mb": 20,
         # Las mudanzas reconocidas por el índice que se recuerdan (la historia de un archivo), en días; 0 = siempre
-        "search_moves_keep_days": 90,
+        "moves_keep_days": 90,
         # Lo que deja de estar se guarda en el índice tantas horas por si aparece en otro sitio (movido o renombrado)
-        "search_gone_keep_hours": 48,
+        "gone_keep_hours": 48,
         # Las búsquedas que recuerda el historial de cada persona (sin contar las fijadas)
-        "search_max_history": 20,
+        "max_history": 20,
         # Cómo se busca: «live» = en el momento, recorriendo las carpetas; «index» = en el índice de la base de datos
         # (core/finder/index.py, la tarea search_index lo rellena; lo aún no indexado se busca en el momento)
-        "search_engine": "live",
+        "engine": "live",
         # El índice guarda también el texto de dentro (más rápido buscar por contenido; ocupa más la base de datos)
-        "search_index_content": True,
+        "index_content": True,
         # Huellas (con el índice): el SHA-256 de los archivos que comparten tamaño con otro, para encontrar duplicados
         # (core/finder/duplicates.py). En el disco del servidor, siempre; en una ubicación externa, solo en «Dentro y
-        # huella» (storage.locations[].search = «hash»: calcularla es descargar). Más pequeños que search_hash_min_mb,
-        # no (los vacíos, nunca). search_service_hashes: aprovechar la del propio servicio (MD5 de S3 o Azure, la de
+        # huella» (storage.locations[].search = «hash»: calcularla es descargar). Más pequeños que hash_min_mb,
+        # no (los vacíos, nunca). service_hashes: aprovechar la del propio servicio (MD5 de S3 o Azure, la de
         # Nextcloud) sin descargar
-        "search_hashes": True,
-        "search_service_hashes": True,
-        "search_hash_min_mb": 0,
-        # Lo que se guarda en «Recientes» de cada persona, en días (la tarea diaria borra lo anterior); 0 = siempre
-        "recent_keep_days": 365,
-        # Horas sin actividad tras las que se descarta una subida por partes a medias (y su .part)
-        "upload_keep_unused_hours": 24,
-        # Las páginas abiertas (el explorador, Recientes, la papelera) preguntan cada tantos segundos si algo cambió
-        # (por la web, la unidad de red, la API…) y se ponen al día solas; 0 = nunca (storageweb/changes.py)
-        "live_seconds": 5,
-        # … y, en las carpetas de disco local, miran cada tantos segundos si se cambió algo fuera de StorageWeb
-        # (directamente en el disco); 0 = nunca
-        "live_scan_seconds": 30,
-        # [{"uid", "name", "label", "path", "read_only", "trash_enabled", "users": ["*"], "read_only_users": [],
-        #   "groups": [], "read_only_groups": []}]: uid = su identidad (UUID); name = su dirección; personas y grupos,
-        #   por su uid
-        "shares": [],
-        # Almacenamientos externos con nombre; las carpetas los eligen con «location_uid».
-        # [{"name", "label", "type", <opciones del tipo>}]: cada tipo (S3, SMB…) declara sus opciones
-        # en su backend (core/backends/<tipo>.py, settings/location_types.py)
-        "locations": [],
-        # Ubicación de las carpetas personales: "" = disco local (con home_template); si no, el nombre de una ubicación
-        # y home_location_template, la ruta dentro de ella
-        "home_location": "",
-        "home_location_template": "homes/{username}",
+        "hashes": True,
+        "service_hashes": True,
+        "hash_min_mb": 0,
     },
     # Permisos del rol "user" (el rol "admin" los tiene todos)
     "permissions": {
@@ -258,7 +267,7 @@ DEFAULTS: dict = {
     # Vulnerabilidades (Seguridad → Vulnerabilidades, core/advisories/): una versión publicada hace menos de min_days
     # días se enseña como «reciente», y se recomienda la más nueva que ya los cumple (una versión maliciosa suele
     # detectarse y retirarse en los primeros días). 0 = cualquiera. Lo mismo que tools/deps.py y tools/vendor.py
-    "advisories": {
+    "vulnerabilities": {
         "min_days": 7,
         "history_keep_days": 365,        # el historial de comprobaciones (pestaña Estado); 0 = siempre
     },
@@ -481,7 +490,7 @@ DEFAULTS: dict = {
         # …desde ese nivel (debug = todo lo que se guarda de lo suyo)
         "own_activity_level": "debug",
     },
-    # Avisos por correo, Microsoft Teams o un webhook (core/notify/): de lo que pasa en el servidor, a los
+    # Avisos por correo, Microsoft Teams o un webhook (core/notifications/): de lo que pasa en el servidor, a los
     # administradores; y a cada persona de lo suyo, por correo (enlaces, inicios de sesión, cuota…)
     "notifications": {
         # Idioma de los avisos de administración ("" = default_locale); los personales, en el de cada persona
@@ -555,7 +564,7 @@ DEFAULTS: dict = {
         "locked": {},
         "groups": [],
         # Solo este servidor: la extensión no deja usarlo junto a otros salvo los de ``allowed_servers`` (sus IDs,
-        # core/identity.py), si una directiva de la organización no dice qué servidores se usan
+        # core/server_id.py), si una directiva de la organización no dice qué servidores se usan
         "exclusive": False,
         "allowed_servers": [],
     },

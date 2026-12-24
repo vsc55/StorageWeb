@@ -153,5 +153,5 @@ def _mail_secret(ctx):
     return [alert("warn", "notify_mail_secret",
                   ngettext("The secret of the email application expires in %(num)s day",
                            "The secret of the email application expires in %(num)s days", days),
-                  _("On %(date)s. Renew it from System → Notifications → Email.", date=when), "notifications",
+                  _("On %(date)s. Renew it from System → Notifications → Mail.", date=when), "notifications",
                   _("Renew the secret"), "notify-email")]

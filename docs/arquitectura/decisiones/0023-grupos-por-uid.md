@@ -5,7 +5,7 @@
 
 ## Contexto
 
-Un grupo tenía un **identificador** escrito a mano al crearlo (`rrhh`, `permitir-instalacion`…) que no se podía cambiar y hacía de referencia en todo lo que daba acceso: las carpetas compartidas (`groups`, `read_only_groups`), las cuotas por grupo (`storage.group_quotas`), la lista efectiva de cada persona (`users.groups`) y `config.json`. El nombre visible iba aparte.
+Un grupo tenía un **identificador** escrito a mano al crearlo (`rrhh`, `permitir-instalacion`…) que no se podía cambiar y hacía de referencia en todo lo que daba acceso: las carpetas compartidas (`groups`, `read_only_groups`), las cuotas por grupo (`quotas.group_quotas`), la lista efectiva de cada persona (`users.groups`) y `config.json`. El nombre visible iba aparte.
 
 Era el mismo problema que tenían las ubicaciones ([0022](0022-ubicaciones-con-uid.md)): si se borraba `rrhh` y se creaba otro `rrhh`, el nuevo heredaba el acceso a las carpetas del viejo; el identificador había que inventarlo (con reglas de caracteres, o sacado del nombre de Entra ID) y no se podía corregir después.
 

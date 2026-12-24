@@ -2,7 +2,7 @@
 
 * **Lista** (``/admin/groups/list``) + ficha de cada grupo (``/admin/groups/<id>``).
 * **Paneles** (``/admin/groups/panel``): lista a la izquierda y detalle con pestañas.
-La **matriz de accesos** (``/admin/groups/matrix``, en Acceso: acceso de cada grupo a cada carpeta compartida) está
+La **matriz de accesos** (``/admin/access/shares/matrix``, en Acceso: acceso de cada grupo a cada carpeta compartida) está
 en ``matrix.py``: no es una vista de grupos, así que ``/admin/groups/`` nunca lleva a ella.
 carpeta compartida. No es una vista de grupos, así que ``/admin/groups/`` nunca lleva a ella.
 
@@ -346,28 +346,28 @@ def _quota_lock(uid: str) -> str:
 
 def _shares_quota(uid: str):
     """Cuota de la carpeta personal de los miembros del grupo (MB, por su uid), o ``""`` si no tiene."""
-    value = settings()["storage"].get("group_quotas", {}).get(uid)
+    value = settings()["quotas"].get("group_quotas", {}).get(uid)
     return "" if value is None else value
 
 
 def _save_group_quota(uid: str, raw: str | None) -> None:
-    """Guarda la cuota del grupo (por su uid) en ``storage.group_quotas`` (vacía = sin cuota de grupo).
+    """Guarda la cuota del grupo (por su uid) en ``quotas.group_quotas`` (vacía = sin cuota de grupo).
     :class:`GroupError` si no es un número o si ese ajuste está fijado en config.json."""
     if raw is None:
         return
     raw = raw.strip()
     if raw and not raw.isdigit():
         raise group_core.GroupError(_("The quota must be a whole number of MB (0 = no quota; empty = none)."))
-    current = settings()["storage"].get("group_quotas", {})
+    current = settings()["quotas"].get("group_quotas", {})
     wanted = int(raw) if raw else None
     if current.get(uid) == wanted:
         return
-    quotas = dict(runtime_view(settings())["storage"].get("group_quotas") or {})
+    quotas = dict(runtime_view(settings())["quotas"].get("group_quotas") or {})
     if wanted is None:
         quotas.pop(uid, None)
     else:
         quotas[uid] = wanted
-    _draft, error = save_partial(lambda: {"storage": {"group_quotas": quotas}}, strict=True)
+    _draft, error = save_partial(lambda: {"quotas": {"group_quotas": quotas}}, strict=True)
     if error:
         raise group_core.GroupError(str(error)) from error
 
@@ -622,7 +622,3 @@ def _search_groups(terms, conn, cfg):
                         url_for("groups.edit", group_uid=row["uid"]), icon="users")
             for row in group_core.list_all(conn)
             if search.matches(terms, group_core.label(row), group_core.description(row), row["external_id"], row["uid"])]
-
-
-# La matriz de acceso (groups.matrix_view): otra página, en su propio módulo con las rutas de este blueprint
-from . import matrix  # noqa: E402,F401

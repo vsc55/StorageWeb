@@ -22,19 +22,26 @@ SHARE_ADDRESS_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")     # la dirección de u
 LOCATION_DESCRIPTION_MAX = 300      # caracteres de la descripción de una ubicación
 
 
-# Límites de los ajustes numéricos de storage: (mínimo, máximo)
-# Qué busca la página Buscar en cada ubicación externa (storage.locations[].search) y los motores (storage.search_engine)
+# Qué busca la página Buscar en cada ubicación externa (storage.locations[].search) y los motores (search.engine)
 LOCATION_SEARCH = ("off", "names", "content", "hash")
 
 
 SEARCH_ENGINES = ("live", "index")
 
 
-STORAGE_RANGES = {"quota_warn_percent": (50, 99), "search_max_results": (10, 5000), "search_max_seconds": (1, 120),
-                  "search_content_max_mb": (1, 200), "search_hash_min_mb": (0, 10240),
-                  "search_moves_keep_days": (0, 36500), "search_max_history": (1, 500), "search_gone_keep_hours": (1, 720),
-                  "search_max_folders": (100, 1_000_000), "upload_keep_unused_hours": (1, 720), "recent_keep_days": (0, 36500),
-                  "live_seconds": (0, 600), "live_scan_seconds": (0, 3600), "recent_hours": (0, 720)}
+# Límites de los ajustes numéricos: (mínimo, máximo)
+SEARCH_RANGES = {"max_results": (10, 5000), "max_seconds": (1, 120), "max_folders": (100, 1_000_000),
+                 "content_max_mb": (1, 200), "hash_min_mb": (0, 10240), "moves_keep_days": (0, 36500),
+                 "gone_keep_hours": (1, 720), "max_history": (1, 500)}
+
+
+QUOTA_WARN_RANGE = (50, 99)         # quotas.warn_percent
+
+
+UPLOAD_KEEP_RANGE = (1, 720)        # uploads.keep_unused_hours
+
+
+STORAGE_RANGES = {"recent_keep_days": (0, 36500), "live_seconds": (0, 600), "live_scan_seconds": (0, 3600), "recent_hours": (0, 720)}
 
 
 def _credential_of(item: dict, schema, name: str, saved: list[dict]) -> dict | None:
@@ -120,36 +127,87 @@ def _locations(items, saved: list[dict] | None = None) -> list[dict]:
     return result
 
 
-def _browse(storage: dict) -> None:
+def _browse(tables: dict) -> None:
     """Lo de serie del explorador: ``browse_columns`` (claves de BROWSE_COLUMN_KEYS, sin repetir, en su orden; una
     lista o un texto separado por comas), ``browse_widths`` ({clave o «name»: píxeles}) y ``browse_details``."""
     columns = []
-    for key in _str_list(storage.get("browse_columns") or [], "storage.browse_columns"):
+    for key in _str_list(tables.get("browse_columns") or [], "tables.browse_columns"):
         key = key.strip().lower()
         if key != "name" and key not in BROWSE_COLUMN_KEYS:
-            raise ConfigError(_("storage.browse_columns: unknown column «%(key)s» (valid: %(values)s)", key=key,
-                                values=", ".join(("name", *BROWSE_COLUMN_KEYS))), "storage.browse_columns")
+            raise ConfigError(_("tables.browse_columns: unknown column «%(key)s» (valid: %(values)s)", key=key,
+                                values=", ".join(("name", *BROWSE_COLUMN_KEYS))), "tables.browse_columns")
         if key not in columns:
             columns.append(key)
     if "name" not in columns:                   # Nombre siempre se ve: si no se dice dónde, la primera
         columns.insert(0, "name")
-    storage["browse_columns"] = columns
-    widths = storage.get("browse_widths") or {}
+    tables["browse_columns"] = columns
+    widths = tables.get("browse_widths") or {}
     if not isinstance(widths, dict):
-        raise ConfigError(_("storage.browse_widths must be an object {column: pixels}"), "storage.browse_widths")
+        raise ConfigError(_("tables.browse_widths must be an object {column: pixels}"), "tables.browse_widths")
     clean = {}
     for key, value in widths.items():
         key = str(key).strip().lower()
         if key != "name" and key not in BROWSE_COLUMN_KEYS:
-            raise ConfigError(_("storage.browse_widths: unknown column «%(key)s» (valid: %(values)s)", key=key,
-                                values=", ".join(("name", *BROWSE_COLUMN_KEYS))), "storage.browse_widths")
-        clean[key] = _int_range(value, *BROWSE_WIDTH_RANGE, "storage.browse_widths")
-    storage["browse_widths"] = clean
-    storage["browse_details"] = bool(storage.get("browse_details", True))
+            raise ConfigError(_("tables.browse_widths: unknown column «%(key)s» (valid: %(values)s)", key=key,
+                                values=", ".join(("name", *BROWSE_COLUMN_KEYS))), "tables.browse_widths")
+        clean[key] = _int_range(value, *BROWSE_WIDTH_RANGE, "tables.browse_widths")
+    tables["browse_widths"] = clean
+    tables["browse_details"] = bool(tables.get("browse_details", True))
+
+
+def _folder_listing(cfg) -> None:
+    """Cómo se ve una carpeta en el explorador (dentro de ``tables``): cuántos elementos de una vez, qué pasa con el
+    resto y lo de serie de sus columnas."""
+    tables = cfg["tables"]
+    tables["folder_page_size"] = _positive_int(tables.get("folder_page_size"), "tables.folder_page_size")
+    low, high = PAGE_SIZE_RANGE
+    if not low <= tables["folder_page_size"] <= high:
+        raise ConfigError(_("tables.folder_page_size must be between %(low)s and %(high)s", low=low, high=high),
+                          "tables.folder_page_size")
+    tables["listing_mode"] = str(tables.get("listing_mode") or "scroll").strip().lower()
+    if tables["listing_mode"] not in LISTING_MODES:
+        raise ConfigError(_("tables.listing_mode must be one of: %(values)s", values=", ".join(LISTING_MODES)),
+                          "tables.listing_mode")
+    _browse(tables)
+
+
+def _quotas(cfg) -> None:
+    """Las cuotas de espacio: la de serie, la de cada grupo, si se exigen y cuándo se avisa."""
+    quotas = cfg["quotas"]
+    quotas["home_quota_mb"] = _non_negative_int(quotas.get("home_quota_mb", 0), "quotas.home_quota_mb")
+    quotas["enforce"] = bool(quotas.get("enforce", True))
+    quotas["warn_percent"] = _int_range(quotas["warn_percent"], *QUOTA_WARN_RANGE, "quotas.warn_percent")
+    group_quotas = quotas.get("group_quotas") or {}
+    if not isinstance(group_quotas, dict):
+        raise ConfigError(_("quotas.group_quotas must be an object {group: MB}"), "quotas.group_quotas")
+    quotas["group_quotas"] = {key: _non_negative_int(v, "quotas.group_quotas")
+                              for key, v in zip(_group_refs(group_quotas, "quotas.group_quotas"),
+                                                group_quotas.values()) if key}
+
+
+def _uploads(cfg) -> None:
+    """Las subidas: el tamaño máximo de cada archivo y cuándo se descartan las que quedan a medias."""
+    uploads = cfg["uploads"]
+    uploads["max_file_size_mb"] = _non_negative_int(uploads["max_file_size_mb"], "uploads.max_file_size_mb")
+    uploads["keep_unused_hours"] = _int_range(uploads["keep_unused_hours"], *UPLOAD_KEEP_RANGE,
+                                              "uploads.keep_unused_hours")
+
+
+def _search(cfg) -> None:
+    """La búsqueda: el motor, sus topes, el contenido, las huellas y lo que recuerda."""
+    search = cfg["search"]
+    for key in ("content", "index_content", "hashes", "service_hashes"):
+        search[key] = bool(search[key])
+    search["engine"] = str(search.get("engine") or "live").strip().lower()
+    if search["engine"] not in SEARCH_ENGINES:
+        raise ConfigError(_("search.engine must be one of: %(values)s", values=", ".join(SEARCH_ENGINES)),
+                          "search.engine")
+    for key, (low, high) in SEARCH_RANGES.items():
+        search[key] = _int_range(search.get(key, DEFAULTS["search"][key]), low, high, f"search.{key}")
 
 
 def _storage(cfg, base_dir) -> None:
-    """Las carpetas: ubicaciones, carpetas personales, permitidas, compartidas, cuotas, búsqueda y listados."""
+    """Las carpetas: ubicaciones, carpetas personales, permitidas y compartidas."""
     storage = cfg["storage"]
     storage["locations"] = _locations(storage.get("locations", []), cfg["security"].get("credentials") or [])
     location_names = {loc["uid"] for loc in storage["locations"]}       # las referencias van por su uid
@@ -170,38 +228,14 @@ def _storage(cfg, base_dir) -> None:
         raise ConfigError(_("storage.home_location_template must contain {username}"),
                           "storage.home_location_template")
     storage["home_location_template"] = _inside_location(inside, "storage.home_location_template")
-    for key in ("create_home", "create_shares", "show_hidden", "search_content", "search_index_content", "search_hashes",
-                "search_service_hashes"):
+    for key in ("create_home", "create_shares", "show_hidden"):
         storage[key] = bool(storage[key])
-    storage["page_size"] = _positive_int(storage.get("page_size"), "storage.page_size")
-    low, high = PAGE_SIZE_RANGE
-    if not low <= storage["page_size"] <= high:
-        raise ConfigError(_("storage.page_size must be between %(low)s and %(high)s", low=low, high=high),
-                          "storage.page_size")
-    storage["search_engine"] = str(storage.get("search_engine") or "live").strip().lower()
-    if storage["search_engine"] not in SEARCH_ENGINES:
-        raise ConfigError(_("storage.search_engine must be one of: %(values)s", values=", ".join(SEARCH_ENGINES)),
-                          "storage.search_engine")
-    storage["listing_mode"] = str(storage.get("listing_mode") or "scroll").strip().lower()
-    if storage["listing_mode"] not in LISTING_MODES:
-        raise ConfigError(_("storage.listing_mode must be one of: %(values)s", values=", ".join(LISTING_MODES)),
-                          "storage.listing_mode")
-    _browse(storage)
     try:
         storage["hidden"] = patterns.normalize(_str_list(storage.get("hidden") or [], "storage.hidden"))
     except patterns.PatternError as exc:
         raise ConfigError(str(exc), "storage.hidden") from exc
-    storage["max_file_size_mb"] = _non_negative_int(storage["max_file_size_mb"], "storage.max_file_size_mb")
-    storage["home_quota_mb"] = _non_negative_int(storage.get("home_quota_mb", 0), "storage.home_quota_mb")
-    storage["quota_enforce"] = bool(storage.get("quota_enforce", True))
     for key, (low, high) in STORAGE_RANGES.items():
         storage[key] = _int_range(storage.get(key, DEFAULTS["storage"][key]), low, high, f"storage.{key}")
-    group_quotas = storage.get("group_quotas") or {}
-    if not isinstance(group_quotas, dict):
-        raise ConfigError(_("storage.group_quotas must be an object {group: MB}"), "storage.group_quotas")
-    storage["group_quotas"] = {key: _non_negative_int(v, "storage.group_quotas")
-                               for key, v in zip(_group_refs(group_quotas, "storage.group_quotas"),
-                                                 group_quotas.values()) if key}
 
     # Cada carpeta es su uid (ADR 0024); su address es su dirección (/f/<address>/): obligatoria (en config.json se
     # escribe; la web y la API la sacan del label al crearla), única y nunca «home»

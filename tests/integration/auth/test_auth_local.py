@@ -20,13 +20,13 @@ def test_login_page(client):
     # Solo cuenta local: el formulario a la vista, sin plegar, y la ilustración de serie en el lateral
     assert 'class="login-local"' not in html and "autofocus" in html
     assert "/static/img/login-classic.svg" in html and 'class="public-bar"' not in html
-    assert '<use href="#i-logo">' in html and "/brand/favicon.svg?v=" in html   # logo y favicon de serie
+    assert '<use href="#i-logo">' in html and "/branding/favicon.svg?v=" in html   # logo y favicon de serie
     assert "StorageWeb " + __version__ not in html                             # la versión no se enseña sin sesión
 
 
 def test_default_favicon_follows_the_main_color(make_app):
     app = make_app({"branding": {"primary_color": "#aa3300"}})
-    resp = app.test_client().get("/brand/favicon.svg")
+    resp = app.test_client().get("/branding/favicon.svg")
     assert resp.mimetype == "image/svg+xml" and 'fill="#aa3300"' in resp.get_data(as_text=True)
 
 
@@ -52,12 +52,12 @@ def test_custom_sign_in_image(app, admin):
                        content_type="multipart/form-data")
     assert resp.status_code == 302
     html = app.test_client().get("/login").get_data(as_text=True)
-    assert "/brand/login-image?v=" in html and "/static/img/login-classic.svg" not in html
-    assert app.test_client().get("/brand/login-image").data == jpeg           # sin iniciar sesión
+    assert "/branding/login-image?v=" in html and "/static/img/login-classic.svg" not in html
+    assert app.test_client().get("/branding/login-image").data == jpeg           # sin iniciar sesión
     with app.app_context():
         assert get_db().execute("SELECT 1 FROM audit_log WHERE action = 'branding_login_image_updated'").fetchone()
     client.post("/admin/settings/branding/login-image/delete", data={"_csrf": token})
-    assert app.test_client().get("/brand/login-image").status_code == 404
+    assert app.test_client().get("/branding/login-image").status_code == 404
     assert "/static/img/login-classic.svg" in app.test_client().get("/login").get_data(as_text=True)
 
 
@@ -134,11 +134,11 @@ def test_choose_the_look_of_the_shared_link_page(app, admin):
                        content_type="multipart/form-data")
     assert resp.status_code == 302
     assert "photo" in stored_settings(app)["branding"]["link_art"]
-    assert app.test_client().get("/brand/link-image").status_code == 200
+    assert app.test_client().get("/branding/link-image").status_code == 200
     page = client.get("/admin/settings/appearance").get_data(as_text=True)
     assert 'name="link_art" value="photo"' in page and "Quitar tu foto" in page
     client.post("/admin/settings/branding/link-image/delete", data={"_csrf": token})
-    assert app.test_client().get("/brand/link-image").status_code == 404
+    assert app.test_client().get("/branding/link-image").status_code == 404
 
 
 def test_post_without_csrf_rejected(app, client):

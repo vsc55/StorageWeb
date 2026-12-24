@@ -9,7 +9,7 @@ import json
 import pytest
 
 from storageweb.core import backends
-from storageweb.core.security import PathError
+from storageweb.core.safe_paths import PathError
 
 from tests.fakes import FakeFTP, FakeS3, FakeSFTPSession, fake_webdav_client
 from tests.helpers import PU, S, L, get_csrf, signed_in
@@ -251,12 +251,12 @@ def test_windows_name_tricks(make_app, home):
 
 def test_windows_rule_everywhere(monkeypatch, tmp_path):
     """La regla, también donde no hay Windows (como si lo hubiera) y en SMB, que siempre la aplica."""
-    from storageweb.core import security
-    from storageweb.core.security import PathError, resolve_entry, resolve_inside, windows_reserved
+    from storageweb.core import safe_paths
+    from storageweb.core.safe_paths import PathError, resolve_entry, resolve_inside, windows_reserved
 
     assert all(windows_reserved(n) for n in WINDOWS_TRICKS if "/" not in n and "~" not in n)
     assert not any(windows_reserved(n) for n in ("informe 10.30.pdf", "console.txt", "COM10", ".gitignore", "a b.txt"))
-    monkeypatch.setattr(security, "IS_WINDOWS", True)
+    monkeypatch.setattr(safe_paths, "IS_WINDOWS", True)
     (tmp_path / "a.txt").write_bytes(b"x")
     for name in ("a.txt.", "a.txt ", "a.txt::$DATA", "CON", "docs/nul.txt"):
         with pytest.raises(PathError):

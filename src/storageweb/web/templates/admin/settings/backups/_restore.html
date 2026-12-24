@@ -1,5 +1,5 @@
 {# Sistema → Copias de seguridad, pestaña Restaurar, en paneles como Usuarios (.master-detail de 15-paneles.css): un
-   panel del alto de la zona libre (admin/backups-page.js lo ajusta) con, a la izquierda, la lista de copias (con su
+   panel del alto de la zona libre (admin/backups.js lo ajusta) con, a la izquierda, la lista de copias (con su
    propio scroll, un buscador y, fija al pie, la franja de subir una) y, a la derecha, la ficha de la elegida (?restore=,
    si no la más nueva): su cabecera (el fichero, Descargar, Enviar fuera, Eliminar), la franja de datos y tres pestañas
    (?rtab=): Restaurar (lo que pasará y la confirmación: el formulario #bk-restore-form, fuera del de los ajustes), Qué
@@ -15,7 +15,7 @@
   <svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>
   <small class="muted">{{ _("Or upload one (.tar.gz)") }}</small>
   <span class="btn btn-small">{{ _("Choose…") }}</span>
-  <input type="file" class="sr-only" name="backup" form="backup-upload" accept=".gz,.tar.gz,application/gzip" required>
+  <input type="file" class="sr-only" name="backup" form="bk-upload-form" accept=".gz,.tar.gz,application/gzip" required>
 </label>
 {%- endmacro %}
 {% macro kind_icon(kind, cls='') -%}
@@ -67,8 +67,8 @@
         </div>
         <div class="user-head-actions">
           <a class="btn btn-small" data-no-soft href="{{ url_for('settings.backup_download', filename=b.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download") }}</a>
-          {% if offsite_where %}{{ form_button('backups-act', url_for('settings.backup_send', filename=b.name), _("Send outside"), btn='btn btn-small', title=_('Send it to %(where)s', where=offsite_where), icon='upload') }}{% endif %}
-          {{ form_button('backups-act', url_for('settings.backup_delete', filename=b.name), _("Delete"), btn='btn btn-small btn-danger', confirm=_('Delete the backup %(name)s?', name=b.name), icon='delete') }}
+          {% if offsite_where %}{{ form_button('bk-act', url_for('settings.backup_send', filename=b.name), _("Send outside"), btn='btn btn-small', title=_('Send it to %(where)s', where=offsite_where), icon='upload') }}{% endif %}
+          {{ form_button('bk-act', url_for('settings.backup_delete', filename=b.name), _("Delete"), btn='btn btn-small btn-danger', confirm=_('Delete the backup %(name)s?', name=b.name), icon='delete') }}
         </div>
       </div>
     </div>

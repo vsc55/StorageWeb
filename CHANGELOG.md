@@ -160,6 +160,28 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
     `branding_link_image_…` (también en lo ya escrito).
   - **Direcciones**: *Acceso → Enlaces para compartir* pasa a `/admin/settings/links` (antes `/admin/settings/sharing`).
 
+- **Cada página de la administración se llama igual en todas partes** (migración `008_pages_and_settings.sql`, que se
+  aplica sola y conserva los datos; una copia de seguridad de antes se restaura igual): su clave, su dirección, su sección
+  de ajustes, su módulo, su plantilla y su script. La clave de una zona (`access`, `security`, `system`) ya no es también
+  la de una página. Cambia para quien lo use desde fuera:
+  - **Ajustes** en `config.json` y en las variables (el nombre viejo no se lee; `check-config` avisa). `storage` se queda
+    con las carpetas y las ubicaciones, y lo demás pasa a la sección de su tema: `search_*` → `search.*` (`search_engine`
+    → `search.engine`…); `home_quota_mb`, `group_quotas`, `quota_enforce` y `quota_warn_percent` →
+    `quotas.home_quota_mb`, `group_quotas`, `enforce` y `warn_percent`; `max_file_size_mb` y `upload_keep_unused_hours` →
+    `uploads.max_file_size_mb` y `keep_unused_hours`; `page_size`, `listing_mode` y `browse_*` →
+    `tables.folder_page_size`, `listing_mode` y `browse_*`. La sección `advisories` es `vulnerabilities`, y la tarea
+    `dependency_check` de `maintenance.schedule`, `vulnerability_check` (también en las métricas de las tareas).
+  - **Direcciones**: en `/admin/settings/`, `storage` → `homes`, `security` → `blocking`, `clients` → `apps` y `system` →
+    `about`; las carpetas compartidas, en `/admin/access/shares` (antes `/admin/access/folders`), con su matriz en
+    `/admin/access/shares/matrix` (antes `/admin/groups/matrix`); las ubicaciones, en `/admin/locations` (antes
+    `/admin/storage`); las copias de seguridad, en `/admin/settings/backups/…` (antes `/admin/settings/maintenance/backups/…`); exportar y
+    vaciar la auditoría, en `/admin/settings/audit/…` (antes `/admin/audit/…`); la comprobación de vulnerabilidades, en
+    `/admin/settings/vulnerabilities/check`; la lista de usuarios, en `/admin/users/list`, y la marca, en
+    `/branding.css` y `/branding/…`. No quedan redirecciones de las viejas.
+  - **Auditoría**: `dependencies_checked` → `vulnerabilities_checked`, y `settings_updated` dice la clave nueva de la
+    página (también en lo ya escrito).
+  - **Directorio de datos**: el logo, el icono y las imágenes viven en `branding/` (antes `brand/`).
+
 ### Añadido
 
 - **Un ajuste mal escrito ya no pasa en silencio**: por cada clave de `config.json` o variable `STORAGEWEB_…` que no existe, `check-config` y el registro del arranque avisan y dicen cuál se le parece. Antes se ignoraba y quedaba el valor de serie (un `max_login_failurez` dejaba el límite sin cambiar).

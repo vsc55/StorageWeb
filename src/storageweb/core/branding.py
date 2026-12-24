@@ -1,8 +1,8 @@
 """Marca: logo propio, imagen del inicio de sesión y color principal.
 
-Cada imagen se guarda en ``<data_dir>/brand/<nombre>.<ext>`` (``logo.png``, ``login.jpg``…) y su nombre
+Cada imagen se guarda en ``<data_dir>/branding/<nombre>.<ext>`` (``logo.png``, ``login.jpg``…) y su nombre
 en su ajuste (``branding.logo``, ``branding.login_image``).
-El color se sirve como hoja de estilo (``/brand.css``) porque la CSP no permite estilos en línea.
+El color se sirve como hoja de estilo (``/branding.css``) porque la CSP no permite estilos en línea.
 Un SVG se sirve con ``Content-Security-Policy: sandbox`` para que no pueda ejecutar código aunque
 se abra directamente.
 """
@@ -108,7 +108,7 @@ class BrandingError(UserError):
 
 
 def brand_dir(cfg: dict) -> Path:
-    return Path(cfg["data_dir"]) / "brand"
+    return Path(cfg["data_dir"]) / "branding"
 
 
 def _looks_like(ext: str, data: bytes) -> bool:

@@ -33,7 +33,7 @@ encima dejan solo las vulnerabilidades, las actualizaciones o las versiones nuev
 
 Sale del **historial de comprobaciones**: cada una (con el botón o la automática) guarda sus cifras y qué bibliotecas
 estaban instaladas en qué versión, listas, esperando o con vulnerabilidades (unos pocos KB). Se conserva lo de
-*Conservar el historial de comprobaciones (días)*, en [*Mantenimiento → Cuánto se guarda*](../sistema/mantenimiento.md#cuanto-se-guarda) (`advisories.history_keep_days`, **365** de serie; 0 = siempre). Una comprobación en la que la base de vulnerabilidades no respondió no se guarda: diría «ninguna». Hasta
+*Conservar el historial de comprobaciones (días)*, en [*Mantenimiento → Cuánto se guarda*](../sistema/mantenimiento.md#cuanto-se-guarda) (`vulnerabilities.history_keep_days`, **365** de serie; 0 = siempre). Una comprobación en la que la base de vulnerabilidades no respondió no se guarda: diría «ninguna». Hasta
 la primera comprobación con el historial puesto, la pestaña lo dice y no dibuja nada.
 
 La página **se pone al día sola** cuando llega un resultado nuevo, también de la comprobación automática: si la
@@ -125,7 +125,7 @@ Notificaciones*) y qué sale a internet.
 **Sale a internet** (`pypi.org`, `registry.npmjs.org` y `api.osv.dev`, por el proxy del sistema si lo hay:
 `HTTPS_PROXY`), así que solo se hace al pulsar el botón o con la comprobación automática: nunca al arrancar ni al
 abrir una página. De este servidor solo se envían los nombres y las versiones de las bibliotecas, y la lista la
-decide el servidor (no la petición). Queda en la auditoría (`dependencies_checked`; la automática, con el usuario
+decide el servidor (no la petición). Queda en la auditoría (`vulnerabilities_checked`; la automática, con el usuario
 `system`). El resultado se guarda: la página lo enseña hasta la siguiente comprobación y, si encontró
 vulnerabilidades, el **Resumen** y el *Estado de la seguridad* lo avisan (en rojo si alguna es alta o crítica). En un
 servidor sin salida a internet, la página lo dice y no hay más.

@@ -1,5 +1,5 @@
 """Repositorio de las notificaciones (tabla ``notifications``): la cola de lo que hay que enviar y su
-historial. Las reglas (qué se avisa, a quién, cómo se escribe y se envía), en ``core/notify/``."""
+historial. Las reglas (qué se avisa, a quién, cómo se escribe y se envía), en ``core/notifications/``."""
 from __future__ import annotations
 
 import json

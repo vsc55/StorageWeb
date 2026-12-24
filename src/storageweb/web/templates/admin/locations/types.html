@@ -4,9 +4,9 @@
 {# Nueva ubicación, primero el tipo (paso 1 de 3): una tarjeta por cada uno (su etiqueta, su nombre, para qué sirve y
    lo que da: si dice su espacio, si trae su huella, si mover es rápido; core/locations.type_cards) y, del elegido, lo
    que vas a necesitar y lo que costará. Es un formulario GET: «Seguir con …» lleva a su formulario (?type=); sin
-   JavaScript también: entonces se ven las seis explicaciones; con él, solo la del elegido (admin/location-page.js) #}
+   JavaScript también: entonces se ven las seis explicaciones; con él, solo la del elegido (admin/locations.js) #}
 {% block title %}{{ _("New storage location") }} · {{ app_name }}{% endblock %}
-{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/location-page.js') }}"></script>{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/locations.js') }}"></script>{% endblock %}
 {% block admin_content %}
 <div class="page-head">
   <div>

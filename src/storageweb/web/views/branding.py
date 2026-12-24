@@ -6,17 +6,17 @@ from flask import Blueprint, Response, abort, send_file
 from ...core import branding
 from ..context import settings
 
-bp = Blueprint("brand", __name__)
+bp = Blueprint("branding", __name__)
 
 
-@bp.route("/brand.css")
+@bp.route("/branding.css")
 def stylesheet():
     resp = Response(branding.stylesheet(settings()), mimetype="text/css")
     resp.headers["Cache-Control"] = "public, max-age=3600"  # la URL lleva la versión
     return resp
 
 
-@bp.route("/brand/favicon.svg")
+@bp.route("/branding/favicon.svg")
 def favicon():
     resp = Response(branding.favicon_svg(settings()), mimetype="image/svg+xml")
     resp.headers["Cache-Control"] = "public, max-age=3600"  # la URL lleva la versión
@@ -34,16 +34,16 @@ def _send(kind: str):
     return resp
 
 
-@bp.route("/brand/logo")
+@bp.route("/branding/logo")
 def logo():
     return _send("logo")
 
 
-@bp.route("/brand/login-image")
+@bp.route("/branding/login-image")
 def login_image():
     return _send("login_image")
 
 
-@bp.route("/brand/link-image")
+@bp.route("/branding/link-image")
 def link_image():
     return _send("link_image")

@@ -100,7 +100,7 @@ def test_an_admin_removes_it_from_someone_else(app, admin):
         ana = users.get_by_username(get_db(), "ana")
     page = client.get(f"/admin/users/{ana['uid']}").get_data(as_text=True)
     assert "Quitar la verificación en dos pasos" in page
-    assert "Activada" in client.get("/admin/users").get_data(as_text=True)
+    assert "Activada" in client.get("/admin/users/list").get_data(as_text=True)
     client.post(f"/admin/users/{ana['uid']}/mfa/reset", data={"_csrf": token})
     with app.app_context():
         assert not mfa.enrolled(get_db(), ana)

@@ -42,7 +42,7 @@
   {{ stat_tile(_("Failed sign-ins (24 h)"), tl.failed.value, ngettext("%(num)s block", "%(num)s blocks", tl.failed.blocked),
                href=url_for('settings.section', section='audit', _anchor='audit-log', action='login_failed'), state='warn' if tl.failed.blocked else None, icon='lock') }}
   {{ stat_tile(_("Blocked IPs"), tl.bans.value, ngettext("%(num)s automatic", "%(num)s automatic", tl.bans.automatic),
-               href=url_for('settings.section', section='security') ~ '#ip-rules', icon='ban') }}
+               href=url_for('settings.section', section='blocking') ~ '#blk-ip-rules', icon='ban') }}
   {{ stat_tile(_("Open sessions"), tl.sessions.value, ngettext("%(num)s of an administrator", "%(num)s of administrators", tl.sessions.admin_count),
                href=url_for('settings.section', section='sessions'), icon='monitor') }}
   {{ stat_tile(_("Valid API tokens"), tl.tokens.value, _("scripts, apps and WebDAV"), href=url_for('settings.section', section='sessions'), icon='key') }}
@@ -57,7 +57,7 @@
   {# La lista de comprobación por grupos: a corregir y a revisar, abiertos; lo que es para saber y lo que está bien,
      plegados #}
   <section class="sec-checks" aria-labelledby="posture-title">
-    <h3 class="sec-title" id="posture-title">{{ _("Checklist") }}</h3>
+    <h3 class="section-title" id="posture-title">{{ _("Checklist") }}</h3>
     {% for st in ("bad", "warn", "info", "ok") %}
     {% set rows = posture_groups[st] %}
     {% if rows %}
@@ -80,8 +80,8 @@
   {# Los últimos sucesos de seguridad (aviso o peor), en una frase, como en el Resumen; en una cronología por días como
      las de los Ahora (admin/settings/_timeline.html, core/periods.by_day) #}
   <section class="sec-events" aria-labelledby="events-title">
-    <div class="sec-title-row">
-      <h3 class="sec-title" id="events-title">{{ _("Latest security events") }}</h3>
+    <div class="section-title-row">
+      <h3 class="section-title" id="events-title">{{ _("Latest security events") }}</h3>
       <a class="small" href="{{ url_for('settings.section', section='audit', _anchor='audit-log', min_level='warning') }}">{{ _("See the audit log") }} →</a>
     </div>
     {% if events %}

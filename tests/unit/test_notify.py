@@ -1,4 +1,4 @@
-"""Notificaciones (core/notify/): qué se apunta en la cola, cómo se escribe cada mensaje y cómo se envía."""
+"""Notificaciones (core/notifications/): qué se apunta en la cola, cómo se escribe cada mensaje y cómo se envía."""
 from __future__ import annotations
 
 import hashlib
@@ -11,8 +11,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pytest
 
 from storageweb.clock import utcnow
-from storageweb.core import notify
-from storageweb.core.notify import channels, delivery, render
+from storageweb.core import notifications
+from storageweb.core.notifications import channels, delivery, render
 from storageweb.db.repositories import audit
 from storageweb.db.repositories import notifications as repo
 from storageweb.db.repositories import users
@@ -27,19 +27,19 @@ EMAIL = {"enabled": True, "host": "smtp.example.com", "sender": "sw@example.com"
 @pytest.fixture(autouse=True)
 def _reset():
     yield
-    notify.configure(None)
+    notifications.configure(None)
 
 
 # --------------------------------------------------------------------------- apuntar
 
 def test_nothing_is_queued_without_channels(db_conn):
-    notify.configure(notify_cfg())
+    notifications.configure(notify_cfg())
     audit.log(db_conn, "ip_banned", "203.0.113.7", ip="203.0.113.7", detail="auto:login_failed:20")
     assert repo.ready(db_conn, "9999") == []
 
 
 def test_an_audit_event_goes_to_each_enabled_channel_that_wants_it(db_conn):
-    notify.configure(notify_cfg(webhook=WEBHOOK, email=EMAIL))
+    notifications.configure(notify_cfg(webhook=WEBHOOK, email=EMAIL))
     audit.log(db_conn, "ip_banned", "203.0.113.7", ip="203.0.113.7", detail="auto:login_failed:20")
     rows = repo.ready(db_conn, "9999")
     assert sorted(r["channel"] for r in rows) == ["email", "webhook"]
@@ -50,7 +50,7 @@ def test_an_audit_event_goes_to_each_enabled_channel_that_wants_it(db_conn):
 
 
 def test_the_matrix_chooses_the_channels(db_conn):
-    notify.configure(notify_cfg(webhook=WEBHOOK, email=EMAIL, events={"ip_banned": ["webhook"], "user_created": ["email"]}))
+    notifications.configure(notify_cfg(webhook=WEBHOOK, email=EMAIL, events={"ip_banned": ["webhook"], "user_created": ["email"]}))
     audit.log(db_conn, "ip_banned", "203.0.113.7")
     audit.log(db_conn, "user_created", "eva", username="root")
     assert {(r["event"], r["channel"]) for r in repo.ready(db_conn, "9999")} == {("ip_banned", "webhook"),
@@ -60,7 +60,7 @@ def test_the_matrix_chooses_the_channels(db_conn):
 def test_admin_sign_in_only_for_administrators(db_conn):
     users.create(db_conn, username="root", source="local", role="admin")
     users.create(db_conn, username="ana", source="local", role="user")
-    notify.configure(notify_cfg(webhook=WEBHOOK, events={"admin_sign_in": ["webhook"]}))
+    notifications.configure(notify_cfg(webhook=WEBHOOK, events={"admin_sign_in": ["webhook"]}))
     audit.log(db_conn, "login", username="ana", ip="10.0.0.1")
     audit.log(db_conn, "login", username="root", ip="10.0.0.2")
     rows = repo.ready(db_conn, "9999")
@@ -71,7 +71,7 @@ def test_a_notice_names_who_did_it_by_their_name_now(db_conn):
     """«Por: …» dice el nombre visible de quien lo hizo (no su UPN) y los datos del webhook llevan las cuentas."""
     users.create(db_conn, username="root@corp.example", source=ENTRA_KEY, role="admin", display_name="Rosa Ortiz")
     eva = users.get_by_id(db_conn, users.create(db_conn, username="eva", source="local"))
-    notify.configure(notify_cfg(webhook=WEBHOOK, events={"user_created": ["webhook"]}))
+    notifications.configure(notify_cfg(webhook=WEBHOOK, events={"user_created": ["webhook"]}))
     audit.log(db_conn, "user_created", "eva", username="root@corp.example")
     row = repo.ready(db_conn, "9999")[0]
     assert row["payload"]["event"]["shown_name"] == "Rosa Ortiz"
@@ -84,24 +84,24 @@ def test_a_notice_names_who_did_it_by_their_name_now(db_conn):
 def test_personal_notifications_follow_the_owner_and_their_choice(db_conn):
     uid = users.create(db_conn, username="ana", source="local", email="ana@example.com")
     users.create(db_conn, username="eva", source="local")         # sin correo
-    notify.configure(notify_cfg(email=EMAIL))
+    notifications.configure(notify_cfg(email=EMAIL))
     audit.log(db_conn, "link_upload", "home:/buzon/a.pdf", username=None, detail="link=abcd1234 owner=ana 2048")
     audit.log(db_conn, "password_changed", "eva", username="eva")
     rows = [r for r in repo.ready(db_conn, "9999") if r["audience"] == "user"]
     assert [(r["event"], r["user_id"]) for r in rows] == [("link_upload", uid)]
     # Ya no lo quiere: no se apunta
-    notify.save_choices(db_conn, users.get_by_id(db_conn, uid), {"link_upload": False})
+    notifications.save_choices(db_conn, users.get_by_id(db_conn, uid), {"link_upload": False})
     audit.log(db_conn, "link_upload", "home:/buzon/b.pdf", detail="link=abcd1234 owner=ana 10")
     assert len([r for r in repo.ready(db_conn, "9999") if r["audience"] == "user"]) == 1
     # Y lo que el administrador no ofrece, tampoco
-    notify.configure(notify_cfg(email=EMAIL, personal_off=["account_security"]))
+    notifications.configure(notify_cfg(email=EMAIL, personal_off=["account_security"]))
     audit.log(db_conn, "password_changed", "ana", username="ana")
     assert len([r for r in repo.ready(db_conn, "9999") if r["audience"] == "user"]) == 1
 
 
 def test_sign_in_from_a_new_address(db_conn):
     users.create(db_conn, username="ana", source="local", email="ana@example.com")
-    notify.configure(notify_cfg(email=EMAIL))
+    notifications.configure(notify_cfg(email=EMAIL))
 
     def personal_rows():
         return [r for r in repo.ready(db_conn, "9999") if r["event"] == "new_sign_in"]
@@ -114,7 +114,7 @@ def test_sign_in_from_a_new_address(db_conn):
 
 def test_by_admin_actions_go_to_the_account_acted_upon(db_conn):
     uid = users.create(db_conn, username="ana", source="local", email="ana@example.com")
-    notify.configure(notify_cfg(email=EMAIL))
+    notifications.configure(notify_cfg(email=EMAIL))
     audit.log(db_conn, "password_reset_by_admin", "ana", username="root")
     rows = [r for r in repo.ready(db_conn, "9999") if r["audience"] == "user"]
     assert [r["user_id"] for r in rows] == [uid]
@@ -210,7 +210,7 @@ def test_webhook_never_follows_redirects(hook):
 def test_deliver_gathers_retries_and_gives_up(db_conn, hook, monkeypatch):
     url, handler = hook
     cfg = notify_cfg(webhook={"enabled": True, "url": url})
-    notify.configure(cfg)
+    notifications.configure(cfg)
     for ip in ("203.0.113.1", "203.0.113.2"):
         audit.log(db_conn, "ip_banned", ip, ip=ip)
     assert delivery.deliver(db_conn, cfg, no_links)["waiting"] == 2        # se espera a que se junten
@@ -234,7 +234,7 @@ def test_deliver_gathers_retries_and_gives_up(db_conn, hook, monkeypatch):
 def test_personal_skipped_when_the_person_no_longer_has_an_email(db_conn, monkeypatch):
     uid = users.create(db_conn, username="ana", source="local", email="ana@example.com")
     cfg = notify_cfg(email=EMAIL)
-    notify.configure(cfg)
+    notifications.configure(cfg)
     audit.log(db_conn, "password_changed", "ana", username="ana")
     users.update(db_conn, uid, email=None)
     sent = []

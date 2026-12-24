@@ -197,7 +197,7 @@ label.brand-drop { flex-direction: row; align-items: center; text-align: left; m
 .brand-drop-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .brand-drop-text b { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
 .brand-drop-text svg { color: var(--primary); }
-.ip-form input[name="network"] { min-width: 200px; }
+.blk-ip-form input[name="network"] { min-width: 200px; }
 .token-new { display: flex; flex-direction: column; gap: 8px; }
 .token-new code { word-break: break-all; }
 .js-only { display: none; }
@@ -214,7 +214,7 @@ label.brand-drop { flex-direction: row; align-items: center; text-align: left; m
 .locked-summary ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .locked-summary li { display: inline-flex; gap: 6px; align-items: baseline; }
 
-/* La placa de arriba de cada tarjeta de Sistema → Información (admin/settings/system.html, plate_item): lo principal de
+/* La placa de arriba de cada tarjeta de Sistema → Información (admin/settings/about.html, plate_item): lo principal de
    la sección en grande, en una franja suave; el resto, debajo, en la lista de siempre */
 .info-plate { display: flex; flex-wrap: wrap; gap: 14px 32px; align-items: flex-start; padding: 14px 16px;
   border: 1px solid var(--line); border-radius: 10px; background: var(--surface-head); }

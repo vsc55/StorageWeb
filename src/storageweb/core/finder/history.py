@@ -14,7 +14,7 @@ from .. import people
 from .query import Query
 
 KEY = "search_history"
-MAX = 20                  # las no fijadas, de serie (storage.search_max_history)
+MAX = 20                  # las no fijadas, de serie (search.max_history)
 PINNED_MAX = 20           # las fijadas
 REPEAT_SECONDS = 300      # volver a la misma búsqueda (recargar, atrás) en este rato no cuenta otra vez
 
@@ -25,7 +25,7 @@ def _int(value) -> int | None:
 
 def _clean(raw, limit: int | None = None) -> list[dict]:
     """Lo guardado con la forma que toca: las fijadas (:data:`PINNED_MAX` como mucho) y las demás (``limit`` como
-    mucho; sin él, las que haya: solo al apuntar una nueva se recorta, con ``storage.search_max_history``)."""
+    mucho; sin él, las que haya: solo al apuntar una nueva se recorta, con ``search.max_history``)."""
     out, loose, pinned = [], 0, 0
     for item in raw if isinstance(raw, list) else []:
         if not (isinstance(item, dict) and isinstance(item.get("q"), str) and item["q"].strip()):

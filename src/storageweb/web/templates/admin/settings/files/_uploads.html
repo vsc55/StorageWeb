@@ -5,15 +5,14 @@
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, lock, kept_in_db with context %}
 {% from "_ui.html" import empty_state, export_menu, who with context %}
 {% from "_forms.html" import form_button with context %}
-{% set st = cfg.storage %}
 {% set lim = files_limits %}
 <div class="stack">
 <div class="card-pair">
   <section class="card stack" aria-labelledby="files-max-title">
-    <label class="{{ err_class('storage.max_file_size_mb') }}"><span class="label-row"><span class="card-title" id="files-max-title">{{ _("Maximum size per file (MB)") }}</span> {{ origin('storage.max_file_size_mb') }}</span>
-      <input{{ lock('storage.max_file_size_mb') }} type="number" name="max_file_size_mb" value="{{ st.max_file_size_mb }}" min="0">
-      <small class="muted">{% if st.max_file_size_mb %}= {{ (st.max_file_size_mb * 1048576)|filesize }} · {% endif %}{{ _("0 = no limit; uploads are sent in parts") }}</small>
-      {{ field_error('storage.max_file_size_mb') }}</label>
+    <label class="{{ err_class('uploads.max_file_size_mb') }}"><span class="label-row"><span class="card-title" id="files-max-title">{{ _("Maximum size per file (MB)") }}</span> {{ origin('uploads.max_file_size_mb') }}</span>
+      <input{{ lock('uploads.max_file_size_mb') }} type="number" name="max_file_size_mb" value="{{ cfg.uploads.max_file_size_mb }}" min="0">
+      <small class="muted">{% if cfg.uploads.max_file_size_mb %}= {{ (cfg.uploads.max_file_size_mb * 1048576)|filesize }} · {% endif %}{{ _("0 = no limit; uploads are sent in parts") }}</small>
+      {{ field_error('uploads.max_file_size_mb') }}</label>
     <p class="muted small">{{ _("A larger file is refused before it starts to upload (web, WebDAV, the API and drop boxes). Large uploads are sent in parts, so the limit does not depend on the proxy.") }}</p>
     {%- if not lim %}{# Se trae al abrir la pestaña (admin/forms.js, data-tab-load): un mes de subidas cuesta leerlo #}
     <div class="say-box" id="files-limits" data-tab-load="{{ url_for('settings.section', section='files', limits=1) }}" aria-busy="true">
@@ -31,21 +30,21 @@
   </section>
   <section class="card stack" aria-labelledby="files-stale-title">
     <h3 class="card-title" id="files-stale-title">{{ _("Unfinished uploads") }}</h3>
-    <p>{{ ngettext("They are discarded after %(num)s hour without new parts.", "They are discarded after %(num)s hours without new parts.", st.upload_keep_unused_hours) }}</p>
-    {{ kept_in_db('storage.upload_keep_unused_hours') }}
+    <p>{{ ngettext("They are discarded after %(num)s hour without new parts.", "They are discarded after %(num)s hours without new parts.", cfg.uploads.keep_unused_hours) }}</p>
+    {{ kept_in_db('uploads.keep_unused_hours') }}
     <p class="muted small">{{ _("A large upload that stops (closed browser, lost connection) can be resumed until then; after that its part is deleted.") }}</p>
     <div class="say-box">
       <strong>{{ _("The «Unfinished uploads» task does it, every hour.") }}</strong>
       {% if files_cleanup %}{{ ngettext("Last time, %(time)s ago, it discarded %(num)s.", "Last time, %(time)s ago, it discarded %(num)s.", files_cleanup.removed, time=files_cleanup.last_at|ago) }}{% else %}{{ _("It has not run yet.") }}{% endif %}
-      <a href="{{ url_for('settings.section', section='maintenance') }}#task-upload_cleanup">{{ _("Maintenance") }} →</a><br>
+      <a href="{{ url_for('settings.section', section='maintenance') }}#mt-task-upload_cleanup">{{ _("Maintenance") }} →</a><br>
       {{ _("Each person has at most %(num)s unfinished at a time.", num=max_pending) }}
     </div>
   </section>
 </div>
 
 <section class="stack" id="files-pending" aria-labelledby="files-pending-title">
-  <div class="sec-title-row">
-    <h3 class="sec-title" id="files-pending-title">{{ _("Unfinished uploads") }}
+  <div class="section-title-row">
+    <h3 class="section-title" id="files-pending-title">{{ _("Unfinished uploads") }}
       {%- if files_pending %} <span class="muted small">· {{ files_pending|length }} · {{ files_pending|sum(attribute='received')|filesize }}</span>{% endif %}</h3>
     {#- Recargar y Columnas de la tabla (tables.js los pone en #files-pending-tools) y, a su derecha, Exportar: los tres
         pequeños, como en el resto de tablas #}

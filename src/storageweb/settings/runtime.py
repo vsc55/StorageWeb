@@ -160,8 +160,9 @@ class RuntimeSettings:
             for key in ("shares", "locations"):
                 if isinstance(storage.get(key), list):
                     found[key] = {entity_id(key, i) for i in storage[key] if isinstance(i, dict)}
-            if isinstance(storage.get("group_quotas"), dict):
-                found["group_quotas"] |= {str(k).strip().lower() for k in storage["group_quotas"]}
+            quotas = (doc or {}).get("quotas") or {}
+            if isinstance(quotas.get("group_quotas"), dict):
+                found["group_quotas"] |= {str(k).strip().lower() for k in quotas["group_quotas"]}
         return found
 
     def origins(self, conn: Connection, cfg: dict | None = None) -> dict[str, str]:
@@ -202,7 +203,7 @@ class RuntimeSettings:
                     cfg = self._normalize()
                 # Los roles propios y los de los grupos (no son ajustes: core/roles.py), para calcular permisos; cómo
                 # está ahora cada ubicación (solo lectura, en mantenimiento: core/locations/modes) y los servicios
-                # cerrados (core/ipban/services)
+                # cerrados (core/blocking/services)
                 self._cfg = {**cfg, **store.read_roles(conn), "location_modes": store.read_location_modes(conn),
                              "service_closures": store.read_service_closures(conn)}
                 self._rev = rev
@@ -221,7 +222,9 @@ class RuntimeSettings:
 
     def _with_entities(self, overrides: dict, entities: dict) -> dict:
         out = copy.deepcopy(overrides)
-        out.setdefault("storage", {}).update(entities)
+        for section, key in (field.split(".") for field in store.ENTITY_PATHS):
+            if key in entities:
+                out.setdefault(section, {})[key] = entities[key]
         return out
 
     def info(self, conn: Connection):
@@ -252,8 +255,9 @@ class RuntimeSettings:
             if key in storage:
                 out[key] = [without_origin(item) for item in storage[key]
                             if isinstance(item, dict) and item.get("origin") not in CONFIG_ORIGINS]
-        if "group_quotas" in storage:
-            out["group_quotas"] = {k: v for k, v in (storage["group_quotas"] or {}).items()
+        quotas = view.get("quotas") or {}
+        if "group_quotas" in quotas:
+            out["group_quotas"] = {k: v for k, v in (quotas["group_quotas"] or {}).items()
                                    if k not in config["group_quotas"]}
         return out
 
@@ -283,12 +287,13 @@ class RuntimeSettings:
                     if owner and owner != uid:
                         raise ConfigError(_("The address %(name)s is already used by a shared folder of config.json.",
                                             name=repr(mine.get("address", ""))), label)
-        if "group_quotas" in storage:
-            current = effective["group_quotas"]
+        quotas = runtime.get("quotas") or {}
+        if "group_quotas" in quotas:
+            current = self.current(conn)["quotas"]["group_quotas"]
             for name in self.config_entities()["group_quotas"]:
-                if storage["group_quotas"].get(name) != current.get(name):
+                if quotas["group_quotas"].get(name) != current.get(name):
                     raise ConfigError(_("The quota of the group %(name)s is set in config.json or the environment and "
-                                        "cannot be changed from the web.", name=repr(name)), "storage.group_quotas")
+                                        "cannot be changed from the web.", name=repr(name)), "quotas.group_quotas")
 
     def _entity_lock_message(self, key: str, item: dict) -> str:
         """Por qué ``item`` no se cambia desde la web (dicho con lo que ve la gente: el nombre de la carpeta, la

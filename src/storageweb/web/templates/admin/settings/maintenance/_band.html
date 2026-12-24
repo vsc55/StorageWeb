@@ -9,7 +9,7 @@
                    title=_("Runs every task that is on (the ones that have an interval), one after the other"),
                    confirm=ngettext("Run the %(num)s task that is on now?", "Run the %(num)s tasks that are on now, one after the other?", b.active),
                    confirm_ok=_("Run all"), job={'action': 'maintenance', 'all': True}) }}{% endset %}
-{% call status_band('maint-band', b.tone, tail=band_tail) %}
+{% call status_band('mt-band', b.tone, tail=band_tail) %}
   <strong>{% if b.running %}{{ _("The scheduler is running") }}{% else %}{{ _("The scheduler is not running in this process") }}{% endif %}
     · {{ _("%(num)s of %(total)s tasks on", num=b.active, total=b.total) }}</strong>
   <span class="muted">

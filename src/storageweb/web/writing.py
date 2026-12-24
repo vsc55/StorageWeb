@@ -19,7 +19,7 @@ CHUNK = 1024 * 1024
 
 
 class TooLarge(Exception):
-    """Más grande que ``storage.max_file_size_mb``."""
+    """Más grande que ``uploads.max_file_size_mb``."""
 
 
 class NoSpace(Exception):
@@ -45,7 +45,7 @@ def write_body(root: dict, rel: str, old_size: int) -> int:
     backend = root["backend"]
     parent = backends.parent_rel(rel)
     length = request.content_length
-    limit = settings()["storage"]["max_file_size_mb"] * 1024 * 1024
+    limit = settings()["uploads"]["max_file_size_mb"] * 1024 * 1024
     if limit and length and length > limit:
         raise TooLarge()
     _check_quota(root, rel, length or 0, old_size)

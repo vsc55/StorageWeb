@@ -1,4 +1,4 @@
-"""Lo que el panel de detalles del explorador cuenta de un archivo (static/js/files/about.js, al elegirlo): sus copias,
+"""Lo que el panel de detalles del explorador cuenta de un archivo (static/js/files/file-about.js, al elegirlo): sus copias,
 su historia y su huella. ``GET /search/about`` la calcula al momento si no la tiene y es pequeña; ``POST``, aunque
 tarde («Calcular la huella»). Del índice (core/finder): sin él, nada.
 """

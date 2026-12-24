@@ -6,7 +6,7 @@ import time
 
 from flask import flash, g, jsonify, redirect, render_template, request, session, url_for
 
-from ....core import ipban, mfa
+from ....core import blocking, mfa
 from ....i18n import _
 from ...context import get_db, settings
 from ...guards import audit_event, client_ip, login_required, safe_next
@@ -49,7 +49,7 @@ def _manage_blocked(user) -> bool:
 def _manage_failed(user, reason: str) -> None:
     audit_event("mfa_failed", None, f"stage=manage error={reason}")
     _limiter().record_failure(client_ip(), user["username"])
-    ipban.record_offense(get_db(), settings(), client_ip(), "mfa_failed")
+    blocking.record_offense(get_db(), settings(), client_ip(), "mfa_failed")
 
 
 def _proved(user) -> bool:

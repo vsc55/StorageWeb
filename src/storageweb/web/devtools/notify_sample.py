@@ -34,7 +34,7 @@ def _sample_row(event, user) -> dict:
 
 @bp.get("/_dev/notify")
 def notify_events():
-    from ...core.notify.events import EVENTS  # noqa: PLC0415
+    from ...core.notifications.events import EVENTS  # noqa: PLC0415
     return jsonify(events=[{"key": e.key, "label": str(e.admin_label), "personal": e.personal} for e in EVENTS],
                    capture=_state["capture"])
 
@@ -42,8 +42,8 @@ def notify_events():
 @bp.post("/_dev/notify")
 def notify_sample():
     """Escribe el aviso de ejemplo de un evento por cada canal y lo deja en el correo de prueba (sin enviar nada)."""
-    from ...core.notify import delivery  # noqa: PLC0415
-    from ...core.notify.events import BY_KEY  # noqa: PLC0415
+    from ...core.notifications import delivery  # noqa: PLC0415
+    from ...core.notifications.events import BY_KEY  # noqa: PLC0415
     from ..background import notify_links  # noqa: PLC0415
     from ..context import get_db, settings  # noqa: PLC0415
     if not _state["capture"]:

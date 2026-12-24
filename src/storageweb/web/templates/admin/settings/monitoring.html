@@ -7,7 +7,7 @@
    las lee) y Conectar
    Prometheus (lo que hay que escribir según dónde esté, las reglas de alerta). Un solo formulario para los ajustes
    (los de Acceso); las acciones envían formularios de fuera (no se anidan) y no recargan la página.
-   web/views/settings/monitoring_page.py, core/monitoring/ #}
+   web/views/settings/monitoring.py, core/monitoring/ #}
 {% include "admin/settings/monitoring/_band.html" %}
 {{ form_start() }}
   <div class="js-tabs">
@@ -38,10 +38,10 @@
     recargar (data-quiet: el aviso y se renueva todo lo que depende del token: la banda, quién puede leerlas, su
     tarjeta, la casilla de «Probar desde…» y los archivos de Conectar. Nunca un campo del formulario de
     ajustes que se pueda cambiar: forms.js seguiría comparando con el valor de cuando se abrió la página) #}
-<form id="mt-act" method="post" class="js-confirm" data-quiet data-quiet-swap="#mt-band, #mt-ways, #mt-token, #mt-try, #mt-endpoints, #mt-connect" hidden>
+<form id="mon-act" method="post" class="js-confirm" data-quiet data-quiet-swap="#mon-band, #mon-ways, #mon-token, #mon-try, #mon-endpoints, #mon-connect" hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
-<form id="mt-try-form" method="post" action="{{ url_for('settings.metrics_try') }}" data-quiet data-quiet-swap="#mt-try" hidden>
+<form id="mon-try-form" method="post" action="{{ url_for('settings.metrics_try') }}" data-quiet data-quiet-swap="#mon-try" hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 {% endblock %}

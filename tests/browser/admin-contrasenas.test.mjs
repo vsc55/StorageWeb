@@ -51,7 +51,7 @@ test("contraseñas: el probador dice regla por regla si se aceptaría", async ()
   noErrors(page);
 });
 test("contraseñas: «Cambiar la programación…» del desplegable de Vulnerabilidades e Integridad va sin recargar", async () => {
-  for (const [name, anchor] of [["vulnerabilities", "f-schedule-dependency_check"], ["integrity", "task-integrity_check"]]) {
+  for (const [name, anchor] of [["vulnerabilities", "f-schedule-vulnerability_check"], ["integrity", "mt-task-integrity_check"]]) {
     await page.go(`${BASE}/admin/settings/${name}`);
     await page.evaluate("window.__samePage = true");
     await page.evaluate(`(() => { const a = document.querySelector('.btn-split-menu a[href$="#${anchor}"]'); a.closest('details').open = true; a.click(); })()`);

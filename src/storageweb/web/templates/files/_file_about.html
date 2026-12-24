@@ -1,5 +1,5 @@
 {# Lo que el panel de detalles del explorador cuenta de un archivo (diseño H3; files.search_about, lo pide
-   static/js/files/about.js al elegir uno): sus copias idénticas, su historia y su huella. Vacío si no hay nada #}
+   static/js/files/file-about.js al elegir uno): sus copias idénticas, su historia y su huella. Vacío si no hay nada #}
 {% set labels = {'renamed': _("Renamed"), 'moved': _("Moved"), 'copied': _("Copied"), 'upload': _("Uploaded"), 'edit': _("Edited"), 'mkdir': _("Created")} %}
 {% set icons = {'renamed': 'rename', 'moved': 'arrow-right', 'copied': 'copy', 'upload': 'upload', 'edit': 'doc', 'mkdir': 'folder'} %}
 {% macro folder_of(rel) -%}{{ root.label or root.address }}{% if '/' in rel %} / {{ rel.rsplit('/', 1)[0].replace('/', ' / ') }}{% endif %}{%- endmacro %}

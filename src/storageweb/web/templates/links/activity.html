@@ -68,7 +68,7 @@
   {#- Lo que ha pasado, por días, en una tarjeta más oscura que las de arriba: lo repetido seguido (misma IP y
       navegador) en una línea, «Abierto 79 veces»; los filtros (?kind=) cambian solo esta parte. El CSV lleva cada suceso suelto #}
   <section class="card stack links-story-card" id="links-story" aria-labelledby="links-story-title">
-    <div class="sec-title-row">
+    <div class="section-title-row">
       <h2 class="card-title" id="links-story-title">{{ _("What happened") }}</h2>
       <nav class="segmented" aria-label="{{ _('Show') }}">
         {% for key, label in KIND_LABELS.items() %}
@@ -93,7 +93,7 @@
       {%- else %}<strong>{{ e.kind }}</strong>{% endif %}
       {%- if e.size %} <span class="muted">· {{ e.size|filesize }}</span>{% endif %}
       {%- if e.program %} <span class="links-act-program">· {{ _("it looks like a program") }}
-        {%- if is_admin %} · <a href="{{ url_for('settings.section', section='security') }}">{{ _("Blocking") }}</a>{% endif %}</span>{% endif %}
+        {%- if is_admin %} · <a href="{{ url_for('settings.section', section='blocking') }}">{{ _("Blocking") }}</a>{% endif %}</span>{% endif %}
       {%- if e.ip or e.ua %}<span class="muted small links-act-who">{{ e.ip or '' }}{% if e.ip and e.ua %} · {% endif %}{{ e.ua|ua_summary if e.ua else '' }}</span>{% endif %}
     {%- endcall %}
     {% if story.cut %}<p class="muted small">{{ _("Only the most recent ones are shown: the CSV has all of it.") }}</p>{% endif %}

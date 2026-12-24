@@ -36,7 +36,7 @@ def _group(row) -> dict:
     return {"uid": row["uid"], "label": group_core.label(row), "description": group_core.description(row),
             "source": row["source"], "external_id": row["external_id"], "builtin": bool(row["builtin"]),
             "enabled": bool(row["enabled"]), "role": row["role"],
-            "home_quota_mb": (settings()["storage"].get("group_quotas") or {}).get(row["uid"]),
+            "home_quota_mb": (settings()["quotas"].get("group_quotas") or {}).get(row["uid"]),
             **({"member_count": row["member_count"]} if "member_count" in keys else {})}
 
 
@@ -60,7 +60,7 @@ def _group_or_404(uid: str):
 
 
 def _save_quota(name: str, value) -> None:
-    """La cuota de las carpetas personales de sus miembros (``storage.group_quotas``; ``None`` = sin la suya)."""
+    """La cuota de las carpetas personales de sus miembros (``quotas.group_quotas``; ``None`` = sin la suya)."""
     if value is not None and (not isinstance(value, int) or value < 0):
         abort(400, description=_("«home_quota_mb» must be a whole number of MB or null."))
     from ....views.groups import _save_group_quota  # noqa: PLC0415 (la misma que la página)

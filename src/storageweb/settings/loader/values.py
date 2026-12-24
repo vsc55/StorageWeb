@@ -30,7 +30,7 @@ PAGE_SIZE_LIMITS = (1, 1000)         # tables.page_sizes y tables.per_page: cada
 
 def _tables(value) -> dict:
     """``tables``: ``page_sizes`` (números enteros: una lista o un texto separado por comas o espacios; sin repetir y
-    en orden) y ``per_page`` (el de serie)."""
+    en orden) y ``per_page`` (el de serie). Lo demás (cómo se ve una carpeta) lo comprueba ``_folder_listing``."""
     tables = {**DEFAULTS["tables"], **(value if isinstance(value, dict) else {})}
     items = _str_list(tables["page_sizes"], "tables.page_sizes")
     low, high = PAGE_SIZE_OPTIONS
@@ -42,7 +42,7 @@ def _tables(value) -> dict:
     if per_page not in sizes:
         raise ConfigError(_("tables.per_page must be one of the «Per page» options (%(values)s)",
                             values=", ".join(map(str, sizes))), "tables.per_page")
-    return {"page_sizes": sizes, "per_page": per_page}
+    return {**tables, "page_sizes": sizes, "per_page": per_page}
 
 
 def _resolve(base_dir: Path, value: str) -> Path:

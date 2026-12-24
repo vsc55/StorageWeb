@@ -46,13 +46,13 @@ def graph(monkeypatch):
 
 
 def _admin(app):
-    return signed_in(app, "root", role="admin", csrf_url="/admin/users")
+    return signed_in(app, "root", role="admin", csrf_url="/admin/users/list")
 
 
 def test_search_and_import_before_they_sign_in(entra_app, graph, token_endpoint):
     app = entra_app(role_mappings={G_IT: "admin"})
     client, token = _admin(app)
-    listing = client.get("/admin/users").get_data(as_text=True)
+    listing = client.get("/admin/users/list").get_data(as_text=True)
     assert "Importar de Entra ID" in listing and f"/admin/users/import?source={ENTRA_KEY}" in listing
     page = client.post("/admin/users/import", data={"_csrf": token, "source": ENTRA_KEY, "q": "ju", "search": "1"}
                        ).get_data(as_text=True)
@@ -148,7 +148,7 @@ def test_strip_domain_and_unreadable_directory(entra_app, graph, monkeypatch):
 def test_not_available_without_entra(make_app):
     app = make_app()
     client, _token = _admin(app)
-    assert "Importar de" not in client.get("/admin/users").get_data(as_text=True)
+    assert "Importar de" not in client.get("/admin/users/list").get_data(as_text=True)
     assert client.get("/admin/users/import").status_code == 302
 
 

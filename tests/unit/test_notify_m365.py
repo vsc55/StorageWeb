@@ -7,7 +7,7 @@ import json
 
 import pytest
 
-from storageweb.core.notify import channels, delivery, m365
+from storageweb.core.notifications import channels, delivery, m365
 from storageweb.db.repositories import settings as settings_repo
 from storageweb.settings import ConfigError, load_config, secretbox
 from storageweb.settings.secretbox import MAIL_ACCOUNT_KEY
@@ -206,7 +206,7 @@ def test_the_expiry_of_a_secret_comes_from_its_hint():
 
 
 def test_a_fresh_mail_app_without_the_permission_yet_is_pending(monkeypatch):
-    from storageweb.core.notify import m365
+    from storageweb.core.notifications import m365
     from storageweb.providers.entraid import check as entra_check
     from storageweb.providers.entraid import common as entra_common
     monkeypatch.setattr(entra_check, "_http_get", lambda url, timeout: (200, {}, "{}"))

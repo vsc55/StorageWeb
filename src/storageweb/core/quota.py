@@ -1,8 +1,8 @@
 """Cuotas de espacio de las carpetas (personales y compartidas).
 
 La cuota de una carpeta es ``root["quota_mb"]`` (0 = sin cuota): la personal sale del usuario
-(``users.home_quota_mb``), de sus grupos (``storage.group_quotas``) o de ``storage.home_quota_mb``; la compartida, de
-``storage.shares[].quota_mb``. Avisan a partir del 90 % y, con ``storage.quota_enforce`` (por defecto), además
+(``users.home_quota_mb``), de sus grupos (``quotas.group_quotas``) o de ``quotas.home_quota_mb``; la compartida, de
+``storage.shares[].quota_mb``. Avisan a partir del 90 % y, con ``quotas.enforce`` (por defecto), además
 **impiden escribir** lo que no quepa: :func:`check` antes de cada subida, copia o traslado a otra carpeta.
 
 El uso se mide sumando lo que hay en la carpeta (todo, también lo oculto: ocupa espacio igual) y se guarda en
@@ -35,7 +35,7 @@ from ..settings.errors import UserError
 from ..clock import iso_from_ts
 
 MB = 1024 * 1024
-WARN_PERCENT = 90        # a partir de aquí se avisa (storage.quota_warn_percent; este, sin ajustes)
+WARN_PERCENT = 90        # a partir de aquí se avisa (quotas.warn_percent; este, sin ajustes)
 MAX_SECONDS = 10.0       # la primera medida, en la petición
 MAX_ENTRIES = 500_000
 BACKGROUND_SECONDS = 600.0   # las de segundo plano: nadie espera
@@ -73,14 +73,14 @@ def refresh_minutes(cfg: dict) -> int:
 
 def configure(refresh_minutes: int, warn_percent: int = WARN_PERCENT) -> None:
     """``refresh_minutes`` (:func:`refresh_minutes`): cada cuánto se vuelve a medir una carpeta en segundo plano;
-    ``storage.quota_warn_percent``: desde qué porcentaje se avisa."""
+    ``quotas.warn_percent``: desde qué porcentaje se avisa."""
     global _refresh_seconds, _warn_percent  # noqa: PLW0603 (ajustes del proceso)
     _refresh_seconds = max(int(refresh_minutes or 0), 1) * 60.0
     _warn_percent = int(warn_percent or WARN_PERCENT)
 
 
 def warn_percent() -> int:
-    """Desde qué porcentaje de la cuota se avisa (``storage.quota_warn_percent``, aplicado por :func:`configure`)."""
+    """Desde qué porcentaje de la cuota se avisa (``quotas.warn_percent``, aplicado por :func:`configure`)."""
     return _warn_percent
 
 
@@ -97,7 +97,7 @@ def limit_bytes(root: dict) -> int:
 
 
 def enforced(cfg: dict) -> bool:
-    return bool(cfg["storage"].get("quota_enforce", True))
+    return bool(cfg["quotas"].get("enforce", True))
 
 
 def check(root: dict, cfg: dict, incoming: int, freed: int = 0) -> None:
@@ -309,7 +309,7 @@ def _measure_task(conn: Connection, cfg: dict, run) -> None:
         elif used * 100 >= limit * _warn_percent:
             near += 1
         if root["address"] == "home" and used * 100 >= limit * _warn_percent:
-            from .notify.tasks import quota_near  # noqa: PLC0415 (notify importa medio core)
+            from .notifications.tasks import quota_near  # noqa: PLC0415 (notify importa medio core)
             quota_near(conn, str(root["label"]), used, limit)   # a su dueño, si lo quiere (como mucho, una vez a la semana)
     run.figure("measured", measured, N_("Folders with a quota measured"))
     run.figure("pending", len(roots) - measured, N_("Left for the next time"))

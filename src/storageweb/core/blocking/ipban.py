@@ -10,7 +10,7 @@ Las direcciones de loopback nunca se bloquean automáticamente: sin ``server.beh
 peticiones que pasan por un proxy local llegan como 127.0.0.1, y bloquearla dejaría fuera a todos.
 
 Las reglas se cachean unos segundos por proceso; ``invalidate()`` fuerza la recarga. Lo que enseña la página
-*Seguridad → Bloqueos* (la actividad, las estadísticas de una IP o de una cuenta) es ``ipban_page.py``.
+*Seguridad → Bloqueos* (la actividad, las estadísticas de una IP o de una cuenta) es ``page.py``.
 """
 from __future__ import annotations
 
@@ -27,11 +27,7 @@ from ...i18n import N_, _, _l, ngettext
 from ...settings.errors import UserError
 from ..maintenance import task
 from ...clock import iso_ago, iso_in, now_iso
-# Los servicios (en cuáles vale un bloqueo de IP) y los cerrados del todo: core/ipban/services.py
-from .services import (CLOSABLE, SERVICE_HINTS, SERVICE_LABELS, SERVICES, ServiceError, clean_services, close, closed, closed_text,
-                       closures, reopen, services_of, services_text, stored)
-from .services import detail as closure_detail
-from .services import history as closure_history, preview as closure_preview
+from .services import SERVICES, clean_services, services_of
 
 CACHE_SECONDS = 30
 list_rules = repo.list_rules              # la lista de bloqueos y permitidas (la web, la API, la CLI)
@@ -327,7 +323,7 @@ def remove(conn: Connection, rule_id: int) -> dict | None:
     return dict(rule) if rule else None
 
 
-@task("ip_ban_prune", minutes=60, order=15, icon="ban", topic="access", details="security",
+@task("ip_ban_prune", minutes=60, order=15, icon="ban", topic="access", details="blocking",
       label=_l("Expired IP blocks"),
       hint=_l("Removes the IP blocks that already expired."))
 def prune(conn: Connection, cfg: dict, run=None) -> None:

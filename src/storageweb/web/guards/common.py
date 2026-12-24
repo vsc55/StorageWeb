@@ -5,14 +5,14 @@ from __future__ import annotations
 
 from flask import abort, g, request
 
-from ...core import apps, ipban
+from ...core import apps, blocking
 
 
 def client_ip() -> str:
     """La IP de quien pide (detrás de un proxy de confianza, la que él dice). Una IPv4 vista como IPv6
     (``::ffff:a.b.c.d``: un servidor que escucha en ``::`` con doble pila) se da como IPv4, para que los bloqueos, las
     redes permitidas y los intentos fallidos escritos para ella la reconozcan (``ipban.canonical_ip``)."""
-    return ipban.canonical_ip(request.remote_addr) or "-"
+    return blocking.canonical_ip(request.remote_addr) or "-"
 
 
 # La extensión de VS Code se presenta también en una cabecera suya: el User-Agent lo cambian otras extensiones del

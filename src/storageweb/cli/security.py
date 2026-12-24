@@ -11,9 +11,9 @@ from .common import _fail, _get, command, effective
 
 @command("ip-list", _l("List blocked and allowed IP addresses"), order=130)
 def cmd_ip_list(cfg, conn, args):
-    from ..core import ipban
+    from ..core import blocking
 
-    rows = ipban.list_rules(conn)
+    rows = blocking.list_rules(conn)
     if not rows:
         print(_("There are no blocked or allowed addresses."))
     for r in rows:
@@ -30,11 +30,11 @@ def _ip_unban_args(p):
 @command("ip-unban", _l("Unblock an IP address or network (rescue if you blocked yourself)"), _ip_unban_args,
          order=131)
 def cmd_ip_unban(cfg, conn, args):
-    from ..core import ipban
+    from ..core import blocking
 
     try:
-        removed = ipban.unban(conn, None if args.all else (args.network or ""))
-    except ipban.IPBanError as exc:
+        removed = blocking.unban(conn, None if args.all else (args.network or ""))
+    except blocking.IPBanError as exc:
         _fail(exc.message)
     audit.log(conn, "ip_unbanned", args.network or "*", username="cli", detail=str(removed))
     print(_("%(num)s block(s) removed (the service notices within 30 seconds).", num=removed))
@@ -83,11 +83,11 @@ def _ip_allow_args(p):
 @command("ip-allow", _l("Add an IP address or network to the allow list (never blocked)"), _ip_allow_args,
          order=132)
 def cmd_ip_allow(cfg, conn, args):
-    from ..core import ipban
+    from ..core import blocking
 
     try:
-        network = ipban.allow(conn, args.network, by="cli", note=args.note or "")
-    except ipban.IPBanError as exc:
+        network = blocking.allow(conn, args.network, by="cli", note=args.note or "")
+    except blocking.IPBanError as exc:
         _fail(exc.message)
     audit.log(conn, "ip_allowed", network, username="cli")
     print(_("%(network)s added to the allow list.", network=network))

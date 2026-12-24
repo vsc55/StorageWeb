@@ -4,7 +4,7 @@
   ``X-StorageWeb-Signature`` = :func:`signature` (HMAC-SHA256 sobre ``<timestamp>.<cuerpo>``, lo que comprueba quien
   lo recibe; la guía, en *Administración → Sistema → Notificaciones*). Si no se pudo, :class:`WebhookError`.
 
-Lo usan las notificaciones (``core/notify/channels.py``, canal *Webhook*). HTTP con :mod:`storageweb.httpclient`
+Lo usan las notificaciones (``core/notifications/channels.py``, canal *Webhook*). HTTP con :mod:`storageweb.httpclient`
 (sin redirecciones, con tiempo máximo).
 """
 from __future__ import annotations

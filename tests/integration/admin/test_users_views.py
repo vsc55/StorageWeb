@@ -33,7 +33,7 @@ def test_admin_only(logged, url):
 
 def test_index_remembers_last_view(admin):
     client, _ = admin
-    assert client.get("/admin/users/").location.endswith("/admin/users")
+    assert client.get("/admin/users/").location.endswith("/admin/users/list")
     client.get("/admin/users/panel")
     assert client.get("/admin/users/").location.endswith("/admin/users/panel")
 
@@ -49,12 +49,12 @@ def test_list_filters_and_counts(app, admin):
     add_user(app, "eva@x.com", password=None, source=ENTRA_KEY)
     add_user(app, "baja", enabled=False)
 
-    html = client.get("/admin/users").get_data(as_text=True)
+    html = client.get("/admin/users/list").get_data(as_text=True)
     assert "4 usuarios · 3 activos · 1 desactivados" in html and '<span class="group-tag">Sistemas</span>' in html
     assert "Administradores" in html                                  # root, por rol
 
     def names(query):
-        page = visible(client.get(f"/admin/users?{query}").get_data(as_text=True))
+        page = visible(client.get(f"/admin/users/list?{query}").get_data(as_text=True))
         return {n for n in ("ana", "eva@x.com", "baja", "root") if f'aria-label="Seleccionar {n}"' in page}
     assert names(f"source={ENTRA_KEY}") == {"eva@x.com"}
     assert names("role=admin") == {"root"}
@@ -66,9 +66,9 @@ def test_list_pagination(app, admin):
     client, _ = admin
     for i in range(30):
         add_user(app, f"u{i:02d}")
-    html = client.get("/admin/users").get_data(as_text=True)
+    html = client.get("/admin/users/list").get_data(as_text=True)
     assert "1–25 de 31" in html and "page=2" in html
-    html = client.get("/admin/users?page=2").get_data(as_text=True)
+    html = client.get("/admin/users/list?page=2").get_data(as_text=True)
     assert "26–31 de 31" in html and ">u29<" in html
 
 
@@ -81,7 +81,7 @@ def test_bulk_actions(app, admin):
     client.post("/admin/users/bulk", data={"_csrf": token, "action": "disable", "user_uids": [U(a), U(b), U(me)]})
     assert not get_user(app, "ana")["enabled"] and not get_user(app, "beto")["enabled"]
     assert get_user(app, "root")["enabled"]                              # no se desactiva a sí mismo
-    html = client.get("/admin/users").get_data(as_text=True)
+    html = client.get("/admin/users/list").get_data(as_text=True)
     assert "No puedes deshabilitar tu propia cuenta" in html
 
     client.post("/admin/users/bulk", data={"_csrf": token, "action": "enable", "user_uids": [U(a), U(b)]})
@@ -90,8 +90,8 @@ def test_bulk_actions(app, admin):
     client.post("/admin/users/bulk", data={"_csrf": token, "action": "add_group", "group_uid": G(group_id), "user_uids": [U(a), U(b)]})
     assert G(group_id) in get_user(app, "beto")["groups"]
     resp = client.post("/admin/users/bulk", data={"_csrf": token, "action": "add_group", "user_uids": [U(a)],
-                                                  "next": "/admin/users?enabled=1"})
-    assert resp.location == "/admin/users?enabled=1"
+                                                  "next": "/admin/users/list?enabled=1"})
+    assert resp.location == "/admin/users/list?enabled=1"
     actions = audit_actions(app, 20)
     assert {"user_disabled", "user_enabled", "user_updated", "group_member_added"} <= set(actions)
 
@@ -101,7 +101,7 @@ def test_bulk_actions(app, admin):
 def test_record_shows_effective_access_and_activity(app, admin):
     client, token = admin
     group_id = _group(app, "it", "Sistemas")
-    client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S('software')}": "write"})
+    client.post("/admin/access/shares/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S('software')}": "write"})
     ana = add_user(app, "ana")
     login(app.test_client(), "ana")
     _join(app, ana, group_id)
@@ -136,7 +136,7 @@ def test_cards_view_removed(admin):
 
 def test_rail_link_goes_to_last_view(app, admin):
     client, _ = admin
-    html = client.get("/admin/users").get_data(as_text=True)
+    html = client.get("/admin/users/list").get_data(as_text=True)
     assert 'href="/admin/users/"' in html
 
 
@@ -168,7 +168,7 @@ def test_public_ids_in_addresses_and_forms(app, admin):
                 self.found.append((tag, attrs.get("name"), attrs.get("value")))
 
     reader = Fields()
-    reader.feed(client.get("/admin/users").get_data(as_text=True))
+    reader.feed(client.get("/admin/users/list").get_data(as_text=True))
     assert ("input", "user_uids", U(ana)) in reader.found
     assert ("select", "group_uid", None) in reader.found and ("option", None, G(group_id)) in reader.found
     reader = Fields()
@@ -194,7 +194,7 @@ def test_entra_accounts_can_be_disabled_but_not_your_own(make_app):
         root = user_repo.get_by_username(get_db(), "root")
     client = app.test_client()
     login(client, "root")
-    csrf = get_csrf(client, "/admin/users")
+    csrf = get_csrf(client, "/admin/users/list")
     client.post(f"/admin/users/{ana['uid']}/status", data={"_csrf": csrf, "enabled": "0"})
     with app.app_context():
         assert not user_repo.get_by_username(get_db(), "ana@contoso.com")["enabled"]
@@ -218,7 +218,7 @@ def test_change_password_in_a_modal(app, admin):
     assert "password-modal-form" in fragment and "js-password-error" in fragment and "data-close" in fragment
     page = client.get(url).get_data(as_text=True)
     assert "<html" in page and 'class="card form-grid"' in page                  # sin JavaScript, la página
-    assert "data-password-modal" in client.get("/admin/users").get_data(as_text=True)
+    assert "data-password-modal" in client.get("/admin/users/list").get_data(as_text=True)
     json_headers = {"Accept": "application/json", "X-CSRF-Token": token}
     resp = client.post(url, data={"password": "Una-Clave-Larga-2026", "repeat_password": "otra"},
                        headers=json_headers)

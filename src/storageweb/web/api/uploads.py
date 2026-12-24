@@ -19,7 +19,7 @@ from ... import metrics
 from ...core import backends, storage
 from ...core import uploads as core
 from ...core import quota
-from ...core.security import PathError, safe_filename
+from ...core.safe_paths import PathError, safe_filename
 from ...i18n import _
 from ..context import boot_config, get_db, settings
 from ..guards import audit_event, audit_path, request_via, require_available, require_write, root_perms
@@ -181,8 +181,8 @@ def init():
         storage.check_visible_name(settings(), backends.join_rel(dir_rel, name))
     except ValueError as exc:
         abort(400, description=str(exc))
-    size = core.validate_size(data.get("size"), settings()["storage"]["max_file_size_mb"])
-    core.discard_stale(get_db(), settings()["storage"]["upload_keep_unused_hours"])
+    size = core.validate_size(data.get("size"), settings()["uploads"]["max_file_size_mb"])
+    core.discard_stale(get_db(), settings()["uploads"]["keep_unused_hours"])
     pending = core.of_user(get_db(), g.user["id"])
     if len(pending) >= core.MAX_PENDING:
         raise core.UploadError(_("Too many unfinished uploads: finish or cancel some first."), 429)

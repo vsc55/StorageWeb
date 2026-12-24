@@ -85,7 +85,7 @@ def _forward_audit(cfg, conn, args) -> None:
         audit_cfg = full["audit"]
         siem.configure(audit_cfg)
         audit_levels.configure(audit_cfg["min_level"])
-        from ..core import notify  # noqa: PLC0415
-        notify.configure(full)     # lo que pase aquí se apunta en la cola; lo envía el servicio
+        from ..core import notifications  # noqa: PLC0415
+        notifications.configure(full)     # lo que pase aquí se apunta en la cola; lo envía el servicio
     except Exception:  # noqa: BLE001 (la orden se hace igual)
         pass

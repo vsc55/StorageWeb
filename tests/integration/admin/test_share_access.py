@@ -42,7 +42,7 @@ def _json(client, url, token, body):
 
 def test_the_table_says_who_enters_by_each_way(admin, people):
     client, _token = admin
-    page = client.get(f"/admin/access/folders/{S('proyectos')}").get_data(as_text=True)
+    page = client.get(f"/admin/access/shares/{S('proyectos')}").get_data(as_text=True)
     # ana entra en persona (escritura) y por Diseño (lectura); luis, por Diseño: 2 personas, 1 con escritura
     assert "Entran 2 personas" in page and "1 con escritura, 1 solo lectura" in page
     assert f'data-kind="group" data-ref="{people["diseno"]}"' in page and "2 personas" in page and "Luis Martín" in page
@@ -54,7 +54,7 @@ def test_everyone_is_not_shown_as_disabled(app, admin):
     current = stored_settings(app)
     current["storage"]["shares"][0]["users"] = ["*"]
     store_settings(app, current)
-    page = client.get(f"/admin/access/folders/{S('proyectos')}").get_data(as_text=True)
+    page = client.get(f"/admin/access/shares/{S('proyectos')}").get_data(as_text=True)
     row = page.split('data-kind="all"')[0].rsplit("<tr", 1)[1] + page.split('data-kind="all"')[1].split("</tr>")[0]
     assert "Todos los usuarios" in row and "is-off" not in row and "avatar-ban" not in row
 
@@ -94,7 +94,7 @@ def test_rows_added_by_the_search_are_saved(app, admin, people):
     form = {"_csrf": token, "label": "Proyectos", "address": "proyectos", "location_uid": "", "path": "pro", "trash_enabled": "on",
             "quota_mb": "0", "entry_kind": ["user", "group", "user"], "entry_ref": [PU("ana"), people["diseno"], PU("marta")],
             "entry_access_level": ["write", "read", "read"]}
-    assert client.post(f"/admin/access/folders/{S('proyectos')}", data=form).status_code == 302
+    assert client.post(f"/admin/access/shares/{S('proyectos')}", data=form).status_code == 302
     with app.app_context():
         share = next(s for s in settings()["storage"]["shares"] if s["address"] == "proyectos")
     assert sorted(share["users"]) == sorted([PU("ana"), PU("marta")]) and share["read_only_users"] == [PU("marta")]
@@ -105,4 +105,4 @@ def test_only_for_administrators(logged):
     client, token = logged
     assert _json(client, "/admin/access/candidates", token, {"q": "a"}).status_code == 403
     assert _json(client, "/admin/access/check", token, {"user_uid": "ana", "entries": []}).status_code == 403
-    assert "Quién entra" not in visible(client.get(f"/admin/access/folders/{S('proyectos')}").get_data(as_text=True))
+    assert "Quién entra" not in visible(client.get(f"/admin/access/shares/{S('proyectos')}").get_data(as_text=True))

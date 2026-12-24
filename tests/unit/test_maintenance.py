@@ -47,7 +47,7 @@ def test_run_due_cleans_and_backs_up(db_conn, tmp_path):
     p = tmp_path / "c.json"
     p.write_text(json.dumps({"data_dir": str(tmp_path / "d"), "database": database,
                              "maintenance": {"audit_keep_days": 10, "backup_keep_count": 2,
-                                             "schedule": {"dependency_check": 0, "backup": 60}}}),  # (sale a internet)
+                                             "schedule": {"vulnerability_check": 0, "backup": 60}}}),  # (sale a internet)
                  encoding="utf-8")
     cfg = load_config(p)
     user = db_user(db_conn)
@@ -134,7 +134,7 @@ def test_retention_settings_reach_their_code(db_conn, tmp_path):
     medidas del explorador y los envíos de notificaciones."""
     from storageweb.core.finder import history as search_history
     from storageweb.core.locations import space
-    from storageweb.core.notify import tasks as notify_tasks
+    from storageweb.core.notifications import tasks as notify_tasks
     items = [{"q": f"q{i}", "at": "2026-01-01T00:00:00+00:00"} for i in range(30)]
     assert len(search_history._clean(items, 5)) == 5 and len(search_history._clean(items)) == 30
     days = [{"date": f"2026-01-{d:02d}", "used": d} for d in range(1, 31)]

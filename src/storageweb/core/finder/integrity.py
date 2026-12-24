@@ -19,7 +19,7 @@ from ...clock import iso_ago, now_iso
 from ...db.repositories import search_index as repo
 from ...i18n import N_, _l
 from .. import audit, backends, integrity, maintenance, preview
-from ..security import PathError
+from ..safe_paths import PathError
 from . import index
 
 _CHANGED: dict[str, list[dict]] = {}        # lo cambiado fuera en esta vuelta, por sitio (para el aviso masivo)

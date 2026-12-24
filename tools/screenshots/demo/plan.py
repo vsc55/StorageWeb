@@ -81,9 +81,9 @@ def plan(uids: dict) -> list[dict]:
                " s.querySelector('.path-browse').click(); })()", "wait": 1200},
         {"file": "admin/grupos.webp", "path": "/admin/groups/", "as": "ana.garcia"},
         {"file": "admin/roles.webp", "path": "/admin/access/roles/list", "as": "ana.garcia"},
-        {"file": "admin/matriz.webp", "path": "/admin/groups/matrix", "as": "ana.garcia"},
-        {"file": "admin/carpetas.webp", "path": "/admin/access/folders?view=list", "as": "ana.garcia"},
-        {"file": "admin/carpeta.webp", "path": f"/admin/access/folders/{SHARE_UIDS['contabilidad']}?ftab=who", "as": "ana.garcia"},
+        {"file": "admin/matriz.webp", "path": "/admin/access/shares/matrix", "as": "ana.garcia"},
+        {"file": "admin/carpetas.webp", "path": "/admin/access/shares?view=list", "as": "ana.garcia"},
+        {"file": "admin/carpeta.webp", "path": f"/admin/access/shares/{SHARE_UIDS['contabilidad']}?ftab=who", "as": "ana.garcia"},
         # Seguridad → Inicio de sesión: una por pestaña (Ahora, Formas de entrar, Verificación en dos pasos, Local, Entra ID)
         {"file": "admin/inicio-sesion.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 1000,
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[0].click()", "wait": 500},
@@ -184,10 +184,10 @@ def plan(uids: dict) -> list[dict]:
         {"file": "admin/integridad-evolucion.webp", "path": "/admin/settings/integrity?days=30", "as": "ana.garcia"},   # Vigilancia
         {"file": "admin/integridad-ajustes.webp", "path": "/admin/settings/integrity", "as": "ana.garcia",
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[2].click()", "wait": 600},
-        {"file": "admin/carpetas-servidor.webp", "path": "/admin/storage/server?ltab=allowed", "as": "ana.garcia"},
+        {"file": "admin/carpetas-servidor.webp", "path": "/admin/locations/server?ltab=allowed", "as": "ana.garcia"},
         {"file": "admin/compartir.webp", "path": "/admin/settings/links", "as": "ana.garcia"},
         {"file": "admin/cuotas.webp", "path": "/admin/settings/quotas", "as": "ana.garcia"},
-        {"file": "admin/personales.webp", "path": "/admin/settings/storage", "as": "ana.garcia"},
+        {"file": "admin/personales.webp", "path": "/admin/settings/homes", "as": "ana.garcia"},
         {"file": "admin/archivos.webp", "path": "/admin/settings/files", "as": "ana.garcia"},
         {"file": "admin/red.webp", "path": "/admin/settings/network", "as": "ana.garcia"},
         {"file": "admin/monitorizacion.webp", "path": "/admin/settings/monitoring", "as": "ana.garcia"},
@@ -216,8 +216,8 @@ def plan(uids: dict) -> list[dict]:
         {"file": "admin/apariencia-explorador.webp", "path": "/admin/settings/appearance", "as": "ana.garcia",
          "js": "[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent.includes('Explorador'))"
                "?.click()", "wait": 600},
-        {"file": "admin/ubicaciones.webp", "path": "/admin/storage/", "as": "ana.garcia"},
-        {"file": "admin/ubicaciones-ficha.webp", "path": f"/admin/storage/{NAS_UID}?ltab=summary", "as": "ana.garcia"},
+        {"file": "admin/ubicaciones.webp", "path": "/admin/locations/", "as": "ana.garcia"},
+        {"file": "admin/ubicaciones-ficha.webp", "path": f"/admin/locations/{NAS_UID}?ltab=summary", "as": "ana.garcia"},
         {"file": "admin/credenciales.webp", "path": "/admin/credentials/", "as": "ana.garcia"},
         {"file": "admin/credenciales-ficha.webp", "path": f"/admin/credentials/{CRED_UID}", "as": "ana.garcia"},
         {"file": "admin/papelera.webp", "path": "/admin/settings/trash", "as": "ana.garcia"},
@@ -229,14 +229,14 @@ def plan(uids: dict) -> list[dict]:
          "wait": 600},
         {"file": "admin/mantenimiento-tarea.webp", "path": "/admin/settings/maintenance?mtab=tasks", "as": "ana.garcia",
          "js": "[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Tareas programadas')?.click();"
-               " document.querySelector('#task-trash_check form button').click()", "wait": 2500},
+               " document.querySelector('#mt-task-trash_check form button').click()", "wait": 2500},
         {"file": "admin/mantenimiento-programacion.webp", "path": "/admin/settings/maintenance?mtab=schedule", "as": "ana.garcia",
          "js": "document.querySelector('.job-dock')?.remove(); [...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Programación')"
                "?.click()", "wait": 600},
         {"file": "admin/mantenimiento-paneles.webp", "path": "/admin/settings/maintenance?sview=panels&stask=trash_check",
          "as": "ana.garcia",
          "js": "document.querySelector('.job-dock')?.remove(); [...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Programación')"
-               "?.click(); document.querySelector('.sched-views').scrollIntoView()", "wait": 900},
+               "?.click(); document.querySelector('.mt-schedule-views').scrollIntoView()", "wait": 900},
         {"file": "admin/mantenimiento-segundo-plano.webp", "path": "/admin/settings/maintenance?mtab=background", "as": "ana.garcia",
          "js": "document.querySelector('.job-dock')?.remove(); [...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'En segundo plano')"
                "?.click()", "wait": 600},
@@ -257,27 +257,27 @@ def plan(uids: dict) -> list[dict]:
                "?.click()", "wait": 600},
         {"file": "admin/mantenimiento-historial.webp", "path": "/admin/settings/maintenance?mtab=tasks", "as": "ana.garcia",
          "js": "document.querySelector('.job-dock')?.remove(); [...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Tareas programadas')"
-               "?.click(); document.querySelector('#task-trash_check a.task-history').click()", "wait": 1500},
-        {"file": "admin/bloqueos.webp", "path": "/admin/settings/security", "as": "ana.garcia"},            # Ahora
-        {"file": "admin/bloqueos-bloqueadas.webp", "path": "/admin/settings/security", "as": "ana.garcia",
-         "js": "(() => { document.querySelectorAll('.js-tabs .tabs .tab')[1].click(); const i = document.querySelector('#ip-rules input[name=network]');"
+               "?.click(); document.querySelector('#mt-task-trash_check a.mt-task-history').click()", "wait": 1500},
+        {"file": "admin/bloqueos.webp", "path": "/admin/settings/blocking", "as": "ana.garcia"},            # Ahora
+        {"file": "admin/bloqueos-bloqueadas.webp", "path": "/admin/settings/blocking", "as": "ana.garcia",
+         "js": "(() => { document.querySelectorAll('.js-tabs .tabs .tab')[1].click(); const i = document.querySelector('#blk-ip-rules input[name=network]');"
                " i.value = '192.0.2.0/24'; i.dispatchEvent(new Event('input', {bubbles: true})); })()", "wait": 1200},
-        {"file": "admin/bloqueos-reglas.webp", "path": "/admin/settings/security", "as": "ana.garcia", "height": 1000,
+        {"file": "admin/bloqueos-reglas.webp", "path": "/admin/settings/blocking", "as": "ana.garcia", "height": 1000,
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[3].click()", "wait": 600},
         # Las estadísticas de una dirección (la de más fallos de Ahora: bloqueada sola) y de una cuenta (ana.garcia)
-        {"file": "admin/bloqueos-estadisticas-ip.webp", "path": "/admin/settings/security", "as": "ana.garcia", "height": 1000,
+        {"file": "admin/bloqueos-estadisticas-ip.webp", "path": "/admin/settings/blocking", "as": "ana.garcia", "height": 1000,
          "js": "document.querySelector('#blk-now [data-ip-stats*=\"network=203.0.113.58\"]').click()", "wait": 1500},
-        {"file": "admin/bloqueos-estadisticas-cuenta.webp", "path": "/admin/settings/security", "as": "ana.garcia", "height": 1000,
+        {"file": "admin/bloqueos-estadisticas-cuenta.webp", "path": "/admin/settings/blocking", "as": "ana.garcia", "height": 1000,
          "js": "document.querySelector('#blk-now [data-ip-stats*=\"username=ana.garcia\"]').click()", "wait": 1500},
-        {"file": "admin/bloqueos-avisos.webp", "path": "/admin/settings/security", "as": "ana.garcia", "height": 980,
+        {"file": "admin/bloqueos-avisos.webp", "path": "/admin/settings/blocking", "as": "ana.garcia", "height": 980,
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[4].click()", "wait": 600},
         {"file": "admin/sesiones.webp", "path": "/admin/settings/sessions", "as": "ana.garcia"},
-        {"file": "admin/aplicaciones.webp", "path": "/admin/settings/clients", "as": "ana.garcia", "height": 1050},
+        {"file": "admin/aplicaciones.webp", "path": "/admin/settings/apps", "as": "ana.garcia", "height": 1050},
         {"file": "admin/vscode-ahora.webp", "path": "/admin/settings/vscode", "as": "ana.garcia", "height": 1000,
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[0].click()", "wait": 600},
         {"file": "admin/vscode-conexion.webp", "path": "/admin/settings/vscode", "as": "ana.garcia", "height": 1000,
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[4].click()", "wait": 600},
-        # La ficha de un equipo, abierta (pulsar su nombre: admin/vscode-settings.js la pide y la pone debajo)
+        # La ficha de un equipo, abierta (pulsar su nombre: admin/vscode.js la pide y la pone debajo)
         {"file": "admin/vscode-equipo.webp", "path": "/admin/settings/vscode?dview=list", "as": "ana.garcia", "height": 1000,
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[4].click();"
                "setTimeout(function(){var b=document.querySelector('button[data-vsc-device]');if(b)b.click();},300)",
@@ -295,7 +295,7 @@ def plan(uids: dict) -> list[dict]:
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[3].click();"
                " document.querySelector('button[form=siem-test-form]').click();"
                " setTimeout(() => document.querySelectorAll('.toast').forEach((t) => t.remove()), 7000)", "wait": 8000},
-        {"file": "admin/sistema.webp", "path": "/admin/settings/system", "as": "ana.garcia"},
+        {"file": "admin/sistema.webp", "path": "/admin/settings/about", "as": "ana.garcia"},
         # El menú de la zona plegado (solo la clase: sin guardarlo en la cuenta de Ana, que verían las siguientes)
         {"file": "admin/menu-plegado.webp", "path": "/admin/settings/audit", "as": "ana.garcia", "height": 700,
          "js": "document.querySelector('.zone-layout').classList.add('is-folded')", "wait": 400},

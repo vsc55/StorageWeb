@@ -4,14 +4,14 @@
    data-tab-state-part, solo con bloqueos automáticos sin ver; los puestos a mano nunca: son decisión de quien los puso) #}
 {% from "_pager.html" import pager with context %}
 {% from "_ui.html" import export_menu, stamp_heads, stamp_cells with context %}
-{% set swap = "#blk-band, #blk-now, #ip-rules" %}
+{% set swap = "#blk-band, #blk-now, #blk-ip-rules" %}
 {% set pending = blocking.pending %}
 {% set pg = ip_bans %}
-<section class="list-section" id="ip-rules" aria-label="{{ _('Blocked addresses') }}"
+<section class="list-section" id="blk-ip-rules" aria-label="{{ _('Blocked addresses') }}"
          data-tab-state-part="{{ 'warn' if pending else '' }}" data-tab-state-text="{{ ngettext('%(num)s automatic block to review', '%(num)s automatic blocks to review', pending) if pending else '' }}">
   {# Bloquear una: las etiquetas encima, la duración en botones y, mientras se escribe, qué va a pasar (admin/blocking.js
      pregunta a settings.ip_check: si tu dirección está dentro, si choca con las permitidas, si ya está…) #}
-  <form method="post" action="{{ url_for('settings.ip_add') }}" class="add-box ip-form" data-quiet data-quiet-swap="{{ swap }}"
+  <form method="post" action="{{ url_for('settings.ip_add') }}" class="add-box blk-ip-form" data-quiet data-quiet-swap="{{ swap }}"
         data-ip-check="{{ url_for('settings.ip_check') }}">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     <input type="hidden" name="kind" value="ban">
@@ -26,20 +26,20 @@
           {%- endfor %}
         </span>
       </div>
-      {#- En qué servicios (core/ipban.SERVICES): un desplegable que dice «Todos» (todos marcados = en todo, el bloqueo de
+      {#- En qué servicios (core/blocking.SERVICES): un desplegable que dice «Todos» (todos marcados = en todo, el bloqueo de
           siempre) o los elegidos (admin/blocking.js lo pone al día al marcar) #}
-      <div class="add-box-field" role="group" aria-labelledby="ip-services-in">
-        <span id="ip-services-in">{{ _("In") }}</span>
+      <div class="add-box-field" role="group" aria-labelledby="blk-ip-services-in">
+        <span id="blk-ip-services-in">{{ _("In") }}</span>
         <input type="hidden" name="services_sent" value="1">
-        <details class="popover ip-services-pick" data-services-pick>
+        <details class="popover blk-ip-services-pick" data-services-pick>
           <summary class="btn"><span data-services-label data-all="{{ _('All') }}">{{ _("All") }}</span><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary>
-          <div class="popover-body ip-services-body">
+          <div class="popover-body blk-ip-services-body">
             {%- for key, label in service_labels.items() %}
-            <label class="ip-services-opt"><input type="checkbox" name="services" value="{{ key }}" checked> <span>{{ label }}</span></label>
+            <label class="blk-ip-services-opt"><input type="checkbox" name="services" value="{{ key }}" checked> <span>{{ label }}</span></label>
             {%- endfor %}
             {#- Al final, separado: volver a marcarlos todos (en todo) de una vez #}
-            <hr class="ip-services-sep">
-            <button type="button" class="btn btn-small btn-primary ip-services-all" data-services-all>{{ _("All") }}</button>
+            <hr class="blk-ip-services-sep">
+            <button type="button" class="btn btn-small btn-primary blk-ip-services-all" data-services-all>{{ _("All") }}</button>
           </div>
         </details>
       </div>
@@ -49,12 +49,12 @@
     </div>
     <ul class="add-box-notes" aria-live="polite" hidden></ul>
   </form>
-  {% call pager('bans-top', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'section': 'security'}, parts='#ip-rules', arg=pg.arg, size_arg=pg.size_arg) %}
+  {% call pager('bans-top', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'section': 'blocking'}, parts='#blk-ip-rules', arg=pg.arg, size_arg=pg.size_arg) %}
     {#- Exportar (CSV o JSON): siempre en su sitio, a la derecha del todo; con la lista vacía, desactivado #}
     {{- export_menu(export_options('ban'), small=True, empty=None if pg.total else _('The list is empty: nothing to export')) -}}
   {% endcall %}
   <div class="table-scroll">
-  <table class="files small" data-table="ip-bans">
+  <table class="files small" data-table="blk-ip-bans">
     <thead><tr><th>{{ _("Address or network") }}</th><th>{{ _("Reason") }}</th><th>{{ _("Blocked by") }}</th><th>{{ _("Since") }}</th><th>{{ _("Until") }}</th>{{ stamp_heads() }}<th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
     <tbody>
       {# Alineados entre filas: con alguna por revisar en la página, las demás guardan el hueco de «Revisado» #}
@@ -121,7 +121,7 @@
     </tbody>
   </table>
   </div>
-  {% if pg.pages > 1 %}{{ pager('bans-bottom', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'section': 'security'}, parts='#ip-rules', arg=pg.arg, size_arg=pg.size_arg) }}{% endif %}
+  {% if pg.pages > 1 %}{{ pager('bans-bottom', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'section': 'blocking'}, parts='#blk-ip-rules', arg=pg.arg, size_arg=pg.size_arg) }}{% endif %}
   <p class="foot-note section-gap"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>
     <span>{{ _("Your address: %(ip)s. Rescue from the server: storageweb-admin ip-unban --all", ip=my_ip) }}</span></p>
   {# La ventana de la duración (admin/blocking.js la copia): cuánto, desde ahora #}

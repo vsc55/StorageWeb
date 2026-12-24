@@ -16,7 +16,7 @@ from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template
 from ...clock import iso_from_ts
 from ...core import backends, locations as core, server_folders
 from ...core.locations import explorer, modes as location_modes, page as location_page, space as location_space
-from ...core.security import PathError
+from ...core.safe_paths import PathError
 from ...i18n import _, _l, duration_since, format_duration, format_size, ngettext
 from ..context import get_db, maintenance_state, request_memo, runtime, settings
 from ..forms import remembered, split_lines
@@ -26,7 +26,7 @@ from .. import search
 from .access import entity_lock, lock_context, refuse_if_locked
 from .settings.common import save_partial
 
-bp = Blueprint("locations", __name__, url_prefix="/admin/storage")
+bp = Blueprint("locations", __name__, url_prefix="/admin/locations")
 
 PATH = "storage.locations"
 
@@ -130,7 +130,7 @@ def _render(loc: dict, original_uid: str | None, status: int = 200, error: str |
                            stamps=runtime().entity_stamps(get_db(), "locations", original_uid) if original_uid else None,
                            error=error, used_by=[u["label"] for u in uses], uses=uses,
                            search_cost={**cost, "size_text": format_size(cost["size"])} if cost else None,
-                           where=core.describe(loc) if original_uid else "", search_engine=cfg["storage"].get("search_engine"),
+                           where=core.describe(loc) if original_uid else "", search_engine=cfg["search"].get("engine"),
                            has_secret=has_secret, diagram=location_page.diagram_parts(schema),
                            **ctx, **_shell(), **_lock_context(stored)), status
 
@@ -349,7 +349,7 @@ def test(uid: str):
 @bp.route("/address", methods=["POST"])
 @admin_required
 def address_draft():
-    """La dirección como queda con lo escrito (la pestaña Conexión la pide mientras se escribe, admin/location-page.js):
+    """La dirección como queda con lo escrito (la pestaña Conexión la pide mientras se escribe, admin/locations.js):
     sin secretos y sin conectarse. JSON ``{address}``."""
     return jsonify(address=core.address_of_form(request.form))
 

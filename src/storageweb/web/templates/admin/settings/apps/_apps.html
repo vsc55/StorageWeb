@@ -15,7 +15,7 @@
       {% for n in app_needs %}
       <li class="{{ 'is-ok' if n.ok else 'is-warn' }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'check-circle' if n.ok else 'alert' }}"></use></svg>
         <span class="apps-row-text"><span>{{ n.title }}</span><small class="muted">{{ n.text }}</small></span>
-        {% if n.page != 'clients' %}<a class="small nowrap" href="{{ url_for('settings.section', section=n.page) }}">{{ page_labels[n.page] }} →</a>{% endif %}</li>
+        {% if n.page != 'apps' %}<a class="small nowrap" href="{{ url_for('settings.section', section=n.page) }}">{{ page_labels[n.page] }} →</a>{% endif %}</li>
       {% endfor %}
     </ul>
   </section>

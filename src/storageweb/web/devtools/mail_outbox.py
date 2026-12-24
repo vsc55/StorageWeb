@@ -32,7 +32,7 @@ def _capturing(channel: str, original, shown_of):
 
 
 def _install_outbox() -> None:
-    from ...core.notify import channels, m365  # noqa: PLC0415
+    from ...core.notifications import channels, m365  # noqa: PLC0415
     patches = {
         (channels, "send_email"): lambda cfg, to, subject, text, html: {"to": list(to), "subject": subject,
                                                                          "text": text, "html": html},

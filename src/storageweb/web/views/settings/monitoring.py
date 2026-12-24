@@ -103,7 +103,7 @@ def _token_user(overview: dict) -> dict | None:
 @admin_required
 def metrics_token_new():
     """Genera un token nuevo (el de antes deja de valer) y lo enseña una vez: queda en la sesión hasta que la página
-    lo pinta (la parte ``#mt-token`` que renueva ``data-quiet-swap``)."""
+    lo pinta (la parte ``#mon-token`` que renueva ``data-quiet-swap``)."""
     token = TOKEN_PREFIX + secrets.token_urlsafe(32)
     _draft, error = save_partial(lambda: {"metrics": {"token": token}}, strict=True)
     if error:
@@ -150,9 +150,9 @@ def metrics_try():
 
 def _tried(ip: str, token: str | None, ok: bool, text: str):
     """El resultado de «Probar desde…», bajo el botón: queda en la sesión hasta que la página lo pinta (la parte
-    ``#mt-try`` que renueva ``data-quiet-swap``); a un programa, también en el JSON."""
+    ``#mon-try`` que renueva ``data-quiet-swap``); a un programa, también en el JSON."""
     session[TRIED] = {"ip": ip, "with_token": bool(token), "ok": ok, "text": text}
-    return action_done("monitoring", "mt-try", "", ok, result=text)
+    return action_done("monitoring", "mon-try", "", ok, result=text)
 
 
 @bp.route("/monitoring/preview")

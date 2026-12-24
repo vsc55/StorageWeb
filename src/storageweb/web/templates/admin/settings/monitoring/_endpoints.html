@@ -4,31 +4,31 @@
    los parámetros y el acceso. core/monitoring/recipes.endpoint_groups #}
 {% from "_forms.html" import copy_field with context %}
 {% from "admin/settings/_macros.html" import file_block with context %}
-<div class="stack" id="mt-endpoints">
+<div class="stack" id="mon-endpoints">
   <p class="muted small">{{ _("The same metrics in several formats, with the same access (the token or the networks of the Access tab); each request counts as a read. Prometheus only understands the first group.") }}</p>
   {% for g in mt_endpoint_groups %}
-  <section class="card stack mt-endpoint-group" aria-labelledby="mt-ep-{{ g.key }}">
-    <div class="mt-endpoint-head">
-      <span class="mt-off-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ g.icon }}"></use></svg></span>
-      <div><h3 class="card-title" id="mt-ep-{{ g.key }}">{{ g.label }}</h3><p class="muted small">{{ g.about }}</p></div>
+  <section class="card stack mon-endpoint-group" aria-labelledby="mon-ep-{{ g.key }}">
+    <div class="mon-endpoint-head">
+      <span class="mon-off-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ g.icon }}"></use></svg></span>
+      <div><h3 class="card-title" id="mon-ep-{{ g.key }}">{{ g.label }}</h3><p class="muted small">{{ g.about }}</p></div>
     </div>
-    <ul class="mt-endpoint-list">
+    <ul class="mon-endpoint-list">
       {% for e in g['items'] %}
       <li>
-        <div class="mt-endpoint-meta"><code class="mt-format">{{ e.format }}</code>
+        <div class="mon-endpoint-meta"><code class="mon-format">{{ e.format }}</code>
           <span class="muted small">{{ e.content_type }} · {{ e.tools }}</span></div>
-        <div class="mt-endpoint-url">{{ copy_field('mt-endpoint-' ~ e.format, e.url, e.format, small=True) }}
+        <div class="mon-endpoint-url">{{ copy_field('mon-endpoint-' ~ e.format, e.url, e.format, small=True) }}
           <a class="btn btn-small" href="{{ url_for('settings.metrics_preview', format=e.format) }}" target="_blank" rel="noopener" data-no-soft title="{{ _('See it now, as it comes out') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-eye"></use></svg>{{ _("See") }}</a></div>
         <p class="muted small">{{ e.about }}</p>
       </li>
       {% endfor %}
     </ul>
     {% set first = g['items'][0] %}
-    {% call file_block('mt-curl-' ~ g.key, 'curl', _("to try it from another computer")) %}curl {% if metrics_token_set %}-H "Authorization: Bearer $TOKEN" {% endif %}"{{ first.url }}"{% endcall %}
+    {% call file_block('mon-curl-' ~ g.key, 'curl', _("to try it from another computer")) %}curl {% if metrics_token_set %}-H "Authorization: Bearer $TOKEN" {% endif %}"{{ first.url }}"{% endcall %}
   </section>
   {% endfor %}
-  <section class="card stack" aria-labelledby="mt-ep-params">
-    <h3 class="card-title" id="mt-ep-params">{{ _("Parameters and access") }}</h3>
+  <section class="card stack" aria-labelledby="mon-ep-params">
+    <h3 class="card-title" id="mon-ep-params">{{ _("Parameters and access") }}</h3>
     <dl class="kv small">
       <dt><code>?format=</code></dt><dd>{{ _("The format: prometheus (the default), openmetrics, json, xml, yaml, rows, csv or influx. Any other answers 400.") }}</dd>
       <dt><code>?metric=</code></dt><dd>{{ _("Only those metrics, in any format: several separated by commas, the name of a summary brings its two halves and name* all the ones that start like that.") }} <code>?format=rows&amp;metric=storageweb_trash_*</code></dd>

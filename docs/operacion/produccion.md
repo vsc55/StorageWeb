@@ -17,7 +17,7 @@
 - [ ] Actualizaciones del sistema y de StorageWeb al día.
 - [ ] *Acceso → Enlaces para compartir* con una caducidad máxima (de serie, 30 días) y, si lo que se comparte es delicado, contraseña obligatoria; o los enlaces desactivados si no se usan.
 - [ ] *Sistema → Almacenamiento → Disco del servidor → Permitidas* con las carpetas de datos, fijadas en el `config.json`: así un administrador de la web no puede publicar otras carpetas del servidor ni recorrerlas con *Examinar*.
-- [ ] Límites ajustados: `storage.max_file_size_mb`, `security.ip_max_failures` (por IP), `security.account_max_failures` (por cuenta), `client_max_body_size`.
+- [ ] Límites ajustados: `uploads.max_file_size_mb`, `security.ip_max_failures` (por IP), `security.account_max_failures` (por cuenta), `client_max_body_size`.
 
 ## Qué protege StorageWeb
 

@@ -115,7 +115,7 @@ def test_settings_patch_drops_unknown_and_boot_keys(api):
 @pytest.mark.parametrize("body", [{"storage": {"shares": {}}}, {"storage": {"locations": {}}},
                                   {"storage": {"shares": {"x": {"path": "C:/"}}}},
                                   {"storage": {"locations": {"x": {"type": "smb"}}}},
-                                  {"storage.shares": []}, {"storage": {"group_quotas": {"equipo": 1}}}])
+                                  {"storage.shares": []}, {"quotas": {"group_quotas": {"equipo": 1}}}])
 def test_settings_patch_cannot_touch_shares_or_locations(make_app, tmp_path, body):
     """NOT_HERE se mira sobre las rutas «aplanadas»: un dict vacío o con otra forma no deja ruta que comparar."""
     (tmp_path / "d").mkdir()

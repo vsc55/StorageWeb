@@ -190,7 +190,7 @@ def pending(conn: Connection, cfg: dict) -> list[dict]:
     """Las subidas a medias de todos, la que lleva más sin avanzar primero, con de quién es (``username``, ``uid``),
     dónde (``where``), cuánto lleva sin avanzar (``idle``, segundos; ``moving``: avanzó hace menos de un minuto) y
     cuándo se descartará (``expires_at``, ISO, y ``expires_seconds``, los que le quedan)."""
-    hours = int(cfg["storage"]["upload_keep_unused_hours"])
+    hours = int(cfg["uploads"]["keep_unused_hours"])
     now = utcnow()
     names: dict = {}
     out = []
@@ -221,7 +221,7 @@ def limits(conn: Connection, cfg: dict) -> dict:
     subidas las suma SQLite (pueden ser decenas de miles al mes con VS Code); las de un enlace y las rechazadas, pocas,
     se leen aquí."""
     since = iso_ago(days=LIMIT_DAYS)
-    limit_mb = int(cfg["storage"]["max_file_size_mb"] or 0)
+    limit_mb = int(cfg["uploads"]["max_file_size_mb"] or 0)
     half = limit_mb // 2
     over = half * 1024 * 1024 if half else 0
     found = audit.upload_sizes(conn, since, over, LARGEST)

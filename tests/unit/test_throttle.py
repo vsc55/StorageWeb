@@ -80,14 +80,14 @@ def test_an_allowed_address_is_never_slowed_down(monkeypatch, db_conn, fresh_ipb
     """Una dirección de la lista de permitidas no se frena por dirección (sus fallos ni cuentan), pero la cuenta sigue
     con su espera y su bloqueo: nadie prueba contraseñas sin límite contra una cuenta, ni desde una permitida. Una que
     ya estaba frenada deja de estarlo al permitirla."""
-    from storageweb.core import ipban
+    from storageweb.core import blocking
     now = [1000.0]
     monkeypatch.setattr(throttle, "_now", lambda: now[0])
     t = LoginThrottle(db_conn, ip_max_failures=2, block_seconds=60, account_max_failures=50, account_free_failures=0)
     for _ in range(3):
         t.record_failure("203.0.113.4", None)
     assert t.wait("203.0.113.4", None) == 60 and [f["ip"] for f in t.throttled_addresses()] == ["203.0.113.4"]
-    ipban.allow(db_conn, "203.0.113.0/24", by="root")
+    blocking.allow(db_conn, "203.0.113.0/24", by="root")
     assert t.wait("203.0.113.4", None) == 0 and t.throttled_addresses() == []        # ya no frena
     for _ in range(5):
         t.record_failure("203.0.113.9", "ana")

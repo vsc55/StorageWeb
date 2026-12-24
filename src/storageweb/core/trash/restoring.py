@@ -8,7 +8,7 @@ from ...db.repositories import trash as repo
 from ...i18n import _
 from .. import backends, quota, recent, storage
 from ..permissions import effective_for_root, permissions_for
-from ..security import PathError
+from ..safe_paths import PathError
 from . import deleting, listing
 from .common import (KEEP, REPLACE, TrashConflict, TrashError, _account, _base, _folder, _inner, _remove_quietly,
                      counts_quota)

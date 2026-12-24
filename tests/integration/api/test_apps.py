@@ -15,7 +15,7 @@ from tests.helpers import (S, add_user, api_token, basic_auth, fake_http, get_us
                            update_settings, visible)
 from tests.sso_helpers import ENTRA_KEY, entra_auth, entra_cfg
 
-URL = "/admin/settings/clients"
+URL = "/admin/settings/apps"
 VSC = "/admin/settings/vscode"
 JSON = {"Accept": "application/json"}
 
@@ -40,7 +40,7 @@ def test_the_page(admin, app):
     # Sin un método que lo sepa hacer, «Cambiar» lleva a Inicio de sesión
     assert 'href="/admin/settings/auth">Cambiar →</a>' in vsc
     trash = client.get("/admin/settings/trash").get_data(as_text=True)
-    assert 'name="trash_replaced_folders"' not in trash and "/admin/settings/clients#f-trash-replaced_folders" in trash
+    assert 'name="trash_replaced_folders"' not in trash and "/admin/settings/apps#f-trash-replaced_folders" in trash
 
 
 def test_change_the_computer_account_goes_to_its_field(make_app):
@@ -261,12 +261,12 @@ def test_a_hand_made_token_used_by_the_extension_is_a_computer(admin, app):
 def test_drive_check(admin, app, monkeypatch):
     client, token = admin
     fake_http(monkeypatch, lambda method, url, body: (200, b"", {"DAV": "1, 2"}))
-    got = client.post("/admin/settings/clients/drive-check", headers={**JSON, "X-CSRF-Token": token}).get_json()
+    got = client.post("/admin/settings/apps/drive-check", headers={**JSON, "X-CSRF-Token": token}).get_json()
     assert got["ok"] and "contesta" in got["message"]
     assert last_audit(app, "webdav_checked")["detail"] == "ok"
     assert "Probada hace" in visible(client.get(URL).get_data(as_text=True))
     fake_http(monkeypatch, lambda method, url, body: httpclient.HTTPFailure("connection refused"))
-    got = client.post("/admin/settings/clients/drive-check", headers={**JSON, "X-CSRF-Token": token}).get_json()
+    got = client.post("/admin/settings/apps/drive-check", headers={**JSON, "X-CSRF-Token": token}).get_json()
     assert got["ok"] is False and "connection refused" in got["message"]
     html = client.get(URL).get_data(as_text=True)
     assert 'data-tab-state-text="La última prueba de WebDAV falló"' in html

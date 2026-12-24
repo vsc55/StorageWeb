@@ -86,7 +86,7 @@ def test_the_settings_are_checked(tmp_path):
         return load_config(path)
 
     cfg = load({"timezone": "Europe/Madrid",
-                "maintenance": {"schedule_at": {"backup": "03:00", "dependency_check": "7 04:30", "link_cleanup": "m1 05:00"}}})
+                "maintenance": {"schedule_at": {"backup": "03:00", "vulnerability_check": "7 04:30", "link_cleanup": "m1 05:00"}}})
     assert cfg["maintenance"]["schedule_at"]["link_cleanup"] == "m1 05:00"
     assert cfg["timezone"] == "Europe/Madrid" and load({})["timezone"] == "Europe/Madrid"     # de serie
     assert load({"timezone": ""})["timezone"] == ""                              # vacía: la del sistema

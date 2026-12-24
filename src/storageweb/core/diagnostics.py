@@ -426,10 +426,10 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
         out.append(alerts.alert("warn", "components_missing",
                                 ngettext("%(num)s component is missing", "%(num)s components are missing",
                                          missing + js_bad),
-                                _("Install StorageWeb again with its dependencies."), "system", _("See which")))
+                                _("Install StorageWeb again with its dependencies."), "about", _("See which")))
     elif stale:
         out.append(alerts.alert("info", "components_stale", _("The installed metadata are of another version"),
-                                _("Install StorageWeb again so the list of components is the right one."), "system",
+                                _("Install StorageWeb again so the list of components is the right one."), "about",
                                 _("See it"), mark=True))
     if ctx.cfg.get("database"):
         try:
@@ -439,7 +439,7 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
             have = want = 0
         if have < want:
             out.append(alerts.alert("warn", "schema_behind", _("The database schema is behind"),
-                                    _("Schema %(have)s, expects %(want)s.", have=have, want=want), "system",
+                                    _("Schema %(have)s, expects %(want)s.", have=have, want=want), "about",
                                     _("See it")))
     if ctx.boot and ctx.boot.get("data_dir") and "home_template" in (ctx.cfg.get("storage") or {}):
         bad = [r["key"] for r in data_folders(ctx.boot, ctx.cfg) if folder_bad(r)]
@@ -447,5 +447,5 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
             out.append(alerts.alert("warn", "data_folders", ngettext("%(num)s folder of StorageWeb has problems",
                                                                      "%(num)s folders of StorageWeb have problems",
                                                                      len(bad)),
-                                    ", ".join(bad), "system", _("See them")))
+                                    ", ".join(bad), "about", _("See them")))
     return out

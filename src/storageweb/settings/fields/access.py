@@ -11,31 +11,31 @@ FIELDS: dict[str, Field] = {
         doc=("Ruta de la carpeta personal dentro de la ubicación de `storage.home_location` (relativa a ella). Debe "
              "contener `{username}`. Solo se usa con una ubicación; en el disco del servidor manda `home_template`."),
         label=_l("Template inside the location"),
-        page="storage",
+        page="homes",
         words="home carpeta personal plantilla ubicación almacenamiento s3 smb"),
     "storage.home_template": Field(
         doc=("Ruta de la carpeta personal en el disco del servidor (sin `storage.home_location`). Debe contener "
              "`{username}`, que se sustituye por el nombre de usuario saneado."),
         label=_l("Personal folder template"),
-        page="storage",
+        page="homes",
         words="home carpeta personal plantilla"),
     "storage.create_home": Field(
         doc="Crear la carpeta personal en el primer acceso del usuario.",
         label=_l("Create the personal folder on first access"),
-        page="storage",
+        page="homes",
         words="home crear"),
-    "storage.quota_warn_percent": Field(
+    "quotas.warn_percent": Field(
         doc="Desde qué porcentaje de la cuota se avisa: la barra pasa a ámbar y el Resumen lo dice (de 50 a 99).",
         label=_l("Warn from (percent of the quota)"),
         page="quotas",
         words="cuota aviso porcentaje llena casi warn percent full"),
-    "storage.home_quota_mb": Field(
+    "quotas.home_quota_mb": Field(
         doc="Cuota por defecto de las **carpetas personales**, en MB; `0` = sin cuota. Cada usuario puede tener otra "
-            "en su ficha, y cada grupo una para sus miembros (`storage.group_quotas`).",
+            "en su ficha, y cada grupo una para sus miembros (`quotas.group_quotas`).",
         label=_l("Quota of personal folders (MB)"),
         page="quotas",
         words="cuota espacio limite quota personal"),
-    "storage.group_quotas": Field(
+    "quotas.group_quotas": Field(
         doc="Cuota de la carpeta personal de los miembros de cada grupo, en MB, por el **identificador del grupo** (su "
             "uid, el que se copia en su ficha): `{\"3f2c9a8e-…\": 5120}`. Si alguien está en varios, la mayor (`0` = sin cuota gana). La del propio usuario manda sobre la de sus grupos. Se edita en la "
             "ficha de cada grupo (se guarda en el grupo); la de un grupo puesta aquí en config.json no se puede "
@@ -43,7 +43,7 @@ FIELDS: dict[str, Field] = {
         label=_l("Personal folder quota of the members (MB)"),
         page="quotas",
         words="cuota grupo miembros quota group"),
-    "storage.quota_enforce": Field(
+    "quotas.enforce": Field(
         doc="Si las cuotas **impiden escribir**: lo que no quepa no se puede subir, copiar ni mover (web, API y "
             "unidad de red responden 507). `false` = solo avisan (a partir del 90 % y al superarla).",
         label=_l("Block uploads that do not fit in the quota"),
@@ -54,88 +54,88 @@ FIELDS: dict[str, Field] = {
              "del servidor (con `home_template`); con una ubicación, la ruta dentro de ella es "
              "`home_location_template`."),
         label=_l("Where personal folders live"),
-        page="storage",
+        page="homes",
         words="ubicación almacenamiento s3 smb nas carpetas personales home"),
     "storage.shares": Field(
         doc="Lista de carpetas compartidas (ver los campos de cada elemento abajo). Las de config.json o del "
             "entorno se ven en la web de solo lectura, junto a las creadas desde la web (que se guardan en su propia "
             "tabla); si un `uid` o una `address` está en los dos sitios, manda config.json.",
         label=_l("Shared folders"),
-        page="folders"),
+        page="shares"),
     "storage.shares[].uid": Field(
         doc=("Su identidad: un UUID (por ejemplo `3f2b6c1e-8a4d-4c2b-9e1f-0a7d5c3b2e19`), único. Es lo que guarda todo "
              "lo que la nombra (favoritos, recientes, enlaces, papelera…), así que nunca cambia; la web le da uno "
              "aleatorio al crearla."),
-        page="folders"),
+        page="shares"),
     "storage.shares[].address": Field(
         doc=("Su dirección (`/f/<address>/`, la unidad de red, la API, la carpeta remota de VS Code): letras, "
              "números, `_` y `-`, única; `home` está reservado. Obligatoria en config.json; la web la saca del "
              "`label` al crearla («RR. HH.» → `rr-hh`). Cambiarla no rompe nada guardado, pero sí las direcciones "
              "apuntadas fuera (marcadores, unidades de red, proyectos de VS Code)."),
-        page="folders"),
-    "storage.shares[].label": Field(doc="Nombre visible. Por defecto, `address`.", page="folders"),
+        page="shares"),
+    "storage.shares[].label": Field(doc="Nombre visible. Por defecto, `address`.", page="shares"),
     "storage.shares[].location_uid": Field(
         doc=("Ubicación de `storage.locations` (su `uid`) donde está la carpeta (S3, SMB). Vacía = el disco del "
              "servidor (también lo montado en él: NFS, SMB/CIFS…)."),
-        page="folders"),
+        page="shares"),
     "storage.shares[].path": Field(
         doc=("En el disco: ruta en el servidor (relativa = respecto a la carpeta del `config.json`). En una "
              "ubicación: ruta dentro de ella (vacía = su raíz)."),
-        page="folders"),
+        page="shares"),
     "storage.shares[].quota_mb": Field(
-        doc="Cuota de la carpeta compartida en MB; `0` o ausente = sin cuota. Solo avisa.", page="folders"),
+        doc="Cuota de la carpeta compartida en MB; `0` o ausente = sin cuota. Solo avisa.", page="shares"),
     "storage.shares[].trash_enabled": Field(
         doc=("Papelera en esta carpeta (con `trash.enabled`): lo borrado se puede restaurar. `false` = lo que se "
              "borra aquí se elimina para siempre al momento. Por defecto, `true`."),
-        page="folders"),
+        page="shares"),
     "storage.shares[].read_only": Field(
         doc="Solo lectura: únicamente se permite descargar, también a los administradores.",
-        page="folders"),
+        page="shares"),
     "storage.shares[].users": Field(
         doc=('Personas con acceso: el uid de cada una (el de su ficha en *Personas → Usuarios*), nunca su nombre; '
              '`["*"]` = todas.'),
-        page="folders"),
+        page="shares"),
     "storage.shares[].read_only_users": Field(
         doc=("Personas de `users` (su uid) que solo pueden leer; `\"*\"` = todas las que entran por `[\"*\"]`. Quien entra "
          "también por un grupo con escritura puede escribir."),
-        page="folders"),
+        page="shares"),
     "storage.shares[].groups": Field(
         doc=("Grupos con acceso: identificador (uid) de un grupo de *Personas → Grupos* —el de su ficha; el de "
          "*Administradores* es siempre `00000000-0000-5000-8000-000000000001`—, o el identificador externo de uno "
          "que llega de un proveedor aunque no esté dado de alta (grupo del sistema con PAM, Object ID o App Role de "
          "Entra ID). Un uid del rango reservado `00000000-0000-…` que no sea de serie es un error."),
-        page="folders"),
+        page="shares"),
     "storage.shares[].read_only_groups": Field(
         doc=("Grupos de `groups` que solo pueden leer (los edita la matriz de accesos). Quien entra también por otro"
          " grupo o por `users` con escritura puede escribir."),
-        page="folders"),
-    "permissions.user.upload": Field(doc="El rol `user` puede subir archivos.", page="permissions"),
-    "permissions.user.download": Field(doc="El rol `user` puede descargar archivos.", page="permissions"),
-    "permissions.user.mkdir": Field(doc="El rol `user` puede crear carpetas.", page="permissions"),
-    "permissions.user.rename": Field(doc="El rol `user` puede renombrar archivos y carpetas.", page="permissions"),
-    "permissions.user.delete": Field(doc="El rol `user` puede eliminar archivos y carpetas.", page="permissions"),
+        page="shares"),
+    "permissions.user.upload": Field(doc="El rol `user` puede subir archivos.", page="roles"),
+    "permissions.user.download": Field(doc="El rol `user` puede descargar archivos.", page="roles"),
+    "permissions.user.mkdir": Field(doc="El rol `user` puede crear carpetas.", page="roles"),
+    "permissions.user.rename": Field(doc="El rol `user` puede renombrar archivos y carpetas.", page="roles"),
+    "permissions.user.delete": Field(doc="El rol `user` puede eliminar archivos y carpetas.", page="roles"),
     "permissions.user.edit": Field(doc="El rol `user` puede editar archivos de texto en el navegador (desde el visor).",
-                                   page="permissions"),
+                                   page="roles"),
     "permissions.user.trash": Field(
         doc=("El rol `user` puede ver la **papelera**: lo borrado en su carpeta personal y lo que borró él mismo en "
              "las compartidas, con restaurar y eliminar para siempre. Apagado de serie: sin él, solo los "
              "administradores ven y restauran (la papelera funciona igual: todo borrado se puede recuperar)."),
-        page="permissions"),
+        page="roles"),
     "permissions.user.quarantine": Field(
         doc=("Descargar lo que *Seguridad → Integridad* tiene **en cuarentena**, para analizarlo. Solo cuenta para "
              "administradores, y un administrador no lo tiene por serlo: se le da con un rol que lo lleve (el de serie "
              "*Analista de cuarentena*) en uno de sus grupos. En el rol `user` no sirve de nada."),
-        page="permissions"),
+        page="roles"),
     "permissions.default_role": Field(
         doc=("El rol de las **cuentas nuevas**: las que se dan de alta desde la web o con `storageweb-admin "
              "user-add` sin `--role`, las importadas y las que crea un método de inicio de sesión al entrar si el suyo "
              "(Entra ID: *Rol de los usuarios nuevos*) está vacío. `user`, `admin` o la clave de un rol propio "
              "(*Acceso → Roles*). Las cuentas que ya existen no cambian."),
         label=_l("Role of new accounts"),
-        page="permissions",
+        page="roles",
         words="rol por defecto cuentas nuevas alta usuarios nuevos default role"),
     "permissions.user.share_links": Field(doc=("El rol `user` puede crear **enlaces para compartir** con gente de fuera "
-                                         "(ver `links.*`). Apagado de serie."), page="permissions"),
+                                         "(ver `links.*`). Apagado de serie."), page="roles"),
     "links.enabled": Field(
         doc=("Enlaces para compartir un archivo o una carpeta con gente sin cuenta (`/s/<token>`): con caducidad, "
              "contraseña opcional y límite de descargas, o un **buzón** para que suban archivos. Los crea quien tenga "

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from ...i18n import _, format_size
 from .. import backends, quota, storage
-from ..security import safe_filename
+from ..safe_paths import safe_filename
 from .common import FilesError
 
 

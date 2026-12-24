@@ -15,7 +15,7 @@ from ..i18n import _
 # A una hora (``maintenance.schedule_at``): «[DÍAS ]HORAS». Sin días, todos los días; «1,3,5», esos días de la semana
 # (ISO: 1 = lunes, 7 = domingo); «m1,15», esos días del mes (1–31; si el mes no llega, el último). Una o varias horas
 # separadas por comas: «03:00», «03:00,15:00». Ejemplos: «03:00», «1,3,5 03:00», «m1 04:30».
-# El identificador de un servidor (``server.instance_id``, core/identity.py): el mismo aunque cambien su dirección o su
+# El identificador de un servidor (``server.instance_id``, core/server_id.py): el mismo aunque cambien su dirección o su
 # puerto; también el de los servidores que una extensión de VS Code puede usar junto a este (``vscode.allowed_servers``)
 SERVER_ID_RE = re.compile(r"[A-Za-z0-9._-]{8,64}")
 CALENDAR_RE = re.compile(r"(?:(m?\d{1,2}(?:,\d{1,2})*) )?(\d{1,2}:\d{2}(?:,\d{1,2}:\d{2})*)")

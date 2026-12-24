@@ -20,7 +20,7 @@ from pathlib import Path, PurePosixPath
 
 from .. import backends
 from ...settings import DEFAULTS
-from ..security import PathError
+from ..safe_paths import PathError
 
 MAX_BYTES = 2 * 1024 * 1024      # sin ajustes (preview.max_mb); más grande: se descarga
 SNIFF_BYTES = 8192               # un byte nulo en este principio: no es texto

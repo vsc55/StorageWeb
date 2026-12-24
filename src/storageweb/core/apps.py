@@ -412,9 +412,9 @@ def needs(cfg: dict, external: str) -> list[dict]:
          "text": _("Applications send their token in every request: only over HTTPS.") if not https
          else (_("This same computer: fine for trying it out.") if loopback and seen.scheme != "https"
                else _("Connections are encrypted."))},
-        {"key": "api_tokens", "ok": bool(sec["api_tokens_enabled"]), "page": "clients", "title": _("API tokens"),
+        {"key": "api_tokens", "ok": bool(sec["api_tokens_enabled"]), "page": "apps", "title": _("API tokens"),
          "text": _("Allowed.") if sec["api_tokens_enabled"] else _("Off: no application can connect.")},
-        {"key": "webdav", "ok": bool(sec["webdav_enabled"]), "page": "clients", "title": _("WebDAV"),
+        {"key": "webdav", "ok": bool(sec["webdav_enabled"]), "page": "apps", "title": _("WebDAV"),
          "text": _("On: VS Code and the other programs use it.") if sec["webdav_enabled"]
          else _("Off: VS Code and the other programs cannot reach the files.")},
     ]
@@ -457,11 +457,11 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
     out = []
     if missing:
         out.append(alerts.alert("info", "apps_missing", _("The applications are missing something"),
-                                ", ".join(str(n["title"]) for n in missing), "clients", _("See what"), mark=True))
+                                ", ".join(str(n["title"]) for n in missing), "apps", _("See what"), mark=True))
     check = (ctx.maint_state or {}).get(CHECK_KEY)
     if sec["webdav_enabled"] and check and not check.get("ok"):
         out.append(alerts.alert("info", "webdav_check_failed", _("The last test of WebDAV failed"),
-                                str(check.get("error") or ""), "clients", _("Test it again"),
+                                str(check.get("error") or ""), "apps", _("Test it again"),
                                 mark=True))
     if not sec["webdav_enabled"]:
         out.append(alerts.alert("info", "vscode_no_webdav", _("VS Code cannot synchronize: WebDAV is off"),

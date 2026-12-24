@@ -25,7 +25,7 @@ Si el índice se para, la búsqueda vuelve a ir en el momento (más lenta) y, so
 
 ## Motor
 
-**Motor de búsqueda** (`storage.search_engine`), dos tarjetas con lo bueno y lo malo de cada uno:
+**Motor de búsqueda** (`search.engine`), dos tarjetas con lo bueno y lo malo de cada uno:
 
 - **En el momento** (`live`, de serie): cada búsqueda recorre las carpetas. Siempre al día y sin nada que mantener, pero lento en carpetas grandes o en almacenamiento remoto (S3, SMB, SFTP…), y se para en los *Límites*.
 - **Con índice** (`index`): busca en un índice de la base de datos (SQLite, con búsqueda de texto completo por trigramas). Contesta al momento aunque haya cientos de miles de archivos. Encuentra lo mismo que en el momento.
@@ -38,21 +38,21 @@ Para que no falte nada:
 - **Lo cambiado directamente en el disco** del servidor (o en el almacenamiento remoto por otro lado) entra en la vuelta siguiente de la tarea.
 - **Una carpeta que aún no se ha indexado entera** se busca en el momento, como con el otro motor.
 
-**El índice guarda también el texto de dentro de los archivos** (`storage.search_index_content`, encendido de serie): buscar por contenido es inmediato, pero la base de datos crece (hasta 1 MB de texto por archivo). Apagado, el índice guarda solo nombres, tamaños y fechas, y el contenido se lee en el momento.
+**El índice guarda también el texto de dentro de los archivos** (`search.index_content`, encendido de serie): buscar por contenido es inmediato, pero la base de datos crece (hasta 1 MB de texto por archivo). Apagado, el índice guarda solo nombres, tamaños y fechas, y el contenido se lee en el momento.
 
 Debajo, **Qué se busca en cada sitio**: el disco del servidor (todas sus carpetas en una fila) y cada [ubicación externa](#ubicaciones-externas), con lo que se busca en ella, lo que cuesta y *Cambiar*, que lleva a su ficha.
 
 ## Dentro de los archivos
 
-**Buscar también dentro de los archivos** (`storage.search_content`, encendido de serie) y **Leer archivos de hasta (MB)** (`storage.search_content_max_mb`, 20 de serie: los más grandes se buscan solo por el nombre), con lo que cuesta: en el disco del servidor, leerlos; en una ubicación remota, descargarlos (cada vez en el momento, o una vez por cambio con índice y *Guardar el texto*).
+**Buscar también dentro de los archivos** (`search.content`, encendido de serie) y **Leer archivos de hasta (MB)** (`search.content_max_mb`, 20 de serie: los más grandes se buscan solo por el nombre), con lo que cuesta: en el disco del servidor, leerlos; en una ubicación remota, descargarlos (cada vez en el momento, o una vez por cambio con índice y *Guardar el texto*).
 
 A la derecha, **lo que se lee por dentro**: texto y código, Word, Excel y PowerPoint, los de LibreOffice (OpenDocument) y, con el extra opcional `[search]` (`pypdf`, incluido en la imagen Docker), PDF; si falta, la pestaña lo avisa con un punto. Las imágenes, el vídeo y los comprimidos solo por nombre, tamaño y fecha; el texto de un PDF escaneado no se puede leer (no hay reconocimiento de texto).
 
 ## Límites
 
-**Como mucho (resultados)** (`storage.search_max_results`, 200), **(segundos)** (`search_max_seconds`, 8) y **(carpetas miradas)** (`search_max_folders`, 20 000): una búsqueda se para en el primero que alcanza y lo dice; cada tarjeta enseña el aviso que ve la persona al llegar. Con el índice casi nunca se llega; en el momento, en almacenamiento remoto o carpetas muy grandes, conviene ajustarlos.
+**Como mucho (resultados)** (`search.max_results`, 200), **(segundos)** (`search.max_seconds`, 8) y **(carpetas miradas)** (`search.max_folders`, 20 000): una búsqueda se para en el primero que alcanza y lo dice; cada tarjeta enseña el aviso que ve la persona al llegar. Con el índice casi nunca se llega; en el momento, en almacenamiento remoto o carpetas muy grandes, conviene ajustarlos.
 
-**Búsquedas recordadas por persona** (`storage.search_max_history`, 20, de 1 a 500; en [*Mantenimiento → Cuánto se guarda*](mantenimiento.md#cuanto-se-guarda)): cuántas guarda el historial de cada persona en *Buscar*, sin contar las fijadas.
+**Búsquedas recordadas por persona** (`search.max_history`, 20, de 1 a 500; en [*Mantenimiento → Cuánto se guarda*](mantenimiento.md#cuanto-se-guarda)): cuántas guarda el historial de cada persona en *Buscar*, sin contar las fijadas.
 
 ## Huellas y duplicados
 
@@ -62,14 +62,14 @@ Con el índice, cada archivo guarda además lo que su almacenamiento da **gratis
 - **Duplicados**: los grupos de copias idénticas de todo lo indexado y lo que ocupan de más.
 - **Movidos sin releer**: lo movido o renombrado que el índice reconoció los últimos 7 días.
 
-**Lo que da cada carpeta**: por cada carpeta compartida, personal o de una ubicación, su **marca de cambio** (el *ETag* de S3, Azure y WebDAV, o solo la fecha y el tamaño), si tiene un **id** que sobrevive a mover o renombrar (el disco del servidor, SMB, FTP si da `unique`, Nextcloud/ownCloud), si da una **huella propia** (el MD5 de S3 o Azure, la de Nextcloud) y cuánto tiene ya **huella nuestra**. Con id, un archivo movido o renombrado se reconoce al momento; sin él, por su tamaño, fecha y marca (y su nombre o su carpeta); si no cuadra, se vuelve a leer. Lo que deja de estar se guarda 48 horas por si aparece en otro sitio (`storage.search_gone_keep_hours`, de 1 a 720; en [*Mantenimiento → Cuánto se guarda*](mantenimiento.md#cuanto-se-guarda)).
+**Lo que da cada carpeta**: por cada carpeta compartida, personal o de una ubicación, su **marca de cambio** (el *ETag* de S3, Azure y WebDAV, o solo la fecha y el tamaño), si tiene un **id** que sobrevive a mover o renombrar (el disco del servidor, SMB, FTP si da `unique`, Nextcloud/ownCloud), si da una **huella propia** (el MD5 de S3 o Azure, la de Nextcloud) y cuánto tiene ya **huella nuestra**. Con id, un archivo movido o renombrado se reconoce al momento; sin él, por su tamaño, fecha y marca (y su nombre o su carpeta); si no cuadra, se vuelve a leer. Lo que deja de estar se guarda 48 horas por si aparece en otro sitio (`search.gone_keep_hours`, de 1 a 720; en [*Mantenimiento → Cuánto se guarda*](mantenimiento.md#cuanto-se-guarda)).
 
 La tarjeta **Huellas** (arriba, con sus ajustes; debajo, la tabla):
 
-- **Calcular huellas** (`storage.search_hashes`, encendido de serie): la tarea calcula y **guarda en el índice** la huella de cada archivo, y la vuelve a calcular cuando cambia (otro tamaño, otra fecha u otra marca de cambio). Primero lo que podría estar repetido (lo que comparte tamaño con otro: la de sus primeros 64 KB y, si coincide con la de otro, la del archivo entero) y después todo lo demás. En el disco del servidor, todos: el panel de detalles del explorador enseña la huella para comprobar una descarga (si aún no la tiene, la calcula al elegir el archivo, hasta 64 MB; más grande, con *Calcular la huella*). En una ubicación externa, solo en *Dentro y huella* y solo lo que podría estar repetido, porque calcularla es descargar el archivo; en el panel, *Calcular la huella* lo hace con uno.
-- **Aprovechar la del servicio** (`storage.search_service_hashes`, encendido de serie): el MD5 que da S3 (su ETag, si se subió de una vez) o Azure, y la suma que guarda Nextcloud u ownCloud, sin descargar nada. Solo se compara con otras de su mismo tipo.
-- **Tamaño mínimo** (`storage.search_hash_min_mb`, 0 de serie: todos): lo más pequeño no se mira. Los archivos vacíos no cuentan nunca.
-- **Mudanzas recordadas** (`storage.search_moves_keep_days`, 90 días; `0` = siempre; en [*Mantenimiento → Cuánto se guarda*](mantenimiento.md#cuanto-se-guarda)): cuánto tiempo guarda el índice lo movido o renombrado que reconoció (la historia de un archivo).
+- **Calcular huellas** (`search.hashes`, encendido de serie): la tarea calcula y **guarda en el índice** la huella de cada archivo, y la vuelve a calcular cuando cambia (otro tamaño, otra fecha u otra marca de cambio). Primero lo que podría estar repetido (lo que comparte tamaño con otro: la de sus primeros 64 KB y, si coincide con la de otro, la del archivo entero) y después todo lo demás. En el disco del servidor, todos: el panel de detalles del explorador enseña la huella para comprobar una descarga (si aún no la tiene, la calcula al elegir el archivo, hasta 64 MB; más grande, con *Calcular la huella*). En una ubicación externa, solo en *Dentro y huella* y solo lo que podría estar repetido, porque calcularla es descargar el archivo; en el panel, *Calcular la huella* lo hace con uno.
+- **Aprovechar la del servicio** (`search.service_hashes`, encendido de serie): el MD5 que da S3 (su ETag, si se subió de una vez) o Azure, y la suma que guarda Nextcloud u ownCloud, sin descargar nada. Solo se compara con otras de su mismo tipo.
+- **Tamaño mínimo** (`search.hash_min_mb`, 0 de serie: todos): lo más pequeño no se mira. Los archivos vacíos no cuentan nunca.
+- **Mudanzas recordadas** (`search.moves_keep_days`, 90 días; `0` = siempre; en [*Mantenimiento → Cuánto se guarda*](mantenimiento.md#cuanto-se-guarda)): cuánto tiempo guarda el índice lo movido o renombrado que reconoció (la historia de un archivo).
 
 Al abrir *Duplicados* (o el panel de detalles de un archivo) se ponen al día antes las carpetas cambiadas por StorageWeb y, durante un par de segundos, las huellas pendientes del disco del servidor: una copia recién hecha sale enseguida. Lo de las ubicaciones externas, en la vuelta siguiente de la tarea.
 

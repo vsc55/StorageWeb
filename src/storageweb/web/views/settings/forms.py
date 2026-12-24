@@ -22,12 +22,12 @@ from . import access_forms, auth_forms, bp, security_forms, system_forms
 from .common import network_context, save_partial, to_section
 
 
-SECTIONS = ("general", "appearance", "storage", "quotas", "security_status", "vulnerabilities", "integrity", "auth", "passwords",
-            "security",
-            "clients", "vscode",
+SECTIONS = ("general", "appearance", "homes", "quotas", "security_status", "vulnerabilities", "integrity", "auth", "passwords",
+            "blocking",
+            "apps", "vscode",
             "sessions", "network",
             "links", "files", "search", "trash", "preview", "audit", "backups", "maintenance", "monitoring",
-            "notifications", "system")
+            "notifications", "about")
 SECTION_LABELS = {name: nav.PAGES[name].label for name in SECTIONS}
 SECTION_DESCRIPTIONS = {
     "integrity": _l("What changed outside StorageWeb and the check that each file is still what it was (its "
@@ -35,7 +35,7 @@ SECTION_DESCRIPTIONS = {
     "general": _l("Name of the application, default language and time zone."),
     "appearance": _l("How the web looks and what each person starts with: theme, logo and color, tables and "
                      "lists, the file browser, folders and the page of the share links."),
-    "storage": _l("Where personal folders live and how they are created."),
+    "homes": _l("Where personal folders live and how they are created."),
     "quotas": _l("How much each personal folder can hold and whether what does not fit is blocked; the usage is "
                  "measured again by a maintenance task."),
     "links": _l("Links to share a file or a folder with people without an account, and drop boxes to receive "
@@ -50,7 +50,7 @@ SECTION_DESCRIPTIONS = {
     "notifications": _l("Notices by email, Microsoft Teams, Telegram or a webhook when something needs attention, "
                         "and the personal ones each person gets by email or Telegram about their own things."),
     "auth": _l("How users sign in. Several methods can be enabled at the same time."),
-    "security": _l("Who tries to get in by force: what happened in the last hours, the blocked addresses, the ones "
+    "blocking": _l("Who tries to get in by force: what happened in the last hours, the blocked addresses, the ones "
                    "that are never blocked and when an address or an account is blocked."),
     "passwords": _l("What a new password of a local account must have and which ones are rejected: common ones, "
                     "forbidden words and passwords from known data breaches."),
@@ -58,7 +58,7 @@ SECTION_DESCRIPTIONS = {
                           "where to change it) and the latest security events."),
     "vulnerabilities": _l("Known vulnerabilities and new versions of the installed libraries (Python and JavaScript), "
                           "checked with the button or automatically."),
-    "clients": _l("How programs get in: API tokens, the administration API, WebDAV and what other applications "
+    "apps": _l("How programs get in: API tokens, the administration API, WebDAV and what other applications "
                   "need (rclone, Cyberduck, WinSCP…). VS Code has its own page."),
     "vscode": _l("What the server sets in the Visual Studio Code extension of whoever synchronizes with it, for "
                  "those folders: it wins over what each person has; a policy of their organization wins over it."),
@@ -74,7 +74,7 @@ SECTION_DESCRIPTIONS = {
                    "next request."),
     "network": _l("Public address, reverse proxy and HTTPS. The proxy and the certificate are configured outside "
                   "StorageWeb; here you can check that everything matches."),
-    "system": _l("This installation (version, server, database, folders and components) with a report to download, "
+    "about": _l("This installation (version, server, database, folders and components) with a report to download, "
                  "the startup settings and where each value comes from: default, web, config.json or environment."),
 }
 
@@ -266,7 +266,7 @@ def _origin_rows(origins: dict) -> list[dict]:
 
 def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | None = None):
     ctx = _context(section, cfg)
-    if section == "system":
+    if section == "about":
         boot = boot_config()
         ctx.update(boot={"config_path": boot["_config_path"], "database": boot["database"], "host": boot["server"]["host"],
                          "port": boot["server"]["port"], "max_upload_mb": boot["server"]["max_upload_mb"],
@@ -275,8 +275,8 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
                    effective_json=json.dumps(mask_secrets(runtime_view(settings())), indent=2, ensure_ascii=False),
                    origin_rows=_origin_rows(ctx["origins"]), info=ctx["info"],
                    profiles=settings_store.profiles(get_db()))
-        from . import system as system_info  # noqa: PLC0415 (system importa este paquete)
-        ctx.update(system_info.context(ctx["origin_rows"]))
+        from . import about  # noqa: PLC0415 (about importa este paquete)
+        ctx.update(about.context(ctx["origin_rows"]))
     if section == "network":
         ctx.update(network_context(cfg))
     if section == "links":
@@ -291,13 +291,13 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
                    link_period_labels={k: periods.LABELS[k] for k in link_page.PERIODS}, period_labels=periods.LABELS,
                    link_series=link_page.SERIES_LABELS, link_icons=link_page.ICONS, link_event_labels=links.EVENT_LABELS)
     if section == "trash":
-        from .trash_page import context as trash_context  # noqa: PLC0415 (importa este paquete)
+        from .trash import context as trash_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(trash_context(cfg))
-    if section in ("storage", "quotas"):
-        from .homes_page import context as homes_context  # noqa: PLC0415 (importa este paquete)
+    if section in ("homes", "quotas"):
+        from .homes import context as homes_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(homes_context(section, cfg))
     if section == "preview":
-        from .preview_page import context as preview_context  # noqa: PLC0415 (importa este paquete)
+        from .preview import context as preview_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(preview_context(cfg))
     if section == "passwords":
         # La lista de comunes y su tarea (Lista de contraseñas comunes): cada cuánto se descarga sola y la próxima
@@ -334,10 +334,10 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
     if section == "appearance":
         from .browse import context as browse_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(browse_context())          # la tabla de lo de serie (lo escrito va en sus campos ocultos) y las personas
-    if section == "security":
-        from .ips import context as blocking_context  # noqa: PLC0415 (importa este paquete)
+    if section == "blocking":
+        from .blocking import context as blocking_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(blocking_context(cfg))
-    if section == "clients":
+    if section == "apps":
         from .apps import context as apps_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(apps_context(cfg))
     if section == "vscode":
@@ -347,10 +347,10 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
         from .audit import context as audit_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(audit_context(cfg))
     if section == "monitoring":
-        from .monitoring_page import context as monitoring_context  # noqa: PLC0415 (importa este paquete)
+        from .monitoring import context as monitoring_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(monitoring_context(cfg))
     if section == "backups":
-        from .backups_page import context as backups_context  # noqa: PLC0415 (importa este paquete)
+        from .backups import context as backups_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(backups_context(cfg))
     if section == "maintenance":
         from .maintenance import context as maintenance_context  # noqa: PLC0415 (importa este paquete)
@@ -408,7 +408,7 @@ def reset():
     invalidate_settings()
     audit_event("settings_reset")
     flash(_("Web settings discarded: the default values apply again."), "info")
-    return to_section("system")
+    return to_section("about")
 
 
 @bp.route("/reset-field", methods=["POST"])

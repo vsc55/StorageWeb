@@ -14,7 +14,7 @@ from .... import qr
 from ....clock import iso_ago, iso_in, local_today, utcnow, zone_of
 from ....core import backends, links, people, storage
 from ....core.permissions import is_admin
-from ....core.security import PathError
+from ....core.safe_paths import PathError
 from ....i18n import _, duration_since, duration_until, format_datetime, ngettext
 from ...context import external_url, get_db, runtime, settings
 from ...downloads import attachment

@@ -11,11 +11,11 @@ from ...i18n import _
 from .. import items
 from ..defaults import DEFAULTS, RUNTIME_SECTIONS
 from ..errors import ConfigError
-from ..layers import CONFIG_ORIGINS, _set, entity_id, merge_overrides
+from ..layers import CONFIG_ORIGINS, ENTITY_PATHS, _set, entity_id, merge_overrides
 from .check_access import _permissions, _links, _trash
-from .check_security import _advisories, _audit, _auth, _credential_refs, _credentials, _integrity, _network, _security, _vscode
+from .check_security import _vulnerabilities, _audit, _auth, _credential_refs, _credentials, _integrity, _network, _security, _vscode
 from .check_startup import _startup
-from .check_storage import _storage
+from .check_storage import _folder_listing, _quotas, _search, _storage, _uploads
 from .check_system import _branding, _general, _maintenance, _metrics, _preview
 from .values import _log
 
@@ -35,16 +35,15 @@ def _apply_overrides(cfg: dict, overrides: dict) -> dict:
     return cfg
 
 
-ENTITY_KEYS = ("shares", "locations", "group_quotas")  # storage.<clave>: entidades, no ajustes (tienen tabla)
-
-
 def _split_entities(overrides: dict | None) -> tuple[dict | None, dict]:
     """Las carpetas, ubicaciones y cuotas de grupo que llegan con los ajustes web son las de la web (las de
     config.json o el entorno que vengan mezcladas, con su ``origin``, se descartan: salen de su fichero)."""
-    if not overrides or not isinstance(overrides.get("storage"), dict):
+    if not overrides:
         return overrides, {}
-    overrides = copy.deepcopy(overrides)
-    web = {key: overrides["storage"].pop(key) for key in ENTITY_KEYS if key in overrides["storage"]}
+    overrides, web = copy.deepcopy(overrides), {}
+    for section, key in (field.split(".") for field in ENTITY_PATHS):  # entidades, no ajustes: tienen su tabla
+        if isinstance(overrides.get(section), dict) and key in overrides[section]:
+            web[key] = overrides[section].pop(key)
     for key in ("shares", "locations"):
         if key in web:
             if not isinstance(web[key], list):
@@ -72,13 +71,13 @@ def _combine_entities(cfg: dict, file_cfg: dict, env_cfg: dict | None, web: dict
                      and entity_id(key, item).lower() not in names
                      and not (key == "shares" and str(item.get("address", "")).strip().lower() in addresses)]
         storage[key] = config_items + web_items
-    config_quotas = storage.get("group_quotas") or {}
+    config_quotas = cfg["quotas"].get("group_quotas") or {}
     if not isinstance(config_quotas, dict):
-        raise ConfigError(_("storage.group_quotas must be an object {group: MB}"), "storage.group_quotas")
+        raise ConfigError(_("quotas.group_quotas must be an object {group: MB}"), "quotas.group_quotas")
     web_quotas = web.get("group_quotas") or {}
     if not isinstance(web_quotas, dict):
-        raise ConfigError(_("storage.group_quotas must be an object {group: MB}"), "storage.group_quotas")
-    storage["group_quotas"] = {**web_quotas, **config_quotas}
+        raise ConfigError(_("quotas.group_quotas must be an object {group: MB}"), "quotas.group_quotas")
+    cfg["quotas"]["group_quotas"] = {**web_quotas, **config_quotas}
 
 
 def _without_incomplete(list_field: str, found: list) -> list:
@@ -126,6 +125,9 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     _startup(cfg, base_dir)
     _credentials(cfg)            # antes que las ubicaciones: las nombran por su uid
     _storage(cfg, base_dir)
+    _quotas(cfg)
+    _uploads(cfg)
+    _search(cfg)
     _permissions(cfg)
     _auth(cfg)
     _network(cfg)
@@ -133,7 +135,7 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     _vscode(cfg)
     _maintenance(cfg)
     _audit(cfg, base_dir, cfg_path)
-    _advisories(cfg)
+    _vulnerabilities(cfg)
     _integrity(cfg)
     _trash(cfg)
     _links(cfg)
@@ -141,5 +143,6 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     _metrics(cfg)
     _branding(cfg)
     _general(cfg)
+    _folder_listing(cfg)
     _credential_refs(cfg)
     return cfg

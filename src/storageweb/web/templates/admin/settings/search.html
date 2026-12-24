@@ -6,7 +6,7 @@
    cronología), Motor (en el momento o con un índice, guardar el texto y qué se busca en cada sitio), Dentro de los
    archivos, Límites y Huellas y duplicados. Un solo formulario para los ajustes de todas; «Actualizar ahora» (la tarea
    search_index en segundo plano) y «Vaciar» envían formularios de fuera (no se anidan). web/views/settings/search.py,
-   core/finder/page; lo que se renueva solo, admin/search-settings.js #}
+   core/finder/page; lo que se renueva solo, admin/search.js #}
 {% include "admin/settings/search/_band.html" %}
 {{ form_start() }}
   <div class="js-tabs">
@@ -18,7 +18,7 @@
     <legend>{{ _("Engine") }}</legend>
     {% include "admin/settings/search/_engine.html" %}
   </fieldset>
-  <fieldset class="tab-panel"{% if cfg.storage.search_content and not index.pdf %} data-tab-state="info" data-tab-state-text="{{ _('PDF files are not read: the [search] extra is missing') }}"{% endif %}>
+  <fieldset class="tab-panel"{% if cfg.search.content and not index.pdf %} data-tab-state="info" data-tab-state-text="{{ _('PDF files are not read: the [search] extra is missing') }}"{% endif %}>
     <legend>{{ _("Inside the files") }}</legend>
     {% include "admin/settings/search/_content.html" %}
   </fieldset>
@@ -42,4 +42,4 @@
       data-job="{{ {'action': 'search_index_clear'}|tojson|forceescape }}">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}"></form>
 {% endblock %}
-{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/search-settings.js') }}"></script>{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/search.js') }}"></script>{% endblock %}

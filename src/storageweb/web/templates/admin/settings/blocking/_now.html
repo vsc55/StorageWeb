@@ -4,24 +4,24 @@
    entrar ahora (cada cosa con lo que le queda y su acción), el gráfico de intentos fallidos por tipo, por qué se bloquea
    y lo de cada servicio (barras, como «Cómo entra la gente»), las cuentas y direcciones con más fallos y de dónde vienen.
    A la derecha, la cronología: los fallos seguidos con lo que provocaron y cada bloqueo que se puso o quitó.
-   core/ipban/page (activity, story, why_blocked, by_service), el limitador de intentos y web/views/settings/ips.py #}
+   core/blocking/page (activity, story, why_blocked, by_service), el limitador de intentos y web/views/settings/blocking.py #}
 {% from "admin/settings/_macros.html" import period_head with context %}
 {% from "_ui.html" import stacked_column %}
 {% from "admin/settings/_timeline.html" import activity_timeline with context %}
 {% set b = blocking %}
 {% set sv = by_service.rows %}
-{% set now_swap = "#blk-band, #blk-now, #ip-rules, #account-blocks" %}
+{% set now_swap = "#blk-band, #blk-now, #blk-ip-rules, #blk-account-blocks" %}
 <div id="blk-now" class="stack">
-  {{ period_head('security', 'period', blk_labels.periods, b.period, '#blk-now') }}
+  {{ period_head('blocking', 'period', blk_labels.periods, b.period, '#blk-now') }}
   <div class="stat-grid security-tiles" role="list">
     {{ stat_tile(_("Failed sign-ins"), b.failed, _("web %(web)s · WebDAV %(dav)s · links %(links)s", web=sv.web.failed, dav=sv.webdav.failed, links=sv.links.failed), state='warn' if b.failed else None, icon='lock') }}
-    {% call stat_tile(_("Addresses"), b.ban_count + throttled_addresses|length, href="#ip-rules", state='warn' if b.pending or throttled_addresses else None, icon='ban') -%}
+    {% call stat_tile(_("Addresses"), b.ban_count + throttled_addresses|length, href="#blk-ip-rules", state='warn' if b.pending or throttled_addresses else None, icon='ban') -%}
       {{ ngettext("%(num)s blocked", "%(num)s blocked", b.ban_count) }} · {{ ngettext("%(num)s slowed down", "%(num)s slowed down", throttled_addresses|length) }}{% if b.pending %} · {{ ngettext("%(num)s to review", "%(num)s to review", b.pending) }}{% endif %}
     {%- endcall %}
-    {% call stat_tile(_("Accounts"), blocked_accounts|length + throttled_accounts|length, href="#account-blocks", state='warn' if blocked_accounts or throttled_accounts else None, icon='user') -%}
+    {% call stat_tile(_("Accounts"), blocked_accounts|length + throttled_accounts|length, href="#blk-account-blocks", state='warn' if blocked_accounts or throttled_accounts else None, icon='user') -%}
       {{ ngettext("%(num)s blocked", "%(num)s blocked", blocked_accounts|length) }} · {{ ngettext("%(num)s slowed down", "%(num)s slowed down", throttled_accounts|length) }} · {{ ngettext("%(num)s name tried", "%(num)s names tried", b.name_count) }}
     {%- endcall %}
-    {% call stat_tile(_("Services"), _("%(num)s of %(total)s", num=closable|length - closures|length, total=closable|length), href=url_for('settings.section', section='maintenance') ~ '#service-closures', state='warn' if closures else None, icon='server') -%}
+    {% call stat_tile(_("Services"), _("%(num)s of %(total)s", num=closable|length - closures|length, total=closable|length), href=url_for('settings.section', section='maintenance') ~ '#mt-service-closures', state='warn' if closures else None, icon='server') -%}
       {%- if closures %}{{ ngettext("%(num)s closed", "%(num)s closed", closures|length) }}: {% for s in closures %}{{ service_labels[s] }}{% if not loop.last %}, {% endif %}{% endfor %}
       {%- else %}{{ _("all in service") }}{% endif %}
     {%- endcall %}
@@ -61,7 +61,7 @@
           {%- else %}
           <svg class="icon icon-sm is-bad" aria-hidden="true"><use href="#i-ban"></use></svg><div class="blk-what"><code>{{ a.name }}</code> <span class="badge badge-err">{{ _("blocked") }}{% if a.automatic %} · {{ _("automatic") }}{% endif %}</span>
           <span class="muted small">{% if a.note %}{{ a.note }} · {% endif %}{% if a.only %}{{ _("only in: %(services)s", services=a.only) }} · {% endif %}{% if a.until %}{{ _("until %(time)s", time=a.until|datetime) }}{% else %}{{ _("indefinitely") }}{% endif %}</span></div>
-          <a class="small blk-act" href="#ip-rules">{{ _("Addresses") }} →</a>
+          <a class="small blk-act" href="#blk-ip-rules">{{ _("Addresses") }} →</a>
           {%- endif %}
         </li>
         {% endfor %}
@@ -177,8 +177,8 @@
   {#- Sin tarjeta, como la cronología de Inicio de sesión: los fallos seguidos de la misma cuenta y dirección en una línea,
       con lo que provocaron, y cada bloqueo que se puso o quitó con su motivo #}
   <section class="stack" aria-labelledby="blk-story-title">
-    <div class="sec-title-row">
-      <h3 class="sec-title" id="blk-story-title">{{ _("What happened") }}</h3>
+    <div class="section-title-row">
+      <h3 class="section-title" id="blk-story-title">{{ _("What happened") }}</h3>
       <a class="small" href="{{ url_for('settings.section', section='audit') }}#audit-log">{{ _("See the audit log") }} →</a>
     </div>
     {% if story %}

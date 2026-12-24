@@ -1,6 +1,6 @@
 """*Sistema → Notificaciones*: los canales (correo por SMTP o Microsoft 365, Teams, Telegram, webhook) con su prueba,
 qué se avisa y a dónde (la matriz), los avisos personales que se ofrecen y el historial de envíos. Las reglas, en
-``core/notify/``.
+``core/notifications/``.
 
 Las rutas de Microsoft 365 (registrar, renovar, reparar, conectar la cuenta…) están en ``notifications_m365.py`` y
 las de Telegram (probar, buscar chats) en ``notifications_telegram.py``; aquí, la página, su contexto y las direcciones.
@@ -13,11 +13,11 @@ from urllib.parse import urlsplit
 from flask import abort, current_app, flash, g, jsonify, request, session
 
 from ....clock import iso_ago, now_iso
-from ....core import credentials as saved_credentials, notify
+from ....core import credentials as saved_credentials, notifications
 from ....core.accounts import directory
-from ....core.notify import channels, delivery, m365
-from ....core.notify.channels import personal_channels
-from ....core.notify.events import ADMIN, CHANNEL_ICONS, CHANNEL_LABELS, GROUPS, PERSONAL, THEIR_TOPICS
+from ....core.notifications import channels, delivery, m365
+from ....core.notifications.channels import personal_channels
+from ....core.notifications.events import ADMIN, CHANNEL_ICONS, CHANNEL_LABELS, GROUPS, PERSONAL, THEIR_TOPICS
 from ....i18n import LOCALES, _, _l, locale_display_name
 from ....providers.entraid import check as entra_check
 from ....providers.entraid import register as entra_register
@@ -31,7 +31,7 @@ from .common import action_done, checked, form_int
 
 HISTORY_ROWS = 100
 STATE_LABELS = {"pending": _l("Pending"), "sent": _l("Sent"), "failed": _l("Failed"), "skipped": _l("Not sent")}
-# Por qué no se envió (``core/notify/delivery``: lo guarda como un código)
+# Por qué no se envió (``core/notifications/delivery``: lo guarda como un código)
 SKIP_LABELS = {"channel off": _l("The channel was turned off."), "no email address": _l("The account has no email."),
                "not wanted": _l("The person no longer wants it, or it is no longer offered."),
                "account gone or disabled": _l("The account no longer exists or is disabled."),
@@ -64,7 +64,7 @@ def parse() -> dict:
     matrix = {}
     for event in ADMIN:
         chosen = [c for c in channels.CHANNELS if c in request.form.getlist(f"ev_{event.key}")]
-        if chosen != notify.channels_for({}, event):
+        if chosen != notifications.channels_for({}, event):
             matrix[event.key] = chosen
     offered = set(request.form.getlist("personal_offer"))
     email_extra = {}
@@ -153,7 +153,7 @@ def context(cfg: dict) -> dict:
     """Lo que enseña la página: los canales, la matriz por grupos, la cuenta de Microsoft 365 y el historial."""
     section = cfg["notifications"]
     saved = settings()["notifications"]          # lo guardado (tras un error, ``cfg`` es lo escrito)
-    wanted = notify.wanted(cfg)
+    wanted = notifications.wanted(cfg)
     groups = []
     for key, label in GROUPS.items():
         rows = [e for e in ADMIN if e.group == key]
@@ -178,17 +178,17 @@ def context(cfg: dict) -> dict:
                               "webhook_url": bool(saved["webhook"]["url"]),
                               "webhook_secret": bool(saved["webhook"]["secret"])},
         "notify_hosts": {"teams": _host(saved["teams"]["url"]), "webhook": _host(saved["webhook"]["url"])},
-        "notify_history": notify.history(get_db(), HISTORY_ROWS),
-        "notify_counts": notify.counts(get_db(), iso_ago(days=7)),
+        "notify_history": notifications.history(get_db(), HISTORY_ROWS),
+        "notify_counts": notifications.counts(get_db(), iso_ago(days=7)),
         # Cuánto se guarda el historial (notifications.history_keep_days, en Mantenimiento → Cuánto se guarda; 0 = siempre)
         "notify_kept_days": int(section.get("history_keep_days") or 0),
         "notify_recipients": delivery.admin_recipients(get_db(), settings()) if section["email"]["enabled"] else [],
         "notify_offered": [e.key for e in PERSONAL if e.key not in set(section["personal_off"])],
         # La pestaña Personales (diseño G): los avisos por tema y el panel de estado (canales, personas, lo enviado)
         "notify_personal_topics": [(label, [e for e in PERSONAL if e.topic == key]) for key, label in THEIR_TOPICS.items()],
-        "notify_people": notify.people(get_db(), settings()),
+        "notify_people": notifications.people(get_db(), settings()),
         "notify_personal_channels": personal_channels(settings()),
-        "notify_personal_counts": notify.counts(get_db(), iso_ago(days=7), audience="user"),
+        "notify_personal_counts": notifications.counts(get_db(), iso_ago(days=7), audience="user"),
         **history_labels(),
         "m365_account": m365.account(get_db()), **_m365_card(saved["email"]),
         "m365_app_name": default_app_name(), "m365_months": saved["email"]["graph_secret_months"],
@@ -218,7 +218,7 @@ def _run_check() -> list[dict]:
     new = device_flow.secret_is_new("notifications")
     try:
         results = m365.check(get_db(), runtime().secrets_key, settings(), secret_is_new=new)
-    except notify.NotifyError as exc:
+    except notifications.NotifyError as exc:
         results = [{"key": "connection", "ok": False, "message": exc.message}]
     session["m365_check"] = {"results": results, "at": now_iso()}
     return results
@@ -255,7 +255,7 @@ def notifications_test(channel: str):
     try:
         to = delivery.test(get_db(), cfg, channel, notify_links(current_app, cfg), g.user["username"],
                            fallback=(g.user["email"] or "").strip() or None, key=runtime().secrets_key)
-    except notify.NotifyError as exc:
+    except notifications.NotifyError as exc:
         audit_event("notification_test", channel, f"error: {exc}"[:300])
         ok, message = False, _("The test notification could not be sent: %(error)s", error=exc)
     else:

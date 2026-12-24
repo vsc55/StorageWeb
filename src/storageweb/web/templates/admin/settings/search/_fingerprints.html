@@ -1,10 +1,9 @@
 {# Sistema → Buscador, pestaña Huellas y duplicados: sus cifras (con huella, duplicados, movidos sin releer), lo que da
    cada carpeta al listar (gratis: marca de cambio, id, huella del servicio) con lo que tiene huella nuestra y los
-   ajustes de las huellas. Las cifras y la tabla se renuevan solas con el índice (admin/search-settings.js); la tarjeta
+   ajustes de las huellas. Las cifras y la tabla se renuevan solas con el índice (admin/search.js); la tarjeta
    de ajustes no, lleva lo que se escribe #}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, lock, kept_in_db with context %}
 {% from "_ui.html" import stat_tile %}
-{% set st = cfg.storage %}
 {% set fp_ = fp %}
 {% macro cap(value) -%}
 {% if value == 'yes' %}<span class="fp-cap is-yes" title="{{ _('Yes') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg><span class="sr-only">{{ _("Yes") }}</span></span>
@@ -12,7 +11,7 @@
 {%- else %}<span class="fp-cap is-no" title="{{ _('It does not give one') }}">—<span class="sr-only">{{ _("It does not give one") }}</span></span>{% endif %}
 {%- endmacro %}
 <div class="stack">
-  {# id: se renuevan solos con el bloque del índice (search-settings.js); la tarjeta de ajustes no, lleva lo que se escribe #}
+  {# id: se renuevan solos con el bloque del índice (search.js); la tarjeta de ajustes no, lleva lo que se escribe #}
   <div class="stat-grid security-tiles is-three" id="search-fp-tiles" role="list">
     {% if fp_.coverage.candidates %}{{ stat_tile(_("With fingerprint"), fp_.coverage.percent ~ " %", _("%(done)s of %(total)s files that share their size", done=fp_.hashed, total=fp_.candidates), icon='fingerprint') }}
     {% else %}{{ stat_tile(_("With fingerprint"), "—", _("Nothing to look at: no file of at least %(num)s MB shares its size with another", num=fp_.min_mb), icon='fingerprint') }}{% endif %}
@@ -23,16 +22,16 @@
     <section class="search-card search-fp-card" aria-labelledby="sz-fpset">
       <header class="search-fp-head"><b id="sz-fpset"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-fingerprint"></use></svg> {{ _("Fingerprints") }}</b></header>
       <small class="muted">{{ _("The fingerprint (SHA-256 of the content) finds duplicates. Computing it means reading the whole file: in external locations, downloading it.") }}</small>
-      <label class="check"><input{{ lock('storage.search_hashes') }} type="checkbox" name="search_hashes" data-field="storage.search_hashes" {% if st.search_hashes %}checked{% endif %}>
-        {{ _("Compute fingerprints") }} {{ origin('storage.search_hashes') }}
+      <label class="check"><input{{ lock('search.hashes') }} type="checkbox" name="search_hashes" data-field="search.hashes" {% if cfg.search.hashes %}checked{% endif %}>
+        {{ _("Compute fingerprints") }} {{ origin('search.hashes') }}
         <small class="muted">{{ _("Of every file on the disk of the server (it also lets anyone check a download); in external locations, only of what could be repeated") }}</small></label>
-      <label class="check"><input{{ lock('storage.search_service_hashes') }} type="checkbox" name="search_service_hashes" data-field="storage.search_service_hashes" {% if st.search_service_hashes %}checked{% endif %}>
-        {{ _("Use the one of the service") }} {{ origin('storage.search_service_hashes') }}
+      <label class="check"><input{{ lock('search.service_hashes') }} type="checkbox" name="search_service_hashes" data-field="search.service_hashes" {% if cfg.search.service_hashes %}checked{% endif %}>
+        {{ _("Use the one of the service") }} {{ origin('search.service_hashes') }}
         <small class="muted">{{ _("MD5 of S3 or Azure when it gives it, without downloading (only compared with others of its own kind)") }}</small></label>
-      <label class="search-inline {{ err_class('storage.search_hash_min_mb') }}"><span class="label-row">{{ _("Minimum size") }} {{ origin('storage.search_hash_min_mb') }}</span>
-        <span class="search-inline-field"><input{{ lock('storage.search_hash_min_mb') }} type="number" name="search_hash_min_mb" value="{{ st.search_hash_min_mb }}" min="0" max="10240" data-needs="search_hashes"> MB</span>
-        {{ field_error('storage.search_hash_min_mb') }}</label>
-      {{ kept_in_db('storage.search_moves_keep_days') }}
+      <label class="search-inline {{ err_class('search.hash_min_mb') }}"><span class="label-row">{{ _("Minimum size") }} {{ origin('search.hash_min_mb') }}</span>
+        <span class="search-inline-field"><input{{ lock('search.hash_min_mb') }} type="number" name="search_hash_min_mb" value="{{ cfg.search.hash_min_mb }}" min="0" max="10240" data-needs="search_hashes"> MB</span>
+        {{ field_error('search.hash_min_mb') }}</label>
+      {{ kept_in_db('search.moves_keep_days') }}
     </section>
     <section class="search-card search-fp-table" id="search-fp-caps" aria-labelledby="sz-caps">
       <header class="search-fp-head"><b id="sz-caps">{{ _("What each folder gives") }}</b><small class="muted">{{ _("Free when listing: no extra requests") }}</small></header>
@@ -57,6 +56,6 @@
       <small class="muted">{{ _("With an id, moving or renaming is recognised at once. Without it, it is deduced from the size, the date and the change mark; if they do not match, the file is read again.") }}</small>
     </section>
   </div>
-  {% if st.search_engine != 'index' %}<p class="muted small">{{ _("Fingerprints and duplicates need the engine «With an index».") }}</p>{% endif %}
+  {% if cfg.search.engine != 'index' %}<p class="muted small">{{ _("Fingerprints and duplicates need the engine «With an index».") }}</p>{% endif %}
   <p class="small"><a href="{{ url_for('files.search_duplicates') }}">{{ _("See them all in Search → Duplicates") }} →</a></p>
 </div>

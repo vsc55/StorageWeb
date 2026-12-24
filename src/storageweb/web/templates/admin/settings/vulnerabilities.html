@@ -31,15 +31,15 @@
       {{ form_start() }}
       <section class="card" aria-labelledby="adv-new-title">
         <h3 class="card-title" id="adv-new-title">{{ _("New versions") }}</h3>
-        {# El plazo de las versiones recomendadas (advisories.min_days): el mismo que tools/deps.py y tools/vendor.py #}
-        <label class="{{ err_class('advisories.min_days') }}"><span class="label-row">{{ _("Recommend versions published at least (days)") }} {{ origin('advisories.min_days') }}</span>
-          <input{{ lock('advisories.min_days') }} type="number" name="advisories_min_days" value="{{ cfg.advisories.min_days }}" min="0" max="365">
+        {# El plazo de las versiones recomendadas (vulnerabilities.min_days): el mismo que tools/deps.py y tools/vendor.py #}
+        <label class="{{ err_class('vulnerabilities.min_days') }}"><span class="label-row">{{ _("Recommend versions published at least (days)") }} {{ origin('vulnerabilities.min_days') }}</span>
+          <input{{ lock('vulnerabilities.min_days') }} type="number" name="vulnerabilities_min_days" value="{{ cfg.vulnerabilities.min_days }}" min="0" max="365">
           <small class="muted">{{ _("A newer one published more recently goes to «Waiting», with the day it will be ready, and the newest one that already meets it is the one to update to: a malicious release is usually found and withdrawn in its first days. 0 = any. It applies from the next check.") }}</small>
-          {{ field_error('advisories.min_days') }}</label>
+          {{ field_error('vulnerabilities.min_days') }}</label>
       </section>
       <section class="card section-gap" aria-labelledby="adv-history-title">
         <h3 class="card-title" id="adv-history-title">{{ _("History") }}</h3>
-        {{ kept_in_db('advisories.history_keep_days') }}
+        {{ kept_in_db('vulnerabilities.history_keep_days') }}
       </section>
       {{ save_bar() }}
       </form>
@@ -48,7 +48,7 @@
           <h3 class="card-title" id="adv-auto-title">{{ _("Automatic check") }}</h3>
           <p>{% if advisories_auto %}{{ _("Checks by itself: %(when)s", when=advisories_auto) }} · {{ _("Next: %(when)s", when=advisories_next) }}{% else %}{{ _("Only with the button: it does not check by itself") }}{% endif %}</p>
           <p class="muted small">{{ _("It is a maintenance task: it is scheduled there, with the others.") }}</p>
-          <a href="{{ url_for('settings.section', section='maintenance') }}#f-schedule-dependency_check">{{ _("Change the schedule…") }}</a>
+          <a href="{{ url_for('settings.section', section='maintenance') }}#f-schedule-vulnerability_check">{{ _("Change the schedule…") }}</a>
         </section>
         <section class="card section-gap" aria-labelledby="adv-notify-title">
           <h3 class="card-title" id="adv-notify-title">{{ _("Warnings") }}</h3>

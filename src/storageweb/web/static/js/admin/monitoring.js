@@ -1,19 +1,19 @@
 // Sistema → Monitorización, pestaña Acceso:
-// - «Añadir <tu dirección>» ([data-mt-add]): la pone en la lista de redes que pueden leer las métricas (la de etiquetas
+// - «Añadir <tu dirección>» ([data-mon-add]): la pone en la lista de redes que pueden leer las métricas (la de etiquetas
 //   de admin/tag-list.js, como si se escribiera y se pulsara Intro; queda sin guardar). El botón no sale mientras ya
 //   está en la lista (también tras quitarla o tras «Descartar»: se mira en cada clic de la página).
-// - «Escribir uno a mano» ([data-mt-by-hand]): enseña u oculta el campo del token debajo de los botones (sin
+// - «Escribir uno a mano» ([data-mon-by-hand]): enseña u oculta el campo del token debajo de los botones (sin
 //   JavaScript está siempre a la vista). Empieza abierto si el campo tiene un error o algo escrito (un borrador).
-// - «Publicar métricas para Prometheus» de Ahora sin publicar ([data-mt-publish]): cambia el interruptor de Acceso
+// - «Publicar métricas para Prometheus» de Ahora sin publicar ([data-mon-publish]): cambia el interruptor de Acceso
 //   (el mismo ajuste) como si se pulsara allí: sale el panel de Guardar y Descartar; se pinta como él, también tras
 //   Descartar. Sin JavaScript es un enlace a ese campo.
 (function () {
   "use strict";
 
-  window.SW.component("[data-mt-add]", function (button, scope) {
+  window.SW.component("[data-mon-add]", function (button, scope) {
     var source = document.querySelector('[name="metrics_allowed_networks"]');
     if (!source) return;
-    var ip = button.dataset.mtAdd;
+    var ip = button.dataset.monAdd;
     function listed() {
       return source.value.split(/[,\n]/).some(function (x) {
         x = x.trim();
@@ -32,7 +32,7 @@
     refresh();
   });
 
-  window.SW.component("[data-mt-by-hand]", function (button, scope) {
+  window.SW.component("[data-mon-by-hand]", function (button, scope) {
     var field = document.getElementById(button.getAttribute("aria-controls"));
     if (!field) return;
     var input = field.querySelector("input");
@@ -48,7 +48,7 @@
     });
   });
 
-  window.SW.component("[data-mt-publish]", function (link, scope) {
+  window.SW.component("[data-mon-publish]", function (link, scope) {
     var box = document.querySelector('input[name="metrics_enabled"]');
     if (!box) return;
     function paint() {

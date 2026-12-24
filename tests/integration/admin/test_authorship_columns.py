@@ -12,7 +12,7 @@ def test_users_list_has_hidden_who_and_when_columns(app, admin):
     client, token = admin
     client.post("/admin/users/new", data={"_csrf": token, "username": "nuria", "password": "contraseña-segura-1",
                                           "password2": "contraseña-segura-1", "role": "user"})
-    html = client.get("/admin/users?view=list").get_data(as_text=True)
+    html = client.get("/admin/users/list?view=list").get_data(as_text=True)
     heads = re.findall(r"<th data-hidden[^>]*>([^<]+)</th>", html)
     assert heads[:4] == ["Creado", "Creado por", "Modificado", "Modificado por"]
     body = html[html.index("<tbody"):]
@@ -27,6 +27,6 @@ def test_shared_folder_says_who_created_it(app, admin, tmp_path):
     folder.mkdir()
     form = {"_csrf": token, "address": "equipo", "label": "Equipo", "path": str(folder), "location_uid": "",
             "add_kind": "all", "add_ref": "*", "add_access_level": "write"}
-    created = client.post("/admin/access/folders/new", data=form)          # a su ficha, por su uid (uno nuevo)
+    created = client.post("/admin/access/shares/new", data=form)          # a su ficha, por su uid (uno nuevo)
     page = re.sub(r"<[^>]+>", "", client.get(created.location).get_data(as_text=True))
     assert re.search(r"Creado [^·]+· root", page) and re.search(r"Modificado [^·]+· root", page)

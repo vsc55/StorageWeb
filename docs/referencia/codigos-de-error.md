@@ -22,7 +22,7 @@ Cuando StorageWeb deniega algo a un programa (la [unidad de red](../uso/unidad-d
 | `same_path` | 403 | `MOVE` o `COPY` sobre sí mismo (también con otras mayúsculas en Windows, macOS o SMB), dentro de sí mismo o encima de la carpeta que lo contiene |
 | `locked` | 409 | (API de administración) Está en config.json o en el entorno: se cambia allí |
 | `integrity_blocked` | 423 | El archivo cambió o apareció fuera de StorageWeb o ya no coincide con su huella ([Integridad](../administracion/seguridad/integridad.md#bloqueados)): nadie, tampoco un administrador, lo descarga, abre, cambia, mueve, copia ni borra hasta que un administrador lo libere. Un enlace para compartir no lo dice: contesta 404 con la página genérica y la referencia `Q423` |
-| `too_large` | 413 | Supera el tamaño máximo de archivo (`storage.max_file_size_mb`) |
+| `too_large` | 413 | Supera el tamaño máximo de archivo (`uploads.max_file_size_mb`) |
 | `maintenance` | 503 | Se está restaurando una copia de seguridad: reintentar en un momento (`Retry-After`) |
 | `service_closed` | 503 | Un administrador cerró ese servicio para todos (la unidad de red, la API o los enlaces para compartir; *Seguridad → Bloqueos*): el texto dice por qué y hasta cuándo; reintentar más tarde |
 | `location_maintenance` | 503 | La ubicación donde está esa carpeta está en mantenimiento (*Sistema → Almacenamiento*): el texto dice por qué y hasta cuándo; reintentar más tarde |

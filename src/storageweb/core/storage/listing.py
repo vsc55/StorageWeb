@@ -10,7 +10,7 @@ from typing import Callable
 from ...i18n import _, format_datetime, format_size
 from ...settings.errors import UserError
 from .. import backends
-from ..security import PathError, is_internal_name
+from ..safe_paths import PathError, is_internal_name
 from .hidden import is_hidden
 
 

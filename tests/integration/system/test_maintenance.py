@@ -8,16 +8,16 @@ from storageweb.web.context import get_db
 
 def test_backups_from_the_web(app, admin):
     client, token = admin
-    resp = client.post("/admin/settings/maintenance/backups", data={"_csrf": token})
+    resp = client.post("/admin/settings/backups/create", data={"_csrf": token})
     assert resp.status_code == 302
     html = client.get("/admin/settings/backups").get_data(as_text=True)
     import re
     name = re.search(r"<code>(storageweb-backup-[^<]+)</code>", html).group(1)
-    resp = client.get(f"/admin/settings/maintenance/backups/{name}")
+    resp = client.get(f"/admin/settings/backups/{name}")
     assert resp.status_code == 200 and resp.data[:2] == b"\x1f\x8b" and "attachment" in resp.headers["Content-Disposition"]
     resp.close()  # en Windows el fichero no se puede borrar mientras la respuesta lo tenga abierto
-    assert client.get("/admin/settings/maintenance/backups/..%2Fconfig.json").status_code == 404
-    client.post(f"/admin/settings/maintenance/backups/{name}/delete", data={"_csrf": token})
+    assert client.get("/admin/settings/backups/..%2Fconfig.json").status_code == 404
+    client.post(f"/admin/settings/backups/{name}/delete", data={"_csrf": token})
     assert f"<code>{name}</code>" not in client.get("/admin/settings/backups").get_data(as_text=True)
 
 
@@ -26,21 +26,21 @@ def test_vacuum_purge_and_csv(app, admin):
     # Compactar: la tarea «Compactar la base de datos» (sin JavaScript, la página dice que está hecha)
     assert client.post("/admin/settings/maintenance/run", data={"_csrf": token, "task": "db_vacuum"}).status_code == 302
     # Limpiar la auditoría ya: en Seguridad → Auditoría (no en Mantenimiento)
-    html = client.post("/admin/audit/purge", data={"_csrf": token}, follow_redirects=True).get_data(as_text=True)
+    html = client.post("/admin/settings/audit/purge", data={"_csrf": token}, follow_redirects=True).get_data(as_text=True)
     assert "Define antes la retención" in html
     assert client.post("/admin/settings/maintenance/purge", data={"_csrf": token}).status_code == 404
     page = client.get("/admin/settings/maintenance").get_data(as_text=True)
     assert "audit/purge" not in page and "audit/export" not in page
-    resp = client.get("/admin/audit/export?action=login")
+    resp = client.get("/admin/settings/audit/export?action=login")
     text = resp.data.decode("utf-8-sig")
     assert resp.mimetype == "text/csv" and text.splitlines()[0] == "at,level,username,user_uid,action,target,target_uid,ip,detail"
     # El desplegable Exportar de la auditoría: CSV y JSON, con los filtros puestos
     page = client.get("/admin/settings/audit?action=login").get_data(as_text=True)
-    assert "/admin/audit/export?format=csv&amp;action=login" in page and "/admin/audit/export?format=json&amp;action=login" in page
-    rows = client.get("/admin/audit/export?format=json&action=login").get_json()
+    assert "/admin/settings/audit/export?format=csv&amp;action=login" in page and "/admin/settings/audit/export?format=json&amp;action=login" in page
+    rows = client.get("/admin/settings/audit/export?format=json&action=login").get_json()
     assert rows and set(rows[0]) == {"at", "level", "username", "user_uid", "action", "target", "target_uid", "ip", "detail"}
     assert {r["action"] for r in rows} == {"login"}
-    assert client.get("/admin/audit/export?format=xml").status_code == 404
+    assert client.get("/admin/settings/audit/export?format=xml").status_code == 404
     assert ",root," in text and ",login," in text and "db_vacuum" not in text     # (entre los dos, el uid de root)
 
 
@@ -61,7 +61,7 @@ def test_maintenance_page_and_run_now(app, admin):
     from storageweb.db.repositories import audit
     client, token = admin
     html = client.get("/admin/settings/maintenance?mtab=tasks").get_data(as_text=True)
-    assert "Comprobar la papelera" in html and "Ejecutar ahora" in html and 'id="task-trash_check"' in html
+    assert "Comprobar la papelera" in html and "Ejecutar ahora" in html and 'id="mt-task-trash_check"' in html
     assert "Compactar la base de datos" in html                  # la base de datos vive aquí, no en Copias
     assert "Compactar la base de datos" not in client.get("/admin/settings/backups").get_data(as_text=True)
 
@@ -103,13 +103,13 @@ def test_maintenance_band_background_services_and_database(app, admin):
     client, _token = admin
     page = lambda tab: client.get(f"/admin/settings/maintenance?mtab={tab}").get_data(as_text=True)  # noqa: E731
     html = page("background")
-    assert 'id="maint-band"' in html and "tareas activas" in html and "servicios abiertos" in html
+    assert 'id="mt-band"' in html and "tareas activas" in html and "servicios abiertos" in html
     assert html.count('class="mt-pulse-bar') == 60 and "Vueltas del programador" in html
     html = page("services")
-    assert html.count('<li class="svc-row') == 3 and html.count("data-svc-close=") == 3 and "Lo que ve quien llega" in html
+    assert html.count('<li class="mt-service-row') == 3 and html.count("data-mt-service-close=") == 3 and "Lo que ve quien llega" in html
     html = page("database")
-    assert 'id="maint-db"' in html and "Lo que guarda" in html and "Registro de auditoría" in html
-    assert "Sin comprobar" in html and "Por ahora, solo hoy" in html and 'class="db-growth-bar is-today"' in html
+    assert 'id="mt-db"' in html and "Lo que guarda" in html and "Registro de auditoría" in html
+    assert "Sin comprobar" in html and "Por ahora, solo hoy" in html and 'class="mt-db-growth-bar is-today"' in html
     html = page("keep")
     assert "<legend>Cuánto se guarda</legend>" in html and 'name="notify_history_keep_days"' in html
 
@@ -137,24 +137,24 @@ def test_extend_a_closed_service_and_its_history(app, admin):
     close = {"_csrf": token, "service": "api", "minutes": "30", "note": "Cambio de discos"}
     assert client.post("/admin/settings/maintenance/service/close", data=close, headers=json_headers).get_json()["ok"]
     from storageweb.clock import parse_iso, utcnow
-    from storageweb.core import ipban
+    from storageweb.core import blocking
     with app.app_context():
-        before = parse_iso(ipban.stored(get_db())["api"]["until"])
+        before = parse_iso(blocking.stored(get_db())["api"]["until"])
     resp = client.post("/admin/settings/maintenance/service/close", headers=json_headers,
                        data={"_csrf": token, "service": "api", "extend": "1"})
     assert resp.get_json()["ok"]
     with app.app_context():
-        entry = ipban.stored(get_db())["api"]
+        entry = blocking.stored(get_db())["api"]
         assert entry["note"] == "Cambio de discos"
         assert 85 <= (parse_iso(entry["until"]) - utcnow()).total_seconds() / 60 <= 91
         assert parse_iso(entry["until"]) > before
-        history = ipban.closure_history(get_db())
+        history = blocking.closure_history(get_db())
     assert len(history) == 1 and history[0]["end_reason"] == "open" and history[0]["note"] == "Cambio de discos"
     html = client.get("/admin/settings/maintenance?mtab=services").get_data(as_text=True)
     assert "Alargar 1 h" in html and "Abrir ahora" in html and "sigue cerrado" in html and "Cambio de discos" in html
     client.post("/admin/settings/maintenance/service/open", data={"_csrf": token, "service": "api"}, headers=json_headers)
     with app.app_context():
-        assert ipban.closure_history(get_db())[0]["end_reason"] == "manual"
+        assert blocking.closure_history(get_db())[0]["end_reason"] == "manual"
     # Un servicio sin hora de vuelta no se alarga
     close.update(minutes="0")
     client.post("/admin/settings/maintenance/service/close", data=close, headers=json_headers)
@@ -169,10 +169,10 @@ def test_now_tab_summary_and_grid(app, admin):
     client, token = admin
     client.post("/admin/settings/maintenance/run", data={"_csrf": token, "task": "cleanup"})
     html = client.get("/admin/settings/maintenance?mperiod=24h&nview=summary").get_data(as_text=True)
-    assert 'id="maint-now"' in html and "Ejecuciones" in html and "Lo que más tiempo lleva" in html
-    assert "Cuadrícula" in html and 'class="mn-cell' not in html
+    assert 'id="mt-now-body"' in html and "Ejecuciones" in html and "Lo que más tiempo lleva" in html
+    assert "Cuadrícula" in html and 'class="mt-now-cell' not in html
     html = client.get("/admin/settings/maintenance?nview=grid").get_data(as_text=True)
-    assert "Cada tarea, cada hora" in html and 'class="mn-cell is-' in html and "Para revisar" in html
+    assert "Cada tarea, cada hora" in html and 'class="mt-now-cell is-' in html and "Para revisar" in html
     html = client.get("/admin/settings/maintenance").get_data(as_text=True)     # recordadas: 24 horas y la cuadrícula
     assert "Cada tarea, cada hora" in html
 
@@ -193,8 +193,8 @@ def test_how_long_it_is_kept_detail_and_growth(app, admin):
     url = "/admin/settings/maintenance/keep/growth?field=maintenance.audit_keep_days"
     assert f'data-keep-growth="{url}"' in html.replace("&amp;", "&")
     part = client.get(url).get_data(as_text=True)
-    assert part.count('class="db-growth-bar') == 12 and "is-today" in part
-    assert client.get("/admin/settings/maintenance/keep/growth?field=storage.upload_keep_unused_hours").status_code == 404
+    assert part.count('class="mt-db-growth-bar') == 12 and "is-today" in part
+    assert client.get("/admin/settings/maintenance/keep/growth?field=uploads.keep_unused_hours").status_code == 404
     assert client.get("/admin/settings/maintenance/keep/growth?field=nothing").status_code == 404
 
 
@@ -204,8 +204,8 @@ def test_only_the_open_tab_is_drawn(app, admin):
     client, token = admin
     html = client.get("/admin/settings/maintenance?mtab=schedule").get_data(as_text=True)
     assert 'id="mt-schedule"' in html and 'name="scheduler_seconds"' in html and 'data-tab-param="mtab"' in html
-    assert 'id="mt-tasks" data-tab-load="/admin/settings/maintenance?mtab=tasks"' in html and 'id="task-cleanup"' not in html
-    assert 'data-tab-anchors="task-history task-' in html and "f-maintenance-audit_keep_days" in html
+    assert 'id="mt-tasks" data-tab-load="/admin/settings/maintenance?mtab=tasks"' in html and 'id="mt-task-cleanup"' not in html
+    assert 'data-tab-anchors="mt-task-history mt-task-' in html and "f-maintenance-audit_keep_days" in html
     # La última abierta se recuerda; los parámetros de una vista abren la suya
     assert 'name="scheduler_seconds"' in client.get("/admin/settings/maintenance").get_data(as_text=True)
     assert 'id="mt-keep" data-tab-load' not in (html := client.get("/admin/settings/maintenance?kview=table").get_data(as_text=True))

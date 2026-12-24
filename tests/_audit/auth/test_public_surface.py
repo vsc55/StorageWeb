@@ -78,10 +78,10 @@ def test_diagram_frame_is_sandboxed(app):
 
 def test_brand_routes_public_and_inert(app):
     client = app.test_client()
-    assert client.get("/brand.css").status_code == 200
-    svg = client.get("/brand/favicon.svg")
+    assert client.get("/branding.css").status_code == 200
+    svg = client.get("/branding/favicon.svg")
     assert svg.status_code == 200 and "<script" not in svg.get_data(as_text=True)
-    assert client.get("/brand/logo").status_code == 404
+    assert client.get("/branding/logo").status_code == 404
 
 
 def test_static_has_no_traversal(app):

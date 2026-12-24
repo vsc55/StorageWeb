@@ -9,7 +9,7 @@ from pathlib import Path
 from flask import current_app, request
 from ...downloads import attachment
 
-from ....core import diagnostics, identity
+from ....core import diagnostics, server_id
 from ....i18n import _, format_duration, ngettext
 from ....settings import fields
 from ...context import boot_config, get_db, network_diagnosis, settings
@@ -27,8 +27,8 @@ def collect() -> dict:
     return {
         "generated": now_iso(),
         "system": {**diagnostics.system(debug=current_app.debug, threads=boot["server"]["threads"]),
-                   # El identificador de este servidor (core/identity.py) y de dónde sale
-                   "server_id": current_app.config.get("SW_SERVER_ID", ""), "server_id_origin": identity.origin(boot)},
+                   # El identificador de este servidor (core/server_id.py) y de dónde sale
+                   "server_id": current_app.config.get("SW_SERVER_ID", ""), "server_id_origin": server_id.origin(boot)},
         "database": diagnostics.database(get_db(), boot["database"]),
         "folders": diagnostics.data_folders(boot, cfg),
         "components": diagnostics.components(),
@@ -93,7 +93,7 @@ def context(origin_rows: list[dict]) -> dict:
     return {"diag": diag, "counts": tabs.pop("_counts"), "tabs": tabs}
 
 
-@bp.route("/system/report")
+@bp.route("/about/report")
 @admin_required
 def system_report():
     """El informe para adjuntar a una incidencia: lo mismo que enseña la página, en texto o JSON. Sin secretos."""

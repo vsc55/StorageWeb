@@ -136,7 +136,7 @@ def test_token_cannot_reach_admin_or_profile(app, client, user_token):
     plain = user_token("write")
     api = app.test_client()
     assert api.get("/profile", headers=_bearer(plain)).status_code == 403
-    assert api.get("/admin/users", headers=_bearer(plain)).status_code == 403
+    assert api.get("/admin/users/list", headers=_bearer(plain)).status_code == 403
 
 
 def test_bad_token_and_disabled_tokens(app, make_app, client, user_token):

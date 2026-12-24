@@ -29,7 +29,7 @@ def test_zones_show_state_and_the_strip_links_each_notice(make_app, tmp_path):
     from tests.helpers import signed_in
     client, _csrf = signed_in(app, "root", role="admin", csrf_url=None)
     html = _page(client, "/admin/?view=zones")
-    assert "Necesita tu atención · 1" in html and f'href="/admin/access/folders#share-{S("facturas")}"' in html
+    assert "Necesita tu atención · 1" in html and f'href="/admin/access/shares#share-{S("facturas")}"' in html
     assert "A revisar" in html and "En orden" in html          # Acceso, con su aviso; las demás zonas, bien
     assert "Ver en Pendientes" in html
 
@@ -123,8 +123,7 @@ def _index_app(make_app, tmp_path, **extra):
     shared = tmp_path / "equipo"
     shared.mkdir()
     (shared / "a.txt").write_bytes(b"a")
-    return make_app({"storage": {"shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}],
-                                 "search_engine": "index"}, **extra})
+    return make_app({"storage": {"shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}]}, "search": {"engine": "index"}, **extra})
 
 
 def test_overview_shows_integrity_and_the_search_index(make_app, tmp_path):
@@ -142,7 +141,7 @@ def test_overview_shows_integrity_and_the_search_index(make_app, tmp_path):
     html = _page(client, "/admin/?view=security")                         # su tarjeta en la vista Seguridad
     assert "archivos o avisos por revisar" in html and "de la vuelta" in html and "al día" in html
     from tests.helpers import update_settings
-    update_settings(app, storage={"search_engine": "live"})                # sin índice: lo dice, sin cifras
+    update_settings(app, search={"engine": "live"})                # sin índice: lo dice, sin cifras
     html = _page(client, "/admin/?view=zones")
     assert "apagado: busca en el momento" in html and "apagada (necesita el índice de búsqueda)" in html
 
@@ -152,7 +151,7 @@ def test_the_search_index_alerts_when_it_stops(make_app, tmp_path):
     from storageweb.core import alerts
     from storageweb.web.context import boot_config, get_db, settings
     from tests.helpers import update_settings
-    app = _index_app(make_app, tmp_path, maintenance={"schedule": {"dependency_check": 0, "search_index": 0}})
+    app = _index_app(make_app, tmp_path, maintenance={"schedule": {"vulnerability_check": 0, "search_index": 0}})
 
     def keys():
         with app.app_context():
@@ -160,7 +159,7 @@ def test_the_search_index_alerts_when_it_stops(make_app, tmp_path):
                     if a["key"].startswith("search_index")}
 
     assert keys() == {"search_index_off"}                                 # su tarea, en «Nunca»
-    update_settings(app, maintenance={"schedule": {"dependency_check": 0, "search_index": 15}})
+    update_settings(app, maintenance={"schedule": {"vulnerability_check": 0, "search_index": 15}})
     assert keys() == set()                                                # aún sin ninguna vuelta: nada
     with app.app_context():
         maintenance.put_state(get_db(), maintenance.RESULTS_KEY, {"search_index": {"error": "disco lleno"}})

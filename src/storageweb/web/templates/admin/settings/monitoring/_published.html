@@ -2,8 +2,8 @@
    ahora y lo que es (core/monitoring/catalog: de lo mismo que se envía). «Ver /metrics tal cual»: el texto entero,
    también sin publicar; «Otro formato», el mismo texto en los demás (las direcciones, en su pestaña) #}
 {% from "_ui.html" import empty_state with context %}
-<div class="stack" id="mt-published">
-  <div class="sec-title-row">
+<div class="stack" id="mon-published">
+  <div class="section-title-row">
     <p class="muted small">{{ ngettext("%(num)s metric", "%(num)s metrics", mt_counts.metrics) }} · {{ ngettext("%(num)s series", "%(num)s series", mt_counts.series) }}.
       {{ _("Counters start at 0 every time the server starts, as Prometheus expects (it uses rate()). Nothing is measured while reading: space and locations come from the «Monitoring measures» task of Maintenance.") }}</p>
     <span class="inline">
@@ -17,17 +17,17 @@
   </div>
   {% if mt_table %}
   <div class="table-scroll">
-  <table class="files mt-metrics" data-plain>
+  <table class="files mon-metrics" data-plain>
     <thead><tr><th>{{ _("Metric") }}</th><th>{{ _("Type") }}</th><th class="num">{{ _("Series") }}</th><th>{{ _("Now") }}</th><th>{{ _("What it is") }}</th></tr></thead>
     {% for g in mt_table %}
     <tbody>
-      <tr class="mt-group"><th colspan="5" scope="colgroup">{{ g.label }}</th></tr>
+      <tr class="mon-group"><th colspan="5" scope="colgroup">{{ g.label }}</th></tr>
       {% for m in g['items'] %}
       <tr>
         <td><code>{{ m.name }}</code></td>
         <td><span class="chip">{{ m.kind }}</span></td>
         <td class="num">{{ m.series|number }}</td>
-        <td class="mt-value">
+        <td class="mon-value">
           {%- if m.value is none %}<span class="muted">—</span>
           {%- elif m.unit == 'bytes' %}{{ m.value|filesize }}
           {%- elif m.unit == 'time' %}{{ _("%(time)s ago", time=m.value|ago) }}

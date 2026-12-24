@@ -1,5 +1,5 @@
 """Correo por Microsoft 365 con Microsoft Graph (``sendMail``): lo de hablar con Microsoft. Guardar la cuenta
-conectada y adaptarlo a las notificaciones es de ``core/notify/m365``.
+conectada y adaptarlo a las notificaciones es de ``core/notifications/m365``.
 
 * :func:`send` — envía como un buzón (token de aplicación con ``Mail.Send`` de aplicación) o como la cuenta
   conectada (``/me/sendMail``, ``Mail.Send`` delegado).

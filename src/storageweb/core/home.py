@@ -376,7 +376,7 @@ def pending_uploads(conn: Connection, cfg: dict, user) -> dict:
     # «address», la dirección de su carpeta (el enlace «Continuar»); lo guardado es su clave
     items = [{**u, "address": roots[u["root_key"]]["address"], "root_label": str(roots[u["root_key"]]["label"])}
              for u in uploads.pending(conn, user["id"]) if u["root_key"] in roots]
-    return {"items": items, "hours": int(cfg["storage"].get("upload_keep_unused_hours") or 0)}
+    return {"items": items, "hours": int(cfg["uploads"].get("keep_unused_hours") or 0)}
 
 
 def _seen(user) -> dict | None:

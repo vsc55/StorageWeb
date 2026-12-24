@@ -82,7 +82,7 @@ def test_assign_a_role_to_a_person(app, admin):
     assert '<option value="lectores"' in page
     client.post(f"/admin/users/{U(ana)}", data={"_csrf": token, "role": "lectores"})
     assert get_user(app, "ana")["role"] == "lectores"
-    assert "Lectores" in client.get("/admin/users").get_data(as_text=True)           # su nombre, no la clave
+    assert "Lectores" in client.get("/admin/users/list").get_data(as_text=True)           # su nombre, no la clave
     with app.app_context():
         with pytest.raises(accounts.AccountError):
             accounts.set_role(get_db(), users.get_by_username(get_db(), "ana"), users.get_by_username(get_db(), "root"),
@@ -274,5 +274,5 @@ def test_band_groups_compare_and_alert(app, admin):
     update_settings(app, permissions={"default_role": "admin"})
     html = client.get("/admin/access/roles/list").get_data(as_text=True)
     assert 'class="status-bar is-warn" id="roles-band"' in html
-    zone = client.get("/admin/settings/storage").get_data(as_text=True)
+    zone = client.get("/admin/settings/homes").get_data(as_text=True)
     assert 'href="/admin/access/roles/' in zone and "dot-warn" in zone.split('href="/admin/access/roles/')[1][:600]

@@ -115,7 +115,7 @@ def check(rows: list[dict], timeout: float = TIMEOUT, progress=None, min_days: i
 
     ``progress(fase, hechos, total)`` dice por dónde va: ``versions`` (una petición por paquete), ``vulnerabilities``
     (la consulta a OSV.dev, una) y ``details`` (una por aviso distinto, que solo se sabe cuántos son al final).
-    ``min_days`` (``advisories.min_days``): una versión más reciente se enseña como tal y se recomienda la más nueva
+    ``min_days`` (``vulnerabilities.min_days``): una versión más reciente se enseña como tal y se recomienda la más nueva
     que ya lleva ese tiempo publicada (``mature``), si es más nueva que la instalada."""
     report = progress or (lambda phase, done, total: None)
     rows = [r for r in rows if r.get("name") and r.get("ecosystem") in ECOSYSTEMS]

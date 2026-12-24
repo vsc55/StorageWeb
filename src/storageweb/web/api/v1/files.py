@@ -12,7 +12,7 @@ from flask import abort, g, request
 from .... import patterns
 from ....core import backends, files as files_core, quota, storage, trash
 from ....core.audit.details import pair
-from ....core.security import PathError, safe_filename
+from ....core.safe_paths import PathError, safe_filename
 from ....i18n import _
 from ...context import get_db, settings
 from ...guards import audit_path, client_ip, deny, request_via, require_unblocked, root_perms

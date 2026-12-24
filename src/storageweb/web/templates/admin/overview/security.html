@@ -34,7 +34,7 @@
       <dt>{{ _("Blocked IPs") }}</dt><dd>{{ tiles.bans.value }}{% if tiles.bans.automatic %} · {{ ngettext("%(num)s automatic", "%(num)s automatic", tiles.bans.automatic) }}{% endif %}</dd>
       <dt>{{ _("Open sessions") }}</dt><dd>{{ tiles.sessions.value }}{% if tiles.sessions.admin_count %} · {{ ngettext("%(num)s of an administrator", "%(num)s of administrators", tiles.sessions.admin_count) }}{% endif %}</dd>
     </dl>
-    <a class="small" href="{{ url_for('settings.section', section='security') ~ '#ip-rules' }}">{{ _("Blocked IPs") }} →</a>
+    <a class="small" href="{{ url_for('settings.section', section='blocking') ~ '#blk-ip-rules' }}">{{ _("Blocked IPs") }} →</a>
   </section>
 </div>
 
@@ -58,7 +58,7 @@
       <dt>{{ _("API explorer") }}</dt><dd>{{ _("on") if api.explorer else _("off") }}</dd>
       <dt>{{ _("WebDAV") }}</dt><dd>{% if not api.webdav %}{{ _("off") }}{% elif api.webdav_passwords %}{{ _("tokens or password") }}{% else %}{{ _("tokens only") }}{% endif %}</dd>
     </dl>
-    <a class="small" href="{{ url_for('settings.section', section='clients') }}">{{ _("API and WebDAV") }} →</a>
+    <a class="small" href="{{ url_for('settings.section', section='apps') }}">{{ _("API and WebDAV") }} →</a>
   </section>
   <section class="ov-card" aria-labelledby="se-aud">
     <h2 class="ov-h3" id="se-aud">{{ _("Audit log") }}</h2>

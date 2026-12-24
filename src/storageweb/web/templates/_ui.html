@@ -44,7 +44,7 @@
 {%- endmacro %}
 
 {% macro brand_logo() -%}
-{% if brand.logo %}<img src="{{ url_for('brand.logo', v=brand.version) }}" alt="">{% else %}<svg class="icon" aria-hidden="true"><use href="#i-logo"></use></svg>{% endif %}
+{% if brand.logo %}<img src="{{ url_for('branding.logo', v=brand.version) }}" alt="">{% else %}<svg class="icon" aria-hidden="true"><use href="#i-logo"></use></svg>{% endif %}
 {%- endmacro %}
 
 {# Una cifra del tablero (.stat-grid, role=list): etiqueta, ``value`` (si no es None) y una nota (``note`` o el

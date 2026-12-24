@@ -189,6 +189,17 @@ def test_every_reference_says_what_it_points_to():
     assert not wrong, "\n".join(wrong)
 
 
+def test_each_admin_page_has_one_key():
+    """La clave de una página es su plantilla en ``admin/settings/`` (la de sus ajustes), y nunca la de una zona: con
+    las dos iguales no se sabe de cuál habla ``security`` o ``system``."""
+    from storageweb.web import nav
+    zones = {zone.key for zone in nav.ZONES}
+    assert not zones & set(nav.PAGES)
+    templates = PACKAGE / "web" / "templates" / "admin" / "settings"
+    pages = [p.key for zone in nav.ZONES for p in zone.pages if p.endpoint == "settings.section"]
+    assert pages and [k for k in pages if not (templates / f"{k}.html").is_file()] == []
+
+
 if __name__ == "__main__":                       # quita de la lista lo que ya no está; nunca añade
     now = found()
     kept = [line for line in PENDING.read_text(encoding="utf-8").splitlines()

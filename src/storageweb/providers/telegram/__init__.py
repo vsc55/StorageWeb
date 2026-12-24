@@ -6,7 +6,7 @@
 * *Probar conexión*: que el bot responde y si puede escribir en cada chat (``getMe``, ``getChat``,
   ``getChatMember``).
 
-Las notificaciones (``core/notify``) y sus páginas solo lo llaman. Sin dependencias; HTTP con
+Las notificaciones (``core/notifications``) y sus páginas solo lo llaman. Sin dependencias; HTTP con
 :mod:`storageweb.httpclient`. No es un método de inicio de sesión (no define ningún ``AuthMethod``): está aquí, como
 ``entraid/``, porque es el código de un servicio de fuera.
 """

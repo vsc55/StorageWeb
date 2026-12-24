@@ -12,7 +12,7 @@ Cada valor sale de la capa con más prioridad que lo fije, **campo a campo**:
 | Capa | Dónde | Qué | En la web |
 |---|---|---|---|
 | **Predeterminado** | El propio StorageWeb | Todo | Sin etiqueta |
-| **Ajustes web** | Páginas de la administración, guardados en la base de datos | `app_name`, `default_locale`, `timezone`, `branding`, `network`, `storage`, `permissions`, `auth`, `security` y `maintenance` | Etiqueta **modificado** y botón *Restablecer*, que vuelve al predeterminado (no en los campos cuyo predeterminado es vacío: se vacían en el propio campo; un secreto guardado tiene *Eliminar*) |
+| **Ajustes web** | Páginas de la administración, guardados en la base de datos | `app_name`, `default_locale`, `timezone`, `branding`, `network`, `storage`, `quotas`, `uploads`, `search`, `permissions`, `auth`, `security`, `maintenance`… | Etiqueta **modificado** y botón *Restablecer*, que vuelve al predeterminado (no en los campos cuyo predeterminado es vacío: se vacían en el propio campo; un secreto guardado tiene *Eliminar*) |
 | **`config.json`** | `/etc/storageweb/config.json` (paquetes), `/data/config.json` (Docker) | Todo | El campo queda **bloqueado** (🔒 config.json) |
 | **Variable de entorno** | `STORAGEWEB_<RUTA>`, con `__` entre niveles: `STORAGEWEB_AUTH__PAM__SERVICE` | Todo | El campo queda **bloqueado** (🔒 entorno, con el nombre de la variable) |
 
@@ -146,7 +146,6 @@ La CLI usa `STORAGEWEB_LANG`, o `LC_ALL`/`LANG` (por ejemplo `STORAGEWEB_LANG=en
 ```json
 "storage": {
   "home_template": "/srv/storageweb/homes/{username}",
-  "max_file_size_mb": 0,
   "shares": [
     {"uid": "4e8a1c2f-6b3d-4f90-a7e5-2c9d1b8f3a64", "address": "comun", "label": "Común",
      "path": "/srv/storageweb/shared", "users": ["*"]},
@@ -181,10 +180,10 @@ Aquí todos leen, y esa persona (Ana, por ejemplo) y ese grupo (*Sistemas*) adem
 
 ```json
 "server":  {"max_upload_mb": 2048},
-"storage": {"max_file_size_mb": 10240},
+"uploads": {"max_file_size_mb": 10240},
 "security": {"ip_max_failures": 5, "account_max_failures": 20, "block_minutes": 15}
 ```
 
-`server.max_upload_mb` limita cada **petición** (y requiere reinicio). `storage.max_file_size_mb` limita cada **archivo**.
+`server.max_upload_mb` limita cada **petición** (y requiere reinicio). `uploads.max_file_size_mb` limita cada **archivo**.
 
 La lista completa de opciones está en la [referencia de configuración](../referencia/configuracion.md).

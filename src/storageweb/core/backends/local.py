@@ -5,7 +5,7 @@ import os
 import shutil
 from pathlib import Path
 
-from ..security import UPLOAD_TMP_PREFIX, PathError, resolve_entry, resolve_inside
+from ..safe_paths import UPLOAD_TMP_PREFIX, PathError, resolve_entry, resolve_inside
 from .base import Backend, Entry, clean_rel, join_rel, name_of, parent_rel
 
 

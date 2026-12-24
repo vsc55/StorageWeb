@@ -375,7 +375,7 @@ def test_auto_provision_default_role(entra, token_endpoint):
     client = app.test_client()
     assert sso_login(client, token_endpoint).location == "/"
     assert get_user(app, "juan@contoso.com")["role"] == "user"
-    assert client.get("/admin/users").status_code == 403
+    assert client.get("/admin/users/list").status_code == 403
 
 
 def test_auto_provision_role_mapping_admin(entra, token_endpoint):
@@ -383,7 +383,7 @@ def test_auto_provision_role_mapping_admin(entra, token_endpoint):
     client = app.test_client()
     sso_login(client, token_endpoint, roles=["StorageWeb.Admin"])
     assert get_user(app, "juan@contoso.com")["role"] == "admin"
-    assert client.get("/admin/users").status_code == 200
+    assert client.get("/admin/users/list").status_code == 200
 
 
 def test_role_sync_on_login(entra, token_endpoint):

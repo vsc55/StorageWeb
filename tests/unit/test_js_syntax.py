@@ -1,5 +1,5 @@
 """Cada script de la web (``static/js/``, sin ``vendor/``) se puede leer: un error de sintaxis tumba el script entero de
-su página (pasó en admin/vscode-settings.js: un ``});`` de menos y la página de VS Code se quedó sin buscador, sin ficha
+su página (pasó en admin/vscode.js: un ``});`` de menos y la página de VS Code se quedó sin buscador, sin ficha
 de los equipos y sin pestañas de ajustes, sin que lo notara ningún otro test). Lo compila Node (sin ejecutarlo); sin
 Node, se salta."""
 from __future__ import annotations

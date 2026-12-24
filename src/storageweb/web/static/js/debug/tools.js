@@ -676,7 +676,7 @@
         noteThrottle(d);
         D.renderPanel();
         // Seguridad → Bloqueos: se pone al día (lo frenado está en «Ahora»)
-        if (location.pathname.indexOf("/admin/settings/security") === 0 && SW.nav && SW.nav.reload) SW.nav.reload();
+        if (location.pathname.indexOf("/admin/settings/blocking") === 0 && SW.nav && SW.nav.reload) SW.nav.reload();
       });
     }
     var lim = st.limits || {};

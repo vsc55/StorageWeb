@@ -87,10 +87,10 @@ def log_filters() -> dict:
             "today": local_today(settings()).isoformat()}
 
 
-@bp.route("/audit/people", methods=["POST"])
+@bp.route("/settings/audit/people", methods=["POST"])
 @admin_required
 def audit_people():
-    """El buscador de «Quién» del registro (SW.combo, admin/audit.js; el texto en el cuerpo, nunca en la dirección):
+    """El buscador de «Quién» del registro (SW.combo, admin/audit-log.js; el texto en el cuerpo, nunca en la dirección):
     las cuentas que coinciden (con su nombre, ``u:<uid>``), StorageWeb y la CLI (``n:system``, ``n:cli``) y, al final,
     los nombres de la auditoría que no son una cuenta de ahora («sin cuenta»: un intento con un usuario que no existe,
     una cuenta borrada; ``n:<nombre>``, filtra por ese nombre tal cual)."""
@@ -122,14 +122,14 @@ def audit_people():
 
 def detail_names() -> dict:
     """Cómo se llaman, en el modal de una entrada, las claves conocidas de un detalle «clave=valor» y algunos de sus
-    valores (admin/audit.js; las demás, tal cual)."""
+    valores (admin/audit-log.js; las demás, tal cual)."""
     from ....core import integrity  # noqa: PLC0415
     return {"keys": {"change": _("What happened"), "size": _("Size"),
                      "sha256_before": _("Fingerprint before (SHA-256)"), "sha256_after": _("Fingerprint now (SHA-256)")},
             "values": {"change": {k: str(v) for k, v in integrity.SHORT.items()}}}
 
 
-@bp.route("/audit/purge", methods=["POST"])
+@bp.route("/settings/audit/purge", methods=["POST"])
 @admin_required
 def audit_purge():
     """Limpiar ya: borra las entradas más antiguas que la retención (lo mismo que hace cada día la tarea
@@ -147,7 +147,7 @@ def export_options(args: dict) -> list[dict]:
     return downloads.export_options("admin.audit_export", _l("For programs: every event with all its data"), **args)
 
 
-@bp.route("/audit/export")
+@bp.route("/settings/audit/export")
 @admin_required
 def audit_export():
     """Toda la auditoría (o la filtrada) en CSV (con BOM para que Excel respete los acentos) o JSON (``?format=``);

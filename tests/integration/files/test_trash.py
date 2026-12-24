@@ -8,7 +8,7 @@ import zipfile
 import pytest
 
 from storageweb.core import quota, trash
-from storageweb.core.security import TRASH_DIR
+from storageweb.core.safe_paths import TRASH_DIR
 from storageweb.web.context import get_db, settings
 from tests.helpers import PU, S, L, add_user, basic_auth, api_token, last_audit, login, get_csrf, signed_in, update_settings, visible
 
@@ -356,7 +356,7 @@ def test_recent_marks_what_is_in_the_trash(app, logged, home):
 # --------------------------------------------------------------------------- cuota
 
 def test_quota_is_freed_and_restoring_needs_room(make_app, tmp_path):
-    app = make_app({"permissions": {"user": {"trash": True}}, "storage": {"home_quota_mb": 1}})
+    app = make_app({"permissions": {"user": {"trash": True}}, "quotas": {"home_quota_mb": 1}})
     client, token = signed_in(app, "ana")
     home = tmp_path / "data" / "homes" / "ana"
     (home / "grande.bin").write_bytes(b"x" * 700_000)
@@ -378,7 +378,7 @@ def test_quota_is_freed_and_restoring_needs_room(make_app, tmp_path):
 
 
 def test_the_trash_can_count_for_the_quota(make_app, tmp_path):
-    app = make_app({"trash": {"counts_quota": True}, "storage": {"home_quota_mb": 1}})
+    app = make_app({"trash": {"counts_quota": True}, "quotas": {"home_quota_mb": 1}})
     client, token = signed_in(app, "ana")
     home = tmp_path / "data" / "homes" / "ana"
     (home / "a.bin").write_bytes(b"x" * 1000)
@@ -475,7 +475,7 @@ def test_settings_page_and_share_switch(app, tmp_path):
     bad = client.post("/admin/settings/trash", data={"_csrf": token, "trash_keep_days": "-1", "trash_max_percent": "0",
                                                      "trash_max_mb": "0"})
     assert bad.status_code == 400
-    folder = client.get(f"/admin/access/folders/{S(SHARE)}").get_data(as_text=True)
+    folder = client.get(f"/admin/access/shares/{S(SHARE)}").get_data(as_text=True)
     assert 'name="trash_enabled"' in folder
 
 

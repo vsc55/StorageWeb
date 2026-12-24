@@ -13,7 +13,7 @@ la autenticación básica de SMTP. Dos formas (``notifications.email.graph_auth`
 Lo de hablar con Microsoft (enviar, renovar el token, el cliente del código de dispositivo, la comprobación de la
 aplicación) es del proveedor de Entra ID (``providers/entraid/mail``). Aquí, lo de las notificaciones: la cuenta
 conectada (guardada y cifrada), la caché de sus tokens, lo que dicen los ajustes y los errores como
-:class:`~storageweb.core.notify.channels.NotifyError`.
+:class:`~storageweb.core.notifications.channels.NotifyError`.
 """
 from __future__ import annotations
 

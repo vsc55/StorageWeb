@@ -18,8 +18,8 @@ from tests.sso_helpers import ENTRA_KEY
 # Rutas que deben poder abrirse sin sesión
 PUBLIC = {
     "static", "auth.login", "auth.change_locale", "auth.sso_login", "auth.sso_callback",
-    "auth.sso_frontchannel_logout", "auth.logout", "health.healthz", "brand.stylesheet", "brand.favicon",
-    "brand.login_image", "brand.logo", "connect.authorize", "connect.token", "connect.desktop",
+    "auth.sso_frontchannel_logout", "auth.logout", "health.healthz", "branding.stylesheet", "branding.favicon",
+    "branding.login_image", "branding.logo", "connect.authorize", "connect.token", "connect.desktop",
     "links.public", "links.public_download", "links.public_upload", "links.public_zip", "files.diagram_frame",
     "metrics.metrics_page", "profile.change_theme",
     "mfa.login_verify", "mfa.login_cancel", "mfa.login_enrol", "mfa.login_enrol_passkey",

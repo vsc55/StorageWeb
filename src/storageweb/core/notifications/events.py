@@ -6,7 +6,7 @@ Hay dos públicos:
   administrador marca en la matriz de *Sistema → Notificaciones* (``notifications.events``, solo lo que cambia;
   ``default`` dice si de serie va a todos los canales o a ninguno);
 - **personales** (``personal=True``): a cada persona, por correo (a su dirección) o por Telegram (si lo vinculó);
-  cada una elige en *Mi perfil → Notificaciones* (``users.notify``), aviso por aviso y canal por canal, entre los que
+  cada una elige en *Mi perfil → Notificaciones* (``users.notification_choices``), aviso por aviso y canal por canal, entre los que
   ofrece el administrador (``notifications.personal_off``, los que no). ``topic`` los agrupa en esa página.
 
 Casi todos salen de una acción de la auditoría (``actions``, ver ``docs/referencia/auditoria.md``); los avisos del
@@ -55,7 +55,7 @@ class Event:
 EVENTS: tuple[Event, ...] = (
     # --- seguridad
     Event("ip_banned", _l("IP address blocked"), _l("An address was blocked, by hand or after too many offenses."),
-          "security", ("ip_banned",), page="security"),
+          "security", ("ip_banned",), page="blocking"),
     Event("integrity_mass", _l("Possible ransomware: mass change of files"),
           _l("Many files of a folder changed, appeared or disappeared outside StorageWeb in a few minutes."),
           "security", ("integrity_mass_change",), page="integrity"),
@@ -67,7 +67,7 @@ EVENTS: tuple[Event, ...] = (
           "security", ("integrity_changed",), default=False, page="integrity"),
     Event("account_locked", _l("Sign-in blocked"),
           _l("An account or an address cannot sign in for a while after too many failed attempts."),
-          "security", ("login_blocked",), page="security"),
+          "security", ("login_blocked",), page="blocking"),
     Event("admin_sign_in", _l("An administrator signed in"), _l("Each sign-in of an account with the admin role."),
           "security", ("login",), default=False, page="sessions"),
     Event("credentials_reset", _l("Password or two-step verification reset"),

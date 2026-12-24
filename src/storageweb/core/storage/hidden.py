@@ -6,11 +6,11 @@ from __future__ import annotations
 from ... import patterns
 from ...i18n import _
 from .. import backends
-from ..security import is_internal_name
+from ..safe_paths import is_internal_name
 
 
 def is_internal(rel: str) -> bool:
-    """Si algún trozo de la ruta es de StorageWeb (la papelera, una subida a medias): ``security.is_internal_name``."""
+    """Si algún trozo de la ruta es de StorageWeb (la papelera, una subida a medias): ``safe_paths.is_internal_name``."""
     return any(is_internal_name(part) for part in rel.split("/") if part)
 
 

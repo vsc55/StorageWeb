@@ -21,7 +21,7 @@ from flask import abort, flash, g, jsonify, render_template, request, session, u
 
 from ....clock import local_today, parse_iso, utcnow, zone_of
 from ....core.audit import page as audit_page
-from ....core import audit, database, ipban, jobs, links, maintenance, maintenance_now, people, periods
+from ....core import audit, database, blocking, jobs, links, maintenance, maintenance_now, people, periods
 from ....settings import ConfigError, fields
 from ....settings.checks import calendar_spec
 from ....i18n import (_, _l, format_age, format_datetime, format_day, format_duration, format_number, format_size,
@@ -43,7 +43,7 @@ def _page_of(key: str):
 # Las pestañas de la página. Solo se pinta entera la abierta (:func:`open_tab`); las demás, un hueco que trae su
 # contenido al abrirla (admin/forms.js, data-tab-load: la página con ``?mtab=<pestaña>``). Cada hueco dice lo que su
 # pestaña necesita sin pintarla: los ajustes cambiados que tiene (el número de la pestaña) y las anclas de dentro
-# (#f-…, #task-…: un enlace de otra página la abre)
+# (#f-…, #mt-task-…: un enlace de otra página la abre)
 TABS = (("now", _l("Now")), ("tasks", _l("Scheduled tasks")), ("schedule", _l("Schedule")),
         ("background", _l("In the background")), ("services", _l("Services")), ("database", _l("Database")),
         ("keep", _l("How long it is kept")))
@@ -87,7 +87,7 @@ def _tabs(cfg: dict, tab: str, rows: list[dict], services_state: str) -> dict[st
         own_field = next((f for f in own if field == f or field.startswith(f + ".")), None)
         if own_field and origins.get(field, "web") == "web":
             changed.setdefault(_tab_of_field(own_field) or "", set()).add(own_field)
-    anchors = {"tasks": ["task-history", *("task-" + r["name"] for r in rows)], "services": ["service-closures"],
+    anchors = {"tasks": ["mt-task-history", *("mt-task-" + r["name"] for r in rows)], "services": ["mt-service-closures"],
                "schedule": ["f-" + f.replace(".", "-") for f in own if _tab_of_field(f) == "schedule"] +
                ["f-schedule-" + r["name"] for r in rows],
                "keep": ["f-" + f.replace(".", "-") for f in retention.PATHS]}
@@ -172,7 +172,7 @@ def context(cfg: dict, maint_state: dict, error_field: str | None = None) -> dic
               "off": [r for r in rows if not r["hours"]]}
     db = db_context(cfg, maint_state) if tab == "database" else None
     services = services_context(cfg) if tab == "services" else \
-        {"services_state": _services_state(ipban.closures(cfg))}
+        {"services_state": _services_state(blocking.closures(cfg))}
     out = {"tasks": rows, "agenda": agenda, "db_check_task": database.CHECK_TASK,
            "db_vacuum_task": database.VACUUM_TASK, "active": sum(1 for r in rows if r["hours"]), "history": history,
            "sview": sview, "schedule_views": SCHEDULE_VIEWS,
@@ -276,11 +276,11 @@ def band_context(cfg: dict, rows: list[dict], db_size: int | None = None) -> dic
     from ...background import scheduler_status  # noqa: PLC0415
     status = scheduler_status(current_app)
     review = [str(r["label"]) for r in rows if r["tone"] in ("warn", "bad")]
-    closed = ipban.closures(cfg)
+    closed = blocking.closures(cfg)
     return {"running": status["running"], "active": sum(1 for r in rows if r["hours"]), "total": len(rows),
             "last_rel": _ago(status["last_run_at"]) if status["last_run_at"] else "", "review": review,
             "review_text": format_list(review, locale=get_locale()) if review else "",
-            "closed": [str(ipban.SERVICE_LABELS[s]) for s in ipban.CLOSABLE if s in closed],
+            "closed": [str(blocking.SERVICE_LABELS[s]) for s in blocking.CLOSABLE if s in closed],
             "db_size": database.size(get_db()) if db_size is None else db_size,
             "tone": "warn" if not status["running"] or review or closed else "ok"}
 
@@ -645,7 +645,7 @@ def maintenance_history(task: str):
     if found is None:
         abort(404)
     if not wants_json():
-        return to_section("maintenance", anchor="task-history", history=found.name)
+        return to_section("maintenance", anchor="mt-task-history", history=found.name)
     return jsonify(task=found.name, label=str(found.label), runs=_runs(found.name))
 
 
@@ -760,26 +760,26 @@ search.action("sync", _l("Check the trash"), "settings.section", {"section": "ma
 # --------------------------------------------------------------------------- servicios (pestaña Servicios)
 
 def services_context(cfg: dict) -> dict:
-    """La pestaña *Servicios*: WebDAV, la API y los enlaces para compartir (core/ipban/services: la web no se cierra), cuáles
+    """La pestaña *Servicios*: WebDAV, la API y los enlaces para compartir (core/blocking/services: la web no se cierra), cuáles
     están cerrados ahora y lo que hace falta para la caja de cerrar uno."""
-    closures = ipban.closures(cfg)
+    closures = blocking.closures(cfg)
     conn = get_db()
-    history = ipban.closure_history(conn)
+    history = blocking.closure_history(conn)
     for h in history:
         h["duration_text"] = _took(h["duration_seconds"]) if h["duration_seconds"] is not None else ""
     rows = []
-    for key in ipban.CLOSABLE:
+    for key in blocking.CLOSABLE:
         entry = closures.get(key)
         until = parse_iso(entry["until"]) if entry and entry.get("until") else None
-        rows.append({"key": key, "label": ipban.SERVICE_LABELS[key], "short": SERVICE_SHORT.get(key) or ipban.SERVICE_LABELS[key],
-                     "hint": ipban.SERVICE_HINTS[key],
+        rows.append({"key": key, "label": blocking.SERVICE_LABELS[key], "short": SERVICE_SHORT.get(key) or blocking.SERVICE_LABELS[key],
+                     "hint": blocking.SERVICE_HINTS[key],
                      "icon": SERVICE_ICONS[key], "closure": entry, "closed_by_name": _shown_by(conn, entry),
                      "since_text": _when_short(entry.get("closed_at"), cfg) if entry else "",
                      "until_text": _when_short(entry.get("until"), cfg) if entry else "",
                      "left": format_until((until - utcnow()).total_seconds()) if until else "",
-                     "preview": ipban.closure_preview(key, entry), "use": _service_use(conn, key)})
-    return {"closures": closures, "closable": ipban.CLOSABLE, "service_labels": ipban.SERVICE_LABELS,
-            "service_hints": ipban.SERVICE_HINTS, "block_for": BLOCK_FOR, "svc_rows": rows, "svc_history": history,
+                     "preview": blocking.closure_preview(key, entry), "use": _service_use(conn, key)})
+    return {"closures": closures, "closable": blocking.CLOSABLE, "service_labels": blocking.SERVICE_LABELS,
+            "service_hints": blocking.SERVICE_HINTS, "block_for": BLOCK_FOR, "svc_rows": rows, "svc_history": history,
             "services_state": _services_state(closures)}
 
 
@@ -839,19 +839,19 @@ def service_close():
     minutes = max(0, request.form.get("minutes", 0, type=int) or 0)
     note = request.form.get("note", "")
     if request.form.get("extend"):            # «Alargar 1 h»: lo que le quedaba y una hora más, con su motivo
-        entry = ipban.closed(settings(), service)
+        entry = blocking.closed(settings(), service)
         until = parse_iso(entry["until"]) if entry and entry.get("until") else None
         if until is None:
-            return action_done("maintenance", "service-closures", _("It is not closed for a set time."), ok=False)
+            return action_done("maintenance", "mt-service-closures", _("It is not closed for a set time."), ok=False)
         minutes = max(1, round((until - utcnow()).total_seconds() / 60)) + EXTEND_MINUTES
         note = entry.get("note") or ""
     try:
-        entry = ipban.close(get_db(), service, by=g.user["username"], note=note, minutes=minutes)
-    except ipban.ServiceError as exc:
-        return action_done("maintenance", "service-closures", exc.message, ok=False)
-    audit_event("service_closed", service, ipban.closure_detail(service, entry))
-    name = ipban.SERVICE_LABELS[service]
-    return action_done("maintenance", "service-closures",
+        entry = blocking.close(get_db(), service, by=g.user["username"], note=note, minutes=minutes)
+    except blocking.ServiceError as exc:
+        return action_done("maintenance", "mt-service-closures", exc.message, ok=False)
+    audit_event("service_closed", service, blocking.closure_detail(service, entry))
+    name = blocking.SERVICE_LABELS[service]
+    return action_done("maintenance", "mt-service-closures",
                        _("%(service)s closed for %(time)s.", service=name, time=format_duration(minutes * 60))
                        if minutes else _("%(service)s closed until you open it.", service=name))
 
@@ -861,8 +861,8 @@ def service_close():
 def service_open():
     """Abrir un servicio cerrado (desde aquí o desde *Bloqueos → Ahora*). Sin recargar."""
     service = request.form.get("service", "")
-    if service not in ipban.CLOSABLE:
+    if service not in blocking.CLOSABLE:
         abort(400)
-    if ipban.reopen(get_db(), service, by=g.user["username"]):
+    if blocking.reopen(get_db(), service, by=g.user["username"]):
         audit_event("service_opened", service)
-    return action_done("maintenance", "service-closures", _("%(service)s is open.", service=ipban.SERVICE_LABELS[service]))
+    return action_done("maintenance", "mt-service-closures", _("%(service)s is open.", service=blocking.SERVICE_LABELS[service]))

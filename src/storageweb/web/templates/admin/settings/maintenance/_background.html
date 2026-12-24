@@ -5,7 +5,7 @@
 {% from "_ui.html" import stat_tile, empty_state with context %}
 {% set bg = background %}
 {% set sc = bg.scheduler %}
-<div class="stack" id="maint-background">
+<div class="stack" id="mt-background-body">
   <div class="stat-grid security-tiles" role="list">
     {% call stat_tile(_("Scheduler"), _("Running") if sc.running else _("Not running"), state=None if sc.running else 'warn', icon='clock') -%}
       {%- if sc.running %}{{ _("started %(time)s", time=sc.started_rel) }} · {{ ngettext("looks every %(num)s second", "looks every %(num)s seconds", sc.interval_seconds|int) }}

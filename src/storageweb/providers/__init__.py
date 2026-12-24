@@ -21,7 +21,7 @@ por ``smtplib`` en su carpeta.
 * ``hibp/``     — Have I Been Pwned: si una contraseña aparece en filtraciones (k-anonimato)
 * ``wordlists/`` — descargar listas de palabras por HTTPS (la de contraseñas comunes; de serie, SecLists)
 
-**Canales de las notificaciones** (los usa ``core/notify/channels.py``; lanzan su error con el motivo):
+**Canales de las notificaciones** (los usa ``core/notifications/channels.py``; lanzan su error con el motivo):
 
 * ``smtp/``     — correo por un servidor SMTP (el de Microsoft 365 es ``entraid/mail.py``)
 * ``msteams/``  — Microsoft Teams: una tarjeta adaptativa a un flujo de *Workflows*

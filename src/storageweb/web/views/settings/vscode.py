@@ -26,7 +26,7 @@ from markupsafe import Markup
 from .... import vsix
 from ....core import apps, people, tokens
 from ....core import groups as group_core
-from ....core import identity
+from ....core import server_id
 from ....i18n import _
 from ....settings import vscode_client
 from ....settings.vscode_client import DEFAULT, FREE, INHERIT, LOCKED
@@ -168,7 +168,7 @@ def context(cfg: dict) -> dict:
         "vscode_selected": wanted if wanted in keys else (said[0] if said else (keys[0] if keys else "")),
         "vscode_count": {mode: sum(1 for row in rows if row["mode"] == mode) for mode in (FREE, DEFAULT, LOCKED, INHERIT)},
         "vscode_total": len(rows),
-        "vscode_server_id": identity.server_id(get_db(), cfg),
+        "vscode_server_id": server_id.server_id(get_db(), cfg),
         "vscode_exclusive": exclusive,
         # Conexión: la extensión, quién entra con la cuenta del equipo, los equipos conectados y las plantillas
         "vscode_ext": extension(), **_devices(found), "vscode_now": apps.vscode_overview(
@@ -266,7 +266,7 @@ def vscode_policies():
 @bp.get("/vscode/devices/<int:token_id>")
 @admin_required
 def vscode_device(token_id: int):
-    """La ficha de un equipo (al abrir su fila en Conexión: admin/vscode-settings.js la pide y la pone debajo):
+    """La ficha de un equipo (al abrir su fila en Conexión: admin/vscode.js la pide y la pone debajo):
     direcciones, lo que hizo, carpetas, historia del token y últimos archivos (``apps.device_detail``)."""
     found = next((d for d in apps.devices(get_db(), settings()) if d["id"] == token_id), None)
     if found is None:

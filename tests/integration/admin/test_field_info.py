@@ -74,18 +74,18 @@ def test_an_object_shows_its_keys_and_values(app, admin):
 def test_location_form_has_info_and_never_the_secret(app, admin):
     """Almacenamiento externo: la misma ⓘ en cada campo; una ubicación se fija entera y su contraseña nunca sale."""
     client, _csrf = admin
-    html = client.get("/admin/storage/new?type=smb").get_data(as_text=True)
-    assert 'data-field-info="storage.locations[].server"' in html and "/admin/storage/field-info?" in html
-    answer = client.get("/admin/storage/field-info?type=smb&field=server")
+    html = client.get("/admin/locations/new?type=smb").get_data(as_text=True)
+    assert 'data-field-info="storage.locations[].server"' in html and "/admin/locations/field-info?" in html
+    answer = client.get("/admin/locations/field-info?type=smb&field=server")
     assert answer.status_code == 200
     text = answer.get_data(as_text=True)
     assert "storage.locations[].server" in text and "STORAGEWEB_STORAGE__LOCATIONS" in text
     update_settings(app, storage={"locations": [{"uid": L("nas"), "label": "nas", "type": "smb", "server": "nas.local", "share": "datos",
                                                  "username": "u", "password": "muy-secreto"}]})
-    text = client.get(f"/admin/storage/field-info?type=smb&field=password&uid={L('nas')}").get_data(as_text=True)
+    text = client.get(f"/admin/locations/field-info?type=smb&field=password&uid={L('nas')}").get_data(as_text=True)
     assert "muy-secreto" not in text and "enc:v1:…" in text and "nas.local" in text
-    assert client.get("/admin/storage/field-info?type=nada&field=server").status_code == 404
-    assert client.get("/admin/storage/field-info?type=smb&field=nada").status_code == 404
+    assert client.get("/admin/locations/field-info?type=nada&field=server").status_code == 404
+    assert client.get("/admin/locations/field-info?type=smb&field=nada").status_code == 404
 
 
 def test_no_secret_inside_another_field_nor_the_session_key(make_app):

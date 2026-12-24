@@ -1,5 +1,5 @@
 """Seguridad → Bloqueos: la página que junta las reglas de bloqueo y las IPs bloqueadas. La banda, las cuatro pestañas
-(Ahora, Direcciones, Cuentas, Permitidas, Reglas), los datos de Ahora (``core/ipban/page.activity``: intentos por hora, direcciones con
+(Ahora, Direcciones, Cuentas, Permitidas, Reglas), los datos de Ahora (``core/blocking/page.activity``: intentos por hora, direcciones con
 más fallos y si están bloqueadas o permitidas), las cuentas que el limitador frena ahora (``LoginThrottle.throttled_accounts``) y
 las acciones sin recargar."""
 from __future__ import annotations
@@ -8,9 +8,9 @@ import re
 
 import pytest
 
-from storageweb.core import audit, ipban, state
+from storageweb.core import audit, blocking, state
 from storageweb.settings import store
-from storageweb.core.ipban import page as ipban_page
+from storageweb.core.blocking import page as blocking_page
 from storageweb.core.throttle import LoginThrottle
 from storageweb.db.repositories import ip_rules
 from storageweb.web.context import get_db, login_limiter, settings
@@ -19,7 +19,7 @@ from tests.helpers import U, add_user, api_token, get_csrf, last_audit, last_det
 
 def test_the_page(admin, app):
     client, _token = admin
-    html = client.get("/admin/settings/security").get_data(as_text=True)
+    html = client.get("/admin/settings/blocking").get_data(as_text=True)
     page = visible(html)
     # Exportar, siempre en la línea del paginador; con las listas vacías (direcciones, cuentas, permitidas), desactivado
     assert html.count('disabled title="La lista está vacía: no hay nada que exportar"') == 3
@@ -31,7 +31,7 @@ def test_the_page(admin, app):
     assert "El bloqueo automático de IPs está apagado" not in html
     # Con el bloqueo automático apagado: naranja, y el punto en Reglas
     update_settings(app, security={"ip_ban_enabled": False})
-    html = client.get("/admin/settings/security").get_data(as_text=True)
+    html = client.get("/admin/settings/blocking").get_data(as_text=True)
     assert 'class="status-bar is-warn" id="blk-band"' in html
     assert 'data-tab-state="warn" data-tab-state-text="El bloqueo automático de IPs está apagado"' in html
 
@@ -50,10 +50,10 @@ def test_now_counts_the_failed_sign_ins(admin, app):
         audit.log(conn, "csrf_rejected", None, ip="10.0.0.5")
         audit.log(conn, "login_failed", None, username="ana", ip="198.51.100.4", detail="account_disabled")  # no cuenta
         audit.log(conn, "login", None, username="ana", ip="198.51.100.4")                                     # no cuenta
-        ipban.ban(conn, "203.0.113.9", by="admin", note="pruebas")
-        ipban.allow(conn, "198.51.100.4", by="admin")
-        got = ipban_page.activity(conn, settings())
-        week = ipban_page.activity(conn, settings(), "7d")
+        blocking.ban(conn, "203.0.113.9", by="admin", note="pruebas")
+        blocking.allow(conn, "198.51.100.4", by="admin")
+        got = blocking_page.activity(conn, settings())
+        week = blocking_page.activity(conn, settings(), "7d")
     assert got["failed"] == got["failed_24h"] == 6 and got["address_count"] == 3 and len(got["columns"]) == 24
     assert got["kinds"] == {"password": 3, "webdav": 1, "code": 1, "link": 0, "csrf": 1}
     assert got["columns"][-1]["total"] == 6 and got["columns"][-1]["percent"] == 100
@@ -64,10 +64,10 @@ def test_now_counts_the_failed_sign_ins(admin, app):
     assert got["origins"] == {"internet": 4, "private": 1, "allowed": 1, "local": 0}
     accounts = {a["username"]: a for a in got["accounts"]}
     assert accounts["ana"]["count"] == 4 and accounts["ana"]["ips"] == 2 and accounts["nadie"]["exists"] is False
-    page = visible(client.get("/admin/settings/security").get_data(as_text=True))
+    page = visible(client.get("/admin/settings/blocking").get_data(as_text=True))
     assert "203.0.113.9" in page and "6 intentos fallidos en 24 h" in page and "WebDAV" in page
     assert "no existe" in page and "De dónde vienen" in page
-    page = visible(client.get("/admin/settings/security?period=30d").get_data(as_text=True))
+    page = visible(client.get("/admin/settings/blocking?period=30d").get_data(as_text=True))
     assert "en 30 días" in page
 
 
@@ -86,11 +86,11 @@ def test_now_all_the_history(admin, app):
         finally:
             clock.set_offset(timedelta(0))
         audit.log(conn, "login_failed", None, username="ana", ip="203.0.113.9")
-        month = ipban_page.activity(conn, settings(), "30d")
-        every = ipban_page.activity(conn, settings(), "all")
+        month = blocking_page.activity(conn, settings(), "30d")
+        every = blocking_page.activity(conn, settings(), "all")
     assert month["failed"] == 1 and every["failed"] == 2
     assert every["step"] == 24 and 41 <= len(every["columns"]) <= 42
-    html = client.get("/admin/settings/security?period=all").get_data(as_text=True)
+    html = client.get("/admin/settings/blocking?period=all").get_data(as_text=True)
     assert 'aria-current="true">Todos</a>' in html
 
 
@@ -100,12 +100,12 @@ def test_the_add_box_warns(admin, app):
     client, token = admin
     with app.app_context():
         conn = get_db()
-        ipban.ban(conn, "203.0.113.0/24", by="admin")
-        ipban.allow(conn, "198.51.100.0/24", by="admin")
+        blocking.ban(conn, "203.0.113.0/24", by="admin")
+        blocking.allow(conn, "198.51.100.0/24", by="admin")
     h = {"X-CSRF-Token": token}
 
     def lines(network, kind="ban"):
-        got = client.post("/admin/settings/security/ip/check", data={"network": network, "kind": kind}, headers=h)
+        got = client.post("/admin/settings/blocking/ip/check", data={"network": network, "kind": kind}, headers=h)
         return [(line["tone"], line["text"]) for line in got.get_json()["lines"]]
 
     assert lines("no-es-una-ip") == [("bad", "No es una dirección IP ni una red.")]
@@ -115,7 +115,7 @@ def test_the_add_box_warns(admin, app):
     assert any("Ya está bloqueada" in text for _tone, text in lines("203.0.113.0/24"))
     assert any("lista de permitidas (198.51.100.0/24)" in text for _tone, text in lines("198.51.100.7"))
     assert any("Deja sin efecto un bloqueo en vigor: 203.0.113.0/24" in text for _tone, text in lines("203.0.113.5", "allow"))
-    assert client.post("/admin/settings/security/ip/check", data={"network": ""}, headers=h).get_json() == {"lines": []}
+    assert client.post("/admin/settings/blocking/ip/check", data={"network": ""}, headers=h).get_json() == {"lines": []}
 
 
 def test_waiting_accounts(db_conn):
@@ -162,10 +162,10 @@ def test_remove_the_throttle_of_an_address_from_the_page(admin, app):
     with app.test_request_context():
         for _ in range(int(settings_of(app)["ip_max_failures"])):
             login_limiter().record_failure("198.51.100.77", "jpastor", scope="webdav")
-    page = visible(client.get("/admin/settings/security").get_data(as_text=True))
+    page = visible(client.get("/admin/settings/blocking").get_data(as_text=True))
     assert "198.51.100.77" in page and "solo en: WebDAV" in page and "frenada" in page    # en la tabla de Direcciones
     assert "1 dirección frenada ahora" in page
-    got = client.post("/admin/settings/security/throttle/remove", data={"ip": "198.51.100.77"},
+    got = client.post("/admin/settings/blocking/throttle/remove", data={"ip": "198.51.100.77"},
                       headers={"Accept": "application/json", "X-CSRF-Token": token}).get_json()
     assert got["ok"] and "198.51.100.77" in got["message"]
     with app.test_request_context():
@@ -173,7 +173,7 @@ def test_remove_the_throttle_of_an_address_from_the_page(admin, app):
     with app.app_context():
         row = audit.recent(get_db(), limit=5)[0]
     assert (row["action"], row["target"], row["detail"]) == ("login_throttle_removed", "198.51.100.77", "ip")
-    page = client.get("/admin/settings/security").get_data(as_text=True)
+    page = client.get("/admin/settings/blocking").get_data(as_text=True)
     assert "<code>198.51.100.77</code>" not in page                          # la dirección ya no está frenada
     assert "quitó el freno de 198.51.100.77" in page                         # y sale en Ahora → Últimos bloqueos
 
@@ -188,14 +188,14 @@ def test_actions_answer_in_place(admin):
     vuelta a la pestaña de su lista."""
     client, token = admin
     h = {"Accept": "application/json", "X-CSRF-Token": token}
-    got = client.post("/admin/settings/security/ip", headers=h,
+    got = client.post("/admin/settings/blocking/ip", headers=h,
                       data={"kind": "ban", "network": "203.0.113.77", "minutes": "60"}).get_json()
     assert got["ok"] and "203.0.113.77" in got["message"]
-    got = client.post("/admin/settings/security/ip", headers=h, data={"kind": "ban", "network": "no-es-una-ip"}).get_json()
+    got = client.post("/admin/settings/blocking/ip", headers=h, data={"kind": "ban", "network": "no-es-una-ip"}).get_json()
     assert got["ok"] is False
-    response = client.post("/admin/settings/security/ip", data={"_csrf": token, "kind": "allow", "network": "10.0.0.0/8"})
-    assert response.headers["Location"].endswith("/admin/settings/security#ip-allow")
-    html = client.get("/admin/settings/security").get_data(as_text=True)
+    response = client.post("/admin/settings/blocking/ip", data={"_csrf": token, "kind": "allow", "network": "10.0.0.0/8"})
+    assert response.headers["Location"].endswith("/admin/settings/blocking#blk-ip-allow")
+    html = client.get("/admin/settings/blocking").get_data(as_text=True)
     assert "203.0.113.77" in html and "10.0.0.0/8" in html
     assert "por revisar" not in html                            # uno puesto a mano no está por revisar
 
@@ -207,25 +207,25 @@ def test_automatic_blocks_to_review(admin, app):
     cfg = {"security": {"ip_ban_enabled": True, "ip_ban_threshold": 2, "ip_ban_window_minutes": 10, "ip_ban_minutes": 0}}
     with app.app_context():
         conn = get_db()
-        ipban.ban(conn, "198.51.100.0/24", by="admin", note="a mano")
+        blocking.ban(conn, "198.51.100.0/24", by="admin", note="a mano")
         for _ in range(2):
-            ipban.record_offense(conn, cfg, "203.0.113.200", "login_failed")
-        rule = next(r for r in ipban.list_rules(conn, "ban") if r["network"] == "203.0.113.200")
-        assert ipban.pending_review(rule) and ipban_page.activity(conn, settings())["pending"] == 1
-    html = client.get("/admin/settings/security").get_data(as_text=True)
+            blocking.record_offense(conn, cfg, "203.0.113.200", "login_failed")
+        rule = next(r for r in blocking.list_rules(conn, "ban") if r["network"] == "203.0.113.200")
+        assert blocking.pending_review(rule) and blocking_page.activity(conn, settings())["pending"] == 1
+    html = client.get("/admin/settings/blocking").get_data(as_text=True)
     assert 'data-tab-state-text="1 bloqueo automático por revisar"' in html and "por revisar" in visible(html)
     h = {"Accept": "application/json", "X-CSRF-Token": token}
-    got = client.post(f"/admin/settings/security/ip/{rule['id']}/review", headers=h).get_json()
+    got = client.post(f"/admin/settings/blocking/ip/{rule['id']}/review", headers=h).get_json()
     assert got["ok"] and "sigue bloqueada" in got["message"]
-    html = client.get("/admin/settings/security").get_data(as_text=True)
+    html = client.get("/admin/settings/blocking").get_data(as_text=True)
     assert "por revisar" not in html and "Revisada por" in visible(html)
     with app.app_context():
         conn = get_db()
-        assert ipban.banned(conn, "203.0.113.200") is not None                # sigue bloqueada
-        assert ipban.review(conn, rule["id"], by="admin") is None             # ya estaba vista
+        assert blocking.banned(conn, "203.0.113.200") is not None                # sigue bloqueada
+        assert blocking.review(conn, rule["id"], by="admin") is None             # ya estaba vista
         for _ in range(2):                                                    # otra vez: vuelve a estar por revisar
-            ipban.record_offense(conn, cfg, "203.0.113.200", "login_failed")
-        assert ipban_page.activity(conn, settings())["pending"] == 1
+            blocking.record_offense(conn, cfg, "203.0.113.200", "login_failed")
+        assert blocking_page.activity(conn, settings())["pending"] == 1
     from tests.helpers import last_audit
     assert last_audit(app, "ip_ban_reviewed")["target"] == "203.0.113.200"
 
@@ -240,10 +240,10 @@ def test_stats_of_an_address_or_network(admin, app):
             audit.log(conn, "login_failed", None, username="ana", ip=ip)
         audit.log(conn, "login", None, username="ana", ip="203.0.113.10")
         audit.log(conn, "login_failed", None, username="otro", ip="198.51.100.1")        # de fuera de la red
-        ipban.ban(conn, "203.0.113.9", by="admin")
+        blocking.ban(conn, "203.0.113.9", by="admin")
         audit.log(conn, "ip_banned", "203.0.113.9", username="admin", ip="127.0.0.1", detail="manual:")
-        one = ipban_page.stats(conn, settings(), "203.0.113.9")
-        net = ipban_page.stats(conn, settings(), "203.0.113.0/24")
+        one = blocking_page.stats(conn, settings(), "203.0.113.9")
+        net = blocking_page.stats(conn, settings(), "203.0.113.0/24")
     assert one["single"] and one["failed"] == 2 and one["logins"] == 0 and one["kinds"]["password"] == 2
     assert [r["kind"] for r in one["rules"]] == ["ban"] and one["history"][0]["action"] == "ip_banned"
     assert one["history"][0]["state"] == "now" and one["columns"][-1]["blocked"] == "now" and one["blocked_day_count"] == 1
@@ -251,11 +251,11 @@ def test_stats_of_an_address_or_network(admin, app):
     assert [(a["username"], a["failed"], a["logins"]) for a in net["accounts"]] == [("ana", 3, 1)]
     assert len(net["accounts"][0]["cols"]) == 30 and sum(net["accounts"][0]["cols"]) == 3     # para resaltarla
     assert dict(net["addresses"]) == {"203.0.113.9": 2, "203.0.113.10": 1} and len(net["columns"]) == 30
-    html = client.get("/admin/settings/security/ip/stats?network=203.0.113.0/24").get_data(as_text=True)
+    html = client.get("/admin/settings/blocking/ip/stats?network=203.0.113.0/24").get_data(as_text=True)
     assert "Entradas buenas" in visible(html) and "alguien entró desde aquí" in visible(html)
-    assert client.get("/admin/settings/security/ip/stats?network=nada").status_code == 400
-    page = client.get("/admin/settings/security").get_data(as_text=True)
-    assert 'data-ip-stats="/admin/settings/security/ip/stats?network=203.0.113.9"' in page
+    assert client.get("/admin/settings/blocking/ip/stats?network=nada").status_code == 400
+    page = client.get("/admin/settings/blocking").get_data(as_text=True)
+    assert 'data-ip-stats="/admin/settings/blocking/ip/stats?network=203.0.113.9"' in page
 
 
 def test_many_different_accounts(admin, app):
@@ -268,15 +268,15 @@ def test_many_different_accounts(admin, app):
         for n in range(2000):
             audit.log(conn, "login_failed", None, username=f"nombre{n:04d}", ip="203.0.113.44")
         start = time.monotonic()
-        now = ipban_page.activity(conn, settings())
-        one = ipban_page.stats(conn, settings(), "203.0.113.44")
+        now = blocking_page.activity(conn, settings())
+        one = blocking_page.stats(conn, settings(), "203.0.113.44")
         took = time.monotonic() - start
     assert now["name_count"] == 2000 and len(now["accounts"]) == 8 and now["failed"] == 2000
     assert one["name_count"] == 2000 and len(one["accounts"]) == 10 and one["failed"] == 2000
     assert took < 3, took
-    page = visible(client.get("/admin/settings/security").get_data(as_text=True))
+    page = visible(client.get("/admin/settings/blocking").get_data(as_text=True))
     assert "2000 nombres probados" in page.replace(".", "") and "y 1992 nombres más" in page.replace(".", "")
-    html = visible(client.get("/admin/settings/security/ip/stats?network=203.0.113.44").get_data(as_text=True))
+    html = visible(client.get("/admin/settings/blocking/ip/stats?network=203.0.113.44").get_data(as_text=True))
     assert "y 1990 nombres más" in html.replace(".", "")
 
 
@@ -298,8 +298,8 @@ def test_stats_history_tells_each_block(admin, app):
         at(8, "ip_unbanned", username="admin")
         at(1, "ip_banned", detail="auto:csrf:20")
         conn.commit()
-        ipban.ban(conn, "203.0.113.70", by="admin")
-        got = ipban_page.stats(conn, settings(), "203.0.113.70")
+        blocking.ban(conn, "203.0.113.70", by="admin")
+        got = blocking_page.stats(conn, settings(), "203.0.113.70")
     now, unban, old = got["history"]
     assert now["state"] == "now" and now["auto"] and now["offense"] == "csrf"
     assert unban["action"] == "ip_unbanned"
@@ -307,7 +307,7 @@ def test_stats_history_tells_each_block(admin, app):
     states = [c["blocked"] for c in got["columns"]]
     assert states.count("past") == 3 and states.count("now") == 2
     assert next(c for c in got["columns"] if c["blocked"] == "past")["run"] == 3
-    html = visible(client.get("/admin/settings/security/ip/stats?network=203.0.113.70").get_data(as_text=True))
+    html = visible(client.get("/admin/settings/blocking/ip/stats?network=203.0.113.70").get_data(as_text=True))
     assert "Se bloqueó sola" in html and "estuvo bloqueada 2 días" in html and "sigue bloqueada" in html
 
 
@@ -324,7 +324,7 @@ def test_stats_periods(admin, app):
             ts = (utcnow() - timedelta(days=days_ago)).isoformat(timespec="seconds")
             conn.execute("UPDATE audit_log SET at = ? WHERE id = (SELECT MAX(id) FROM audit_log)", (ts,))
         conn.commit()
-        month, half, year, every = (ipban_page.stats(conn, settings(), "203.0.113.80", p) for p in ("30d", "6m", "1y", "all"))
+        month, half, year, every = (blocking_page.stats(conn, settings(), "203.0.113.80", p) for p in ("30d", "6m", "1y", "all"))
     assert (month["step"], len(month["columns"]), month["failed"]) == (1, 30, 1)
     assert (half["step"], len(half["columns"]), half["failed"]) == (7, 26, 2)
     assert (year["step"], len(year["columns"]), year["failed"]) == (7, 53, 2)                 # el de hace 400 días, fuera
@@ -333,7 +333,7 @@ def test_stats_periods(admin, app):
     # La primera y la última vez son de siempre, no del periodo: con 30 días, la de hace 700
     assert month["first_at"] == every["first_at"] and month["last_at"] == every["last_at"]
     assert month["first_at"][:4] < month["last_at"][:4]
-    html = visible(client.get("/admin/settings/security/ip/stats?network=203.0.113.80&period=all").get_data(as_text=True))
+    html = visible(client.get("/admin/settings/blocking/ip/stats?network=203.0.113.80&period=all").get_data(as_text=True))
     assert "Intentos fallidos por mes" in html and "Todo" in html
 
 
@@ -342,13 +342,13 @@ def test_unblock_reason_goes_to_the_audit_and_the_history(admin, app):
     from tests.helpers import last_audit
     client, token = admin
     with app.app_context():
-        ipban.ban(get_db(), "198.51.100.200", by="admin")
-        rule = ipban.list_rules(get_db(), "ban")[0]
-    got = client.post(f"/admin/settings/security/ip/{rule['id']}/delete", data={"note": "Era el portátil de Ana"},
+        blocking.ban(get_db(), "198.51.100.200", by="admin")
+        rule = blocking.list_rules(get_db(), "ban")[0]
+    got = client.post(f"/admin/settings/blocking/ip/{rule['id']}/delete", data={"note": "Era el portátil de Ana"},
                       headers={"Accept": "application/json", "X-CSRF-Token": token}).get_json()
     assert got["ok"] and "puede volver a intentar entrar" in got["message"]
     assert last_audit(app, "ip_unbanned")["detail"] == "Era el portátil de Ana"
-    html = visible(client.get("/admin/settings/security/ip/stats?network=198.51.100.200").get_data(as_text=True))
+    html = visible(client.get("/admin/settings/blocking/ip/stats?network=198.51.100.200").get_data(as_text=True))
     assert "Era el portátil de Ana" in html
 
 
@@ -357,14 +357,14 @@ def test_unblock_and_allow(admin, app):
     from tests.helpers import last_audit
     client, token = admin
     with app.app_context():
-        ipban.ban(get_db(), "198.51.100.201", by="admin")
-        rule = ipban.list_rules(get_db(), "ban")[0]
-    got = client.post(f"/admin/settings/security/ip/{rule['id']}/delete",
+        blocking.ban(get_db(), "198.51.100.201", by="admin")
+        rule = blocking.list_rules(get_db(), "ban")[0]
+    got = client.post(f"/admin/settings/blocking/ip/{rule['id']}/delete",
                       data={"note": "Es de confianza", "allow": "1", "allow_note": "Portátil de Ana"},
                       headers={"Accept": "application/json", "X-CSRF-Token": token}).get_json()
     assert got["ok"] and "añadida a las permitidas" in got["message"]
     with app.app_context():
-        assert ipban.banned(get_db(), "198.51.100.201") is None and ipban.is_allowed(get_db(), "198.51.100.201")
+        assert blocking.banned(get_db(), "198.51.100.201") is None and blocking.is_allowed(get_db(), "198.51.100.201")
     assert last_audit(app, "ip_allowed")["detail"] == "Portátil de Ana"                  # su nota (si no, el motivo)
     assert last_audit(app, "ip_unbanned")["detail"] == "Es de confianza"
 
@@ -374,10 +374,10 @@ def test_bans_over_an_allowed_address(admin, app):
     client, _token = admin
     with app.app_context():
         conn = get_db()
-        ipban.ban(conn, "192.168.0.0/24", by="admin")
-        ipban.allow(conn, "192.168.0.1", by="admin")
-        assert ipban_page.bans_over(conn, "192.168.0.1") == ["192.168.0.0/24"] and ipban_page.bans_over(conn, "10.0.0.1") == []
-    html = client.get("/admin/settings/security").get_data(as_text=True)
+        blocking.ban(conn, "192.168.0.0/24", by="admin")
+        blocking.allow(conn, "192.168.0.1", by="admin")
+        assert blocking_page.bans_over(conn, "192.168.0.1") == ["192.168.0.0/24"] and blocking_page.bans_over(conn, "10.0.0.1") == []
+    html = client.get("/admin/settings/blocking").get_data(as_text=True)
     assert "192.168.0.0/24" in html and 'id="unallow-template"' in html and "data-confirm-remove" in html
 
 
@@ -398,9 +398,9 @@ def test_account_stats(admin, app):
         audit.log(conn, "password_changed", "ana", username="ana", ip="198.51.100.4")
         audit.log(conn, "user_disabled", "ana", username="admin", ip="127.0.0.1")
         audit.log(conn, "login_failed", None, username="nadie", ip="203.0.113.9")
-        ipban.ban(conn, "203.0.113.9", by="admin")
-        got = ipban_page.account_stats(conn, settings(), "ana", throttled={"username": "ana", "wait_seconds": 600, "blocked": True})
-        nobody = ipban_page.account_stats(conn, settings(), "nadie")
+        blocking.ban(conn, "203.0.113.9", by="admin")
+        got = blocking_page.account_stats(conn, settings(), "ana", throttled={"username": "ana", "wait_seconds": 600, "blocked": True})
+        nobody = blocking_page.account_stats(conn, settings(), "nadie")
     assert got["exists"] and got["failed"] == 3 and got["logins"] == 1 and got["kinds"]["password"] == 3
     assert [(a["ip"], a["failed"], a["logins"], a["state"]) for a in got["addresses"]] == [
         ("203.0.113.9", 2, 0, "blocked"), ("198.51.100.4", 1, 1, "")]
@@ -408,14 +408,14 @@ def test_account_stats(admin, app):
     actions = [(h["action"], h["count"]) for h in got["history"]]
     assert actions == [("user_disabled", 1), ("password_changed", 1), ("login_blocked", 3)]
     assert not nobody["exists"] and nobody["failed"] == 1
-    html = visible(client.get("/admin/settings/security/account/stats?username=ana").get_data(as_text=True))
+    html = visible(client.get("/admin/settings/blocking/account/stats?username=ana").get_data(as_text=True))
     assert "Se desactivó la cuenta" in html and "3 intentos mientras estaba bloqueada" in html
     assert "Desde qué direcciones" in html
-    html = visible(client.get("/admin/settings/security/account/stats?username=nadie&period=all").get_data(as_text=True))
+    html = visible(client.get("/admin/settings/blocking/account/stats?username=nadie&period=all").get_data(as_text=True))
     assert "no existe" in html
-    assert client.get("/admin/settings/security/account/stats?username=").status_code == 400
-    page = client.get("/admin/settings/security").get_data(as_text=True)
-    assert 'data-ip-stats="/admin/settings/security/account/stats?username=ana"' in page
+    assert client.get("/admin/settings/blocking/account/stats?username=").status_code == 400
+    page = client.get("/admin/settings/blocking").get_data(as_text=True)
+    assert 'data-ip-stats="/admin/settings/blocking/account/stats?username=ana"' in page
 
 
 def _failed(conn, name, ip):
@@ -431,23 +431,23 @@ def test_trap_names_and_many_names(app):
     update_settings(app, security={"ip_ban_names_threshold": 3, "ip_ban_names_window_minutes": 60})
     with app.app_context():
         conn = get_db()
-        ipban.configure(settings())
+        blocking.configure(settings())
         _failed(conn, "admin", "198.51.100.50")                     # trampa y no existe: bloqueada
-        assert "admin" in ipban.banned(conn, "198.51.100.50")["note"]
+        assert "admin" in blocking.banned(conn, "198.51.100.50")["note"]
         _failed(conn, "root", "198.51.100.51")                      # trampa, pero existe: nada
-        assert ipban.banned(conn, "198.51.100.51") is None
+        assert blocking.banned(conn, "198.51.100.51") is None
         for name in ("uno", "dos"):
             _failed(conn, name, "198.51.100.52")
-        assert ipban.banned(conn, "198.51.100.52") is None          # dos nombres: aún no
+        assert blocking.banned(conn, "198.51.100.52") is None          # dos nombres: aún no
         _failed(conn, "tres", "198.51.100.52")
-        assert "3" in ipban.banned(conn, "198.51.100.52")["note"]
+        assert "3" in blocking.banned(conn, "198.51.100.52")["note"]
         # Una oficina: entraron bien tres personas desde ella; ni la trampa ni los nombres la bloquean
         for person in ("ana", "luis", "eva"):
             audit.log(conn, "login", None, username=person, ip="198.51.100.60")
         for name in ("admin", "uno", "dos", "tres"):
             _failed(conn, name, "198.51.100.60")
-        assert ipban.is_shared(conn, settings(), "198.51.100.60") and ipban.banned(conn, "198.51.100.60") is None
-        ipban.configure(None)
+        assert blocking.is_shared(conn, settings(), "198.51.100.60") and blocking.banned(conn, "198.51.100.60") is None
+        blocking.configure(None)
 
 
 def test_repeat_offenders_get_longer_blocks(app):
@@ -456,14 +456,14 @@ def test_repeat_offenders_get_longer_blocks(app):
     with app.app_context():
         conn = get_db()
         cfg = settings()
-        assert ipban._duration(conn, cfg, "203.0.113.30") == (60, 0)
+        assert blocking.ipban._duration(conn, cfg, "203.0.113.30") == (60, 0)
         for n, expected in ((1, 1440), (2, 10080), (3, 0)):
             audit.log(conn, "ip_banned", "203.0.113.30", ip="203.0.113.30", detail="auto:login_failed:20")
-            assert ipban._duration(conn, cfg, "203.0.113.30") == (expected, n)
-        assert ipban._duration(conn, {"security": {**cfg["security"], "ip_ban_escalate": False}}, "203.0.113.30") == (60, 0)
+            assert blocking.ipban._duration(conn, cfg, "203.0.113.30") == (expected, n)
+        assert blocking.ipban._duration(conn, {"security": {**cfg["security"], "ip_ban_escalate": False}}, "203.0.113.30") == (60, 0)
         for person in ("ana", "luis", "eva"):
             audit.log(conn, "login", None, username=person, ip="203.0.113.30")
-        assert ipban._duration(conn, cfg, "203.0.113.30") == (60, 0)             # compartida: la de serie
+        assert blocking.ipban._duration(conn, cfg, "203.0.113.30") == (60, 0)             # compartida: la de serie
 
 
 def test_several_at_once_and_the_csv(admin, app):
@@ -471,29 +471,29 @@ def test_several_at_once_and_the_csv(admin, app):
     dicen. Las dos listas se descargan en CSV."""
     client, token = admin
     h = {"Accept": "application/json", "X-CSRF-Token": token}
-    got = client.post("/admin/settings/security/ip", headers=h,
+    got = client.post("/admin/settings/blocking/ip", headers=h,
                       data={"kind": "ban", "network": "203.0.113.81, 203.0.113.82 no-vale", "note": "lote"}).get_json()
     assert got["ok"] is False and "2 direcciones bloqueadas." in got["message"] and "no-vale" in got["message"]
-    got = client.post("/admin/settings/security/ip", headers=h,
+    got = client.post("/admin/settings/blocking/ip", headers=h,
                       data={"kind": "allow", "network": "10.1.0.0/16 10.2.0.0/16"}).get_json()
     assert got["ok"] and "2 direcciones añadidas a las permitidas." in got["message"]
     with app.app_context():
         conn = get_db()
-        assert ipban.banned(conn, "203.0.113.81") and ipban.banned(conn, "203.0.113.82")
+        assert blocking.banned(conn, "203.0.113.81") and blocking.banned(conn, "203.0.113.82")
         assert len(audit.recent(conn, action="ip_banned")) == 2
     import re
-    html = client.get("/admin/settings/security").get_data(as_text=True)
+    html = client.get("/admin/settings/blocking").get_data(as_text=True)
     for where, kind in (("bans", "ban"), ("allows", "allow")):        # el botón, en la línea del paginador
         pager = re.search(rf'<nav class="pager pager-{where}-top".*?</nav>', html, re.S).group(0)
-        assert f"/admin/settings/security/ip/export?format=csv&amp;kind={kind}" in pager and "format=json" in pager
-    csv = client.get("/admin/settings/security/ip/export?kind=ban&format=csv")
+        assert f"/admin/settings/blocking/ip/export?format=csv&amp;kind={kind}" in pager and "format=json" in pager
+    csv = client.get("/admin/settings/blocking/ip/export?kind=ban&format=csv")
     assert csv.mimetype == "text/csv" and "203.0.113.81,lote" in csv.get_data(as_text=True)
-    csv = client.get("/admin/settings/security/ip/export?kind=allow").get_data(as_text=True)
+    csv = client.get("/admin/settings/blocking/ip/export?kind=allow").get_data(as_text=True)
     assert "10.1.0.0/16" in csv and "203.0.113.81" not in csv
-    got = client.get("/admin/settings/security/ip/export?kind=ban&format=json")
+    got = client.get("/admin/settings/blocking/ip/export?kind=ban&format=json")
     assert got.mimetype == "application/json" and "ip-blocked.json" in got.headers["Content-Disposition"]
     assert {"network": "203.0.113.81", "note": "lote"}.items() <= next(r for r in got.get_json() if r["network"] == "203.0.113.81").items()
-    assert client.get("/admin/settings/security/ip/export?format=xml").status_code == 404
+    assert client.get("/admin/settings/blocking/ip/export?format=xml").status_code == 404
 
 
 def test_change_how_long_a_block_lasts(admin, app):
@@ -502,17 +502,17 @@ def test_change_how_long_a_block_lasts(admin, app):
     h = {"Accept": "application/json", "X-CSRF-Token": token}
     with app.app_context():
         conn = get_db()
-        ipban.ban(conn, "203.0.113.90", by="admin", note="pruebas", minutes=60)
-        rule = next(r for r in ipban.list_rules(conn, "ban") if r["network"] == "203.0.113.90")
-    page = client.get("/admin/settings/security").get_data(as_text=True)
-    assert f'/admin/settings/security/ip/{rule["id"]}/duration' in page and 'id="duration-template"' in page
-    got = client.post(f"/admin/settings/security/ip/{rule['id']}/duration", headers=h, data={"minutes": "0"}).get_json()
+        blocking.ban(conn, "203.0.113.90", by="admin", note="pruebas", minutes=60)
+        rule = next(r for r in blocking.list_rules(conn, "ban") if r["network"] == "203.0.113.90")
+    page = client.get("/admin/settings/blocking").get_data(as_text=True)
+    assert f'/admin/settings/blocking/ip/{rule["id"]}/duration' in page and 'id="duration-template"' in page
+    got = client.post(f"/admin/settings/blocking/ip/{rule['id']}/duration", headers=h, data={"minutes": "0"}).get_json()
     assert got["ok"] and "hasta que una persona administradora la desbloquee" in got["message"]
-    got = client.post(f"/admin/settings/security/ip/{rule['id']}/duration", headers=h, data={"minutes": "1440"}).get_json()
+    got = client.post(f"/admin/settings/blocking/ip/{rule['id']}/duration", headers=h, data={"minutes": "1440"}).get_json()
     assert got["ok"] and "203.0.113.90" in got["message"]
     with app.app_context():
         conn = get_db()
-        assert ipban.banned(conn, "203.0.113.90")["expires_at"]
+        assert blocking.banned(conn, "203.0.113.90")["expires_at"]
         changed = audit.recent(conn, action="ip_ban_changed")
         assert [r["detail"] for r in changed][:2] == ["minutes=1440", "minutes=0"]
 
@@ -522,15 +522,15 @@ def test_add_my_address(admin, app):
     (la de este equipo nunca se bloquea: ahí no se ofrece)."""
     client, token = admin
     remote = {"REMOTE_ADDR": "198.51.100.200"}
-    page = visible(client.get("/admin/settings/security", environ_base=remote).get_data(as_text=True))
+    page = visible(client.get("/admin/settings/blocking", environ_base=remote).get_data(as_text=True))
     assert "Tu dirección (198.51.100.200) no está en las permitidas" in page
-    got = client.post("/admin/settings/security/ip", environ_base=remote,
+    got = client.post("/admin/settings/blocking/ip", environ_base=remote,
                       headers={"Accept": "application/json", "X-CSRF-Token": token},
                       data={"kind": "allow", "network": "198.51.100.200", "note": "Mi dirección"}).get_json()
     assert got["ok"]
-    page = visible(client.get("/admin/settings/security", environ_base=remote).get_data(as_text=True))
+    page = visible(client.get("/admin/settings/blocking", environ_base=remote).get_data(as_text=True))
     assert "Tu dirección (198.51.100.200)" not in page
-    assert "Tu dirección (127.0.0.1)" not in visible(client.get("/admin/settings/security").get_data(as_text=True))
+    assert "Tu dirección (127.0.0.1)" not in visible(client.get("/admin/settings/blocking").get_data(as_text=True))
 
 
 def test_proxy_warning_shared_tag_and_warnings_card(admin, app):
@@ -545,9 +545,9 @@ def test_proxy_warning_shared_tag_and_warnings_card(admin, app):
         for person in ("ana", "luis", "eva"):
             audit.log(conn, "login", None, username=person, ip="203.0.113.70")
         _failed(conn, "ana", "203.0.113.70")
-        got = ipban_page.activity(conn, settings())
+        got = blocking_page.activity(conn, settings())
     assert got["suspect_proxy"] == "10.0.0.2"
-    page = visible(client.get("/admin/settings/security").get_data(as_text=True))
+    page = visible(client.get("/admin/settings/blocking").get_data(as_text=True))
     assert "Casi todo viene de 10.0.0.2" in page and "Revisar los proxies de confianza" in page
     assert "compartida · 3 personas" in page
     assert "cuánto se guarda la auditoría" in page and "los proxies de confianza" in page
@@ -557,18 +557,18 @@ def test_warnings_tab(admin, app):
     """La pestaña Avisos (solo se ve: se eligen en Notificaciones): por dónde llega cada aviso de la página, el punto
     naranja si no le llegan a nadie, tres cifras y lo que salió, un suceso por línea con cómo salió por cada canal
     (solo los avisos de esta página)."""
-    from storageweb.core import notify
+    from storageweb.core import notifications
     from storageweb.db.repositories import notifications as notify_repo
     client, _token = admin
-    html = client.get("/admin/settings/security").get_data(as_text=True)
+    html = client.get("/admin/settings/blocking").get_data(as_text=True)
     page = visible(html)
     assert "<legend>Avisos</legend>" in html and "Por dónde llegan" in page and "Solo lectura" in page
     assert 'data-tab-state-text="Los avisos de bloqueos no le llegan a nadie"' in html          # ningún canal encendido
     assert "Aún no se ha enviado ningún aviso de esta página" in page and "aún no se ha enviado nada" in page
     # Cada aviso lleva a su fila en Notificaciones → Qué se avisa, y «Cambiar en Notificaciones» a esa tarjeta
     assert '/admin/settings/notifications#nev-ip_banned' in html and '/admin/settings/notifications#notify-events' in html
-    notifications = client.get("/admin/settings/notifications").get_data(as_text=True)
-    assert 'id="nev-ip_banned"' in notifications and 'id="nev-account_locked"' in notifications
+    sent = client.get("/admin/settings/notifications").get_data(as_text=True)
+    assert 'id="nev-ip_banned"' in sent and 'id="nev-account_locked"' in sent
     update_settings(app, notifications={"webhook": {"enabled": True, "url": "https://hooks.example.com/x"}})
     event = {"kind": "audit", "event": {"action": "ip_banned", "target": "203.0.113.5", "detail": "auto:login_failed:20:repeat1",
                                         "at": "2026-12-06T10:00:00+00:00"}}
@@ -581,13 +581,13 @@ def test_warnings_tab(admin, app):
         notify_repo.add(conn, "account_locked", "email", "admin",
                         {"kind": "audit", "event": {"action": "login_blocked", "username": "ana", "ip": "198.51.100.7"}})
         notify_repo.add(conn, "share_created", "webhook", "admin", {"title": "otra cosa"})
-        items = notify.sent_of(conn, ("ip_banned", "account_locked"))
-        figures = notify.figures_of(conn, ("ip_banned", "account_locked"))
+        items = notifications.sent_of(conn, ("ip_banned", "account_locked"))
+        figures = notifications.figures_of(conn, ("ip_banned", "account_locked"))
     assert [i["event"] for i in items] == ["account_locked", "ip_banned"]
     assert [r["channel"] for r in items[1]["channels"]] == ["email", "telegram"]                  # una línea, dos canales
     assert (figures["sent"], figures["events"], figures["failed"]) == (1, 2, 1)
     assert figures["last_failed"]["channel"] == "telegram" and figures["last"]["event"] == "ip_banned"
-    html = client.get("/admin/settings/security").get_data(as_text=True)
+    html = client.get("/admin/settings/blocking").get_data(as_text=True)
     page = visible(html)
     assert 'data-tab-state-text="Los avisos de bloqueos no le llegan a nadie"' not in html
     assert "203.0.113.5 bloqueada" in page and "20 infracciones" in page and "reincidente" in page
@@ -602,7 +602,7 @@ def test_the_page_updates_itself(admin, app):
     """Bloqueos se pone al día sola (live.js) con cada intento fallido o cambio en las reglas; no con cualquier cosa."""
     from storageweb import changes
     client, _token = admin
-    assert 'id="live-config"' in client.get("/admin/settings/security").get_data(as_text=True)
+    assert 'id="live-config"' in client.get("/admin/settings/blocking").get_data(as_text=True)
     ids = [changes.watch_id(changes.BLOCKING)]
     with app.app_context():
         conn = get_db()
@@ -612,7 +612,7 @@ def test_the_page_updates_itself(admin, app):
         _failed(conn, "ana", "198.51.100.9")
         middle = changes.version(ids)
         assert middle != before
-        ipban.ban(conn, "198.51.100.10", by="admin", note="x")
+        blocking.ban(conn, "198.51.100.10", by="admin", note="x")
         audit.log(conn, "ip_banned", "198.51.100.10", username="admin", detail="manual:x")
         assert changes.version(ids) != middle
 
@@ -627,23 +627,23 @@ pytestmark = pytest.mark.usefixtures("fresh_ipban")
 
 def test_blocked_ip_gets_403(app, admin):
     client, token = admin
-    resp = client.post("/admin/settings/security/ip", data={"_csrf": token, "kind": "ban", "network": "203.0.113.0/24",
+    resp = client.post("/admin/settings/blocking/ip", data={"_csrf": token, "kind": "ban", "network": "203.0.113.0/24",
                                                             "minutes": "0", "note": "pruebas"})
-    assert resp.status_code == 302 and resp.headers["Location"].endswith("/admin/settings/security#ip-rules")
+    assert resp.status_code == 302 and resp.headers["Location"].endswith("/admin/settings/blocking#blk-ip-rules")
     blocked = app.test_client()
     resp = blocked.get("/login", environ_base=OTHER_IP)
     assert resp.status_code == 403 and "bloqueada" in resp.get_data(as_text=True)
-    html = client.get("/admin/settings/security").get_data(as_text=True)
+    html = client.get("/admin/settings/blocking").get_data(as_text=True)
     assert "203.0.113.0/24" in html and "pruebas" in html
     with app.app_context():
         rule = ip_rules.list_rules(get_db(), "ban")[0]
-    client.post(f"/admin/settings/security/ip/{rule['id']}/delete", data={"_csrf": token})
+    client.post(f"/admin/settings/blocking/ip/{rule['id']}/delete", data={"_csrf": token})
     assert blocked.get("/login", environ_base=OTHER_IP).status_code == 200
 
 
 def test_cannot_block_own_address(app, admin):
     client, token = admin
-    html = client.post("/admin/settings/security/ip", data={"_csrf": token, "kind": "ban", "network": "127.0.0.1"},
+    html = client.post("/admin/settings/blocking/ip", data={"_csrf": token, "kind": "ban", "network": "127.0.0.1"},
                        follow_redirects=True).get_data(as_text=True)
     assert "No puedes bloquear la dirección que estás usando" in html
 
@@ -654,7 +654,7 @@ def test_block_only_in_some_services(app, admin):
     client, token = admin
     form = {"_csrf": token, "kind": "ban", "network": "203.0.113.50", "minutes": "0", "note": "solo dav",
             "services_sent": "1"}
-    resp = client.post("/admin/settings/security/ip", data={**form, "services": ["webdav", "api"]})
+    resp = client.post("/admin/settings/blocking/ip", data={**form, "services": ["webdav", "api"]})
     assert resp.status_code == 302
     other = app.test_client()
     dav = other.open("/dav/", method="PROPFIND", environ_base=OTHER_IP)
@@ -664,26 +664,26 @@ def test_block_only_in_some_services(app, admin):
     assert other.get("/s/no-existe", environ_base=OTHER_IP).status_code == 404
     with app.app_context():
         rule = ip_rules.list_rules(get_db(), "ban")[0]
-        assert ipban.services_of(rule) == ("webdav", "api") and ipban.services_text(rule) == "WebDAV, API"
-        assert not ipban.banned_everywhere(get_db(), "203.0.113.50")
+        assert blocking.services_of(rule) == ("webdav", "api") and blocking.services_text(rule) == "WebDAV, API"
+        assert not blocking.banned_everywhere(get_db(), "203.0.113.50")
     assert last_detail(app, "ip_banned") == "manual:solo dav services=webdav,api"
-    html = client.get("/admin/settings/security").get_data(as_text=True)
+    html = client.get("/admin/settings/blocking").get_data(as_text=True)
     assert "solo en: WebDAV, API" in html
     # La tuya, en la unidad de red sí; en la web no
-    assert client.post("/admin/settings/security/ip",
+    assert client.post("/admin/settings/blocking/ip",
                        data={**form, "network": "127.0.0.1", "services": ["webdav"]}).status_code == 302
     with app.app_context():
-        assert ipban.banned(get_db(), "127.0.0.1", "webdav") and not ipban.banned(get_db(), "127.0.0.1", "web")
-    html = client.post("/admin/settings/security/ip", data={**form, "network": "127.0.0.1", "services": ["web"]},
+        assert blocking.banned(get_db(), "127.0.0.1", "webdav") and not blocking.banned(get_db(), "127.0.0.1", "web")
+    html = client.post("/admin/settings/blocking/ip", data={**form, "network": "127.0.0.1", "services": ["web"]},
                        follow_redirects=True).get_data(as_text=True)
     assert "No puedes bloquear la dirección que estás usando" in html
-    html = client.post("/admin/settings/security/ip", data={**form, "network": "203.0.113.8"},
+    html = client.post("/admin/settings/blocking/ip", data={**form, "network": "203.0.113.8"},
                        follow_redirects=True).get_data(as_text=True)
     assert "Elige al menos un servicio" in html
     # Todos marcados = en todos (la regla no guarda servicios)
-    client.post("/admin/settings/security/ip", data={**form, "network": "203.0.113.9", "services": list(ipban.SERVICES)})
+    client.post("/admin/settings/blocking/ip", data={**form, "network": "203.0.113.9", "services": list(blocking.SERVICES)})
     with app.app_context():
-        assert ipban.banned_everywhere(get_db(), "203.0.113.9")
+        assert blocking.banned_everywhere(get_db(), "203.0.113.9")
 
 
 def test_automatic_block_widens_a_partial_one(app):
@@ -691,11 +691,11 @@ def test_automatic_block_widens_a_partial_one(app):
     update_settings(app, security={"ip_ban_names_threshold": 0})
     with app.app_context():
         conn = get_db()
-        ipban.ban(conn, "198.51.100.70", by="root", services=["webdav"])
-        ipban.configure(settings())
+        blocking.ban(conn, "198.51.100.70", by="root", services=["webdav"])
+        blocking.configure(settings())
         _failed(conn, "admin", "198.51.100.70")                     # nombre trampa
-        assert ipban.banned_everywhere(conn, "198.51.100.70")
-        ipban.configure(None)
+        assert blocking.banned_everywhere(conn, "198.51.100.70")
+        blocking.configure(None)
 
 
 def test_close_a_service_for_everyone(app, admin):
@@ -712,7 +712,7 @@ def test_close_a_service_for_everyone(app, admin):
     assert client.get("/home").status_code == 200
     listed = client.get("/api/v1/admin/services").get_json()["services"]
     assert [s["service"] for s in listed if s["closed"]] == ["webdav"] and listed[0]["note"] == "Cambio de discos"
-    html = client.get("/admin/settings/security").get_data(as_text=True)
+    html = client.get("/admin/settings/blocking").get_data(as_text=True)
     assert "servicio cerrado: WebDAV" in html                                     # la banda de Bloqueos lo dice
     assert "cuando lo abras" in client.get("/admin/settings/maintenance?mtab=services").get_data(as_text=True)   # se cierra allí
     with app.test_request_context():
@@ -745,7 +745,7 @@ def test_closed_api_links_and_the_time_back(app, admin):
         saved = store.read_service_closures(conn)
         saved["api"]["until"] = "2000-01-01T00:00:00+00:00"              # ya pasó: abierta otra vez sola
         store.put_service_closures(conn, saved)
-        assert set(ipban.stored(conn)) == {"links"} and set(ipban.closures(settings())) == {"links"}
+        assert set(blocking.stored(conn)) == {"links"} and set(blocking.closures(settings())) == {"links"}
     assert other.get("/api/v1/roots", headers={"Authorization": "Bearer sw_nada"}).status_code == 401
     assert client.delete("/api/v1/admin/services/links/closed", headers=csrf).status_code == 204
     assert other.get("/s/no-existe").status_code == 404
@@ -760,7 +760,7 @@ def test_block_an_account_for_a_while(app, admin):
     ana = app.test_client()
     login(ana, "ana")
     plain = api_token(app, "ana")
-    got = client.post("/admin/settings/security/account/block",
+    got = client.post("/admin/settings/blocking/account/block",
                       data={"_csrf": token, "username": "ana", "minutes": "60", "note": "Contraseña filtrada"},
                       headers={"Accept": "application/json"}).get_json()
     assert got["ok"] and "ana" in got["message"]
@@ -776,19 +776,19 @@ def test_block_an_account_for_a_while(app, admin):
     assert "Tu cuenta está bloqueada hasta el" in page and "Contraseña filtrada" in page
     dav = app.test_client().open("/dav/", method="PROPFIND", headers={"Authorization": f"Bearer {plain}"})
     assert dav.status_code == 401 and dav.headers["X-StorageWeb-Reason"] == "account_disabled"
-    html = visible(client.get("/admin/settings/security").get_data(as_text=True))
+    html = visible(client.get("/admin/settings/blocking").get_data(as_text=True))
     assert "1 cuenta bloqueada" in html and "Contraseña filtrada" in html
     assert client.get("/api/v1/admin/users/" + U(row)).get_json()["blocked_note"] == "Contraseña filtrada"
-    got = client.get("/admin/settings/security/account/export?format=json").get_json()          # Exportar
+    got = client.get("/admin/settings/blocking/account/export?format=json").get_json()          # Exportar
     assert [(r["username"], r["state"], r["note"], r["blocked_by"]) for r in got] == [("ana", "blocked", "Contraseña filtrada", "root")]
     assert last_detail(app, "accounts_exported") == "json 1"
-    client.post(f"/admin/settings/security/account/{U(row)}/unblock", data={"_csrf": token})
+    client.post(f"/admin/settings/blocking/account/{U(row)}/unblock", data={"_csrf": token})
     assert login(app.test_client(), "ana").status_code == 302
     assert last_audit(app, "account_unblocked")["target"] == "ana"
-    html = client.post("/admin/settings/security/account/block", data={"_csrf": token, "username": "root"},
+    html = client.post("/admin/settings/blocking/account/block", data={"_csrf": token, "username": "root"},
                        follow_redirects=True).get_data(as_text=True)
     assert "No puedes bloquear tu propia cuenta" in html
-    html = client.post("/admin/settings/security/account/block", data={"_csrf": token, "username": "nadie"},
+    html = client.post("/admin/settings/blocking/account/block", data={"_csrf": token, "username": "nadie"},
                        follow_redirects=True).get_data(as_text=True)
     assert "No hay ninguna cuenta que se llame nadie" in html
 
@@ -847,7 +847,7 @@ def test_cli_ip_unban(app, make_app):
     from storageweb import cli
 
     with app.app_context():
-        ipban.ban(get_db(), "198.51.100.7", by="root")
+        blocking.ban(get_db(), "198.51.100.7", by="root")
     cfg_path = app.config["SW"]["_config_path"]
     assert cli.main(["--config", cfg_path, "ip-unban", "--all"]) == 0
     with app.app_context():
@@ -891,8 +891,8 @@ def test_an_ipv4_seen_as_ipv6_is_the_same_address(make_app):
         assert {r["ip"] for r in get_db().execute("SELECT ip FROM audit_log WHERE action = 'login_failed'")} == \
             {"203.0.113.60"}
     with app.app_context():
-        ipban.ban(get_db(), "198.51.100.8", by="root")
-    ipban.invalidate()
+        blocking.ban(get_db(), "198.51.100.8", by="root")
+    blocking.invalidate()
     assert app.test_client().get("/login", environ_base={"REMOTE_ADDR": "::ffff:198.51.100.8"}).status_code == 403
-    assert ipban.canonical_ip("::ffff:10.0.0.1") == "10.0.0.1" and ipban.canonical_ip("2001:db8:0::1") == "2001:db8::1"
-    assert ipban.canonical_ip("no-es-una-ip") == "no-es-una-ip"
+    assert blocking.canonical_ip("::ffff:10.0.0.1") == "10.0.0.1" and blocking.canonical_ip("2001:db8:0::1") == "2001:db8::1"
+    assert blocking.canonical_ip("no-es-una-ip") == "no-es-una-ip"

@@ -149,7 +149,7 @@ JEFA = "9c4e1b7a-2d8f-4a63-b0e5-7f1c3a9d5e28"       # una persona, por su uid
 
 
 def test_storage_read_only_per_group(tmp_path):
-    cfg = {"data_dir": str(tmp_path), "storage": {"home_template": str(tmp_path / "{username}"), "shares": [
+    cfg = {"data_dir": str(tmp_path), "quotas": {}, "storage": {"home_template": str(tmp_path / "{username}"), "shares": [
         {"uid": S("sw"), "address": "sw", "label": "SW", "path": str(tmp_path / "sw"), "read_only": False, "users": [JEFA],
          "groups": ["it", "lectores"], "read_only_groups": ["lectores"]}]}}
     user = {"uid": "2d7f0a8c-6e1b-4c39-8f54-0a9b3e7d1c62", "username": "x", "home_path": None, "groups": "",
@@ -192,7 +192,7 @@ def test_builtin_admins_group(db_conn):
 
 
 def test_admins_group_gives_share_access(tmp_path):
-    cfg = {"data_dir": str(tmp_path), "storage": {"home_template": str(tmp_path / "{username}"), "shares": [
+    cfg = {"data_dir": str(tmp_path), "quotas": {}, "storage": {"home_template": str(tmp_path / "{username}"), "shares": [
         {"uid": S("it"), "address": "it", "label": "IT", "path": str(tmp_path / "it"), "read_only": False, "users": [],
          "groups": [uids.GROUP_ADMINS], "read_only_groups": []}]}}
     base = {"uid": "2d7f0a8c-6e1b-4c39-8f54-0a9b3e7d1c62", "username": "x", "home_path": None, "groups": ""}

@@ -1,16 +1,16 @@
 {# Sistema → Copias de seguridad, pestaña Copias. Arriba, lo que ocupan frente al disco: una barra con un trozo por copia
    (del color de su origen), su leyenda por origen y cuántas caben aún. Debajo, la lista por días: filtros por origen y
-   un buscador (admin/backups-page.js, sin recargar), una casilla por copia (del formulario #bk-many, fuera del de los
-   ajustes: al marcar alguna sale la barra con «Descargar» —una tras otra, admin/backups-page.js—, «Enviar fuera»
+   un buscador (admin/backups.js, sin recargar), una casilla por copia (del formulario #bk-many, fuera del de los
+   ajustes: al marcar alguna sale la barra con «Descargar» —una tras otra, admin/backups.js—, «Enviar fuera»
    —desactivado sin una ubicación— y «Eliminar» de las marcadas) y, en cada fila, ⤓
-   descargar, ⟲ abrirla en Restaurar (sin recargar), ⓘ todo sobre ella (una ventana: settings.backup_info) y ⋯ (Enviar fuera, Eliminar: #backups-act). Columnas y Exportar.
+   descargar, ⟲ abrirla en Restaurar (sin recargar), ⓘ todo sobre ella (una ventana: settings.backup_info) y ⋯ (Enviar fuera, Eliminar: #bk-act). Columnas y Exportar.
    core/backups/page.listing y rows #}
 {% from "_ui.html" import empty_state, export_menu with context %}
 {% from "_forms.html" import form_button with context %}
 {% set sp = bk_list.space %}
 <div class="stack">
 <section class="card stack" id="bk-space" aria-labelledby="bk-space-title">
-  <div class="sec-title-row">
+  <div class="section-title-row">
     <h3 class="card-title" id="bk-space-title">{{ _("What they take") }}</h3>
     <span class="muted small">{{ ngettext("%(size)s in %(num)s backup", "%(size)s in %(num)s backups", sp.count, size=sp.size|filesize) }}{% if sp.free is not none %} · {{ _("%(size)s free on the disk", size=sp.free|filesize) }}{% endif %}</span>
   </div>
@@ -23,9 +23,9 @@
   </ul>
 </section>
 
-<section class="card stack" id="backups" aria-labelledby="backups-title" data-bk-list>
+<section class="card stack" id="backups" aria-labelledby="bk-copies-title" data-bk-list>
   <div class="bk-list-head">
-    <h3 class="card-title" id="backups-title">{{ _("The copies") }} <span class="muted">· {{ bk_rows|length }} · {{ sp.size|filesize }}</span></h3>
+    <h3 class="card-title" id="bk-copies-title">{{ _("The copies") }} <span class="muted">· {{ bk_rows|length }} · {{ sp.size|filesize }}</span></h3>
     {% if bk_list.kinds|length > 1 %}
     <div class="bk-filters" role="group" aria-label="{{ _('Origin') }}">
       <button type="button" class="bk-filter is-active" data-bk-kind="" aria-pressed="true">{{ _("All the copies") }} {{ bk_rows|length }}</button>
@@ -71,8 +71,8 @@
           <details class="popover bk-more">
             <summary class="btn btn-small btn-icon" title="{{ _('More actions') }}" aria-label="{{ _('More actions') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-more"></use></svg></summary>
             <div class="popover-body bk-menu">
-              {%- if offsite_where %}{{ form_button('backups-act', url_for('settings.backup_send', filename=b.name), _("Send outside"), btn='menu-item', title=_('Send it to %(where)s', where=offsite_where), icon='upload') }}{% endif %}
-              {{ form_button('backups-act', url_for('settings.backup_delete', filename=b.name), _("Delete"), btn='menu-item is-danger', confirm=_('Delete the backup %(name)s?', name=b.name), icon='delete') }}
+              {%- if offsite_where %}{{ form_button('bk-act', url_for('settings.backup_send', filename=b.name), _("Send outside"), btn='menu-item', title=_('Send it to %(where)s', where=offsite_where), icon='upload') }}{% endif %}
+              {{ form_button('bk-act', url_for('settings.backup_delete', filename=b.name), _("Delete"), btn='menu-item is-danger', confirm=_('Delete the backup %(name)s?', name=b.name), icon='delete') }}
             </div>
           </details>
         </span></td>
@@ -84,6 +84,6 @@
       <tr class="row-empty" data-bk-none hidden><td colspan="{{ 5 if offsite_where else 4 }}">{{ empty_state('search', _("No backup matches"), None, compact=True) }}</td></tr>
     </tbody>
   </table>
-  <p class="muted small">{{ _("In %(folder)s · the %(num)s newest are kept (Automatic tab); uploaded ones and those from before restoring stay apart: they are not deleted by themselves.", folder=backup_folder, num=bk_now.keep) }}</p>
+  <p class="muted small">{{ _("In %(folder)s · the %(num)s newest are kept (Automatic copies tab); uploaded ones and those from before restoring stay apart: they are not deleted by themselves.", folder=backup_folder, num=bk_now.keep) }}</p>
 </section>
 </div>
