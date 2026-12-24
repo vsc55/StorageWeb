@@ -38,8 +38,6 @@ clase-sin-uso	quick-action
 clase-sin-uso	register-shortcut
 clase-sin-uso	search-engine-card
 clase-sin-uso	search-form
-clase-sin-uso	signin-chips
-clase-sin-uso	signin-result
 clase-sin-uso	sw-progress
 clase-sin-uso	trash-limit
 clase-sin-uso	trash-stats

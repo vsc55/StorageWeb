@@ -135,10 +135,10 @@ def test_profile_creates_admin_tokens_only_when_allowed(make_app):
 
 
 def test_profile_admin_token_asks_for_the_second_step(make_app):
-    from tests.mfa_helpers import code, enrol
+    from tests.mfa_helpers import code, enroll
     app = make_app({"security": {"admin_tokens_enabled": True}})
     client, csrf = signed_in(app, "root", role="admin", csrf_url="/profile/tokens")
-    secret, _codes = enrol(app, "root")
+    secret, _codes = enroll(app, "root")
     assert 'name="code"' in client.get("/profile/tokens").get_data(as_text=True)
     form = {"_csrf": csrf, "label": "auto", "scope": "admin", "days": "30"}
     client.post("/profile/tokens", data=form)                      # sin código: no

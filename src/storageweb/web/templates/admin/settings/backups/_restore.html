@@ -36,7 +36,7 @@
     <ul class="bk-panel-items" id="bk-panel-items" data-keep-scroll="page">
       {% for c in r.choices %}
       <li data-bk-text="{{ c.name }} {{ c.created_at|datetime }} {{ bk_kinds[c.kind] if c.kind else '' }} {{ c.username }}">
-        <a class="md-item{{ ' active' if c.chosen }}" href="{{ url_for('settings.section', section='backups', restore=c.name) }}#{{ restore_anchor }}" data-bk-restore="{{ url_for('settings.backups_restore_part', restore=c.name) }}"{% if c.chosen %} aria-current="true"{% endif %}>
+        <a class="md-item{{ ' active' if c.chosen }}" href="{{ url_for('settings.page', page_key='backups', restore=c.name) }}#{{ restore_anchor }}" data-bk-restore="{{ url_for('settings.backups_restore_part', restore=c.name) }}"{% if c.chosen %} aria-current="true"{% endif %}>
           {{ kind_icon(c.kind) }}
           <span class="md-item-text"><strong>{{ c.created_at|datetime }}</strong>
             <span class="muted small">{% if c.kind %}{{ bk_kinds[c.kind] }}{% else %}{{ _("unknown origin") }}{% endif %}{% if c.username %} · {{ person_name(c.username, uid=c.user_uid) }}{% endif %} · {% if c.restorable %}{{ c.size|filesize }}{% elif c.readable %}{{ _("schema %(num)s (newer)", num=c.schema) }}{% else %}{{ _("it cannot be read") }}{% endif %}</span></span>
@@ -75,7 +75,7 @@
 
     <nav class="tabs" aria-label="{{ _('Sections of the backup') }}">
       {% for key, text in (('restore', _("Restore")), ('contents', _("What it carries")), ('history', _("History"))) %}
-      <a class="tab{{ ' active' if r.tab == key }}" href="{{ url_for('settings.section', section='backups', restore=r.name, rtab=key) }}#{{ restore_anchor }}" data-bk-restore="{{ url_for('settings.backups_restore_part', restore=r.name, rtab=key) }}"{% if r.tab == key %} aria-current="page"{% endif %}>{{ text }}</a>
+      <a class="tab{{ ' active' if r.tab == key }}" href="{{ url_for('settings.page', page_key='backups', restore=r.name, rtab=key) }}#{{ restore_anchor }}" data-bk-restore="{{ url_for('settings.backups_restore_part', restore=r.name, rtab=key) }}"{% if r.tab == key %} aria-current="page"{% endif %}>{{ text }}</a>
       {% endfor %}
     </nav>
 
@@ -105,7 +105,7 @@
     {% endif %}
     <div class="bk-restore-foot muted small">
       <span>{% if last %}{{ _("Last restored on %(date)s by %(name)s", date=last.at|datetime, name=person_name(last.username, uid=last.user_uid)) }}
-        · <a href="{{ url_for('settings.section', section='audit', action='backup_restored') }}#audit-log">{{ _("See in the audit log") }}</a>
+        · <a href="{{ url_for('settings.page', page_key='audit', action='backup_restored') }}#audit-log">{{ _("See in the audit log") }}</a>
         {%- else %}{{ _("No backup has been restored from the web.") }}{% endif %}</span>
       <details class="bk-cli"><summary>{{ _("From the command line") }} →</summary>
         <p>{{ _("With the service stopped (for example, if the web does not start):") }}</p>
@@ -121,7 +121,7 @@
       <li><span class="bk-effect-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ f.icon }}"></use></svg></span>
         <span class="bk-file-text"><strong>{% if f.name == 'storageweb.db' %}{{ f.label }}{% if r.manifest %} <span class="muted small">· {{ _("schema %(num)s", num=r.manifest.schema_version) }}</span>{% endif %}{% else %}<code>{{ f.label }}</code>{% endif %}</strong>
           {%- if f.hint %}<span class="muted small">{{ f.hint }}</span>{% endif %}</span>
-        <span class="bk-file-size"><span class="signin-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ [f.percent, 1]|max }}"></span></span>{{ f.size|filesize }}</span></li>
+        <span class="bk-file-size"><span class="now-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ [f.percent, 1]|max }}"></span></span>{{ f.size|filesize }}</span></li>
       {% endfor %}
     </ul>
     <p class="muted small">{{ _("%(total)s uncompressed, %(packed)s in the backup.", total=k.total|filesize, packed=k.packed|filesize) }}
@@ -143,7 +143,7 @@
     {% else %}
     {{ empty_state('box', _("Nothing has been done with this backup yet."), None, compact=True) }}
     {% endif %}
-    <a class="small" href="{{ url_for('settings.section', section='audit', q=r.name) }}#audit-log">{{ _("See in the audit log") }} →</a>
+    <a class="small" href="{{ url_for('settings.page', page_key='audit', q=r.name) }}#audit-log">{{ _("See in the audit log") }} →</a>
     {% endif %}
   </section>
 </div>

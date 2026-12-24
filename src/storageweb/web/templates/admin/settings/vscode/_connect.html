@@ -21,7 +21,7 @@
     <span class="vsc-way" title="{{ _('Without the browser, with the Microsoft account of the computer (Windows). It is set in Sign-in, in the card of its method.') }}">{{ _("The computer's account") }}
       {% if desktop_methods %}<span class="badge badge-ok" title="{{ desktop_methods|map(attribute='label')|map('string')|join(', ') }}">{{ ngettext("On · %(num)s provider", "On · %(num)s providers", desktop_methods|length) }}</span>
       {% else %}<span class="badge">{{ _("Off") }}</span>{% endif %}
-      <a class="small nowrap" href="{{ url_for('settings.section', section='auth') }}{% if desktop_capable %}#f-{{ desktop_capable[0].key }}-desktop_sign_in{% endif %}">{{ _("Change") }} →</a></span>
+      <a class="small nowrap" href="{{ url_for('settings.page', page_key='auth') }}{% if desktop_capable %}#f-{{ desktop_capable[0].key }}-desktop_login{% endif %}">{{ _("Change") }} →</a></span>
     <span class="vsc-way-sep" aria-hidden="true"></span>
     <span class="vsc-way" title="{{ _('Each person creates it in My profile → API tokens and pastes it in VS Code.') }}">{{ _("A token made by hand") }} <span class="badge">{{ _("always") }}</span></span>
     <a class="btn btn-small vsc-ways-download" href="{{ vscode_ext.url }}" data-no-soft{% if vscode_ext.external %} target="_blank" rel="noopener"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>
@@ -38,7 +38,7 @@
     {% if dv.every %}<div class="vsc-devices-bar">
     {#- En lista o por persona: renueva la lista y este mismo cambio (su parte, #vsc-view) #}
     <span class="segmented" id="vsc-view" role="group" aria-label="{{ _('Show') }}">
-      {%- for key, label in (("list", _("List")), ("people", _("By person"))) %}<a class="segment{% if dv.view == key %} is-active{% endif %}" href="{{ url_for('settings.section', section='vscode', dview=key, dq=vscode_query or None) }}" data-soft-parts="#vsc-devices, #vsc-view"{% if dv.view == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}
+      {%- for key, label in (("list", _("List")), ("people", _("By person"))) %}<a class="segment{% if dv.view == key %} is-active{% endif %}" href="{{ url_for('settings.page', page_key='vscode', dview=key, dq=vscode_query or None) }}" data-soft-parts="#vsc-devices, #vsc-view"{% if dv.view == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}
     </span>
     <input type="search" class="vsc-device-search" data-vsc-device-search value="{{ vscode_query }}" aria-label="{{ _('Look for a computer or a person') }}" placeholder="{{ _('Look for a computer or a person') }}"></div>{% endif %}
   </div>
@@ -68,7 +68,7 @@
       </tr>
   {%- endmacro %}
   <div id="vsc-devices" class="stack">
-  {% if dv.total %}{{ pager('vsc-devices-top', 'settings.section', dv.page, dv.pages, dv.total, dv.size, dv.sizes, route={'section': 'vscode'}, parts='#vsc-devices', arg='dp', size_arg='dper_page') }}{% endif %}
+  {% if dv.total %}{{ pager('vsc-devices-top', 'settings.page', dv.page, dv.pages, dv.total, dv.size, dv.sizes, route={'page_key':'vscode'}, parts='#vsc-devices', arg='dp', size_arg='dper_page') }}{% endif %}
   <div class="table-scroll">
   <table class="files small vsc-devices-table" data-table="vsc-devices"{% if dv.view == 'people' %} data-no-sort{% endif %}>
     {#- Alcance y Creado empiezan ocultas (tables.js, «Columnas»: cada uno elige) #}
@@ -92,7 +92,7 @@
     </tbody>
   </table>
   </div>
-  {% if dv.pages > 1 %}{{ pager('vsc-devices-bottom', 'settings.section', dv.page, dv.pages, dv.total, dv.size, dv.sizes, route={'section': 'vscode'}, parts='#vsc-devices', arg='dp', size_arg='dper_page') }}{% endif %}
+  {% if dv.pages > 1 %}{{ pager('vsc-devices-bottom', 'settings.page', dv.page, dv.pages, dv.total, dv.size, dv.sizes, route={'page_key':'vscode'}, parts='#vsc-devices', arg='dp', size_arg='dper_page') }}{% endif %}
   </div>
 </section>
 

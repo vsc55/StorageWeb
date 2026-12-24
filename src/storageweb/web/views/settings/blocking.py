@@ -404,5 +404,5 @@ def ip_review(rule_id: int):
     return action_done("blocking", "blk-ip-rules", _("%(network)s marked as reviewed: it stays blocked.", network=rule["network"]))
 
 
-search.action("lock", _l("Block an IP address"), "settings.section", {"section": "blocking"}, "blk-ip-rules",
+search.action("lock", _l("Block an IP address"), "settings.page", {"page_key":"blocking"}, "blk-ip-rules",
               "ip bloquear ban", order=50)

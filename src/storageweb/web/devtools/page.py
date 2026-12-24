@@ -20,16 +20,16 @@ from .unmasking import _unmasked_until
 def _page_settings() -> list[dict]:
     """En una página de ajustes, cada campo de la página con su valor (los secretos, tapados), su origen y si está
     bloqueado (config.json o el entorno)."""
-    if request.endpoint != "settings.section":
+    if request.endpoint != "settings.page":
         return []
     from ...settings import fields  # noqa: PLC0415
     from ..context import get_db, runtime, settings  # noqa: PLC0415
-    section = (request.view_args or {}).get("section")
+    page_key = (request.view_args or {}).get("page_key")
     cfg = settings()
     origins = runtime().origins(get_db())
     rows = []
     for path in fields.FIELDS:
-        if fields.page_of(path) != section:
+        if fields.page_of(path) != page_key:
             continue
         value = cfg
         for part in path.split("."):

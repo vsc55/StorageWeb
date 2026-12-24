@@ -215,11 +215,11 @@ def test_a_new_token_is_shown_once_and_works(app):
     assert client.get("/metrics").status_code == 403                                 # con token, también el servidor
     with app.app_context():
         assert get_db().execute("SELECT COUNT(*) FROM audit_log WHERE action = 'metrics_token_created'").fetchone()[0] == 1
-    done = _quiet(admin, csrf, "/admin/settings/monitoring/token/remove")
+    done = _quiet(admin, csrf, "/admin/settings/monitoring/token/revoke")
     assert done["ok"]
     with app.app_context():
         assert settings()["metrics"]["token"] == ""
-        assert get_db().execute("SELECT COUNT(*) FROM audit_log WHERE action = 'metrics_token_removed'").fetchone()[0] == 1
+        assert get_db().execute("SELECT COUNT(*) FROM audit_log WHERE action = 'metrics_token_revoked'").fetchone()[0] == 1
     assert client.get("/metrics").status_code == 200
 
 

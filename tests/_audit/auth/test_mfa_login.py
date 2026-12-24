@@ -4,7 +4,7 @@ from storageweb.db.repositories import users
 from storageweb.web.context import get_db
 
 from tests.helpers import PASSWORD, add_user, get_csrf, login
-from tests.mfa_helpers import code, enrol, submit
+from tests.mfa_helpers import code, enroll, submit
 
 
 def _sessions(app) -> int:
@@ -14,7 +14,7 @@ def _sessions(app) -> int:
 
 def test_pending_note_is_not_a_session(app):
     add_user(app, "ana")
-    enrol(app, "ana")
+    enroll(app, "ana")
     client = app.test_client()
     resp = login(client, "ana")
     assert resp.status_code == 302 and resp.location.endswith("/login/mfa")
@@ -31,7 +31,7 @@ def test_pending_note_is_not_a_session(app):
 
 def test_codes_single_use_and_old_note_replay(app):
     add_user(app, "ana")
-    secret, recovery = enrol(app, "ana")
+    secret, recovery = enroll(app, "ana")
     client = app.test_client()
     login(client, "ana")
     before = client.get_cookie("storageweb_session").value       # copia de la cookie con la nota
@@ -69,7 +69,7 @@ def test_wrong_codes_throttle_even_with_other_case(app):
     cuente la clave de la cuenta): escribir el nombre de otra manera no da intentos nuevos, y volver a poner la
     contraseña correcta no reinicia el contador."""
     add_user(app, "ana")
-    secret, _codes = enrol(app, "ana")
+    secret, _codes = enroll(app, "ana")
     for n, typed in enumerate(("ANA", "Ana", "aNa")):
         client = app.test_client()
         resp = _login_from(client, typed, f"198.51.100.{n + 1}")
@@ -89,15 +89,15 @@ def test_enrol_step_cannot_skip_to_session(make_app):
     add_user(app, "ana")
     client = app.test_client()
     resp = login(client, "ana")
-    assert resp.location.endswith("/login/mfa/enrol") and _sessions(app) == 0
+    assert resp.location.endswith("/login/mfa/enroll") and _sessions(app) == 0
     assert client.get("/f/home/").status_code == 302
-    resp = client.post("/login/mfa/enrol", data={"_csrf": get_csrf(client, "/login/mfa/enrol"), "code": "123456"})
+    resp = client.post("/login/mfa/enroll", data={"_csrf": get_csrf(client, "/login/mfa/enroll"), "code": "123456"})
     assert resp.status_code == 200 and _sessions(app) == 0
 
 
 def test_disabled_between_password_and_code(app):
     add_user(app, "ana")
-    secret, _codes = enrol(app, "ana")
+    secret, _codes = enroll(app, "ana")
     client = app.test_client()
     login(client, "ana")
     token = get_csrf(client, "/login/mfa")
@@ -114,6 +114,6 @@ def test_webdav_password_refused_with_mfa(make_app):
     add_user(app, "ana")
     client = app.test_client()
     assert client.open("/dav/", method="PROPFIND", headers=basic_auth("ana", PASSWORD)).status_code == 207
-    enrol(app, "ana")
+    enroll(app, "ana")
     resp = client.open("/dav/", method="PROPFIND", headers=basic_auth("ana", PASSWORD))   # aunque esté en la caché
     assert resp.status_code == 401 and resp.headers["X-StorageWeb-Reason"] == "mfa_requires_token"

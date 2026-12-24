@@ -1,7 +1,7 @@
 """Fixtures de la auditoría de autenticación: las de SSO de tests/integration, y el estado en memoria limpio."""
 import pytest
 
-from tests.integration.conftest import entra_app, token_endpoint  # noqa: F401 (fixtures reutilizadas)
+from tests.integration.conftest import entraid_app, token_endpoint  # noqa: F401 (fixtures reutilizadas)
 
 
 @pytest.fixture(autouse=True)

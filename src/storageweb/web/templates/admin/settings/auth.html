@@ -7,30 +7,30 @@
   {{ field_error('auth') if error_field == 'auth' else '' }}
 
   {# Seguridad → Inicio de sesión: la banda (cómo está todo, en una línea) y las pestañas: Ahora (solo datos),
-     Verificación en dos pasos y, en el grupo «Formas de entrar» (data-tab-group, admin/forms.js), «Todas» (una fila por
-     método y la página de entrada) y una por cada método de inicio de sesión registrado (providers/<método>/: su
+     Verificación en dos pasos y, en el grupo «Métodos de inicio de sesión» (data-tab-group, admin/forms.js), «Todas» (una fila por
+     método y la página de inicio de sesión) y una por cada método de inicio de sesión registrado (providers/<método>/: su
      tarjeta está en auth/<método>.html o, si no tiene, auth/_generic.html la construye con su configuración), con
      sangría debajo de «Todas» (data-tab-sub) y el punto de cómo está, y una por cada uno que llegará (providers.UPCOMING). Un método nuevo es una pestaña más en el
      grupo. El formulario y la barra de guardar, para todas #}
-  {%- set ways_group = _("Ways to sign in") %}
+  {%- set ways_group = _("Sign-in methods") %}
   {%- set dots = {"ok": "ok", "warn": "warn", "bad": "err"} %}
   <div class="js-tabs">
   <fieldset class="tab-panel">
     <legend>{{ _("Now") }}</legend>
     {% include "admin/settings/auth/_now.html" %}
   </fieldset>
-  <fieldset class="tab-panel"{% if two_step.owed %} data-tab-state="warn" data-tab-state-text="{{ ngettext('%(num)s account owes two-step verification', '%(num)s accounts owe two-step verification', two_step.owed|length) }}"{% endif %}>
+  <fieldset class="tab-panel"{% if mfa.owed %} data-tab-state="warn" data-tab-state-text="{{ ngettext('%(num)s account owes two-step verification', '%(num)s accounts owe two-step verification', mfa.owed|length) }}"{% endif %}>
     <legend>{{ _("Two-step verification") }}</legend>
-    {% include "admin/settings/auth/_two_step.html" %}
+    {% include "admin/settings/auth/_mfa.html" %}
   </fieldset>
-  <fieldset class="tab-panel" data-tab-group="{{ ways_group }}" data-tab-label="{{ _('All ways') }}">
+  <fieldset class="tab-panel" data-tab-group="{{ ways_group }}" data-tab-label="{{ _('All methods') }}">
     <legend>{{ ways_group }}</legend>
     {% include "admin/settings/auth/_ways.html" %}
   </fieldset>
   {# Un método que no puede funcionar en este servidor (AuthMethod.unavailable) y no está activado: solo lo dice
      (auth/_unavailable.html), sin nada que activar ni configurar; tampoco se lee al guardar (auth_forms.parse) #}
-  {% for m in auth_methods %}
-  {% set why_not = m.unavailable() %}{% set way = signin_way[m.key] %}
+  {% for m in auth_methods() %}
+  {% set why_not = m.unavailable() %}{% set way = auth_way[m.key] %}
   <fieldset class="tab-panel" data-tab-group="{{ ways_group }}" data-tab-sub{% if why_not and not auth_sections[m.key].enabled %} data-tab-unavailable="{{ _('Not available on this server.') }} {{ why_not }}"{% elif way.tone in dots %} data-tab-state="{{ dots[way.tone] }}" data-tab-state-text="{{ way.state_label }}"{% endif %}>
     <legend>{{ m.label }}</legend>
   {% if why_not and not auth_sections[m.key].enabled %}
@@ -49,7 +49,7 @@
   </fieldset>
   {% endfor %}
   {#- Los que llegarán (providers.UPCOMING, docs/proyecto/hoja-de-ruta.md): todavía no, atenuados #}
-  {% for u in signin_upcoming %}
+  {% for u in auth_upcoming %}
   <fieldset class="tab-panel" data-tab-group="{{ ways_group }}" data-tab-sub data-tab-soon="{{ _('Coming soon') }}">
     <legend>{{ u.label }}</legend>
     {{ empty_state('box', _("Coming soon"), u.description) }}
@@ -63,8 +63,8 @@
     {#- Una tarjeta: «¿Qué quieres probar?» con dos tarjetas de elección (pestañas data-tabs-row="cards": Una cuenta,
         con usuario y contraseña; Un proveedor, SSO), el formulario de la elegida en una fila y sus resultados debajo.
         Los enlaces #p-test-account y #p-test-sso (la cabecera de cada forma) abren esta y la suya #}
-    <section class="card signin-tests-card">
-    <div class="js-tabs signin-tests" data-tabs-row="cards" data-choice-label="{{ _('What do you want to test?') }}">
+    <section class="card auth-tests-card">
+    <div class="js-tabs auth-tests" data-tabs-row="cards" data-choice-label="{{ _('What do you want to test?') }}">
       <fieldset class="tab-panel" data-tab-icon="key" data-tab-note="{{ _('User name and password, as on the sign-in page (local, PAM)') }}">
         <legend>{{ _("An account") }}</legend>
         {% include "admin/settings/auth/_test.html" %}
@@ -83,11 +83,11 @@
 {# Probar un proveedor: lleva a otra web (el proveedor), así que es una navegación de verdad (data-no-soft) #}
 <form id="sso-test-form" method="post" action="{{ url_for('settings.auth_test_sso') }}" data-no-soft hidden><input type="hidden" name="_csrf" value="{{ csrf_token() }}"></form>
 {# Formularios propios de cada método, fuera del principal (p. ej. renovar el secreto de Entra ID) #}
-{% for m in auth_methods if not m.family %}
+{% for m in auth_methods() if not m.family %}
 {% include "admin/settings/auth/" ~ m.key ~ "_forms.html" ignore missing %}
 {% endfor %}
 {% for f in auth_families %}
 {% include "admin/settings/auth/" ~ f.config.key ~ "_forms.html" ignore missing %}
 {% endfor %}
 {% endblock %}
-{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/tag-list.js') }}"></script><script src="{{ url_for('static', filename='js/admin/signin.js') }}"></script><script src="{{ url_for('static', filename='js/admin/combo.js') }}"></script><script src="{{ url_for('static', filename='js/admin/group-picker.js') }}"></script><script src="{{ url_for('static', filename='js/admin/oidc.js') }}"></script><script src="{{ url_for('static', filename='js/admin/ldap.js') }}"></script>{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/tag-list.js') }}"></script><script src="{{ url_for('static', filename='js/admin/auth.js') }}"></script><script src="{{ url_for('static', filename='js/admin/combo.js') }}"></script><script src="{{ url_for('static', filename='js/admin/group-picker.js') }}"></script><script src="{{ url_for('static', filename='js/admin/oidc.js') }}"></script><script src="{{ url_for('static', filename='js/admin/ldap.js') }}"></script>{% endblock %}

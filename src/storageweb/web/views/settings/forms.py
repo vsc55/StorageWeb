@@ -19,17 +19,17 @@ from ...forms import next_url, page_of, per_page, query_arg, remembered
 from ...guards import admin_required, audit_event, wants_json
 from ..links import listing_context as link_listing
 from . import access_forms, auth_forms, bp, security_forms, system_forms
-from .common import network_context, save_partial, to_section
+from .common import network_context, save_partial, to_page
 
 
-SECTIONS = ("general", "appearance", "homes", "quotas", "security_status", "vulnerabilities", "integrity", "auth", "passwords",
+PAGES = ("general", "appearance", "homes", "quotas", "security_status", "vulnerabilities", "integrity", "auth", "passwords",
             "blocking",
             "apps", "vscode",
             "sessions", "network",
             "links", "files", "search", "trash", "preview", "audit", "backups", "maintenance", "monitoring",
             "notifications", "about")
-SECTION_LABELS = {name: nav.PAGES[name].label for name in SECTIONS}
-SECTION_DESCRIPTIONS = {
+PAGE_LABELS = {name: nav.PAGES[name].label for name in PAGES}
+PAGE_DESCRIPTIONS = {
     "integrity": _l("What changed outside StorageWeb and the check that each file is still what it was (its "
                     "fingerprint): it is blocked until an administrator releases it."),
     "general": _l("Name of the application, default language and time zone."),
@@ -221,7 +221,7 @@ def _display(draft: dict | None) -> dict:
 
 # --------------------------------------------------------------------------- páginas
 
-def _context(section: str, cfg: dict) -> dict:
+def _context(page_key: str, cfg: dict) -> dict:
     # Lo que guarda StorageWeb no sale como «cambiado» ni con Restablecer; fijado en config.json o el entorno, sí
     defaults = runtime().defaults()
     # «modificado» y Restablecer solo donde es un cambio (fields.is_change); un secreto guardado, su *Borrar*
@@ -230,8 +230,8 @@ def _context(section: str, cfg: dict) -> dict:
                        and not fields.is_secret(field))}
     info = runtime().info(get_db())
     return {
-        "section": section, "cfg": cfg, "SECTION_LABELS": SECTION_LABELS,
-        "description": SECTION_DESCRIPTIONS.get(section, ""), "origins": origins,
+        "page_key": page_key, "cfg": cfg, "PAGE_LABELS": PAGE_LABELS,
+        "description": PAGE_DESCRIPTIONS.get(page_key, ""), "origins": origins,
         "is_locked": lambda field: bool(runtime().lock_of(field)), "is_secret": fields.is_secret,
         # «file»/«env» si está fijado (también un campo de un proveedor de una lista: auth.oidc.providers.<uid>.<campo>)
         "lock_source": lambda field: runtime().lock_of(field),
@@ -264,9 +264,9 @@ def _origin_rows(origins: dict) -> list[dict]:
             for field, origin in sorted(origins.items(), key=lambda item: (order[item[1]], item[0]))]
 
 
-def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | None = None):
-    ctx = _context(section, cfg)
-    if section == "about":
+def _render(page_key: str, cfg: dict, status: int = 200, error: ConfigError | None = None):
+    ctx = _context(page_key, cfg)
+    if page_key == "about":
         boot = boot_config()
         ctx.update(boot={"config_path": boot["_config_path"], "database": boot["database"], "host": boot["server"]["host"],
                          "port": boot["server"]["port"], "max_upload_mb": boot["server"]["max_upload_mb"],
@@ -277,9 +277,9 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
                    profiles=settings_store.profiles(get_db()))
         from . import about  # noqa: PLC0415 (about importa este paquete)
         ctx.update(about.context(ctx["origin_rows"]))
-    if section == "network":
+    if page_key == "network":
         ctx.update(network_context(cfg))
-    if section == "links":
+    if page_key == "links":
         every = links.all_links(get_db())                 # una lectura: la tabla, la banda y Ahora
         rows, extra = _admin_links(every)
         ctx.update(share_links=rows, **extra)
@@ -290,16 +290,16 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
         ctx.update(link_band=link_band, link_now=link_now,
                    link_period_labels={k: periods.LABELS[k] for k in link_page.PERIODS}, period_labels=periods.LABELS,
                    link_series=link_page.SERIES_LABELS, link_icons=link_page.ICONS, link_event_labels=links.EVENT_LABELS)
-    if section == "trash":
+    if page_key == "trash":
         from .trash import context as trash_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(trash_context(cfg))
-    if section in ("homes", "quotas"):
+    if page_key in ("homes", "quotas"):
         from .homes import context as homes_context  # noqa: PLC0415 (importa este paquete)
-        ctx.update(homes_context(section, cfg))
-    if section == "preview":
+        ctx.update(homes_context(page_key, cfg))
+    if page_key == "preview":
         from .preview import context as preview_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(preview_context(cfg))
-    if section == "passwords":
+    if page_key == "passwords":
         # La lista de comunes y su tarea (Lista de contraseñas comunes): cada cuánto se descarga sola y la próxima
         from .maintenance import how_often, next_text  # noqa: PLC0415 (importa este paquete)
         task, eff = maintenance.find_task("password_list"), settings()
@@ -313,92 +313,92 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
                                        "every": how_often(task, eff) if scheduled else "",
                                        "next": next_text(task, eff, maintenance_state().get(task.name)) if scheduled
                                        else ""})
-    if section == "security_status":
+    if page_key == "security_status":
         from .security_status import security_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(security_context(cfg))
-    if section == "vulnerabilities":
+    if page_key == "vulnerabilities":
         from .vulnerabilities import vulnerabilities_context  # noqa: PLC0415
         ctx.update(vulnerabilities_context())
-    if section == "files":
+    if page_key == "files":
         from .files import context as files_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(files_context(cfg))
-    if section == "search":
+    if page_key == "search":
         from .search import context as search_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(search_context(cfg))
-    if section == "integrity":
+    if page_key == "integrity":
         from .integrity import context as integrity_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(integrity_context(cfg))
-    if section == "general":
+    if page_key == "general":
         from .general import context as general_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(general_context(cfg))      # las muestras de sus tres tarjetas: idiomas, hora de la zona, próxima tarea
-    if section == "appearance":
+    if page_key == "appearance":
         from .browse import context as browse_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(browse_context())          # la tabla de lo de serie (lo escrito va en sus campos ocultos) y las personas
-    if section == "blocking":
+    if page_key == "blocking":
         from .blocking import context as blocking_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(blocking_context(cfg))
-    if section == "apps":
+    if page_key == "apps":
         from .apps import context as apps_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(apps_context(cfg))
-    if section == "vscode":
+    if page_key == "vscode":
         from .vscode import context as vscode_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(vscode_context(cfg))
-    if section == "audit":
+    if page_key == "audit":
         from .audit import context as audit_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(audit_context(cfg))
-    if section == "monitoring":
+    if page_key == "monitoring":
         from .monitoring import context as monitoring_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(monitoring_context(cfg))
-    if section == "backups":
+    if page_key == "backups":
         from .backups import context as backups_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(backups_context(cfg))
-    if section == "maintenance":
+    if page_key == "maintenance":
         from .maintenance import context as maintenance_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(maintenance_context(settings(), maintenance_state(), error.field if error else None))
-    if section == "sessions":
+    if page_key == "sessions":
         rows = sessions.list_all(get_db())
         ctx.update(sessions=rows, current_session_id=g.get("session_id"), all_tokens=tokens.list_all(get_db()),
                    session_users=len({r["user_id"] for r in rows}),
                    lifetime_hours=boot_config()["session"]["lifetime_hours"],
                    max_hours=boot_config()["session"]["max_hours"])
-    if section == "auth":
+    if page_key == "auth":
         ctx.update(auth_forms.context(cfg), user_counts=people.count_by_source(get_db()))
-        from .signin import context as signin_context  # noqa: PLC0415 (importa este paquete)
-        ctx.update(signin_context(cfg, ctx))
-    if section == "notifications":
+        from .auth import context as auth_context  # noqa: PLC0415 (importa este paquete)
+        ctx.update(auth_context(cfg, ctx))
+    if page_key == "notifications":
         from .notifications import context as notifications_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(notifications_context(cfg))
-    return render_template(f"admin/settings/{section}.html", error=error,
+    return render_template(f"admin/settings/{page_key}.html", error=error,
                            error_field=error.field if error else None, **ctx), status
 
 
 @bp.route("", methods=["GET", "POST"])
 @admin_required
 def index():
-    return redirect(url_for("settings.section", section="general"), code=303 if request.method == "POST" else 302)
+    return redirect(url_for("settings.page", page_key="general"), code=303 if request.method == "POST" else 302)
 
 
-@bp.route("/<section>", methods=["GET", "POST"])
+@bp.route("/<page_key>", methods=["GET", "POST"])
 @admin_required
-def section(section: str):
-    if section == "server_folders":        # la de antes: ahora, el disco del servidor en Sistema → Almacenamiento
+def page(page_key: str):
+    if page_key == "server_folders":        # la de antes: ahora, el disco del servidor en Sistema → Almacenamiento
         return redirect(url_for("locations.disk", ltab="allowed"))
-    if section not in SECTIONS:
+    if page_key not in PAGES:
         abort(404)
     if request.method == "POST":
-        if section not in PARSERS:
+        if page_key not in PARSERS:
             abort(405)
         before = settings()
-        draft, error = save_partial(PARSERS[section])
+        draft, error = save_partial(PARSERS[page_key])
         if error:
-            return _render(section, _display(draft), 400, error)
-        if section in AFTER_SAVE:
-            AFTER_SAVE[section](before, settings())
-        audit_event("settings_updated", None, section)
+            return _render(page_key, _display(draft), 400, error)
+        if page_key in AFTER_SAVE:
+            AFTER_SAVE[page_key](before, settings())
+        audit_event("settings_updated", None, page_key)
         flash(_("Settings saved and applied."), "info")
-        keep = {k: request.args[k] for k in KEEP_ARGS.get(section, ()) if request.args.get(k)}
-        return redirect(url_for("settings.section", section=section, **keep))
-    return _render(section, settings())
+        keep = {k: request.args[k] for k in KEEP_ARGS.get(page_key, ()) if request.args.get(k)}
+        return redirect(url_for("settings.page", page_key=page_key, **keep))
+    return _render(page_key, settings())
 
 
 @bp.route("/reset", methods=["POST"])
@@ -408,7 +408,7 @@ def reset():
     invalidate_settings()
     audit_event("settings_reset")
     flash(_("Web settings discarded: the default values apply again."), "info")
-    return to_section("about")
+    return to_page("about")
 
 
 @bp.route("/reset-field", methods=["POST"])

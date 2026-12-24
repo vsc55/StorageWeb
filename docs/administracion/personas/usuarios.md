@@ -53,7 +53,7 @@ Desactivar funciona con **cualquier origen**: local, Entra ID o PAM. Una cuenta 
 
 | | Qué pasa |
 |---|---|
-| Sesiones en la web | Se cierran al momento. Si tenía una página abierta, su siguiente clic lleva a la entrada; lo que pida el JavaScript de la página avisa «Tu sesión ha terminado» y lleva a la entrada, y al volver se regresa a la misma página. Un envío de esa página (guardar, borrar…) no da «token CSRF no válido» ni cuenta para bloquear la IP. |
+| Sesiones en la web | Se cierran al momento. Si tenía una página abierta, su siguiente clic lleva a la página de inicio de sesión; lo que pida el JavaScript de la página avisa «Tu sesión ha terminado» y lleva a la página de inicio de sesión, y al volver se regresa a la misma página. Un envío de esa página (guardar, borrar…) no da «token CSRF no válido» ni cuenta para bloquear la IP. |
 | Editor | Si estaba guardando, lo escrito no se pierde: al volver al archivo se ofrece recuperarlo. |
 | Tokens de API, unidad de red y extensión de VS Code | Dejan de valer en la siguiente petición (vuelven a valer si se activa de nuevo). El programa recibe el motivo (`X-StorageWeb-Reason: account_disabled`) y la extensión lo dice tal cual. Los reintentos de un token que fue bueno no cuentan para bloquear la IP. |
 | Descargas en curso (archivo, ZIP, unidad de red, enlaces) | Se comprueba cada 30 segundos mientras se envían: si ya no puede, **se cortan** a mitad (el cliente sabe que no la tiene entera) y queda `download_cut` en la auditoría. |

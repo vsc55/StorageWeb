@@ -11,7 +11,7 @@ from storageweb.core import alerts
 from storageweb.core import shares as sc
 from storageweb.core.storage import share_access
 from storageweb.settings.defaults import DEFAULTS
-from tests.sso_helpers import ENTRA_KEY, entra_settings
+from tests.sso_helpers import ENTRAID_KEY, entraid_settings
 from tests.helpers import S
 
 
@@ -69,16 +69,16 @@ def test_replace_and_remove():
 
 
 @pytest.fixture(autouse=True)
-def entra_method():
+def entraid_method():
     """El aviso del secreto que caduca lo da el método del Entra ID de la lista: registrado mientras dura la prueba."""
-    providers.sync({"auth": {"oidc": {"providers": [entra_settings()]}}})
+    providers.sync({"auth": {"oidc": {"providers": [entraid_settings()]}}})
     yield
     providers.sync({"auth": {"oidc": {"providers": []}}})
 
 
-def _cfg(tmp_path, **entra):
+def _cfg(tmp_path, **entraid):
     auth = copy.deepcopy(DEFAULTS["auth"])
-    auth["oidc"] = {"providers": [entra_settings(**{"client_id": "", "secret_expires_at": "", **entra})]}
+    auth["oidc"] = {"providers": [entraid_settings(**{"client_id": "", "secret_expires_at": "", **entraid})]}
     return {"auth": auth,
             "quotas": DEFAULTS["quotas"], "search": DEFAULTS["search"],
             "storage": {"create_shares": False, "shares": [_share(uid=S("sw"), address="sw", label="Software", path=str(tmp_path / "no"))]},
@@ -88,7 +88,7 @@ def _cfg(tmp_path, **entra):
 def test_alerts(tmp_path):
     soon = (datetime.now(timezone.utc) + timedelta(days=5, hours=1)).isoformat(timespec="seconds")
     found = alerts.collect(_cfg(tmp_path, client_id="app", secret_expires_at=soon), {"data_dir": str(tmp_path)}, {})
-    assert [a["key"] for a in found] == [f"secret_expiring:{ENTRA_KEY}", "share_missing"]   # uno por Entra ID
+    assert [a["key"] for a in found] == [f"secret_expiring:{ENTRAID_KEY}", "share_missing"]   # uno por Entra ID
     assert found[0]["tone"] == "bad" and found[0]["page"] == "auth" and "5" in found[0]["title"]
     assert found[1]["page"] == "shares" and found[1]["anchor"] == f"share-{S('sw')}"
     (tmp_path / "no").mkdir()

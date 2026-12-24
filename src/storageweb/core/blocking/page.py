@@ -44,8 +44,8 @@ ORIGINS = ("internet", "private", "allowed", "local")      # de dónde vienen, d
 # Los nombres de lo que enseña la página Bloqueos (periodos, orígenes, tipos de intento, sucesos), para sus plantillas
 # (``blk_labels``): aquí, junto a las claves que nombran, y no repetidos en cada plantilla
 LABELS = {
-    "event_icons": {"ip_banned": "ban", "account_locked": "lock"},
-    "event_notes": {"ip_banned": _l("When an address is blocked, by hand or on its own"), "account_locked": _l("When an account or an address reaches the limit of attempts")},
+    "event_icons": {"ip_banned": "ban", "login_blocked": "lock"},
+    "event_notes": {"ip_banned": _l("When an address is blocked, by hand or on its own"), "login_blocked": _l("When an account or an address reaches the limit of attempts")},
     "failure": {
         "password": _l("Password"),
         "webdav": _l("WebDAV"),
@@ -289,7 +289,7 @@ def suspect_proxy(conn: Connection, ips: list) -> str | None:
             and _origin(conn, ips[0]["ip"]) in ("local", "private") else None)
 
 
-NOTIFY_EVENTS = ("ip_banned", "account_locked")   # los avisos de la página (su pestaña Avisos)
+NOTIFY_EVENTS = ("ip_banned", "login_blocked")   # los avisos de la página (su pestaña Avisos)
 
 
 @alerts.source("blocking", order=63)

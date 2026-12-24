@@ -57,7 +57,7 @@ def context(cfg: dict) -> dict:
     def log_url(anchor: str = "audit-log", **changes) -> str:
         """El registro con los filtros de ahora cambiados por ``changes`` (``None`` o vacío = quitarlo)."""
         merged = {k: v for k, v in {**args, **changes}.items() if v}
-        return url_for("settings.section", section="audit", **merged) + (f"#{anchor}" if anchor else "")
+        return url_for("settings.page", page_key="audit", **merged) + (f"#{anchor}" if anchor else "")
 
     # La banda y el punto de la pestaña SIEM: naranja si el reenvío está encendido y no llega
     siem_on = bool(cfg["audit"]["syslog"] or cfg["audit"]["file"])
@@ -177,7 +177,7 @@ def audit_would_remove():
     return jsonify(days=days, count=audit_page.would_remove(get_db(), days), total=audit.count(get_db()))
 
 
-search.action("audit", _l("Clean the audit log now"), "settings.section", {"section": "audit"}, "audit-settings",
+search.action("audit", _l("Clean the audit log now"), "settings.page", {"page_key":"audit"}, "audit-settings",
               words="auditoría limpiar retención borrar purge", order=91)
 
 

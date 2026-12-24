@@ -18,7 +18,7 @@
   if (!results || !bulk) return;
   var t = window.SW.t;
   var input = form.querySelector("input[name=q]");
-  var source = form.querySelector("[name=source]");
+  var method = form.querySelector("[name=method]");
   var showAll = document.getElementById("import-all");
   var kept = document.getElementById("import-kept");
   var count = document.getElementById("import-count");
@@ -82,7 +82,7 @@
   // ------------------------------------------------------------------ los resultados
   function params(extra) {
     var p = new URLSearchParams();
-    if (source) p.set("source", source.value);
+    if (method) p.set("method", method.value);
     Object.keys(extra).forEach(function (k) { if (extra[k] !== "") p.set(k, extra[k]); });
     return p;
   }
@@ -147,7 +147,7 @@
     clearTimeout(timer);
     timer = setTimeout(search, 300);
   });
-  if (source) source.addEventListener("change", function () { last = null; search(); });
+  if (method) method.addEventListener("change", function () { last = null; search(); });
   form.addEventListener("submit", function (event) {          // Enter: ya, sin esperar a la pausa ni recargar
     event.preventDefault();
     clearTimeout(timer);

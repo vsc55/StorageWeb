@@ -19,7 +19,7 @@ from ... import forms, live
 from ...context import boot_config, get_db, maintenance_state, settings
 from ...guards import admin_required, client_ip, wants_json
 from . import bp
-from .common import to_section
+from .common import to_page
 
 ADVISORY_VIEWS = ("table", "tree", "diagram")    # Vulnerabilidades: la tabla por estados, el árbol o el diagrama
 
@@ -70,7 +70,7 @@ def vulnerabilities_check():
         if as_json:
             return jsonify(advisories.job_status()), 409
         flash(_("A check is already running."), "info")
-        return to_section("vulnerabilities", "advisories")
+        return to_page("vulnerabilities", "advisories")
     args = (rows, boot_config()["database"], g.user["username"], client_ip(), None,
             int(settings()["vulnerabilities"]["min_days"]),
             int(settings()["vulnerabilities"]["history_keep_days"]))
@@ -82,7 +82,7 @@ def vulnerabilities_check():
     if as_json:
         return jsonify(advisories.job_status()), 202
     flash(_("Checking the libraries in the background: the result will be here when it finishes."), "info")
-    return to_section("vulnerabilities", "advisories")
+    return to_page("vulnerabilities", "advisories")
 
 
 @bp.route("/vulnerabilities/check/status")

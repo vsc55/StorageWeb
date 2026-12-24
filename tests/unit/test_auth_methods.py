@@ -121,18 +121,18 @@ def test_builtin_methods_are_discovered():
     assert providers.discover() == providers.methods()  # idempotente
 
 
-def test_an_entra_id_of_the_list_is_a_method():
-    """Un Entra ID de ``auth.oidc.providers`` es una forma de entrar más, con su clave ``oidc-<uid>``, mientras esté en
+def test_an_entraid_id_of_the_list_is_a_method():
+    """Un Entra ID de ``auth.oidc.providers`` es un método de inicio de sesión más, con su clave ``oidc-<uid>``, mientras esté en
     los ajustes (``providers.sync``)."""
-    from tests.sso_helpers import ENTRA_KEY, entra_item
+    from tests.sso_helpers import ENTRAID_KEY, entraid_item
 
-    providers.sync({"auth": {"oidc": {"providers": [entra_item()]}}})
+    providers.sync({"auth": {"oidc": {"providers": [entraid_item()]}}})
     try:
-        assert [m.key for m in providers.methods()] == ["local", "pam", ENTRA_KEY]
-        assert providers.get(ENTRA_KEY).sso and ENTRA_KEY in accounts.sources()
+        assert [m.key for m in providers.methods()] == ["local", "pam", ENTRAID_KEY]
+        assert providers.get(ENTRAID_KEY).sso and ENTRAID_KEY in accounts.sources()
     finally:
         providers.sync({"auth": {"oidc": {"providers": []}}})
-    assert providers.get(ENTRA_KEY) is None
+    assert providers.get(ENTRAID_KEY) is None
 
 
 def test_new_method_in_config_and_accounts(extra_methods, tmp_path, db_conn):

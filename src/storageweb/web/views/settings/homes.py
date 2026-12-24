@@ -8,9 +8,9 @@ from ...context import get_db
 from ...forms import query_arg
 
 
-def context(section: str, cfg: dict) -> dict:
-    """Lo de la página ``section`` (homes | quotas) con los ajustes efectivos ``cfg``."""
-    if section == "homes":
+def context(page_key: str, cfg: dict) -> dict:
+    """Lo de la página ``page_key`` (homes | quotas) con los ajustes efectivos ``cfg``."""
+    if page_key == "homes":
         now = homes.overview(get_db(), cfg)
         first = now["rows"][0]["user"] if now["rows"] else None
         example = ({"username": first["username"], "path": storage.home_path_for({**dict(first), "home_path": None}, cfg)}

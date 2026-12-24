@@ -19,7 +19,7 @@ from ..family import ListMethod, username_from
 from . import access_token, directory
 from .common import APP_ROLE_MAPPINGS, MS_LOGIN, MULTI_TENANT
 from .oauth2 import GRANTED_KEY
-from .sso import SSO_PROVIDERS, get_sso_provider
+from .sso import SSO_LIBRARIES, get_sso_library
 
 
 _log = logging.getLogger(__name__)
@@ -28,7 +28,7 @@ _log = logging.getLogger(__name__)
 def validate_section(section: dict, base: str) -> None:
     """Normaliza los ajustes de un Entra ID (un elemento de ``auth.oidc.providers``; ``base``: la ruta de sus campos
     en los errores, ``auth.oidc.providers.<uid>``) o lanza ConfigError."""
-    checks.one_of(section["provider"], list(SSO_PROVIDERS), f"{base}.provider")
+    checks.one_of(section["sso_library"], list(SSO_LIBRARIES), f"{base}.sso_library")
     section["scopes"] = checks.str_list(section["scopes"], f"{base}.scopes")
     section["allowed_groups"] = checks.str_list(section["allowed_groups"], f"{base}.allowed_groups")
     if section["default_role"] and not checks.is_role_key(section["default_role"]):   # vacío: el de las cuentas nuevas
@@ -41,7 +41,7 @@ def validate_section(section: dict, base: str) -> None:
     section["secret_warn_days"] = checks.int_range(section.get("secret_warn_days"), 1, 365, f"{base}.secret_warn_days")
     section["client_credential"] = str(section.get("client_credential") or "").strip().lower()
     section["auto_login"] = bool(section.get("auto_login"))
-    section["desktop_sign_in"] = bool(section.get("desktop_sign_in"))
+    section["desktop_login"] = bool(section.get("desktop_login"))
     section["diagnostics"] = bool(section.get("diagnostics"))
     if section.get("strip_domain") and (section.get("tenant_id") or "").lower() in MULTI_TENANT:
         # Con varias organizaciones, «juan@otra.com» y «juan@contoso.com» serían la misma cuenta «juan»
@@ -51,7 +51,7 @@ def validate_section(section: dict, base: str) -> None:
     if section["enabled"]:
         required = ["client_id", "client_secret"]
         custom_endpoints = all(section.get(k) for k in ("authorize_url", "token_url", "issuer"))
-        if section["provider"] == "msal" or not custom_endpoints:
+        if section["sso_library"] == "msal" or not custom_endpoints:
             required.append("tenant_id")
         # El secreto puede venir de una credencial guardada (client_credential)
         missing = [k for k in required if not section.get(k)
@@ -66,7 +66,7 @@ def validate_section(section: dict, base: str) -> None:
 DEFAULTS = {
     # "oauth2": OAuth2/OIDC propio (librería estándar, sin descubrimiento previo)
     # "msal":   librería oficial de Microsoft (descubre la autoridad por red)
-    "provider": "oauth2",
+    "sso_library": "oauth2",
     "tenant_id": "",
     "client_id": "",
     "client_secret": "",
@@ -95,8 +95,8 @@ DEFAULTS = {
     # /login?manual=1 sigue mostrando la página para entrar con usuario y contraseña
     "auto_login": False,
     # Entrar desde aplicaciones de escritorio (VS Code) con la cuenta de Windows (/connect/desktop)
-    "desktop_sign_in": False,
-    # Guardar lo que manda Microsoft en cada entrada (su pestaña Diagnóstico); apagado, nada de nadie
+    "desktop_login": False,
+    # Guardar lo que manda Microsoft en cada inicio de sesión (su pestaña Diagnóstico); apagado, nada de nadie
     "diagnostics": False,
     # Solo oauth2: endpoints propios (Entra soberano u otro proveedor OIDC)
     "authorize_url": "",
@@ -114,7 +114,7 @@ DEFAULTS = {
 }
 
 
-class EntraDirectory(GroupDirectory):
+class EntraIDDirectory(GroupDirectory):
     def __init__(self, section: dict):
         self.section = section
 
@@ -201,7 +201,7 @@ def _with_assignment(section: dict, people: list[DirectoryPerson]) -> list[Direc
 MFA_AMR = frozenset({"mfa", "multipleauthn"})   # los valores de «amr» que Microsoft solo pone tras el segundo paso
 
 
-def two_step_of(claims: dict) -> bool | None:
+def mfa_of(claims: dict) -> bool | None:
     """Si Microsoft pidió la verificación en dos pasos, por el claim «amr» (cómo se autenticó: ``["pwd", "mfa"]``).
     ``None`` sin él: Entra ID lo incluye en los tokens v2.0 desde junio de 2026, en los de antes podía faltar."""
     amr = claims.get("amr")
@@ -241,10 +241,10 @@ def identity_from_claims(section: dict, claims: dict) -> Identity:
                     email=claims.get("email") or raw_username, groups=groups,
                     granted_scopes=granted_scopes(claims.get(GRANTED_KEY)),
                     provider_sid=str(claims["sid"]) if claims.get("sid") else None,
-                    links_by_name=tenant not in MULTI_TENANT, two_step=two_step_of(claims))
+                    links_by_name=tenant not in MULTI_TENANT, mfa=mfa_of(claims))
 
 
-class EntraMethod(ListMethod):
+class EntraIDMethod(ListMethod):
     """Un Microsoft Entra ID: un proveedor de la lista OAuth2 / OIDC (``auth.oidc.providers``) con la plantilla
     «entraid». Puede haber varios, uno por tenant, cada uno con su clave (``oidc-<uid>``), su pestaña
     (``auth/oidc_entraid.html``, con sus asistentes: registrar, probar, reparar, renovar el secreto) y sus cuentas. Sin
@@ -273,7 +273,7 @@ class EntraMethod(ListMethod):
     notice_key = ""
 
     @classmethod
-    def from_item(cls, item: dict) -> EntraMethod:
+    def from_item(cls, item: dict) -> EntraIDMethod:
         method = cls.from_list_item(item)          # su logotipo es siempre el de Microsoft (icon), no el de su plantilla
         method.secret_anchor = f"f-{method.key}-secret_expires_at"
         method.notice_key = f":{method.key}"
@@ -289,17 +289,17 @@ class EntraMethod(ListMethod):
                                                             self.label), "btn-microsoft", "microsoft")
 
     def begin(self, section: dict, redirect_uri: str) -> tuple[str, dict]:
-        return get_sso_provider(section).begin(redirect_uri)
+        return get_sso_library(section).begin(redirect_uri)
 
     def complete(self, section: dict, flow: dict, args: dict) -> Identity:
-        claims = get_sso_provider(section, flow.get("provider")).complete(flow, args)
+        claims = get_sso_library(section, flow.get("sso_library")).complete(flow, args)
         # Lo que mandó (Diagnóstico): solo en la entrada web, no con el token de VS Code
         return dataclasses.replace(identity_from_claims(section, claims), seen=seen_claims(claims))
 
     def logout_url(self, section: dict, post_logout_redirect_uri: str) -> str:
         if not section["single_logout"]:
             return ""
-        return get_sso_provider(section).logout_url(post_logout_redirect_uri)
+        return get_sso_library(section).logout_url(post_logout_redirect_uri)
 
     def claim_uses(self, section: dict) -> dict[str, str]:
         # El nombre de usuario, del suyo; los grupos y los App Roles, de groups y roles
@@ -337,7 +337,7 @@ class EntraMethod(ListMethod):
                            "address."))]
 
     def directory(self, section: dict) -> GroupDirectory:
-        return EntraDirectory(section)
+        return EntraIDDirectory(section)
 
     def can_sync(self, section: dict) -> bool:
         return bool(section.get("enabled")) and directory.configured(section)
@@ -347,7 +347,7 @@ class EntraMethod(ListMethod):
         custom = any(section.get(k) for k in ("authorize_url", "token_url", "issuer"))
         # Cuentas de trabajo: Windows unido a Entra ID (nunca consumers, las cuentas personales)
         personal = str(section.get("tenant_id") or "").lower() == "consumers"
-        if not (section.get("enabled") and section.get("desktop_sign_in") and section.get("client_id")
+        if not (section.get("enabled") and section.get("desktop_login") and section.get("client_id")
                 and section.get("tenant_id")) or custom or personal:
             return None
         return {"provider": "microsoft", "tenant": section["tenant_id"], "scopes": access_token.scopes(section)}
@@ -431,10 +431,10 @@ def _item_validate(item: dict, base: str) -> None:
 
 # Qué es cada campo propio de un Entra ID (su ⓘ en la web); los de cualquier OIDC, en oidc.method.ITEM_DOCS
 ITEM_DOCS = {
-    "tenant_id": Field(doc=("El Id. de directorio (inquilino) de la organización: centro de administración de Entra → "
-                            "Información general. `organizations` admite cualquier organización."),
-                       label="Tenant ID", page="auth"),
-    "provider": Field(doc=("Cómo se habla con Microsoft: `oauth2`, el propio de StorageWeb, sin dependencias (de "
+    "tenant_id": Field(doc=("El ID del tenant (en el portal, «Id. de directorio (inquilino)») de la "
+                            "organización: centro de administración de Entra → Información general. `organizations` admite cualquier organización."),
+                       label=_l("Tenant ID"), page="auth"),
+    "sso_library": Field(doc=("Cómo se habla con Microsoft: `oauth2`, el propio de StorageWeb, sin dependencias (de "
                            "serie), o `msal`, la biblioteca de Microsoft."), label=_l("Implementation"), page="auth"),
     "secret_expires_at": Field(doc=("Cuándo caduca el secreto (ISO 8601). Lo apuntan el registro, *Renovar secreto* y "
                                  "*Reparar la aplicación*; vacío, no se sabe."), label=_l("Secret expiry"),
@@ -449,7 +449,7 @@ ITEM_DOCS = {
 
 def _register_kind() -> None:
     from ..oidc import method as oidc  # noqa: PLC0415
-    oidc.register_kind(oidc.Kind("entraid", EntraMethod, defaults=DEFAULTS, validate=_item_validate))
+    oidc.register_kind(oidc.Kind("entraid", EntraIDMethod, defaults=DEFAULTS, validate=_item_validate))
     # Sus campos (tenant, secreto, App Roles…) también se pueden fijar uno a uno en el entorno (settings/items.py)
     add_item_fields("oidc", DEFAULTS, ITEM_DOCS)
 

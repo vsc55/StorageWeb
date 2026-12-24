@@ -27,7 +27,7 @@
     </div>
   </form>
   {#- El paginador común (?cpage= y ?cper_page=), que cambia solo esta parte, como en Direcciones #}
-  {% call pager('accounts-top', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'section': 'blocking'}, parts='#blk-account-blocks', arg=pg.arg, size_arg=pg.size_arg) %}
+  {% call pager('accounts-top', 'settings.page', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'page_key':'blocking'}, parts='#blk-account-blocks', arg=pg.arg, size_arg=pg.size_arg) %}
     {#- Exportar (CSV o JSON), a la derecha del todo, como en Direcciones; con la tabla vacía, desactivado #}
     {{- export_menu(account_export_options(), small=True, empty=None if pg.total else _('The list is empty: nothing to export')) -}}
   {% endcall %}
@@ -74,7 +74,7 @@
     </tbody>
   </table>
   </div>
-  {% if pg.pages > 1 %}{{ pager('accounts-bottom', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'section': 'blocking'}, parts='#blk-account-blocks', arg=pg.arg, size_arg=pg.size_arg) }}{% endif %}
+  {% if pg.pages > 1 %}{{ pager('accounts-bottom', 'settings.page', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'page_key':'blocking'}, parts='#blk-account-blocks', arg=pg.arg, size_arg=pg.size_arg) }}{% endif %}
   <p class="foot-note section-gap"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>
     <span>{{ _("A blocked account cannot sign in anywhere (web, WebDAV, its API tokens, its share links) and is told why and until when; it comes back by itself at its time. Rescue from the server: storageweb-admin user-enable or throttle-remove") }}</span></p>
 </section>

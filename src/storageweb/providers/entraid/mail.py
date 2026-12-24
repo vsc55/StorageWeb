@@ -49,17 +49,9 @@ def is_public_client(client_id: str) -> bool:
     return client_id == register.DEVICE_CLIENT_ID
 
 
-def claims(token: str) -> dict:
-    """Lo que dice un token (sin comprobar su firma: es para mostrarlo); ``{}`` si no se lee."""
-    try:
-        return oauth2.decode_jwt_claims(token)
-    except SSOError:
-        return {}
-
-
 def can_send(token: str) -> bool:
     """Si el token de la cuenta deja enviar correo como ella (``Mail.Send`` delegado)."""
-    return MAIL_SEND in str(claims(token).get("scp") or "").split()
+    return MAIL_SEND in str(oauth2.unverified_claims(token).get("scp") or "").split()
 
 
 def refresh(authority: str, client_id: str, refresh_token: str) -> dict:
@@ -74,10 +66,10 @@ def refresh(authority: str, client_id: str, refresh_token: str) -> dict:
     return data
 
 
-def app_token(entra_app: dict) -> str:
-    """El token de la aplicación (``entra_app``: ``tenant_id``, ``client_id``, ``client_secret``, como los de Entra ID)."""
+def app_token(entraid_app: dict) -> str:
+    """El token de la aplicación (``entraid_app``: ``tenant_id``, ``client_id``, ``client_secret``, como los de Entra ID)."""
     try:
-        return directory.app_token(entra_app)
+        return directory.app_token(entraid_app)
     except register.RegisterError as exc:
         raise MailError(f"Entra ID: {exc}") from exc
 
@@ -95,23 +87,23 @@ def send(token: str, to: list[str], subject: str, html: str, sender: str | None 
         raise MailError(f"Microsoft Graph: {register._message(data) or f'HTTP {status}'}")  # noqa: SLF001
 
 
-def app_checks(entra_app: dict, secret_is_new: bool) -> tuple[list[dict], bool]:
+def app_checks(entraid_app: dict, secret_is_new: bool) -> tuple[list[dict], bool]:
     """La aplicación del correo, sin enviar nada: el tenant (sus metadatos), el secreto, que la aplicación existe,
     el permiso ``Mail.Send`` de aplicación (``fixable`` si falta: lo arregla *Reparar*) y los que sobran. Devuelve
     ``(resultados, acabado)``: con ``acabado``, lo de después (el remitente, la caducidad) no se mira."""
-    results = [metadata_result(f"{common.MS_LOGIN}/{entra_app['tenant_id']}/v2.0/.well-known/openid-configuration", TIMEOUT)]
+    results = [metadata_result(f"{common.MS_LOGIN}/{entraid_app['tenant_id']}/v2.0/.well-known/openid-configuration", TIMEOUT)]
     if not results[0]["ok"]:
         return results, True
-    if not entra_app.get("client_secret"):
+    if not entraid_app.get("client_secret"):
         results.append({**_result("secret", False, _("There is no client secret.")), "fixable": True})
         return results, True
     try:
-        body = common.app_token_request(entra_app, TIMEOUT)
+        body = common.app_token_request(entraid_app, TIMEOUT)
     except SSOError as exc:
         results.append(_result("secret", None, _("The secret could not be checked: %(error)s", error=exc)))
         return results, True
     if "AADSTS700016" in str(body.get("error_description") or ""):
-        results.append(_result("client", False, _("The Client ID does not exist in this tenant.")))
+        results.append(_result("client", False, _("The client ID does not exist in this tenant.")))
         return results, True
     if body.get("access_token"):
         results.append(_result("client", True, _("The application exists in the tenant.")))

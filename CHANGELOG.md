@@ -181,6 +181,27 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
   - **Auditoría**: `dependencies_checked` → `vulnerabilities_checked`, y `settings_updated` dice la clave nueva de la
     página (también en lo ya escrito).
   - **Directorio de datos**: el logo, el icono y las imágenes viven en `branding/` (antes `brand/`).
+- **El inicio de sesión y sus proveedores se llaman igual en todas partes** (migración `009_sign_in_and_providers.sql`, que
+  se aplica sola y conserva los datos; una copia de seguridad de antes se restaura igual). En los textos, iniciar sesión es
+  un *inicio de sesión* (antes también «entrada» y «acceso»), donde se hace es la *página de inicio de sesión* y local, PAM,
+  LDAP y cada proveedor son *métodos de inicio de sesión* (antes «formas de entrar»); el campo de una aplicación es siempre
+  *ID de cliente*, el de la organización, *ID del tenant*, y la dirección a la que vuelve, *dirección de vuelta*; y una
+  *passkey* ya no es a veces una «llave de acceso». Cambia para quien lo use desde fuera:
+  - **Ajustes** en `config.json` y en las variables (el nombre viejo no se lee; `check-config` avisa):
+    `notifications.email.graph_tenant` y `graph_user_tenant` → `graph_tenant_id` y `graph_user_tenant_id`; en los
+    proveedores OIDC, `provider` → `sso_library` y `desktop_sign_in` → `desktop_login`; en los SAML, `entra_app_id`,
+    `entra_tenant_id`, `entra_cert_thumbprint` y `desktop_sign_in` → `entraid_client_id`, `entraid_tenant_id`,
+    `entraid_cert_thumbprint` y `desktop_login`; en los LDAP, `groups` → `group_mode`. Los avisos `account_locked`,
+    `admin_sign_in` y `new_sign_in` de `notifications.events` son `login_blocked`, `admin_login` y `new_login`.
+  - **Auditoría**: dar de alta y quitar un proveedor es `provider_created` y `provider_deleted` (antes una acción por
+    familia), con el proveedor en el objeto y la plantilla en el detalle; las de Entra ID empiezan por `entraid_`
+    (`entraid_app_registered` también para SAML, `entraid_cert_rotated`, `entraid_app_failed`…); y `metrics_token_removed`,
+    `mfa_enrol_started` y `signin_diagnostics_cleared` son `metrics_token_revoked`, `mfa_enroll_started` y
+    `login_diagnostics_cleared`.
+  - **Direcciones**: lo de Entra ID, en `/admin/settings/auth/entraid/…` (antes `/admin/settings/entra/…`) y, de un
+    proveedor SAML, en `/admin/settings/auth/entraid/saml/…`; activar la
+    verificación en dos pasos al entrar, `/login/mfa/enroll`; quitar el token de las métricas,
+    `/admin/settings/monitoring/token/revoke`.
 
 ### Añadido
 

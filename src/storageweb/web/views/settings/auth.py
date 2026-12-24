@@ -1,5 +1,5 @@
 """Seguridad → Inicio de sesión: lo de la página que no es el formulario de cada método (web/views/settings/
-auth_forms.py): los datos de la banda, *Ahora*, *Formas de entrar*, la verificación en dos pasos y las pestañas de
+auth_forms.py): los datos de la banda, *Ahora*, *Métodos de inicio de sesión*, la verificación en dos pasos y las pestañas de
 usuarios locales y PAM (core/accounts/page.py), *Probar una cuenta*, común a los métodos que lo publican
 (``AuthMethod.can_test``, ``accounts.try_password``), y *Probar SSO*: una entrada de prueba con un proveedor
 (SSO) que no abre sesión (``accounts.try_sso``; la vuelta, en web/views/auth.py)."""
@@ -14,7 +14,7 @@ from flask import abort, current_app, flash, g, jsonify, redirect, render_templa
 from .... import providers
 from ....core import accounts, periods
 from ....core.accounts import page as auth_page
-from ....core.accounts import signin_state
+from ....core.accounts import login_state
 from ....core.permissions import default_role
 from ....i18n import _
 from ...context import get_db, login_limiter, settings
@@ -25,33 +25,33 @@ from .common import action_done
 
 
 def context(cfg: dict, ctx: dict) -> dict:
-    """Lo de la página que se suma al contexto de los métodos (``ctx``: el de auth_forms, con ``entra_items``: lo de
+    """Lo de la página que se suma al contexto de los métodos (``ctx``: el de auth_forms, con ``entraid_items``: lo de
     la pestaña de cada Entra ID, también los días de su secreto)."""
     conn = get_db()
     # El periodo de Ahora (24 h, 7 días, 30 días o todo: core/periods), recordado como el de Bloqueos
-    data = auth_page.overview(conn, cfg, remembered("lperiod", "signin_period", list(periods.PERIODS), periods.DEFAULT))
-    factors = auth_page.two_step(conn, cfg)
+    data = auth_page.overview(conn, cfg, remembered("lperiod", "login_period", list(periods.PERIODS), periods.DEFAULT))
+    factors = auth_page.mfa_overview(conn, cfg)
     accounts = auth_page.accounts(conn)
     ways = auth_page.ways(cfg, data, accounts)
-    return {"signin": data, "signin_accounts": accounts, "two_step": factors, "signin_ways": ways,
-            "signin_way": {r["key"]: r for g in ways for r in g["rows"]},
-            "signin_upcoming": providers.in_order(providers.upcoming(), cfg["security"].get("login_order") or []),
+    return {"logins": data, "auth_accounts": accounts, "mfa": factors, "auth_ways": ways,
+            "auth_way": {r["key"]: r for g in ways for r in g["rows"]},
+            "auth_upcoming": providers.in_order(providers.upcoming(), cfg["security"].get("login_order") or []),
             # El orden de serie (sin security.login_order), para que volver a él a mano guarde «vacío»
-            "signin_default_order": [r["key"] for g in auth_page.ways(_without_order(cfg), data, accounts)
+            "auth_default_order": [r["key"] for g in auth_page.ways(_without_order(cfg), data, accounts)
                                      for r in g["rows"]],
-            "signin_band": auth_page.band(cfg, data, factors, _urgent_secret(cfg, ctx.get("entra_items") or {})),
+            "auth_band": auth_page.band(cfg, data, factors, _urgent_secret(cfg, ctx.get("entraid_items") or {})),
             "period_labels": periods.LABELS, "method_of": auth_page.method_of,
             "failure_reason": auth_page.failure_reason, "failure_reasons": auth_page.FAILURE_REASONS,
             "failure_vias": auth_page.FAILURE_VIAS, "default_role_key": default_role(cfg),
-            "signin_testable": providers.testable(), "signin_group_roles": group_roles(cfg),
+            "auth_testable": providers.testable(), "auth_group_roles": group_roles(cfg),
             "sso_testable": [m for m in providers.methods() if m.sso and not m.unavailable()],
             "sso_tests": sso_tests_of(g.user["uid"], request.args.get("test_id", ""))}
 
 
-def _urgent_secret(cfg: dict, entra: dict) -> int | None:
+def _urgent_secret(cfg: dict, cards: dict) -> int | None:
     """Los días del secreto de Entra ID más urgente: de los encendidos, los que ya avisan (``secret_warn_days``)."""
     found = []
-    for key, card in entra.items():
+    for key, card in cards.items():
         method = providers.get(key)
         section = method.section(cfg) if method is not None else {}
         days = card.get("secret_days")
@@ -92,15 +92,15 @@ def group_roles(cfg: dict) -> dict:
 
 
 def _without_order(cfg: dict) -> dict:
-    """Los ajustes como si no se hubiera elegido el orden de las formas de entrar (el de serie)."""
+    """Los ajustes como si no se hubiera elegido el orden de los métodos de inicio de sesión (el de serie)."""
     return {**cfg, "security": {**cfg["security"], "login_order": []}}
 
 
 @bp.post("/auth/test")
 @admin_required
 def auth_test():
-    """*Probar una cuenta* (su pestaña; admin/signin.js): ``{"method", "username", "password"}`` → ``{"ok", "html"}``
-    con el resultado ya pintado (auth/_test_result.html). ``method`` vacío = como en la página de entrada (el mismo
+    """*Probar una cuenta* (su pestaña; admin/auth.js): ``{"method", "username", "password"}`` → ``{"ok", "html"}``
+    con el resultado ya pintado (auth/_test_result.html). ``method`` vacío = como en la página de inicio de sesión (el mismo
     camino que ella), o uno de los que se pueden probar (``AuthMethod.can_test``). Sin entrar ni crear nada
     (``accounts.try_password``). Un usuario o una contraseña que no valen cuentan en el freno de entradas, como en la
     entrada: adivinar contraseñas desde aquí no sale gratis. Auditoría ``login_tested`` (``<método o login>:<resultado>``,
@@ -164,9 +164,9 @@ def auth_test_sso():
     abre sesión: enseña lo que pasaría aquí (``remember_sso_test``)."""
     from ..auth import start_sso  # noqa: PLC0415 (auth importa esta página)
     m = providers.get(str(request.form.get("method") or "")[:64])
-    back = url_for("settings.section", section="auth") + "#p-test-sso"
+    back = url_for("settings.page", page_key="auth") + "#p-test-sso"
     if m is None or not m.sso or m.unavailable():
-        flash(_("That way cannot be tested with its provider."), "error")
+        flash(_("That method cannot be tested with its provider."), "error")
         return redirect(back)
     section = dict(m.section(settings()))
     if request.form.get("fresh"):
@@ -182,11 +182,11 @@ def auth_test_sso():
 @bp.get("/auth/test-sso/<test_id>/done")
 @admin_required
 def auth_test_sso_done(test_id: str):
-    """El final de *Probar SSO* en su ventana (la abre admin/signin.js para no perder la página si el
+    """El final de *Probar SSO* en su ventana (la abre admin/auth.js para no perder la página si el
     proveedor falla): dice si la prueba salió bien (``t``), avisa a la página que la abrió (``postMessage``: pone el
     detalle en su pestaña) y se cierra sola (js/admin/sso-test-done.js); sin ella (bloqueada, sin JavaScript), va a la
     pestaña con el resultado."""
-    full = url_for("settings.section", section="auth", test_id=test_id) + "#p-test-sso"
+    full = url_for("settings.page", page_key="auth", test_id=test_id) + "#p-test-sso"
     return render_template("admin/settings/auth/sso_test_done.html", test_id=test_id, full=full,
                            t=sso_tests_of(g.user["uid"], test_id)["now"])
 
@@ -203,12 +203,12 @@ def auth_test_sso_result(test_id: str):
 
 @bp.post("/auth/<method>/diagnostics/clear")
 @admin_required
-def signin_diagnostics_clear(method: str):
-    """*Borrar lo guardado* de la pestaña Diagnóstico de un proveedor de una lista: lo que mandó en su última entrada
-    (``signin_state.forget_signin_attributes``). Sin recargar la página (``data-quiet``)."""
+def login_diagnostics_clear(method: str):
+    """*Borrar lo guardado* de la pestaña Diagnóstico de un proveedor de una lista: lo que mandó en su último inicio de sesión
+    (``login_state.forget_login_attributes``). Sin recargar la página (``data-quiet``)."""
     found = providers.get(method)
     if found is None or not found.family:
         abort(404)
-    signin_state.forget_signin_attributes(get_db(), method)
-    audit_event("signin_diagnostics_cleared", None, method)
+    login_state.forget_login_attributes(get_db(), method)
+    audit_event("login_diagnostics_cleared", None, method)
     return action_done("auth", f"p-{method}", _("What it sent in its last sign-in was deleted."))

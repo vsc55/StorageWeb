@@ -5,20 +5,21 @@ import time
 import pytest
 
 from storageweb.providers import SSOError
-from storageweb.providers.entraid.sso import get_sso_provider
+from storageweb.providers.entraid.sso import get_sso_library
 from storageweb.providers.entraid import oauth2
 from storageweb.providers.entraid.common import endpoints
-from tests.sso_helpers import CLIENT_ID, TENANT, base_claims, entra_cfg, make_jwt
+from tests.sso_helpers import CLIENT_ID, TENANT, base_claims, entraid_cfg, make_jwt
 
 
 def test_decode_jwt_invalid():
     for bad in ["abc", "a.b", "a.!!!.c", f"x.{base64.urlsafe_b64encode(b'[1]').decode()}.y"]:
         with pytest.raises(SSOError):
-            oauth2.decode_jwt_claims(bad)
+            oauth2.validate_id_token(bad, entraid_cfg(), "n")
+        assert oauth2.unverified_claims(bad) == {}
 
 
 def test_valid_token():
-    claims = oauth2.validate_id_token(make_jwt(base_claims("n")), entra_cfg(), "n")
+    claims = oauth2.validate_id_token(make_jwt(base_claims("n")), entraid_cfg(), "n")
     assert claims["oid"] == "oid-juan"
 
 
@@ -33,16 +34,16 @@ def test_valid_token():
 def test_invalid_claims(bad):
     bad = {k: int(time.time()) + v if k in ("exp", "nbf") and isinstance(v, int) else v for k, v in bad.items()}
     with pytest.raises(SSOError):
-        oauth2.validate_id_token(make_jwt(base_claims("n", **bad)), entra_cfg(), "n")
+        oauth2.validate_id_token(make_jwt(base_claims("n", **bad)), entraid_cfg(), "n")
 
 
 def test_clock_skew_tolerated():
     claims = base_claims("n", exp=int(time.time()) - oauth2.CLOCK_SKEW + 30)
-    assert oauth2.validate_id_token(make_jwt(claims), entra_cfg(), "n")
+    assert oauth2.validate_id_token(make_jwt(claims), entraid_cfg(), "n")
 
 
 def test_audience_list_requires_azp():
-    cfg = entra_cfg()
+    cfg = entraid_cfg()
     claims = base_claims("n", aud=[CLIENT_ID, "otra"])
     with pytest.raises(SSOError):
         oauth2.validate_id_token(make_jwt(claims), cfg, "n")
@@ -51,19 +52,19 @@ def test_audience_list_requires_azp():
 
 
 def test_endpoints_from_tenant_and_overrides():
-    ep = endpoints(entra_cfg())
+    ep = endpoints(entraid_cfg())
     assert ep["authorize"] == f"https://login.microsoftonline.com/{TENANT}/oauth2/v2.0/authorize"
     assert ep["token"].endswith("/oauth2/v2.0/token")
-    custom = endpoints(entra_cfg(token_url="https://idp/token", issuer="https://idp"))
+    custom = endpoints(entraid_cfg(token_url="https://idp/token", issuer="https://idp"))
     assert custom["token"] == "https://idp/token" and custom["issuer"] == "https://idp"
 
 
 def test_begin_builds_pkce_request():
-    url, flow = get_sso_provider(entra_cfg()).begin("https://app/cb")
-    assert flow["provider"] == "oauth2" and 43 <= len(flow["code_verifier"]) <= 128
+    url, flow = get_sso_library(entraid_cfg()).begin("https://app/cb")
+    assert flow["sso_library"] == "oauth2" and 43 <= len(flow["code_verifier"]) <= 128
     assert "code_challenge_method=S256" in url and f"state={flow['state']}" in url
 
 
 def test_unknown_provider():
     with pytest.raises(SSOError):
-        get_sso_provider(entra_cfg(), "saml")
+        get_sso_library(entraid_cfg(), "saml")

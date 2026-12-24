@@ -62,14 +62,14 @@ def no_leftover_connect():
 
 @pytest.fixture(autouse=True)
 def no_leftover_sso_tests():
-    """Los resultados de *Probar SSO* viven en la memoria del proceso (web/views/settings/signin.py) y se buscan por el
+    """Los resultados de *Probar SSO* viven en la memoria del proceso (web/views/settings/auth.py) y se buscan por el
     uid del administrador, que ``add_user`` da fijo por nombre (``PU``): los de un test saldrían en la página del
     siguiente con el mismo administrador."""
-    from storageweb.web.views.settings import signin
+    from storageweb.web.views.settings import auth
 
-    signin.SSO_TESTS.clear()
+    auth.SSO_TESTS.clear()
     yield
-    signin.SSO_TESTS.clear()
+    auth.SSO_TESTS.clear()
 
 
 @pytest.fixture(autouse=True)

@@ -1,4 +1,4 @@
-"""SAML 2.0 (providers/saml): varios proveedores a la vez, cada uno una forma de entrar (``saml-<id>``). Un proveedor
+"""SAML 2.0 (providers/saml): varios proveedores a la vez, cada uno un método de inicio de sesión (``saml-<id>``). Un proveedor
 de mentira que firma de verdad (signxml con su clave y su certificado): el inicio de sesión completo (petición por
 HTTP-Redirect, respuesta por HTTP-POST), lo que se rechaza (firma tocada, otro certificado, otro destinatario, repetida,
 sin haberla pedido), los metadatos de StorageWeb y el alta desde «Añadir SSO» eligiendo SAML."""
@@ -166,9 +166,9 @@ def test_full_sign_in(saml_app, sign):
     assert resp.status_code == 302 and signed_in(client)
     with app.app_context():
         from storageweb.core import people
-        from storageweb.core.accounts import signin_state
+        from storageweb.core.accounts import login_state
         user = people.get_by_username(get_db(), "ana@contoso.com")
-        seen = signin_state.last_signin_attributes(get_db(), METHOD)
+        seen = login_state.last_login_attributes(get_db(), METHOD)
     assert user["source"] == METHOD and user["role"] == "admin" and user["email"] == "ana.garcia@contoso.com"
     assert "sistemas" in user["external_groups"] and seen["values"][GROUPS] == ["Sistemas"]
     assert last_detail(app, "login") == f"{METHOD}+mfa"
@@ -203,14 +203,14 @@ def test_only_the_certificate_in_use_is_accepted(saml_app):
         client.post(f"/auth/{METHOD}/callback", data={"SAMLResponse": response(request_id, **change), "RelayState": relay})
         return signed_in(client)
 
-    app = saml_app(metadata_xml=both, entra_cert_thumbprint=in_use.upper())
+    app = saml_app(metadata_xml=both, entraid_cert_thumbprint=in_use.upper())
     assert not attempt(app, key=OTHER_KEY, cert=OTHER_CERT)
     assert last_detail(app, "login_failed") == f"{METHOD}:other_certificate"
     assert attempt(app)
     providers.sync({"auth": {"saml": {"providers": []}, "oidc": {"providers": []}}})
     assert attempt(saml_app(metadata_xml=both), key=OTHER_KEY, cert=OTHER_CERT)              # sin saber cuál
     providers.sync({"auth": {"saml": {"providers": []}, "oidc": {"providers": []}}})
-    gone = saml_app(metadata_xml=idp_metadata(OTHER_CERT), entra_cert_thumbprint=in_use)   # ya no está
+    gone = saml_app(metadata_xml=idp_metadata(OTHER_CERT), entraid_cert_thumbprint=in_use)   # ya no está
     assert attempt(gone, key=OTHER_KEY, cert=OTHER_CERT)
 
 
@@ -294,20 +294,20 @@ def test_upload_metadata_again_and_remove(admin, app):
 def test_diagnostics_is_off_by_default_and_can_be_deleted(saml_app):
     """Lo que manda en cada entrada solo se guarda con *Diagnóstico* encendido (apagado de serie: nada de nadie); y
     *Borrar lo guardado* lo quita (sin recargar la página), con su rastro en la auditoría."""
-    from storageweb.core.accounts import signin_state
+    from storageweb.core.accounts import login_state
     from tests.helpers import signed_in as admin_in, update_settings
     app = saml_app()
     client = app.test_client()
     request_id, relay, _q = start(client)
     client.post(f"/auth/{METHOD}/callback", data={"SAMLResponse": response(request_id), "RelayState": relay})
     with app.app_context():
-        assert signin_state.last_signin_attributes(get_db(), METHOD) is None          # apagado: nada
+        assert login_state.last_login_attributes(get_db(), METHOD) is None          # apagado: nada
     update_settings(app, auth={"saml": {"providers": [provider(diagnostics=True)]}})
     client = app.test_client()
     request_id, relay, _q = start(client)
     client.post(f"/auth/{METHOD}/callback", data={"SAMLResponse": response(request_id), "RelayState": relay})
     with app.app_context():
-        assert signin_state.last_signin_attributes(get_db(), METHOD)["values"][GROUPS] == ["Sistemas"]
+        assert login_state.last_login_attributes(get_db(), METHOD)["values"][GROUPS] == ["Sistemas"]
     admin, token = admin_in(app, "root", role="admin", csrf_url=URL)
     html = admin.get(URL).get_data(as_text=True)
     assert f'form="diag-clear-{METHOD}"' in html and f'id="diag-data-{METHOD}"' in html
@@ -315,6 +315,6 @@ def test_diagnostics_is_off_by_default_and_can_be_deleted(saml_app):
                       headers={"Accept": "application/json"})
     assert resp.get_json()["ok"]
     with app.app_context():
-        assert signin_state.last_signin_attributes(get_db(), METHOD) is None
-    assert last_detail(app, "signin_diagnostics_cleared") == METHOD
+        assert login_state.last_login_attributes(get_db(), METHOD) is None
+    assert last_detail(app, "login_diagnostics_cleared") == METHOD
     assert admin.post("/admin/settings/auth/local/diagnostics/clear", data={"_csrf": token}).status_code == 404

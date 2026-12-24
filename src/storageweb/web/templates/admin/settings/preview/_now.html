@@ -25,7 +25,7 @@
     {%- endcall %}
   </div>
 
-  <div class="signin-cols">
+  <div class="now-cols">
   <div class="stack">
     <figure class="mini-chart blk-chart is-compact">
       <figcaption><strong>{{ _("What opens in the viewer") }}</strong><span class="mini-chart-now">{{ n.opened|number }}</span></figcaption>
@@ -49,7 +49,7 @@
       <ul class="pv-offers">
         {% for u in n.unviewable %}
         <li><span><code>.{{ u.ext }}</code> <span class="muted small">· {% if u.state == 'blocked' %}{{ _("blocked") }}{% elif u.state == 'binary' %}{{ _("it cannot be seen here") }}{% else %}{{ _("text") }}{% endif %}</span></span>
-          <span class="signin-meter" aria-hidden="true"><span class="is-{{ 'failed' if u.state == 'offer' else 'm4' }}" data-percent="{{ (u.count * 100 / n.most_unviewable)|round|int }}"></span></span>
+          <span class="now-meter" aria-hidden="true"><span class="is-{{ 'failed' if u.state == 'offer' else 'm4' }}" data-percent="{{ (u.count * 100 / n.most_unviewable)|round|int }}"></span></span>
           <span class="blk-meters-num">{{ u.count|number }}</span>
           {% if u.state == 'offer' and not is_locked('preview.extensions') %}<button type="button" class="btn btn-small" data-pv-add="{{ u.ext }}">+ {{ _("Add") }}</button>{% else %}<span class="muted small">—</span>{% endif %}</li>
         {% endfor %}
@@ -75,7 +75,7 @@
         {% if n.users %}
         <ul class="blk-meters">
           {% for u in n.users %}
-          <li><span class="blk-name">{{ who(person(u.username, uid=u.user_uid)) }}</span><span class="signin-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ (u.count * 100 / n.most_users)|round|int }}"></span></span><span class="blk-meters-num">{{ u.count|number }}</span></li>
+          <li><span class="blk-name">{{ who(person(u.username, uid=u.user_uid)) }}</span><span class="now-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ (u.count * 100 / n.most_users)|round|int }}"></span></span><span class="blk-meters-num">{{ u.count|number }}</span></li>
           {% endfor %}
         </ul>
         {% else %}
@@ -87,7 +87,7 @@
   <section class="stack" aria-labelledby="pv-story-title">
     <div class="section-title-row">
       <h3 class="section-title" id="pv-story-title">{{ _("What happened") }}</h3>
-      <a class="small" href="{{ url_for('settings.section', section='audit') }}#audit-log">{{ _("See the audit log") }} →</a>
+      <a class="small" href="{{ url_for('settings.page', page_key='audit') }}#audit-log">{{ _("See the audit log") }} →</a>
     </div>
     {% if n.story %}
     {% call(e) activity_timeline(n.story, {"opened": "eye", "unviewable": "download", "settings": "settings", "cleanup": "delete"}, tones={"unviewable": "warn"}) -%}

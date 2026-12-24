@@ -21,7 +21,7 @@
   {#- El gráfico ocupa el alto de la tarjeta de al lado (la misma rejilla que Inicio de sesión) #}
   {#- Como Inicio de sesión: a la izquierda lo que hizo y con qué se conectan, uno encima de otro; a la derecha, sin
       tarjeta, la cronología (al 50 %) #}
-  <div class="signin-cols">
+  <div class="now-cols">
   <div class="stack">
     <figure class="mini-chart blk-chart">
       <figcaption><strong>{{ _("What the extension did") }}</strong><span class="mini-chart-now">{{ n.operations|number }}</span></figcaption>
@@ -59,7 +59,7 @@
     </section>
   </div>
 
-  {#- La cronología, como «Últimas entradas» de Inicio de sesión: por día; cada persona y equipo, con lo que hizo seguido
+  {#- La cronología, como «Últimos inicios de sesión» de Inicio de sesión: por día; cada persona y equipo, con lo que hizo seguido
       en una línea (de cuándo a cuándo), cuándo se conectó y cuándo se desconectó #}
   <section class="stack" aria-labelledby="vsc-timeline-title">
     <div class="section-title-row">

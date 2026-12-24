@@ -567,7 +567,7 @@ test("sesión cerrada con la página abierta: el JavaScript avisa una vez y llev
   await page.evaluate("window.respondido = false; void window.SW.fetch('/recent').then(() => { window.respondido = true; })");
   await page.waitFor("document.querySelector('dialog.sw-modal[open]')");
   assert.match(await page.evaluate("document.querySelector('dialog.sw-modal[open]').textContent"), /sesión ha terminado/);
-  assert.equal(await page.evaluate("window.respondido"), false, "quien pidió no recibe la página de entrada");
+  assert.equal(await page.evaluate("window.respondido"), false, "quien pidió no recibe la página de inicio de sesión");
   await page.navigating("document.querySelector('dialog.sw-modal[open] button[value=ok]').click()");
   assert.match(await page.evaluate("location.pathname + location.search"), /^\/login\?next=%2Ff%2Fhome%2F/);
   // El 401 de /recent lo provoca este escenario (el navegador lo anota en la consola): se quita; cualquier otro, no

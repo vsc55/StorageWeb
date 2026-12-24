@@ -2,7 +2,7 @@
 prepararla y qué recortar—. Una captura nueva es una línea más."""
 from __future__ import annotations
 
-from .data import ADFS_UID, CRED_UID, ENTRA_SAML_UID, NAS_UID, SHARE_UIDS
+from .data import ADFS_UID, CRED_UID, ENTRAID_SAML_UID, NAS_UID, SHARE_UIDS
 from .seed import DEMO_LINK
 
 
@@ -84,14 +84,14 @@ def plan(uids: dict) -> list[dict]:
         {"file": "admin/matriz.webp", "path": "/admin/access/shares/matrix", "as": "ana.garcia"},
         {"file": "admin/carpetas.webp", "path": "/admin/access/shares?view=list", "as": "ana.garcia"},
         {"file": "admin/carpeta.webp", "path": f"/admin/access/shares/{SHARE_UIDS['contabilidad']}?ftab=who", "as": "ana.garcia"},
-        # Seguridad → Inicio de sesión: una por pestaña (Ahora, Formas de entrar, Verificación en dos pasos, Local, Entra ID)
+        # Seguridad → Inicio de sesión: una por pestaña (Ahora, Métodos de inicio de sesión, Verificación en dos pasos, Local, Entra ID)
         {"file": "admin/inicio-sesion.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 1000,
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[0].click()", "wait": 500},
         {"file": "admin/inicio-sesion-formas.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 900,
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[2].click()", "wait": 500},
         {"file": "admin/inicio-sesion-verificacion.webp", "path": "/admin/settings/auth", "as": "ana.garcia",
          "height": 1000, "js": "document.querySelectorAll('.js-tabs .tabs .tab')[1].click()", "wait": 500},
-        # Probar una cuenta: una cuenta del sistema (PAM simulado) que aún no existe, como en la página de entrada
+        # Probar una cuenta: una cuenta del sistema (PAM simulado) que aún no existe, como en la página de inicio de sesión
         {"file": "admin/inicio-sesion-probar.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 900,
          "js": "[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.textContent.trim() === 'Probar').click();"
                "document.querySelector('[data-test-user]').value='juan';"
@@ -100,7 +100,7 @@ def plan(uids: dict) -> list[dict]:
         # Probar → SSO: el proveedor elegido (el AD FS de la fábrica), antes de ir a él
         {"file": "admin/inicio-sesion-probar-sso.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 800,
          "js": "[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.textContent.trim() === 'Probar').click();"
-               "document.querySelectorAll('.signin-tests > .tabs .tab')[1].click();"
+               "document.querySelectorAll('.auth-tests > .tabs .tab')[1].click();"
                f"document.querySelector('[data-test-sso-select]').value = 'saml-{ADFS_UID}'", "wait": 600},
         {"file": "admin/inicio-sesion-local.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 1000,
          "js": "document.querySelectorAll('.js-tabs > .tabs .tab')[3].click()", "wait": 500},
@@ -165,7 +165,7 @@ def plan(uids: dict) -> list[dict]:
                "l.dispatchEvent(new Event('input', {bubbles: true}));"
                "document.querySelector('[data-oidc-label]').scrollIntoView({block: 'center'})",
          "wait": 500},
-        {"file": "admin/inicio-sesion-saml-entra.webp", "path": f"/admin/settings/auth/saml/{ENTRA_SAML_UID}/entra",
+        {"file": "admin/inicio-sesion-saml-entra.webp", "path": f"/admin/settings/auth/entraid/saml/{ENTRAID_SAML_UID}/register",
          "as": "ana.garcia", "height": 900},
         {"file": "admin/contrasenas-rechazadas.webp", "path": "/admin/settings/passwords", "as": "ana.garcia",
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[1].click()", "wait": 600},

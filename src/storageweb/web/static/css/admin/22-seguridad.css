@@ -54,7 +54,7 @@
 .sec-list li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 10px 12px;
   border-top: 1px solid var(--line); }
 /* Los últimos sucesos: horas sueltas en una columna estrecha (la cronología común, sin su hueco de tramos) */
-.sec-events .signin-group { --when: 40px; }
+.sec-events .timeline-group { --when: 40px; }
 .sec-dot { width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--sec, var(--muted)); }
 /* Seguridad → Bloqueos. Ahora: el periodo arriba a la derecha; las columnas apiladas por tipo (cada tramo, su serie,
    con un hueco del color del fondo entre tramos; una marca roja encima donde se bloqueó una dirección); la leyenda con
@@ -94,7 +94,7 @@
 .blk-what { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
 /* Ahora: el gráfico más bajo que en Inicio de sesión y las dos tarjetas de barras lado a lado (una debajo de otra si no
    caben), filas compactas sin separadores: nombre, barra y cifra */
-.signin-cols .blk-chart.is-compact .mini-chart-bars { height: 120px; }
+.now-cols .blk-chart.is-compact .mini-chart-bars { height: 120px; }
 .blk-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
 /* Las de dos líneas (las cuentas y direcciones con más fallos): el nombre con su botón y, debajo, cómo está y cuándo */
 .blk-meters.is-two { row-gap: 12px; }
@@ -105,8 +105,8 @@
   gap: 8px 12px; align-items: center; font-size: 13px; }
 .blk-meters > li { display: contents; }
 .blk-meters-num { color: var(--muted); text-align: right; white-space: nowrap; }
-.blk-active .icon.is-bad, .signin-ways-num .is-bad { color: var(--danger); }
-.blk-active .icon.is-warn, .blk-active strong.is-warn, .signin-ways-num .is-warn { color: var(--warn-bar); }
+.blk-active .icon.is-bad, .auth-ways-num .is-bad { color: var(--danger); }
+.blk-active .icon.is-warn, .blk-active strong.is-warn, .auth-ways-num .is-warn { color: var(--warn-bar); }
 .blk-legend-from { margin-top: 2px; }
 .blk-legend-title { font-weight: 600; color: var(--fg); }
 /* Cuentas más intentadas: su cabecera con la casilla de los nombres que no existen; desmarcada, esas filas no salen */
@@ -277,152 +277,152 @@ tr.blk-ip-account.is-focus td, tr.blk-ip-account:focus-visible td { background: 
 .apps-needs li.is-ok > .icon { color: var(--ok-fg); }
 .apps-needs li.is-warn > .icon { color: var(--warn-bar); }
 
-/* --- Seguridad → Inicio de sesión (admin/settings/auth/): Ahora, Formas de entrar, Verificación en dos pasos y las
+/* --- Seguridad → Inicio de sesión (admin/settings/auth/): Ahora, Métodos de inicio de sesión, Verificación en dos pasos y las
    pestañas de usuarios locales y PAM. Cada forma de entrar, un color (is-m1…: su orden en providers), las fallidas
    en naranja */
-.blk-seg.is-m1, .blk-legend .is-m1 .blk-key, .signin-meter > .is-m1 { background: var(--series-1); }
-.blk-seg.is-m2, .blk-legend .is-m2 .blk-key, .signin-meter > .is-m2 { background: var(--series-2); }
-.blk-seg.is-m3, .blk-legend .is-m3 .blk-key, .signin-meter > .is-m3 { background: var(--series-3); }
-.blk-seg.is-m4, .blk-legend .is-m4 .blk-key, .signin-meter > .is-m4 { background: var(--series-4); }
-.blk-seg.is-m5, .blk-legend .is-m5 .blk-key, .signin-meter > .is-m5 { background: var(--series-5); }
-.blk-seg.is-m6, .blk-legend .is-m6 .blk-key, .signin-meter > .is-m6 { background: var(--series-6); }
-.blk-seg.is-failed, .blk-legend .is-failed .blk-key, .signin-meter > .is-failed { background: var(--warn-bar); }
+.blk-seg.is-m1, .blk-legend .is-m1 .blk-key, .now-meter > .is-m1 { background: var(--series-1); }
+.blk-seg.is-m2, .blk-legend .is-m2 .blk-key, .now-meter > .is-m2 { background: var(--series-2); }
+.blk-seg.is-m3, .blk-legend .is-m3 .blk-key, .now-meter > .is-m3 { background: var(--series-3); }
+.blk-seg.is-m4, .blk-legend .is-m4 .blk-key, .now-meter > .is-m4 { background: var(--series-4); }
+.blk-seg.is-m5, .blk-legend .is-m5 .blk-key, .now-meter > .is-m5 { background: var(--series-5); }
+.blk-seg.is-m6, .blk-legend .is-m6 .blk-key, .now-meter > .is-m6 { background: var(--series-6); }
+.blk-seg.is-failed, .blk-legend .is-failed .blk-key, .now-meter > .is-failed { background: var(--warn-bar); }
 /* Los Ahora de Inicio de sesión, Aplicaciones y API y VS Code: a la izquierda el gráfico y lo de al lado (cómo entra la
    gente, con qué se conectan), uno encima de otro; a la derecha, sin tarjeta, la cronología; al 50 % */
-.signin-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
-.signin-cols .blk-chart .mini-chart-bars { height: 200px; }
-.signin-cols .signin-group { --when: 84px; }
-.signin-cols figcaption { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-@media (max-width: 1100px) { .signin-cols { grid-template-columns: minmax(0, 1fr); } }
+.now-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.now-cols .blk-chart .mini-chart-bars { height: 200px; }
+.now-cols .timeline-group { --when: 84px; }
+.now-cols figcaption { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+@media (max-width: 1100px) { .now-cols { grid-template-columns: minmax(0, 1fr); } }
 /* Cómo entra la gente: una línea por forma (nombre | barra | cuántas), con raya entre filas */
 /* Una rejilla para toda la lista (cada fila, subgrid): las barras empiezan y acaban en el mismo sitio */
-.signin-ways { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, max-content) minmax(60px, 1fr) max-content;
+.auth-ways { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, max-content) minmax(60px, 1fr) max-content;
   column-gap: 12px; }
-.signin-ways > li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center;
+.auth-ways > li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center;
   padding: 9px 0; border-top: 1px solid var(--line-soft); font-size: 13px; }
-.signin-ways > li:first-child { border-top: 0; padding-top: 2px; }
-.signin-ways-num { color: var(--muted); font-size: 12.5px; white-space: nowrap; text-align: right; }
-.signin-ways-name { min-width: 0; overflow-wrap: anywhere; }   /* un nombre largo baja de línea: no saca la cifra */
-.signin-ways-note { margin-top: auto; }
-.signin-meter > .is-passkey { background: var(--series-4); }
-.signin-meter { display: block; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
-.signin-meter > span { display: block; height: 100%; width: 0; }
-/* Últimas entradas: una línea de tiempo por día (como «Lo que salió» de Bloqueos): cuándo | el icono sobre la línea |
+.auth-ways > li:first-child { border-top: 0; padding-top: 2px; }
+.auth-ways-num { color: var(--muted); font-size: 12.5px; white-space: nowrap; text-align: right; }
+.auth-ways-name { min-width: 0; overflow-wrap: anywhere; }   /* un nombre largo baja de línea: no saca la cifra */
+.auth-ways-note { margin-top: auto; }
+.now-meter > .is-passkey { background: var(--series-4); }
+.now-meter { display: block; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.now-meter > span { display: block; height: 100%; width: 0; }
+/* Últimos inicios de sesión: una línea de tiempo por día (como «Lo que salió» de Bloqueos): cuándo | el icono sobre la línea |
    la frase y, debajo, cómo acabó. El color del icono dice qué fue: entrar, passkey, fallo, bloqueo */
 /* --when: el ancho de la hora (cabe «12:06 – 12:40»); donde solo hay horas sueltas y poco sitio (Estado de la
    seguridad), menos. La línea y el título del día se colocan a partir de él */
-.signin-group { --when: 100px; display: flex; flex-direction: column; }
-.signin-day { margin: 4px 0 2px; padding-left: calc(var(--when) + 16px); font-size: 11px; font-weight: 600; letter-spacing: .05em;
+.timeline-group { --when: 100px; display: flex; flex-direction: column; }
+.timeline-day { margin: 4px 0 2px; padding-left: calc(var(--when) + 16px); font-size: 11px; font-weight: 600; letter-spacing: .05em;
   text-transform: uppercase; color: var(--muted); }
-.signin-timeline { list-style: none; margin: 0; padding: 0; }
-.signin-timeline > li { position: relative; display: grid; grid-template-columns: var(--when) 30px minmax(0, 1fr); gap: 12px;
+.timeline-list { list-style: none; margin: 0; padding: 0; }
+.timeline-list > li { position: relative; display: grid; grid-template-columns: var(--when) 30px minmax(0, 1fr); gap: 12px;
   align-items: start; padding: 6px 0; }
-.signin-timeline > li:not(:last-child)::after { content: ""; position: absolute; left: calc(var(--when) + 26px); top: 38px; bottom: -6px; width: 2px;
+.timeline-list > li:not(:last-child)::after { content: ""; position: absolute; left: calc(var(--when) + 26px); top: 38px; bottom: -6px; width: 2px;
   background: var(--line); }
-.signin-when { padding-top: 6px; text-align: right; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
-.signin-dot { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+.timeline-when { padding-top: 6px; text-align: right; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.timeline-dot { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
   background: var(--ok-bg); color: var(--ok-fg); }
-.signin-timeline .is-info .signin-dot { background: var(--primary-soft); color: var(--primary-ink); }
-.signin-timeline .is-warn .signin-dot { background: color-mix(in srgb, var(--warn-bar) 18%, transparent); color: var(--warn-bar); }
-.signin-timeline .is-bad .signin-dot { background: var(--err-bg); color: var(--danger); }
-.signin-what { padding-top: 5px; font-size: 13.5px; min-width: 0; }
-.signin-what > .muted { font-size: 13px; }
-.signin-sub { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: 12.5px; }
-.signin-sub .is-ok { color: var(--ok-fg); }
-.signin-sub .is-warn { color: var(--warn-bar); }
-.signin-sub .is-bad { color: var(--danger); }
-.signin-latest { list-style: none; margin: 0; padding: 0; }
-.signin-latest > li { display: grid; grid-template-columns: 110px minmax(120px, 200px) minmax(0, 1fr) auto; align-items: center; gap: 10px;
+.timeline-list .is-info .timeline-dot { background: var(--primary-soft); color: var(--primary-ink); }
+.timeline-list .is-warn .timeline-dot { background: color-mix(in srgb, var(--warn-bar) 18%, transparent); color: var(--warn-bar); }
+.timeline-list .is-bad .timeline-dot { background: var(--err-bg); color: var(--danger); }
+.timeline-what { padding-top: 5px; font-size: 13.5px; min-width: 0; }
+.timeline-what > .muted { font-size: 13px; }
+.timeline-sub { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: 12.5px; }
+.timeline-sub .is-ok { color: var(--ok-fg); }
+.timeline-sub .is-warn { color: var(--warn-bar); }
+.timeline-sub .is-bad { color: var(--danger); }
+.auth-latest { list-style: none; margin: 0; padding: 0; }
+.auth-latest > li { display: grid; grid-template-columns: 110px minmax(120px, 200px) minmax(0, 1fr) auto; align-items: center; gap: 10px;
   padding: 8px 0; border-top: 1px solid var(--line-soft); }
-.signin-latest > li:first-child { border-top: 0; }
-.signin-result, .signin-state { display: inline-flex; align-items: center; padding: 1px 9px; border-radius: 999px; font-size: 12px;
+.auth-latest > li:first-child { border-top: 0; }
+.auth-state { display: inline-flex; align-items: center; padding: 1px 9px; border-radius: 999px; font-size: 12px;
   font-weight: 600; white-space: nowrap; }
-.signin-result.is-ok, .signin-state.is-on, .signin-state.is-ok { background: var(--ok-bg); color: var(--ok-fg); }
-.signin-result.is-bad, .signin-state.is-bad { background: var(--err-bg); color: var(--danger); }
-.signin-state.is-warn { background: color-mix(in srgb, var(--warn-bar) 18%, transparent); color: var(--warn-bar); }
-.signin-state.is-off { background: var(--bg-hover); color: var(--muted); }
-/* Formas de entrar (auth/_ways.html): una fila por método con las mismas columnas, en grupos (proveedores, contraseña)
+.auth-state.is-on, .auth-state.is-ok { background: var(--ok-bg); color: var(--ok-fg); }
+.auth-state.is-bad { background: var(--err-bg); color: var(--danger); }
+.auth-state.is-warn { background: color-mix(in srgb, var(--warn-bar) 18%, transparent); color: var(--warn-bar); }
+.auth-state.is-off { background: var(--bg-hover); color: var(--muted); }
+/* Métodos de inicio de sesión (auth/_ways.html): una fila por método con las mismas columnas, en grupos (proveedores, contraseña)
    con su nombre en una fila; los que llegarán y los que no funcionan aquí, atenuados */
-.signin-methods-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; }
-.signin-methods-head .card-title { margin: 0; }
+.auth-methods-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; }
+.auth-methods-head .card-title { margin: 0; }
 /* El nombre se lleva lo que sobra (y se corta con «…»); las demás columnas, lo que miden. En pantallas no muy anchas
    (el menú de zona y las pestañas le quitan sitio), «Última» se va: ya está en Ahora. Con una consulta de ancho de
    pantalla: container-type dentro de las pestañas laterales deja la tabla vacía (como en 24-notificaciones.css) */
-.signin-methods-box { width: 100%; overflow-x: auto; }
-.signin-methods { width: 100%; border-collapse: collapse; font-size: 13px; }
-.signin-methods th, .signin-methods td { padding: 9px 8px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--line-soft);
+.auth-methods-box { width: 100%; overflow-x: auto; }
+.auth-methods { width: 100%; border-collapse: collapse; font-size: 13px; }
+.auth-methods th, .auth-methods td { padding: 9px 8px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--line-soft);
   white-space: nowrap; }
-.signin-methods thead th { padding-top: 0; font-size: 12px; font-weight: 500; color: var(--muted); border-bottom-color: var(--line); }
-.signin-methods .num { text-align: right; font-variant-numeric: tabular-nums; }
-.signin-methods :is(th, td):first-child { padding-left: 0; }
-.signin-methods .signin-methods-group > th { padding: 16px 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .05em;
+.auth-methods thead th { padding-top: 0; font-size: 12px; font-weight: 500; color: var(--muted); border-bottom-color: var(--line); }
+.auth-methods .num { text-align: right; font-variant-numeric: tabular-nums; }
+.auth-methods :is(th, td):first-child { padding-left: 0; }
+.auth-methods .auth-methods-group > th { padding: 16px 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .05em;
   text-transform: uppercase; color: var(--muted); border-bottom: 0; }
-.signin-methods tbody:first-of-type .signin-methods-group > th { padding-top: 8px; }
-.signin-methods-name { width: 100%; max-width: 0; }
-.signin-methods-name { display: table-cell; }
-.signin-methods-name > .provider-icon { float: left; margin-right: 10px; }
-.signin-methods-text { display: block; overflow: hidden; }
-.signin-methods-text > * { display: block; overflow: hidden; text-overflow: ellipsis; }
-.signin-methods-last { color: var(--muted); }
-.signin-methods .actions { text-align: right; padding-right: 0; }
-@media (max-width: 1500px) { .signin-methods .signin-methods-last { display: none; } }
-.signin-methods tr.is-idle > td:not(.actions) { opacity: .55; }
+.auth-methods tbody:first-of-type .auth-methods-group > th { padding-top: 8px; }
+.auth-methods-name { width: 100%; max-width: 0; }
+.auth-methods-name { display: table-cell; }
+.auth-methods-name > .provider-icon { float: left; margin-right: 10px; }
+.auth-methods-text { display: block; overflow: hidden; }
+.auth-methods-text > * { display: block; overflow: hidden; text-overflow: ellipsis; }
+.auth-methods-last { color: var(--muted); }
+.auth-methods .actions { text-align: right; padding-right: 0; }
+@media (max-width: 1500px) { .auth-methods .auth-methods-last { display: none; } }
+.auth-methods tr.is-idle > td:not(.actions) { opacity: .55; }
 /* El orden: el asa de cada fila (se arrastra por ella; con el foco, Alt+↑/↓) y la raya de dónde caerá */
-.signin-methods .signin-methods-grip { width: 1%; padding-right: 2px; }
-.signin-methods button.browse-grip { display: inline-flex; align-items: center; justify-content: center; padding: 2px; border: 0;
+.auth-methods .auth-methods-grip { width: 1%; padding-right: 2px; }
+.auth-methods button.browse-grip { display: inline-flex; align-items: center; justify-content: center; padding: 2px; border: 0;
   border-radius: 5px; background: none; color: var(--muted); cursor: grab; }
-.signin-methods button.browse-grip:hover { color: var(--fg); background: var(--bg-hover); }
-.signin-methods button.browse-grip:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
-.signin-methods tr.is-dragging { opacity: .45; }
-.signin-methods tr.is-drop-before > td { box-shadow: inset 0 2px 0 var(--primary); }
-.signin-methods tr.is-drop-after > td { box-shadow: inset 0 -2px 0 var(--primary); }
-.signin-methods-order { display: inline-flex; align-items: center; gap: 6px; position: relative; }
+.auth-methods button.browse-grip:hover { color: var(--fg); background: var(--bg-hover); }
+.auth-methods button.browse-grip:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.auth-methods tr.is-dragging { opacity: .45; }
+.auth-methods tr.is-drop-before > td { box-shadow: inset 0 2px 0 var(--primary); }
+.auth-methods tr.is-drop-after > td { box-shadow: inset 0 -2px 0 var(--primary); }
+.auth-methods-order { display: inline-flex; align-items: center; gap: 6px; position: relative; }
 /* El interruptor de cada fila, dibujado como los de los ajustes (06-ajustes.css, label.check [data-switch]) */
-.signin-methods .switch input { appearance: none; -webkit-appearance: none; width: 38px; height: 22px; margin: 0; border-radius: 999px;
+.auth-methods .switch input { appearance: none; -webkit-appearance: none; width: 38px; height: 22px; margin: 0; border-radius: 999px;
   cursor: pointer; transition: background-color .15s; background: radial-gradient(circle at 11px 50%, #fff 7.5px, transparent 8px), var(--line); }
-.signin-methods .switch input:checked { background: radial-gradient(circle at 27px 50%, #fff 7.5px, transparent 8px), var(--primary); }
-.signin-methods .switch input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-.signin-methods .switch input:disabled { cursor: not-allowed; opacity: .5; }
+.auth-methods .switch input:checked { background: radial-gradient(circle at 27px 50%, #fff 7.5px, transparent 8px), var(--primary); }
+.auth-methods .switch input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.auth-methods .switch input:disabled { cursor: not-allowed; opacity: .5; }
 /* Probar una cuenta (auth/_test.html): el formulario a la izquierda; el resultado a la derecha (verde si entraría, rojo
    si no, ámbar si solo entra con su proveedor), con lo que haría y cómo lo decidió; los de antes, debajo */
 /* Probar: una tarjeta con «¿Qué quieres probar?» encima de sus dos tarjetas de elección (las pestañas data-tabs-row=
    "cards", aquí con la pregunta arriba y el icono en su cuadro), el formulario en una fila y los resultados debajo */
-.signin-tests-card { padding: 22px; }
-.signin-tests[data-tabs-row="cards"] { grid-template-columns: minmax(0, 1fr); }
-.signin-tests[data-tabs-row="cards"][data-choice-label]::before { grid-column: 1; grid-row: 1; margin-bottom: 12px;
+.auth-tests-card { padding: 22px; }
+.auth-tests[data-tabs-row="cards"] { grid-template-columns: minmax(0, 1fr); }
+.auth-tests[data-tabs-row="cards"][data-choice-label]::before { grid-column: 1; grid-row: 1; margin-bottom: 12px;
   font-size: 16px; font-weight: 600; color: var(--fg); }
-.signin-tests[data-tabs-row="cards"] > .tabs { grid-column: 1; grid-row: 2; gap: 12px; }
-.signin-tests[data-tabs-row="cards"] > .tabs .tab.has-icon { padding: 14px 16px; column-gap: 14px; }
-.signin-tests[data-tabs-row="cards"] > .tabs .tab.has-icon.is-active { padding: 13px 15px; }
-.signin-tests[data-tabs-row="cards"] > .tabs .tab.has-icon > .icon { width: 38px; height: 38px; padding: 9px;
+.auth-tests[data-tabs-row="cards"] > .tabs { grid-column: 1; grid-row: 2; gap: 12px; }
+.auth-tests[data-tabs-row="cards"] > .tabs .tab.has-icon { padding: 14px 16px; column-gap: 14px; }
+.auth-tests[data-tabs-row="cards"] > .tabs .tab.has-icon.is-active { padding: 13px 15px; }
+.auth-tests[data-tabs-row="cards"] > .tabs .tab.has-icon > .icon { width: 38px; height: 38px; padding: 9px;
   box-sizing: border-box; border-radius: 9px; background: var(--bg-hover); }
-.signin-tests[data-tabs-row="cards"] > .tabs .tab.is-active > .icon { background: var(--primary); color: #fff; }
-.signin-tests[data-tabs-row="cards"] > .tab-panel { margin-top: 16px; }
-.signin-test { display: flex; flex-direction: column; gap: 12px; }
-.signin-test > p { margin: 0; }
-.signin-test-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
-.signin-test-row > label { display: flex; flex-direction: column; gap: 6px; flex: 1 1 200px; min-width: 0; }
-.signin-test-row > label.check { flex: 0 0 auto; flex-direction: row; align-items: center; gap: 8px; min-height: 40px; }
-.signin-test-row select, .signin-test-row input:not([type=checkbox]) { width: 100%; }
-.signin-test-results { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin-top: 6px; padding-top: 16px;
+.auth-tests[data-tabs-row="cards"] > .tabs .tab.is-active > .icon { background: var(--primary); color: #fff; }
+.auth-tests[data-tabs-row="cards"] > .tab-panel { margin-top: 16px; }
+.auth-test { display: flex; flex-direction: column; gap: 12px; }
+.auth-test > p { margin: 0; }
+.auth-test-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.auth-test-row > label { display: flex; flex-direction: column; gap: 6px; flex: 1 1 200px; min-width: 0; }
+.auth-test-row > label.check { flex: 0 0 auto; flex-direction: row; align-items: center; gap: 8px; min-height: 40px; }
+.auth-test-row select, .auth-test-row input:not([type=checkbox]) { width: 100%; }
+.auth-test-results { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin-top: 6px; padding-top: 16px;
   border-top: 1px solid var(--line); }
-.signin-test-before { display: flex; flex-direction: column; gap: 8px; }
-.signin-test-before-title { margin: 6px 0 0; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase;
+.auth-test-before { display: flex; flex-direction: column; gap: 8px; }
+.auth-test-before-title { margin: 6px 0 0; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase;
   color: var(--muted); }
 /* Un resultado: la franja del veredicto (un botón que lo pliega) y sus pestañas, Resumen y las demás */
-.signin-test-result { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
-.signin-test-result.is-ok { border-color: color-mix(in srgb, var(--ok-fg) 40%, transparent); }
-.signin-test-result.is-bad { border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
-.signin-test-result.is-warn { border-color: color-mix(in srgb, var(--warn-bar) 45%, transparent); }
+.auth-test-result { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.auth-test-result.is-ok { border-color: color-mix(in srgb, var(--ok-fg) 40%, transparent); }
+.auth-test-result.is-bad { border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
+.auth-test-result.is-warn { border-color: color-mix(in srgb, var(--warn-bar) 45%, transparent); }
 .test-result-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; width: 100%;
   padding: 12px 16px; border: 0; font: inherit; text-align: left; cursor: pointer; background: var(--bg-hover); color: var(--fg); }
-.signin-test-result.is-ok .test-result-head { background: var(--ok-bg); }
-.signin-test-result.is-bad .test-result-head { background: var(--err-bg); }
-.signin-test-result.is-warn .test-result-head { background: color-mix(in srgb, var(--warn-bar) 14%, transparent); }
+.auth-test-result.is-ok .test-result-head { background: var(--ok-bg); }
+.auth-test-result.is-bad .test-result-head { background: var(--err-bg); }
+.auth-test-result.is-warn .test-result-head { background: color-mix(in srgb, var(--warn-bar) 14%, transparent); }
 .test-result-title { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
-.signin-test-result.is-ok .test-result-title { color: var(--ok-fg); }
-.signin-test-result.is-bad .test-result-title { color: var(--danger); }
-.signin-test-result.is-warn .test-result-title { color: var(--warn-bar); }
+.auth-test-result.is-ok .test-result-title { color: var(--ok-fg); }
+.auth-test-result.is-bad .test-result-title { color: var(--danger); }
+.auth-test-result.is-warn .test-result-title { color: var(--warn-bar); }
 .test-result-side { font-size: 13px; color: var(--muted); }
 .test-result-tabs { display: flex; gap: 4px; padding: 10px 16px 0; background: var(--bg-soft); }
 .test-result-tabs button { padding: 7px 14px; border: 0; border-radius: 8px 8px 0 0; background: transparent; color: var(--muted);
@@ -431,7 +431,7 @@ tr.blk-ip-account.is-focus td, tr.blk-ip-account:focus-visible td { background: 
 .test-result-panel { padding: 16px; background: var(--bg-hover); }
 .test-result-panel > p { margin: 0 0 8px; }
 .test-result-panel > p:last-child { margin-bottom: 0; }
-.signin-test-result.is-folded .test-result-tabs, .signin-test-result.is-folded .test-result-panel { display: none; }
+.auth-test-result.is-folded .test-result-tabs, .auth-test-result.is-folded .test-result-panel { display: none; }
 .test-result-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; margin: 0; }
 @media (max-width: 760px) { .test-result-grid { grid-template-columns: minmax(0, 1fr); } }
 .test-result-fact { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
@@ -446,56 +446,54 @@ tr.blk-ip-account.is-focus td, tr.blk-ip-account:focus-visible td { background: 
 .test-result-tags { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .test-result-tags .chip { min-height: 0; padding: 2px 9px; font-size: 12px; }
 .test-result-tags .chip.is-role { background: var(--primary-soft); color: var(--primary-ink); }
-.signin-test-result .is-warn { color: var(--warn-bar); }
-.signin-test-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
-.signin-test-steps li { display: grid; grid-template-columns: 18px minmax(110px, 200px) minmax(0, 1fr); gap: 8px; align-items: start; }
-.signin-test-steps li.is-ok > .icon { color: var(--ok-fg); }
-.signin-test-steps li.is-bad > .icon { color: var(--danger); }
-.signin-test-steps li.is-skip { color: var(--muted); }
-/* La página de entrada, en una franja: lo que se ve, en fila */
-.signin-preview-card { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 14px; }
-.signin-preview-card > .stack { flex: 1 1 260px; gap: 4px; }
-.signin-preview-card .card-title { margin: 0; }
-.signin-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; pointer-events: none; }
-.signin-preview .btn { gap: 6px; }
-.signin-preview-field { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border: 1px solid var(--line);
+.auth-test-result .is-warn { color: var(--warn-bar); }
+.auth-test-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.auth-test-steps li { display: grid; grid-template-columns: 18px minmax(110px, 200px) minmax(0, 1fr); gap: 8px; align-items: start; }
+.auth-test-steps li.is-ok > .icon { color: var(--ok-fg); }
+.auth-test-steps li.is-bad > .icon { color: var(--danger); }
+.auth-test-steps li.is-skip { color: var(--muted); }
+/* La página de inicio de sesión, en una franja: lo que se ve, en fila */
+.auth-preview-card { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 14px; }
+.auth-preview-card > .stack { flex: 1 1 260px; gap: 4px; }
+.auth-preview-card .card-title { margin: 0; }
+.auth-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; pointer-events: none; }
+.auth-preview .btn { gap: 6px; }
+.auth-preview-field { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border: 1px solid var(--line);
   border-radius: 8px; background: var(--surface); color: var(--muted); font-size: 13px; }
-.signin-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+.auth-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 /* Dos tarjetas de ajustes en una fila, a la misma altura (PAM: Configuración y Las cuentas nuevas y el rol) */
-.signin-split.signin-pair { align-items: stretch; }
-.signin-rows { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; margin: 0; font-size: 13px; }
-.signin-rows dt { color: var(--muted); }
-.signin-rows dd { margin: 0; text-align: right; }
+.auth-split.auth-pair { align-items: stretch; }
+.auth-rows { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; margin: 0; font-size: 13px; }
+.auth-rows dt { color: var(--muted); }
+.auth-rows dd { margin: 0; text-align: right; }
 /* Valores largos (direcciones, identificadores): el nombre en su columna y el valor, a la izquierda y partido si no cabe */
-.signin-rows.is-wide { grid-template-columns: auto minmax(0, 1fr); }   /* el título, lo que mida el más largo (en cualquier idioma); solo se parte si no cabe */
-.signin-rows.is-wide dd { text-align: left; min-width: 0; overflow-wrap: anywhere; }
-.signin-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.signin-rows:not(.is-wide) .signin-chips { justify-content: flex-end; }
-.entra-page .signin-split { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+.auth-rows.is-wide { grid-template-columns: auto minmax(0, 1fr); }   /* el título, lo que mida el más largo (en cualquier idioma); solo se parte si no cabe */
+.auth-rows.is-wide dd { text-align: left; min-width: 0; overflow-wrap: anywhere; }
+.entraid-page .auth-split { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
 /* Un directorio LDAP: el servidor y la cuenta de servicio, a partes iguales */
-.entra-page .signin-split.is-even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-@media (max-width: 1000px) { .entra-page .signin-split.is-even { grid-template-columns: minmax(0, 1fr); } }
-.entra-page .state-actions, .oidc-add .state-actions { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; }
-.entra-page .state-actions > .btn, .oidc-add .state-actions > .btn { width: auto; }
+.entraid-page .auth-split.is-even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 1000px) { .entraid-page .auth-split.is-even { grid-template-columns: minmax(0, 1fr); } }
+.entraid-page .state-actions, .oidc-add .state-actions { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; }
+.entraid-page .state-actions > .btn, .oidc-add .state-actions > .btn { width: auto; }
 /* Entra ID → Estado, «Quién entra»: el camino de quien entra con Microsoft, en pasos con una flecha entre ellos; en
    pantallas estrechas, uno debajo de otro */
-.entra-path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
-.entra-path > li { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px 14px;
+.entraid-path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
+.entraid-path > li { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px 14px;
   border: 1px solid var(--line); border-radius: 12px; background: var(--bg-soft); overflow-wrap: anywhere; }
-.entra-path > li + li::before { content: "→"; position: absolute; left: -22px; top: 50%; transform: translateY(-50%);
+.entraid-path > li + li::before { content: "→"; position: absolute; left: -22px; top: 50%; transform: translateY(-50%);
   color: var(--muted); font-size: 18px; }
-.entra-path-icon { width: 32px; height: 32px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center;
+.entraid-path-icon { width: 32px; height: 32px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center;
   background: var(--primary-soft); color: var(--primary-ink); }
-.entra-path > li.is-now .entra-path-icon { background: var(--ok-bg); color: var(--ok-fg); }
+.entraid-path > li.is-now .entraid-path-icon { background: var(--ok-bg); color: var(--ok-fg); }
 @media (max-width: 1100px) {
-  .entra-path { grid-template-columns: minmax(0, 1fr); gap: 22px; }
-  .entra-path > li + li::before { content: "↓"; left: 50%; top: -19px; transform: translateX(-50%); }
+  .entraid-path { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .entraid-path > li + li::before { content: "↓"; left: 50%; top: -19px; transform: translateX(-50%); }
 }
-.entra-page .card.is-warn { border-color: color-mix(in srgb, var(--warn-bar) 45%, var(--line)); }
+.entraid-page .card.is-warn { border-color: color-mix(in srgb, var(--warn-bar) 45%, var(--line)); }
 .info-note.is-ok { border-color: color-mix(in srgb, var(--ok-fg) 40%, var(--line)); background: var(--ok-bg); color: var(--ok-fg); }
 
 /* Proveedores OAuth2 / OIDC (auth/oidc.html, auth/oidc_add.html): el logotipo de cada uno, las plantillas para dar de
-   alta uno, lo que dice su descubrimiento y la fila de «Añadir SSO» en Formas de entrar */
+   alta uno, lo que dice su descubrimiento y la fila de «Añadir SSO» en Métodos de inicio de sesión */
 /* Su logotipo (el de su plantilla, del sprite: lleva sus colores), sobre un fondo neutro como el de Microsoft */
 .provider-brand { background: var(--surface-head); border: 1px solid var(--line); }
 .oidc-presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
@@ -514,10 +512,10 @@ tr.blk-ip-account.is-focus td, tr.blk-ip-account:focus-visible td { background: 
 .oidc-facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin: 0; }
 .oidc-facts dt { color: var(--muted); margin-top: 6px; }
 .oidc-facts dd { margin: 0; overflow-wrap: anywhere; }
-.signin-methods-adds .signin-methods-add > td { border-bottom: 0; padding-top: 10px; }
-.signin-methods-add .btn { margin-right: 10px; }
+.auth-methods-adds .auth-methods-add > td { border-bottom: 0; padding-top: 10px; }
+.auth-methods-add .btn { margin-right: 10px; }
 /* «Añadir SSO» con OIDC y SAML: los protocolos de cada plantilla (etiquetas), la elección de cómo se conecta y,
-   en la pestaña de un proveedor SAML, sus certificados y lo que mandó en la última entrada */
+   en la pestaña de un proveedor SAML, sus certificados y lo que mandó en el último inicio de sesión */
 .oidc-protocols { display: flex; gap: 4px; margin-top: 2px; }
 .oidc-protocols .chip { font-size: 10.5px; padding: 1px 7px; }
 .oidc-protocols .chip.is-oidc { background: var(--primary-soft); color: var(--primary-ink); }
@@ -535,7 +533,7 @@ tr.blk-ip-account.is-focus td, tr.blk-ip-account:focus-visible td { background: 
 /* Los demás certificados de su aplicación de Entra ID (los que no firman), plegados */
 .saml-cert-others ul { margin: 6px 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
 .saml-cert-others summary { cursor: pointer; }
-/* Diagnóstico de un proveedor (auth/_diagnostics.html): lo que mandó en la última entrada. El nombre y su uso, sin
+/* Diagnóstico de un proveedor (auth/_diagnostics.html): lo que mandó en el último inicio de sesión. El nombre y su uso, sin
    partir; cada valor en su línea; lo que no se usa, debajo y atenuado */
 .diag-seen td { vertical-align: top; }
 .diag-seen th { white-space: nowrap; }

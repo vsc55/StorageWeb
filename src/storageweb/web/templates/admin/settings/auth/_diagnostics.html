@@ -7,17 +7,17 @@
    SAML); ``switch``: el sí/no de la pestaña (sus marcas, su candado, su ⓘ). Importar «with context» #}
 {% from "_ui.html" import empty_state with context %}
 
-{% macro diagnostics(k, s, seen, uses, switch, claims=false) -%}
+{% macro diagnostics(key, s, seen, uses, switch, claims=false) -%}
 <fieldset class="tab-panel">
   <legend>{{ _("Diagnostics") }}</legend>
   {% set use_labels = {"username": _("User name"), "email": _("Email"), "name": _("Name"), "groups": _("Groups"), "roles": _("Roles")} %}
   <section class="card stack">
     <div class="form-grid">{{ switch('diagnostics', _("Keep what it sends on each sign-in"), s.diagnostics,
                                      help=_("Only the last sign-in, to see which claim or attribute each thing comes from. Off, nothing of anybody is kept.")) }}</div>
-    <div id="diag-data-{{ k }}" class="stack">
+    <div id="diag-data-{{ key }}" class="stack">
     {% if seen %}
     <div class="apps-card-head"><h4 class="card-title">{{ _("What it sent in the last sign-in") }}</h4>
-      <button class="btn btn-small btn-danger" type="submit" form="diag-clear-{{ k }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Delete what is kept") }}</button></div>
+      <button class="btn btn-small btn-danger" type="submit" form="diag-clear-{{ key }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Delete what is kept") }}</button></div>
     <p class="small muted">{% if claims %}{{ _("The claims of the last sign-in (%(who)s, %(time)s ago): «Used as» says which field takes each one.", who=seen.username, time=seen.at|ago) }}{% else %}{{ _("The attributes of the last sign-in (%(who)s, %(time)s ago): «Used as» says which field takes each one.", who=seen.username, time=seen.at|ago) }}{% endif %}
       {% if not s.diagnostics %}{{ _("It was kept before turning it off: delete it if you no longer need it.") }}{% endif %}</p>
     {#- Primero lo que se usa (en el orden de siempre), después lo demás, atenuado; cada valor en su línea #}

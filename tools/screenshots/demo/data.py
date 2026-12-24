@@ -25,7 +25,7 @@ CLIENT = "3c9e1f7a-2d4b-4a8e-b6f0-91c2d5e8a7b3"
 
 # Los uid de los proveedores de inicio de sesión de la demo (fijos: las cuentas y los grupos los nombran por su clave,
 # oidc-<uid> o saml-<uid>)
-ENTRA_UID = "3f6a1c2e-8b4d-4e7a-9c1f-5d2b8e6a0c41"
+ENTRAID_UID = "3f6a1c2e-8b4d-4e7a-9c1f-5d2b8e6a0c41"
 
 
 KEYCLOAK_UID = "7b2e9d4a-1c6f-4a3b-8e5d-0f9c2a7b6e13"
@@ -40,7 +40,7 @@ FABRIKAM_UID = "e9a1b5c3-2d7f-4c8e-a6b4-3f1d9e5c7a28"
 ADFS_UID = "5a3c7e1b-9d2f-4b6a-8c4e-2f7a1d9b3e56"
 
 
-ENTRA_SAML_UID = "1d8f4b2a-7c3e-4a9d-b5f1-6e2c8a4d0b97"
+ENTRAID_SAML_UID = "1d8f4b2a-7c3e-4a9d-b5f1-6e2c8a4d0b97"
 
 
 LDAP_UID = "6e4e836f-340e-4c66-b29f-c55f007bcc41"
@@ -362,9 +362,9 @@ SHARES = {
 USERS = [
     ("ana.garcia", "Ana García", "ana.garcia@ejemplo.com", "local", "admin", {"home_quota_mb": 2048}),
     ("luis.martin", "Luis Martín", "luis.martin@ejemplo.com", "local", "user", {}),
-    ("marta.lopez@ejemplo.com", "Marta López", "marta.lopez@ejemplo.com", f"oidc-{ENTRA_UID}", "user",
+    ("marta.lopez@ejemplo.com", "Marta López", "marta.lopez@ejemplo.com", f"oidc-{ENTRAID_UID}", "user",
      {"external_id": "a41f7c02-9d3e-4b8a-8c51-2e6f0b9d7a14"}),
-    ("javier.moreno@ejemplo.com", "Javier Moreno", "javier.moreno@ejemplo.com", f"oidc-{ENTRA_UID}", "admin",
+    ("javier.moreno@ejemplo.com", "Javier Moreno", "javier.moreno@ejemplo.com", f"oidc-{ENTRAID_UID}", "admin",
      {"external_id": "c7d2e9a1-5b4f-4c3e-9f08-7a1b6d2e4c95"}),
     ("pedro.sanz", "Pedro Sanz", None, "pam", "user", {}),
     ("elena.navarro", "Elena Navarro", "elena.navarro@ejemplo.com", "local", "user", {"home_quota_mb": 1024}),
@@ -383,9 +383,9 @@ GROUPS = [
     # (identificador, nombre, descripción, origen, id externo, miembros)
     ("diseno", "Diseño", "Equipo de diseño gráfico y web", "local", None, ["luis.martin", "elena.navarro"]),
     ("comerciales", "Comerciales", "Equipo comercial", "local", None, ["carlos.diaz", "elena.navarro", "sofia.ruiz"]),
-    ("contabilidad", "Contabilidad", "Administración y contabilidad", f"oidc-{ENTRA_UID}", "5e8b1d3c-7a2f-4c6e-b9d0-3f1a8e2c6b47",
+    ("contabilidad", "Contabilidad", "Administración y contabilidad", f"oidc-{ENTRAID_UID}", "5e8b1d3c-7a2f-4c6e-b9d0-3f1a8e2c6b47",
      ["marta.lopez@ejemplo.com"]),
-    ("direccion", "Dirección", "Comité de dirección", f"oidc-{ENTRA_UID}", "9b4c2e7f-1d8a-4f3b-a6e5-0c7d9f2b1e83",
+    ("direccion", "Dirección", "Comité de dirección", f"oidc-{ENTRAID_UID}", "9b4c2e7f-1d8a-4f3b-a6e5-0c7d9f2b1e83",
      ["javier.moreno@ejemplo.com"]),
 ]
 
@@ -397,7 +397,7 @@ AUDIT = [
     (26, "ana.garcia", "download", "home:/Documentos/Informes/Informe ventas octubre.pdf", "192.0.2.15", None),
     (70, "ana.garcia", "download", "proyectos:/Web corporativa/Briefing web.pdf", "192.0.2.15", None),
     (4, "ana.garcia", "upload", "home:/Presupuesto 2026.xlsx", "192.0.2.15", None),
-    (11, "marta.lopez@ejemplo.com", "login", None, "198.51.100.23", f"oidc-{ENTRA_UID}+mfa"),
+    (11, "marta.lopez@ejemplo.com", "login", None, "198.51.100.23", f"oidc-{ENTRAID_UID}+mfa"),
     (12, "marta.lopez@ejemplo.com", "download", "contabilidad:/Cierre trimestral T3.xlsx", "198.51.100.23", None),
     (35, "luis.martin", "upload", "proyectos:/Web corporativa/Maquetas/Inicio v3.png", "192.0.2.41", None),
     (58, "ana.garcia", "share_updated", "proyectos", "192.0.2.15", None),
@@ -406,7 +406,7 @@ AUDIT = [
     (140, "ana.garcia", "api_token_created", "Visual Studio Code (PORTATIL-ANA)", "192.0.2.15", "connect"),
     (2000, "javier.moreno@ejemplo.com", "api_token_created", "Visual Studio Code (MAC-JAVIER)", "198.51.100.40",
      "connect-desktop"),
-    (300, "javier.moreno@ejemplo.com", "login", None, "198.51.100.40", f"oidc-{ENTRA_UID}"),
+    (300, "javier.moreno@ejemplo.com", "login", None, "198.51.100.40", f"oidc-{ENTRAID_UID}"),
     (180, "raul.gil", "login", None, "192.0.2.60", f"oidc-{KEYCLOAK_UID}+mfa"),
     (95, "irene.vidal", "login", None, "192.0.2.75", f"saml-{ADFS_UID}+mfa"),
     (420, "ana.garcia", "user_created", "elena.navarro", "192.0.2.15", None),

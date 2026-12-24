@@ -38,43 +38,43 @@ def base_claims(expected_nonce: str, **extra) -> dict:
 
 # El Entra ID de las pruebas: un proveedor de la lista OAuth2 / OIDC (auth.oidc.providers) con la plantilla «entraid»
 # e id «entraid»: su clave (origen de las cuentas, dirección de vuelta) es «oidc-entraid»
-ENTRA_ID = P("entraid")          # el uid del Entra ID de las pruebas (un proveedor de la lista OIDC)
-ENTRA_KEY = f"oidc-{ENTRA_ID}"   # su clave: la del origen de sus cuentas
+ENTRAID = P("entraid")          # el uid del Entra ID de las pruebas (un proveedor de la lista OIDC)
+ENTRAID_KEY = f"oidc-{ENTRAID}"   # su clave: la del origen de sus cuentas
 
 
-def entra_cfg(**extra) -> dict:
+def entraid_cfg(**extra) -> dict:
     """Sus ajustes (los de un Entra ID: tenant, cliente, secreto…)."""
-    cfg = {"enabled": True, "provider": "oauth2", "tenant_id": TENANT, "client_id": CLIENT_ID,
+    cfg = {"enabled": True, "sso_library": "oauth2", "tenant_id": TENANT, "client_id": CLIENT_ID,
            "client_secret": "secreto"}
     cfg.update(extra)
     return cfg
 
 
-def entra_item(**extra) -> dict:
-    """Su elemento de ``auth.oidc.providers`` (sin ``entra_cfg``: solo lo que se dé)."""
-    return {"uid": ENTRA_ID, "label": "Entra ID", "preset": "entraid", **extra}
+def entraid_item(**extra) -> dict:
+    """Su elemento de ``auth.oidc.providers`` (sin ``entraid_cfg``: solo lo que se dé)."""
+    return {"uid": ENTRAID, "label": "Entra ID", "preset": "entraid", **extra}
 
 
-def entra_auth(**extra) -> dict:
-    """El apartado ``auth`` con ese Entra ID: ``{"auth": entra_auth(tenant_id="t")}``."""
-    return {"oidc": {"providers": [entra_item(**extra)]}}
+def entraid_auth(**extra) -> dict:
+    """El apartado ``auth`` con ese Entra ID: ``{"auth": entraid_auth(tenant_id="t")}``."""
+    return {"oidc": {"providers": [entraid_item(**extra)]}}
 
 
-def entra_settings(**extra) -> dict:
+def entraid_settings(**extra) -> dict:
     """Los ajustes de ese Entra ID validados (con sus valores de serie), como los da el cargador."""
     from storageweb.providers.oidc import method as oidc
-    section = {"providers": [entra_item(**extra)]}
+    section = {"providers": [entraid_item(**extra)]}
     oidc._validate(section, {})
     return section["providers"][0]
 
 
-def entra_section(cfg: dict) -> dict:
+def entraid_section(cfg: dict) -> dict:
     """Sus ajustes en unos ajustes efectivos (``settings()``)."""
-    return next(i for i in cfg["auth"]["oidc"]["providers"] if i["uid"] == ENTRA_ID)
+    return next(i for i in cfg["auth"]["oidc"]["providers"] if i["uid"] == ENTRAID)
 
 
 def start_login(client, token_endpoint, next_url=""):
-    resp = client.get(f"/auth/{ENTRA_KEY}/login?next={next_url}")
+    resp = client.get(f"/auth/{ENTRAID_KEY}/login?next={next_url}")
     assert resp.status_code == 302
     url = urlparse(resp.location)
     q = {k: v[0] for k, v in parse_qs(url.query).items()}
@@ -84,7 +84,7 @@ def start_login(client, token_endpoint, next_url=""):
 
 def finish_login(client, state, **params):
     query = "&".join(f"{k}={v}" for k, v in {"code": "codigo", "state": state, **params}.items())
-    return client.get(f"/auth/{ENTRA_KEY}/callback?{query}")
+    return client.get(f"/auth/{ENTRAID_KEY}/callback?{query}")
 
 
 def sso_login(client, token_endpoint, next_url="", **claims):

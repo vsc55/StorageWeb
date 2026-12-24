@@ -100,7 +100,7 @@ archivos cubren `pyproject.toml` y que todo lleva hash.
 ## Estructura
 
 ```
-src/storageweb/   settings · db · providers (local/ · pam/ · entra/) · core · web (views, api, templates, static) · cli/
+src/storageweb/   settings · db · providers (local/ · pam/ · entraid/) · core · web (views, api, templates, static) · cli/
 tests/            unit/ (sin Flask) · integration/ (app completa) · helpers.py · sso_helpers.py
 docs/             esta documentación (MkDocs)
 tools/            gen_docs.py · i18n.py · deps.py (dependencias fijadas) · vendor.py · build_vsix.py ·

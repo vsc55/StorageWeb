@@ -10,7 +10,7 @@ test("modo Cuenta guardado: cambiar «Enviar a» saca la barra de guardar", asyn
   await page.go(`${BASE}/admin/settings/notifications`);
   const save = (method, auth) => page.evaluate(`(async () => {
     const data = new FormData(document.querySelector('form.settings-form'));
-    data.set('email_method', '${method}'); data.set('email_graph_auth', '${auth}'); data.set('email_signin_app', 'public');
+    data.set('email_method', '${method}'); data.set('email_graph_auth', '${auth}'); data.set('email_login_app', 'public');
     const r = await fetch(location.pathname, {method: 'POST', body: data, redirect: 'manual'});
     return r.type === 'opaqueredirect' || r.status === 302; })()`);
   assert.ok(await save("graph", "user"), "guardado en modo cuenta");
@@ -107,7 +107,7 @@ test("el inicio de sesión con Microsoft (registrar la aplicación del correo) s
   // Desde «Cuenta»: pulsar la opción «Una aplicación propia» solo la elige y enseña su botón (no abre nada); el
   // botón abre el de solo iniciar sesión con una cuenta
   await page.evaluate("document.getElementById('m365-register-setup').close()");
-  const own = "document.querySelector('input[name=email_signin_app][value=own]')";
+  const own = "document.querySelector('input[name=email_login_app][value=own]')";
   const ownButton = `${own}.closest('.choice').querySelector('[data-choice-action]')`;
   const ownMore = `getComputedStyle(${own}.closest('.choice').querySelector('.choice-more')).display`;
   assert.equal(await page.evaluate(ownMore), "none", "oculto hasta elegirla");

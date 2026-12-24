@@ -25,7 +25,7 @@ from ....providers import AuthMethod
 from ....settings.defaults import MFA_POLICIES
 from ...context import get_db, runtime, settings
 from ...guards import audit_event
-from .common import action_done, checked, form_int, save_partial, split_list, to_section
+from .common import action_done, checked, form_int, save_partial, split_list, to_page
 
 _PARSERS: dict[str, Callable[[AuthMethod], dict]] = {}
 _FAMILY_PARSERS: dict[str, Callable[[dict], dict]] = {}
@@ -81,17 +81,17 @@ def existing_role(role: str, field: str) -> str:
 
 
 def last_seen(key: str) -> dict | None:
-    """Lo que mandó el proveedor ``key`` en su última entrada (``signin_state.last_signin_attributes``). La primera vez en
+    """Lo que mandó el proveedor ``key`` en su último inicio de sesión (``login_state.last_login_attributes``). La primera vez en
     la petición se leen los de todos los métodos con proveedor de una vez: la página tiene una pestaña por cada uno."""
-    from ....core.accounts import signin_state  # noqa: PLC0415
+    from ....core.accounts import login_state  # noqa: PLC0415
     from ...context import get_db  # noqa: PLC0415
-    if "signin_seen" not in g:
-        g.signin_seen = signin_state.signin_attributes_of(get_db(), [m.key for m in providers.methods() if m.sso])
-    return g.signin_seen.get(key)
+    if "login_seen" not in g:
+        g.login_seen = login_state.login_attributes_of(get_db(), [m.key for m in providers.methods() if m.sso])
+    return g.login_seen.get(key)
 
 
 def seen_context(key: str, uses: dict) -> dict:
-    """Para la pestaña *Diagnóstico* de un proveedor: lo que mandó en la última entrada (``seen``: ``{at, username,
+    """Para la pestaña *Diagnóstico* de un proveedor: lo que mandó en el último inicio de sesión (``seen``: ``{at, username,
     values}``, :func:`last_seen`) y para qué se usa cada cosa (``uses``: ``{nombre: username | email | name | groups |
     roles}``; ``uses`` dice de qué claim o atributo sale cada una)."""
     seen = last_seen(key)
@@ -157,10 +157,10 @@ def item_locked(family: str, provider_uid: str) -> str | None:
     return runtime().lock_message(field) if runtime().lock_of(field) else None
 
 
-def remove_provider(family: str, provider_uid: str, event: str, after: Callable[[str], None] | None = None):
+def remove_provider(family: str, provider_uid: str, after: Callable[[str], None] | None = None):
     """La vista de quitar un proveedor de la lista de ``family``: no si ya no está, si algo suyo está fijado fuera de la
     web o si tiene cuentas o grupos (se quedarían sin forma de entrar ni nombre: se borran o se apaga, antes). La
-    auditoría ``event``; ``after(key)``, lo que la familia olvida de él (su última prueba…)."""
+    auditoría, ``provider_deleted``; ``after(key)``, lo que la familia olvida de él (su última prueba…)."""
     key = f"{family}-{provider_uid}"
     items = family_items(settings(), family)
     if not any(i["uid"] == provider_uid for i in items):
@@ -177,10 +177,10 @@ def remove_provider(family: str, provider_uid: str, event: str, after: Callable[
     _draft, error = save_partial(lambda: {"auth": {family: {"providers": [i for i in items if i["uid"] != provider_uid]}}})
     if error is not None:
         return action_done("auth", f"p-{key}", str(error), ok=False)
-    audit_event(event, None, key)
+    audit_event("provider_deleted", key)
     if after is not None:
         after(key)
-    return to_section("auth", "ways-title")
+    return to_page("auth", "ways-title")
 
 
 def generic_parser(method: AuthMethod) -> dict:
@@ -224,7 +224,7 @@ def parse() -> dict:
             # La política de la verificación en dos pasos va en esta página (es del inicio de sesión)
             "security": {"mfa_required": request.form.get("mfa_required", "off"), "passkeys_enabled": checked("passkeys_enabled"),
                          "passkey_login_enabled": checked("passkey_login_enabled"),
-                         # Formas de entrar: el orden, arrastrando las filas (admin/signin.js); vacío = el de serie
+                         # Métodos de inicio de sesión: el orden, arrastrando las filas (admin/auth.js); vacío = el de serie
                          "login_order": split_list(request.form.get("login_order", ""))}}
 
 
@@ -236,7 +236,7 @@ def context(cfg: dict) -> dict:
     password_methods = [m.key for m in providers.methods() if m.password and not m.sso]
     with_password = [u for u in people.list_all(get_db(), enabled=True) if u["source"] in password_methods]
     enrolled = mfa.enrolled_ids(get_db())
-    ctx: dict = {"auth_methods": providers.methods(), "mfa_policies": list(MFA_POLICY_LABELS.items()),
+    ctx: dict = {"mfa_policies": list(MFA_POLICY_LABELS.items()),
                  # Los ajustes de cada método (los de un proveedor de una familia, su elemento de la lista) y las
                  # familias, con su pestaña de dar de alta (auth/<familia>_add.html)
                  # Lo guardado de cada uno (``stored`` en los de una lista: sin lo que añade para usarlo)

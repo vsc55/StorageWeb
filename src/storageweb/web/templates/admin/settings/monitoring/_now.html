@@ -28,7 +28,7 @@
     {%- endcall %}
   </div>
 
-  <div class="signin-cols">
+  <div class="now-cols">
   <div class="stack">
     <figure class="mini-chart blk-chart is-compact">
       <figcaption><strong>{{ _("Reads") }}</strong><span class="mini-chart-now">{{ (n.total + n.refused)|number }}</span></figcaption>
@@ -92,7 +92,7 @@
       {% endfor %}
     </ul>
     {% if n.who|selectattr('refused')|list %}
-    <p class="muted small"><a href="{{ url_for('settings.section', section='blocking') }}">{{ _("See the refused addresses in Blocking") }} →</a> {{ _("A wrong token counts for the blocking of IPs.") }}</p>
+    <p class="muted small"><a href="{{ url_for('settings.page', page_key='blocking') }}">{{ _("See the refused addresses in Blocking") }} →</a> {{ _("A wrong token counts for the blocking of IPs.") }}</p>
     {% endif %}
     {% else %}
     {{ empty_state('shield', _("Nobody has read them in this period"), _("When Prometheus reads them, it appears here: from where, how and when.") if cfg.metrics.enabled else _("They are not published: turn them on in the Access tab."), compact=True) }}

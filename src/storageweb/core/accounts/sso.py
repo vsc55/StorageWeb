@@ -13,10 +13,10 @@ from ...providers import AuthDenied, Identity, SSOError
 from .. import audit, people, storage
 from .. import groups as group_core
 from ..permissions import default_role
-from . import blocks, signin_state
+from . import blocks, login_state
 from .common import AccountError, _log
 from .manage import check_folder, folder_owner
-from .signin_methods import profile_from_provider
+from .auth_methods import profile_from_provider
 from .roles import _group_rows, password_role, resolve_role
 
 
@@ -83,7 +83,7 @@ def login_sso(conn: Connection, cfg: dict, method: str, identity: Identity, ip: 
 
     if reenable and not user["enabled"] and user["disabled_reason"] == people.DIRECTORY:
         people.update(conn, user["id"], enabled=True, disabled_reason=None)
-        audit.log(conn, "user_enabled", username=user["username"], ip=ip, detail=f"{method}:signin")
+        audit.log(conn, "user_enabled", username=user["username"], ip=ip, detail=f"{method}:login")
         user = people.get_by_id(conn, user["id"])
     user = blocks.lift_if_due(conn, user)
     if not user["enabled"]:
@@ -104,9 +104,9 @@ def login_sso(conn: Connection, cfg: dict, method: str, identity: Identity, ip: 
         audit.log(conn, "role_changed", username=username, ip=ip, detail=f"{user['role']}->{role} ({method})")
     people.touch_login(conn, user["id"], **fields)
     if identity.granted_scopes is not None:
-        signin_state.record_signin_scopes(conn, method, identity.granted_scopes, claims=["sid"] if identity.provider_sid else [])
+        login_state.record_login_scopes(conn, method, identity.granted_scopes, claims=["sid"] if identity.provider_sid else [])
     # Lo que mandó (su pestaña Diagnóstico), solo si su proveedor lo guarda: apagado de serie, nada de nadie
-    signin_state.remember_seen(conn, cfg, method, username, identity)
+    login_state.remember_seen(conn, cfg, method, username, identity)
     if identity.groups is not None:
         group_core.sync_external(conn, user["id"], method, groups)
         refresh_group_details(conn, cfg, method, groups)
@@ -134,7 +134,7 @@ def refresh_group_details(conn: Connection, cfg: dict, method: str, refs) -> lis
 def login_detail(method: str, identity: Identity) -> str:
     """El detalle de ``login`` de una entrada por SSO: el método y, si el proveedor dice si pidió la verificación en
     dos pasos, ``+mfa`` o ``+no-mfa`` (``oidc-contoso+mfa``). Lo lee *Seguridad → Inicio de sesión* (``auth_page``)."""
-    return method + {True: "+mfa", False: "+no-mfa"}.get(identity.two_step, "")
+    return method + {True: "+mfa", False: "+no-mfa"}.get(identity.mfa, "")
 
 
 def complete_sso(conn: Connection, cfg: dict, method: str, flow: dict, args: dict, ip: str | None = None) -> tuple:
@@ -157,7 +157,7 @@ def try_sso(conn: Connection, cfg: dict, method: str, flow: dict, args: dict) ->
     el de :class:`AuthDenied` —``message``: su texto—, ``conflict``, ``not_provisioned``, ``disabled``),
     ``method``/``label``, ``off`` (está apagado: hoy no entraría), lo que mandó (``username``, ``display_name``,
     ``email``, ``external_id``, ``groups`` —``groups_unknown``: no se pudieron leer, se quedan los de la cuenta—,
-    ``two_step`` —si el proveedor pidió la verificación en dos pasos: True/False/None—, ``seen``) y lo que haría:
+    ``mfa`` —si el proveedor pidió la verificación en dos pasos: True/False/None—, ``seen``) y lo que haría:
     ``exists``, ``creates``, ``linked`` (una cuenta dada de alta a mano que se vincularía), ``renamed`` (su nombre de
     antes, si el proveedor trae otro), ``reenables`` (la desactivó el directorio: entrar la reactiva), ``other`` (con
     ``conflict``: de qué forma es la cuenta con ese nombre), ``role``, ``role_from`` y ``role_group`` (como
@@ -166,7 +166,7 @@ def try_sso(conn: Connection, cfg: dict, method: str, flow: dict, args: dict) ->
     m = providers.get(method)
     out = {"ok": False, "reason": "", "message": "", "method": method, "label": str(m.label) if m else method,
            "off": bool(m) and not m.enabled(cfg), "username": "", "display_name": "", "email": "", "external_id": "",
-           "groups": [], "groups_unknown": False, "two_step": None, "seen": None, "exists": False, "creates": False,
+           "groups": [], "groups_unknown": False, "mfa": None, "seen": None, "exists": False, "creates": False,
            "linked": False, "renamed": "", "reenables": False, "other": "", "role": None, "role_from": "",
            "role_group": "", "uses": {}, "group_rows": [], "changes": []}
     if m is None or not m.sso:
@@ -183,7 +183,7 @@ def try_sso(conn: Connection, cfg: dict, method: str, flow: dict, args: dict) ->
         return out
     out.update(username=identity.username, display_name=identity.display_name or "", email=identity.email or "",
                external_id=identity.external_id or "", groups=list(identity.groups or []),
-               groups_unknown=identity.groups is None, two_step=identity.two_step, seen=identity.seen)
+               groups_unknown=identity.groups is None, mfa=identity.mfa, seen=identity.seen)
     out["uses"] = m.seen_uses(section, identity.seen or {})
     out["group_rows"] = _group_rows(conn, method, section, out["groups"])     # también si no entraría
     user = people.get_by_external(conn, method, identity.external_id)

@@ -29,7 +29,7 @@
     <button class="btn btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add it") }}</button>
   </form>
   {% endif %}
-  {% call pager('allows-top', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'section': 'blocking'}, parts='#blk-ip-allow', arg=pg.arg, size_arg=pg.size_arg) %}
+  {% call pager('allows-top', 'settings.page', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'page_key':'blocking'}, parts='#blk-ip-allow', arg=pg.arg, size_arg=pg.size_arg) %}
     {#- Exportar (CSV o JSON): siempre en su sitio, a la derecha del todo; con la lista vacía, desactivado #}
     {{- export_menu(export_options('allow'), small=True, empty=None if pg.total else _('The list is empty: nothing to export')) -}}
   {% endcall %}
@@ -62,7 +62,7 @@
     </tbody>
   </table>
   </div>
-  {% if pg.pages > 1 %}{{ pager('allows-bottom', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'section': 'blocking'}, parts='#blk-ip-allow', arg=pg.arg, size_arg=pg.size_arg) }}{% endif %}
+  {% if pg.pages > 1 %}{{ pager('allows-bottom', 'settings.page', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'page_key':'blocking'}, parts='#blk-ip-allow', arg=pg.arg, size_arg=pg.size_arg) }}{% endif %}
   <p class="foot-note section-gap"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>
     <span>{{ _("These addresses are never blocked, automatically or by hand (for example the office network or your VPN).") }}</span></p>
   {# Lo de dentro de la ventana de quitar (admin/blocking.js la copia y rellena los datos de la fila) #}

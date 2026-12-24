@@ -393,8 +393,8 @@ def desktop_methods(cfg: dict) -> list:
 
 def desktop_capable(cfg: dict) -> list:
     """Los métodos de inicio de sesión que pueden dejar entrar con la cuenta del sistema (tienen el ajuste
-    ``desktop_sign_in``, encendido o no): adonde lleva «Cambiar» (su campo en *Inicio de sesión*)."""
-    return [m for m in providers.methods() if "desktop_sign_in" in (m.section(cfg) or {})]
+    ``desktop_login``, encendido o no): adonde lleva «Cambiar» (su campo en *Inicio de sesión*)."""
+    return [m for m in providers.methods() if "desktop_login" in (m.section(cfg) or {})]
 
 
 def needs(cfg: dict, external: str) -> list[dict]:

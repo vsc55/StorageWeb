@@ -14,9 +14,10 @@ import urllib.parse
 from ....clock import parse_iso, utcnow
 from ....i18n import _
 from ..common import ADMIN_ROLE, MS_LOGIN
+from ..oauth2 import unverified_claims
 from . import http
-from .http import GRAPH, RegisterError, _claims, _message, portal_url
-from .signin_app import APP_ROLES, ROLE_MAPPINGS, _app_role, expose_desktop_api
+from .http import GRAPH, RegisterError, _message, portal_url
+from .login_app import APP_ROLES, ROLE_MAPPINGS, _app_role, expose_desktop_api
 from .steps import _application, _created_but_failed, _find_sp, _note, _step
 
 
@@ -92,7 +93,7 @@ def register_saml_app(access_token: str, *, name: str, entity_id: str, acs_url: 
     Devuelve ``tenant_id``, ``client_id``, ``metadata_url`` (sus metadatos, que lee quien llama), ``cert_expires_at``,
     ``role_mappings``, ``warnings``, ``steps`` y ``portal_url``. Si algo falla después de crearla,
     :class:`RegisterError` dice cuál es para borrarla."""
-    claims = _claims(access_token)
+    claims = unverified_claims(access_token)
     tenant_id, admin_oid = claims.get("tid", ""), claims.get("oid", "")
     if not tenant_id:
         raise RegisterError(_("Could not determine the tenant of the account that signed in."))
@@ -138,7 +139,7 @@ def _finish_saml(access_token: str, tenant_id: str, admin_oid: str, object_id: s
     cert = _new_signing_certificate(access_token, sp_id, name, months)
     cert_expires_at = cert["expires_at"]
     _note(steps, _("Signing certificate created"))
-    try:   # la API para entrar desde VS Code con la cuenta de Windows (se activa aparte: desktop_sign_in)
+    try:   # la API para entrar desde VS Code con la cuenta de Windows (se activa aparte: desktop_login)
         expose_desktop_api(access_token, {"id": object_id, "appId": client_id, "identifierUris": [entity_id]})
         _note(steps, _("Sign in from VS Code with the Windows account"))
     except RegisterError as exc:
@@ -160,11 +161,11 @@ def _finish_saml(access_token: str, tenant_id: str, admin_oid: str, object_id: s
             "portal_url": portal_url(client_id)}
 
 
-def renew_saml_certificate(access_token: str, client_id: str, *, months: int = SAML_CERT_MONTHS) -> dict:
+def rotate_saml_certificate(access_token: str, client_id: str, *, months: int = SAML_CERT_MONTHS) -> dict:
     """Un certificado de firma nuevo en la aplicación SAML ``client_id``, el activo desde ya (el anterior deja de
     usarse: StorageWeb tiene que releer los metadatos enseguida, y lo hace quien llama). ``{cert_expires_at,
     cert_thumbprint, metadata_url, tenant_id}``."""
-    tenant_id = _claims(access_token).get("tid", "")
+    tenant_id = unverified_claims(access_token).get("tid", "")
     app = _application(access_token, client_id, fields="appRoles")
     sp_id = _find_sp(access_token, client_id)
     if not sp_id:
@@ -222,7 +223,7 @@ def repair_saml_app(access_token: str, client_id: str, *, entity_id: str, acs_ur
     (se añaden a los que tenga), los App Roles de StorageWeb y un certificado de firma activo y que no caduque pronto.
     ``{fixed, warnings, steps, tenant_id, metadata_url, cert_thumbprint}`` (la huella del certificado en uso, nuevo o
     el de antes; vacía si no se supo)."""
-    tenant_id = _claims(access_token).get("tid", "")
+    tenant_id = unverified_claims(access_token).get("tid", "")
     app = _application(access_token, client_id, fields="identifierUris,web,appRoles,api")
     sp_id = _find_sp(access_token, client_id)
     if not sp_id:

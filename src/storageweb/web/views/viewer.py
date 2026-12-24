@@ -158,10 +158,10 @@ def view(address, path):
             crumbs=storage.breadcrumbs(backends.parent_rel(rel)), kind=kind, media=kind,
             ext=preview.extension(name), size_text=format_size(entry.size),
             mtime_text=storage.mtime_text(entry.mtime),
-            content=None, source=False, lines=[], html=None, toc=[], diagrams=0, lang="", lang_label="",
+            content=None, as_code=False, lines=[], html=None, toc=[], diagrams=0, lang="", lang_label="",
             highlight_md=False, previous=previous, following=following, window=None, can_edit=False,
             inline_url=url_for("files.inline", address=r["address"], path=rel), back=back, stay=stay)
-    source = kind != "markdown" or request.args.get("source") == "1"
+    as_code = kind != "markdown" or request.args.get("view") == "code"
     content = _read_text(r, rel, entry, options["max_mb"] * 1024 * 1024)
     window = None
     scroll_end = False
@@ -191,26 +191,26 @@ def view(address, path):
     rendered = None
     if content.text is not None:
         _audit("download", r, rel, "view")
-        if not source:
+        if not as_code:
             try:
                 rendered = markdown.render(content.text, link=_md_link(r, rel), image=_md_image(r, rel))
             except Exception:  # noqa: BLE001 — un documento raro no puede romper el visor: se ve su código
                 current_app.logger.exception("Could not render %s:/%s as Markdown", r["address"], rel)
-                source = True
+                as_code = True
     parent = backends.parent_rel(rel)
     previous, following = _neighbours(r, rel, options) if not back else (None, None)
     is_log = preview.extension(name) in preview.LOG
     # Colores del código (highlight.js en el navegador): no en los logs (tienen los suyos), ni por partes, ni en
     # archivos grandes (colorear varios MB bloquea la página un buen rato)
-    lang = (preview.language_of(name) if options["highlight"] and source and window is None and not is_log
+    lang = (preview.language_of(name) if options["highlight"] and as_code and window is None and not is_log
             and entry.size <= preview.HIGHLIGHT_MAX_BYTES else "")
-    lines = content.lines if source else []
+    lines = content.lines if as_code else []
     lines_html = _lines_html(lines, is_log)
     return render_template(
         "files/view.html", root=r, rel=rel, name=name, parent=parent, crumbs=storage.breadcrumbs(parent), kind=kind,
         ext=preview.extension(name), size_text=format_size(entry.size),
         mtime_text=storage.mtime_text(entry.mtime),
-        content=content, source=source, lines=lines, lines_html=lines_html,
+        content=content, as_code=as_code, lines=lines, lines_html=lines_html,
         html=Markup(rendered.html) if rendered else None,   # seguro: lo genera core/preview/markdown (todo escapado)
         toc=rendered.toc if rendered else [],
         diagrams=rendered.diagrams if rendered and options["diagrams"] else 0,   # desactivados: se ve el código

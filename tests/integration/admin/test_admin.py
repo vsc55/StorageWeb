@@ -4,7 +4,7 @@ from storageweb.db.repositories import users
 from storageweb.web.context import get_db
 from tests.helpers import (PASSWORD, U, add_user, audit_actions, get_csrf, get_user, login, page_form, settings_form,
     signed_in, update_settings, visible)
-from tests.sso_helpers import ENTRA_KEY, entra_auth, entra_cfg, entra_section
+from tests.sso_helpers import ENTRAID_KEY, entraid_auth, entraid_cfg, entraid_section
 
 
 # --------------------------------------------------------------------------- acceso
@@ -81,13 +81,13 @@ def test_create_user_validation(app, admin):
     assert "Rol no válido" in html
 
 
-def test_precreate_entra_user(app, admin):
+def test_precreate_entraid_user(app, admin):
     client, token = admin
-    update_settings(app, auth=entra_auth())                  # un Entra ID dado de alta (apagado)
+    update_settings(app, auth=entraid_auth())                  # un Entra ID dado de alta (apagado)
     client.post("/admin/users/new", data={"_csrf": token, "username": "Juan@Contoso.com",
-                                          "source": ENTRA_KEY, "role": "admin", "enabled": "on"})
+                                          "source": ENTRAID_KEY, "role": "admin", "enabled": "on"})
     u = get_user(app, "juan@contoso.com")
-    assert u["source"] == ENTRA_KEY and u["password_hash"] is None and u["external_id"] is None
+    assert u["source"] == ENTRAID_KEY and u["password_hash"] is None and u["external_id"] is None
     assert u["role"] == "admin"
 
 
@@ -144,7 +144,7 @@ def test_reset_password_not_for_self_or_sso(app, admin):
     assert client.get(f"/admin/users/{U(me['id'])}/password").location.endswith("/profile/security#password")
     assert client.post(f"/admin/users/{U(me['id'])}/password", data=new).status_code == 403
     assert login(app.test_client(), "root").status_code == 302                  # la suya no cambió
-    uid = add_user(app, "juan@contoso.com", password=None, source=ENTRA_KEY, external_id="oid-1")
+    uid = add_user(app, "juan@contoso.com", password=None, source=ENTRAID_KEY, external_id="oid-1")
     page = client.get("/admin/users/list").get_data(as_text=True)
     assert f"/admin/users/{U(uid)}/password" not in page and "disabled" in page   # el botón está, desactivado
     assert client.post(f"/admin/users/{U(uid)}/password", data=new).status_code == 403
@@ -329,23 +329,23 @@ def test_settings_role_mappings(app, admin):
     from storageweb.web.context import settings
 
     client, _ = admin
-    update_settings(app, auth=entra_auth())                  # un Entra ID dado de alta (apagado)
+    update_settings(app, auth=entraid_auth())                  # un Entra ID dado de alta (apagado)
     data = settings_form(client, "auth")
-    data[f"{ENTRA_KEY}_role_mappings"] = ["GrupoX = superadmin"]
+    data[f"{ENTRAID_KEY}_role_mappings"] = ["GrupoX = superadmin"]
     assert client.post("/admin/settings/auth", data=data).status_code == 400
-    data[f"{ENTRA_KEY}_role_mappings"] = ["sin igual"]
+    data[f"{ENTRAID_KEY}_role_mappings"] = ["sin igual"]
     assert client.post("/admin/settings/auth", data=data).status_code == 400
     data = settings_form(client, "auth")
-    data.update({f"{ENTRA_KEY}_mapping_group": ["  StorageWeb.Admin ", "lectores", ""],
-                 f"{ENTRA_KEY}_mapping_role": ["admin", "user", "user"]})
+    data.update({f"{ENTRAID_KEY}_mapping_group": ["  StorageWeb.Admin ", "lectores", ""],
+                 f"{ENTRAID_KEY}_mapping_role": ["admin", "user", "user"]})
     assert client.post("/admin/settings/auth", data=data).status_code == 302
     with app.test_request_context():   # como se escribió, sin los espacios de los extremos
-        assert entra_section(settings())["role_mappings"] == {"StorageWeb.Admin": "admin", "lectores": "user"}
+        assert entraid_section(settings())["role_mappings"] == {"StorageWeb.Admin": "admin", "lectores": "user"}
     html = client.get("/admin/settings/auth").get_data(as_text=True)
-    assert f'name="{ENTRA_KEY}_mapping_group" value="StorageWeb.Admin"' in html
+    assert f'name="{ENTRAID_KEY}_mapping_group" value="StorageWeb.Admin"' in html
     # Dos que solo se distinguen por las mayúsculas son el mismo App Role: no se guarda
-    data.update({f"{ENTRA_KEY}_mapping_group": ["StorageWeb.Admin", "storageweb.admin", ""],
-                 f"{ENTRA_KEY}_mapping_role": ["admin", "user", "user"]})
+    data.update({f"{ENTRAID_KEY}_mapping_group": ["StorageWeb.Admin", "storageweb.admin", ""],
+                 f"{ENTRAID_KEY}_mapping_role": ["admin", "user", "user"]})
     resp = client.post("/admin/settings/auth", data=data)
     assert resp.status_code == 400 and "son el mismo grupo o App Role" in resp.get_data(as_text=True)
 
@@ -354,20 +354,20 @@ def test_secret_kept_when_blank_and_never_shown(app, admin):
     from storageweb.web.context import settings
 
     client, _ = admin
-    update_settings(app, auth=entra_auth())                  # un Entra ID dado de alta, sin configurar
+    update_settings(app, auth=entraid_auth())                  # un Entra ID dado de alta, sin configurar
     data = settings_form(client, "auth")
-    data.update({f"{ENTRA_KEY}_enabled": ["on"], f"{ENTRA_KEY}_tenant_id": ["t1"], f"{ENTRA_KEY}_client_id": ["c1"],
-                 f"{ENTRA_KEY}_client_secret": ["muy-secreto"]})
+    data.update({f"{ENTRAID_KEY}_enabled": ["on"], f"{ENTRAID_KEY}_tenant_id": ["t1"], f"{ENTRAID_KEY}_client_id": ["c1"],
+                 f"{ENTRAID_KEY}_client_secret": ["muy-secreto"]})
     assert client.post("/admin/settings/auth", data=data).status_code == 302
     html = client.get("/admin/settings/auth").get_data(as_text=True)
     assert "muy-secreto" not in html and "configurado" in html
 
     data = settings_form(client, "auth")
-    assert data[f"{ENTRA_KEY}_client_secret"] == [""]
-    data[f"{ENTRA_KEY}_button_label"] = ["Entrar con Microsoft"]
+    assert data[f"{ENTRAID_KEY}_client_secret"] == [""]
+    data[f"{ENTRAID_KEY}_button_label"] = ["Entrar con Microsoft"]
     assert client.post("/admin/settings/auth", data=data).status_code == 302
     with app.test_request_context():
-        assert entra_section(settings())["client_secret"] == "muy-secreto"
+        assert entraid_section(settings())["client_secret"] == "muy-secreto"
     assert "Entrar con Microsoft" in app.test_client().get("/login").get_data(as_text=True)
 
 
@@ -447,13 +447,13 @@ def _toggle(client, token, uid, enabled, **extra):
     return client.post(f"/admin/users/{U(uid)}/status", data={"_csrf": token, "enabled": "1" if enabled else "0", **extra})
 
 
-@pytest.mark.parametrize("source", ["local", ENTRA_KEY, "pam"])
+@pytest.mark.parametrize("source", ["local", ENTRAID_KEY, "pam"])
 def test_disable_any_source(app, admin, source):
     client, token = admin
-    if source == ENTRA_KEY:
-        update_settings(app, auth=entra_auth(**entra_cfg()))     # la forma de entrar de esa cuenta, dada de alta
+    if source == ENTRAID_KEY:
+        update_settings(app, auth=entraid_auth(**entraid_cfg()))     # el método de inicio de sesión de esa cuenta, dada de alta
     uid = add_user(app, "persona", password=None if source != "local" else PASSWORD, source=source,
-                   external_id="oid-x" if source == ENTRA_KEY else None)
+                   external_id="oid-x" if source == ENTRAID_KEY else None)
     resp = _toggle(client, token, uid, False)
     assert resp.status_code == 302 and resp.location.endswith(f"/admin/users/{U(uid)}")
     assert not get_user(app, "persona")["enabled"]
@@ -461,13 +461,13 @@ def test_disable_any_source(app, admin, source):
     assert get_user(app, "persona")["enabled"]
 
 
-def test_disabled_sso_user_cannot_sign_in(entra_app, token_endpoint):
+def test_disabled_sso_user_cannot_sign_in(entraid_app, token_endpoint):
     """Una cuenta de Entra desactivada no entra aunque Microsoft la autentique."""
     from tests.sso_helpers import sso_login
 
-    app = entra_app()
+    app = entraid_app()
     admin_client, token = signed_in(app, "root", role="admin")
-    uid = add_user(app, "juan@contoso.com", password=None, source=ENTRA_KEY, external_id="oid-juan")
+    uid = add_user(app, "juan@contoso.com", password=None, source=ENTRAID_KEY, external_id="oid-juan")
     _toggle(admin_client, token, uid, False)
 
     other = app.test_client()
@@ -532,10 +532,10 @@ def test_user_cannot_toggle(app, logged):
     assert _toggle(client, token, uid, False).status_code == 403
 
 
-def test_entra_delete_warning(app, admin):
+def test_entraid_delete_warning(app, admin):
     client, _ = admin
-    update_settings(app, auth=entra_auth())                  # un Entra ID dado de alta (apagado)
-    uid = add_user(app, "juan@contoso.com", password=None, source=ENTRA_KEY, external_id="o9")
+    update_settings(app, auth=entraid_auth())                  # un Entra ID dado de alta (apagado)
+    uid = add_user(app, "juan@contoso.com", password=None, source=ENTRAID_KEY, external_id="o9")
     html = client.get(f"/admin/users/{U(uid)}").get_data(as_text=True)
     assert "se vuelve a crear" in html and f'/admin/users/{U(uid)}/status"' in html     # desactivar, en la cabecera
 

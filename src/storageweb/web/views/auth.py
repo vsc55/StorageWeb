@@ -246,12 +246,12 @@ def _sso_test_done(m, cfg: dict, pending: dict, ip: str):
     crea la cuenta), guardado para el administrador que la empezó y de vuelta a su pestaña. Con SAML la vuelta es un
     POST de otro sitio sin la cookie de la sesión: no se toca la sesión (se perdería la suya); el resultado va en el
     servidor y se pide por su id (settings.auth_test_sso_done: la ventana de la prueba avisa a la página y se cierra)."""
-    from .settings import signin  # noqa: PLC0415 (la pestaña de la prueba)
+    from .settings import auth as auth_settings  # noqa: PLC0415 (la pestaña de la prueba)
     found = accounts.try_sso(get_db(), cfg, m.key, pending["flow"], request.values.to_dict())
     admin = people.get_by_uid(get_db(), pending["test"])
     audit.log(get_db(), "login_tested", found["username"] or None, username=admin["username"] if admin else None,
               ip=ip, detail=f"{m.key}:sso:{'ok' if found['ok'] else found['reason']}"[:200])
-    test_id = signin.remember_sso_test(pending["test"], found)
+    test_id = auth_settings.remember_sso_test(pending["test"], found)
     response = redirect(url_for("settings.auth_test_sso_done", test_id=test_id))
     if m.post_callback:
         response.delete_cookie(SSO_BROWSER_COOKIE, path=f"/auth/{m.key}/callback")

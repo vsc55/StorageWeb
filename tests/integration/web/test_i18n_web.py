@@ -6,7 +6,7 @@ import pytest
 from storageweb.db.repositories import users
 from storageweb.web.context import get_db
 from tests.helpers import add_user, get_csrf, login, run_cli, signed_in
-from tests.sso_helpers import ENTRA_ID, entra_auth, entra_cfg
+from tests.sso_helpers import ENTRAID, entraid_auth, entraid_cfg
 
 EN = {"Accept-Language": "en-US,en;q=0.9"}
 SPANISH = re.compile(r"[áéíóúñÁÉÍÓÚÑ¿¡]")
@@ -108,10 +108,10 @@ def test_english_pages_have_no_spanish(admin, url):
     assert not leftovers, leftovers
 
 
-@pytest.mark.parametrize("url", ["/admin/settings/auth", f"/admin/settings/entra/register?provider_uid={ENTRA_ID}"])
-def test_english_entra_pages_have_no_spanish(make_app, url):
+@pytest.mark.parametrize("url", ["/admin/settings/auth", f"/admin/settings/auth/entraid/register?provider_uid={ENTRAID}"])
+def test_english_entraid_pages_have_no_spanish(make_app, url):
     """La pestaña de un Entra ID (un proveedor de la lista OAuth2 / OIDC) y su asistente de registro, en inglés."""
-    app = make_app({"auth": entra_auth(**entra_cfg())})
+    app = make_app({"auth": entraid_auth(**entraid_cfg())})
     client, _ = signed_in(app, "root", role="admin", csrf_url=None)
     html = client.get(url, headers=EN).get_data(as_text=True)
     assert "Entra ID" in html
@@ -153,7 +153,7 @@ def test_dates_follow_language(app, admin):
     client, _ = admin
     es = client.get("/admin/users/list").get_data(as_text=True)
     en = client.get("/admin/users/list", headers=EN).get_data(as_text=True)
-    assert "Último acceso" in es and "Last sign-in" in en
+    assert "Último inicio de sesión" in es and "Last sign-in" in en
     # root ha iniciado sesión: su fecha aparece con el formato de cada idioma
     assert re.search(r"\d{1,2}/\d{1,2}/\d{2}", es) and re.search(r"\d{1,2}/\d{1,2}/\d{2}", en)
 

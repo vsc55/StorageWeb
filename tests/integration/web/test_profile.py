@@ -3,7 +3,7 @@ import pytest
 
 from storageweb.web.context import get_db
 from tests.helpers import PASSWORD, add_user, get_csrf, login, signed_in, get_user, audit_actions
-from tests.sso_helpers import ENTRA_KEY
+from tests.sso_helpers import ENTRAID_KEY
 
 
 # --------------------------------------------------------------------------- tema
@@ -117,15 +117,15 @@ def test_profile_browser_language_clears_preference(app, logged):
     assert get_user(app, "ana")["locale"] is None
 
 
-def test_profile_entra_user_cannot_change_name(app, client):
-    add_user(app, "juan@contoso.com", password=None, source=ENTRA_KEY, external_id="o1", display_name="Juan")
+def test_profile_entraid_user_cannot_change_name(app, client):
+    add_user(app, "juan@contoso.com", password=None, source=ENTRAID_KEY, external_id="o1", display_name="Juan")
     from storageweb.db.repositories import sessions
     from storageweb.web.context import get_db
     juan = get_user(app, "juan@contoso.com")
     with app.app_context():                             # como un inicio de sesión con Microsoft: sesión registrada
         sessions.create(get_db(), "sesion-juan", juan["id"], "127.0.0.1", "pruebas")
     with client.session_transaction() as sess:
-        sess["user_id"], sess["session_id"], sess["source"] = juan["id"], "sesion-juan", ENTRA_KEY
+        sess["user_id"], sess["session_id"], sess["source"] = juan["id"], "sesion-juan", ENTRAID_KEY
     html = client.get("/profile").get_data(as_text=True)
     assert "readonly" in html and 'id="password"' not in html
     token = get_csrf(client, "/profile")

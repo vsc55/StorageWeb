@@ -1,4 +1,4 @@
-{# La pestaña «Añadir SSO» (la incluye auth.html, al final de las formas de entrar): una sola para OAuth2 / OIDC
+{# La pestaña «Añadir SSO» (la incluye auth.html, al final de los métodos de inicio de sesión): una sola para OAuth2 / OIDC
    y SAML 2.0. 1 · una plantilla (presets.PRESETS: lo que se sabe de cada uno; cada tarjeta dice sus protocolos) y,
    si admite los dos, 2 · cómo se conecta (OpenID Connect, recomendado, o SAML) y 3 · sus datos: con OIDC su emisor, su
    cliente y su secreto (Entra ID: su tenant; GitHub, nada más: sus direcciones son fijas); con SAML sus metadatos (por
@@ -42,12 +42,12 @@
   {% if p.saml and p.saml.help %}<p class="small muted oidc-preset-help" data-preset-help="{{ p.key }}" data-protocol="saml" data-way="own other" hidden>{{ p.saml.help }}</p>{% endif %}{% endfor %}
   {#- Su número: 3, o 2 si la plantilla tiene un solo protocolo (oidc.js) #}
   <p class="muted small" data-way="other"><span data-step-number>3</span> · {{ _("Its details, from the application you register in the provider with the addresses below.") }}</p>
-  {#- Entra ID: su aplicación, la registra StorageWeb (de serie) o ya la tienes; el servidor hace caso de esto (entra_way) #}
+  {#- Entra ID: su aplicación, la registra StorageWeb (de serie) o ya la tienes; el servidor hace caso de esto (entraid_way) #}
   <div class="oidc-protocol" data-for-kind="entraid" hidden>
     <span class="label">{{ _("3 · Its application in Entra ID") }}</span>
     <div class="segmented is-radio" role="radiogroup" aria-label="{{ _('Its application in Entra ID') }}">
-      <label class="segment"><input type="radio" name="entra_way" value="register" form="oidc-add-form" checked>{{ _("Register it for me") }}</label>
-      <label class="segment"><input type="radio" name="entra_way" value="own" form="oidc-add-form">{{ _("I already have it") }}</label>
+      <label class="segment"><input type="radio" name="entraid_way" value="register" form="oidc-add-form" checked>{{ _("Register it for me") }}</label>
+      <label class="segment"><input type="radio" name="entraid_way" value="own" form="oidc-add-form">{{ _("I already have it") }}</label>
     </div>
   </div>
   <div class="form-grid">
@@ -64,7 +64,7 @@
     {#- Entra ID: su tenant y su aplicación (los metadatos salen de ahí); los demás, la dirección o el fichero #}
     <label data-protocol="saml" data-for-kind="entraid" data-way="own" hidden>Tenant ID<input type="text" name="saml_tenant_id" form="oidc-add-form" class="mono" autocomplete="off"
                                                     placeholder="00000000-0000-0000-0000-000000000000"></label>
-    <label data-protocol="saml" data-for-kind="entraid" data-way="own" hidden>{{ _("Application ID") }}<input type="text" name="saml_app_id" form="oidc-add-form" class="mono" autocomplete="off"
+    <label data-protocol="saml" data-for-kind="entraid" data-way="own" hidden>{{ _("Client ID") }}<input type="text" name="saml_app_id" form="oidc-add-form" class="mono" autocomplete="off"
                                                     placeholder="00000000-0000-0000-0000-000000000000"></label>
     <label data-protocol="saml" data-way="other" hidden>{{ _("Address of its metadata") }}<input type="url" name="metadata_url" form="oidc-add-form" class="mono" data-saml-metadata
                                                     placeholder="https://idp.example.com/metadata.xml"></label>
@@ -101,7 +101,7 @@
   <div data-oidc-result aria-live="polite"></div>
   <div class="state-actions">
     <button class="btn" type="button" data-protocol="oidc" data-way="other" data-discovery data-oidc-check="{{ url_for('settings.oidc_check') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test the discovery") }}</button>
-    {#- Un solo botón primario cada vez: el que dice lo que va a pasar (los dos envían lo mismo: manda entra_way) #}
+    {#- Un solo botón primario cada vez: el que dice lo que va a pasar (los dos envían lo mismo: manda entraid_way) #}
     <button class="btn btn-primary" type="submit" form="oidc-add-form" data-for-kind="entraid" data-way="register" hidden><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Add and register in Entra ID") }}</button>
     <button class="btn btn-primary" type="submit" form="oidc-add-form" data-way="own other"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add") }}</button>
   </div>

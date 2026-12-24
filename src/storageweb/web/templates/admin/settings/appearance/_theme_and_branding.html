@@ -1,5 +1,5 @@
 {# appearance.html, pestaña «Theme and branding»: la incluye la página (con su contexto) #}
-{# Cuatro zonas (diseño 1): tema y color arriba; logo y pantalla de entrada, lado a lado. El logo y la foto de la
+{# Cuatro zonas (diseño 1): tema y color arriba; logo y página de inicio de sesión, lado a lado. El logo y la foto de la
    entrada se suben al soltarlos o elegirlos (admin/appearance.js; sin JavaScript, con su botón Subir) #}
 <section class="brand-zone" aria-labelledby="brand-theme">
   <header class="brand-zone-head"><h3 id="brand-theme">{{ _("Theme") }} {{ origin('default_theme') }}</h3>
@@ -67,7 +67,7 @@
     </div>
   </section>
   <section class="brand-zone art-field{{ err_class('branding.login_art') }}" aria-labelledby="art-title">
-    <header class="brand-zone-head"><h3 id="art-title">{{ _("Sign-in screen") }} {{ origin('branding.login_art') }}</h3>
+    <header class="brand-zone-head"><h3 id="art-title">{{ _("Sign-in page") }} {{ origin('branding.login_art') }}</h3>
       <small class="muted">{{ _("The image at the side of the sign-in page.") }}</small></header>
     {% if brand.login_image %}
     <div class="art-custom">

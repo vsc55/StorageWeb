@@ -9,7 +9,7 @@ import pytest
 from storageweb.providers.base import AuthDenied
 from storageweb.providers.entraid import access_token, register
 from tests.sso_helpers import OTHER_KEY, VSCODE, desktop_token, fake_microsoft
-from tests.sso_helpers import CLIENT_ID, TENANT, entra_cfg
+from tests.sso_helpers import CLIENT_ID, TENANT, entraid_cfg
 
 
 @pytest.fixture
@@ -19,15 +19,15 @@ def microsoft(monkeypatch):
 
 def _denied(code: str, tok: str, section=None):
     with pytest.raises(AuthDenied) as exc:
-        access_token.verify(section or entra_cfg(), tok)
+        access_token.verify(section or entraid_cfg(), tok)
     assert exc.value.code == code, exc.value.code
 
 
 def test_a_good_token(microsoft):
-    claims = access_token.verify(entra_cfg(), desktop_token())
+    claims = access_token.verify(entraid_cfg(), desktop_token())
     assert claims["oid"] == "oid-juan"
     assert microsoft == [f"https://login.microsoftonline.com/{TENANT}/discovery/v2.0/keys?appid={CLIENT_ID}"]
-    access_token.verify(entra_cfg(), desktop_token())
+    access_token.verify(entraid_cfg(), desktop_token())
     assert len(microsoft) == 1                                       # las claves, guardadas
 
 
@@ -45,8 +45,8 @@ def test_only_v2_tokens(microsoft):
 def test_personal_accounts_are_not_an_organization(microsoft):
     personal = access_token.CONSUMERS
     tok = desktop_token(tid=personal, iss=f"https://login.microsoftonline.com/{personal}/v2.0")
-    _denied("tenant", tok, entra_cfg(tenant_id="organizations"))
-    assert access_token.verify(entra_cfg(tenant_id="common"), tok)["tid"] == personal
+    _denied("tenant", tok, entraid_cfg(tenant_id="organizations"))
+    assert access_token.verify(entraid_cfg(tenant_id="common"), tok)["tid"] == personal
 
 
 def test_microsoft_unreachable_is_not_asked_again_at_once(monkeypatch):
@@ -59,7 +59,7 @@ def test_microsoft_unreachable_is_not_asked_again_at_once(monkeypatch):
     access_token.clear_cache()
     for _n in range(5):
         with pytest.raises(AuthDenied) as exc:
-            access_token.verify(entra_cfg(), desktop_token())
+            access_token.verify(entraid_cfg(), desktop_token())
         assert exc.value.code == "unavailable" and "timed out" not in exc.value.message   # sin el error de red
     assert len(asked) == 1                                           # una petición, no cinco hilos esperando
 
@@ -96,7 +96,7 @@ def test_an_unknown_key_asks_again_but_not_every_time(microsoft):
 
 def test_multi_tenant_accepts_any_organization(microsoft):
     other = "99999999-2222-3333-4444-555555555555"
-    section = entra_cfg(tenant_id="organizations")
+    section = entraid_cfg(tenant_id="organizations")
     claims = access_token.verify(section, desktop_token(tid=other, iss=f"https://login.microsoftonline.com/{other}/v2.0"))
     assert claims["tid"] == other
     # Las claves, de common: nunca del tid del token (lo escribe quien lo manda, antes de mirar la firma)
@@ -132,9 +132,9 @@ def test_an_answer_without_keys_is_a_failure_not_no_keys(monkeypatch, answer):
 def test_consumers_only_personal_accounts(microsoft):
     personal = access_token.CONSUMERS
     work = desktop_token()
-    _denied("tenant", work, entra_cfg(tenant_id="consumers"))
+    _denied("tenant", work, entraid_cfg(tenant_id="consumers"))
     tok = desktop_token(tid=personal, iss=f"https://login.microsoftonline.com/{personal}/v2.0")
-    assert access_token.verify(entra_cfg(tenant_id="consumers"), tok)["tid"] == personal
+    assert access_token.verify(entraid_cfg(tenant_id="consumers"), tok)["tid"] == personal
 
 
 def test_a_key_for_another_issuer_is_not_valid_here(monkeypatch):
@@ -146,7 +146,7 @@ def test_a_key_for_another_issuer_is_not_valid_here(monkeypatch):
     _denied("version", desktop_token())
     keys["keys"][0]["issuer"] = "https://login.microsoftonline.com/{tenantid}/v2.0"      # la de common
     access_token.clear_cache()
-    assert access_token.verify(entra_cfg(), desktop_token())["tid"] == TENANT
+    assert access_token.verify(entraid_cfg(), desktop_token())["tid"] == TENANT
 
 
 def test_the_registration_exposes_the_api_once(monkeypatch):

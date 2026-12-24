@@ -359,7 +359,7 @@
             {% call fig(_("Folders listed"), _("%(done)s of %(total)s", done=(indexed.folders - indexed.pending)|number, total=indexed.folders|number)) %}{% if indexed.pending %}{{ ngettext("%(num)s left: it is searched live meanwhile", "%(num)s left: they are searched live meanwhile", indexed.pending) }}{% else %}{{ _("ready to search") }}{% endif %}{% endcall %}
             {% call fig(_("Last round"), _("%(time)s ago", time=indexed.listed_ago) if indexed.listed_ago else '—') %}{% if mode and mode.mode == 'maintenance' %}{{ _("before the maintenance") }}{% else %}{{ _("the task «Search index» goes on by itself") }}{% endif %}{% endcall %}
             {% call fig(_("Files"), indexed.files|number) %}{{ indexed.size|filesize }} · {{ search_text }}{% endcall %}
-            {% call fig(_("Changed outside"), indexed.open_cases|number, 'warn' if indexed.open_cases else '') %}<a href="{{ url_for('settings.section', section='integrity') }}">{{ _("see in Integrity") }}</a>{% endcall %}
+            {% call fig(_("Changed outside"), indexed.open_cases|number, 'warn' if indexed.open_cases else '') %}<a href="{{ url_for('settings.page', page_key='integrity') }}">{{ _("see in Integrity") }}</a>{% endcall %}
           </div>
           <p class="muted small">{{ _("While a folder is not fully listed it is searched live. What is written from StorageWeb is listed again before searching.") }}</p>
           {% elif search_engine == 'index' %}

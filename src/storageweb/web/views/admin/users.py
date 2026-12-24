@@ -269,7 +269,7 @@ def user_import():
         flash(_("No sign-in method can import people now (for Microsoft Entra ID: enabled, with the client secret "
                 "and the User.Read.All permission)."), "error")
         return redirect(url_for("admin.users_index"))
-    key = request.values.get("source") or methods[0].key
+    key = request.values.get("method") or methods[0].key
     method = next((m for m in methods if m.key == key), methods[0])
     query, searching = posted_search("user_import_q")
     show_all = request.values.get("all") == "1" and not query
@@ -298,7 +298,7 @@ def user_import():
         if not wanted:
             flash(_("Select at least one person."), "error")
         keep_search("user_import_q", query)
-        return redirect(url_for("admin.user_import", source=method.key,
+        return redirect(url_for("admin.user_import", method=method.key,
                                 all="1" if request.form.get("all") == "1" else None))
     people, failed, following = [], False, ""
     found = None
@@ -316,7 +316,7 @@ def user_import():
             people.append({"person": person, "imported": existing,
                            "conflict": same_name if same_name is not None and existing is None
                            and (same_name["source"] != method.key or same_name["external_id"]) else None})
-    next_url = url_for("admin.user_import", source=method.key, all="1", cursor=following, rows="1") if following else ""
+    next_url = url_for("admin.user_import", method=method.key, all="1", cursor=following, rows="1") if following else ""
     context = {"methods": methods, "method": method, "query": query, "people": people, "failed": failed,
                "show_all": show_all, "limit": SEARCH_LIMIT, "next_url": next_url,
                "notice": method.import_notice(method.section(cfg)) if people and not request.args.get("cursor") else ""}
@@ -398,7 +398,7 @@ def user_password(user_uid: str):
     if user["id"] == g.user["id"]:
         if request.method == "POST":
             abort(403, description=_("Change your own password in My profile, with the current one."))
-        return redirect(url_for("profile.section", section="security") + "#password")
+        return redirect(url_for("profile.page", page_key="security") + "#password")
     if not accounts.stores_password(user["source"]):
         abort(403, description=_("Only local users have a password that can be changed."))
     if request.method == "POST":

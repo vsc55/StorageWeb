@@ -34,10 +34,10 @@
       <div class="notify-group notify-only-graph-app" data-cred-scope>
         <p class="notify-group-title"><span>{{ _("Application of Entra ID") }}</span></p>
         <div class="form-grid">
-          <label class="{{ err_class('notifications.email.graph_tenant') }}"><span class="label-row">{{ _("Tenant ID") }} {{ origin('notifications.email.graph_tenant') }}</span>
-            <input{{ lock('notifications.email.graph_tenant') }} type="text" name="email_graph_tenant" value="{{ nt.email.graph_tenant }}" class="mono" placeholder="00000000-0000-0000-0000-000000000000" autocomplete="off">
-            {{ field_error('notifications.email.graph_tenant') }}</label>
-          <label class="{{ err_class('notifications.email.graph_client_id') }}"><span class="label-row">{{ _("Application (client) ID") }} {{ origin('notifications.email.graph_client_id') }}</span>
+          <label class="{{ err_class('notifications.email.graph_tenant_id') }}"><span class="label-row">{{ _("Tenant ID") }} {{ origin('notifications.email.graph_tenant_id') }}</span>
+            <input{{ lock('notifications.email.graph_tenant_id') }} type="text" name="email_graph_tenant" value="{{ nt.email.graph_tenant_id }}" class="mono" placeholder="00000000-0000-0000-0000-000000000000" autocomplete="off">
+            {{ field_error('notifications.email.graph_tenant_id') }}</label>
+          <label class="{{ err_class('notifications.email.graph_client_id') }}"><span class="label-row">{{ _("Client ID") }} {{ origin('notifications.email.graph_client_id') }}</span>
             <input{{ lock('notifications.email.graph_client_id') }} type="text" name="email_graph_client_id" value="{{ nt.email.graph_client_id }}" class="mono" placeholder="00000000-0000-0000-0000-000000000000" autocomplete="off">
             {{ field_error('notifications.email.graph_client_id') }}</label>
           {# El secreto: de una credencial guardada de esta aplicación (Seguridad → Credenciales) o escrito aquí #}
@@ -77,25 +77,25 @@
                (vacía graph_user_client_id; la cuenta conectada se desconecta: notifications.after_save). La propia hay que
                registrarla: su botón (o sus datos, ya registrada) se ven dentro de su fila al elegirla (.choice.has-more) #}
             <div class="choices">
-            <label class="choice"><input type="radio" name="email_signin_app" value="public" {% if not own_app %}checked{% endif %}{% if app_locked %} disabled{% endif %}>
+            <label class="choice"><input type="radio" name="email_login_app" value="public" {% if not own_app %}checked{% endif %}{% if app_locked %} disabled{% endif %}>
               <span class="choice-text"><span class="choice-title">{{ _("The public client of Microsoft") }} <span class="pill tone-ok">{{ _("Recommended") }}</span></span>
               <small>{{ _("«Microsoft Graph Command Line Tools». Nothing to register; the first time, Microsoft may ask to consent to it.") }}</small></span>
             </label>
             <div class="choice has-more">
-              <label class="choice-row"><input type="radio" name="email_signin_app" value="own" {% if own_app %}checked{% endif %}{% if app_locked %} disabled{% endif %}>
+              <label class="choice-row"><input type="radio" name="email_login_app" value="own" {% if own_app %}checked{% endif %}{% if app_locked %} disabled{% endif %}>
                 <span class="choice-text"><span class="choice-title">{{ _("An own application") }}</span>
                 <small>{{ _("Only for signing in: delegated Mail.Send, no secret. For when your organization does not allow the client of Microsoft or you want the consent to show the name of your organization.") }}</small></span></label>
               {% if own_app or not app_locked %}<div class="choice-more">{% endif %}
               {% if own_app %}
               <dl class="notify-app-facts small">
                 {% if nt.email.graph_user_app_name %}<div><dt>{{ _("Name") }}</dt><dd>{{ nt.email.graph_user_app_name }}</dd></div>{% endif %}
-                <div><dt>{{ _("Application (client) ID") }}</dt><dd class="mono">{{ own_app }}</dd></div>
+                <div><dt>{{ _("Client ID") }}</dt><dd class="mono">{{ own_app }}</dd></div>
               </dl>
               {% elif not app_locked %}
               <span><button class="btn btn-small" type="submit" form="m365-register-setup-form" data-device-setup="m365-register-setup" data-setup-delegated="1" name="delegated_only" value="on" data-choice-action><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Register it in Entra ID") }}</button></span>
               {% endif %}
               {% if own_app or not app_locked %}</div>{% endif %}
-              {% if error_field == 'notifications.email.signin_app' %}<span class="field-error" role="alert">{{ error }}</span>{% endif %}
+              {% if error_field == 'notifications.email.login_app' %}<span class="field-error" role="alert">{{ error }}</span>{% endif %}
             </div>
             </div>
           </div>
@@ -190,12 +190,12 @@
         {% set test_label %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-send"></use></svg>{{ _("Send a test notification") }}{% endset %}
         {% if nt.email.host and nt.email.sender %}<button class="btn btn-primary notify-only-smtp" type="submit" form="notify-test-email">{{ test_label }}</button>
         {% else %}<p class="small muted notify-only-smtp">{{ _("To send a test notification, save the SMTP server and the sender address.") }}</p>{% endif %}
-        {% set app_complete = app_ready and nt.email.graph_tenant and notify_secret_set.graph_client_secret %}
+        {% set app_complete = app_ready and nt.email.graph_tenant_id and notify_secret_set.graph_client_secret %}
         {% if app_complete and nt.email.sender %}<button class="btn btn-primary notify-only-graph-app" type="submit" form="notify-test-email">{{ test_label }}</button>
         {% elif app_complete %}<p class="small muted notify-only-graph-app">{{ _("To send a test notification, save the sender address: the mailbox the application sends as.") }}</p>{% endif %}
         {% if m365_account %}<button class="btn btn-primary notify-only-graph-user" type="submit" form="notify-test-email">{{ test_label }}</button>{% endif %}
         {# Microsoft 365 con una aplicación #}
-        {% if not (nt.email.graph_tenant and app_ready) %}
+        {% if not (nt.email.graph_tenant_id and app_ready) %}
         <button class="btn notify-only-graph-app btn-primary" type="submit" form="m365-register-setup-form" data-device-setup="m365-register-setup" data-setup-delegated="0" name="delegated_only" value=""><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Register the application in Entra ID") }}</button>
         {% endif %}
         {% if app_ready %}

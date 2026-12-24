@@ -134,7 +134,7 @@ def init_templating(app: Flask) -> None:
     app.jinja_env.globals["role_choices"] = lambda admin=True: roles.choices(settings(), admin)
     app.jinja_env.globals["default_role"] = lambda: permissions.default_role(settings())
     # Los métodos de inicio de sesión registrados (las pestañas de Inicio de sesión, también fuera de su página)
-    app.jinja_env.globals["sign_in_methods"] = providers.methods
+    app.jinja_env.globals["auth_methods"] = providers.methods
     app.jinja_env.globals["password_rules_text"] = lambda: local.describe(local.rules(settings()))
 
     def dev_info() -> dict | None:

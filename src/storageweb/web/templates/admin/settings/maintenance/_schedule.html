@@ -134,7 +134,7 @@
 <div class="mt-schedule-panels">
   <nav class="mt-schedule-plist" aria-label="{{ _('Tasks') }}">{% for t in tasks %}
     <a class="mt-schedule-pitem{% if chosen and t.name == chosen.name %} is-selected{% endif %}" data-no-soft
-       href="{{ url_for('settings.section', section='maintenance', sview='panels', stask=t.name) }}#f-maintenance-schedule">
+       href="{{ url_for('settings.page', page_key='maintenance', sview='panels', stask=t.name) }}#f-maintenance-schedule">
       {{ ticon(t) }}<span class="mt-schedule-pname">{{ t.label }}</span>{% if t.modified %}<span class="mt-schedule-mod"></span>{% endif %}
       <span class="small muted">{{ t.interval_text|replace(_("Every") ~ " ", "") if t.configurable else _("elsewhere") }}</span></a>{% endfor %}
   </nav>

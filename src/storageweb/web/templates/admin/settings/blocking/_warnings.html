@@ -32,13 +32,13 @@
     </div>
     {#- La misma ficha que la cabecera de las páginas de solo mirar (nav.KIND_CHIPS) #}
     <span class="head-chip" title="{{ _('Read only') }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-eye"></use></svg>{{ _("Read only") }}</span>
-    <a class="btn btn-small" href="{{ url_for('settings.section', section='notifications') }}#notify-events"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Change in Notifications") }}</a>
+    <a class="btn btn-small" href="{{ url_for('settings.page', page_key='notifications') }}#notify-events"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Change in Notifications") }}</a>
   </div>
   <ul class="blk-routes">
-    {% for key, label in [("ip_banned", _("IP address blocked")), ("account_locked", _("Sign-in blocked"))] %}
+    {% for key, label in [("ip_banned", _("IP address blocked")), ("login_blocked", _("Sign-in blocked"))] %}
     <li>
       <span class="blk-route-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ blk_labels.event_icons[key] }}"></use></svg></span>
-      <span class="blk-route-text"><a href="{{ url_for('settings.section', section='notifications') }}#nev-{{ key }}" title="{{ _('Choose who gets it') }}">{{ label }}</a>
+      <span class="blk-route-text"><a href="{{ url_for('settings.page', page_key='notifications') }}#nev-{{ key }}" title="{{ _('Choose who gets it') }}">{{ label }}</a>
         <span class="muted small">{{ blk_labels.event_notes[key] }}</span></span>
       <span class="muted small">{{ _("arrives by") }}</span>
       <span class="blk-route-chips">{% for r in notify_routes[key] %}
@@ -87,6 +87,6 @@
   {% else %}
   <p class="muted">{{ _("No warning of this page sent yet") }}</p>
   {% endif %}
-  <p class="small"><a href="{{ url_for('settings.section', section='notifications') }}#notify-history">{{ _("See the whole history") }} →</a></p>
+  <p class="small"><a href="{{ url_for('settings.page', page_key='notifications') }}#notify-history">{{ _("See the whole history") }} →</a></p>
 </section>
 </div>

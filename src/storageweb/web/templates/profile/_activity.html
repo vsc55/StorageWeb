@@ -97,7 +97,7 @@
         <div data-row="ip"><dt>{{ _("IP address") }}</dt><dd data-field="ip"></dd></div>
         <div data-row="size"><dt>{{ _("Size") }}</dt><dd data-field="size"></dd></div>
       </dl>
-      <p class="small act-hint" data-field="hint" hidden>{{ _("If it was not you,") }} <a href="{{ url_for('profile.section', section='security') }}">{{ _("change your password and close your other sessions") }}</a>.</p>
+      <p class="small act-hint" data-field="hint" hidden>{{ _("If it was not you,") }} <a href="{{ url_for('profile.page', page_key='security') }}">{{ _("change your password and close your other sessions") }}</a>.</p>
       <div class="sw-modal-actions">
         <a class="btn" data-field="folder_url" hidden>{{ _("Open the folder") }}</a>
         <a class="btn btn-primary" data-field="trash_url" hidden><svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("See it in the trash") }}</a>

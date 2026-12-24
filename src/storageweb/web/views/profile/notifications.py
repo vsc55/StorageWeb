@@ -43,7 +43,7 @@ def notifications_save():
     audit_event("preference_changed", None, " ".join(
         [f"{c}={','.join(keys) or '-'}" for c, keys in by_channel.items()] + ["via=" + (",".join(channels) or "-")]))
     flash(_("Notifications saved."), "info")
-    return redirect(url_for("profile.section", section="notifications"))
+    return redirect(url_for("profile.page", page_key="notifications"))
 
 
 TEST_EVERY = 15             # segundos entre dos pruebas de la misma persona (no es para llenar su buzón)
@@ -86,7 +86,7 @@ def _answer(message: str, ok: bool, points: list[dict] | None = None):
     if wants_json():
         return jsonify(ok=ok, message=message, points=points or [])
     flash(" ".join([message] + [f"{p['label']} {p['text']}." for p in points or []]), "info" if ok else "error")
-    return redirect(url_for("profile.section", section="notifications"))
+    return redirect(url_for("profile.page", page_key="notifications"))
 
 
 LINK_SECONDS = 600          # el código de «Vincular Telegram» vale diez minutos
@@ -117,7 +117,7 @@ def telegram_link():
     token = _bot_token()
     if not token:
         abort(404)
-    back = url_for("profile.section", section="notifications")
+    back = url_for("profile.page", page_key="notifications")
     try:
         bot = telegram.me(token)
     except telegram.TelegramError as exc:
@@ -135,7 +135,7 @@ def telegram_poll():
     """¿Ya pulsó *Iniciar* en el bot? Busca su ``/start <código>`` y, si está, guarda su chat (y el bot se lo
     confirma). JSON para la página (que pregunta sola); sin JavaScript, el botón «Ya lo he pulsado»."""
     token, pending = _bot_token(), telegram_pending()
-    back = url_for("profile.section", section="notifications")
+    back = url_for("profile.page", page_key="notifications")
 
     def answer(state: str, message: str = "", ok: bool = True):
         if wants_json():
@@ -169,7 +169,7 @@ def telegram_poll():
 @login_required
 def telegram_cancel():
     session.pop(LINK_KEY, None)
-    return redirect(url_for("profile.section", section="notifications"))
+    return redirect(url_for("profile.page", page_key="notifications"))
 
 
 @bp.route("/profile/telegram/unlink", methods=["POST"])
@@ -180,4 +180,4 @@ def telegram_unlink():
         people.update(get_db(), g.user["id"], telegram_chat=None)
         audit_event("telegram_unlinked")
         flash(_("Telegram unlinked: your personal notices no longer go there."), "info")
-    return redirect(url_for("profile.section", section="notifications"))
+    return redirect(url_for("profile.page", page_key="notifications"))

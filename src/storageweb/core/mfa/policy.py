@@ -29,12 +29,12 @@ def required(cfg: dict, user) -> bool:
 
 def needed(conn: Connection, cfg: dict, user) -> str:
     """Qué le falta a un inicio de sesión con contraseña correcta: ``"verify"`` (tiene factor: el código o la
-    passkey), ``"enrol"`` (la política se lo exige y no tiene: configurarlo ahora) o ``""`` (nada)."""
+    passkey), ``"enroll"`` (la política se lo exige y no tiene: configurarlo ahora) o ``""`` (nada)."""
     if not applies(user):
         return ""
     if enrolled(conn, user):
         return "verify"
-    return "enrol" if required(cfg, user) else ""
+    return "enroll" if required(cfg, user) else ""
 
 
 def has_totp(conn: Connection, user) -> bool:

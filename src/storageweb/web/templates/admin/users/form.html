@@ -1,6 +1,6 @@
 {% extends "admin/_layout.html" %}
 {% from "_forms.html" import new_password_fields with context %}
-{% from "admin/users/_macros.html" import user_head, head_actions, user_groups, access_list, activity_list, favorites_list, signin_security, status_form, delete_form, favorites_clear, profile_fields, role_select, home_picker, quota_fields with context %}
+{% from "admin/users/_macros.html" import user_head, head_actions, user_groups, access_list, activity_list, favorites_list, login_security, status_form, delete_form, favorites_clear, profile_fields, role_select, home_picker, quota_fields with context %}
 {% from "admin/_page.html" import danger_zone, danger_row, record_save_bar with context %}
 {% block title %}{{ _("Edit %(name)s", name=user|shown_name) if user else _("New user") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
@@ -62,9 +62,9 @@
 </fieldset>
 <fieldset class="tab-panel">
   <legend>{{ _("Sign-in and security") }}</legend>
-  <section class="card stack" aria-labelledby="sec-signin">
-    <h2 id="sec-signin" class="sr-only">{{ _("Sign-in and security") }}</h2>
-    {{ signin_security(user, mfa, mfa_applies, mfa_required, user_sessions, user_tokens, request.path) }}
+  <section class="card stack" aria-labelledby="sec-login">
+    <h2 id="sec-login" class="sr-only">{{ _("Sign-in and security") }}</h2>
+    {{ login_security(user, mfa, mfa_applies, mfa_required, user_sessions, user_tokens, request.path) }}
   </section>
 </fieldset>
 <fieldset class="tab-panel">

@@ -1,58 +1,59 @@
 # Inicio de sesión
 
-*Seguridad → Inicio de sesión* reúne cómo entra la gente: las **formas de entrar** (usuarios locales, cuentas del
-sistema con PAM, Microsoft Entra ID y los proveedores OAuth2 / OpenID Connect y SAML 2.0 que des de alta), la **verificación en dos pasos** y las llaves de acceso. Arriba, una banda dice
-de cuántas formas se entra, las entradas y las fallidas de las últimas 24 horas, cuántas cuentas con contraseña tienen
-la verificación en dos pasos y, si está cerca de caducar, el secreto de Entra ID; se pone naranja con el secreto a punto
-de caducar o si no hay ninguna forma de entrar encendida. Debajo, las pestañas: *Ahora*, *Verificación en dos pasos*
-y, agrupadas bajo **Formas de entrar**, *Todas* y una por cada forma (con un punto verde si está encendida y en orden,
-naranja si tiene algo que mirar), incluidas las que llegarán, atenuadas; al final, aparte, *Probar*: una cuenta (usuario y contraseña) o un proveedor
-(SSO, una entrada de prueba con él).
+*Seguridad → Inicio de sesión* reúne cómo entra la gente: los **métodos de inicio de sesión** (usuarios locales,
+cuentas del sistema con PAM, Microsoft Entra ID y los proveedores OAuth2 / OpenID Connect y SAML 2.0 que des de alta), la
+**verificación en dos pasos** y las passkeys. Arriba, una banda dice cuántos métodos de inicio de sesión hay encendidos,
+los inicios de sesión y los intentos fallidos de las últimas 24 horas, cuántas cuentas con contraseña tienen la
+verificación en dos pasos y, si está cerca de caducar, el secreto de Entra ID; se pone naranja con el secreto a punto de
+caducar o si no hay ningún método de inicio de sesión encendido. Debajo, las pestañas: *Ahora*, *Verificación en dos pasos*
+y, agrupadas bajo **Métodos de inicio de sesión**, *Todos* y una por cada método (con un punto verde si está encendido y en orden,
+naranja si tiene algo que mirar), incluidos los que llegarán, atenuados; al final, aparte, *Probar*: una cuenta (usuario y contraseña) o un proveedor
+(SSO, un inicio de sesión de prueba con él).
 
 ## Ahora
 
-![Seguridad → Inicio de sesión, pestaña Ahora: cifras, entradas por día y forma de entrar y las últimas entradas](../../img/admin/inicio-sesion.webp)
+![Seguridad → Inicio de sesión, pestaña Ahora: cifras, inicios de sesión por día y método y los últimos](../../img/admin/inicio-sesion.webp)
 
 Solo datos, de la [auditoría](auditoria.md), del **periodo** elegido arriba (24 horas, 7 días, 30 días o todo, como en
 *Bloqueos*; se recuerda y cambiarlo renueva solo esta pestaña; a su izquierda, **Actualizar** vuelve a pedir los datos):
 
-- **Cuatro cifras:** entradas y fallidas en el periodo, cuántas cuentas con contraseña tienen la verificación en dos
-  pasos y cuántas llaves de acceso hay.
-- **Entradas**, en columnas apiladas por forma de entrar, y las fallidas: por horas en 24 horas, por días en 7 y 30
+- **Cuatro cifras:** inicios de sesión e intentos fallidos en el periodo, cuántas cuentas con contraseña tienen la verificación en dos
+  pasos y cuántas passkeys hay.
+- **Inicios de sesión**, en columnas apiladas por método, y los intentos fallidos: por horas en 24 horas, por días en 7 y 30
   días y, con todo, por días o, si hay mucho, por semanas.
-- **Cómo entra la gente:** cuántas personas entraron por cada forma en el periodo (y cuántas solo con una llave de
-  acceso, sin contraseña).
-- **Últimas entradas**, a la derecha del gráfico y de *Cómo entra la gente*: una línea de tiempo por día (*Hoy*, *Ayer*, la fecha): quién, cuándo, por dónde y desde qué
-  dirección, con un icono por tipo (entrar, con una llave de acceso, un fallo, una dirección bloqueada). Las entradas
-  por un método de contraseña (local, PAM) dicen si pasaron la verificación en dos pasos o no; las de Entra ID
+- **Cómo entra la gente:** cuántas personas entraron con cada método en el periodo (y cuántas solo con una
+  passkey, sin contraseña).
+- **Últimos inicios de sesión**, a la derecha del gráfico y de *Cómo entra la gente*: una línea de tiempo por día (*Hoy*, *Ayer*, la fecha): quién, cuándo, por dónde y desde qué
+  dirección, con un icono por tipo (entrar, con una passkey, un fallo, una dirección bloqueada). Los inicios de sesión
+  con un método de contraseña (local, PAM) dicen si pasaron la verificación en dos pasos o no; las de Entra ID
   también, por lo que dice Microsoft al entrar (su claim `amr`, que incluye desde junio de 2026), y si no lo dice, que
   esa la decide Microsoft. Los fallos seguidos de la misma cuenta desde la misma dirección (cada uno a menos de media
   hora del siguiente) son una sola línea con cuántos y de cuándo a cuándo, y debajo cómo acabó: la dirección
-  bloqueada (con enlace a [Bloqueos](intentos.md)), la cuenta frenada o que entró después. *Verlas en la auditoría*
+  bloqueada (con enlace a [Bloqueos](intentos.md)), la cuenta frenada o que entró después. *Verlos en la auditoría*
   lleva al registro filtrado.
 
-## Formas de entrar
+## Métodos de inicio de sesión
 
-![Seguridad → Inicio de sesión, pestaña Formas de entrar → Todas: una fila por forma y la página de entrada](../../img/admin/inicio-sesion-formas.webp)
+![Seguridad → Inicio de sesión, pestaña Métodos de inicio de sesión → Todos: una fila por método y la página de inicio de sesión](../../img/admin/inicio-sesion-formas.webp)
 
-*Todas* es una lista con **una fila por forma de entrar** y las mismas columnas para todas: si está **activada** (el
-interruptor es el de su pestaña: se guarda con *Guardar*), sus **cuentas**, sus **entradas** de 14 días, la
-**última** (en pantallas anchas; quién, al pasar el ratón), su **estado** (*En orden*, *Desactivada*, *No disponible
+*Todos* es una lista con **una fila por método** y las mismas columnas para todos: si está **activado** (el
+interruptor es el de su pestaña: se guarda con *Guardar*), sus **cuentas**, sus **inicios de sesión** de 14 días, la
+**última vez** (en pantallas anchas; quién, al pasar el ratón), su **estado** (*En orden*, *Desactivado*, *No disponible
 aquí* —como PAM en Windows, con el porqué al pasar el ratón—, o lo que tenga que mirar: de Entra ID, el secreto a punto
 de caducar) y *Configurar*, que abre su pestaña. Van en dos grupos: primero
 **con un proveedor (SSO)**, luego **con usuario y contraseña**. Debajo de los de SSO, **Añadir SSO** abre la pestaña
 para dar de alta otro proveedor [OAuth2 / OpenID Connect](#oauth2-openid-connect) o [SAML](#saml-20); debajo de los de
 usuario y contraseña, **LDAP / AD**, la de dar de alta un [directorio LDAP](#ldap). **El orden se cambia arrastrando** cada fila por su asa dentro de su grupo (o, con el foco en el asa,
-Alt+↑/↓) y se guarda con *Guardar* (`security.login_order`): es el de los botones de los proveedores en la página de
-entrada. ↺ vuelve al de serie. Debajo, **la página de entrada** tal como la ve la gente: los botones de lo encendido y
+Alt+↑/↓) y se guarda con *Guardar* (`security.login_order`): es el de los botones de los proveedores en la página
+de inicio de sesión. ↺ vuelve al de serie. Debajo, **la página de inicio de sesión** tal como la ve la gente: los botones de lo encendido y
 *Entrar con una passkey* si está permitido.
 
 ## Probar
 
 La pestaña *Probar* empieza por **¿Qué quieres probar?**: **Una cuenta** (usuario y contraseña) o **Un proveedor
-(SSO)** (una entrada de prueba con él). Debajo, el formulario de la elegida en una fila y, más abajo, sus resultados.
+(SSO)** (un inicio de sesión de prueba con él). Debajo, el formulario de la elegida en una fila y, más abajo, sus resultados.
 Cada resultado es una franja con el veredicto (pulsarla lo pliega; los de antes llegan plegados) y sus pestañas:
-**Resumen**, **Grupos** (cada uno con lo que da: un rol, la entrada, o si no está dado de alta en StorageWeb) y, según
+**Resumen**, **Grupos** (cada uno con lo que da: un rol, poder entrar, o si no está dado de alta en StorageWeb) y, según
 la prueba, **Cómo lo decidió** o **Claims** (lo que mandó el proveedor y para qué se usa cada cosa).
 
 ### Probar una cuenta
@@ -61,28 +62,28 @@ la prueba, **Cómo lo decidió** o **Claims** (lo que mandó el proveedor y para
 
 Dice **qué pasaría si una persona entrara ahora** con un usuario y una contraseña, sin entrar ni crear nada. *Con*:
 
-- **Como en la página de entrada**: el mismo camino que ella. Si la cuenta existe, se comprueba con su forma; si no,
-  se prueban en su orden las formas encendidas que crean cuentas al entrar (PAM sí; las locales no: las crea un
+- **Como en la página de inicio de sesión**: el mismo camino que ella. Si la cuenta existe, se comprueba con su método; si no,
+  se prueban en su orden los métodos encendidos que crean cuentas al entrar (PAM sí; las locales no: las crea un
   administrador).
-- **Una forma concreta** de las que se pueden probar (las de usuario y contraseña que funcionan en este servidor:
+- **Un método concreto** de los que se pueden probar (los de usuario y contraseña que funcionan en este servidor:
   locales, PAM; LDAP cuando llegue), también apagada: así se prueba antes de encenderla. Las de un proveedor (Entra ID)
   no están: su contraseña la pide el proveedor; se prueban en [Probar SSO](#probar-sso).
 
-Si entraría: **por qué forma**, si la cuenta **existe o se crearía**, **con qué rol** y de dónde sale (sus grupos, el
+Si entraría: **con qué método**, si la cuenta **existe o se crearía**, **con qué rol** y de dónde sale (sus grupos, el
 de las cuentas nuevas o el de la cuenta), **sus grupos** y si le **pediría la verificación en dos pasos** (la tiene, se
 la haría poner por la política o no). Si no, **por qué**: no existe, contraseña incorrecta, fuera de los grupos
-permitidos, cuenta deshabilitada, una cuenta de Entra ID (solo entra con su botón), su forma está apagada… Debajo,
-**cómo lo decidió**, paso a paso, y las pruebas anteriores de esta visita. Cada forma que se puede probar tiene en su
+permitidos, cuenta deshabilitada, una cuenta de Entra ID (solo entra con su botón), su método está apagado… Debajo,
+**cómo lo decidió**, paso a paso, y las pruebas anteriores de esta visita. Cada método que se puede probar tiene en su
 cabecera un botón *Probar* (como el de cada proveedor) que abre esta pestaña con ella elegida.
 
-Un usuario o una contraseña que no valen cuentan como un intento en el [freno de entradas](intentos.md), y cada prueba
-queda en la auditoría (`login_tested`, con la forma y el resultado; nunca la contraseña).
+Un usuario o una contraseña que no valen cuentan como un intento en el [freno de intentos](intentos.md), y cada prueba
+queda en la auditoría (`login_tested`, con el método y el resultado; nunca la contraseña).
 
 ### Probar SSO
 
 ![Seguridad → Inicio de sesión, Probar → SSO: el proveedor, pedir la cuenta otra vez y entrar con él](../../img/admin/inicio-sesion-probar-sso.webp)
 
-Una **entrada de prueba con un proveedor** (OpenID Connect, Entra ID, SAML), también apagado: así se prueba antes de
+Un **inicio de sesión de prueba con un proveedor** (OpenID Connect, Entra ID, SAML), también apagado: así se prueba antes de
 encenderlo. Elige el proveedor y pulsa *Entrar con el proveedor*: se abre una **ventana aparte** (si el proveedor falla
 o se queda en su página de error, esta sigue como estaba) con su página de inicio de sesión; al volver, la ventana se
 cierra y el resultado sale a la derecha, sin recargar. Si el navegador no deja abrirla, se hace en la misma pestaña.
@@ -97,25 +98,25 @@ Si entraría, el *Resumen* dice si la cuenta **existe o se crearía**, su correo
 proveedor pidió la verificación en dos pasos y **qué cambiaría al entrar**: se crearía, se vincularía (una creada a
 mano), se renombraría (el proveedor trae otro nombre), se reactivaría (la desactivó el directorio), su rol, su correo o
 su nombre; o «Nada: la cuenta ya está al día». Si no, **por qué**: la respuesta no vale
-(la firma, el emisor…), fuera de los grupos permitidos o de otro tenant, ya hay una cuenta con ese nombre de otra
-forma, no crea cuentas al entrar, la cuenta está deshabilitada… En *Claims*, **lo que mandó el proveedor** (sus claims o
+(la firma, el emisor…), fuera de los grupos permitidos o de otro tenant, ya hay una cuenta con ese nombre de otro
+método, no crea cuentas al entrar, la cuenta está deshabilitada… En *Claims*, **lo que mandó el proveedor** (sus claims o
 atributos) y para qué se usa cada uno, como en su pestaña *Diagnóstico*. Cada proveedor tiene en su cabecera un botón *Probar* que abre esta pestaña con él elegido. Las pruebas de
 la última hora de cada administrador se quedan debajo (solo las suyas).
 
-Queda en la auditoría (`login_tested`, con `<forma>:sso:<resultado>` y la cuenta que trajo el proveedor).
+Queda en la auditoría (`login_tested`, con `<método>:sso:<resultado>` y la cuenta que trajo el proveedor).
 
 ## Verificación en dos pasos
 
-Quién debe usarla (*Nadie*, *Administradores* o *Todos*, en botones), las llaves de acceso y una fila por persona con
+Quién debe usarla (*Nadie*, *Administradores* o *Todos*, en botones), las passkeys y una fila por persona con
 contraseña. Todo, en [Verificación en dos pasos](verificacion.md).
 
 ## Usuarios locales
 
 ![Seguridad → Inicio de sesión, pestaña Local: cifras, sus contraseñas, cómo entran y sus cuentas](../../img/admin/inicio-sesion-local.webp)
 
-El interruptor de las cuentas con usuario y contraseña guardados en StorageWeb, sus cifras (cuentas, entradas,
-fallidas y cuántas no tienen la verificación en dos pasos), un resumen de solo lectura de las reglas de sus
-contraseñas (se cambian en [Contraseñas](contrasenas.md)), cómo entran (con contraseña o solo con una llave de acceso)
+El interruptor de las cuentas con usuario y contraseña guardados en StorageWeb, sus cifras (cuentas, inicios de sesión,
+intentos fallidos y cuántas no tienen la verificación en dos pasos), un resumen de solo lectura de las reglas de sus
+contraseñas (se cambian en [Contraseñas](contrasenas.md)), cómo entran (con contraseña o solo con una passkey)
 y sus cuentas, con su rol, su último acceso y su verificación. Si están encendidos y hay cuentas, avisa de a quién
 dejaría fuera apagarlos (y cuántos administradores entre ellos).
 
@@ -129,7 +130,7 @@ la de Entra ID: un grupo del sistema por fila, con cuántas cuentas tiene, *Pued
 Administrador, Usuario, Sin permisos o uno propio; si alguien está en varios, gana Administrador, luego uno propio,
 luego Usuario). Arriba, si entra *Cualquier cuenta* del servidor o *Solo los marcados*; debajo, un buscador de los
 grupos del sistema. En **Las cuentas nuevas y el rol**, el rol de quien no está en ningún grupo con rol y *Volver a
-mirar el rol en cada entrada* (desactivado, se respeta el que se ponga a mano en *Personas*). *Probar*, en su cabecera, abre [Probar una cuenta](#probar-una-cuenta) con PAM
+mirar el rol en cada inicio de sesión* (desactivado, se respeta el que se ponga a mano en *Personas*). *Probar*, en su cabecera, abre [Probar una cuenta](#probar-una-cuenta) con PAM
 elegido. En un servidor Windows la pestaña solo dice que no está disponible (para
 verla al desarrollar en Windows, la píldora DEV la simula: ver [Desarrollo](../../desarrollo/index.md)).
 
@@ -138,11 +139,11 @@ verla al desarrollar en Windows, la píldora DEV la simula: ver [Desarrollo](../
 ![Seguridad → Inicio de sesión, pestaña Entra ID: la aplicación, el secreto y quién entra](../../img/admin/inicio-sesion-entra.webp)
 
 Cada Microsoft Entra ID se da de alta en **Añadir SSO** con su plantilla (puede haber varios, uno por tenant) y
-tiene su pestaña: la cabecera, con *Quitar* y el interruptor para encenderlo, y pestañas dentro: **Estado** (la aplicación en Entra ID —Tenant ID, Client ID y Client secret, para crearla a mano, la dirección de vuelta y la última
+tiene su pestaña: la cabecera, con *Quitar* y el interruptor para encenderlo, y pestañas dentro: **Estado** (la aplicación en Entra ID —ID del tenant, ID de cliente y Client secret, para crearla a mano, la dirección de vuelta y la última
 prueba, con sus detalles—; el secreto con lo que le queda y sus plazos; quién entra; y los botones *Registrar en Entra
 ID*, *Probar conexión*, *Reparar la aplicación*, *Abrir en Entra ID* y *Renovar secreto*),
 **Usuarios y roles** (crear la cuenta al entrar, la tabla de grupos y App Roles con *Puede entrar* y *Rol*, el rol de
-quien no está en ninguna fila y volver a mirarlo en cada entrada), **VS Code** (entrar con la cuenta de Windows) y
+quien no está en ninguna fila y volver a mirarlo en cada inicio de sesión), **VS Code** (entrar con la cuenta de Windows) y
 **Avanzado** (su nombre, la implementación, el texto del botón, entrar directamente con Microsoft, cerrar también su
 sesión, el claim del nombre, el tiempo de espera, los permisos adicionales y quitar el dominio).
 Todo, en [Microsoft Entra ID](../personas/entra-id.md).
@@ -152,7 +153,7 @@ Todo, en [Microsoft Entra ID](../personas/entra-id.md).
 ![Seguridad → Inicio de sesión, pestaña de un proveedor OIDC: la aplicación en el proveedor, lo que dice y quién entra](../../img/admin/inicio-sesion-oidc.webp)
 
 Cada proveedor OAuth2 / OpenID Connect dado de alta (Microsoft Entra ID, Google, Keycloak, authentik, Okta, Auth0,
-GitLab u otro) es una forma de entrar más, con **su pestaña** bajo *Formas de entrar*: la cabecera (su inicial, *Quitar* y el interruptor) y
+GitLab u otro) es un método de inicio de sesión más, con **su pestaña** bajo *Métodos de inicio de sesión*: la cabecera (su inicial, *Quitar* y el interruptor) y
 **Estado** (la aplicación en el proveedor, *Probar conexión*, lo que dice su descubrimiento y quién entra), **Usuarios
 y roles** (los claims y la tabla común de grupos y roles) y **Avanzado**. La última pestaña del grupo, **Añadir un
 proveedor**, da de alta otro con una plantilla, la dirección de vuelta para registrar en el proveedor y *Probar el
@@ -172,7 +173,7 @@ Cada proveedor SAML 2.0 (AD FS, Okta, Google Workspace…) se da de alta en **A�
 los OpenID Connect, eligiendo *SAML 2.0* en *Cómo se conecta* (AD FS solo admite SAML), con sus metadatos (su dirección o
 el fichero). Su pestaña: **Estado** (el proveedor y lo que dicen sus metadatos, *Releer* y *Subir los metadatos*, su
 certificado de firma con lo que le queda, el Entity ID y la dirección de vuelta de StorageWeb y quién entra), **Usuarios
-y roles** (lo que mandó en la última entrada, de qué atributos salen el nombre, el correo y los grupos, y la tabla común
+y roles** (lo que mandó en el último inicio de sesión, de qué atributos salen el nombre, el correo y los grupos, y la tabla común
 de grupos y roles) y **Avanzado**. Todo, en [SAML 2.0](../personas/saml.md).
 
 ## LDAP

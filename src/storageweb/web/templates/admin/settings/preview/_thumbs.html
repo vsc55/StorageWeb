@@ -31,14 +31,14 @@
         <small class="muted">{{ _("From 10 to 100,000 · when it is over, the least used are deleted") }}</small>
         {{ field_error('preview.thumbnail_cache_mb') }}</label>
       {{ kept_in_db('preview.thumbnail_keep_unused_days') }}
-      <div><span class="signin-meter pv-meter" aria-hidden="true"><span class="is-{{ 'failed' if th.percent >= 90 else 'm1' }}" data-percent="{{ th.percent }}"></span></span>
+      <div><span class="now-meter pv-meter" aria-hidden="true"><span class="is-{{ 'failed' if th.percent >= 90 else 'm1' }}" data-percent="{{ th.percent }}"></span></span>
         <span class="muted small">{{ ngettext("%(num)s thumbnail", "%(num)s thumbnails", th.count, num=th.count|number) }} · {{ _("%(done)s of %(size)s", done=th.size|filesize, size=th.limit|filesize) }} ({{ th.percent }} %)</span></div>
     </section>
   </div>
   <section class="card" aria-labelledby="pv-thtask-title">
     <div class="pv-task">
       <div><strong id="pv-thtask-title">{{ _("Thumbnail cleanup") }}</strong>
-        <span class="muted small">· <a href="{{ url_for('settings.section', section='maintenance') }}#mt-task-{{ th.task.name }}">{{ _("scheduled in Maintenance") }}</a></span>
+        <span class="muted small">· <a href="{{ url_for('settings.page', page_key='maintenance') }}#mt-task-{{ th.task.name }}">{{ _("scheduled in Maintenance") }}</a></span>
         <div class="muted small">{% if th.task.last_at %}{{ _("The last one, %(time)s ago:", time=th.task.last_at|ago) }} {{ th.task.result.headline }}
           {%- for f in th.task.result.figures if f.value %} · {{ f.label }} {{ f.text }}{% endfor %}{% else %}{{ _("It has not run yet.") }}{% endif %}</div></div>
       {{ form_button('pv-run-' ~ th.task.name, url_for('settings.maintenance_run'), _("Run now"), btn='btn btn-small') }}

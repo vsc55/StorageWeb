@@ -27,6 +27,7 @@ from .. import people
 from ...i18n import _, format_datetime
 from ...providers.entraid import mail as graph_mail
 from ...providers.entraid.check import _result
+from ...providers.entraid.oauth2 import unverified_claims
 from ...settings import credentials, secretbox
 from ...settings.secretbox import MAIL_ACCOUNT_KEY as ACCOUNT_KEY
 from .channels import NotifyError
@@ -45,7 +46,7 @@ _lock = threading.Lock()
 def app_cfg(mail: dict) -> dict:
     """Los datos de la aplicación del correo como los de Entra ID (``tenant_id``, ``client_id``…): así valen las mismas
     funciones (el token de aplicación, la comprobación)."""
-    return {"tenant_id": mail.get("graph_tenant", ""), "client_id": mail.get("graph_client_id", ""),
+    return {"tenant_id": mail.get("graph_tenant_id", ""), "client_id": mail.get("graph_client_id", ""),
             "client_secret": mail.get("graph_client_secret", ""), "timeout_seconds": TIMEOUT}
 
 
@@ -60,7 +61,7 @@ def device_client(mail: dict) -> tuple[str, str]:
     """El cliente y la autoridad con que se inicia sesión con la cuenta: la aplicación propia del modo cuenta (si la
     hay: ``graph_user_client_id``, no la del modo aplicación) en su tenant; si no, el cliente público de Microsoft
     Graph en cualquier organización."""
-    return graph_mail.device_client(mail.get("graph_user_client_id") or "", mail.get("graph_user_tenant") or "")
+    return graph_mail.device_client(mail.get("graph_user_client_id") or "", mail.get("graph_user_tenant_id") or "")
 
 
 def account(conn: Connection) -> dict | None:
@@ -75,7 +76,7 @@ def connect(conn: Connection, key: bytes | None, token_body: dict, client_id: st
     """Guarda la cuenta que acaba de iniciar sesión (lo que devolvió el código de dispositivo)."""
     if not token_body.get("refresh_token"):
         raise NotifyError("Microsoft did not return a refresh token (offline_access)")
-    claims = graph_mail.claims(token_body.get("id_token") or token_body.get("access_token") or "")
+    claims = unverified_claims(token_body.get("id_token") or token_body.get("access_token") or "")
     stored = {"refresh_token": _seal(key, token_body["refresh_token"]),
               "account": claims.get("preferred_username") or claims.get("upn") or claims.get("email") or "",
               "name": claims.get("name") or "", "tenant": claims.get("tid") or "", "client_id": client_id,
@@ -154,7 +155,7 @@ def check(conn: Connection, key: bytes | None, cfg: dict, secret_is_new: bool = 
 
 
 def _check_app(mail: dict, secret_is_new: bool) -> list[dict]:
-    tenant, client = mail.get("graph_tenant"), mail.get("graph_client_id")
+    tenant, client = mail.get("graph_tenant_id"), mail.get("graph_client_id")
     if not (tenant and client):
         return [_result("client", False, _("Write the tenant and the client, or use «Register the application in "
                                            "Entra ID»."))]

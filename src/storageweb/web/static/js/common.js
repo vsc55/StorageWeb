@@ -179,9 +179,9 @@
   var csrfMeta = document.querySelector('meta[name="csrf-token"]');
   window.SW.csrf = csrfMeta ? csrfMeta.getAttribute("content") : "";
   // La sesión se cerró con la página abierta (cuenta desactivada, sesión cerrada por un admin, contraseña cambiada,
-  // caducada): el servidor contesta 401 con «signed_out» (guards.needs_sign_in). Se avisa una sola vez y se va a la
+  // caducada): el servidor contesta 401 con «signed_out» (guards.needs_login). Se avisa una sola vez y se va a la
   // entrada, volviendo luego a esta página; quien hizo la petición no recibe nada (la promesa se queda sin resolver)
-  // para que no enseñe además un «Error de red» ni pegue la página de entrada en la suya.
+  // para que no enseñe además un «Error de red» ni pegue la página de inicio de sesión en la suya.
   var signingOut = false;
   function watchSession(resp) {
     if (resp.status !== 401 || resp.headers.get("X-StorageWeb-Reason") !== "signed_out") return resp;
@@ -204,7 +204,7 @@
     return fetch(url, Object.assign({ credentials: "same-origin" }, options, { headers: headers })).then(watchSession);
   };
   // Un trozo de página (HTML) que pide el JavaScript (paneles, cargar más, resultados de importar…): con la sesión y
-  // la marca X-Requested-With, para que una sesión cerrada sea el aviso de arriba y no la página de entrada
+  // la marca X-Requested-With, para que una sesión cerrada sea el aviso de arriba y no la página de inicio de sesión
   window.SW.page = function (url, options) {
     options = options || {};
     var headers = Object.assign({ "Accept": "text/html", "X-Requested-With": "fetch" }, options.headers || {});
@@ -868,7 +868,7 @@
   window.SW.swapParts = swapParts;
 
   // Ordenar arrastrando, una pieza para todas las listas que se ordenan (los grupos de la extensión de VS Code, las
-  // formas de entrar, las columnas del explorador y su tabla de lo de serie, las piezas de Inicio): ``root`` contiene
+  // métodos de inicio de sesión, las columnas del explorador y su tabla de lo de serie, las piezas de Inicio): ``root`` contiene
   // los elementos que se mueven (``o.items``, un selector). Opciones:
   //   on        el ``on`` del componente (las escuchas se van con él)
   //   handle    el asa (selector): solo desde ahí empieza un arrastre (si ``o.anywhere``, desde toda la pieza menos

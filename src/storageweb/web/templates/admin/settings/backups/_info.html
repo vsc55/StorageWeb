@@ -46,7 +46,7 @@
           {% for f in contents.files %}
           <li{% if f.hint %} title="{{ f.hint }}"{% endif %}><span class="bk-effect-icon" aria-hidden="true"><svg class="icon icon-xs"><use href="#i-{{ f.icon }}"></use></svg></span>
             <strong class="bk-info-file">{% if f.name == 'storageweb.db' %}{{ f.label }}{% else %}<code>{{ f.label }}</code>{% endif %}</strong>
-            <span class="signin-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ [f.percent, 1]|max }}"></span></span>
+            <span class="now-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ [f.percent, 1]|max }}"></span></span>
             <span class="bk-info-size">{{ f.size|filesize }}</span></li>
           {% endfor %}
         </ul>
@@ -74,7 +74,7 @@
             </span></li>
           {% endfor %}
         </ul>
-        <a class="small" href="{{ url_for('settings.section', section='audit', q=b.name, _anchor='audit-log') }}">{% if more_events %}{{ _("All of it in the audit log") }}{% else %}{{ _("See it in the audit log") }}{% endif %} →</a>
+        <a class="small" href="{{ url_for('settings.page', page_key='audit', q=b.name, _anchor='audit-log') }}">{% if more_events %}{{ _("All of it in the audit log") }}{% else %}{{ _("See it in the audit log") }}{% endif %} →</a>
         {% else %}
         {{ empty_state('box', _("Nothing has been done with this backup yet."), None, compact=True) }}
         {% endif %}
@@ -84,7 +84,7 @@
 
   <div class="bk-info-foot">
     <a class="btn" data-no-soft href="{{ url_for('settings.backup_download', filename=b.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download") }}</a>
-    {% if not problem %}<a class="btn" href="{{ url_for('settings.section', section='backups', restore=b.name) }}#{{ restore_anchor }}" data-bk-restore="{{ url_for('settings.backups_restore_part', restore=b.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("Restore") }}</a>{% endif %}
+    {% if not problem %}<a class="btn" href="{{ url_for('settings.page', page_key='backups', restore=b.name) }}#{{ restore_anchor }}" data-bk-restore="{{ url_for('settings.backups_restore_part', restore=b.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("Restore") }}</a>{% endif %}
     <button type="button" class="btn btn-primary" data-close>{{ _("Close") }}</button>
   </div>
 </div>

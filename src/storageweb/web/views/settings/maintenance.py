@@ -32,7 +32,7 @@ from ...guards import admin_required, audit_event, wants_json
 from ..jobs import link_figures, start_maintenance, task_links
 from . import retention
 from . import bp
-from .common import BLOCK_FOR, action_done, form_int, to_section
+from .common import BLOCK_FOR, action_done, form_int, to_page
 
 
 def _page_of(key: str):
@@ -102,7 +102,7 @@ def _tabs(cfg: dict, tab: str, rows: list[dict], services_state: str) -> dict[st
               "background": "" if current_app.testing or scheduler_status(current_app)["running"]
               else _("The scheduled tasks are not running")}
     return {key: {"key": key, "label": label, "eager": key == tab,
-             "url": url_for("settings.section", section="maintenance", mtab=key),
+             "url": url_for("settings.page", page_key="maintenance", mtab=key),
              "changed": " ".join(sorted(changed.get(key, ()))), "anchors": " ".join(anchors.get(key, ())),
              "state_label": state_labels.get(key, "")} for key, label in TABS}
 
@@ -645,7 +645,7 @@ def maintenance_history(task: str):
     if found is None:
         abort(404)
     if not wants_json():
-        return to_section("maintenance", anchor="mt-task-history", history=found.name)
+        return to_page("maintenance", anchor="mt-task-history", history=found.name)
     return jsonify(task=found.name, label=str(found.label), runs=_runs(found.name))
 
 
@@ -732,13 +732,13 @@ def maintenance_run():
     los tests se hace en la petición y la página dice lo que encontró. ``back``: la página de ajustes a la que se
     vuelve (la de un botón de otra página, como «Descargar ahora» de Contraseñas); si no, Mantenimiento."""
     back = request.form.get("back", "")
-    section = back if re.fullmatch(r"[a-z_]{1,40}", back) else "maintenance"     # siempre una página de ajustes
+    page_key = back if re.fullmatch(r"[a-z_]{1,40}", back) else "maintenance"     # siempre una página de ajustes
     try:
         job = start_maintenance([n for n in request.form.getlist("task") if n], everything=request.form.get("all") == "1",
                                 only=request.form.get("only", ""))
     except jobs.JobError as exc:
         flash(exc.message, "info" if exc.status == 409 else "error")
-        return to_section(section)
+        return to_page(page_key)
     if job.state == jobs.RUNNING:
         flash(_("«%(name)s» started: it runs in the background; reload the page to see when it finishes.",
                 name=job.src_label), "info")
@@ -748,12 +748,12 @@ def maintenance_run():
         flash(_("«%(name)s» done: %(result)s", name=job.src_label, result=job.summary), "info")
     else:
         flash(_("«%(name)s» did not finish: %(reason)s", name=job.src_label, reason=job.reason), "error")
-    return to_section(section)
+    return to_page(page_key)
 
 
-search.action("sync", _l("Compact the database"), "settings.section", {"section": "maintenance"},
+search.action("sync", _l("Compact the database"), "settings.page", {"page_key":"maintenance"},
               words="base datos compactar vacuum", order=100)
-search.action("sync", _l("Check the trash"), "settings.section", {"section": "maintenance"},
+search.action("sync", _l("Check the trash"), "settings.page", {"page_key":"maintenance"},
               words="papelera comprobar huérfanos orphan sw-trash mantenimiento tareas", order=101)
 
 
@@ -807,7 +807,7 @@ def _when_short(iso: str | None, cfg: dict) -> str:
 
 
 def _service_use(conn, key: str) -> str:
-    """Una línea con el uso de un servicio, si se sabe: los enlaces para compartir (cuántos activos y la última entrada).
+    """Una línea con el uso de un servicio, si se sabe: los enlaces para compartir (cuántos activos y la última visita).
     De WebDAV y la API no se apunta cada petición (los clientes de sincronización preguntan sin parar)."""
     if key != "links":
         return ""

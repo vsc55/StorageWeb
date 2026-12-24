@@ -7,7 +7,7 @@
 .pv-offers > li { display: grid; grid-template-columns: minmax(0, 1fr) 70px 40px auto; gap: 12px; align-items: center;
   padding: 8px 0; border-top: 1px solid var(--line-soft); font-size: 13px; }
 .pv-offers > li:first-child { border-top: 0; padding-top: 0; }
-.pv-offers .signin-meter { display: block; width: 100%; }
+.pv-offers .now-meter { display: block; width: 100%; }
 .pv-offers + p { margin: 0; }
 .pv-viewer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 14px; align-items: stretch; }
 /* Las dos tarjetas, de la misma altura: el recuadro de la izquierda, abajo (a la altura del final de la derecha), y el

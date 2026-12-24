@@ -45,7 +45,7 @@
         <li><span class="mt-icon is-{{ j.tone }}" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ j.icon }}"></use></svg></span>
           <span class="mt-text"><span><strong>{{ j.label }}</strong> <span class="muted">· {{ j.who }}</span></span>
             <span class="muted small">{{ j.where }}{% if j.where and (j.current_item or j.progress) %} · {% endif %}{{ j.current_item or j.progress }}</span>
-            <span class="signin-meter mt-bar" aria-hidden="true"><span class="is-{{ 'failed' if j.tone in ('bad', 'warn') else 'm1' if j.tone == 'run' else 'm2' }}" data-percent="{{ j.percent or 0 }}"></span></span></span>
+            <span class="now-meter mt-bar" aria-hidden="true"><span class="is-{{ 'failed' if j.tone in ('bad', 'warn') else 'm1' if j.tone == 'run' else 'm2' }}" data-percent="{{ j.percent or 0 }}"></span></span></span>
           <span class="mt-side"><span class="pill tone-{{ j.tone }}">{{ j.state_label }}</span>
             <span class="muted small" title="{{ _('Took') }}: {{ j.duration_text }}">{{ j.started_text }}</span></span></li>
         {% endfor %}

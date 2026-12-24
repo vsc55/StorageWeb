@@ -58,12 +58,12 @@ def _check_smtp(cfg: dict, values: dict | None) -> dict:
     return _timed(lambda: smtp.check_login(server))
 
 
-def _check_app(ecfg: dict) -> dict:
+def _check_app(section: dict) -> dict:
     """Un secreto de aplicación de Microsoft: pedir un token de aplicación (``client_credentials``) a su tenant."""
-    from ...providers.entraid import common as entra_common  # noqa: PLC0415
+    from ...providers.entraid import common as entraid_common  # noqa: PLC0415
 
     def run():
-        answer = entra_common.app_token_request(ecfg, float(ecfg.get("timeout_seconds") or 10))
+        answer = entraid_common.app_token_request(section, float(section.get("timeout_seconds") or 10))
         if not (answer or {}).get("access_token"):
             raise RuntimeError(str((answer or {}).get("error_description") or (answer or {}).get("error")
                                    or "no token")[:300])
@@ -84,10 +84,10 @@ def _check_oidc(cfg: dict, uid: str, values: dict | None) -> dict:
 def _check_m365(cfg: dict, values: dict | None) -> dict:
     from ..notifications import m365  # noqa: PLC0415
     mail = kinds.with_secret(cfg, cfg["notifications"]["email"], "graph_credential", "graph_client_secret")
-    ecfg = m365.app_cfg(mail)
+    section = m365.app_cfg(mail)
     if values is not None:
-        ecfg = {**ecfg, "client_secret": values.get("client_secret", "")}
-    return _check_app(ecfg)
+        section = {**section, "client_secret": values.get("client_secret", "")}
+    return _check_app(section)
 
 
 def _check(cfg: dict, place: dict, values: dict | None) -> dict:

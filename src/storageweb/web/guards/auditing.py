@@ -26,7 +26,7 @@ def with_via(detail: str | None) -> str | None:
 def audit_event(action: str, target: str | None = None, detail: str | None = None, *, username: str | None = None,
                 level: str | None = None, target_uid: str | None = None) -> None:
     """Registra en la auditoría una acción del usuario de la petición (con su IP y, si lo hay, su token), por su nombre
-    y su cuenta. Sin sesión (la pantalla de entrada), ``username`` o nadie. ``target_uid``: la cuenta a la que le pasa,
+    y su cuenta. Sin sesión (la página de inicio de sesión), ``username`` o nadie. ``target_uid``: la cuenta a la que le pasa,
     cuando ya no se puede buscar por su nombre (una cuenta borrada); si no, la busca ``audit.log``."""
     user = g.get("user")
     mine = user is not None and not username

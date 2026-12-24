@@ -7,7 +7,7 @@ from datetime import timedelta, timezone
 import json
 from pathlib import Path
 
-from .data import (ADFS_UID, AUDIT, CLIENT, DEMO_NEWER, DIRECTORY, ENTRA_SAML_UID, ENTRA_UID, FABRIKAM_UID,
+from .data import (ADFS_UID, AUDIT, CLIENT, DEMO_NEWER, DIRECTORY, ENTRAID_SAML_UID, ENTRAID_UID, FABRIKAM_UID,
     CRED_S3_UID, CRED_UID, FAKE_ADVISORY, FAKE_LIBRARY, GOOGLE_UID, GROUPS, HOME_ANA, KB, KEYCLOAK_UID, LDAP_UID, NAS_UID,
     NOW, OIDC_ISSUER,
     PASSWORD, SAML_EMAIL, SAML_GROUPS, SAML_IDP, SAML_NAME, SAML_ROLE_BASE, SERVER_ROOT, SHARE_UIDS, SHARES, TENANT, TRASH,
@@ -59,7 +59,7 @@ def build(base: Path, port: int) -> Path:
             # Dirección como administradores), el Keycloak de la empresa (encendido, con su descubrimiento ya probado:
             # _fake_oidc), Google (recién añadido y apagado) y otro Entra ID, el de una empresa del grupo
             "oidc": {"providers": [
-                {"uid": ENTRA_UID, "label": "Entra ID", "preset": "entraid", "enabled": True, "tenant_id": TENANT,
+                {"uid": ENTRAID_UID, "label": "Entra ID", "preset": "entraid", "enabled": True, "tenant_id": TENANT,
                  "client_id": CLIENT, "client_secret": "demo-secreto",
                  "secret_expires_at": (NOW + timedelta(days=210)).isoformat(timespec="seconds"),
                  "role_mappings": {"StorageWeb.Admin": "admin", "StorageWeb.User": "user", "StorageWeb.None": "none",
@@ -77,7 +77,7 @@ def build(base: Path, port: int) -> Path:
             # Y por SAML 2.0, el AD FS de la fábrica (sus metadatos y certificados, hechos al montar la demo)
             # y un Entra ID por SAML recién dado de alta, sin su aplicación todavía (su asistente la registra)
             "saml": {"providers": [_demo_saml(), {
-                "uid": ENTRA_SAML_UID, "label": "Entra ID (SAML)", "preset": "entraid",
+                "uid": ENTRAID_SAML_UID, "label": "Entra ID (SAML)", "preset": "entraid",
                 "email_attribute": SAML_EMAIL, "groups_attribute": f"{SAML_ROLE_BASE}/groups",
                 "name_attribute": "http://schemas.microsoft.com/identity/claims/displayname",
                 "roles_attribute": f"{SAML_ROLE_BASE}/role"}]},
@@ -118,13 +118,13 @@ def build(base: Path, port: int) -> Path:
         ]},
         # Correo, Teams y Telegram encendidos (la demo no sale del equipo: lo enviado es un historial inventado)
         "notifications": {
-            "email": {"enabled": True, "method": "graph", "graph_auth": "app", "graph_tenant": TENANT,
+            "email": {"enabled": True, "method": "graph", "graph_auth": "app", "graph_tenant_id": TENANT,
                       "graph_client_id": "5d1c7e2a-9b3f-4c8d-a6e1-2f4b8c0d9e17", "graph_client_secret": "demo-secreto",
                       "graph_secret_expires_at": (NOW + timedelta(days=540)).isoformat(timespec="seconds"),
                       "sender": "avisos@ejemplo.com", "to": ["sistemas@ejemplo.com"]},
             "teams": {"enabled": True, "url": "https://ejemplo.webhook.office.com/workflows/demo"},
             "telegram": {"enabled": True, "token": "7000000001:AAH-demo-token-inventado-0123456789", "chats": ["-1001234567890"]},
-            "events": {"user_created": ["teams"], "admin_sign_in": ["email"]},
+            "events": {"user_created": ["teams"], "admin_login": ["email"]},
         },
         # El SIEM: a un colector que no hay (en este equipo, nada escucha en ese puerto): Auditoría → SIEM enseña
         # cómo va el envío y por qué no llega, sin salir del equipo
@@ -142,7 +142,7 @@ def build(base: Path, port: int) -> Path:
         # Carpetas, ubicaciones y cuotas van a sus tablas, al final (las cuotas de grupo necesitan los grupos)
         entities = {key: doc[section].pop(key) for section, key in (f.split(".") for f in store.ENTITY_PATHS)}
         store.put_doc(conn, "default", doc, "demo")
-        # Los proveedores de la lista (Entra ID…) son formas de entrar desde que se leen los ajustes: sus grupos, abajo,
+        # Los proveedores de la lista (Entra ID…) son métodos de inicio de sesión desde que se leen los ajustes: sus grupos, abajo,
         # necesitan que existan (la web lo hace antes de cada petición)
         from storageweb import providers
         from storageweb.web.context import invalidate_settings, settings
@@ -257,7 +257,7 @@ def _demo_notifications(conn, ids) -> None:
     users.update(conn, ids["ana.garcia"], telegram_chat="5550001")
     notifications.save_choices(conn, users.get_by_id(conn, ids["ana.garcia"]),
                         {"link_upload": ["email", "telegram"], "link_download": ["telegram"], "link_expiring": ["email"],
-                         "new_sign_in": ["email", "telegram"], "account_security": ["email", "telegram"],
+                         "new_login": ["email", "telegram"], "account_security": ["email", "telegram"],
                          "quota_near": ["email"]}, ["email", "telegram"])
 
     def audit_event(minutes, action, target, username=None, ip=None, detail=None, level="info"):
@@ -284,10 +284,10 @@ def _demo_notifications(conn, ids) -> None:
          audit_event(95, "ip_banned", "203.0.113.58", None, "203.0.113.58", "auto:login_failed:20", "critical"),
          "sent", "Teams", None),
         # Seguridad → Bloqueos → Avisos: un nombre trampa y una entrada bloqueada (Teams no llegó una vez)
-        (620, "account_locked", "email", "admin", None,
+        (620, "login_blocked", "email", "admin", None,
          audit_event(620, "login_blocked", None, "pedro.sanz", "198.51.100.44", None, "critical"),
          "sent", "sistemas@ejemplo.com, ana.garcia@ejemplo.com", None),
-        (620, "account_locked", "teams", "admin", None,
+        (620, "login_blocked", "teams", "admin", None,
          audit_event(620, "login_blocked", None, "pedro.sanz", "198.51.100.44", None, "critical"),
          "failed", "Teams", "HTTP 502"),
         (25, "ip_banned", "email", "admin", None,
@@ -296,7 +296,7 @@ def _demo_notifications(conn, ids) -> None:
         (25, "ip_banned", "teams", "admin", None,
          audit_event(25, "ip_banned", "198.51.100.23", None, "198.51.100.23", "auto:trap:admin", "critical"),
          "sent", "Teams", None),
-        (40, "new_sign_in", "email", "user", ids["elena.navarro"],
+        (40, "new_login", "email", "user", ids["elena.navarro"],
          audit_event(40, "login", None, "elena.navarro", "198.51.100.31", "local"), "skipped", None,
          "not wanted"),
     ]
@@ -701,9 +701,9 @@ def _demo_saml() -> dict:
 
 
 def _demo_saml_seen(conn) -> None:
-    """Lo que mandó el AD FS en la última entrada (Usuarios y roles: «Lo que manda el proveedor»)."""
+    """Lo que mandó el AD FS en el último inicio de sesión (Usuarios y roles: «Lo que manda el proveedor»)."""
     from storageweb.core import state
-    state.put(conn, f"state:signin_attributes:saml-{ADFS_UID}", {
+    state.put(conn, f"state:login_attributes:saml-{ADFS_UID}", {
         "at": _ago(minutes=95), "username": "irene.vidal",
         "values": {"NameID (urn:oasis:names:tc:SAML:1.1:nameid-format:WindowsDomainQualifiedName)":
                    [r"FABRICA\irene.vidal"], SAML_EMAIL: ["irene.vidal@ejemplo.com"],

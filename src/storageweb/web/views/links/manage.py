@@ -57,7 +57,7 @@ def create():
     _record(link, "created", detail=f"{g.user['username']}: {detail}")
     return jsonify(url=external_url("links.public", token=token), uid=link["uid"], mode=link["mode"],
                    expires_text=format_datetime(link["expires_at"]) if link["expires_at"] else "",
-                   mine=url_for("profile.section", section="links"))
+                   mine=url_for("profile.page", page_key="links"))
 
 
 @bp.route("/links/<uid>/revoke", methods=["POST"])

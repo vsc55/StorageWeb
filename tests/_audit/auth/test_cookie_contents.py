@@ -56,10 +56,10 @@ def test_recovery_codes_not_readable_from_cookie(app):
     assert len(found) >= 8 and not any(c in content for c in found)
 
 
-def test_sso_flow_secrets_in_cookie(entra_app, token_endpoint):
+def test_sso_flow_secrets_in_cookie(entraid_app, token_endpoint):
     """Informativo (sin xfail): el flujo de SSO (state, nonce y el verifier de PKCE) va en la cookie legible. Es la
     cookie del propio navegador, HttpOnly, y el cliente es confidencial (client_secret): no da nada por sí solo."""
-    client = entra_app().test_client()
+    client = entraid_app().test_client()
     start_login(client, token_endpoint)
     flow = _readable(client.get_cookie("storageweb_session").value)["sso"]["flow"]
     assert {"state", "nonce", "code_verifier"} <= set(flow)

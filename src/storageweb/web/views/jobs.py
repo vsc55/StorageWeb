@@ -119,7 +119,7 @@ def task_links(task) -> tuple[dict | None, dict[str, str]]:
     por cifra, la auditoría filtrada por la acción que apunta cada caso (``audit_links``)."""
     page = next((p for zone in nav.ZONES for p in zone.pages if p.key == task.details), None) if task.details else None
     details = {"label": str(page.label), "url": page.url()} if page else None
-    audit = {key: url_for("settings.section", section="audit", _anchor="audit-log", action=action) for key, action in task.audit_links.items()}
+    audit = {key: url_for("settings.page", page_key="audit", _anchor="audit-log", action=action) for key, action in task.audit_links.items()}
     return details, audit
 
 

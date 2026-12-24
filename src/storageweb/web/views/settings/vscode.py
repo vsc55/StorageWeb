@@ -214,7 +214,7 @@ def _done(message: str, ok: bool, error: str):
         return action_done("vscode", "", text, ok=not error)
     if text:
         flash(text, "error" if error else "info")
-    return redirect(url_for("settings.section", section="vscode") + "#vsc-groups")   # (el ancla abre la pestaña Grupos)
+    return redirect(url_for("settings.page", page_key="vscode") + "#vsc-groups")   # (el ancla abre la pestaña Grupos)
 
 
 @bp.route("/vscode/groups/add", methods=["POST"])

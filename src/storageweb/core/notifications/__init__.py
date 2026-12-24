@@ -299,7 +299,7 @@ def _on_audit(conn: Connection, event: dict) -> None:
 
 
 def _admin_matches(conn: Connection, kind: Event, event: dict) -> bool:
-    if kind.key == "admin_sign_in":         # solo las cuentas de administrador
+    if kind.key == "admin_login":         # solo las cuentas de administrador
         user = people_core.get_by_uid(conn, event["user_uid"]) if event.get("user_uid") else None
         return user is not None and user["role"] == "admin"
     return True
@@ -321,7 +321,7 @@ def _personal_audit(conn: Connection, kind: Event, event: dict) -> None:
     user = people_core.get_by_uid(conn, uid) if uid else None
     if user is None:
         return
-    if kind.key == "new_sign_in" and not _new_address(conn, user["username"], event.get("ip")):
+    if kind.key == "new_login" and not _new_address(conn, user["username"], event.get("ip")):
         return
     personal(conn, user, kind.key, {"kind": "audit", "event": event})
 

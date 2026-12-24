@@ -55,7 +55,7 @@ from .locale import (  # noqa: F401
 from .access import (  # noqa: F401
     admin_required,
     login_required,
-    needs_sign_in,
+    needs_login,
     require_api_tokens,
     require_write,
     safe_next,

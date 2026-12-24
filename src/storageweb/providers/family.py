@@ -31,7 +31,7 @@ def groups_allowed(section: dict, groups) -> bool:
 
 
 def find_item(cfg: dict, family: str, key: str) -> dict | None:
-    """El elemento de ``auth.<family>.providers`` de la forma de entrar ``key`` (``<family>-<uid>``), o ``None``."""
+    """El elemento de ``auth.<family>.providers`` del método de inicio de sesión ``key`` (``<family>-<uid>``), o ``None``."""
     prefix = f"{family}-"
     if not key.startswith(prefix):
         return None
@@ -81,7 +81,7 @@ def check_items(section: dict, field: str, *, build, presets, each: str, twice, 
 
 
 class ListMethod(AuthMethod):
-    """Una forma de entrar que es un elemento de la lista de su familia (``auth.<family>.providers``): su clave es
+    """Un método de inicio de sesión que es un elemento de la lista de su familia (``auth.<family>.providers``): su clave es
     ``<family>-<uid>`` y sus ajustes, los de ese elemento (:func:`find_item`). Cada familia dice cómo es uno vacío
     (:meth:`blank_item`: lo que da :meth:`section` si ya no está en la lista) y completa :meth:`from_list_item`."""
 

@@ -16,7 +16,7 @@ from .details import split_target
 # Los temas del filtro «Qué»: un nombre y las acciones que reúne (``x_*`` = las que empiezan así). Una acción que no
 # está en ninguno sale igual sin filtro (y con «Buscar en todo»)
 TOPICS = {
-    "signin": (_l("Sign-in"), ("login", "logout", "login_*", "mfa_*", "passkey_*", "password_changed",
+    "login": (_l("Sign-in"), ("login", "logout", "login_*", "mfa_*", "passkey_*", "password_changed",
                                "password_change_failed", "password_reset_by_admin", "session_closed", "sessions_closed",
                                "profile_updated", "preference_changed", "telegram_*")),
     "files": (_l("Files"), ("upload", "upload_*", "download", "download_cut", "delete", "mkdir", "rename", "move",
@@ -27,14 +27,14 @@ TOPICS = {
                                   "app_authorized", "webdav_checked", "quarantine", "secrets_key_rotated",
                                   "vulnerabilities_checked")),
     "admin": (_l("Administration"), ("user_*", "group_*", "role_*", "settings_*", "backup_*", "maintenance_*",
-                                     "location_*", "audit_*", "notification_test", "entra_*", "mail_*", "branding_*",
+                                     "location_*", "audit_*", "notification_test", "entraid_*", "mail_*", "branding_*",
                                      "directory_synced", "db_vacuum", "system_report", "alert_*", "password_list_*",
                                      "search_index_cleared", "backups_exported", "uploads_exported", "accounts_exported",
                                      "vscode_*")),
 }
 # Lo que reúne cada tema, en pocas palabras (debajo de cada casilla del desplegable «Qué»)
 TOPIC_HINTS = {
-    "signin": _l("signing in and out, two-step verification, passwords"),
+    "login": _l("signing in and out, two-step verification, passwords"),
     "files": _l("uploading, downloading, moving, deleting, editing"),
     "sharing": _l("share links and shared folders"),
     "security": _l("failed sign-ins, blocks, access denied, integrity"),
@@ -165,7 +165,7 @@ SENTENCES = {
     "link_created": _l("shared %(target)s with a link"),
     "link_revoked": _l("revoked the link to %(target)s"),
     "login_failed": _l("failed sign-in as %(target)s"),
-    "entra_tested": _l("tested the connection with Entra ID"),
+    "entraid_tested": _l("tested the connection with Entra ID"),
     "login_blocked": _l("sign-in blocked for %(target)s"),
     "login_wait": _l("sign-in slowed down for %(target)s"),
     "integrity_changed": _l("%(target)s changed outside StorageWeb"),

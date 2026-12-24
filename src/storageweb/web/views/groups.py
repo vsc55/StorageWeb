@@ -561,7 +561,7 @@ def import_view():
         flash(_("No sign-in method can import groups now (for Microsoft Entra ID: enabled, with the client secret "
                 "and the Group.Read.All permission)."), "error")
         return redirect(url_for("groups.index"))
-    key = request.values.get("source") or methods[0].key
+    key = request.values.get("method") or methods[0].key
     method = next((m for m in methods if m.key == key), methods[0])
     directory = method.directory(method.section(settings()))
     query, searching = posted_search("group_import_q")
@@ -589,7 +589,7 @@ def import_view():
         if not wanted:
             flash(_("Select at least one group."), "error")
         keep_search("group_import_q", query)
-        return redirect(url_for("groups.import_view", source=method.key,
+        return redirect(url_for("groups.import_view", method=method.key,
                                 all="1" if request.form.get("all") == "1" else None))
     found, following = None, ""
     if show_all:
@@ -599,7 +599,7 @@ def import_view():
         found = directory.search(query, SEARCH_LIMIT)
     rows = [{"group": item, "imported": group_core.get_by_external(get_db(), method.key, item["id"])}
             for item in found or []]
-    next_url = url_for("groups.import_view", source=method.key, all="1", cursor=following, rows="1") if following else ""
+    next_url = url_for("groups.import_view", method=method.key, all="1", cursor=following, rows="1") if following else ""
     context = {"methods": methods, "method": method, "query": query, "rows": rows, "show_all": show_all,
                "failed": (show_all or len(query) >= 2) and found is None, "limit": SEARCH_LIMIT, "next_url": next_url}
     if request.args.get("rows") == "1":

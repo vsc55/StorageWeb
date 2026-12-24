@@ -15,7 +15,7 @@
       {{ field_error('uploads.max_file_size_mb') }}</label>
     <p class="muted small">{{ _("A larger file is refused before it starts to upload (web, WebDAV, the API and drop boxes). Large uploads are sent in parts, so the limit does not depend on the proxy.") }}</p>
     {%- if not lim %}{# Se trae al abrir la pestaña (admin/forms.js, data-tab-load): un mes de subidas cuesta leerlo #}
-    <div class="say-box" id="files-limits" data-tab-load="{{ url_for('settings.section', section='files', limits=1) }}" aria-busy="true">
+    <div class="say-box" id="files-limits" data-tab-load="{{ url_for('settings.page', page_key='files', limits=1) }}" aria-busy="true">
       <span class="muted small">{{ _("Loading…") }}</span></div>
     {%- else %}
     <div class="say-box" id="files-limits">
@@ -36,7 +36,7 @@
     <div class="say-box">
       <strong>{{ _("The «Unfinished uploads» task does it, every hour.") }}</strong>
       {% if files_cleanup %}{{ ngettext("Last time, %(time)s ago, it discarded %(num)s.", "Last time, %(time)s ago, it discarded %(num)s.", files_cleanup.removed, time=files_cleanup.last_at|ago) }}{% else %}{{ _("It has not run yet.") }}{% endif %}
-      <a href="{{ url_for('settings.section', section='maintenance') }}#mt-task-upload_cleanup">{{ _("Maintenance") }} →</a><br>
+      <a href="{{ url_for('settings.page', page_key='maintenance') }}#mt-task-upload_cleanup">{{ _("Maintenance") }} →</a><br>
       {{ _("Each person has at most %(num)s unfinished at a time.", num=max_pending) }}
     </div>
   </section>
@@ -59,7 +59,7 @@
         <td><strong>{{ p.name }}</strong></td>
         <td>{{ who(person(p.username, uid=p.user_uid)) if p.user_uid else '—' }}</td>
         <td class="muted">{{ p.where }}</td>
-        <td data-sort-value="{{ p.received }}"><span class="signin-meter files-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ p.percent }}"></span></span>
+        <td data-sort-value="{{ p.received }}"><span class="now-meter files-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ p.percent }}"></span></span>
           <span class="muted small">{{ _("%(done)s of %(size)s", done=p.received|filesize, size=p.size|filesize) }}</span></td>
         <td data-sort-value="{{ p.updated_at }}">{% if p.moving %}<span class="is-ok">{{ _("uploading now") }}</span>{% else %}<span title="{{ p.updated_at|datetime }}">{{ _("%(time)s ago", time=p.idle|duration) }}</span>{% endif %}</td>
         <td data-sort-value="{{ p.expires_at }}"><span title="{{ p.expires_at|datetime }}"{% if p.expires_seconds < 3600 * 6 %} class="is-warn"{% endif %}>{{ p.expires_seconds|duration }}</span></td>

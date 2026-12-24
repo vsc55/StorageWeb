@@ -23,7 +23,7 @@ from ...guards import admin_required, audit_event, clear_session, client_ip, sta
 from ... import search
 from . import bp
 from .backups import RESTORE_ANCHOR, RESTORE_WORD
-from .common import to_section
+from .common import to_page
 
 
 @bp.route("/backups/create", methods=["POST"])
@@ -37,7 +37,7 @@ def backup_create():
         flash(_("Backup %(name)s created.", name=path.name), "info")
         _offsite_result(backups.backup_made(get_db(), settings(), path, g.user["username"], "web",
                                                 ip=client_ip()))
-    return to_section("backups")
+    return to_page("backups")
 
 
 def _offsite_result(error: str | None) -> None:
@@ -56,7 +56,7 @@ def backup_send(filename: str):
     if path is None or not offsite.enabled(settings()):
         abort(404)
     _offsite_result(backups.send_offsite(get_db(), settings(), path, g.user["username"]))
-    return to_section("backups")
+    return to_page("backups")
 
 
 @bp.route("/backups/offsite/fetch", methods=["POST"])
@@ -70,10 +70,10 @@ def backup_fetch():
         path = offsite.fetch(settings(), name, backups.backup_dir(boot_config()))
     except (BackupError, OSError) as exc:
         flash(_("The backup could not be brought: %(error)s", error=exc), "error")
-        return redirect(url_for("settings.section", section="backups", remote=1) + "#offsite")
+        return redirect(url_for("settings.page", page_key="backups", remote=1) + "#offsite")
     audit_event("backup_fetched", path.name, offsite.where(settings()))
     flash(_("Backup %(name)s brought to this server. You can restore it from the list.", name=path.name), "info")
-    return to_section("backups")
+    return to_page("backups")
 
 
 @bp.route("/backups/<filename>")
@@ -95,7 +95,7 @@ def backup_upload():
     item = uploaded("backup")
     if item is None:
         flash(_("Choose a backup file (.tar.gz)."), "error")
-        return to_section("backups")
+        return to_page("backups")
     folder = backups.backup_dir(boot_config())
     folder.mkdir(parents=True, exist_ok=True)
     handle, tmp = tempfile.mkstemp(dir=folder, prefix=".subida-", suffix=".part")
@@ -105,12 +105,12 @@ def backup_upload():
         path = backups.add_backup(boot_config(), Path(tmp), item.filename)
     except (BackupError, OSError) as exc:
         flash(_("The file is not a valid backup: %(error)s", error=exc), "error")
-        return to_section("backups")
+        return to_page("backups")
     finally:
         Path(tmp).unlink(missing_ok=True)
     audit_event("backup_uploaded", path.name, str(path.stat().st_size))
     flash(_("Backup %(name)s uploaded. You can restore it from the list.", name=path.name), "info")
-    return to_section("backups")
+    return to_page("backups")
 
 
 def forget_caches() -> None:
@@ -129,7 +129,7 @@ def forget_caches() -> None:
 
 def _restore_tab(filename: str):
     """La pestaña *Restaurar* de la página con esa copia elegida."""
-    return redirect(url_for("settings.section", section="backups", restore=filename) + "#" + RESTORE_ANCHOR)
+    return redirect(url_for("settings.page", page_key="backups", restore=filename) + "#" + RESTORE_ANCHOR)
 
 
 @bp.route("/backups/<filename>/restore", methods=["GET", "POST"])
@@ -167,7 +167,7 @@ def backup_restore(filename: str):
     if back is not None and back["username"] == me["username"] and back["enabled"] and back["role"] == ADMIN:
         start_session(back)  # quien restaura sigue dentro si su cuenta está en la copia
         flash(message, "info")
-        return to_section("backups")
+        return to_page("backups")
     clear_session()
     flash(message, "info")
     return to_login()
@@ -189,7 +189,7 @@ def backup_delete_many():
         audit_event("backup_deleted", path.name)
     flash(ngettext("%(num)s backup deleted.", "%(num)s backups deleted.", len(paths)) if paths
           else _("Choose at least one backup."), "info" if paths else "error")
-    return to_section("backups")
+    return to_page("backups")
 
 
 @bp.route("/backups/send-many", methods=["POST"])
@@ -210,7 +210,7 @@ def backup_send_many():
                        where=offsite.where(settings())), "info")
     else:
         flash(_("Choose at least one backup."), "error")
-    return to_section("backups")
+    return to_page("backups")
 
 
 @bp.route("/backups/<filename>/delete", methods=["POST"])
@@ -222,10 +222,10 @@ def backup_delete(filename: str):
     archive.remove(path)     # y su fichero de al lado
     audit_event("backup_deleted", filename)
     flash(_("Backup %(name)s deleted.", name=filename), "info")
-    return to_section("backups")
+    return to_page("backups")
 
 
-search.action("download", _l("Create a backup now"), "settings.section", {"section": "backups"}, "backups",
+search.action("download", _l("Create a backup now"), "settings.page", {"page_key":"backups"}, "backups",
               "copia seguridad backup ahora", order=40)
-search.action("upload", _l("Restore a backup"), "settings.section", {"section": "backups"}, "backups",
+search.action("upload", _l("Restore a backup"), "settings.page", {"page_key":"backups"}, "backups",
               "restaurar copia seguridad backup restore recuperar", order=41)

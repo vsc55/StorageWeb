@@ -6,21 +6,21 @@ requiere conexión con login.microsoftonline.com también al iniciar el login.
 from __future__ import annotations
 
 from ..base import BASE_SCOPES, SSOError
-from .common import MS_LOGIN, EntraProvider
+from .common import MS_LOGIN, EntraIDProvider
 from .oauth2 import GRANTED_KEY
 
 
-def _msal_app(ecfg: dict):
+def _msal_app(section: dict):
     import msal
 
     return msal.ConfidentialClientApplication(
-        ecfg["client_id"],
-        authority=f"{MS_LOGIN}/{ecfg['tenant_id']}",
-        client_credential=ecfg["client_secret"],
+        section["client_id"],
+        authority=f"{MS_LOGIN}/{section['tenant_id']}",
+        client_credential=section["client_secret"],
     )
 
 
-class MsalProvider(EntraProvider):
+class MsalProvider(EntraIDProvider):
     name = "msal"
 
     def begin(self, redirect_uri: str) -> tuple[str, dict]:
@@ -28,7 +28,7 @@ class MsalProvider(EntraProvider):
         scopes = [s for s in self.cfg.get("scopes", []) if s not in BASE_SCOPES + ["offline_access"]]
         flow = _msal_app(self.cfg).initiate_auth_code_flow(scopes=scopes, redirect_uri=redirect_uri,
                                                            prompt="select_account")
-        return flow["auth_uri"], {"provider": self.name, "msal": flow}
+        return flow["auth_uri"], {"sso_library": self.name, "msal": flow}
 
     def complete(self, flow: dict, args: dict) -> dict:
         try:

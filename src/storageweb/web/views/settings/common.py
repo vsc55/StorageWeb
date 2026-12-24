@@ -94,12 +94,12 @@ def network_context(cfg: dict) -> dict:
                          "trusted": network.trusted(diagnosis["seen"]["peer"], cfg["network"].get("trusted_proxies") or [])}}
 
 
-def to_section(name: str, anchor: str = "", **args):
-    """Vuelve a la página de ajustes ``name`` (``#anchor``: una pestaña o un apartado)."""
-    return redirect(url_for("settings.section", section=name, **args) + (f"#{anchor}" if anchor else ""))
+def to_page(page_key: str, anchor: str = "", **args):
+    """Vuelve a la página de ajustes ``page_key`` (``#anchor``: una pestaña o un apartado)."""
+    return redirect(url_for("settings.page", page_key=page_key, **args) + (f"#{anchor}" if anchor else ""))
 
 
-def action_done(name: str, anchor: str = "", message: str = "", ok: bool = True, **extra):
+def action_done(page_key: str, anchor: str = "", message: str = "", ok: bool = True, **extra):
     """La respuesta de una acción de una página de ajustes (probar, ocultar, buscar…): la página no se recarga. A
     ``admin/forms.js`` (``form[data-quiet]``), JSON: ``message`` sale como aviso y las partes de ``data-quiet-swap``
     se renuevan (``extra``: más datos, p. ej. ``checks``, el resultado de una prueba para el modal que la repite);
@@ -108,5 +108,5 @@ def action_done(name: str, anchor: str = "", message: str = "", ok: bool = True,
         return jsonify(ok=ok, message=message, **extra)
     if message:
         flash(message, "info" if ok else "error")
-    return to_section(name, anchor)
+    return to_page(page_key, anchor)
 

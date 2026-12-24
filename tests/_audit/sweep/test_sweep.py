@@ -13,7 +13,7 @@ import re
 import pytest
 
 from tests.helpers import S, PASSWORD, add_user, api_token, signed_in, update_settings
-from tests.sso_helpers import ENTRA_KEY
+from tests.sso_helpers import ENTRAID_KEY
 
 # Rutas que deben poder abrirse sin sesión
 PUBLIC = {
@@ -22,8 +22,8 @@ PUBLIC = {
     "branding.login_image", "branding.logo", "connect.authorize", "connect.token", "connect.desktop",
     "links.public", "links.public_download", "links.public_upload", "links.public_zip", "files.diagram_frame",
     "metrics.metrics_page", "profile.change_theme",
-    "mfa.login_verify", "mfa.login_cancel", "mfa.login_enrol", "mfa.login_enrol_passkey",
-    "mfa.login_enrol_passkey_options", "mfa.login_passkey", "mfa.login_passkey_options", "mfa.passwordless",
+    "mfa.login_verify", "mfa.login_cancel", "mfa.login_enroll", "mfa.login_enroll_passkey",
+    "mfa.login_enroll_passkey_options", "mfa.login_passkey", "mfa.login_passkey_options", "mfa.passwordless",
     "mfa.passwordless_options",
 }
 
@@ -76,7 +76,7 @@ def world(make_app, tmp_path):
         guid = conn.execute("SELECT uid FROM groups WHERE id=?", (group_id,)).fetchone()[0]
     ctx = {"address": "home", "user_uid": luis_uid, "group_uid": guid, "key": "user",
            "name": "comun", "token": "abc", "uid": "00000000-0000-4000-8000-000000000000", "upload_id": "u1",
-           "job_id": "j1", "method": ENTRA_KEY, "client": "vscode", "session_id": "s1", "filename": "app.js",
+           "job_id": "j1", "method": ENTRAID_KEY, "client": "vscode", "session_id": "s1", "filename": "app.js",
            "path": "x.txt", "task": "link_cleanup", "location_uid": "x", "alert": "x", "ip": "1.2.3.4"}
     return app, ctx
 

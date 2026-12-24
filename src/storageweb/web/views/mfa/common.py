@@ -126,7 +126,7 @@ _limiter = login_limiter
 
 
 def _back_url() -> str:
-    return url_for("profile.section", section="security") + "#mfa"
+    return url_for("profile.page", page_key="security") + "#mfa"
 
 
 def _back():

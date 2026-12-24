@@ -9,7 +9,7 @@ from storageweb import providers  # noqa: E402
 from storageweb.core.accounts import directory  # noqa: E402
 from storageweb.web.context import get_db  # noqa: E402
 from tests import ldap_fake  # noqa: E402
-from tests.helpers import P, last_detail, login, signed_in, stored_settings, visible  # noqa: E402
+from tests.helpers import P, last_audit, last_detail, login, signed_in, stored_settings, visible  # noqa: E402
 
 UID = P("ldap")
 KEY = f"ldap-{UID}"
@@ -48,7 +48,7 @@ def _signed_in(client) -> bool:
 # --------------------------------------------------------------------------- entrar
 
 def test_sign_in_creates_the_account_with_its_groups_and_role(ldap_app):
-    app = ldap_app(role_mappings={"sistemas": "admin"}, groups="memberof", nested_groups=True, diagnostics=True)
+    app = ldap_app(role_mappings={"sistemas": "admin"}, group_mode="memberof", nested_groups=True, diagnostics=True)
     client = app.test_client()
     resp = login(client, "ana", "secreto")
     assert resp.status_code == 302 and _signed_in(client)
@@ -58,8 +58,8 @@ def test_sign_in_creates_the_account_with_its_groups_and_role(ldap_app):
     assert {"sistemas", "oficina"} <= set(user["external_groups"].split(","))     # también el de su grupo
     # Diagnóstico: lo que dijo el directorio (encendido)
     with app.app_context():
-        from storageweb.core.accounts import signin_state
-        seen = signin_state.last_signin_attributes(get_db(), KEY)
+        from storageweb.core.accounts import login_state
+        seen = login_state.last_login_attributes(get_db(), KEY)
     assert seen["username"] == "ana" and seen["values"]["uid"] == ["ana"] and "dn" in seen["values"]
 
 
@@ -162,7 +162,7 @@ def test_add_check_and_remove(make_app, fake):
     item = next(i for i in stored_settings(app)["auth"]["ldap"]["providers"] if i["label"] == "Contoso")
     assert item["preset"] == "openldap" and item["username_attribute"] == "uid" and not item["enabled"]
     assert str(item["bind_password"]).startswith("enc:v1:")                  # cifrada
-    assert last_detail(app, "ldap_provider_added") == f"ldap-{item['uid']}:openldap"
+    assert (last_audit(app, "provider_created")["target"], last_detail(app, "provider_created")) == (f"ldap-{item['uid']}", "openldap")
     # Probar la conexión de lo guardado: sin recargar (JSON) y queda en su pestaña
     got = client.post(f"{URL}/ldap/{item['uid']}/check", data={"_csrf": token}, headers=JSON).get_json()
     assert got["ok"]
@@ -181,7 +181,7 @@ def test_the_templates():
     from storageweb.providers.ldap import method
     ad = method.new_item(preset="ad")
     assert ad["username_attribute"] == "sAMAccountName" and ad["id_attribute"] == "objectGUID"
-    assert "userPrincipalName={username}" in ad["user_filter"] and ad["groups"] == "memberof" and ad["nested_groups"]
+    assert "userPrincipalName={username}" in ad["user_filter"] and ad["group_mode"] == "memberof" and ad["nested_groups"]
     assert method.new_item(preset="freeipa")["id_attribute"] == "ipaUniqueID"
     assert method.new_item(preset="otro")["user_filter"] == method.new_item(preset="generic")["user_filter"]
 
@@ -192,7 +192,7 @@ def test_saving_its_tab_keeps_the_password(ldap_app):
     form = {"_csrf": token, f"{KEY}_tab": "1", f"{KEY}_enabled": "on", f"{KEY}_label": "Oficina",
             f"{KEY}_server": "fake-ldap", f"{KEY}_security": "none", f"{KEY}_base_dn": ldap_fake.BASE,
             f"{KEY}_user_filter": "(&(objectClass=person)(uid={username}))", f"{KEY}_username_attribute": "uid",
-            f"{KEY}_groups": "search", f"{KEY}_bind_password": "", f"{KEY}_auto_provision": "on"}
+            f"{KEY}_group_mode": "search", f"{KEY}_bind_password": "", f"{KEY}_auto_provision": "on"}
     client.post(f"{URL}", data=form)
     item = stored_settings(app)["auth"]["ldap"]["providers"][0]
     assert item["label"] == "Oficina"

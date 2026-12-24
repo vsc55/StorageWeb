@@ -1,7 +1,7 @@
 """Registro automático de StorageWeb como aplicación de Entra ID (por Microsoft Graph, con el token delegado de un
 administrador que entra con el código de dispositivo). Un módulo por pieza: ``http`` (las peticiones a Microsoft, la
 única puerta: los tests sustituyen ``http._request``/``http._graph``), ``device`` (el código de dispositivo),
-``steps`` (los pasos comunes: el service principal, los permisos, los secretos, el informe de pasos), ``signin_app``
+``steps`` (los pasos comunes: el service principal, los permisos, los secretos, el informe de pasos), ``login_app``
 (la aplicación de inicio de sesión OpenID Connect y la API de VS Code), ``mail_app`` (la del correo) y ``saml_app``
 (la SAML y su certificado). Este ``__init__`` solo reexporta lo que se usa fuera.
 """
@@ -37,7 +37,7 @@ from .steps import (  # noqa: F401
     SP_TAGS,
     USER_READ_ALL,
 )
-from .signin_app import (  # noqa: F401
+from .login_app import (  # noqa: F401
     APP_ROLES,
     DESKTOP_SCOPE,
     expose_desktop_api,
@@ -47,7 +47,7 @@ from .signin_app import (  # noqa: F401
     repair_app,
     role_description,
     ROLE_MAPPINGS,
-    SIGN_IN_SCOPES,
+    LOGIN_SCOPES,
     VSCODE_CLIENT_ID,
 )
 from .mail_app import (  # noqa: F401
@@ -67,7 +67,7 @@ from .saml_app import (  # noqa: F401
     CERT_SOON_DAYS,
     NON_GALLERY_TEMPLATE,
     register_saml_app,
-    renew_saml_certificate,
+    rotate_saml_certificate,
     repair_saml_app,
     REPLICATION_TRIES,
     REPLICATION_WAIT,

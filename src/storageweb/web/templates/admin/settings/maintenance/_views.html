@@ -142,7 +142,7 @@
   <nav class="mt-view-plist" aria-label="{{ _('Tasks') }}">
     {% for t in tasks %}
     <div class="mt-view-pitem{% if chosen and t.name == chosen.name %} is-selected{% endif %}" id="mt-task-{{ t.name }}">{{ check(t) }}
-      <a href="{{ url_for('settings.section', section='maintenance', view='panels', task=t.name) }}">{{ ticon(t) }}<span class="mt-view-ellipsis">{{ t.label }}</span></a>{{ dot(t) }}</div>
+      <a href="{{ url_for('settings.page', page_key='maintenance', view='panels', task=t.name) }}">{{ ticon(t) }}<span class="mt-view-ellipsis">{{ t.label }}</span></a>{{ dot(t) }}</div>
     {% endfor %}
   </nav>
   {% if chosen %}{% set t = chosen %}

@@ -1,5 +1,5 @@
 {% extends "admin/_layout.html" %}
-{% block title %}{{ SECTION_LABELS[section] }} · {{ app_name }}{% endblock %}
+{% block title %}{{ PAGE_LABELS[page_key] }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
 <section class="settings-main">
   {# La cabecera (H6): el icono de la página, su título con el tipo de página al lado, qué hace y Ayuda a la derecha #}
@@ -7,7 +7,7 @@
   <header class="settings-head page-card-head">
     <span class="page-card-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ nav_page_icon }}"></use></svg></span>
     <div class="page-card-text">
-      <div class="page-card-title"><h1>{{ SECTION_LABELS[section] }}</h1>
+      <div class="page-card-title"><h1>{{ PAGE_LABELS[page_key] }}</h1>
         {% if nav_page and nav_page.kind in KIND_CHIPS %}{% set kc = KIND_CHIPS[nav_page.kind] %}
         <span class="head-chip" title="{{ KIND_LABELS[nav_page.kind] }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-{{ kc[1] }}"></use></svg>{{ kc[0] }}</span>{% endif %}</div>
       {% if description %}<p class="muted small">{{ description }}</p>{% endif %}
@@ -16,7 +16,7 @@
   </header>
   {% if error %}<div class="flash flash-error" role="alert">{{ _("The changes were not saved: %(error)s", error=error) }}</div>{% endif %}
   {# Los ajustes de esta página fijados fuera de la web: se ven, pero no se cambian aquí #}
-  {% set here_locked = nav_locked.get(section, []) %}
+  {% set here_locked = nav_locked.get(page_key, []) %}
   {% if here_locked %}
   <div class="locked-summary" id="locked-summary" role="note">
     <svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>

@@ -1,4 +1,4 @@
-// Seguridad → Inicio de sesión: la lista de Formas de entrar (su interruptor y el orden) y «Probar una cuenta»
+// Seguridad → Inicio de sesión: la lista de Métodos de inicio de sesión (su interruptor y el orden) y «Probar una cuenta»
 // ([data-account-test], común a los métodos que lo publican): envía el usuario y la contraseña a settings.auth_test
 // (JSON) y pone el resultado en su sitio, sin recargar. Sus campos no son del formulario de ajustes (no tienen
 // nombre): Intro en ellos prueba, no guarda.
@@ -6,7 +6,7 @@
   "use strict";
   if (!window.SW) return;
   // Controles espejo ([data-mirror] = el nombre del control de verdad del formulario): el interruptor de cada fila de
-  // Formas de entrar (auth/_ways.html), que repite el de la pestaña de su método. No tienen nombre propio: lo que se
+  // Métodos de inicio de sesión (auth/_ways.html), que repite el de la pestaña de su método. No tienen nombre propio: lo que se
   // escribe en ellos va al de verdad (el que se
   // guarda, con sus borradores, Descartar y Restablecer), y siguen a aquel cuando cambia por otro lado (a mano, un
   // borrador recuperado, Descartar, Restablecer). Si aquel está bloqueado (config.json o el entorno), este también
@@ -45,11 +45,11 @@
     pull();
   });
 
-  // Formas de entrar: el orden (security.login_order, el campo oculto login_order: claves separadas por comas; vacío =
+  // Métodos de inicio de sesión: el orden (security.login_order, el campo oculto login_order: claves separadas por comas; vacío =
   // el de serie, data-default-order). Cada fila se arrastra por su asa ([data-grip]) dentro de su grupo (su tbody), o
   // con el foco en el asa, ↑ ↓ (SW.reorder). Si el campo cambia por otro lado (Restablecer, Descartar, un borrador), las filas
   // se recolocan (swRenderTags: lo llama admin/forms.js)
-  window.SW.component(".signin-methods.is-sortable", function (table, scope) {
+  window.SW.component(".auth-methods.is-sortable", function (table, scope) {
     var form = table.closest("form");
     var field = form && form.querySelector('input[name="login_order"]');
     if (!field || field.disabled) return;
@@ -130,7 +130,7 @@
     var before = box.querySelector("[data-test-before]");
     var beforeTitle = box.querySelector("[data-test-before-title]");
     function show(html) {
-      var old = now.querySelector(".signin-test-result");
+      var old = now.querySelector(".auth-test-result");
       if (old) {
         fold(old, true);                            // los de antes, plegados
         before.insertBefore(old, before.firstChild);
@@ -189,7 +189,7 @@
       else form.removeAttribute("target");       // bloqueada: en esta pestaña
     });
     function show(html) {
-      var old = now.querySelector(".signin-test-result");
+      var old = now.querySelector(".auth-test-result");
       if (old) {
         fold(old, true);
         before.insertBefore(old, before.firstChild);

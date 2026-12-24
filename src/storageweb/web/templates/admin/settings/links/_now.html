@@ -24,7 +24,7 @@
 
   {#- Como Aplicaciones e Inicio de sesión: a la izquierda el gráfico y los que más se usan, uno encima de otro; a la
       derecha, sin tarjeta, la cronología #}
-  <div class="signin-cols">
+  <div class="now-cols">
   <div class="stack">
     <figure class="mini-chart blk-chart">
       <figcaption><strong>{{ _("Each day") if n.step != 'hour' else _("Each hour") }}</strong><span class="mini-chart-now">{{ (n.totals.values()|sum)|number }}</span></figcaption>

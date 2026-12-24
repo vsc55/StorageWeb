@@ -4,7 +4,7 @@ import pytest
 from storageweb.core import backends
 from storageweb.providers.entraid import oauth2
 from tests.fakes import FakeS3
-from tests.sso_helpers import base_claims, entra_auth, entra_cfg, make_jwt
+from tests.sso_helpers import base_claims, entraid_auth, entraid_cfg, make_jwt
 
 
 @pytest.fixture
@@ -39,7 +39,7 @@ def token_endpoint(monkeypatch):
 
 
 @pytest.fixture
-def entra_app(make_app):
-    def _make(**entra):  # la dirección de vuelta sale de la dirección pública
-        return make_app({"network": {"public_url": "https://files.ejemplo.com"}, "auth": entra_auth(**entra_cfg(**entra))})
+def entraid_app(make_app):
+    def _make(**entraid):  # la dirección de vuelta sale de la dirección pública
+        return make_app({"network": {"public_url": "https://files.ejemplo.com"}, "auth": entraid_auth(**entraid_cfg(**entraid))})
     return _make

@@ -19,7 +19,7 @@ from ..alerts import source
 from ..permissions import ADMIN, USER
 from ..safe_paths import safe_username_for_path
 from .common import AccountError
-from .signin_methods import profile_from_provider
+from .auth_methods import profile_from_provider
 
 
 def _check_role(conn: Connection, role: str) -> None:

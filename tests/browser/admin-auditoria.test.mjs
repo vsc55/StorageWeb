@@ -92,11 +92,11 @@ test("auditoría: los filtros se aplican solos (buscar con una pausa, «Qué» a
   await page.waitFor("new URLSearchParams(location.search).get('q') === 'login' && document.activeElement && document.activeElement.name === 'q'");
   // «Qué»: marcar no recarga; al cerrar el desplegable, sí
   await page.evaluate("document.querySelector('[data-audit-topics]').open = true");
-  await page.evaluate("document.querySelector('[data-audit-topics] input[value=signin]').click()");
+  await page.evaluate("document.querySelector('[data-audit-topics] input[value=login]').click()");
   await page.evaluate("new Promise((r) => setTimeout(r, 300))");
   assert.equal(await page.evaluate("new URLSearchParams(location.search).get('topic')"), null, "marcar no aplica todavía");
   await page.evaluate("document.querySelector('[data-audit-topics]').open = false");
-  await page.waitFor("new URLSearchParams(location.search).get('topic') === 'signin'");
+  await page.waitFor("new URLSearchParams(location.search).get('topic') === 'login'");
   // «Quién»: escribir busca personas; elegir una aplica el filtro por su cuenta
   await page.evaluate(`(() => { const w = document.querySelector('input[data-audit-who]'); w.focus(); w.value = 'st';
                                  w.dispatchEvent(new Event('input', { bubbles: true })); })()`);

@@ -91,7 +91,7 @@ Solo se ofrece con servidores `https://` (o el propio equipo), y la extensión s
 
 Cuando el token caduca o se revoca, **Iniciar sesión otra vez** usa directamente la cuenta de Windows: normalmente basta con pulsar el botón.
 
-Si no sale, la extensión dice por qué y ofrece las otras formas de entrar:
+Si no sale, la extensión dice por qué y ofrece las otras métodos de inicio de sesión:
 
 - Si cierras el selector de cuenta de Windows (o Windows no puede dar el token), lo avisa y pregunta otra vez sin esta opción.
 - Si StorageWeb no deja entrar a esa cuenta, enseña el motivo que da el servidor (por ejemplo, que no está en los grupos permitidos) y ofrece **Entrar con otra cuenta de Windows**, que vuelve a enseñar el selector.

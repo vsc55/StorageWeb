@@ -13,7 +13,7 @@
 {# La cabecera de Lista y Paneles: el resumen (``summary``), la vista, importar y «Nuevo usuario» #}
 {% macro page_head(view, summary) -%}
 {% call panels.page_head(_("Users"), summary, view_switch(view)) %}
-  {% for key, label in importers %}<a class="btn" href="{{ url_for('admin.user_import', source=key) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Import from %(method)s", method=label) }}</a>
+  {% for key, label in importers %}<a class="btn" href="{{ url_for('admin.user_import', method=key) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Import from %(method)s", method=label) }}</a>
   {% endfor %}<a class="btn btn-primary" href="{{ url_for('admin.user_new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New user") }}</a>
 {% endcall %}
 {%- endmacro %}
@@ -176,7 +176,7 @@
 {% else %}
 {{ empty_state('list', _("No activity yet"), None, compact=True) }}
 {% endif %}
-<a class="small" href="{{ url_for('settings.section', section='audit', _anchor='audit-log', user_uid=user['uid']) }}">{{ _("See it in the audit log") }}</a>
+<a class="small" href="{{ url_for('settings.page', page_key='audit', _anchor='audit-log', user_uid=user['uid']) }}">{{ _("See it in the audit log") }}</a>
 {%- endmacro %}
 
 {# Los favoritos de una persona (core/favorites.for_admin): la ficha y la pestaña de los paneles. Las acciones vuelven
@@ -214,7 +214,7 @@
 {# Origen, alta y último acceso de la cuenta: la cabecera de la ficha y la de los paneles #}
 {# Inicio de sesión y seguridad de una persona: verificación en dos pasos (y quitarla), sesiones y tokens. La ficha y
    la pestaña de los paneles; las acciones vuelven a ``next`` #}
-{% macro signin_security(user, mfa, mfa_applies, mfa_required, user_sessions, user_tokens, next) -%}
+{% macro login_security(user, mfa, mfa_applies, mfa_required, user_sessions, user_tokens, next) -%}
   {{ password_elsewhere(user, external_id=True) }}
   {{ directory_disabled(user) }}
 

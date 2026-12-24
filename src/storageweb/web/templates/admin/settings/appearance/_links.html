@@ -43,7 +43,7 @@
               {%- if brand.login_image %}<img class="login-art" alt="" src="{{ url_for('branding.login_image', v=brand.version) }}">
               {%- elif cfg.branding.login_art == 'random' %}<span class="brand-link-swatch-icon"><svg class="icon"><use href="#i-sync"></use></svg></span>
               {%- else %}<img class="login-art" alt="" src="{{ url_for('static', filename='img/login-' ~ cfg.branding.login_art ~ '.svg') }}">{% endif -%}</span>
-            <span>{{ _("Like the sign-in") }}</span>
+            <span>{{ _("Like the sign-in page") }}</span>
           </label>
           {% for code, label in login_arts if code != 'random' %}
           <label class="art-option">

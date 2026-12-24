@@ -7,14 +7,15 @@ import uuid
 
 from ....i18n import _
 from ..common import ADMIN_ROLE, APP_ROLE_MAPPINGS, NONE_ROLE, USER_ROLE
+from ..oauth2 import unverified_claims
 from . import http
-from .http import GRAPH_APP_ID, RegisterError, _claims, portal_url
+from .http import GRAPH_APP_ID, RegisterError, portal_url
 from .steps import (DIRECTORY_ROLES, SECRET_MONTHS, _add_secret, _application, _created_but_failed, _ensure_access,
     _ensure_sp, _grant_delegated, _grant_role, _graph_sp_id, _note, _read_expiry, _step, rotate_secret)
 
 
 # Permisos delegados de Graph (ids fijos, iguales en todos los tenants)
-SIGN_IN_SCOPES = {
+LOGIN_SCOPES = {
     "openid": "37f7f235-527c-4136-accd-4a02d197296e",
     "profile": "14dad69e-099b-42c9-810b-d002981feec1",
     "email": "64a6cdd6-aab1-4aaf-94b8-3cc8405e90d0",
@@ -63,18 +64,18 @@ DESKTOP_SCOPE = "access_as_user"                          # = access_token.SCOPE
 VSCODE_CLIENT_ID = "aebc6443-996d-45c2-90f0-388ff96faa56"
 
 
-def expose_desktop_api(access_token: str, entra_app: dict) -> list[str]:
-    """Que VS Code pueda pedir con la cuenta de Windows un token para StorageWeb (``desktop_sign_in`` del Entra ID):
+def expose_desktop_api(access_token: str, entraid_app: dict) -> list[str]:
+    """Que VS Code pueda pedir con la cuenta de Windows un token para StorageWeb (``desktop_login`` del Entra ID):
     la aplicación expone la API ``api://<client_id>`` con el permiso ``access_as_user`` (tokens v2) y da por
     autorizada a la aplicación de VS Code, así nadie tiene que consentir nada. No toca lo que ya esté. Devuelve lo
     que ha cambiado."""
     done: list[str] = []
-    client_id, path = entra_app["appId"], f"/applications/{entra_app['id']}"
+    client_id, path = entraid_app["appId"], f"/applications/{entraid_app['id']}"
     uri = f"api://{client_id}"
-    if uri not in (entra_app.get("identifierUris") or []):
-        http._graph("PATCH", path, access_token, {"identifierUris": [*(entra_app.get("identifierUris") or []), uri]})
+    if uri not in (entraid_app.get("identifierUris") or []):
+        http._graph("PATCH", path, access_token, {"identifierUris": [*(entraid_app.get("identifierUris") or []), uri]})
         done.append(_("Application ID URI set: %(uri)s", uri=uri))
-    api = entra_app.get("api") or {}
+    api = entraid_app.get("api") or {}
     scopes = list(api.get("oauth2PermissionScopes") or [])
     scope = next((s for s in scopes if s.get("value") == DESKTOP_SCOPE), None)
     if scope is None:
@@ -115,7 +116,7 @@ def register_app(access_token: str, *, name: str, redirect_uri: str, app_roles: 
                  group_claims: bool = False, require_assignment: bool = False, group_read: bool = True,
                  logout_url: str = "", secret_months: int = SECRET_MONTHS) -> dict:
     """Crea la aplicación y devuelve tenant_id, client_id, client_secret, secret_expires_at y avisos."""
-    claims = _claims(access_token)
+    claims = unverified_claims(access_token)
     tenant_id, admin_oid = claims.get("tid", ""), claims.get("oid", "")
     if not tenant_id:
         raise RegisterError(_("Could not determine the tenant of the account that signed in."))
@@ -128,7 +129,7 @@ def register_app(access_token: str, *, name: str, redirect_uri: str, app_roles: 
         "web": {"redirectUris": [redirect_uri], **({"logoutUrl": logout_url} if logout_url else {}),
                 "implicitGrantSettings": {"enableIdTokenIssuance": False, "enableAccessTokenIssuance": False}},
         "requiredResourceAccess": [{"resourceAppId": GRAPH_APP_ID,
-                                    "resourceAccess": [{"id": i, "type": "Scope"} for i in SIGN_IN_SCOPES.values()]
+                                    "resourceAccess": [{"id": i, "type": "Scope"} for i in LOGIN_SCOPES.values()]
                                     + ([{"id": i, "type": "Role"} for i in DIRECTORY_ROLES.values()]
                                        if group_read else [])}],
         "appRoles": roles,
@@ -156,7 +157,7 @@ def _finish_registration(access_token: str, app_body: dict, roles: list, tenant_
     _note(steps, _("Application created in Entra ID"))
     secret = _add_secret(access_token, object_id, name, secret_months)
     _note(steps, _("Client secret created"))
-    try:   # la API para entrar desde VS Code con la cuenta de Windows (se activa aparte: desktop_sign_in)
+    try:   # la API para entrar desde VS Code con la cuenta de Windows (se activa aparte: desktop_login)
         expose_desktop_api(access_token, {"id": object_id, "appId": client_id})
         _note(steps, _("Sign in from VS Code with the Windows account"))
     except RegisterError as exc:
@@ -183,8 +184,8 @@ def _finish_registration(access_token: str, app_body: dict, roles: list, tenant_
         graph_sp = ""
         try:
             graph_sp = _graph_sp_id(access_token)
-            _grant_delegated(access_token, sp_id, graph_sp, SIGN_IN_SCOPES)
-            consented.extend(SIGN_IN_SCOPES)
+            _grant_delegated(access_token, sp_id, graph_sp, LOGIN_SCOPES)
+            consented.extend(LOGIN_SCOPES)
             _note(steps, _("Admin consent granted for signing in"))
         except (RegisterError, KeyError, IndexError) as exc:
             warnings.append(_("Admin consent could not be granted (%(error)s): grant it in the portal, "
@@ -211,7 +212,7 @@ def _finish_registration(access_token: str, app_body: dict, roles: list, tenant_
     return {"tenant_id": tenant_id, "client_id": client_id, **secret, "group_read": bool(group_read),
             "object_id": object_id,
             "app_roles": bool(app_roles), "role_mappings": dict(ROLE_MAPPINGS) if app_roles else {},
-            "warnings": warnings, "signin_consent": consented, "portal_url": portal_url(client_id), "steps": steps}
+            "warnings": warnings, "login_consent": consented, "portal_url": portal_url(client_id), "steps": steps}
 
 
 def repair_app(access_token: str, client_id: str, *, redirect_uri: str = "", new_secret: bool = False,
@@ -219,7 +220,7 @@ def repair_app(access_token: str, client_id: str, *, redirect_uri: str = "", new
                secret_months: int = SECRET_MONTHS) -> dict:
     """Revisa la aplicación existente y arregla lo que falte, sin tocar lo que ya está bien:
 
-    - la Redirect URI de StorageWeb, si no está, y la URL de cierre de sesión de canal frontal (``logout_url``);
+    - la dirección de vuelta de StorageWeb, si no está, y la URL de cierre de sesión de canal frontal (``logout_url``);
     - los App Roles de StorageWeb (:data:`APP_ROLES`) que falten, sin tocar los que ya tiene;
     - los claims opcionales del id_token (``email`` y ``sid``);
     - los permisos de Graph (inicio de sesión y, con ``group_read``, ``Group.Read.All`` y ``User.Read.All``);
@@ -245,8 +246,8 @@ def repair_app(access_token: str, client_id: str, *, redirect_uri: str = "", new
         uris = list(web.get("redirectUris") or [])
         if redirect_uri and redirect_uri not in uris:
             http._graph("PATCH", f"/applications/{app['id']}", access_token, {"web": {"redirectUris": uris + [redirect_uri]}})
-            fixed.append(_("Redirect URI added: %(uri)s", uri=redirect_uri))
-    step(_("Redirect URI"), redirect)
+            fixed.append(_("Return address added: %(uri)s", uri=redirect_uri))
+    step(_("Return address"), redirect)
 
     def logout() -> None:
         if logout_url and (app.get("web") or {}).get("logoutUrl") != logout_url:
@@ -290,7 +291,7 @@ def repair_app(access_token: str, client_id: str, *, redirect_uri: str = "", new
     step(_("Optional claims"), optional_claims)
 
     def permissions() -> None:
-        wanted = [(i, "Scope") for i in SIGN_IN_SCOPES.values()] + (
+        wanted = [(i, "Scope") for i in LOGIN_SCOPES.values()] + (
             [(i, "Role") for i in DIRECTORY_ROLES.values()] if group_read else [])
         if _ensure_access(access_token, app, wanted):
             fixed.append(_("Missing Microsoft Graph permissions added to the application"))
@@ -309,9 +310,9 @@ def repair_app(access_token: str, client_id: str, *, redirect_uri: str = "", new
 
         def consent() -> None:
             graph_sp["id"] = _graph_sp_id(access_token)
-            if _grant_delegated(access_token, sp["id"], graph_sp["id"], SIGN_IN_SCOPES):
+            if _grant_delegated(access_token, sp["id"], graph_sp["id"], LOGIN_SCOPES):
                 fixed.append(_("Admin consent granted for signing in"))
-            result["signin_consent"] = list(SIGN_IN_SCOPES)  # ya estaba o se acaba de dar
+            result["login_consent"] = list(LOGIN_SCOPES)  # ya estaba o se acaba de dar
         step(_("Admin consent"), consent)
 
         if group_read and graph_sp["id"]:

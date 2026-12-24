@@ -7,15 +7,15 @@ from pathlib import Path
 import pytest
 
 from storageweb.core import accounts, tokens
-from storageweb.core.accounts import signin_state
+from storageweb.core.accounts import login_state
 from storageweb.core.accounts import directory as directory_core
 from storageweb.core import groups as gc
 from storageweb.db.repositories import audit, sessions, users
 from storageweb.db.repositories import groups as group_repo
-from storageweb.providers.entraid import directory as entra_directory
+from storageweb.providers.entraid import directory as entraid_directory
 from storageweb.web.context import get_db, settings
 from tests.helpers import S, add_user, update_settings, U, G
-from tests.sso_helpers import ENTRA_KEY, entra_auth, entra_cfg, sso_login
+from tests.sso_helpers import ENTRAID_KEY, entraid_auth, entraid_cfg, sso_login
 
 G_SALES, G_IT = "11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222"
 
@@ -31,9 +31,9 @@ def directory(monkeypatch):
 
     d = Directory()
     d.states, d.details, d.asked = {}, {}, []
-    monkeypatch.setattr(entra_directory, "user_state", lambda ecfg, oid: (d.asked.append(oid), d.states.get(oid))[1])
-    monkeypatch.setattr(entra_directory, "member_groups", lambda ecfg, oid: d.groups)
-    monkeypatch.setattr(entra_directory, "info_for", lambda ecfg, ids: {i: d.details[i] for i in ids if i in d.details})
+    monkeypatch.setattr(entraid_directory, "user_state", lambda section, oid: (d.asked.append(oid), d.states.get(oid))[1])
+    monkeypatch.setattr(entraid_directory, "member_groups", lambda section, oid: d.groups)
+    monkeypatch.setattr(entraid_directory, "info_for", lambda section, ids: {i: d.details[i] for i in ids if i in d.details})
     return d
 
 
@@ -44,7 +44,7 @@ def _actions(app, n=20):
 
 def _user(app, oid="oid-juan"):
     with app.app_context():
-        return users.get_by_external(get_db(), ENTRA_KEY, oid)
+        return users.get_by_external(get_db(), ENTRAID_KEY, oid)
 
 
 def _sync(app):
@@ -54,40 +54,40 @@ def _sync(app):
 
 # --------------------------------------------------------------------------- revisión periódica (1)
 
-def test_accounts_with_access_are_checked_and_disabled(entra_app, token_endpoint, directory):
-    app = entra_app(role_mappings={G_IT: "admin"})
+def test_accounts_with_access_are_checked_and_disabled(entraid_app, token_endpoint, directory):
+    app = entraid_app(role_mappings={G_IT: "admin"})
     browser = app.test_client()
     sso_login(browser, token_endpoint, groups=[G_SALES])
     juan = _user(app)
     with app.app_context():
         plain, _id = tokens.create(get_db(), juan, label="vscode", scope="write", days=0)
-    idle = add_user(app, "ana@contoso.com", password=None, source=ENTRA_KEY, external_id="oid-ana")  # sin acceso
+    idle = add_user(app, "ana@contoso.com", password=None, source=ENTRAID_KEY, external_id="oid-ana")  # sin acceso
 
     # Sigue en Entra ID: cambian sus grupos (y con ellos el rol)
     directory.states["oid-juan"] = {"exists": True, "enabled": True, "groups": [G_IT]}
-    summary = _sync(app)[ENTRA_KEY]
+    summary = _sync(app)[ENTRAID_KEY]
     assert directory.asked == ["oid-juan"]                      # la cuenta sin sesión ni token no se consulta
     assert summary["checked"] == 1 and summary["updated"] == 1
     juan = _user(app)
     assert gc.split(juan["external_groups"]) == {G_IT} and juan["role"] == "admin"
-    assert ("role_changed", f"none->admin ({ENTRA_KEY}:directory)") in _actions(app)
+    assert ("role_changed", f"none->admin ({ENTRAID_KEY}:directory)") in _actions(app)
 
     # La desactivan en Entra ID: fuera sesiones y tokens
     directory.states["oid-juan"] = {"exists": True, "enabled": False}
-    assert _sync(app)[ENTRA_KEY]["disabled"] == 1
+    assert _sync(app)[ENTRAID_KEY]["disabled"] == 1
     juan = _user(app)
     assert not juan["enabled"] and juan["disabled_reason"] == "directory"
     with app.app_context():
         assert sessions.count_for_user(get_db(), juan["id"]) == 0
         assert tokens.authenticate(get_db(), plain) is None
     assert browser.get("/f/home/").status_code == 302
-    assert any(a == "user_disabled" and d.startswith(f"{ENTRA_KEY}:disabled") for a, d in _actions(app))
+    assert any(a == "user_disabled" and d.startswith(f"{ENTRAID_KEY}:disabled") for a, d in _actions(app))
     html = _admin_page(app, f"/admin/users/{U(juan['id'])}")
     assert "Desactivada automáticamente" in html
 
     # La vuelven a activar: se reactiva sola y el token vuelve a valer
     directory.states["oid-juan"] = {"exists": True, "enabled": True, "groups": [G_IT]}
-    assert _sync(app)[ENTRA_KEY]["enabled"] == 1
+    assert _sync(app)[ENTRAID_KEY]["enabled"] == 1
     with app.app_context():
         assert tokens.authenticate(get_db(), plain) is not None
     assert idle and _user(app, "oid-ana")["enabled"]
@@ -107,22 +107,22 @@ def users_exists(app, name):
         return users.get_by_username(get_db(), name) is not None
 
 
-def test_deleted_or_not_allowed_accounts_and_unknown_state(entra_app, token_endpoint, directory):
-    app = entra_app(allowed_groups=[G_SALES])
+def test_deleted_or_not_allowed_accounts_and_unknown_state(entraid_app, token_endpoint, directory):
+    app = entraid_app(allowed_groups=[G_SALES])
     sso_login(app.test_client(), token_endpoint, groups=[G_SALES])
     directory.states["oid-juan"] = None                          # Graph no responde: no se toca nada
-    assert _sync(app)[ENTRA_KEY]["unknown"] == 1 and _user(app)["enabled"]
+    assert _sync(app)[ENTRAID_KEY]["unknown"] == 1 and _user(app)["enabled"]
     directory.states["oid-juan"] = {"exists": True, "enabled": True, "groups": [G_IT]}   # fuera del grupo permitido
     _sync(app)
     assert not _user(app)["enabled"]
-    assert any(a == "user_disabled" and d.startswith(f"{ENTRA_KEY}:not_allowed") for a, d in _actions(app))
+    assert any(a == "user_disabled" and d.startswith(f"{ENTRAID_KEY}:not_allowed") for a, d in _actions(app))
     directory.states["oid-juan"] = {"exists": False}             # borrada en Entra ID
     _sync(app)
     assert not _user(app)["enabled"] and _user(app)["disabled_reason"] == "directory"
 
 
-def test_directory_disabled_account_comes_back_on_sign_in_but_not_a_manual_one(entra_app, token_endpoint, directory):
-    app = entra_app()
+def test_directory_disabled_account_comes_back_on_sign_in_but_not_a_manual_one(entraid_app, token_endpoint, directory):
+    app = entraid_app()
     client = app.test_client()
     sso_login(client, token_endpoint)
     with app.app_context():
@@ -137,16 +137,16 @@ def test_directory_disabled_account_comes_back_on_sign_in_but_not_a_manual_one(e
     assert client.get("/f/home/").status_code == 302 and not _user(app)["enabled"]
 
 
-def test_sync_is_a_maintenance_task_like_the_others(entra_app, make_app):
+def test_sync_is_a_maintenance_task_like_the_others(entraid_app, make_app):
     """Cada cuánto, en Mantenimiento → Programación (cada hora de serie); sin un método que pueda revisar sus
     cuentas, apagada."""
     from storageweb.core import maintenance
     task = maintenance.find_task("directory_sync")
     assert task.configurable and task.minutes == 60
-    app = entra_app()
+    app = entraid_app()
     with app.test_request_context():
         assert task.hours(settings()) == 1
-    app = make_app({"network": {"public_url": "https://files.ejemplo.com"}, "auth": entra_auth(**entra_cfg()),
+    app = make_app({"network": {"public_url": "https://files.ejemplo.com"}, "auth": entraid_auth(**entraid_cfg()),
                     "maintenance": {"schedule": {"directory_sync": 30}}})
     with app.test_request_context():
         assert task.hours(settings()) == 0.5
@@ -157,8 +157,8 @@ def test_sync_is_a_maintenance_task_like_the_others(entra_app, make_app):
 
 # --------------------------------------------------------------------------- más de 200 grupos (2)
 
-def test_groups_overage_reads_them_from_graph(entra_app, token_endpoint, directory):
-    app = entra_app()
+def test_groups_overage_reads_them_from_graph(entraid_app, token_endpoint, directory):
+    app = entraid_app()
     overage = {"_claim_names": {"groups": "src1"}, "_claim_sources": {"src1": {"endpoint": "https://graph"}}}
     directory.groups = [G_SALES, G_IT]
     sso_login(app.test_client(), token_endpoint, roles=["StorageWeb.User"], **overage)
@@ -168,13 +168,13 @@ def test_groups_overage_reads_them_from_graph(entra_app, token_endpoint, directo
     assert gc.split(_user(app)["external_groups"]) == {G_SALES, G_IT, "storageweb.user"}
 
 
-def test_groups_overage_with_allowed_groups_and_no_graph_is_denied(entra_app, token_endpoint, directory):
-    app = entra_app(allowed_groups=[G_SALES])
+def test_groups_overage_with_allowed_groups_and_no_graph_is_denied(entraid_app, token_endpoint, directory):
+    app = entraid_app(allowed_groups=[G_SALES])
     client = app.test_client()
     directory.groups = None
     sso_login(client, token_endpoint, hasgroups=True)
     assert _user(app) is None
-    assert ("login_denied", f"{ENTRA_KEY}:groups_unknown") in _actions(app)
+    assert ("login_denied", f"{ENTRAID_KEY}:groups_unknown") in _actions(app)
     assert "No se pudieron leer tus grupos" in client.get("/login?manual=1").get_data(as_text=True)
     directory.groups = [G_SALES]
     sso_login(client, token_endpoint, hasgroups=True)
@@ -183,48 +183,48 @@ def test_groups_overage_with_allowed_groups_and_no_graph_is_denied(entra_app, to
 
 # --------------------------------------------------------------------------- cierre de sesión de canal frontal (3)
 
-def test_frontchannel_logout_closes_the_sessions_of_that_microsoft_session(entra_app, token_endpoint):
-    app = entra_app()
+def test_frontchannel_logout_closes_the_sessions_of_that_microsoft_session(entraid_app, token_endpoint):
+    app = entraid_app()
     browser = app.test_client()
     sso_login(browser, token_endpoint, sid="ms-session-1")
     other = app.test_client()
     sso_login(other, token_endpoint, sid="ms-session-2")
     with app.app_context():
         assert {r["provider_sid"] for r in sessions.list_all(get_db())} == {"ms-session-1", "ms-session-2"}
-    entra = app.test_client()                                    # el marco de Microsoft: sin la cookie
-    resp = entra.get(f"/auth/{ENTRA_KEY}/frontchannel-logout?sid=ms-session-1&iss=x")
+    entraid = app.test_client()                                    # el marco de Microsoft: sin la cookie
+    resp = entraid.get(f"/auth/{ENTRAID_KEY}/frontchannel-logout?sid=ms-session-1&iss=x")
     assert resp.status_code == 200 and "X-Frame-Options" not in resp.headers
     assert "frame-ancestors https://login.microsoftonline.com" in resp.headers["Content-Security-Policy"]
     assert browser.get("/f/home/").status_code == 302           # cerrada
     assert other.get("/f/home/").status_code == 200             # la otra sesión de Microsoft sigue
-    assert ("logout", f"{ENTRA_KEY}:frontchannel") in _actions(app)
-    assert entra.get(f"/auth/{ENTRA_KEY}/frontchannel-logout").status_code == 200           # sin sid: nada
-    assert entra.get("/auth/local/frontchannel-logout?sid=x").status_code == 404     # no es SSO
+    assert ("logout", f"{ENTRAID_KEY}:frontchannel") in _actions(app)
+    assert entraid.get(f"/auth/{ENTRAID_KEY}/frontchannel-logout").status_code == 200           # sin sid: nada
+    assert entraid.get("/auth/local/frontchannel-logout?sid=x").status_code == 404     # no es SSO
     assert app.test_client().get("/login").headers["X-Frame-Options"] == "DENY"     # el resto, como siempre
 
 
-def test_signin_records_whether_the_token_has_sid(entra_app, token_endpoint):
+def test_signin_records_whether_the_token_has_sid(entraid_app, token_endpoint):
     from storageweb.providers.entraid import check
-    app = entra_app()
+    app = entraid_app()
     token_endpoint.response = None
     sso_login(app.test_client(), token_endpoint)
     with app.app_context():
-        last = signin_state.last_signin_scopes(get_db(), ENTRA_KEY)
+        last = login_state.last_login_scopes(get_db(), ENTRAID_KEY)
     # El token del endpoint simulado no trae «scope»: no se apunta nada; con él, sí
     assert last is None or last.get("claims") == []
-    last = {"at": "2026-11-15T10:00:00+00:00", "scopes": ["openid"], "source": "signin", "claims": []}
-    result = check._signin_claims(last)
+    last = {"at": "2026-11-15T10:00:00+00:00", "scopes": ["openid"], "source": "login", "claims": []}
+    result = check._login_claims(last)
     assert result["ok"] is False and result["fixable"] and "sid" in result["message"]
-    assert check._signin_claims({**last, "claims": ["sid"]})["ok"] is True
-    assert check._signin_claims({**last, "source": "consent"}) is None
+    assert check._login_claims({**last, "claims": ["sid"]})["ok"] is True
+    assert check._login_claims({**last, "source": "consent"}) is None
 
 
 # --------------------------------------------------------------------------- datos de los grupos (5)
 
-def test_registered_groups_follow_the_directory(entra_app, token_endpoint, directory, make_app):
-    app = entra_app()
+def test_registered_groups_follow_the_directory(entraid_app, token_endpoint, directory, make_app):
+    app = entraid_app()
     with app.app_context():
-        gid = gc.create_group(get_db(), label="Ventas", description="", source=ENTRA_KEY, external_id=G_SALES)
+        gid = gc.create_group(get_db(), label="Ventas", description="", source=ENTRAID_KEY, external_id=G_SALES)
     directory.details[G_SALES] = {"label": "Ventas España", "description": "Equipo comercial"}
     sso_login(app.test_client(), token_endpoint, groups=[G_SALES])         # al entrar
     with app.app_context():
@@ -236,7 +236,7 @@ def test_registered_groups_follow_the_directory(entra_app, token_endpoint, direc
     directory.states["oid-juan"] = {"exists": True, "enabled": True, "groups": [G_SALES]}
     with app.app_context():
         tokens.create(get_db(), _user(app), label="t", scope="read", days=30)
-    assert _sync(app)[ENTRA_KEY]["groups"] == 1                             # en la revisión periódica
+    assert _sync(app)[ENTRAID_KEY]["groups"] == 1                             # en la revisión periódica
 
     directory.details[G_SALES] = {"label": "Ventas Iberia", "description": "Comercial"}
     html = _admin_page(app, f"/admin/groups/{G(gid)}")                        # y al abrir su ficha, de solo lectura
@@ -247,7 +247,7 @@ def test_registered_groups_follow_the_directory(entra_app, token_endpoint, direc
 # --------------------------------------------------------------------------- cambio de UPN (6)
 
 def test_upn_change_renames_the_account_its_home_and_shares(make_app, token_endpoint, tmp_path):
-    app = make_app({"auth": entra_auth(**entra_cfg()), "storage": {"create_shares": True}})
+    app = make_app({"auth": entraid_auth(**entraid_cfg()), "storage": {"create_shares": True}})
     client = app.test_client()
     sso_login(client, token_endpoint)
     juan = _user(app)
@@ -277,8 +277,8 @@ def test_upn_change_renames_the_account_its_home_and_shares(make_app, token_endp
         assert users.count_admins(get_db()) == 0 and len(users.list_all(get_db())) == 1   # la misma cuenta
 
 
-def test_upn_change_keeps_an_existing_home_and_skips_a_taken_name(entra_app, token_endpoint):
-    app = entra_app()
+def test_upn_change_keeps_an_existing_home_and_skips_a_taken_name(entraid_app, token_endpoint):
+    app = entraid_app()
     sso_login(app.test_client(), token_endpoint)
     juan = _user(app)
     with app.app_context():
@@ -291,7 +291,7 @@ def test_upn_change_keeps_an_existing_home_and_skips_a_taken_name(entra_app, tok
     juan = _user(app)
     assert juan["username"] == "jp@contoso.com" and juan["home_path"] == str(old_home)
 
-    add_user(app, "otro@contoso.com", password=None, source=ENTRA_KEY, external_id="oid-otro")
+    add_user(app, "otro@contoso.com", password=None, source=ENTRAID_KEY, external_id="oid-otro")
     sso_login(app.test_client(), token_endpoint, preferred_username="otro@contoso.com")
     assert _user(app)["username"] == "jp@contoso.com"           # el nombre ya es de otra cuenta: no se cambia
     assert any(a == "user_rename_failed" for a, _d in _actions(app))

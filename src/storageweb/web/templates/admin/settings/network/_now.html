@@ -38,7 +38,7 @@
   <span class="field-anchor" id="f-net-now"></span>
   <section class="card stack" aria-labelledby="net-path-title">
     <div class="section-title-row"><h3 class="card-title" id="net-path-title">{{ _("How this request arrives") }}</h3>
-      <a class="btn btn-small" href="{{ url_for('settings.section', section='network') }}" data-soft-parts="#net-now, #net-band"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Check again") }}</a></div>
+      <a class="btn btn-small" href="{{ url_for('settings.page', page_key='network') }}" data-soft-parts="#net-now, #net-band"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Check again") }}</a></div>
     <div class="net-path" role="list" aria-label="{{ _('Where this request went through') }}">
       {% for n in net_path.nodes %}
       {% if not loop.first %}{% set proto = net_path.protocols[loop.index0 - 1] %}

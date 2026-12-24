@@ -12,7 +12,7 @@ from ....providers import local
 from ...context import get_db, settings
 from ...guards import audit_event, login_required, require_api_tokens, safe_next
 from ..mfa.profile import _proved as mfa_proved
-from .common import _audit, _render, bp, normalize_theme, section_url
+from .common import _audit, _render, bp, normalize_theme, page_url
 
 
 @bp.route("/theme", methods=["POST"])
@@ -56,10 +56,10 @@ def profile():
     return _render("account")
 
 
-@bp.route("/profile/<any(security, tokens, drive, space, links, notifications):section>")
+@bp.route("/profile/<any(security, tokens, drive, space, links, notifications):page_key>")
 @login_required
-def section(section: str):
-    return _render(section)
+def page(page_key: str):
+    return _render(page_key)
 
 
 @bp.route("/profile/password", methods=["POST"])
@@ -87,7 +87,7 @@ def change_password():
             closed = sessions.delete_for_user(get_db(), user["id"], keep_session_id=g.get("session_id"))
             _audit("password_changed", f"sessions_closed={closed}")
             flash(_("Password changed. Your other sessions have been closed."), "info")
-    return redirect(section_url("security") + "#password")
+    return redirect(page_url("security") + "#password")
 
 
 @bp.route("/profile/sessions/<session_id>/close", methods=["POST"])
@@ -98,7 +98,7 @@ def session_close(session_id: str):
         sessions.delete(get_db(), session_id)
         _audit("session_closed", row["ip"])
         flash(_("Session closed."), "info")
-    return redirect(section_url("security") + "#sessions")
+    return redirect(page_url("security") + "#sessions")
 
 
 @bp.route("/profile/sessions/close-others", methods=["POST"])
@@ -107,7 +107,7 @@ def sessions_close_others():
     closed = sessions.delete_for_user(get_db(), g.user["id"], keep_session_id=g.get("session_id"))
     _audit("sessions_closed", str(closed))
     flash(ngettext("%(num)s session closed.", "%(num)s sessions closed.", closed), "info")
-    return redirect(section_url("security") + "#sessions")
+    return redirect(page_url("security") + "#sessions")
 
 
 @bp.route("/profile/tokens", methods=["POST"])
@@ -115,7 +115,7 @@ def sessions_close_others():
 def token_create():
     require_api_tokens()
     # Desde el Inicio (la pieza «Para desarrolladores»): se vuelve allí y el token se enseña en ella
-    back = url_for("home.index") + "#w-dev" if request.form.get("back") == "home" else section_url("tokens")
+    back = url_for("home.index") + "#w-dev" if request.form.get("back") == "home" else page_url("tokens")
     days = request.form.get("days", 90, type=int)
     if request.form.get("scope") == "admin":
         if not _admin_token_allowed():
@@ -168,10 +168,10 @@ def token_rotate(token_id: int):
     token = tokens.get(get_db(), token_id)
     mine = token is not None and token["user_id"] == g.user["id"]
     if mine and token["scope"] == "admin" and not _admin_token_allowed(code_in_form=False):
-        return redirect(section_url("tokens"))
+        return redirect(page_url("tokens"))
     if (mine and token["scope"] != "admin" and settings()["security"]["api_token_mfa"]
             and not _token_proof_ok(code_in_form=False)):
-        return redirect(section_url("tokens"))
+        return redirect(page_url("tokens"))
     try:
         plain, _token_id = tokens.rotate(get_db(), g.user, tokens.get(get_db(), token_id),
                                          settings()["security"]["api_token_max_days"])
@@ -181,7 +181,7 @@ def token_rotate(token_id: int):
     token = tokens.get(get_db(), _token_id)
     _audit("api_token_rotated", target=token["label"])
     flash(_("Token «%(name)s» rotated: copy the new one; the previous one no longer works.", name=token["label"]), "info")
-    return redirect(section_url("tokens"))
+    return redirect(page_url("tokens"))
 
 
 @bp.route("/profile/tokens/<int:token_id>/delete", methods=["POST"])
@@ -193,4 +193,4 @@ def token_delete(token_id: int):
     tokens.delete(get_db(), token_id)
     _audit("api_token_revoked", token["label"])
     flash(_("Token «%(name)s» revoked.", name=token["label"]), "info")
-    return redirect(section_url("tokens"))
+    return redirect(page_url("tokens"))

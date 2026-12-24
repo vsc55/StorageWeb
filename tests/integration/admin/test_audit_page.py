@@ -60,7 +60,7 @@ def test_summary_periods(admin, app, period):
     _log(app, "login_failed", None, username="admin", level="warning")
     page = visible(client.get(URL + f"?speriod={period}").get_data(as_text=True))
     assert "Luis Martín" in page                                            # quién, con su nombre
-    assert "Intento fallido de entrar como admin" in page                    # el nombre probado, al final
+    assert "Intento fallido como admin" in page                    # el nombre probado, al final
 
 
 def test_would_remove_and_clean_now(admin, app):

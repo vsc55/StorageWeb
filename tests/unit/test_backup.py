@@ -151,7 +151,8 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
         conn.execute("INSERT INTO audit_log (ts, username, action, target) VALUES (?, 'ana', 'login', 'ana')", (when,))
         conn.execute("INSERT INTO settings_values (profile, path, value, updated_at) "
                      "VALUES ('default', 'auth.oidc.providers', ?, ?)",
-                     (json.dumps([{"uid": "x", "enabled": True, "secret_expires": when}, {"uid": "y"}]), when))
+                     (json.dumps([{"uid": "x", "enabled": True, "secret_expires": when},
+                                  {"uid": "y", "provider": "msal", "desktop_sign_in": True, "label": '"provider":"msal"'}]), when))
         conn.execute("INSERT INTO notifications (channel, audience, event, payload) "
                      "VALUES ('email', 'admin', 'login_blocked', ?)",
                      (json.dumps({"event": {"ts": when, "action": "login_blocked", "user": "ana", "user_name": "Ana"},
@@ -228,6 +229,24 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
             (when, "settings_updated", "security"), (when, "settings_updated", "general"),
             (when, "settings_field_reset", "storage.search_engine"),
             (when, "maintenance_run", "task=dependency_check packages=3")])
+        # El inicio de sesión, los proveedores y sus avisos
+        conn.execute("UPDATE users SET notify = ? WHERE id = 8", ('{"new_sign_in": ["email"], "_via": ["email"]}',))
+        conn.executemany("INSERT INTO settings_values (profile, path, value, updated_at) VALUES ('default', ?, ?, ?)", [
+            ("auth.saml.providers", json.dumps([{"uid": "s", "preset": "entraid", "entra_app_id": "app", "entra_tenant_id": "ten",
+                                                 "entra_cert_thumbprint": "ab", "desktop_sign_in": True}]), when),
+            ("auth.ldap.providers", json.dumps([{"uid": "l", "groups": "memberof", "role_mappings": {"groups": "user"}}]), when),
+            ("notifications.events", '{"account_locked": ["email"], "admin_sign_in": []}', when),
+            ("notifications.personal_off", '["new_sign_in"]', when),
+            ("notifications.email.graph_tenant", '"ten"', when)])
+        conn.execute("INSERT INTO settings (key, value, updated_at) VALUES ('state:signin_scopes:oidc-x', ?, ?)",
+                     (json.dumps({"scopes": ["openid"], "source": "signin"}), when))
+        conn.execute("INSERT INTO notifications (channel, audience, event, payload) VALUES ('email', 'admin', 'account_locked', '{}')")
+        conn.executemany("INSERT INTO audit_log (ts, username, action, target, detail) VALUES (?, 'fase-9', ?, ?, ?)", [
+            (when, "oidc_provider_added", None, "oidc-x:google"), (when, "ldap_provider_removed", None, "ldap-l"),
+            (when, "saml_entra_cert_renewed", "app", when), (when, "entra_flow_started", None, "saml-renew"),
+            (when, "entra_app_register_failed", None, "saml-renew:no"), (when, "user_enabled", "ana", "oidc-x:signin"),
+            (when, "mfa_failed", None, "stage=enrol error=empty"),
+            (when, "settings_field_reset", None, "notifications.email.graph_tenant")])
         conn.commit()
         conn.close()
         made = archive.create(old, tmp_path / "copias")
@@ -239,8 +258,9 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
     assert conn.execute("SELECT at FROM audit_log WHERE action = 'login'").fetchone()["at"] == when
     values = {r["field"]: json.loads(r["value"]) for r in conn.execute("SELECT field, value FROM settings_values")}
     assert values["auth.oidc.providers"] == [
-        {"uid": "x", "enabled": True, "secret_expires_at": when}, {"uid": "y"}]
-    assert json.loads(conn.execute("SELECT payload FROM notifications").fetchone()["payload"]) == {
+        {"uid": "x", "enabled": True, "secret_expires_at": when},
+        {"uid": "y", "sso_library": "msal", "desktop_login": True, "label": '"provider":"msal"'}]
+    assert json.loads(conn.execute("SELECT payload FROM notifications ORDER BY id").fetchone()["payload"]) == {
         "event": {"at": when, "action": "login_blocked", "username": "ana", "shown_name": "Ana"}, "sent_by": "root",
         "expires_at": when}
     state = json.loads(conn.execute("SELECT value FROM settings WHERE key = 'maintenance_state'").fetchone()["value"])
@@ -291,7 +311,7 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
     assert [tuple(r) for r in conn.execute("SELECT action, detail FROM audit_log WHERE target = 'fase-7' ORDER BY id")] == [
         ("maintenance_scheduled", "task=ip_ban_prune removed=1"), ("login_throttle_removed", "ip"), ("settings_updated", "links")]
     # 008: la clave de cada página y la sección de cada ajuste
-    assert conn.execute("SELECT notification_choices FROM users WHERE id = 7").fetchone()[0] == '{"_via": ["email"]}'
+    assert json.loads(conn.execute("SELECT notification_choices FROM users WHERE id = 7").fetchone()[0]) == {"_via": ["email"]}
     assert {k: v for k, v in values.items() if k.split(".")[0] in ("storage", "search", "quotas", "uploads", "tables",
                                                                   "vulnerabilities")} == {
         "search.engine": "index", "quotas.enforce": False, "tables.browse_details": False, "uploads.max_file_size_mb": 50,
@@ -303,5 +323,22 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
         ("vulnerabilities_checked", "packages=3"), ("settings_updated", "homes"), ("settings_updated", "blocking"),
         ("settings_updated", "general"), ("settings_field_reset", "search.engine"),
         ("maintenance_run", "task=vulnerability_check packages=3")]
+    # 009: el inicio de sesión es login; Entra ID, entraid; y un proveedor es el objeto de lo que se le hace
+    assert values["auth.saml.providers"] == [{"uid": "s", "preset": "entraid", "entraid_client_id": "app", "entraid_tenant_id": "ten",
+                                              "entraid_cert_thumbprint": "ab", "desktop_login": True}]
+    assert values["auth.ldap.providers"] == [{"uid": "l", "group_mode": "memberof", "role_mappings": {"groups": "user"}}]
+    assert {k: v for k, v in values.items() if k.startswith("notifications.")} == {
+        "notifications.events": {"login_blocked": ["email"], "admin_login": []}, "notifications.personal_off": ["new_login"],
+        "notifications.email.graph_tenant_id": "ten"}
+    assert json.loads(conn.execute("SELECT notification_choices FROM users WHERE id = 8").fetchone()[0]) == {
+        "new_login": ["email"], "_via": ["email"]}
+    assert json.loads(conn.execute("SELECT value FROM settings WHERE key = 'state:login_scopes:oidc-x'").fetchone()[0]) == {
+        "scopes": ["openid"], "source": "login"}
+    assert conn.execute("SELECT COUNT(*) FROM notifications WHERE event = 'login_blocked'").fetchone()[0] == 2
+    assert [tuple(r) for r in conn.execute("SELECT action, target, detail FROM audit_log WHERE username = 'fase-9' ORDER BY id")] == [
+        ("provider_created", "oidc-x", "google"), ("provider_deleted", "ldap-l", None), ("entraid_cert_rotated", "app", when),
+        ("entraid_flow_started", None, "saml-rotate"), ("entraid_app_failed", None, "saml-rotate:no"),
+        ("user_enabled", "ana", "oidc-x:login"), ("mfa_failed", None, "stage=enroll error=empty"),
+        ("settings_field_reset", None, "notifications.email.graph_tenant_id")]
     assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
     conn.close()

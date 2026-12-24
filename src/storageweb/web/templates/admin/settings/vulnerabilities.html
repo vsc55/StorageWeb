@@ -48,12 +48,12 @@
           <h3 class="card-title" id="adv-auto-title">{{ _("Automatic check") }}</h3>
           <p>{% if advisories_auto %}{{ _("Checks by itself: %(when)s", when=advisories_auto) }} · {{ _("Next: %(when)s", when=advisories_next) }}{% else %}{{ _("Only with the button: it does not check by itself") }}{% endif %}</p>
           <p class="muted small">{{ _("It is a maintenance task: it is scheduled there, with the others.") }}</p>
-          <a href="{{ url_for('settings.section', section='maintenance') }}#f-schedule-vulnerability_check">{{ _("Change the schedule…") }}</a>
+          <a href="{{ url_for('settings.page', page_key='maintenance') }}#f-schedule-vulnerability_check">{{ _("Change the schedule…") }}</a>
         </section>
         <section class="card section-gap" aria-labelledby="adv-notify-title">
           <h3 class="card-title" id="adv-notify-title">{{ _("Warnings") }}</h3>
           <p>{{ _("A new vulnerability shows in the Overview and in the Security status.") }}</p>
-          <a href="{{ url_for('settings.section', section='notifications') }}">{{ _("Choose who gets a notification…") }}</a>
+          <a href="{{ url_for('settings.page', page_key='notifications') }}">{{ _("Choose who gets a notification…") }}</a>
         </section>
         <section class="card section-gap" aria-labelledby="adv-net-title">
           <h3 class="card-title" id="adv-net-title">{{ _("What goes out to the internet") }}</h3>

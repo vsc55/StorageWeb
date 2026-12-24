@@ -129,7 +129,7 @@ def _done(message: str, user_uid: str = ""):
     if wants_json():
         return jsonify(ok=True, message=message)
     flash(message, "info")
-    return redirect(url_for("settings.section", section="appearance", **({"user_uid": user_uid} if user_uid else {}))
+    return redirect(url_for("settings.page", page_key="appearance", **({"user_uid": user_uid} if user_uid else {}))
                     + "#f-tables-browse_columns")
 
 

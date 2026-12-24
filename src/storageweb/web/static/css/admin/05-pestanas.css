@@ -30,7 +30,7 @@
 .side-tabs > .side-main { grid-column: 2; grid-row: 1; min-width: 0; }
 /* Pestañas agrupadas (data-tab-group, forms.js): el nombre del grupo es un encabezado, no una pestaña: una raya
    encima que lo separa de lo de antes, más aire arriba que abajo (va con lo que agrupa), pequeño, en mayúsculas y
-   apagado; las de un nivel más (data-tab-sub: cada forma de entrar, debajo de «Todas»), con sangría. En fila
+   apagado; las de un nivel más (data-tab-sub: cada método de inicio de sesión, debajo de «Todas»), con sangría. En fila
    (pantallas estrechas) el nombre ocupa su propia línea y no hay sangría */
 .js-tabs > .tabs > .tabs-group { margin: 12px 8px 2px; padding: 12px 6px 4px; border-top: 1px solid var(--line);
   font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;

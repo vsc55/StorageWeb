@@ -6,13 +6,13 @@ from storageweb.db.repositories import audit, users
 from storageweb.settings import secretbox
 from storageweb.web.context import get_db
 from tests.helpers import PASSWORD, add_user, get_csrf, last_audit, login, settings_form, api_token, basic_auth
-from tests.mfa_helpers import code, enrol, secrets_key, submit
-from tests.sso_helpers import ENTRA_KEY
+from tests.mfa_helpers import code, enroll, secrets_key, submit
+from tests.sso_helpers import ENTRAID_KEY
 
 
 def test_password_alone_is_not_a_session(app, client):
     add_user(app, "ana")
-    secret, _codes = enrol(app, "ana")
+    secret, _codes = enroll(app, "ana")
     resp = login(client, "ana", next_url="/f/home/")
     assert resp.status_code == 302 and resp.location.endswith("/login/mfa")
     assert client.get("/f/home/").status_code == 302                   # sin sesión todavía
@@ -29,7 +29,7 @@ def test_password_alone_is_not_a_session(app, client):
 
 def test_a_code_works_once_and_recovery_codes_too(app, client):
     add_user(app, "ana")
-    secret, codes = enrol(app, "ana")
+    secret, codes = enroll(app, "ana")
     login(client, "ana")
     once = code(secret, 1)          # el mismo código las dos veces (calcularlo otra vez podría caer en otro paso de 30 s)
     assert submit(client, "/login/mfa", once).status_code == 302
@@ -54,12 +54,12 @@ def test_the_policy_makes_admins_set_it_up_at_sign_in(make_app):
     assert login(client, "ana").location.endswith("/")                 # la política no le toca
     client = app.test_client()
     resp = login(client, "root", next_url="/admin/")
-    assert resp.location.endswith("/login/mfa/enrol")                  # no se le deja fuera: lo configura aquí
-    page = client.get("/login/mfa/enrol").get_data(as_text=True)
+    assert resp.location.endswith("/login/mfa/enroll")                  # no se le deja fuera: lo configura aquí
+    page = client.get("/login/mfa/enroll").get_data(as_text=True)
     assert "<svg" in page and "Configura la verificación en dos pasos" in page
     secret = re.search(r'value="([A-Z2-7 ]{20,})"', page).group(1)
     assert client.get("/admin/").status_code == 302
-    resp = submit(client, "/login/mfa/enrol", code(secret))
+    resp = submit(client, "/login/mfa/enroll", code(secret))
     assert resp.location.endswith("/profile/mfa/codes")
     page = client.get("/profile/mfa/codes").get_data(as_text=True)
     assert len(re.findall(r"<code>[2-9A-Z]{5}-[2-9A-Z]{5}</code>", page)) == 10 and 'href="/admin/"' in page
@@ -95,7 +95,7 @@ def test_from_my_profile(app, logged):
 def test_an_admin_removes_it_from_someone_else(app, admin):
     client, token = admin
     add_user(app, "ana")
-    enrol(app, "ana")
+    enroll(app, "ana")
     with app.app_context():
         ana = users.get_by_username(get_db(), "ana")
     page = client.get(f"/admin/users/{ana['uid']}").get_data(as_text=True)
@@ -116,7 +116,7 @@ def test_the_network_drive_only_takes_tokens(make_app):
     def propfind(secret):
         return client.open("/dav/", method="PROPFIND", headers=basic_auth("ana", secret)).status_code
     assert propfind(PASSWORD) == 207
-    enrol(app, "ana")
+    enroll(app, "ana")
     assert propfind(PASSWORD) == 401                                  # la contraseña sola ya no basta
     plain = api_token(app)
     with app.app_context():
@@ -127,7 +127,7 @@ def test_the_network_drive_only_takes_tokens(make_app):
 def test_wrong_codes_count_like_wrong_passwords(make_app):
     app = make_app({"security": {"ip_max_failures": 3}})
     add_user(app, "ana")
-    secret, _codes = enrol(app, "ana")
+    secret, _codes = enroll(app, "ana")
     client = app.test_client()
     login(client, "ana")
     for _ in range(2):
@@ -140,7 +140,7 @@ def test_wrong_codes_count_like_wrong_passwords(make_app):
 def test_the_parked_sign_in_expires(app, client, monkeypatch):
     from storageweb.web.views import mfa as mfa_views
     add_user(app, "ana")
-    secret, _codes = enrol(app, "ana")
+    secret, _codes = enroll(app, "ana")
     login(client, "ana")
     import time
     real = time.time
@@ -162,7 +162,7 @@ def test_policy_setting(app, admin):
     with app.app_context():
         from storageweb.web.context import settings
         assert settings()["security"]["mfa_required"] == "off"
-    enrol(app, "root")
+    enroll(app, "root")
     assert client.post("/admin/settings/auth", data=data).status_code == 302
     with app.app_context():
         from storageweb.web.context import settings
@@ -173,7 +173,7 @@ def test_policy_setting(app, admin):
 
 def test_seeds_follow_a_new_secrets_key(app, client):
     add_user(app, "ana")
-    secret, _codes = enrol(app, "ana")
+    secret, _codes = enroll(app, "ana")
     new = secretbox.parse_key(secretbox.generate_key())
     with app.app_context():
         assert secretbox.rekey(get_db(), secrets_key(app), new) >= 1
@@ -184,15 +184,15 @@ def test_seeds_follow_a_new_secrets_key(app, client):
 
 def test_only_password_accounts(app):
     from tests.helpers import update_settings
-    from tests.sso_helpers import entra_auth
-    update_settings(app, auth=entra_auth())          # un Entra ID dado de alta: el origen de juan es un método SSO
+    from tests.sso_helpers import entraid_auth
+    update_settings(app, auth=entraid_auth())          # un Entra ID dado de alta: el origen de juan es un método SSO
     add_user(app, "ana")
-    add_user(app, "juan@contoso.com", password=None, source=ENTRA_KEY, external_id="oid-1")
+    add_user(app, "juan@contoso.com", password=None, source=ENTRAID_KEY, external_id="oid-1")
     with app.test_request_context():
         from storageweb import providers
         from storageweb.web.context import settings
         providers.sync(settings())                   # lo que hace la web antes de cada petición
-        assert providers.get(ENTRA_KEY).sso
+        assert providers.get(ENTRAID_KEY).sso
         assert mfa.applies(users.get_by_username(get_db(), "ana"))
         assert not mfa.applies(users.get_by_username(get_db(), "juan@contoso.com"))   # usa el MFA de Microsoft
 
@@ -206,7 +206,7 @@ def test_a_session_that_now_owes_the_second_step_is_closed(app):
     ana, _csrf = signed_in(app, "ana")
     eva, _csrf = signed_in(app, "eva")
     luis, _csrf = signed_in(app, "luis")
-    enrol(app, "eva")
+    enroll(app, "eva")
     with app.app_context():
         for name in ("ana", "eva"):
             users.update(get_db(), users.get_by_username(get_db(), name)["id"], role="admin")
@@ -214,7 +214,7 @@ def test_a_session_that_now_owes_the_second_step_is_closed(app):
     assert last_audit(app, "session_closed")["detail"] == "mfa_required"
     assert eva.get("/admin/").status_code == 200                     # ya lo tenía: sigue
     resp = login(ana, "ana")
-    assert resp.status_code == 302 and resp.location.endswith("/login/mfa/enrol")
+    assert resp.status_code == 302 and resp.location.endswith("/login/mfa/enroll")
     assert luis.get("/f/home/").status_code == 200                   # no es administrador: nada
     update_settings(app, security={"mfa_required": "all"})
     assert luis.get("/f/home/").status_code == 302                   # ahora sí se le exige
@@ -223,7 +223,7 @@ def test_a_session_that_now_owes_the_second_step_is_closed(app):
 
 def test_a_half_done_app_setup_needs_a_fresh_proof_to_finish(app, monkeypatch):
     """Una cuenta que ya tiene un factor (una passkey) y deja a medias el alta de la app: pasados los 5 minutos de la
-    prueba, con la sesión sola ni se ve la semilla ni se confirma (sería añadir una forma de entrar sin demostrar
+    prueba, con la sesión sola ni se ve la semilla ni se confirma (sería añadir un método de inicio de sesión sin demostrar
     nada). Con la prueba otra vez, sí."""
     import time as real_time
     from storageweb.db.repositories import mfa as mfa_repo

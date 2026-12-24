@@ -35,7 +35,7 @@
       <h3 class="card-title" id="bin-know-title">{{ _("Good to know") }}</h3>
       {% if bin_slow %}<p class="quota-notice is-warn small">{{ _("In these storage locations moving is copying and deleting each file, so sending a large folder to the trash takes a while: %(names)s.", names=bin_slow|join(', ')) }}</p>{% endif %}
       <p class="small">{{ _("What happens to a folder replaced through WebDAV (it goes to the trash or not) is set in") }}
-        <a href="{{ url_for('settings.section', section='apps') }}#f-trash-replaced_folders">{{ _("API and WebDAV") }}</a>.</p>
+        <a href="{{ url_for('settings.page', page_key='apps') }}#f-trash-replaced_folders">{{ _("API and WebDAV") }}</a>.</p>
       <p class="small">{{ _("«Delete for good», without going through the trash, is only for whoever sees it.") }}</p>
     </section>
   </div>

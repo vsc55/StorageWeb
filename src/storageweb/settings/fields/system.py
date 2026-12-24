@@ -20,7 +20,7 @@ FIELDS: dict[str, Field] = {
         page="general",
         words="idioma español inglés language locale"),
     "default_theme": Field(
-        doc=("Tema de la web para quien no ha elegido uno en su menú o en su perfil (también la pantalla de entrada): "
+        doc=("Tema de la web para quien no ha elegido uno en su menú o en su perfil (también la página de inicio de sesión): "
              "`system` (el del sistema operativo de quien la ve, de serie), `light` (claro) o `dark` (oscuro)."),
         label=_l("Default theme"),
         page="appearance",
@@ -570,7 +570,7 @@ FIELDS: dict[str, Field] = {
         label=_l("Warn before the secret expires (days)"),
         page="notifications",
         words="microsoft 365 secreto caducidad aviso días renovar"),
-    "notifications.email.graph_tenant": Field(
+    "notifications.email.graph_tenant_id": Field(
         doc="Con Microsoft 365: el tenant de Entra ID (su GUID o su dominio, `empresa.onmicrosoft.com`). Lo rellena "
             "*Registrar la aplicación en Entra ID*.",
         label=_l("Tenant ID"),
@@ -579,12 +579,12 @@ FIELDS: dict[str, Field] = {
     "notifications.email.graph_client_id": Field(
         doc="Con Microsoft 365 y `app`: el *Application (client) ID* de la aplicación de Entra ID que envía. Lo "
             "rellena *Registrar la aplicación en Entra ID*.",
-        label=_l("Application (client) ID"),
+        label=_l("Client ID"),
         page="notifications",
         words="microsoft 365 client id aplicación entra"),
-    "notifications.email.graph_user_tenant": Field(
+    "notifications.email.graph_user_tenant_id": Field(
         doc="Con Microsoft 365 y `user`: el tenant de la aplicación propia con que se inicia sesión con la cuenta (su "
-            "GUID o su dominio). Lo rellena *Registrarla en Entra ID* del modo cuenta; aparte de `graph_tenant`.",
+            "GUID o su dominio). Lo rellena *Registrarla en Entra ID* del modo cuenta; aparte de `graph_tenant_id`.",
         label=_l("Tenant of the sign-in application"),
         page="notifications",
         words="microsoft 365 tenant cuenta aplicación propia iniciar sesión"),
@@ -593,7 +593,7 @@ FIELDS: dict[str, Field] = {
             "con la cuenta (solo `Mail.Send` y `offline_access` delegados, sin secreto). Vacío = el cliente público de "
             "Microsoft («Microsoft Graph Command Line Tools»). Aparte de `graph_client_id` (la del modo `app`): cada "
             "modo conserva la suya.",
-        label=_l("Sign-in application (client) ID"),
+        label=_l("Client ID of the sign-in application"),
         page="notifications",
         words="microsoft 365 client id cuenta aplicación propia iniciar sesión cliente público"),
     "notifications.email.graph_user_app_name": Field(

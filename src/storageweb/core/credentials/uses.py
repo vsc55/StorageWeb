@@ -73,7 +73,7 @@ def places(cfg: dict) -> list[dict]:
     mail = _mail(cfg)
     if mail.get("method") == "graph" and mail.get("graph_auth", "app") == "app" and mail.get("graph_client_id"):
         out.append({"kind": "m365", "uid": M365, "key": f"m365:{M365}", "label": str(_("Email by Microsoft 365")),
-                    "type": "Microsoft 365", "where": mail.get("graph_tenant") or "", "origin": "web",
+                    "type": "Microsoft 365", "where": mail.get("graph_tenant_id") or "", "origin": "web",
                     "credential": mail.get("graph_credential") or "", "accepts": ("app_secret",),
                     "client_id": mail.get("graph_client_id") or "",
                     "values": {"client_id": mail.get("graph_client_id") or "",

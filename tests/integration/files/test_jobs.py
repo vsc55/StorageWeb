@@ -12,7 +12,7 @@ from storageweb.core.safe_paths import TRASH_DIR
 from storageweb.db.repositories import users
 from storageweb.web.context import get_db, settings
 from tests.helpers import S, last_audit, signed_in, update_settings
-from tests.sso_helpers import entra_auth
+from tests.sso_helpers import entraid_auth
 
 SHARE = "equipo"
 
@@ -663,7 +663,7 @@ def test_check_the_accounts_is_scheduled_in_maintenance(app, admin):
     """La revisión de las cuentas no tiene un ajuste propio en la tarjeta de su método: la tarjeta (la de un Entra ID
     dado de alta) enlaza con la tarea (en cualquier diseño de Programación tiene su ancla)."""
     client, _ = admin
-    update_settings(app, auth=entra_auth())
+    update_settings(app, auth=entraid_auth())
     page = client.get("/admin/settings/auth").get_data(as_text=True)
     assert "directory_sync_minutes" not in page
     assert '/admin/settings/maintenance?stask=directory_sync#f-schedule-directory_sync' in page

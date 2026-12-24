@@ -9,7 +9,7 @@
     <span class="segmented" role="group" aria-label="{{ _('Show') }}">
       {% for key, label in [('open', _("Pending review") ~ ' · ' ~ ig.counts.open), ('accepted', _("Accepted")), ('', _("All"))] %}
       <a class="segment{% if f.state == key %} is-active{% endif %}" href="{{ ig.link(state=key or 'all') }}">{{ label }}</a>{% endfor %}</span>
-    <form class="inline" method="get" action="{{ url_for('settings.section', section='integrity') }}">
+    <form class="inline" method="get" action="{{ url_for('settings.page', page_key='integrity') }}">
       <input type="hidden" name="state" value="{{ f.state or 'all' }}">
       {% if f.kind %}<input type="hidden" name="kind" value="{{ f.kind }}">{% endif %}
       <label class="sr-only" for="integrity-root">{{ _("Folder") }}</label>
@@ -90,7 +90,7 @@
   {# Por páginas (Lista y Por tipo): el paginador común arriba y abajo; cambiar de página cambia solo esta parte #}
   {% set paged = ig.rows and not (ig.view == 'folders' and ig.folders) %}
   {% set pg = ig.pager %}
-  {% if paged %}{{ pager('top', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, keep=pg.keep, route={'section': 'integrity'}, parts='#integrity-review') }}{% endif %}
+  {% if paged %}{{ pager('top', 'settings.page', pg.page, pg.pages, pg.total, pg.size, pg.sizes, keep=pg.keep, route={'page_key':'integrity'}, parts='#integrity-review') }}{% endif %}
   {% if not ig.rows %}
   {{ empty_state('shield', _("Nothing to review."), _("Nothing changed outside StorageWeb and every file checked still matches its fingerprint.") if f.state == 'open' else _("Nothing here.")) }}
   {% elif ig.view == 'groups' %}
@@ -167,6 +167,6 @@
     {% for e in ig.rows %}{{ case_row(e) }}{% endfor %}
   </div>
   {% endif %}
-  {% if paged %}{{ pager('bottom', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, keep=pg.keep, route={'section': 'integrity'}, parts='#integrity-review') }}{{ quarantine_note }}{% endif %}
+  {% if paged %}{{ pager('bottom', 'settings.page', pg.page, pg.pages, pg.total, pg.size, pg.sizes, keep=pg.keep, route={'page_key':'integrity'}, parts='#integrity-review') }}{{ quarantine_note }}{% endif %}
 </div>
 </fieldset>

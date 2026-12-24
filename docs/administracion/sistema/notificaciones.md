@@ -41,7 +41,7 @@ StorageWeb entra en Microsoft 365 de una de estas dos maneras (`notifications.em
     
     Un permiso recién concedido tarda unos minutos en llegar a los tokens de Microsoft: mientras, la comprobación lo marca como «aplicándose» y se repite sola. Con la aplicación ya configurada, el botón de registrar desaparece: quedan *Renovar*, *Reparar* y *Abrir en Entra ID*.
     5. Escribe el buzón en *Dirección del remitente*, activa el canal y envía una prueba. Un secreto recién creado puede tardar un minuto en valer.
-- **A mano**: crea una aplicación de un solo tenant y dale *Microsoft Graph → Permisos de aplicación → Mail.Send* con el consentimiento de administrador. Después crea un secreto y rellena `graph_tenant`, `graph_client_id` y `graph_client_secret`.
+- **A mano**: crea una aplicación de un solo tenant y dale *Microsoft Graph → Permisos de aplicación → Mail.Send* con el consentimiento de administrador. Después crea un secreto y rellena `graph_tenant_id`, `graph_client_id` y `graph_client_secret`.
 
 Con la aplicación ya configurada, la tarjeta tiene lo mismo que la de Entra ID del inicio de sesión:
 
@@ -86,7 +86,7 @@ El apartado va en dos pasos:
 
 1. **Con qué aplicación se inicia sesión.** Para pedir a Microsoft el inicio de sesión hace falta una aplicación de Entra ID:
     - **El cliente público de Microsoft** (*Recomendado*, de serie): «Microsoft Graph Command Line Tools», el mismo del registro en un clic. No hay que registrar nada; la primera vez Microsoft puede pedir el consentimiento.
-    - **Una aplicación propia**, solo para iniciar sesión: lleva `Mail.Send` y `offline_access` delegados y no tiene secreto que renovar. Sirve cuando tu organización no permite el cliente de Microsoft o quieres que el consentimiento muestre su nombre. No es el modo *Aplicación*: no puede enviar como cualquier buzón. Elige la tarjeta y pulsa **Registrarla en Entra ID** (el mismo primer paso de registrar, para esta aplicación); su tenant e identificador se guardan en `graph_user_tenant` y `graph_user_client_id`, aparte de los del modo *Aplicación* (`graph_tenant`, `graph_client_id`): cada modo conserva su aplicación al cambiar de uno a otro.
+    - **Una aplicación propia**, solo para iniciar sesión: lleva `Mail.Send` y `offline_access` delegados y no tiene secreto que renovar. Sirve cuando tu organización no permite el cliente de Microsoft o quieres que el consentimiento muestre su nombre. No es el modo *Aplicación*: no puede enviar como cualquier buzón. Elige la tarjeta y pulsa **Registrarla en Entra ID** (el mismo primer paso de registrar, para esta aplicación); su tenant e identificador se guardan en `graph_user_tenant_id` y `graph_user_client_id`, aparte de los del modo *Aplicación* (`graph_tenant_id`, `graph_client_id`): cada modo conserva su aplicación al cambiar de uno a otro.
 
     Para volver al cliente de Microsoft, elige su tarjeta y pulsa **Volver al cliente de Microsoft**, o **Desvincular la aplicación** en el estado. La cuenta conectada se desconecta (su token era de esa aplicación) y la aplicación sigue en Entra ID: bórrala allí si ya no la necesitas (*Abrir en Entra ID*).
 2. **La cuenta que envía**: quién está conectado. *Iniciar sesión con la cuenta* está en el estado, con las demás acciones.

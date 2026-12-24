@@ -9,7 +9,7 @@ from flask import jsonify, request, session
 from ....clock import now_iso
 from ....i18n import _
 from ....providers import telegram
-from ....providers.entraid import check as entra_check
+from ....providers.entraid import check as entraid_check
 from ....text import fold
 from ...context import settings
 from ...guards import admin_required, audit_event
@@ -26,7 +26,7 @@ def notifications_telegram_check():
         return action_done("notifications", "notify-telegram", _("Save the token of the bot first."), False)
     results = telegram.check(bot["token"], bot["chats"])
     session["telegram_check"] = {"results": results, "at": now_iso()}
-    ok = entra_check.summary(results)
+    ok = entraid_check.summary(results)
     audit_event("notification_test", "telegram:check", "ok" if ok else "error: " + "; ".join(
         r["message"] for r in results if r["ok"] is False)[:280])
     return action_done("notifications", "notify-telegram", checks=results)

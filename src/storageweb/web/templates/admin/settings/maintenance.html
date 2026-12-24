@@ -39,7 +39,7 @@
   {# Las vistas de prueba de la lista (?view=, se recuerda): se irán quitando hasta quedarse con una #}
   <nav class="segmented is-views mt-views" aria-label="{{ _('View') }}">
     {% for key, label, icon in views %}
-    <a href="{{ url_for('settings.section', section='maintenance', view=key) }}" class="segment{% if view == key %} is-active{% endif %}"
+    <a href="{{ url_for('settings.page', page_key='maintenance', view=key) }}" class="segment{% if view == key %} is-active{% endif %}"
        {% if view == key %}aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ label }}</a>
     {% endfor %}
   </nav>
@@ -95,7 +95,7 @@
     {# Los diseños de prueba (?sview=, se recuerda): cambiar recarga la página, en esta pestaña #}
     <nav class="segmented is-views mt-schedule-views" aria-label="{{ _('View') }}">
       {% for key, label, icon in schedule_views %}
-      <a data-no-soft href="{{ url_for('settings.section', section='maintenance', sview=key) }}#f-maintenance-schedule" class="segment{% if sview == key %} is-active{% endif %}"
+      <a data-no-soft href="{{ url_for('settings.page', page_key='maintenance', sview=key) }}#f-maintenance-schedule" class="segment{% if sview == key %} is-active{% endif %}"
          {% if sview == key %}aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ label }}</a>
       {% endfor %}
     </nav>
@@ -111,7 +111,7 @@
       <span class="mt-schedule-tick-tz">
         <svg class="icon icon-sm" aria-hidden="true"><use href="#i-globe"></use></svg>
         <span>{{ _("The fixed times go by the time zone %(name)s", name=cfg.timezone or server_tz) }}</span>
-        <a class="small" href="{{ url_for('settings.section', section='general') }}#f-timezone">{{ _("Change it in General") }}</a>
+        <a class="small" href="{{ url_for('settings.page', page_key='general') }}#f-timezone">{{ _("Change it in General") }}</a>
       </span>
     </div>{% endset %}
     <div class="mt-schedule-view {{ err_class('maintenance.schedule') }}" data-sview="{{ sview }}">

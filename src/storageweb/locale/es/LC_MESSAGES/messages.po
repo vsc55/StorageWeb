@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 18:29+0100\n"
+"POT-Creation-Date: 2026-12-24 20:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -841,7 +841,7 @@ msgid "HOME"
 msgstr "HOME"
 
 #: storageweb/cli/users.py storageweb/web/templates/admin/locations/edit.html
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
 #: storageweb/web/templates/admin/settings/search/_now.html
 msgid "yes"
 msgstr "sí"
@@ -981,7 +981,7 @@ msgstr "Cerraste la sesión"
 
 #: storageweb/core/activity.py
 msgid "Failed sign-in with your name"
-msgstr "Intento de inicio de sesión fallido con tu nombre"
+msgstr "Intento fallido con tu nombre"
 
 #: storageweb/core/activity.py
 msgid "Sign-in blocked for your account"
@@ -1005,11 +1005,11 @@ msgstr "Generaste códigos de recuperación nuevos"
 
 #: storageweb/core/activity.py
 msgid "You added a passkey"
-msgstr "Añadiste una llave de acceso"
+msgstr "Añadiste una passkey"
 
 #: storageweb/core/activity.py
 msgid "You removed a passkey"
-msgstr "Quitaste una llave de acceso"
+msgstr "Quitaste una passkey"
 
 #: storageweb/core/activity.py
 msgid "You changed your password"
@@ -1277,9 +1277,10 @@ msgstr "Enlaces creados"
 #: storageweb/web/templates/admin/settings/auth/local.html
 #: storageweb/web/templates/admin/settings/auth/pam.html
 msgid "Sign-ins"
-msgstr "Entradas"
+msgstr "Inicios de sesión"
 
-#: storageweb/core/activity.py storageweb/web/views/settings/security_forms.py
+#: storageweb/core/activity.py storageweb/web/templates/admin/settings/auth/_now.html
+#: storageweb/web/views/settings/security_forms.py
 msgid "Failed attempts"
 msgstr "Intentos fallidos"
 
@@ -1447,7 +1448,7 @@ msgstr "VS Code no puede sincronizar: WebDAV está apagado"
 msgid "The extension reaches the files through WebDAV."
 msgstr "La extensión llega a los archivos por WebDAV."
 
-#: storageweb/core/accounts/signin_methods.py storageweb/core/apps.py storageweb/core/blocking/page.py
+#: storageweb/core/accounts/auth_methods.py storageweb/core/apps.py storageweb/core/blocking/page.py
 #: storageweb/core/credentials/page.py storageweb/core/diagnostics.py storageweb/core/maintenance.py
 #: storageweb/core/monitoring/reads.py storageweb/core/preview/thumbnails.py
 #: storageweb/core/server_folders.py storageweb/web/templates/admin/access/_head.html
@@ -2167,7 +2168,7 @@ msgid_plural "%(num)s folders of StorageWeb have problems"
 msgstr[0] "%(num)s carpeta de StorageWeb tiene problemas"
 msgstr[1] "%(num)s carpetas de StorageWeb tienen problemas"
 
-#: storageweb/core/accounts/signin_methods.py storageweb/core/blocking/page.py
+#: storageweb/core/accounts/auth_methods.py storageweb/core/blocking/page.py
 #: storageweb/core/diagnostics.py storageweb/core/maintenance.py
 msgid "See them"
 msgstr "Verlos"
@@ -2380,7 +2381,7 @@ msgstr "activa la verificación en dos pasos"
 msgid "with a code from your phone or a passkey, a stolen password is not enough to sign in."
 msgstr "con un código del móvil o una passkey, una contraseña robada no basta para entrar."
 
-#: storageweb/core/home.py storageweb/web/templates/admin/settings/auth/_two_step.html
+#: storageweb/core/home.py storageweb/web/templates/admin/settings/auth/_mfa.html
 #: storageweb/web/templates/auth/mfa_codes.html storageweb/web/templates/profile/profile.html
 msgid "Recovery codes"
 msgstr "Códigos de recuperación"
@@ -2625,8 +2626,7 @@ msgstr "Con cambios"
 msgid "With warnings"
 msgstr "Con avisos"
 
-#: storageweb/core/maintenance_now.py storageweb/web/templates/admin/settings/auth/_now.html
-#: storageweb/web/templates/admin/settings/maintenance/_now.html
+#: storageweb/core/maintenance_now.py storageweb/web/templates/admin/settings/maintenance/_now.html
 msgid "Failed ones"
 msgstr "Fallidas"
 
@@ -2890,8 +2890,8 @@ msgstr "No hay dirección pública"
 #: storageweb/core/network.py
 msgid "Links in notifications, «Open in VS Code» and the passkeys use the name of each request."
 msgstr ""
-"Los enlaces de las notificaciones, «Abrir en VS Code» y las llaves de acceso usan el nombre de "
-"cada petición."
+"Los enlaces de las notificaciones, «Abrir en VS Code» y las passkeys usan el nombre de cada "
+"petición."
 
 #: storageweb/core/network.py
 msgid "Set it"
@@ -3835,6 +3835,30 @@ msgstr "VS Code"
 msgid "API"
 msgstr "API"
 
+#: storageweb/core/accounts/auth_methods.py
+#, python-format
+msgid "%(name)s is on but cannot work here"
+msgstr "%(name)s está encendido pero aquí no puede funcionar"
+
+#: storageweb/core/accounts/auth_methods.py storageweb/web/templates/admin/settings/auth/_band.html
+msgid "No sign-in method is on"
+msgstr "No hay ningún método de inicio de sesión encendido"
+
+#: storageweb/core/accounts/auth_methods.py
+msgid "Nobody can sign in with a password or a provider."
+msgstr "Nadie puede entrar con contraseña ni con un proveedor."
+
+#: storageweb/core/accounts/auth_methods.py
+#, python-format
+msgid "%(num)s account still owes two-step verification"
+msgid_plural "%(num)s accounts still owe two-step verification"
+msgstr[0] "%(num)s cuenta aún debe la verificación en dos pasos"
+msgstr[1] "%(num)s cuentas aún deben la verificación en dos pasos"
+
+#: storageweb/core/accounts/auth_methods.py
+msgid "They will be asked to set it up the next time they sign in."
+msgstr "Se les pedirá configurarla la próxima vez que entren."
+
 #: storageweb/core/accounts/blocks.py
 msgid "You cannot block your own account."
 msgstr "No puedes bloquear tu propia cuenta."
@@ -4027,19 +4051,10 @@ msgstr "Próximamente"
 msgid "Not available here"
 msgstr "No disponible aquí"
 
-#: storageweb/core/accounts/page.py storageweb/web/js_messages.py
-#: storageweb/web/templates/admin/settings/auth/_item_marks.html
-#: storageweb/web/templates/admin/settings/files/_now.html
-#: storageweb/web/templates/admin/settings/maintenance/_views.html
-#: storageweb/web/templates/admin/settings/notifications.html
-#: storageweb/web/templates/admin/settings/notifications/_email.html
-#: storageweb/web/templates/admin/settings/notifications/_personal.html
-#: storageweb/web/templates/admin/settings/preview/_diagrams.html
-#: storageweb/web/templates/admin/settings/vscode/_connect.html
-#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/profile/profile.html
-#: storageweb/web/views/settings/vscode.py
+#: storageweb/core/accounts/page.py
+msgctxt "method"
 msgid "Off"
-msgstr "Desactivada"
+msgstr "Desactivado"
 
 #: storageweb/core/accounts/page.py storageweb/core/shares/page.py
 #: storageweb/web/templates/admin/overview/_macros.html
@@ -4055,30 +4070,6 @@ msgstr "Ya existe una cuenta con ese nombre. Contacta con el administrador."
 #: storageweb/web/views/mfa/login.py
 msgid "Your account is disabled."
 msgstr "Tu cuenta está deshabilitada."
-
-#: storageweb/core/accounts/signin_methods.py
-#, python-format
-msgid "%(name)s is on but cannot work here"
-msgstr "%(name)s está encendido pero aquí no puede funcionar"
-
-#: storageweb/core/accounts/signin_methods.py storageweb/web/templates/admin/settings/auth/_band.html
-msgid "No way to sign in is on"
-msgstr "No hay ninguna forma de entrar encendida"
-
-#: storageweb/core/accounts/signin_methods.py
-msgid "Nobody can sign in with a password or a provider."
-msgstr "Nadie puede entrar con contraseña ni con un proveedor."
-
-#: storageweb/core/accounts/signin_methods.py
-#, python-format
-msgid "%(num)s account still owes two-step verification"
-msgid_plural "%(num)s accounts still owe two-step verification"
-msgstr[0] "%(num)s cuenta aún debe la verificación en dos pasos"
-msgstr[1] "%(num)s cuentas aún deben la verificación en dos pasos"
-
-#: storageweb/core/accounts/signin_methods.py
-msgid "They will be asked to set it up the next time they sign in."
-msgstr "Se les pedirá configurarla la próxima vez que entren."
 
 #: storageweb/core/accounts/sso.py
 msgid "Your account is not registered in the application. Contact the administrator."
@@ -4417,7 +4408,7 @@ msgstr "revocó el enlace a %(target)s"
 #: storageweb/core/audit/page.py
 #, python-format
 msgid "failed sign-in as %(target)s"
-msgstr "intento fallido de entrar como %(target)s"
+msgstr "intento fallido como %(target)s"
 
 #: storageweb/core/audit/page.py
 msgid "tested the connection with Entra ID"
@@ -4426,7 +4417,7 @@ msgstr "probó la conexión con Entra ID"
 #: storageweb/core/audit/page.py
 #, python-format
 msgid "sign-in blocked for %(target)s"
-msgstr "entrada bloqueada para %(target)s"
+msgstr "inicio de sesión bloqueado para %(target)s"
 
 #: storageweb/core/audit/page.py
 #, python-format
@@ -5357,7 +5348,7 @@ msgstr "Frenos por fallos"
 
 #: storageweb/core/blocking/page.py
 msgid "web sign-in"
-msgstr "entrada en la web"
+msgstr "inicio de sesión en la web"
 
 #: storageweb/core/blocking/page.py
 msgid "link passwords"
@@ -6230,7 +6221,7 @@ msgstr "Nivel de acceso no válido: %(level)s"
 msgid "Local"
 msgstr "Local"
 
-#: storageweb/core/groups/common.py storageweb/web/templates/admin/settings/auth/_two_step.html
+#: storageweb/core/groups/common.py storageweb/web/templates/admin/settings/auth/_mfa.html
 #: storageweb/web/templates/admin/settings/auth/pam.html storageweb/web/views/settings/auth_forms.py
 msgid "Administrators"
 msgstr "Administradores"
@@ -6973,7 +6964,7 @@ msgstr "Lo que tarda cada ruta en responder"
 
 #: storageweb/core/monitoring/catalog.py
 msgid "Actions of the audit log (sign-ins, uploads, downloads…)"
-msgstr "Acciones de la auditoría (entradas, subidas, descargas…)"
+msgstr "Acciones de la auditoría (inicios de sesión, subidas, descargas…)"
 
 #: storageweb/core/monitoring/catalog.py
 msgid "Bytes uploaded, by way: web, API, WebDAV"
@@ -7801,7 +7792,7 @@ msgstr "Se ha creado un token de API en tu cuenta: %(target)s"
 
 #: storageweb/core/notifications/events.py
 msgid "Sign-in to your account was blocked after too many failed attempts"
-msgstr "Se ha bloqueado la entrada en tu cuenta tras demasiados intentos fallidos"
+msgstr "Se ha bloqueado el inicio de sesión en tu cuenta tras demasiados intentos fallidos"
 
 #: storageweb/core/notifications/events.py
 msgid "If it was not you, change your password and close your other sessions in My profile → Security."
@@ -8650,22 +8641,26 @@ msgid "The application exists in the tenant."
 msgstr "La aplicación existe en el tenant."
 
 #: storageweb/providers/entraid/check.py
-msgid "The redirect URI is registered in the application."
-msgstr "La Redirect URI está registrada en la aplicación."
+msgid "The return address is registered in the application."
+msgstr "La dirección de vuelta está registrada en la aplicación."
 
 #: storageweb/providers/entraid/check.py storageweb/providers/entraid/mail.py
-msgid "The Client ID does not exist in this tenant."
-msgstr "El Client ID no existe en este tenant."
+msgid "The client ID does not exist in this tenant."
+msgstr "El ID de cliente no existe en este tenant."
 
 #: storageweb/providers/entraid/check.py
 #, python-format
-msgid "The redirect URI %(uri)s is not registered in the application (Authentication → Web)."
-msgstr "La Redirect URI %(uri)s no está registrada en la aplicación (Autenticación → Web)."
+msgid ""
+"The return address (Redirect URI) %(uri)s is not registered in the application (Authentication → "
+"Web)."
+msgstr ""
+"La dirección de vuelta (Redirect URI) %(uri)s no está registrada en la aplicación (Autenticación "
+"→ Web)."
 
 #: storageweb/providers/entraid/check.py
 #, python-format
-msgid "The redirect URI could not be checked (HTTP %(status)s)."
-msgstr "No se pudo comprobar la Redirect URI (HTTP %(status)s)."
+msgid "The return address could not be checked (HTTP %(status)s)."
+msgstr "No se pudo comprobar la dirección de vuelta (HTTP %(status)s)."
 
 #: storageweb/providers/entraid/check.py storageweb/providers/entraid/mail.py
 msgid "There is no client secret."
@@ -8731,17 +8726,17 @@ msgstr ""
 
 #: storageweb/providers/entraid/check.py storageweb/web/views/settings/entraid_saml.py
 #: storageweb/web/views/settings/saml.py
-msgid "Write its Tenant ID and its Application ID."
-msgstr "Escribe su Tenant ID y su Id. de la aplicación."
+msgid "Write its tenant ID and its client ID."
+msgstr "Escribe su ID del tenant y su ID de cliente."
 
 #: storageweb/providers/entraid/check.py
 #, python-format
 msgid ""
-"Entra ID did not give the metadata of the application (%(error)s): check the Tenant ID and the "
-"Application ID, and that its single sign-on is SAML."
+"Entra ID did not give the metadata of the application (%(error)s): check the tenant ID and the "
+"client ID, and that its single sign-on is SAML."
 msgstr ""
-"Entra ID no dio los metadatos de la aplicación (%(error)s): revisa el Tenant ID y el Id. de la "
-"aplicación, y que su inicio de sesión único sea SAML."
+"Entra ID no dio los metadatos de la aplicación (%(error)s): revisa el ID del tenant y el ID de "
+"cliente, y que su inicio de sesión único sea SAML."
 
 #: storageweb/providers/entraid/check.py
 msgid "Entra ID gives the metadata of the application."
@@ -8914,6 +8909,12 @@ msgstr ""
 "No se pudo comprobar si la aplicación exige asignación (y por tanto quién puede entrar): necesita"
 " el permiso Application.Read.All («Reparar la aplicación» lo añade)."
 
+#: storageweb/providers/entraid/method.py storageweb/providers/saml/method.py
+#: storageweb/settings/fields/system.py
+#: storageweb/web/templates/admin/settings/notifications/_email.html
+msgid "Tenant ID"
+msgstr "ID del tenant"
+
 #: storageweb/providers/entraid/method.py
 #: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
 msgid "Implementation"
@@ -8945,38 +8946,91 @@ msgstr "Microsoft no ha devuelto un código de inicio de sesión."
 msgid "Could not contact Microsoft: %(error)s"
 msgstr "No se pudo contactar con Microsoft: %(error)s"
 
-#: storageweb/providers/entraid/register/mail_app.py storageweb/providers/entraid/register/saml_app.py
-#: storageweb/providers/entraid/register/signin_app.py
+#: storageweb/providers/entraid/register/login_app.py
+#, python-format
+msgid ""
+"Administrator of %(name)s: everything, including the administration (people, access, security and"
+" system)."
+msgstr ""
+"Administrador de %(name)s: todo, incluida la administración (personas, acceso, seguridad y "
+"sistema)."
+
+#: storageweb/providers/entraid/register/login_app.py
+#, python-format
+msgid ""
+"User of %(name)s: their own files and the shared folders they are given, with the permissions of "
+"the User role."
+msgstr ""
+"Usuario de %(name)s: sus archivos y las carpetas compartidas que se le den, con los permisos del "
+"rol Usuario."
+
+#: storageweb/providers/entraid/register/login_app.py
+#, python-format
+msgid "No permissions in %(name)s: can sign in, but sees no files until given a role or a shared folder."
+msgstr ""
+"Sin permisos en %(name)s: puede entrar, pero no ve ningún archivo hasta que se le dé un rol o una"
+" carpeta compartida."
+
+#: storageweb/providers/entraid/register/login_app.py
+#, python-format
+msgid "Application ID URI set: %(uri)s"
+msgstr "URI del identificador de la aplicación puesta: %(uri)s"
+
+#: storageweb/providers/entraid/register/login_app.py
+msgid "API permission access_as_user added"
+msgstr "Permiso de la API access_as_user añadido"
+
+#: storageweb/providers/entraid/register/login_app.py
+msgid "Visual Studio Code authorized to use the API"
+msgstr "Visual Studio Code autorizado a usar la API"
+
+#: storageweb/providers/entraid/register/login_app.py storageweb/providers/entraid/register/mail_app.py
+#: storageweb/providers/entraid/register/saml_app.py
 msgid "Could not determine the tenant of the account that signed in."
 msgstr "No se pudo saber el tenant de la cuenta que inició sesión."
 
-#: storageweb/providers/entraid/register/mail_app.py
-#, python-format
-msgid "Application «%(name)s» created in Entra ID"
-msgstr "Aplicación «%(name)s» creada en Entra ID"
+#: storageweb/providers/entraid/register/login_app.py storageweb/providers/entraid/register/saml_app.py
+msgid "Application created in Entra ID"
+msgstr "Aplicación creada en Entra ID"
 
-#: storageweb/providers/entraid/register/mail_app.py
-#: storageweb/providers/entraid/register/signin_app.py
+#: storageweb/providers/entraid/register/login_app.py storageweb/providers/entraid/register/mail_app.py
 msgid "Client secret created"
 msgstr "Secreto de cliente creado"
 
-#: storageweb/providers/entraid/register/mail_app.py
-#: storageweb/providers/entraid/register/signin_app.py
+#: storageweb/providers/entraid/register/login_app.py storageweb/providers/entraid/register/saml_app.py
+#: storageweb/settings/auth_methods.py storageweb/web/templates/admin/settings/auth/_state_cards.html
+msgid "Sign in from VS Code with the Windows account"
+msgstr "Entrar desde VS Code con la cuenta de Windows"
+
+#: storageweb/providers/entraid/register/login_app.py storageweb/providers/entraid/register/saml_app.py
+#, python-format
+msgid "Sign-in from VS Code with the Windows account could not be prepared: %(error)s"
+msgstr "No se ha podido preparar el inicio de sesión desde VS Code con la cuenta de Windows: %(error)s"
+
+#: storageweb/providers/entraid/register/login_app.py storageweb/providers/entraid/register/mail_app.py
 msgid "Enterprise application created"
 msgstr "Aplicación empresarial creada"
 
-#: storageweb/providers/entraid/register/mail_app.py
-#: storageweb/providers/entraid/register/signin_app.py storageweb/web/views/settings/entraid.py
+#: storageweb/providers/entraid/register/login_app.py
 #, python-format
-msgid "Application permission %(perm)s granted"
-msgstr "Permiso de aplicación %(perm)s concedido"
+msgid "The service principal could not be created: %(error)s"
+msgstr "No se pudo crear la aplicación empresarial (service principal): %(error)s"
 
-#: storageweb/providers/entraid/register/mail_app.py
-msgid "Admin consent granted to send as the signed-in account"
-msgstr "Consentimiento de administrador concedido para enviar como la cuenta que inicia sesión"
+#: storageweb/providers/entraid/register/login_app.py storageweb/providers/entraid/register/saml_app.py
+#: storageweb/web/templates/admin/settings/auth/_entraid_register_fields.html
+msgid "Only assigned users can sign in"
+msgstr "Solo pueden entrar los usuarios asignados"
 
-#: storageweb/providers/entraid/register/mail_app.py
-#: storageweb/providers/entraid/register/signin_app.py
+#: storageweb/providers/entraid/register/login_app.py
+#, python-format
+msgid "Could not require assignment: %(error)s"
+msgstr "No se pudo exigir la asignación: %(error)s"
+
+#: storageweb/providers/entraid/register/login_app.py
+msgid "Admin consent granted for signing in"
+msgstr "Concedido el consentimiento de administrador para iniciar sesión"
+
+#: storageweb/providers/entraid/register/login_app.py storageweb/providers/entraid/register/mail_app.py
 #, python-format
 msgid ""
 "Admin consent could not be granted (%(error)s): grant it in the portal, API permissions → Grant "
@@ -8985,15 +9039,112 @@ msgstr ""
 "No se pudo dar el consentimiento de administrador (%(error)s): dalo en el portal, Permisos de API"
 " → Conceder consentimiento de administrador."
 
-#: storageweb/providers/entraid/register/mail_app.py
-#: storageweb/providers/entraid/register/signin_app.py
+#: storageweb/providers/entraid/register/login_app.py storageweb/providers/entraid/register/mail_app.py
+#: storageweb/web/views/settings/entraid.py
+#, python-format
+msgid "Application permission %(perm)s granted"
+msgstr "Permiso de aplicación %(perm)s concedido"
+
+#: storageweb/providers/entraid/register/login_app.py
+#, python-format
+msgid "%(perm)s could not be granted: %(error)s"
+msgstr "No se pudo conceder %(perm)s: %(error)s"
+
+#: storageweb/providers/entraid/register/login_app.py storageweb/providers/entraid/register/saml_app.py
+#, python-format
+msgid "You were assigned the %(role)s role"
+msgstr "Se te ha asignado el rol %(role)s"
+
+#: storageweb/providers/entraid/register/login_app.py storageweb/providers/entraid/register/saml_app.py
+#, python-format
+msgid "You could not be assigned the %(role)s role: %(error)s"
+msgstr "No se te pudo asignar el rol %(role)s: %(error)s"
+
+#: storageweb/providers/entraid/register/login_app.py
+#, python-format
+msgid "Return address added: %(uri)s"
+msgstr "Dirección de vuelta añadida: %(uri)s"
+
+#: storageweb/providers/entraid/register/login_app.py
+#: storageweb/web/templates/admin/settings/auth/oidc_add.html
+msgid "Return address"
+msgstr "Dirección de vuelta"
+
+#: storageweb/providers/entraid/register/login_app.py
+#, python-format
+msgid "Front-channel logout URL set: %(uri)s"
+msgstr "URL de cierre de sesión de canal frontal puesta: %(uri)s"
+
+#: storageweb/providers/entraid/register/login_app.py
+msgid "Front-channel logout URL"
+msgstr "URL de cierre de sesión de canal frontal"
+
+#: storageweb/providers/entraid/register/login_app.py
+#, python-format
+msgid "App roles added: %(list)s"
+msgstr "App Roles añadidos: %(list)s"
+
+#: storageweb/providers/entraid/register/login_app.py
+#, python-format
+msgid "App roles described: %(list)s"
+msgstr "Descripción de los App Roles puesta al día: %(list)s"
+
+#: storageweb/providers/entraid/register/login_app.py
+msgid "App roles"
+msgstr "App Roles"
+
+#: storageweb/providers/entraid/register/login_app.py
+msgid "Optional claims added to the ID token (email, sid)"
+msgstr "Claims opcionales añadidos al id_token (email, sid)"
+
+#: storageweb/providers/entraid/register/login_app.py
+msgid "Optional claims"
+msgstr "Claims opcionales"
+
+#: storageweb/providers/entraid/register/login_app.py storageweb/providers/entraid/register/mail_app.py
 msgid "Missing Microsoft Graph permissions added to the application"
 msgstr "Añadidos a la aplicación los permisos de Microsoft Graph que faltaban"
 
-#: storageweb/providers/entraid/register/mail_app.py
-#: storageweb/providers/entraid/register/signin_app.py storageweb/web/templates/admin/roles/list.html
+#: storageweb/providers/entraid/register/login_app.py storageweb/providers/entraid/register/mail_app.py
+#: storageweb/web/templates/admin/roles/list.html
 msgid "Permissions"
 msgstr "Permisos"
+
+#: storageweb/providers/entraid/register/login_app.py storageweb/providers/entraid/register/mail_app.py
+msgid "Enterprise application (service principal) created"
+msgstr "Creada la aplicación empresarial (service principal)"
+
+#: storageweb/providers/entraid/register/login_app.py
+msgid "Enterprise application"
+msgstr "Aplicación empresarial"
+
+#: storageweb/providers/entraid/register/login_app.py storageweb/providers/entraid/register/mail_app.py
+msgid "Admin consent"
+msgstr "Consentimiento de administrador"
+
+#: storageweb/providers/entraid/register/login_app.py storageweb/providers/entraid/register/mail_app.py
+#: storageweb/web/views/settings/entraid.py storageweb/web/views/settings/notifications_m365.py
+msgid "New client secret created"
+msgstr "Creado un secreto de cliente nuevo"
+
+#: storageweb/providers/entraid/register/login_app.py storageweb/providers/entraid/register/mail_app.py
+#: storageweb/settings/credentials.py storageweb/settings/fields/system.py
+#: storageweb/web/templates/admin/settings/notifications/_email.html
+msgid "Client secret"
+msgstr "Secreto de cliente"
+
+#: storageweb/providers/entraid/register/login_app.py storageweb/providers/entraid/register/mail_app.py
+msgid "Expiry of the client secret"
+msgstr "Caducidad del secreto de cliente"
+
+#: storageweb/providers/entraid/register/mail_app.py
+#, python-format
+msgid "Application «%(name)s» created in Entra ID"
+msgstr "Aplicación «%(name)s» creada en Entra ID"
+
+#: storageweb/providers/entraid/register/mail_app.py
+msgid "Admin consent granted to send as the signed-in account"
+msgstr "Consentimiento de administrador concedido para enviar como la cuenta que inicia sesión"
 
 #: storageweb/providers/entraid/register/mail_app.py
 msgid "Public client flows allowed (to sign in with the account)"
@@ -9002,34 +9153,6 @@ msgstr "Flujos de cliente público permitidos (para iniciar sesión con la cuent
 #: storageweb/providers/entraid/register/mail_app.py
 msgid "Public client flows"
 msgstr "Flujos de cliente público"
-
-#: storageweb/providers/entraid/register/mail_app.py
-#: storageweb/providers/entraid/register/signin_app.py
-msgid "Enterprise application (service principal) created"
-msgstr "Creada la aplicación empresarial (service principal)"
-
-#: storageweb/providers/entraid/register/mail_app.py
-#: storageweb/providers/entraid/register/signin_app.py
-msgid "Admin consent"
-msgstr "Consentimiento de administrador"
-
-#: storageweb/providers/entraid/register/mail_app.py
-#: storageweb/providers/entraid/register/signin_app.py storageweb/web/views/settings/entraid.py
-#: storageweb/web/views/settings/notifications_m365.py
-msgid "New client secret created"
-msgstr "Creado un secreto de cliente nuevo"
-
-#: storageweb/providers/entraid/register/mail_app.py
-#: storageweb/providers/entraid/register/signin_app.py storageweb/settings/credentials.py
-#: storageweb/settings/fields/system.py
-#: storageweb/web/templates/admin/settings/notifications/_email.html
-msgid "Client secret"
-msgstr "Secreto de cliente"
-
-#: storageweb/providers/entraid/register/mail_app.py
-#: storageweb/providers/entraid/register/signin_app.py
-msgid "Expiry of the client secret"
-msgstr "Caducidad del secreto de cliente"
 
 #: storageweb/providers/entraid/register/saml_app.py
 msgid "Entra ID did not return the thumbprint of the new certificate."
@@ -9040,19 +9163,8 @@ msgid "Entra ID did not return the new application."
 msgstr "Entra ID no devolvió la aplicación nueva."
 
 #: storageweb/providers/entraid/register/saml_app.py
-#: storageweb/providers/entraid/register/signin_app.py
-msgid "Application created in Entra ID"
-msgstr "Aplicación creada en Entra ID"
-
-#: storageweb/providers/entraid/register/saml_app.py
 msgid "Single sign-on with SAML"
 msgstr "Inicio de sesión único con SAML"
-
-#: storageweb/providers/entraid/register/saml_app.py
-#: storageweb/providers/entraid/register/signin_app.py
-#: storageweb/web/templates/admin/settings/auth/_entraid_register_fields.html
-msgid "Only assigned users can sign in"
-msgstr "Solo pueden entrar los usuarios asignados"
 
 #: storageweb/providers/entraid/register/saml_app.py
 msgid "Its identifier (Entity ID) and return address (ACS)"
@@ -9070,30 +9182,6 @@ msgstr "Se mandan los grupos de la persona"
 #: storageweb/providers/entraid/register/saml_app.py storageweb/web/views/settings/entraid_saml.py
 msgid "Signing certificate created"
 msgstr "Certificado de firma creado"
-
-#: storageweb/providers/entraid/register/saml_app.py
-#: storageweb/providers/entraid/register/signin_app.py storageweb/settings/auth_methods.py
-#: storageweb/web/templates/admin/settings/auth/_state_cards.html
-msgid "Sign in from VS Code with the Windows account"
-msgstr "Entrar desde VS Code con la cuenta de Windows"
-
-#: storageweb/providers/entraid/register/saml_app.py
-#: storageweb/providers/entraid/register/signin_app.py
-#, python-format
-msgid "Sign-in from VS Code with the Windows account could not be prepared: %(error)s"
-msgstr "No se ha podido preparar la entrada desde VS Code con la cuenta de Windows: %(error)s"
-
-#: storageweb/providers/entraid/register/saml_app.py
-#: storageweb/providers/entraid/register/signin_app.py
-#, python-format
-msgid "You were assigned the %(role)s role"
-msgstr "Se te ha asignado el rol %(role)s"
-
-#: storageweb/providers/entraid/register/saml_app.py
-#: storageweb/providers/entraid/register/signin_app.py
-#, python-format
-msgid "You could not be assigned the %(role)s role: %(error)s"
-msgstr "No se te pudo asignar el rol %(role)s: %(error)s"
 
 #: storageweb/providers/entraid/register/saml_app.py
 #, python-format
@@ -9131,107 +9219,6 @@ msgstr "Los App Roles de StorageWeb"
 #: storageweb/providers/entraid/register/saml_app.py
 msgid "Signing certificate"
 msgstr "Certificado de firma"
-
-#: storageweb/providers/entraid/register/signin_app.py
-#, python-format
-msgid ""
-"Administrator of %(name)s: everything, including the administration (people, access, security and"
-" system)."
-msgstr ""
-"Administrador de %(name)s: todo, incluida la administración (personas, acceso, seguridad y "
-"sistema)."
-
-#: storageweb/providers/entraid/register/signin_app.py
-#, python-format
-msgid ""
-"User of %(name)s: their own files and the shared folders they are given, with the permissions of "
-"the User role."
-msgstr ""
-"Usuario de %(name)s: sus archivos y las carpetas compartidas que se le den, con los permisos del "
-"rol Usuario."
-
-#: storageweb/providers/entraid/register/signin_app.py
-#, python-format
-msgid "No permissions in %(name)s: can sign in, but sees no files until given a role or a shared folder."
-msgstr ""
-"Sin permisos en %(name)s: puede entrar, pero no ve ningún archivo hasta que se le dé un rol o una"
-" carpeta compartida."
-
-#: storageweb/providers/entraid/register/signin_app.py
-#, python-format
-msgid "Application ID URI set: %(uri)s"
-msgstr "URI del identificador de la aplicación puesta: %(uri)s"
-
-#: storageweb/providers/entraid/register/signin_app.py
-msgid "API permission access_as_user added"
-msgstr "Permiso de la API access_as_user añadido"
-
-#: storageweb/providers/entraid/register/signin_app.py
-msgid "Visual Studio Code authorized to use the API"
-msgstr "Visual Studio Code autorizado a usar la API"
-
-#: storageweb/providers/entraid/register/signin_app.py
-#, python-format
-msgid "The service principal could not be created: %(error)s"
-msgstr "No se pudo crear la aplicación empresarial (service principal): %(error)s"
-
-#: storageweb/providers/entraid/register/signin_app.py
-#, python-format
-msgid "Could not require assignment: %(error)s"
-msgstr "No se pudo exigir la asignación: %(error)s"
-
-#: storageweb/providers/entraid/register/signin_app.py
-msgid "Admin consent granted for signing in"
-msgstr "Concedido el consentimiento de administrador para iniciar sesión"
-
-#: storageweb/providers/entraid/register/signin_app.py
-#, python-format
-msgid "%(perm)s could not be granted: %(error)s"
-msgstr "No se pudo conceder %(perm)s: %(error)s"
-
-#: storageweb/providers/entraid/register/signin_app.py
-#, python-format
-msgid "Redirect URI added: %(uri)s"
-msgstr "Redirect URI añadida: %(uri)s"
-
-#: storageweb/providers/entraid/register/signin_app.py
-msgid "Redirect URI"
-msgstr "Redirect URI"
-
-#: storageweb/providers/entraid/register/signin_app.py
-#, python-format
-msgid "Front-channel logout URL set: %(uri)s"
-msgstr "URL de cierre de sesión de canal frontal puesta: %(uri)s"
-
-#: storageweb/providers/entraid/register/signin_app.py
-msgid "Front-channel logout URL"
-msgstr "URL de cierre de sesión de canal frontal"
-
-#: storageweb/providers/entraid/register/signin_app.py
-#, python-format
-msgid "App roles added: %(list)s"
-msgstr "App Roles añadidos: %(list)s"
-
-#: storageweb/providers/entraid/register/signin_app.py
-#, python-format
-msgid "App roles described: %(list)s"
-msgstr "Descripción de los App Roles puesta al día: %(list)s"
-
-#: storageweb/providers/entraid/register/signin_app.py
-msgid "App roles"
-msgstr "App Roles"
-
-#: storageweb/providers/entraid/register/signin_app.py
-msgid "Optional claims added to the ID token (email, sid)"
-msgstr "Claims opcionales añadidos al id_token (email, sid)"
-
-#: storageweb/providers/entraid/register/signin_app.py
-msgid "Optional claims"
-msgstr "Claims opcionales"
-
-#: storageweb/providers/entraid/register/signin_app.py
-msgid "Enterprise application"
-msgstr "Aplicación empresarial"
 
 #: storageweb/providers/entraid/register/steps.py
 #, python-format
@@ -9575,12 +9562,20 @@ msgstr "%(name)s solo es OAuth2: necesita sus direcciones de autorización, toke
 #: storageweb/providers/oidc/method.py
 #, python-format
 msgid "%(name)s is on but has no client ID"
-msgstr "%(name)s está encendido pero no tiene Client ID"
+msgstr "%(name)s está encendido pero no tiene ID de cliente"
 
 #: storageweb/providers/oidc/method.py storageweb/web/templates/admin/settings/auth/oidc.html
 #: storageweb/web/templates/admin/settings/auth/oidc_add.html
 msgid "Issuer"
 msgstr "Emisor (issuer)"
+
+#: storageweb/providers/oidc/method.py storageweb/providers/saml/method.py
+#: storageweb/settings/credentials.py storageweb/settings/fields/system.py
+#: storageweb/web/templates/admin/settings/auth/oidc_add.html
+#: storageweb/web/templates/admin/settings/auth/saml.html
+#: storageweb/web/templates/admin/settings/notifications/_email.html
+msgid "Client ID"
+msgstr "ID de cliente"
 
 #: storageweb/providers/oidc/method.py storageweb/web/templates/admin/settings/auth/oidc.html
 msgid "Additional scopes"
@@ -9873,7 +9868,7 @@ msgid ""
 "its client ID and secret here."
 msgstr ""
 "Registra en tu proveedor una aplicación web confidencial con la dirección de vuelta de abajo y "
-"copia aquí su Client ID y su secreto."
+"copia aquí su ID de cliente y su secreto."
 
 #: storageweb/providers/oidc/presets.py
 msgid ""
@@ -9939,8 +9934,8 @@ msgstr "No son un XML válido: %(error)s"
 #: storageweb/providers/saml/metadata.py
 msgid "The metadata have no entity ID or no sign-in address with the HTTP-Redirect binding."
 msgstr ""
-"Los metadatos no tienen Entity ID o no tienen una dirección de entrada con el enlace HTTP-"
-"Redirect."
+"Los metadatos no tienen Entity ID o no tienen una dirección de inicio de sesión con el enlace "
+"HTTP-Redirect."
 
 #: storageweb/providers/saml/metadata.py
 msgid "The metadata have no signing certificate."
@@ -10014,7 +10009,7 @@ msgstr "Formato del NameID"
 
 #: storageweb/providers/saml/method.py storageweb/web/templates/admin/settings/auth/saml.html
 msgid "Sign the sign-in requests (AuthnRequest)"
-msgstr "Firmar las peticiones de entrada (AuthnRequest)"
+msgstr "Firmar las peticiones de inicio de sesión (AuthnRequest)"
 
 #: storageweb/providers/saml/method.py storageweb/web/templates/admin/settings/auth/saml.html
 msgid "Always ask for the password (ForceAuthn)"
@@ -10027,11 +10022,6 @@ msgstr "Clave de StorageWeb"
 #: storageweb/providers/saml/method.py
 msgid "Certificate of StorageWeb"
 msgstr "Certificado de StorageWeb"
-
-#: storageweb/providers/saml/method.py storageweb/web/templates/admin/settings/auth/oidc_add.html
-#: storageweb/web/templates/admin/settings/auth/saml.html
-msgid "Application ID"
-msgstr "Id. de la aplicación"
 
 #: storageweb/providers/saml/method.py
 msgid "Certificate in use"
@@ -10113,8 +10103,7 @@ msgstr ""
 msgid "channel"
 msgstr "canal"
 
-#: storageweb/providers/telegram/__init__.py
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
+#: storageweb/providers/telegram/__init__.py storageweb/web/templates/admin/settings/auth/_mfa.html
 msgid "person"
 msgid_plural "people"
 msgstr[0] "persona"
@@ -10193,6 +10182,7 @@ msgstr "Plantilla"
 
 #: storageweb/settings/auth_methods.py storageweb/web/templates/admin/settings/_macros.html
 #: storageweb/web/templates/admin/settings/auth/_item_fields.html
+#: storageweb/web/templates/admin/settings/auth/_ways.html
 #: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/settings/notifications/_email.html
 msgid "Enabled"
@@ -10241,11 +10231,11 @@ msgstr "Recalcular el rol en cada inicio de sesión según el mapeo"
 #: storageweb/settings/auth_methods.py storageweb/web/templates/admin/settings/auth/oidc.html
 #: storageweb/web/templates/admin/settings/auth/saml.html
 msgid "Sign in directly with this provider (skip the sign-in page)"
-msgstr "Entrar directamente con este proveedor (sin la página de entrada)"
+msgstr "Entrar directamente con este proveedor (sin la página de inicio de sesión)"
 
 #: storageweb/settings/auth_methods.py storageweb/web/templates/admin/settings/auth/_diagnostics.html
 msgid "Keep what it sends on each sign-in"
-msgstr "Guardar lo que manda en cada entrada"
+msgstr "Guardar lo que manda en cada inicio de sesión"
 
 #: storageweb/settings/checks.py
 #, python-format
@@ -10349,10 +10339,6 @@ msgstr "Secreto de aplicación"
 #: storageweb/settings/credentials.py
 msgid "The client ID of an application and its secret (OAuth)."
 msgstr "El ID de cliente de una aplicación y su secreto (OAuth)."
-
-#: storageweb/settings/credentials.py
-msgid "Client ID"
-msgstr "ID de cliente"
 
 #: storageweb/settings/credentials.py storageweb/web/templates/admin/credentials/edit.html
 #: storageweb/web/templates/admin/credentials/new.html
@@ -10929,21 +10915,21 @@ msgstr "Redes desde las que se puede usar"
 msgid "Also accept the account password in WebDAV"
 msgstr "Admitir también la contraseña de la cuenta en WebDAV"
 
-#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/auth/_two_step.html
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/auth/_mfa.html
 msgid "Two-step verification required for"
 msgstr "Verificación en dos pasos obligatoria para"
 
-#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/auth/_two_step.html
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/auth/_mfa.html
 msgid "Allow passkeys"
 msgstr "Permitir passkeys"
 
-#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/auth/_two_step.html
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/auth/_mfa.html
 msgid "Sign in with a passkey only, without the password"
 msgstr "Entrar solo con una passkey, sin la contraseña"
 
 #: storageweb/settings/fields/security.py
-msgid "Order of the ways to sign in"
-msgstr "Orden de las formas de entrar"
+msgid "Order of the sign-in methods"
+msgstr "Orden de los métodos de inicio de sesión"
 
 #: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/passwords.html
 msgid "Reject common passwords"
@@ -11351,22 +11337,12 @@ msgid "Microsoft 365: sign in with"
 msgstr "Microsoft 365: entrar con"
 
 #: storageweb/settings/fields/system.py
-#: storageweb/web/templates/admin/settings/notifications/_email.html
-msgid "Tenant ID"
-msgstr "ID del tenant"
-
-#: storageweb/settings/fields/system.py
-#: storageweb/web/templates/admin/settings/notifications/_email.html
-msgid "Application (client) ID"
-msgstr "Id. de aplicación (cliente)"
-
-#: storageweb/settings/fields/system.py
 msgid "Tenant of the sign-in application"
 msgstr "Tenant de la aplicación de inicio de sesión"
 
 #: storageweb/settings/fields/system.py
-msgid "Sign-in application (client) ID"
-msgstr "Id. de la aplicación de inicio de sesión (cliente)"
+msgid "Client ID of the sign-in application"
+msgstr "ID de cliente de la aplicación de inicio de sesión"
 
 #: storageweb/settings/fields/system.py
 msgid "Name of the sign-in application"
@@ -11653,7 +11629,7 @@ msgstr "security.api_token_max_days no puede ser más de %(num)s"
 #: storageweb/settings/loader/check_security.py
 #, python-format
 msgid "security.login_order: «%(value)s» is not the key of a sign-in method"
-msgstr "security.login_order: «%(value)s» no es la clave de una forma de entrar"
+msgstr "security.login_order: «%(value)s» no es la clave de un método de inicio de sesión"
 
 #: storageweb/settings/loader/check_security.py
 #, python-format
@@ -12137,7 +12113,7 @@ msgstr "Sesión no iniciada"
 msgid "Forbidden"
 msgstr "Acceso denegado"
 
-#: storageweb/web/api/__init__.py storageweb/web/errors.py storageweb/web/views/settings/signin.py
+#: storageweb/web/api/__init__.py storageweb/web/errors.py storageweb/web/views/settings/auth.py
 msgid "Not found"
 msgstr "No encontrado"
 
@@ -12495,7 +12471,7 @@ msgstr "Grupos del directorio"
 #: storageweb/web/templates/admin/settings/auth/pam.html
 #: storageweb/web/templates/admin/settings/vscode/_groups.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/list.html
-#: storageweb/web/templates/files/search.html storageweb/web/views/settings/signin.py
+#: storageweb/web/templates/files/search.html storageweb/web/views/settings/auth.py
 msgid "Group"
 msgstr "Grupo"
 
@@ -12642,7 +12618,7 @@ msgstr "Todas las cuentas habilitadas"
 #: storageweb/web/templates/admin/settings/auth/_test_sso_result.html
 #: storageweb/web/templates/admin/settings/vscode.html storageweb/web/templates/admin/users/form.html
 #: storageweb/web/templates/admin/users/list.html storageweb/web/views/groups.py
-#: storageweb/web/views/settings/signin.py
+#: storageweb/web/views/settings/auth.py
 msgid "Groups"
 msgstr "Grupos"
 
@@ -14157,8 +14133,8 @@ msgstr "Ya existe en el destino"
 #: storageweb/web/templates/admin/locations/index.html
 #: storageweb/web/templates/admin/overview/security.html
 #: storageweb/web/templates/admin/overview/zones.html
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
 #: storageweb/web/templates/admin/settings/auth/_now.html
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
 #: storageweb/web/templates/admin/settings/blocking/_now.html
 #: storageweb/web/templates/admin/settings/monitoring/_now.html
 #: storageweb/web/templates/admin/settings/notifications/_personal.html
@@ -14274,7 +14250,7 @@ msgid "Folder/subfolder"
 msgstr "Carpeta/subcarpeta"
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/auth/_item_marks.html
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
 #: storageweb/web/templates/admin/settings/auth/_ways.html
 #: storageweb/web/templates/admin/settings/blocking/_warnings.html
 #: storageweb/web/templates/admin/settings/notifications/_personal.html
@@ -14283,6 +14259,19 @@ msgstr "Carpeta/subcarpeta"
 #: storageweb/web/templates/profile/profile.html storageweb/web/views/settings/vscode.py
 msgid "On"
 msgstr "Activada"
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/auth/_item_marks.html
+#: storageweb/web/templates/admin/settings/files/_now.html
+#: storageweb/web/templates/admin/settings/maintenance/_views.html
+#: storageweb/web/templates/admin/settings/notifications.html
+#: storageweb/web/templates/admin/settings/notifications/_email.html
+#: storageweb/web/templates/admin/settings/notifications/_personal.html
+#: storageweb/web/templates/admin/settings/preview/_diagrams.html
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/profile/profile.html
+#: storageweb/web/views/settings/vscode.py
+msgid "Off"
+msgstr "Desactivada"
 
 #: storageweb/web/js_messages.py storageweb/web/views/settings/vscode.py
 msgid "(none)"
@@ -14305,7 +14294,7 @@ msgid "As for everyone"
 msgstr "Como para todo el mundo"
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/groups/matrix.html
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
 #: storageweb/web/templates/admin/settings/vscode.html
 #: storageweb/web/templates/admin/settings/vscode/_groups.html
 msgid "Everyone"
@@ -14405,7 +14394,7 @@ msgstr "Lo cambiado fuera de StorageWeb, lo que ya no coincide con su huella y l
 msgid "Local users, PAM, Microsoft Entra ID and OAuth2 / OIDC"
 msgstr "Usuarios locales, PAM, Microsoft Entra ID y OAuth2 / OIDC"
 
-#: storageweb/web/nav.py storageweb/web/templates/admin/settings/auth/_two_step.html
+#: storageweb/web/nav.py storageweb/web/templates/admin/settings/auth/_mfa.html
 msgid "Passwords"
 msgstr "Contraseñas"
 
@@ -14466,7 +14455,7 @@ msgid "Theme, logo and color, tables and lists, and the default file browser"
 msgstr "Tema, logo y color, tablas y listas, y el explorador de serie"
 
 #: storageweb/web/nav.py storageweb/web/templates/admin/settings/about/_network.html
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
 msgid "Network and HTTPS"
 msgstr "Red y HTTPS"
 
@@ -15096,7 +15085,7 @@ msgstr "Página %(page)s de %(pages)s"
 msgid "Next"
 msgstr "Siguiente"
 
-#: storageweb/web/templates/_pager.html storageweb/web/templates/admin/settings/auth/_ways.html
+#: storageweb/web/templates/_pager.html
 msgid "Last"
 msgstr "Última"
 
@@ -15629,8 +15618,8 @@ msgstr[1] "cosas hechas en los últimos 7 días"
 #, python-format
 msgid "%(num)s failed sign-in with your name"
 msgid_plural "%(num)s failed sign-ins with your name"
-msgstr[0] "%(num)s intento de entrar con tu nombre que falló"
-msgstr[1] "%(num)s intentos de entrar con tu nombre que fallaron"
+msgstr[0] "%(num)s intento fallido con tu nombre"
+msgstr[1] "%(num)s intentos fallidos con tu nombre"
 
 #: storageweb/web/templates/home.html storageweb/web/templates/profile/_activity.html
 msgid "What you do will appear here: uploading, downloading, sharing…"
@@ -16061,7 +16050,7 @@ msgstr[1] "%(num)s personas"
 #: storageweb/web/templates/admin/access/folder.html
 #: storageweb/web/templates/admin/overview/security.html
 #: storageweb/web/templates/admin/settings/audit/_summary.html
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
 #: storageweb/web/templates/admin/settings/blocking/_warnings.html
 msgid "nobody"
 msgstr "nadie"
@@ -17066,7 +17055,7 @@ msgstr "Seleccionar todo"
 #: storageweb/web/templates/admin/locations/edit.html
 #: storageweb/web/templates/admin/settings/_field_info.html
 #: storageweb/web/templates/admin/settings/about/_folders.html
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
 #: storageweb/web/templates/admin/settings/auth/_ways.html
 #: storageweb/web/templates/admin/settings/auth/oidc.html
 #: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
@@ -19537,11 +19526,11 @@ msgstr "Intentos fallidos (24 h)"
 
 #: storageweb/web/templates/admin/overview/security.html
 msgid "Failed sign-ins (7 days)"
-msgstr "Entradas fallidas (7 días)"
+msgstr "Intentos fallidos (7 días)"
 
 #: storageweb/web/templates/admin/overview/security.html
 msgid "Blocked sign-ins (24 h)"
-msgstr "Entradas bloqueadas (24 h)"
+msgstr "Inicios de sesión bloqueados (24 h)"
 
 #: storageweb/web/templates/admin/overview/security.html
 #: storageweb/web/templates/admin/overview/zones.html
@@ -19736,7 +19725,7 @@ msgstr[1] "%(num)s enlaces activos"
 
 #: storageweb/web/templates/admin/overview/trends.html
 msgid "Sign-ins per day"
-msgstr "Entradas por día"
+msgstr "Inicios de sesión por día"
 
 #: storageweb/web/templates/admin/overview/trends.html
 #, python-format
@@ -19762,12 +19751,12 @@ msgstr[1] "%(num)s descargas"
 #: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
 #: storageweb/web/templates/admin/settings/blocking/_now.html
 msgid "Failed sign-ins"
-msgstr "Inicios de sesión fallidos"
+msgstr "Intentos fallidos"
 
 #: storageweb/web/templates/admin/overview/trends.html
 #: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
 msgid "Failed sign-ins per day"
-msgstr "Entradas fallidas por día"
+msgstr "Intentos fallidos por día"
 
 #: storageweb/web/templates/admin/overview/trends.html
 #, python-format
@@ -20601,8 +20590,8 @@ msgstr "SIEM"
 
 #: storageweb/web/templates/admin/settings/auth.html
 #: storageweb/web/templates/admin/settings/auth/_ways.html
-msgid "Ways to sign in"
-msgstr "Formas de entrar"
+msgid "Sign-in methods"
+msgstr "Métodos de inicio de sesión"
 
 #: storageweb/web/templates/admin/settings/auth.html
 #, python-format
@@ -20612,8 +20601,8 @@ msgstr[0] "%(num)s cuenta debe la verificación en dos pasos"
 msgstr[1] "%(num)s cuentas deben la verificación en dos pasos"
 
 #: storageweb/web/templates/admin/settings/auth.html
-msgid "All ways"
-msgstr "Todas"
+msgid "All methods"
+msgstr "Todos"
 
 #: storageweb/web/templates/admin/settings/auth.html
 msgid "What do you want to test?"
@@ -20621,7 +20610,7 @@ msgstr "¿Qué quieres probar?"
 
 #: storageweb/web/templates/admin/settings/auth.html
 msgid "User name and password, as on the sign-in page (local, PAM)"
-msgstr "Usuario y contraseña, como en la página de entrada (locales, PAM)"
+msgstr "Usuario y contraseña, como en la página de inicio de sesión (locales, PAM)"
 
 #: storageweb/web/templates/admin/settings/auth.html
 msgid "An account"
@@ -20779,7 +20768,7 @@ msgstr "Al día"
 
 #: storageweb/web/templates/admin/settings/general.html
 msgid "In the side bar, the browser tab, the sign-in page and the notices."
-msgstr "En la barra lateral, la pestaña del navegador, la pantalla de entrada y los avisos."
+msgstr "En la barra lateral, la pestaña del navegador, la página de inicio de sesión y los avisos."
 
 #: storageweb/web/templates/admin/settings/general.html
 msgid "Used when the user has not chosen one and the browser does not ask for an available language."
@@ -21090,7 +21079,7 @@ msgid_plural "See %(num)s more links"
 msgstr[0] "Ver %(num)s enlace más"
 msgstr[1] "Ver %(num)s enlaces más"
 
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
 #: storageweb/web/templates/admin/settings/files/_uploads.html
 #: storageweb/web/templates/admin/settings/homes/_now.html
 #: storageweb/web/templates/admin/settings/links.html storageweb/web/templates/links/_filter.html
@@ -21415,7 +21404,7 @@ msgstr "La cookie de la sesión no puede ser segura."
 
 #: storageweb/web/templates/admin/settings/network.html
 msgid "Passkeys and Microsoft sign-in need HTTPS (or localhost)."
-msgstr "Las llaves de acceso y el inicio de sesión con Microsoft necesitan HTTPS (o localhost)."
+msgstr "Las passkeys y el inicio de sesión con Microsoft necesitan HTTPS (o localhost)."
 
 #: storageweb/web/templates/admin/settings/network.html
 msgid "With the proxy in place, this tab will show"
@@ -21825,7 +21814,7 @@ msgstr "Sin correo"
 msgid "Telegram not linked"
 msgstr "Telegram sin vincular"
 
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
 #: storageweb/web/templates/admin/settings/notifications.html
 #, python-format
 msgid "And %(num)s more."
@@ -23325,8 +23314,8 @@ msgid "Tick one or several: several, a different one on each visit."
 msgstr "Marca uno o varios: con varios, uno distinto en cada visita."
 
 #: storageweb/web/templates/admin/settings/appearance/_links.html
-msgid "Like the sign-in"
-msgstr "Como la entrada"
+msgid "Like the sign-in page"
+msgstr "Como la página de inicio de sesión"
 
 #: storageweb/web/templates/admin/settings/appearance/_links.html
 msgid "Your own photo"
@@ -23377,7 +23366,7 @@ msgstr "de"
 
 #: storageweb/web/templates/admin/settings/appearance/_theme_and_branding.html
 msgid "The one of whoever has not chosen one in their menu or profile, and the one of the sign-in page."
-msgstr "El de quien no ha elegido uno en su menú o su perfil, y el de la pantalla de entrada."
+msgstr "El de quien no ha elegido uno en su menú o su perfil, y el de la página de inicio de sesión."
 
 #: storageweb/web/templates/admin/settings/appearance/_theme_and_branding.html
 msgid "Main color"
@@ -23405,7 +23394,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/appearance/_theme_and_branding.html
 msgid "In the side bar, the sign-in page and the browser tab."
-msgstr "En la barra lateral, la entrada y la pestaña del navegador."
+msgstr "En la barra lateral, la página de inicio de sesión y la pestaña del navegador."
 
 #: storageweb/web/templates/admin/settings/appearance/_theme_and_branding.html
 msgid "Drop your logo here"
@@ -23426,8 +23415,8 @@ msgid "Remove logo"
 msgstr "Quitar logo"
 
 #: storageweb/web/templates/admin/settings/appearance/_theme_and_branding.html
-msgid "Sign-in screen"
-msgstr "Pantalla de entrada"
+msgid "Sign-in page"
+msgstr "Página de inicio de sesión"
 
 #: storageweb/web/templates/admin/settings/appearance/_theme_and_branding.html
 msgid "The image at the side of the sign-in page."
@@ -24408,26 +24397,27 @@ msgstr "Solo datos: la auditoría del periodo. Cada cifra, barra o fila lleva al
 
 #: storageweb/web/templates/admin/settings/auth/_band.html
 #, python-format
-msgid "One way to sign in"
-msgid_plural "%(num)s ways to sign in"
-msgstr[0] "Se entra de una forma"
-msgstr[1] "Se entra de %(num)s formas"
+msgid "One sign-in method"
+msgid_plural "%(num)s sign-in methods"
+msgstr[0] "Un método de inicio de sesión"
+msgstr[1] "%(num)s métodos de inicio de sesión"
 
 #: storageweb/web/templates/admin/settings/auth/_band.html
 #, python-format
 msgid "%(num)s sign-in in 24 h"
 msgid_plural "%(num)s sign-ins in 24 h"
-msgstr[0] "%(num)s entrada en 24 h"
-msgstr[1] "%(num)s entradas en 24 h"
+msgstr[0] "%(num)s inicio de sesión en 24 h"
+msgstr[1] "%(num)s inicios de sesión en 24 h"
 
 #: storageweb/web/templates/admin/settings/auth/_band.html
-#: storageweb/web/templates/admin/settings/maintenance/_now.html
-#: storageweb/web/views/settings/maintenance.py
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
 #, python-format
-msgid "%(num)s failed"
-msgid_plural "%(num)s failed"
-msgstr[0] "%(num)s fallida"
-msgstr[1] "%(num)s fallidas"
+msgid "%(num)s failed attempt"
+msgid_plural "%(num)s failed attempts"
+msgstr[0] "%(num)s intento fallido"
+msgstr[1] "%(num)s intentos fallidos"
 
 #: storageweb/web/templates/admin/settings/auth/_band.html
 #, python-format
@@ -24461,12 +24451,12 @@ msgid ""
 "Only the last sign-in, to see which claim or attribute each thing comes from. Off, nothing of "
 "anybody is kept."
 msgstr ""
-"Solo la última entrada, para ver de qué claim o atributo sale cada cosa. Apagado, no se guarda "
-"nada de nadie."
+"Solo el último inicio de sesión, para ver de qué claim o atributo sale cada cosa. Apagado, no se "
+"guarda nada de nadie."
 
 #: storageweb/web/templates/admin/settings/auth/_diagnostics.html
 msgid "What it sent in the last sign-in"
-msgstr "Lo que mandó en la última entrada"
+msgstr "Lo que mandó en el último inicio de sesión"
 
 #: storageweb/web/templates/admin/settings/auth/_diagnostics.html
 msgid "Delete what is kept"
@@ -24476,8 +24466,8 @@ msgstr "Borrar lo guardado"
 #, python-format
 msgid "The claims of the last sign-in (%(who)s, %(time)s ago): «Used as» says which field takes each one."
 msgstr ""
-"Los claims de la última entrada (%(who)s, hace %(time)s): «Se usa como» dice qué campo toma cada "
-"uno."
+"Los claims de el último inicio de sesión (%(who)s, hace %(time)s): «Se usa como» dice qué campo "
+"toma cada uno."
 
 #: storageweb/web/templates/admin/settings/auth/_diagnostics.html
 #, python-format
@@ -24485,8 +24475,8 @@ msgid ""
 "The attributes of the last sign-in (%(who)s, %(time)s ago): «Used as» says which field takes each"
 " one."
 msgstr ""
-"Los atributos de la última entrada (%(who)s, hace %(time)s): «Se usa como» dice qué campo toma "
-"cada uno."
+"Los atributos de el último inicio de sesión (%(who)s, hace %(time)s): «Se usa como» dice qué "
+"campo toma cada uno."
 
 #: storageweb/web/templates/admin/settings/auth/_diagnostics.html
 msgid "It was kept before turning it off: delete it if you no longer need it."
@@ -24508,7 +24498,7 @@ msgstr "Aún no hay datos"
 
 #: storageweb/web/templates/admin/settings/auth/_diagnostics.html
 msgid "Nobody has signed in with it since: after the next sign-in, here you will see what it sends."
-msgstr "Nadie ha entrado con él desde entonces: tras la próxima entrada, aquí verás lo que manda."
+msgstr "Nadie ha entrado con él desde entonces: tras el próximo inicio de sesión, aquí verás lo que manda."
 
 #: storageweb/web/templates/admin/settings/auth/_diagnostics.html
 msgid "What it sends is not kept"
@@ -24516,7 +24506,7 @@ msgstr "No se guarda lo que manda"
 
 #: storageweb/web/templates/admin/settings/auth/_diagnostics.html
 msgid "Turn it on to see what it sends on the next sign-in: only the last one is kept."
-msgstr "Enciéndelo para ver lo que manda en la próxima entrada: solo se guarda la última."
+msgstr "Enciéndelo para ver lo que manda en el próximo inicio de sesión: solo se guarda el último."
 
 #: storageweb/web/templates/admin/settings/auth/_entraid_register_fields.html
 #: storageweb/web/templates/admin/settings/auth/saml.html
@@ -24735,6 +24725,122 @@ msgstr "Encuentra grupos (%(num)s)"
 msgid "It finds no groups with the group filter (its base DN or the filter)"
 msgstr "No encuentra grupos con el filtro de grupos (su DN base o el filtro)"
 
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
+msgid "With verification"
+msgstr "Con verificación"
+
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
+#: storageweb/web/templates/admin/settings/auth/_now.html
+msgid "accounts with a password"
+msgstr "cuentas con contraseña"
+
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
+msgid "Owe it"
+msgstr "La deben"
+
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
+msgid "they set it up on their next sign-in"
+msgstr "la configurarán al entrar"
+
+#: storageweb/web/templates/admin/settings/auth/_mfa.html storageweb/web/templates/profile/profile.html
+msgid "Authenticator app"
+msgstr "Aplicación de autenticación"
+
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
+#: storageweb/web/templates/admin/settings/auth/_now.html storageweb/web/templates/profile/profile.html
+msgid "Passkeys"
+msgstr "Passkeys"
+
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
+#: storageweb/web/templates/admin/settings/auth/_now.html
+#, python-format
+msgid "of %(num)s person"
+msgid_plural "of %(num)s people"
+msgstr[0] "de %(num)s persona"
+msgstr[1] "de %(num)s personas"
+
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
+msgid "Who must use it"
+msgstr "Quién debe usarla"
+
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
+msgid "Nobody"
+msgstr "Nadie"
+
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
+msgid ""
+"A code from an authenticator app (TOTP) or a passkey besides the password, for local and system "
+"(PAM) accounts; Microsoft Entra ID accounts use Microsoft's own. Whoever has it on uses it "
+"always; whoever must have it and does not sets it up on their next sign-in, so turning this on "
+"never locks anyone out. With it, WebDAV only accepts API tokens."
+msgstr ""
+"Un código de una aplicación de autenticación (TOTP) o una passkey además de la contraseña, para "
+"las cuentas locales y del sistema (PAM); las de Microsoft Entra ID usan la de Microsoft. Quien la"
+" tiene activada la usa siempre; quien debe tenerla y no la tiene la configura al iniciar sesión "
+"la próxima vez, así que activar esto nunca deja fuera a nadie. Con ella, WebDAV solo acepta "
+"tokens de API."
+
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
+msgid "They owe it:"
+msgstr "La deben:"
+
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
+#, python-format
+msgid ""
+"Windows Hello, Touch ID, a phone or a security key. They are bound to %(name)s and cannot be "
+"moved to another address."
+msgstr ""
+"Windows Hello, Touch ID, un móvil o una llave de seguridad. Quedan atadas a %(name)s y no se "
+"pueden mover a otra dirección."
+
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
+msgid ""
+"Not available yet: passkeys need the public address of the server with a name (not an IP) and "
+"HTTPS."
+msgstr ""
+"Aún no disponibles: las passkeys necesitan la dirección pública del servidor con un nombre (no "
+"una IP) y HTTPS."
+
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
+msgid ""
+"A «Sign in with a passkey» button on the sign-in page, for local accounts. The passkey must "
+"verify the person (PIN, fingerprint or face), so it counts for both steps. Passkeys added while "
+"this is on are kept on the device, which is what lets the browser offer them without typing the "
+"user name."
+msgstr ""
+"Un botón «Entrar con una passkey» en la página de inicio de sesión, para las cuentas locales. La "
+"passkey tiene que verificar a la persona (PIN, huella o cara), así que vale por los dos pasos. "
+"Las passkeys que se añadan con esto activado se guardan en el dispositivo, que es lo que permite "
+"al navegador ofrecerlas sin escribir el nombre de usuario."
+
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
+msgid "Person by person"
+msgstr "Por persona"
+
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
+msgid "must set it up"
+msgstr "debe configurarla"
+
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
+msgid "without it"
+msgstr "sin ella"
+
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
+msgid "No accounts with a password"
+msgstr "No hay cuentas con contraseña"
+
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
+msgid "Two-step verification is for local and system (PAM) accounts."
+msgstr "La verificación en dos pasos es para las cuentas locales y del sistema (PAM)."
+
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
+msgid ""
+"The rules of the passwords of local accounts (length, kinds of characters, common and forbidden "
+"ones) are in"
+msgstr ""
+"Las reglas de las contraseñas de las cuentas locales (longitud, tipos de caracteres, comunes y "
+"prohibidas) están en"
+
 #: storageweb/web/templates/admin/settings/auth/_now.html
 msgid "since the audit log starts"
 msgstr "desde que empieza la auditoría"
@@ -24744,38 +24850,21 @@ msgid "With two-step verification"
 msgstr "Con verificación en dos pasos"
 
 #: storageweb/web/templates/admin/settings/auth/_now.html
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
-msgid "accounts with a password"
-msgstr "cuentas con contraseña"
-
-#: storageweb/web/templates/admin/settings/auth/_now.html
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
-#: storageweb/web/templates/profile/profile.html
-msgid "Passkeys"
-msgstr "Passkeys"
-
-#: storageweb/web/templates/admin/settings/auth/_now.html
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
-#, python-format
-msgid "of %(num)s person"
-msgid_plural "of %(num)s people"
-msgstr[0] "de %(num)s persona"
-msgstr[1] "de %(num)s personas"
-
-#: storageweb/web/templates/admin/settings/auth/_now.html
-msgid "Sign-ins per day and way to sign in"
-msgstr "Entradas por día y forma de entrar"
+msgid "Sign-ins per day and sign-in method"
+msgstr "Inicios de sesión por día y método"
 
 #: storageweb/web/templates/admin/settings/auth/_now.html
 #, python-format
 msgid "%(num)s sign-in"
 msgid_plural "%(num)s sign-ins"
-msgstr[0] "%(num)s entrada"
-msgstr[1] "%(num)s entradas"
+msgstr[0] "%(num)s inicio de sesión"
+msgstr[1] "%(num)s inicios de sesión"
 
 #: storageweb/web/templates/admin/settings/auth/_now.html
-msgid "failed"
-msgstr "fallida"
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "failed attempts"
+msgstr "intentos fallidos"
 
 #: storageweb/web/templates/admin/settings/auth/_now.html
 msgid "How people sign in"
@@ -24796,11 +24885,11 @@ msgstr "Quién entró en el periodo (auditoría)."
 
 #: storageweb/web/templates/admin/settings/auth/_now.html
 msgid "Latest sign-ins"
-msgstr "Últimas entradas"
+msgstr "Últimos inicios de sesión"
 
 #: storageweb/web/templates/admin/settings/auth/_now.html
 msgid "See them in the audit log"
-msgstr "Verlas en la auditoría"
+msgstr "Verlos en la auditoría"
 
 #: storageweb/web/templates/admin/settings/auth/_now.html storageweb/web/views/settings/blocking.py
 msgid "wrong code"
@@ -24863,7 +24952,7 @@ msgstr "Todavía no ha iniciado sesión nadie"
 
 #: storageweb/web/templates/admin/settings/auth/_now.html
 msgid "Sign-ins appear here as they happen."
-msgstr "Las entradas salen aquí según ocurren."
+msgstr "Los inicios de sesión salen aquí según ocurren."
 
 #: storageweb/web/templates/admin/settings/auth/_oidc_check.html
 msgid "Not checked yet: «Test connection» reads its discovery document."
@@ -24968,13 +25057,13 @@ msgstr[1] "%(num)s cuentas"
 #, python-format
 msgid "%(num)s sign-in in 14 days"
 msgid_plural "%(num)s sign-ins in 14 days"
-msgstr[0] "%(num)s entrada en 14 días"
-msgstr[1] "%(num)s entradas en 14 días"
+msgstr[0] "%(num)s inicio de sesión en 14 días"
+msgstr[1] "%(num)s inicios de sesión en 14 días"
 
 #: storageweb/web/templates/admin/settings/auth/_state_cards.html
 #, python-format
 msgid "the last one, %(who)s"
-msgstr "la última, %(who)s"
+msgstr "el último, %(who)s"
 
 #: storageweb/web/templates/admin/settings/auth/_state_cards.html
 msgid ""
@@ -24992,18 +25081,19 @@ msgstr "Con"
 
 #: storageweb/web/templates/admin/settings/auth/_test.html
 msgid "As on the sign-in page"
-msgstr "Como en la página de entrada"
+msgstr "Como en la página de inicio de sesión"
 
 #: storageweb/web/templates/admin/settings/auth/_test.html
 msgid ""
-"«As on the sign-in page» takes the same path as signing in: the way of the account or, if it does"
-" not exist yet, the ones that create accounts on sign-in, in their order. Nothing is signed in or"
-" created. It counts as an attempt in the sign-in brake and is recorded in the audit log (never "
-"the password)."
+"«As on the sign-in page» takes the same path as signing in: the method of the account or, if it "
+"does not exist yet, the ones that create accounts on sign-in, in their order. Nothing is signed "
+"in or created. It counts as an attempt in the sign-in brake and is recorded in the audit log "
+"(never the password)."
 msgstr ""
-"«Como en la página de entrada» sigue el mismo camino que al entrar: la forma de la cuenta o, si "
-"aún no existe, las que crean cuentas al entrar, en su orden. No se entra ni se crea nada. Cuenta "
-"como un intento en el freno de entradas y queda en la auditoría (nunca la contraseña)."
+"«Como en la página de inicio de sesión» sigue el mismo camino que al entrar: el método de la "
+"cuenta o, si aún no existe, los que crean cuentas al entrar, en su orden. No se entra ni se crea "
+"nada. Cuenta como un intento en el freno de entradas y queda en la auditoría (nunca la "
+"contraseña)."
 
 #: storageweb/web/templates/admin/settings/auth/_test.html
 msgid "Test an account"
@@ -25058,15 +25148,15 @@ msgstr "es una cuenta de %(name)s: solo entra con su botón"
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
 #, python-format
 msgid "it is an account of %(name)s, which is off"
-msgstr "es una cuenta de %(name)s, que está desactivada"
+msgstr "es una cuenta de %(name)s, que está desactivado"
 
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
-msgid "there is no account with that name and no way that is on creates accounts on sign-in"
-msgstr "no hay ninguna cuenta con ese nombre y ninguna forma encendida crea cuentas al entrar"
+msgid "there is no account with that name and no method that is on creates accounts on sign-in"
+msgstr "no hay ninguna cuenta con ese nombre y ningún método encendido crea cuentas al entrar"
 
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
-msgid "an account cannot be tested with that way"
-msgstr "con esa forma no se puede probar una cuenta"
+msgid "an account cannot be tested with that method"
+msgstr "con ese método no se puede probar una cuenta"
 
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
 msgid "the directory did not answer (its server, its port or its certificate)"
@@ -25106,7 +25196,7 @@ msgstr "usuario y contraseña correctos"
 
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
 msgid "off: not tried"
-msgstr "desactivada: no se prueba"
+msgstr "desactivado: no se prueba"
 
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
 msgid "does not create accounts on sign-in: not tried"
@@ -25139,7 +25229,7 @@ msgstr "Atributos"
 
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
 msgid "as on the sign-in page"
-msgstr "como en la página de entrada"
+msgstr "como en la página de inicio de sesión"
 
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
 #, python-format
@@ -25153,8 +25243,8 @@ msgstr "sus grupos: %(groups)s"
 
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
 #: storageweb/web/templates/admin/settings/auth/_ways.html
-msgid "Way"
-msgstr "Forma"
+msgid "Method"
+msgstr "Método"
 
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
 #: storageweb/web/templates/admin/settings/auth/_test_sso_result.html
@@ -25213,24 +25303,24 @@ msgstr "No se la pediría: la política no se la pide a esta cuenta"
 #: storageweb/web/templates/admin/settings/auth/_test_sso_result.html
 #, python-format
 msgid "Right, but %(name)s is off: today it would not sign in this way."
-msgstr "Correcto, pero %(name)s está desactivada: hoy no entraría por aquí."
+msgstr "Correcto, pero %(name)s está desactivado: hoy no entraría por aquí."
 
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
 #, python-format
 msgid "The account is of %(name)s: on the sign-in page it is checked with that one."
-msgstr "La cuenta es de %(name)s: en la página de entrada se comprueba con esa."
+msgstr "La cuenta es de %(name)s: en la página de inicio de sesión se comprueba con ese método."
 
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
 msgid "Does the account exist?"
 msgstr "¿Existe la cuenta?"
 
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
-msgid "Yes: it is checked with its own way"
-msgstr "Sí: se comprueba con su forma"
+msgid "Yes: it is checked with its own method"
+msgstr "Sí: se comprueba con su método"
 
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
-msgid "No: the ways that create accounts on sign-in are tried, in their order"
-msgstr "No: se prueban las formas que crean cuentas al entrar, en su orden"
+msgid "No: the methods that create accounts on sign-in are tried, in their order"
+msgstr "No: se prueban los métodos que crean cuentas al entrar, en su orden"
 
 #: storageweb/web/templates/admin/settings/auth/_test_sso.html
 msgid "Provider"
@@ -25259,10 +25349,10 @@ msgid ""
 "provider that is off too, to test it before turning it on. The return address must be registered "
 "in the provider."
 msgstr ""
-"Te lleva al proveedor y de vuelta aquí, como una entrada, pero nadie entra y no se crea ni se "
-"cambia nada: enseña lo que pasaría y lo que mandó el proveedor. Vale también con un proveedor "
-"apagado, para probarlo antes de encenderlo. La dirección de vuelta tiene que estar registrada en "
-"el proveedor."
+"Te lleva al proveedor y de vuelta aquí, como un inicio de sesión, pero nadie entra y no se crea "
+"ni se cambia nada: enseña lo que pasaría y lo que mandó el proveedor. Vale también con un "
+"proveedor apagado, para probarlo antes de encenderlo. La dirección de vuelta tiene que estar "
+"registrada en el proveedor."
 
 #: storageweb/web/templates/admin/settings/auth/_test_sso.html
 msgid "It is recorded in the audit log."
@@ -25297,9 +25387,11 @@ msgstr "la respuesta del proveedor no vale (%(code)s)"
 #: storageweb/web/templates/admin/settings/auth/_test_sso_result.html
 #, python-format
 msgid ""
-"there is already an account with that name of another way (%(name)s): it is never linked on its "
-"own"
-msgstr "ya hay una cuenta con ese nombre de otra forma de entrar (%(name)s): nunca se vincula sola"
+"there is already an account with that name of another sign-in method (%(name)s): it is never "
+"linked on its own"
+msgstr ""
+"ya hay una cuenta con ese nombre de otro método de inicio de sesión (%(name)s): nunca se vincula "
+"sola"
 
 #: storageweb/web/templates/admin/settings/auth/_test_sso_result.html
 msgid "there is already an account with that name"
@@ -25377,105 +25469,6 @@ msgstr "Su correo: %(old)s → %(new)s"
 msgid "Its name: %(old)s → %(new)s"
 msgstr "Su nombre: %(old)s → %(new)s"
 
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
-msgid "With verification"
-msgstr "Con verificación"
-
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
-msgid "Owe it"
-msgstr "La deben"
-
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
-msgid "they set it up on their next sign-in"
-msgstr "la configurarán al entrar"
-
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
-#: storageweb/web/templates/profile/profile.html
-msgid "Authenticator app"
-msgstr "Aplicación de autenticación"
-
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
-msgid "Who must use it"
-msgstr "Quién debe usarla"
-
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
-msgid "Nobody"
-msgstr "Nadie"
-
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
-msgid ""
-"A code from an authenticator app (TOTP) or a passkey besides the password, for local and system "
-"(PAM) accounts; Microsoft Entra ID accounts use Microsoft's own. Whoever has it on uses it "
-"always; whoever must have it and does not sets it up on their next sign-in, so turning this on "
-"never locks anyone out. With it, WebDAV only accepts API tokens."
-msgstr ""
-"Un código de una aplicación de autenticación (TOTP) o una passkey además de la contraseña, para "
-"las cuentas locales y del sistema (PAM); las de Microsoft Entra ID usan la de Microsoft. Quien la"
-" tiene activada la usa siempre; quien debe tenerla y no la tiene la configura al iniciar sesión "
-"la próxima vez, así que activar esto nunca deja fuera a nadie. Con ella, WebDAV solo acepta "
-"tokens de API."
-
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
-msgid "They owe it:"
-msgstr "La deben:"
-
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
-#, python-format
-msgid ""
-"Windows Hello, Touch ID, a phone or a security key. They are bound to %(name)s and cannot be "
-"moved to another address."
-msgstr ""
-"Windows Hello, Touch ID, un móvil o una llave de seguridad. Quedan atadas a %(name)s y no se "
-"pueden mover a otra dirección."
-
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
-msgid ""
-"Not available yet: passkeys need the public address of the server with a name (not an IP) and "
-"HTTPS."
-msgstr ""
-"Aún no disponibles: las passkeys necesitan la dirección pública del servidor con un nombre (no "
-"una IP) y HTTPS."
-
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
-msgid ""
-"A «Sign in with a passkey» button on the sign-in page, for local accounts. The passkey must "
-"verify the person (PIN, fingerprint or face), so it counts for both steps. Passkeys added while "
-"this is on are kept on the device, which is what lets the browser offer them without typing the "
-"user name."
-msgstr ""
-"Un botón «Entrar con una passkey» en la página de inicio de sesión, para las cuentas locales. La "
-"passkey tiene que verificar a la persona (PIN, huella o cara), así que vale por los dos pasos. "
-"Las passkeys que se añadan con esto activado se guardan en el dispositivo, que es lo que permite "
-"al navegador ofrecerlas sin escribir el nombre de usuario."
-
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
-msgid "Person by person"
-msgstr "Por persona"
-
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
-msgid "must set it up"
-msgstr "debe configurarla"
-
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
-msgid "without it"
-msgstr "sin ella"
-
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
-msgid "No accounts with a password"
-msgstr "No hay cuentas con contraseña"
-
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
-msgid "Two-step verification is for local and system (PAM) accounts."
-msgstr "La verificación en dos pasos es para las cuentas locales y del sistema (PAM)."
-
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
-msgid ""
-"The rules of the passwords of local accounts (length, kinds of characters, common and forbidden "
-"ones) are in"
-msgstr ""
-"Las reglas de las contraseñas de las cuentas locales (longitud, tipos de caracteres, comunes y "
-"prohibidas) están en"
-
 #: storageweb/web/templates/admin/settings/auth/_unavailable.html
 msgid "Not available on this server"
 msgstr "No disponible en este servidor"
@@ -25486,7 +25479,7 @@ msgstr "El orden está fijado en config.json o en el entorno."
 
 #: storageweb/web/templates/admin/settings/auth/_ways.html
 msgid "Drag a row to change the order of the sign-in page."
-msgstr "Arrastra una fila para cambiar el orden de la página de entrada."
+msgstr "Arrastra una fila para cambiar el orden de la página de inicio de sesión."
 
 #: storageweb/web/templates/admin/settings/auth/_ways.html
 msgid "Order"
@@ -25494,12 +25487,19 @@ msgstr "Orden"
 
 #: storageweb/web/templates/admin/settings/auth/_ways.html
 msgid "Sign-ins 14 d"
-msgstr "Entradas 14 d"
+msgstr "Inicios 14 d"
+
+#: storageweb/web/templates/admin/settings/auth/_ways.html
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#: storageweb/web/templates/admin/settings/maintenance/_views.html
+msgid "Last time"
+msgstr "Última vez"
 
 #: storageweb/web/templates/admin/settings/auth/_ways.html
 #, python-format
 msgid "%(name)s on"
-msgstr "%(name)s encendida"
+msgstr "%(name)s encendido"
 
 #: storageweb/web/templates/admin/settings/auth/_ways.html
 msgid "Why"
@@ -25507,7 +25507,7 @@ msgstr "Por qué"
 
 #: storageweb/web/templates/admin/settings/auth/_ways.html
 msgid "The sign-in page"
-msgstr "La página de entrada"
+msgstr "La página de inicio de sesión"
 
 #: storageweb/web/templates/admin/settings/auth/_ways.html
 msgid "The buttons of what is on, in the order of the list; «Sign in with a passkey» when it is allowed."
@@ -25516,7 +25516,7 @@ msgstr "Los botones de lo encendido, en el orden de la lista; «Entrar con una p
 #: storageweb/web/templates/admin/settings/auth/_ways.html
 #, python-format
 msgid "On the sign-in page: «%(label)s»"
-msgstr "En la página de entrada: «%(label)s»"
+msgstr "En la página de inicio de sesión: «%(label)s»"
 
 #: storageweb/web/templates/admin/settings/auth/_ways.html
 msgid "Sign in with SSO"
@@ -25527,8 +25527,8 @@ msgid "Sign in with a passkey"
 msgstr "Entrar con una passkey"
 
 #: storageweb/web/templates/admin/settings/auth/_ways.html
-msgid "No way to sign in is on: nobody can get in."
-msgstr "No hay ninguna forma de entrar encendida: nadie puede entrar."
+msgid "No sign-in method is on: nobody can get in."
+msgstr "No hay ningún método de inicio de sesión encendido: nadie puede entrar."
 
 #: storageweb/web/templates/admin/settings/auth/entraid_register.html
 #: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
@@ -25671,7 +25671,7 @@ msgstr "De dónde sale cada cosa"
 
 #: storageweb/web/templates/admin/settings/auth/ldap.html
 msgid "What it sent in the last sign-in, with the name of each attribute, is in Diagnostics."
-msgstr "Lo que mandó en la última entrada, con el nombre de cada atributo, está en Diagnóstico."
+msgstr "Lo que mandó en el último inicio de sesión, con el nombre de cada atributo, está en Diagnóstico."
 
 #: storageweb/web/templates/admin/settings/auth/ldap.html
 msgid "empty = its DN"
@@ -25790,7 +25790,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/auth/saml_forms.html
 #, python-format
 msgid "Delete what %(name)s sent in its last sign-in?"
-msgstr "¿Borrar lo que mandó %(name)s en su última entrada?"
+msgstr "¿Borrar lo que mandó %(name)s en su último inicio de sesión?"
 
 #: storageweb/web/templates/admin/settings/auth/ldap_forms.html
 #, python-format
@@ -25825,8 +25825,8 @@ msgid "in 14 days"
 msgstr "en 14 días"
 
 #: storageweb/web/templates/admin/settings/auth/local.html
-msgid "in 14 days, any way with a password"
-msgstr "en 14 días, de cualquier forma con contraseña"
+msgid "in 14 days, any method with a password"
+msgstr "en 14 días, con cualquier método con contraseña"
 
 #: storageweb/web/templates/admin/settings/auth/local.html
 msgid "Without two-step verification"
@@ -26168,10 +26168,6 @@ msgid "Return address (register it in the provider)"
 msgstr "Dirección de vuelta (regístrala en el proveedor)"
 
 #: storageweb/web/templates/admin/settings/auth/oidc_add.html
-msgid "Return address"
-msgstr "Dirección de vuelta"
-
-#: storageweb/web/templates/admin/settings/auth/oidc_add.html
 msgid "Identifier of StorageWeb (Entity ID)"
 msgstr "Identificador de StorageWeb (Entity ID)"
 
@@ -26230,11 +26226,11 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
 #, python-format
 msgid ""
-"You sign in with Microsoft and StorageWeb fixes what is wrong in the application (redirect URI, "
-"permissions and consent%(secret)s)."
+"You sign in with Microsoft and StorageWeb fixes what is wrong in the application (return address,"
+" permissions and consent%(secret)s)."
 msgstr ""
-"Inicias sesión con Microsoft y StorageWeb arregla lo que está mal en la aplicación (Redirect URI,"
-" permisos y consentimiento%(secret)s)."
+"Inicias sesión con Microsoft y StorageWeb arregla lo que está mal en la aplicación (dirección de "
+"vuelta, permisos y consentimiento%(secret)s)."
 
 #: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
 #: storageweb/web/templates/admin/settings/notifications/_email.html
@@ -26243,11 +26239,11 @@ msgstr ", un secreto nuevo"
 
 #: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
 msgid ""
-"Sign in with Microsoft and StorageWeb checks the application and fixes what is missing (redirect "
-"URI, permissions and admin consent). What is already right is not touched."
+"Sign in with Microsoft and StorageWeb checks the application and fixes what is missing (return "
+"address, permissions and admin consent). What is already right is not touched."
 msgstr ""
-"Inicias sesión con Microsoft y StorageWeb revisa la aplicación y arregla lo que falte (Redirect "
-"URI, permisos y consentimiento de administrador). Lo que ya está bien no se toca."
+"Inicias sesión con Microsoft y StorageWeb revisa la aplicación y arregla lo que falte (dirección "
+"de vuelta, permisos y consentimiento de administrador). Lo que ya está bien no se toca."
 
 #: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
 #: storageweb/web/templates/admin/settings/auth/saml.html
@@ -26348,8 +26344,8 @@ msgid ""
 "Remove the provider «%(name)s»? Its button disappears from the sign-in page. It cannot be removed"
 " while it has accounts or groups."
 msgstr ""
-"¿Quitar el proveedor «%(name)s»? Su botón desaparece de la página de entrada. No se puede quitar "
-"mientras tenga cuentas o grupos."
+"¿Quitar el proveedor «%(name)s»? Su botón desaparece de la página de inicio de sesión. No se "
+"puede quitar mientras tenga cuentas o grupos."
 
 #: storageweb/web/templates/admin/settings/auth/pam.html
 msgid "created on their first sign-in"
@@ -26367,7 +26363,7 @@ msgstr "ningún grupo lo da"
 #: storageweb/web/templates/admin/settings/homes/_now.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/list.html
 msgid "Last sign-in"
-msgstr "Último acceso"
+msgstr "Último inicio de sesión"
 
 #: storageweb/web/templates/admin/settings/auth/pam.html
 msgid "nobody yet"
@@ -26468,11 +26464,11 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/saml.html
 msgid ""
-"There are no metadata yet: write its Tenant ID and its Application ID and save, then «Read the "
+"There are no metadata yet: write its tenant ID and its client ID and save, then «Read the "
 "metadata again»; or let StorageWeb register its application (Register in Entra ID)."
 msgstr ""
-"Aún no hay metadatos: escribe su Tenant ID y su Id. de la aplicación y guarda, y después «Releer "
-"los metadatos»; o deja que StorageWeb registre su aplicación (Registrar en Entra ID)."
+"Aún no hay metadatos: escribe su ID del tenant y su ID de cliente y guarda, y después «Releer los"
+" metadatos»; o deja que StorageWeb registre su aplicación (Registrar en Entra ID)."
 
 #: storageweb/web/templates/admin/settings/auth/saml.html
 msgid "There are no metadata of the provider: read them from their address or upload them."
@@ -26580,8 +26576,8 @@ msgid ""
 "Which attribute each thing comes from: what it sent in the last sign-in, with the name of each "
 "one, is in Diagnostics."
 msgstr ""
-"De qué atributo sale cada cosa: lo que mandó en la última entrada, con el nombre de cada uno, "
-"está en Diagnóstico."
+"De qué atributo sale cada cosa: lo que mandó en el último inicio de sesión, con el nombre de cada"
+" uno, está en Diagnóstico."
 
 #: storageweb/web/templates/admin/settings/auth/saml.html
 msgid "empty = the NameID"
@@ -26640,18 +26636,18 @@ msgstr "La prueba no salió bien"
 
 #: storageweb/web/templates/admin/settings/auth/sso_test_done.html
 #, python-format
-msgid "%(name)s would sign in with %(way)s."
-msgstr "%(name)s entraría con %(way)s."
+msgid "%(name)s would sign in with %(method)s."
+msgstr "%(name)s entraría con %(method)s."
 
 #: storageweb/web/templates/admin/settings/auth/sso_test_done.html
 #, python-format
-msgid "%(name)s would not sign in with %(way)s."
-msgstr "%(name)s no entraría con %(way)s."
+msgid "%(name)s would not sign in with %(method)s."
+msgstr "%(name)s no entraría con %(method)s."
 
 #: storageweb/web/templates/admin/settings/auth/sso_test_done.html
 #, python-format
-msgid "It would not sign in with %(way)s."
-msgstr "No entraría con %(way)s."
+msgid "It would not sign in with %(method)s."
+msgstr "No entraría con %(method)s."
 
 #: storageweb/web/templates/admin/settings/auth/sso_test_done.html
 msgid "The details are on the page of StorageWeb that started the test."
@@ -27524,7 +27520,7 @@ msgstr[1] "espera %(num)s segundos antes del siguiente intento"
 #: storageweb/web/templates/admin/settings/blocking/_account_stats.html
 #: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
 msgid "Good sign-ins"
-msgstr "Entradas buenas"
+msgstr "Inicios de sesión correctos"
 
 #: storageweb/web/templates/admin/settings/blocking/_account_stats.html
 #, python-format
@@ -27537,12 +27533,6 @@ msgstr[1] "desde %(num)s direcciones"
 #: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
 msgid "First time"
 msgstr "Primera vez"
-
-#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
-#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
-#: storageweb/web/templates/admin/settings/maintenance/_views.html
-msgid "Last time"
-msgstr "Última vez"
 
 #: storageweb/web/templates/admin/settings/blocking/_account_stats.html
 msgid "From which addresses"
@@ -27638,22 +27628,8 @@ msgstr "frenada"
 
 #: storageweb/web/templates/admin/settings/blocking/_accounts.html
 #: storageweb/web/templates/admin/settings/blocking/_bans.html
-#: storageweb/web/templates/admin/settings/blocking/_now.html
-#, python-format
-msgid "%(num)s failed attempt"
-msgid_plural "%(num)s failed attempts"
-msgstr[0] "%(num)s intento fallido"
-msgstr[1] "%(num)s intentos fallidos"
-
-#: storageweb/web/templates/admin/settings/blocking/_accounts.html
-#: storageweb/web/templates/admin/settings/blocking/_bans.html
 msgid "It passes by itself; nobody put it."
 msgstr "Se pasa solo; nadie lo puso."
-
-#: storageweb/web/templates/admin/settings/blocking/_accounts.html
-#: storageweb/web/templates/admin/settings/blocking/_bans.html
-msgid "failed attempts"
-msgstr "intentos fallidos"
 
 #: storageweb/web/templates/admin/settings/blocking/_accounts.html
 #: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
@@ -28324,7 +28300,7 @@ msgstr "bloqueada a mano"
 #: storageweb/web/templates/admin/settings/blocking/_warnings.html
 #, python-format
 msgid "Sign-in blocked: %(name)s"
-msgstr "Entrada bloqueada: %(name)s"
+msgstr "Inicio de sesión bloqueado: %(name)s"
 
 #: storageweb/web/templates/admin/settings/blocking/_warnings.html
 msgid "How they arrive"
@@ -29923,6 +29899,14 @@ msgid "To look at"
 msgstr "Para revisar"
 
 #: storageweb/web/templates/admin/settings/maintenance/_now.html
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "%(num)s failed"
+msgid_plural "%(num)s failed"
+msgstr[0] "%(num)s fallida"
+msgstr[1] "%(num)s fallidas"
+
+#: storageweb/web/templates/admin/settings/maintenance/_now.html
 #, python-format
 msgid "%(num)s time with warnings"
 msgid_plural "%(num)s times with warnings"
@@ -30831,8 +30815,8 @@ msgid ""
 "alerts. Prometheus reads it every few seconds and Grafana draws it."
 msgstr ""
 "StorageWeb publica en /metrics lo que hace y cómo está: peticiones y errores, subidas y "
-"descargas, entradas, el espacio de cada carpeta, si las ubicaciones responden, las copias y los "
-"avisos. Prometheus lo lee cada pocos segundos y Grafana lo dibuja."
+"descargas, inicios de sesión, el espacio de cada carpeta, si las ubicaciones responden, las "
+"copias y los avisos. Prometheus lo lee cada pocos segundos y Grafana lo dibuja."
 
 #: storageweb/web/templates/admin/settings/monitoring/_off.html
 msgid "At first, only from this server: then you choose who else."
@@ -34986,15 +34970,15 @@ msgstr "¿Sin el móvil a mano? Escribe en su lugar uno de tus códigos de recup
 msgid "Lost your passkey? Enter one of your recovery codes instead (XXXXX-XXXXX)."
 msgstr "¿Has perdido la passkey? Escribe en su lugar uno de tus códigos de recuperación (XXXXX-XXXXX)."
 
-#: storageweb/web/templates/auth/login_mfa.html storageweb/web/templates/auth/login_mfa_enrol.html
+#: storageweb/web/templates/auth/login_mfa.html storageweb/web/templates/auth/login_mfa_enroll.html
 msgid "Back to sign-in"
 msgstr "Volver al inicio de sesión"
 
-#: storageweb/web/templates/auth/login_mfa_enrol.html
+#: storageweb/web/templates/auth/login_mfa_enroll.html
 msgid "Set up two-step verification"
 msgstr "Configura la verificación en dos pasos"
 
-#: storageweb/web/templates/auth/login_mfa_enrol.html
+#: storageweb/web/templates/auth/login_mfa_enroll.html
 #, python-format
 msgid ""
 "Your organization requires a second step to sign in to %(name)s: a code from an app on your phone"
@@ -35003,11 +34987,11 @@ msgstr ""
 "Tu organización exige un segundo paso para entrar como %(name)s: un código de una aplicación del "
 "móvil o una passkey. Es un minuto."
 
-#: storageweb/web/templates/auth/login_mfa_enrol.html
+#: storageweb/web/templates/auth/login_mfa_enroll.html
 msgid "With a passkey"
 msgstr "Con una passkey"
 
-#: storageweb/web/templates/auth/login_mfa_enrol.html storageweb/web/templates/profile/profile.html
+#: storageweb/web/templates/auth/login_mfa_enroll.html storageweb/web/templates/profile/profile.html
 msgid ""
 "Windows Hello, Touch ID, your phone or a security key: you confirm with your fingerprint, face or"
 " PIN instead of typing a code."
@@ -35015,7 +34999,7 @@ msgstr ""
 "Windows Hello, Touch ID, tu móvil o una llave de seguridad: confirmas con la huella, la cara o el"
 " PIN en vez de escribir un código."
 
-#: storageweb/web/templates/auth/login_mfa_enrol.html
+#: storageweb/web/templates/auth/login_mfa_enroll.html
 msgid "Or with an authenticator app"
 msgstr "O con una aplicación de autenticación"
 
@@ -37506,7 +37490,7 @@ msgstr "Usuario o contraseña incorrectos."
 msgid "You have signed out."
 msgstr "Sesión cerrada."
 
-#: storageweb/web/views/auth.py storageweb/web/views/settings/signin.py
+#: storageweb/web/views/auth.py storageweb/web/views/settings/auth.py
 msgid "Could not contact the identity provider."
 msgstr "No se pudo contactar con el proveedor de identidad."
 
@@ -38633,6 +38617,54 @@ msgstr "No se ha podido enviar el evento de prueba: %(error)s"
 msgid "Test event sent. Look for «audit_forward_test» in the SIEM or in the file."
 msgstr "Evento de prueba enviado. Busca «audit_forward_test» en el SIEM o en el fichero."
 
+#: storageweb/web/views/settings/auth.py
+msgid "Add a group…"
+msgstr "Añadir un grupo…"
+
+#: storageweb/web/views/settings/auth.py
+msgid "Any account"
+msgstr "Cualquier cuenta"
+
+#: storageweb/web/views/settings/auth.py
+msgid "The groups cannot be read."
+msgstr "No se pueden leer los grupos."
+
+#: storageweb/web/views/settings/auth.py
+msgid "A group that is not there (yet)"
+msgstr "Un grupo que (aún) no existe"
+
+#: storageweb/web/views/settings/auth.py
+msgid "Any account gets in."
+msgstr "Entra cualquier cuenta."
+
+#: storageweb/web/views/settings/auth.py
+msgid "No groups: any account gets in, with the role of whoever is in no group with a role."
+msgstr "Sin grupos: entra cualquier cuenta, con el rol de quien no está en ningún grupo con rol."
+
+#: storageweb/web/views/settings/auth.py
+msgid "Add the groups whose members can sign in."
+msgstr "Añade los grupos cuyos miembros pueden entrar."
+
+#: storageweb/web/views/settings/auth.py
+msgid "Tick «Can sign in» in at least one row: with none, any account would get in."
+msgstr "Marca «Puede entrar» en al menos una fila: sin ninguna, entraría cualquier cuenta."
+
+#: storageweb/web/views/settings/auth.py
+msgid "Write a user name and its password."
+msgstr "Escribe un usuario y su contraseña."
+
+#: storageweb/web/views/settings/auth.py
+msgid "Too many failed attempts: wait a moment and try again."
+msgstr "Demasiados intentos fallidos: espera un momento y vuelve a probar."
+
+#: storageweb/web/views/settings/auth.py
+msgid "That method cannot be tested with its provider."
+msgstr "Ese método de inicio de sesión no se puede probar con su proveedor."
+
+#: storageweb/web/views/settings/auth.py
+msgid "What it sent in its last sign-in was deleted."
+msgstr "Borrado lo que mandó en su último inicio de sesión."
+
 #: storageweb/web/views/settings/auth_forms.py storageweb/web/views/settings/entraid.py
 #: storageweb/web/views/settings/entraid_saml.py storageweb/web/views/settings/ldap.py
 #: storageweb/web/views/settings/saml.py
@@ -38933,7 +38965,7 @@ msgstr "Dirección de vuelta de %(name)s"
 
 #: storageweb/web/views/settings/common.py
 msgid "Passkeys (their domain)"
-msgstr "Llaves de acceso (su dominio)"
+msgstr "Passkeys (su dominio)"
 
 #: storageweb/web/views/settings/device_flow.py
 msgid "The sign-in was lost because the server restarted (it is only kept in memory). Start again."
@@ -39021,8 +39053,8 @@ msgid "Entra ID only accepts HTTPS return addresses: set the public name in Netw
 msgstr "Entra ID solo acepta direcciones de vuelta HTTPS: define el nombre público en Red y HTTPS."
 
 #: storageweb/web/views/settings/entraid.py
-msgid "There is no Client ID configured."
-msgstr "No hay ningún Client ID configurado."
+msgid "There is no client ID configured."
+msgstr "No hay ningún ID de cliente configurado."
 
 #: storageweb/web/views/settings/entraid.py storageweb/web/views/settings/notifications_m365.py
 #, python-format
@@ -40050,8 +40082,8 @@ msgstr ""
 "notificaciones, y acepta."
 
 #: storageweb/web/views/settings/notifications_m365.py
-msgid "Write the Application (client) ID first, or register the application."
-msgstr "Escribe antes el Id. de aplicación (cliente), o registra la aplicación."
+msgid "Write the client ID first, or register the application."
+msgstr "Escribe antes el ID de cliente, o registra la aplicación."
 
 #: storageweb/web/views/settings/notifications_m365.py
 msgid ""
@@ -40431,54 +40463,6 @@ msgstr "Selecciona al menos una sesión."
 #: storageweb/web/views/settings/sessions.py
 msgid "Close all sessions"
 msgstr "Cerrar todas las sesiones"
-
-#: storageweb/web/views/settings/signin.py
-msgid "Add a group…"
-msgstr "Añadir un grupo…"
-
-#: storageweb/web/views/settings/signin.py
-msgid "Any account"
-msgstr "Cualquier cuenta"
-
-#: storageweb/web/views/settings/signin.py
-msgid "The groups cannot be read."
-msgstr "No se pueden leer los grupos."
-
-#: storageweb/web/views/settings/signin.py
-msgid "A group that is not there (yet)"
-msgstr "Un grupo que (aún) no existe"
-
-#: storageweb/web/views/settings/signin.py
-msgid "Any account gets in."
-msgstr "Entra cualquier cuenta."
-
-#: storageweb/web/views/settings/signin.py
-msgid "No groups: any account gets in, with the role of whoever is in no group with a role."
-msgstr "Sin grupos: entra cualquier cuenta, con el rol de quien no está en ningún grupo con rol."
-
-#: storageweb/web/views/settings/signin.py
-msgid "Add the groups whose members can sign in."
-msgstr "Añade los grupos cuyos miembros pueden entrar."
-
-#: storageweb/web/views/settings/signin.py
-msgid "Tick «Can sign in» in at least one row: with none, any account would get in."
-msgstr "Marca «Puede entrar» en al menos una fila: sin ninguna, entraría cualquier cuenta."
-
-#: storageweb/web/views/settings/signin.py
-msgid "Write a user name and its password."
-msgstr "Escribe un usuario y su contraseña."
-
-#: storageweb/web/views/settings/signin.py
-msgid "Too many failed attempts: wait a moment and try again."
-msgstr "Demasiados intentos fallidos: espera un momento y vuelve a probar."
-
-#: storageweb/web/views/settings/signin.py
-msgid "That way cannot be tested with its provider."
-msgstr "Esa forma de entrar no se puede probar con su proveedor."
-
-#: storageweb/web/views/settings/signin.py
-msgid "What it sent in its last sign-in was deleted."
-msgstr "Borrado lo que mandó en su última entrada."
 
 #: storageweb/web/views/settings/system_forms.py
 msgid "Maximum size per file"

@@ -1,5 +1,5 @@
-"""Seguridad → Inicio de sesión, rediseñada: la banda, Ahora (entradas por día y forma de entrar, quién entra por cada
-una, las últimas), Formas de entrar (una tarjeta por método y la página de entrada), la verificación en dos pasos (la
+"""Seguridad → Inicio de sesión, rediseñada: la banda, Ahora (inicios de sesión por día y método, quién entra por cada
+una, las últimas), Métodos de inicio de sesión (una tarjeta por método y la página de inicio de sesión), la verificación en dos pasos (la
 política en botones, quién la debe, por persona) y las pestañas de usuarios locales y PAM, con «Probar una cuenta»."""
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import pytest
 from storageweb.core import audit
 from storageweb.web.context import get_db
 from tests.helpers import P, add_user, signed_in, update_settings, visible
-from tests.sso_helpers import ENTRA_KEY, entra_auth
+from tests.sso_helpers import ENTRAID_KEY, entraid_auth
 
 URL = "/admin/settings/auth"
 JSON = {"Accept": "application/json"}
@@ -27,15 +27,15 @@ def test_band_and_tabs(admin, app):
     _log(app, "login_failed", "nadie", "bad_password")
     html = client.get(URL).get_data(as_text=True)
     text = visible(html)
-    for tab in ("Ahora", "Formas de entrar", "Verificación en dos pasos", "Local"):
+    for tab in ("Ahora", "Métodos de inicio de sesión", "Verificación en dos pasos", "Local"):
         assert f"<legend>{tab}</legend>" in html
-    band = text[text.index("Se entra de"):][:200]
-    assert 'id="signin-band"' in html and "3 entradas en 24 h" in band and "1 fallida" in band    # (y la del admin)
+    band = html[html.index('id="auth-band"'):]; band = visible(band)[:300]
+    assert 'id="auth-band"' in html and "3 inicios de sesión en 24 h" in band and "1 intento fallido" in band    # (y la del admin)
     assert 'class="blk-seg is-m' in html and 'class="blk-seg is-failed"' in html          # el gráfico, por forma
     assert "1 solo con passkey" in text or "1 (sin contraseña)" in text                                             # quién entra sin contraseña
-    assert "Últimas entradas" in text and "10.0.0.1" in text
-    # Formas de entrar: una tarjeta por método, «Configurar» abre su pestaña; la página de entrada
-    assert 'href="#p-local"' in html and "La página de entrada" in text
+    assert "Últimos inicios de sesión" in text and "10.0.0.1" in text
+    # Métodos de inicio de sesión: una tarjeta por método, «Configurar» abre su pestaña; la página de inicio de sesión
+    assert 'href="#p-local"' in html and "La página de inicio de sesión" in text
     # La verificación en dos pasos: la política en botones (los mismos valores), y quién la debe
     assert 'type="radio" name="mfa_required" value="admins"' in html
     # Con la política «todos», la deben quienes no la tienen (aquí se mira sin la página: el propio administrador de la
@@ -43,7 +43,7 @@ def test_band_and_tabs(admin, app):
     from storageweb.core.accounts import page as auth_page
     with app.app_context():
         cfg = {"security": {"mfa_required": "all"}}
-        owed = auth_page.two_step(get_db(), cfg)["owed"]
+        owed = auth_page.mfa_overview(get_db(), cfg)["owed"]
         assert {u["username"] for u in owed} >= {"luis"}
 
 
@@ -73,15 +73,15 @@ def _test(client, token, username, password, method=""):
 
 
 def test_test_an_account(admin, app, pam_simulated):
-    """Probar una cuenta: como en la página de entrada (el método de la cuenta o, si no existe, los que crean cuentas
-    al entrar) o con una forma concreta; dice si entraría y cómo (por dónde, si se crearía, el rol y de dónde sale, la
+    """Probar una cuenta: como en la página de inicio de sesión (el método de la cuenta o, si no existe, los que crean cuentas
+    al entrar) o con un método concreto; dice si entraría y cómo (por dónde, si se crearía, el rol y de dónde sale, la
     verificación en dos pasos) o por qué no, sin entrar ni crear nada; queda en la auditoría sin la contraseña."""
     from storageweb.core import people
     client, token = admin
     update_settings(app, auth={"pam": {"enabled": True, "allowed_groups": ["users", "developers"],
                                        "role_mappings": {"developers": "admin"}}})
     add_user(app, "ana", password="Clave-de-ana-1")
-    add_user(app, "marta", password=None, source=ENTRA_KEY)
+    add_user(app, "marta", password=None, source=ENTRAID_KEY)
     # Una cuenta del sistema que aún no existe: entraría por PAM, se crearía, administradora por su grupo (la
     # verificación en dos pasos, sin política: no se la pediría)
     got = _test(client, token, "juan", "demo").get_json()
@@ -97,17 +97,17 @@ def test_test_an_account(admin, app, pam_simulated):
     assert got["ok"] and "Existe" in visible(got["html"]) and "el de la cuenta" in visible(got["html"])
     got = _test(client, token, "marta", "x").get_json()
     assert not got["ok"] and "solo entra con su botón" in visible(got["html"])
-    # Con una forma concreta, apagada: vale, pero hoy no entraría por ahí
+    # Con un método concreto, apagado: vale, pero hoy no entraría por ahí
     update_settings(app, auth={"pam": {"enabled": False}})
     got = _test(client, token, "juan", "demo", method="pam").get_json()
-    assert got["ok"] and "está desactivada" in visible(got["html"])
-    assert _test(client, token, "juan", "demo", method=ENTRA_KEY).get_json()["ok"] is False      # no se publica
+    assert got["ok"] and "está desactivado" in visible(got["html"])
+    assert _test(client, token, "juan", "demo", method=ENTRAID_KEY).get_json()["ok"] is False      # no se publica
     assert _test(client, token, "", "").get_json()["ok"] is False
     with app.app_context():
         assert people.get_by_username(get_db(), "juan") is None                         # no crea la cuenta
         details = [r["detail"] for r in audit.recent(get_db(), action="login_tested")]
     assert "login:ok" in details and "login:not_allowed" in details and "login:bad_password" in details
-    assert "pam:ok" in details and f"{ENTRA_KEY}:not_testable" in details and "login:sso_only" in details
+    assert "pam:ok" in details and f"{ENTRAID_KEY}:not_testable" in details and "login:sso_only" in details
     assert not any("demo" in d or "Clave" in d for d in details)
     # Con la política «administradores» se la haría poner (aquí sin la página: el administrador de la prueba también la
     # debería y la página le cerraría la sesión)
@@ -119,7 +119,7 @@ def test_test_an_account(admin, app, pam_simulated):
                                                       "role_mappings": {"developers": "admin"}}},
                "security": {**cfg["security"], "mfa_required": "admins"}}
         found = accounts.try_password(get_db(), cfg, "juan", "demo")
-        assert found["role"] == "admin" and found["two_step"] == "enrol"
+        assert found["role"] == "admin" and found["mfa"] == "enroll"
 
 
 def test_pam_role_from_its_groups(app, pam_simulated):
@@ -181,14 +181,14 @@ def test_pam_groups_and_roles_form(admin, app, pam_simulated):
 def test_test_an_account_page(admin, app, pam_simulated):
     """La pestaña: «Con» ofrece los métodos que lo publican (no Entra ID) y la cabecera de cada uno la abre con él."""
     client, _token = admin
-    update_settings(app, auth=entra_auth(enabled=True, tenant_id="contoso.onmicrosoft.com", client_id="app-1",
+    update_settings(app, auth=entraid_auth(enabled=True, tenant_id="contoso.onmicrosoft.com", client_id="app-1",
                                          client_secret="s"))         # dado de alta: aun así, no se ofrece
     html = client.get(URL).get_data(as_text=True)
-    assert f'data-key="{ENTRA_KEY}"' in html
+    assert f'data-key="{ENTRAID_KEY}"' in html
     box = html[html.index("data-account-test="):]
     box = box[:box.index("</select>")]
-    assert 'value="local"' in box and 'value="pam"' in box and f'value="{ENTRA_KEY}"' not in box
-    assert 'data-test-method="pam"' in html and 'data-test-method="local"' in html and f'data-test-method="{ENTRA_KEY}"' not in html
+    assert 'value="local"' in box and 'value="pam"' in box and f'value="{ENTRAID_KEY}"' not in box
+    assert 'data-test-method="pam"' in html and 'data-test-method="local"' in html and f'data-test-method="{ENTRAID_KEY}"' not in html
 
 
 def test_test_an_account_only_for_admins(app):
@@ -197,35 +197,35 @@ def test_test_an_account_only_for_admins(app):
 
 
 def test_ways_to_sign_in_as_a_list(admin, app):
-    """Formas de entrar: una fila por método con las mismas columnas, agrupadas (con un proveedor, con usuario y
-    contraseña) en el orden de la página de entrada; el interruptor de cada fila es el de su pestaña (sin nombre
+    """Métodos de inicio de sesión: una fila por método con las mismas columnas, agrupadas (con un proveedor, con usuario y
+    contraseña) en el orden de la página de inicio de sesión; el interruptor de cada fila es el de su pestaña (sin nombre
     propio); Entra ID dice su secreto a punto de caducar; debajo de cada grupo, dar de alta otro («Añadir SSO», «LDAP /
-    AD»), también en las pestañas (agrupadas bajo «Formas de entrar»). Nada «Próximamente»: LDAP ya está."""
+    AD»), también en las pestañas (agrupadas bajo «Métodos de inicio de sesión»). Nada «Próximamente»: LDAP ya está."""
     from datetime import datetime, timedelta, timezone
 
     client, _token = admin
     soon = (datetime.now(timezone.utc) + timedelta(days=10, hours=1)).isoformat(timespec="seconds")
-    update_settings(app, auth=entra_auth(enabled=True, tenant_id="contoso.onmicrosoft.com", client_id="app-1",
+    update_settings(app, auth=entraid_auth(enabled=True, tenant_id="contoso.onmicrosoft.com", client_id="app-1",
                                          client_secret="s", secret_expires_at=soon))
-    _log(app, "login", "ana", f"{ENTRA_KEY}+mfa")
+    _log(app, "login", "ana", f"{ENTRAID_KEY}+mfa")
     html = client.get(URL).get_data(as_text=True)
-    start = html.index('class="signin-methods')
+    start = html.index('class="auth-methods')
     table = html[start:html.index("</table>", start)]
     text = visible(table)
     assert text.index("Con un proveedor (SSO)") < text.index("Entra ID") < text.index("Con usuario y contraseña")         < text.index("Local")
-    assert f'data-mirror="{ENTRA_KEY}_enabled"' in table and 'data-mirror="local_enabled"' in table
+    assert f'data-mirror="{ENTRAID_KEY}_enabled"' in table and 'data-mirror="local_enabled"' in table
     assert 'name="local_enabled"' not in table                       # el de la fila no se envía: se guarda el de su pestaña
     assert "secreto: 10 días" in text and "En orden" in text
     # Dar de alta otro: «Añadir SSO» (OIDC y SAML) y «LDAP / AD»; nada próximamente
     assert "LDAP / AD" in text and "Próximamente" not in text and "Añadir SSO" in text
-    assert f'href="#p-{ENTRA_KEY}"' in table and 'href="#p-local"' in table
-    # Las pestañas de cada forma, en su grupo; la de todas, «Todas»
-    assert html.count('data-tab-group="Formas de entrar"') >= 5 and 'data-tab-label="Todas"' in html
+    assert f'href="#p-{ENTRAID_KEY}"' in table and 'href="#p-local"' in table
+    # Las pestañas de cada método, en su grupo; la de todos, «Todos»
+    assert html.count('data-tab-group="Métodos de inicio de sesión"') >= 5 and 'data-tab-label="Todos"' in html
     assert 'data-tab-soon=' not in html
 
 
 def test_order_of_the_ways(admin, app):
-    """El orden de las formas de entrar (security.login_order): ordena las filas de cada grupo y se guarda con el
+    """El orden de los métodos de inicio de sesión (security.login_order): ordena las filas de cada grupo y se guarda con el
     formulario (el campo oculto que escribe el arrastre); vacío = el de serie; una clave que no lo parece, rechazada."""
     from storageweb.web.context import settings
     from tests.helpers import settings_form
@@ -233,22 +233,22 @@ def test_order_of_the_ways(admin, app):
     client, _token = admin
     # Un Entra ID dado de alta (un proveedor de la lista OAuth2 / OIDC): su fila, en el grupo de los proveedores
     # … y un proveedor SAML (apagado, sin metadatos todavía): los dos en el grupo de los proveedores
-    update_settings(app, auth={**entra_auth(enabled=True, tenant_id="contoso.onmicrosoft.com", client_id="app-1",
+    update_settings(app, auth={**entraid_auth(enabled=True, tenant_id="contoso.onmicrosoft.com", client_id="app-1",
                                             client_secret="s"),
                                "saml": {"providers": [{"uid": P("adfs"), "label": "AD FS", "preset": "adfs"}]}})
     adfs = f"saml-{P('adfs')}"
 
     def order():
         html = client.get(URL).get_data(as_text=True)
-        start = html.index('class="signin-methods')
+        start = html.index('class="auth-methods')
         table = html[start:html.index("</table>", start)]
-        return [k for k in (ENTRA_KEY, adfs, "local", "pam") if f'data-key="{k}"' in table], table
+        return [k for k in (ENTRAID_KEY, adfs, "local", "pam") if f'data-key="{k}"' in table], table
 
     # De serie: cada grupo en el suyo (Entra ID antes que SAML; local, PAM), con su asa
     keys, table = order()
     by_place = sorted(keys, key=lambda k: table.index(f'data-key="{k}"'))
-    assert by_place == [ENTRA_KEY, adfs, "local", "pam"] and "data-grip" in table
-    assert f'data-default-order="{ENTRA_KEY},{adfs},local,pam"' in table
+    assert by_place == [ENTRAID_KEY, adfs, "local", "pam"] and "data-grip" in table
+    assert f'data-default-order="{ENTRAID_KEY},{adfs},local,pam"' in table
     # Guardado desde el formulario: PAM antes que local (en su grupo); SAML antes que Entra ID
     data = settings_form(client, "auth")
     data["login_order"] = [f"{adfs},pam"]
@@ -256,10 +256,10 @@ def test_order_of_the_ways(admin, app):
     with app.test_request_context():
         assert settings()["security"]["login_order"] == [adfs, "pam"]
     keys, table = order()
-    assert sorted(keys, key=lambda k: table.index(f'data-key="{k}"')) == [adfs, ENTRA_KEY, "pam", "local"]
+    assert sorted(keys, key=lambda k: table.index(f'data-key="{k}"')) == [adfs, ENTRAID_KEY, "pam", "local"]
     # Una clave que no es de método
     data = settings_form(client, "auth")
-    data["login_order"] = [f"{ENTRA_KEY},no vale!"]
+    data["login_order"] = [f"{ENTRAID_KEY},no vale!"]
     assert client.post(URL, data=data).status_code == 400
 
 
@@ -282,38 +282,38 @@ def test_upcoming_only_until_it_exists():
     assert "ldap" in [f.config.key for f in providers.families()]
 
 
-def test_entra_tab(admin, app):
+def test_entraid_tab(admin, app):
     """Un Entra ID (un proveedor de la lista OAuth2 / OIDC con la plantilla de Microsoft), una pestaña con su nombre:
     la cabecera con el interruptor y pestañas de dentro (Estado, Usuarios y roles, VS Code, Avanzado) con todos sus
     campos (``<clave>_<campo>``), una vez cada uno, la tabla de grupos y roles y los botones, con la clave en sus id (puede
     haber varios); y la de dar de alta un directorio, «LDAP / AD». La lista es un solo ajuste: sin marcas por campo."""
     import re
     client, _token = admin
-    update_settings(app, auth=entra_auth(enabled=True, tenant_id="contoso.onmicrosoft.com", client_id="app-1",
+    update_settings(app, auth=entraid_auth(enabled=True, tenant_id="contoso.onmicrosoft.com", client_id="app-1",
                                          client_secret="s"))
     html = client.get(URL).get_data(as_text=True)
-    k = ENTRA_KEY
+    k = ENTRAID_KEY
     assert "<legend>Entra ID</legend>" in html and "Entra ID old" not in html
     for inner in ("Estado", "Usuarios y roles", "VS Code", "Avanzado"):
         assert f"<legend>{inner}</legend>" in html
-    tab = html[html.index(f'id="p-{k}"'):html.index(f'id="entra-check-dialog-{k}"')]
+    tab = html[html.index(f'id="p-{k}"'):html.index(f'id="entraid-check-dialog-{k}"')]
     names = re.findall(rf'name="{k}_([a-z_]+)"', tab)
     # (las filas del mapeo, además en su plantilla; y «con qué entra», dos botones de un mismo nombre: no es un ajuste)
     fields = [n for n in names if not n.startswith("mapping_") and n != "client_mode"]
     assert len(fields) == len(set(fields)), fields                    # cada ajuste, una vez
     assert {"enabled", "label", "tenant_id", "client_id", "client_secret", "secret_warn_days", "secret_months",
-            "auto_provision", "allowed_groups", "default_role", "sync_role_on_login", "desktop_sign_in", "provider",
+            "auto_provision", "allowed_groups", "default_role", "sync_role_on_login", "desktop_login", "sso_library",
             "button_label", "auto_login", "single_logout", "timeout_seconds", "strip_domain"} <= set(fields)
     assert not {"username_claim", "scopes"} & set(fields)             # los de serie de Entra ID: fuera de la web
     assert f'name="{k}_mapping_group"' in tab and f'name="{k}_mapping_role"' in tab
     assert f'data-group-roles="group-picker-config-{k}"' in tab and f'id="mapping-table-{k}"' in tab
     assert "data-mirror" not in tab and "data-field=" not in tab and "js-reset-field" not in tab   # sin marcas por campo
     assert "data-switch" in tab                                       # sus sí/no, como interruptores
-    for form in ("entra-test-form", "entra-repair-form", "entra-rotate-form"):
+    for form in ("entraid-test-form", "entraid-repair-form", "entraid-rotate-form"):
         assert f'form="{form}-{k}"' in tab, form
         assert f'id="{form}-{k}"' in html, form
-    assert f'id="entra-state-{k}"' in tab
-    assert f'data-quiet-swap="#entra-state-{k}, #entra-check-dialog-{k}"' in html
+    assert f'id="entraid-state-{k}"' in tab
+    assert f'data-quiet-swap="#entraid-state-{k}, #entraid-check-dialog-{k}"' in html
     # Las anclas del aviso del secreto y de «Cambiar en Usuarios y roles»
     assert f'id="f-{k}-secret_expires_at"' in tab and f'id="f-{k}-allowed_groups"' in tab
     assert "f-auth-entraid-" not in html
@@ -322,7 +322,7 @@ def test_entra_tab(admin, app):
 
 
 def test_latest_sign_ins_as_a_timeline(app):
-    """Últimas entradas, por día y lo seguido junto: los fallos seguidos de la misma cuenta y dirección son una línea
+    """Últimos inicios de sesión, por día y lo seguido junto: los fallos seguidos de la misma cuenta y dirección son una línea
     con cuántos, y cómo acabó (la dirección bloqueada, o entró después); otra dirección, otra línea."""
     from datetime import datetime, timedelta, timezone
 
@@ -353,10 +353,10 @@ def test_latest_sign_ins_as_a_timeline(app):
     assert items[2]["then_in"] and not items[0]["then_in"]
     assert items[3]["banned_at"] and not items[2]["banned_at"]
     # Con o sin la verificación en dos pasos: solo en los métodos de contraseña (Entra ID la hace en Microsoft)
-    assert items[1]["two_step"] == "no" and items[0]["two_step"] is None
-    password, sso = {"local", "pam"}, {ENTRA_KEY}
-    assert auth_page._two_step("local+totp", password, sso) == "yes"
-    assert auth_page._two_step("pam", password, sso) == "no"
-    assert auth_page._two_step(ENTRA_KEY, password, sso) == "sso"
-    assert auth_page._two_step(f"{ENTRA_KEY}+mfa", password, sso) == "yes"
-    assert auth_page._two_step(f"{ENTRA_KEY}+no-mfa", password, sso) == "no"
+    assert items[1]["mfa"] == "no" and items[0]["mfa"] is None
+    password, sso = {"local", "pam"}, {ENTRAID_KEY}
+    assert auth_page._mfa_of("local+totp", password, sso) == "yes"
+    assert auth_page._mfa_of("pam", password, sso) == "no"
+    assert auth_page._mfa_of(ENTRAID_KEY, password, sso) == "sso"
+    assert auth_page._mfa_of(f"{ENTRAID_KEY}+mfa", password, sso) == "yes"
+    assert auth_page._mfa_of(f"{ENTRAID_KEY}+no-mfa", password, sso) == "no"

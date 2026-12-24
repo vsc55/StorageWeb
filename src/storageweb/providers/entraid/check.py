@@ -1,7 +1,7 @@
 """Comprobación de la configuración de Entra ID sin que nadie inicie sesión.
 
 1. **Tenant**: descarga los metadatos OIDC (``.well-known/openid-configuration``).
-2. **Aplicación y Redirect URI**: pide ``/authorize`` con ``prompt=none`` sin seguir la
+2. **Aplicación y dirección de vuelta**: pide ``/authorize`` con ``prompt=none`` sin seguir la
    redirección. Si Entra redirige a nuestra URI, la aplicación existe y la URI está registrada;
    si no, la página de error trae el código ``AADSTS`` que explica el motivo.
 3. **Secreto**: pide un token de aplicación (``client_credentials``) al endpoint de token. No se
@@ -38,8 +38,8 @@ def _result(key: str, ok: bool | None, message: str) -> dict:
     return {"key": key, "ok": ok, "message": message}
 
 
-def _uses_microsoft(ecfg: dict) -> bool:
-    return not custom_endpoints(ecfg)
+def _uses_microsoft(section: dict) -> bool:
+    return not custom_endpoints(section)
 
 
 # Permisos de aplicación (sin usuario) que usa StorageWeb, para qué y la clave de su resultado
@@ -58,29 +58,29 @@ OPTIONAL_PERMISSIONS = {"Application.Read.All"}
 def _app_roles(access_token: str) -> set[str]:
     """Permisos de aplicación concedidos (con consentimiento de administrador): el claim ``roles`` del token."""
     try:
-        return set(oauth2.decode_jwt_claims(access_token).get("roles") or [])
+        return set(oauth2.unverified_claims(access_token).get("roles") or [])
     except Exception:  # noqa: BLE001 (un token raro no debe romper la comprobación)
         return set()
 
 
-def _signin_scopes(ecfg: dict, last_signin: dict | None) -> dict:
+def _login_scopes(section: dict, last_login: dict | None) -> dict:
     """Los permisos de inicio de sesión (delegados) solo se ven cuando alguien entra: se comparan con los que
-    Microsoft concedió en el último inicio de sesión (``core.accounts.signin_state.last_signin_scopes``)."""
-    wanted = [s for s in oauth2.scopes_for(ecfg) if s != "offline_access"]
-    if not last_signin or not isinstance(last_signin.get("scopes"), list):
-        return {**_result("signin_scopes", None, _("Sign-in permissions (%(scopes)s): they are checked when someone "
+    Microsoft concedió en el último inicio de sesión (``core.accounts.login_state.last_login_scopes``)."""
+    wanted = [s for s in oauth2.scopes_for(section) if s != "offline_access"]
+    if not last_login or not isinstance(last_login.get("scopes"), list):
+        return {**_result("login_scopes", None, _("Sign-in permissions (%(scopes)s): they are checked when someone "
                                                    "signs in with Microsoft.", scopes=", ".join(wanted))), "info": True}
-    granted = {str(s).lower() for s in last_signin["scopes"]}
+    granted = {str(s).lower() for s in last_login["scopes"]}
     missing = [s for s in wanted if s.lower() not in granted]
-    when = format_datetime(last_signin.get("at") or "")
-    if not missing and last_signin.get("source") == "consent":
-        return _result("signin_scopes", True, _("Sign-in permissions with admin consent (%(scopes)s), given when "
+    when = format_datetime(last_login.get("at") or "")
+    if not missing and last_login.get("source") == "consent":
+        return _result("login_scopes", True, _("Sign-in permissions with admin consent (%(scopes)s), given when "
                                                 "StorageWeb registered or repaired the application (%(when)s).",
                                                 scopes=", ".join(wanted), when=when))
     if not missing:
-        return _result("signin_scopes", True, _("Sign-in permissions granted (%(scopes)s), according to the last "
+        return _result("login_scopes", True, _("Sign-in permissions granted (%(scopes)s), according to the last "
                                                 "sign-in (%(when)s).", scopes=", ".join(wanted), when=when))
-    return {**_result("signin_scopes", False, _("Sign-in permissions missing: %(missing)s (last sign-in: "
+    return {**_result("login_scopes", False, _("Sign-in permissions missing: %(missing)s (last sign-in: "
                                                  "%(when)s). They need admin consent.",
                                                  missing=", ".join(missing), when=when)), "fixable": True}
 
@@ -126,28 +126,28 @@ def secret_result(token: dict, secret_is_new: bool = False) -> dict:
                                       error=(description.splitlines() or [token.get("error", "?")])[0]))
 
 
-def check(ecfg: dict, redirect_uri: str, secret_is_new: bool = False, last_signin: dict | None = None) -> list[dict]:
+def check(section: dict, redirect_uri: str, secret_is_new: bool = False, last_login: dict | None = None) -> list[dict]:
     """Devuelve una lista de resultados ``{key, ok (True/False/None), message}``."""
-    timeout = float(ecfg.get("timeout_seconds") or 10)
-    eps = endpoints(ecfg)
+    timeout = float(section.get("timeout_seconds") or 10)
+    eps = endpoints(section)
     results = []
 
     # 1. metadatos
-    if _uses_microsoft(ecfg):
-        metadata_url = f"{MS_LOGIN}/{ecfg.get('tenant_id', '')}/v2.0/.well-known/openid-configuration"
+    if _uses_microsoft(section):
+        metadata_url = f"{MS_LOGIN}/{section.get('tenant_id', '')}/v2.0/.well-known/openid-configuration"
     else:
         metadata_url = eps["issuer"].rstrip("/") + "/.well-known/openid-configuration"
     results.append(metadata_result(metadata_url, timeout))
     if not results[-1]["ok"]:
         return results
 
-    if not _uses_microsoft(ecfg):
+    if not _uses_microsoft(section):
         results.append(_result("redirect", None, _("Custom endpoints: the application and the secret are checked on "
                                                    "the first sign-in.")))
         return results
 
-    # 2. aplicación y redirect URI
-    query = urllib.parse.urlencode({"client_id": ecfg.get("client_id", ""), "redirect_uri": redirect_uri,
+    # 2. aplicación y dirección de vuelta
+    query = urllib.parse.urlencode({"client_id": section.get("client_id", ""), "redirect_uri": redirect_uri,
                                     "response_type": "code", "scope": "openid", "prompt": "none",
                                     "state": "storageweb-check"})
     try:
@@ -157,24 +157,24 @@ def check(ecfg: dict, redirect_uri: str, secret_is_new: bool = False, last_signi
     location = headers.get("Location") or headers.get("location") or ""
     if status in (301, 302, 303) and location.startswith(redirect_uri):
         results.append(_result("client", True, _("The application exists in the tenant.")))
-        results.append(_result("redirect", True, _("The redirect URI is registered in the application.")))
+        results.append(_result("redirect", True, _("The return address is registered in the application.")))
     elif "AADSTS700016" in body:
-        results.append(_result("client", False, _("The Client ID does not exist in this tenant.")))
+        results.append(_result("client", False, _("The client ID does not exist in this tenant.")))
     elif "AADSTS50011" in body:
         results.append(_result("client", True, _("The application exists in the tenant.")))
-        results.append({**_result("redirect", False, _("The redirect URI %(uri)s is not registered in the "
+        results.append({**_result("redirect", False, _("The return address (Redirect URI) %(uri)s is not registered in the "
                                                        "application (Authentication → Web).", uri=redirect_uri)),
                         "fixable": True})
     else:
-        results.append(_result("redirect", None, _("The redirect URI could not be checked (HTTP %(status)s).",
+        results.append(_result("redirect", None, _("The return address could not be checked (HTTP %(status)s).",
                                                    status=status)))
 
     # 3. secreto
-    if not ecfg.get("client_secret"):
+    if not section.get("client_secret"):
         results.append(_result("secret", False, _("There is no client secret.")))
         return results
     try:
-        token = app_token_request(ecfg, timeout)
+        token = app_token_request(section, timeout)
     except Exception as exc:  # noqa: BLE001 (cualquier fallo de red se muestra tal cual)
         results.append(_result("secret", None, _("The secret could not be checked: %(error)s", error=exc)))
         return results
@@ -212,20 +212,20 @@ def check(ecfg: dict, redirect_uri: str, secret_is_new: bool = False, last_signi
                 "them in the Entra admin center if nothing else needs them (least privilege).",
                 perms=", ".join(extra))), "info": True})
     # 5. permisos de inicio de sesión (delegados) y claims del id_token, según el último inicio de sesión
-    results.append(_signin_scopes(ecfg, last_signin))
-    claims = _signin_claims(last_signin)
+    results.append(_login_scopes(section, last_login))
+    claims = _login_claims(last_login)
     if claims is not None:
         results.append(claims)
     return results
 
 
-def _signin_claims(last_signin: dict | None) -> dict | None:
+def _login_claims(last_login: dict | None) -> dict | None:
     """Si el id_token del último inicio de sesión traía ``sid`` (sin él, cerrar sesión en Microsoft no cierra la de
     StorageWeb). ``None`` si aún no se sabe."""
-    if not last_signin or last_signin.get("source") != "signin" or not isinstance(last_signin.get("claims"), list):
+    if not last_login or last_login.get("source") != "login" or not isinstance(last_login.get("claims"), list):
         return None
-    when = format_datetime(last_signin.get("at") or "")
-    if "sid" in last_signin["claims"]:
+    when = format_datetime(last_login.get("at") or "")
+    if "sid" in last_login["claims"]:
         return _result("claims", True, _("The ID token includes the session (sid): signing out of Microsoft also "
                                          "closes StorageWeb (last sign-in: %(when)s).", when=when))
     return {**_result("claims", False, _("The ID token does not include the session (sid) claim: signing out of "
@@ -264,14 +264,14 @@ def check_saml(section: dict) -> list[dict]:
     inicia sesión. Resultados ``{key, ok, message}``; ``fixable``: lo arregla *Reparar*."""
     from ..saml import metadata  # noqa: PLC0415 (SAML es opcional)
     from .register import saml_metadata_url  # noqa: PLC0415
-    tenant, app_id = section.get("entra_tenant_id") or "", section.get("entra_app_id") or ""
+    tenant, app_id = section.get("entraid_tenant_id") or "", section.get("entraid_client_id") or ""
     if not (tenant and app_id):
-        return [_result("ids", False, _("Write its Tenant ID and its Application ID."))]
+        return [_result("ids", False, _("Write its tenant ID and its client ID."))]
     try:
         idp = metadata.parse(metadata.fetch(saml_metadata_url(tenant, app_id)))
     except metadata.MetadataError as exc:
         return [_result("metadata", False, _("Entra ID did not give the metadata of the application (%(error)s): check "
-                                             "the Tenant ID and the Application ID, and that its single sign-on is "
+                                             "the tenant ID and the client ID, and that its single sign-on is "
                                              "SAML.", error=exc.message))]
     results = [_result("metadata", True, _("Entra ID gives the metadata of the application."))]
     issuer_ok = tenant.lower() in idp.entity_id.lower()
@@ -283,7 +283,7 @@ def check_saml(section: dict) -> list[dict]:
                         "fixable": True})
         return results
     # El que firma: el de la huella anotada si sigue en sus metadatos; si no, el que más dura
-    cert = metadata.in_use(idp, section.get("entra_cert_thumbprint") or "") or certs[0]
+    cert = metadata.in_use(idp, section.get("entraid_cert_thumbprint") or "") or certs[0]
     if cert.days_left < 0:
         results.append({**_result("certificate", False, _("Its signing certificate expired on %(date)s.",
                                                           date=format_datetime(cert.not_after))), "fixable": True})

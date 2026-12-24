@@ -1,4 +1,4 @@
-"""Quién puede entrar en una vista: ``login_required``, ``admin_required``, sin sesión (``needs_sign_in``: 401 en JSON
+"""Quién puede entrar en una vista: ``login_required``, ``admin_required``, sin sesión (``needs_login``: 401 en JSON
 o vuelta al login con la página), ``next`` seguro, una persona por su uid y si se aceptan tokens.
 """
 from __future__ import annotations
@@ -15,17 +15,17 @@ from ..context import get_db, settings
 from .common import deny, wants_json
 
 
-def needs_sign_in():
-    """Sin sesión (nunca la hubo, caducó, la cerró un admin, la cuenta se desactivó): a la página de entrada. Si
+def needs_login():
+    """Sin sesión (nunca la hubo, caducó, la cerró un admin, la cuenta se desactivó): a la página de inicio de sesión. Si
     lo pide el JavaScript de una página (JSON o con la cabecera CSRF), un 401 con el aviso y dónde entrar, que
-    common.js (SW.fetch) enseña antes de llevar allí: si no, recibiría la página de entrada como respuesta."""
+    common.js (SW.fetch) enseña antes de llevar allí: si no, recibiría la página de inicio de sesión como respuesta."""
     if wants_json() or request.headers.get("X-CSRF-Token") or request.headers.get("X-Requested-With") == "fetch":
         g.deny_reason = "signed_out"
         return jsonify(error=_("Your session has ended. Sign in again."), login=url_for("auth.login")), 401
-    return redirect(url_for("auth.login", next=_back_after_sign_in()))
+    return redirect(url_for("auth.login", next=_back_after_login()))
 
 
-def _back_after_sign_in() -> str | None:
+def _back_after_login() -> str | None:
     """A dónde volver tras entrar: la página pedida; si era un envío (guardar, borrar…), la página desde la que se
     hizo (``Referer``, solo del propio sitio), que es la que se puede volver a abrir."""
     if request.method in ("GET", "HEAD"):
@@ -41,7 +41,7 @@ def login_required(view):
     @wraps(view)
     def wrapper(*args, **kwargs):
         if g.get("user") is None:
-            return needs_sign_in()
+            return needs_login()
         return view(*args, **kwargs)
     return wrapper
 
@@ -50,7 +50,7 @@ def admin_required(view):
     @wraps(view)
     def wrapper(*args, **kwargs):
         if g.get("user") is None:
-            return needs_sign_in()
+            return needs_login()
         if not is_admin(g.user):
             abort(403, description=_("This section is for administrators only."))
         return view(*args, **kwargs)
@@ -89,5 +89,5 @@ def user_or_404(user_uid: str):
 
 
 def to_login():
-    """A la pantalla de entrada con el formulario de usuario y contraseña a la vista (``manual=1``)."""
+    """A la página de inicio de sesión con el formulario de usuario y contraseña a la vista (``manual=1``)."""
     return redirect(url_for("auth.login", manual=1))

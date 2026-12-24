@@ -11,7 +11,7 @@
 .files-progress-what { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .files-progress-what strong { overflow-wrap: anywhere; }
 .files-progress-bar { display: flex; flex-direction: column; gap: 4px; }
-.files-progress-bar .signin-meter, .files-meter { display: block; width: 100%; }
+.files-progress-bar .now-meter, .files-meter { display: block; width: 100%; }
 td .files-meter { width: 110px; margin-bottom: 4px; }
 
 /* Ocultos: la lista y la chuleta a la izquierda; «Probar una ruta» a la derecha */

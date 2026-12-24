@@ -58,7 +58,7 @@
 {% include "_live.html" %}
 {% if not ig.active %}
 <p class="notice is-warn" role="status">{{ _("Integrity needs the search index (System → Finder, engine «With an index»): it is what lists the folders and keeps the fingerprints.") }}
-  <a href="{{ url_for('settings.section', section='search') }}">{{ _("Go to Finder") }}</a></p>
+  <a href="{{ url_for('settings.page', page_key='search') }}">{{ _("Go to Finder") }}</a></p>
 {% endif %}
 
 {# I4: el aviso crítico de un cambio masivo (posible ransomware), con lo que lo frena #}
@@ -81,7 +81,7 @@
         <button class="btn btn-small btn-danger" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("Set «%(name)s» to read only", name=m.root_label) }}</button>
       </form>
       {% endif %}
-      <a class="btn btn-small" href="{{ url_for('settings.section', section='audit', _anchor='audit-log', action='integrity_mass_change') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-audit"></use></svg>{{ _("See in the audit log") }}</a>
+      <a class="btn btn-small" href="{{ url_for('settings.page', page_key='audit', _anchor='audit-log', action='integrity_mass_change') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-audit"></use></svg>{{ _("See in the audit log") }}</a>
       {{ accept_form(m.id, _("It is not a problem")) }}
     </div>
   </div>
@@ -112,7 +112,7 @@
           <span class="menu-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"></use></svg>{{ _("Checks by itself: %(when)s", when=ig.task.often) }}</span>
           <span class="menu-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{{ _("Next: %(when)s", when=ig.task.next) }}</span>
           {% endif %}
-          <a class="menu-item" href="{{ url_for('settings.section', section='maintenance') }}#mt-task-integrity_check"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Change the schedule…") }}</a>
+          <a class="menu-item" href="{{ url_for('settings.page', page_key='maintenance') }}#mt-task-integrity_check"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Change the schedule…") }}</a>
         </div>
       </details>
     </span>

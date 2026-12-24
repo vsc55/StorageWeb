@@ -10,7 +10,7 @@ from storageweb.db.repositories import mfa as mfa_repo
 from storageweb.db.repositories import users
 from storageweb.web.context import get_db
 from tests.helpers import add_user, get_csrf, login, settings_form, signed_in, get_user, last_audit
-from tests.mfa_helpers import code, enrol, post_json, register, submit
+from tests.mfa_helpers import code, enroll, post_json, register, submit
 from tests.webauthn_fabric import ORIGIN, _assertion
 
 PUBLIC = {"network": {"public_url": ORIGIN}}
@@ -164,7 +164,7 @@ def test_recovery_codes_work_for_an_account_with_only_passkeys(pk_app):
 
 def test_app_and_passkeys_together(pk_app):
     add_user(pk_app, "ana")
-    secret, codes = enrol(pk_app, "ana")
+    secret, codes = enroll(pk_app, "ana")
     client = pk_app.test_client()
     login(client, "ana")
     assert submit(client, "/login/mfa", code(secret, 1)).status_code == 302
@@ -200,16 +200,16 @@ def test_app_and_passkeys_together(pk_app):
     assert login(pk_app.test_client(), "ana").location.endswith("/")
 
 
-def test_forced_enrolment_with_a_passkey(make_app):
+def test_forced_enrollment_with_a_passkey(make_app):
     app = make_app({**PUBLIC, "security": {"mfa_required": "all"}})
     add_user(app, "ana")
     client = app.test_client()
-    assert login(client, "ana", next_url="/f/home/").location.endswith("/login/mfa/enrol")
-    page = client.get("/login/mfa/enrol").get_data(as_text=True)
+    assert login(client, "ana", next_url="/f/home/").location.endswith("/login/mfa/enroll")
+    page = client.get("/login/mfa/enroll").get_data(as_text=True)
     assert 'data-passkey="create"' in page and "<svg" in page                 # las dos formas
-    token = get_csrf(client, "/login/mfa/enrol")
-    _priv, resp = register(client, token, options="/login/mfa/enrol/passkey/options",
-                           verify="/login/mfa/enrol/passkey")
+    token = get_csrf(client, "/login/mfa/enroll")
+    _priv, resp = register(client, token, options="/login/mfa/enroll/passkey/options",
+                           verify="/login/mfa/enroll/passkey")
     assert resp.get_json()["redirect"].endswith("/profile/mfa/codes")
     assert 'href="/f/home/"' in client.get("/profile/mfa/codes").get_data(as_text=True)
     assert client.get("/f/home/").status_code == 200
@@ -308,17 +308,17 @@ def test_the_same_credential_twice_at_once_is_a_refusal_not_a_500(pk_app, monkey
     monkeypatch.setattr(mfa_repo, "credential_taken", lambda conn, credential_id: False)
     _priv, resp = register(client, token, label="Otra vez")
     assert resp.status_code == 400 and resp.get_json()["error"] == "No se ha podido añadir la passkey."
-    assert last_audit(pk_app, "mfa_failed")["detail"] == "stage=enrol error=credential_already_registered"
+    assert last_audit(pk_app, "mfa_failed")["detail"] == "stage=enroll error=credential_already_registered"
     with pk_app.app_context():
         assert mfa_repo.count_passkeys(get_db(), get_user(pk_app)["id"]) == 1
 
 
-def test_forced_enrolment_leaves_nothing_if_the_account_is_disabled_meanwhile(make_app, monkeypatch):
+def test_forced_enrollment_leaves_nothing_if_the_account_is_disabled_meanwhile(make_app, monkeypatch):
     app = make_app({**PUBLIC, "security": {"mfa_required": "all"}})
     add_user(app, "ana")
     client = app.test_client()
-    assert login(client, "ana").location.endswith("/login/mfa/enrol")
-    token = get_csrf(client, "/login/mfa/enrol")
+    assert login(client, "ana").location.endswith("/login/mfa/enroll")
+    token = get_csrf(client, "/login/mfa/enroll")
     real = mfa.register_passkey
 
     def and_then_disabled(conn, user, **kw):      # el administrador la desactiva durante la ceremonia
@@ -326,8 +326,8 @@ def test_forced_enrolment_leaves_nothing_if_the_account_is_disabled_meanwhile(ma
         users.update(conn, user["id"], enabled=False)
         return codes
     monkeypatch.setattr(mfa, "register_passkey", and_then_disabled)
-    _priv, resp = register(client, token, options="/login/mfa/enrol/passkey/options",
-                           verify="/login/mfa/enrol/passkey")
+    _priv, resp = register(client, token, options="/login/mfa/enroll/passkey/options",
+                           verify="/login/mfa/enroll/passkey")
     assert resp.get_json()["redirect"].endswith("/login?manual=1")
     with app.app_context():
         state = mfa.status(get_db(), get_user(app))
@@ -339,7 +339,7 @@ def test_forced_enrolment_leaves_nothing_if_the_account_is_disabled_meanwhile(ma
 def test_confirming_in_my_profile_counts_failures_like_the_login(make_app):
     app = make_app({"security": {"ip_max_failures": 3}})
     add_user(app, "ana")
-    secret, _codes = enrol(app, "ana")
+    secret, _codes = enroll(app, "ana")
     client = app.test_client()
     login(client, "ana")
     assert submit(client, "/login/mfa", code(secret, 1)).status_code == 302

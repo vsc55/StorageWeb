@@ -4,18 +4,18 @@
    Con Entra ID, lo de su aplicación, como el de OIDC: probar la conexión y ocultar su resultado (sin iniciar sesión, y
    también con la lista fijada en config.json: no cambian nada), reparar y renovar el certificado (inician sesión con
    Microsoft: el modal común, data-device-flow). Sin «Desvincular» (el de OIDC): basta vaciar su tenant y su aplicación #}
-{% for m in auth_methods if m.family == 'saml' %}{% set s = auth_sections[m.key] %}
-{#- Diagnóstico: borrar lo que mandó en su última entrada (sin recargar: renueva solo esos datos) #}
-<form id="diag-clear-{{ m.key }}" method="post" action="{{ url_for('settings.signin_diagnostics_clear', method=m.key) }}" hidden class="js-confirm" data-quiet data-quiet-swap="#diag-data-{{ m.key }}"
+{% for m in auth_methods() if m.family == 'saml' %}{% set s = auth_sections[m.key] %}
+{#- Diagnóstico: borrar lo que mandó en su último inicio de sesión (sin recargar: renueva solo esos datos) #}
+<form id="diag-clear-{{ m.key }}" method="post" action="{{ url_for('settings.login_diagnostics_clear', method=m.key) }}" hidden class="js-confirm" data-quiet data-quiet-swap="#diag-data-{{ m.key }}"
       data-confirm="{{ _('Delete what %(name)s sent in its last sign-in?', name=s.label) }}">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 {% set swap = '#saml-state-' ~ m.key ~ ', #saml-check-dialog-' ~ m.key %}
 {% if s.preset == 'entraid' %}
-<form id="saml-check-{{ s.uid }}" method="post" action="{{ url_for('settings.saml_entra_test', provider_uid=s.uid) }}" hidden data-quiet data-quiet-swap="{{ swap }}">
+<form id="saml-check-{{ s.uid }}" method="post" action="{{ url_for('settings.saml_entraid_test', provider_uid=s.uid) }}" hidden data-quiet data-quiet-swap="{{ swap }}">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
-<form id="saml-check-hide-{{ s.uid }}" method="post" action="{{ url_for('settings.saml_entra_test_hide', provider_uid=s.uid) }}" hidden data-quiet data-quiet-swap="{{ swap }}">
+<form id="saml-check-hide-{{ s.uid }}" method="post" action="{{ url_for('settings.saml_entraid_test_hide', provider_uid=s.uid) }}" hidden data-quiet data-quiet-swap="{{ swap }}">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 {% endif %}
@@ -26,11 +26,11 @@
 <form id="saml-upload-{{ s.uid }}" method="post" action="{{ url_for('settings.saml_metadata', provider_uid=s.uid) }}" enctype="multipart/form-data" hidden data-quiet data-quiet-swap="{{ swap }}">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
-{% if s.preset == 'entraid' and s.entra_app_id %}
-<form id="saml-entra-renew-{{ s.uid }}" method="post" action="{{ url_for('settings.saml_entra_renew', provider_uid=s.uid) }}" hidden data-device-flow>
+{% if s.preset == 'entraid' and s.entraid_client_id %}
+<form id="saml-entraid-rotate-{{ s.uid }}" method="post" action="{{ url_for('settings.saml_entraid_rotate', provider_uid=s.uid) }}" hidden data-device-flow>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
-<form id="saml-entra-repair-{{ s.uid }}" method="post" action="{{ url_for('settings.saml_entra_repair', provider_uid=s.uid) }}" hidden data-device-flow>
+<form id="saml-entraid-repair-{{ s.uid }}" method="post" action="{{ url_for('settings.saml_entraid_repair', provider_uid=s.uid) }}" hidden data-device-flow>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 {% endif %}

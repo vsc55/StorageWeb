@@ -31,7 +31,7 @@ o todo, como en *Bloqueos* e *Inicio de sesión*). A la izquierda, **Actualizar*
   horas, días o semanas según el periodo.
 - **Con qué se conectan:** las versiones de la extensión y los editores (lo que dice la extensión de sí misma, desde
   la 0.8.1).
-- **Última actividad**, una línea de tiempo por día como *Últimas entradas* de *Inicio de sesión*: cada persona y
+- **Última actividad**, una línea de tiempo por día como *Últimos inicios de sesión* de *Inicio de sesión*: cada persona y
   equipo con lo que hizo seguido en una línea (de cuándo a cuándo, cuántos de cada tipo) y cómo entra (navegador,
   cuenta del equipo o token hecho a mano), cuándo se conectó y cuándo se revocó su token.
 
@@ -98,7 +98,7 @@ organización.
       sesión y vuelve con un token. Apagado, `/connect/vscode` da 404 y se conecta con un token hecho a mano. Se
       guarda con su barra, como cualquier ajuste.
     - **La cuenta del equipo** (solo se ve aquí): sin navegador, con la cuenta de Microsoft de Windows. Se enciende en
-      *Inicio de sesión*, en la pestaña *VS Code* de cada proveedor Entra ID ([Entra ID](../personas/entra-id.md#entrar-desde-vs-code-con-la-cuenta-de-windows), `desktop_sign_in`); *Cambiar* lleva a ella.
+      *Inicio de sesión*, en la pestaña *VS Code* de cada proveedor Entra ID ([Entra ID](../personas/entra-id.md#entrar-desde-vs-code-con-la-cuenta-de-windows), `desktop_login`); *Cambiar* lleva a ella.
     - **Un token hecho a mano**, siempre: cada persona lo crea en *Mi perfil → Tokens de API* y lo pega en VS Code.
     - Y el botón para **descargar la extensión** (la que trae el servidor).
 - **Equipos conectados:** primero su **estado** (*Conectado ahora* —la extensión ha pedido algo en los últimos 5 minutos; también un punto en la pestaña y, junto al título, cuántos—, *hace…*, *Inactivo* si no se usa en `security.api_token_unused_days` días o *Nunca usado*); luego el equipo con su persona y cómo se conectó (navegador, cuenta del equipo o token hecho a mano), la versión de la extensión y el editor, la IP del último uso (y, en *Columnas*, el alcance y cuándo se creó). **Lista** o **Por persona** (cada persona con todos sus equipos debajo), recordado. Al pulsar el nombre de un equipo se abre su **ficha** debajo, de la auditoría de su token: desde qué direcciones ha entrado (cuántas veces y la última: una que no toca es la señal de un token robado), lo que hizo en 30 días (subidas, bajadas, borrados y cuánto subió), las carpetas que más usa, la historia del token (cuándo se conectó y cómo, si se renovó, si se revocó) y sus últimos archivos, con el enlace a todo lo que hizo en la auditoría. Al final de cada fila,

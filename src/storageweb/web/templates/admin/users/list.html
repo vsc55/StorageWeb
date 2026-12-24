@@ -4,7 +4,7 @@
 {% block title %}{{ _("Users") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
 {% set summary %}{{ _("%(all)s users · %(active)s active · %(disabled)s disabled", all=counts.all, active=counts.active, disabled=counts.disabled) }}
-  · <a href="{{ url_for('settings.section', section='sessions') }}">{{ ngettext("%(num)s open session", "%(num)s open sessions", session_count) }}</a>{% endset %}
+  · <a href="{{ url_for('settings.page', page_key='sessions') }}">{{ ngettext("%(num)s open session", "%(num)s open sessions", session_count) }}</a>{% endset %}
 {{ page_head('list', summary) }}
 
 {% call filters_form(filters, 'admin.users_list') %}
@@ -68,7 +68,7 @@
                 title="{{ _('Signs in with %(source)s: the password is managed there.', source=SOURCE_LABELS[u['source']]) }}"
                 aria-label="{{ _('Change password') }}"><svg class="icon" aria-hidden="true"><use href="#i-key"></use></svg></button>
         {% elif u['id'] == current_user['id'] %}
-        <a class="btn btn-icon btn-small" href="{{ url_for('profile.section', section='security') }}#password"
+        <a class="btn btn-icon btn-small" href="{{ url_for('profile.page', page_key='security') }}#password"
            title="{{ _('Yours is changed in My profile, with the current one.') }}" aria-label="{{ _('Change password') }}"><svg class="icon" aria-hidden="true"><use href="#i-key"></use></svg></a>
         {% else %}
         <a class="btn btn-icon btn-small" data-password-modal href="{{ url_for('admin.user_password', user_uid=u['uid'], next=request.full_path) }}"

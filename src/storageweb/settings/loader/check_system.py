@@ -60,8 +60,8 @@ def _notifications(section: dict) -> dict:
                                 values=", ".join(values)), f"notifications.email.{key}")
     mail["credential"] = str(mail.get("credential") or "").strip().lower()   # que exista: _credential_refs
     mail["graph_credential"] = str(mail.get("graph_credential") or "").strip().lower()
-    for key in ("host", "username", "password", "sender", "graph_tenant", "graph_client_id", "graph_client_secret",
-                "graph_user_tenant", "graph_user_client_id", "graph_user_app_name"):
+    for key in ("host", "username", "password", "sender", "graph_tenant_id", "graph_client_id", "graph_client_secret",
+                "graph_user_tenant_id", "graph_user_client_id", "graph_user_app_name"):
         mail[key] = str(mail.get(key) or "").strip()
     mail["graph_secret_expires_at"] = checks.iso_datetime(mail.get("graph_secret_expires_at"),
                                                        "notifications.email.graph_secret_expires_at")
@@ -69,7 +69,7 @@ def _notifications(section: dict) -> dict:
                                              "notifications.email.graph_secret_months")
     mail["graph_secret_warn_days"] = _int_range(mail.get("graph_secret_warn_days") or 30, 1, 365,
                                                 "notifications.email.graph_secret_warn_days")
-    for key in ("graph_tenant", "graph_client_id", "graph_user_tenant", "graph_user_client_id"):
+    for key in ("graph_tenant_id", "graph_client_id", "graph_user_tenant_id", "graph_user_client_id"):
         if mail[key] and not GUID_OR_DOMAIN_RE.match(mail[key]):
             raise ConfigError(_("notifications.email.%(key)s must be a GUID (or, the tenant, its domain)", key=key),
                               f"notifications.email.{key}")
@@ -88,7 +88,7 @@ def _notifications(section: dict) -> dict:
         if mail["method"] == "smtp":
             needed = ("host", "sender")
         elif mail["graph_auth"] == "app":
-            needed = ("graph_tenant", "graph_client_id", "graph_client_secret", "sender")
+            needed = ("graph_tenant_id", "graph_client_id", "graph_client_secret", "sender")
         else:
             needed = ()             # la cuenta conectada: se mira al enviar
         for key in needed:

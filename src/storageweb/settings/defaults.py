@@ -109,7 +109,7 @@ DEFAULTS: dict = {
     "app_name": "StorageWeb",
     # Idioma por defecto de la interfaz y de la CLI (en | es)
     "default_locale": "es",
-    # Tema de quien no ha elegido uno (también la pantalla de entrada): system, light o dark (THEMES)
+    # Tema de quien no ha elegido uno (también la página de inicio de sesión): system, light o dark (THEMES)
     "default_theme": "system",
     # Zona horaria de StorageWeb (IANA); "" = la del sistema (TZ). La usan las horas fijas de las tareas de
     # mantenimiento
@@ -393,8 +393,8 @@ DEFAULTS: dict = {
         # Entrar solo con una passkey, sin escribir la contraseña (cuentas que guardan aquí su contraseña: las locales).
         # La passkey tiene que verificar a la persona (PIN, huella o cara): vale por los dos pasos
         "passkey_login_enabled": False,
-        # El orden de las formas de entrar (claves de método) en la página de entrada y en Seguridad → Inicio de
-        # sesión; las que no están, detrás, en el suyo de serie (vacío = todas en el de serie)
+        # El orden de los métodos de inicio de sesión (sus claves) en su página y en Seguridad → Inicio de sesión; los que
+        # no están, detrás, en el suyo de serie (vacío = todos en el de serie)
         "login_order": [],
         # Rechazar, al ponerlas, las contraseñas más comunes (una lista local, sin consultar nada fuera: la de serie o
         # la propia de <data_dir>/common_passwords.txt, core/passwords.py)
@@ -503,9 +503,9 @@ DEFAULTS: dict = {
             # Microsoft 365: graph_auth app (la aplicación de Entra ID y su secreto; envía como «sender») o user (la
             # cuenta con la que se inició sesión en la página; envía como ella)
             "graph_auth": "app",
-            "graph_tenant": "",
+            "graph_tenant_id": "",
             "graph_client_id": "",
-            "graph_user_tenant": "",    # con `user`: la aplicación propia SOLO para iniciar sesión (vacía = la de
+            "graph_user_tenant_id": "",    # con `user`: la aplicación propia SOLO para iniciar sesión (vacía = la de
             "graph_user_client_id": "",  # Microsoft); aparte de la del modo `app`, que se conserva al cambiar
             "graph_user_app_name": "",  # su nombre en Entra ID (lo guarda el registro: solo para enseñarlo)
             "graph_client_secret": "",

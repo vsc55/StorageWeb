@@ -73,7 +73,7 @@ def _proved(user) -> bool:
 
 
 def _may_add(user) -> bool:
-    """Añadir un factor a una cuenta que ya tiene uno es añadir una forma de entrar: pide la prueba."""
+    """Añadir un factor a una cuenta que ya tiene uno es añadir otra forma de entrar: pide la prueba."""
     return not mfa.enrolled(get_db(), user) or proof_ok(user)
 
 
@@ -95,7 +95,7 @@ def begin():
     if mfa.enrolled(get_db(), user) and not _proved(user):
         return _back()
     mfa.enroll_begin(get_db(), _key(), user, _issuer())
-    audit_event("mfa_enrol_started", user["username"])
+    audit_event("mfa_enroll_started", user["username"])
     return redirect(url_for("mfa.setup"))
 
 
@@ -126,7 +126,7 @@ def confirm():
     code = request.form.get("code") or ""
     codes = mfa.enroll_confirm(get_db(), _key(), user, code)
     if codes is None:
-        audit_event("mfa_failed", None, f"stage=enrol error={'empty' if not code.strip() else 'bad_code'}")
+        audit_event("mfa_failed", None, f"stage=enroll error={'empty' if not code.strip() else 'bad_code'}")
         flash(_("The code is not valid. Check that the phone's clock is right and try again."), "error")
         return redirect(url_for("mfa.setup"))
     audit_event("mfa_enrolled", None, "self")
@@ -227,7 +227,7 @@ def passkey_register():
     try:
         codes = _register(user, "register", data)
     except mfa.PasskeyError as exc:
-        audit_event("mfa_failed", None, f"stage=enrol error={_reason(exc.reason)}")
+        audit_event("mfa_failed", None, f"stage=enroll error={_reason(exc.reason)}")
         return _error(_("The passkey could not be added."))
     label = mfa.clean_label(data.get("label") or "") or "Passkey"
     audit_event("passkey_added", label)

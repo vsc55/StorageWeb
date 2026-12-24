@@ -12,7 +12,7 @@
 .search-place-bar { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .search-places-more > summary { cursor: pointer; color: var(--primary-ink); padding: 6px 0; }
 .search-places-more .search-places > li:first-child { border-top: 1px solid var(--line-soft); padding-top: 10px; }
-.search-place-bar .signin-meter { display: block; width: 100%; }
+.search-place-bar .now-meter { display: block; width: 100%; }
 .search-place-bar small { color: var(--muted); font-size: 11.5px; }
 .search-engine-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .search-engine-pick .choice-card { align-items: flex-start; padding: 16px 18px; }

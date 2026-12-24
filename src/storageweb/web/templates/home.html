@@ -99,14 +99,14 @@
           <button type="button" class="btn btn-small" data-remove aria-label="{{ _('Remove «%(name)s»', name=w.title) }}">{{ _("Remove") }}</button>
         </span>
         {% set more = {
-          'account': (url_for('profile.section', section='security'), _("My account")),
-          'dev': (url_for('profile.section', section='tokens'), _("My tokens")),
+          'account': (url_for('profile.page', page_key='security'), _("My account")),
+          'dev': (url_for('profile.page', page_key='tokens'), _("My tokens")),
           'space': (url_for('files.browse', address='home', path=''), _("Open")),
-          'links': (url_for('profile.section', section='links'), _("See all")),
+          'links': (url_for('profile.page', page_key='links'), _("See all")),
           'recent': (url_for('files.recent'), _("See all")),
           'activity': (url_for('profile.activity_view') if 'activity' in data else '', _("See all")),
           'trash': (url_for('trash.index') if 'trash' in data else '', _("Open")),
-          'devices': (url_for('profile.section', section='security') + '#sessions', _("Sessions")),
+          'devices': (url_for('profile.page', page_key='security') + '#sessions', _("Sessions")),
           'searches': (url_for('files.search_history'), _("History")),
         }.get(w.base) %}
         {% if more and more[0] %}<a class="home-more home-normal" href="{{ more[0] }}">{{ more[1] }} →</a>{% endif %}
@@ -118,7 +118,7 @@
         <span class="home-steps" aria-hidden="true">{% for c in a.checks %}<span class="{{ 'is-ok' if c.ok else 'is-missing' }}"></span>{% endfor %}</span>
         <p><strong>{{ _("%(ok)s of %(total)s in order.", ok=a.ok, total=a.total) }}</strong>
           {{ _("Missing:") }} <strong>{{ a.missing.fix }}</strong> <span class="muted">· {{ a.missing.why }}</span></p>
-        <a class="btn btn-primary" href="{{ url_for('profile.section', section='tokens') if a.missing.key == 'tokens' else url_for('profile.section', section='security') + '#mfa' }}">
+        <a class="btn btn-primary" href="{{ url_for('profile.page', page_key='tokens') if a.missing.key == 'tokens' else url_for('profile.page', page_key='security') + '#mfa' }}">
           {{ _("Fix it") }}</a>
       </div>
       {% else %}
@@ -178,7 +178,7 @@
           <span class="small home-dev-links">
             {% if d.api_explorer %}<a href="{{ url_for('api_docs.explorer') }}">{{ _("API explorer") }}</a> · {% endif %}
             <a href="https://vsc55.github.io/StorageWeb/uso/api/" rel="noopener" target="_blank">{{ _("Guide for scripts") }}</a> ·
-            <a href="{{ url_for('profile.section', section='tokens') }}">{{ ngettext("My tokens (%(num)s)", "My tokens (%(num)s)", d.token_count) }}</a></span>
+            <a href="{{ url_for('profile.page', page_key='tokens') }}">{{ ngettext("My tokens (%(num)s)", "My tokens (%(num)s)", d.token_count) }}</a></span>
         </div>
       </div>
 
@@ -304,13 +304,13 @@
       {% elif w.base == 'connect' %}{% set d = data.dev %}
       <div class="home-connect">
         {% if d.webdav %}
-        <a class="home-mini" href="{{ url_for('profile.section', section='drive') }}"><strong>{{ _("WebDAV") }}</strong>
+        <a class="home-mini" href="{{ url_for('profile.page', page_key='drive') }}"><strong>{{ _("WebDAV") }}</strong>
           <span class="muted small">{{ _("In the Windows Explorer, the Finder or Linux") }}</span></a>
         {% endif %}
         {% if d.tokens_enabled %}
         <a class="home-mini" href="{{ d.vscode_link }}" data-no-soft><strong>{{ _("Visual Studio Code") }}</strong>
           <span class="muted small">{% if d.connected %}{{ _("Connected") }}{% else %}{{ _("Open it with this server filled in") }}{% endif %}</span></a>
-        <a class="home-mini" href="{{ url_for('profile.section', section='tokens') }}"><strong>{{ _("Programs and scripts") }}</strong>
+        <a class="home-mini" href="{{ url_for('profile.page', page_key='tokens') }}"><strong>{{ _("Programs and scripts") }}</strong>
           <span class="muted small">{{ _("API tokens and the API explorer") }}</span></a>
         {% endif %}
       </div>
@@ -382,7 +382,7 @@
           <span class="muted">{{ ngettext("file that cannot be opened", "files that cannot be opened", rv.blocked) if rv.quarantine else ngettext("file to review", "files to review", rv.blocked) }}</span></p>
         {% if rv.mass %}<p class="home-warn small">{{ _("Possible encryption of files (ransomware) in «%(name)s»", name=rv.mass.root_label) }}</p>{% endif %}
         {% if rv['items'] %}{{ review_rows(rv['items'], compact=w.span == 1) }}{% endif %}
-        <a class="small" href="{{ url_for('settings.section', section='integrity') }}">{{ _("Review them in Integrity") }} →</a>
+        <a class="small" href="{{ url_for('settings.page', page_key='integrity') }}">{{ _("Review them in Integrity") }} →</a>
       </div>
       {% else %}
       <p class="muted home-empty">{{ _("Nothing in quarantine: every watched file is as it was.") }}</p>

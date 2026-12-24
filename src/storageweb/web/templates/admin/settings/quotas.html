@@ -37,7 +37,7 @@
     {# Volver a medir el uso: la tarea de mantenimiento «Uso de las cuotas» (Programación) #}
     <div class="settings-note">
       <p class="small muted">{{ _("What StorageWeb writes counts at once. What others change directly in the storage is picked up when the usage is measured again: the task «Quota usage», scheduled in") }}
-        <a href="{{ url_for('settings.section', section='maintenance', stask='quota_measure') }}#f-schedule-quota_measure">{{ _("Maintenance → Schedule") }}</a>.</p>
+        <a href="{{ url_for('settings.page', page_key='maintenance', stask='quota_measure') }}#f-schedule-quota_measure">{{ _("Maintenance → Schedule") }}</a>.</p>
     </div>
   </fieldset>
 
@@ -83,5 +83,5 @@
   {{ save_bar() }}
 </form>
 {#- «Probar con una persona» (Ahora): fuera del formulario de ajustes, que no se puede anidar #}
-<form id="quota-try" method="get" action="{{ url_for('settings.section', section='quotas') }}" hidden></form>
+<form id="quota-try" method="get" action="{{ url_for('settings.page', page_key='quotas') }}" hidden></form>
 {% endblock %}

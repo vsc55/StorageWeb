@@ -72,7 +72,7 @@ vuelve a él.
   *Cuenta de servicio* escrita (su DN) manda sobre el usuario de la credencial, por si el directorio la quiere de otra
   forma; vacía, se usa el de la credencial. Ver [LDAP y Active Directory](inicio-sesion.md).
 - **El correo SMTP** de *Sistema → Notificaciones*. Ver [Notificaciones](../sistema/notificaciones.md).
-- **El secreto de un proveedor OAuth2 / OIDC o de un Entra ID**, junto a su *Client ID* en su pestaña de *Seguridad →
+- **El secreto de un proveedor OAuth2 / OIDC o de un Entra ID**, junto a su *ID de cliente* en su pestaña de *Seguridad →
   Inicio de sesión*, y **el del correo por Microsoft 365** (con su aplicación), en *Sistema → Notificaciones*.
 
 !!! tip "Renovar el secreto desde Entra ID"

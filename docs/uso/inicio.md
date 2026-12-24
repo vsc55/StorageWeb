@@ -28,7 +28,7 @@ Al entrar en StorageWeb llegas a **Inicio**, la primera entrada de la barra late
 
 De serie salen *Protege tu cuenta*, *Para desarrolladores*, *Mi carpeta*, *Carpetas compartidas*, *Mis enlaces*, *Novedades* (o *Recientes*, si no entras en ninguna compartida) y *Favoritos*.
 
-Las piezas que piden atención **cambian de color** mientras dura: *Mi carpeta* en ámbar desde el aviso de la cuota (en rojo si la pasas: ya no se puede subir nada), *Mi actividad* en ámbar si hay entradas fallidas con tu nombre, *En revisión* en ámbar o rojo mientras haya algo en cuarentena y *Subidas a medias* en azul mientras quede alguna. Sin nada que avisar, todas tienen su color de siempre.
+Las piezas que piden atención **cambian de color** mientras dura: *Mi carpeta* en ámbar desde el aviso de la cuota (en rojo si la pasas: ya no se puede subir nada), *Mi actividad* en ámbar si hay intentos fallidos con tu nombre, *En revisión* en ámbar o rojo mientras haya algo en cuarentena y *Subidas a medias* en azul mientras quede alguna. Sin nada que avisar, todas tienen su color de siempre.
 
 Solo sale lo que tienes puesto. Dos detalles más:
 

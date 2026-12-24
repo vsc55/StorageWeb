@@ -11,21 +11,21 @@ from urllib.parse import urlsplit
 from flask import abort, current_app, g, redirect, render_template, request, session, url_for
 
 from .... import providers
-from ....core.accounts import signin_state
+from ....core.accounts import login_state
 from ....core.network import LOOPBACK
 from ....core.permissions import role_label
 from ....i18n import _, _l
-from ....providers.entraid import check as entra_check
-from ....providers.entraid import common as entra_common
-from ....providers.entraid import register as entra_register
+from ....providers.entraid import check as entraid_check
+from ....providers.entraid import common as entraid_common
+from ....providers.entraid import register as entraid_register
 from ....providers.oidc import method as oidc_method
 from ....providers.oidc import presets
 from ...context import external_url, get_db, runtime, settings
 from ...guards import admin_required, audit_event, wants_json
 from ... import search
 from . import bp
-from ....providers.entraid import method as entra_method
-from ....providers.entraid.sso import SSO_PROVIDERS
+from ....providers.entraid import method as entraid_method
+from ....providers.entraid.sso import SSO_LIBRARIES
 from ....settings import ConfigError, credentials
 from ..auth import redirect_uri as sso_redirect_uri
 from . import auth_forms, device_flow
@@ -98,11 +98,11 @@ class Target:
         return f"{name}:{self.key}"
 
     def back(self) -> str:
-        return url_for("settings.section", section="auth") + f"#{self.anchor}"
+        return url_for("settings.page", page_key="auth") + f"#{self.anchor}"
 
     def swap(self) -> str:
         """Las partes de su pestaña que se renuevan sin recargar al probar, reparar o renovar."""
-        return f"#entra-state{self.suffix}, #entra-check-dialog{self.suffix}"
+        return f"#entraid-state{self.suffix}, #entraid-check-dialog{self.suffix}"
 
 
 def target_of(provider_uid: str | None) -> Target | None:
@@ -133,7 +133,7 @@ def redirect_uri(t: Target) -> str:
     return sso_redirect_uri(t.key)
 
 
-def entra_connection(t: Target) -> dict:
+def entraid_connection(t: Target) -> dict:
     f = request.form
     data = {"tenant_id": f.get(t.form("tenant_id"), "").strip(), "client_id": f.get(t.form("client_id"), "").strip()}
     # El secreto: una credencial guardada de aplicación (Seguridad → Credenciales) o lo escrito aquí
@@ -206,9 +206,9 @@ def form_fields(t: Target) -> dict:
     """Los campos de su pestaña (``<clave>_<campo>``), como los guarda: el secreto solo si se escribió uno."""
     f = request.form
     return {
-        **entra_connection(t),
+        **entraid_connection(t),
         "enabled": checked(t.form("enabled")),
-        "provider": f.get(t.form("provider"), "oauth2"),
+        "sso_library": f.get(t.form("sso_library"), "oauth2"),
         "scopes": f.get(t.form("scopes"), "").split(),
         "button_label": f.get(t.form("button_label"), "").strip(),
         "username_claim": f.get(t.form("username_claim"), "").strip() or "preferred_username",
@@ -218,7 +218,7 @@ def form_fields(t: Target) -> dict:
         "sync_role_on_login": checked(t.form("sync_role_on_login")),
         "single_logout": checked(t.form("single_logout")),
         "auto_login": checked(t.form("auto_login")),
-        "desktop_sign_in": checked(t.form("desktop_sign_in")),
+        "desktop_login": checked(t.form("desktop_login")),
         "diagnostics": checked(t.form("diagnostics")),
         "authorize_url": f.get(t.form("authorize_url"), "").strip(),
         "token_url": f.get(t.form("token_url"), "").strip(),
@@ -267,73 +267,73 @@ def group_lookup(t: Target) -> dict:
     route = (lambda name: url_for(name, method=t.key)) if readable else (lambda name: "")
     return {"group_picker": {"search": route("groups.directory_search"), "details": route("groups.directory_details"),
                              "roles": route("groups.directory_roles"),
-                             "suggest": list(entra_common.APP_ROLE_MAPPINGS), "directory": readable, "known": {}}}
+                             "suggest": list(entraid_common.APP_ROLE_MAPPINGS), "directory": readable, "known": {}}}
 
 
-# Los campos de su pestaña con marca de «cambiado» (su valor de serie: el de entra.method.DEFAULTS)
-MARKED = ("provider", "scopes", "button_label", "username_claim", "strip_domain", "auto_provision",
-          "sync_role_on_login", "single_logout", "auto_login", "desktop_sign_in", "timeout_seconds", "secret_warn_days",
+# Los campos de su pestaña con marca de «cambiado» (su valor de serie: el de entraid.method.DEFAULTS)
+MARKED = ("sso_library", "scopes", "button_label", "username_claim", "strip_domain", "auto_provision",
+          "sync_role_on_login", "single_logout", "auto_login", "desktop_login", "timeout_seconds", "secret_warn_days",
           "secret_months", "diagnostics")
 
 
 def card(t: Target, cfg: dict) -> dict:
     """Lo que pinta su pestaña: la última prueba, el secreto, el portal, la dirección de vuelta y sus grupos."""
-    ecfg = t.section(cfg)
-    check = session.get(t.session_key("entra_check"))
-    return {"providers": list(SSO_PROVIDERS), "secret_set": bool(ecfg.get("client_secret")),
+    section = t.section(cfg)
+    check = session.get(t.session_key("entraid_check"))
+    return {"sso_libraries": list(SSO_LIBRARIES), "secret_set": bool(section.get("client_secret")),
             # Si la última prueba espera a algo recién creado (un secreto, un permiso)
-            "entra_check_pending": bool(check) and any(r.get("pending") for r in check["results"]),
-            "secret_days": entra_method.secret_days(ecfg) if ecfg.get("secret_expires_at") else None,
-            "entra_check": check, "entra_check_ok": entra_check.summary(check["results"]) if check else None,
-            "entra_repairable": entra_check.repairs(check["results"]) if check else None,
-            "entra_portal": entra_register.portal_url(ecfg["client_id"])
-            if ecfg.get("client_id") and not any(ecfg.get(k) for k in ("authorize_url", "token_url", "issuer")) else "",
-            "redirect_default": redirect_uri(t), "entra_register_https_ok": _register_target(t)[1],
+            "entraid_check_pending": bool(check) and any(r.get("pending") for r in check["results"]),
+            "secret_days": entraid_method.secret_days(section) if section.get("secret_expires_at") else None,
+            "entraid_check": check, "entraid_check_ok": entraid_check.summary(check["results"]) if check else None,
+            "entraid_repairable": entraid_check.repairs(check["results"]) if check else None,
+            "entraid_portal": entraid_register.portal_url(section["client_id"])
+            if section.get("client_id") and not any(section.get(k) for k in ("authorize_url", "token_url", "issuer")) else "",
+            "redirect_default": redirect_uri(t), "entraid_register_https_ok": _register_target(t)[1],
             "frontchannel": frontchannel_logout_url(t),
-            "defaults": auth_forms.item_defaults(entra_method.DEFAULTS, MARKED,
-                                                 presets.get(ecfg.get("preset") or "entraid")),
-            # Lo que mandó Entra ID en la última entrada (Diagnóstico): para qué se usa cada cosa, como al entrar
-            **auth_forms.seen_context(t.key, providers.get(t.key).claim_uses(ecfg)),
+            "defaults": auth_forms.item_defaults(entraid_method.DEFAULTS, MARKED,
+                                                 presets.get(section.get("preset") or "entraid")),
+            # Lo que mandó Entra ID en el último inicio de sesión (Diagnóstico): para qué se usa cada cosa, como al entrar
+            **auth_forms.seen_context(t.key, providers.get(t.key).claim_uses(section)),
             **group_lookup(t)}
 
 
 @auth_forms.page_context("oidc_entraid")
 def _card(cfg: dict) -> dict:
-    """Lo de la pestaña de cada Entra ID de la lista de proveedores, en ``entra_items`` (por su clave)."""
-    return {"entra_items": {t.key: {**card(t, cfg), "uid": t.provider_uid} for t in targets(cfg)}}
+    """Lo de la pestaña de cada Entra ID de la lista de proveedores, en ``entraid_items`` (por su clave)."""
+    return {"entraid_items": {t.key: {**card(t, cfg), "uid": t.provider_uid} for t in targets(cfg)}}
 
 
 # --------------------------------------------------------------------------- Entra ID: prueba
 
 def _run_check(t: Target) -> dict:
-    ecfg = t.section()
+    section = t.section()
     result = {"at": now_iso(),
-              "results": entra_check.check(ecfg, redirect_uri(t), secret_is_new=secret_is_new(t),
-                                           last_signin=signin_state.last_signin_scopes(get_db(), t.key))}
-    session[t.session_key("entra_check")] = result
+              "results": entraid_check.check(section, redirect_uri(t), secret_is_new=secret_is_new(t),
+                                           last_login=login_state.last_login_scopes(get_db(), t.key))}
+    session[t.session_key("entraid_check")] = result
     return result
 
 
-@bp.route("/entra/test", methods=["POST"])
+@bp.route("/auth/entraid/test", methods=["POST"])
 @admin_required
-def entra_test():
+def entraid_test():
     t = _target()
     result = _run_check(t)
-    ok = entra_check.summary(result["results"])
-    audit_event("entra_tested", t.section().get("client_id") or None, "ok" if ok else "problems")
+    ok = entraid_check.summary(result["results"])
+    audit_event("entraid_tested", t.section().get("client_id") or None, "ok" if ok else "problems")
     return action_done("auth", "", _("Connection with Entra ID checked: everything is correct.") if ok else
                        _("Connection with Entra ID checked: there are problems, see the details."), ok,
                        checks=result["results"])
 
 
-@bp.route("/entra/test/hide", methods=["POST"])
+@bp.route("/auth/entraid/test/hide", methods=["POST"])
 @admin_required
-def entra_test_hide():
+def entraid_test_hide():
     """La X del detalle de la prueba: lo oculta (sigue en la sesión, y con él el estado de la cabecera)."""
     t = _target()
-    check = session.get(t.session_key("entra_check"))
+    check = session.get(t.session_key("entraid_check"))
     if check:
-        session[t.session_key("entra_check")] = {**check, "hidden": True}
+        session[t.session_key("entraid_check")] = {**check, "hidden": True}
     return action_done("auth", t.anchor)
 
 
@@ -367,18 +367,18 @@ def _flow_months(t: Target) -> tuple[int, bool]:
     return device_flow.form_months(int(t.section().get("secret_months") or 24), bool(t.lock("secret_months")))
 
 
-@bp.route("/entra/register", methods=["GET", "POST"])
+@bp.route("/auth/entraid/register", methods=["GET", "POST"])
 @admin_required
-def entra_register_page():
+def entraid_register_page():
     found = target_of(request.values.get("provider_uid"))
     if found is None:       # sin un Entra ID: se da de alta uno (y su pestaña tiene «Registrar en Entra ID»)
-        return redirect(url_for("settings.section", section="auth") + "#p-oidc-new")
+        return redirect(url_for("settings.page", page_key="auth") + "#p-oidc-new")
     t = found
     redirect_uri_, https_ok = _register_target(t)
     if request.method == "POST":
         if not https_ok:
             return device_flow.refused(_("Entra ID only accepts HTTPS return addresses: set the public name in "
-                                         "Network and HTTPS."), url_for("settings.entra_register_page",
+                                         "Network and HTTPS."), url_for("settings.entraid_register_page",
                                                                         provider_uid=t.provider_uid))
         options = {"name": request.form.get("app_name", "").strip() or settings()["app_name"],
                    "redirect_uri": redirect_uri_, "logout_url": frontchannel_logout_url(t),
@@ -408,41 +408,41 @@ def _start_flow(kind: str, options: dict, t: Target):
         if message := t.lock(name):
             return device_flow.refused(message, back)
     return device_flow.begin("entraid", kind, {**options, "provider_uid": t.provider_uid}, back, target=options.get("client_id"),
-                             title=FLOW_TITLES[kind], who=FLOW_WHO, poll="settings.entra_register_poll",
-                             cancel="settings.entra_register_cancel")
+                             title=FLOW_TITLES[kind], who=FLOW_WHO, poll="settings.entraid_register_poll",
+                             cancel="settings.entraid_register_cancel")
 
 
 def _existing_client_id(t: Target) -> str:
     client_id = t.section().get("client_id", "")
     if not client_id:
-        abort(400, description=_("There is no Client ID configured."))
+        abort(400, description=_("There is no client ID configured."))
     return client_id
 
 
-@bp.route("/entra/rotate", methods=["POST"])
+@bp.route("/auth/entraid/rotate", methods=["POST"])
 @admin_required
-def entra_rotate():
+def entraid_rotate():
     t = _target()
     return _start_flow("rotate", {"client_id": _existing_client_id(t)}, t)
 
 
-@bp.route("/entra/repair", methods=["POST"])
+@bp.route("/auth/entraid/repair", methods=["POST"])
 @admin_required
-def entra_repair():
+def entraid_repair():
     """«Reparar automáticamente»: tras iniciar sesión con Microsoft, arregla lo que la comprobación encontró mal
     (Redirect URI, permisos y consentimiento, lectura de grupos y, si hace falta, un secreto nuevo)."""
     t = _target()
-    check = session.get(t.session_key("entra_check"))
-    needs = entra_check.repairs(check["results"]) if check else None
+    check = session.get(t.session_key("entraid_check"))
+    needs = entraid_check.repairs(check["results"]) if check else None
     return _start_flow("repair", {"client_id": _existing_client_id(t), "redirect_uri": redirect_uri(t),
                                   "logout_url": frontchannel_logout_url(t),
                                   "new_secret": bool(needs and needs["new_secret"]),
                                   "back": "auth"}, t)
 
 
-@bp.route("/entra/grant-groups", methods=["POST"])
+@bp.route("/auth/entraid/grant-groups", methods=["POST"])
 @admin_required
-def entra_grant_groups():
+def entraid_grant_groups():
     t = _target()
     return _start_flow("grant_groups", {"client_id": _existing_client_id(t)}, t)
 
@@ -453,23 +453,23 @@ def _flow_target(flow: dict | None) -> Target | None:
 
 
 def _auth_page() -> str:
-    return url_for("settings.section", section="auth")
+    return url_for("settings.page", page_key="auth")
 
 
-@bp.route("/entra/register/cancel", methods=["POST"])
+@bp.route("/auth/entraid/register/cancel", methods=["POST"])
 @admin_required
-def entra_register_cancel():
+def entraid_register_cancel():
     key, flow = _register_flow()
     device_flow.drop(key)
     if flow:
-        audit_event("entra_flow_cancelled", (flow.get("options") or {}).get("client_id"), flow.get("kind"))
+        audit_event("entraid_flow_cancelled", (flow.get("options") or {}).get("client_id"), flow.get("kind"))
     t = _flow_target(flow)
     return device_flow.cancelled(t.back() if t is not None else _auth_page())
 
 
-@bp.route("/entra/register/poll", methods=["POST"])
+@bp.route("/auth/entraid/register/poll", methods=["POST"])
 @admin_required
-def entra_register_poll():
+def entraid_register_poll():
     """Comprueba si el administrador ya inició sesión; si es así, registra la aplicación.
 
     Con ``Accept: application/json`` (el JavaScript de la página) devuelve el estado; sin él (el
@@ -492,7 +492,7 @@ def entra_register_poll():
         # asistente, otra página)
         swap = None if flow["kind"] == "register" else t.swap()
         return device_flow.answer(as_json, state, message, url or back, interval, steps, checks, swap,
-                                  url_for("settings.entra_test", provider_uid=t.provider_uid))
+                                  url_for("settings.entraid_test", provider_uid=t.provider_uid))
 
     got = device_flow.poll(key, flow)
     if (waiting := device_flow.unfinished(got, flow, as_json, answer)) is not None:
@@ -503,27 +503,27 @@ def entra_register_poll():
     token = got["body"]["access_token"]
     if kind == "rotate":
         try:
-            result = entra_register.rotate_secret(token, options["client_id"], secret_months=_secret_months(t))
-        except entra_register.RegisterError as exc:
-            audit_event("entra_app_register_failed", options["client_id"], f"rotate:{exc}"[:200])
+            result = entraid_register.rotate_secret(token, options["client_id"], secret_months=_secret_months(t))
+        except entraid_register.RegisterError as exc:
+            audit_event("entraid_app_failed", options["client_id"], f"rotate:{exc}"[:200])
             return answer("error", _("The secret could not be renewed: %(error)s", error=exc))
         save_error = device_flow.save_secret(t.key, t.save, result)
         if save_error:
             return answer("error", str(save_error))
-        audit_event("entra_secret_rotated", options["client_id"], result["secret_expires_at"])
+        audit_event("entraid_secret_rotated", options["client_id"], f"{t.key} {result['secret_expires_at']}")
         return answer("done", _("New client secret created and saved. The previous one keeps working until it "
                                     "expires."), done,
                       steps=[{"key": "secret", "ok": True, "message": _("New client secret created")},
                              device_flow.saved_step()])
     if kind == "repair":
         try:
-            result = entra_register.repair_app(token, options["client_id"], redirect_uri=options["redirect_uri"],
+            result = entraid_register.repair_app(token, options["client_id"], redirect_uri=options["redirect_uri"],
                                                new_secret=options["new_secret"],
                                                logout_url=options.get("logout_url", ""),
                                                current_secret=t.section().get("client_secret", ""),
                                                secret_months=_secret_months(t))
-        except entra_register.RegisterError as exc:
-            audit_event("entra_app_register_failed", options["client_id"], f"repair:{exc}"[:200])
+        except entraid_register.RegisterError as exc:
+            audit_event("entraid_app_failed", options["client_id"], f"repair:{exc}"[:200])
             return answer("error", _("The application could not be repaired: %(error)s", error=exc))
         steps = list(result.get("steps") or [])
         if result.get("client_secret"):
@@ -533,11 +533,11 @@ def entra_register_poll():
             steps.append(device_flow.saved_step())
         elif result.get("secret_expires_at"):
             steps += device_flow.save_expiry(t.save, result["secret_expires_at"])
-        if result.get("signin_consent"):
-            signin_state.record_signin_scopes(get_db(), t.key, result["signin_consent"], source="consent")
+        if result.get("login_consent"):
+            login_state.record_login_scopes(get_db(), t.key, result["login_consent"], source="consent")
         _add_role_mappings(result, t)
         mark_new_secret(t)         # lo concedido tarda unos minutos en llegar a los tokens: «activándose»
-        audit_event("entra_app_repaired", options["client_id"], "; ".join(result["fixed"])[:200] or "-")
+        audit_event("entraid_app_repaired", options["client_id"], "; ".join(result["fixed"])[:200] or "-")
         message = (_("Repaired: %(list)s.", list="; ".join(result["fixed"])) if result["fixed"]
                    else _("Nothing to repair: the application was already correct."))
         if result["warnings"]:
@@ -546,25 +546,25 @@ def entra_register_poll():
         return answer("done", message, done, steps=steps)
     if kind == "grant_groups":
         try:
-            entra_register.grant_group_read(token, options["client_id"])
-        except entra_register.RegisterError as exc:
-            audit_event("entra_app_register_failed", options["client_id"], f"groups:{exc}"[:200])
+            entraid_register.grant_group_read(token, options["client_id"])
+        except entraid_register.RegisterError as exc:
+            audit_event("entraid_app_failed", options["client_id"], f"groups:{exc}"[:200])
             return answer("error", _("Reading groups could not be granted: %(error)s", error=exc))
         mark_new_secret(t)         # el permiso tarda unos minutos en llegar a los tokens: «activándose»
-        audit_event("entra_groups_granted", options["client_id"])
+        audit_event("entraid_groups_granted", options["client_id"])
         return answer("done", _("The application can now read group names (it may take a minute)."), done,
                       steps=[{"key": "groups", "ok": True, "message": _("Application permission %(perm)s granted",
                                                                         perm="Group.Read.All")}])
 
     try:
         months, keep_months = options.pop("secret_months", None), options.pop("keep_months", False)
-        result = entra_register.register_app(token, **options, secret_months=months or _secret_months(t))
-    except entra_register.RegisterError as exc:
-        audit_event("entra_app_register_failed", None, str(exc)[:200])
+        result = entraid_register.register_app(token, **options, secret_months=months or _secret_months(t))
+    except entraid_register.RegisterError as exc:
+        audit_event("entraid_app_failed", None, str(exc)[:200])
         return answer("error", _("The application could not be registered: %(error)s", error=exc))
     except Exception as exc:  # noqa: BLE001 — nunca un 500 a mitad del registro: que se vea qué pasó
         current_app.logger.exception("Entra ID registration failed")
-        audit_event("entra_app_register_failed", None, repr(exc)[:200])
+        audit_event("entraid_app_failed", None, repr(exc)[:200])
         return answer("error", _("The application could not be registered: %(error)s", error=exc))
 
     mappings = dict(t.section()["role_mappings"])
@@ -580,9 +580,9 @@ def entra_register_poll():
         return answer("error", _("The application was created in Entra ID (%(client)s) but the settings could not "
                                  "be saved: %(error)s", client=result["client_id"], error=save_error))
     mark_new_secret(t)
-    if result.get("signin_consent"):
-        signin_state.record_signin_scopes(get_db(), t.key, result["signin_consent"], source="consent")
-    audit_event("entra_app_registered", result["client_id"], result["tenant_id"])
+    if result.get("login_consent"):
+        login_state.record_login_scopes(get_db(), t.key, result["login_consent"], source="consent")
+    audit_event("entraid_app_registered", result["client_id"], f"{t.key} {result['tenant_id']}")
     # Lo creado se ve en el estado de la tarjeta (prueba, secreto, «Abrir en Entra ID»); en el modal, lo hecho, los
     # avisos y lo siguiente
     message = _("Application registered in Entra ID and saved. When the check is right, tick Enabled and save so "
@@ -592,5 +592,5 @@ def entra_register_poll():
     return answer("done", message, done, steps=[*(result.get("steps") or []), device_flow.saved_step()])
 
 
-search.action("globe", _l("Add a Microsoft Entra ID"), "settings.section", {"section": "auth"}, "p-oidc-new",
+search.action("globe", _l("Add a Microsoft Entra ID"), "settings.page", {"page_key":"auth"}, "p-oidc-new",
               "entra registrar app microsoft azure tenant", order=70)

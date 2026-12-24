@@ -94,7 +94,7 @@ def _linker(state: str, kind: str, root_key: str, view: str):
     def link(**over) -> str:
         args = {"state": state or "all", "kind": kind or None, "root_key": root_key or None, "view": view}
         args.update(over)
-        return url_for("settings.section", section="integrity", **args)
+        return url_for("settings.page", page_key="integrity", **args)
     return link
 
 

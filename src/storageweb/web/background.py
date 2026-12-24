@@ -23,7 +23,7 @@ ROUNDS_KEPT = 400            # las últimas vueltas del programador (Mantenimien
 
 def apply_process_settings() -> None:
     """Lo que vive en el proceso y no en cada petición toma los ajustes efectivos (barato si no cambiaron): el
-    reenvío de la auditoría al SIEM, cada cuánto se reconcilia el uso de las cuotas y las formas de entrar de las familias
+    reenvío de la auditoría al SIEM, cada cuánto se reconcilia el uso de las cuotas y los métodos de inicio de sesión de las familias
     (los proveedores OAuth2 / OIDC). Va antes de todo lo que pueda auditar (bloqueos de IP, inicios de sesión)."""
     from .context import settings, static_request
     if static_request():
@@ -34,7 +34,7 @@ def apply_process_settings() -> None:
         notifications.configure(settings())
         blocking.configure(settings())     # reincidentes, probar nombres y nombres trampa (core/blocking)
         quota.configure(quota.refresh_minutes(settings()), settings()["quotas"]["warn_percent"])
-        providers.sync(settings())      # los proveedores OAuth2 / OIDC dados de alta: una forma de entrar cada uno
+        providers.sync(settings())      # los proveedores OAuth2 / OIDC dados de alta: un método de inicio de sesión cada uno
         # Los saltos y los proxies de confianza (Red y HTTPS): valen sin reiniciar, desde la petición siguiente
         fix = current_app.extensions.get("storageweb.proxy_fix")
         if fix is not None:
@@ -108,7 +108,7 @@ def notify_links(app, cfg: dict):
         with app.test_request_context("/", base_url=base):
             if page.startswith("profile:"):
                 part = page.partition(":")[2]
-                url = url_for("profile.section", section=part, _external=True)
+                url = url_for("profile.page", page_key=part, _external=True)
             elif page in nav.PAGES:
                 url = nav.PAGES[page].url(_external=True)
             elif page == "overview":

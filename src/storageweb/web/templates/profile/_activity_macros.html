@@ -21,5 +21,5 @@
 {%- endmacro %}
 
 {% macro failed_hint() -%}
-<span class="small act-hint">{{ _("If it was not you,") }} <a href="{{ url_for('profile.section', section='security') }}">{{ _("change your password and close your other sessions") }}</a>.</span>
+<span class="small act-hint">{{ _("If it was not you,") }} <a href="{{ url_for('profile.page', page_key='security') }}">{{ _("change your password and close your other sessions") }}</a>.</span>
 {%- endmacro %}

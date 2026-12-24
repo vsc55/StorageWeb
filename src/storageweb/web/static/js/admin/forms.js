@@ -773,7 +773,7 @@
     panels.forEach(function (panel, i) {
       var legend = panel.querySelector("legend");
       // Pestañas agrupadas (data-tab-group: el nombre del grupo, encima de la primera; con data-tab-sub, con sangría):
-      // las formas de entrar de Seguridad → Inicio de sesión, que crecen con cada método
+      // los métodos de inicio de sesión de Seguridad → Inicio de sesión, que crecen con cada método
       var group = panel.getAttribute("data-tab-group") || "";
       // data-tab-separate: una raya antes (la pestaña no es de lo de encima: Probar una cuenta, tras las formas)
       if (panel.hasAttribute("data-tab-separate")) {
@@ -792,7 +792,7 @@
       lastGroup = group;
       var b = document.createElement("button");
       b.type = "button";
-      // data-tab-sub: un nivel más dentro del grupo (las de cada forma de entrar, debajo de «Todas»)
+      // data-tab-sub: un nivel más dentro del grupo (las de cada método de inicio de sesión, debajo de «Todas»)
       b.className = "tab" + (group ? " is-grouped" : "") + (panel.hasAttribute("data-tab-sub") ? " is-sub" : "");
       b.setAttribute("role", "tab");
       // data-tab-label: un nombre más corto en la pestaña que el de su leyenda («Todas», bajo su grupo)

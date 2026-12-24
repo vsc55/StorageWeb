@@ -12,7 +12,7 @@
 <div id="mt-now-body" class="stack">
   {% call period_head('maintenance', 'mperiod', n.labels, n.period, '#mt-now-body') %}
     <span class="segmented mt-now-views" role="group" aria-label="{{ _('View') }}">
-      {%- for key, label in n.views.items() %}<a class="segment{% if n.view == key %} is-active{% endif %}" href="{{ url_for('settings.section', section='maintenance', nview=key) }}" data-soft-parts="#mt-now-body"{% if n.view == key %} aria-current="true"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ n.view_icons[key] }}"></use></svg>{{ label }}</a>{% endfor -%}
+      {%- for key, label in n.views.items() %}<a class="segment{% if n.view == key %} is-active{% endif %}" href="{{ url_for('settings.page', page_key='maintenance', nview=key) }}" data-soft-parts="#mt-now-body"{% if n.view == key %} aria-current="true"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ n.view_icons[key] }}"></use></svg>{{ label }}</a>{% endfor -%}
     </span>
   {% endcall %}
   <div class="stat-grid security-tiles" role="list">
@@ -33,7 +33,7 @@
   {% if not t.run_count %}
   {{ empty_state('list', _("No task ran in this period."), (_("Each run is counted here when it finishes (the last %(num)s days are kept).", num=n.keep_days) if n.keep_days else _("Each run is counted here when it finishes.")), compact=True) }}
   {% elif n.view == 'grid' %}
-  <div class="signin-cols mt-now-grid-cols">
+  <div class="now-cols mt-now-grid-cols">
     <section class="card mt-now-grid" aria-labelledby="mt-now-grid-title">
       <h3 class="card-title" id="mt-now-grid-title">{{ _("Each task, each day") if n.step != 'hour' else _("Each task, each hour") }}</h3>
       <div class="mt-now-row mt-now-head" aria-hidden="true"><span class="mt-now-name"></span>
@@ -77,7 +77,7 @@
     </div>
   </div>
   {% else %}
-  <div class="signin-cols">
+  <div class="now-cols">
     <div class="stack">
       <figure class="mini-chart blk-chart is-compact">
         <figcaption><strong>{{ _("Runs") }}</strong><span class="mini-chart-now">{{ t.run_count|number }}</span></figcaption>
@@ -97,14 +97,14 @@
       <section class="card" aria-labelledby="mt-now-slow-title">
         <h3 class="card-title" id="mt-now-slow-title">{{ _("What takes the most time") }}</h3>
         <ul class="mt-now-slow">
-          {% for s in n.slow %}<li><span>{{ s.label }}</span><span class="signin-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ s.percent }}"></span></span><span class="mt-now-slow-time">{{ s.duration_text }}</span></li>{% endfor %}
+          {% for s in n.slow %}<li><span>{{ s.label }}</span><span class="now-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ s.percent }}"></span></span><span class="mt-now-slow-time">{{ s.duration_text }}</span></li>{% endfor %}
         </ul>
       </section>
     </div>
     <section class="stack" aria-labelledby="mt-now-story-title">
       <div class="section-title-row">
         <h3 class="section-title" id="mt-now-story-title">{{ _("What happened") }}</h3>
-        <a class="small" href="{{ url_for('settings.section', section='audit', q='maintenance') }}#audit-log">{{ _("See the audit log") }} →</a>
+        <a class="small" href="{{ url_for('settings.page', page_key='audit', q='maintenance') }}#audit-log">{{ _("See the audit log") }} →</a>
       </div>
       <p class="muted small">{{ _("Only what changed something, warned, failed or was run by hand.") }}</p>
       {% if n.story %}

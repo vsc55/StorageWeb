@@ -1,9 +1,9 @@
 # LDAP y Active Directory
 
 StorageWeb deja entrar con las cuentas de un **directorio LDAP**: Active Directory, OpenLDAP, FreeIPA o cualquiera
-que hable LDAP v3. La persona escribe su usuario y su contraseña en la página de entrada, como una cuenta local, y
+que hable LDAP v3. La persona escribe su usuario y su contraseña en la página de inicio de sesión, como una cuenta local, y
 StorageWeb los comprueba contra el directorio. Se pueden tener **varios a la vez** (dos dominios, por ejemplo), y cada
-uno es una forma de entrar más: su fila en *Formas de entrar*, su pestaña en
+uno es un método de inicio de sesión más: su fila en *Métodos de inicio de sesión*, su pestaña en
 [Seguridad → Inicio de sesión](../seguridad/inicio-sesion.md#ldap), sus cuentas (origen `ldap-<uid>`) y sus grupos.
 
 Necesita el extra opcional `ldap` (la biblioteca `ldap3`): va en la imagen Docker y en el entorno de desarrollo; en
@@ -14,7 +14,7 @@ una instalación con pip, `pip install "storageweb[ldap]"`. Sin él, cada direct
 
 ## Dar de alta un directorio
 
-*Seguridad → Inicio de sesión → Formas de entrar → **LDAP / AD***.
+*Seguridad → Inicio de sesión → Métodos de inicio de sesión → **LDAP / AD***.
 
 ![Seguridad → Inicio de sesión, LDAP / AD: las plantillas y lo justo para conectar](../../img/admin/inicio-sesion-ldap-nuevo.webp)
 
@@ -29,7 +29,7 @@ una instalación con pip, `pip install "storageweb[ldap]"`. Sin él, cada direct
 4. **Añadir.** Se añade **apagado**: en su pestaña, revisa quién entra y con qué rol, pruébalo con
    [Probar](../seguridad/inicio-sesion.md#probar-una-cuenta) y enciéndelo.
 
-Queda en la auditoría como `ldap_provider_added`. Su **clave** (`ldap-<uid>`, con un `uid` al azar) está en el origen
+Queda en la auditoría como `provider_created`. Su **clave** (`ldap-<uid>`, con un `uid` al azar) está en el origen
 de sus cuentas y no cambia aunque cambies su nombre.
 
 ### El cifrado
@@ -56,7 +56,7 @@ pueden importar personas ni grupos ni revisar las cuentas, porque no hay con qu�
 
 ![Seguridad → Inicio de sesión, pestaña de un directorio LDAP: el servidor, la cuenta de servicio y quién entra](../../img/admin/inicio-sesion-ldap.webp)
 
-La cabecera, como la de cualquier forma de entrar: **Probar** (abre [Probar → Una
+La cabecera, como la de cualquier método de inicio de sesión: **Probar** (abre [Probar → Una
 cuenta](../seguridad/inicio-sesion.md#probar-una-cuenta) con este directorio elegido), **Quitar** (solo sin cuentas ni
 grupos suyos) y el interruptor. Dentro:
 
@@ -70,7 +70,7 @@ grupos suyos) y el interruptor. Dentro:
   tienen como miembro: `member`, `uniqueMember` o `memberUid`), su DN base y su filtro, y **Grupos dentro de grupos**.
   Debajo, la tabla común de grupos y roles: qué grupos pueden entrar y qué rol da cada uno, **por su nombre** (`cn`).
 - **Avanzado**: el nombre, el tiempo de espera, enlazar como la persona y el certificado de la CA.
-- **Diagnóstico**: con *Guardar lo que manda en cada entrada*, lo que dijo el directorio en la última (sus atributos y
+- **Diagnóstico**: con *Guardar lo que manda en cada inicio de sesión*, lo que dijo el directorio en la última (sus atributos y
   para qué se usa cada uno).
 
 ### Las plantillas
@@ -90,13 +90,13 @@ grupos suyos) y el interruptor. Dentro:
    (salvo con *Crear la cuenta al entrar* apagado), con su nombre, su correo y el rol de su grupo.
 3. Su cuenta queda **unida a su persona** por el identificador del directorio: aunque cambie de nombre o de sitio en el
    directorio, sigue siendo la misma; y otra persona que pase a tener su nombre de antes no entra en ella.
-4. En cada entrada se ponen al día su nombre, su correo, sus grupos y, con *Recalcular el rol en cada inicio de
+4. En cada inicio de sesión se ponen al día su nombre, su correo, sus grupos y, con *Recalcular el rol en cada inicio de
    sesión*, su rol.
 
 En Active Directory se puede entrar escribiendo el nombre de inicio de sesión o el UPN: la cuenta es siempre la del
 nombre de inicio de sesión. Lo que dice el directorio cuando no deja entrar (cuenta desactivada, contraseña caducada,
 bloqueada, fuera de horario) sale en [Probar → Una cuenta](../seguridad/inicio-sesion.md#probar-una-cuenta). En la
-página de entrada, como con cualquier forma de entrar, solo «usuario o contraseña incorrectos».
+página de inicio de sesión, como con cualquier método de inicio de sesión, solo «usuario o contraseña incorrectos».
 
 ## Importar y revisar
 

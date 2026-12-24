@@ -6,7 +6,7 @@ import pytest
 from storageweb.settings import ConfigError, load_config
 from storageweb.web.proxy import TrustedProxyFix
 from tests.helpers import PASSWORD, add_user, config_file, get_csrf, settings_form, signed_in
-from tests.sso_helpers import ENTRA_KEY, entra_auth, entra_cfg, start_login
+from tests.sso_helpers import ENTRAID_KEY, entraid_auth, entraid_cfg, start_login
 
 
 PROXY = {"X-Forwarded-For": "203.0.113.7", "X-Forwarded-Proto": "https", "X-Forwarded-Host": "files.example.com"}
@@ -42,19 +42,19 @@ def test_public_url_invalid(tmp_path, value):
 
 
 @pytest.mark.parametrize("public, expected", [
-    ("https://files.example.com", f"https://files.example.com/auth/{ENTRA_KEY}/callback"),
-    ("https://www.example.com/archivos", f"https://www.example.com/archivos/auth/{ENTRA_KEY}/callback"),
+    ("https://files.example.com", f"https://files.example.com/auth/{ENTRAID_KEY}/callback"),
+    ("https://www.example.com/archivos", f"https://www.example.com/archivos/auth/{ENTRAID_KEY}/callback"),
 ])
-def test_entra_redirect_uses_public_url(make_app, token_endpoint, public, expected):
-    app = make_app({"network": {"public_url": public}, "auth": entra_auth(**entra_cfg())})
+def test_entraid_redirect_uses_public_url(make_app, token_endpoint, public, expected):
+    app = make_app({"network": {"public_url": public}, "auth": entraid_auth(**entraid_cfg())})
     _, q = start_login(app.test_client(), token_endpoint)
     assert q["redirect_uri"] == expected
 
 
 def test_without_public_url_uses_request_host(make_app, token_endpoint):
-    app = make_app({"auth": entra_auth(**entra_cfg())})
+    app = make_app({"auth": entraid_auth(**entraid_cfg())})
     _, q = start_login(app.test_client(), token_endpoint)
-    assert q["redirect_uri"] == f"http://localhost/auth/{ENTRA_KEY}/callback"
+    assert q["redirect_uri"] == f"http://localhost/auth/{ENTRAID_KEY}/callback"
 
 
 def test_proxy_headers_prefix_and_hops(make_app):

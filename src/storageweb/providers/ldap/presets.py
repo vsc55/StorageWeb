@@ -29,7 +29,7 @@ PRESETS: dict[str, Preset] = {p.key: p for p in (
                                   "(|(sAMAccountName={username})(userPrincipalName={username})))",
                    "username_attribute": "sAMAccountName", "name_attribute": "displayName",
                    "email_attribute": "mail", "id_attribute": "objectGUID",
-                   "groups": "memberof", "nested_groups": True, "group_filter": "(objectClass=group)"},
+                   "group_mode": "memberof", "nested_groups": True, "group_filter": "(objectClass=group)"},
            server_hint="dc1.contoso.local", base_hint="DC=contoso,DC=local",
            bind_hint="CN=storageweb,OU=Servicios,DC=contoso,DC=local",
            help=_l("A user of the domain with no special rights is enough as the service account (it only reads). "
@@ -39,7 +39,7 @@ PRESETS: dict[str, Preset] = {p.key: p for p in (
            values={"security": "starttls",
                    "user_filter": "(&(objectClass=inetOrgPerson)(uid={username}))",
                    "username_attribute": "uid", "name_attribute": "cn", "email_attribute": "mail",
-                   "id_attribute": "entryUUID", "groups": "search", "nested_groups": False,
+                   "id_attribute": "entryUUID", "group_mode": "search", "nested_groups": False,
                    "group_filter": "(|(objectClass=groupOfNames)(objectClass=groupOfUniqueNames)"
                                    "(objectClass=posixGroup))"},
            server_hint="ldap.example.com", base_hint="ou=people,dc=example,dc=com",
@@ -49,7 +49,7 @@ PRESETS: dict[str, Preset] = {p.key: p for p in (
            values={"security": "ldaps",
                    "user_filter": "(&(objectClass=person)(uid={username}))",
                    "username_attribute": "uid", "name_attribute": "displayName", "email_attribute": "mail",
-                   "id_attribute": "ipaUniqueID", "groups": "memberof", "nested_groups": False,
+                   "id_attribute": "ipaUniqueID", "group_mode": "memberof", "nested_groups": False,
                    "group_filter": "(objectClass=groupOfNames)"},
            server_hint="ipa.example.com", base_hint="cn=users,cn=accounts,dc=example,dc=com",
            bind_hint="uid=storageweb,cn=sysaccounts,cn=etc,dc=example,dc=com",
@@ -58,7 +58,7 @@ PRESETS: dict[str, Preset] = {p.key: p for p in (
            values={"security": "ldaps",
                    "user_filter": "(&(objectClass=person)(uid={username}))",
                    "username_attribute": "uid", "name_attribute": "cn", "email_attribute": "mail",
-                   "id_attribute": "entryUUID", "groups": "search", "nested_groups": False,
+                   "id_attribute": "entryUUID", "group_mode": "search", "nested_groups": False,
                    "group_filter": "(|(objectClass=groupOfNames)(objectClass=groupOfUniqueNames))"},
            server_hint="ldap.example.com", base_hint="dc=example,dc=com"),
 )}

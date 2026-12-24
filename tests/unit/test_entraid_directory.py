@@ -9,7 +9,7 @@ import pytest
 from storageweb.providers.entraid import directory as ed
 from storageweb.providers.entraid import oauth2
 from storageweb.providers.entraid import register as er
-from tests.sso_helpers import entra_cfg
+from tests.sso_helpers import entraid_cfg
 
 
 # --------------------------------------------------------------------------- grupos y secreto
@@ -85,7 +85,7 @@ def test_rotate_secret(graph):
 def test_grant_group_read_adds_permission_once(graph):
     calls, answers, _tokens = graph
     answers[("GET", "/applications?")] = (200, {"value": [{"id": "obj-1", "appId": "c1", "requiredResourceAccess": [
-        {"resourceAppId": er.GRAPH_APP_ID, "resourceAccess": [{"id": er.SIGN_IN_SCOPES["openid"], "type": "Scope"}]}]}]})
+        {"resourceAppId": er.GRAPH_APP_ID, "resourceAccess": [{"id": er.LOGIN_SCOPES["openid"], "type": "Scope"}]}]}]})
     answers[("GET", "/servicePrincipals?$filter=appId eq 'c1'")] = (200, {"value": [{"id": "sp-app"}]})
     answers[("GET", "/servicePrincipals?$filter=appId eq '00000003")] = (200, {"value": [{"id": "sp-graph"}]})
     answers[("POST", "/servicePrincipals/sp-app/appRoleAssignments")] = (
@@ -188,7 +188,7 @@ def people_graph(monkeypatch):
         return 404, {}
 
     monkeypatch.setattr(ed, "_request", fake)
-    monkeypatch.setattr(ed, "app_token", lambda ecfg: "tok")
+    monkeypatch.setattr(ed, "app_token", lambda section: "tok")
     ed.clear_cache()
     return asked, answers
 
@@ -197,12 +197,12 @@ def test_next_page_uses_only_the_skiptoken(people_graph):
     asked, answers = people_graph
     answers[f"{ed.GRAPH}/users?"] = (200, {"value": [{"id": "a"}],
                                           "@odata.nextLink": "https://evil.example/steal?$skiptoken=ABC123&x=1"})
-    users, following = ed.list_users(entra_cfg(), "", 50)
+    users, following = ed.list_users(entraid_cfg(), "", 50)
     assert users == [{"id": "a"}] and following == "ABC123"
-    ed.list_users(entra_cfg(), following, 50)
+    ed.list_users(entraid_cfg(), following, 50)
     assert asked[-1].startswith(f"{ed.GRAPH}/users?") and "$skiptoken=ABC123" in asked[-1]
     assert "evil.example" not in "".join(asked)
-    assert ed.list_users(entra_cfg(), "a b<script>", 50) is None                  # un cursor que no lo parece
+    assert ed.list_users(entraid_cfg(), "a b<script>", 50) is None                  # un cursor que no lo parece
 
 
 def test_who_can_sign_in_when_assignment_is_required(people_graph):
@@ -211,11 +211,11 @@ def test_who_can_sign_in_when_assignment_is_required(people_graph):
     answers[f"{ed.GRAPH}/servicePrincipals/sp1/appRoleAssignedTo"] = (200, {"value": [
         {"principalId": "U-DIRECT", "principalType": "User"}, {"principalId": "g1", "principalType": "Group"}]})
     answers[f"{ed.GRAPH}/groups/g1/members"] = (200, {"value": [{"id": "U-MEMBER"}]})
-    info = ed.assignment(entra_cfg())
+    info = ed.assignment(entraid_cfg())
     assert ed.assigned("u-direct", info) and ed.assigned("U-MEMBER", info) and not ed.assigned("otra", info)
     ed.clear_cache()
     answers[f"{ed.GRAPH}/servicePrincipals?"] = (200, {"value": [{"id": "sp1", "appRoleAssignmentRequired": False}]})
-    assert ed.assigned("cualquiera", ed.assignment(entra_cfg()))
+    assert ed.assigned("cualquiera", ed.assignment(entraid_cfg()))
     ed.clear_cache()
     answers[f"{ed.GRAPH}/servicePrincipals?"] = (403, {"error": {"message": "Insufficient privileges"}})
-    assert ed.assignment(entra_cfg()) is None                                    # sin permiso: no se sabe
+    assert ed.assignment(entraid_cfg()) is None                                    # sin permiso: no se sabe

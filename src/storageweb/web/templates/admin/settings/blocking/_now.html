@@ -21,14 +21,14 @@
     {% call stat_tile(_("Accounts"), blocked_accounts|length + throttled_accounts|length, href="#blk-account-blocks", state='warn' if blocked_accounts or throttled_accounts else None, icon='user') -%}
       {{ ngettext("%(num)s blocked", "%(num)s blocked", blocked_accounts|length) }} · {{ ngettext("%(num)s slowed down", "%(num)s slowed down", throttled_accounts|length) }} · {{ ngettext("%(num)s name tried", "%(num)s names tried", b.name_count) }}
     {%- endcall %}
-    {% call stat_tile(_("Services"), _("%(num)s of %(total)s", num=closable|length - closures|length, total=closable|length), href=url_for('settings.section', section='maintenance') ~ '#mt-service-closures', state='warn' if closures else None, icon='server') -%}
+    {% call stat_tile(_("Services"), _("%(num)s of %(total)s", num=closable|length - closures|length, total=closable|length), href=url_for('settings.page', page_key='maintenance') ~ '#mt-service-closures', state='warn' if closures else None, icon='server') -%}
       {%- if closures %}{{ ngettext("%(num)s closed", "%(num)s closed", closures|length) }}: {% for s in closures %}{{ service_labels[s] }}{% if not loop.last %}, {% endif %}{% endfor %}
       {%- else %}{{ _("all in service") }}{% endif %}
     {%- endcall %}
   </div>
 
   {#- Dos columnas, como Inicio de sesión: a la izquierda lo de ahora, el gráfico y las tarjetas; a la derecha, la cronología #}
-  <div class="signin-cols">
+  <div class="now-cols">
   <div class="stack">
     {#- Lo que impide entrar en este momento, lo más grave primero, cada cosa con lo que le queda y su acción (sin
         recargar: renueva esta pestaña, la banda y la de esa cosa); el resto, en su pestaña #}
@@ -100,7 +100,7 @@
         <h3 class="card-title" id="blk-why-title">{{ _("Why it blocks") }}</h3>
         <ul class="blk-meters">
           {% for key, label in blk_labels.why.items() %}{% set n = why_blocked.rows[key] %}
-          <li><span>{{ label }}</span><span class="signin-meter" aria-hidden="true"><span class="is-{{ blk_labels.why_series[key] }}" data-percent="{{ (n * 100 / why_blocked.most)|round|int }}"></span></span><span class="blk-meters-num">{{ n|number }}</span></li>
+          <li><span>{{ label }}</span><span class="now-meter" aria-hidden="true"><span class="is-{{ blk_labels.why_series[key] }}" data-percent="{{ (n * 100 / why_blocked.most)|round|int }}"></span></span><span class="blk-meters-num">{{ n|number }}</span></li>
           {% endfor %}
         </ul>
         <p class="muted small">{{ _("Repeat offenders: %(num)s", num=why_blocked.repeat) }}</p>
@@ -109,7 +109,7 @@
         <h3 class="card-title" id="blk-service-title">{{ _("By service") }}</h3>
         <ul class="blk-meters">
           {% for key, row in sv.items() %}
-          <li><span>{{ service_labels[key] }}</span><span class="signin-meter" aria-hidden="true"><span class="is-m{{ loop.index }}" data-percent="{{ ((row.failed or 0) * 100 / by_service.most)|round|int }}"></span></span>
+          <li><span>{{ service_labels[key] }}</span><span class="now-meter" aria-hidden="true"><span class="is-m{{ loop.index }}" data-percent="{{ ((row.failed or 0) * 100 / by_service.most)|round|int }}"></span></span>
             <span class="blk-meters-num">{{ '—' if row.failed is none else row.failed|number }} · {% if row.closed %}<span class="is-bad" title="{{ _('Closed') }}">{{ _("closed") }}</span>{% else %}{{ row.blocked|number }}{% endif %}</span></li>
           {% endfor %}
         </ul>
@@ -136,7 +136,7 @@
           <li{% if not a.exists %} class="is-unknown"{% endif %}><span class="blk-name"><span class="blk-cell">{% if a.exists %}{{ who(person(a.username, uid=a.user_uid)) }}{% else %}<code>{{ a.username }}</code>{% endif %}
               <button type="button" class="btn btn-small btn-ghost btn-icon" data-ip-stats="{{ url_for('settings.account_stats', username=a.username) }}" data-title="{{ a.username }}" title="{{ _('Statistics of this account') }}" aria-label="{{ _('Statistics of %(network)s', network=a.username) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trend"></use></svg></button></span>
               <span class="muted small">{% if not a.exists %}<span class="is-warn" title="{{ _('Someone is guessing user names') }}">{{ _("does not exist") }}</span> · {% endif %}{{ ngettext("%(num)s address", "%(num)s addresses", a.ips) }} · <span title="{{ a.last_at|datetime }}">{{ _("%(time)s ago", time=a.last_at|ago) }}</span></span></span>
-            <span class="signin-meter" aria-hidden="true"><span class="is-{{ 'm4' if not a.exists else 'm1' }}" data-percent="{{ (a.count * 100 / b.accounts[0].count)|round|int }}"></span></span>
+            <span class="now-meter" aria-hidden="true"><span class="is-{{ 'm4' if not a.exists else 'm1' }}" data-percent="{{ (a.count * 100 / b.accounts[0].count)|round|int }}"></span></span>
             <span class="blk-meters-num">{{ a.count|number }}</span></li>
           {% endfor %}
         </ul>
@@ -164,7 +164,7 @@
                 {%- elif r.state == 'allowed' %}<span class="is-ok">{{ _("allowed") }}</span>{{ ' · ' }}{% endif %}
                 {%- if r.shared %}<span title="{{ _('People signed in well from it: the stricter rules do not apply to it') }}">{{ ngettext("shared · %(num)s person", "shared · %(num)s people", r.shared) }}</span>{{ ' · ' }}{% endif -%}
                 <span title="{{ r.last_at|datetime }}">{{ _("%(time)s ago", time=r.last_at|ago) }}</span></span></span>
-            <span class="signin-meter" aria-hidden="true"><span class="is-{{ 'm4' if r.state == 'blocked' else 'm1' }}" data-percent="{{ (r.count * 100 / b.top[0].count)|round|int }}"></span></span>
+            <span class="now-meter" aria-hidden="true"><span class="is-{{ 'm4' if r.state == 'blocked' else 'm1' }}" data-percent="{{ (r.count * 100 / b.top[0].count)|round|int }}"></span></span>
             <span class="blk-meters-num">{{ r.count|number }}</span></li>
           {% endfor %}
         </ul>
@@ -179,7 +179,7 @@
   <section class="stack" aria-labelledby="blk-story-title">
     <div class="section-title-row">
       <h3 class="section-title" id="blk-story-title">{{ _("What happened") }}</h3>
-      <a class="small" href="{{ url_for('settings.section', section='audit') }}#audit-log">{{ _("See the audit log") }} →</a>
+      <a class="small" href="{{ url_for('settings.page', page_key='audit') }}#audit-log">{{ _("See the audit log") }} →</a>
     </div>
     {% if story %}
     {% call(e) activity_timeline(story, {"failed": "alert", "block": "ban", "unblock": "unlock", "change": "clock"}, tones={"failed": "warn", "block": "bad"}) -%}
@@ -187,7 +187,7 @@
       <strong>{% if e.failed > 1 %}{{ ngettext("%(name)s failed once", "%(name)s failed %(num)s times", e.failed, name=e.username or '—') }}{% elif e.failed == 1 %}{{ _("Failed attempt as %(name)s", name=e.username or '—') }}{% else %}{{ ngettext("%(name)s: %(num)s attempt refused by a slowdown", "%(name)s: %(num)s attempts refused by a slowdown", e.refused, name=e.username or '—') }}{% endif %}</strong>
       <span class="muted"> · {{ e.how }}{% if e.ip %} · {{ _("from %(ip)s", ip=e.ip) }}{% endif %}</span>
       {%- if e.banned_at or (e.refused and e.failed) %}
-      <div class="signin-sub">
+      <div class="timeline-sub">
         {%- if e.banned_at %}<span class="is-bad">{{ _("the address ended up blocked at %(time)s", time=e.banned_at|time) }}</span>{% endif %}
         {%- if e.refused and e.failed %}<span class="is-warn">{{ ngettext("then %(num)s attempt refused by a slowdown", "then %(num)s attempts refused by a slowdown", e.refused) }}</span>{% endif %}
       </div>{% endif %}

@@ -1,5 +1,5 @@
 """Lo que se lee de los formularios de las páginas de ajustes de la zona Seguridad (vulnerabilidades, integridad,
-contraseñas, inicio de sesión y bloqueos, aplicaciones y API, auditoría); el de las formas de entrar, en auth_forms."""
+contraseñas, inicio de sesión y bloqueos, aplicaciones y API, auditoría); el de los métodos de inicio de sesión, en auth_forms."""
 from __future__ import annotations
 
 from flask import request

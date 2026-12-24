@@ -1,5 +1,5 @@
 // El final de «Probar SSO» en su ventana (admin/settings/auth/sso_test_done.html): dice si salió bien, avisa a la
-// página de StorageWeb que la abrió (admin/signin.js pide el resultado y lo pone en su pestaña) y se cierra a los pocos
+// página de StorageWeb que la abrió (admin/auth.js pide el resultado y lo pone en su pestaña) y se cierra a los pocos
 // segundos (o con «Cerrar»). Sin ella (se abrió en la misma pestaña, o se cerró), va a la pestaña con el resultado.
 (function () {
   "use strict";

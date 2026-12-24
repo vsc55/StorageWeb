@@ -34,7 +34,7 @@ def _short_cert(days: int) -> str:
     return cert.public_bytes(serialization.Encoding.PEM).decode()
 
 
-def entra_metadata(*certs: str) -> str:
+def entraid_metadata(*certs: str) -> str:
     """Los metadatos de su aplicación, con ``certs`` (PEM; de serie, ``CERT``): Entra ID publica todos los de la
     aplicación, también los que ya no usa."""
     keys = "".join(
@@ -66,7 +66,7 @@ def admin_client(make_app):
 @pytest.fixture
 def microsoft(monkeypatch):
     """Microsoft simulado: el primer sondeo, pendiente; después, el token. Lo que se le pidió queda en ``state``."""
-    state = {"polls": 0, "registered": None, "renewed": None, "metadata": entra_metadata()}
+    state = {"polls": 0, "registered": None, "renewed": None, "metadata": entraid_metadata()}
 
     def device_start(*args):
         return {"device_code": "dc", "user_code": "SAML-1234", "verification_uri": "https://microsoft.com/devicelogin",
@@ -80,11 +80,11 @@ def microsoft(monkeypatch):
         state["registered"] = options
         return {"tenant_id": "tenant-1", "client_id": "client-1", "object_id": "o", "sp_id": "sp",
                 "metadata_url": er.saml_metadata_url("tenant-1", "client-1"), "cert_expires_at": "2029-12-01T00:00:00Z",
-                "cert_thumbprint": metadata.parse(entra_metadata()).certificates[0].thumbprint,
+                "cert_thumbprint": metadata.parse(entraid_metadata()).certificates[0].thumbprint,
                 "role_mappings": dict(er.ROLE_MAPPINGS), "warnings": [], "portal_url": er.portal_url("client-1"),
                 "steps": [{"key": "step0", "ok": True, "message": "Aplicación creada"}]}
 
-    def renew_saml_certificate(token, client_id, months=36):
+    def rotate_saml_certificate(token, client_id, months=36):
         state["renewed"] = client_id
         state["months"] = months
         return {"cert_expires_at": "2029-12-01T00:00:00Z", "tenant_id": "tenant-1",
@@ -99,7 +99,7 @@ def microsoft(monkeypatch):
     monkeypatch.setattr(er, "device_start", device_start)
     monkeypatch.setattr(er, "device_poll", device_poll)
     monkeypatch.setattr(er, "register_saml_app", register_saml_app)
-    monkeypatch.setattr(er, "renew_saml_certificate", renew_saml_certificate)
+    monkeypatch.setattr(er, "rotate_saml_certificate", rotate_saml_certificate)
     monkeypatch.setattr(metadata, "fetch", fetch)
     monkeypatch.setattr(saml_views.time, "sleep", lambda s: None)
     return state
@@ -111,21 +111,21 @@ def _item(app, label="Contoso"):
 
 
 def _poll(client, token):
-    return client.post("/admin/settings/auth/saml/entra/poll", headers={**JSON, "X-CSRF-Token": token}).get_json()
+    return client.post("/admin/settings/auth/entraid/saml/poll", headers={**JSON, "X-CSRF-Token": token}).get_json()
 
 
 def test_register_the_saml_application(admin_client, microsoft):
     app, client, token = admin_client
     html = client.get(URL).get_data(as_text=True)
-    assert 'name="entra_way" value="register"' in html and "StorageWeb crea la aplicación SAML" in html
+    assert 'name="entraid_way" value="register"' in html and "StorageWeb crea la aplicación SAML" in html
 
     # Alta con «Regístrala por mí»: sin metadatos (lo escrito no cuenta) y al asistente
     resp = client.post(URL + "/oidc/add", data={"_csrf": token, "preset": "entraid", "protocol": "saml",
-                                               "entra_way": "register", "label": "Contoso",
+                                               "entraid_way": "register", "label": "Contoso",
                                                "metadata_url": "https://no.cuenta/metadata.xml"})
     item = _item(app)
     uid = item["uid"]                                              # al azar: no sale del nombre
-    assert resp.location.endswith(f"/admin/settings/auth/saml/{uid}/entra") and uid != P("contoso")
+    assert resp.location.endswith(f"/admin/settings/auth/entraid/saml/{uid}/register") and uid != P("contoso")
     assert item["metadata_xml"] == "" and item["metadata_url"] == "" and not item["enabled"]
     assert item["roles_attribute"] == "http://schemas.microsoft.com/ws/2008/06/identity/claims/role"
 
@@ -144,15 +144,15 @@ def test_register_the_saml_application(admin_client, microsoft):
     assert [s["key"] for s in data["steps"]] == ["step0", "metadata", "saved"]
 
     item = _item(app)
-    assert (item["entra_tenant_id"], item["entra_app_id"]) == ("tenant-1", "client-1")
+    assert (item["entraid_tenant_id"], item["entraid_client_id"]) == ("tenant-1", "client-1")
     assert item["metadata_url"] == er.saml_metadata_url("tenant-1", "client-1") and item["metadata_at"]
     assert metadata.parse(item["metadata_xml"]).entity_id == IDP
     assert item["role_mappings"] == {"StorageWeb.Admin": "admin", "StorageWeb.User": "user", "StorageWeb.None": "none"}
-    assert "saml_entra_registered" in client.get("/admin/settings/audit").get_data(as_text=True)
+    assert "entraid_app_registered" in client.get("/admin/settings/audit").get_data(as_text=True)
 
     # Su pestaña: el certificado en uso (la huella anotada) y abrir la aplicación en Entra ID; renovarlo, todavía no
     # (le quedan años: cada renovación crea otro certificado en la aplicación)
-    assert item["entra_cert_thumbprint"] == metadata.parse(entra_metadata()).certificates[0].thumbprint
+    assert item["entraid_cert_thumbprint"] == metadata.parse(entraid_metadata()).certificates[0].thumbprint
     html = client.get(URL).get_data(as_text=True)
     assert "Certificado en uso" not in html and ">En uso<" in html and "appId/client-1" in html
     assert "Renovar el certificado<" in html and "por ejemplo, si se ha comprometido" in html       # aún le queda
@@ -162,16 +162,16 @@ def test_metadata_not_there_yet_is_a_warning(admin_client, microsoft):
     app, client, token = admin_client
     microsoft["metadata"] = None
     client.post(URL + "/oidc/add", data={"_csrf": token, "preset": "entraid", "protocol": "saml",
-                                        "entra_way": "register", "label": "Contoso"})
+                                        "entraid_way": "register", "label": "Contoso"})
     uid = _item(app)["uid"]
-    client.post(f"/admin/settings/auth/saml/{uid}/entra", data={"_csrf": token, "app_name": "X"})
+    client.post(f"/admin/settings/auth/entraid/saml/{uid}/register", data={"_csrf": token, "app_name": "X"})
     _poll(client, token)
     data = _poll(client, token)
     assert data["state"] == "done"
     step = next(s for s in data["steps"] if s["key"] == "metadata")
     assert not step["ok"] and "Releer los metadatos" in step["message"]
     item = _item(app)
-    assert item["entra_app_id"] == "client-1" and item["metadata_xml"] == ""       # releerlos después, desde su URL
+    assert item["entraid_client_id"] == "client-1" and item["metadata_xml"] == ""       # releerlos después, desde su URL
     assert item["metadata_url"] == er.saml_metadata_url("tenant-1", "client-1")
 
 
@@ -179,16 +179,16 @@ def test_renew_the_certificate(admin_client, microsoft):
     app, client, token = admin_client
     from tests.helpers import update_settings
     update_settings(app, auth={"saml": {"providers": [saml_method.new_item(
-        uid=P("contoso"), label="Contoso", preset="entraid", metadata_xml=entra_metadata(), entra_tenant_id="tenant-1",
-        entra_app_id="client-1")]}})
-    microsoft["metadata"] = entra_metadata()
-    client.post(f"/admin/settings/auth/saml/{P('contoso')}/entra/renew", data={"_csrf": token})
+        uid=P("contoso"), label="Contoso", preset="entraid", metadata_xml=entraid_metadata(), entraid_tenant_id="tenant-1",
+        entraid_client_id="client-1")]}})
+    microsoft["metadata"] = entraid_metadata()
+    client.post(f"/admin/settings/auth/entraid/saml/{P('contoso')}/rotate", data={"_csrf": token})
     _poll(client, token)
     data = _poll(client, token)
     assert data["state"] == "done" and data["swap"] == f"#saml-state-saml-{P('contoso')}, #saml-check-dialog-saml-{P('contoso')}"
     assert microsoft["renewed"] == "client-1"
     assert microsoft["fetched"] == er.saml_metadata_url("tenant-1", "client-1")
-    assert "saml_entra_cert_renewed" in client.get("/admin/settings/audit").get_data(as_text=True)
+    assert "entraid_cert_rotated" in client.get("/admin/settings/audit").get_data(as_text=True)
 
 
 def test_the_certificate_in_use_and_the_others(admin_client, microsoft):
@@ -198,37 +198,37 @@ def test_the_certificate_in_use_and_the_others(admin_client, microsoft):
     app, client, token = admin_client
     from tests.helpers import update_settings
     old = _short_cert(5)
-    xml = entra_metadata(old, CERT)
-    in_use = metadata.parse(entra_metadata()).certificates[0].thumbprint
+    xml = entraid_metadata(old, CERT)
+    in_use = metadata.parse(entraid_metadata()).certificates[0].thumbprint
     item = saml_method.new_item(uid=P("contoso"), label="Contoso", preset="entraid", metadata_xml=xml,
-                                entra_tenant_id="tenant-1", entra_app_id="client-1", entra_cert_thumbprint=in_use)
+                                entraid_tenant_id="tenant-1", entraid_client_id="client-1", entraid_cert_thumbprint=in_use)
     update_settings(app, auth={"saml": {"providers": [item]}})
     html = client.get(URL).get_data(as_text=True)
     assert ">En uso<" in html and "1 certificado más en su aplicación, sin usar" in html
     assert "por ejemplo, si se ha comprometido" in html          # el que caduca en 5 días no es el que firma
     # Sin saber cuál firma (una aplicación de antes): todos, y «Reparar la aplicación» lo anota
-    update_settings(app, auth={"saml": {"providers": [{**item, "entra_cert_thumbprint": ""}]}})
+    update_settings(app, auth={"saml": {"providers": [{**item, "entraid_cert_thumbprint": ""}]}})
     html = client.get(URL).get_data(as_text=True)
     assert "más en su aplicación, sin usar" not in html and "«Reparar la aplicación» anota con cuál firma" in html
     # El que firma caduca pronto: «Renovar el certificado»
-    soon = metadata.parse(entra_metadata(old)).certificates[0].thumbprint
-    update_settings(app, auth={"saml": {"providers": [{**item, "entra_cert_thumbprint": soon}]}})
+    soon = metadata.parse(entraid_metadata(old)).certificates[0].thumbprint
+    update_settings(app, auth={"saml": {"providers": [{**item, "entraid_cert_thumbprint": soon}]}})
     html = client.get(URL).get_data(as_text=True)
     assert "Renovar el certificado<" in html and "por ejemplo, si se ha comprometido" not in html
-    assert f"/admin/settings/auth/saml/{P('contoso')}/entra/renew" in html
+    assert f"/admin/settings/auth/entraid/saml/{P('contoso')}/rotate" in html
 
 
-def test_only_for_entra_and_not_without_its_application(admin_client, microsoft):
+def test_only_for_entraid_and_not_without_its_application(admin_client, microsoft):
     app, client, token = admin_client
     from tests.helpers import update_settings
     update_settings(app, auth={"saml": {"providers": [
         saml_method.new_item(uid=P("adfs"), label="AD FS", preset="adfs"),
         saml_method.new_item(uid=P("contoso"), label="Contoso", preset="entraid")]}})
-    assert client.get(f"/admin/settings/auth/saml/{P('adfs')}/entra").status_code == 404
+    assert client.get(f"/admin/settings/auth/entraid/saml/{P('adfs')}/register").status_code == 404
     html = client.get(URL).get_data(as_text=True)          # el de Entra ID, sin aplicación: «Registrar en Entra ID»
-    assert f'href="/admin/settings/auth/saml/{P("contoso")}/entra"' in html
-    assert f"/admin/settings/auth/saml/{P('adfs')}/entra" not in html
-    resp = client.post(f"/admin/settings/auth/saml/{P('contoso')}/entra/renew", data={"_csrf": token}, headers=JSON)
+    assert f'href="/admin/settings/auth/entraid/saml/{P("contoso")}/register"' in html
+    assert f"/admin/settings/auth/entraid/saml/{P('adfs')}/register" not in html
+    resp = client.post(f"/admin/settings/auth/entraid/saml/{P('contoso')}/rotate", data={"_csrf": token}, headers=JSON)
     assert "no registró su aplicación" in resp.get_json()["message"]
 
 
@@ -240,7 +240,7 @@ def test_roles_count_as_groups():
                                    allowed_groups=["StorageWeb.User"])
     found = {"attributes": {role: ["StorageWeb.User"], groups: ["g-1"]}, "name_id": "ana@contoso.com",
              "name_id_format": "", "session_index": "", "authn_context": ""}
-    assert saml_method.identity_from(section, found).groups == ["StorageWeb.User", "g-1"]
+    assert saml_method.identity_from_assertion(section, found).groups == ["StorageWeb.User", "g-1"]
 
 
 def test_already_have_it_asks_for_the_tenant_and_the_application(admin_client, microsoft):
@@ -249,37 +249,37 @@ def test_already_have_it_asks_for_the_tenant_and_the_application(admin_client, m
     html = client.get(URL).get_data(as_text=True)
     assert 'name="saml_tenant_id"' in html and 'name="saml_app_id"' in html
     resp = client.post(URL + "/oidc/add", data={"_csrf": token, "preset": "entraid", "protocol": "saml",
-                                               "entra_way": "own", "label": "Contoso", "saml_tenant_id": "tenant-1"})
-    assert "Escribe su Tenant ID y su Id. de la aplicación" in client.get(resp.location).get_data(as_text=True)
+                                               "entraid_way": "own", "label": "Contoso", "saml_tenant_id": "tenant-1"})
+    assert "Escribe su ID del tenant y su ID de cliente" in client.get(resp.location).get_data(as_text=True)
     resp = client.post(URL + "/oidc/add", data={"_csrf": token, "preset": "entraid", "protocol": "saml",
-                                               "entra_way": "own", "label": "Contoso", "saml_tenant_id": "tenant-1",
+                                               "entraid_way": "own", "label": "Contoso", "saml_tenant_id": "tenant-1",
                                                "saml_app_id": "client-1"})
     item = _item(app)
     assert resp.location.endswith(f"#p-saml-{item['uid']}")
     assert microsoft["fetched"] == er.saml_metadata_url("tenant-1", "client-1")
-    assert (item["entra_tenant_id"], item["entra_app_id"]) == ("tenant-1", "client-1") and item["metadata_xml"]
+    assert (item["entraid_tenant_id"], item["entraid_client_id"]) == ("tenant-1", "client-1") and item["metadata_xml"]
 
 
-def test_its_tab_with_entra_id(admin_client, microsoft):
+def test_its_tab_with_entraid_id(admin_client, microsoft):
     """Su pestaña: el tenant y la aplicación (la dirección de los metadatos se calcula al guardar); sus atributos (los de
     Microsoft) no salen, y se conservan al guardar."""
     from tests.helpers import settings_form, update_settings
     app, client, token = admin_client
     update_settings(app, auth={"saml": {"providers": [saml_method.new_item(
-        uid=P("contoso"), label="Contoso", preset="entraid", metadata_xml=entra_metadata(), entra_tenant_id="tenant-1",
-        entra_app_id="client-1", metadata_url=er.saml_metadata_url("tenant-1", "client-1"),
+        uid=P("contoso"), label="Contoso", preset="entraid", metadata_xml=entraid_metadata(), entraid_tenant_id="tenant-1",
+        entraid_client_id="client-1", metadata_url=er.saml_metadata_url("tenant-1", "client-1"),
         email_attribute="correo", groups_attribute="http://schemas.microsoft.com/ws/2008/06/identity/claims/groups")]}})
     html = client.get(URL).get_data(as_text=True)
-    assert f'name="saml-{P("contoso")}_entra_tenant_id" value="tenant-1"' in html
+    assert f'name="saml-{P("contoso")}_entraid_tenant_id" value="tenant-1"' in html
     assert f'name="saml-{P("contoso")}_metadata_url"' not in html
     # Sus atributos (los nombres fijos de Microsoft) no salen en la web; al guardar, se quedan como estaban
     assert f'name="saml-{P("contoso")}_email_attribute"' not in html and f'name="saml-{P("contoso")}_groups_attribute"' not in html
 
     data = settings_form(client, "auth")
-    data.update({f"saml-{P('contoso')}_entra_tenant_id": "tenant-2", f"saml-{P('contoso')}_label": "Contoso"})
+    data.update({f"saml-{P('contoso')}_entraid_tenant_id": "tenant-2", f"saml-{P('contoso')}_label": "Contoso"})
     assert client.post(URL, data=data).status_code == 302
     item = _item(app)
-    assert item["entra_tenant_id"] == "tenant-2" and item["entra_app_id"] == "client-1"
+    assert item["entraid_tenant_id"] == "tenant-2" and item["entraid_client_id"] == "client-1"
     assert item["metadata_url"] == er.saml_metadata_url("tenant-2", "client-1")
     assert item["email_attribute"] == "correo" and item["metadata_xml"]                # lo demás, como estaba
 
@@ -287,8 +287,8 @@ def test_its_tab_with_entra_id(admin_client, microsoft):
 def _registered(app):
     from tests.helpers import update_settings
     update_settings(app, auth={"saml": {"providers": [saml_method.new_item(
-        uid=P("contoso"), label="Contoso", preset="entraid", enabled=True, metadata_xml=entra_metadata(),
-        entra_tenant_id="tenant-1", entra_app_id="client-1", cert_months=12,
+        uid=P("contoso"), label="Contoso", preset="entraid", enabled=True, metadata_xml=entraid_metadata(),
+        entraid_tenant_id="tenant-1", entraid_client_id="client-1", cert_months=12,
         metadata_url=er.saml_metadata_url("tenant-1", "client-1"))]}})
 
 
@@ -297,10 +297,10 @@ def test_test_the_connection(admin_client, microsoft):
     app, client, token = admin_client
     _registered(app)
     html = client.get(URL).get_data(as_text=True)
-    for button in (f"saml-check-{P('contoso')}", f"saml-entra-repair-{P('contoso')}"):
+    for button in (f"saml-check-{P('contoso')}", f"saml-entraid-repair-{P('contoso')}"):
         assert f'form="{button}"' in html
-    assert "saml-entra-unlink" not in html and "Desvincular la aplicación" not in html     # solo en el de OIDC
-    resp = client.post(f"/admin/settings/auth/saml/{P('contoso')}/entra/test", data={"_csrf": token}, headers=JSON)
+    assert "saml-entraid-unlink" not in html and "Desvincular la aplicación" not in html     # solo en el de OIDC
+    resp = client.post(f"/admin/settings/auth/entraid/saml/{P('contoso')}/test", data={"_csrf": token}, headers=JSON)
     assert resp.get_json()["ok"] is True
     html = client.get(URL).get_data(as_text=True)
     assert "Entra ID da los metadatos de la aplicación." in html and "Son del tenant tenant-1." in html
@@ -308,13 +308,13 @@ def test_test_the_connection(admin_client, microsoft):
 
     # Si Entra cambió el certificado: no es el guardado, y «Reparar» lo arregla (relee los metadatos)
     _key, other = protocol.new_sp_keypair("otro")
-    microsoft["metadata"] = entra_metadata().replace(
+    microsoft["metadata"] = entraid_metadata().replace(
         "".join(line for line in CERT.splitlines() if "CERTIFICATE" not in line),
         "".join(line for line in other.splitlines() if "CERTIFICATE" not in line))
-    client.post(f"/admin/settings/auth/saml/{P('contoso')}/entra/test", data={"_csrf": token}, headers=JSON)
+    client.post(f"/admin/settings/auth/entraid/saml/{P('contoso')}/test", data={"_csrf": token}, headers=JSON)
     html = client.get(URL).get_data(as_text=True)
     assert "No es el guardado: relee los metadatos" in html and "Reparar automáticamente" in html
-    client.post(f"/admin/settings/auth/saml/{P('contoso')}/entra/test/hide", data={"_csrf": token}, headers=JSON)
+    client.post(f"/admin/settings/auth/entraid/saml/{P('contoso')}/test/hide", data={"_csrf": token}, headers=JSON)
     assert f'id="saml-check-details-saml-{P("contoso")}"' not in client.get(URL).get_data(as_text=True)
 
 
@@ -329,7 +329,7 @@ def test_repair_the_application(admin_client, microsoft, monkeypatch):
                 "metadata_url": er.saml_metadata_url("tenant-1", client_id),
                 "steps": [{"key": "step0", "ok": True, "message": "Su identificador (Entity ID)"}]}
     monkeypatch.setattr(er, "repair_saml_app", repair_saml_app)
-    client.post(f"/admin/settings/auth/saml/{P('contoso')}/entra/repair", data={"_csrf": token})
+    client.post(f"/admin/settings/auth/entraid/saml/{P('contoso')}/repair", data={"_csrf": token})
     _poll(client, token)
     data = _poll(client, token)
     assert data["state"] == "done" and "Reparado: su identificador (Entity ID)" in data["message"]
@@ -337,7 +337,7 @@ def test_repair_the_application(admin_client, microsoft, monkeypatch):
     assert seen == {"client_id": "client-1", "entity_id": f"{PUBLIC}/auth/saml-{P('contoso')}/metadata",
                     "acs_url": f"{PUBLIC}/auth/saml-{P('contoso')}/callback", "cert_months": 12}
     assert [s["key"] for s in data["steps"]] == ["step0", "metadata", "saved"]
-    assert "entra_app_repaired" in client.get("/admin/settings/audit").get_data(as_text=True)
+    assert "entraid_app_repaired" in client.get("/admin/settings/audit").get_data(as_text=True)
 
 
 
@@ -354,7 +354,7 @@ def test_certificate_settings(admin_client, microsoft):
     data.update({f"saml-{P('contoso')}_cert_months": "48"})
     client.post(URL, data=data)
     assert _item(app)["cert_months"] == 24                       # más de 36: no se guarda
-    assert 'name="cert_months" value="24"' in client.get(f"/admin/settings/auth/saml/{P('contoso')}/entra").get_data(as_text=True)
+    assert 'name="cert_months" value="24"' in client.get(f"/admin/settings/auth/entraid/saml/{P('contoso')}/register").get_data(as_text=True)
 
 
 def test_vscode_with_the_windows_account(make_app, monkeypatch):
@@ -367,8 +367,8 @@ def test_vscode_with_the_windows_account(make_app, monkeypatch):
     from tests.sso_helpers import CLIENT_ID, TENANT
     fake_microsoft(monkeypatch)
     item = saml_method.new_item(uid=P("contoso"), label="Contoso", preset="entraid", enabled=True,
-                                metadata_xml=entra_metadata(), entra_tenant_id=TENANT, entra_app_id=CLIENT_ID,
-                                desktop_sign_in=True, roles_attribute="r")
+                                metadata_xml=entraid_metadata(), entraid_tenant_id=TENANT, entraid_client_id=CLIENT_ID,
+                                desktop_login=True, roles_attribute="r")
     app = make_app({"network": {"public_url": PUBLIC}, "auth": {"saml": {"providers": [item]}}})
     add_user(app, "juan@contoso.com", source=f"saml-{P('contoso')}", external_id="Juan@Contoso.com")      # la de la web
     found = app.test_client().get("/connect/desktop").get_json()["methods"]

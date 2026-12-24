@@ -53,7 +53,7 @@
   // «Añadir SSO» (auth/oidc_add.html): la plantilla elegida dice sus protocolos; con los dos, se elige (OIDC de
   // serie). Cada parte con data-protocol sale solo con el suyo, y además: data-for-kind, solo con esa clase (Entra ID);
   // data-discovery, solo si tiene emisor que descubrir (ni Entra ID ni GitHub); data-preset-help, la de su plantilla;
-  // data-way, con cuál de los caminos: Entra ID (con OIDC o SAML), «register» o «own» (entra_way); otro, «other»
+  // data-way, con cuál de los caminos: Entra ID (con OIDC o SAML), «register» o «own» (entraid_way); otro, «other»
   SW.component("[data-oidc-add]", function (box, scope) {
     var label = box.querySelector("[data-oidc-label]");
     var issuer = box.querySelector("[data-oidc-issuer]");
@@ -77,7 +77,7 @@
       if (step) step.textContent = list.length < 2 ? "2" : "3";
       var way = "other";
       if (input.dataset.kind === "entraid") {
-        var picked = box.querySelector('input[name="entra_way"]:checked');
+        var picked = box.querySelector('input[name="entraid_way"]:checked');
         way = picked ? picked.value : "register";
       }
       // El de la plantilla, si solo tiene uno (y que el valor enviado sea ese)
@@ -114,7 +114,7 @@
     };
     scope.on(box, "change", function (e) {
       if (e.target.name === "preset") choose(e.target);
-      else if (e.target.name === "protocol" || e.target.name === "entra_way") show();
+      else if (e.target.name === "protocol" || e.target.name === "entraid_way") show();
     });
     // Los metadatos en un fichero: su nombre a la vista (elegido o soltado en la franja)
     if (file) {

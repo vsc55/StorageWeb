@@ -2,7 +2,7 @@
 servicio y con la de la persona, buscarla, leer sus grupos (también los anidados), buscar y listar personas y grupos
 para importarlos y comprobar la conexión.
 
-``item`` es el elemento de ``auth.ldap.providers`` (sus campos, ``method.ITEM``). Cada operación abre su conexión y la
+``section`` es el elemento de ``auth.ldap.providers`` (sus campos, ``method.ITEM``). Cada operación abre su conexión y la
 cierra: el directorio no guarda estado de StorageWeb. El único punto de entrada a la red es :data:`FACTORY` (la
 conexión sin enlazar): los tests ponen ahí una de ``ldap3`` en modo simulado (``MOCK_SYNC``).
 
@@ -62,14 +62,14 @@ def available() -> str | None:
 
 # --------------------------------------------------------------------------- la conexión
 
-def servers(item: dict) -> list[tuple[str, int, bool]]:
-    """Los servidores de ``item["server"]`` (uno o varios, separados por espacios o comas; el primero que responda):
+def servers(section: dict) -> list[tuple[str, int, bool]]:
+    """Los servidores de ``section["server"]`` (uno o varios, separados por espacios o comas; el primero que responda):
     ``(nombre, puerto, ldaps)``. Cada uno puede ser ``nombre``, ``nombre:puerto`` o ``ldap(s)://nombre[:puerto]``."""
     out = []
-    for raw in re.split(r"[\s,;]+", str(item.get("server") or "").strip()):
+    for raw in re.split(r"[\s,;]+", str(section.get("server") or "").strip()):
         if not raw:
             continue
-        use_ssl = item.get("security") == "ldaps"
+        use_ssl = section.get("security") == "ldaps"
         found = re.match(r"^(ldaps?)://", raw, re.IGNORECASE)
         if found:
             use_ssl = found.group(1).lower() == "ldaps"
@@ -77,28 +77,28 @@ def servers(item: dict) -> list[tuple[str, int, bool]]:
         raw = raw.rstrip("/")
         host, _sep, port = raw.rpartition(":") if raw.count(":") == 1 else (raw, "", "")
         try:
-            number = int(port) if port else int(item.get("port") or 0)
+            number = int(port) if port else int(section.get("port") or 0)
         except ValueError:
             number = 0
         out.append((host, number or (636 if use_ssl else 389), use_ssl))
     return out
 
 
-def _tls(item: dict):
+def _tls(section: dict):
     import ldap3  # noqa: PLC0415
-    verify = item.get("verify_cert", True)
+    verify = section.get("verify_cert", True)
     return ldap3.Tls(validate=ssl.CERT_REQUIRED if verify else ssl.CERT_NONE,
-                     ca_certs_data=(item.get("ca_cert") or "").strip() or None)
+                     ca_certs_data=(section.get("ca_cert") or "").strip() or None)
 
 
-def connection(item: dict, bind_name: str | None, password: str | None):
-    """La conexión (sin abrir ni enlazar) con el directorio de ``item``, como ``bind_name``/``password`` (``None``:
+def connection(section: dict, bind_name: str | None, password: str | None):
+    """La conexión (sin abrir ni enlazar) con el directorio de ``section``, como ``bind_name``/``password`` (``None``:
     anónima). Solo lectura, sin seguir referencias (no lleva la contraseña a otro servidor)."""
     import ldap3  # noqa: PLC0415
-    timeout = int(item.get("timeout") or 10)
-    tls = _tls(item) if item.get("security") in ("ldaps", "starttls") else None
+    timeout = int(section.get("timeout") or 10)
+    tls = _tls(section) if section.get("security") in ("ldaps", "starttls") else None
     found = [ldap3.Server(host, port=port, use_ssl=use_ssl, tls=tls, get_info=ldap3.NONE, connect_timeout=timeout)
-             for host, port, use_ssl in servers(item)]
+             for host, port, use_ssl in servers(section)]
     if not found:
         raise LDAPUnavailable("unreachable", "no server")
     target = found[0] if len(found) == 1 else ldap3.ServerPool(found, ldap3.FIRST, active=1, exhaust=True)
@@ -119,16 +119,16 @@ def _reason(result: dict | None) -> str:
     return "bad_password"
 
 
-def bind(item: dict, bind_name: str | None, password: str | None):
+def bind(section: dict, bind_name: str | None, password: str | None):
     """Una conexión abierta y enlazada como ``bind_name`` (``None``: anónima). :class:`LDAPUnavailable` si no se llega;
     :class:`BindRefused` si las credenciales no valen (nunca se manda una contraseña vacía)."""
     from ldap3.core.exceptions import LDAPException  # noqa: PLC0415
     if bind_name and not password:
         raise BindRefused("bad_password", "empty password")
     try:
-        conn = FACTORY(item, bind_name, password)
+        conn = FACTORY(section, bind_name, password)
         conn.open()
-        if item.get("security") == "starttls" and not conn.start_tls():
+        if section.get("security") == "starttls" and not conn.start_tls():
             raise LDAPUnavailable("unreachable", str((conn.result or {}).get("description") or "StartTLS"))
         ok = conn.bind()
     except LDAPException as exc:
@@ -140,11 +140,11 @@ def bind(item: dict, bind_name: str | None, password: str | None):
     return conn
 
 
-def service(item: dict):
+def service(section: dict):
     """Enlazado con la cuenta de servicio (``bind_dn``/``bind_password``; vacía, anónima): para buscar. Que no valga
     no es culpa de quien entra: :class:`LDAPUnavailable` (``service_bind``)."""
     try:
-        return bind(item, item.get("bind_dn") or None, item.get("bind_password") or None)
+        return bind(section, section.get("bind_dn") or None, section.get("bind_password") or None)
     except BindRefused as exc:
         raise LDAPUnavailable("service_bind", exc.message or exc.reason) from exc
 
@@ -259,10 +259,10 @@ def id_filter(id_attribute: str, value: str) -> str:
     return f"({id_attribute}={escape(value)})"
 
 
-def entry_id(item: dict, entry: Entry) -> str:
+def entry_id(section: dict, entry: Entry) -> str:
     """El identificador de una entrada (el que la une a su cuenta aunque cambie de nombre o de sitio): el de
     ``id_attribute`` o, si no lo tiene, su DN."""
-    return entry.first(item.get("id_attribute") or "") or entry.dn.lower()
+    return entry.first(section.get("id_attribute") or "") or entry.dn.lower()
 
 
 def _unescape(value: str) -> str:
@@ -300,10 +300,10 @@ def rdn_value(dn: str) -> str:
         return dn.split(",", 1)[0].partition("=")[2] or dn
 
 
-def user_attrs(item: dict) -> list[str]:
+def user_attrs(section: dict) -> list[str]:
     """Los atributos que se leen de una persona."""
-    names = [item.get("username_attribute"), item.get("name_attribute"), item.get("email_attribute"),
-             item.get("id_attribute"), "memberOf", "userAccountControl", "nsAccountLock", "pwdAccountLockedTime",
+    names = [section.get("username_attribute"), section.get("name_attribute"), section.get("email_attribute"),
+             section.get("id_attribute"), "memberOf", "userAccountControl", "nsAccountLock", "pwdAccountLockedTime",
              "title", "department"]
     return list(dict.fromkeys(n for n in names if n))
 
@@ -321,63 +321,63 @@ def enabled(entry: Entry) -> bool:
     return not entry.first("pwdAccountLockedTime")
 
 
-def find_user(conn, item: dict, username: str) -> Entry | None:
+def find_user(conn, section: dict, username: str) -> Entry | None:
     """La persona que entra como ``username`` (el filtro ``user_filter``, con él escapado); ``None`` si no hay ninguna
     o hay más de una."""
-    flt = str(item.get("user_filter") or "").replace("{username}", escape(username))
-    found = search(conn, item.get("base_dn") or "", flt, user_attrs(item), limit=2)
+    flt = str(section.get("user_filter") or "").replace("{username}", escape(username))
+    found = search(conn, section.get("base_dn") or "", flt, user_attrs(section), limit=2)
     return found[0] if len(found) == 1 else None
 
 
-def find_by_id(conn, item: dict, external_id: str) -> Entry | None:
+def find_by_id(conn, section: dict, external_id: str) -> Entry | None:
     """Una persona por su identificador (el que guarda su cuenta)."""
-    id_attr = item.get("id_attribute") or ""
+    id_attr = section.get("id_attribute") or ""
     if not id_attr or "=" in external_id:           # sin atributo de identificador, es su DN
-        found = search(conn, external_id, "(objectClass=*)", user_attrs(item), scope="BASE")
+        found = search(conn, external_id, "(objectClass=*)", user_attrs(section), scope="BASE")
     else:
-        found = search(conn, item.get("base_dn") or "", id_filter(id_attr, external_id), user_attrs(item), limit=2)
+        found = search(conn, section.get("base_dn") or "", id_filter(id_attr, external_id), user_attrs(section), limit=2)
     return found[0] if len(found) == 1 else None
 
 
-def _group_base(item: dict) -> str:
-    return item.get("group_base_dn") or item.get("base_dn") or ""
+def _group_base(section: dict) -> str:
+    return section.get("group_base_dn") or section.get("base_dn") or ""
 
 
-def _names(item: dict, entries: list[Entry]) -> list[str]:
-    attr = item.get("group_name_attribute") or "cn"
+def _names(section: dict, entries: list[Entry]) -> list[str]:
+    attr = section.get("group_name_attribute") or "cn"
     return [(e.first(attr) or rdn_value(e.dn)).lower() for e in entries]
 
 
-def groups(conn, item: dict, entry: Entry, username: str) -> list[str]:
+def groups(conn, section: dict, entry: Entry, username: str) -> list[str]:
     """Los grupos de una persona (sus nombres, en minúsculas: ``role_mappings`` y ``allowed_groups`` los comparan
     así), según ``groups``: ``memberof`` (el atributo memberOf de su entrada) o ``search`` (buscar los grupos que la
     tienen como miembro). Con ``nested_groups``, también los grupos de sus grupos: Active Directory lo resuelve él
     (la regla LDAP_MATCHING_RULE_IN_CHAIN); los demás, subiendo nivel a nivel."""
-    flt = item.get("group_filter") or "(objectClass=*)"
-    nested = bool(item.get("nested_groups"))
-    if item.get("groups") == "search":
+    flt = section.get("group_filter") or "(objectClass=*)"
+    nested = bool(section.get("nested_groups"))
+    if section.get("group_mode") == "search":
         who = f"(|(member={escape(entry.dn)})(uniqueMember={escape(entry.dn)})(memberUid={escape(username)}))"
-        found = search(conn, _group_base(item), f"(&{flt}{who})", [item.get("group_name_attribute") or "cn"],
+        found = search(conn, _group_base(section), f"(&{flt}{who})", [section.get("group_name_attribute") or "cn"],
                        limit=MAX_GROUPS)
-        names, seen, level = _names(item, found), {e.dn.lower() for e in found}, found
+        names, seen, level = _names(section, found), {e.dn.lower() for e in found}, found
         for _depth in range(MAX_DEPTH if nested else 0):
             if not level:
                 break
             who = "".join(f"(member={escape(e.dn)})(uniqueMember={escape(e.dn)})" for e in level[:50])
-            level = [e for e in search(conn, _group_base(item), f"(&{flt}(|{who}))",
-                                       [item.get("group_name_attribute") or "cn"], limit=MAX_GROUPS)
+            level = [e for e in search(conn, _group_base(section), f"(&{flt}(|{who}))",
+                                       [section.get("group_name_attribute") or "cn"], limit=MAX_GROUPS)
                      if e.dn.lower() not in seen]
             seen.update(e.dn.lower() for e in level)
-            names += _names(item, level)
+            names += _names(section, level)
         return sorted(set(names))[:MAX_GROUPS]
     # memberOf
-    if nested and (item.get("id_attribute") or "").lower() == "objectguid":
+    if nested and (section.get("id_attribute") or "").lower() == "objectguid":
         # Active Directory: todos de una vez (el servidor sube por los grupos de grupos)
         try:
-            found = search(conn, _group_base(item), f"(&{flt}(member:{AD_IN_CHAIN}:={escape(entry.dn)}))",
-                           [item.get("group_name_attribute") or "cn"], limit=MAX_GROUPS)
+            found = search(conn, _group_base(section), f"(&{flt}(member:{AD_IN_CHAIN}:={escape(entry.dn)}))",
+                           [section.get("group_name_attribute") or "cn"], limit=MAX_GROUPS)
             if found:
-                return sorted(set(_names(item, found)))[:MAX_GROUPS]
+                return sorted(set(_names(section, found)))[:MAX_GROUPS]
         except LDAPUnavailable:
             pass                                    # sin esa regla: nivel a nivel, como los demás
     dns = entry.values("memberOf")
@@ -409,43 +409,43 @@ class Found:
     message: str = ""
 
 
-def authenticate(item: dict, username: str, password: str) -> Found:
+def authenticate(section: dict, username: str, password: str) -> Found:
     """Comprueba ``username``/``password`` contra el directorio: busca a la persona (con la cuenta de servicio, o
     enlazando primero como ella con ``user_bind``), enlaza como ella con su contraseña y lee sus grupos. Nunca lanza
     por las credenciales: ``Found(ok=False, reason=…)``; :class:`LDAPUnavailable` si no se puede hablar con él."""
     if not password:
         return Found(False, "bad_password")
-    template = str(item.get("user_bind") or "")
-    if not item.get("bind_dn") and template:
+    template = str(section.get("user_bind") or "")
+    if not section.get("bind_dn") and template:
         # Sin cuenta de servicio: se enlaza como la persona y se busca a sí misma
         try:
-            conn = bind(item, template.replace("{username}", username), password)
+            conn = bind(section, template.replace("{username}", username), password)
         except BindRefused as exc:
             return Found(False, exc.reason, message=exc.message)
         try:
-            entry = find_user(conn, item, username)
+            entry = find_user(conn, section, username)
             if entry is None:
                 return Found(False, "no_user")
-            return Found(True, entry=entry, groups=groups(conn, item, entry, username))
+            return Found(True, entry=entry, groups=groups(conn, section, entry, username))
         finally:
             close(conn)
-    conn = service(item)
+    conn = service(section)
     try:
-        entry = find_user(conn, item, username)
+        entry = find_user(conn, section, username)
         if entry is None:
             return Found(False, "no_user")
         try:
-            close(bind(item, entry.dn, password))
+            close(bind(section, entry.dn, password))
         except BindRefused as exc:
             return Found(False, exc.reason, entry=entry, message=exc.message)
-        return Found(True, entry=entry, groups=groups(conn, item, entry, username))
+        return Found(True, entry=entry, groups=groups(conn, section, entry, username))
     finally:
         close(conn)
 
 
 # --------------------------------------------------------------------------- comprobar la conexión
 
-def check(item: dict) -> list[dict]:
+def check(section: dict) -> list[dict]:
     """*Probar conexión*: llegar al servidor (y su TLS), enlazar con la cuenta de servicio, buscar en la base y en la
     de los grupos. Sin iniciar sesión nadie. ``[{key, ok, message}]``: con ``connect``, el servidor que respondió y
     cuánto tardó (``host``, ``ms``); con ``users`` y ``groups``, cuántos encuentra (``count``, hasta
@@ -453,17 +453,17 @@ def check(item: dict) -> list[dict]:
     out = []
     started = time.monotonic()
     try:
-        conn = service(item)
+        conn = service(section)
     except LDAPUnavailable as exc:
         return [{"key": "connect" if exc.code == "unreachable" else "bind", "ok": False, "message": exc.message}]
     try:
         server = getattr(conn, "server", None)
         out.append({"key": "connect", "ok": True, "message": "", "host": str(getattr(server, "host", "") or ""),
                     "ssl": bool(getattr(server, "ssl", False)), "ms": int((time.monotonic() - started) * 1000)})
-        out.append({"key": "bind", "ok": True, "message": item.get("bind_dn") or ""})
-        people_filter = str(item.get("user_filter") or "").replace("{username}", "*")
-        for key, base, flt in (("users", item.get("base_dn") or "", people_filter),
-                               ("groups", _group_base(item), item.get("group_filter") or "(objectClass=*)")):
+        out.append({"key": "bind", "ok": True, "message": section.get("bind_dn") or ""})
+        people_filter = str(section.get("user_filter") or "").replace("{username}", "*")
+        for key, base, flt in (("users", section.get("base_dn") or "", people_filter),
+                               ("groups", _group_base(section), section.get("group_filter") or "(objectClass=*)")):
             try:
                 found = search(conn, base, flt, [], limit=CHECK_LIMIT)
                 out.append({"key": key, "ok": bool(found), "message": "", "count": len(found),

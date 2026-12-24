@@ -24,7 +24,7 @@ def hold(user, typed_username: str, next_url: str, step: str):
     clear_session()
     session[_PENDING] = {"user_id": user["id"], "username": typed_username, "next": next_url, "step": step,
                          "expires_ts": time.time() + HOLD_SECONDS}
-    return redirect(url_for("mfa.login_enrol" if step == "enrol" else "mfa.login_verify"))
+    return redirect(url_for("mfa.login_enroll" if step == "enroll" else "mfa.login_verify"))
 
 
 def _pending():
@@ -61,7 +61,7 @@ def _parked(json: bool = False):
     return user, held, None
 
 
-def _enrolling(json: bool = False):
+def _held_enroll(json: bool = False):
     """Como :func:`_parked`, para el alta obligatoria: si la cuenta ya tiene el factor (otra pestaña), la respuesta
     lleva a pedir el código."""
     user, held, answer = _parked(json)
@@ -164,11 +164,11 @@ def login_passkey():
     return jsonify({"redirect": safe_next(held.get("next"))})
 
 
-@bp.route("/login/mfa/enrol", methods=["GET", "POST"])
-def login_enrol():
+@bp.route("/login/mfa/enroll", methods=["GET", "POST"])
+def login_enroll():
     """Alta obligatoria dentro del inicio de sesión: la política exige el factor y la cuenta no lo tiene. Encender la
     política no deja fuera a nadie (tampoco al último administrador): lo configura aquí y entra."""
-    user, held, answer = _enrolling()
+    user, held, answer = _held_enroll()
     if answer is not None:
         return answer
     if request.method == "POST":
@@ -179,39 +179,39 @@ def login_enrol():
             codes = mfa.enroll_confirm(get_db(), _key(), user, code)
             if codes is not None:
                 if _finish(user, held, f"{user['source']}+totp") is None:
-                    mfa.disable(get_db(), user)     # el alta no acabó (ver login_enrol_passkey)
+                    mfa.disable(get_db(), user)     # el alta no acabó (ver login_enroll_passkey)
                     return to_login()
                 audit.log(get_db(), "mfa_enrolled", username=user["username"], ip=client_ip(), detail="forced")
                 return _show_codes(codes, held.get("next"))
-            _failed(user, held, "enrol", code)
+            _failed(user, held, "enroll", code)
     setup = mfa.pending_setup(get_db(), _key(), user, _issuer()) or mfa.enroll_begin(get_db(), _key(), user, _issuer())
-    return render_template("auth/login_mfa_enrol.html", user=user, setup=setup, passkeys_on=passkeys_available())
+    return render_template("auth/login_mfa_enroll.html", user=user, setup=setup, passkeys_on=passkeys_available())
 
 
-@bp.route("/login/mfa/enrol/passkey/options", methods=["POST"])
-def login_enrol_passkey_options():
-    user, held, answer = _enrolling(json=True)
+@bp.route("/login/mfa/enroll/passkey/options", methods=["POST"])
+def login_enroll_passkey_options():
+    user, held, answer = _held_enroll(json=True)
     if answer is not None:
         return answer
     rp_id = mfa.passkey_scope(settings())[0]
     if not rp_id:
         return _no_passkeys()
     return jsonify(mfa.registration_options(get_db(), user, rp_id=rp_id, rp_name=_issuer(),
-                                            challenge=_issue("enrol", user), resident=_resident(user)))
+                                            challenge=_issue("enroll", user), resident=_resident(user)))
 
 
-@bp.route("/login/mfa/enrol/passkey", methods=["POST"])
-def login_enrol_passkey():
-    user, held, answer = _enrolling(json=True)
+@bp.route("/login/mfa/enroll/passkey", methods=["POST"])
+def login_enroll_passkey():
+    user, held, answer = _held_enroll(json=True)
     if answer is not None:
         return answer
     if _blocked(user, held):
         return _too_many()
     data = _body()
     try:
-        codes = _register(user, "enrol", data)
+        codes = _register(user, "enroll", data)
     except mfa.PasskeyError as exc:
-        _failed(user, held, "enrol", error=_reason(exc.reason), notify=False)
+        _failed(user, held, "enroll", error=_reason(exc.reason), notify=False)
         return _error(_("The passkey could not be added."))
     if mfa.status(get_db(), user)["pending"]:
         mfa.remove_totp(get_db(), user)      # el alta de la app que quedó a medias en la misma página

@@ -11,7 +11,7 @@ from flask import abort, g, request, session
 from ...core import blocking
 from ...i18n import _
 from ..context import get_db, settings
-from .access import needs_sign_in
+from .access import needs_login
 from .auditing import audit_event
 from .common import client_ip
 from .current_user import CONNECT_ENDPOINTS, DAV_BLUEPRINT, SSO_POST_ENDPOINTS
@@ -44,7 +44,7 @@ def check_csrf():
         if g.get("session_ended"):
             # La página se abrió con una sesión que ya no existe (la cerró un admin, se desactivó la cuenta, caducó):
             # su token CSRF se fue con ella. No es un ataque: a entrar otra vez (o el 401 para el JavaScript)
-            return needs_sign_in()
+            return needs_login()
         blocking.record_offense(get_db(), settings(), client_ip(), "csrf")
         audit_event("csrf_rejected", request.path, request.method)
         abort(400, description=_("Invalid CSRF token. Reload the page and try again."))

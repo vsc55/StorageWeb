@@ -98,7 +98,7 @@ def test_assign_a_role_to_a_person(app, admin):
     assert 'id="file-input"' not in page
 
 
-def test_entra_mapping_can_give_a_role(app):
+def test_entraid_mapping_can_give_a_role(app):
     with app.app_context():
         roles.create(get_db(), "Diseño", permissions=["download"])
     section = {"role_mappings": {"g-diseno": "diseno", "g-admins": "admin"}, "default_role": "user"}

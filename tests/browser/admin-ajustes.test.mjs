@@ -142,7 +142,7 @@ test("un borrador no pisa lo que se guardó después por otro lado (registrar un
 test("F5 enseña lo guardado: ni lo elegido sin guardar ni un campo cambiado se quedan al recargar", async () => {
   await page.go(`${BASE}/admin/settings/notifications`);
   // La tarjeta del modo cuenta es un ajuste: elegirla es un cambio sin guardar
-  const own = "document.querySelector('input[name=email_signin_app][value=own]')";
+  const own = "document.querySelector('input[name=email_login_app][value=own]')";
   await page.evaluate(`${own}.click()`);
   assert.ok(await page.evaluate(`${own}.checked`));
   await page.waitFor("document.querySelectorAll('form .is-dirty').length > 0");
@@ -154,7 +154,7 @@ test("F5 enseña lo guardado: ni lo elegido sin guardar ni un campo cambiado se 
   await page.send("Page.reload", {});
   await page.newDocument();
   await page.waitFor("!!document.querySelector('[name=notify_remind_hours]')");
-  assert.ok(await page.evaluate("document.querySelector('input[name=email_signin_app][value=public]').checked"), "lo guardado");
+  assert.ok(await page.evaluate("document.querySelector('input[name=email_login_app][value=public]').checked"), "lo guardado");
   assert.equal(await page.evaluate("document.querySelector('[name=notify_remind_hours]').value"), "24");
   assert.equal(await page.evaluate("document.querySelectorAll('form .is-dirty').length"), 0);
   noErrors(page);

@@ -1,6 +1,6 @@
 """Lectura del directorio de Entra ID: nombre y descripción de los grupos, estado y grupos de las cuentas.
 
-Usa un token de aplicación (``client_credentials`` con el Client ID y el secreto configurados), que
+Usa un token de aplicación (``client_credentials`` con el ID de cliente y el secreto configurados), que
 necesita los permisos de aplicación ``Group.Read.All`` (grupos) y ``User.Read.All`` (estado y grupos de
 cada cuenta) con consentimiento de administrador. El registro automático los concede; para una aplicación
 existente, «Reparar permisos».
@@ -43,22 +43,22 @@ def _details(obj: dict) -> dict:
             "kind": _kind(obj)}
 
 
-def configured(ecfg: dict) -> bool:
+def configured(section: dict) -> bool:
     """Si hay datos para pedir un token de aplicación a Microsoft."""
-    return (bool(ecfg.get("tenant_id") and ecfg.get("client_id") and ecfg.get("client_secret"))
-            and not custom_endpoints(ecfg))
+    return (bool(section.get("tenant_id") and section.get("client_id") and section.get("client_secret"))
+            and not custom_endpoints(section))
 
 
-def app_token(ecfg: dict) -> str:
+def app_token(section: dict) -> str:
     """Un token de la aplicación para Graph (``client_credentials``), guardado hasta poco antes de caducar. Lo usan el
     directorio y el correo de las notificaciones por Microsoft 365. :class:`RegisterError` si Microsoft no lo da."""
-    key = hashlib.sha256(f"{ecfg['tenant_id']}|{ecfg['client_id']}|{ecfg['client_secret']}".encode()).hexdigest()
+    key = hashlib.sha256(f"{section['tenant_id']}|{section['client_id']}|{section['client_secret']}".encode()).hexdigest()
     with _lock:
         cached = _tokens.get(key)
         if cached and cached[0] > time.monotonic():
             return cached[1]
     try:
-        body = app_token_request(ecfg, float(ecfg.get("timeout_seconds") or 10))
+        body = app_token_request(section, float(section.get("timeout_seconds") or 10))
     except SSOError as exc:
         # Sin red, DNS o Microsoft caído: como cualquier otro fallo de Graph (las páginas no deben romperse)
         raise RegisterError(str(exc)) from exc
@@ -70,12 +70,12 @@ def app_token(ecfg: dict) -> str:
     return token
 
 
-def _graph(ecfg: dict, method: str, url: str, what: str, *, body: dict | None = None, warn: bool = False):
+def _graph(section: dict, method: str, url: str, what: str, *, body: dict | None = None, warn: bool = False):
     """Una llamada a Graph con el token de la aplicación: su JSON si va bien (200); si no (sin permiso, sin red,
     Microsoft caído…), ``None`` y queda en el log con ``what``. Las páginas no se rompen por el directorio."""
     log = _log.warning if warn else _log.info
     try:
-        status, data = _request(method, url, token=app_token(ecfg), body=body)
+        status, data = _request(method, url, token=app_token(section), body=body)
     except RegisterError as exc:
         log("%s: %s", what, exc)
         return None
@@ -108,42 +108,42 @@ def _remember_groups(found: list[dict]) -> list[dict]:
     return groups
 
 
-def search_groups(ecfg: dict, text: str, limit: int = 20) -> list[dict] | None:
+def search_groups(section: dict, text: str, limit: int = 20) -> list[dict] | None:
     """Grupos cuyo nombre empieza por ``text``: ``[{id, label, description, kind}]``. ``None`` si no se puede leer el
     directorio (sin configurar, sin permiso, sin red…); ``[]`` si no hay ninguno o el texto es corto."""
     text = (text or "").strip()
-    if not configured(ecfg):
+    if not configured(section):
         return None
     if len(text) < 2:
         return []
     query = urllib.parse.quote(text.replace("'", "''"))
-    data = _graph(ecfg, "GET", f"{GRAPH}/groups?$filter=startswith(displayName,'{query}')"
+    data = _graph(section, "GET", f"{GRAPH}/groups?$filter=startswith(displayName,'{query}')"
                                  f"&$select={SELECT}&$top={int(limit)}", "Entra group search failed")
     if data is None:
         return None
     return sorted(_remember_groups(data.get("value", [])), key=lambda g: g["label"].lower())
 
 
-def list_groups(ecfg: dict, skiptoken: str = "", page_size: int = 50) -> tuple[list[dict], str] | None:
+def list_groups(section: dict, skiptoken: str = "", page_size: int = 50) -> tuple[list[dict], str] | None:
     """Una página de todos los grupos, por nombre: ``([{id, label, description, kind}], marcador de la siguiente
     o "")``. ``None`` si no se puede leer el directorio (ver :func:`_page`)."""
-    page = _page(ecfg, f"{GRAPH}/groups?$select={SELECT}", skiptoken, page_size, "Entra group list failed")
+    page = _page(section, f"{GRAPH}/groups?$select={SELECT}", skiptoken, page_size, "Entra group list failed")
     if page is None:
         return None
     found, following = page
     return _remember_groups(found), following
 
 
-def names_for(ecfg: dict, ids) -> dict[str, str]:
+def names_for(section: dict, ids) -> dict[str, str]:
     """``{object_id: nombre}`` de los ids que son grupos. Los que no se puedan resolver no aparecen."""
-    return {oid: info["label"] for oid, info in info_for(ecfg, ids).items()}
+    return {oid: info["label"] for oid, info in info_for(section, ids).items()}
 
 
-def info_for(ecfg: dict, ids) -> dict[str, dict]:
+def info_for(section: dict, ids) -> dict[str, dict]:
     """``{object_id: {"label", "description"}}`` de los ids que son grupos (``getByIds`` devuelve el objeto
     entero). Los que no se puedan resolver no aparecen."""
     wanted = {str(i).lower() for i in ids if i and _looks_like_guid(str(i))}
-    if not wanted or not configured(ecfg):
+    if not wanted or not configured(section):
         return {}
     result, missing = {}, []
     now = time.monotonic()
@@ -157,7 +157,7 @@ def info_for(ecfg: dict, ids) -> dict[str, dict]:
                 missing.append(oid)
     for start in range(0, len(missing), 1000):
         chunk = missing[start:start + 1000]
-        data = _graph(ecfg, "POST", f"{GRAPH}/directoryObjects/getByIds", "Entra group names failed",
+        data = _graph(section, "POST", f"{GRAPH}/directoryObjects/getByIds", "Entra group names failed",
                       body={"ids": chunk, "types": ["group"]})
         if data is None:
             return result
@@ -171,26 +171,26 @@ def info_for(ecfg: dict, ids) -> dict[str, dict]:
 
 # --------------------------------------------------------------------------- usuarios (User.Read.All)
 
-def member_groups(ecfg: dict, oid: str) -> list[str] | None:
+def member_groups(section: dict, oid: str) -> list[str] | None:
     """Object IDs de los grupos de seguridad del usuario, también los heredados (``getMemberGroups``), como el
     claim ``groups`` del token. ``None`` si no se pueden leer (sin permiso, sin red…)."""
-    if not configured(ecfg) or not oid:
+    if not configured(section) or not oid:
         return None
-    data = _graph(ecfg, "POST", f"{GRAPH}/users/{urllib.parse.quote(oid, safe='')}/getMemberGroups",
+    data = _graph(section, "POST", f"{GRAPH}/users/{urllib.parse.quote(oid, safe='')}/getMemberGroups",
                   f"Entra groups of {oid} could not be read", body={"securityEnabledOnly": True}, warn=True)
     if data is None:
         return None
     return sorted({str(g).lower() for g in data.get("value", [])})
 
 
-def user_state(ecfg: dict, oid: str) -> dict | None:
+def user_state(section: dict, oid: str) -> dict | None:
     """``{"exists": False}`` si la cuenta ya no está en el directorio, ``{"exists": True, "enabled": bool,
     "groups": [...] | None}`` si está; ``None`` si no se puede saber (no se toca nada)."""
-    if not configured(ecfg) or not oid:
+    if not configured(section) or not oid:
         return None
     try:
         status, data = _request("GET", f"{GRAPH}/users/{urllib.parse.quote(oid, safe='')}?$select=id,accountEnabled",
-                                token=app_token(ecfg))
+                                token=app_token(section))
     except RegisterError as exc:
         _log.warning("Entra user %s could not be checked: %s", oid, exc)
         return None
@@ -201,24 +201,24 @@ def user_state(ecfg: dict, oid: str) -> dict | None:
         _log.warning("Entra user %s could not be checked: %s", oid, _message(data) or status)
         return None
     enabled = bool(data["accountEnabled"])
-    return {"exists": True, "enabled": enabled, "groups": member_groups(ecfg, oid) if enabled else None}
+    return {"exists": True, "enabled": enabled, "groups": member_groups(section, oid) if enabled else None}
 
 
 USER_SELECT = "id,displayName,userPrincipalName,mail,accountEnabled,jobTitle,department"
 
 
-def search_users(ecfg: dict, text: str, limit: int = 25) -> list[dict] | None:
+def search_users(section: dict, text: str, limit: int = 25) -> list[dict] | None:
     """Cuentas cuyo nombre, UPN o correo empieza por ``text`` (``User.Read.All``). ``None`` si no se puede leer el
     directorio (sin permiso, sin red…); ``[]`` si no hay ninguna."""
     text = (text or "").strip()
-    if not configured(ecfg):
+    if not configured(section):
         return None
     if len(text) < 2:
         return []
     value = urllib.parse.quote(text.replace("'", "''"))
     query = (f"startswith(displayName,'{value}') or startswith(userPrincipalName,'{value}') "
              f"or startswith(mail,'{value}')")
-    data = _graph(ecfg, "GET", f"{GRAPH}/users?$filter={query}&$select={USER_SELECT}&$top={int(limit)}",
+    data = _graph(section, "GET", f"{GRAPH}/users?$filter={query}&$select={USER_SELECT}&$top={int(limit)}",
                   "Entra user search failed")
     if data is None:
         return None
@@ -228,19 +228,19 @@ def search_users(ecfg: dict, text: str, limit: int = 25) -> list[dict] | None:
 _SKIPTOKEN_RE = re.compile(r"^[A-Za-z0-9_\-.~!*'()%+=/]{1,4096}$")
 
 
-def _page(ecfg: dict, url: str, skiptoken: str, page_size: int, what: str) -> tuple[list[dict], str] | None:
+def _page(section: dict, url: str, skiptoken: str, page_size: int, what: str) -> tuple[list[dict], str] | None:
     """Una página de una lista de Graph (``url`` con su ``$select``), por nombre: ``(objetos, marcador de la
     siguiente o "")``. ``None`` si no se puede leer el directorio. El marcador es el ``$skiptoken`` de Graph y NADA
     más: la dirección de la página siguiente la compone esto, nunca la que llegue de fuera (con ella el servidor
     mandaría su token a cualquier sitio)."""
-    if not configured(ecfg):
+    if not configured(section):
         return None
     if skiptoken and not _SKIPTOKEN_RE.match(skiptoken):
         return None
     url += f"&$top={max(1, min(int(page_size), 999))}&$orderby=displayName"
     if skiptoken:
         url += "&$skiptoken=" + urllib.parse.quote(skiptoken, safe="")
-    data = _graph(ecfg, "GET", url, what)
+    data = _graph(section, "GET", url, what)
     if data is None:
         return None
     following = ""
@@ -251,16 +251,16 @@ def _page(ecfg: dict, url: str, skiptoken: str, page_size: int, what: str) -> tu
     return data.get("value", []), following
 
 
-def list_users(ecfg: dict, skiptoken: str = "", page_size: int = 50) -> tuple[list[dict], str] | None:
+def list_users(section: dict, skiptoken: str = "", page_size: int = 50) -> tuple[list[dict], str] | None:
     """Una página de todas las cuentas, por nombre: ``(cuentas, marcador de la siguiente o "")`` (:func:`_page`)."""
-    return _page(ecfg, f"{GRAPH}/users?$select={USER_SELECT}", skiptoken, page_size, "Entra user list failed")
+    return _page(section, f"{GRAPH}/users?$select={USER_SELECT}", skiptoken, page_size, "Entra user list failed")
 
 
-def get_user(ecfg: dict, oid: str) -> dict | None:
+def get_user(section: dict, oid: str) -> dict | None:
     """Una cuenta por su Object ID, o ``None`` (no existe o no se puede leer)."""
-    if not configured(ecfg) or not _looks_like_guid(str(oid or "")):
+    if not configured(section) or not _looks_like_guid(str(oid or "")):
         return None
-    data = _graph(ecfg, "GET", f"{GRAPH}/users/{urllib.parse.quote(oid, safe='')}?$select={USER_SELECT}",
+    data = _graph(section, "GET", f"{GRAPH}/users/{urllib.parse.quote(oid, safe='')}?$select={USER_SELECT}",
                   f"Entra user {oid} could not be read")
     return data if data is not None and data.get("id") else None
 
@@ -270,19 +270,19 @@ _assignments: dict[str, tuple[float, dict | None]] = {}
 _app_roles: dict[str, tuple[float, list | None]] = {}
 
 
-def app_roles(ecfg: dict) -> list[dict] | None:
+def app_roles(section: dict) -> list[dict] | None:
     """Los App Roles activos de la aplicación (los que Microsoft manda en el token, claim ``roles``):
     ``[{"value", "label", "description"}]`` por valor. ``None`` si no se pueden leer (falta ``Application.Read.All``,
     sin red…). Se lee una vez por minuto como mucho (:data:`ASSIGNMENT_TTL`)."""
-    if not configured(ecfg):
+    if not configured(section):
         return None
-    key = f"{ecfg['tenant_id']}|{ecfg['client_id']}"
+    key = f"{section['tenant_id']}|{section['client_id']}"
     with _lock:
         cached = _app_roles.get(key)
         if cached and cached[0] > time.monotonic():
             return cached[1]
-    client = urllib.parse.quote(str(ecfg["client_id"]).replace("'", "''"))
-    data = _graph(ecfg, "GET", f"{GRAPH}/servicePrincipals?$filter=appId eq '{client}'&$select=appRoles",
+    client = urllib.parse.quote(str(section["client_id"]).replace("'", "''"))
+    data = _graph(section, "GET", f"{GRAPH}/servicePrincipals?$filter=appId eq '{client}'&$select=appRoles",
                   "Entra application roles could not be read")
     roles = None
     if data is not None and data.get("value"):
@@ -295,28 +295,28 @@ def app_roles(ecfg: dict) -> list[dict] | None:
     return roles
 
 
-def assignment(ecfg: dict) -> dict | None:
+def assignment(section: dict) -> dict | None:
     """Si la aplicación empresarial exige asignación («Asignación requerida», ``appRoleAssignmentRequired``) y quién
     puede entrar por ella: ``{"required": bool, "users": {oid}}`` con las cuentas asignadas directamente y los
     miembros DIRECTOS de los grupos asignados (Entra ID no aplica la asignación a los grupos anidados). ``None`` si no
     se puede leer (falta ``Application.Read.All``, sin red…): entonces no se sabe, y no se avisa de nada."""
-    if not configured(ecfg):
+    if not configured(section):
         return None
-    key = f"{ecfg['tenant_id']}|{ecfg['client_id']}"
+    key = f"{section['tenant_id']}|{section['client_id']}"
     with _lock:
         cached = _assignments.get(key)
         if cached and cached[0] > time.monotonic():
             return cached[1]
-    info = _read_assignment(ecfg)
+    info = _read_assignment(section)
     with _lock:
         _assignments[key] = (time.monotonic() + ASSIGNMENT_TTL, info)
     return info
 
 
-def _read_assignment(ecfg: dict) -> dict | None:
-    client = urllib.parse.quote(str(ecfg["client_id"]).replace("'", "''"))
+def _read_assignment(section: dict) -> dict | None:
+    client = urllib.parse.quote(str(section["client_id"]).replace("'", "''"))
     try:
-        token = app_token(ecfg)
+        token = app_token(section)
         status, data = _request("GET", f"{GRAPH}/servicePrincipals?$filter=appId eq '{client}'"
                                        f"&$select=id,appRoleAssignmentRequired", token=token)
         if status != 200 or not data.get("value"):

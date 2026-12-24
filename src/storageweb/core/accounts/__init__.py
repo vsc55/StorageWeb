@@ -4,7 +4,7 @@ qué grupos trae…) está en su proveedor (``providers/<método>/``, :class:`pr
 Un módulo por tema; este, solo reexporta lo que se usa desde fuera (``accounts.login_sso``…):
 
 * ``common.py``         — ``AccountError``
-* ``signin_methods.py`` — los métodos de inicio de sesión: cuáles hay, sus nombres, si guardan contraseña; su aviso
+* ``auth_methods.py`` — los métodos de inicio de sesión: cuáles hay, sus nombres, si guardan contraseña; su aviso
 * ``roles.py``          — el rol y los grupos según lo que manda el método al entrar
 * ``password.py``       — entrar con usuario y contraseña (local, PAM, LDAP…)
 * ``sso.py``            — entrar con un proveedor (OIDC, Entra ID, SAML): la cuenta, su rol, sus grupos, renombrarla
@@ -12,7 +12,7 @@ Un módulo por tema; este, solo reexporta lo que se usa desde fuera (``accounts.
 * ``blocks.py``         — bloquear una cuenta un tiempo (Seguridad → Bloqueos) y activarla sola a su hora
 * ``directory.py``      — importar del directorio de un proveedor y revisar las cuentas contra él
 * ``page.py``           — lo que enseña la página de la administración
-* ``signin_state.py``   — lo que mandó cada proveedor en la última entrada
+* ``login_state.py``   — lo que mandó cada proveedor en el último inicio de sesión
 
 Todas las funciones reciben la conexión SQLite como primer argumento.
 """
@@ -21,7 +21,7 @@ from .common import (  # noqa: F401
     _log,
     AccountError,
 )
-from .signin_methods import (  # noqa: F401
+from .auth_methods import (  # noqa: F401
     default_source,
     Labels,
     method,

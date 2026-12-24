@@ -27,14 +27,14 @@ def simulated() -> bool:
     return _simulated
 
 
-def _check_simulated(pcfg: dict, username: str, password: str) -> dict:
+def _check_simulated(section: dict, username: str, password: str) -> dict:
     account = SIMULATED_ACCOUNTS.get(username)
     if account is None:
         return {"ok": False, "reason": "no_user", "groups": []}
     if password != account["password"]:
         return {"ok": False, "reason": "bad_password", "groups": []}
     groups = sorted(account["groups"])
-    allowed = set(pcfg.get("allowed_groups") or [])
+    allowed = set(section.get("allowed_groups") or [])
     if allowed and not allowed.intersection(groups):
         return {"ok": False, "reason": "not_allowed", "groups": groups}
     return {"ok": True, "reason": "", "groups": groups}
@@ -52,13 +52,13 @@ def available() -> bool:
     return True
 
 
-def check(pcfg: dict, username: str, password: str) -> dict:
+def check(section: dict, username: str, password: str) -> dict:
     """Comprueba usuario y contraseña con PAM y si está en un grupo permitido, diciendo por qué no:
     ``{"ok", "reason", "groups"}`` con ``reason`` ``unavailable`` (Windows, falta python-pam), ``no_user``,
     ``bad_password`` o ``not_allowed`` (la contraseña vale pero no está en ``allowed_groups``). No mira si PAM está
     encendido: *Probar una cuenta* sirve también antes de encenderlo."""
     if _simulated:
-        return _check_simulated(pcfg, username, password)
+        return _check_simulated(section, username, password)
     if sys.platform == "win32":
         return {"ok": False, "reason": "unavailable", "groups": []}
     try:
@@ -73,22 +73,22 @@ def check(pcfg: dict, username: str, password: str) -> dict:
         pw = pwd.getpwnam(username)
     except KeyError:
         return {"ok": False, "reason": "no_user", "groups": []}
-    if not pam.pam().authenticate(username, password, service=pcfg.get("service", "login")):
+    if not pam.pam().authenticate(username, password, service=section.get("service", "login")):
         return {"ok": False, "reason": "bad_password", "groups": []}
     groups = {grp.getgrgid(pw.pw_gid).gr_name}
     groups.update(gr.gr_name for gr in grp.getgrall() if username in gr.gr_mem)
     groups = sorted(g.lower() for g in groups)
-    allowed = set(pcfg.get("allowed_groups") or [])
+    allowed = set(section.get("allowed_groups") or [])
     if allowed and not allowed.intersection(groups):
         return {"ok": False, "reason": "not_allowed", "groups": groups}
     return {"ok": True, "reason": "", "groups": groups}
 
 
-def authenticate(pcfg: dict, username: str, password: str) -> list[str] | None:
+def authenticate(section: dict, username: str, password: str) -> list[str] | None:
     """Devuelve los grupos del SO (en minúsculas) si las credenciales son válidas."""
-    if not pcfg.get("enabled"):
+    if not section.get("enabled"):
         return None
-    found = check(pcfg, username, password)
+    found = check(section, username, password)
     if found["reason"] == "not_allowed":
         log.warning("Usuario PAM %s no pertenece a allowed_groups", username)
     return found["groups"] if found["ok"] else None

@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from ....i18n import _
+from ..oauth2 import unverified_claims
 from . import http
-from .http import GRAPH_APP_ID, RegisterError, _claims, portal_url
+from .http import GRAPH_APP_ID, RegisterError, portal_url
 from .steps import (SECRET_MONTHS, _add_secret, _application, _created_but_failed, _ensure_access, _ensure_sp,
     _grant_delegated, _grant_role, _graph_sp_id, _note, _read_expiry, _step, rotate_secret)
 
@@ -43,7 +44,7 @@ def register_mail_app(access_token: str, *, name: str, delegated_only: bool = Fa
     ``delegated_only``, solo lo segundo y sin secreto: envía solo como la cuenta que inicie sesión. Es una aplicación
     aparte de la del inicio de sesión: ``Mail.Send`` de aplicación puede enviar como cualquier buzón (se limita a uno
     en Exchange, ver la guía). Devuelve tenant_id, client_id, avisos y, si lo crea, client_secret y secret_expires_at."""
-    tenant_id = _claims(access_token).get("tid", "")
+    tenant_id = unverified_claims(access_token).get("tid", "")
     if not tenant_id:
         raise RegisterError(_("Could not determine the tenant of the account that signed in."))
     app = http._graph("POST", "/applications", access_token, {

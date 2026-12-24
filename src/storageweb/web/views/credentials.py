@@ -104,12 +104,12 @@ def _place_url(kind: str, uid: str) -> str:
     if kind == "location":
         return url_for("locations.edit", uid=uid, ltab="connection")
     if kind == "ldap":
-        return url_for("settings.section", section="auth", _anchor=f"p-ldap-{uid}")
+        return url_for("settings.page", page_key="auth", _anchor=f"p-ldap-{uid}")
     if kind == "oidc":
-        return url_for("settings.section", section="auth", _anchor=f"p-oidc-{uid}")
+        return url_for("settings.page", page_key="auth", _anchor=f"p-oidc-{uid}")
     if kind == "m365":
-        return url_for("settings.section", section="notifications", _anchor="f-notifications-email-graph_credential")
-    return url_for("settings.section", section="notifications", _anchor="f-notifications-email-credential")
+        return url_for("settings.page", page_key="notifications", _anchor="f-notifications-email-graph_credential")
+    return url_for("settings.page", page_key="notifications", _anchor="f-notifications-email-credential")
 
 
 def _place_label(cfg: dict, kind: str, uid: str) -> str:

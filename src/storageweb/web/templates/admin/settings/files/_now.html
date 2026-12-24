@@ -28,7 +28,7 @@
   </div>
 
   {#- Dos columnas, como Inicio de sesión: a la izquierda lo de ahora, el gráfico y las tarjetas; a la derecha, la cronología #}
-  <div class="signin-cols">
+  <div class="now-cols">
   <div class="stack">
     <section class="card stack" aria-labelledby="files-now-pending-title">
       <h3 class="card-title" id="files-now-pending-title">{{ _("Unfinished now") }}
@@ -38,7 +38,7 @@
         {% for p in files_pending[:4] %}
         <li><div class="files-progress-what"><strong>{{ p.name }}</strong> <span class="muted small">· {{ who(person(p.username, uid=p.user_uid)) if p.user_uid else '—' }} · {{ p.where }}</span>
             <span class="muted small">{% if p.moving %}<span class="is-ok">{{ _("uploading now") }}</span>{% else %}{{ _("%(time)s without progress", time=p.idle|duration) }} · {{ _("discarded in %(time)s", time=p.expires_in|duration) }}{% endif %}</span></div>
-          <div class="files-progress-bar"><span class="signin-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ p.percent }}"></span></span>
+          <div class="files-progress-bar"><span class="now-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ p.percent }}"></span></span>
             <span class="muted small">{{ _("%(done)s of %(size)s", done=p.received|filesize, size=p.size|filesize) }}</span></div>
           {{ form_button('files-act', url_for('settings.files_upload_discard', upload_id=p.id), _("Discard"), btn='btn btn-small', icon='delete',
                          confirm=_("Discard the upload of «%(name)s»? What it had is deleted and it would have to start again.", name=p.name)) }}</li>
@@ -74,7 +74,7 @@
         <h3 class="card-title" id="files-why-title">{{ _("Why they are refused") }}</h3>
         <ul class="blk-meters">
           {% for key, label in refusal_labels.items() %}{% set n = f.reasons[key] %}
-          <li><span>{{ label }}</span><span class="signin-meter" aria-hidden="true"><span class="is-{{ refusal_series[key] }}" data-percent="{{ (n * 100 / f.most_reason)|round|int }}"></span></span><span class="blk-meters-num">{{ n|number }}</span></li>
+          <li><span>{{ label }}</span><span class="now-meter" aria-hidden="true"><span class="is-{{ refusal_series[key] }}" data-percent="{{ (n * 100 / f.most_reason)|round|int }}"></span></span><span class="blk-meters-num">{{ n|number }}</span></li>
           {% endfor %}
         </ul>
       </section>
@@ -85,7 +85,7 @@
           {% for p in f.people %}
           <li><span class="blk-name"><span class="blk-cell">{% if p.link %}{{ _("Drop boxes of %(name)s", name=person_name(p.username)) }}{% else %}{{ who(person(p.username, uid=p.user_uid)) }}{% endif %}</span>
               <span class="muted small">{{ ngettext("%(num)s file", "%(num)s files", p.count) }}</span></span>
-            <span class="signin-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ (p.size * 100 / f.most_size)|round|int }}"></span></span>
+            <span class="now-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ (p.size * 100 / f.most_size)|round|int }}"></span></span>
             <span class="blk-meters-num">{{ p.size|filesize if p.size else "—" }}</span></li>
           {% endfor %}
         </ul>
@@ -100,7 +100,7 @@
   <section class="stack" aria-labelledby="files-story-title">
     <div class="section-title-row">
       <h3 class="section-title" id="files-story-title">{{ _("What happened") }}</h3>
-      <a class="small" href="{{ url_for('settings.section', section='audit') }}#audit-log">{{ _("See the audit log") }} →</a>
+      <a class="small" href="{{ url_for('settings.page', page_key='audit') }}#audit-log">{{ _("See the audit log") }} →</a>
     </div>
     {% if f.story %}
     {% call(e) activity_timeline(f.story, {"upload": "upload", "refused": "alert", "discarded": "delete", "cleanup": "delete"}, tones={"refused": "warn"}) -%}

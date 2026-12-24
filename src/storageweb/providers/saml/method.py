@@ -1,5 +1,5 @@
 """La familia «saml»: proveedores de identidad SAML 2.0 (AD FS, Entra ID, Okta, Google Workspace, Keycloak, authentik
-o cualquiera con metadatos). Varios a la vez: cada uno es un elemento de ``auth.saml.providers`` y una forma de entrar
+o cualquiera con metadatos). Varios a la vez: cada uno es un elemento de ``auth.saml.providers`` y un método de inicio de sesión
 con su clave (``saml-<uid>``), su botón, su pestaña y sus cuentas. Se dan de alta en la misma pestaña que los OAuth2 /
 OIDC («Añadir un proveedor», eligiendo SAML) con las mismas plantillas (``oidc/presets.py``: ``saml``).
 
@@ -57,14 +57,14 @@ ITEM = {
     "sp_cert": "",
     "button_label": "",
     # Su aplicación en Entra ID, si la registró StorageWeb (para renovar su certificado desde su pestaña)
-    "entra_tenant_id": "",
-    "entra_app_id": "",
-    "entra_cert_thumbprint": "",    # la huella SHA-1 del certificado de firma en uso (la anota StorageWeb al registrar,
+    "entraid_tenant_id": "",
+    "entraid_client_id": "",
+    "entraid_cert_thumbprint": "",    # la huella SHA-1 del certificado de firma en uso (la anota StorageWeb al registrar,
                                     # renovar o reparar): sus metadatos traen todos los de la aplicación
     "cert_months": 36,              # cuánto dura un certificado de firma nuevo de esa aplicación (como mucho, 36)
     "cert_warn_days": 30,           # cuántos días antes de que caduque su certificado avisa
-    "desktop_sign_in": False,       # Entra ID: entrar desde VS Code con la cuenta de Windows (un token de su API)
-    "diagnostics": False,           # guardar lo que manda en cada entrada (su pestaña Diagnóstico)
+    "desktop_login": False,       # Entra ID: entrar desde VS Code con la cuenta de Windows (un token de su API)
+    "diagnostics": False,           # guardar lo que manda en cada inicio de sesión (su pestaña Diagnóstico)
 }
 
 
@@ -83,13 +83,13 @@ def _validate(section: dict, cfg: dict) -> None:
 def _check(item: dict, base: str) -> None:
     """Lo propio de un proveedor SAML (``check_items`` ya hizo lo común)."""
     for name in ("enabled", "strip_domain", "auto_provision", "sync_role_on_login", "auto_login", "sign_requests",
-                 "force_authn", "desktop_sign_in", "diagnostics"):
+                 "force_authn", "desktop_login", "diagnostics"):
         item[name] = bool(item[name])
     for name in ("metadata_url", "metadata_xml", "metadata_at", "username_attribute", "email_attribute",
                  "name_attribute", "groups_attribute", "roles_attribute", "name_id_format", "sp_key", "sp_cert",
-                 "button_label", "entra_tenant_id", "entra_app_id"):
+                 "button_label", "entraid_tenant_id", "entraid_client_id"):
         item[name] = str(item[name] or "").strip()
-    item["entra_cert_thumbprint"] = str(item["entra_cert_thumbprint"] or "").strip().lower()
+    item["entraid_cert_thumbprint"] = str(item["entraid_cert_thumbprint"] or "").strip().lower()
     where = f"{base}.metadata_url"
     if item["metadata_url"] and not item["metadata_url"].lower().startswith("https://"):
         raise ConfigError(_("%(field)s must be an https:// address", field=where), where)
@@ -139,12 +139,13 @@ ITEM_DOCS = {
                          "peticiones. Secreta: se guarda cifrada."), label=_l("Key of StorageWeb"), page="auth"),
     "sp_cert": Field(doc="El certificado de esa clave (va en los metadatos de StorageWeb).",
                      label=_l("Certificate of StorageWeb"), page="auth"),
-    "entra_tenant_id": Field(doc="Con Entra ID: el Id. de directorio (inquilino) de la organización.",
-                             label="Tenant ID", page="auth"),
-    "entra_app_id": Field(doc=("Con Entra ID: el Id. de la aplicación SAML (Aplicaciones empresariales → la aplicación "
-                               "→ Información general). Con el tenant, de él salen sus metadatos."),
-                          label=_l("Application ID"), page="auth"),
-    "entra_cert_thumbprint": Field(doc=("Con Entra ID: la huella SHA-1 (hexadecimal) del certificado de firma que usa "
+    "entraid_tenant_id": Field(doc=("Con Entra ID: el ID del tenant (en el portal, «Id. de directorio (inquilino)») de la "
+                                   "organización."),
+                             label=_l("Tenant ID"), page="auth"),
+    "entraid_client_id": Field(doc=("Con Entra ID: el ID de cliente (en el portal, «Id. de aplicación») de su aplicación SAML "
+                                    "(Aplicaciones empresariales → la aplicación → Información general). Con el tenant, de él salen sus metadatos."),
+                          label=_l("Client ID"), page="auth"),
+    "entraid_cert_thumbprint": Field(doc=("Con Entra ID: la huella SHA-1 (hexadecimal) del certificado de firma que usa "
                                         "su aplicación ahora. La anota StorageWeb al registrarla, renovar el certificado "
                                         "o repararla: los metadatos de Entra ID traen todos los certificados de la "
                                         "aplicación, también los que ya no usa."),
@@ -162,7 +163,7 @@ CONFIG = AuthConfig(
     defaults={"providers": []},
     fields={"providers": Field(
         doc=("Proveedores SAML 2.0 (AD FS, Entra ID, Okta, Google Workspace, Keycloak, authentik o cualquiera con "
-             "metadatos), cada uno una forma de entrar con su botón y sus cuentas. Una lista de objetos: `uid` (su "
+             "metadatos), cada uno un método de inicio de sesión con su botón y sus cuentas. Una lista de objetos: `uid` (su "
              "UUID: la crea la web al darlo de alta; en config.json o el entorno se escribe uno; su Entity ID es `/auth/saml-<uid>/metadata` y su dirección "
              "de vuelta (ACS, HTTP-POST) `/auth/saml-<uid>/callback`; el origen de sus cuentas, `saml-<uid>`), `label`, "
              "`enabled`, `metadata_url` (de dónde se releen sus metadatos) y `metadata_xml` (los metadatos del "
@@ -171,9 +172,9 @@ CONFIG = AuthConfig(
              "como grupos: los App Roles de Entra ID), `strip_domain`, `allowed_groups`, `auto_provision`, "
              "`default_role`, `role_mappings` ({grupo: rol}), `sync_role_on_login`, `auto_login`, `sign_requests` "
              "(firmar las peticiones con `sp_key`, secreto, y `sp_cert`, que StorageWeb crea al darlo de alta), "
-             "`force_authn`, `name_id_format`, `button_label` y, con Entra ID, `entra_tenant_id` y `entra_app_id` "
-             "(sus metadatos salen de ahí), `entra_cert_thumbprint` (la huella del certificado en uso, que anota StorageWeb) y `cert_months` (los meses de un certificado de firma nuevo, de 1 a 36; "
-             "36 de serie) y `cert_warn_days` (cuántos días antes de que caduque su certificado avisa; 30) y `desktop_sign_in` (entrar desde VS Code con la cuenta de Windows: un token de la API de su aplicación). Necesita el extra `saml` (signxml). La lista se "
+             "`force_authn`, `name_id_format`, `button_label` y, con Entra ID, `entraid_tenant_id` y `entraid_client_id` "
+             "(sus metadatos salen de ahí), `entraid_cert_thumbprint` (la huella del certificado en uso, que anota StorageWeb) y `cert_months` (los meses de un certificado de firma nuevo, de 1 a 36; "
+             "36 de serie) y `cert_warn_days` (cuántos días antes de que caduque su certificado avisa; 30) y `desktop_login` (entrar desde VS Code con la cuenta de Windows: un token de la API de su aplicación). Necesita el extra `saml` (signxml). La lista se "
              "guarda entera desde la web. Cada uno lleva su `uid` (un UUID: la web le da uno al añadirlo; su clave es "
              "`saml-<uid>`). En config.json o el entorno, cada campo de cada proveedor por su `uid`, que "
              "se combina con los de la web (`STORAGEWEB_AUTH__SAML__PROVIDERS__<UID>__<CAMPO>`; los guiones del uid, `_`): "
@@ -190,7 +191,7 @@ CONFIG = AuthConfig(
 
 
 def find(cfg: dict, key: str) -> dict | None:
-    """El elemento de ``auth.saml.providers`` de la forma de entrar ``key`` (``saml-<uid>``)."""
+    """El elemento de ``auth.saml.providers`` del método de inicio de sesión ``key`` (``saml-<uid>``)."""
     return find_item(cfg, "saml", key)
 
 
@@ -199,7 +200,7 @@ def _first(attributes: dict, name: str) -> str:
     return values[0].strip() if values else ""
 
 
-def identity_from(section: dict, found: dict) -> Identity:
+def identity_from_assertion(section: dict, found: dict) -> Identity:
     """Lo que dijo la respuesta → :class:`Identity`. :class:`AuthDenied` si falta el nombre o no está en ningún grupo
     permitido."""
     attributes = found["attributes"]
@@ -220,7 +221,7 @@ def identity_from(section: dict, found: dict) -> Identity:
     return Identity(username=raw, external_id=external,
                     display_name=_first(attributes, section.get("name_attribute") or "") or None,
                     email=_first(attributes, section.get("email_attribute") or "") or None, groups=groups,
-                    provider_sid=found["session_index"] or None, two_step=protocol.two_step(found["authn_context"]),
+                    provider_sid=found["session_index"] or None, mfa=protocol.mfa_of(found["authn_context"]),
                     seen=seen)
 
 
@@ -310,8 +311,8 @@ class SAMLMethod(ListMethod):
         # Con la huella del certificado en uso (Entra ID: la anota StorageWeb), solo ese vale
         found = protocol.read_response(str(args.get("SAMLResponse") or ""), self._idp(section), acs=flow["acs"],
                                        entity_id=flow["entity"], request_id=flow["request_id"],
-                                       only=section.get("entra_cert_thumbprint") or "")
-        return identity_from(section, found)
+                                       only=section.get("entraid_cert_thumbprint") or "")
+        return identity_from_assertion(section, found)
 
     def sp_metadata(self, section: dict, entity_id: str, callback: str) -> str | None:
         return metadata.sp_metadata(entity_id, callback, section.get("sp_cert") or "",
@@ -323,7 +324,7 @@ class SAMLMethod(ListMethod):
         idp = metadata.idp_of(section.get("metadata_xml") or "")
         if idp is None or not idp.certificates:
             return None
-        best = (metadata.in_use(idp, section.get("entra_cert_thumbprint") or "")
+        best = (metadata.in_use(idp, section.get("entraid_cert_thumbprint") or "")
                 or max(idp.certificates, key=lambda c: c.not_after))
         return best.days_left, best.not_after.isoformat()
 
@@ -371,24 +372,24 @@ class SAMLMethod(ListMethod):
     # tenant y su aplicación. La cuenta es la misma que la de la entrada por SAML: la reconoce su NameID, el UPN, que es
     # el «preferred_username» del token
     @staticmethod
-    def _entra_app(section: dict) -> dict:
-        return {"tenant_id": section.get("entra_tenant_id") or "", "client_id": section.get("entra_app_id") or ""}
+    def _entraid_app(section: dict) -> dict:
+        return {"tenant_id": section.get("entraid_tenant_id") or "", "client_id": section.get("entraid_client_id") or ""}
 
     def desktop(self, section: dict) -> dict | None:
-        if not (section.get("enabled") and section.get("desktop_sign_in") and section.get("preset") == "entraid"
-                and section.get("entra_tenant_id") and section.get("entra_app_id")):
+        if not (section.get("enabled") and section.get("desktop_login") and section.get("preset") == "entraid"
+                and section.get("entraid_tenant_id") and section.get("entraid_client_id")):
             return None
         if section.get("username_attribute"):       # el nombre saldría de otro sitio que en la web: otra cuenta
             return None
         from ..entraid import access_token  # noqa: PLC0415
-        app = self._entra_app(section)
+        app = self._entraid_app(section)
         return {"provider": "microsoft", "tenant": app["tenant_id"], "scopes": access_token.scopes(app)}
 
     def desktop_identity(self, section: dict, token: str) -> Identity:
         if self.desktop(section) is None:
             raise AuthDenied(_("Signing in from desktop applications is not enabled."), "not_enabled")
         from ..entraid import access_token  # noqa: PLC0415
-        claims = access_token.verify(self._entra_app(section), token)
+        claims = access_token.verify(self._entraid_app(section), token)
         upn = str(claims.get("preferred_username") or claims.get("upn") or "").strip()
         raw = username_from(section, upn)
         if not raw or not USERNAME_RE.match(raw):

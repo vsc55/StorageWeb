@@ -26,6 +26,10 @@ _DATES = {"ts": "at", "expires": "expires_at", "last_login": "last_login_at", "l
 # Un identificador dice de qué es
 _IDS = {"pid": "provider_uid", "sid": "session_id", "tid": "test_id", "gid": "group_id o group_uid",
         "vid": "advisory_id"}
+# Entrar es login; Entra ID, entraid; la verificación en dos pasos, mfa
+_LOGIN = {"signin": "login o auth", "sign_in": "login", "two_step": "mfa", "desktop_sign_in": "desktop_login",
+          "entra": "entraid", "entra_app_id": "entraid_client_id", "entra_tenant_id": "entraid_tenant_id",
+          "sso_provider": "sso_library", "graph_tenant": "graph_tenant_id", "enrol": "enroll"}
 
 FORBIDDEN: dict[str, dict[str, str]] = {
     "columna": {**_DATES, **_IDS, "until": "<qué>_until", "when": "at", "root": "root_key", "location": "location_uid",
@@ -37,14 +41,14 @@ FORBIDDEN: dict[str, dict[str, str]] = {
     "direccion": {**_IDS, "p": "path", "sub": "path", "rel": "path", "root": "address o root_key", "u": "user_uid",
                   "g": "group_uid", "r": "role", "s": "setting", "t": "topic", "w": "watch", "v": "version",
                   "fowner": "owner_uid", "person": "user_uid", "who": "q", "which": "lo que sea", "ts": "at"},
-    "formulario": {**_IDS, "p": "path", "p_list": "paths", "sub": "path", "rel": "path",
+    "formulario": {**_IDS, **_LOGIN, "p": "path", "p_list": "paths", "sub": "path", "rel": "path",
                    "root": "address o root_key", "dest_root": "dest_address", "sids": "session_ids", "u": "user_uid",
                    "r": "role", "fowner": "owner_uid", "who": "q", "browse_user_uid": "user_uid"},
     # Los campos y parámetros de openapi.yaml
     "api": {**_DATES, **_IDS, "root": "address o root_key", "sub": "path", "rel": "path", "created": "created_at",
             "modified": "modified_at", "dest_root": "destination", "by": "<papel>_by"},
-    "clave": {**_DATES, **_IDS, "fowner": "owner_uid", "took": "duration_text", "lasted": "duration_seconds"},
-    "variable": {**_IDS, "ts": "at (texto ISO) o mtime (segundos)", "dotted": "field"},
+    "clave": {**_DATES, **_IDS, **_LOGIN, "fowner": "owner_uid", "took": "duration_text", "lasted": "duration_seconds"},
+    "variable": {**_IDS, **_LOGIN, "ecfg": "section", "pcfg": "section", "ts": "at (texto ISO) o mtime (segundos)", "dotted": "field"},
     "atributo": {"data-rel": "data-path", "data-root": "data-address o data-root-key", "data-ts": "data-mtime-text",
                  "data-user": "data-user-uid", "data-place": "data-address"},
 }
@@ -196,7 +200,7 @@ def test_each_admin_page_has_one_key():
     zones = {zone.key for zone in nav.ZONES}
     assert not zones & set(nav.PAGES)
     templates = PACKAGE / "web" / "templates" / "admin" / "settings"
-    pages = [p.key for zone in nav.ZONES for p in zone.pages if p.endpoint == "settings.section"]
+    pages = [p.key for zone in nav.ZONES for p in zone.pages if p.endpoint == "settings.page"]
     assert pages and [k for k in pages if not (templates / f"{k}.html").is_file()] == []
 
 

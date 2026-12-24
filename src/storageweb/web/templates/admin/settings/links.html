@@ -19,15 +19,15 @@
 <div class="card stack">
   {#- Arriba, el estado (?state=), cómo se ven (?lview=: un enlace o un archivo por fila), el tipo (?lkind=) y la
       búsqueda (?q=: el archivo, la carpeta o quién lo compartió); ?target_key= deja solo los enlaces de un archivo #}
-  {% set keep = {'section': 'links', 'q': link_query or None, 'target_key': link_target_key or None, 'owner_uid': link_target_owner_uid or None} %}
+  {% set keep = {'page_key':'links', 'q': link_query or None, 'target_key': link_target_key or None, 'owner_uid': link_target_owner_uid or None} %}
   <div class="links-tools">
-    {{ link_filter(state_filter, link_counts, 'settings.section', keep) }}
+    {{ link_filter(state_filter, link_counts, 'settings.page', keep) }}
     <nav class="segmented is-views links-view" aria-label="{{ _('How to show the links') }}">
       {% for key, label in link_views.items() %}
-      <a class="segment{% if key == link_view %} is-active{% endif %}" href="{{ url_for('settings.section', section='links', lview=key, q=link_query or None) }}"{% if key == link_view %} aria-current="true"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'link' if key == 'links' else 'file' }}"></use></svg>{{ label }}</a>
+      <a class="segment{% if key == link_view %} is-active{% endif %}" href="{{ url_for('settings.page', page_key='links', lview=key, q=link_query or None) }}"{% if key == link_view %} aria-current="true"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'link' if key == 'links' else 'file' }}"></use></svg>{{ label }}</a>
       {% endfor %}
     </nav>
-    <form method="get" action="{{ url_for('settings.section', section='links') }}" class="links-search" role="search">
+    <form method="get" action="{{ url_for('settings.page', page_key='links') }}" class="links-search" role="search">
       <input type="hidden" name="state" value="{{ state_filter }}">
       {% if link_target_key %}<input type="hidden" name="target_key" value="{{ link_target_key }}">{% if link_target_owner_uid %}<input type="hidden" name="owner_uid" value="{{ link_target_owner_uid }}">{% endif %}{% endif %}
       <select name="lkind" class="js-autosubmit" aria-label="{{ _('Kind') }}">
@@ -38,7 +38,7 @@
   </div>
   {% if link_target_key %}
   <p class="links-only"><span class="chip"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-file"></use></svg>{{ _("Only the links of %(name)s", name=link_file_name) }}
-    <a href="{{ url_for('settings.section', section='links', q=link_query or None) }}" class="chip-x" title="{{ _('Show all') }}" aria-label="{{ _('Show all') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg></a></span>
+    <a href="{{ url_for('settings.page', page_key='links', q=link_query or None) }}" class="chip-x" title="{{ _('Show all') }}" aria-label="{{ _('Show all') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg></a></span>
     <span class="muted small mono">{{ link_file_parent }}</span></p>
   {% endif %}
   {% if state_filter == 'deleted' %}
@@ -50,7 +50,7 @@
   {% set pager_keep = {'state': state_filter, 'q': link_query or None, 'target_key': link_target_key or None, 'owner_uid': link_target_owner_uid or None,
                        'sort': pg.sort or None, 'order': pg.order if pg.sort else None} %}
   <div id="admin-links" class="links-pages">
-  {{ pager('links-top', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, keep=pager_keep, route={'section': 'links'},
+  {{ pager('links-top', 'settings.page', pg.page, pg.pages, pg.total, pg.size, pg.sizes, keep=pager_keep, route={'page_key':'links'},
            parts='#admin-links', arg='lpage', size_arg='lper') }}
   {% if link_view == 'files' %}
   {#- Un archivo por fila: lo de todos sus enlaces junto; su nombre despliega debajo sus enlaces #}
@@ -97,7 +97,7 @@
         </tr>
         {% endfor %}
         <tr data-detail class="links-child" hidden>
-          <td colspan="10"><a href="{{ url_for('settings.section', section='links', target_key=f.key, owner_uid=f.home_owner_uid, q=link_query or None) }}">
+          <td colspan="10"><a href="{{ url_for('settings.page', page_key='links', target_key=f.key, owner_uid=f.home_owner_uid, q=link_query or None) }}">
             {%- if f.more_count %}{{ ngettext("See %(num)s more link", "See %(num)s more links", f.more_count) }}{% else %}{{ _("Only the links of %(name)s", name=f.name) }}{% endif %} →</a></td>
         </tr>
         {% endfor %}
@@ -115,7 +115,7 @@
         {% for l in share_links %}
         <tr class="is-{{ l.state }}">
           <td>{{ person_name(l.owner, id=l.owner_id) }}{% if not l.owner_enabled %} <span class="badge">{{ _("disabled") }}</span>{% endif %}</td>
-          <td data-sort-value="{{ l.name }}"><span class="links-file"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'folder' if l.is_dir else 'file' }}"></use></svg><span data-clip><a href="{{ url_for('settings.section', section='links', target_key=l.root_key ~ ':/' ~ l.rel, owner_uid=l.home_owner_uid, q=link_query or None) }}" title="{{ _('See its links') }}"><strong>{{ l.name }}</strong></a></span></span></td>
+          <td data-sort-value="{{ l.name }}"><span class="links-file"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'folder' if l.is_dir else 'file' }}"></use></svg><span data-clip><a href="{{ url_for('settings.page', page_key='links', target_key=l.root_key ~ ':/' ~ l.rel, owner_uid=l.home_owner_uid, q=link_query or None) }}" title="{{ _('See its links') }}"><strong>{{ l.name }}</strong></a></span></span></td>
           <td class="muted mono small">{{ l.parent_target }}</td>
           <td>{{ link_kind(l.mode, l.has_password) }}</td>
           <td>{{ link_state(l.state) }}</td>
@@ -134,7 +134,7 @@
     </table>
     </div>
   {% endif %}
-  {% if pg.pages > 1 %}{{ pager('links-bottom', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, keep=pager_keep, route={'section': 'links'},
+  {% if pg.pages > 1 %}{{ pager('links-bottom', 'settings.page', pg.page, pg.pages, pg.total, pg.size, pg.sizes, keep=pager_keep, route={'page_key':'links'},
                                parts='#admin-links', arg='lpage', size_arg='lper') }}{% endif %}
   </div>
   {% else %}

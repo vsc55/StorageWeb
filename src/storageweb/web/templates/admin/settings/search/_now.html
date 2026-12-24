@@ -27,7 +27,7 @@
     </div>
   </div>
 
-  <div class="signin-cols">
+  <div class="now-cols">
   <div class="stack">
     <section class="card stack" id="search-places" aria-labelledby="search-places-title">
       <h3 class="card-title" id="search-places-title">{{ _("Each folder") }}
@@ -41,12 +41,12 @@
             <span class="muted small">{{ location_modes[p.mode] }}{% if p.edit %} · <a href="{{ p.edit }}">{{ _("Change") }}</a>{% endif %}
               {%- if not p.ready %} · {{ _("searched at the moment") if p.started else _("not started") }}{% endif %}</span></div>
           <div class="search-place-bars">
-            <span class="search-place-bar"><small>{{ _("Looked at") }} · {{ p.percent }} %</small><span class="signin-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ p.percent }}"></span></span></span>
-            {% if p.keeps_text %}<span class="search-place-bar"><small>{{ _("Text read") }} · {{ p.text_percent }} %</small><span class="signin-meter" aria-hidden="true"><span class="is-m2" data-percent="{{ p.text_percent }}"></span></span></span>
+            <span class="search-place-bar"><small>{{ _("Looked at") }} · {{ p.percent }} %</small><span class="now-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ p.percent }}"></span></span></span>
+            {% if p.keeps_text %}<span class="search-place-bar"><small>{{ _("Text read") }} · {{ p.text_percent }} %</small><span class="now-meter" aria-hidden="true"><span class="is-m2" data-percent="{{ p.text_percent }}"></span></span></span>
             {% else %}<span class="search-place-bar"><small>{{ _("Text read") }} · {{ _("not kept") }}</small></span>{% endif %}
             {% if not p.hashes %}<span class="search-place-bar"><small>{{ _("Fingerprint") }} · {{ _("Not computed") }}</small></span>
             {% elif p.hash_percent is none %}<span class="search-place-bar"><small>{{ _("Fingerprint") }} · {{ _("Nothing to look at") }}</small></span>
-            {% else %}<span class="search-place-bar"><small>{{ _("Fingerprint") }} · {{ p.hash_percent }} %</small><span class="signin-meter" aria-hidden="true"><span class="is-m3" data-percent="{{ p.hash_percent }}"></span></span></span>{% endif %}
+            {% else %}<span class="search-place-bar"><small>{{ _("Fingerprint") }} · {{ p.hash_percent }} %</small><span class="now-meter" aria-hidden="true"><span class="is-m3" data-percent="{{ p.hash_percent }}"></span></span></span>{% endif %}
           </div>
         </li>
       {%- endmacro %}
@@ -113,7 +113,7 @@
   <section class="stack" aria-labelledby="search-story-title">
     <div class="section-title-row">
       <h3 class="section-title" id="search-story-title">{{ _("What happened") }}</h3>
-      <a class="small" href="{{ url_for('settings.section', section='maintenance') }}#mt-task-search_index">{{ _("History of the task") }} →</a>
+      <a class="small" href="{{ url_for('settings.page', page_key='maintenance') }}#mt-task-search_index">{{ _("History of the task") }} →</a>
     </div>
     {% if search_story %}
     {% call(e) activity_timeline(search_story, {"runs": "sync", "hand": "sync", "cleared": "delete", "resolved": "copy", "settings": "settings"}, tones={"cleared": "bad"}) -%}

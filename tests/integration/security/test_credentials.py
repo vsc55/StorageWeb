@@ -362,15 +362,15 @@ def microsoft(monkeypatch):
     return Fake
 
 
-def test_entra_secret_from_a_credential(make_app, microsoft):
+def test_entraid_secret_from_a_credential(make_app, microsoft):
     from storageweb import providers
-    from tests.sso_helpers import CLIENT_ID, ENTRA_KEY, entra_auth, entra_cfg
+    from tests.sso_helpers import CLIENT_ID, ENTRAID_KEY, entraid_auth, entraid_cfg
     app = make_app({"security": {"credentials": [_app_cred(CLIENT_ID)]},
-                    "auth": entra_auth(**entra_cfg(client_secret="", client_credential=APP))})
+                    "auth": entraid_auth(**entraid_cfg(client_secret="", client_credential=APP))})
     with app.app_context():
         cfg = settings()
         providers.sync(cfg)
-        m = providers.get(ENTRA_KEY)
+        m = providers.get(ENTRAID_KEY)
         assert m.section(cfg)["client_secret"] == "S-APP" and m.stored(cfg)["client_secret"] == ""
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/credentials/")
     page = client.get(f"/admin/credentials/{APP}?ctab=uses").get_data(as_text=True)
@@ -381,14 +381,14 @@ def test_entra_secret_from_a_credential(make_app, microsoft):
                                                           "client_secret": "MALO"}, headers={"Accept": "application/json"})
     assert r.get_json()["ok"] is False
     auth = client.get("/admin/settings/auth").get_data(as_text=True)
-    assert f'name="{ENTRA_KEY}_client_mode" value="saved" checked' in auth
+    assert f'name="{ENTRAID_KEY}_client_mode" value="saved" checked' in auth
 
 
 def test_app_secret_of_another_application_is_refused(tmp_path):
-    from tests.sso_helpers import entra_auth, entra_cfg
+    from tests.sso_helpers import entraid_auth, entraid_cfg
     with pytest.raises(ConfigError, match="otra aplicación"):
         normalize({"security": {"credentials": [_app_cred("00000000-1111-2222-3333-444444444444")]},
-                   "auth": entra_auth(**entra_cfg(client_secret="", client_credential=APP))}, tmp_path / "c.json")
+                   "auth": entraid_auth(**entraid_cfg(client_secret="", client_credential=APP))}, tmp_path / "c.json")
     with pytest.raises(ConfigError, match="no es un secreto de aplicación"):
         normalize({"security": {"credentials": [SVC]},
                    "notifications": {"email": {"graph_credential": C}}}, tmp_path / "c.json")
@@ -396,9 +396,9 @@ def test_app_secret_of_another_application_is_refused(tmp_path):
 
 def test_a_renewed_secret_goes_to_the_credential(make_app):
     from storageweb.core import credentials as core
-    from tests.sso_helpers import CLIENT_ID, entra_auth, entra_cfg
+    from tests.sso_helpers import CLIENT_ID, entraid_auth, entraid_cfg
     app = make_app({"security": {"credentials": [_app_cred(CLIENT_ID)]},
-                    "auth": entra_auth(**entra_cfg(client_secret="", client_credential=APP))})
+                    "auth": entraid_auth(**entraid_cfg(client_secret="", client_credential=APP))})
     keys = dict(secret_key="client_secret", expires_key="secret_expires_at", client_key="client_id",
                 link_key="client_credential", by="root")
     with app.app_context():
@@ -422,7 +422,7 @@ def test_m365_and_generic_oidc(make_app, microsoft):
                     "auth": {"oidc": {"providers": [{"uid": oidc_uid, "label": "Keycloak", "preset": "generic",
                                                      "issuer": "https://sso.example.com/realms/x",
                                                      "client_id": CLIENT_ID, "client_secret": "S-APP"}]}},
-                    "notifications": {"email": {"method": "graph", "graph_auth": "app", "graph_tenant": TENANT,
+                    "notifications": {"email": {"method": "graph", "graph_auth": "app", "graph_tenant_id": TENANT,
                                                 "graph_client_id": CLIENT_ID, "graph_client_secret": "S-APP",
                                                 "sender": "a@example.com"}}})
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/credentials/")

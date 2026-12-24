@@ -86,37 +86,37 @@ def test_in_a_real_browser(make_app, home, monkeypatch):
     _CHECKS.clear()
     monkeypatch.setattr(advisories.job, "check", _slow_check)
     # Entra ID con el directorio simulado: Personas → Importar busca mientras se escribe
-    from storageweb.providers.entraid import directory as entra_directory
+    from storageweb.providers.entraid import directory as entraid_directory
     from tests.integration.auth.test_entraid_import import JUAN, PEDRO
     people = {"oid-juan": JUAN, "oid-pedro": PEDRO}
-    monkeypatch.setattr(entra_directory, "search_users", lambda ecfg, text, limit=25: [
+    monkeypatch.setattr(entraid_directory, "search_users", lambda section, text, limit=25: [
         u for u in people.values() if u["displayName"].lower().startswith(text.lower())])
-    monkeypatch.setattr(entra_directory, "get_user", lambda ecfg, oid: people.get(oid))
-    monkeypatch.setattr(entra_directory, "member_groups", lambda ecfg, oid: [])
-    monkeypatch.setattr(entra_directory, "assignment", lambda ecfg: {"required": True, "users": {"oid-pedro"}})
+    monkeypatch.setattr(entraid_directory, "get_user", lambda section, oid: people.get(oid))
+    monkeypatch.setattr(entraid_directory, "member_groups", lambda section, oid: [])
+    monkeypatch.setattr(entraid_directory, "assignment", lambda section: {"required": True, "users": {"oid-pedro"}})
     everyone = sorted(people.values(), key=lambda u: u["displayName"])
-    monkeypatch.setattr(entra_directory, "list_users", lambda ecfg, skiptoken="", page_size=50: (
+    monkeypatch.setattr(entraid_directory, "list_users", lambda section, skiptoken="", page_size=50: (
         everyone[int(skiptoken or 0):int(skiptoken or 0) + 1],
         str(int(skiptoken or 0) + 1) if int(skiptoken or 0) + 1 < len(everyone) else ""))
     # El buscador de grupos de la tarjeta de Entra ID (tests/browser/admin-inicio-sesion.test.mjs): un grupo y los App Roles
     sistemas = {"id": "11111111-1111-1111-1111-111111111111", "label": "Sistemas", "description": "", "kind": "security"}
-    monkeypatch.setattr(entra_directory, "search_groups", lambda ecfg, text, limit=20: [
+    monkeypatch.setattr(entraid_directory, "search_groups", lambda section, text, limit=20: [
         sistemas] if "sistemas".startswith(text.strip().lower()) else [])
-    monkeypatch.setattr(entra_directory, "info_for", lambda ecfg, ids: {
+    monkeypatch.setattr(entraid_directory, "info_for", lambda section, ids: {
         i: {k: sistemas[k] for k in ("label", "description", "kind")} for i in ids if i == sistemas["id"]})
-    monkeypatch.setattr(entra_directory, "app_roles", lambda ecfg: [
+    monkeypatch.setattr(entraid_directory, "app_roles", lambda section: [
         {"value": "Auditores", "label": "Auditores", "description": "Solo la auditoría"},
         {"value": "StorageWeb.Admin", "label": "StorageWeb Admin", "description": "Todo"}])
     # El inicio de sesión con Microsoft en el modal común (tests/browser/admin-notificaciones.test.mjs): un código que nunca se canjea
-    from storageweb.providers.entraid import register as entra_register
-    monkeypatch.setattr(entra_register, "device_start", lambda *a: {
+    from storageweb.providers.entraid import register as entraid_register
+    monkeypatch.setattr(entraid_register, "device_start", lambda *a: {
         "device_code": "dc", "user_code": "CTHMX4422", "verification_uri": "https://microsoft.com/devicelogin",
         "expires_in": 900, "interval": 1})
-    monkeypatch.setattr(entra_register, "device_poll", lambda *a: {"error": "authorization_pending"})
-    from tests.sso_helpers import entra_auth, entra_cfg
+    monkeypatch.setattr(entraid_register, "device_poll", lambda *a: {"error": "authorization_pending"})
+    from tests.sso_helpers import entraid_auth, entraid_cfg
     app = make_app({"tables": {"folder_page_size": 50, "listing_mode": "scroll"},
                     "permissions": {"user": {"edit": True, "share_links": True, "trash": True}},
-                    "auth": entra_auth(**entra_cfg(role_mappings={"storageweb.admin": "admin", "lectores": "user"}))})
+                    "auth": entraid_auth(**entraid_cfg(role_mappings={"storageweb.admin": "admin", "lectores": "user"}))})
     app.config["SW_SYNC_JOBS"] = False       # la comprobación de vulnerabilidades en su hilo, como de verdad
     add_user(app, "ana")
     add_user(app, "root", role="admin")

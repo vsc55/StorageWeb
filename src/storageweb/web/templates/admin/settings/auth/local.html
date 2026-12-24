@@ -3,36 +3,36 @@
    se apaga y sus cuentas. #}
 {% from "admin/settings/_macros.html" import provider_head with context %}
 {% from "_ui.html" import stat_tile with context %}
-{% set it = signin.methods.local %}{% set acc = signin_accounts.get('local', {}) %}{% set sec = cfg.security %}
-{% set mine = two_step.rows|selectattr('user.source', 'equalto', 'local')|list %}
-{% set admins_all = signin_accounts.values()|sum(attribute='admin_count') %}
+{% set it = logins.methods.local %}{% set acc = auth_accounts.get('local', {}) %}{% set sec = cfg.security %}
+{% set mine = mfa.rows|selectattr('user.source', 'equalto', 'local')|list %}
+{% set admins_all = auth_accounts.values()|sum(attribute='admin_count') %}
   {# --- usuarios locales #}
   <section class="provider-card{% if cfg.auth.local.enabled %} is-on{% endif %}" aria-labelledby="p-local">
     {{ provider_head('local', _("Local users"), 'lock', _("User name and password stored in StorageWeb"), icon_cls='provider-local') }}
   </section>
   <div class="stat-grid security-tiles section-gap" role="list">
     {{ stat_tile(_("Local accounts"), acc.get('total', 0), (ngettext("%(num)s administrator", "%(num)s administrators", acc.get('admin_count', 0)) ~ (' · ' ~ ngettext("%(num)s disabled", "%(num)s disabled", acc.disabled_count) if acc.get('disabled_count') else '')), icon='users') }}
-    {{ stat_tile(_("Sign-ins"), it.signin_count, _("in 14 days"), icon='login') }}
-    {{ stat_tile(_("Failed sign-ins"), signin.failed_days, _("in 14 days, any way with a password"), state='warn' if signin.failed_days else None, icon='alert') }}
+    {{ stat_tile(_("Sign-ins"), it.login_count, _("in 14 days"), icon='login') }}
+    {{ stat_tile(_("Failed sign-ins"), logins.failed_days, _("in 14 days, any method with a password"), state='warn' if logins.failed_days else None, icon='alert') }}
     {{ stat_tile(_("Without two-step verification"), mine|rejectattr('mfa.enrolled')|list|length, _("of %(num)s", num=mine|length), icon='shield') }}
   </div>
-  <div class="page-split signin-split section-gap">
+  <div class="page-split auth-split section-gap">
     <section class="card stack" aria-labelledby="local-pw-title">
       <div class="apps-card-head"><h3 class="card-title" id="local-pw-title">{{ _("Their passwords") }}</h3>
-        <a class="btn btn-small" href="{{ url_for('settings.section', section='passwords') }}">{{ _("Change in Passwords") }} →</a></div>
-      <dl class="signin-rows">
+        <a class="btn btn-small" href="{{ url_for('settings.page', page_key='passwords') }}">{{ _("Change in Passwords") }} →</a></div>
+      <dl class="auth-rows">
         <dt>{{ _("Length") }}</dt><dd>{{ _("%(num)s characters at least", num=sec.password_min_length) }}</dd>
-        <dt>{{ _("Common ones") }}</dt><dd><span class="signin-state is-{{ 'on' if sec.password_check else 'off' }}">{{ _("rejected") if sec.password_check else _("allowed") }}</span></dd>
-        <dt>{{ _("Leaked ones (HIBP)") }}</dt><dd><span class="signin-state is-{{ 'on' if sec.password_breach_check else 'off' }}">{{ _("rejected") if sec.password_breach_check else _("not checked") }}</span></dd>
+        <dt>{{ _("Common ones") }}</dt><dd><span class="auth-state is-{{ 'on' if sec.password_check else 'off' }}">{{ _("rejected") if sec.password_check else _("allowed") }}</span></dd>
+        <dt>{{ _("Leaked ones (HIBP)") }}</dt><dd><span class="auth-state is-{{ 'on' if sec.password_breach_check else 'off' }}">{{ _("rejected") if sec.password_breach_check else _("not checked") }}</span></dd>
       </dl>
       <p class="muted small">{{ _("Only to read here: the rules have their own page.") }}</p>
     </section>
     <section class="card stack" aria-labelledby="local-how-title">
       <h3 class="card-title" id="local-how-title">{{ _("How they sign in") }}</h3>
-      <dl class="signin-rows">
+      <dl class="auth-rows">
         <dt>{{ _("With user name and password") }}</dt><dd>{{ ngettext("%(num)s person", "%(num)s people", it.user_count - it.passkey_only_count) }}</dd>
         <dt>{{ _("With a passkey, without a password") }}</dt><dd>{{ ngettext("%(num)s person", "%(num)s people", it.passkey_only_count) }}</dd>
-        <dt>{{ _("Slowing down whoever gets it wrong") }}</dt><dd><a href="{{ url_for('settings.section', section='blocking') }}">{{ _("Blocking") }} →</a></dd>
+        <dt>{{ _("Slowing down whoever gets it wrong") }}</dt><dd><a href="{{ url_for('settings.page', page_key='blocking') }}">{{ _("Blocking") }} →</a></dd>
       </dl>
       {% if cfg.auth.local.enabled and acc.get('total') %}
       <p class="info-note is-warn"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg>
@@ -45,12 +45,12 @@
   <section class="card stack section-gap" aria-labelledby="local-people-title">
     <div class="apps-card-head"><h3 class="card-title" id="local-people-title">{{ _("The accounts") }}</h3>
       <a class="btn btn-small" href="{{ url_for('admin.users_index') }}">{{ _("See in People") }} →</a></div>
-    <ul class="signin-latest">
+    <ul class="auth-latest">
       {% for r in mine[:10] %}{% set u = r.user %}
       <li><a href="{{ url_for('admin.user_edit', user_uid=u['uid']) }}">{{ u|shown_name }}</a>
         <span class="muted small">{{ role_label(u['role']) }}</span>
         <span class="muted small">{{ _("%(time)s ago", time=u['last_login_at']|ago) if u['last_login_at'] else _("never signed in") }}</span>
-        {% if r.mfa.enrolled %}<span class="signin-state is-on">{{ _("two-step verification") }}</span>{% elif r.must %}<span class="signin-state is-warn">{{ _("must set up verification") }}</span>{% else %}<span class="signin-state is-off">{{ _("without verification") }}</span>{% endif %}</li>
+        {% if r.mfa.enrolled %}<span class="auth-state is-on">{{ _("two-step verification") }}</span>{% elif r.must %}<span class="auth-state is-warn">{{ _("must set up verification") }}</span>{% else %}<span class="auth-state is-off">{{ _("without verification") }}</span>{% endif %}</li>
       {% endfor %}
     </ul>
   </section>

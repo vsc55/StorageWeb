@@ -1,4 +1,4 @@
-// Grupos (y App Roles de Entra ID) en una sola tabla, con «Puede entrar» y «Rol»: la de cada forma de entrar que trae
+// Grupos (y App Roles de Entra ID) en una sola tabla, con «Puede entrar» y «Rol»: la de cada método de inicio de sesión que trae
 // grupos (Seguridad → Inicio de sesión → Entra ID → Usuarios y roles; PAM, con los grupos del sistema). Una por
 // [data-group-roles="<id de su configuración>"], con sus campos dentro: el de los grupos permitidos
 // (input[data-group-allowed]), la tabla del mapeo ([data-gp-map], filas con «…mapping_group» y «…mapping_role») y su
@@ -22,7 +22,7 @@
 // Debajo, un buscador con secciones para añadir filas: los App Roles de la aplicación (los de StorageWeb siempre,
 // más los que tenga y se puedan leer), los grupos del directorio que empiezan por lo escrito y «usar lo escrito tal
 // cual». Con el teclado: ↑ ↓, Intro y Esc. Los datos llegan en <script type="application/json" id="group-picker-config">.
-// El buscador de grupos ([data-entra-groups]) es un componente (SW.component, common.js): se prepara también si llega sin recargar, y lo que engancha
+// El buscador de grupos ([data-entraid-groups]) es un componente (SW.component, common.js): se prepara también si llega sin recargar, y lo que engancha
 // fuera de él (document, window) se va con él.
 (function () {
   "use strict";

@@ -8,8 +8,8 @@ import { findBrowser, launch } from "../../tools/cdp.mjs";
 /** El servidor de prueba y la contraseña de sus cuentas (los pone tests/integration/web/test_browser.py). */
 export const BASE = process.env.STORAGEWEB_TEST_URL;
 export const PASSWORD = process.env.STORAGEWEB_TEST_PASSWORD;
-/** La clave del Entra ID del servidor de prueba: oidc-<su uid> (tests/sso_helpers.ENTRA_KEY; el uid, P("entraid")). */
-export const ENTRA = "oidc-98f9234c-db8d-56f2-8be4-35ff3ee1ce9c";
+/** La clave del Entra ID del servidor de prueba: oidc-<su uid> (tests/sso_helpers.ENTRAID_KEY; el uid, P("entraid")). */
+export const ENTRAID_KEY = "oidc-98f9234c-db8d-56f2-8be4-35ff3ee1ce9c";
 
 /** Edge o Chrome sin ventana (``STORAGEWEB_BROWSER`` o las rutas de siempre, ver ``findBrowser``). */
 export const openBrowser = (options) => launch(findBrowser(), options);

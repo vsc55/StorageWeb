@@ -13,7 +13,7 @@ from storageweb.core import apps, audit, tokens
 from storageweb.web.context import get_db, settings
 from tests.helpers import (S, add_user, api_token, basic_auth, fake_http, get_user, last_audit, signed_in, stored_settings,
                            update_settings, visible)
-from tests.sso_helpers import ENTRA_KEY, entra_auth, entra_cfg
+from tests.sso_helpers import ENTRAID_KEY, entraid_auth, entraid_cfg
 
 URL = "/admin/settings/apps"
 VSC = "/admin/settings/vscode"
@@ -46,11 +46,11 @@ def test_the_page(admin, app):
 def test_change_the_computer_account_goes_to_its_field(make_app):
     """«Cambiar» de entrar con la cuenta del equipo lleva al campo de su método en Inicio de sesión (el ancla abre su
     pestaña): con un Entra ID, a su casilla, que tiene que estar en esa página."""
-    app = make_app({"auth": entra_auth(**entra_cfg())})
+    app = make_app({"auth": entraid_auth(**entraid_cfg())})
     client, _ = signed_in(app, "root", role="admin", csrf_url=None)
     html = client.get(VSC).get_data(as_text=True)
     anchor = re.search(r'href="/admin/settings/auth#([^"]+)">Cambiar', html).group(1)
-    assert ENTRA_KEY in anchor and anchor.endswith("desktop_sign_in")
+    assert ENTRAID_KEY in anchor and anchor.endswith("desktop_login")
     assert f'id="{anchor}"' in client.get("/admin/settings/auth").get_data(as_text=True)
 
 
@@ -119,14 +119,14 @@ def test_token_policy(app):
 
 
 def test_profile_respects_the_policy(make_app):
-    from tests.mfa_helpers import code, enrol
+    from tests.mfa_helpers import code, enroll
     app = make_app({"security": {"api_token_max_scope": "read", "api_token_mfa": True}})
     client, csrf = signed_in(app, "ana", csrf_url="/profile/tokens")
     page = client.get("/profile/tokens").get_data(as_text=True)
     assert 'value="write"' not in page and 'value="read"' in page
     form = {"_csrf": csrf, "label": "script", "scope": "read", "days": "90"}
     client.post("/profile/tokens", data=form)                          # sin el segundo paso: vale
-    secret, _codes = enrol(app, "ana")
+    secret, _codes = enroll(app, "ana")
     assert 'name="code"' in client.get("/profile/tokens").get_data(as_text=True)
     client.post("/profile/tokens", data={**form, "label": "otro"})       # con él y sin código: no
     client.post("/profile/tokens", data={**form, "label": "tercero", "code": code(secret, 1)})

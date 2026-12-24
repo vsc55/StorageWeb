@@ -13,10 +13,10 @@
 {% set lg = log %}
 {% set who_shown = person(None, uid=lg.user_uid).name if lg.user_uid and person(None, uid=lg.user_uid) else lg.username %}
 {% set dates_text = (lg['from']|date('medium') if lg['from'] else '…') ~ ' – ' ~ (lg.to|date('medium') if lg.to else '…') %}
-{% macro pager(where) %}{{ list_pager(where, 'settings.section', lg.page, lg.pages, lg.total, lg.size, lg.sizes,
-                                      keep=lg.args, route={'section': 'audit'}) }}{% endmacro %}
+{% macro pager(where) %}{{ list_pager(where, 'settings.page', lg.page, lg.pages, lg.total, lg.size, lg.sizes,
+                                      keep=lg.args, route={'page_key':'audit'}) }}{% endmacro %}
 <div class="stack" id="audit-log"{% if lg.page > 1 or lg.sort != 'at' or lg.order != 'desc' %} data-live-hold="{{ _('There are new entries.') }}"{% endif %}>
-  <form method="get" action="{{ url_for('settings.section', section='audit') }}" class="audit-filters" role="search" id="audit-filter-form" data-audit-filters data-soft-parts="#audit-log">
+  <form method="get" action="{{ url_for('settings.page', page_key='audit') }}" class="audit-filters" role="search" id="audit-filter-form" data-audit-filters data-soft-parts="#audit-log">
     {#- Lo que no tiene campo en este formulario se conserva (las fechas van en su propio formulario, abajo) #}
     {% for k in ('period', 'from', 'to', 'min_level', 'action', 'sort', 'order') %}{% if lg.args.get(k) or (k in ('sort', 'order') and request.args.get(k)) %}<input type="hidden" name="{{ k }}" value="{{ lg.args.get(k) or request.args.get(k) }}">{% endif %}{% endfor %}
     <button type="submit" class="sr-only">{{ _("Filter") }}</button>
@@ -68,18 +68,18 @@
                title="{{ _('An address (203.0.113.7) or a network (203.0.113.0/24)') }}">
         {%- if lg.ip %}<a data-soft-parts="#audit-log" class="audit-x" href="{{ log_url('', ip='') }}" title="{{ _('Remove this filter') }}" aria-label="{{ _('Remove this filter') }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-x"></use></svg></a>{% endif %}</span>
       {%- if lg.action %}<a data-soft-parts="#audit-log" class="btn audit-action is-active" href="{{ log_url('', action='') }}" title="{{ _('Remove this filter') }}">{{ _("Action:") }} <code>{{ lg.action }}</code><svg class="icon icon-xs" aria-hidden="true"><use href="#i-x"></use></svg></a>{% endif %}
-      {%- if lg.args %}<a data-soft-parts="#audit-log" class="small audit-clear" href="{{ url_for('settings.section', section='audit') }}">{{ _("Remove filters") }}</a>{% endif %}
+      {%- if lg.args %}<a data-soft-parts="#audit-log" class="small audit-clear" href="{{ url_for('settings.page', page_key='audit') }}">{{ _("Remove filters") }}</a>{% endif %}
     </div>
   </form>
   {#- Las fechas: su propio formulario, con todo lo demás que hay puesto (sus campos van arriba, con form=) #}
-  <form method="get" action="{{ url_for('settings.section', section='audit') }}" id="audit-dates-form" data-soft-parts="#audit-log" hidden>
+  <form method="get" action="{{ url_for('settings.page', page_key='audit') }}" id="audit-dates-form" data-soft-parts="#audit-log" hidden>
     {% for k, v in lg.args.items() if k not in ('period', 'from', 'to') %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
     <input type="hidden" name="period" value="custom">
   </form>
 
   {#- Arriba, el paginador con Recargar, Columnas (tables.js, en #audit-tools) y Exportar a la derecha del todo #}
-  {% call list_pager('top', 'settings.section', lg.page, lg.pages, lg.total, lg.size, lg.sizes, keep=lg.args,
-                     tools_id='audit-tools', route={'section': 'audit'}, of_all=lg.all if lg.args else None) %}
+  {% call list_pager('top', 'settings.page', lg.page, lg.pages, lg.total, lg.size, lg.sizes, keep=lg.args,
+                     tools_id='audit-tools', route={'page_key':'audit'}, of_all=lg.all if lg.args else None) %}
     {{- export_menu(export_options, _("With the filters you have on."), small=True) -}}
   {% endcall %}
   <div class="table-scroll audit-scroll">

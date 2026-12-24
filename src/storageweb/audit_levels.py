@@ -19,10 +19,10 @@ LEVELS = ("debug", "info", "warning", "error", "critical")
 RANK = {level: i for i, level in enumerate(LEVELS)}
 
 DEBUG = frozenset({"favorite_added", "favorite_removed", "preference_changed", "folder_listed", "search",
-                   "mfa_enrol_started", "upload_started", "recent_removed", "recent_cleared", "alert_snoozed",
+                   "mfa_enroll_started", "upload_started", "recent_removed", "recent_cleared", "alert_snoozed",
                    "alert_unsnoozed"})
 WARNING = frozenset({"login_failed", "login_wait", "link_password_failed", "mfa_failed", "login_denied", "password_change_failed", "user_rename_failed",
-                     "entra_app_register_failed", "access_denied", "csrf_rejected", "mfa_disabled", "passkey_removed", "password_reset_by_admin",
+                     "entraid_app_failed", "access_denied", "csrf_rejected", "mfa_disabled", "passkey_removed", "password_reset_by_admin",
                      "quota_exceeded", "download_cut", "trash_missing", "upload_failed", "location_maintenance", "service_closed", "account_blocked",
                      "location_folder_deleted", "integrity_changed", "integrity_download",
                      "integrity_blocked", "integrity_refused"})
@@ -30,7 +30,7 @@ ERROR = frozenset({"backup_failed", "backup_offsite_failed", "maintenance_failed
 CRITICAL = frozenset({"login_blocked", "ip_banned", "backup_restored", "restore", "settings_reset",
                       "secrets_key_rotated", "mfa_reset_by_admin", "user_deleted", "audit_purged", "integrity_mass_change"})
 # Pruebas: «ok» es info; cualquier otro resultado, aviso
-TESTS = frozenset({"location_tested", "audit_forward_test", "entra_tested", "notification_test"})
+TESTS = frozenset({"location_tested", "audit_forward_test", "entraid_tested", "notification_test"})
 
 _minimum = "debug"
 

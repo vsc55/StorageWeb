@@ -114,9 +114,9 @@ def metrics_token_new():
                        _("New token created: copy it now, it will not be shown again. The previous one no longer works."))
 
 
-@bp.route("/monitoring/token/remove", methods=["POST"])
+@bp.route("/monitoring/token/revoke", methods=["POST"])
 @admin_required
-def metrics_token_remove():
+def metrics_token_revoke():
     """Quita el token: desde entonces, solo las redes permitidas o, sin ellas, el propio servidor."""
     if not settings()["metrics"]["token"]:
         return action_done("monitoring", "f-metrics-token", _("There is no token."), False)
@@ -125,7 +125,7 @@ def metrics_token_remove():
     except ConfigError as exc:
         return action_done("monitoring", "f-metrics-token", str(exc.message), False)
     invalidate_settings()
-    audit_event("metrics_token_removed")
+    audit_event("metrics_token_revoked")
     return action_done("monitoring", "f-metrics-token", _("Token removed: it no longer works."))
 
 

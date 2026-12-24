@@ -120,7 +120,7 @@
     <section class="stack loc-story" aria-labelledby="loc-story-title">
       <div class="section-title-row">
         <h2 class="section-title" id="loc-story-title">{{ _("What happened") }}</h2>
-        <a class="small" href="{{ url_for('settings.section', section='audit') }}">{{ _("Audit log") }} →</a>
+        <a class="small" href="{{ url_for('settings.page', page_key='audit') }}">{{ _("Audit log") }} →</a>
       </div>
       {% if story %}
       {% call(e) activity_timeline(story, icons, tones=tones) -%}

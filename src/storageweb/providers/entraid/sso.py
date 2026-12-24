@@ -5,14 +5,14 @@ from ..base import SSOError, SSOProvider
 from .msal import MsalProvider
 from .oauth2 import OAuth2Provider
 
-SSO_PROVIDERS: dict[str, type[SSOProvider]] = {
+SSO_LIBRARIES: dict[str, type[SSOProvider]] = {
     OAuth2Provider.name: OAuth2Provider,
     MsalProvider.name: MsalProvider,
 }
 
 
-def get_sso_provider(ecfg: dict, name: str | None = None) -> SSOProvider:
-    cls = SSO_PROVIDERS.get(name or ecfg["provider"])
+def get_sso_library(section: dict, name: str | None = None) -> SSOProvider:
+    cls = SSO_LIBRARIES.get(name or section["sso_library"])
     if cls is None:
-        raise SSOError("unknown_provider", f"Proveedor SSO desconocido: {name or ecfg['provider']}")
-    return cls(ecfg)
+        raise SSOError("unknown_provider", f"Proveedor SSO desconocido: {name or section['sso_library']}")
+    return cls(section)

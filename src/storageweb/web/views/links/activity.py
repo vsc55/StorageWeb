@@ -48,7 +48,7 @@ def activity(uid: str):
                            # La flecha: a la página de la que se vino (?next=: Acceso → Enlaces, Mi perfil…), también
                            # con un enlace que existe (una fila, no un dict: antes solo los borrados lo miraban); si
                            # no, a Mi perfil → Enlaces (los borrados, en su filtro)
-                           back=next_url(url_for("profile.section", section="links",
+                           back=next_url(url_for("profile.page", page_key="links",
                                                  state="deleted" if isinstance(link, dict) and link.get("deleted") else None)))
 
 

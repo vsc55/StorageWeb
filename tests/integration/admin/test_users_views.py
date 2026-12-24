@@ -4,7 +4,7 @@ import pytest
 from storageweb.core import groups as gc
 from storageweb.web.context import get_db
 from tests.helpers import S, add_user, login, visible, U, G, get_user, audit_actions, last_audit, update_settings
-from tests.sso_helpers import ENTRA_KEY, entra_auth
+from tests.sso_helpers import ENTRAID_KEY, entraid_auth
 
 
 @pytest.fixture
@@ -45,8 +45,8 @@ def test_list_filters_and_counts(app, admin):
     group_id = _group(app, "it", "Sistemas")
     ana = add_user(app, "ana")
     _join(app, ana, group_id)
-    update_settings(app, auth=entra_auth())          # un Entra ID dado de alta (apagado): el origen de eva
-    add_user(app, "eva@x.com", password=None, source=ENTRA_KEY)
+    update_settings(app, auth=entraid_auth())          # un Entra ID dado de alta (apagado): el origen de eva
+    add_user(app, "eva@x.com", password=None, source=ENTRAID_KEY)
     add_user(app, "baja", enabled=False)
 
     html = client.get("/admin/users/list").get_data(as_text=True)
@@ -56,7 +56,7 @@ def test_list_filters_and_counts(app, admin):
     def names(query):
         page = visible(client.get(f"/admin/users/list?{query}").get_data(as_text=True))
         return {n for n in ("ana", "eva@x.com", "baja", "root") if f'aria-label="Seleccionar {n}"' in page}
-    assert names(f"source={ENTRA_KEY}") == {"eva@x.com"}
+    assert names(f"source={ENTRAID_KEY}") == {"eva@x.com"}
     assert names("role=admin") == {"root"}
     assert names(f"group_uid={G(group_id)}") == {"ana"}
     assert names("enabled=0") == {"baja"}
@@ -178,18 +178,18 @@ def test_public_ids_in_addresses_and_forms(app, admin):
     assert "Finanzas" in client.get(f"/admin/users/{U(ana)}").get_data(as_text=True)
 
 
-def test_entra_accounts_can_be_disabled_but_not_your_own(make_app):
+def test_entraid_accounts_can_be_disabled_but_not_your_own(make_app):
     """Una cuenta de Entra ID se desactiva como cualquier otra; la propia no (el botón se ve, desactivado, con el
     motivo, y guardar la ficha la deja activa)."""
     from storageweb.db.repositories import users as user_repo
     from storageweb.web.context import get_db
     from tests.helpers import add_user, get_csrf, login
-    from tests.sso_helpers import entra_cfg
+    from tests.sso_helpers import entraid_cfg
 
-    app = make_app({"auth": entra_auth(**entra_cfg())})
+    app = make_app({"auth": entraid_auth(**entraid_cfg())})
     add_user(app, "root", role="admin")
     with app.app_context():
-        user_repo.create(get_db(), username="ana@contoso.com", source=ENTRA_KEY, role="user", password_hash=None)
+        user_repo.create(get_db(), username="ana@contoso.com", source=ENTRAID_KEY, role="user", password_hash=None)
         ana = user_repo.get_by_username(get_db(), "ana@contoso.com")
         root = user_repo.get_by_username(get_db(), "root")
     client = app.test_client()

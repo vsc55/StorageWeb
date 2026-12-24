@@ -1,4 +1,4 @@
-"""OAuth2 / OpenID Connect genérico (providers/oidc): varios proveedores a la vez, cada uno una forma de entrar con su
+"""OAuth2 / OpenID Connect genérico (providers/oidc): varios proveedores a la vez, cada uno un método de inicio de sesión con su
 clave (oidc-<id>). Sus ajustes (validación, secreto cifrado, el registro que sigue a los ajustes), el flujo completo
 contra un proveedor de mentira que firma de verdad (descubrimiento, claves, token, userinfo), lo que se rechaza (firma,
 emisor, nonce, grupos) y la página de administración (dar de alta, la pestaña de cada uno, quitar, probar)."""
@@ -181,7 +181,7 @@ def test_full_login_provisions_with_groups_and_role(oidc_app, idp):
     assert row["detail"] == KEY
 
 
-def test_two_step_from_amr(oidc_app, idp):
+def test_mfa_from_amr(oidc_app, idp):
     app = oidc_app()
     idp.claims = {"amr": ["pwd", "otp"]}
     sign_in(app.test_client(), idp)
@@ -302,8 +302,8 @@ def test_add_a_provider_from_a_template(admin, app):
     both = stored_settings(app)["auth"]["oidc"]["providers"]
     assert [p["label"] for p in both] == ["Google", "Google"] and both[0]["uid"] == first and both[1]["uid"] != first
     with app.app_context():
-        row = get_db().execute("SELECT detail FROM audit_log WHERE action = 'oidc_provider_added'").fetchone()
-    assert row["detail"] == f"oidc-{first}:google"
+        row = get_db().execute("SELECT target, detail FROM audit_log WHERE action = 'provider_created'").fetchone()
+    assert (row["target"], row["detail"]) == (f"oidc-{first}", "google")
 
 
 def test_the_address_shown_before_adding_is_the_one_it_gets(admin, app):

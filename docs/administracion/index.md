@@ -16,7 +16,7 @@ coinciden con lo que la propia página enseña en su banda o en el punto de sus 
 rojo es un aviso; lo que la pone en naranja, un informativo con punto. Algunos ejemplos:
 
 - **Rojo**: una ubicación que no conecta en su última prueba, una credencial que no entra donde se usa, una carpeta
-  del disco del servidor fuera de las permitidas, un método de entrada encendido que no funciona aquí, un componente
+  del disco del servidor fuera de las permitidas, un método de inicio de sesión encendido que no funciona aquí, un componente
   que falta o el esquema de la base de datos atrasado.
 - **Ámbar**: sin dirección pública, el disco del servidor sin carpetas permitidas, la papelera que solo ven los
   administradores, el bloqueo automático apagado, bloqueos por revisar o cuentas bloqueadas, los avisos de bloqueos

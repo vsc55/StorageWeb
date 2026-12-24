@@ -20,7 +20,7 @@ import time
 
 from flask import flash, g, jsonify, redirect, render_template, request, session, url_for
 
-from ....providers.entraid import register as entra_register
+from ....providers.entraid import register as entraid_register
 from ...guards import audit_event, wants_json
 
 SESSION_KEY = "ms_device_flow"
@@ -60,18 +60,18 @@ def missing_message() -> str:
 
 
 def start(owner: str, kind: str, options: dict, *, title, who, poll: str, cancel: str,
-          scopes: str = entra_register.REGISTER_SCOPES, client_id: str = entra_register.DEVICE_CLIENT_ID,
-          authority: str = entra_register.DEVICE_AUTHORITY) -> dict:
+          scopes: str = entraid_register.REGISTER_SCOPES, client_id: str = entraid_register.DEVICE_CLIENT_ID,
+          authority: str = entraid_register.DEVICE_AUTHORITY) -> dict:
     """Pide un código a Microsoft y lo aparca (sustituye al que hubiera). ``title`` y ``who`` (``_l``): el título del
     modal y con qué cuenta hay que iniciar sesión; ``poll`` y ``cancel``: los endpoints de la página. Lanza
     :class:`~storageweb.providers.entraid.register.RegisterError` si Microsoft no da el código."""
-    code = entra_register.device_start(scopes, client_id, authority)
+    code = entraid_register.device_start(scopes, client_id, authority)
     old, _flow = current()
     drop(old)
     key = secrets.token_urlsafe(16)
     flow = {"owner": owner, "kind": kind, "options": options, "device_code": code["device_code"],
             "user_code": code["user_code"],
-            "verification_uri": code.get("verification_uri") or entra_register.DEVICE_LOGIN_URL,
+            "verification_uri": code.get("verification_uri") or entraid_register.DEVICE_LOGIN_URL,
             "expires_at": time.time() + int(code.get("expires_in", 900)), "interval": int(code.get("interval", 5)),
             "user_id": g.user["id"], "client_id": client_id, "authority": authority, "title": title, "who": who,
             "poll": poll, "cancel": cancel}
@@ -85,16 +85,16 @@ def start(owner: str, kind: str, options: dict, *, title, who, poll: str, cancel
 def begin(owner: str, kind: str, options: dict, back: str, *, event_prefix: str = "", target=None, **asked):
     """Empieza un inicio de sesión con Microsoft (:func:`start`, con ``asked``: título, cuenta, endpoints, cliente) y
     contesta: el modal (:func:`opened`) o, si Microsoft no da el código, el motivo (:func:`refused`). Lo audita
-    (``entra_flow_started`` / ``entra_app_register_failed``, ``event_prefix`` delante del tipo: ``saml-``…); ``target``: el
+    (``entraid_flow_started`` / ``entraid_app_failed``, ``event_prefix`` delante del tipo: ``saml-``…); ``target``: el
     *target* de la auditoría, o una función del flujo que lo da."""
     from ....i18n import _  # noqa: PLC0415
     try:
         flow = start(owner, kind, options, **asked)
-    except entra_register.RegisterError as exc:
-        audit_event("entra_app_register_failed", None if callable(target) else target,
+    except entraid_register.RegisterError as exc:
+        audit_event("entraid_app_failed", None if callable(target) else target,
                     f"{event_prefix}{kind}:start:{exc}"[:200])
         return refused(_("Could not start the sign-in with Microsoft: %(error)s", error=exc), back)
-    audit_event("entra_flow_started", target(flow) if callable(target) else target, f"{event_prefix}{kind}")
+    audit_event("entraid_flow_started", target(flow) if callable(target) else target, f"{event_prefix}{kind}")
     return opened(back)
 
 
@@ -123,8 +123,8 @@ def poll(key: str, flow: dict) -> dict:
     """Pregunta a Microsoft. ``{"state": "pending", "message"?}``, ``{"state": "error", "error", "message"}`` o
     ``{"state": "done", "body"}`` (con el token). Un código canjeado o rechazado ya no se reutiliza."""
     try:
-        body = entra_register.device_poll(flow["device_code"], flow["client_id"], flow["authority"])
-    except entra_register.RegisterError as exc:
+        body = entraid_register.device_poll(flow["device_code"], flow["client_id"], flow["authority"])
+    except entraid_register.RegisterError as exc:
         return {"state": "pending", "message": str(exc)}
     error = body.get("error", "")
     if error == "authorization_pending":
@@ -134,7 +134,7 @@ def poll(key: str, flow: dict) -> dict:
         return {"state": "pending"}
     drop(key)
     if error:
-        return {"state": "error", "error": error, "message": entra_register._message(body) or error}  # noqa: SLF001
+        return {"state": "error", "error": error, "message": entraid_register._message(body) or error}  # noqa: SLF001
     return {"state": "done", "body": body}
 
 
@@ -148,7 +148,7 @@ def unfinished(got: dict, flow: dict, as_json: bool, answer, event_prefix: str =
         return answer("pending", got.get("message") or ("" if as_json else _("Microsoft has not confirmed the sign-in "
                                                                               "yet.")), interval=flow["interval"])
     if got["state"] == "error":
-        audit_event("entra_app_register_failed", None, f"{event_prefix}{got['error']}"[:200])
+        audit_event("entraid_app_failed", None, f"{event_prefix}{got['error']}"[:200])
         return answer("error", _("Microsoft refused the sign-in: %(error)s", error=got["message"]))
     return None
 
@@ -259,4 +259,4 @@ def modal() -> dict | None:
             "verification_uri": flow["verification_uri"], "interval": flow["interval"],
             "minutes": max(int((flow["expires_at"] - time.time()) // 60), 1),
             "poll_url": url_for(flow["poll"]), "cancel_url": url_for(flow["cancel"]),
-            "public_client": flow["client_id"] == entra_register.DEVICE_CLIENT_ID, "client_id": flow["client_id"]}
+            "public_client": flow["client_id"] == entraid_register.DEVICE_CLIENT_ID, "client_id": flow["client_id"]}

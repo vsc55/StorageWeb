@@ -320,7 +320,7 @@ FIELDS: dict[str, Field] = {
         doc=("Conectar una aplicación **desde el navegador** (`/connect/<aplicación>`: la extensión de VS Code abre "
              "esta web, la persona inicia sesión y vuelve con un token de lectura y escritura). Apagado, la página da "
              "404 y la aplicación se conecta con un token hecho a mano. Entrar con la cuenta de Windows es aparte "
-             "(`desktop_sign_in` de un Entra ID en `auth.oidc.providers`)."),
+             "(`desktop_login` de un Entra ID en `auth.oidc.providers`)."),
         label=_l("Connect from the browser"),
         page="vscode",
         words="conectar aplicación navegador vscode visual studio code connect"),
@@ -371,12 +371,12 @@ FIELDS: dict[str, Field] = {
         page="auth",
         words="passkey sin contraseña passwordless entrar login usernameless residente"),
     "security.login_order": Field(
-        doc=("El **orden de las formas de entrar**: una lista de claves de método (`entra`, `local`, `pam`…). Ordena los "
-             "botones de los proveedores (SSO) en la página de inicio de sesión y las filas de *Seguridad → Inicio de "
-             "sesión → Formas de entrar*, donde se cambia arrastrándolas. Las que no están van detrás, en su orden de "
-             "serie; vacía, todas en el de serie. Puede nombrar un método que aún no existe: ocupa su sitio cuando "
+        doc=("El **orden de los métodos de inicio de sesión**: una lista de claves de método (`oidc-<uid>`, "
+             "`local`, `pam`…). Ordena los botones de los proveedores (SSO) en la página de inicio de sesión y las filas "
+             "de *Seguridad → Inicio de sesión → Métodos de inicio de sesión*, donde se cambia arrastrándolas. Los que no "
+             "están van detrás, en su orden de serie; vacía, todos en el de serie. Puede nombrar un método que aún no existe: ocupa su sitio cuando "
              "llegue."),
-        label=_l("Order of the ways to sign in"),
+        label=_l("Order of the sign-in methods"),
         page="auth",
         words="orden botones página entrada login proveedores sso arrastrar order buttons"),
     "security.password_check": Field(

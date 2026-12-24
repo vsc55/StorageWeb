@@ -10,7 +10,7 @@ from storageweb.db.repositories import notifications as repo
 from storageweb.web.background import notify_links
 from storageweb.web.context import get_db, settings
 from tests.helpers import get_user, last_audit, settings_form, signed_in, stored_settings, update_settings, visible
-from tests.sso_helpers import ENTRA_KEY
+from tests.sso_helpers import ENTRAID_KEY
 
 WEBHOOK = {"enabled": True, "url": "https://hooks.example.com/sw?token=abc"}
 
@@ -171,11 +171,11 @@ def test_personal_notifications_in_the_profile(app, client):
     assert client.post("/profile/notifications", data=data).status_code == 302
     with app.app_context():
         user = get_user(app, "ana")
-        assert notifications.wants(user, "link_upload", "email") and not notifications.wants(user, "new_sign_in", "email")
+        assert notifications.wants(user, "link_upload", "email") and not notifications.wants(user, "new_login", "email")
         # Telegram (no ofrecido ahora) se queda como estaba: de serie, sí
         assert notifications.channels_of(user, "link_upload") == ["email", "telegram"]
     detail = last_audit(app, "preference_changed")["detail"]
-    assert detail.startswith("email=link_upload telegram=") and "new_sign_in" in detail.split()[1]
+    assert detail.startswith("email=link_upload telegram=") and "new_login" in detail.split()[1]
     assert detail.endswith(" via=telegram,email") and " " in detail      # por canal, con espacios: la tabla lo parte
 
 
@@ -229,7 +229,7 @@ def test_register_the_mail_app(app, admin, device, monkeypatch):
         "graph", "app", "22222222-2222-2222-2222-222222222222", "nuevo-secreto")
     assert months == [36] and mail["graph_secret_months"] == 36  # la del primer paso (más de 24: por la API se puede)
     assert "nuevo-secreto" not in client.get("/admin/settings/notifications").get_data(as_text=True)
-    assert last_audit(app, "entra_app_registered")["detail"] == "notifications"
+    assert last_audit(app, "entraid_app_registered")["detail"] == "notifications"
 
 
 def test_connect_and_disconnect_the_account(app, admin, device):
@@ -280,7 +280,7 @@ def test_look_for_telegram_chats(app, admin, monkeypatch):
 
 # --------------------------------------------------------------------------- la aplicación de correo, como la del SSO
 
-MAIL_APP = {"enabled": True, "method": "graph", "graph_auth": "app", "graph_tenant": "contoso.onmicrosoft.com",
+MAIL_APP = {"enabled": True, "method": "graph", "graph_auth": "app", "graph_tenant_id": "contoso.onmicrosoft.com",
             "graph_client_id": "22222222-2222-2222-2222-222222222222", "graph_client_secret": "s3cr3t",
             "sender": "avisos@contoso.com", "to": ["it@contoso.com"]}
 
@@ -295,11 +295,11 @@ def test_check_the_mail_app(app, admin, monkeypatch):
     from storageweb.core.notifications import m365
     client, csrf = admin
     update_settings(app, notifications={"email": MAIL_APP})
-    from storageweb.providers.entraid import check as entra_check
-    from storageweb.providers.entraid import common as entra_common
-    monkeypatch.setattr(entra_check, "_http_get", lambda url, timeout: (200, {}, "{}"))
+    from storageweb.providers.entraid import check as entraid_check
+    from storageweb.providers.entraid import common as entraid_common
+    monkeypatch.setattr(entraid_check, "_http_get", lambda url, timeout: (200, {}, "{}"))
     answers = {"roles": ["Mail.Send", "User.Read.All"]}
-    monkeypatch.setattr(entra_common, "app_token_request", lambda cfg, timeout: {"access_token": _token(answers)})
+    monkeypatch.setattr(entraid_common, "app_token_request", lambda cfg, timeout: {"access_token": _token(answers)})
     page = client.post("/admin/settings/notifications/m365/check", data={"_csrf": csrf}, follow_redirects=True)
     html = page.get_data(as_text=True)
     assert "Permiso de aplicación Mail.Send concedido" in html and "User.Read.All" in html    # en su modal
@@ -317,7 +317,7 @@ def test_check_the_mail_app(app, admin, monkeypatch):
     assert hidden.get_json()["ok"] is True
     assert "m365-check-details" not in client.get("/admin/settings/notifications").get_data(as_text=True)
     # Un secreto caducado: «Reparar» trae uno nuevo
-    monkeypatch.setattr(entra_common, "app_token_request", lambda cfg, timeout: {
+    monkeypatch.setattr(entraid_common, "app_token_request", lambda cfg, timeout: {
         "error": "invalid_client", "error_description": "AADSTS7000222: expired"})
     page = client.post("/admin/settings/notifications/m365/check", data={"_csrf": csrf}, follow_redirects=True)
     assert "El secreto ha caducado" in page.get_data(as_text=True) or "caducado" in page.get_data(as_text=True)
@@ -341,7 +341,7 @@ def test_rotate_and_repair_the_mail_app(app, admin, device, monkeypatch):
     with app.app_context():
         mail = settings()["notifications"]["email"]
     assert mail["graph_client_secret"] == "otro-secreto" and mail["graph_secret_expires_at"].startswith("2027-06-01")
-    assert last_audit(app, "entra_secret_rotated")["target"] == MAIL_APP["graph_client_id"]
+    assert last_audit(app, "entraid_secret_rotated")["target"] == MAIL_APP["graph_client_id"]
     # Reparar: lo que arregla, en el aviso y en la auditoría
     seen = {}
 
@@ -369,7 +369,7 @@ def test_rotate_and_repair_the_mail_app(app, admin, device, monkeypatch):
                     "secret": "otro-secreto"}
     with app.app_context():
         assert settings()["notifications"]["email"]["graph_secret_expires_at"].startswith("2028-11-20")
-    assert last_audit(app, "entra_app_repaired")["target"] == MAIL_APP["graph_client_id"]
+    assert last_audit(app, "entraid_app_repaired")["target"] == MAIL_APP["graph_client_id"]
 
 
 def test_the_overview_warns_before_the_mail_secret_expires(app, admin):
@@ -462,7 +462,7 @@ def test_addresses_to_choose_and_the_recipients_as_a_list(app, admin, monkeypatc
     add_user(app, "lucia", email="lucia@example.com", display_name="Lucía Pérez")
 
     class Directory:
-        key, label = ENTRA_KEY, "Entra ID"
+        key, label = ENTRAID_KEY, "Entra ID"
 
         def section(self, cfg):
             return {}
@@ -536,13 +536,13 @@ def test_account_mode_in_two_steps(app, admin):
     update_settings(app, notifications={"email": {"method": "graph", "graph_auth": "user"}})
     html = client.get("/admin/settings/notifications").get_data(as_text=True)
     assert "Con qué aplicación se inicia sesión" in html and "La cuenta que envía" in html
-    assert 'name="email_signin_app" value="public" checked' in html and "Registrarla en Entra ID" in html   # el público
+    assert 'name="email_login_app" value="public" checked' in html and "Registrarla en Entra ID" in html   # el público
     assert 'form="m365-unlink-form"' not in html
     update_settings(app, notifications={"email": {"method": "graph", "graph_auth": "user",
                                                   "graph_user_client_id": "33333333-3333-3333-3333-333333333333"}})
     html = client.get("/admin/settings/notifications").get_data(as_text=True)
     assert "Desvincular la aplicación" in html                                                 # una propia
-    assert 'name="email_signin_app" value="own" checked' in html
+    assert 'name="email_login_app" value="own" checked' in html
 
 
 def test_choosing_the_public_client_and_saving_unlinks_the_own_application(app, admin, device):
@@ -552,7 +552,7 @@ def test_choosing_the_public_client_and_saving_unlinks_the_own_application(app, 
     client, csrf = admin
     update_settings(app, notifications={"email": {"method": "graph", "graph_auth": "user"}})
     form = settings_form(client, "notifications")
-    form["email_signin_app"] = "own"
+    form["email_login_app"] = "own"
     page = client.post("/admin/settings/notifications", data=form)
     assert page.status_code == 400 and "regístrala antes" in page.get_data(as_text=True)
     update_settings(app, notifications={"email": {"method": "graph", "graph_auth": "user",
@@ -561,7 +561,7 @@ def test_choosing_the_public_client_and_saving_unlinks_the_own_application(app, 
     with app.app_context():
         m365.connect(get_db(), None, {"refresh_token": "rt", "access_token": "x.e30.y"}, "33333333", "organizations", "root")
     form = settings_form(client, "notifications")
-    form["email_signin_app"] = "public"
+    form["email_login_app"] = "public"
     assert client.post("/admin/settings/notifications", data=form).status_code == 302
     with app.app_context():
         mail = settings()["notifications"]["email"]
@@ -588,7 +588,7 @@ def test_mail_secret_warning_days_and_unlinking_the_application(app, admin):
     assert answer["ok"] is True and "se ha desactivado" in answer["message"]
     with app.app_context():
         mail = settings()["notifications"]["email"]
-    assert (mail["graph_tenant"], mail["graph_client_id"], mail["graph_client_secret"], mail["enabled"]) == ("", "", "", False)
+    assert (mail["graph_tenant_id"], mail["graph_client_id"], mail["graph_client_secret"], mail["enabled"]) == ("", "", "", False)
     assert last_audit(app, "mail_app_unlinked")["detail"] == "app"
 
 

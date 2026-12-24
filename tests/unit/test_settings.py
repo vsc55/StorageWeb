@@ -3,7 +3,7 @@ import pytest
 
 from storageweb.settings import DEFAULTS, ConfigError, ensure_secret_key, load_config, mask_secrets
 from tests.helpers import S, L, P, config_file
-from tests.sso_helpers import ENTRA_ID, entra_auth, entra_item, entra_section
+from tests.sso_helpers import ENTRAID, entraid_auth, entraid_item, entraid_section
 
 
 def _cfg(tmp_path, data):
@@ -18,8 +18,8 @@ def test_defaults_without_file(tmp_path):
     assert cfg["auth"]["local"]["enabled"] is True
     # Ningún proveedor OAuth2 / OIDC de serie: un Entra ID es uno de la lista, con sus valores de serie
     assert cfg["auth"]["oidc"]["providers"] == []
-    entra = entra_section(load_config(_cfg(tmp_path, {"auth": entra_auth()})))
-    assert entra["provider"] == "oauth2" and entra["enabled"] is False and entra["scopes"] == ["User.Read"]
+    entraid = entraid_section(load_config(_cfg(tmp_path, {"auth": entraid_auth()})))
+    assert entraid["sso_library"] == "oauth2" and entraid["enabled"] is False and entraid["scopes"] == ["User.Read"]
 
 
 def test_relative_paths_resolved_from_config_dir(tmp_path):
@@ -139,30 +139,30 @@ def test_invalid_json(tmp_path):
         load_config(p)
 
 
-def test_entra_requires_credentials(tmp_path):
+def test_entraid_requires_credentials(tmp_path):
     with pytest.raises(ConfigError, match="client_secret"):
-        load_config(_cfg(tmp_path, {"auth": entra_auth(enabled=True, tenant_id="t", client_id="c")}))
+        load_config(_cfg(tmp_path, {"auth": entraid_auth(enabled=True, tenant_id="t", client_id="c")}))
 
 
-def test_entra_oauth2_custom_endpoints_without_tenant(tmp_path):
-    cfg = load_config(_cfg(tmp_path, {"auth": entra_auth(
+def test_entraid_oauth2_custom_endpoints_without_tenant(tmp_path):
+    cfg = load_config(_cfg(tmp_path, {"auth": entraid_auth(
         enabled=True, client_id="c", client_secret="s",
         authorize_url="https://idp/auth", token_url="https://idp/token", issuer="https://idp")}))
-    assert entra_section(cfg)["enabled"]
+    assert entraid_section(cfg)["enabled"]
 
 
-def test_entra_msal_requires_tenant(tmp_path):
+def test_entraid_msal_requires_tenant(tmp_path):
     with pytest.raises(ConfigError, match="tenant_id") as err:
-        load_config(_cfg(tmp_path, {"auth": entra_auth(
-            enabled=True, provider="msal", client_id="c", client_secret="s",
+        load_config(_cfg(tmp_path, {"auth": entraid_auth(
+            enabled=True, sso_library="msal", client_id="c", client_secret="s",
             authorize_url="https://idp/auth", token_url="https://idp/token", issuer="https://idp")}))
-    assert err.value.field == f"auth.oidc.providers.{ENTRA_ID}.tenant_id"
+    assert err.value.field == f"auth.oidc.providers.{ENTRAID}.tenant_id"
 
 
-def test_entra_invalid_provider(tmp_path):
-    with pytest.raises(ConfigError, match="provider") as err:
-        load_config(_cfg(tmp_path, {"auth": entra_auth(provider="saml")}))
-    assert err.value.field == f"auth.oidc.providers.{ENTRA_ID}.provider"
+def test_entraid_invalid_provider(tmp_path):
+    with pytest.raises(ConfigError, match="sso_library") as err:
+        load_config(_cfg(tmp_path, {"auth": entraid_auth(sso_library="saml")}))
+    assert err.value.field == f"auth.oidc.providers.{ENTRAID}.sso_library"
 
 
 def test_secret_key_generated_once(tmp_path):
@@ -200,36 +200,36 @@ def test_providers_combine_field_by_field_by_their_uid(tmp_path):
     """Los proveedores de una lista no van enteros: por su uid y campo a campo (web < config.json < entorno). Lo que
     fija config.json gana; lo que no, sigue siendo lo de la web; uno que solo está fuera, se añade."""
     p = _cfg(tmp_path, {"auth": {"oidc": {"providers": [
-        {"uid": ENTRA_ID, "role_mappings": {"G1": "admin"}}, {"uid": P("otro"), "label": "Otro", "preset": "keycloak",
+        {"uid": ENTRAID, "role_mappings": {"G1": "admin"}}, {"uid": P("otro"), "label": "Otro", "preset": "keycloak",
                                                                "issuer": "https://k.example.com/realms/x"}]}}})
-    entra, other = _env_uid(ENTRA_ID), _env_uid(P("otro"))
-    cfg = load_config(p, overrides={"auth": {"oidc": {"providers": [entra_item(role_mappings={}, client_id="web")]}}},
-                      environ={f"STORAGEWEB_AUTH__OIDC__PROVIDERS__{entra}__TENANT_ID": "t-env",
+    entraid, other = _env_uid(ENTRAID), _env_uid(P("otro"))
+    cfg = load_config(p, overrides={"auth": {"oidc": {"providers": [entraid_item(role_mappings={}, client_id="web")]}}},
+                      environ={f"STORAGEWEB_AUTH__OIDC__PROVIDERS__{entraid}__TENANT_ID": "t-env",
                                f"STORAGEWEB_AUTH__OIDC__PROVIDERS__{other}__ENABLED": "true",
                                f"STORAGEWEB_AUTH__OIDC__PROVIDERS__{other}__CLIENT_ID": "storageweb"})
-    en = entra_section(cfg)
+    en = entraid_section(cfg)
     assert en["role_mappings"] == {"G1": "admin"} and en["client_id"] == "web" and en["tenant_id"] == "t-env"
     other = next(i for i in cfg["auth"]["oidc"]["providers"] if i["uid"] == P("otro"))
     assert other["enabled"] is True and other["label"] == "Otro"
 
 
-@pytest.mark.parametrize("entra", [
+@pytest.mark.parametrize("entraid", [
     {"default_role": "Super User!"},             # la clave de un rol propio: minúsculas, números, - y _
     {"role_mappings": {"g": "Root Admin"}},
     {"role_mappings": ["no", "dict"]},
     {"timeout_seconds": 0},
 ])
-def test_invalid_entra_roles(tmp_path, entra):
+def test_invalid_entraid_roles(tmp_path, entraid):
     with pytest.raises(ConfigError):
-        load_config(_cfg(tmp_path, {"auth": entra_auth(**entra)}))
+        load_config(_cfg(tmp_path, {"auth": entraid_auth(**entraid)}))
 
 
 def test_role_mapping_keys_keep_their_case_and_lose_surrounding_spaces(tmp_path):
     """Se guardan como se escribieron (se comparan sin mayúsculas al entrar), sin espacios, tabuladores, espacios duros
     ni caracteres invisibles en los extremos (lo que se cuela al copiar de un portal)."""
     raw = {"  StorageWeb.Admin\t": "admin", "\u200bStorageWeb.User\u00a0 ": "user", "\ufeff11111111-aaaa": "none"}
-    cfg = load_config(_cfg(tmp_path, {"auth": entra_auth(role_mappings=raw)}))
-    assert entra_section(cfg)["role_mappings"] == {"StorageWeb.Admin": "admin", "StorageWeb.User": "user",
+    cfg = load_config(_cfg(tmp_path, {"auth": entraid_auth(role_mappings=raw)}))
+    assert entraid_section(cfg)["role_mappings"] == {"StorageWeb.Admin": "admin", "StorageWeb.User": "user",
                                                      "11111111-aaaa": "none"}
 
 
@@ -239,8 +239,8 @@ def test_role_mapping_keys_keep_their_case_and_lose_surrounding_spaces(tmp_path)
 ])
 def test_role_mapping_keys_that_collide_or_are_empty_are_refused(tmp_path, mappings, message):
     with pytest.raises(ConfigError, match=message) as err:
-        load_config(_cfg(tmp_path, {"auth": entra_auth(role_mappings=mappings)}))
-    assert err.value.field == f"auth.oidc.providers.{ENTRA_ID}.role_mappings"
+        load_config(_cfg(tmp_path, {"auth": entraid_auth(role_mappings=mappings)}))
+    assert err.value.field == f"auth.oidc.providers.{ENTRAID}.role_mappings"
 
 
 def test_at_least_one_login_method(tmp_path):
@@ -262,9 +262,9 @@ def test_default_user_permissions(tmp_path):
 
 
 def test_mask_secrets(tmp_path):
-    cfg = load_config(_cfg(tmp_path, {"auth": entra_auth(client_secret="s3cr3t")}))
-    assert entra_section(mask_secrets(cfg))["client_secret"] == "********"
-    assert entra_section(cfg)["client_secret"] == "s3cr3t"
+    cfg = load_config(_cfg(tmp_path, {"auth": entraid_auth(client_secret="s3cr3t")}))
+    assert entraid_section(mask_secrets(cfg))["client_secret"] == "********"
+    assert entraid_section(cfg)["client_secret"] == "s3cr3t"
 
 
 def test_environment_wins_over_everything(tmp_path):
@@ -310,8 +310,8 @@ def test_diff_and_paths_helpers():
     assert drop_path(diff, "auth.pam.service") == {"auth": {"pam": {"role_mappings": {}}}}
     assert drop_path({"auth": {"pam": {"service": "x"}}}, "auth.pam.service") == {}
     # La lista de proveedores OAuth2 / OIDC cambia entera: un solo campo
-    old = {"auth": {"oidc": {"providers": [entra_item(tenant_id="t")]}}}
-    changed = {"auth": {"oidc": {"providers": [entra_item(tenant_id="x")]}}}
+    old = {"auth": {"oidc": {"providers": [entraid_item(tenant_id="t")]}}}
+    changed = {"auth": {"oidc": {"providers": [entraid_item(tenant_id="x")]}}}
     assert leaf_paths(diff_overrides(old, changed)) == {"auth.oidc.providers"}
 
 
@@ -379,9 +379,9 @@ def test_session_durations_are_checked(tmp_path, session, ok):
 def test_strip_domain_needs_a_single_tenant(tmp_path, tenant):
     """Con varias organizaciones, «juan@otra.com» y «juan@contoso.com» serían la misma cuenta «juan»."""
     with pytest.raises(ConfigError) as err:
-        load_config(_cfg(tmp_path, {"auth": entra_auth(tenant_id=tenant, strip_domain=True)}))
-    assert err.value.field == f"auth.oidc.providers.{ENTRA_ID}.strip_domain"
-    assert entra_section(load_config(_cfg(tmp_path, {"auth": entra_auth(tenant_id="contoso.onmicrosoft.com",
+        load_config(_cfg(tmp_path, {"auth": entraid_auth(tenant_id=tenant, strip_domain=True)}))
+    assert err.value.field == f"auth.oidc.providers.{ENTRAID}.strip_domain"
+    assert entraid_section(load_config(_cfg(tmp_path, {"auth": entraid_auth(tenant_id="contoso.onmicrosoft.com",
                                                                        strip_domain=True)})))["strip_domain"]
 
 
@@ -416,8 +416,8 @@ def test_defaults_keep_the_old_values():
     assert DEFAULTS["uploads"]["keep_unused_hours"] == 24 and DEFAULTS["quotas"]["warn_percent"] == 90
     assert sec["password_min_length"] == 10 and sec["api_token_unused_days"] == 90
     # Los de un Entra ID (un proveedor de la lista OAuth2 / OIDC): sus valores de serie viven en su proveedor
-    from storageweb.providers.entraid.method import DEFAULTS as ENTRA
-    assert ENTRA["secret_months"] == 24 and ENTRA["secret_warn_days"] == 30
+    from storageweb.providers.entraid.method import DEFAULTS as ENTRAID_DEFAULTS
+    assert ENTRAID_DEFAULTS["secret_months"] == 24 and ENTRAID_DEFAULTS["secret_warn_days"] == 30
 
 
 @pytest.mark.parametrize("overrides, field", [
@@ -428,9 +428,9 @@ def test_defaults_keep_the_old_values():
     ({"search": {"max_results": "muchos"}}, "search.max_results"),
     ({"uploads": {"keep_unused_hours": 721}}, "uploads.keep_unused_hours"),
     ({"security": {"api_token_unused_days": -1}}, "security.api_token_unused_days"),
-    ({"auth": entra_auth(secret_months=1201)}, f"auth.oidc.providers.{ENTRA_ID}.secret_months"),     # más de 24 sí (por la API)
+    ({"auth": entraid_auth(secret_months=1201)}, f"auth.oidc.providers.{ENTRAID}.secret_months"),     # más de 24 sí (por la API)
     ({"notifications": {"email": {"graph_secret_months": 1201}}}, "notifications.email.graph_secret_months"),
-    ({"auth": entra_auth(secret_warn_days=0)}, f"auth.oidc.providers.{ENTRA_ID}.secret_warn_days"),
+    ({"auth": entraid_auth(secret_warn_days=0)}, f"auth.oidc.providers.{ENTRAID}.secret_warn_days"),
 ])
 def test_out_of_range_is_refused(write_config, overrides, field):
     from storageweb.settings import load_config

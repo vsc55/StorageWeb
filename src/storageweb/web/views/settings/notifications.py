@@ -19,8 +19,8 @@ from ....core.notifications import channels, delivery, m365
 from ....core.notifications.channels import personal_channels
 from ....core.notifications.events import ADMIN, CHANNEL_ICONS, CHANNEL_LABELS, GROUPS, PERSONAL, THEIR_TOPICS
 from ....i18n import LOCALES, _, _l, locale_display_name
-from ....providers.entraid import check as entra_check
-from ....providers.entraid import register as entra_register
+from ....providers.entraid import check as entraid_check
+from ....providers.entraid import register as entraid_register
 from ....providers import telegram
 from ....settings import ConfigError
 from ....settings.defaults import SMTP_SECURITY, TELEGRAM_TOPIC_GROUPS
@@ -40,11 +40,11 @@ SKIP_LABELS = {"channel off": _l("The channel was turned off."), "no email addre
 # se empieza (no se podría guardar)
 SECRET_WRITES = ("notifications.email.graph_client_secret", "notifications.email.graph_secret_expires_at")
 FLOW_WRITES = {
-    "register": ("notifications.email.method", "notifications.email.graph_auth", "notifications.email.graph_tenant",
+    "register": ("notifications.email.method", "notifications.email.graph_auth", "notifications.email.graph_tenant_id",
                  "notifications.email.graph_client_id"),     # y el secreto
     # La aplicación propia del modo cuenta («solo para iniciar sesión»): sus propios campos
     "register_user": ("notifications.email.method", "notifications.email.graph_auth",
-                      "notifications.email.graph_user_tenant", "notifications.email.graph_user_client_id"),
+                      "notifications.email.graph_user_tenant_id", "notifications.email.graph_user_client_id"),
     "connect": ("notifications.email.method", "notifications.email.graph_auth"),
     "rotate": SECRET_WRITES,
     "repair": (),               # el secreto, solo si hace falta uno nuevo (se mira al empezar)
@@ -71,12 +71,12 @@ def parse() -> dict:
     # Modo cuenta: con qué aplicación se inicia sesión. El cliente público = sin graph_user_client_id (y su tenant);
     # la propia hay que registrarla antes (su botón), no se escribe aquí. La del modo aplicación no se toca
     if request.form.get("email_graph_auth") == "user" and request.form.get("email_method") == "graph":
-        choice = request.form.get("email_signin_app")
+        choice = request.form.get("email_login_app")
         if choice == "public":
-            email_extra.update(graph_user_client_id="", graph_user_tenant="", graph_user_app_name="")
+            email_extra.update(graph_user_client_id="", graph_user_tenant_id="", graph_user_app_name="")
         elif choice == "own" and not settings()["notifications"]["email"]["graph_user_client_id"]:
             raise ConfigError(_("To use an own application, register it first («Register it in Entra ID»), or choose "
-                                "the public client of Microsoft."), "notifications.email.signin_app")
+                                "the public client of Microsoft."), "notifications.email.login_app")
     if request.form.get("email_graph_client_secret", "").strip():
         email_extra["graph_secret_expires_at"] = ""     # otro secreto: su caducidad la lee «Reparar» de Entra ID
     return {"notifications": {
@@ -87,7 +87,7 @@ def parse() -> dict:
             "enabled": checked("email_enabled"),
             "method": request.form.get("email_method", "smtp"),
             "graph_auth": request.form.get("email_graph_auth", "app"),
-            "graph_tenant": request.form.get("email_graph_tenant", "").strip(),
+            "graph_tenant_id": request.form.get("email_graph_tenant", "").strip(),
             "graph_client_id": request.form.get("email_graph_client_id", "").strip(),
             "graph_client_secret": request.form.get("email_graph_client_secret", "").strip(),
             # El secreto: una credencial guardada de aplicación (su uid) o el escrito aquí
@@ -203,13 +203,13 @@ def _m365_card(mail: dict) -> dict:
     vuelve a comprobar sola: un secreto recién creado), qué arreglaría *Reparar*, el portal y la caducidad."""
     checked_now = session.get("m365_check")
     results = checked_now["results"] if checked_now else None
-    repairable = entra_check.repairs(results) if results and mail.get("graph_auth") != "user" else None
-    return {"m365_check": results, "m365_check_ok": entra_check.summary(results) if results else None,
+    repairable = entraid_check.repairs(results) if results and mail.get("graph_auth") != "user" else None
+    return {"m365_check": results, "m365_check_ok": entraid_check.summary(results) if results else None,
             "m365_check_at": checked_now["at"] if checked_now else "",
             "m365_recheck": bool(results and any(r.get("pending") for r in results)),
             "m365_repairable": repairable,
-            "m365_portal": entra_register.portal_url(mail["graph_client_id"]) if mail.get("graph_client_id") else "",
-            "m365_user_portal": (entra_register.portal_url(mail["graph_user_client_id"])
+            "m365_portal": entraid_register.portal_url(mail["graph_client_id"]) if mail.get("graph_client_id") else "",
+            "m365_user_portal": (entraid_register.portal_url(mail["graph_user_client_id"])
                                  if mail.get("graph_user_client_id") else ""),
             "m365_secret_days": m365.secret_days(mail), "m365_warn_days": m365.warn_days(mail)}
 
@@ -229,7 +229,7 @@ def _run_check() -> list[dict]:
 def notifications_m365_check():
     """Comprueba Microsoft 365 con los ajustes guardados (sin enviar nada) y enseña el resultado en la tarjeta."""
     results = _run_check()
-    ok = entra_check.summary(results)
+    ok = entraid_check.summary(results)
     audit_event("notification_test", "email:m365-check", "ok" if ok else "error: " + "; ".join(
         r["message"] for r in results if r["ok"] is False)[:280])
     # El resultado, en el estado (data-quiet-swap); y en ``checks``, para el modal que la repite (device-flow.js)
@@ -284,7 +284,7 @@ def notifications_addresses():
 def _telegram_card() -> dict:
     """La última prueba de conexión de Telegram (en la sesión), como la de Microsoft 365."""
     found = session.get("telegram_check")
-    return {"telegram_check": found, "telegram_check_ok": entra_check.summary(found["results"]) if found else None}
+    return {"telegram_check": found, "telegram_check_ok": entraid_check.summary(found["results"]) if found else None}
 
 
 # --------------------------------------------------------------------------- Microsoft 365 (sus rutas: notifications_m365.py)

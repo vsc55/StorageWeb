@@ -15,7 +15,7 @@ from ..i18n import _
 from ..settings.auth_methods import AuthConfig
 from ..settings.errors import UserError
 
-# Un nombre de usuario válido en StorageWeb: el de las cuentas (core/accounts) y el que da cada forma de entrar a partir
+# Un nombre de usuario válido en StorageWeb: el de las cuentas (core/accounts) y el que da cada método de inicio de sesión a partir
 # de lo que manda su proveedor (si no lo es, no se entra: AuthDenied «claims»)
 USERNAME_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9._@+-]{0,126}[A-Za-z0-9_@+-])?$")
 
@@ -39,8 +39,8 @@ class SSOProvider:
 
     name = ""
 
-    def __init__(self, ecfg: dict):
-        self.cfg = ecfg
+    def __init__(self, section: dict):
+        self.cfg = section
 
     def begin(self, redirect_uri: str) -> tuple[str, dict]:
         raise NotImplementedError
@@ -83,7 +83,7 @@ class Identity:
     links_by_name: bool = True
     # Si el proveedor pidió la verificación en dos pasos en esta entrada (Entra ID: el claim «amr» con «mfa»); None si
     # no lo dice. Solo para la auditoría (``login`` con ``+mfa``/``+no-mfa``): StorageWeb no la exige a las de SSO.
-    two_step: bool | None = None
+    mfa: bool | None = None
     # Lo que mandó el proveedor (atributos de SAML: nombre → valores), para enseñarlo en su pestaña («Lo que manda el
     # proveedor»: de cuál sale cada cosa); ``None`` si no lo cuenta
     seen: dict | None = None

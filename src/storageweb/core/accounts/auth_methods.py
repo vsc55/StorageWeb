@@ -56,7 +56,7 @@ def _auth_alerts(ctx):
     """Avisos de cada método (p. ej. el secreto de Entra ID que caduca, aunque esté desactivado) y, de los que no
     dicen nada, lo que pone su pestaña en rojo o naranja: encendido y no disponible aquí o su ``status`` (un proveedor
     que no contesta, sin metadatos: aviso; LDAP sin cifrar: informativo con punto). Y, como la banda, que no haya
-    ninguna forma de entrar encendida."""
+    ningún método de inicio de sesión encendido."""
     auth = ctx.cfg.get("auth") or {}
     out = []
     any_on = False
@@ -82,7 +82,7 @@ def _auth_alerts(ctx):
             out.append(alert("warn" if found[0] == "bad" else "info", f"auth_state_{m.key}", str(name), str(found[1]),
                              "auth", _("See it"), mark=found[0] == "warn"))
     if auth and not any_on:
-        out.append(alert("info", "auth_none", _("No way to sign in is on"),
+        out.append(alert("info", "auth_none", _("No sign-in method is on"),
                          _("Nobody can sign in with a password or a provider."), "auth", _("See them"), mark=True))
     out += _owed_alert(ctx)
     return out

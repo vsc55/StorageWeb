@@ -1,4 +1,4 @@
-"""La familia «ldap»: directorios LDAP y Active Directory, cada uno una forma de entrar con usuario y contraseña
+"""La familia «ldap»: directorios LDAP y Active Directory, cada uno un método de inicio de sesión con usuario y contraseña
 (``ldap-<uid>``). Como los de SAML y OIDC, cada uno es un elemento de ``auth.ldap.providers`` con su uid; se dan de
 alta en su pestaña («LDAP / AD») con una plantilla (``presets.py``) y se fijan campo a campo en config.json o el
 entorno.
@@ -51,7 +51,7 @@ ITEM = {
     "id_attribute": "entryUUID",
     "strip_domain": False,
     # Los grupos
-    "groups": "search",             # memberof (el atributo de la persona) | search (buscar quién es miembro)
+    "group_mode": "search",             # memberof (el atributo de la persona) | search (buscar quién es miembro)
     "group_base_dn": "",            # vacía: la de las personas
     "group_filter": "(|(objectClass=groupOfNames)(objectClass=groupOfUniqueNames))",
     "group_name_attribute": "cn",
@@ -95,7 +95,7 @@ def _check(item: dict, base: str) -> None:
     item["bind_password"] = str(item["bind_password"] or "")
     item["bind_credential"] = item["bind_credential"].lower()   # que exista, lo mira el cargador (_credential_refs)
     item["security"] = checks.one_of(item["security"], SECURITY, f"{base}.security")
-    item["groups"] = checks.one_of(item["groups"], GROUP_MODES, f"{base}.groups")
+    item["group_mode"] = checks.one_of(item["group_mode"], GROUP_MODES, f"{base}.group_mode")
     item["port"] = checks.int_range(item["port"] or 0, 0, 65535, f"{base}.port")
     item["timeout"] = checks.int_range(item["timeout"], 1, 60, f"{base}.timeout")
     for name in ("user_filter", "user_bind"):
@@ -160,7 +160,7 @@ ITEM_DOCS = {
                                "Directory, `entryUUID`, `ipaUniqueID`): une su cuenta con ella aunque cambie de nombre "
                                "o de sitio. Vacío: su DN (cambia si se mueve)."),
                           label=_l("Identifier attribute"), page="auth"),
-    "groups": Field(doc=("Cómo se saben sus grupos: `memberof` (el atributo `memberOf` de la persona: Active "
+    "group_mode": Field(doc=("Cómo se saben sus grupos: `memberof` (el atributo `memberOf` de la persona: Active "
                          "Directory, FreeIPA, OpenLDAP con su módulo) o `search` (buscar los grupos que la tienen como "
                          "miembro: `member`, `uniqueMember` o `memberUid`)."), label=_l("Groups from"), page="auth"),
     "group_base_dn": Field(doc="Dónde se buscan los grupos. Vacía: la de las personas.", label=_l("Group base DN"),
@@ -179,7 +179,7 @@ CONFIG = AuthConfig(
     key="ldap",
     defaults={"providers": []},
     fields={"providers": Field(
-        doc=("Directorios LDAP y Active Directory, cada uno una forma de entrar con usuario y contraseña. Una lista de "
+        doc=("Directorios LDAP y Active Directory, cada uno un método de inicio de sesión con usuario y contraseña. Una lista de "
              "objetos: `uid` (su UUID: la crea la web al darlo de alta; en config.json o el entorno se escribe uno; el "
              "origen de sus cuentas es `ldap-<uid>`), `label`, `preset` (`ad`, `openldap`, `freeipa`, `generic`), "
              "`enabled`, `server`, `security` (`ldaps`, `starttls`, `none`), `port`, `verify_cert`, `ca_cert`, "
@@ -203,7 +203,7 @@ CONFIG = AuthConfig(
 
 
 def find(cfg: dict, key: str) -> dict | None:
-    """El elemento de ``auth.ldap.providers`` de la forma de entrar ``key`` (``ldap-<uid>``), tal cual se guarda."""
+    """El elemento de ``auth.ldap.providers`` del método de inicio de sesión ``key`` (``ldap-<uid>``), tal cual se guarda."""
     return find_item(cfg, "ldap", key)
 
 
@@ -228,7 +228,7 @@ def _seen(section: dict, entry: client.Entry) -> dict:
     return seen
 
 
-def identity_of(section: dict, entry: client.Entry, groups: list[str]) -> Identity | None:
+def identity_from_entry(section: dict, entry: client.Entry, groups: list[str]) -> Identity | None:
     """La persona de una entrada del directorio; ``None`` si no trae un nombre de usuario válido."""
     username = _username(section, entry)
     if not username:
@@ -251,7 +251,7 @@ class LDAPMethod(ListMethod):
         que conecta lee de aquí; lo que se guarda, de la lista: :func:`find`)."""
         return with_credential(cfg, self.stored(cfg))
     template = "ldap"
-    add_label = _l("LDAP / AD")              # su pestaña de dar de alta (Inicio de sesión → Formas de entrar)
+    add_label = _l("LDAP / AD")              # su pestaña de dar de alta (Inicio de sesión → Métodos de inicio de sesión)
     description = _l("LDAP directory")
     icon = "users"
     order = 30
@@ -287,7 +287,7 @@ class LDAPMethod(ListMethod):
             return PasswordCheck(False, "unreachable" if exc.code != "service_bind" else "service_bind")
         if not found.ok:
             return PasswordCheck(False, found.reason)
-        identity = identity_of(section, found.entry, found.groups or [])
+        identity = identity_from_entry(section, found.entry, found.groups or [])
         if identity is None:
             return PasswordCheck(False, "no_username", groups=found.groups or [])
         # Su cuenta se une a la persona del directorio: otra con el nombre de antes no entra en ella
@@ -307,7 +307,7 @@ class LDAPMethod(ListMethod):
     def claim_uses(self, section: dict) -> dict[str, str]:
         return {"username": section.get("username_attribute") or "", "email": section.get("email_attribute") or "",
                 "name": section.get("name_attribute") or "",
-                "groups": "memberOf" if section.get("groups") == "memberof" else ""}
+                "groups": "memberOf" if section.get("group_mode") == "memberof" else ""}
 
     def status(self, section: dict) -> tuple[str, str] | None:
         if section.get("enabled") and section.get("security") == "none":

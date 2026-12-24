@@ -16,7 +16,7 @@ def code(secret: str, offset: int = 0) -> str:
     return totp.code_at(secret, totp.current_step() + offset)
 
 
-def enrol(app, username: str) -> tuple[str, list[str]]:
+def enroll(app, username: str) -> tuple[str, list[str]]:
     """Activa la verificación de ``username`` como desde su perfil. Devuelve la semilla y los códigos de recuperación.
     El código del alta gasta el paso actual: los siguientes inicios de sesión usan ``code(secret, 1)``."""
     from storageweb.core import mfa

@@ -51,7 +51,7 @@
         {{ form_button('mon-act', url_for('settings.metrics_token_new'), _("Create another") if mt_token else _("Create a token"), btn='btn btn-small btn-primary', icon='key', disabled=token_locked,
                        confirm=_("The current token will stop working: Prometheus will need the new one. Create another?") if mt_token else None) }}
         <button type="button" class="btn btn-small" data-mon-by-hand aria-controls="mon-by-hand" aria-expanded="{{ 'true' if error_field == 'metrics.token' else 'false' }}">{{ _("Write one by hand") }}</button>
-        {% if mt_token %}{{ form_button('mon-act', url_for('settings.metrics_token_remove'), _("Remove the token"), btn='btn btn-small btn-danger', icon='delete', disabled=token_locked,
+        {% if mt_token %}{{ form_button('mon-act', url_for('settings.metrics_token_revoke'), _("Remove the token"), btn='btn btn-small btn-danger', icon='delete', disabled=token_locked,
                        confirm=_("Without the token, only the allowed networks (or this server) can read them. Remove it?")) }}{% endif %}
       </div>
       {#- Sin JavaScript, siempre a la vista; con él, oculto hasta «Escribir uno a mano» (admin/monitoring.js), salvo con

@@ -212,7 +212,7 @@ def _live(conn: Connection, event: dict) -> None:
 
 
 @audit.listen
-def _on_failed_sign_in(conn: Connection, event: dict) -> None:
+def _on_failed_login(conn: Connection, event: dict) -> None:
     """Cada intento fallido con un nombre **que no existe** (contraseña o código): si es un nombre trampa
     (``security.ip_ban_trap_names``), la dirección queda bloqueada al momento; si con él ya van
     ``security.ip_ban_names_threshold`` nombres que no existen en la ventana, también. Nunca a una dirección compartida

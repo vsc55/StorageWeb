@@ -105,7 +105,7 @@ def test_read_attacks(world, root):
     before = snapshot()
     for evil in EVIL_PATHS:
         for url in (f"/f/{root}/{evil}", f"/download/{root}/{evil}", f"/f/{root}/docs/{evil}", f"/view/{root}/{evil}",
-                    f"/view/{root}/{evil}?source=1", f"/view/{root}/{evil}?from=0", f"/edit/{root}/{evil}",
+                    f"/view/{root}/{evil}?view=code", f"/view/{root}/{evil}?from=0", f"/edit/{root}/{evil}",
                     f"/zip/{root}/{evil}", f"/f/{root}/{evil}?rows=1"):
             resp = client.get(url, headers={"Range": "bytes=0-"})
             _no_secret(resp, root)

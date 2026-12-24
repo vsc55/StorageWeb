@@ -58,7 +58,7 @@ def microsoft(monkeypatch):
     return fake
 
 
-GRAPH_APP = {"enabled": True, "method": "graph", "graph_auth": "app", "graph_tenant": "contoso.onmicrosoft.com",
+GRAPH_APP = {"enabled": True, "method": "graph", "graph_auth": "app", "graph_tenant_id": "contoso.onmicrosoft.com",
              "graph_client_id": "11111111-2222-3333-4444-555555555555", "graph_client_secret": "s3cr3t",
              "sender": "avisos@contoso.com", "to": ["it@contoso.com", "jefe@contoso.com"], "to_admins": False}
 
@@ -121,7 +121,7 @@ def test_graph_with_the_signed_in_account(db_conn, microsoft):
 # --------------------------------------------------------------------------- ajustes
 
 @pytest.mark.parametrize("section, field", [
-    ({"email": {"enabled": True, "method": "graph", "graph_auth": "app", "graph_tenant": "contoso.onmicrosoft.com",
+    ({"email": {"enabled": True, "method": "graph", "graph_auth": "app", "graph_tenant_id": "contoso.onmicrosoft.com",
                 "graph_client_id": "11111111-2222-3333-4444-555555555555", "sender": "a@b.es"}},
      "notifications.email.graph_client_secret"),
     ({"email": {"method": "exchange"}}, "notifications.email.method"),
@@ -207,10 +207,10 @@ def test_the_expiry_of_a_secret_comes_from_its_hint():
 
 def test_a_fresh_mail_app_without_the_permission_yet_is_pending(monkeypatch):
     from storageweb.core.notifications import m365
-    from storageweb.providers.entraid import check as entra_check
-    from storageweb.providers.entraid import common as entra_common
-    monkeypatch.setattr(entra_check, "_http_get", lambda url, timeout: (200, {}, "{}"))
-    monkeypatch.setattr(entra_common, "app_token_request", lambda cfg, timeout: {"access_token": _jwt({"roles": []})})
+    from storageweb.providers.entraid import check as entraid_check
+    from storageweb.providers.entraid import common as entraid_common
+    monkeypatch.setattr(entraid_check, "_http_get", lambda url, timeout: (200, {}, "{}"))
+    monkeypatch.setattr(entraid_common, "app_token_request", lambda cfg, timeout: {"access_token": _jwt({"roles": []})})
     mail = notify_cfg(email=GRAPH_APP)
     fresh = {r["key"]: r for r in m365.check(None, None, mail, secret_is_new=True)}
     assert fresh["mail_send"]["ok"] is None and fresh["mail_send"]["pending"]

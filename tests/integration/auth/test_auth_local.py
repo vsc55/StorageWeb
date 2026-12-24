@@ -4,7 +4,7 @@ import re
 
 from storageweb import __version__
 from tests.helpers import PASSWORD, add_user, get_csrf, last_audit, login, visible
-from tests.sso_helpers import ENTRA_KEY, entra_auth, entra_cfg
+from tests.sso_helpers import ENTRAID_KEY, entraid_auth, entraid_cfg
 from storageweb.web.context import get_db
 
 
@@ -31,11 +31,11 @@ def test_default_favicon_follows_the_main_color(make_app):
 
 
 def test_with_sso_the_local_account_is_folded(make_app):
-    app = make_app({"auth": entra_auth(**entra_cfg())})
+    app = make_app({"auth": entraid_auth(**entraid_cfg())})
     add_user(app, "ana")
     client = app.test_client()
     html = client.get("/login?manual=1").get_data(as_text=True)
-    assert html.index(f"/auth/{ENTRA_KEY}/login") < html.index('name="username"')   # Entra ID primero
+    assert html.index(f"/auth/{ENTRAID_KEY}/login") < html.index('name="username"')   # Entra ID primero
     assert "Iniciar sesión con Entra ID" in html                                  # el botón, con su nombre
     assert '<details class="login-local">' in html and "Usar una cuenta local" in html
     assert "autofocus" not in html                                            # el campo está plegado
@@ -203,7 +203,7 @@ def test_disabling_user_kills_session(app, logged):
 
 
 def test_local_login_can_be_disabled(make_app):
-    app = make_app({"auth": {"local": {"enabled": False}, **entra_auth(**entra_cfg())}})
+    app = make_app({"auth": {"local": {"enabled": False}, **entraid_auth(**entraid_cfg())}})
     add_user(app, "ana")
     client = app.test_client()
     html = client.get("/login").get_data(as_text=True)
@@ -213,8 +213,8 @@ def test_local_login_can_be_disabled(make_app):
     assert client.get("/f/home/").status_code == 302
 
 
-def test_entra_user_cannot_use_password_form(app, client):
-    add_user(app, "juan@contoso.com", password=None, source=ENTRA_KEY, external_id="oid-1")
+def test_entraid_user_cannot_use_password_form(app, client):
+    add_user(app, "juan@contoso.com", password=None, source=ENTRAID_KEY, external_id="oid-1")
     assert "incorrectos" in login(client, "juan@contoso.com", "x").get_data(as_text=True)
 
 

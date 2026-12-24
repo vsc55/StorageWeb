@@ -4,7 +4,7 @@
    ajustes no se puede anidar) #}
 {% set q = quotas_now %}
 <div class="stack">
-  <div class="signin-cols">
+  <div class="now-cols">
     <section class="card stack" aria-labelledby="q-hist-title">
       <h3 class="card-title" id="q-hist-title">{{ _("How full they are") }} <small class="muted">{{ ngettext("%(num)s personal folder with a quota, measured", "%(num)s personal folders with a quota, measured", q.measured_count) }}</small></h3>
       {% if q.measured_count %}

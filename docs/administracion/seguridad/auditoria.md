@@ -37,7 +37,7 @@ Qué acciones hay, con su nivel y lo que lleva cada una en el detalle: [Registro
 - **Fuera de la primera página** (o con otro orden), lo que va llegando no cambia las filas que estás leyendo: avisa
   con *Hay entradas nuevas* y *Actualizar*.
 - **La tabla**, por páginas (la misma paginación arriba y abajo) y ordenada en el servidor al pulsar una cabecera:
-  cada suceso en una frase y en una línea («Intento fallido de entrar como admin», «Bloqueó la IP 203.0.113.9»; la
+  cada suceso en una frase y en una línea («Intento fallido como admin», «Bloqueó la IP 203.0.113.9»; la
   acción y la IP, al pasar el ratón y al abrirla; también en sus columnas *Acción* e *IP*, ocultas de serie: se
   enseñan con *Columnas*), el detalle `clave=valor` en etiquetas, en una línea (si no cabe, ⌄ lo despliega con
   formato solo en esa fila, un campo por línea) y, desde *Aviso*, una raya del color del nivel a la izquierda.

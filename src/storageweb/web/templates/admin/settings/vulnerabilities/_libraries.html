@@ -172,9 +172,9 @@
   <span class="adv-tools-grow"></span>
   {% if view in ('tree', 'diagram') %}<label class="filter adv-tree-find">{{ icon('search') }}<input type="search" data-adv-find placeholder="{{ _('Search in the tree…') if view == 'tree' else _('Search in the diagram…') }}" aria-label="{{ _('Search in the tree') if view == 'tree' else _('Search in the diagram') }}"></label>{% endif %}
   <nav class="segmented adv-views" aria-label="{{ _('View') }}">
-    <a class="segment{% if view == 'table' %} is-active{% endif %}" href="{{ url_for('settings.section', section='vulnerabilities', view='table') }}"{% if view == 'table' %} aria-current="page"{% endif %}>{{ icon('list') }}{{ _("Table") }}</a>
-    <a class="segment{% if view == 'tree' %} is-active{% endif %}" href="{{ url_for('settings.section', section='vulnerabilities', view='tree') }}"{% if view == 'tree' %} aria-current="page"{% endif %}>{{ icon('branch') }}{{ _("Tree") }}</a>
-    <a class="segment{% if view == 'diagram' %} is-active{% endif %}" href="{{ url_for('settings.section', section='vulnerabilities', view='diagram') }}"{% if view == 'diagram' %} aria-current="page"{% endif %}>{{ icon('diagram') }}{{ _("Diagram") }}</a>
+    <a class="segment{% if view == 'table' %} is-active{% endif %}" href="{{ url_for('settings.page', page_key='vulnerabilities', view='table') }}"{% if view == 'table' %} aria-current="page"{% endif %}>{{ icon('list') }}{{ _("Table") }}</a>
+    <a class="segment{% if view == 'tree' %} is-active{% endif %}" href="{{ url_for('settings.page', page_key='vulnerabilities', view='tree') }}"{% if view == 'tree' %} aria-current="page"{% endif %}>{{ icon('branch') }}{{ _("Tree") }}</a>
+    <a class="segment{% if view == 'diagram' %} is-active{% endif %}" href="{{ url_for('settings.page', page_key='vulnerabilities', view='diagram') }}"{% if view == 'diagram' %} aria-current="page"{% endif %}>{{ icon('diagram') }}{{ _("Diagram") }}</a>
   </nav>
   </div>
   <div class="adv-none section-gap" data-adv-none hidden>

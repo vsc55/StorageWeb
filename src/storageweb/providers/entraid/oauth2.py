@@ -16,7 +16,7 @@ import urllib.parse
 
 from ... import httpclient
 from ..base import BASE_SCOPES, SSOError
-from .common import MS_LOGIN, MULTI_TENANT, EntraProvider, endpoints
+from .common import MS_LOGIN, MULTI_TENANT, EntraIDProvider, endpoints
 from ...text import b64url_decode, pkce_challenge
 
 CLOCK_SKEW = 300    # segundos de tolerancia en exp/nbf
@@ -26,9 +26,9 @@ FLOW_MAX_AGE = 600  # el usuario tiene 10 min para completar el login
 GRANTED_KEY = "_storageweb_granted_scopes"
 
 
-def scopes_for(ecfg: dict) -> list[str]:
+def scopes_for(section: dict) -> list[str]:
     out = list(BASE_SCOPES)
-    for scope in ecfg.get("scopes", []):
+    for scope in section.get("scopes", []):
         if scope not in out:
             out.append(scope)
     return out
@@ -49,7 +49,8 @@ def _http_post(url: str, data: dict, timeout: float) -> dict:
         raise SSOError("invalid_response", "Respuesta no JSON del endpoint de token") from exc
 
 
-def decode_jwt_claims(token: str) -> dict:
+def _decode_claims(token: str) -> dict:
+    """Lo que dice un JWT, sin comprobar su firma; :class:`SSOError` si no se lee."""
     parts = token.split(".")
     if len(parts) != 3:
         raise SSOError("invalid_id_token", "Formato JWT incorrecto")
@@ -62,20 +63,28 @@ def decode_jwt_claims(token: str) -> dict:
     return claims
 
 
-def validate_id_token(id_token: str, ecfg: dict, nonce: str) -> dict:
+def unverified_claims(token: str) -> dict:
+    """Lo que dice un token (sin comprobar su firma: para enseñarlo o para llamar a Graph); ``{}`` si no se lee."""
+    try:
+        return _decode_claims(token)
+    except SSOError:
+        return {}
+
+
+def validate_id_token(id_token: str, section: dict, nonce: str) -> dict:
     """Valida iss, aud, azp, exp, nbf y nonce del id_token.
 
     La firma no se comprueba: el token llega directamente del endpoint de token por TLS y
     autenticándonos con el client_secret, caso que OpenID Connect Core 1.0 §3.1.3.7 permite.
     """
-    claims = decode_jwt_claims(id_token)
+    claims = _decode_claims(id_token)
     now = time.time()
 
     aud = claims.get("aud")
     audiences = aud if isinstance(aud, list) else [aud]
-    if ecfg["client_id"] not in audiences:
+    if section["client_id"] not in audiences:
         raise SSOError("invalid_audience", "El token no es para esta aplicación")
-    if len(audiences) > 1 and claims.get("azp") != ecfg["client_id"]:
+    if len(audiences) > 1 and claims.get("azp") != section["client_id"]:
         raise SSOError("invalid_audience", "azp no coincide")
 
     try:
@@ -90,19 +99,19 @@ def validate_id_token(id_token: str, ecfg: dict, nonce: str) -> dict:
     if not nonce or not hmac.compare_digest(str(claims.get("nonce", "")), nonce):
         raise SSOError("invalid_nonce", "nonce no coincide")
 
-    tenant = (ecfg.get("tenant_id") or "").lower()
-    if ecfg.get("issuer"):
-        expected_iss = ecfg["issuer"]
+    tenant = (section.get("tenant_id") or "").lower()
+    if section.get("issuer"):
+        expected_iss = section["issuer"]
     elif tenant in MULTI_TENANT:
         expected_iss = f"{MS_LOGIN}/{claims.get('tid', '')}/v2.0"
     else:
-        expected_iss = endpoints(ecfg)["issuer"]
+        expected_iss = endpoints(section)["issuer"]
     if claims.get("iss") != expected_iss:
         raise SSOError("invalid_issuer", f"Emisor inesperado: {claims.get('iss')}")
     return claims
 
 
-class OAuth2Provider(EntraProvider):
+class OAuth2Provider(EntraIDProvider):
     name = "oauth2"
 
     def begin(self, redirect_uri: str) -> tuple[str, dict]:
@@ -123,7 +132,7 @@ class OAuth2Provider(EntraProvider):
             "prompt": "select_account",
         }
         url = f"{endpoints(self.cfg)['authorize']}?{urllib.parse.urlencode(params)}"
-        flow = {"provider": self.name, "state": state, "nonce": nonce, "code_verifier": verifier,
+        flow = {"sso_library": self.name, "state": state, "nonce": nonce, "code_verifier": verifier,
                 "redirect_uri": redirect_uri, "created": int(time.time())}
         return url, flow
 

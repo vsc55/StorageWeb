@@ -93,7 +93,7 @@
       {%- else %}<strong>{{ e.kind }}</strong>{% endif %}
       {%- if e.size %} <span class="muted">· {{ e.size|filesize }}</span>{% endif %}
       {%- if e.program %} <span class="links-act-program">· {{ _("it looks like a program") }}
-        {%- if is_admin %} · <a href="{{ url_for('settings.section', section='blocking') }}">{{ _("Blocking") }}</a>{% endif %}</span>{% endif %}
+        {%- if is_admin %} · <a href="{{ url_for('settings.page', page_key='blocking') }}">{{ _("Blocking") }}</a>{% endif %}</span>{% endif %}
       {%- if e.ip or e.ua %}<span class="muted small links-act-who">{{ e.ip or '' }}{% if e.ip and e.ua %} · {% endif %}{{ e.ua|ua_summary if e.ua else '' }}</span>{% endif %}
     {%- endcall %}
     {% if story.cut %}<p class="muted small">{{ _("Only the most recent ones are shown: the CSV has all of it.") }}</p>{% endif %}

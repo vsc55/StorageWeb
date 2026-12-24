@@ -17,7 +17,7 @@
     {% call stat_tile(_("People"), sm.user_count, icon='users') -%}
       {%- if sm.top_people %}{{ _("the most: %(name)s (%(num)s)", name=sm.top_people[0].label, num=sm.top_people[0].count) }}{% else %}{{ _("nobody") }}{% endif %}
     {%- endcall %}
-    {{ stat_tile(_("Addresses"), sm.ip_count, ngettext("%(num)s blocked now", "%(num)s blocked now", sm.banned_count), href=url_for('settings.section', section='blocking'), icon='globe') }}
+    {{ stat_tile(_("Addresses"), sm.ip_count, ngettext("%(num)s blocked now", "%(num)s blocked now", sm.banned_count), href=url_for('settings.page', page_key='blocking'), icon='globe') }}
   </div>
 
   {# Una rejilla de tres columnas: el gráfico en dos y «Lo importante» en la tercera, alineada con «Desde dónde» #}

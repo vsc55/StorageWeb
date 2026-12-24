@@ -14,7 +14,7 @@ from flask import redirect, request, url_for
 from .... import providers, uids
 from ....clock import now_iso
 from ....i18n import _, format_date, ngettext
-from ....providers.entraid import register as entra_register
+from ....providers.entraid import register as entraid_register
 from ....providers.oidc import presets
 from ....providers.saml import metadata as saml_metadata_mod
 from ....providers.saml import method as saml
@@ -23,14 +23,14 @@ from ....providers.saml import protocol
 from ...context import external_url, runtime, settings
 from ...guards import admin_required, audit_event
 from . import auth_forms, bp
-from .common import action_done, checked, save_partial, to_section
+from .common import action_done, checked, save_partial, to_page
 
 PATH = "auth.saml.providers"
 TEXT_FIELDS = ("label", "metadata_url", "username_attribute", "email_attribute", "name_attribute", "groups_attribute",
-               "roles_attribute", "name_id_format", "button_label", "entra_tenant_id", "entra_app_id")
+               "roles_attribute", "name_id_format", "button_label", "entraid_tenant_id", "entraid_client_id")
 NUMBERS = ("cert_months", "cert_warn_days")        # los valida el cargador (fuera de rango: el error, junto al campo)
 FLAGS = ("enabled", "strip_domain", "auto_provision", "sync_role_on_login", "auto_login", "sign_requests",
-         "force_authn", "desktop_sign_in", "diagnostics")
+         "force_authn", "desktop_login", "diagnostics")
 
 
 def _items(cfg: dict) -> list[dict]:
@@ -61,8 +61,8 @@ def parse(cfg: dict) -> dict:
         for name in TEXT_FIELDS:
             if f"{key}_{name}" in f:
                 item[name] = f.get(f"{key}_{name}", "").strip()[:500]
-        if item.get("preset") == "entraid" and item.get("entra_tenant_id") and item.get("entra_app_id"):
-            item["metadata_url"] = entra_register.saml_metadata_url(item["entra_tenant_id"], item["entra_app_id"])
+        if item.get("preset") == "entraid" and item.get("entraid_tenant_id") and item.get("entraid_client_id"):
+            item["metadata_url"] = entraid_register.saml_metadata_url(item["entraid_tenant_id"], item["entraid_client_id"])
         for name in NUMBERS:
             if f"{key}_{name}" in f:
                 item[name] = f.get(f"{key}_{name}", "").strip()[:6]
@@ -76,7 +76,7 @@ def parse(cfg: dict) -> dict:
 
 MARKED = ("username_attribute", "email_attribute", "name_attribute", "groups_attribute", "roles_attribute",
           "name_id_format", "button_label", "strip_domain", "auto_provision", "sync_role_on_login", "auto_login",
-          "sign_requests", "force_authn", "desktop_sign_in", "cert_months", "cert_warn_days",
+          "sign_requests", "force_authn", "desktop_login", "cert_months", "cert_warn_days",
           "diagnostics")
 
 
@@ -96,7 +96,7 @@ def _defaults(section: dict) -> dict:
 @auth_forms.page_context("saml")
 def context(cfg: dict) -> dict:
     """Para la pestaña de cada uno: su plantilla, lo de StorageWeb (Entity ID, dirección de vuelta), lo que dicen sus
-    metadatos (sin conectar: los guardados), sus certificados, lo que mandó en la última entrada; y los patrones de
+    metadatos (sin conectar: los guardados), sus certificados, lo que mandó en el último inicio de sesión; y los patrones de
     las direcciones para la pestaña de dar de alta."""
     from . import entraid_saml  # noqa: PLC0415 (importa este módulo)
     found = {}
@@ -148,13 +148,13 @@ def add_provider(f, files, preset, label: str, *, register: bool = False):
                            ok=False)
     url = (f.get("metadata_url") or "").strip()
     xml = ""
-    entra = {}
+    entraid = {}
     tenant, app_id = (f.get("saml_tenant_id") or "").strip()[:64], (f.get("saml_app_id") or "").strip()[:64]
     if preset.kind == "entraid" and not register and (tenant or app_id):
         if not (tenant and app_id):
-            return action_done("auth", "p-oidc-new", _("Write its Tenant ID and its Application ID."), ok=False)
-        url = entra_register.saml_metadata_url(tenant, app_id)
-        entra = {"entra_tenant_id": tenant, "entra_app_id": app_id}
+            return action_done("auth", "p-oidc-new", _("Write its tenant ID and its client ID."), ok=False)
+        url = entraid_register.saml_metadata_url(tenant, app_id)
+        entraid = {"entraid_tenant_id": tenant, "entraid_client_id": app_id}
         files = {}          # de ahí, no de un fichero
     if register:            # los metadatos llegarán de la aplicación que cree el asistente
         url = ""
@@ -173,14 +173,14 @@ def add_provider(f, files, preset, label: str, *, register: bool = False):
                          metadata_xml=xml, metadata_at=now_iso() if xml else "",
                          username_attribute=hints.username_attribute, email_attribute=hints.email_attribute,
                          name_attribute=hints.name_attribute, groups_attribute=hints.groups_attribute,
-                         roles_attribute=hints.roles_attribute, sp_key=sp_key, sp_cert=sp_cert, **entra)
+                         roles_attribute=hints.roles_attribute, sp_key=sp_key, sp_cert=sp_cert, **entraid)
     _draft, error = save_partial(lambda: {"auth": {"saml": {"providers": [*items, item]}}})
     if error is not None:
         return action_done("auth", "p-oidc-new", str(error), ok=False)
-    audit_event("saml_provider_added", None, f"{saml.PREFIX}{provider_uid}:{preset.key}")
+    audit_event("provider_created", f"{saml.PREFIX}{provider_uid}", preset.key)
     if register:
-        return redirect(url_for("settings.saml_entra_register", provider_uid=provider_uid))
-    return to_section("auth", f"p-{saml.PREFIX}{provider_uid}")
+        return redirect(url_for("settings.saml_entraid_register", provider_uid=provider_uid))
+    return to_page("auth", f"p-{saml.PREFIX}{provider_uid}")
 
 
 @bp.post("/auth/saml/<provider_uid>/metadata")
@@ -245,4 +245,4 @@ def metadata_news(before, after, uploaded: bool = False) -> str:
 @admin_required
 def saml_remove(provider_uid: str):
     """Quita un proveedor SAML; no si hay cuentas o grupos suyos (se apaga, en su lugar)."""
-    return auth_forms.remove_provider("saml", provider_uid, "saml_provider_removed")
+    return auth_forms.remove_provider("saml", provider_uid)

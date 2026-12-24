@@ -16,7 +16,7 @@ from ....settings.errors import ConfigError
 from ...context import external_url, runtime, settings
 from ...guards import admin_required, audit_event
 from . import auth_forms, bp
-from .common import action_done, checked, save_partial, split_list, to_section
+from .common import action_done, checked, save_partial, split_list, to_page
 
 PATH = "auth.oidc.providers"
 TEXT_FIELDS = ("label", "issuer", "client_id", "button_label", "username_claim", "email_claim", "name_claim",
@@ -87,8 +87,8 @@ def base_of(section: dict) -> dict:
     """Todos sus valores de serie: los de un proveedor OIDC con lo que pone su plantilla (uno de Entra ID, los suyos)."""
     preset = presets.get(section["preset"])
     if preset.kind == "entraid":
-        from ....providers.entraid import method as entra_method  # noqa: PLC0415
-        return {**oidc.new_item(), **entra_method.DEFAULTS}
+        from ....providers.entraid import method as entraid_method  # noqa: PLC0415
+        return {**oidc.new_item(), **entraid_method.DEFAULTS}
     return oidc.new_item(username_claim=preset.username_claim, groups_claim=preset.groups_claim,
                          scopes=list(preset.scopes))
 
@@ -128,10 +128,10 @@ def oidc_add():
     f = request.form
     preset = presets.get(f.get("preset", "generic"))
     label = (f.get("label") or "").strip()[:60] or str(preset.label)
-    # Entra ID, «Regístrala por mí» (entra_way, la marcada en la página): con OIDC o SAML, el asistente crea su
+    # Entra ID, «Regístrala por mí» (entraid_way, la marcada en la página): con OIDC o SAML, el asistente crea su
     # aplicación y rellena lo que falta, así que lo que quedara escrito en los campos de «Ya la tengo» no cuenta. Sin
     # ella, «Ya la tengo»
-    register = preset.kind == "entraid" and f.get("entra_way") == "register"
+    register = preset.kind == "entraid" and f.get("entraid_way") == "register"
     if f.get("protocol") == "saml" and "saml" in preset.protocols:      # con SAML: otra familia (providers/saml)
         from . import saml as saml_views  # noqa: PLC0415
         return saml_views.add_provider(f, request.files, preset, label, register=register)
@@ -152,18 +152,18 @@ def oidc_add():
     _draft, error = save_partial(lambda: {"auth": {"oidc": {"providers": [*items, item]}}})
     if error is not None:
         return action_done("auth", "p-oidc-new", str(error), ok=False)
-    audit_event("oidc_provider_added", None, f"{oidc.PREFIX}{provider_uid}:{preset.key}")
+    audit_event("provider_created", f"{oidc.PREFIX}{provider_uid}", preset.key)
     if register:     # «Añadir y registrar en Entra ID»: a su asistente (inicia sesión con Microsoft y la crea)
-        return redirect(url_for("settings.entra_register_page", provider_uid=provider_uid))
-    return to_section("auth", f"p-{oidc.PREFIX}{provider_uid}")
+        return redirect(url_for("settings.entraid_register_page", provider_uid=provider_uid))
+    return to_page("auth", f"p-{oidc.PREFIX}{provider_uid}")
 
 
 @bp.post("/auth/oidc/<provider_uid>/remove")
 @admin_required
 def oidc_remove(provider_uid: str):
     """Quita un proveedor. No si hay cuentas o grupos suyos (se quedarían sin forma de entrar ni nombre): primero se
-    borran o se pasan a otra forma de entrar, o se apaga."""
-    return auth_forms.remove_provider("oidc", provider_uid, "oidc_provider_removed")
+    borran o se pasan a otro método de inicio de sesión, o se apaga."""
+    return auth_forms.remove_provider("oidc", provider_uid)
 
 
 @bp.post("/auth/oidc/check")

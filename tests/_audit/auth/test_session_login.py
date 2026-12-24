@@ -8,7 +8,7 @@ from storageweb.db.repositories import sessions as session_repo
 from storageweb.web.context import get_db
 
 from tests.helpers import PASSWORD, add_user, get_csrf, login, signed_in
-from tests.sso_helpers import ENTRA_KEY
+from tests.sso_helpers import ENTRAID_KEY
 
 
 def _sessions(app) -> int:
@@ -114,7 +114,7 @@ def test_same_message_for_unknown_user_and_wrong_password(app, monkeypatch):
     real = local.check_password_hash
     monkeypatch.setattr(local, "check_password_hash", lambda h, p: calls.append(1) or real(h, p))
     add_user(app, "ana")
-    add_user(app, "sso-user", password=None, source=ENTRA_KEY)
+    add_user(app, "sso-user", password=None, source=ENTRAID_KEY)
     pages = {}
     for name in ("ana", "nadie", "sso-user"):
         client = app.test_client()

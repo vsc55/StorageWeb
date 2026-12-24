@@ -16,7 +16,7 @@ from ....providers.ldap import presets
 from ...context import runtime, settings
 from ...guards import admin_required, audit_event
 from . import auth_forms, bp
-from .common import action_done, checked, save_partial, to_section
+from .common import action_done, checked, save_partial, to_page
 
 PATH = "auth.ldap.providers"
 NUMBERS = ("port", "timeout")           # los valida el cargador (fuera de rango: el error, junto al campo)
@@ -46,7 +46,7 @@ def parse(cfg: dict) -> dict:
         if f"{key}_tab" not in f:
             out.append(item)
             continue
-        for name in ("label", *ldap.TEXTS, "security", "groups"):
+        for name in ("label", *ldap.TEXTS, "security", "group_mode"):
             if f"{key}_{name}" in f:
                 item[name] = f.get(f"{key}_{name}", "").strip()[:4000 if name == "ca_cert" else 500]
         for name in NUMBERS:
@@ -70,7 +70,7 @@ def parse(cfg: dict) -> dict:
 
 # Los campos que marcan «cambiado» respecto a lo de serie de su plantilla (auth/_item_marks.html)
 MARKED = ("security", "port", "verify_cert", "timeout", "user_bind", "user_filter", "username_attribute",
-          "name_attribute", "email_attribute", "id_attribute", "strip_domain", "groups", "group_base_dn",
+          "name_attribute", "email_attribute", "id_attribute", "strip_domain", "group_mode", "group_base_dn",
           "group_filter", "group_name_attribute", "nested_groups", "auto_provision", "sync_role_on_login",
           "diagnostics")
 
@@ -82,7 +82,7 @@ def _check_key(key: str) -> str:
 @auth_forms.page_context("ldap")
 def context(cfg: dict) -> dict:
     """Para la pestaña de cada directorio: su plantilla, lo de serie (sus marcas), la última *Probar conexión* (en la
-    sesión: nunca se conecta al abrir la página) y lo que mandó en la última entrada (Diagnóstico); y las plantillas
+    sesión: nunca se conecta al abrir la página) y lo que mandó en el último inicio de sesión (Diagnóstico); y las plantillas
     para la de dar de alta."""
     found = {}
     for m in providers.methods():
@@ -117,8 +117,8 @@ def ldap_add():
     _draft, error = save_partial(lambda: {"auth": {"ldap": {"providers": [*items, item]}}})
     if error is not None:
         return action_done("auth", "p-ldap-new", str(error), ok=False)
-    audit_event("ldap_provider_added", None, f"{ldap.PREFIX}{provider_uid}:{preset.key}")
-    return to_section("auth", f"p-{ldap.PREFIX}{provider_uid}")
+    audit_event("provider_created", f"{ldap.PREFIX}{provider_uid}", preset.key)
+    return to_page("auth", f"p-{ldap.PREFIX}{provider_uid}")
 
 
 def _typed(f) -> dict:
@@ -138,7 +138,7 @@ def _typed(f) -> dict:
 @admin_required
 def ldap_remove(provider_uid: str):
     """Quita un directorio; no si hay cuentas o grupos suyos (se apaga, en su lugar)."""
-    return auth_forms.remove_provider("ldap", provider_uid, "ldap_provider_removed",
+    return auth_forms.remove_provider("ldap", provider_uid,
                                       after=lambda key: session.pop(_check_key(key), None))
 
 

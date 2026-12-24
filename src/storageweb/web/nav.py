@@ -69,7 +69,7 @@ class Zone:
 
 
 def _settings(key: str, label, kind: str = "config", hint="", also: tuple[str, ...] = (), words: str = "") -> Page:
-    return Page(key, label, "settings.section", {"section": key}, kind, hint, also, words)
+    return Page(key, label, "settings.page", {"page_key":key}, kind, hint, also, words)
 
 
 OVERVIEW = Page("overview", _l("Overview"), "admin.index", kind="info", also=("admin.search",))
@@ -113,7 +113,7 @@ ZONES: tuple[Zone, ...] = (
                   also=("settings.integrity_*",),
                   words="integridad cambiado fuera ransomware cifrado huella verificar bloquear corrupción integrity"),
         _settings("auth", _l("Sign-in"), hint=_l("Local users, PAM, Microsoft Entra ID and OAuth2 / OIDC"),
-                  also=("settings.entra_*",), words="inicio sesión login entra microsoft pam sso secreto secret"),
+                  also=("settings.entraid_*",), words="inicio sesión login entra microsoft pam sso secreto secret"),
         _settings("passwords", _l("Passwords"), hint=_l("Length, kinds of characters and rejected passwords"),
                   words="contraseñas reglas longitud mayúsculas comunes prohibidas filtradas pwned lista password policy"),
         Page("credentials", _l("Credentials"), "credentials.index",

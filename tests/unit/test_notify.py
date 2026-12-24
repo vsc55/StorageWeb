@@ -18,7 +18,7 @@ from storageweb.db.repositories import notifications as repo
 from storageweb.db.repositories import users
 from storageweb.settings import ConfigError, load_config
 from tests.helpers import no_links, notify_cfg
-from tests.sso_helpers import ENTRA_KEY
+from tests.sso_helpers import ENTRAID_KEY
 
 WEBHOOK = {"enabled": True, "url": "https://hooks.example.com/sw"}
 EMAIL = {"enabled": True, "host": "smtp.example.com", "sender": "sw@example.com", "to": ["it@example.com"]}
@@ -60,7 +60,7 @@ def test_the_matrix_chooses_the_channels(db_conn):
 def test_admin_sign_in_only_for_administrators(db_conn):
     users.create(db_conn, username="root", source="local", role="admin")
     users.create(db_conn, username="ana", source="local", role="user")
-    notifications.configure(notify_cfg(webhook=WEBHOOK, events={"admin_sign_in": ["webhook"]}))
+    notifications.configure(notify_cfg(webhook=WEBHOOK, events={"admin_login": ["webhook"]}))
     audit.log(db_conn, "login", username="ana", ip="10.0.0.1")
     audit.log(db_conn, "login", username="root", ip="10.0.0.2")
     rows = repo.ready(db_conn, "9999")
@@ -69,7 +69,7 @@ def test_admin_sign_in_only_for_administrators(db_conn):
 
 def test_a_notice_names_who_did_it_by_their_name_now(db_conn):
     """«Por: …» dice el nombre visible de quien lo hizo (no su UPN) y los datos del webhook llevan las cuentas."""
-    users.create(db_conn, username="root@corp.example", source=ENTRA_KEY, role="admin", display_name="Rosa Ortiz")
+    users.create(db_conn, username="root@corp.example", source=ENTRAID_KEY, role="admin", display_name="Rosa Ortiz")
     eva = users.get_by_id(db_conn, users.create(db_conn, username="eva", source="local"))
     notifications.configure(notify_cfg(webhook=WEBHOOK, events={"user_created": ["webhook"]}))
     audit.log(db_conn, "user_created", "eva", username="root@corp.example")
@@ -104,7 +104,7 @@ def test_sign_in_from_a_new_address(db_conn):
     notifications.configure(notify_cfg(email=EMAIL))
 
     def personal_rows():
-        return [r for r in repo.ready(db_conn, "9999") if r["event"] == "new_sign_in"]
+        return [r for r in repo.ready(db_conn, "9999") if r["event"] == "new_login"]
     audit.log(db_conn, "login", username="ana", ip="10.0.0.1")     # la primera: no hay con qué comparar
     audit.log(db_conn, "login", username="ana", ip="10.0.0.1")     # la de siempre
     assert personal_rows() == []

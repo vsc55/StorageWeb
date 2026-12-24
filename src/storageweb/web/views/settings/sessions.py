@@ -12,7 +12,7 @@ from ...context import get_db
 from ...guards import admin_required, audit_event, user_or_404
 from ... import search
 from . import bp
-from .common import back, to_section
+from .common import back, to_page
 from ....clock import iso_ago
 
 
@@ -39,7 +39,7 @@ def sessions_close_all():
     closed = _close(sessions.list_all(get_db()))
     audit_event("sessions_closed", "*", str(closed))
     _closed(closed)
-    return to_section("sessions")
+    return to_page("sessions")
 
 
 IDLE_CHOICES = (1, 24, 24 * 7, 24 * 30)  # horas
@@ -56,7 +56,7 @@ def sessions_close_selected():
         _closed(closed)
     else:
         flash(_("Select at least one session."), "error")
-    return to_section("sessions")
+    return to_page("sessions")
 
 
 @bp.route("/sessions/close-idle", methods=["POST"])
@@ -70,7 +70,7 @@ def sessions_close_idle():
     closed = _close(row for row in sessions.list_all(get_db()) if row["last_seen_at"] < before)
     audit_event("sessions_closed", f"idle>{hours}h", str(closed))
     _closed(closed)
-    return to_section("sessions")
+    return to_page("sessions")
 
 
 @bp.route("/sessions/<session_id>/close", methods=["POST"])
@@ -82,7 +82,7 @@ def session_close(session_id: str):
         user = people.get_by_id(get_db(), row["user_id"])
         audit_event("session_closed", user["username"] if user else None, row["ip"])
         flash(_("Session closed."), "info")
-    return back(url_for("settings.section", section="sessions"))
+    return back(url_for("settings.page", page_key="sessions"))
 
 
 @bp.route("/sessions/user/<user_uid>/close", methods=["POST"])
@@ -109,5 +109,5 @@ def user_token_delete(user_uid: str, token_id: int):
     return back(url_for("admin.user_edit", user_uid=user_uid))
 
 
-search.action("logout", _l("Close all sessions"), "settings.section", {"section": "sessions"},
+search.action("logout", _l("Close all sessions"), "settings.page", {"page_key":"sessions"},
               words="sesiones cerrar todas logout", order=80)

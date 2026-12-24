@@ -252,7 +252,7 @@ def test_stats_of_an_address_or_network(admin, app):
     assert len(net["accounts"][0]["cols"]) == 30 and sum(net["accounts"][0]["cols"]) == 3     # para resaltarla
     assert dict(net["addresses"]) == {"203.0.113.9": 2, "203.0.113.10": 1} and len(net["columns"]) == 30
     html = client.get("/admin/settings/blocking/ip/stats?network=203.0.113.0/24").get_data(as_text=True)
-    assert "Entradas buenas" in visible(html) and "alguien entró desde aquí" in visible(html)
+    assert "Inicios de sesión correctos" in visible(html) and "alguien entró desde aquí" in visible(html)
     assert client.get("/admin/settings/blocking/ip/stats?network=nada").status_code == 400
     page = client.get("/admin/settings/blocking").get_data(as_text=True)
     assert 'data-ip-stats="/admin/settings/blocking/ip/stats?network=203.0.113.9"' in page
@@ -568,7 +568,7 @@ def test_warnings_tab(admin, app):
     # Cada aviso lleva a su fila en Notificaciones → Qué se avisa, y «Cambiar en Notificaciones» a esa tarjeta
     assert '/admin/settings/notifications#nev-ip_banned' in html and '/admin/settings/notifications#notify-events' in html
     sent = client.get("/admin/settings/notifications").get_data(as_text=True)
-    assert 'id="nev-ip_banned"' in sent and 'id="nev-account_locked"' in sent
+    assert 'id="nev-ip_banned"' in sent and 'id="nev-login_blocked"' in sent
     update_settings(app, notifications={"webhook": {"enabled": True, "url": "https://hooks.example.com/x"}})
     event = {"kind": "audit", "event": {"action": "ip_banned", "target": "203.0.113.5", "detail": "auto:login_failed:20:repeat1",
                                         "at": "2026-12-06T10:00:00+00:00"}}
@@ -578,12 +578,12 @@ def test_warnings_tab(admin, app):
         failed = notify_repo.add(conn, "ip_banned", "telegram", "admin", event)
         notify_repo.mark(conn, [sent], "sent")
         notify_repo.mark(conn, [failed], "failed", error="HTTP 400")
-        notify_repo.add(conn, "account_locked", "email", "admin",
+        notify_repo.add(conn, "login_blocked", "email", "admin",
                         {"kind": "audit", "event": {"action": "login_blocked", "username": "ana", "ip": "198.51.100.7"}})
         notify_repo.add(conn, "share_created", "webhook", "admin", {"title": "otra cosa"})
-        items = notifications.sent_of(conn, ("ip_banned", "account_locked"))
-        figures = notifications.figures_of(conn, ("ip_banned", "account_locked"))
-    assert [i["event"] for i in items] == ["account_locked", "ip_banned"]
+        items = notifications.sent_of(conn, ("ip_banned", "login_blocked"))
+        figures = notifications.figures_of(conn, ("ip_banned", "login_blocked"))
+    assert [i["event"] for i in items] == ["login_blocked", "ip_banned"]
     assert [r["channel"] for r in items[1]["channels"]] == ["email", "telegram"]                  # una línea, dos canales
     assert (figures["sent"], figures["events"], figures["failed"]) == (1, 2, 1)
     assert figures["last_failed"]["channel"] == "telegram" and figures["last"]["event"] == "ip_banned"
@@ -592,7 +592,7 @@ def test_warnings_tab(admin, app):
     assert 'data-tab-state-text="Los avisos de bloqueos no le llegan a nadie"' not in html
     assert "203.0.113.5 bloqueada" in page and "20 infracciones" in page and "reincidente" in page
     assert "Correo: enviado" in page and "Telegram: falló" in page
-    assert "Entrada bloqueada: ana" in page and "desde 198.51.100.7" in page and "otra cosa" not in page
+    assert "Inicio de sesión bloqueado: ana" in page and "desde 198.51.100.7" in page and "otra cosa" not in page
     assert "de 2 sucesos" in page
     # Notificaciones sigue enseñando su historial completo
     assert "otra cosa" in client.get("/admin/settings/notifications").get_data(as_text=True)

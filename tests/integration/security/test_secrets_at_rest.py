@@ -10,7 +10,7 @@ from storageweb.core.backups import archive
 from storageweb.settings import load_config, secretbox
 from storageweb.web.context import boot_config, settings
 from tests.helpers import L, cli_env, get_csrf, run_cli, signed_in, store_settings, stored_settings
-from tests.sso_helpers import entra_item
+from tests.sso_helpers import entraid_item
 
 TOKEN = "prometheus-token-1234567890"
 
@@ -31,14 +31,14 @@ def test_encrypt_decrypt_and_documents():
     with pytest.raises(secretbox.SecretError):
         secretbox.parse_key("corta")
     # El secreto de cada proveedor de la lista OAuth2 / OIDC (un Entra ID aquí) se cifra dentro de la lista
-    doc = {"app_name": "X", "auth": {"oidc": {"providers": [entra_item(client_secret="abc", client_id="c1")]}},
+    doc = {"app_name": "X", "auth": {"oidc": {"providers": [entraid_item(client_secret="abc", client_id="c1")]}},
            "metrics": {"token": TOKEN},
            "storage": {"locations": [{"uid": L("nas"), "label": "nas", "type": "smb", "host": "nas", "share": "d", "username": "u",
                                       "password": "clave-smb"}]}}
     sealed_doc = secretbox.encrypt_doc(key, doc)
-    entra = sealed_doc["auth"]["oidc"]["providers"][0]
-    assert entra["client_id"] == "c1" and entra["label"] == "Entra ID" and sealed_doc["app_name"] == "X"
-    for value in (entra["client_secret"], sealed_doc["metrics"]["token"],
+    entraid = sealed_doc["auth"]["oidc"]["providers"][0]
+    assert entraid["client_id"] == "c1" and entraid["label"] == "Entra ID" and sealed_doc["app_name"] == "X"
+    for value in (entraid["client_secret"], sealed_doc["metrics"]["token"],
                   sealed_doc["storage"]["locations"][0]["password"]):
         assert value.startswith("enc:v1:")
     assert sealed_doc["storage"]["locations"][0]["username"] == "u"

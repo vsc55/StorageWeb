@@ -9,7 +9,7 @@ from ...context import boot_config
 from ...guards import admin_required, audit_event
 from . import bp
 from ...forms import uploaded
-from .common import save_partial, to_section
+from .common import save_partial, to_page
 
 # Imagen → (campo del formulario, acciones de auditoría al subir y al quitar, mensajes de subida y de borrado)
 _IMAGES = {
@@ -32,7 +32,7 @@ def _upload(kind: str):
         name = branding.save_image(cfg, kind, item.filename, item.read(branding.IMAGES[kind].max_bytes + 1))
     except branding.BrandingError as exc:
         flash(exc.message, "error")
-        return to_section("appearance")
+        return to_page("appearance")
     # (la foto de la página de un enlace, recién subida: también elegida como su fondo, si no lo estaba)
     extra = ({"link_art": [*[a for a in (cfg_link_art() or []) if a != "random"], "photo"]}
              if kind == "link_image" and "photo" not in (cfg_link_art() or []) else {})
@@ -42,7 +42,7 @@ def _upload(kind: str):
     else:
         audit_event(updated, None, name)
         flash(done(), "info")
-    return to_section("appearance")
+    return to_page("appearance")
 
 
 def cfg_link_art() -> list:
@@ -56,7 +56,7 @@ def _remove(kind: str):
     save_partial(lambda: {"branding": {kind: ""}}, strict=True)
     audit_event(removed)
     flash(gone(), "info")
-    return to_section("appearance")
+    return to_page("appearance")
 
 
 @bp.route("/branding/logo", methods=["POST"])

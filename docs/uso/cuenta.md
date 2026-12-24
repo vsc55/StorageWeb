@@ -2,7 +2,7 @@
 
 ## Iniciar sesión
 
-Abre la dirección que te haya dado tu organización (por ejemplo `https://files.midominio.com`). Hay dos formas de entrar:
+Abre la dirección que te haya dado tu organización (por ejemplo `https://files.midominio.com`). Hay dos métodos de inicio de sesión:
 
 - **Usuario y contraseña:** para cuentas locales o del sistema.
 - **Iniciar sesión con Microsoft:** con tu cuenta del trabajo (Entra ID / Microsoft 365).
@@ -92,7 +92,7 @@ Si el administrador las ha activado, en *Mi perfil → Notificaciones* tienes ar
 - **Descargas de tus enlaces**: cada vez que alguien descarga con uno de tus enlaces (apagado de serie).
 - **Un enlace está a punto de caducar**: dos días antes de que deje de funcionar, por si hay que crear otro.
 - **Inicio de sesión desde una dirección nueva**: alguien entró en tu cuenta desde un sitio desde el que no entrabas. Si no has sido tú, cambia la contraseña y cierra las demás sesiones en *Mi perfil → Seguridad*.
-- **Cambios en la seguridad de tu cuenta**: tu contraseña, la verificación en dos pasos, tus passkeys, un token de API nuevo o la entrada bloqueada por intentos fallidos.
+- **Cambios en la seguridad de tu cuenta**: tu contraseña, la verificación en dos pasos, tus passkeys, un token de API nuevo o el inicio de sesión bloqueado por intentos fallidos.
 - **Carpeta personal casi llena**: como mucho una vez por semana.
 
 ![Mi perfil → Notificaciones: una ficha por canal (Correo y Telegram) y, por temas, por qué canal te llega cada aviso](../img/uso/perfil-notificaciones.webp)

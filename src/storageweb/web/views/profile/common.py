@@ -49,7 +49,7 @@ def _audit(action: str, detail: str | None = None, *, target: str | None = None)
 
 
 # Secciones de «Mi perfil» (submenú lateral, como las zonas de la administración): clave, título y descripción
-SECTIONS = (
+PAGES = (
     ("account", _l("Account"), _l("Your name, your email and how the application looks.")),
     ("security", _l("Security"), _l("How you sign in and where you have a session open.")),
     ("tokens", _l("API tokens"), _l("To use your files from scripts and programs without your password.")),
@@ -64,7 +64,7 @@ SECTIONS = (
 )
 
 
-def _visible_sections(cfg, home_quota, home_space) -> list[str]:
+def _visible_pages(cfg, home_quota, home_space) -> list[str]:
     sec = cfg["security"]
     shown = {"account", "security"}
     if sec["api_tokens_enabled"]:
@@ -79,45 +79,45 @@ def _visible_sections(cfg, home_quota, home_space) -> list[str]:
         shown.add("notifications")
     if cfg["audit"]["own_activity_enabled"]:
         shown.add("activity")
-    return [key for key, _label, _desc in SECTIONS if key in shown]
+    return [key for key, _label, _desc in PAGES if key in shown]
 
 
-def section_url(section: str) -> str:
-    if section == "account":
+def page_url(page_key: str) -> str:
+    if page_key == "account":
         return url_for("profile.profile")
-    if section == "activity":                 # su propia ruta: el paginador construye sus enlaces con ella
+    if page_key == "activity":                 # su propia ruta: el paginador construye sus enlaces con ella
         return url_for("profile.activity_view")
-    return url_for("profile.section", section=section)
+    return url_for("profile.page", page_key=page_key)
 
 
-def _render(section: str):
+def _render(page_key: str):
     from .activity import activity_context  # noqa: PLC0415 (activity importa este módulo)
     from .notifications import telegram_pending  # noqa: PLC0415 (ídem)
     user, cfg = g.user, settings()
     home = storage.available_roots(user, cfg)[0]
     home_quota, home_space = quota.status(home), storage.space_of(home)
-    visible = _visible_sections(cfg, home_quota, home_space)
-    if section not in visible:
+    visible = _visible_pages(cfg, home_quota, home_space)
+    if page_key not in visible:
         abort(404)
-    labels = {key: (label, desc) for key, label, desc in SECTIONS}
+    labels = {key: (label, desc) for key, label, desc in PAGES}
     context = dict(
-        user=user, section=section, section_label=labels[section][0], section_description=labels[section][1],
-        sections=[(key, labels[key][0], section_url(key)) for key in visible],
+        user=user, page_key=page_key, page_label=labels[page_key][0], page_description=labels[page_key][1],
+        pages=[(key, labels[key][0], page_url(key)) for key in visible],
         editable=stores_password(user["source"]), own_password=stores_password(user["source"]),
         SOURCE_LABELS=source_labels(), tokens_enabled=cfg["security"]["api_tokens_enabled"],
         webdav="drive" in visible, webdav_passwords_enabled=cfg["security"]["webdav_passwords_enabled"])
-    if section == "account":
+    if page_key == "account":
         context.update(locales=[(code, locale_display_name(code)) for code in LOCALES],
                        themes=[(code, THEME_LABELS[code]) for code in THEMES],
                        user_locale=normalize_locale(user["locale"]) or "",
                        user_theme=normalize_theme(user["theme"]) or "system")
-    elif section == "security":
+    elif page_key == "security":
         context.update(my_sessions=sessions.list_all(get_db(), user["id"]), current_session_id=g.get("session_id"),
                        mfa_applies=mfa.applies(user), mfa=mfa.status(get_db(), user),
                        mfa_required=mfa.required(cfg, user), passkeys_on=mfa_views.passkeys_available(),
                        passwordless=mfa.passwordless_on(cfg) and mfa.passwordless_allowed(cfg, user),
                        mfa_unlocked=mfa_views.proof_ok(user), mfa_proof_minutes=mfa_views.PROOF_SECONDS // 60)
-    elif section == "tokens":
+    elif page_key == "tokens":
         context.update(my_tokens=tokens.list_for_user(get_db(), user["id"]),
                        new_token=session.pop("new_token", None),
                        SCOPE_LABELS=tokens.SCOPE_LABELS,
@@ -135,11 +135,11 @@ def _render(section: str):
                        api_explorer=cfg["security"]["api_explorer_enabled"],
                        EXPIRY_DAYS=tokens.allowed_days(cfg["security"]["api_token_max_days"]),
                        token_max_days=cfg["security"]["api_token_max_days"])
-    elif section == "drive":
+    elif page_key == "drive":
         context.update(webdav_url=external_url("dav.root"), mfa_blocks_password=bool(mfa.needed(get_db(), cfg, user)))
-    elif section == "space":
+    elif page_key == "space":
         context.update(home_quota=home_quota, home_space=home_space)
-    elif section == "notifications":
+    elif page_key == "notifications":
         offered = notifications.offered(cfg)
         context.update(notify_topics=[(key, label, [e for e in offered if e.topic == key])
                                       for key, label in TOPICS.items() if any(e.topic == key for e in offered)],
@@ -147,7 +147,7 @@ def _render(section: str):
                        notify_channels=personal_channels(cfg), notify_via=notifications.via(user),
                        notify_reach={c: notifications.reachable(user, c) for c in personal_channels(cfg)},
                        channel_labels=CHANNEL_LABELS, telegram_link=telegram_pending())
-    elif section == "links":
+    elif page_key == "links":
         key = runtime().secrets_key
         labels = {r["key"]: str(r["label"]) for r in storage.available_roots(user, cfg)}
         rows = [{**dict(row), "state": links.state(row),
@@ -157,6 +157,6 @@ def _render(section: str):
         # Filtro: activos de entrada; «borrados» son los que ya no existen y solo conservan su historial
         shown, extra = link_listing(rows, "links_show", user["id"])
         context.update(my_links=shown, **extra)
-    elif section == "activity":
+    elif page_key == "activity":
         context.update(activity_context(user, cfg))
     return render_template("profile/profile.html", **context)

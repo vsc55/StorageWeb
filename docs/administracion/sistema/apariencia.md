@@ -6,10 +6,10 @@
 
 Cuatro zonas:
 
-- **Tema** (`default_theme`), con una tarjeta por opción: *Sistema*, de serie, sigue el modo claro u oscuro del dispositivo de cada persona; *Claro* u *Oscuro*. Vale para quien no ha elegido uno en su menú o su perfil y para la pantalla de entrada.
+- **Tema** (`default_theme`), con una tarjeta por opción: *Sistema*, de serie, sigue el modo claro u oscuro del dispositivo de cada persona; *Claro* u *Oscuro*. Vale para quien no ha elegido uno en su menú o su perfil y para la página de inicio de sesión.
 - **Color principal** (`branding.primary_color`): botones, enlaces y resaltados, en los dos temas. Se elige entre las muestras (la primera es el azul de serie) u *Otro…*, con el selector de color.
-- **Logo** (`branding.logo`): sustituye al cubo de serie en la barra lateral, la entrada y la pestaña del navegador. Se sube al soltarlo en su zona o al elegirlo, sin pulsar *Guardar*.
-- **Página de entrada** (`branding.login_art`): una de las cinco ilustraciones de serie, que toman el color principal, *Aleatoria* para una distinta en cada carga, o una foto propia (`branding.login_image`), que se sube igual que el logo.
+- **Logo** (`branding.logo`): sustituye al cubo de serie en la barra lateral, la página de inicio de sesión y la pestaña del navegador. Se sube al soltarlo en su zona o al elegirlo, sin pulsar *Guardar*.
+- **Página de inicio de sesión** (`branding.login_art`): una de las cinco ilustraciones de serie, que toman el color principal, *Aleatoria* para una distinta en cada carga, o una foto propia (`branding.login_image`), que se sube igual que el logo.
 
 ![Sistema → Apariencia: tema, color principal, logo e imagen del inicio de sesión](../../img/admin/marca.webp)
 
@@ -58,4 +58,4 @@ La pestaña **Enlaces para compartir** decide lo que ve quien abre un [enlace pa
 
 - **Texto** (`branding.link_layout`), junto a la tarjeta: *La marca* (de serie: el nombre del servidor y por qué el enlace es de fiar —privado, con caducidad, comprobable con su huella—), *Quién lo comparte* (su nombre y el de lo compartido, en grande) o *Sin texto* (solo la tarjeta, en el centro, con el aviso de privacidad debajo).
 - **Panel del texto** (`branding.link_panel`, solo con texto): cómo se separa el texto del fondo para que se lea sobre cualquier imagen. *Gemela de la tarjeta* (de serie: un panel con el mismo fondo, borde y sombra que la tarjeta del enlace; también en el tema claro), *Franja lateral* (una franja oscura a toda la altura, a la izquierda), *Velo desde la izquierda* (sin panel: la imagen se oscurece hacia el texto), *Velo más fuerte* (sin panel: toda la imagen más apagada) o *Desenfoque con borde* (desenfoca lo de detrás, con borde y sombra).
-- **Fondo** (`branding.link_art`): *Como la entrada* (de serie: el mismo que la página de entrada), uno o varios de los cinco dibujos (varios = uno distinto en cada visita), *Aleatoria* (uno de todos en cada visita) o **tu foto**, que se sube aquí aparte (`branding.link_image`; al subirla queda elegida). Las miniaturas se ven como en la página: el dibujo sobre el fondo oscuro, con el velo que deja leer el texto.
+- **Fondo** (`branding.link_art`): *Como la página de inicio de sesión* (de serie: el mismo que la página de inicio de sesión), uno o varios de los cinco dibujos (varios = uno distinto en cada visita), *Aleatoria* (uno de todos en cada visita) o **tu foto**, que se sube aquí aparte (`branding.link_image`; al subirla queda elegida). Las miniaturas se ven como en la página: el dibujo sobre el fondo oscuro, con el velo que deja leer el texto.

@@ -38,7 +38,7 @@ def test_read_only_view_has_no_edit_button(make_app, home):
     assert 'href="/edit/home/notas.md"' in c.get("/view/home/notas.md").get_data(as_text=True)
     page = c.get("/view/home/notas.md?ro=1&back=/search/duplicates").get_data(as_text=True)
     assert "/edit/home/notas.md" not in page
-    assert 'href="/view/home/notas.md?source=1&amp;back=/search/duplicates&amp;ro=1"' in page
+    assert 'href="/view/home/notas.md?view=code&amp;back=/search/duplicates&amp;ro=1"' in page
     with app.test_request_context():
         from storageweb.web.views.viewer import view_url
         assert view_url("home", "notas.md", read_only=True) == "/view/home/notas.md?ro=1"

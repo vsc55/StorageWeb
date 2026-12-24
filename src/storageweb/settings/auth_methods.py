@@ -64,9 +64,9 @@ COMMON_ITEM_DOCS: dict[str, Field] = {
     "preset": Field(doc=("La plantilla con la que se dio de alta (`entraid`, `google`, `keycloak`, `adfs`, "
                          "`generic`…): dice qué es y qué se pone de serie. Un proveedor que solo se fija en el entorno "
                          "o en config.json la necesita para saber qué es."), label=_l("Template"), page="auth"),
-    "enabled": Field(doc="Si se puede entrar con él: su botón sale en la página de entrada.", label=_l("Enabled"),
+    "enabled": Field(doc="Si se puede entrar con él: su botón sale en la página de inicio de sesión.", label=_l("Enabled"),
                      page="auth"),
-    "button_label": Field(doc="El texto de su botón en la página de entrada. Vacío: «Iniciar sesión con <nombre>».",
+    "button_label": Field(doc="El texto de su botón en la página de inicio de sesión. Vacío: «Iniciar sesión con <nombre>».",
                           label=_l("Button text"), page="auth"),
     "strip_domain": Field(doc="Quitar el dominio del nombre de usuario: `juan@contoso.com` → `juan`.",
                           label=_l("Remove the domain from the user name (juan@contoso.com → juan)"), page="auth"),
@@ -85,14 +85,14 @@ COMMON_ITEM_DOCS: dict[str, Field] = {
                                      "al crear la cuenta y después se queda el que se ponga a mano."),
                                 label=_l("Recalculate the role on every sign-in according to the mapping"),
                                 page="auth"),
-    "auto_login": Field(doc=("Entrar directamente con este proveedor, sin la página de entrada. `/login?manual=1` la "
+    "auto_login": Field(doc=("Entrar directamente con este proveedor, sin la página de inicio de sesión. `/login?manual=1` la "
                              "sigue enseñando, para entrar de otra forma si el proveedor falla."),
                         label=_l("Sign in directly with this provider (skip the sign-in page)"), page="auth"),
     "diagnostics": Field(doc=("Guardar lo que manda el proveedor en cada inicio de sesión (sus claims o sus "
                               "atributos, del último que entró: su pestaña *Diagnóstico*), para ver de cuál sale cada "
                               "cosa. Apagado de serie: no se guarda nada de nadie; *Borrar lo guardado* lo quita."),
                          label=_l("Keep what it sends on each sign-in"), page="auth"),
-    "desktop_sign_in": Field(doc=("Entrar desde VS Code con la cuenta de Windows (equipos unidos a Entra ID), sin "
+    "desktop_login": Field(doc=("Entrar desde VS Code con la cuenta de Windows (equipos unidos a Entra ID), sin "
                                   "navegador: un token de la API de su aplicación (`api://<aplicación>/access_as_user`), "
                                   "que expone el registro automático y *Reparar la aplicación*. Solo Entra ID."),
                              label=_l("Sign in from VS Code with the Windows account"), page="auth"),

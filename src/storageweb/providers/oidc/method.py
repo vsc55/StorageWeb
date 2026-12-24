@@ -58,7 +58,7 @@ ITEM = {
     "openid": True,                 # OpenID Connect (id_token, descubrimiento); falso: solo OAuth2 (GitHub)
     "authorize_url": "", "token_url": "", "userinfo_url": "", "jwks_url": "", "logout_url": "",
     "timeout_seconds": 15,
-    "diagnostics": False,           # guardar lo que manda en cada entrada (su pestaña Diagnóstico)
+    "diagnostics": False,           # guardar lo que manda en cada inicio de sesión (su pestaña Diagnóstico)
 }
 
 
@@ -151,7 +151,7 @@ ITEM_DOCS = {
                          "descubrimiento (`.well-known/openid-configuration`), con sus direcciones y sus claves."),
                     label=_l("Issuer"), page="auth"),
     "client_id": Field(doc="El identificador de la aplicación que se registra para StorageWeb en el proveedor.",
-                       label="Client ID", page="auth"),
+                       label=_l("Client ID"), page="auth"),
     "client_secret": Field(doc=("El secreto de esa aplicación. Vacío: un cliente público (solo PKCE). Se guarda "
                                 "cifrado y nunca se enseña; en el formulario, vacío = conservar el guardado."),
                            label="Client secret", page="auth"),
@@ -169,7 +169,7 @@ ITEM_DOCS = {
                           page="auth"),
     "single_logout": Field(doc="Al salir de StorageWeb, salir también del proveedor (su cierre de sesión).",
                            label=_l("Also sign out of the provider when signing out"), page="auth"),
-    "prompt": Field(doc=("Qué pide el proveedor en cada entrada: vacío (lo que decida), `select_account` (elegir la "
+    "prompt": Field(doc=("Qué pide el proveedor en cada inicio de sesión: vacío (lo que decida), `select_account` (elegir la "
                          "cuenta), `login` (siempre la contraseña) o `consent` (el consentimiento)."),
                     label=_l("On every sign-in"), page="auth"),
     "openid": Field(doc=("OpenID Connect (id_token, descubrimiento). Apagado: solo OAuth2, como GitHub: sus "
@@ -194,7 +194,7 @@ CONFIG = AuthConfig(
     defaults={"providers": []},
     fields={"providers": Field(
         doc=("Proveedores OAuth2 / OpenID Connect (Google, Keycloak, authentik, Okta, Auth0, GitLab o cualquiera con "
-             "descubrimiento), cada uno una forma de entrar con su botón y sus cuentas. Una lista de objetos: `uid` "
+             "descubrimiento), cada uno un método de inicio de sesión con su botón y sus cuentas. Una lista de objetos: `uid` "
              "(su UUID: la crea la web al darlo de alta; en config.json o el entorno se escribe uno; la dirección de vuelta es `/auth/oidc-<uid>/callback` y el "
              "origen de sus cuentas `oidc-<uid>`), `label`, `enabled`, `issuer` (el emisor, `https://`), `client_id`, "
              "`client_secret` (secreto; vacío = cliente público con PKCE), `scopes` (además de `openid profile "
@@ -206,7 +206,7 @@ CONFIG = AuthConfig(
              "(GitHub): sin descubrimiento ni id_token, con sus `authorize_url`, `token_url` y `userinfo_url` "
              "(obligatorias) y la persona de userinfo (su `sub` o su `id`). Con `\"preset\": \"entraid\"`, un Microsoft "
              "Entra ID (uno por tenant; sin emisor): `tenant_id`, `provider` (`oauth2` o `msal`), `secret_expires_at`, "
-             "`secret_months`, `secret_warn_days`, `desktop_sign_in` (entrar desde VS Code con la cuenta de Windows) y "
+             "`secret_months`, `secret_warn_days`, `desktop_login` (entrar desde VS Code con la cuenta de Windows) y "
              "los de cualquier proveedor; los que falten, los de serie de Entra ID (`scopes` `User.Read`, "
              "`role_mappings` con sus App Roles). La lista se guarda entera desde la web. Cada uno lleva su `uid` (un UUID: la web le da uno al añadirlo; su clave es `oidc-<uid>`). En config.json o el entorno, cada campo de cada proveedor por su `uid`, que se combina con los de la web (`STORAGEWEB_AUTH__OIDC__PROVIDERS__<UID>__<CAMPO>`; los guiones del uid, `_`): ver *Instalación → Configuración*."),
         label=_l("OAuth2 / OIDC providers"), page="auth",
@@ -221,7 +221,7 @@ CONFIG = AuthConfig(
 
 
 def find(cfg: dict, key: str) -> dict | None:
-    """El elemento de ``auth.oidc.providers`` de la forma de entrar ``key`` (``oidc-<uid>``)."""
+    """El elemento de ``auth.oidc.providers`` del método de inicio de sesión ``key`` (``oidc-<uid>``)."""
     return find_item(cfg, "oidc", key)
 
 
@@ -252,10 +252,10 @@ def identity_from_claims(section: dict, claims: dict) -> Identity:
     name = _claim(claims, section.get("name_claim") or "name") or " ".join(
         x for x in (_claim(claims, "given_name"), _claim(claims, "family_name")) if x)
     amr = claims.get("amr")
-    two_step = bool(MFA_AMR & {str(x).lower() for x in amr}) if isinstance(amr, list) and amr else None
+    mfa = bool(MFA_AMR & {str(x).lower() for x in amr}) if isinstance(amr, list) and amr else None
     return Identity(username=raw, external_id=sub, display_name=name or None,
                     email=_claim(claims, section.get("email_claim") or "email") or None, groups=groups,
-                    provider_sid=_claim(claims, "sid") or None, two_step=two_step)
+                    provider_sid=_claim(claims, "sid") or None, mfa=mfa)
 
 
 class OIDCMethod(ListMethod):
@@ -284,7 +284,7 @@ class OIDCMethod(ListMethod):
         kind = kind_of(item)
         if kind is not None and cls is OIDCMethod:
             return kind.method.from_item(item)
-        method = cls.from_list_item(item, presets)     # con su logotipo: en Formas de entrar, su pestaña y su botón
+        method = cls.from_list_item(item, presets)     # con su logotipo: en Métodos de inicio de sesión, su pestaña y su botón
         method.description = method.preset.description if method.preset.key != "generic" else _l("OpenID Connect")
         method.issuer = str(item.get("issuer") or "")
         method.overrides = tuple(str(item.get(k) or "") for k in URL_FIELDS)

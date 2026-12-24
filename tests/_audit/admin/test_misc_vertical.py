@@ -24,7 +24,7 @@ def test_promotion_with_mfa_policy_does_not_skip_second_step(make_app):
     # Un inicio de sesión nuevo de ana ahora exige dar de alta el segundo paso (no da sesión)...
     fresh = app.test_client()
     r = login(fresh, "ana")
-    assert "/login/mfa/enrol" in (r.location or ""), r.location
+    assert "/login/mfa/enroll" in (r.location or ""), r.location
     assert fresh.get("/admin/").status_code != 200
     # ...pero la sesión que ya tenía administra sin él
     code = ana.get("/admin/").status_code
@@ -62,8 +62,8 @@ def test_reset_field_cannot_unlock_config_values(write_config, tmp_path):
     app.testing = True
     root, csrf = signed_in(app, "root", role="admin")
     for path in ("storage.allowed_folders", "security.admin_tokens_enabled", "database", "data_dir"):
-        root.post("/admin/settings/reset-field", data={"_csrf": csrf, "field": path, "section": "files"})
-    root.post("/admin/settings/reset", data={"_csrf": csrf, "section": "server_folders"})
+        root.post("/admin/settings/reset-field", data={"_csrf": csrf, "field": path})
+    root.post("/admin/settings/reset", data={"_csrf": csrf})
     with app.app_context():
         from storageweb.web.context import settings
         cfg = settings()

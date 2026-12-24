@@ -13,9 +13,9 @@ from ....core import notifications
 from ....core.notifications import m365
 from ....i18n import _, _l, format_datetime
 from ....settings import credentials
-from ....providers.entraid import check as entra_check
+from ....providers.entraid import check as entraid_check
 from ....providers.entraid import mail as graph_mail
-from ....providers.entraid import register as entra_register
+from ....providers.entraid import register as entraid_register
 from ...context import get_db, invalidate_settings, runtime, settings
 from ...guards import admin_required, audit_event, wants_json
 from . import bp, device_flow
@@ -45,7 +45,7 @@ def _start(kind: str, options: dict | None = None, **client):
     needs_secret = options.get("new_secret") or (kind == "register" and not options.get("delegated_only"))
     writes = (FLOW_WRITES["register_user"] if kind == "register" and options.get("delegated_only") else
               FLOW_WRITES[kind]) + (SECRET_WRITES if needs_secret else ())
-    back = url_for("settings.section", section=BACK[0]) + "#" + BACK[1]
+    back = url_for("settings.page", page_key=BACK[0]) + "#" + BACK[1]
     for field in writes:
         if runtime().lock_of(field):
             return device_flow.refused(runtime().lock_message(field), back)
@@ -74,8 +74,8 @@ def _admin_flow(kind: str, options: dict):
     """Renovar o reparar: un administrador inicia sesión (como al registrar) sobre la aplicación configurada."""
     client = settings()["notifications"]["email"]["graph_client_id"]
     if not client:
-        return device_flow.refused(_("Write the Application (client) ID first, or register the application."),
-                                   url_for("settings.section", section=BACK[0]) + "#" + BACK[1])
+        return device_flow.refused(_("Write the client ID first, or register the application."),
+                                   url_for("settings.page", page_key=BACK[0]) + "#" + BACK[1])
     return _start(kind, {**options, "app": client})
 
 
@@ -92,7 +92,7 @@ def notifications_m365_repair():
     """Revisa la aplicación de correo y arregla lo que falte (permisos, consentimiento, cliente público y, si la
     comprobación dijo que el secreto no vale, uno nuevo)."""
     results = (session.get("m365_check") or {}).get("results") or []
-    wanted = entra_check.repairs(results) or {}
+    wanted = entraid_check.repairs(results) or {}
     return _admin_flow("repair", {"new_secret": bool(wanted.get("new_secret") or request.form.get("new_secret"))})
 
 
@@ -110,8 +110,8 @@ def notifications_m365_cancel():
     key, flow = _flow()
     device_flow.drop(key)
     if flow:
-        audit_event("entra_flow_cancelled", None, f"notifications-{flow['kind']}")
-    return device_flow.cancelled(url_for("settings.section", section=BACK[0]) + "#" + BACK[1])
+        audit_event("entraid_flow_cancelled", None, f"notifications-{flow['kind']}")
+    return device_flow.cancelled(url_for("settings.page", page_key=BACK[0]) + "#" + BACK[1])
 
 
 @bp.route("/notifications/m365/disconnect", methods=["POST"])
@@ -145,7 +145,7 @@ def notifications_m365_unlink():
         m365.disconnect(get_db(), g.user["username"])
         audit_event("mail_account_disconnected", found.get("account"))
     _draft, error = save_partial(lambda: {"notifications": {"email": {"graph_user_client_id": "",
-                                                                      "graph_user_tenant": "",
+                                                                      "graph_user_tenant_id": "",
                                                                       "graph_user_app_name": ""}}}, strict=True)
     if error:
         return action_done("notifications", "notify-email", str(error), False)
@@ -156,7 +156,7 @@ def notifications_m365_unlink():
         "if you no longer need it."))
 
 
-APP_FIELDS = ("graph_tenant", "graph_client_id", "graph_client_secret", "graph_secret_expires_at")
+APP_FIELDS = ("graph_tenant_id", "graph_client_id", "graph_client_secret", "graph_secret_expires_at")
 
 
 def _unlink_app():
@@ -167,7 +167,7 @@ def _unlink_app():
             return action_done("notifications", "notify-email",
                                runtime().lock_message(f"notifications.email.{key}"), False)
     turn_off = mail["enabled"] and mail["method"] == "graph" and mail["graph_auth"] != "user"
-    fields = {"graph_tenant": "", "graph_client_id": "", "graph_secret_expires_at": "",
+    fields = {"graph_tenant_id": "", "graph_client_id": "", "graph_secret_expires_at": "",
               **({"enabled": False} if turn_off else {})}
     _draft, error = save_partial(lambda: {"notifications": {"email": fields}}, strict=True)
     if error:
@@ -190,13 +190,13 @@ def notifications_m365_poll():
     """Si ya se inició sesión, termina: registra la aplicación o guarda la cuenta. JSON para el JavaScript de la
     página; sin él (el botón «Ya he iniciado sesión»), vuelve a la página."""
     as_json = wants_json()
-    back = url_for("settings.section", section=BACK[0]) + "#" + BACK[1]
+    back = url_for("settings.page", page_key=BACK[0]) + "#" + BACK[1]
 
     def answer(state: str, message: str = "", interval: int | None = None, steps: list[dict] | None = None):
         # La comprobación de después, también en el modal; no tras registrar la aplicación de solo iniciar sesión:
         # aún no hay cuenta conectada (es el paso siguiente), y la prueba solo diría eso
-        only_sign_in = flow and flow.get("kind") == "register" and (flow.get("options") or {}).get("delegated_only")
-        checks = _run_check() if steps and not only_sign_in else None
+        only_login = flow and flow.get("kind") == "register" and (flow.get("options") or {}).get("delegated_only")
+        checks = _run_check() if steps and not only_login else None
         # Renovar, reparar o conectar la cuenta: al cerrar, solo el estado y la prueba (registrar cambia los campos)
         swap = None if flow and flow.get("kind") == "register" else SWAP_STATE
         return device_flow.answer(as_json, state, message, back, interval, steps, checks, swap,
@@ -256,18 +256,18 @@ def _finish_app(kind: str, token: str, options: dict) -> tuple[str, str, list[di
     mail = settings()["notifications"]["email"]
     try:
         if kind == "rotate":
-            result = entra_register.rotate_secret(token, client, secret_months=_months())
+            result = entraid_register.rotate_secret(token, client, secret_months=_months())
             result.update(fixed=[_("New client secret created")], warnings=[],
                           steps=[{"key": "secret", "ok": True, "message": _("New client secret created")}])
         else:
-            result = entra_register.repair_mail_app(token, client, new_secret=bool(options.get("new_secret")),
+            result = entraid_register.repair_mail_app(token, client, new_secret=bool(options.get("new_secret")),
                                                     delegated_only=mail["graph_auth"] == "user",
                                                     current_secret=credentials.with_secret(
                                                         settings(), mail, "graph_credential",
                                                         "graph_client_secret").get("graph_client_secret", ""),
                                                     secret_months=_months())
-    except entra_register.RegisterError as exc:
-        audit_event("entra_app_register_failed", client, f"notifications-{kind}:{exc}"[:200])
+    except entraid_register.RegisterError as exc:
+        audit_event("entraid_app_failed", client, f"notifications-{kind}:{exc}"[:200])
         return "error", (_("The secret could not be renewed: %(error)s", error=exc) if kind == "rotate"
                          else _("The application could not be repaired: %(error)s", error=exc)), None
     steps = list(result.get("steps") or [])
@@ -280,7 +280,7 @@ def _finish_app(kind: str, token: str, options: dict) -> tuple[str, str, list[di
         steps += device_flow.save_expiry(_SAVE_SECRET, result["secret_expires_at"])
     device_flow.mark_new_secret("notifications")      # los permisos tardan unos minutos en llegar a los tokens
     m365.forget_tokens()
-    audit_event("entra_secret_rotated" if kind == "rotate" else "entra_app_repaired", client,
+    audit_event("entraid_secret_rotated" if kind == "rotate" else "entraid_app_repaired", client,
                 ("notifications " + "; ".join(result["fixed"]))[:200])
     if kind == "rotate":
         text = _("New secret saved; it expires on %(date)s. The previous one keeps working until it expires: delete "
@@ -297,15 +297,15 @@ def _finish_app(kind: str, token: str, options: dict) -> tuple[str, str, list[di
 def _finish_register(token: str, options: dict) -> tuple[str, str, list[dict] | None]:
     name, delegated = options.get("name") or default_app_name(), bool(options.get("delegated_only"))
     try:
-        result = entra_register.register_mail_app(token, name=name, delegated_only=delegated,
+        result = entraid_register.register_mail_app(token, name=name, delegated_only=delegated,
                                                   secret_months=options.get("secret_months") or _months())
-    except entra_register.RegisterError as exc:
-        audit_event("entra_app_register_failed", None, f"notifications:{exc}"[:200])
+    except entraid_register.RegisterError as exc:
+        audit_event("entraid_app_failed", None, f"notifications:{exc}"[:200])
         return "error", _("The application could not be registered: %(error)s", error=exc), None
     # Cada modo, la suya: la de solo iniciar sesión (modo cuenta) no pisa la del modo aplicación, ni al revés
-    fields = ({"method": "graph", "graph_auth": "user", "graph_user_tenant": result["tenant_id"],
+    fields = ({"method": "graph", "graph_auth": "user", "graph_user_tenant_id": result["tenant_id"],
                "graph_user_client_id": result["client_id"], "graph_user_app_name": name[:120]} if delegated else
-              {"method": "graph", "graph_auth": "app", "graph_tenant": result["tenant_id"],
+              {"method": "graph", "graph_auth": "app", "graph_tenant_id": result["tenant_id"],
                "graph_client_id": result["client_id"]})
     if not delegated:
         fields.update(graph_client_secret=result["client_secret"], graph_secret_expires_at=result["secret_expires_at"])
@@ -317,7 +317,7 @@ def _finish_register(token: str, options: dict) -> tuple[str, str, list[dict] | 
         return "error", str(error), None
     device_flow.mark_new_secret("notifications")      # el secreto y el permiso tardan en llegar a los tokens
     m365.forget_tokens()
-    audit_event("entra_app_registered", result["client_id"], "notifications delegated" if delegated else "notifications")
+    audit_event("entraid_app_registered", result["client_id"], "notifications delegated" if delegated else "notifications")
     if delegated:
         text = _("Application «%(name)s» registered in Entra ID and saved. Now sign in with the account that sends "
                  "(«Sign in with the account»), turn the channel on and send a test.", name=name)

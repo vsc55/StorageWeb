@@ -1,4 +1,4 @@
-{# La cronología de la web (la única: «Últimas entradas» de Inicio de sesión, los *Ahora* de API y WebDAV y de
+{# La cronología de la web (la única: «Últimos inicios de sesión» de Inicio de sesión, los *Ahora* de API y WebDAV y de
    VS Code, los últimos sucesos de Estado de la seguridad; agrupada por core/periods.by_day): por día (Hoy, Ayer, la
    fecha) y una línea por suceso, con su hora (de cuándo a cuándo, si junta varios), su icono y lo que pone cada página
    (``caller(it)``). ``icons``: el icono de cada tipo de línea (``it.kind``); ``tones``: el tono (``info``, ``warn``, ``bad``: css/admin/22-seguridad.css) de los que no
@@ -6,14 +6,14 @@
    (Inicio de sesión: la dirección acabó bloqueada) va en rojo y con su icono #}
 {% macro activity_timeline(groups, icons, tones={}) -%}
 {%- for group in groups %}
-<div class="signin-group">
-  <p class="signin-day">{{ _("Today") if group.today else (_("Yesterday") if group.yesterday else group.day|date('medium')) }}</p>
-  <ol class="signin-timeline">
+<div class="timeline-group">
+  <p class="timeline-day">{{ _("Today") if group.today else (_("Yesterday") if group.yesterday else group.day|date('medium')) }}</p>
+  <ol class="timeline-list">
     {%- for it in group['items'] %}
     <li class="is-{{ 'bad' if it.banned_at|default('') else tones.get(it.kind, 'ok') }}">
-      <span class="signin-when" title="{{ it['last_at']|datetime }}">{% if (it['first_at']|time) != (it['last_at']|time) %}{{ it['first_at']|time }} – {% endif %}{{ it['last_at']|time }}</span>
-      <span class="signin-dot" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ 'ban' if it.banned_at|default('') else icons[it.kind] }}"></use></svg></span>
-      <div class="signin-what">{{ caller(it) }}</div>
+      <span class="timeline-when" title="{{ it['last_at']|datetime }}">{% if (it['first_at']|time) != (it['last_at']|time) %}{{ it['first_at']|time }} – {% endif %}{{ it['last_at']|time }}</span>
+      <span class="timeline-dot" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ 'ban' if it.banned_at|default('') else icons[it.kind] }}"></use></svg></span>
+      <div class="timeline-what">{{ caller(it) }}</div>
     </li>
     {%- endfor %}
   </ol>

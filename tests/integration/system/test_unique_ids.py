@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 
-from storageweb.web.views.settings.forms import SECTIONS
+from storageweb.web.views.settings.forms import PAGES
 
 TEMPLATE = re.compile(r"<template\b.*?</template>", re.S)
 ID = re.compile(r'\sid="([^"]+)"')
@@ -15,7 +15,7 @@ ID = re.compile(r'\sid="([^"]+)"')
 def test_settings_pages_have_unique_ids(admin):
     client, _token = admin
     repeated = {}
-    for name in SECTIONS:
+    for name in PAGES:
         resp = client.get(f"/admin/settings/{name}")
         if resp.status_code != 200:
             continue

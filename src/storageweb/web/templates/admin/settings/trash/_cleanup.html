@@ -32,7 +32,7 @@
   </div>
   <section class="card stack" aria-labelledby="bin-tasks-title">
     <div class="section-title-row"><h3 class="card-title" id="bin-tasks-title">{{ _("The tasks that do it") }}</h3>
-      <a class="small" href="{{ url_for('settings.section', section='maintenance') }}">{{ _("Maintenance") }} →</a></div>
+      <a class="small" href="{{ url_for('settings.page', page_key='maintenance') }}">{{ _("Maintenance") }} →</a></div>
     <ul class="bin-list">
       {% for task in bin_tasks %}
       <li><span><strong>{{ task.label }}</strong> <span class="muted small">{{ task.hint }}</span>

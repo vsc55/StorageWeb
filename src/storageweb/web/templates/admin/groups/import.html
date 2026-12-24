@@ -17,20 +17,20 @@
       data-results="{{ url_for('groups.import_view') }}">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="search" value="1">
   {% if methods|length > 1 %}
-  <select name="source" aria-label="{{ _('Sign-in method') }}">
+  <select name="method" aria-label="{{ _('Sign-in method') }}">
     {% for m in methods %}<option value="{{ m.key }}" {% if m.key == method.key %}selected{% endif %}>{{ m.label }}</option>{% endfor %}
   </select>
-  {% else %}<input type="hidden" name="source" value="{{ method.key }}">{% endif %}
+  {% else %}<input type="hidden" name="method" value="{{ method.key }}">{% endif %}
   <input type="search" name="q" value="{{ query }}" minlength="2" autofocus autocomplete="off"
          placeholder="{{ _('Start of the group name (at least 2 letters)') }}" aria-label="{{ _('Search') }}">
   <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>{{ _("Search") }}</button>
-  <a class="btn" id="import-all" href="{{ url_for('groups.import_view', source=method.key, all=1) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"></use></svg>{{ _("Show all") }}</a>
+  <a class="btn" id="import-all" href="{{ url_for('groups.import_view', method=method.key, all=1) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"></use></svg>{{ _("Show all") }}</a>
 </form>
 
 {# Importar varios a la vez: las casillas de los resultados son de este formulario (form="import-bulk") #}
 <form method="post" action="{{ url_for('groups.import_view') }}" id="import-bulk" class="import-bulk section-gap">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-  <input type="hidden" name="source" value="{{ method.key }}"><input type="hidden" name="q" value="{{ query }}">
+  <input type="hidden" name="method" value="{{ method.key }}"><input type="hidden" name="q" value="{{ query }}">
   {% if show_all %}<input type="hidden" name="all" value="1">{% endif %}
   <div id="import-kept" hidden></div>
   <span class="muted small" id="import-count" data-template="{{ _('%(num)s groups selected', num='%(num)s') }}"></span>

@@ -3,9 +3,9 @@
 {% from "auth/_passkeys.html" import passkey_create, passkey_get with context %}
 {% from "_ui.html" import empty_state with context %}
 {% from "_forms.html" import post_button, copy_field, new_password_fields, expiry_options with context %}
-{% block title %}{{ section_label }} · {{ _("My profile") }} · {{ app_name }}{% endblock %}
+{% block title %}{{ page_label }} · {{ _("My profile") }} · {{ app_name }}{% endblock %}
 {% block content %}
-{# Mi perfil: submenú lateral como las zonas de la administración y una sección por página (views/profile.py SECTIONS) #}
+{# Mi perfil: submenú lateral como las zonas de la administración y una sección por página (views/profile.py PAGES) #}
 {% set shown_name = user|shown_name %}
 {% set shown_initials = user|initials %}
 {% set method = auth_method(user['source']) %}
@@ -23,8 +23,8 @@
         </div>
       </div>
       <ul>
-        {% for key, label, url in sections %}
-        <li><a class="zone-link{% if key == section %} is-current{% endif %}" href="{{ url }}"{% if key == section %} aria-current="page"{% endif %}><span>{{ label }}</span></a></li>
+        {% for key, label, url in pages %}
+        <li><a class="zone-link{% if key == page_key %} is-current{% endif %}" href="{{ url }}"{% if key == page_key %} aria-current="page"{% endif %}><span>{{ label }}</span></a></li>
         {% endfor %}
       </ul>
     </div>
@@ -32,13 +32,13 @@
   <div class="page">
     <section class="settings-main profile-main">
       <div class="settings-head">
-        <h1>{{ section_label }}</h1>
-        <p class="muted small">{{ section_description }}
-          {% if section == 'tokens' %}{{ _("A token can do what you can, limited to its scope. Only an administration token enters the administration.") }}
+        <h1>{{ page_label }}</h1>
+        <p class="muted small">{{ page_description }}
+          {% if page_key == 'tokens' %}{{ _("A token can do what you can, limited to its scope. Only an administration token enters the administration.") }}
           {% if api_explorer %}<a href="{{ url_for('api_docs.explorer') }}" target="_blank" rel="noopener">{{ _("Explore and try the API") }}</a>{% endif %}{% endif %}</p>
       </div>
 
-{% if section == 'account' %}
+{% if page_key == 'account' %}
       <form method="post" action="{{ url_for('profile.profile') }}" class="card form-grid">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
         <label>{{ _("Display name") }}
@@ -70,7 +70,7 @@
         </div>
       </form>
 
-{% elif section == 'security' %}
+{% elif page_key == 'security' %}
       <div class="card profile-rows">
         <div class="profile-row" id="password">
           <div class="profile-row-info">
@@ -230,7 +230,7 @@
         </ul>
       </div>
 
-{% elif section == 'tokens' %}
+{% elif page_key == 'tokens' %}
       {% if new_token %}
       <div class="flash token-new" role="alert">
         <strong>{{ _("Copy it now: it will not be shown again.") }}</strong>
@@ -282,9 +282,9 @@
         {% if admin_token_proof %}{% if admin_token_code %}{{ _("To create one, write a code from your authenticator app (or a recovery code).") }}{% else %}{{ _("To create one, confirm it is you with your passkey first in Security.") }}{% endif %}{% endif %}</p>{% endif %}
       </form>
 
-{% elif section == 'links' %}
+{% elif page_key == 'links' %}
       {% from "links/_filter.html" import link_filter, deleted_table, link_state, link_kind, link_expires, link_uses, link_visits, revoke_link with context %}
-      {% if link_counts['all'] or link_counts['deleted'] %}{{ link_filter(state_filter, link_counts, 'profile.section', {'section': 'links'}) }}{% endif %}
+      {% if link_counts['all'] or link_counts['deleted'] %}{{ link_filter(state_filter, link_counts, 'profile.page', {'page_key':'links'}) }}{% endif %}
       {% if state_filter == 'deleted' %}
       <div class="card stack">{{ deleted_table(deleted_links) }}</div>
       {% elif my_links %}
@@ -323,28 +323,28 @@
       <div class="card">{{ empty_state('link', _("You have not shared anything yet"), _("You have not shared anything with a link. Select a file or a folder in the file browser and choose «Share link»."), compact=True) }}</div>
       {% endif %}
 
-{% elif section == 'activity' %}
+{% elif page_key == 'activity' %}
 {% include "profile/_activity.html" %}
 
-{% elif section == 'drive' %}
+{% elif page_key == 'drive' %}
       <div class="card stack" id="webdav">
         {{ copy_field('webdav-url', webdav_url, _('Address'), cls='profile-copy') }}
         <dl class="profile-facts">
           <dt>{{ _("User") }}</dt><dd><code>{{ user['username'] }}</code></dd>
           <dt>{{ _("Password") }}</dt>
-          <dd>{% if tokens_enabled %}{{ _("an API token") }} (<a href="{{ url_for('profile.section', section='tokens') }}">{{ _("create one in API tokens") }}</a>; {{ _("«read only» if you only need to read") }}){% endif %}
+          <dd>{% if tokens_enabled %}{{ _("an API token") }} (<a href="{{ url_for('profile.page', page_key='tokens') }}">{{ _("create one in API tokens") }}</a>; {{ _("«read only» if you only need to read") }}){% endif %}
             {% if webdav_passwords_enabled and own_password %}{% if mfa_blocks_password %}<span class="muted small">{{ _("With two-step verification on, WebDAV only accepts API tokens, not your password.") }}</span>{% else %}{{ _("You can also use your password.") }}{% endif %}{% endif %}</dd>
           <dt>Windows</dt><dd>{{ _("File Explorer → This PC → Map network drive → paste the address.") }}</dd>
           <dt>macOS</dt><dd>{{ _("Finder → Go → Connect to Server.") }}</dd>
         </dl>
       </div>
 
-{% elif section == 'space' %}
+{% elif page_key == 'space' %}
       <div class="card profile-space">
         {{ quota_meter(home_quota) }}
         {{ space_meter(home_space) }}
       </div>
-{% elif section == 'notifications' %}
+{% elif page_key == 'notifications' %}
       {# Por dónde (una ficha por canal: encendido, su estado, su prueba) y, por temas, qué te llega por cada uno #}
       <form method="post" action="{{ url_for('profile.notifications_save') }}" class="notify-personal">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
@@ -442,7 +442,7 @@
   </div>
 </div>
 {% endblock %}
-{% block scripts %}{% if section == 'security' and mfa_applies %}<script src="{{ url_for('static', filename='js/auth/passkeys.js') }}"></script>{% endif %}{% if section == 'links' %}<script src="{{ url_for('static', filename='js/profile/links-url.js') }}"></script>{% endif %}
-{% if section == 'security' %}<script src="{{ url_for('static', filename='js/auth/password-meter.js') }}"></script>{% endif %}
-{% if section == 'notifications' %}<script src="{{ url_for('static', filename='js/profile/telegram.js') }}"></script>{% endif %}
-{% if section == 'activity' %}<script src="{{ url_for('static', filename='js/profile/activity.js') }}"></script>{% endif %}{% endblock %}
+{% block scripts %}{% if page_key == 'security' and mfa_applies %}<script src="{{ url_for('static', filename='js/auth/passkeys.js') }}"></script>{% endif %}{% if page_key == 'links' %}<script src="{{ url_for('static', filename='js/profile/links-url.js') }}"></script>{% endif %}
+{% if page_key == 'security' %}<script src="{{ url_for('static', filename='js/auth/password-meter.js') }}"></script>{% endif %}
+{% if page_key == 'notifications' %}<script src="{{ url_for('static', filename='js/profile/telegram.js') }}"></script>{% endif %}
+{% if page_key == 'activity' %}<script src="{{ url_for('static', filename='js/profile/activity.js') }}"></script>{% endif %}{% endblock %}

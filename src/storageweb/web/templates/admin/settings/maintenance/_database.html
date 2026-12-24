@@ -46,7 +46,7 @@
       <ul class="mt-db-parts{% if db.parts.measured_in != 'bytes' %} is-rows{% endif %}">
         {% for p in db.parts.rows %}
         <li><span class="mt-db-part-text"><strong>{% if p.url %}<a href="{{ p.url }}" title="{{ p.page_label }}">{{ p.label }}</a>{% else %}{{ p.label }}{% endif %}</strong><span class="muted small">{{ p.hint }}</span></span>
-          <span class="signin-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ p.percent }}"></span></span>
+          <span class="now-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ p.percent }}"></span></span>
           <span class="mt-db-part-size">{% if p.size is not none %}{{ p.size|filesize }}{% endif %}</span></li>
         {% endfor %}
       </ul>

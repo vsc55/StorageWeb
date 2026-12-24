@@ -7,8 +7,6 @@ import urllib.parse
 
 from .... import httpclient
 from ....i18n import _
-from ...base import SSOError
-from .. import oauth2
 
 
 GRAPH = "https://graph.microsoft.com/v1.0"
@@ -74,11 +72,3 @@ def _graph(method: str, path: str, token: str, body: dict | None = None, ok=(200
     if status not in ok:
         raise RegisterError(_message(data) or f"HTTP {status}")
     return data
-
-
-def _claims(access_token: str) -> dict:
-    """Claims del token (sin verificar firma: solo se usan tid y oid para llamar a Graph)."""
-    try:
-        return oauth2.decode_jwt_claims(access_token)
-    except SSOError:
-        return {}

@@ -44,7 +44,7 @@
         title="{{ _('What it is and how to set it') }}" aria-label="{{ _('What it is and how to set it') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg></button></span>
 {%- endmacro %}
 
-{# ⓘ de algo que no es un ajuste (un valor que se calcula: la Redirect URI de Entra ID…), igual que el de los ajustes
+{# ⓘ de algo que no es un ajuste (un valor que se calcula: la dirección de vuelta de Entra ID…), igual que el de los ajustes
    (origin) pero sin su ficha: abre un globo (details.popover, common.js lo coloca y lo cierra al pulsar fuera) con
    ``text``. Para la explicación que, si no, iría en letra pequeña debajo del campo #}
 {% macro info_tip(title, text) -%}
@@ -66,7 +66,7 @@
    tema lo dice con un enlace a su campo (``field``: el primero; la pestaña se abre sola) #}
 {% macro kept_in_db(field) -%}
 <p class="muted small kept-in-db"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>
-  <span>{{ _("How long it is kept:") }} <a href="{{ url_for('settings.section', section='maintenance') }}#f-{{ field|replace('.', '-') }}">{{ _("Maintenance → How long it is kept") }}</a></span></p>
+  <span>{{ _("How long it is kept:") }} <a href="{{ url_for('settings.page', page_key='maintenance') }}#f-{{ field|replace('.', '-') }}">{{ _("Maintenance → How long it is kept") }}</a></span></p>
 {%- endmacro %}
 
 {% macro form_start() -%}
@@ -154,13 +154,13 @@
 {% macro period_head(name, arg, labels, current, part) -%}
 <div class="blk-now-head">
   <span class="blk-now-left">
-  <a class="btn btn-small" href="{{ url_for('settings.section', section=name, **{arg: current}) }}" data-soft-parts="{{ part }}"
+  <a class="btn btn-small" href="{{ url_for('settings.page', page_key=name, **{arg: current}) }}" data-soft-parts="{{ part }}"
      ><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Refresh") }}</a>
   {%- if caller is defined %}{{ caller() }}{% endif %}
   </span>
   <span class="muted small">{{ _("Period") }}</span>
   <span class="segmented" role="group" aria-label="{{ _('Period') }}">
-    {%- for key, label in labels.items() %}<a class="segment{% if current == key %} is-active{% endif %}" href="{{ url_for('settings.section', section=name, **{arg: key}) }}" data-soft-parts="{{ part }}"{% if current == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}
+    {%- for key, label in labels.items() %}<a class="segment{% if current == key %} is-active{% endif %}" href="{{ url_for('settings.page', page_key=name, **{arg: key}) }}" data-soft-parts="{{ part }}"{% if current == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}
   </span>
 </div>
 {%- endmacro %}

@@ -244,7 +244,7 @@ def read_response(encoded: str, idp: IdP, *, acs: str, entity_id: str, request_i
             "authn_context": (authn.findtext(f".//{{{SAML}}}AuthnContextClassRef") or "") if authn is not None else ""}
 
 
-def two_step(context: str) -> bool | None:
+def mfa_of(context: str) -> bool | None:
     """Si el proveedor dice que pidió más que la contraseña (su ``AuthnContextClassRef``); ``None`` si no lo dice."""
     text = (context or "").lower()
     if not text:

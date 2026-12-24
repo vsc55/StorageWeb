@@ -11,7 +11,7 @@ from ...providers import AuthMethod
 from ...providers.local import burn_time
 from .. import audit, mfa, people
 from .. import groups as group_core
-from . import blocks, signin_state
+from . import blocks, login_state
 from .common import AccountError
 from .manage import check_folder
 from .roles import _group_rows, password_role
@@ -74,7 +74,7 @@ def authenticate_password(conn: Connection, cfg: dict, username: str, password: 
     people.touch_login(conn, user["id"], **fields)
     if used.external_groups:
         group_core.sync_external(conn, user["id"], used.key, identity.groups)
-    signin_state.remember_seen(conn, cfg, used.key, user["username"], identity)
+    login_state.remember_seen(conn, cfg, used.key, user["username"], identity)
     return people.get_by_id(conn, user["id"])
 
 
@@ -88,13 +88,13 @@ def try_password(conn: Connection, cfg: dict, username: str, password: str, meth
     ``method_off``, ``nobody_creates``, ``not_testable``), ``method``/``label`` (con cuál), ``steps`` (cómo lo decidió:
     ``{"method", "label", "result"}`` con ``ok``, el motivo, ``off`` o ``no_provision``), ``exists``, ``creates``,
     ``role`` y de dónde (``role_from``: ``groups`` —por ``role_group``—, ``default``, ``account``, ``method``; ver
-    :func:`password_role`), ``groups``, ``two_step`` (``asks``: la
-    tiene; ``enrol``: se la haría poner; ``none``: no se la pediría), ``off`` (con ``method``: vale pero está
+    :func:`password_role`), ``groups``, ``mfa`` (``asks``: la
+    tiene; ``enroll``: se la haría poner; ``none``: no se la pediría), ``off`` (con ``method``: vale pero está
     apagado) y ``other`` (la cuenta es de otro método)."""
     user = people.get_by_username(conn, username)
     out = {"username": username, "exists": user is not None, "ok": False, "reason": "", "method": "", "label": "",
            "steps": [], "creates": False, "role": None, "role_from": "", "role_group": "", "groups": [],
-           "two_step": None, "group_rows": [], "seen": None, "uses": {},
+           "mfa": None, "group_rows": [], "seen": None, "uses": {},
            "off": False, "other": ""}
 
     def step(m: AuthMethod, result: str) -> None:
@@ -170,9 +170,9 @@ def try_password(conn: Connection, cfg: dict, username: str, password: str, meth
     probe = {"source": used.key, "role": out["role"]}
     owner = user is not None and user["source"] == used.key
     if owner and mfa.status(conn, user)["enrolled"]:
-        out["two_step"] = "asks"
+        out["mfa"] = "asks"
     elif mfa.required(cfg, probe):
-        out["two_step"] = "enrol"
+        out["mfa"] = "enroll"
     elif mfa.applies(probe):
-        out["two_step"] = "none"
+        out["mfa"] = "none"
     return out

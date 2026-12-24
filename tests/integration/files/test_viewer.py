@@ -43,7 +43,7 @@ def test_markdown_rendered_and_source(app, logged, home):
     assert 'src="https://tracker.example' not in html and "md-blocked" in html     # imágenes de fuera, no
     assert "En este documento" in html and 'href="#h-instalar"' in html
     assert 'class="segment is-active" href="/view/home/docs/guia.md"' in html
-    source = visible(client.get("/view/home/docs/guia.md?source=1").get_data(as_text=True))
+    source = visible(client.get("/view/home/docs/guia.md?view=code").get_data(as_text=True))
     assert 'id="viewer-text"' in source and "&lt;script&gt;alert" in source and "<h2" not in source
 
 
@@ -265,7 +265,7 @@ def test_code_colors(make_app, home):
         assert "data-lang" not in page and "highlight.min.js" not in page
     md = c.get("/view/home/guia.md").get_data(as_text=True)
     assert 'class="language-python"' in md and "highlight.min.js" in md
-    assert 'data-lang="markdown"' in c.get("/view/home/guia.md?source=1").get_data(as_text=True)
+    assert 'data-lang="markdown"' in c.get("/view/home/guia.md?view=code").get_data(as_text=True)
     assert "data-lang" not in c.get("/view/home/grande.py").get_data(as_text=True)
     off = make_app({"preview": {"highlight": False}})
     c2 = off.test_client()

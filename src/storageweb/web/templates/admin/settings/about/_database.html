@@ -4,7 +4,7 @@
 <div class="card">
   <div class="card-title-row">
     <h3 class="card-title">{{ _("Database") }}</h3>
-    <a class="small" href="{{ url_for('settings.section', section='backups') }}">{{ _("Backups and maintenance") }}</a>
+    <a class="small" href="{{ url_for('settings.page', page_key='backups') }}">{{ _("Backups and maintenance") }}</a>
   </div>
   <div class="info-plate section-gap">
     {% call plate_item(_("Size")) %}<strong>{{ db.size|filesize }}</strong>{% endcall %}

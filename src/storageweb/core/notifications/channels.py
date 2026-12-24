@@ -32,7 +32,7 @@ def configured(cfg: dict, channel: str) -> bool:
         if section.get("method") == "graph":
             if section.get("graph_auth") == "user":
                 return True             # la cuenta conectada se mira al enviar (está en la base de datos)
-            return bool(section.get("graph_tenant") and section.get("graph_client_id")
+            return bool(section.get("graph_tenant_id") and section.get("graph_client_id")
                         and (section.get("graph_client_secret") or section.get("graph_credential"))
                         and section.get("sender"))
         return bool(section.get("host") and section.get("sender"))

@@ -1,9 +1,9 @@
 {# Las piezas comunes del resultado de Probar (una cuenta: auth/_test_result.html; SSO: auth/_test_sso_result.html):
    la franja con el veredicto (un botón: pliega y despliega la prueba; las de antes llegan plegadas) y las pestañas
-   de dentro (Resumen y las demás; admin/signin.js, [data-test-result], las cambia; sin JavaScript, el Resumen). Cada
+   de dentro (Resumen y las demás; admin/auth.js, [data-test-result], las cambia; sin JavaScript, el Resumen). Cada
    panel, <div class="test-result-panel" data-result-panel="N">, el primero a la vista #}
 {% macro result_head(tone, headline, side, tabs, folded=false) -%}
-<article class="signin-test-result is-{{ tone }}{% if folded|default('') %} is-folded{% endif %}" data-test-result>
+<article class="auth-test-result is-{{ tone }}{% if folded|default('') %} is-folded{% endif %}" data-test-result>
   <button type="button" class="test-result-head" data-result-fold aria-expanded="{{ 'false' if folded|default('') else 'true' }}">
     <span class="test-result-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'check' if tone == 'ok' else ('alert' if tone == 'warn' else 'x') }}"></use></svg>{{ headline }}</span>
     <span class="test-result-side">{{ side }}</span></button>

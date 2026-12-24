@@ -8,7 +8,7 @@ from storageweb.web.context import get_db
 
 from tests.sso_helpers import desktop_token, fake_microsoft
 from tests.helpers import add_user, signed_in, update_settings
-from tests.sso_helpers import ENTRA_KEY
+from tests.sso_helpers import ENTRAID_KEY
 
 
 def _tokens(app) -> int:
@@ -93,9 +93,9 @@ def test_static_has_no_traversal(app):
 # --------------------------------------------------------------------------- /connect/desktop
 
 @pytest.fixture
-def desktop(entra_app, monkeypatch):
+def desktop(entraid_app, monkeypatch):
     fake_microsoft(monkeypatch)
-    return entra_app(desktop_sign_in=True)
+    return entraid_app(desktop_login=True)
 
 
 def _b64(data) -> str:
@@ -103,7 +103,7 @@ def _b64(data) -> str:
 
 
 def _redeem(app, tok):
-    return app.test_client().post("/connect/desktop", json={"method": ENTRA_KEY, "client": "vscode",
+    return app.test_client().post("/connect/desktop", json={"method": ENTRAID_KEY, "client": "vscode",
                                                              "access_token": tok, "device": "PC"})
 
 

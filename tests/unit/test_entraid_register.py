@@ -5,7 +5,7 @@ import pytest
 
 from storageweb.providers.entraid import register as er
 from tests.helpers import P
-from tests.sso_helpers import ENTRA_KEY, make_jwt
+from tests.sso_helpers import ENTRAID_KEY, make_jwt
 
 
 # --------------------------------------------------------------------------- OpenID Connect
@@ -38,15 +38,15 @@ def graph(monkeypatch):
 def test_register_full(graph):
     calls, _answers = graph
     result = er.register_app(make_jwt(tid="tenant-1", oid="admin-oid"), name="Archivos",
-                             redirect_uri=f"https://files.example.com/auth/{ENTRA_KEY}/callback",
+                             redirect_uri=f"https://files.example.com/auth/{ENTRAID_KEY}/callback",
                              group_claims=True, require_assignment=True)
     assert result["tenant_id"] == "tenant-1" and result["client_id"] == "client-1"
-    assert result["signin_consent"] == ["openid", "profile", "email", "User.Read"]
+    assert result["login_consent"] == ["openid", "profile", "email", "User.Read"]
     assert result["client_secret"] == "s3cr3t" and result["warnings"] == []
 
     app = calls[0][2]
     assert calls[0][:2] == ("POST", "/applications")
-    assert app["web"]["redirectUris"] == [f"https://files.example.com/auth/{ENTRA_KEY}/callback"]
+    assert app["web"]["redirectUris"] == [f"https://files.example.com/auth/{ENTRAID_KEY}/callback"]
     assert app["signInAudience"] == "AzureADMyOrg" and app["groupMembershipClaims"] == "SecurityGroup"
     assert {r["value"] for r in app["appRoles"]} == {"StorageWeb.Admin", "StorageWeb.User", "StorageWeb.None"}
     assert result["role_mappings"] == {"StorageWeb.Admin": "admin", "StorageWeb.User": "user", "StorageWeb.None": "none"}
@@ -134,7 +134,7 @@ def test_failure_after_creating_the_app_names_it(graph, monkeypatch):
 
     monkeypatch.setattr(er.http, "_graph", failing)
     with pytest.raises(er.RegisterError) as exc:
-        er.register_app(make_jwt(tid="t", oid="o"), name="StorageWeb", redirect_uri=f"https://x/auth/{ENTRA_KEY}/callback")
+        er.register_app(make_jwt(tid="t", oid="o"), name="StorageWeb", redirect_uri=f"https://x/auth/{ENTRAID_KEY}/callback")
     assert "boom" in str(exc.value) and "Entra" in str(exc.value)
 
 
@@ -146,7 +146,7 @@ def test_repair_fixes_only_what_is_missing(graph):
     app = {"id": "obj-1", "appId": "c1", "displayName": "StorageWeb", "web": {"redirectUris": ["https://old/cb"]},
            "appRoles": [admin_role],
            "requiredResourceAccess": [{"resourceAppId": er.GRAPH_APP_ID,
-                                       "resourceAccess": [{"id": er.SIGN_IN_SCOPES["openid"], "type": "Scope"}]}]}
+                                       "resourceAccess": [{"id": er.LOGIN_SCOPES["openid"], "type": "Scope"}]}]}
     answers[("GET", "/applications?")] = (200, {"value": [app]})
     generic = answers.pop(("GET", "/servicePrincipals?"))  # la consulta concreta tiene que ir antes que la genérica
     answers[("GET", "/servicePrincipals?$filter=appId eq 'c1'")] = (200, {"value": [{"id": "sp-1"}]})
@@ -154,16 +154,16 @@ def test_repair_fixes_only_what_is_missing(graph):
     answers[("GET", "/oauth2PermissionGrants?")] = (200, {"value": []})
     answers[("POST", "/servicePrincipals/sp-1/appRoleAssignments")] = (201, {})
     answers[("POST", "/applications/obj-1/addPassword")] = (200, {"secretText": "nuevo", "endDateTime": "2028-01-01"})
-    result = er.repair_app(make_jwt(tid="t"), "c1", redirect_uri=f"https://files/auth/{ENTRA_KEY}/callback", new_secret=True,
-                           logout_url=f"https://files/auth/{ENTRA_KEY}/frontchannel-logout")
+    result = er.repair_app(make_jwt(tid="t"), "c1", redirect_uri=f"https://files/auth/{ENTRAID_KEY}/callback", new_secret=True,
+                           logout_url=f"https://files/auth/{ENTRAID_KEY}/frontchannel-logout")
     assert result["warnings"] == []
     assert result["client_secret"]  # el secreto nuevo (el Graph simulado responde con uno fijo)
     patches = [b for m, p, b in calls if m == "PATCH" and p == "/applications/obj-1"]
-    assert {"web": {"redirectUris": ["https://old/cb", f"https://files/auth/{ENTRA_KEY}/callback"]}} in patches
+    assert {"web": {"redirectUris": ["https://old/cb", f"https://files/auth/{ENTRAID_KEY}/callback"]}} in patches
     access = next(b for b in patches if "requiredResourceAccess" in b)["requiredResourceAccess"][0]["resourceAccess"]
-    assert {(a["id"], a["type"]) for a in access} >= {(i, "Scope") for i in er.SIGN_IN_SCOPES.values()} | {
+    assert {(a["id"], a["type"]) for a in access} >= {(i, "Scope") for i in er.LOGIN_SCOPES.values()} | {
         (er.GROUP_READ_ALL, "Role"), (er.USER_READ_ALL, "Role")}
-    assert {"web": {"logoutUrl": f"https://files/auth/{ENTRA_KEY}/frontchannel-logout"}} in patches
+    assert {"web": {"logoutUrl": f"https://files/auth/{ENTRAID_KEY}/frontchannel-logout"}} in patches
     claims = next(b for b in patches if "optionalClaims" in b)["optionalClaims"]["idToken"]
     assert {c["name"] for c in claims} == {"email", "sid"}
     grant = next(b for m, p, b in calls if m == "POST" and p == "/oauth2PermissionGrants")
@@ -184,7 +184,7 @@ def test_repair_fixes_only_what_is_missing(graph):
 
 def test_repair_leaves_a_correct_app_alone(graph):
     calls, answers = graph
-    full = [{"id": i, "type": "Scope"} for i in er.SIGN_IN_SCOPES.values()] + [
+    full = [{"id": i, "type": "Scope"} for i in er.LOGIN_SCOPES.values()] + [
         {"id": er.GROUP_READ_ALL, "type": "Role"}, {"id": er.USER_READ_ALL, "type": "Role"},
         {"id": er.APPLICATION_READ_ALL, "type": "Role"}]
     app = {"id": "obj-1", "appId": "c1", "web": {"redirectUris": ["https://files/cb"], "logoutUrl": "https://files/fc"},
@@ -201,7 +201,7 @@ def test_repair_leaves_a_correct_app_alone(graph):
     answers[("POST", "/servicePrincipals/")] = (400, {"error": {"message": "Permission already exists"}})
     result = er.repair_app(make_jwt(tid="t"), "c1", redirect_uri="https://files/cb", logout_url="https://files/fc")
     assert result["fixed"] == [] and result["warnings"] == []
-    assert result["signin_consent"] == list(er.SIGN_IN_SCOPES)  # ya estaba: se confirma
+    assert result["login_consent"] == list(er.LOGIN_SCOPES)  # ya estaba: se confirma
     assert not [c for c in calls if c[0] in ("PATCH", "POST") and c[1].startswith("/applications")]
     # La parte de VS Code lee lo que la aplicación ya expone: sin ello, sustituiría el permiso activo (Entra lo niega)
     assert any(c[0] == "GET" and "api,identifierUris" in c[1] for c in calls)
@@ -340,7 +340,7 @@ def test_renew_saml_certificate(saml_graph):
     calls, answers = saml_graph
     answers[("GET", "/applications?")] = (200, {"value": [{"id": "obj-1", "appId": "client-1", "displayName": "Archivos"}]})
     answers[("GET", "/servicePrincipals?")] = (200, {"value": [{"id": "sp-1"}]})
-    result = er.renew_saml_certificate(make_jwt(tid="tenant-1"), "client-1")
+    result = er.rotate_saml_certificate(make_jwt(tid="tenant-1"), "client-1")
     assert result == {"cert_expires_at": "2029-12-01T00:00:00Z", "cert_thumbprint": "ab12", "tenant_id": "tenant-1",
                       "metadata_url": er.saml_metadata_url("tenant-1", "client-1")}
     assert any(b == {"preferredTokenSigningKeyThumbprint": "AB12"} for _m, _p, b in calls)

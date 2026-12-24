@@ -275,7 +275,7 @@ def _link_config(root: dict) -> dict | None:
     return {"url": url_for("links.create"), "address": root["address"], "days": links.allowed_days(cfg),
             "default_days": opts["default_days"], "require_password": opts["require_password"],
             "download": "download" in perms, "upload": bool(opts["drop_boxes_enabled"]) and "upload" in perms,
-            "password_min": links.PASSWORD_MIN, "mine": url_for("profile.section", section="links")}
+            "password_min": links.PASSWORD_MIN, "mine": url_for("profile.page", page_key="links")}
 
 
 def _listing(entries: list[dict], sort: str, descending: bool) -> dict:
