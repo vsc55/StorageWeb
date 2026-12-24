@@ -31,17 +31,17 @@ def token():
         return jsonify(error="tokens_disabled", message=_("API tokens are disabled.")), 403
     data = request.get_json(silent=True) or request.form
     try:
-        user, plain, name, days, reused = connect.redeem(get_db(), data.get("code"), data.get("verifier"),
+        user, plain, label, days, reused = connect.redeem(get_db(), data.get("code"), data.get("verifier"),
                                                          **tokens.policy(settings()))
     except connect.ConnectError:
         ipban.offense(get_db(), settings(), client_ip(), "bad_token")
         return jsonify(error="invalid_grant"), 400
     except tokens.TokenError as exc:          # ya tiene los tokens que puede (security.api_tokens_per_user)
-        return jsonify(error="too_many_tokens", message=str(exc)), 409
+        return jsonify(error="too_many_tokens", message=exc.message), 409
     # Uno suyo reutilizado: el mismo token con otro valor (rotado); si no, uno nuevo
-    audit.log(get_db(), "api_token_rotated" if reused else "api_token_created", name, username=user["username"],
+    audit.log(get_db(), "api_token_rotated" if reused else "api_token_created", label, username=user["username"],
               ip=client_ip(), detail="connect")
-    response = jsonify(username=user["username"], token=plain, name=name, days=days)
+    response = jsonify(username=user["username"], token=plain, label=label, days=days)
     response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -98,17 +98,17 @@ def desktop():
                   detail=f"{method.key}:desktop:{exc.code}")
         return jsonify(error="denied", message=exc.message), 403
     try:
-        plain, name, days, replaced = connect.desktop_token(
+        plain, label, days, replaced = connect.desktop_token(
             get_db(), user, data["client"], str(data.get("device") or ""),
             proof=str(data.get("access_token") or ""), **tokens.policy(cfg))
     except tokens.TokenError as exc:          # ya tiene los tokens que puede (security.api_tokens_per_user)
-        return jsonify(error="too_many_tokens", message=str(exc)), 409
+        return jsonify(error="too_many_tokens", message=exc.message), 409
     if replaced:   # el mismo token de Microsoft otra vez: el token de API que dio antes deja de valer
         audit.log(get_db(), "api_token_revoked", replaced, username=user["username"], ip=ip, detail="connect-desktop")
-    label = connect.CLIENTS[data["client"]].label
-    audit.log(get_db(), "app_authorized", label, username=user["username"], ip=ip, detail=f"{method.key}:desktop")
-    audit.log(get_db(), "api_token_created", name, username=user["username"], ip=ip, detail="connect-desktop")
-    response = jsonify(username=user["username"], token=plain, name=name, days=days)
+    app_label = connect.CLIENTS[data["client"]].label
+    audit.log(get_db(), "app_authorized", app_label, username=user["username"], ip=ip, detail=f"{method.key}:desktop")
+    audit.log(get_db(), "api_token_created", label, username=user["username"], ip=ip, detail="connect-desktop")
+    response = jsonify(username=user["username"], token=plain, label=label, days=days)
     response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -124,7 +124,7 @@ def authorize(client: str):
     try:
         app = connect.check_request(client, redirect_uri, values.get("challenge"), state)
     except connect.ConnectError as exc:
-        abort(400, description=str(exc))
+        abort(400, description=exc.message)
     device = connect.clean_device(values.get("device"))
     if request.method == "POST":
         if request.form.get("action") != "allow":

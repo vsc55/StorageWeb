@@ -56,6 +56,6 @@ def _maintenance(conn, cfg: dict, job: Job) -> None:
     result = job._result()  # noqa: SLF001
     if result:
         job.summary = " ".join(part for part in (
-            result["headline"] + ".", result.get("sub", ""),
+            result["headline"] + ".", result.get("detail", ""),
             " · ".join(f"{one['label']}: {one['headline']}" for one in result.get("tasks", [])),
             " · ".join(f"{f['label']}: {f['text']}" for f in result["figures"]), *result["notes"]) if part)

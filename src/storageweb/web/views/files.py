@@ -513,7 +513,7 @@ def transfer():
             new_rel = files_core.transfer_item(get_db(), cfg, g.user, src_root, raw, dst_root, dst_dir, move=move, ip=client_ip(),
                                                on_conflict=on_conflict, note_recent=g.get("api_token") is None)
         except files_core.FilesError as exc:
-            errors.append(str(exc))
+            errors.append(exc.message)
             continue
         if new_rel is not None:
             done.append(backends.name_of(new_rel))

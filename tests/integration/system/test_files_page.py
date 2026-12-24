@@ -70,7 +70,7 @@ def test_unfinished_uploads_can_be_exported_and_discarded(app, admin, tmp_path):
     with app.app_context():
         ana = get_user(app, "ana")
         uploads.create(get_db(), upload_id="u1", user_id=ana["id"], root_key="home", dir_rel="docs", staging_dir=str(staging),
-                       filename="video.mp4", size=1000)
+                       name="video.mp4", size=1000)
     part = uploads.part_path(staging, "u1")
     part.write_bytes(b"x" * 400)
     html = client.get(URL).get_data(as_text=True)
@@ -97,7 +97,7 @@ def test_trying_paths_with_the_written_patterns(admin):
     assert shown["web/.git/config"]["inside"] and shown["Informes/~$a.docx"]["pattern"] == "~$*"
     assert not shown["web/privado/x"]["hidden"] and shown["privado/"]["hidden"] and not shown["nota.txt"]["hidden"]
     bad = client.post("/admin/settings/files/hidden/test", headers=h, data={"pattern": ["!x"], "path": ["a"]}).get_json()
-    assert "«!»" in bad["error"]
+    assert bad["ok"] is False and "«!»" in bad["message"]
 
 
 def test_explain_says_which_pattern_and_where():

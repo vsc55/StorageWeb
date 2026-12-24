@@ -155,7 +155,7 @@
       <form id="upload-form" method="post" enctype="multipart/form-data" class="inline"
             action="{{ url_for('files.upload', address=root.address, path=rel) }}"
             data-api="{{ url_for('uploads.init') }}" data-address="{{ root.address }}" data-path="{{ rel }}"
-            data-max-file="{{ max_file_size_mb * 1024 * 1024 }}"{% if resume %} data-resume-id="{{ resume.id }}" data-resume-name="{{ resume.filename }}" data-resume-size="{{ resume.size }}"{% endif %}>
+            data-max-file="{{ max_file_size_mb * 1024 * 1024 }}"{% if resume %} data-resume-id="{{ resume.id }}" data-resume-name="{{ resume.name }}" data-resume-size="{{ resume.size }}"{% endif %}>
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
         <label class="btn btn-primary"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>{{ _("Upload files") }}
           <input id="file-input" type="file" name="files" multiple hidden>
@@ -174,7 +174,7 @@
     {% if resume and can_upload %}
     <div class="upload-resume" data-upload-resume role="status">
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>
-      <span><strong>{{ _("Go on uploading «%(name)s»", name=resume.filename) }}</strong>
+      <span><strong>{{ _("Go on uploading «%(name)s»", name=resume.name) }}</strong>
         <span class="muted">· {{ _("%(percent)s %%, %(done)s of %(total)s: choose that file again and it goes on where it stopped.", percent=resume.percent, done=resume.received|filesize, total=resume.size|filesize) }}</span></span>
       <button type="button" class="btn btn-small btn-primary" data-resume-pick>{{ _("Choose the file") }}</button>
     </div>

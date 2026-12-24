@@ -116,7 +116,7 @@ def test_chunked_upload(api):
     data = b"z" * 300_000
     start = call("POST", "/uploads", js={"address": "home", "path": "", "name": "grande.bin", "size": len(data)})
     assert start.status_code == 201
-    up = start.get_json()["id"]
+    up = start.get_json()["upload_id"]
     assert call("PUT", f"/uploads/{up}?offset=0", data=data[:100_000],
                 content_type="application/octet-stream").get_json() == {"received": 100_000}
     assert call("GET", f"/uploads/{up}").get_json()["received"] == 100_000          # reanudar: desde aquí

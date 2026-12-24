@@ -125,18 +125,18 @@
       {% if story %}
       {% call(e) activity_timeline(story, icons, tones=tones) -%}
         {%- set name = person_name(e.username, uid=e.user_uid) if e.username else '' %}
-        {%- if e.kind == 'location_created' %}<strong>{{ _("%(name)s created «%(location)s»", name=name, location=e.target) }}</strong>{% if e.detail %}<span class="muted"> · {{ e.detail }}</span>{% endif %}
-        {%- elif e.kind == 'location_updated' %}<strong>{{ _("%(name)s changed «%(location)s»", name=name, location=e.target) }}</strong>
-        {%- elif e.kind == 'location_deleted' %}<strong>{{ _("%(name)s removed «%(location)s»", name=name, location=e.target) }}</strong>
-        {%- elif e.kind == 'location_tested' %}<strong>{% if e.draft %}{{ _("%(name)s tested a draft of «%(location)s»", name=name, location=e.target or '—') }}{% else %}{{ _("%(name)s tested «%(location)s»", name=name, location=e.target) }}{% endif %}</strong><span class="muted"> · {{ _("it connects") }}</span>
-        {%- elif e.kind == 'tested_bad' %}<strong>{% if e.draft %}{{ _("%(name)s tested a draft of «%(location)s»", name=name, location=e.target or '—') }}{% else %}{{ _("%(name)s tested «%(location)s»", name=name, location=e.target) }}{% endif %}</strong><span class="muted"> · {{ _("it does not connect: %(error)s", error=e.detail) }}</span>
-        {%- elif e.kind == 'down' %}<strong>{{ _("«%(location)s» did not answer", location=e.target) }}</strong><span class="muted"> · {{ e.detail }}
+        {%- if e.kind == 'location_created' %}<strong>{{ _("%(name)s created «%(location)s»", name=name, location=e.label) }}</strong>{% if e.detail %}<span class="muted"> · {{ e.detail }}</span>{% endif %}
+        {%- elif e.kind == 'location_updated' %}<strong>{{ _("%(name)s changed «%(location)s»", name=name, location=e.label) }}</strong>
+        {%- elif e.kind == 'location_deleted' %}<strong>{{ _("%(name)s removed «%(location)s»", name=name, location=e.label) }}</strong>
+        {%- elif e.kind == 'location_tested' %}<strong>{% if e.draft %}{{ _("%(name)s tested a draft of «%(location)s»", name=name, location=e.label or '—') }}{% else %}{{ _("%(name)s tested «%(location)s»", name=name, location=e.label) }}{% endif %}</strong><span class="muted"> · {{ _("it connects") }}</span>
+        {%- elif e.kind == 'tested_bad' %}<strong>{% if e.draft %}{{ _("%(name)s tested a draft of «%(location)s»", name=name, location=e.label or '—') }}{% else %}{{ _("%(name)s tested «%(location)s»", name=name, location=e.label) }}{% endif %}</strong><span class="muted"> · {{ _("it does not connect: %(error)s", error=e.detail) }}</span>
+        {%- elif e.kind == 'down' %}<strong>{{ _("«%(location)s» did not answer", location=e.label) }}</strong><span class="muted"> · {{ e.detail }}
           {%- if e.back_at and e.back_same_day %}; {{ _("at %(time)s it was back", time=e.back_at|time) }}{% elif e.back_at %}; {{ _("back on %(time)s", time=e.back_at|datetime) }}{% endif %}</span>
-        {%- elif e.kind == 'back' %}<strong>{{ _("«%(location)s» connects again", location=e.target) }}</strong>
-        {%- elif e.kind == 'location_maintenance' %}<strong>{{ _("%(name)s put «%(location)s» under maintenance", name=name, location=e.target) }}</strong>{% if e.detail %}<span class="muted"> · {{ e.detail }}</span>{% endif %}
-        {%- elif e.kind == 'location_read_only' %}<strong>{{ _("%(name)s made «%(location)s» read only", name=name, location=e.target) }}</strong>{% if e.detail %}<span class="muted"> · {{ e.detail }}</span>{% endif %}
-        {%- elif e.kind == 'location_enabled' %}<strong>{{ _("%(name)s reactivated «%(location)s»", name=name, location=e.target) }}</strong>
-        {%- elif e.kind == 'location_browsed' %}<strong>{{ _("%(name)s explored «%(location)s»", name=name, location=e.target) }}</strong>
+        {%- elif e.kind == 'back' %}<strong>{{ _("«%(location)s» connects again", location=e.label) }}</strong>
+        {%- elif e.kind == 'location_maintenance' %}<strong>{{ _("%(name)s put «%(location)s» under maintenance", name=name, location=e.label) }}</strong>{% if e.detail %}<span class="muted"> · {{ e.detail }}</span>{% endif %}
+        {%- elif e.kind == 'location_read_only' %}<strong>{{ _("%(name)s made «%(location)s» read only", name=name, location=e.label) }}</strong>{% if e.detail %}<span class="muted"> · {{ e.detail }}</span>{% endif %}
+        {%- elif e.kind == 'location_enabled' %}<strong>{{ _("%(name)s reactivated «%(location)s»", name=name, location=e.label) }}</strong>
+        {%- elif e.kind == 'location_browsed' %}<strong>{{ _("%(name)s explored «%(location)s»", name=name, location=e.label) }}</strong>
           {%- if e.paths %}<span class="muted"> · {% for p in e.paths %}<code>{{ p }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif %}
           {%- for d in e.deleted %}<span class="muted"> · {{ _("deleted «%(name)s», which nobody used", name=d.rel) }}{% if d.size is not none %} ({{ d.size|filesize if d.complete else _("at least %(size)s", size=d.size|filesize) }}){% endif %}</span>{% endfor %}
         {%- endif %}

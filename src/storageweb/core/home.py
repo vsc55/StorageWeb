@@ -31,7 +31,7 @@ from .permissions import is_admin, permissions_for
 class Widget:
     key: str
     title: object       # texto perezoso (_l)
-    note: object        # lo que es, en la bandeja de «Añadir»
+    hint: object        # lo que es, en la bandeja de «Añadir»
     span: int           # columnas que ocupa (de 3)
     icon: str           # el de _icons.html
     modes: tuple = ()   # qué puede enseñar (la primera, la de serie): se puede tener una copia de cada una
@@ -123,7 +123,7 @@ def instances(chosen: list[str], available: list[str]) -> list[dict]:
         mode = mode if widget.modes else ""
         taken.add((base, mode))
         out.append({"key": key, "base": base, "mode": mode, "id": key.replace(":", "-").replace("@", "-"),
-                    "title": widget.title, "note": widget.note, "icon": widget.icon,
+                    "title": widget.title, "hint": widget.hint, "icon": widget.icon,
                     "span": size or default_span(base, mode), "default_span": default_span(base, mode),
                     "sizes": [] if base in FIXED else list(SIZES.items()),
                     "modes": [(m, MODES[m][0], default_span(base, m)) for m in widget.modes], "shown": shown})
@@ -346,7 +346,7 @@ def vscode(conn: Connection, cfg: dict, user, tokens: list | None = None) -> dic
     max_days = cfg["security"]["api_token_max_days"]
     valid = [t for t in mine if token_core.valid(t, max_days, now)]
     connected = [{"device": device, "last_used_at": t["last_used_at"]} for t in valid
-                 if (device := connect.device_of(t["name"])) is not None]
+                 if (device := connect.device_of(t["label"])) is not None]
     return {"connected": connected, "tokens": len(valid)}
 
 

@@ -109,7 +109,7 @@ def opened(back: str):
 def refused(message: str, back: str):
     """No se pudo empezar (un campo fijado, Microsoft no da el código): el aviso, en la misma página."""
     if wants_json():
-        return jsonify(error=message)
+        return jsonify(ok=False, message=message)
     flash(message, "error")
     return redirect(back)
 

@@ -405,8 +405,8 @@ def _start_flow(kind: str, options: dict, t: Target):
     # No se empieza si el resultado no se va a poder guardar (campos fijados en config.json o el entorno)
     writes = () if kind == "repair" and not options.get("new_secret") else FLOW_WRITES.get(kind, ())
     for name in writes:
-        if why := t.lock(name):
-            return device_flow.refused(why, back)
+        if message := t.lock(name):
+            return device_flow.refused(message, back)
     return device_flow.begin("entraid", kind, {**options, "provider_uid": t.provider_uid}, back, target=options.get("client_id"),
                              title=FLOW_TITLES[kind], who=FLOW_WHO, poll="settings.entra_register_poll",
                              cancel="settings.entra_register_cancel")

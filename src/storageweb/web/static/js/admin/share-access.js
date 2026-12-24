@@ -98,7 +98,7 @@
       var chip = row.querySelector('[data-who="kind"]');
       chip.textContent = t(KINDS[kind]) + (parts[0] === "dir" && info.method ? " · " + info.method : "");
       chip.className = "who-chip is-" + kind;
-      row.querySelector('[data-who="detail"]').textContent = info.sub || "";
+      row.querySelector('[data-who="detail"]').textContent = info.detail || "";
       var select = row.querySelector('select[name="entry_level"]');
       select.value = level.value;
       select.setAttribute("aria-label", t("Permission for %(name)s", { name: label }));
@@ -111,7 +111,7 @@
     function option(ui, prefix, item, query, square) {
       var value = prefix + ":" + (item.ref || item.uid);
       known[value] = item;
-      ui.option(value, item.label, item.sub, null, query, {
+      ui.option(value, item.label, item.detail, null, query, {
         avatar: { text: item.initials, square: square, off: item.enabled === false },
         disabled: item.enabled === false, side: item.enabled === false ? t("disabled") : ""
       });
@@ -124,7 +124,7 @@
         if (!found) { ui.note(t("Searching…")); return; }
         var shown = 0;
         if (found.all) {
-          known["all:*"] = { label: found.all_label, initials: "✱", sub: t("Every enabled account") };
+          known["all:*"] = { label: found.all_label, initials: "✱", detail: t("Every enabled account") };
           ui.option("all:*", found.all_label, t("Every enabled account"), null, q,
                     { avatar: { text: "✱", square: true } });
           shown++;
@@ -152,7 +152,7 @@
           else dir.groups.forEach(function (g) { option(ui, "dir", g, q, true); shown++; });
         }
         if (window.SW.isGuid(q)) {
-          known["group:" + q.toLowerCase()] = { label: q, initials: "ID", sub: t("Object ID of a group") };
+          known["group:" + q.toLowerCase()] = { label: q, initials: "ID", detail: t("Object ID of a group") };
           ui.option("group:" + q.toLowerCase(), q, t("Add it as a group (Object ID)"), "plus", "");
         } else if (!shown && !searchesDirectory(query)) {
           ui.note(t("No group or person matches «%(text)s».", { text: q }));
@@ -180,7 +180,7 @@
           if (!found.people.length) { ui.note(t("Nobody matches «%(text)s».", { text: query.trim() })); return; }
           found.people.forEach(function (p) {
             people[p.uid] = p;
-            ui.option(p.uid, p.label, p.sub, null, query.trim(), { avatar: { text: p.initials, off: p.enabled === false } });
+            ui.option(p.uid, p.label, p.detail, null, query.trim(), { avatar: { text: p.initials, off: p.enabled === false } });
           });
         },
         choose: function (uid) {

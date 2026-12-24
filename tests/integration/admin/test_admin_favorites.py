@@ -91,7 +91,7 @@ def test_the_panel_view_has_what_the_full_record_has(app, admin, home):
     ana = _ana(app)
     from storageweb.core import tokens
     with app.app_context():
-        tokens.create(get_db(), ana, name="script-de-ana", scope="read", days=0)
+        tokens.create(get_db(), ana, label="script-de-ana", scope="read", days=0)
     base = f"/admin/users/panel?user_uid={U(ana)}"
     profile = client.get(base).get_data(as_text=True)
     assert "user-plate" in profile and "Local" in profile          # origen, alta y último acceso (la franja)

@@ -58,7 +58,7 @@
               {% if h.auto and h.offense == 'trap' %}<span class="muted small">{{ _("after trying the trap name «%(name)s»", name=h.name) }}</span>
               {% elif h.auto and h.offense == 'names' %}<span class="muted small">{{ ngettext("after trying %(num)s name that does not exist", "after trying %(num)s names that do not exist", h.count or 0) }}</span>
               {% elif h.auto and h.count %}<span class="muted small">{{ ngettext("after %(num)s offense, the last one %(offense)s", "after %(num)s offenses, the last one %(offense)s", h.count, offense=blk_labels.offenses.get(h.offense, h.offense)) }}</span>
-              {% elif h.reason %}<span class="muted small">{{ h.reason }}</span>{% endif %}
+              {% elif h.note %}<span class="muted small">{{ h.note }}</span>{% endif %}
               {% if h.repeat|default('') %}<span class="muted small">{{ ngettext("repeat offender: %(num)s earlier block in 30 days", "repeat offender: %(num)s earlier blocks in 30 days", h.repeat) }}</span>{% endif %}
               {% if h.state == 'now' %}<span class="ip-tl-pill is-now">{{ _("still blocked, for %(time)s", time=h.duration) }}{% for r in s.rules if r.kind == 'ban' and r.pending %}{% if loop.first %} · {{ _("to review") }}{% endif %}{% endfor %}</span>
               {% elif h.state == 'ended' %}<span class="ip-tl-pill">{{ _("it was blocked for %(time)s", time=h.duration) }}</span>

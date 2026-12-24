@@ -12,7 +12,7 @@
 
 const vscode = require("vscode");
 
-const { codeOf, describe, isRejected, reasonText, statusOf } = require("./messages");
+const { reasonOf, describe, isRejected, reasonText, statusOf } = require("./messages");
 const { RemoteFsError, parentOf } = require("./remotefs");
 
 const t = vscode.l10n.t;
@@ -114,7 +114,7 @@ class StorageWebFs {
           if (err instanceof RemoteFsError && err.code === "FileNotFound") {
             now = "missing";
           } else {
-            if (isRejected(err) || codeOf(err) === "ip_banned") {
+            if (isRejected(err) || reasonOf(err) === "ip_banned") {
               this.blocked.set(server, err);
               if (this.onPollError) this.onPollError(server, err);
             } else {
@@ -166,11 +166,11 @@ class StorageWebFs {
    */
   error(uri, err) {
     if (!(err instanceof RemoteFsError)) {
-      return err instanceof Error && !(err instanceof vscode.FileSystemError) && (codeOf(err) || statusOf(err))
+      return err instanceof Error && !(err instanceof vscode.FileSystemError) && (reasonOf(err) || statusOf(err))
         ? new vscode.FileSystemError(describe(err)) : err;
     }
     const name = uri.path.split("/").pop() || "";
-    const explained = reasonText(err.serverCode, err.status);
+    const explained = reasonText(err.reason, err.status);
     switch (err.code) {
       case "FileNotFound": return vscode.FileSystemError.FileNotFound(uri);
       case "FileExists": return vscode.FileSystemError.FileExists(uri);

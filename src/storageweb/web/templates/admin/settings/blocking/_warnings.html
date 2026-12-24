@@ -16,7 +16,7 @@
       {%- elif d.offense == 'names' %}{{ ngettext("%(num)s name that does not exist", "%(num)s names that do not exist", d.count or 0) }}
       {%- else %}{{ ngettext("%(num)s offense", "%(num)s offenses", d.count or 0) }}{% endif %}
       {%- if d.repeat %} · {{ _("repeat offender") }}{% endif %}
-    {%- else %} {{ _("blocked by hand") }}{% if ev.get('shown_name') or ev.get('username') %} · {{ ev.get('shown_name') or ev.get('username') }}{% endif %}{% if d.reason %} · {{ d.reason }}{% endif %}{% endif %}</span>
+    {%- else %} {{ _("blocked by hand") }}{% if ev.get('shown_name') or ev.get('username') %} · {{ ev.get('shown_name') or ev.get('username') }}{% endif %}{% if d.note %} · {{ d.note }}{% endif %}{% endif %}</span>
   {%- else -%}
     <strong>{{ _("Sign-in blocked: %(name)s", name=ev.get('username') or ev.get('target') or '?') }}</strong>
     {%- if ev.get('ip') %} <span class="muted small">· {{ _("from %(ip)s", ip=ev.get('ip')) }}</span>{% endif %}

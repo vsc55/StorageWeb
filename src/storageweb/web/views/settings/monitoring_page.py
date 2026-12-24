@@ -53,12 +53,12 @@ def context(cfg: dict) -> dict:
         item["url"] = page.url() if page else ""
     url = external_url("metrics.metrics_page")
     has_token = bool(eff["metrics"]["token"])
-    places = [{"key": key, "label": recipes.PLACE_LABELS[key], "note": recipes.PLACE_NOTES[key],
+    places = [{"key": key, "label": recipes.PLACE_LABELS[key], "hint": recipes.PLACE_HINTS[key],
                "icon": recipes.PLACE_ICONS[key], **recipes.scrape(key, url, boot_config()["server"]["port"], has_token)}
               for key in recipes.PLACES]
     on = ON[monitoring.who_can(eff)]
-    ways = [{"key": key, "label": label, "note": note, "on": key in on, "n": n}
-            for n, (key, label, note) in enumerate(WAYS, 1)]
+    ways = [{"key": key, "label": label, "hint": hint, "on": key in on, "n": n}
+            for n, (key, label, hint) in enumerate(WAYS, 1)]
     return {"mt_now": now, "mt_band": _band(eff, now), "mt_ways": ways, "mt_token": _token(eff),
             "mt_tried": session.pop(TRIED, None), "mt_table": table, "mt_counts": catalog.counts(table),
             "mt_glance": glance, "mt_places": places, "mt_rules": recipes.rules(), "mt_panels": recipes.panels(url), "mt_endpoints": recipes.endpoints(url),

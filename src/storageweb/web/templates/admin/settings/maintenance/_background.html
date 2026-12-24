@@ -43,7 +43,7 @@
       <ul class="mt-rows">
         {% for j in bg.jobs %}
         <li><span class="mt-icon is-{{ j.tone }}" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ j.icon }}"></use></svg></span>
-          <span class="mt-text"><span><strong>{{ j.what }}</strong> <span class="muted">· {{ j.who }}</span></span>
+          <span class="mt-text"><span><strong>{{ j.label }}</strong> <span class="muted">· {{ j.who }}</span></span>
             <span class="muted small">{{ j.where }}{% if j.where and (j.current or j.progress) %} · {% endif %}{{ j.current or j.progress }}</span>
             <span class="signin-meter mt-bar" aria-hidden="true"><span class="is-{{ 'failed' if j.tone in ('bad', 'warn') else 'm1' if j.tone == 'run' else 'm2' }}" data-percent="{{ j.percent or 0 }}"></span></span></span>
           <span class="mt-side"><span class="pill tone-{{ j.tone }}">{{ j.state_label }}</span>
@@ -58,7 +58,7 @@
       <ul class="mt-rows">
         {% for th in bg.threads %}
         <li><span class="mt-icon is-ok" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ th.icon }}"></use></svg></span>
-          <span class="mt-text"><strong>{{ th.what }}</strong><span class="muted small">{{ th.detail or th.name }}</span></span>
+          <span class="mt-text"><strong>{{ th.label }}</strong><span class="muted small">{{ th.detail or th.name }}</span></span>
           <span class="tone-dot tone-ok" title="{{ th.name }}"></span></li>
         {% endfor %}
       </ul>

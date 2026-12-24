@@ -19,7 +19,7 @@
  */
 const vscode = require("vscode");
 const { setAgent, setTrace } = require("./dav");
-const { codeOf, describe, needsToken } = require("./messages");
+const { reasonOf, describe, needsToken } = require("./messages");
 const { SCHEME, StorageWebFs } = require("./provider");
 const { RemoteFs, RemoteFsError } = require("./remotefs");
 const { ServerStore } = require("./servers");
@@ -96,8 +96,8 @@ function activate(context) {
   common.remote = new RemoteFs(async (id) => {
     const profile = common.store.get(id);
     if (!profile) throw new RemoteFsError("FileNotFound", "", `Unknown StorageWeb server: ${id}`);
-    const why = common.blockText(profile.url);
-    if (why) throw new RemoteFsError("NoPermissions", "", why);
+    const reason = common.blockText(profile.url);
+    if (reason) throw new RemoteFsError("NoPermissions", "", reason);
     const client = await signin.clientFor(profile);
     if (!client) throw new RemoteFsError("NoPermissions", "", "The server rejected the user or the token");
     return client;
@@ -107,7 +107,7 @@ function activate(context) {
   common.fsProvider.onPollError = (id, err) => {
     const profile = common.store.get(id);
     if (!profile) return;
-    common.notifyOnce({ server: profile.url, username: profile.username }, `poll:${codeOf(err)}`, () => {
+    common.notifyOnce({ server: profile.url, username: profile.username }, `poll:${reasonOf(err)}`, () => {
       const [buttons, act] = needsToken(err) ? serverCommands.tokenFixes({ server: profile.url, username: profile.username })
         : [[], () => undefined];
       vscode.window.showWarningMessage(

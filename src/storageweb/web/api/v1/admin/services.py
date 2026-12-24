@@ -21,7 +21,7 @@ from .common import admin_bp
 def _service(service: str, closures: dict) -> dict:
     entry = closures.get(service)
     return {"service": service, "label": str(ipban.SERVICE_LABELS[service]), "closed": entry is not None,
-            "reason": (entry or {}).get("reason") or "", "until": (entry or {}).get("until"),
+            "note": (entry or {}).get("note") or "", "until": (entry or {}).get("until"),
             "closed_by": (entry or {}).get("closed_by"), "closed_at": (entry or {}).get("closed_at")}
 
 
@@ -39,13 +39,13 @@ def services_list():
 
 @admin_bp.route("/services/<service>/closed", methods=["PUT"])
 def services_close(service: str):
-    """Cerrar ``service`` ``minutes`` (0 o sin él = hasta abrirlo), con un ``reason`` que lee quien llega."""
+    """Cerrar ``service`` ``minutes`` (0 o sin él = hasta abrirlo), con un ``note`` que lee quien llega."""
     _known(service)
     data = _json()
     minutes = data.get("minutes", 0)
     if not isinstance(minutes, int) or minutes < 0:
         abort(400, description=_("«minutes» must be a whole number (0 = until removed)."))
-    entry = ipban.close(get_db(), service, by=g.user["username"], reason=str(data.get("reason") or ""), minutes=minutes)
+    entry = ipban.close(get_db(), service, by=g.user["username"], note=str(data.get("note") or ""), minutes=minutes)
     audit_event("service_closed", service, ipban.closure_detail(service, entry))
     return _service(service, ipban.stored(get_db()))
 

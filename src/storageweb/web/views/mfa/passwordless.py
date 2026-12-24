@@ -19,9 +19,9 @@ from .common import _CHALLENGE, _body, _error, _issue, _limiter, _no_passkeys, _
 # UV obligatorio). Los fallos cuentan en el limitador del inicio de sesión: por IP mientras no se sabe la cuenta (una
 # passkey desconocida) y por IP y cuenta cuando se sabe, igual que una contraseña equivocada.
 
-def _passwordless_failed(ip: str, user, why: str) -> None:
+def _passwordless_failed(ip: str, user, reason: str) -> None:
     audit.log(get_db(), "login_failed", username=user["username"] if user is not None else None, ip=ip,
-              detail=f"passkey error={why}")
+              detail=f"passkey error={reason}")
     _limiter().failure(ip, user["username"] if user is not None else None)
     ipban.offense(get_db(), settings(), ip, "login_failed")
 

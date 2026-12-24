@@ -84,7 +84,7 @@ def user_token(app, client):
             add_user(app, "ana")
         login(client, "ana")
         csrf = get_csrf(client, "/profile")
-        client.post("/profile/tokens", data={"_csrf": csrf, "name": f"script-{scope}", "scope": scope, "days": "30"})
+        client.post("/profile/tokens", data={"_csrf": csrf, "label": f"script-{scope}", "scope": scope, "days": "30"})
         found = re.search(r'value="(sw_[A-Za-z0-9_\-]+)"', client.get("/profile/tokens").get_data(as_text=True))
         assert found
         return found.group(1)
@@ -163,7 +163,7 @@ def test_settings_sessions_overview_close_all(app, admin):
     beto = app.test_client()
     login(beto, "beto")
     with app.app_context():
-        tokens.create(get_db(), users.get_by_id(get_db(), uid), name="script-beto", scope="read", days=30)
+        tokens.create(get_db(), users.get_by_id(get_db(), uid), label="script-beto", scope="read", days=30)
     html = client.get("/admin/settings/sessions").get_data(as_text=True)
     assert "beto" in html and "script-beto" in html and "Cerrar todas menos la mía" in html
     client.post("/admin/settings/sessions/close-all", data={"_csrf": token})
@@ -230,7 +230,7 @@ def test_rotate_token(app, client, user_token):
     assert resp.status_code == 200 and resp.get_json()["permissions"] == ["download"], "mismo alcance"
     with app.app_context():
         [after] = api_tokens.list_for_user(get_db(), user["id"])
-        assert after["name"] == "script-read" and after["scope"] == "read" and after["id"] != before["id"]
+        assert after["label"] == "script-read" and after["scope"] == "read" and after["id"] != before["id"]
         assert after["expires_at"] and after["expires_at"] > before["expires_at"][:10]
         assert "api_token_rotated" in [r["action"] for r in audit.recent(get_db(), 5)]
 
@@ -261,7 +261,7 @@ def test_token_policy_limits_new_and_existing_tokens(make_app):
     add_user(app, "ana")
     with app.app_context():
         ana = users.get_by_username(get_db(), "ana")
-        old_plain, old_id = tokens.create(get_db(), ana, name="viejo", scope="read", days=0)
+        old_plain, old_id = tokens.create(get_db(), ana, label="viejo", scope="read", days=0)
         get_db().execute("UPDATE api_tokens SET created_at = '2020-01-01T00:00:00+00:00' WHERE id = ?", (old_id,))
         get_db().commit()
     api = app.test_client()
@@ -275,13 +275,13 @@ def test_token_policy_limits_new_and_existing_tokens(make_app):
     page = client.get("/profile/tokens").get_data(as_text=True)
     assert '<option value="60" selected>' in page and 'value="0"' not in page and "60 días" in page
     csrf = get_csrf(client, "/profile/tokens")
-    client.post("/profile/tokens", data={"_csrf": csrf, "name": "para siempre", "scope": "read", "days": "0"})
+    client.post("/profile/tokens", data={"_csrf": csrf, "label": "para siempre", "scope": "read", "days": "0"})
     with limited.app_context():
-        names = [t["name"] for t in api_tokens.list_for_user(get_db(), users.get_by_username(get_db(), "ana")["id"])]
+        names = [t["label"] for t in api_tokens.list_for_user(get_db(), users.get_by_username(get_db(), "ana")["id"])]
     assert "para siempre" not in names                                             # rechazado
-    client.post("/profile/tokens", data={"_csrf": csrf, "name": "corto", "scope": "read", "days": "30"})
+    client.post("/profile/tokens", data={"_csrf": csrf, "label": "corto", "scope": "read", "days": "30"})
     with limited.app_context():
-        assert any(t["name"] == "corto" for t in api_tokens.list_for_user(get_db(), users.get_by_username(get_db(), "ana")["id"]))
+        assert any(t["label"] == "corto" for t in api_tokens.list_for_user(get_db(), users.get_by_username(get_db(), "ana")["id"]))
     with limited.app_context():
         assert tokens.rotate(get_db(), users.get_by_username(get_db(), "ana"),
                              api_tokens.get(get_db(), old_id), 60)[0].startswith("sw_")   # rotar recorta a 60
@@ -293,7 +293,7 @@ def test_unused_tokens_alert(make_app):
     add_user(app, "ana")
     with app.app_context():
         ana = users.get_by_username(get_db(), "ana")
-        _plain, token_id = tokens.create(get_db(), ana, name="olvidado", scope="read", days=0)
+        _plain, token_id = tokens.create(get_db(), ana, label="olvidado", scope="read", days=0)
         get_db().execute("UPDATE api_tokens SET created_at = '2020-01-01T00:00:00+00:00' WHERE id = ?", (token_id,))
         get_db().commit()
         from storageweb.web.context import settings
@@ -348,7 +348,7 @@ def test_unused_tokens_warning_can_be_tuned_or_turned_off(make_app):
         add_user(app, f"u{days}")
         with app.app_context():
             user = users.get_by_username(get_db(), f"u{days}")
-            _plain, token_id = tokens.create(get_db(), user, name="viejo", scope="read", days=0)
+            _plain, token_id = tokens.create(get_db(), user, label="viejo", scope="read", days=0)
             old = (datetime.now(timezone.utc) - timedelta(days=100)).isoformat(timespec="seconds")
             get_db().execute("UPDATE api_tokens SET created_at = ? WHERE id = ?", (old, token_id))
             get_db().commit()

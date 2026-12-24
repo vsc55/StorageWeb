@@ -76,8 +76,8 @@
       paths.forEach(function (p) { body.append("path", p); });
       window.SW.getJSON(card.dataset.filesProbe, { method: "POST", body: body }).then(function (data) {
         if (mine !== seq) return;
-        error.hidden = !data.error;
-        error.textContent = data.error || "";
+        error.hidden = data.ok;
+        error.textContent = data.message || "";
         paint(data.results || []);
       }).catch(function () { /* sin red: sin respuesta; se vuelve a probar al escribir */ });
     }

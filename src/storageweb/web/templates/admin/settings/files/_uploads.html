@@ -57,7 +57,7 @@
     <tbody>
       {% for p in files_pending %}
       <tr>
-        <td><strong>{{ p.filename }}</strong></td>
+        <td><strong>{{ p.name }}</strong></td>
         <td>{{ who(person(p.username, uid=p.user_uid)) if p.user_uid else '—' }}</td>
         <td class="muted">{{ p.where }}</td>
         <td data-sort-value="{{ p.received }}"><span class="signin-meter files-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ p.percent }}"></span></span>
@@ -65,7 +65,7 @@
         <td data-sort-value="{{ p.updated_at }}">{% if p.moving %}<span class="is-ok">{{ _("uploading now") }}</span>{% else %}<span title="{{ p.updated_at|datetime }}">{{ _("%(time)s ago", time=p.idle|duration) }}</span>{% endif %}</td>
         <td data-sort-value="{{ p.expires_at }}"><span title="{{ p.expires_at|datetime }}"{% if p.expires_in < 3600 * 6 %} class="is-warn"{% endif %}>{{ p.expires_in|duration }}</span></td>
         <td class="actions">{{ form_button('files-act', url_for('settings.files_upload_discard', upload_id=p.id), _("Discard"), btn='btn btn-small', icon='delete',
-                               confirm=_("Discard the upload of «%(name)s»? What it had is deleted and it would have to start again.", name=p.filename)) }}</td>
+                               confirm=_("Discard the upload of «%(name)s»? What it had is deleted and it would have to start again.", name=p.name)) }}</td>
       </tr>
       {% else %}
       <tr class="row-empty"><td colspan="7">{{ empty_state('folder-plain', _("No unfinished uploads."), None, compact=True) }}</td></tr>

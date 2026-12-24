@@ -46,7 +46,7 @@ def test_demoted_admin_loses_everything_admin(world):
     assert resp.status_code == 404
     assert snapshot(w.app)["api_tokens"] == before
     # Ni crear uno
-    w.root.post("/profile/tokens", data={"_csrf": w.root_csrf, "name": "n", "scope": "admin", "days": "30"})
+    w.root.post("/profile/tokens", data={"_csrf": w.root_csrf, "label": "n", "scope": "admin", "days": "30"})
     assert snapshot(w.app)["api_tokens"] == before
     # Ni cambiarse el rol por la API con su sesión
     resp = w.root.patch(f"{A}/users/{w.uid['root']}", data=json.dumps({"role": "admin"}),

@@ -397,7 +397,7 @@ def test_run_several_maintenance_tasks_at_once(app, admin, monkeypatch):
     assert job["state"] == "done" and job["source"] == "2 tareas de mantenimiento" and job["percent"] == 100
     assert job["tasks"] == ["cleanup", "ipban_prune"]                    # en el orden de la página
     result = job["result"]
-    assert result["headline"] == "Todo en orden" and result["sub"] == "2 tareas ejecutadas"
+    assert result["headline"] == "Todo en orden" and result["detail"] == "2 tareas ejecutadas"
     assert [t["label"] for t in result["tasks"]] == ["Cerrar las sesiones caducadas", "Bloqueos de IP caducados"]
     with app.app_context():
         details = [r["detail"] for r in audit.recent(get_db(), action="maintenance_run")]

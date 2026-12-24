@@ -19,7 +19,7 @@ from .common import admin_bp
 
 
 def _rule(r) -> dict:
-    return {"id": r["id"], "kind": r["kind"], "network": r["network"], "reason": r["reason"],
+    return {"id": r["id"], "kind": r["kind"], "network": r["network"], "note": r["note"],
             "automatic": bool(r["automatic"]), "created_by": r["created_by"], "created_at": r["created_at"],
             "expires_at": r["expires_at"], "services": list(ipban.services_of(r))}
 
@@ -33,7 +33,7 @@ def ip_rules_list():
 def ip_rules_add():
     """Bloquear (``kind: ban``, con ``minutes``; 0 = hasta quitarlo) o permitir siempre (``allow``) una IP o red."""
     data = _json()
-    kind, reason = data.get("kind"), str(data.get("reason") or "")
+    kind, note = data.get("kind"), str(data.get("note") or "")
     if kind not in ("ban", "allow"):
         abort(400, description=_("«kind» must be «ban» or «allow»."))
     minutes = data.get("minutes", 0)
@@ -44,14 +44,14 @@ def ip_rules_add():
         abort(400, description=_("«services» must be a list of: %(services)s.", services=", ".join(ipban.SERVICES)))
     try:
         if kind == "ban":
-            net = ipban.ban(get_db(), str(data.get("network") or ""), by=g.user["username"], reason=reason,
+            net = ipban.ban(get_db(), str(data.get("network") or ""), by=g.user["username"], note=note,
                             minutes=minutes, current_ip=client_ip(), services=services)
-            audit_event("ip_banned", net, ipban.manual_detail(reason, services))
+            audit_event("ip_banned", net, ipban.manual_detail(note, services))
         else:
-            net = ipban.allow(get_db(), str(data.get("network") or ""), by=g.user["username"], reason=reason)
-            audit_event("ip_allowed", net, reason[:200] or None)
+            net = ipban.allow(get_db(), str(data.get("network") or ""), by=g.user["username"], note=note)
+            audit_event("ip_allowed", net, note[:200] or None)
     except ipban.IPBanError as exc:
-        abort(400, description=str(exc))
+        abort(400, description=exc.message)
     rule = next(r for r in ipban.list_rules(get_db(), kind) if r["network"] == net)
     return _rule(rule), 201
 

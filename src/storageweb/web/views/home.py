@@ -98,7 +98,7 @@ def index():
     data["searches_shown"] = pins + [h for h in data["searches"] if not h.get("pinned")][:max(6 - len(pins), 0)]
     widgets = home.instances(chosen, available)
     # La bandeja de «Añadir»: una entrada por pieza (las que tienen alguna copia oculta)
-    tray = [{"base": k, "title": home.WIDGETS[k].title, "note": home.WIDGETS[k].note,
+    tray = [{"base": k, "title": home.WIDGETS[k].title, "hint": home.WIDGETS[k].hint,
              "hidden": not any(w["base"] == k and not w["shown"] for w in widgets)} for k in available]
     return render_template(
         "home.html", widgets=widgets, tray=tray, tray_full=all(t["hidden"] for t in tray), chosen=chosen, data=data,

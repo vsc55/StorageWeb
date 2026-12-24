@@ -16,7 +16,7 @@ from .policy import enrolled
 from .recovery import _new_recovery
 
 
-PASSKEY_NAME_MAX = 64
+PASSKEY_LABEL_MAX = 64
 
 
 # Lo que vive un challenge de passkey (y el ``timeout`` que se le da al navegador)
@@ -88,7 +88,7 @@ def registration_options(conn: Connection, user, *, rp_id: str, rp_name: str, ch
 
 
 def register_passkey(conn: Connection, user, *, attestation_object: bytes, client_data_json: bytes, challenge: str,
-                     rp_id: str, origin: str, name: str) -> list[str]:
+                     rp_id: str, origin: str, label: str) -> list[str]:
     """Verifica un registro y guarda la passkey (sin paso de confirmación: la ceremonia firmada sobre un challenge de
     este servidor ES la prueba). Devuelve los códigos de recuperación nuevos si es el primer factor de la cuenta,
     ``[]`` si ya los tenía, o lanza :class:`PasskeyError`."""
@@ -100,12 +100,12 @@ def register_passkey(conn: Connection, user, *, attestation_object: bytes, clien
     credential_id = webauthn.b64u_encode(cred["credential_id"])
     if repo.credential_taken(conn, credential_id):
         raise PasskeyError("credential already registered")
-    label = clean_name(name) or "Passkey"
+    label = clean_label(label) or "Passkey"
     first = not enrolled(conn, user)
     try:
         repo.add_passkey(conn, user["id"], credential_id=credential_id,
                          public_key=webauthn.b64u_encode(cred["public_key_raw"]), alg=cred["alg"],
-                         sign_count=cred["sign_count"], name=label, aaguid=cred["aaguid"].hex())
+                         sign_count=cred["sign_count"], label=label, aaguid=cred["aaguid"].hex())
     except sqlite3.IntegrityError as exc:
         # Dos registros de la misma credencial a la vez (doble clic, dos pestañas): los dos pasaron
         # credential_taken y el UNIQUE decide. El segundo es un rechazo como cualquier otro, no un 500
@@ -144,7 +144,7 @@ def verify_passkey(conn: Connection, user, *, credential_id: str, auth_data: byt
         raise PasskeyError("unknown credential")
     _check_assertion(conn, row, auth_data=auth_data, client_data_json=client_data_json, signature=signature,
                      challenge=challenge, rp_id=rp_id, origin=origin)
-    return row["name"]
+    return row["label"]
 
 
 def passwordless_on(cfg: dict) -> bool:
@@ -190,15 +190,15 @@ def verify_passwordless(conn: Connection, *, credential_id: str, user_handle: by
     return row["user_id"]
 
 
-def clean_name(name: str) -> str:
-    return " ".join(str(name or "").split())[:PASSKEY_NAME_MAX]
+def clean_label(label: str) -> str:
+    return " ".join(str(label or "").split())[:PASSKEY_LABEL_MAX]
 
 
-def passkey_name(conn: Connection, user, passkey_id: int) -> str:
+def passkey_label(conn: Connection, user, passkey_id: int) -> str:
     """El nombre de una passkey de esta cuenta, o ``""`` si no es suya."""
     for k in repo.passkeys(conn, user["id"]):
         if k["id"] == passkey_id:
-            return k["name"]
+            return k["label"]
     return ""
 
 
@@ -206,6 +206,6 @@ def remove_passkey(conn: Connection, user, passkey_id: int) -> bool:
     return repo.remove_passkey(conn, user["id"], int(passkey_id))
 
 
-def rename_passkey(conn: Connection, user, passkey_id: int, name: str) -> bool:
-    label = clean_name(name)
+def rename_passkey(conn: Connection, user, passkey_id: int, label: str) -> bool:
+    label = clean_label(label)
     return bool(label) and repo.rename_passkey(conn, user["id"], int(passkey_id), label)

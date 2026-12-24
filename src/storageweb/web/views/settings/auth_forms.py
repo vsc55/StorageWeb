@@ -166,8 +166,8 @@ def remove_provider(family: str, provider_uid: str, event: str, after: Callable[
     if not any(i["uid"] == provider_uid for i in items):
         return action_done("auth", "", _("That provider no longer exists."), ok=False)
     if family_locked(family) or item_locked(family, provider_uid):
-        why = item_locked(family, provider_uid) or runtime().lock_message(f"auth.{family}.providers")
-        return action_done("auth", f"p-{key}", why, ok=False)
+        message = item_locked(family, provider_uid) or runtime().lock_message(f"auth.{family}.providers")
+        return action_done("auth", f"p-{key}", message, ok=False)
     accounts = people.count_by_source(get_db()).get(key, 0)
     groups = len(group_core.list_all(get_db(), source=key))
     if accounts or groups:

@@ -28,5 +28,5 @@ def tokens_revoke(token_id: int):
         abort(404)
     tokens.delete(get_db(), token_id)
     owner = people.get_by_id(get_db(), row["user_id"])
-    audit_event("api_token_revoked", owner["username"] if owner else None, row["name"])
+    audit_event("api_token_revoked", owner["username"] if owner else None, row["label"])
     return "", 204

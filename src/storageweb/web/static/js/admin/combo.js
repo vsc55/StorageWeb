@@ -61,7 +61,7 @@
     var ui = {
       section: function (title) { menu.appendChild(el("div", "combo-sec", title)); },
       note: function (text) { menu.appendChild(el("div", "combo-note", text)); },
-      option: function (value, title, sub, iconName, query, more) {
+      option: function (value, title, detail, iconName, query, more) {
         more = more || {};
         var done = taken(value);
         var off = Boolean(more.disabled);
@@ -77,7 +77,7 @@
         } else node.appendChild(window.SW.icon(iconName || "search", "icon-sm"));
         node.appendChild(highlight(el("span", "combo-name"), title, query));
         node.appendChild(el("span", "combo-side", done ? t("already added") : (more.side || "")));
-        node.appendChild(highlight(el("span", "combo-sub"), sub || "", query));
+        node.appendChild(highlight(el("span", "combo-sub"), detail || "", query));
         node.addEventListener("mousedown", function (e) { e.preventDefault(); });   // sin perder el foco
         node.addEventListener("click", function () { if (!done && !off) pick(value); });
         menu.appendChild(node);

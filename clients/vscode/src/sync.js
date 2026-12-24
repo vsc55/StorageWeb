@@ -66,13 +66,13 @@ const DENIED = new Set(["read_only", "token_read_only", "no_permission"]);
  */
 function isFatal(err) {
   if (!(err instanceof DavError)) return false;
-  return err.status === 0 || err.status === 401 || (err.status === 403 && err.code === "ip_banned")
+  return err.status === 0 || err.status === 401 || (err.status === 403 && err.reason === "ip_banned")
     || err.status === 502 || err.status === 503 || err.status === 504;
 }
 
 /** ¿Una escritura rechazada por permisos? Da el código (read_only, token_read_only, no_permission) o "". @param {unknown} err */
-function deniedCode(err) {
-  return err instanceof DavError && err.status === 403 && !err.hidden && DENIED.has(err.code) ? err.code : "";
+function deniedReason(err) {
+  return err instanceof DavError && err.status === 403 && !err.hidden && DENIED.has(err.reason) ? err.reason : "";
 }
 
 /** ¿Más grande de lo que admite el servidor? @param {unknown} err */
@@ -226,7 +226,7 @@ class SyncEngine {
     } catch (err) {
       // Sin permiso para escribir (no se podría subir nada, así que tampoco hay bucle) u oculto en el servidor
       // (storage.hidden): no se puede comprobar ahora; se devuelve el error para que la pasada lo tenga en cuenta
-      if (deniedCode(err) || (err instanceof DavError && err.hidden)) return /** @type {DavError} */ (err);
+      if (deniedReason(err) || (err instanceof DavError && err.hidden)) return /** @type {DavError} */ (err);
       throw err;
     }
     let found;
@@ -365,7 +365,7 @@ class SyncEngine {
       fatal: undefined,
       /** @type {{path: string, copy: string}[]} */ conflicts: [], /** @type {{path: string, error: string}[]} */ errors: [] };
     if (probe) {
-      summary.denied = deniedCode(probe);
+      summary.denied = deniedReason(probe);
       this.log(`! loop check skipped: ${probe.message}`);
     }
     actions = await this.settleConflicts(actions, remote, state, summary, options);
@@ -386,8 +386,8 @@ class SyncEngine {
         try {
           await this.apply(act, local, remote, state, summary);
         } catch (err) {
-          if (act.type !== "deleteRemote" || !deniedCode(err)) throw err;
-          summary.denied = deniedCode(err);
+          if (act.type !== "deleteRemote" || !deniedReason(err)) throw err;
+          summary.denied = deniedReason(err);
           this.log(`! ${act.path}: the server does not allow deleting (${summary.denied}): downloaded again`);
           await this.apply({ type: "restore", path: act.path }, local, remote, state, summary);
         }
@@ -401,7 +401,7 @@ class SyncEngine {
           break;
         }
         if (err instanceof DavError && err.status === 507) {   // sin cuota: el resto de subidas fallaría igual
-          summary.noSpace = err.reason || message;
+          summary.noSpace = err.detail || message;
           break;
         }
       }
@@ -488,11 +488,11 @@ class SyncEngine {
    * @param {{denied: string, notUploaded: number, tooLarge: string[]}} summary @returns {boolean} si era uno de esos
    */
   refused(err, path, local, summary) {
-    const code = deniedCode(err);
-    if (code) {
-      summary.denied = code;
+    const reason = deniedReason(err);
+    if (reason) {
+      summary.denied = reason;
       summary.notUploaded++;
-      this.log(`! ${path}: the server does not allow writing (${code}): kept only here`);
+      this.log(`! ${path}: the server does not allow writing (${reason}): kept only here`);
       return true;
     }
     if (isTooLarge(err)) {
@@ -704,8 +704,8 @@ class SyncEngine {
         } catch (err) {
           if (err instanceof DavError && err.hidden && l) this.markHidden(path, local, state);
           else if (err instanceof DavError && err.status === 412) clean = false;  // cambió en el servidor: conflicto
-          else if (!l && s && deniedCode(err)) {
-            summary.denied = deniedCode(err);
+          else if (!l && s && deniedReason(err)) {
+            summary.denied = deniedReason(err);
             await this.restore(path, s.etag, state, summary);
           } else if (!this.refused(err, path, local, summary)) {
             await this.rootGone(err);
@@ -721,4 +721,4 @@ class SyncEngine {
   }
 }
 
-module.exports = { SyncEngine, SyncLoopError, RemoteRootMissing, conflictName, deniedCode, isFatal, plan };
+module.exports = { SyncEngine, SyncLoopError, RemoteRootMissing, conflictName, deniedReason, isFatal, plan };

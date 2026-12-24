@@ -12,7 +12,7 @@ from ...i18n import _, _l
 PLACES = ("remote", "local", "compose", "alloy", "grafana")
 PLACE_LABELS = {"remote": _l("On another computer"), "local": _l("On this server"),
                 "compose": _l("In Docker Compose"), "alloy": _l("Grafana Alloy"), "grafana": _l("Grafana, without Prometheus")}
-PLACE_NOTES = {"remote": _l("reads through the network"), "local": _l("reads from 127.0.0.1"),
+PLACE_HINTS = {"remote": _l("reads through the network"), "local": _l("reads from 127.0.0.1"),
                "compose": _l("next to StorageWeb, through its network"), "alloy": _l("or any agent that reads Prometheus"),
                "grafana": _l("with the Infinity plugin: only the values of now")}
 PLACE_ICONS = {"remote": "globe", "local": "server", "compose": "package", "alloy": "trend", "grafana": "panels"}

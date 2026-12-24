@@ -548,7 +548,7 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `201` | Subida creada — `id`, `name`, `size`, `received`, `chunk_size` |
+| `201` | Subida creada — `upload_id`, `name`, `size`, `received`, `chunk_size` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
@@ -571,7 +571,7 @@ Token: **escritura** · permiso: `upload`
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | Estado actual — `id`, `name`, `size`, `received`, `chunk_size` |
+| `200` | Estado actual — `upload_id`, `name`, `size`, `received`, `chunk_size` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
@@ -1004,7 +1004,7 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `201` | La cuenta — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login_at`, `mfa`, `memberships` |
+| `201` | La cuenta — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_note`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login_at`, `mfa`, `memberships` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
@@ -1023,7 +1023,7 @@ Token: **administración**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | La cuenta — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login_at`, `mfa`, `memberships` |
+| `200` | La cuenta — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_note`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login_at`, `mfa`, `memberships` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
@@ -1057,7 +1057,7 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | La cuenta, cambiada — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login_at`, `mfa`, `memberships` |
+| `200` | La cuenta, cambiada — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_note`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login_at`, `mfa`, `memberships` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
@@ -1100,11 +1100,11 @@ Cuerpo (`application/json`):
 | Campo | Tipo | Descripción |
 |---|---|---|
 | `minutes` | integer | Cuánto (0 o sin él = hasta desbloquearla) |
-| `reason` | string | Lo que lee al intentar entrar |
+| `note` | string | Lo que lee al intentar entrar |
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | La cuenta — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login_at`, `mfa`, `memberships` |
+| `200` | La cuenta — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_note`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login_at`, `mfa`, `memberships` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
@@ -1894,13 +1894,13 @@ Cuerpo (`application/json`):
 |---|---|---|
 | `kind` * | string (ban, allow) |  |
 | `network` * | string | Una IP o una red CIDR (`203.0.113.0/24`) |
-| `reason` | string |  |
+| `note` | string |  |
 | `minutes` | integer | Solo `ban`: cuánto dura (0 = hasta quitarlo) |
 | `services` | lista de string | Solo `ban`: en qué servicios (sin ella, en todos). Tu propia dirección puedes bloquearla en los que no son la web |
 
 | Respuesta | Descripción |
 |---|---|
-| `201` | La regla — `id`, `kind`, `network`, `reason`, `automatic`, `created_by`, `created_at`, `expires_at`, `services` |
+| `201` | La regla — `id`, `kind`, `network`, `note`, `automatic`, `created_by`, `created_at`, `expires_at`, `services` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
@@ -1936,11 +1936,11 @@ Cuerpo (`application/json`):
 | Campo | Tipo | Descripción |
 |---|---|---|
 | `minutes` | integer | Cuánto (0 o sin él = hasta abrirlo) |
-| `reason` | string | Lo que lee quien llega |
+| `note` | string | Lo que lee quien llega |
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | El servicio — `service`, `label`, `closed`, `reason`, `until`, `closed_by`, `closed_at` |
+| `200` | El servicio — `service`, `label`, `closed`, `note`, `until`, `closed_by`, `closed_at` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |

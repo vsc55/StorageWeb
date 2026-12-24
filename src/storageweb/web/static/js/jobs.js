@@ -92,12 +92,12 @@
       var r = job.result;
       if (!r) {
         return { headline: job.state === "cancelled" ? t("Cancelled.") : t("Stopped: %(reason)s", { reason: job.reason }),
-          tone: "bad", sub: "", figures: [], info: [], notes: [], errors: [], tasks: [] };
+          tone: "bad", detail: "", figures: [], info: [], notes: [], errors: [], tasks: [] };
       }
       var infos = r.figures.filter(function (f) { return f.kind === "info"; });
       return {
         headline: r.headline, tone: r.tone,
-        sub: r.sub || (infos.length === 1 ? infos[0].label + ": " + infos[0].text : ""),
+        detail: r.detail || (infos.length === 1 ? infos[0].label + ": " + infos[0].text : ""),
         figures: r.figures.filter(function (f) { return f.kind !== "info"; }),
         info: infos.length > 1 ? infos : [], notes: r.notes || [], errors: [],
         tasks: r.tasks || [], details: r.details || null,
@@ -105,7 +105,7 @@
     }
     var bad = job.state === "stopped" || job.state === "failed";
     return { headline: summary(job), tone: bad ? "bad" : (job.failed || job.state === "cancelled" ? "warn" : "ok"),
-      sub: whereOf(job), figures: [], info: [], notes: [], errors: job.errors || [], tasks: [] };
+      detail: whereOf(job), figures: [], info: [], notes: [], errors: job.errors || [], tasks: [] };
   }
 
   function remember() {
@@ -198,9 +198,9 @@
     var bannerIcon = SW.el("span", "jm-banner-icon");
     var bannerText = SW.el("div");
     var headline = SW.el("strong");
-    var sub = SW.el("span", "small");
+    var detail = SW.el("span", "small");
     bannerText.appendChild(headline);
-    bannerText.appendChild(sub);
+    bannerText.appendChild(detail);
     banner.appendChild(bannerIcon);
     banner.appendChild(bannerText);
     var report = SW.el("div", "jm-report");
@@ -218,7 +218,7 @@
     el.appendChild(foot);
     document.body.appendChild(el);
     modal = { id: card.job.id, el: el, parts: { title: title, pct: pct, where: where, bar: bar, fill: fill, steps: steps,
-      checks: checks, banner: banner, bannerIcon: bannerIcon, headline: headline, sub: sub, report: report, time: time, stop: stop,
+      checks: checks, banner: banner, bannerIcon: bannerIcon, headline: headline, detail: detail, report: report, time: time, stop: stop,
       background: background, close: close } };
     stop.addEventListener("click", function () {
       stop.disabled = true;
@@ -291,8 +291,8 @@
       p.bannerIcon.textContent = "";
       p.bannerIcon.appendChild(SW.icon(o.tone === "ok" ? "check-circle" : "alert"));
       p.headline.textContent = o.headline;
-      p.sub.textContent = o.sub;
-      p.sub.hidden = !o.sub;
+      p.detail.textContent = o.detail;
+      p.detail.hidden = !o.detail;
       if (o.figures.length) {
         var dl = SW.el("dl", "jm-figures");
         o.figures.forEach(function (f) {
@@ -459,7 +459,7 @@
     return SW.fetch(base, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
       .then(function (r) { return r.json().then(function (data) { return { ok: r.ok, data: data }; }); })
       .then(function (res) {
-        if (!res.ok) { SW.error(res.data.error || res.data.message || t("Network error.")); return null; }
+        if (!res.ok) { SW.error(res.data.error || t("Network error.")); return null; }
         openModal(show(res.data));
         if (!running(res.data)) refreshPage(res.data);      // ya acabó (muy rápida)
         remember();

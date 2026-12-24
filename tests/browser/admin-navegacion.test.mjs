@@ -104,8 +104,8 @@ test("ajustes y operaciones sin recargar la web entera: bloquear y desbloquear u
   assert.equal(await page.evaluate("window.__misma"), 1, "bloquear: sin recargar");
   await page.evaluate(`${row}.querySelector("td.actions form:last-of-type button").click()`);
   // Desbloquear pide el motivo (como arriba): una respuesta rápida y desbloquea
-  await page.waitFor("!!document.querySelector('dialog.sw-modal[open] [data-reason-chip]')");
-  await page.evaluate("(() => { const d = document.querySelector('dialog.sw-modal[open]'); d.querySelector('[data-reason-chip]').click(); d.querySelector('button[value=ok]').click(); })()");
+  await page.waitFor("!!document.querySelector('dialog.sw-modal[open] [data-note-chip]')");
+  await page.evaluate("(() => { const d = document.querySelector('dialog.sw-modal[open]'); d.querySelector('[data-note-chip]').click(); d.querySelector('button[value=ok]').click(); })()");
   await page.waitFor(`!(${row})`);
   // El menú de la zona: otra página de ajustes, igual
   await page.evaluate("[...document.querySelectorAll('.zone-link')].find((a) => /Contraseñas/.test(a.textContent)).click()");

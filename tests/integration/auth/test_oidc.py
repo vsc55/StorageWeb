@@ -360,7 +360,7 @@ def test_check_discovery(admin, idp):
     bad = client.post(URL + "/oidc/check", json={"issuer": "https://nada.example.com"},
                       headers={"X-CSRF-Token": token}).get_json()
     assert not bad["ok"]
-    assert client.post(URL + "/oidc/check", json={"issuer": "ftp://x"}, headers={"X-CSRF-Token": token}).status_code == 400
+    assert client.post(URL + "/oidc/check", json={"issuer": "ftp://x"}, headers={"X-CSRF-Token": token}).get_json()["ok"] is False
 
 
 def test_frontchannel_logout(oidc_app, idp):

@@ -229,7 +229,7 @@ def test_only_for_entra_and_not_without_its_application(admin_client, microsoft)
     assert f'href="/admin/settings/auth/saml/{P("contoso")}/entra"' in html
     assert f"/admin/settings/auth/saml/{P('adfs')}/entra" not in html
     resp = client.post(f"/admin/settings/auth/saml/{P('contoso')}/entra/renew", data={"_csrf": token}, headers=JSON)
-    assert "no registró su aplicación" in resp.get_json()["error"]
+    assert "no registró su aplicación" in resp.get_json()["message"]
 
 
 def test_roles_count_as_groups():

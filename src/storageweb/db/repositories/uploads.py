@@ -8,13 +8,13 @@ from ...clock import iso_ago
 
 
 def create(conn: Connection, *, upload_id: str, user_id: int, root_key: str, dir_rel: str,
-           staging_dir: str, filename: str, size: int) -> None:
+           staging_dir: str, name: str, size: int) -> None:
     now = now_iso()
     conn.execute(
-        """INSERT INTO uploads (id, user_id, root_key, dir_rel, staging_dir, filename, size, created_at, updated_at, created_by,
+        """INSERT INTO uploads (id, user_id, root_key, dir_rel, staging_dir, name, size, created_at, updated_at, created_by,
                                 created_by_id, updated_by, updated_by_id)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-        (upload_id, user_id, root_key, dir_rel, staging_dir, filename, size, now, now, *created().values(),
+        (upload_id, user_id, root_key, dir_rel, staging_dir, name, size, now, now, *created().values(),
          *created().values()),
     )
     conn.commit()

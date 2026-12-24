@@ -225,7 +225,7 @@ def story(conn: Connection, cfg: dict, rows: list[dict], period: str, now: datet
     for row in audit.recent(conn, limit=STORY * 4, actions=ACTIONS, since=since):
         kind, detail, target = row["action"], row["detail"] or "", row["target"] or ""
         day = parse_iso(row["at"]).astimezone(zone).date()
-        base = {"kind": kind, "first_at": row["at"], "last_at": row["at"], "username": row["username"], "user_uid": row["user_uid"], "target": target,
+        base = {"kind": kind, "first_at": row["at"], "last_at": row["at"], "username": row["username"], "user_uid": row["user_uid"], "label": target,
                 "detail": detail, "draft": detail.startswith("draft: ")}
         if kind == "location_tested" and detail not in ("ok", "draft: ok"):
             base["kind"] = "tested_bad"
@@ -236,7 +236,7 @@ def story(conn: Connection, cfg: dict, rows: list[dict], period: str, now: datet
             key = (row["username"], label, day)
             group = explored.get(key)
             if group is None:
-                group = explored[key] = {**base, "kind": "location_browsed", "target": label, "paths": [],
+                group = explored[key] = {**base, "kind": "location_browsed", "label": label, "paths": [],
                                          "deleted": []}
                 items.append(group)
             group["first_at"] = row["at"]                   # de la primera a la última de ese día
@@ -257,10 +257,10 @@ def story(conn: Connection, cfg: dict, rows: list[dict], period: str, now: datet
             if c["ok"]:
                 if i and not changes[i - 1]["ok"] and changes[i - 1]["at"] >= since:
                     continue                                  # va con su caída: «a las 03:10 volvió»
-                items.append({"kind": "back", "first_at": c["at"], "last_at": c["at"], "target": _label(r), "detail": ""})
+                items.append({"kind": "back", "first_at": c["at"], "last_at": c["at"], "label": _label(r), "detail": ""})
             else:
                 back = changes[i + 1]["at"] if i + 1 < len(changes) else None
-                items.append({"kind": "down", "first_at": c["at"], "last_at": c["at"], "target": _label(r), "detail": c.get("error") or "",
+                items.append({"kind": "down", "first_at": c["at"], "last_at": c["at"], "label": _label(r), "detail": c.get("error") or "",
                               "back_at": back, "back_same_day": bool(back) and parse_iso(back).astimezone(zone).date()
                               == parse_iso(c["at"]).astimezone(zone).date()})
     items.sort(key=lambda e: e["last_at"], reverse=True)

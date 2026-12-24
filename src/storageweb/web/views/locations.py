@@ -292,7 +292,7 @@ def mode(uid: str):
     try:
         until = (location_modes.parse_until(request.form.get("until", ""), cfg)
                  if wanted != location_modes.ACTIVE else None)
-        entry = location_modes.set_mode(get_db(), cfg, uid, wanted, request.form.get("message", ""), until,
+        entry = location_modes.set_mode(get_db(), cfg, uid, wanted, request.form.get("note", ""), until,
                                         g.user["username"], g.user["id"])
     except location_modes.ModeError as exc:
         ok, message = False, exc.message
@@ -302,7 +302,7 @@ def mode(uid: str):
             audit_event("location_enabled", label)
             message = _("«%(label)s» is active again.", label=label)
         else:
-            detail = " · ".join(x for x in (entry["message"], entry["until"] and f"until={entry['until']}") if x)
+            detail = " · ".join(x for x in (entry["note"], entry["until"] and f"until={entry['until']}") if x)
             audit_event("location_maintenance" if entry["mode"] == location_modes.MAINTENANCE else "location_read_only",
                         label, detail or None)
             message = location_modes.text(entry, label)

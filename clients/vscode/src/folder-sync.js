@@ -5,7 +5,7 @@ const path = require("path");
 const vscode = require("vscode");
 const { DavClient, DavError } = require("./dav");
 const { LocalFs } = require("./localfs");
-const { deniedReason, describe } = require("./messages");
+const { deniedText, describe } = require("./messages");
 const progress = require("./progress");
 const { hostOf } = require("./servers");
 const { RemoteRootMissing, SyncEngine, SyncLoopError } = require("./sync");
@@ -303,20 +303,20 @@ class FolderSync {
   refusals(r, full) {
     const restored = r.restored || [];
     if (r.denied) {
-      if (!this.error) this.error = t("cannot upload changes: {0}", deniedReason(r.denied));
+      if (!this.error) this.error = t("cannot upload changes: {0}", deniedText(r.denied));
       if (r.denied !== this.deniedShown) {
         this.deniedShown = r.denied;
         const [buttons, act] = r.denied === "token_read_only" ? serverCommands.tokenFixes(this.bind, this.folder) : [[], () => undefined];
         vscode.window.showWarningMessage(restored.length
           ? t("StorageWeb: the changes in «{0}» cannot be uploaded to «{1}»: {2}. They stay on this computer; changes on the server still arrive. The files deleted here were downloaded again: {3}",
-            this.folder.name, this.bind.remoteFolder, deniedReason(r.denied), common.someNames(restored))
+            this.folder.name, this.bind.remoteFolder, deniedText(r.denied), common.someNames(restored))
           : t("StorageWeb: the changes in «{0}» cannot be uploaded to «{1}»: {2}. They stay on this computer; changes on the server still arrive.",
-            this.folder.name, this.bind.remoteFolder, deniedReason(r.denied)), ...buttons).then(act);
+            this.folder.name, this.bind.remoteFolder, deniedText(r.denied)), ...buttons).then(act);
       } else if (restored.length) {
         // Ya se avisó de que no se puede escribir, pero esto lo acaba de borrar la persona: que sepa por qué vuelve
         vscode.window.showWarningMessage(
           t("StorageWeb: what you deleted in «{0}» cannot be deleted on the server ({1}), so it was downloaded again: {2}",
-            this.folder.name, deniedReason(r.denied), common.someNames(restored)));
+            this.folder.name, deniedText(r.denied), common.someNames(restored)));
       }
     } else if (full) {
       this.deniedShown = "";
@@ -438,7 +438,7 @@ class FolderSync {
         summary.deletedLocal + summary.deletedRemote));
     }
     if (summary.notUploaded) {
-      common.log(t("{0}: {1} changes were not uploaded: {2}", this.folder.name, summary.notUploaded, deniedReason(summary.denied)));
+      common.log(t("{0}: {1} changes were not uploaded: {2}", this.folder.name, summary.notUploaded, deniedText(summary.denied)));
     }
     if (summary.fatal) throw summary.fatal;  // lo que paró la pasada (401, IP bloqueada, mantenimiento…): ver fail
   }
@@ -447,7 +447,7 @@ class FolderSync {
     const message = err instanceof Error ? err.message : String(err);
     this.error = message;
     // Para buscar el problema: el código HTTP y el motivo del servidor y, en debug, dónde saltó
-    const http = err instanceof DavError ? ` [HTTP ${err.status}${err.code ? ` ${err.code}` : ""}${err.path ? ` ${err.path}` : ""}]` : "";
+    const http = err instanceof DavError ? ` [HTTP ${err.status}${err.reason ? ` ${err.reason}` : ""}${err.path ? ` ${err.path}` : ""}]` : "";
     common.logError(`${this.folder.name}: ${message}${http}`);
     if (err instanceof Error && err.stack) common.debug(`${this.folder.name}: ${err.stack}`);
     if (err instanceof RemoteRootMissing) {
@@ -494,13 +494,13 @@ class FolderSync {
    * @param {DavError} err @returns {boolean} si era uno de esos casos
    */
   failedOnServer(err) {
-    const who = this.bind, code = err.code;
+    const who = this.bind, reason = err.reason;
     const title = (() => {
       const profile = common.store.find(who.server, who.username);
       return profile ? common.store.title(profile) : hostOf(who.server);
     })();
     if (err.status === 401) {
-      if (code === "throttled") {
+      if (reason === "throttled") {
         // Demasiados intentos fallidos: se espera (seguir probando los alargaría) y se vuelve a probar sola
         this.halt();
         this.error = describe(err);
@@ -514,24 +514,24 @@ class FolderSync {
       }
       this.stop();  // con estas credenciales no va a funcionar: no se insiste (cada intento cuenta como fallido)
       this.error = describe(err);
-      common.notifyOnce(who, `401:${code}`, () => {
-        if (code === "account_disabled" || code === "tokens_disabled") {
+      common.notifyOnce(who, `401:${reason}`, () => {
+        if (reason === "account_disabled" || reason === "tokens_disabled") {
           vscode.window.showErrorMessage(describe(err));
           return;
         }
         const [buttons, act] = serverCommands.tokenFixes(who, this.folder);
-        const text = code === "token_expired"
+        const text = reason === "token_expired"
           ? t("StorageWeb: the API token for «{0}» has expired. Sign in again or set a new token.", title)
-          : code === "token_invalid"
+          : reason === "token_invalid"
             ? t("StorageWeb: the server no longer recognizes the API token for «{0}» (revoked or deleted). Sign in again or set a new token.", title)
-            : code === "password_not_allowed" || code === "mfa_requires_token"
+            : reason === "password_not_allowed" || reason === "mfa_requires_token"
               ? t("StorageWeb: {0} ({1})", describe(err), title)
               : t("StorageWeb: the server rejected the user or the token of «{0}» (revoked or expired?).", this.folder.name);
-        vscode.window.showErrorMessage(text, ...(code ? buttons : [buttons[1]])).then(act);
+        vscode.window.showErrorMessage(text, ...(reason ? buttons : [buttons[1]])).then(act);
       });
       return true;
     }
-    if (err.status === 403 && code === "ip_banned") {
+    if (err.status === 403 && reason === "ip_banned") {
       this.stop();
       this.error = describe(err);
       common.notifyOnce(who, "403:ip_banned", () => vscode.window.showErrorMessage(t("StorageWeb: {0} ({1})", describe(err), title)));
@@ -539,16 +539,16 @@ class FolderSync {
     }
     if (err.status === 503 || err.status === 502 || err.status === 504) {
       // Pasajero (restaurando una copia, o el servidor reiniciándose): sin avisos; se reintenta en la próxima vuelta
-      this.error = code === "maintenance"
+      this.error = reason === "maintenance"
         ? t("the server is in maintenance (restoring a backup): it will try again shortly")
-        : code === "location_maintenance"
+        : reason === "location_maintenance"
           ? t("the storage of this folder is under maintenance: it will try again later")
-          : code === "service_closed"
+          : reason === "service_closed"
             ? t("the server has closed the network drive for now: it will try again later")
             : t("the server is not responding (HTTP {0}): it will try again shortly", err.status);
       return true;
     }
-    if (err.status === 0 && code === "interrupted") {
+    if (err.status === 0 && reason === "interrupted") {
       this.error = t("a download was interrupted (nothing was saved): it will try again shortly");
       return true;
     }

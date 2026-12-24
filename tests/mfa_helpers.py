@@ -39,7 +39,7 @@ def post_json(client, url: str, body: dict, token: str):
     return client.post(url, json=body, headers={"X-CSRF-Token": token})
 
 
-def register(client, token: str, *, name: str = "Portátil", cred_id: bytes = b"cred-0001", count: int = 1,
+def register(client, token: str, *, label: str = "Portátil", cred_id: bytes = b"cred-0001", count: int = 1,
              options="/profile/mfa/passkey/options", verify="/profile/mfa/passkey/register"):
     """Registra una passkey como el navegador. Devuelve ``(clave privada, respuesta)``."""
     from storageweb.core.mfa import webauthn as wa
@@ -49,5 +49,5 @@ def register(client, token: str, *, name: str = "Portátil", cred_id: bytes = b"
     challenge = opts.get_json()["challenge"]
     priv, _key, att, cdj = _registration(challenge, cred_id=cred_id, count=count)
     resp = post_json(client, verify, {"attestation_object": wa.b64u_encode(att),
-                                      "client_data_json": wa.b64u_encode(cdj), "name": name}, token)
+                                      "client_data_json": wa.b64u_encode(cdj), "label": label}, token)
     return priv, resp

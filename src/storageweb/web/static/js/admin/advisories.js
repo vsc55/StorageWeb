@@ -90,16 +90,16 @@
   // Devuelve cuántas bibliotecas de lo filtrado se ven (sin contar las «ya arriba»)
   function filterTree(tree, on) {
     var find = document.querySelector("[data-adv-find]");
-    var q = find ? find.value.trim().toLowerCase() : "";
+    var q = find ? window.SW.fold(find.value.trim()) : "";
     var shown = 0;
     on = withUnknown(on);
     tree.querySelectorAll("li").forEach(function (li) {
       var byState = !on.length || on.some(function (f) {
         return li.hasAttribute("data-" + f) || li.hasAttribute("data-sub-" + f);
       });
-      var own = (li.getAttribute("data-name") || "").indexOf(q) >= 0;
-      var byName = !q || own || Array.prototype.some.call(li.querySelectorAll("li[data-name]"), function (c) {
-        return c.getAttribute("data-name").indexOf(q) >= 0;
+      var own = (li.getAttribute("data-fold") || "").indexOf(q) >= 0;
+      var byName = !q || own || Array.prototype.some.call(li.querySelectorAll("li[data-fold]"), function (c) {
+        return c.getAttribute("data-fold").indexOf(q) >= 0;
       });
       li.hidden = !(byState && byName);
       var details = li.querySelector(":scope > details");

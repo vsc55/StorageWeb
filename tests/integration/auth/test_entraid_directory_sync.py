@@ -60,7 +60,7 @@ def test_accounts_with_access_are_checked_and_disabled(entra_app, token_endpoint
     sso_login(browser, token_endpoint, groups=[G_SALES])
     juan = _user(app)
     with app.app_context():
-        plain, _id = tokens.create(get_db(), juan, name="vscode", scope="write", days=0)
+        plain, _id = tokens.create(get_db(), juan, label="vscode", scope="write", days=0)
     idle = add_user(app, "ana@contoso.com", password=None, source=ENTRA_KEY, external_id="oid-ana")  # sin acceso
 
     # Sigue en Entra ID: cambian sus grupos (y con ellos el rol)
@@ -225,20 +225,20 @@ def test_registered_groups_follow_the_directory(entra_app, token_endpoint, direc
     app = entra_app()
     with app.app_context():
         gid = gc.create_group(get_db(), label="Ventas", description="", source=ENTRA_KEY, external_id=G_SALES)
-    directory.details[G_SALES] = {"name": "Ventas España", "description": "Equipo comercial"}
+    directory.details[G_SALES] = {"label": "Ventas España", "description": "Equipo comercial"}
     sso_login(app.test_client(), token_endpoint, groups=[G_SALES])         # al entrar
     with app.app_context():
         group = group_repo.get_by_id(get_db(), gid)
     assert (group["label"], group["description"]) == ("Ventas España", "Equipo comercial")
     assert group["uid"] == G(gid)                                          # el identificador (su uid) no cambia
 
-    directory.details[G_SALES] = {"name": "Ventas", "description": "Comercial"}
+    directory.details[G_SALES] = {"label": "Ventas", "description": "Comercial"}
     directory.states["oid-juan"] = {"exists": True, "enabled": True, "groups": [G_SALES]}
     with app.app_context():
-        tokens.create(get_db(), _user(app), name="t", scope="read", days=30)
+        tokens.create(get_db(), _user(app), label="t", scope="read", days=30)
     assert _sync(app)[ENTRA_KEY]["groups"] == 1                             # en la revisión periódica
 
-    directory.details[G_SALES] = {"name": "Ventas Iberia", "description": "Comercial"}
+    directory.details[G_SALES] = {"label": "Ventas Iberia", "description": "Comercial"}
     html = _admin_page(app, f"/admin/groups/{G(gid)}")                        # y al abrir su ficha, de solo lectura
     assert 'value="Ventas Iberia" maxlength="200" required' in html and "readonly" in html
     assert "se actualizan solos" in html

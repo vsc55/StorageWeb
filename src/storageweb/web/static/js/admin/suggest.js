@@ -1,4 +1,4 @@
-// Sugerencias al escribir: input[data-suggest] = la dirección que, con un POST {q}, contesta {items: [{value, name,
+// Sugerencias al escribir: input[data-suggest] = la dirección que, con un POST {q}, contesta {items: [{value, label,
 // source}]} (p. ej. las direcciones de correo de las cuentas y de Entra ID en Sistema → Notificaciones). Lo escrito
 // va en el cuerpo, nunca en la URL (quedaría en los registros del proxy y del servidor). El desplegable es el común
 // (admin/combo.js): debajo de cada una, su dirección y de dónde sale; escrita una dirección completa, también
@@ -41,7 +41,7 @@
           else if (!found.length) ui.note(t("Nothing found for «%(text)s».", { text: q }));
           else found.forEach(function (item) {
             listed.push(item.value.toLowerCase());
-            ui.option(item.value, item.name || item.value, item.value + (item.source ? " · " + item.source : ""), "user", q);
+            ui.option(item.value, item.label || item.value, item.value + (item.source ? " · " + item.source : ""), "user", q);
           });
         }
         if (EMAIL.test(q) && listed.indexOf(q.toLowerCase()) < 0) {

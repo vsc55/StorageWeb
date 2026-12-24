@@ -44,7 +44,7 @@ HISTORY = ("backup_created", "backup_uploaded", "backup_fetched", "backup_downlo
 CONTENTS = (("storageweb.db", _l("Database")), ("config.json", "config.json"), ("secret_key", "secret_key"),
             ("secrets.key", "secrets.key"))
 # *Restaurar → Qué lleva*: qué es cada fichero, en una línea, y su icono (_icons.html)
-FILE_NOTES = {"storageweb.db": (_l("Users, groups, shared folders, settings saved from the web, tokens and the audit log"),
+FILE_HINTS = {"storageweb.db": (_l("Users, groups, shared folders, settings saved from the web, tokens and the audit log"),
                                 "server"),
               "config.json": (_l("The configuration file of the server"), "settings"),
               "secret_key": (_l("The key that signs the sessions"), "key"),
@@ -277,7 +277,7 @@ def sends(conn: Connection) -> list[dict]:
 
 def contents(path: Path) -> dict:
     """*Restaurar → Qué lleva*: los ficheros de una copia (``files``, :data:`CONTENTS` primero) con qué es cada uno
-    (``note``, ``icon``: :data:`FILE_NOTES`), lo que ocupa y su parte del total (``percent``), el total sin comprimir
+    (``hint``, ``icon``: :data:`FILE_HINTS`), lo que ocupa y su parte del total (``percent``), el total sin comprimir
     (``total``) y lo que ocupa la copia (``packed``)."""
     found = sizes(path)
     known = [n for n, _label in CONTENTS]
@@ -285,8 +285,8 @@ def contents(path: Path) -> dict:
     total = sum(found.values())
     files = []
     for n in [*[k for k in known if k in found], *sorted(k for k in found if k not in known)]:
-        note, icon = FILE_NOTES.get(n, ("", "file"))
-        files.append({"name": n, "label": labels.get(n, n), "size": found[n], "note": note, "icon": icon,
+        hint, icon = FILE_HINTS.get(n, ("", "file"))
+        files.append({"name": n, "label": labels.get(n, n), "size": found[n], "hint": hint, "icon": icon,
                       "percent": round(found[n] * 100 / total, 1) if total else 0})
     try:
         packed = path.stat().st_size

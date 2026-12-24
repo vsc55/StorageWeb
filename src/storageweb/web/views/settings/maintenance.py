@@ -425,7 +425,7 @@ def background_context() -> dict:
     for job in running:
         view = job.view()
         who = found.get(None, id=job.user_id)
-        what = view["source"] if job.action == "maintenance" else \
+        label = view["source"] if job.action == "maintenance" else \
             f"{JOB_LABELS.get(job.action, job.action)} · {ngettext('%(num)s item', '%(num)s items', job.total)}"
         where = "" if job.action == "maintenance" else \
             (f"{view['source']} → {view['destination']}" if view["destination"] else view["source"])
@@ -435,7 +435,7 @@ def background_context() -> dict:
             percent = view["percent"]
         else:
             percent = 100 if job.state == jobs.DONE else round(view["done"] * 100 / view["total"]) if view["total"] else 0
-        rows.append({"what": what, "where": where, "who": who.name if who else "?", "state": job.state,
+        rows.append({"label": label, "where": where, "who": who.name if who else "?", "state": job.state,
                      "state_label": JOB_STATES.get(job.state, job.state), "progress": progress,
                      "tone": JOB_TONES.get(job.state, "bad"), "icon": JOB_ICONS.get(job.state, "alert"),
                      "percent": percent, "current": view["current"] if job.state == jobs.RUNNING else "",
@@ -488,25 +488,25 @@ def _threads() -> list[dict]:
         key = name[len("storageweb-"):]
         detail = ""
         if key == "scheduler":
-            what = _("Task scheduler")
+            label = _("Task scheduler")
         elif key == "notify":
-            what = _("Sending notifications")
+            label = _("Sending notifications")
         elif key == "audit-forward":
-            what = _("Sending the audit log to the SIEM")
+            label = _("Sending the audit log to the SIEM")
             forward = siem.FORWARDER.status()
             detail = _("Queued: %(queued)s · sent: %(sent)s · dropped: %(dropped)s", queued=forward["queued"],
                        sent=forward["sent"], dropped=forward["dropped"])
         elif key.startswith("quota-"):
-            what = _("Measuring the usage of «%(name)s»", name=key[len("quota-"):])
+            label = _("Measuring the usage of «%(name)s»", name=key[len("quota-"):])
         elif key == "advisories":
-            what = _("Checking the libraries for vulnerabilities")
+            label = _("Checking the libraries for vulnerabilities")
             job = advisories.job_status()
             detail = f"{job.get('percent', 0)} %" if job.get("running") else ""
         elif key in JOB_LABELS or key == "maintenance":
-            what = _("A background task (above)")
+            label = _("A background task (above)")
         else:
-            what = key
-        out.append({"name": name, "what": what, "detail": detail, "icon": THREAD_ICONS.get(key.split("-")[0], "sync")})
+            label = key
+        out.append({"name": name, "label": label, "detail": detail, "icon": THREAD_ICONS.get(key.split("-")[0], "sync")})
     return out
 
 
@@ -837,18 +837,18 @@ def service_close():
     recargar."""
     service = request.form.get("service", "")
     minutes = max(0, request.form.get("minutes", 0, type=int) or 0)
-    reason = request.form.get("reason", "")
+    note = request.form.get("note", "")
     if request.form.get("extend"):            # «Alargar 1 h»: lo que le quedaba y una hora más, con su motivo
         entry = ipban.closed(settings(), service)
         until = parse_iso(entry["until"]) if entry and entry.get("until") else None
         if until is None:
             return action_done("maintenance", "service-closures", _("It is not closed for a set time."), ok=False)
         minutes = max(1, round((until - utcnow()).total_seconds() / 60)) + EXTEND_MINUTES
-        reason = entry.get("reason") or ""
+        note = entry.get("note") or ""
     try:
-        entry = ipban.close(get_db(), service, by=g.user["username"], reason=reason, minutes=minutes)
+        entry = ipban.close(get_db(), service, by=g.user["username"], note=note, minutes=minutes)
     except ipban.ServiceError as exc:
-        return action_done("maintenance", "service-closures", str(exc), ok=False)
+        return action_done("maintenance", "service-closures", exc.message, ok=False)
     audit_event("service_closed", service, ipban.closure_detail(service, entry))
     name = ipban.SERVICE_LABELS[service]
     return action_done("maintenance", "service-closures",

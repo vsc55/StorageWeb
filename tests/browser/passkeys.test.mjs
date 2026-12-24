@@ -38,7 +38,7 @@ test("passkeys: se añade en Mi perfil y con ella se entra", async () => {
   await page.go(`${BASE}/profile/security`);
   const form = "document.querySelector('form[data-passkey=\"create\"]')";
   await page.waitFor(`${form} && !${form}.hidden`);
-  await page.evaluate(`(() => { const f = ${form}; f.passkey_name.value = 'Portátil de pruebas'; f.requestSubmit(); })()`);
+  await page.evaluate(`(() => { const f = ${form}; f.passkey_label.value = 'Portátil de pruebas'; f.requestSubmit(); })()`);
   await until("location.pathname === '/profile/mfa/codes' && document.readyState === 'complete'");
   assert.equal(await page.evaluate("document.querySelectorAll('.mfa-recovery code').length"), 10);
   noErrors(page);

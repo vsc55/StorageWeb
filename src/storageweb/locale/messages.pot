@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 13:36+0100\n"
+"POT-Creation-Date: 2026-12-24 14:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1763,6 +1763,10 @@ msgstr ""
 
 #: storageweb/core/connect.py
 msgid "Too many pending authorizations. Try again in a few minutes."
+msgstr ""
+
+#: storageweb/core/connect.py
+msgid "The code is not valid or has expired."
 msgstr ""
 
 #: storageweb/core/database.py storageweb/core/posture.py

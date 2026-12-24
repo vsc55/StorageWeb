@@ -102,7 +102,7 @@ def test_test_an_account(admin, app, pam_simulated):
     got = _test(client, token, "juan", "demo", method="pam").get_json()
     assert got["ok"] and "está desactivada" in visible(got["html"])
     assert _test(client, token, "juan", "demo", method=ENTRA_KEY).get_json()["ok"] is False      # no se publica
-    assert _test(client, token, "", "").status_code == 400
+    assert _test(client, token, "", "").get_json()["ok"] is False
     with app.app_context():
         assert people.get_by_username(get_db(), "juan") is None                         # no crea la cuenta
         details = [r["detail"] for r in audit.recent(get_db(), action="login_tested")]
@@ -174,7 +174,7 @@ def test_pam_groups_and_roles_form(admin, app, pam_simulated):
     assert client.post(URL, data=data).status_code == 400
     found = client.post("/admin/groups/directory/pam/search", json={"q": "dev"},
                         headers={**JSON, "X-CSRF-Token": token}).get_json()
-    assert found["readable"] and found["groups"][0] == {"id": "developers", "name": "developers", "kind": "group",
+    assert found["readable"] and found["groups"][0] == {"id": "developers", "label": "developers", "kind": "group",
                                                          "count": 1}
 
 

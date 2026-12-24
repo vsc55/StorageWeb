@@ -45,7 +45,7 @@
       cell.appendChild(face);
       var text = el("span");
       text.appendChild(el("strong", null, p.label));
-      text.appendChild(el("span", "muted small", p.sub || ""));
+      text.appendChild(el("span", "muted small", p.detail || ""));
       cell.appendChild(text);
       who.appendChild(cell);
       var keep = el("input");
@@ -81,7 +81,7 @@
         result.people.forEach(function (p) {
           found[p.uid] = p;
           var side = p.member ? t("already a member") : (p.enabled ? "" : t("disabled"));
-          ui.option(p.uid, p.label, p.sub, null, q, {
+          ui.option(p.uid, p.label, p.detail, null, q, {
             avatar: { text: p.initials, off: !p.enabled }, disabled: p.member, side: side
           });
         });

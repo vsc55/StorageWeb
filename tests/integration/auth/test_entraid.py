@@ -551,14 +551,14 @@ def test_grant_groups_and_group_names(entra_admin, monkeypatch):
 
     gid = "11111111-1111-1111-1111-111111111111"
     monkeypatch.setattr(entra_directory, "names_for", lambda ecfg, ids: {gid: "Sistemas"} if gid in ids else {})
-    monkeypatch.setattr(entra_directory, "search_groups", lambda ecfg, q, limit=20: [{"id": gid, "name": "Sistemas"}])
+    monkeypatch.setattr(entra_directory, "search_groups", lambda ecfg, q, limit=20: [{"id": gid, "label": "Sistemas"}])
     uid = add_user(app, "eva@x.com", password=None, source=ENTRA_KEY, external_id="o-eva")
     from storageweb.core import groups as gc
     with app.app_context():
         gc.sync_external(get_db(), uid, ENTRA_KEY, [gid])
     html = client.get("/admin/groups/pending").get_data(as_text=True)       # la vista «Sin dar de alta»
     assert "<strong>Sistemas</strong>" in html and f"external_id={gid}" in html
-    assert client.post(f"/admin/groups/directory/{ENTRA_KEY}/search", json={"q": "Sis"}, headers={"X-CSRF-Token": token}).get_json()["groups"][0]["name"] == "Sistemas"
+    assert client.post(f"/admin/groups/directory/{ENTRA_KEY}/search", json={"q": "Sis"}, headers={"X-CSRF-Token": token}).get_json()["groups"][0]["label"] == "Sistemas"
     html = client.get(f"/admin/users/{U(uid)}").get_data(as_text=True)
     assert "<strong>Sistemas</strong>" in html
 
@@ -567,7 +567,7 @@ def test_group_picker_endpoints(entra_admin, monkeypatch):
     """Lo que pide el buscador de grupos de la tarjeta de Entra ID: la búsqueda dice si se pudo leer el directorio
     (``readable``) y los App Roles de la aplicación llegan aparte; todo solo para administradores."""
     app, client, token = entra_admin
-    roles = [{"value": "StorageWeb.Admin", "name": "StorageWeb Admin", "description": "Todo"}]
+    roles = [{"value": "StorageWeb.Admin", "label": "StorageWeb Admin", "description": "Todo"}]
     monkeypatch.setattr(entra_directory, "app_roles", lambda ecfg: roles)
     assert client.get(f"/admin/groups/directory/{ENTRA_KEY}/roles").get_json() == {"roles": roles, "readable": True}
     monkeypatch.setattr(entra_directory, "app_roles", lambda ecfg: None)          # sin Application.Read.All
@@ -632,7 +632,7 @@ def test_entra_settings_show_group_names_and_search(make_app, monkeypatch):
 
     def info(ecfg, ids):
         asked.append(sorted(ids))
-        return {gid: {"name": "Sistemas", "description": "", "kind": "security"}} if gid in ids else {}
+        return {gid: {"label": "Sistemas", "description": "", "kind": "security"}} if gid in ids else {}
     monkeypatch.setattr(entra_directory, "info_for", info)
     html = client.get("/admin/settings/auth").get_data(as_text=True)
     assert asked == []                                     # la página no espera a Microsoft
@@ -648,7 +648,7 @@ def test_entra_settings_show_group_names_and_search(make_app, monkeypatch):
     assert picker["known"] == {}
     # Lo que pide el navegador después: los Object IDs en el cuerpo, nunca en la URL; solo esos, no los App Roles
     found = client.post(picker["details"], json={"external_ids": [gid.upper(), other]}, headers={"X-CSRF-Token": token})
-    assert found.get_json() == {"known": {gid: {"name": "Sistemas", "kind": "security"}}}
+    assert found.get_json() == {"known": {gid: {"label": "Sistemas", "kind": "security"}}}
     assert asked == [sorted([gid, other])]
     assert client.post(picker["details"], json={"external_ids": "no-es-una-lista"},
                        headers={"X-CSRF-Token": token}).get_json() == {"known": {}}

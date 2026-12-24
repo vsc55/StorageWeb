@@ -19,7 +19,7 @@ def cmd_ip_list(cfg, conn, args):
     for r in rows:
         until = r["expires_at"] or _("indefinitely")
         kind = _("blocked") if r["kind"] == "ban" else _("allowed")
-        print(f"{r['id']:>4}  {kind:<10} {r['network']:<40} {until:<26} {r['reason']}")
+        print(f"{r['id']:>4}  {kind:<10} {r['network']:<40} {until:<26} {r['note']}")
 
 
 def _ip_unban_args(p):
@@ -35,7 +35,7 @@ def cmd_ip_unban(cfg, conn, args):
     try:
         removed = ipban.unban(conn, None if args.all else (args.network or ""))
     except ipban.IPBanError as exc:
-        _fail(str(exc))
+        _fail(exc.message)
     audit.log(conn, "ip_unbanned", args.network or "*", username="cli", detail=str(removed))
     print(_("%(num)s block(s) removed (the service notices within 30 seconds).", num=removed))
 
@@ -77,7 +77,7 @@ def cmd_throttle_release(cfg, conn, args):
 
 def _ip_allow_args(p):
     p.add_argument("network", help=_("IP address or network (CIDR)"))
-    p.add_argument("--reason", help=_("Note"))
+    p.add_argument("--note", help=_("Note"))
 
 
 @command("ip-allow", _l("Add an IP address or network to the allow list (never blocked)"), _ip_allow_args,
@@ -86,9 +86,9 @@ def cmd_ip_allow(cfg, conn, args):
     from ..core import ipban
 
     try:
-        network = ipban.allow(conn, args.network, by="cli", reason=args.reason or "")
+        network = ipban.allow(conn, args.network, by="cli", note=args.note or "")
     except ipban.IPBanError as exc:
-        _fail(str(exc))
+        _fail(exc.message)
     audit.log(conn, "ip_allowed", network, username="cli")
     print(_("%(network)s added to the allow list.", network=network))
 

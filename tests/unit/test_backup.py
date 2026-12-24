@@ -163,7 +163,8 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
                                   "location_tests": {"n": {"ok": True, "by": "web", "changes": [{"by": "task"}, {}]}}}),
                       when))
         conn.executemany("INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)", [
-            ("state:location_modes", json.dumps({"n": {"mode": "maintenance", "at": when, "by": "ana", "by_id": 7}}), when),
+            ("state:location_modes", json.dumps({"n": {"mode": "maintenance", "message": "Discos", "at": when, "by": "ana", "by_id": 7},
+                                                  "m": {"mode": "read_only"}}), when),
             ("state:service_closures", json.dumps({"dav": {"reason": "obra", "at": when, "by": "ana"}}), when),
             ("notify_m365_account", json.dumps({"account": "avisos@x.es", "at": when, "by": "ana", "by_id": 7}), when)])
         conn.execute("INSERT INTO settings_values (profile, path, value, updated_at) VALUES ('default', 'vscode.groups', ?, ?)",
@@ -179,6 +180,10 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
         conn.execute("INSERT INTO favorites (user_id, root, rel, is_dir) VALUES (7, 'home', 'Docs/a.txt', 0)")
         conn.execute("INSERT INTO share_link_events (link_uid, owner, event, target, path, at) "
                      "VALUES ('l', 'ana', 'download', 'home:/Docs', 'Docs/a.txt', ?)", (when,))
+        # Los nombres y las notas que pone una persona
+        conn.execute("INSERT INTO api_tokens (user_id, name, token_hash, prefix, scope, created_at) "
+                     "VALUES (7, 'copias', 'h', 'sw_1', 'read', ?)", (when,))
+        conn.execute("INSERT INTO ip_rules (kind, network, reason, created_at) VALUES ('ban', '203.0.113.7', 'abuso', ?)", (when,))
         conn.commit()
         conn.close()
         made = archive.create(old, tmp_path / "copias")
@@ -204,8 +209,9 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
     stored = {r["key"]: json.loads(r["value"]) for r in conn.execute("SELECT key, value FROM settings")
               if r["key"] in ("state:location_modes", "state:service_closures", "notify_m365_account")}
     assert stored == {
-        "state:location_modes": {"n": {"mode": "maintenance", "set_at": when, "set_by": "ana", "set_by_id": 7}},
-        "state:service_closures": {"dav": {"reason": "obra", "closed_at": when, "closed_by": "ana"}},
+        "state:location_modes": {"n": {"mode": "maintenance", "note": "Discos", "set_at": when, "set_by": "ana", "set_by_id": 7},
+                                 "m": {"mode": "read_only"}},
+        "state:service_closures": {"dav": {"note": "obra", "closed_at": when, "closed_by": "ana"}},
         "notify_m365_account": {"account": "avisos@x.es", "connected_at": when, "connected_by": "ana", "connected_by_id": 7}}
     # 004: la clave de una carpeta es root_key; una ruta dentro, rel; la preparación de una subida, staging_dir
     assert [tuple(r) for r in conn.execute("SELECT id, user_id, root_key, staging_dir FROM uploads")] == [("mia", 7, "home", "/x")]
@@ -213,5 +219,9 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
         "search_history": [{"q": "acta", "match": "any", "search_content": True, "n": 2}], "browse": {"details": True}}
     assert tuple(conn.execute("SELECT root_key, rel FROM favorites").fetchone()) == ("home", "Docs/a.txt")
     assert tuple(conn.execute("SELECT target_key, rel FROM share_link_events").fetchone()) == ("home:/Docs", "Docs/a.txt")
+    # 005: el nombre que pone una persona es label; el de un archivo, name; lo que escribe a mano, note (también arriba)
+    assert conn.execute("SELECT label FROM api_tokens").fetchone()["label"] == "copias"
+    assert conn.execute("SELECT name FROM uploads").fetchone()["name"] == "a.bin"
+    assert conn.execute("SELECT note FROM ip_rules").fetchone()["note"] == "abuso"
     assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
     conn.close()

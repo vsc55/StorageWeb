@@ -55,6 +55,6 @@
       {% endfor %}
     </ul>
     {% else %}<p class="muted small">{{ _("It has not done anything yet.") }}</p>{% endif %}
-    <a class="small" href="{{ url_for('settings.section', section='audit', q='token=' ~ d.name, user_uid=d.user_uid) }}#audit-log">{{ _("All it did, in the audit log") }} →</a>
+    <a class="small" href="{{ url_for('settings.section', section='audit', q='token=' ~ d.label, user_uid=d.user_uid) }}#audit-log">{{ _("All it did, in the audit log") }} →</a>
   </section>
 </div>

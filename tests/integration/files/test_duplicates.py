@@ -92,7 +92,7 @@ def test_the_duplicates_query_and_tab(setup):
     # El desplegable Exportar: CSV y JSON, con los filtros puestos
     assert "/search/duplicates/export?format=json&amp;q=presu" in client.get("/search/duplicates?q=presu").get_data(as_text=True)
     rows = client.get("/search/duplicates/export?format=json").get_json()
-    assert any(r["filename"].startswith("Presupuesto") for r in rows) and "hash" in rows[0]
+    assert any(r["name"].startswith("Presupuesto") for r in rows) and "hash" in rows[0]
     assert client.get("/search/duplicates/export?format=xml").status_code == 404
     assert "Historial" in visible(client.get("/search/history").get_data(as_text=True))
 

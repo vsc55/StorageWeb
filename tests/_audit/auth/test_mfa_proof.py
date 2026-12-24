@@ -20,7 +20,7 @@ def _passkey_account(app, username="ana"):
     with app.app_context():
         user = users.get_by_username(get_db(), username)
         mfa_repo.add_passkey(get_db(), user["id"], credential_id="Y3JlZC1hdWRpdA", public_key="x", alg=-7,
-                             sign_count=0, name="Llave", aaguid="")
+                             sign_count=0, label="Llave", aaguid="")
         return mfa._new_recovery(get_db(), user)
 
 

@@ -31,7 +31,7 @@ def _upload(kind: str):
             raise branding.BrandingError(_("Choose an image."))
         name = branding.save_image(cfg, kind, item.filename, item.read(branding.IMAGES[kind].max_bytes + 1))
     except branding.BrandingError as exc:
-        flash(str(exc), "error")
+        flash(exc.message, "error")
         return to_section("appearance")
     # (la foto de la página de un enlace, recién subida: también elegida como su fondo, si no lo estaba)
     extra = ({"share_art": [*[a for a in (cfg_share_art() or []) if a != "random"], "photo"]}

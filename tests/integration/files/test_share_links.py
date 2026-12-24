@@ -382,7 +382,7 @@ def test_the_shared_column_opens_the_links_of_a_file_to_change_or_remove_them(ap
     assert edit(days="keep", max_downloads="0").status_code == 400                 # mismas reglas que al crear
     assert edit(days="keep", password="corta").status_code == 400
     done = edit(days="0", max_downloads="3", password="una-clave-larga", note="Para el equipo")
-    assert done.status_code == 200 and done.get_json() == {"message": "Enlace cambiado."}
+    assert done.status_code == 200 and done.get_json() == {"ok": True, "message": "Enlace cambiado."}
     with app.app_context():
         row = links.get(get_db(), data["uid"])
         assert row["expires_at"] is None and row["max_downloads"] == 3 and row["password_hash"] and row["note"] == "Para el equipo"

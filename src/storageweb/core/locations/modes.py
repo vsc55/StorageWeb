@@ -21,7 +21,7 @@ from .. import alerts
 ACTIVE, READ_ONLY, MAINTENANCE = "active", "read_only", "maintenance"
 MODES = (ACTIVE, READ_ONLY, MAINTENANCE)
 LABELS = {ACTIVE: _l("In service"), READ_ONLY: _l("Read only"), MAINTENANCE: _l("Under maintenance")}
-MAX_MESSAGE = 300
+MAX_NOTE = 300
 
 
 class ModeError(UserError):
@@ -34,7 +34,7 @@ def _expired(entry: dict) -> bool:
 
 
 def of(cfg: dict, uid: str) -> dict | None:
-    """El estado en vigor de una ubicación (``{mode, message, until, set_at, set_by, set_by_id}``) o ``None`` si está activa."""
+    """El estado en vigor de una ubicación (``{mode, note, until, set_at, set_by, set_by_id}``) o ``None`` si está activa."""
     entry = (cfg.get("location_modes") or {}).get(uid)
     if not entry or entry.get("mode") not in (READ_ONLY, MAINTENANCE) or _expired(entry):
         return None
@@ -45,7 +45,7 @@ def text(entry: dict, label: str) -> str:
     """Lo que ve la gente: «NAS está en mantenimiento: Cambio de discos. Vuelve hacia el 3/12/26, 18:00.»"""
     head = (_("«%(label)s» is under maintenance", label=label) if entry["mode"] == MAINTENANCE
             else _("«%(label)s» is read only for now", label=label))
-    out = head + (f": {entry['message']}" if entry.get("message") else "") + "."
+    out = head + (f": {entry['note']}" if entry.get("note") else "") + "."
     if entry.get("until"):
         out += " " + _("Back around %(time)s.", time=format_datetime(entry["until"]))
     return out
@@ -68,7 +68,7 @@ def parse_until(value: str, cfg: dict) -> str | None:
     return when.isoformat()
 
 
-def set_mode(conn: Connection, cfg: dict, uid: str, mode: str, message: str = "", until: str | None = None,
+def set_mode(conn: Connection, cfg: dict, uid: str, mode: str, note: str = "", until: str | None = None,
              by: str | None = None, by_id: int | None = None) -> dict | None:
     """Cambia el estado de una ubicación (``active`` lo quita). Devuelve el nuevo (``None``: activa). Quién lo puso se
     guarda por su nombre de entonces (``set_by``) y por su cuenta (``set_by_id``), con la que core/people da su nombre de
@@ -84,7 +84,7 @@ def set_mode(conn: Connection, cfg: dict, uid: str, mode: str, message: str = ""
     if mode == ACTIVE:
         modes.pop(uid, None)
     else:
-        entry = {"mode": mode, "message": " ".join(str(message or "").split())[:MAX_MESSAGE], "until": until,
+        entry = {"mode": mode, "note": " ".join(str(note or "").split())[:MAX_NOTE], "until": until,
                  "set_at": now_iso(), "set_by": by, "set_by_id": by_id}
         modes[uid] = entry
     store.put_location_modes(conn, modes, by)
@@ -113,8 +113,8 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
         title = (_("«%(label)s» is under maintenance", label=label) if entry["mode"] == MAINTENANCE
                  else _("«%(label)s» is read only for now", label=label))
         detail = _("Since %(time)s.", time=format_datetime(entry["set_at"])) if entry.get("set_at") else ""
-        if entry.get("message"):
-            detail = f"{entry['message']}. {detail}".strip()
+        if entry.get("note"):
+            detail = f"{entry['note']}. {detail}".strip()
         if entry.get("until"):
             detail += " " + _("Back around %(time)s.", time=format_datetime(entry["until"]))
         out.append(alerts.alert("info", f"location_mode_{loc['uid']}", title, detail.strip(), "locations",

@@ -39,7 +39,7 @@ def _user(row, *, mfa_ids: set | None = None) -> dict:
     return {"uid": row["uid"], "username": row["username"], "display_name": row["display_name"],
             "email": row["email"], "source": row["source"], "role": row["role"], "enabled": bool(row["enabled"]),
             "disabled_reason": row["disabled_reason"], "blocked_until": row["disabled_until"],
-            "blocked_reason": row["disabled_note"], "groups": sorted(people.groups_of(row)),
+            "blocked_note": row["disabled_note"], "groups": sorted(people.groups_of(row)),
             "quota_mb": row["quota_mb"], "home_path": row["home_path"], "created_at": row["created_at"],
             "last_login_at": row["last_login_at"],
             "mfa": (row["id"] in mfa_ids) if mfa_ids is not None else mfa.enrolled(get_db(), row)}
@@ -144,18 +144,18 @@ def users_password(uid: str):
 
 @admin_bp.route("/users/<uid>/blocked", methods=["PUT"])
 def users_block(uid: str):
-    """Bloquea la cuenta ``minutes`` (0 o sin él = hasta desbloquearla), con un ``reason`` que lee al intentar entrar
+    """Bloquea la cuenta ``minutes`` (0 o sin él = hasta desbloquearla), con un ``note`` que lee al intentar entrar
     (*Seguridad → Bloqueos*): cierra sus sesiones y sus tokens dejan de valer mientras dure."""
     row = _user_or_404(uid)
     data = _json()
-    minutes, reason = data.get("minutes", 0), str(data.get("reason") or "")
+    minutes, note = data.get("minutes", 0), str(data.get("note") or "")
     if not isinstance(minutes, int) or minutes < 0:
         abort(400, description=_("«minutes» must be a whole number (0 = until removed)."))
     try:
-        accounts.block(get_db(), row, g.user, minutes=minutes, reason=reason)
+        accounts.block(get_db(), row, g.user, minutes=minutes, note=note)
     except accounts.AccountError as exc:
         abort(400, description=exc.message)
-    audit_event("account_blocked", row["username"], accounts.block_detail(minutes, reason))
+    audit_event("account_blocked", row["username"], accounts.block_detail(minutes, note))
     return _user(people.get_by_id(get_db(), row["id"]))
 
 

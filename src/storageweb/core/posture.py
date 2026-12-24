@@ -99,9 +99,9 @@ def summary(rows: list[dict]) -> dict:
 @check(10)
 def _https(ctx: Context) -> dict:
     public = str(ctx.cfg["network"].get("public_url") or "")
-    problems = [text for level, text in ctx.network.get("notes", []) if level in ("warn", "danger")]
+    problems = [text for level, text in ctx.network.get("notices", []) if level in ("warn", "danger")]
     if problems:
-        return result("https", "bad" if any(level == "danger" for level, _t in ctx.network.get("notes", []))
+        return result("https", "bad" if any(level == "danger" for level, _t in ctx.network.get("notices", []))
                       else "warn", _("HTTPS and the public address"), problems[0], "network")
     if not public.startswith("https://"):
         return result("https", "warn", _("HTTPS and the public address"),

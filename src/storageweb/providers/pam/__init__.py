@@ -95,7 +95,7 @@ def authenticate(pcfg: dict, username: str, password: str) -> list[str] | None:
 
 
 def system_groups() -> list[dict] | None:
-    """Los grupos del sistema: ``[{"id", "name", "kind", "count"}]`` (``count`` = cuántas cuentas: las que lo tienen de
+    """Los grupos del sistema: ``[{"id", "label", "kind", "count"}]`` (``count`` = cuántas cuentas: las que lo tienen de
     grupo principal y sus miembros), por nombre; ``None`` si no se pueden leer (Windows sin simular)."""
     if _simulated:
         counts: dict[str, int] = {}
@@ -114,7 +114,7 @@ def system_groups() -> list[dict] | None:
         counts = {}
         for gr in grp.getgrall():
             counts[gr.gr_name.lower()] = len(by_gid.get(gr.gr_gid, set()) | set(gr.gr_mem))
-    return [{"id": name, "name": name, "kind": "group", "count": n} for name, n in sorted(counts.items())]
+    return [{"id": name, "label": name, "kind": "group", "count": n} for name, n in sorted(counts.items())]
 
 
 def system_home(username: str) -> str | None:

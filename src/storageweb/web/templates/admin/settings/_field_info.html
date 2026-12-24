@@ -39,7 +39,7 @@
       {# Un objeto (p. ej. Qué se avisa): sus claves y los valores de cada una, por separado (views/settings/field_info) #}
       <dt>{{ _("Keys") }}</dt><dd class="fi-values-dd">{{ values_table(shape['keys']) }}</dd>
       <dt>{{ _("Values") }}</dt><dd class="fi-values-dd">{{ values_table(shape['values'], legend=False) }}
-        <p class="fi-legend">{{ shape['note'] }}</p></dd>
+        <p class="fi-legend">{{ shape['hint'] }}</p></dd>
       {% else %}
       {# Lo que admite: la tabla la rellena static/js/admin/field-info.js con el control del campo (desplegable, botones de
          opción, casillas, sí/no); un número, sus límites en texto #}

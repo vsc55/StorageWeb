@@ -99,14 +99,14 @@ test("vulnerabilidades: barra de progreso, segundo plano, la banda, la tabla por
   assert.ok(await page.evaluate("document.querySelector('.adv-tree-box').hidden && !document.querySelector('[data-adv-none]').hidden"));
   // 4 · El diagrama completo: StorageWeb → zeta → alfa; el buscador marca la buscada; pulsarla abre su diagrama
   await page.evaluate("document.querySelector('.adv-views a[href*=\"view=diagram\"]').click()");
-  await page.waitFor("document.querySelector('[data-adv-full] .adv-gnode[data-name=alfa]')");
+  await page.waitFor("document.querySelector('[data-adv-full] .adv-gnode[data-fold=alfa]')");
   assert.ok(await page.evaluate("!!document.querySelector('[data-adv-full] path[data-from=\"@storageweb\"][data-to=pypi-zeta]') && !!document.querySelector('[data-adv-full] path[data-from=pypi-zeta][data-to=pypi-alfa]')"));
   await page.evaluate(`(() => { const f = document.querySelector('[data-adv-find]'); f.value = 'alf';
                                f.dispatchEvent(new Event('input', { bubbles: true })); })()`);
-  assert.ok(await page.evaluate("document.querySelector('.adv-gnode[data-name=alfa]').classList.contains('is-found') && document.querySelector('.adv-gnode[data-name=zeta]').classList.contains('is-dim')"));
+  assert.ok(await page.evaluate("document.querySelector('.adv-gnode[data-fold=alfa]').classList.contains('is-found') && document.querySelector('.adv-gnode[data-fold=zeta]').classList.contains('is-dim')"));
   // Se mueve: arrastrar una caja la cambia de sitio y su flecha la sigue; ese clic no abre su diagrama
   assert.ok(await page.evaluate(`(() => {
-    const n = document.querySelector('.adv-gnode[data-name=zeta]'), w = n.closest('.adv-graph-canvas');
+    const n = document.querySelector('.adv-gnode[data-fold=zeta]'), w = n.closest('.adv-graph-canvas');
     const r = n.getBoundingClientRect(), left = n.style.left;
     const path = w.querySelector('path[data-to=pypi-zeta]'), d = path.getAttribute('d');
     n.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.x + 5, clientY: r.y + 5, pointerId: 1 }));
@@ -117,22 +117,22 @@ test("vulnerabilidades: barra de progreso, segundo plano, la banda, la tabla por
   })()`), "se arrastra");
   // Plegar: lo que cuelga de zeta (alfa) se va y el botón dice cuántas; «Desplegar todo» lo trae; «Plegar todo», fuera
   await page.evaluate("document.querySelector('[data-adv-fold=pypi-zeta]').click()");
-  await page.waitFor("!document.querySelector('.adv-gnode[data-name=alfa]') && document.querySelector('[data-adv-fold=pypi-zeta]').textContent === '+1'");
+  await page.waitFor("!document.querySelector('.adv-gnode[data-fold=alfa]') && document.querySelector('[data-adv-fold=pypi-zeta]').textContent === '+1'");
   assert.ok(await page.evaluate("!document.querySelector('dialog.adv-graph-modal')"), "plegar no abre el diagrama");
   await page.evaluate("document.querySelector('[data-adv-fold-all=expand]').click()");
-  await page.waitFor("!!document.querySelector('.adv-gnode[data-name=alfa]')");
+  await page.waitFor("!!document.querySelector('.adv-gnode[data-fold=alfa]')");
   await page.evaluate("document.querySelector('[data-adv-fold-all=collapse]').click()");
-  await page.waitFor("!document.querySelector('.adv-gnode[data-name=alfa]')");
+  await page.waitFor("!document.querySelector('.adv-gnode[data-fold=alfa]')");
   await page.evaluate("document.querySelector('[data-adv-fold-all=expand]').click()");
-  await page.waitFor("!!document.querySelector('.adv-gnode[data-name=alfa]')");
+  await page.waitFor("!!document.querySelector('.adv-gnode[data-fold=alfa]')");
   // De arriba abajo: zeta, debajo de StorageWeb (y no a su derecha: cada fila, centrada); y de vuelta, de izquierda a
   // derecha
   await page.evaluate("document.querySelector('[data-adv-dir=v]').click()");
-  await page.waitFor(`(() => { const a = document.querySelector('.adv-gnode[data-key="@storageweb"]'), b = document.querySelector('.adv-gnode[data-name=zeta]');
+  await page.waitFor(`(() => { const a = document.querySelector('.adv-gnode[data-key="@storageweb"]'), b = document.querySelector('.adv-gnode[data-fold=zeta]');
     return a && b && parseFloat(b.style.top) > parseFloat(a.style.top)
       && parseFloat(b.style.left) < parseFloat(a.style.left) + parseFloat(a.style.width); })()`);
   await page.evaluate("document.querySelector('[data-adv-dir=h]').click()");
-  await page.waitFor("parseFloat(document.querySelector('.adv-gnode[data-name=zeta]').style.left) > 0");
+  await page.waitFor("parseFloat(document.querySelector('.adv-gnode[data-fold=zeta]').style.left) > 0");
   // «Mostrar»: una ficha apagada se recuerda (aquí no hay de desarrollar: no cambia nada)
   await page.evaluate("document.querySelector('[data-adv-show=\"@tools\"]').click()");
   assert.equal(await page.evaluate("localStorage.getItem('sw.advisories.diagram.hide')"), "@tools");
@@ -168,8 +168,8 @@ test("vulnerabilidades: barra de progreso, segundo plano, la banda, la tabla por
   await page.evaluate(`${mode("ready")}.click()`);
   await page.waitFor("document.querySelector('[data-adv-full]').classList.contains('is-empty') && !document.querySelector('[data-adv-none]').hidden");
   await page.evaluate(`${mode("all")}.click()`);
-  await page.waitFor("!document.querySelector('[data-adv-full]').classList.contains('is-empty') && !!document.querySelector('.adv-gnode[data-name=alfa].is-found')");
-  await page.evaluate("document.querySelector('.adv-gnode[data-name=alfa]').click()");
+  await page.waitFor("!document.querySelector('[data-adv-full]').classList.contains('is-empty') && !!document.querySelector('.adv-gnode[data-fold=alfa].is-found')");
+  await page.evaluate("document.querySelector('.adv-gnode[data-fold=alfa]').click()");
   await page.waitFor("document.querySelector('dialog.adv-graph-modal[open] .adv-gnode.is-me')");
   await page.evaluate("document.querySelector('dialog.adv-graph-modal .adv-graph-close').click()");
   await page.waitFor("!document.querySelector('dialog.adv-graph-modal')");
@@ -188,9 +188,9 @@ test("vulnerabilidades: barra de progreso, segundo plano, la banda, la tabla por
   await page.waitFor(`${rowsShown} === 1`);
   // La vista Diagrama cargada de una vez con una vulnerable: se dibuja (el orden del script) y la marca, con su aviso
   await page.go(`${BASE}/admin/settings/vulnerabilities?view=diagram`);
-  await page.waitFor("document.querySelector('.adv-gnode[data-name=alfa].is-state-bad')");
-  assert.ok(await page.evaluate("document.querySelector('.adv-gnode[data-name=alfa]').title.includes('GHSA-prue-ba00-0001')"));
-  await page.evaluate("document.querySelector('.adv-gnode[data-name=alfa]').click()");
+  await page.waitFor("document.querySelector('.adv-gnode[data-fold=alfa].is-state-bad')");
+  assert.ok(await page.evaluate("document.querySelector('.adv-gnode[data-fold=alfa]').title.includes('GHSA-prue-ba00-0001')"));
+  await page.evaluate("document.querySelector('.adv-gnode[data-fold=alfa]').click()");
   await page.waitFor("document.querySelector('dialog.adv-graph-modal[open] .adv-graph-vulns:not([hidden])')");
   assert.ok(await page.evaluate("document.querySelector('.adv-graph-vulns').textContent.includes('GHSA-prue-ba00-0001')"));
   assert.equal(await page.evaluate("document.querySelector('.adv-graph-vulns .adv-cve a').href"),

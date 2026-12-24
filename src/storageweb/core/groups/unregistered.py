@@ -38,13 +38,13 @@ def detected(conn: Connection, shares: list[dict]) -> list[dict]:
 
 def refresh_details(conn: Connection, source: str, details: dict[str, dict]) -> list[str]:
     """Pone a los grupos ya dados de alta de ``source`` el nombre y la descripción de su directorio (``details``:
-    ``{id externo: {"name", "description"}}``). Devuelve los identificadores de los que han cambiado."""
+    ``{id externo: {"label", "description"}}``). Devuelve los identificadores de los que han cambiado."""
     changed = []
     for group in repo.list_all(conn, source=source):
         info = details.get(group["external_id"] or "")
         if not info or group["builtin"]:
             continue
-        label = (info.get("name") or "").strip()[:200] or group["label"]
+        label = (info.get("label") or "").strip()[:200] or group["label"]
         description = (info.get("description") or "").strip()[:500]
         if (label, description) != (group["label"], group["description"] or ""):
             repo.update(conn, group["id"], label=label, description=description)
@@ -53,7 +53,7 @@ def refresh_details(conn: Connection, source: str, details: dict[str, dict]) -> 
 
 
 def register_external(conn: Connection, *, source: str, external_id: str, info: dict | None = None) -> int:
-    """Da de alta un grupo que llega del proveedor con lo que diga su directorio (``info``: ``name`` y
+    """Da de alta un grupo que llega del proveedor con lo que diga su directorio (``info``: ``label`` y
     ``description``); sin directorio, con el identificador externo como nombre. Si ya estaba dado de alta, le
     actualiza esos datos y devuelve su id."""
     info = info or {}
@@ -61,6 +61,6 @@ def register_external(conn: Connection, *, source: str, external_id: str, info: 
     if existing is not None:
         refresh_details(conn, source, {existing["external_id"]: info} if info else {})
         return existing["id"]
-    label = (info.get("name") or "").strip() or external_id
+    label = (info.get("label") or "").strip() or external_id
     return create_group(conn, label=label[:200], description=(info.get("description") or "")[:500], source=source,
                         external_id=external_id)

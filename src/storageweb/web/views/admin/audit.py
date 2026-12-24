@@ -102,18 +102,18 @@ def audit_people():
     accounts = people.search(get_db(), text)
     for user in accounts[:20]:
         choice = people.choice(user)
-        found.append({"value": "u:" + choice["uid"], "label": choice["label"], "sub": choice["sub"],
+        found.append({"value": "u:" + choice["uid"], "label": choice["label"], "detail": choice["detail"],
                       "initials": choice["initials"], "enabled": choice["enabled"], "group": "accounts"})
     for name, label in (("system", "StorageWeb"), ("cli", _("Command line"))):
         if not text or fold(text) in fold(f"{name} {label}"):
-            found.append({"value": f"n:{name}", "label": label, "sub": name, "initials": initials(label),
+            found.append({"value": f"n:{name}", "label": label, "detail": name, "initials": initials(label),
                           "group": "system"})
     # Los nombres de la auditoría sin cuenta de ahora (los de las cuentas ya salen arriba, con su nombre)
     names = audit.names_like(get_db(), fold(text), 40)
     known = set(people.by_usernames(get_db(), names))
     loose = [n for n in names if n not in known and n not in ("system", "cli")][:10]
     for name in loose:
-        found.append({"value": f"n:{name}", "label": name, "sub": str(_("no account")), "initials": initials(name),
+        found.append({"value": f"n:{name}", "label": name, "detail": str(_("no account")), "initials": initials(name),
                       "enabled": False, "group": "loose"})
     groups = {"accounts": str(_("Accounts")), "system": str(_("From the system")),
               "loose": str(_("Only in the audit log"))}

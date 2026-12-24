@@ -163,7 +163,7 @@ def transfer_guard(items, perm: str = "download") -> TransferGuard:
             return "hidden"
         return ""
 
-    def cut(why: str) -> None:
-        audit_path("download_cut", first_root, first_rel, why)
+    def cut(reason: str) -> None:
+        audit_path("download_cut", first_root, first_rel, reason)
 
     return TransferGuard(check, cut)

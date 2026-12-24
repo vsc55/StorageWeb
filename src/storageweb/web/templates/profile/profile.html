@@ -169,7 +169,7 @@
               {% for k in mfa.passkeys %}
               <li>
                 <svg class="icon" aria-hidden="true"><use href="#i-key"></use></svg>
-                <span class="passkey-name"><strong>{{ k.name }}</strong>
+                <span class="passkey-name"><strong>{{ k.label }}</strong>
                   <span class="muted small">{{ _("Added %(date)s", date=k.created_at|datetime) }} ·
                     {% if k.last_used_at %}{{ _("last used %(date)s", date=k.last_used_at|datetime) }}{% else %}{{ _("never used") }}{% endif %}</span></span>
                 {% if mfa_unlocked %}
@@ -177,12 +177,12 @@
                   <summary class="link-btn small">{{ _("Rename") }}</summary>
                   <form method="post" action="{{ url_for('mfa.passkey_rename', passkey_id=k.id) }}" class="mfa-confirm">
                     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-                    <input type="text" name="name" value="{{ k.name }}" maxlength="64" required aria-label="{{ _('Passkey name') }}">
+                    <input type="text" name="label" value="{{ k.label }}" maxlength="64" required aria-label="{{ _('Passkey name') }}">
                     <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save") }}</button>
                   </form>
                 </details>
                 {{ post_button(url_for('mfa.passkey_remove', passkey_id=k.id), _("Remove"), btn='link-btn small text-danger',
-                               confirm=_('Remove the passkey «%(name)s»? It will no longer let you sign in.', name=k.name)) }}
+                               confirm=_('Remove the passkey «%(name)s»? It will no longer let you sign in.', name=k.label)) }}
                 {% endif %}
               </li>
               {% endfor %}
@@ -245,15 +245,15 @@
           <tbody>
             {% for t in my_tokens %}
             <tr>
-              <td><strong>{{ t['name'] }}</strong> <code class="muted">{{ t['prefix'] }}…</code></td>
+              <td><strong>{{ t['label'] }}</strong> <code class="muted">{{ t['prefix'] }}…</code></td>
               <td>{{ SCOPE_LABELS[t['scope']] }}</td>
               <td class="muted">{{ t['last_used_at']|datetime if t['last_used_at'] else '—' }}</td>
               <td class="muted">{% set exp = token_expiry(t) %}{{ exp|datetime if exp else _("never") }}</td>
               <td class="cell-end"><div class="token-actions">
                 {{ post_button(url_for('profile.token_rotate', token_id=t['id']), _("Rotate"), btn='link-btn small',
-                               confirm=_('Rotate the token «%(name)s»? You get a new secret with the same name, scope and expiry, and the current one stops working at once: whatever uses it (scripts, WebDAV, VS Code) needs the new one.', name=t['name'])) }}
+                               confirm=_('Rotate the token «%(name)s»? You get a new secret with the same name, scope and expiry, and the current one stops working at once: whatever uses it (scripts, WebDAV, VS Code) needs the new one.', name=t['label'])) }}
                 {{ post_button(url_for('profile.token_delete', token_id=t['id']), _("Revoke"), btn='link-btn small text-danger',
-                               confirm=_('Revoke the token «%(name)s»?', name=t['name'])) }}
+                               confirm=_('Revoke the token «%(name)s»?', name=t['label'])) }}
               </div></td>
             </tr>
             {% endfor %}
@@ -265,7 +265,7 @@
       {% endif %}
       <form method="post" action="{{ url_for('profile.token_create') }}" class="card profile-inline-form">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-        <label class="grow">{{ _("New token") }}<input type="text" name="name" maxlength="80" required placeholder="{{ _('e.g. nightly backup') }}"></label>
+        <label class="grow">{{ _("New token") }}<input type="text" name="label" maxlength="80" required placeholder="{{ _('e.g. nightly backup') }}"></label>
         <label>{{ _("Scope") }}<select name="scope">{% for k, v in scopes.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
         {#- El código del segundo paso: siempre si los tokens personales lo piden (security.api_token_mfa); si no, solo
             para los de administración #}

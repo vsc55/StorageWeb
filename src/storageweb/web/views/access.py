@@ -297,8 +297,8 @@ def candidates():
         known = {(row["external_id"] or "").lower() for row in group_core.list_all(get_db())}
         found, readable = group_core.search_directories(settings(), text)
         return jsonify(readable=readable, groups=[
-            {"ref": str(g["id"]).lower(), "label": g.get("name") or str(g["id"]), "initials": initials(g.get("name") or "?"),
-             "sub": _("%(method)s group · not in StorageWeb yet", method=g["method"])}
+            {"ref": str(g["id"]).lower(), "label": g["label"] or str(g["id"]), "initials": initials(g["label"] or "?"),
+             "detail": _("%(method)s group · not in StorageWeb yet", method=g["method"])}
             for g in found if str(g["id"]).lower() not in known][:LIMIT])
     groups = []
     for row in group_core.list_all(get_db()):
@@ -311,7 +311,7 @@ def candidates():
         if not row["enabled"]:
             detail.append(str(_("disabled: it gives no access")))
         groups.append({"ref": row["uid"], "label": label, "initials": initials(label), "enabled": bool(row["enabled"]),
-                       "sub": " · ".join(detail), "members": row["members"]})
+                       "detail": " · ".join(detail), "members": row["members"]})
     people = [people_core.choice(user)
               for user in people_core.search(get_db(), text)]
     everyone = str(_("All users"))

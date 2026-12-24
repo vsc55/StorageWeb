@@ -139,7 +139,7 @@ def _patch(address: str, path: str):
         new_rel = files_core.transfer_item(get_db(), settings(), g.user, r, rel, dst_root, dst_dir, move=True,
                                            ip=client_ip())
     except files_core.FilesError as exc:
-        abort(409, description=str(exc))
+        abort(409, description=exc.message)
     return _stored(dst_root, new_rel)
 
 

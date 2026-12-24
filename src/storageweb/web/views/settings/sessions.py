@@ -104,8 +104,8 @@ def user_token_delete(user_uid: str, token_id: int):
     if token is None or token["user_id"] != user["id"]:
         abort(404)
     tokens.delete(get_db(), token_id)
-    audit_event("api_token_revoked", user["username"], token["name"])
-    flash(_("Token «%(name)s» revoked.", name=token["name"]), "info")
+    audit_event("api_token_revoked", user["username"], token["label"])
+    flash(_("Token «%(name)s» revoked.", name=token["label"]), "info")
     return back(url_for("admin.user_edit", user_uid=user_uid))
 
 

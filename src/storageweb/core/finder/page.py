@@ -26,11 +26,11 @@ MODES = {"off": _l("Nothing"), "names": _l("Names only"), "content": _l("Also wh
          "hash": _l("Inside and fingerprint")}
 # *Motor*: las dos formas de buscar, con lo bueno (``good``) y lo malo (``bad``) de cada una
 ENGINES = (
-    {"value": "live", "label": _l("At the moment"), "note": _l("Every search walks the folders. Nothing to prepare or keep."),
+    {"value": "live", "label": _l("At the moment"), "hint": _l("Every search walks the folders. Nothing to prepare or keep."),
      "good": (_l("Always up to date, with no task or database that grows"),),
      "bad": (_l("Slow in large or remote folders: it stops at the limits"), _l("No fingerprints or duplicates"))},
     {"value": "index", "label": _l("With an index"),
-     "note": _l("A task notes what there is in the database; searching is asking it."),
+     "hint": _l("A task notes what there is in the database; searching is asking it."),
      "good": (_l("At once, also in large or remote folders"), _l("Fingerprints, duplicates, recognised moves and Integrity")),
      "bad": (_l("What changes outside StorageWeb is seen in the next round of the task"),)},
 )

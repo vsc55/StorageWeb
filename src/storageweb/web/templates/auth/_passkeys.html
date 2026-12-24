@@ -4,7 +4,7 @@
 
 {% macro passkey_create(options_url, verify_url, label=None, primary=False) -%}
 <form class="passkey-form" data-passkey="create" data-for="register" data-options="{{ options_url }}" data-verify="{{ verify_url }}" hidden>
-  <input type="text" name="passkey_name" maxlength="64" autocomplete="off"
+  <input type="text" name="passkey_label" maxlength="64" autocomplete="off"
          placeholder="{{ _('Name, e.g. Work laptop') }}" aria-label="{{ _('Passkey name') }}">
   <button class="btn{% if primary %} btn-primary{% endif %}" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ label or _("Add a passkey") }}</button>
 </form>

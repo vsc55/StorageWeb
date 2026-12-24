@@ -127,7 +127,7 @@ erDiagram
         text root_key
         text dir_rel
         text staging_dir
-        text filename
+        text name
         int size
         text created_at
         text updated_at

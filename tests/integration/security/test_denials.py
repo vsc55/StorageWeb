@@ -230,7 +230,7 @@ def _half_upload(app, client, csrf):
     resp = client.post("/api/uploads", json={"address": "home", "path": "", "name": "a.bin", "size": 10},
                        headers={"X-CSRF-Token": csrf, "Accept": "application/json"})
     assert resp.status_code == 201
-    upload_id = resp.get_json()["id"]
+    upload_id = resp.get_json()["upload_id"]
     client.put(f"/api/uploads/{upload_id}?offset=0", data=b"12345", content_type="application/octet-stream",
                headers={"X-CSRF-Token": csrf, "Accept": "application/json"})
     with app.app_context():

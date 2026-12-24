@@ -21,18 +21,18 @@ const REFUSED = new Set(["token_invalid", "token_expired", "account_disabled", "
 class DavError extends Error {
   /**
    * `hidden`: el servidor oculta esa ruta para todos (`storage.hidden`): ni existe ni se puede crear.
-   * `reason`: el motivo que da el servidor en texto (p. ej. por qué no cabe en la cuota, con el 507).
-   * `code`: el código de la cabecera `X-StorageWeb-Reason` (`account_disabled`, `token_expired`, `read_only`,
+   * `detail`: el motivo que da el servidor en texto (p. ej. por qué no cabe en la cuota, con el 507).
+   * `reason`: el código de la cabecera `X-StorageWeb-Reason` (`account_disabled`, `token_expired`, `read_only`,
    * `ip_banned`, `maintenance`, `too_large`…; ver messages.js) o, con estado 0, `interrupted` (una descarga que
    * se cortó a medias: el servidor cerró la conexión antes de mandarlo todo).
-   * @param {number} status @param {string} message @param {boolean} [hidden] @param {string} [reason] @param {string} [code]
+   * @param {number} status @param {string} message @param {boolean} [hidden] @param {string} [detail] @param {string} [reason]
    */
-  constructor(status, message, hidden = false, reason = "", code = "") {
-    super(reason ? `${message}: ${reason}` : message);
+  constructor(status, message, hidden = false, detail = "", reason = "") {
+    super(detail ? `${message}: ${detail}` : message);
     this.status = status;
     this.hidden = hidden;
+    this.detail = detail;
     this.reason = reason;
-    this.code = code;
     /** @type {string | undefined} la ruta pedida (relativa a /dav/), si el error es la respuesta del servidor */
     this.path = undefined;
   }
@@ -43,7 +43,7 @@ class DavError extends Error {
  * archivo demasiado grande. Solo en esos casos (es lo que la persona tiene que saber), y corto.
  * @param {Response} resp @returns {Promise<string>}
  */
-async function reasonOf(resp) {
+async function detailOf(resp) {
   if (resp.status !== 507 && resp.status !== 413) return "";
   try {
     const text = (await resp.text()).slice(0, 1000);
@@ -61,7 +61,7 @@ const REASON_HEADER = "X-StorageWeb-Reason";
 /**
  * El cuerpo entero de una respuesta. Si la conexión se corta antes de tiempo (el servidor la cierra a mitad,
  * p. ej. porque se desactivó la cuenta o se perdió el acceso mientras tanto) o llegan menos bytes de los que
- * anunció `Content-Length`, DavError con estado 0 (como sin red) y código `interrupted`: nunca datos a medias.
+ * anunció `Content-Length`, DavError con estado 0 (como sin red) y motivo `interrupted`: nunca datos a medias.
  * @param {Response} resp @param {string} method @param {string} path @returns {Promise<Buffer>}
  */
 async function readBody(resp, method, path) {
@@ -283,11 +283,11 @@ class DavClient {
     const ok = opts.ok || [200, 201, 204, 207];
     if (!ok.includes(resp.status)) {
       const hidden = resp.headers.get(HIDDEN_HEADER) === "1";
-      const code = (resp.headers.get(REASON_HEADER) || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 64);
-      if (resp.status === 401 && REFUSED.has(code)) this.refused = code;
+      const reason = (resp.headers.get(REASON_HEADER) || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 64);
+      if (resp.status === 401 && REFUSED.has(reason)) this.refused = reason;
       const err = new DavError(resp.status,
-        `${method} ${path}: HTTP ${resp.status}${code ? ` (${code})` : ""}${hidden ? " (hidden on the server)" : ""}`,
-        hidden, await reasonOf(resp), code);
+        `${method} ${path}: HTTP ${resp.status}${reason ? ` (${reason})` : ""}${hidden ? " (hidden on the server)" : ""}`,
+        hidden, await detailOf(resp), reason);
       err.path = path.split("/").filter(Boolean).join("/");
       throw err;
     }
@@ -321,9 +321,9 @@ class DavClient {
     if (traceTo) traceTo(traceLine("GET", url, opts, resp, Date.now() - started));
     if (resp.status === 404) return null;
     if (resp.status !== 200) {
-      const code = (resp.headers.get(REASON_HEADER) || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 64);
-      if (resp.status === 401 && REFUSED.has(code)) this.refused = code;
-      throw new DavError(resp.status, `GET ${url}: HTTP ${resp.status}${code ? ` (${code})` : ""}`, false, "", code);
+      const reason = (resp.headers.get(REASON_HEADER) || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 64);
+      if (resp.status === 401 && REFUSED.has(reason)) this.refused = reason;
+      throw new DavError(resp.status, `GET ${url}: HTTP ${resp.status}${reason ? ` (${reason})` : ""}`, false, "", reason);
     }
     const body = /** @type {any} */ (await resp.json().catch(() => null));
     if (!body || typeof body !== "object") throw new DavError(resp.status, `GET ${url}: not JSON`);

@@ -11,6 +11,7 @@ import uuid
 
 from ...clock import now_iso
 from ...i18n import _
+from ...settings.errors import UserError
 from ...settings import store as settings_store
 from .. import maintenance, people, storage, trash
 from ..permissions import effective_for_root, is_admin, permissions_for, without_admin
@@ -41,12 +42,12 @@ KEEP_SECONDS = 3600
 RUNNING, DONE, CANCELLED, STOPPED, FAILED = "running", "done", "cancelled", "stopped", "failed"
 
 
-class JobError(Exception):
+class JobError(UserError):
     """No se puede empezar la tarea (``message`` es para la persona)."""
 
     def __init__(self, message: str, status: int = 400):
         super().__init__(message)
-        self.message, self.status = message, status
+        self.status = status
 
 
 @dataclass

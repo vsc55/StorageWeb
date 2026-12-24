@@ -28,6 +28,7 @@ from urllib.parse import urlencode
 from . import people
 from ..clock import now_iso
 from ..i18n import _
+from ..settings.errors import UserError
 from . import tokens
 from ..text import pkce_challenge, sha256_hex
 
@@ -42,7 +43,7 @@ _VERIFIER = re.compile(r"[A-Za-z0-9._~-]{43,128}")      # RFC 7636
 _STATE = re.compile(r"[A-Za-z0-9._~-]{16,128}")
 
 
-class ConnectError(Exception):
+class ConnectError(UserError):
     pass
 
 
@@ -64,14 +65,14 @@ CLIENTS = {
 }
 
 
-def device_of(name: str, client: str = "vscode") -> str | None:
+def device_of(label: str, client: str = "vscode") -> str | None:
     """El equipo de un token de la aplicación ``client`` por su nombre («Visual Studio Code (PC-ANA)» → «PC-ANA»; sin
     equipo, «»), o ``None`` si no es de esa aplicación (los nombres los pone :func:`_token_for`)."""
-    label = CLIENTS[client].label
-    if name == label:
+    app_label = CLIENTS[client].label
+    if label == app_label:
         return ""
-    if name.startswith(label + " ("):
-        return name[len(label) + 2:-1] if name.endswith(")") else ""
+    if label.startswith(app_label + " ("):
+        return label[len(app_label) + 2:-1] if label.endswith(")") else ""
     return None
 
 
@@ -167,22 +168,22 @@ def redeem(conn: Connection, code: str | None, verifier: str | None, max_days: i
     with _LOCK:
         grant = _PENDING.pop(code or "", None)
     if grant is None or grant.expires_at < time.monotonic():
-        raise ConnectError("invalid_grant")
+        raise ConnectError(_("The code is not valid or has expired."))
     if not verifier or not _VERIFIER.fullmatch(verifier) \
             or not hmac.compare_digest(challenge_of(verifier), grant.challenge):
-        raise ConnectError("invalid_grant")
+        raise ConnectError(_("The code is not valid or has expired."))
     user = people.get_by_id(conn, grant.user_id)
     if user is None or not user["enabled"]:
-        raise ConnectError("invalid_grant")
+        raise ConnectError(_("The code is not valid or has expired."))
     if grant.reuse:
         token = next((t for t in reusable(conn, user, max_days, max_scope) if t["id"] == grant.reuse), None)
         if token is None:
-            raise ConnectError("invalid_grant")
+            raise ConnectError(_("The code is not valid or has expired."))
         plain, _token_id = tokens.rotate(conn, user, token, max_days)
-        return user, plain, token["name"], tokens.clamp_days(tokens.original_days(token), max_days), True
-    plain, name, days, _token_id = _token_for(conn, user, CLIENTS[grant.client], grant.device, grant.scope,
+        return user, plain, token["label"], tokens.clamp_days(tokens.original_days(token), max_days), True
+    plain, label, days, _token_id = _token_for(conn, user, CLIENTS[grant.client], grant.device, grant.scope,
                                               grant.days, max_days, max_scope, per_user)
-    return user, plain, name, days, False
+    return user, plain, label, days, False
 
 
 # Entrar con la cuenta del sistema (sin la página de permitir): más corto que el de serie de esa página, porque
@@ -207,7 +208,7 @@ def desktop_token(conn: Connection, user, client: str, device: str, max_days: in
     aplicación conocida."""
     app = CLIENTS.get(client)
     if app is None:
-        raise ConnectError("unknown_client")
+        raise ConnectError(_("Unknown application."))
     key = sha256_hex(proof) if proof else ""
     replaced = None
     if key:
@@ -219,26 +220,26 @@ def desktop_token(conn: Connection, user, client: str, device: str, max_days: in
         old = tokens.get(conn, previous[0]) if previous else None
         if old is not None and old["user_id"] == user["id"] and old["prefix"] == previous[1]:
             tokens.delete(conn, old["id"])
-            replaced = old["name"]
-    plain, name, days, token_id = _token_for(conn, user, app, clean_device(device), "write", DESKTOP_DAYS, max_days,
+            replaced = old["label"]
+    plain, label, days, token_id = _token_for(conn, user, app, clean_device(device), "write", DESKTOP_DAYS, max_days,
                                              max_scope, per_user)
     if key:
         with _LOCK:
             _DESKTOP[key] = (token_id, tokens.prefix_of(plain), time.monotonic() + DESKTOP_REPLAY_SECONDS)
-    return plain, name, days, replaced
+    return plain, label, days, replaced
 
 
 def _token_for(conn: Connection, user, client: Client, device: str, scope: str, days: int, max_days: int,
                max_scope: str = "write", per_user: int = 0):
     """El token de API de una aplicación conectada, con su nombre («Visual Studio Code (PC-ANA)»). Con la política
     de solo lectura (``max_scope``), uno de lectura aunque pida escribir."""
-    name = (f"{client.label} ({device})" if device else client.label)[:80]
+    label = (f"{client.label} ({device})" if device else client.label)[:80]
     days = tokens.clamp_days(days, max_days)   # la política pudo cambiar entre medias
     if scope not in tokens.scopes_for(max_scope):
         scope = "read"
-    plain, token_id = tokens.create(conn, user, name=name, scope=scope, days=days, max_days=max_days,
+    plain, token_id = tokens.create(conn, user, label=label, scope=scope, days=days, max_days=max_days,
                                     max_scope=max_scope, per_user=per_user)
-    return plain, name, days, token_id
+    return plain, label, days, token_id
 
 
 def clear() -> None:

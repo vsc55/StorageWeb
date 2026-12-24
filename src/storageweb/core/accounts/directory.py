@@ -32,19 +32,19 @@ def addresses(conn: Connection, cfg: dict, text: str, limit: int = ADDRESS_LIMIT
     """Direcciones de correo para elegir escribiendo (el remitente y los destinatarios de las notificaciones): las de
     las cuentas activas de StorageWeb y las de las personas de los directorios de los que se puede importar (Entra
     ID…) cuyo nombre, usuario o correo coincide con ``text``. Sin repetir (la primera gana: la cuenta), cada una
-    ``{email, name, source}``. Un directorio que no contesta se salta."""
+    ``{email, label, source}``. Un directorio que no contesta se salta."""
     text = (text or "").strip()
     if len(text) < 2:
         return []
     found: list[dict] = []
     seen: set[str] = set()
 
-    def add(email: str, name: str, source: str) -> None:
+    def add(email: str, label: str, source: str) -> None:
         email = (email or "").strip()
         if "@" not in email or email.casefold() in seen:
             return
         seen.add(email.casefold())
-        found.append({"email": email, "name": name or "", "source": source})
+        found.append({"email": email, "label": label or "", "source": source})
 
     for row in people_core.list_all(conn, text, status="active")[:limit]:
         add(row["email"], people_core.shown_name(row), _("StorageWeb account"))
@@ -113,12 +113,12 @@ def _can_sync(cfg: dict) -> bool:
     return any(m.can_sync(m.section(cfg)) for m in providers.methods())
 
 
-def _disable_by_directory(conn: Connection, user, method: str, why: str) -> None:
+def _disable_by_directory(conn: Connection, user, method: str, reason: str) -> None:
     people_core.update(conn, user["id"], enabled=False, disabled_reason=people_core.DIRECTORY)
     closed = sessions.delete_for_user(conn, user["id"])
     uploads.discard_for_user(conn, user["id"])
-    _log.warning("Account %s disabled: %s in %s", user["username"], why, method)
-    audit.log(conn, "user_disabled", user["username"], username="system", detail=f"{method}:{why}; sessions={closed}")
+    _log.warning("Account %s disabled: %s in %s", user["username"], reason, method)
+    audit.log(conn, "user_disabled", user["username"], username="system", detail=f"{method}:{reason}; sessions={closed}")
 
 
 def sync_directory(conn: Connection, cfg: dict, only: str | None = None, run=None) -> dict:
@@ -153,11 +153,11 @@ def sync_directory(conn: Connection, cfg: dict, only: str | None = None, run=Non
             if found is None:
                 done["unknown"] += 1
                 continue
-            why = ("deleted" if not found.exists else "disabled" if not found.enabled
+            reason = ("deleted" if not found.exists else "disabled" if not found.enabled
                    else "not_allowed" if not found.allowed else "")
-            if why:
+            if reason:
                 if user["enabled"]:
-                    _disable_by_directory(conn, user, m.key, why)
+                    _disable_by_directory(conn, user, m.key, reason)
                     done["disabled"] += 1
                 continue
             if not user["enabled"]:

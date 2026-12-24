@@ -31,7 +31,7 @@ def init(client, token, name="grande.bin", size=10, root="home", path=""):
 def upload_all(client, token, data: bytes, chunk: int, **kw):
     resp = init(client, token, size=len(data), **kw)
     assert resp.status_code == 201, resp.get_json()
-    uid = resp.get_json()["id"]
+    uid = resp.get_json()["upload_id"]
     for off in range(0, len(data), chunk):
         r = api(client, token, "PUT", f"{API}/{uid}?offset={off}", data[off:off + chunk])
         assert r.status_code == 200, r.get_json()
@@ -62,14 +62,14 @@ def test_file_bigger_than_request_limit(app, logged, home):
 
 def test_zero_byte_file(logged, home):
     client, token = logged
-    uid = init(client, token, name="vacio.txt", size=0).get_json()["id"]
+    uid = init(client, token, name="vacio.txt", size=0).get_json()["upload_id"]
     assert api(client, token, "POST", f"{API}/{uid}/complete").status_code == 200
     assert (home / "vacio.txt").read_bytes() == b""
 
 
 def test_resume_status_and_wrong_offset(logged):
     client, token = logged
-    uid = init(client, token, size=10).get_json()["id"]
+    uid = init(client, token, size=10).get_json()["upload_id"]
     api(client, token, "PUT", f"{API}/{uid}?offset=0", b"12345")
     st = api(client, token, "GET", f"{API}/{uid}").get_json()
     assert st["received"] == 5 and st["size"] == 10 and st["name"] == "grande.bin"
@@ -81,7 +81,7 @@ def test_resume_status_and_wrong_offset(logged):
 
 def test_more_data_than_declared(logged, home):
     client, token = logged
-    uid = init(client, token, size=4).get_json()["id"]
+    uid = init(client, token, size=4).get_json()["upload_id"]
     r = api(client, token, "PUT", f"{API}/{uid}?offset=0", b"123456")
     assert r.status_code == 400
     assert api(client, token, "GET", f"{API}/{uid}").get_json()["received"] == 0
@@ -89,7 +89,7 @@ def test_more_data_than_declared(logged, home):
 
 def test_complete_incomplete(logged):
     client, token = logged
-    uid = init(client, token, size=10).get_json()["id"]
+    uid = init(client, token, size=10).get_json()["upload_id"]
     api(client, token, "PUT", f"{API}/{uid}?offset=0", b"123")
     r = api(client, token, "POST", f"{API}/{uid}/complete")
     assert r.status_code == 409 and r.get_json()["received"] == 3
@@ -97,7 +97,7 @@ def test_complete_incomplete(logged):
 
 def test_missing_offset(logged):
     client, token = logged
-    uid = init(client, token, size=3).get_json()["id"]
+    uid = init(client, token, size=3).get_json()["upload_id"]
     assert api(client, token, "PUT", f"{API}/{uid}", b"123").status_code == 400
 
 
@@ -143,7 +143,7 @@ def test_not_enough_space(logged, monkeypatch):
 
 def test_requires_login_and_csrf(app, client, logged):
     c, token = logged
-    uid = init(c, token, size=3).get_json()["id"]
+    uid = init(c, token, size=3).get_json()["upload_id"]
     anon = app.test_client()
     assert anon.post(API, json={"address": "home", "name": "x", "size": 1}).status_code in (400, 401)
     r = c.put(f"{API}/{uid}?offset=0", data=b"123", content_type="application/octet-stream")
@@ -152,7 +152,7 @@ def test_requires_login_and_csrf(app, client, logged):
 
 def test_other_user_cannot_touch_upload(app, logged):
     client, token = logged
-    uid = init(client, token, size=3).get_json()["id"]
+    uid = init(client, token, size=3).get_json()["upload_id"]
     other, tok = signed_in(app, "beto")
     assert api(other, tok, "GET", f"{API}/{uid}").status_code == 404
     assert api(other, tok, "PUT", f"{API}/{uid}?offset=0", b"123").status_code == 404
@@ -162,7 +162,7 @@ def test_other_user_cannot_touch_upload(app, logged):
 
 def test_cancel(app, logged, home):
     client, token = logged
-    uid = init(client, token, size=10).get_json()["id"]
+    uid = init(client, token, size=10).get_json()["upload_id"]
     api(client, token, "PUT", f"{API}/{uid}?offset=0", b"123")
     assert api(client, token, "DELETE", f"{API}/{uid}").status_code == 204
     assert list(home.iterdir()) == []
@@ -178,7 +178,7 @@ def test_part_files_hidden_in_listing(logged):
 
 def test_stale_uploads_cleaned(app, logged, home):
     client, token = logged
-    old = init(client, token, size=10).get_json()["id"]
+    old = init(client, token, size=10).get_json()["upload_id"]
     with app.app_context():
         conn = get_db()
         conn.execute("UPDATE uploads SET updated_at = '2000-01-01T00:00:00+00:00' WHERE id = ?", (old,))
@@ -194,7 +194,7 @@ def test_permission_revoked_mid_upload(make_app, tmp_path):
     share = {"uid": S("comun"), "address": "comun", "path": str(tmp_path / "comun"), "users": ["*"]}
     app = make_app({"storage": {"shares": [share]}})
     client, token = signed_in(app, "ana")
-    uid = init(client, token, root="comun", size=6).get_json()["id"]
+    uid = init(client, token, root="comun", size=6).get_json()["upload_id"]
     api(client, token, "PUT", f"{API}/{uid}?offset=0", b"123")
 
     # El admin convierte la carpeta en solo lectura a mitad de la subida
@@ -261,7 +261,7 @@ def test_folder_upload_creates_the_subfolders(app, logged, home):
     for name, folders in (("a.txt", "Viaje"), ("b.txt", "Viaje/Fotos/2026"), ("c.txt", "Viaje/Fotos/2026")):
         resp = api(client, token, "POST", API, {"address": "home", "path": "", "subpath": folders, "name": name, "size": 2})
         assert resp.status_code == 201, resp.get_json()
-        uid = resp.get_json()["id"]
+        uid = resp.get_json()["upload_id"]
         api(client, token, "PUT", f"{API}/{uid}?offset=0", b"ok")
         assert api(client, token, "POST", f"{API}/{uid}/complete").status_code == 200
     assert (home / "Viaje" / "a.txt").read_bytes() == b"ok"
@@ -300,7 +300,7 @@ def test_parallel_uploads_respect_the_quota(make_app):
     first = init(client, token, name="a.bin", size=600_000)
     assert first.status_code == 201
     assert init(client, token, name="b.bin", size=600_000).status_code == 507     # 600 KB a medias + 600 KB
-    a = first.get_json()["id"]
+    a = first.get_json()["upload_id"]
     api(client, token, "PUT", f"{API}/{a}?offset=0", b"x" * 600_000)
     # Mientras tanto la carpeta se llena por otro lado (otra pestaña, la unidad de red…)
     client.post("/upload/home/", data={"files": [(io.BytesIO(b"y" * 600_000), "otro.bin")]},
@@ -323,7 +323,7 @@ def test_a_read_token_cannot_cancel_an_upload(app, logged):
     ni por ``/api/uploads`` ni por ``/api/v1/uploads``; uno de escritura sí."""
     from tests.helpers import api_token
     client, token = logged
-    uid = init(client, token).get_json()["id"]
+    uid = init(client, token).get_json()["upload_id"]
     reader = {"Authorization": f"Bearer {api_token(app, 'ana', scope='read', name='lectura')}"}
     other = app.test_client()
     for url in (f"{API}/{uid}", f"/api/v1/uploads/{uid}"):

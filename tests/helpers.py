@@ -187,7 +187,7 @@ def api_token(app, username: str = "ana", *, scope: str = "write", name: str = "
     from storageweb.db.repositories import users
     from storageweb.web.context import get_db
     with app.app_context():
-        plain, _id = tokens.create(get_db(), users.get_by_username(get_db(), username), name=name, scope=scope,
+        plain, _id = tokens.create(get_db(), users.get_by_username(get_db(), username), label=name, scope=scope,
                                    days=days)
     return plain
 

@@ -56,7 +56,7 @@ def _of_part(table: str, tables: tuple[str, ...]) -> bool:
     return any(table == t or (t.endswith("*") and table.startswith(t[:-1])) for t in tables)
 
 
-def _note(key: str, counts: dict[str, int], oldest: str | None, keep: int) -> str:
+def _hint(key: str, counts: dict[str, int], oldest: str | None, keep: int) -> str:
     """Lo que dice cada parte en su línea, con sus filas."""
     if key == "audit":
         text = ngettext("%(num)s entry", "%(num)s entries", counts["audit_log"])
@@ -83,7 +83,7 @@ def _note(key: str, counts: dict[str, int], oldest: str | None, keep: int) -> st
 
 
 def parts(conn: Connection, oldest: str | None, keep: int = maintenance.HISTORY_KEEP, path: str = "") -> dict:
-    """Lo que guarda cada parte: su nota (filas) y su barra (``percent`` frente a la mayor), por lo que ocupa si este
+    """Lo que guarda cada parte: su texto (``hint``: las filas) y su barra (``percent`` frente a la mayor), por lo que ocupa si este
     SQLite lo sabe (``measured_in`` = ``bytes``, con ``size``) o, si no, por filas (``measured_in`` = ``rows``)."""
     # search_text no se cuenta: es FTS5 y contarla recorre todo el índice (150 ms con unos miles de archivos)
     plain = sorted({t for _k, _l2, tables, _p in PARTS for t in tables if not t.endswith("*")})
@@ -95,12 +95,12 @@ def parts(conn: Connection, oldest: str | None, keep: int = maintenance.HISTORY_
             measure = sum(v for t, v in sizes.items() if _of_part(t, tables))
         else:
             measure = sum(counts.get(t, 0) for t in tables if not t.endswith("*"))
-        out.append({"key": key, "label": label, "page": page, "note": _note(key, counts, oldest, keep), "measure": measure,
+        out.append({"key": key, "label": label, "page": page, "hint": _hint(key, counts, oldest, keep), "measure": measure,
                     "size": measure if sizes is not None else None})
     if sizes is not None:      # lo que no es de ninguna parte (ajustes, ubicaciones, bloqueos…)
         rest = sum(v for t, v in sizes.items() if not any(_of_part(t, tables) for _k, _l2, tables, _p in PARTS))
         out.append({"key": "other", "label": _l("Everything else"), "page": "", "measure": rest, "size": rest,
-                    "note": _("settings, locations, blocking, favorites…")})
+                    "hint": _("settings, locations, blocking, favorites…")})
     top = max((p["measure"] for p in out), default=0) or 1
     for p in out:
         p["percent"] = max(1, round(p["measure"] * 100 / top)) if p["measure"] else 0
@@ -167,25 +167,25 @@ def retention_facts(conn: Connection, cfg: dict, state: dict | None = None) -> d
         value = int((cfg.get(section) or {}).get(key) or 0)
         would = count_before(conn, table, column, iso_ago(**{unit: value}), where) if unit and value and count else None
         if unit == "days" and not value and count:
-            note = {"tone": "forever", "text": _("Everything is kept. With %(days)s days, %(what)s would go tonight.",
+            notice = {"tone": "forever", "text": _("Everything is kept. With %(days)s days, %(what)s would go tonight.",
                                                  days=FOREVER_HINT, what=noun(count_before(
                                                      conn, table, column, iso_ago(days=FOREVER_HINT), where)))}
         elif unit == "days" and not value:
-            note = {"tone": "forever", "text": _("Everything is kept.")}
+            notice = {"tone": "forever", "text": _("Everything is kept.")}
         elif would:
             text = (ngettext("Tonight %(what)s would go: older than %(num)s day.",
                              "Tonight %(what)s would go: older than %(num)s days.", value, what=noun(would))
                     if unit == "days" else
                     ngettext("At the next cleanup %(what)s would go: older than %(num)s hour.",
                              "At the next cleanup %(what)s would go: older than %(num)s hours.", value, what=noun(would)))
-            note = {"tone": "would", "text": text}
+            notice = {"tone": "would", "text": text}
         elif unit and count:
-            note = {"tone": "none", "text": _("Nothing would go: everything is newer.")}
+            notice = {"tone": "none", "text": _("Nothing would go: everything is newer.")}
         else:
-            note = None
+            notice = None
         # Lo que ocupa: solo si este SQLite lo sabe y el límite es de toda la tabla
         size = tables.get(table) if tables is not None and where == "1" else None
-        out[path] = {"count": count, "text": noun(count), "oldest": oldest, "would": would, "note": note,
+        out[path] = {"count": count, "text": noun(count), "oldest": oldest, "would": would, "notice": notice,
                      "size": size, "chart": unit == "days"}
     sizes = state.get(SIZE_KEY) or []
     out["maintenance.db_size_days"] = {"count": len(sizes), "text": ngettext("%(num)s day", "%(num)s days", len(sizes)),

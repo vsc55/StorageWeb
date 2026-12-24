@@ -24,6 +24,7 @@ from .. import audit
 from ... import changes
 from ...db.repositories import ip_rules as repo
 from ...i18n import N_, _, _l, ngettext
+from ...settings.errors import UserError
 from ..maintenance import task
 from ...clock import iso_ago, iso_in, now_iso
 # Los servicios (en cuáles vale un bloqueo de IP) y los cerrados del todo: core/ipban/services.py
@@ -41,7 +42,7 @@ _cache: dict = {"at": 0.0, "rules": None}
 _lock = threading.Lock()
 
 
-class IPBanError(Exception):
+class IPBanError(UserError):
     pass
 
 
@@ -93,10 +94,10 @@ def _rules(conn: Connection) -> list[tuple[str, object, str | None, dict]]:
     return rules
 
 
-def manual_detail(reason: str, services=()) -> str:
-    """El detalle de auditoría de un bloqueo puesto a mano (``ip_banned``): ``manual:<motivo>`` y sus servicios."""
+def manual_detail(note: str, services=()) -> str:
+    """El detalle de auditoría de un bloqueo puesto a mano (``ip_banned``): ``manual:<nota>`` y sus servicios."""
     only = clean_services(services)
-    return (f"manual:{reason}" + (f" services={','.join(only)}" if only else ""))[:200]
+    return (f"manual:{note}" + (f" services={','.join(only)}" if only else ""))[:200]
 
 
 def _match(conn: Connection, ip: str, kind: str, service: str | None = None, everywhere: bool = False) -> dict | None:
@@ -179,15 +180,15 @@ def _duration(conn: Connection, cfg: dict, ip: str) -> tuple[int, int]:
     return [base, max(base, 1440), max(base, 10080), 0][min(before, 3)], before
 
 
-def _auto_ban(conn: Connection, cfg: dict, ip: str, reason: str, detail: str) -> None:
+def _auto_ban(conn: Connection, cfg: dict, ip: str, note: str, detail: str) -> None:
     """Bloquea ``ip`` sola (el motivo, el detalle de la auditoría ``auto:<tipo>:<cifra>``), lo que dure según
     :func:`_duration`; a un reincidente, lo dice en el motivo y en el detalle (``:repeat<n>``)."""
     minutes, before = _duration(conn, cfg, ip)
     if before:
-        reason += " · " + ngettext("repeat offender: %(num)s earlier block in 30 days",
-                                   "repeat offender: %(num)s earlier blocks in 30 days", before)
+        note += " · " + ngettext("repeat offender: %(num)s earlier block in 30 days",
+                                 "repeat offender: %(num)s earlier blocks in 30 days", before)
         detail += f":repeat{before}"
-    repo.add(conn, "ban", ip, reason=reason, automatic=True, expires_at=iso_in(minutes=minutes) if minutes else None)
+    repo.add(conn, "ban", ip, note=note, automatic=True, expires_at=iso_in(minutes=minutes) if minutes else None)
     repo.clear_offenses(conn, ip=ip)
     invalidate()
     audit.log(conn, "ip_banned", ip, ip=ip, detail=detail)
@@ -247,7 +248,7 @@ def _on_failed_sign_in(conn: Connection, event: dict) -> None:
                                        num=len(unknown), minutes=window), f"auto:names:{len(unknown)}")
 
 
-def ban(conn: Connection, network: str, *, by: str, reason: str = "", minutes: int = 0,
+def ban(conn: Connection, network: str, *, by: str, note: str = "", minutes: int = 0,
         current_ip: str | None = None, services=()) -> str:
     """Bloquea una dirección o red, en todos los servicios o solo en ``services`` (:data:`SERVICES`). La tuya, solo si
     no te deja sin la web (en otro servicio, sí: p. ej. probar la unidad de red bloqueada)."""
@@ -258,14 +259,14 @@ def ban(conn: Connection, network: str, *, by: str, reason: str = "", minutes: i
             and addr in ipaddress.ip_network(net, strict=False) and (not chosen or "web" in chosen):
         raise IPBanError(_("You cannot block the address you are using (%(ip)s).", ip=current_ip))
     expires = iso_in(minutes=minutes) if minutes else None
-    repo.add(conn, "ban", net, reason=reason.strip(), created_by=by, expires_at=expires, services=",".join(chosen))
+    repo.add(conn, "ban", net, note=note.strip(), created_by=by, expires_at=expires, services=",".join(chosen))
     invalidate()
     return net
 
 
-def allow(conn: Connection, network: str, *, by: str, reason: str = "") -> str:
+def allow(conn: Connection, network: str, *, by: str, note: str = "") -> str:
     net = normalize_network(network)
-    repo.add(conn, "allow", net, reason=reason.strip(), created_by=by)
+    repo.add(conn, "allow", net, note=note.strip(), created_by=by)
     invalidate()
     return net
 

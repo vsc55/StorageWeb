@@ -20,7 +20,7 @@ from .common import action_done
 # Lo que renuevan las acciones de la tabla de subidas a medias (data-quiet-swap): la banda, la tabla y la de Ahora
 SWAP = "#files-band, #files-pending, #files-now"
 # La tabla de subidas a medias, en CSV o JSON
-EXPORT_COLUMNS = ("filename", "username", "folder", "received", "size", "created_at", "updated_at", "expires_at")
+EXPORT_COLUMNS = ("name", "username", "folder", "received", "size", "created_at", "updated_at", "expires_at")
 # Ocultos → Probar una ruta: cuántas rutas a la vez como mucho
 TEST_PATHS = 20
 # Ocultos → Añadir de un clic: lo que suelen dejar otros sistemas (los que ya están en la lista no salen)
@@ -74,7 +74,7 @@ def hidden_suggestions(cfg: dict) -> list[dict]:
     """*Ocultos → Añadir de un clic*: las de :data:`HIDDEN_SUGGESTIONS` que no están ya en la lista (sin mirar
     mayúsculas, como los patrones)."""
     have = {p.lower() for p in cfg["storage"].get("hidden") or ()}
-    return [{"pattern": p, "note": note} for p, note in HIDDEN_SUGGESTIONS if p.lower() not in have]
+    return [{"pattern": p, "hint": hint} for p, hint in HIDDEN_SUGGESTIONS if p.lower() not in have]
 
 
 def pending_export_options() -> list[dict]:
@@ -89,7 +89,7 @@ def files_pending_export():
     fmt = request.args.get("format", "csv")
     if fmt not in downloads.EXPORT_FORMATS:
         abort(404)
-    rows = [[p["filename"], p["username"], p["where"], p["received"], p["size"], p["created_at"], p["updated_at"],
+    rows = [[p["name"], p["username"], p["where"], p["received"], p["size"], p["created_at"], p["updated_at"],
              p["expires_at"]] for p in files_page.pending(get_db(), settings())]
     audit_event("uploads_exported", None, f"{fmt} {len(rows)}")
     return downloads.table_response(fmt, EXPORT_COLUMNS, rows, "uploads-unfinished")
@@ -103,20 +103,20 @@ def files_upload_discard(upload_id: str):
     if row is None:
         return action_done("files", "files-pending", _("That upload was no longer there."), False)
     owner = files_page.pending_owner(get_db(), row)
-    rel = f"{row['dir_rel']}/{row['filename']}" if row["dir_rel"] else row["filename"]
+    rel = f"{row['dir_rel']}/{row['name']}" if row["dir_rel"] else row["name"]
     audit_event("upload_discarded", storage.target_of(settings(), row["root_key"], rel), f"owner={owner} size={row['size']}")
-    return action_done("files", "files-pending", _("Upload of «%(name)s» discarded.", name=row["filename"]))
+    return action_done("files", "files-pending", _("Upload of «%(name)s» discarded.", name=row["name"]))
 
 
 @bp.route("/files/hidden/test", methods=["POST"])
 @admin_required
 def files_hidden_test():
     """*Ocultos → Probar una ruta*: con los patrones escritos (``pattern``, uno por campo, aunque no estén guardados), si
-    cada ruta (``path``) queda oculta y por qué. JSON ``{results}``; si los patrones no valen, ``{error}`` con el motivo
+    cada ruta (``path``) queda oculta y por qué. JSON ``{ok, results}``; si los patrones no valen, ``{ok: false, message}``
     (que la página enseña donde el resultado)."""
     lines = request.form.getlist("pattern")[:patterns.MAX_PATTERNS + 1]
     paths = [p[:1000] for p in request.form.getlist("path")][:TEST_PATHS]
     try:
-        return jsonify(results=files_page.test_paths(lines, paths))
+        return jsonify(ok=True, results=files_page.test_paths(lines, paths))
     except patterns.PatternError as exc:
-        return jsonify(error=str(exc))
+        return jsonify(ok=False, message=str(exc))

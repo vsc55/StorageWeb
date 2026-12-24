@@ -170,7 +170,7 @@
       return json ? res.json() : null;
     }).then(function (data) {
       if (!data) { form.submit(); return; }      // otra cosa (una página): como siempre
-      if (data.error) { window.SW.notify(data.error, "error"); return; }
+      if (data.ok === false || data.error) { window.SW.notify(data.message || data.error, "error"); return; }
       if (host && host.open) host.close();
       if (data.html) open(data.html);
     }).catch(function () { form.submit(); });

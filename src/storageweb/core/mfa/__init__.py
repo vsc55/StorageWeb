@@ -46,10 +46,10 @@ from .app import (  # noqa: F401
 from .passkeys import (  # noqa: F401
     assertion_options,
     CHALLENGE_SECONDS,
-    clean_name,
+    clean_label,
     new_challenge,
-    passkey_name,
-    PASSKEY_NAME_MAX,
+    passkey_label,
+    PASSKEY_LABEL_MAX,
     passkey_owner,
     passkey_scope,
     PasskeyError,

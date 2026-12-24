@@ -15,7 +15,7 @@
       <div class="suggest-box" data-files-suggest>
         <span class="muted small">{{ _("Add with one click") }}</span>
         <div class="suggest-list">
-          {% for s in hidden_suggestions %}<button type="button" class="btn btn-small mono" data-pattern="{{ s.pattern }}" title="{{ s.note }}">+ {{ s.pattern }}</button>{% endfor %}
+          {% for s in hidden_suggestions %}<button type="button" class="btn btn-small mono" data-pattern="{{ s.pattern }}" title="{{ s.hint }}">+ {{ s.pattern }}</button>{% endfor %}
         </div>
         <span class="muted small">{{ _("What Synology, Windows, macOS and download programs usually leave behind; the ones already in the list are not shown.") }}</span>
       </div>

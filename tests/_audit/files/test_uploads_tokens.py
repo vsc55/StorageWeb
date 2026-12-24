@@ -14,7 +14,7 @@ def _start(world, user="ana", root="home", path="", name="grande.bin", size=10):
     r = c.post("/api/uploads", json={"address": root, "path": path, "name": name, "size": size},
                headers={"X-CSRF-Token": tok})
     assert r.status_code == 201, r.data
-    return r.get_json()["id"]
+    return r.get_json()["upload_id"]
 
 
 def test_upload_ids_are_per_user(world):

@@ -110,13 +110,13 @@ def append(part: Path, stream: BinaryIO, offset: int, total: int) -> int:
     return current + written
 
 
-def finalize(part: Path, backend: Backend, dir_rel: str, filename: str, total: int) -> str:
-    """Guarda la subida completa como ``filename`` (o ``filename (1)``…) y devuelve su ruta relativa."""
+def finalize(part: Path, backend: Backend, dir_rel: str, name: str, total: int) -> str:
+    """Guarda la subida completa como ``name`` (o ``name (1)``…) y devuelve su ruta relativa."""
     size = received(part)
     if size != total:
         raise UploadError(_("The upload is incomplete"), 409, received=size)
     try:
-        final = backend.unique_rel(dir_rel, filename)
+        final = backend.unique_rel(dir_rel, name)
         backend.store(part, final)
     except BackendError as exc:
         raise UploadError(exc.message, 502) from exc
@@ -138,7 +138,7 @@ def _drop(conn: Connection, rows) -> int:
 
 
 def _progress(rows) -> list[dict]:
-    """Cada subida a medias con cuánto lleva: ``id``, ``user_id``, ``root_key``, ``dir_rel``, ``filename``, ``size``,
+    """Cada subida a medias con cuánto lleva: ``id``, ``user_id``, ``root_key``, ``dir_rel``, ``name``, ``size``,
     ``received``, ``percent``, ``created_at``, ``updated_at``. Las que ya no tienen su ``.part``, fuera (no se pueden
     seguir; la limpieza quitará su fila)."""
     out = []
@@ -149,7 +149,7 @@ def _progress(rows) -> list[dict]:
             continue
         size = int(row["size"] or 0)
         out.append({"id": row["id"], "user_id": row["user_id"], "root_key": row["root_key"], "dir_rel": row["dir_rel"] or "",
-                    "filename": row["filename"], "size": size, "received": got,
+                    "name": row["name"], "size": size, "received": got,
                     "percent": min(100, got * 100 // size) if size else 0,
                     "created_at": row["created_at"], "updated_at": row["updated_at"]})
     return out

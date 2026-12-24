@@ -102,7 +102,7 @@ def story(conn: Connection, cfg: dict, label: str | None = None, limit: int = ST
         if kind == "credential_tested" and detail.endswith("fail"):
             kind = "tested_bad"
         items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "username": row["username"],
-                      "user_uid": row["user_uid"], "target": row["target"] or "", "detail": detail})
+                      "user_uid": row["user_uid"], "label": row["target"] or "", "detail": detail})
     return periods.by_day(items[:limit], zone_of(cfg))
 
 

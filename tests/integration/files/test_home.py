@@ -65,7 +65,7 @@ def test_saving_the_pieces_their_order_and_reset(make_app, tmp_path):
 
 def test_a_token_made_from_home_is_shown_there_once(app):
     client, csrf = signed_in(app, "ana", csrf_url="/home")
-    resp = client.post("/profile/tokens", data={"_csrf": csrf, "name": "Copias", "scope": "write", "days": "30",
+    resp = client.post("/profile/tokens", data={"_csrf": csrf, "label": "Copias", "scope": "write", "days": "30",
                                                 "back": "home"})
     assert resp.status_code == 302 and resp.location == "/home#w-dev"
     html = _home(client)
@@ -196,18 +196,18 @@ def test_unfinished_uploads_piece_and_resume_in_the_folder(app):
     headers = {"X-CSRF-Token": csrf, "Accept": "application/json"}
     started = client.post("/api/uploads", json={"address": "home", "path": "", "name": "grabación.mp4", "size": 1000},
                           headers=headers).get_json()
-    client.put(f"/api/uploads/{started['id']}?offset=0", data=b"x" * 250,
+    client.put(f"/api/uploads/{started['upload_id']}?offset=0", data=b"x" * 250,
                headers={**headers, "Content-Type": "application/octet-stream"})
     html = _home(client)
     assert "home-uploads-strip" not in html and "se quedó a medias" not in visible(html)     # sin la pieza, nada
     piece = visible(html.split('id="w-uploads"', 1)[1].split("</section>", 1)[0])
     assert "grabación.mp4" in piece and "250 B de 1000 B" in piece
-    assert f"resume={started['id']}" in html and 'data-add="uploads"' in html
-    page = visible(client.get(f"/f/home/?resume={started['id']}").get_data(as_text=True))
+    assert f"resume={started['upload_id']}" in html and 'data-add="uploads"' in html
+    page = visible(client.get(f"/f/home/?resume={started['upload_id']}").get_data(as_text=True))
     assert "Sigue subiendo «grabación.mp4»" in page and "Elegir el archivo" in page          # en su carpeta: elígelo
     other, _ = signed_in(app, "luis", csrf_url=None)
-    assert "Sigue subiendo" not in visible(other.get(f"/f/home/?resume={started['id']}").get_data(as_text=True))
-    assert client.delete(f"/api/uploads/{started['id']}", headers=headers).status_code == 204
+    assert "Sigue subiendo" not in visible(other.get(f"/f/home/?resume={started['upload_id']}").get_data(as_text=True))
+    assert client.delete(f"/api/uploads/{started['upload_id']}", headers=headers).status_code == 204
     assert "grabación.mp4" not in _home(client)
 
 
@@ -307,7 +307,7 @@ def test_pieces_that_need_attention_are_tinted(make_app, tmp_path):
     headers = {"X-CSRF-Token": csrf, "Accept": "application/json"}
     started = client.post("/api/uploads", json={"address": "home", "path": "", "name": "a.bin", "size": 10},
                           headers=headers).get_json()
-    assert started["id"]
+    assert started["upload_id"]
     html = _home(client)
 
     def tag(key):

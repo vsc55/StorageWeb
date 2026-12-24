@@ -38,7 +38,7 @@ def collect() -> dict:
         "network": {"scheme": net["seen"]["scheme"], "host": net["seen"]["host"], "client": net["seen"]["client"],
                     "public_url": cfg["network"].get("public_url", ""),
                     "behind_proxy": boot["server"]["behind_proxy"],
-                    "problems": [text for level, text in net["notes"] if level in ("warn", "danger")]},
+                    "problems": [text for level, text in net["notices"] if level in ("warn", "danger")]},
     }
 
 

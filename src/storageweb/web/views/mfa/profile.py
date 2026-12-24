@@ -46,8 +46,8 @@ def _manage_blocked(user) -> bool:
     return False
 
 
-def _manage_failed(user, why: str) -> None:
-    audit_event("mfa_failed", None, f"stage=manage error={why}")
+def _manage_failed(user, reason: str) -> None:
+    audit_event("mfa_failed", None, f"stage=manage error={reason}")
     _limiter().failure(client_ip(), user["username"])
     ipban.offense(get_db(), settings(), client_ip(), "mfa_failed")
 
@@ -229,12 +229,12 @@ def passkey_register():
     except mfa.PasskeyError as exc:
         audit_event("mfa_failed", None, f"stage=enrol error={_reason(exc.reason)}")
         return _error(_("The passkey could not be added."))
-    name = mfa.clean_name(data.get("name") or "") or "Passkey"
-    audit_event("passkey_added", name)
+    label = mfa.clean_label(data.get("label") or "") or "Passkey"
+    audit_event("passkey_added", label)
     if first:
         audit_event("mfa_enrolled", None, "self passkey")
         _grant_proof(user)      # acaba de demostrarla: puede seguir (ponerle nombre, añadir otra) sin pedirla
-    flash(_("Passkey «%(name)s» added.", name=name), "info")
+    flash(_("Passkey «%(name)s» added.", name=label), "info")
     _keep_codes(codes)
     return jsonify({"redirect": url_for("mfa.codes") if codes else _back_url()})
 
@@ -264,14 +264,14 @@ def passkey_rename(passkey_id: int):
     user = _own_account()
     if user is None:
         return _back()
-    old = mfa.passkey_name(get_db(), user, passkey_id)
+    old = mfa.passkey_label(get_db(), user, passkey_id)
     # Como quitarla: la página solo enseña el formulario con la prueba hecha, y aquí se vuelve a comprobar (un POST
     # a mano desde una sesión abierta no la renombra)
     if not old or not _proved(user):
         return _back()
-    name = request.form.get("name") or ""
-    if mfa.rename_passkey(get_db(), user, passkey_id, name):
-        audit_event("passkey_renamed", mfa.clean_name(name), f"from={old}")
+    label = request.form.get("label") or ""
+    if mfa.rename_passkey(get_db(), user, passkey_id, label):
+        audit_event("passkey_renamed", mfa.clean_label(label), f"from={old}")
     return _back()
 
 
@@ -281,12 +281,12 @@ def passkey_remove(passkey_id: int):
     user = _own_account()
     if user is None:
         return _back()
-    name = mfa.passkey_name(get_db(), user, passkey_id)
-    if not name or not _proved(user):
+    label = mfa.passkey_label(get_db(), user, passkey_id)
+    if not label or not _proved(user):
         return _back()
     mfa.remove_passkey(get_db(), user, passkey_id)
-    audit_event("passkey_removed", name)
-    flash(_("Passkey «%(name)s» removed.", name=name), "info")
+    audit_event("passkey_removed", label)
+    flash(_("Passkey «%(name)s» removed.", name=label), "info")
     _off_message(user)
     return _back()
 

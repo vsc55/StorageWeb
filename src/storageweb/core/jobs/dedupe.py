@@ -56,7 +56,7 @@ def _dedupe(conn, cfg: dict, job: Job, ip: str | None) -> None:
                     files_core.leave_shortcut(conn, cfg, user, src_root, drop_rel, keep_root, keep_rel)
                 job.done += 1
             except (trash.TrashError, files_core.FilesError) as exc:
-                job.errors.append(str(getattr(exc, "message", "") or exc))
+                job.errors.append(exc.message)
             except Exception:  # noqa: BLE001 (una copia que falla de forma inesperada no para las demás)
                 _log.exception("Removing the duplicate %s failed", job.current)
                 job.errors.append(f"{job.current}: {_('Something went wrong on the server.')}")

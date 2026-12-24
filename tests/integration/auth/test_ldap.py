@@ -242,7 +242,7 @@ def test_import_people_and_groups(ldap_app):
         user, how, _warning = directory.import_account(get_db(), cfg, KEY, found[0].external_id)
         assert how == "created" and user["role"] == "admin" and user["source"] == KEY
         groups = method.directory(method.section(cfg)).search("ven")
-        assert groups == [{"id": "ventas", "name": "ventas", "description": ""}]
+        assert groups == [{"id": "ventas", "label": "ventas", "description": ""}]
     # Ya importado: entra en su cuenta (la misma persona)
     client = app.test_client()
     login(client, "luis", "secreto")

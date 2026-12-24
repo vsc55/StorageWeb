@@ -44,7 +44,7 @@
         </details>
       </div>
       <label class="add-box-field is-wide">{{ _("Reason (optional)") }}
-        <input type="text" name="reason" placeholder="{{ _('Port scan, abuse…') }}"></label>
+        <input type="text" name="note" placeholder="{{ _('Port scan, abuse…') }}"></label>
       <button class="btn btn-danger" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Block") }}</button>
     </div>
     <ul class="add-box-notes" aria-live="polite" hidden></ul>
@@ -86,7 +86,7 @@
         <td><code>{{ r['network'] }}</code>{% if to_review %} <span class="badge badge-warn">{{ _("to review") }}</span>{% endif %}
           {%- set only = services_text(r) %}
           {%- if only %}<br><span class="muted small">{{ _("only in: %(services)s", services=only) }}</span>{% endif %}</td>
-        <td>{{ r['reason'] or '—' }}
+        <td>{{ r['note'] or '—' }}
           {%- if r['reviewed_at'] %}<br><span class="muted small">{{ _("Reviewed by %(who)s, %(when)s", who=who(person(r['reviewed_by'], id=r['reviewed_by_id'])), when=r['reviewed_at']|datetime) }}</span>{% endif %}</td>
         <td>{% if r['automatic'] %}<span class="badge">{{ _("automatic") }}</span>{% elif r['created_by'] %}{{ who(person(r['created_by'], id=r['created_by_id'])) }}{% else %}<span class="muted">—</span>{% endif %}</td>
         <td class="nowrap">{{ r['created_at']|datetime }}</td>
@@ -103,14 +103,14 @@
             <button class="btn btn-small btn-ghost btn-icon" type="submit" data-duration="{{ _('How long is %(network)s blocked?', network=r['network']) }}"
                     title="{{ _('Change how long it lasts') }}" aria-label="{{ _('Change how long %(network)s is blocked', network=r['network']) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg></button>
           </form>
-          {#- Desbloquear pide el motivo (admin/blocking.js, data-ask-reason; queda en la auditoría y en el historial) #}
+          {#- Desbloquear pide el motivo (admin/blocking.js, data-ask-note; queda en la auditoría y en el historial) #}
           <form method="post" action="{{ url_for('settings.ip_remove', rule_id=r['id']) }}" class="inline" data-quiet data-quiet-swap="{{ swap }}">
-            <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="reason" value="">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="note" value="">
             <input type="hidden" name="allow" value=""><input type="hidden" name="allow_note" value="">
             {% set facts = {"since": r['created_at']|datetime, "until": r['expires_at']|datetime if r['expires_at'] else _("indefinitely"),
                             "by": _("automatically") if r['automatic'] else (person(r['created_by'], id=r['created_by_id']).name if r['created_by'] else '—'),
-                            "reason": r['reason'] or '—'} %}
-            <button class="btn btn-small" type="submit" data-ask-reason="{{ _('Unblock %(network)s', network=r['network']) }}"
+                            "note": r['note'] or '—'} %}
+            <button class="btn btn-small" type="submit" data-ask-note="{{ _('Unblock %(network)s', network=r['network']) }}"
                     data-facts="{{ facts|tojson|forceescape }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-unlock"></use></svg>{{ _("Unblock") }}</button>
           </form></span></td>
       </tr>
@@ -142,17 +142,17 @@
       <dl class="unban-facts">
         <dt>{{ _("Blocked since") }}</dt><dd data-fact="since"></dd>
         <dt>{{ _("By") }}</dt><dd data-fact="by"></dd>
-        <dt>{{ _("Reason for the block") }}</dt><dd data-fact="reason"></dd>
+        <dt>{{ _("Reason for the block") }}</dt><dd data-fact="note"></dd>
         <dt>{{ _("Until") }}</dt><dd data-fact="until"></dd>
       </dl>
-      <label class="unban-reason">{{ _("Why is it unblocked?") }}
+      <label class="unban-note">{{ _("Why is it unblocked?") }}
         <span class="unban-chips">
           {%- for text in [_("It is someone we trust"), _("It was a false positive"), _("It is no longer needed"), _("It was a test")] %}
-          <button type="button" class="chip" data-reason-chip>{{ text }}</button>
+          <button type="button" class="chip" data-note-chip>{{ text }}</button>
           {%- endfor %}
         </span>
-        <textarea rows="2" maxlength="200" data-reason-text placeholder="{{ _('Write it or pick one above') }}"></textarea>
-        <small class="field-error" data-reason-missing hidden>{{ _("Write why: it stays in the audit log and in the history of the address.") }}</small>
+        <textarea rows="2" maxlength="200" data-note-text placeholder="{{ _('Write it or pick one above') }}"></textarea>
+        <small class="field-error" data-note-missing hidden>{{ _("Write why: it stays in the audit log and in the history of the address.") }}</small>
       </label>
       <label class="check"><input type="checkbox" data-also-allow>
         <span>{{ _("Also add it to the allow list") }} <small class="muted">{{ _("It will never be blocked again, automatically or by hand.") }}</small></span></label>

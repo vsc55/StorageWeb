@@ -59,7 +59,7 @@ def test_add_from_my_profile_then_sign_in_with_it(pk_app):
     assert last_audit(pk_app, "mfa_enrolled")["detail"] == "self passkey"
     with pk_app.app_context():
         state = mfa.status(get_db(), get_user(pk_app))
-    assert state["enrolled"] and not state["totp"] and [k["name"] for k in state["passkeys"]] == ["Portátil"]
+    assert state["enrolled"] and not state["totp"] and [k["label"] for k in state["passkeys"]] == ["Portátil"]
 
     client = pk_app.test_client()
     resp, _body, _token = sign_in(client, priv, count=2)
@@ -123,22 +123,22 @@ def test_adding_or_removing_needs_proof(pk_app):
     assert post_json(client, "/profile/mfa/passkey/options", {"for": "register"}, token).status_code == 403
     assert client.post("/profile/mfa/passkey/1/remove", data={"_csrf": token}).location.endswith("#mfa")
     assert client.post("/profile/mfa/passkey/1/rename",
-                       data={"_csrf": token, "name": "De otro"}).location.endswith("#mfa")
+                       data={"_csrf": token, "label": "De otro"}).location.endswith("#mfa")
     with pk_app.app_context():
         assert mfa_repo.passkey_count(get_db(), get_user(pk_app)["id"]) == 1
-        assert [k["name"] for k in mfa.status(get_db(), get_user(pk_app))["passkeys"]] == ["Portátil"]
+        assert [k["label"] for k in mfa.status(get_db(), get_user(pk_app))["passkeys"]] == ["Portátil"]
     assert last_audit(pk_app, "passkey_renamed") is None
     # Demostrarlo con la passkey abre unos minutos para cambiar cosas
     opts = post_json(client, "/profile/mfa/passkey/options", {"for": "prove"}, token).get_json()
     proved = post_json(client, "/profile/mfa/passkey/prove", assertion_body(priv, opts["challenge"], count=3), token)
     assert proved.get_json()["redirect"].endswith("#mfa")
     assert "/profile/mfa/passkey/1/remove" in client.get("/profile/security").get_data(as_text=True)
-    _priv2, resp = register(client, token, name="Llave USB", cred_id=b"cred-0002")
+    _priv2, resp = register(client, token, label="Llave USB", cred_id=b"cred-0002")
     assert resp.get_json()["redirect"].endswith("#mfa")                         # ya tenía códigos: no se cambian
-    client.post("/profile/mfa/passkey/1/rename", data={"_csrf": token, "name": "  Portátil   del trabajo "})
+    client.post("/profile/mfa/passkey/1/rename", data={"_csrf": token, "label": "  Portátil   del trabajo "})
     assert last_audit(pk_app, "passkey_renamed")["target"] == "Portátil del trabajo"
     with pk_app.app_context():
-        names = [k["name"] for k in mfa.status(get_db(), get_user(pk_app))["passkeys"]]
+        names = [k["label"] for k in mfa.status(get_db(), get_user(pk_app))["passkeys"]]
         left = mfa.status(get_db(), get_user(pk_app))["recovery_left"]
     assert names == ["Portátil del trabajo", "Llave USB"] and left == 10
     # Quitar las dos: con la última se va la verificación entera (y los códigos)
@@ -306,7 +306,7 @@ def test_the_same_credential_twice_at_once_is_a_refusal_not_a_500(pk_app, monkey
     client, token = logged_in(pk_app)
     register(client, token)                                # primer factor: deja la prueba hecha
     monkeypatch.setattr(mfa_repo, "credential_taken", lambda conn, credential_id: False)
-    _priv, resp = register(client, token, name="Otra vez")
+    _priv, resp = register(client, token, label="Otra vez")
     assert resp.status_code == 400 and resp.get_json()["error"] == "No se ha podido añadir la passkey."
     assert last_audit(pk_app, "mfa_failed")["detail"] == "stage=enrol error=credential_already_registered"
     with pk_app.app_context():

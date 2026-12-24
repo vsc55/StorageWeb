@@ -107,7 +107,7 @@ def user_token(conn: Connection, key: bytes | None) -> str:
     try:
         refresh = secretbox.decrypt(key, stored["refresh_token"])
     except secretbox.SecretError as exc:
-        raise NotifyError(str(exc)) from exc
+        raise NotifyError(exc.message) from exc
     try:
         data = graph_mail.refresh(stored.get("authority") or "", stored.get("client_id") or "", refresh)
     except graph_mail.MailError as exc:

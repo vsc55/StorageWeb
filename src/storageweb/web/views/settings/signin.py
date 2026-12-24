@@ -80,7 +80,7 @@ def group_roles(cfg: dict) -> dict:
         out[m.key] = {
             "plain": True, "directory": directory is not None,
             "search": url_for("groups.directory_search", method=m.key) if directory is not None else "",
-            "known": {g["id"]: {"name": g["name"], "kind": "group", "count": g.get("count")}
+            "known": {g["id"]: {"label": g["label"], "kind": "group", "count": g.get("count")}
                       for g in found if g["id"].lower() in wanted},
             "text": {"column": _("Group"), "type": _("Group"), "add": _("Add a group…"), "any": _("Any account"),
                      "groups": _("Groups"), "missing": _("Not found"), "unreadable": _("The groups cannot be read."),
@@ -110,10 +110,10 @@ def auth_test():
     password = str(body.get("password") or "")
     method = str(body.get("method") or "").strip()[:64]     # oidc-<uid>: 41
     if not username or not password:
-        return jsonify(ok=False, message=_("Write a user name and its password.")), 400
+        return jsonify(ok=False, message=_("Write a user name and its password."))
     limiter, ip = login_limiter(), client_ip()
     if limiter.wait(ip, username):
-        return jsonify(ok=False, message=_("Too many failed attempts: wait a moment and try again.")), 429
+        return jsonify(ok=False, message=_("Too many failed attempts: wait a moment and try again."))
     found = accounts.try_password(get_db(), settings(), username, password, method)
     if found["reason"] in ("bad_password", "no_user"):
         limiter.failure(ip, username)

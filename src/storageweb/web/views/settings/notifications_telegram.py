@@ -53,7 +53,7 @@ def notifications_telegram_suggest():
         found = telegram.recent_chats(token)
     except telegram.TelegramError:
         return jsonify(items=[])
-    return jsonify(items=[{"value": c["id"], "name": c["name"] or c["id"], "source": telegram.kind_label(c["kind"])}
+    return jsonify(items=[{"value": c["id"], "label": c["name"] or c["id"], "source": telegram.kind_label(c["kind"])}
                           for c in found if text in fold(c["name"] or "") or text in c["id"]])
 
 

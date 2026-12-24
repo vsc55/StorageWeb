@@ -14,7 +14,7 @@
       <label class="add-box-field is-wide">{{ _("Address or network") }}
         <input type="text" name="network" required placeholder="{{ _('10.0.0.0/8; several, with commas') }}" class="mono" autocomplete="off" spellcheck="false"></label>
       <label class="add-box-field is-wide">{{ _("Note (optional)") }}
-        <input type="text" name="reason" placeholder="{{ _('The office, the VPN…') }}"></label>
+        <input type="text" name="note" placeholder="{{ _('The office, the VPN…') }}"></label>
       <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add") }}</button>
     </div>
     <ul class="add-box-notes" aria-live="polite" hidden></ul>
@@ -25,7 +25,7 @@
     <svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>
     <span>{{ _("Your address (%(ip)s) is not in the allow list: if it gets blocked, you are left out too.", ip=my_ip) }}</span>
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="kind" value="allow">
-    <input type="hidden" name="network" value="{{ my_ip }}"><input type="hidden" name="reason" value="{{ _('My address') }}">
+    <input type="hidden" name="network" value="{{ my_ip }}"><input type="hidden" name="note" value="{{ _('My address') }}">
     <button class="btn btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add it") }}</button>
   </form>
   {% endif %}
@@ -41,14 +41,14 @@
       {% for r in pg.rows %}
       <tr>
         <td><code>{{ r['network'] }}</code></td>
-        <td>{{ r['reason'] or '—' }}</td>
+        <td>{{ r['note'] or '—' }}</td>
         <td>{% if r['created_by'] %}{{ who(person(r['created_by'], id=r['created_by_id'])) }}{% else %}<span class="muted">—</span>{% endif %}</td>
         <td class="nowrap">{{ r['created_at']|datetime }}</td>
         {{ stamp_cells(r) }}
         <td class="actions"><span class="row-buttons"><button type="button" class="btn btn-small btn-ghost btn-icon" data-ip-stats="{{ url_for('settings.ip_stats', network=r['network']) }}" data-title="{{ r['network'] }}" title="{{ _('Statistics of this address') }}" aria-label="{{ _('Statistics of %(network)s', network=r['network']) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trend"></use></svg></button>{#- Quitar pregunta antes, en una ventana con lo que se quita y lo que pasará (admin/blocking.js, data-confirm-remove;
            sin JavaScript, la pregunta de siempre) #}
           {% set facts = {"since": r['created_at']|datetime, "by": person(r['created_by'], id=r['created_by_id']).name if r['created_by'] else '—',
-                          "note": r['reason'] or '—', "bans": pg.bans_over.get(r['id'], [])|join(', ')} %}
+                          "note": r['note'] or '—', "bans": pg.bans_over.get(r['id'], [])|join(', ')} %}
           <form method="post" action="{{ url_for('settings.ip_remove', rule_id=r['id']) }}" class="inline js-confirm" data-quiet data-quiet-swap="{{ swap }}"
                 data-confirm="{{ _('Remove %(network)s from the allow list? It can be blocked again, automatically or by hand.', network=r['network']) }}">
             <input type="hidden" name="_csrf" value="{{ csrf_token() }}">

@@ -735,11 +735,11 @@ def test_folders_first_and_the_type_column(app, logged, home):
         return re.findall(r'class="trash-row" data-uid="[0-9a-f]+" data-name="([^"]+)"',
                           client.get(url).get_data(as_text=True))
     page = client.get("/trash?view=list").get_data(as_text=True)
-    assert names("/trash?view=list") == ["alfa", "zeta", "a.tar.gz", "b.pdf", "sin-extension"]
+    assert names("/trash?view=list") == ["Alfa", "Zeta", "a.tar.gz", "b.pdf", "sin-extension"]
     assert 'data-sort-server="type"' in page and 'data-sort-key="name"' in page
     assert ">PDF<" in page and ">GZ<" in page and ">Carpeta<" in page and ">Archivo<" in page   # sin extensión: Archivo
-    assert names("/trash?sort=type") == ["alfa", "zeta", "sin-extension", "a.tar.gz", "b.pdf"]
-    assert names("/trash?sort=name&order=desc") == ["zeta", "alfa", "sin-extension", "b.pdf", "a.tar.gz"]
+    assert names("/trash?sort=type") == ["Alfa", "Zeta", "sin-extension", "a.tar.gz", "b.pdf"]
+    assert names("/trash?sort=name&order=desc") == ["Zeta", "Alfa", "sin-extension", "b.pdf", "a.tar.gz"]
     assert names("/trash?sort=nada") == names("/trash")                          # una columna que no existe: por nombre
     explorer = client.get("/trash?view=explorer").get_data(as_text=True)
     assert 'data-sort-server="size"' in explorer and ">PDF<" in explorer

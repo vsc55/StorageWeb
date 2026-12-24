@@ -44,7 +44,7 @@ function refresh() {
 function describe(found) {
   if (found.empty) common.log(t("No policy of your organization applies to StorageWeb."));
   else common.log(t("Policies of your organization: {0}", found.list().map((e) => `${e.name}=${JSON.stringify(e.value)}`).join(", ")));
-  for (const p of found.problems) common.warn(t("Policy {0} ignored ({1}): {2}", p.name, p.source, p.why));
+  for (const p of found.problems) common.warn(t("Policy {0} ignored ({1}): {2}", p.name, p.source, p.problem));
 }
 
 /**
@@ -127,7 +127,7 @@ async function showCommand(tick) {
       detail: def && def.setting ? `${common.SECTION}.${def.setting} · ${e.source}` : e.source };
   });
   for (const p of found.problems) {
-    items.push({ label: `$(warning) ${p.name}`, description: t("ignored: {0}", p.why), detail: p.source });
+    items.push({ label: `$(warning) ${p.name}`, description: t("ignored: {0}", p.problem), detail: p.source });
   }
   for (const [url, s] of servers) {
     for (const [key, value] of Object.entries(s.layer.locked)) {

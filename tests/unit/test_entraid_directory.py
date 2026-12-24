@@ -67,7 +67,7 @@ def test_search_groups(graph):
                                                     {"id": G1, "displayName": "Administración"}]})
     assert ed.search_groups(ECFG, "a") == []                        # mínimo dos letras
     found = ed.search_groups(ECFG, "Ad'm")
-    assert [g["name"] for g in found] == ["Administración", "Ventas"] and found[1]["id"] == G2
+    assert [g["label"] for g in found] == ["Administración", "Ventas"] and found[1]["id"] == G2
     assert "startswith(displayName,'Ad%27%27m')" in calls[0][1]
     assert ed.names_for(ECFG, [G2]) == {G2: "Ventas"} and len(calls) == 1      # la búsqueda alimenta la caché
 
@@ -104,10 +104,10 @@ def test_info_for_brings_the_description(graph):
     calls, answers, _tokens = graph
     answers[("POST", "/directoryObjects/getByIds")] = (200, {"value": [
         {"id": G1, "displayName": "Sistemas", "description": " Equipo de IT "}]})
-    assert ed.info_for(ECFG, [G1]) == {G1: {"name": "Sistemas", "description": "Equipo de IT", "kind": "group"}}
+    assert ed.info_for(ECFG, [G1]) == {G1: {"label": "Sistemas", "description": "Equipo de IT", "kind": "group"}}
     assert ed.names_for(ECFG, [G1]) == {G1: "Sistemas"} and len(calls) == 1      # misma caché
     answers[("GET", "/groups?")] = (200, {"value": [{"id": G2, "displayName": "Ventas", "description": None}]})
-    assert ed.search_groups(ECFG, "Ven") == [{"id": G2, "name": "Ventas", "description": "", "kind": "group"}]
+    assert ed.search_groups(ECFG, "Ven") == [{"id": G2, "label": "Ventas", "description": "", "kind": "group"}]
     assert "$select=id,displayName,description,groupTypes,securityEnabled" in calls[-1][1]
 
 
@@ -122,7 +122,7 @@ def test_group_kinds(graph):
         {"id": G1, "displayName": "Sistemas", "groupTypes": [], "securityEnabled": True},
         {"id": G2, "displayName": "Ventas", "groupTypes": ["Unified"], "securityEnabled": False}]})
     assert [g["kind"] for g in ed.search_groups(ECFG, "Si")] == ["security", "m365"]
-    assert ed.info_for(ECFG, [G2]) == {G2: {"name": "Ventas", "description": "", "kind": "m365"}}   # en la caché
+    assert ed.info_for(ECFG, [G2]) == {G2: {"label": "Ventas", "description": "", "kind": "m365"}}   # en la caché
 
 
 def test_app_roles_of_the_application(graph):
@@ -134,8 +134,8 @@ def test_app_roles_of_the_application(graph):
         {"value": "Viejo", "displayName": "Viejo", "isEnabled": False},          # desactivado: Microsoft no lo manda
         {"displayName": "Sin valor", "isEnabled": True}]}]})                    # sin valor: no llega en el token
     roles = ed.app_roles(ECFG)
-    assert roles == [{"value": "Auditores", "name": "Auditores", "description": ""},
-                     {"value": "StorageWeb.User", "name": "StorageWeb User", "description": "Usuarios"}]
+    assert roles == [{"value": "Auditores", "label": "Auditores", "description": ""},
+                     {"value": "StorageWeb.User", "label": "StorageWeb User", "description": "Usuarios"}]
     assert calls[-1][1] == "/servicePrincipals?$filter=appId eq 'c1'&$select=appRoles"
     assert ed.app_roles(ECFG) == roles and len(calls) == 1                     # de la caché
     ed.clear_cache()
@@ -164,7 +164,7 @@ def test_list_groups_by_pages(graph):
     answers[("GET", "/groups?")] = (200, {"value": [{"id": G1.upper(), "displayName": "Sistemas", "description": "IT"}],
                                           "@odata.nextLink": "https://evil.example/x?$skiptoken=NEXT1"})
     groups, following = ed.list_groups(ECFG, "", 1)
-    assert groups == [{"id": G1, "name": "Sistemas", "description": "IT", "kind": "group"}] and following == "NEXT1"
+    assert groups == [{"id": G1, "label": "Sistemas", "description": "IT", "kind": "group"}] and following == "NEXT1"
     assert calls[-1][1].startswith("/groups?$select=id,displayName,description,groupTypes,securityEnabled&$top=1"
                                    "&$orderby=displayName")
     ed.list_groups(ECFG, following, 1)

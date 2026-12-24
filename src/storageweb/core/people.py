@@ -74,7 +74,7 @@ def choice(user) -> dict:
     if not user["enabled"]:
         detail.append(str(_("disabled account")))
     return {"uid": user["uid"], "username": user["username"], "label": name, "initials": initials(name),
-            "enabled": bool(user["enabled"]), "sub": " · ".join(detail)}
+            "enabled": bool(user["enabled"]), "detail": " · ".join(detail)}
 
 # --------------------------------------------------------------------------- escribir (las reglas: core/accounts)
 

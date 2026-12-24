@@ -105,7 +105,7 @@ def _devices(found: list[dict]) -> dict:
     every, online = len(found), sum(d["online"] for d in found)
     wanted = fold(query_arg("dq"))
     if wanted:
-        found = [d for d in found if wanted in fold(" ".join(str(d.get(k) or "") for k in ("device", "username", "name", "last_ip", "editor")))]
+        found = [d for d in found if wanted in fold(" ".join(str(d.get(k) or "") for k in ("device", "username", "label", "last_ip", "editor")))]
     # Lista (lo último usado primero) o por persona (``?dview=people``: cada persona con sus equipos), recordada
     view = remembered("dview", "vscode_devices_view", DEVICE_VIEWS, DEVICE_VIEWS[0])
     if view == "people":
@@ -286,5 +286,5 @@ def vscode_device_revoke(token_id: int):
         abort(404)
     owner = people.get_by_id(get_db(), token["user_id"])
     tokens.delete(get_db(), token_id)
-    audit_event("api_token_revoked", owner["username"] if owner else None, token["name"])
-    return action_done("vscode", "vsc-devices", _("Token «%(name)s» revoked: the extension of that computer asks to sign in again.", name=token["name"]))
+    audit_event("api_token_revoked", owner["username"] if owner else None, token["label"])
+    return action_done("vscode", "vsc-devices", _("Token «%(name)s» revoked: the extension of that computer asks to sign in again.", name=token["label"]))

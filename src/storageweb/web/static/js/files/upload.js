@@ -99,7 +99,7 @@
     function begin(tries) {
       return request("POST", api, { address: form.dataset.address, path: form.dataset.path, subpath: item.subpath,
                                     name: file.name, size: file.size })
-        .then(function (r) { id = r.id; chunk = r.chunk_size; received = 0; store(key, id); }, function (err) {
+        .then(function (r) { id = r.upload_id; chunk = r.chunk_size; received = 0; store(key, id); }, function (err) {
           if (err.status !== 0 || tries >= MAX_RETRIES) throw err;
           return sleep(Math.min(30000, 1000 * Math.pow(2, tries + 1))).then(function () { return begin(tries + 1); });
         });
@@ -141,7 +141,7 @@
       return r;
     }, function (err) {
       if (err.status === 404) store(key, null);  // la subida ya no existe en el servidor
-      if (err.status === 0) report({ id: id, name: file.name, subpath: item.subpath, reason: errorText(err) });
+      if (err.status === 0) report({ upload_id: id, name: file.name, subpath: item.subpath, reason: errorText(err) });
       throw err;
     });
   }

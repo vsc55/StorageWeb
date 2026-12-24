@@ -67,7 +67,7 @@ def test_shared_folder_in_s3(make_app, s3, nas):
     # Subida por partes: el .part está en <data_dir>/uploads y al terminar se envía al bucket
     data = bytes(range(256)) * 100
     uid = _api(client, token, "POST", "/api/uploads",
-               {"address": "docs", "path": "informes", "name": "a.txt", "size": len(data)}).get_json()["id"]
+               {"address": "docs", "path": "informes", "name": "a.txt", "size": len(data)}).get_json()["upload_id"]
     for off in range(0, len(data), 10000):
         assert _api(client, token, "PUT", f"/api/uploads/{uid}?offset={off}", data[off:off + 10000]).status_code == 200
     r = _api(client, token, "POST", f"/api/uploads/{uid}/complete")
@@ -332,13 +332,13 @@ def test_maintenance_and_read_only(make_app, s3, nas):
     page = client.get(f"/admin/storage/{L('nas')}").get_data(as_text=True)
     # La pestaña Estado: los tres en tarjetas (envían #loc-mode-form, sin recargar), lo que verá quien entre y hasta
     assert all(f'name="mode" value="{key}" form="loc-mode-form"' in page for key in ("active", "read_only", "maintenance"))
-    assert 'id="loc-mode-form"' in page and 'name="message" form="loc-mode-form"' in page and 'data-record-save="loc-mode-form"' in page
+    assert 'id="loc-mode-form"' in page and 'name="note" form="loc-mode-form"' in page and 'data-record-save="loc-mode-form"' in page
     json_headers = {"Accept": "application/json"}
 
     def set_mode(**form):
         return client.post(f"/admin/storage/{L('nas')}/mode", data={"_csrf": token, **form}, headers=json_headers).get_json()
 
-    got = set_mode(mode="maintenance", message="Cambio de discos", until="")
+    got = set_mode(mode="maintenance", note="Cambio de discos", until="")
     assert got == {"ok": True, "message": "«NAS» está en mantenimiento: Cambio de discos."}
     listing = client.get("/f/proyectos/", headers=json_headers)
     assert listing.status_code == 503 and listing.headers["X-StorageWeb-Reason"] == "location_maintenance"
@@ -356,7 +356,7 @@ def test_maintenance_and_read_only(make_app, s3, nas):
     # Un estado guardado sin la cuenta (``set_by_id``: uno de antes) se enseña con el nombre guardado, en todas las vistas
     with app.app_context():
         from storageweb.settings import store
-        store.put_location_modes(get_db(), {L("nas"): {"mode": "maintenance", "message": "Discos", "until": None,
+        store.put_location_modes(get_db(), {L("nas"): {"mode": "maintenance", "note": "Discos", "until": None,
                                                        "set_at": "2026-01-01T00:00:00+00:00", "set_by": "antigua"}})
     assert ">antigua</span>" in client.get(f"/admin/storage/{L('nas')}").get_data(as_text=True)
     assert "«NAS» está en mantenimiento" in client.get("/admin/?view=pending").get_data(as_text=True)

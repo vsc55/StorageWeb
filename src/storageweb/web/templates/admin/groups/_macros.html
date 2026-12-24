@@ -178,7 +178,7 @@
 {% macro picked_member(p) -%}
 <tr class="picked-member{% if not p.enabled %} row-disabled{% endif %}">
   <td class="name"><span class="user-cell"><span class="avatar avatar-user{% if not p.enabled %} avatar-off{% endif %}" aria-hidden="true">{{ p.initials }}</span>
-    <span><strong>{{ p.label }}</strong><span class="muted small">{{ p.sub }}</span></span></span>
+    <span><strong>{{ p.label }}</strong><span class="muted small">{{ p.detail }}</span></span></span>
     <input type="hidden" name="user_uids" value="{{ p.uid }}"></td>
   <td>{% if p.enabled %}<span class="status status-on">{{ _("Active") }}</span>{% else %}<span class="status status-off">{{ _("Disabled") }}</span>{% endif %}</td>
   <td class="actions"><button class="btn btn-small btn-danger" type="button" data-unpick aria-label="{{ _('Remove %(name)s', name=p.label) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Remove") }}</button></td>
@@ -301,10 +301,10 @@
     {% set prov = auth_method(r.source) %}
     <tr>
       <td class="name"><span class="user-cell">{% if prov and prov.icon %}<span class="provider-avatar" title="{{ _('Application role of %(source)s', source=prov.label) }}"><svg class="icon" aria-hidden="true"><use href="#i-{{ prov.icon }}"></use></svg></span>{% endif %}
-        <span>{% if r.name %}<strong>{{ r.name }}</strong>{% else %}<span class="muted">{{ _("Name unknown") }}</span>{% endif %}<code class="small muted">{{ r.id }}</code></span></span></td>
+        <span>{% if r.label %}<strong>{{ r.label }}</strong>{% else %}<span class="muted">{{ _("Name unknown") }}</span>{% endif %}<code class="small muted">{{ r.id }}</code></span></span></td>
       <td>{% if r.role %}{{ _("Gives the role %(role)s", role=role_label(r.role)) }}{% else %}<span class="muted">{{ _("Gives no role") }}</span>{% endif %}</td>
       <td class="num">{{ r.users }}</td>
-      <td class="actions"><a class="btn btn-small" href="{{ url_for('groups.new', source=r.source, external_id=r.id, label=r.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Register as a group") }}</a></td>
+      <td class="actions"><a class="btn btn-small" href="{{ url_for('groups.new', source=r.source, external_id=r.id, label=r.label) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Register as a group") }}</a></td>
     </tr>
   {% endfor %}
   </tbody>

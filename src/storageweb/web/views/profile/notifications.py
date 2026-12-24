@@ -68,7 +68,7 @@ def notifications_test():
         done = delivery.test_personal(get_db(), cfg, g.user, notify_links(current_app, cfg),
                                       key=runtime().secrets_key, only=only)
     except notify.NotifyError as exc:
-        return _answer(str(exc), False)
+        return _answer(exc.message, False)
     labels = {"email": _("By email"), "telegram": _("By Telegram")}
     audit_event("notification_test", "profile", " ".join(
         f"{channel}=" + ("ok" if ok else f"error: {text}") for channel, text, ok in done)[:300])

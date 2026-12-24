@@ -15,10 +15,10 @@ function syncInfos() {
     if (!bind) continue;
     const s = common.running.get(folder.uri.toString());
     /** @type {import("./views").SyncInfo["state"]} */
-    const blockedWhy = bind.problem ? "" : common.blockText(bind.server);
-    const state = bind.problem ? "unlinked" : blockedWhy ? "blocked" : isPaused(folder) ? "paused" : !s ? "notoken" : s.busy ? "busy" : s.error ? "error"
+    const blockedReason = bind.problem ? "" : common.blockText(bind.server);
+    const state = bind.problem ? "unlinked" : blockedReason ? "blocked" : isPaused(folder) ? "paused" : !s ? "notoken" : s.busy ? "busy" : s.error ? "error"
       : s.lastSync ? "ok" : "waiting";
-    infos.push({ folder, ...bind, state, error: blockedWhy || (s && s.error), lastSync: s && s.lastSync,
+    infos.push({ folder, ...bind, state, error: blockedReason || (s && s.error), lastSync: s && s.lastSync,
                  progress: s && s.busy ? s.progress : null });
   }
   return infos;

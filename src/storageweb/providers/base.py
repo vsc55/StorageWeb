@@ -181,11 +181,11 @@ class GroupDirectory:
         return {}
 
     def details(self, ids) -> dict[str, dict]:
-        """``{id: {"name", "description"}}`` para rellenar el alta de un grupo; por defecto, solo el nombre."""
-        return {ref: {"name": name, "description": ""} for ref, name in self.names_for(ids).items()}
+        """``{id: {"label", "description"}}`` para rellenar el alta de un grupo; por defecto, solo el nombre."""
+        return {ref: {"label": label, "description": ""} for ref, label in self.names_for(ids).items()}
 
     def search(self, text: str, limit: int = 20) -> list[dict] | None:
-        """Los grupos cuyo nombre empieza por ``text``: ``[{"id", "name"}]`` (y ``description`` si se sabe);
+        """Los grupos cuyo nombre empieza por ``text``: ``[{"id", "label"}]`` (y ``description`` si se sabe);
         ``None`` si no se puede leer el directorio."""
         return []
 
@@ -201,7 +201,7 @@ class GroupDirectory:
 
     def roles(self) -> list[dict] | None:
         """Los roles de la aplicación que el proveedor manda en el token junto a los grupos (Entra ID: App Roles):
-        ``[{"value", "name", "description"}]``; ``None`` si no se pueden leer o el proveedor no tiene."""
+        ``[{"value", "label", "description"}]``; ``None`` si no se pueden leer o el proveedor no tiene."""
         return None
 
     def is_role(self, ref: str) -> bool:

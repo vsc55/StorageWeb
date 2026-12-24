@@ -19,7 +19,7 @@ def with_token(detail: str | None) -> str | None:
     token = g.get("api_token")
     if token is None:
         return detail
-    tail = f"token={token['name']}"
+    tail = f"token={token['label']}"
     if apps.is_extension_agent(client_agent()):
         tail = f"{apps.EXTENSION_MARK} {tail}"
     return f"{detail} {tail}" if detail else tail

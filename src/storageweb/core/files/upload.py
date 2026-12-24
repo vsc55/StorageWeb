@@ -16,7 +16,7 @@ class UploadRefused(FilesError):
 
     def __init__(self, message: str, reason: str, name: str, size: int = 0):
         super().__init__(message)
-        self.message, self.reason, self.name, self.size = message, reason, name, size
+        self.reason, self.name, self.size = reason, name, size
 
 
 def receive(cfg: dict, root: dict, rel: str, filename: str, save, max_bytes: int = 0) -> tuple[str, int]:

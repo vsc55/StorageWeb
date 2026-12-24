@@ -70,7 +70,7 @@ def context(cfg: dict) -> dict:
             ctx.update(remote_backups=[{**b, "here": b["name"] in here} for b in offsite.list_remote(eff)],
                        remote_error="")
         except BackupError as exc:
-            ctx.update(remote_backups=[], remote_error=str(exc))
+            ctx.update(remote_backups=[], remote_error=exc.message)
     return ctx
 
 
@@ -122,7 +122,7 @@ def backup_info(filename: str):
         try:
             archive.check_version(manifest)
         except BackupError as exc:
-            problem = str(exc)
+            problem = exc.message
     events, more = backups_page.latest(conn, filename)
     people_for([r for r in (row, *events) if r.get("user_uid")], uid_column="user_uid")
     return render_template("admin/settings/backups/_info.html", b=row, manifest=manifest, problem=problem,
@@ -161,7 +161,7 @@ def _restore_choice(conn, boot: dict, rows: list[dict]) -> dict | None:
         try:
             archive.check_version(manifest)
         except BackupError as exc:
-            problem = str(exc)
+            problem = exc.message
     row = rows[names.index(name)]
     current = archive.current_schema(conn)
     # La lista de la izquierda: si cada una se puede restaurar aquí, con lo que ya se sabe de ella (su manifiesto,

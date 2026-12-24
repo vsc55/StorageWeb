@@ -22,7 +22,7 @@ def is_blocked(user) -> bool:
     return not user["enabled"] and user["disabled_reason"] == people.BLOCKED
 
 
-def block(conn: Connection, user, actor, *, minutes: int = 0, reason: str = "") -> None:
+def block(conn: Connection, user, actor, *, minutes: int = 0, note: str = "") -> None:
     """Bloquea la cuenta ``minutes`` (0 = hasta desbloquearla). ``actor=None`` es la CLI (sin las comprobaciones de
     la propia cuenta ni del último administrador). Ya bloqueada, cambia su hora y su motivo."""
     if actor is not None and user["id"] == actor["id"]:
@@ -34,7 +34,7 @@ def block(conn: Connection, user, actor, *, minutes: int = 0, reason: str = "") 
             _guard_last_admin(conn, user, user["role"], False)
         people.update(conn, user["id"], enabled=False, disabled_reason=people.BLOCKED,
                       disabled_until=iso_in(minutes=minutes) if minutes else None,
-                      disabled_note=reason.strip()[:200] or None, disabled_at=now_iso(),
+                      disabled_note=note.strip()[:200] or None, disabled_at=now_iso(),
                       disabled_by_id=actor["id"] if actor is not None else None)
     sessions.delete_for_user(conn, user["id"])
     uploads.discard_for_user(conn, user["id"])
@@ -48,9 +48,9 @@ def unblock(conn: Connection, user) -> bool:
     return True
 
 
-def detail(minutes: int, reason: str) -> str:
+def detail(minutes: int, note: str) -> str:
     """El detalle de auditoría de un bloqueo (``account_blocked``): ``minutes=<n>`` (0 = hasta quitarlo) y el motivo."""
-    return " ".join(p for p in (f"minutes={minutes}", reason.strip()) if p)[:200]
+    return " ".join(p for p in (f"minutes={minutes}", note.strip()) if p)[:200]
 
 
 def message(user) -> str:

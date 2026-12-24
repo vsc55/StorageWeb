@@ -85,8 +85,8 @@ def _blocked(user, held: dict) -> int:
 def _failed(user, held: dict, stage: str, code: str = "", *, error: str = "", notify: bool = True) -> None:
     """Un código o una passkey rechazados: auditoría con el detalle y lo mismo que una contraseña errónea."""
     ip = client_ip()
-    why = error or ("empty" if not code.strip() else "bad_code")
-    audit.log(get_db(), "mfa_failed", username=user["username"], ip=ip, detail=f"stage={stage} error={why}")
+    reason = error or ("empty" if not code.strip() else "bad_code")
+    audit.log(get_db(), "mfa_failed", username=user["username"], ip=ip, detail=f"stage={stage} error={reason}")
     _limiter().failure(ip, held["username"])
     ipban.offense(get_db(), settings(), ip, "mfa_failed")
     if notify:
@@ -222,7 +222,7 @@ def login_enrol_passkey():
         return jsonify({"redirect": url_for("auth.login", manual=1)})
     audit.log(get_db(), "mfa_enrolled", username=user["username"], ip=client_ip(), detail="forced passkey")
     audit.log(get_db(), "passkey_added", username=user["username"], ip=client_ip(),
-              target=mfa.clean_name(data.get("name") or "") or "Passkey")
+              target=mfa.clean_label(data.get("label") or "") or "Passkey")
     _keep_codes(codes, held.get("next"))
     return jsonify({"redirect": url_for("mfa.codes") if codes else safe_next(held.get("next"))})
 

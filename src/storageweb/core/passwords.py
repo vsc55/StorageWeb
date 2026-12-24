@@ -72,9 +72,9 @@ def audit_target(urls: Iterable[str]) -> str:
     return ", ".join(url_parts(u)["name"] for u in urls if u and u.strip())[:300]
 
 
-def audit_detail(how: str, count: int) -> str:
-    """El detalle de ``password_list_updated``: cómo (``download``, ``upload``, ``auto``) y cuántas tiene ahora."""
-    return f"{how} count={count}"
+def audit_detail(origin: str, count: int) -> str:
+    """El detalle de ``password_list_updated``: de dónde (``download``, ``upload``, ``auto``) y cuántas tiene ahora."""
+    return f"{origin} count={count}"
 
 
 def status(data_dir: str | os.PathLike) -> dict:

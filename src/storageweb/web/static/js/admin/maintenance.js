@@ -247,8 +247,8 @@
       form.querySelectorAll("[data-close][hidden]").forEach(function (b) { b.hidden = false; });
       var modal = SW.dialog({ content: box, label: "svc-close-title", focus: summary });
       form.addEventListener("sw:quiet-done", function () { modal.close(); });
-      var reason = form.querySelector("input[name=reason]");
-      if (reason) reason.focus();
+      var note = form.querySelector("input[name=note]");
+      if (note) note.focus();
     });
   });
 

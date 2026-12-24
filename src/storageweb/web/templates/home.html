@@ -66,7 +66,7 @@
     <div class="home-tray-list">
       {% for t in tray %}
       <button type="button" class="btn btn-small home-add" data-add="{{ t.base }}"{% if t.hidden %} hidden{% endif %}>
-        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ t.title }} <span class="muted">· {{ t.note }}</span></button>
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ t.title }} <span class="muted">· {{ t.hint }}</span></button>
       {% endfor %}
       <span class="muted small home-tray-empty"{% if not tray_full %} hidden{% endif %}>{{ _("You already have all of them on your Home.") }}</span>
     </div>
@@ -165,7 +165,7 @@
           <form method="post" action="{{ url_for('profile.token_create') }}" class="home-token-form" data-no-soft>
             <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
             <input type="hidden" name="back" value="home">
-            <label>{{ _("Name") }}<input type="text" name="name" maxlength="80" required value="{{ _('My script') }}"></label>
+            <label>{{ _("Name") }}<input type="text" name="label" maxlength="80" required value="{{ _('My script') }}"></label>
             <span class="home-token-row">
               <label>{{ _("Scope") }}<select name="scope">{% for k, v in d.scopes.items() %}<option value="{{ k }}"{% if k == 'write' %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
               <label>{{ _("Expires") }}<select name="days">
@@ -295,7 +295,7 @@
           <span class="muted small nowrap">{{ s['last_seen_at']|datetime }}</span></li>
         {% endfor %}
         {% for t in v.tokens %}
-        <li><span><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg> {{ t['name'] }}</span>
+        <li><span><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg> {{ t['label'] }}</span>
           <span class="muted small nowrap">{{ t['last_used_at']|datetime }}</span></li>
         {% endfor %}
       </ul>
@@ -362,7 +362,7 @@
       <ul class="home-list home-uploads" data-uploads>
         {% for u in up['items'] %}
         <li data-upload-id="{{ u.id }}" data-upload-url="{{ url_for('uploads.cancel', upload_id=u.id) }}">
-          <span class="home-upload-name">{{ entry_icon(False, 'sm') }}<strong>{{ u.filename }}</strong>
+          <span class="home-upload-name">{{ entry_icon(False, 'sm') }}<strong>{{ u.name }}</strong>
             <span class="muted small nowrap">{{ _("%(time)s ago", time=u.updated_at|ago) }}</span></span>
           {{ meter(u.percent, 'ok', _("Uploaded so far")) }}
           <span class="home-upload-foot"><span class="muted small">{{ _("%(done)s of %(total)s", done=u.received|filesize, total=u.size|filesize) }} · {{ u.root_label }}{% if u.dir_rel %} / {{ u.dir_rel }}{% endif %}</span>

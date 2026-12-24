@@ -196,10 +196,10 @@ tr.ip-account.is-focus td, tr.ip-account:focus-visible td { background: var(--pr
   border: 1px solid var(--line); border-radius: 8px; background: var(--bg-soft); font-size: 13px; }
 .unban-facts dt { color: var(--muted); }
 .unban-facts dd { margin: 0; overflow-wrap: anywhere; }
-.unban-reason { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.unban-note { display: flex; flex-direction: column; gap: 8px; margin: 0; }
 .unban-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .unban-chips .chip { min-height: 26px; padding: 2px 10px; font-size: 12.5px; cursor: pointer; }
-.unban-reason textarea { width: 100%; resize: vertical; font: inherit; }
+.unban-note textarea { width: 100%; resize: vertical; font: inherit; }
 .unban-allow-note { display: flex; flex-direction: column; gap: 6px; margin: 0 0 0 26px; }
 .unban-allow-note[hidden] { display: none; }
 .unban-allow-note input { width: 100%; }

@@ -98,7 +98,7 @@ def _register(user, purpose: str, data: dict) -> list[str]:
     rp_id, origin, challenge = _ceremony(purpose, user)
     return mfa.register_passkey(get_db(), user, attestation_object=_raw(data, "attestation_object"),
                                 client_data_json=_raw(data, "client_data_json"), challenge=challenge,
-                                rp_id=rp_id, origin=origin, name=str(data.get("name") or ""))
+                                rp_id=rp_id, origin=origin, label=str(data.get("label") or ""))
 
 
 def _assert(user, purpose: str, data: dict) -> str:

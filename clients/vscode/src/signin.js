@@ -77,7 +77,7 @@ async function signInWithBrowser(url) {
     if (result.error === "timeout") throw new Error(t("The sign-in in the browser was not completed in {0} minutes.", common.SIGN_IN_MINUTES));
     if (result.error) throw new Error(t("Access was not granted in the browser."));
     const got = await exchange(url, result.code || "", request.verifier);
-    common.log(t("Signed in from the browser as {0}: token «{1}»", got.username, got.name));
+    common.log(t("Signed in from the browser as {0}: token «{1}»", got.username, got.label));
     return { username: got.username, token: got.token };
   } catch (err) {
     common.showError(err instanceof ConnectError && err.code === "unsupported"
@@ -185,7 +185,7 @@ async function signInWithWindows(url, method, another = false) {
     const got = await vscode.window.withProgress({
       location: vscode.ProgressLocation.Notification, title: t("StorageWeb: signing in with the Windows account…"),
     }, () => redeemDesktop(url, method, token, os.hostname(), { language: vscode.env.language }));
-    common.log(t("Signed in with the Windows account ({0}) as {1}: token «{2}»", account, got.username, got.name));
+    common.log(t("Signed in with the Windows account ({0}) as {1}: token «{2}»", account, got.username, got.label));
     await pinWindows(url, method);
     return { username: got.username, token: got.token };
   } catch (err) {
@@ -214,7 +214,7 @@ async function signInSilently(url, method) {
   try {
     const got = await redeemDesktop(url, method, session.accessToken, os.hostname(), { language: vscode.env.language });
     common.log(t("Signed in with the Windows account ({0}) as {1}: token «{2}»", session.account ? session.account.label : "",
-      got.username, got.name));
+      got.username, got.label));
     await pinWindows(url, method);
     return { username: got.username, token: got.token };
   } catch (err) {

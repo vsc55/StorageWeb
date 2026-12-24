@@ -10,11 +10,12 @@ from __future__ import annotations
 
 from ...providers import msteams, smtp, telegram, webhook
 from ...settings import credentials
+from ...settings.errors import UserError
 
 CHANNELS = ("email", "teams", "telegram", "webhook")
 
 
-class NotifyError(Exception):
+class NotifyError(UserError):
     """No se pudo entregar: el texto es el motivo, sin secretos."""
 
 

@@ -14,6 +14,7 @@ from sqlite3 import Connection
 from ..db.repositories import api_tokens as repo
 from . import people
 from ..i18n import _, _l, ngettext
+from ..settings.errors import UserError
 from .alerts import alert, source
 from .permissions import is_admin
 from ..clock import iso_in, now_iso
@@ -31,7 +32,7 @@ EXPIRY_DAYS = (30, 90, 365, 0)
 READ_PERMISSIONS = frozenset({"download"})
 
 
-class TokenError(Exception):
+class TokenError(UserError):
     pass
 
 
@@ -87,13 +88,13 @@ def effective_expiry(token, max_days: int = 0) -> str | None:
     return min(expires, limit) if expires else limit
 
 
-def create(conn: Connection, user, *, name: str, scope: str, days: int, max_days: int = 0, max_scope: str = "write",
+def create(conn: Connection, user, *, label: str, scope: str, days: int, max_days: int = 0, max_scope: str = "write",
            per_user: int = 0) -> tuple[str, int]:
     """Crea un token y devuelve (token en claro, id). El token en claro no se vuelve a poder ver. Con política
     (``max_days``), no se puede crear sin caducidad ni más largo que el máximo; ``max_scope``: lo más que puede pedir
     uno que no es de administración; ``per_user``: cuántos vigentes puede tener cada persona (0 = sin límite)."""
-    name = (name or "").strip()
-    if not name or len(name) > 80:
+    label = (label or "").strip()
+    if not label or len(label) > 80:
         raise TokenError(_("Give the token a name (up to 80 characters)."))
     if scope not in SCOPES:
         raise TokenError(_("Invalid scope: %(scope)s", scope=scope))
@@ -115,7 +116,7 @@ def create(conn: Connection, user, *, name: str, scope: str, days: int, max_days
     expires = None
     if days:
         expires = iso_in(days=days)
-    token_id = repo.create(conn, user_id=user["id"], name=name, token_hash=hash_token(plain),
+    token_id = repo.create(conn, user_id=user["id"], label=label, token_hash=hash_token(plain),
                            prefix=prefix_of(plain), scope=scope, expires_at=expires)
     return plain, token_id
 
@@ -167,7 +168,7 @@ def rotate(conn: Connection, user, token, max_days: int = 0) -> tuple[str, int]:
     secreto de otro). Devuelve (en claro, id)."""
     if token is None or token["user_id"] != user["id"]:
         raise TokenError(_("Token not found."))
-    plain, token_id = create(conn, user, name=token["name"], scope=token["scope"],
+    plain, token_id = create(conn, user, label=token["label"], scope=token["scope"],
                              days=clamp_days(original_days(token), max_days), max_days=max_days)
     repo.delete(conn, token["id"])
     return plain, token_id

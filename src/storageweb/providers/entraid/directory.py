@@ -26,7 +26,7 @@ NAME_TTL = 60 * 60
 _log = logging.getLogger(__name__)
 _lock = threading.Lock()
 _tokens: dict[str, tuple[float, str]] = {}
-_info: dict[str, tuple[float, dict | None]] = {}   # object id → (caduca, {"name", "description"} o None)
+_info: dict[str, tuple[float, dict | None]] = {}   # object id → (caduca, {"label", "description"} o None)
 SELECT = "id,displayName,description,groupTypes,securityEnabled"
 
 
@@ -39,7 +39,7 @@ def _kind(obj: dict) -> str:
 
 
 def _details(obj: dict) -> dict:
-    return {"name": obj.get("displayName") or obj["id"], "description": (obj.get("description") or "").strip(),
+    return {"label": obj.get("displayName") or obj["id"], "description": (obj.get("description") or "").strip(),
             "kind": _kind(obj)}
 
 
@@ -104,12 +104,12 @@ def _remember_groups(found: list[dict]) -> list[dict]:
     groups = [{"id": g["id"].lower(), **_details(g)} for g in found]
     with _lock:
         for g in groups:
-            _info[g["id"]] = (time.monotonic() + NAME_TTL, {k: g[k] for k in ("name", "description", "kind")})
+            _info[g["id"]] = (time.monotonic() + NAME_TTL, {k: g[k] for k in ("label", "description", "kind")})
     return groups
 
 
 def search_groups(ecfg: dict, text: str, limit: int = 20) -> list[dict] | None:
-    """Grupos cuyo nombre empieza por ``text``: ``[{id, name, description, kind}]``. ``None`` si no se puede leer el
+    """Grupos cuyo nombre empieza por ``text``: ``[{id, label, description, kind}]``. ``None`` si no se puede leer el
     directorio (sin configurar, sin permiso, sin red…); ``[]`` si no hay ninguno o el texto es corto."""
     text = (text or "").strip()
     if not configured(ecfg):
@@ -121,11 +121,11 @@ def search_groups(ecfg: dict, text: str, limit: int = 20) -> list[dict] | None:
                                  f"&$select={SELECT}&$top={int(limit)}", "Entra group search failed")
     if data is None:
         return None
-    return sorted(_remember_groups(data.get("value", [])), key=lambda g: g["name"].lower())
+    return sorted(_remember_groups(data.get("value", [])), key=lambda g: g["label"].lower())
 
 
 def list_groups(ecfg: dict, skiptoken: str = "", page_size: int = 50) -> tuple[list[dict], str] | None:
-    """Una página de todos los grupos, por nombre: ``([{id, name, description, kind}], marcador de la siguiente
+    """Una página de todos los grupos, por nombre: ``([{id, label, description, kind}], marcador de la siguiente
     o "")``. ``None`` si no se puede leer el directorio (ver :func:`_page`)."""
     page = _page(ecfg, f"{GRAPH}/groups?$select={SELECT}", skiptoken, page_size, "Entra group list failed")
     if page is None:
@@ -136,11 +136,11 @@ def list_groups(ecfg: dict, skiptoken: str = "", page_size: int = 50) -> tuple[l
 
 def names_for(ecfg: dict, ids) -> dict[str, str]:
     """``{object_id: nombre}`` de los ids que son grupos. Los que no se puedan resolver no aparecen."""
-    return {oid: info["name"] for oid, info in info_for(ecfg, ids).items()}
+    return {oid: info["label"] for oid, info in info_for(ecfg, ids).items()}
 
 
 def info_for(ecfg: dict, ids) -> dict[str, dict]:
-    """``{object_id: {"name", "description"}}`` de los ids que son grupos (``getByIds`` devuelve el objeto
+    """``{object_id: {"label", "description"}}`` de los ids que son grupos (``getByIds`` devuelve el objeto
     entero). Los que no se puedan resolver no aparecen."""
     wanted = {str(i).lower() for i in ids if i and _looks_like_guid(str(i))}
     if not wanted or not configured(ecfg):
@@ -272,7 +272,7 @@ _app_roles: dict[str, tuple[float, list | None]] = {}
 
 def app_roles(ecfg: dict) -> list[dict] | None:
     """Los App Roles activos de la aplicación (los que Microsoft manda en el token, claim ``roles``):
-    ``[{"value", "name", "description"}]`` por valor. ``None`` si no se pueden leer (falta ``Application.Read.All``,
+    ``[{"value", "label", "description"}]`` por valor. ``None`` si no se pueden leer (falta ``Application.Read.All``,
     sin red…). Se lee una vez por minuto como mucho (:data:`ASSIGNMENT_TTL`)."""
     if not configured(ecfg):
         return None
@@ -286,7 +286,7 @@ def app_roles(ecfg: dict) -> list[dict] | None:
                   "Entra application roles could not be read")
     roles = None
     if data is not None and data.get("value"):
-        roles = sorted(({"value": r["value"], "name": r.get("displayName") or r["value"],
+        roles = sorted(({"value": r["value"], "label": r.get("displayName") or r["value"],
                          "description": (r.get("description") or "").strip()}
                         for r in data["value"][0].get("appRoles") or [] if r.get("isEnabled", True) and r.get("value")),
                        key=lambda r: r["value"].lower())

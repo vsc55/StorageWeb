@@ -23,7 +23,7 @@ def test_in_force_until_the_return_time(tmp_path):
     assert modes.of(_cfg(tmp_path, mode="maintenance", until=soon), L("nas"))["mode"] == "maintenance"
     assert modes.of(_cfg(tmp_path, mode="maintenance", until=gone), L("nas")) is None       # ya volvió sola
     assert modes.of(_cfg(tmp_path), L("nas")) is None
-    entry = {"mode": "maintenance", "message": "Cambio de discos", "until": None}
+    entry = {"mode": "maintenance", "note": "Cambio de discos", "until": None}
     assert modes.text(entry, "NAS") == "«NAS» está en mantenimiento: Cambio de discos."
 
 

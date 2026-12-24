@@ -445,11 +445,11 @@ test("los archivos abiertos dejan de comprobarse si el servidor rechaza las cred
   const remote = { stat: async () => {
     asked++;
     throw new RemoteFsError("NoPermissions", "a", "The server rejected the user or the token",
-      { status: 401, serverCode: "account_disabled" });
+      { status: 401, reason: "account_disabled" });
   } };
   const provider = new StorageWebFs(/** @type {any} */ (remote));
   const failed = [];
-  provider.onPollError = (server, err) => failed.push([server, err.serverCode]);
+  provider.onPollError = (server, err) => failed.push([server, err.reason]);
   const uri = (p) => vscode.Uri.from({ scheme: "storageweb", authority: "s1", path: p });
   provider.watch(uri("/home/a.txt"));
   provider.watch(uri("/home/b.txt"));
@@ -513,7 +513,7 @@ test("Añadir servidor con la cuenta de Windows: primera opción, token de Micro
   const env = windowsEnv((method, body) => {
     if (method === "GET") return json(200, { methods: [ENTRA] });
     redeemed = body;
-    return json(200, { username: "ana", token: "sw_win", name: "Visual Studio Code (PC)", days: 365 });
+    return json(200, { username: "ana", token: "sw_win", label: "Visual Studio Code (PC)", days: 365 });
   });
   try {
     let opened = false;
@@ -538,7 +538,7 @@ test("Añadir servidor con la cuenta de Windows: primera opción, token de Micro
 test("cuenta de Windows: si el servidor pide luego otra aplicación de Microsoft, se pregunta antes de pedirla", async () => {
   let scopes = ENTRA.scopes;
   const env = windowsEnv((method) => (method === "GET" ? json(200, { methods: [{ ...ENTRA, scopes }] })
-    : json(200, { username: "ana", token: "sw_win", name: "Visual Studio Code (PC)", days: 90 })));
+    : json(200, { username: "ana", token: "sw_win", label: "Visual Studio Code (PC)", days: 90 })));
   try {
     env.choose("windows");
     await env.registered.commands.get("storageweb.addServer")();
@@ -666,7 +666,7 @@ test("token caducado → «Iniciar sesión otra vez» con la cuenta de Windows, 
     const where = url.replace(/^https?:\/\/[^/]+/, "");
     if (where === "/connect/desktop") {
       return method === "GET" ? json(200, { methods: [ENTRA] })
-        : json(200, { username: "ana", token: "sw_new", name: "Visual Studio Code (PC)", days: 365 });
+        : json(200, { username: "ana", token: "sw_new", label: "Visual Studio Code (PC)", days: 365 });
     }
     if (init.headers.Authorization !== basic("ana", "sw_new")) return reason(401, "token_expired");
     if (method === "PROPFIND" && where === "/dav/") return new Response(MULTISTATUS("home"), { status: 207 });

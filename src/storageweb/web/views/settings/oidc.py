@@ -177,11 +177,11 @@ def oidc_check():
                             scopes=split_list(str(body.get("scopes") or "").replace(" ", ","))[:20],
                             jwks_url=str(body.get("jwks_url") or "").strip()[:500])
     if not section["issuer"]:
-        return jsonify(ok=False, message=_("Write the issuer first.")), 400
+        return jsonify(ok=False, message=_("Write the issuer first."))
     try:
         section["issuer"] = oidc._url(section["issuer"], "issuer")
     except ConfigError as exc:
-        return jsonify(ok=False, message=str(exc)), 400
+        return jsonify(ok=False, message=str(exc))
     found = oidc.check(section)
     return jsonify(ok=found["ok"], html=render_template("admin/settings/auth/_oidc_check.html", check=found,
                                                         issuer=section["issuer"]))

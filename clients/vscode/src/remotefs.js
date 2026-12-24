@@ -10,23 +10,23 @@
  *   que se abrió (compara la fecha y el tamaño de `stat`), por eso la caché de `stat` dura muy poco.
  * - Los errores son `RemoteFsError` con un `code` como los de VS Code (FileNotFound, FileExists,
  *   FileNotADirectory, FileIsADirectory, NoPermissions, Unavailable) o `Conflict`, `Hidden` (oculto en el
- *   servidor) y `TooLarge`; llevan el estado HTTP y el motivo de StorageWeb (`serverCode`) para explicarlo.
+ *   servidor) y `TooLarge`; llevan el estado HTTP y el motivo de StorageWeb (`reason`) para explicarlo.
  */
 
 const { DavError } = require("./dav");
 
 class RemoteFsError extends Error {
   /**
-   * `status` y `serverCode`: los del error de WebDAV del que viene (el estado HTTP y el motivo que da StorageWeb
+   * `status` y `reason`: los del error de WebDAV del que viene (el estado HTTP y el motivo que da StorageWeb
    * en `X-StorageWeb-Reason`, p. ej. `read_only` o `account_disabled`; ver messages.js).
-   * @param {string} code @param {string} path @param {string} [message] @param {{status?: number, serverCode?: string}} [from]
+   * @param {string} code @param {string} path @param {string} [message] @param {{status?: number, reason?: string}} [from]
    */
   constructor(code, path, message, from = {}) {
     super(message || `${code}: ${path}`);
     this.code = code;
     this.path = path;
     this.status = from.status;
-    this.serverCode = from.serverCode || "";
+    this.reason = from.reason || "";
   }
 }
 
@@ -51,7 +51,7 @@ function parentOf(path) {
 function translate(err, path, onConflict = "Conflict") {
   if (err instanceof RemoteFsError) return err;
   if (!(err instanceof DavError)) return err;
-  const from = { status: err.status, serverCode: err.code };
+  const from = { status: err.status, reason: err.reason };
   switch (err.status) {
     case 404:
     case 409:  // falta la carpeta de encima
@@ -60,7 +60,7 @@ function translate(err, path, onConflict = "Conflict") {
       return new RemoteFsError(onConflict, path, err.message, from);
     case 401:
       return new RemoteFsError("NoPermissions", path, "The server rejected the user or the token", from);
-    case 403:  // también la IP bloqueada y las carpetas o tokens de solo lectura (serverCode)
+    case 403:  // también la IP bloqueada y las carpetas o tokens de solo lectura (reason)
     case 405:
       return new RemoteFsError(err.hidden ? "Hidden" : "NoPermissions", path, err.message, from);
     case 413:  // más grande de lo que admite el servidor

@@ -198,7 +198,7 @@ def build(base: Path, port: int) -> Path:
                  "Microsoft-WebDAV-MiniRedir/10.0.22631"),
                 ("javier.moreno@ejemplo.com", "Visual Studio Code (MAC-JAVIER)", "write", 90, 26, "198.51.100.40", "StorageWeb-Sync/0.8.0 (Cursor 2.2.0; MAC-JAVIER)"),
                 ("carlos.diaz", "Script viejo", "read", 0, 24 * 140, None, "curl/8.4.0")):
-            _plain, tid = tokens.create(conn, users.get_by_id(conn, ids[who]), name=name, scope=scope, days=days)
+            _plain, tid = tokens.create(conn, users.get_by_id(conn, ids[who]), label=name, scope=scope, days=days)
             conn.execute("UPDATE api_tokens SET last_used_at = ?, last_ip = ?, last_user_agent = ?, created_at = ? WHERE id = ?",
                          (_ago(hours=used), ip, agent, _ago(hours=used + 200), tid))
         conn.commit()
@@ -217,8 +217,8 @@ def build(base: Path, port: int) -> Path:
                                   ("home", "Plan de proyecto.md", False)):
             favorites.add(conn, ana["id"], root, rel, is_dir)
 
-        ipban.allow(conn, "192.0.2.0/24", by="ana.garcia", reason="Oficina central")
-        ipban.ban(conn, "203.0.113.0/24", by="ana.garcia", reason="Intentos de acceso repetidos")
+        ipban.allow(conn, "192.0.2.0/24", by="ana.garcia", note="Oficina central")
+        ipban.ban(conn, "203.0.113.0/24", by="ana.garcia", note="Intentos de acceso repetidos")
 
         for minutes, username, action, target, ip, detail in sorted(AUDIT, key=lambda a: -a[0]):  # en orden
             audit.log(conn, action, target, username=username, ip=ip, detail=detail)

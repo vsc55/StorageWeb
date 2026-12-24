@@ -38,9 +38,9 @@ def guarded(body, guard):
         for chunk in body:
             if time.monotonic() - last >= CHECK_SECONDS:
                 last = time.monotonic()
-                why = guard()
-                if why:
-                    guard.cut(why)
+                reason = guard()
+                if reason:
+                    guard.cut(reason)
                     return
             yield chunk
     finally:
@@ -129,11 +129,11 @@ def csv_response(header: list[str], rows: Iterable[list], filename: str) -> Resp
 EXPORT_FORMATS = ("csv", "json")
 
 
-def export_options(endpoint: str, json_note, **args) -> list[dict]:
+def export_options(endpoint: str, json_hint, **args) -> list[dict]:
     """Las opciones del desplegable Exportar de una tabla: ``url_for(endpoint, format=…, **args)`` de cada formato,
     con su nombre y para qué sirve."""
-    notes = {"csv": _l("For Excel or a spreadsheet"), "json": json_note}
-    return [{"url": url_for(endpoint, format=fmt, **args), "label": fmt.upper(), "note": notes[fmt]}
+    hints = {"csv": _l("For Excel or a spreadsheet"), "json": json_hint}
+    return [{"url": url_for(endpoint, format=fmt, **args), "label": fmt.upper(), "hint": hints[fmt]}
             for fmt in EXPORT_FORMATS]
 
 

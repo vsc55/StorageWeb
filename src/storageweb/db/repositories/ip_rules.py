@@ -17,21 +17,21 @@ def get(conn: Connection, rule_id: int):
     return conn.execute("SELECT * FROM ip_rules WHERE id = ?", (rule_id,)).fetchone()
 
 
-def add(conn: Connection, kind: str, network: str, *, reason: str = "", automatic: bool = False,
+def add(conn: Connection, kind: str, network: str, *, note: str = "", automatic: bool = False,
         created_by: str | None = None, expires_at: str | None = None, services: str = "") -> int:
     """Crea la regla o, si ya existe, la renueva (motivo, caducidad y servicios —``services``: vacío = todos—;
     renovada, vuelve a estar por revisar).
     ``created_by``: quién (su nombre; su cuenta se guarda en ``created_by_id``)."""
     cur = conn.execute(
-        """INSERT INTO ip_rules (kind, network, reason, automatic, created_at, created_by, created_by_id, expires_at,
+        """INSERT INTO ip_rules (kind, network, note, automatic, created_at, created_by, created_by_id, expires_at,
                                  services)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-           ON CONFLICT(kind, network) DO UPDATE SET reason = excluded.reason, automatic = excluded.automatic,
+           ON CONFLICT(kind, network) DO UPDATE SET note = excluded.note, automatic = excluded.automatic,
                created_at = excluded.created_at, created_by = excluded.created_by,
                created_by_id = excluded.created_by_id, expires_at = excluded.expires_at, services = excluded.services,
                reviewed_at = NULL, reviewed_by = NULL, reviewed_by_id = NULL, updated_at = excluded.created_at,
                updated_by = excluded.created_by, updated_by_id = excluded.created_by_id""",
-        (kind, network, reason, 1 if automatic else 0, now_iso(), created_by, users.id_of(conn, created_by),
+        (kind, network, note, 1 if automatic else 0, now_iso(), created_by, users.id_of(conn, created_by),
          expires_at, services))
     conn.commit()
     return cur.lastrowid

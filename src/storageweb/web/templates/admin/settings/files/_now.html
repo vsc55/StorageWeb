@@ -36,12 +36,12 @@
       {% if files_pending %}
       <ul class="files-progress">
         {% for p in files_pending[:4] %}
-        <li><div class="files-progress-what"><strong>{{ p.filename }}</strong> <span class="muted small">· {{ who(person(p.username, uid=p.user_uid)) if p.user_uid else '—' }} · {{ p.where }}</span>
+        <li><div class="files-progress-what"><strong>{{ p.name }}</strong> <span class="muted small">· {{ who(person(p.username, uid=p.user_uid)) if p.user_uid else '—' }} · {{ p.where }}</span>
             <span class="muted small">{% if p.moving %}<span class="is-ok">{{ _("uploading now") }}</span>{% else %}{{ _("%(time)s without progress", time=p.idle|duration) }} · {{ _("discarded in %(time)s", time=p.expires_in|duration) }}{% endif %}</span></div>
           <div class="files-progress-bar"><span class="signin-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ p.percent }}"></span></span>
             <span class="muted small">{{ _("%(done)s of %(size)s", done=p.received|filesize, size=p.size|filesize) }}</span></div>
           {{ form_button('files-act', url_for('settings.files_upload_discard', upload_id=p.id), _("Discard"), btn='btn btn-small', icon='delete',
-                         confirm=_("Discard the upload of «%(name)s»? What it had is deleted and it would have to start again.", name=p.filename)) }}</li>
+                         confirm=_("Discard the upload of «%(name)s»? What it had is deleted and it would have to start again.", name=p.name)) }}</li>
         {% endfor %}
       </ul>
       {% if files_pending|length > 4 %}<p class="muted small"><a href="#files-pending">{{ ngettext("and %(num)s more, in the Uploads tab", "and %(num)s more, in the Uploads tab", files_pending|length - 4) }}</a></p>{% endif %}

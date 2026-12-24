@@ -37,12 +37,12 @@ def test_a_windows_account_gets_a_token(app):
     resp = _redeem(app.test_client(), desktop_token())
     assert resp.status_code == 200 and resp.headers["Cache-Control"] == "no-store"
     data = resp.get_json()
-    assert data["username"] == "juan@contoso.com" and data["name"] == "Visual Studio Code (PC-JUAN)"
+    assert data["username"] == "juan@contoso.com" and data["label"] == "Visual Studio Code (PC-JUAN)"
     assert data["token"].startswith("sw_") and data["days"] == 90
     with app.app_context():
         user = users.get_by_username(get_db(), "juan@contoso.com")
         assert user["source"] == ENTRA_KEY and user["external_id"] == "oid-juan"     # alta automática, como al entrar
-        assert [t["name"] for t in api_tokens.list_for_user(get_db(), user["id"])] == ["Visual Studio Code (PC-JUAN)"]
+        assert [t["label"] for t in api_tokens.list_for_user(get_db(), user["id"])] == ["Visual Studio Code (PC-JUAN)"]
     # El token vale para la unidad de red
     dav = app.test_client().open("/dav/", method="PROPFIND", headers={**basic_auth("juan@contoso.com", data["token"]),
                                                                        "Depth": "1"})

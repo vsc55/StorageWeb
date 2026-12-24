@@ -43,8 +43,8 @@ test("exchange: respuestas del servidor", async () => {
     assert.deepEqual(JSON.parse(init.body), { code: "c", verifier: "v" });
     return new Response(JSON.stringify(body), { status });
   };
-  const ok = await exchange("https://h/", "c", "v", { fetch: reply(200, { username: "ana", token: "sw_x", name: "VS Code", days: 30 }) });
-  assert.deepEqual(ok, { username: "ana", token: "sw_x", name: "VS Code", days: 30 });
+  const ok = await exchange("https://h/", "c", "v", { fetch: reply(200, { username: "ana", token: "sw_x", label: "VS Code", days: 30 }) });
+  assert.deepEqual(ok, { username: "ana", token: "sw_x", label: "VS Code", days: 30 });
   const code = (status) => (err) => err instanceof ConnectError && err.code === status;
   await assert.rejects(exchange("https://h", "c", "v", { fetch: reply(400, { error: "invalid_grant" }) }), code("invalid_grant"));
   await assert.rejects(exchange("https://h", "c", "v", { fetch: reply(404, {}) }), code("unsupported"));
@@ -135,8 +135,8 @@ test("redeemDesktop: el canje y cada error del servidor", async () => {
     return new Response(typeof body === "string" ? body : JSON.stringify(body), { status });
   };
   const call = (status, body) => redeemDesktop("https://h/", ENTRA, "ms-tok", "PC-ANA", { fetch: reply(status, body), language: "es" });
-  assert.deepEqual(await call(200, { username: "ana", token: "sw_x", name: "Visual Studio Code (PC-ANA)", days: 365 }),
-    { username: "ana", token: "sw_x", name: "Visual Studio Code (PC-ANA)", days: 365 });
+  assert.deepEqual(await call(200, { username: "ana", token: "sw_x", label: "Visual Studio Code (PC-ANA)", days: 365 }),
+    { username: "ana", token: "sw_x", label: "Visual Studio Code (PC-ANA)", days: 365 });
   const fails = (code, message = "", serverMessage = message) => (err) => {
     assert.ok(err instanceof ConnectError);
     assert.equal(err.code, code);
@@ -176,7 +176,7 @@ test("contra StorageWeb: iniciar sesión en el navegador, aceptar y canjear", { 
   assert.equal(state, request.state);
   const got = await exchange(URL_, code, request.verifier);
   assert.equal(got.username, process.env.STORAGEWEB_TEST_USER);
-  assert.equal(got.name, "Visual Studio Code (equipo-de-prueba)");
+  assert.equal(got.label, "Visual Studio Code (equipo-de-prueba)");
   const roots = await new DavClient(URL_, got.username, got.token).roots();
   assert.ok(roots.some((r) => r.name === "home"), "el token sirve para la unidad de red");
   await assert.rejects(exchange(URL_, code, request.verifier), (e) => e.code === "invalid_grant", "un solo uso");

@@ -273,7 +273,7 @@ def test_look_for_telegram_chats(app, admin, monkeypatch):
     def suggest(text):
         return client.post("/admin/settings/notifications/telegram/suggest", json={"q": text},
                            headers={"X-CSRF-Token": csrf, "Accept": "application/json"}).get_json()["items"]
-    assert suggest("siste") == [{"value": "-100555", "name": "Sistemas", "source": "grupo"}]
+    assert suggest("siste") == [{"value": "-100555", "label": "Sistemas", "source": "grupo"}]
     assert suggest("555")[0]["value"] == "-100555" and suggest("nada") == []
     assert client.get("/admin/settings/notifications/telegram/suggest?q=siste").status_code == 405
 
@@ -478,8 +478,8 @@ def test_addresses_to_choose_and_the_recipients_as_a_list(app, admin, monkeypatc
     assert client.get(url + "?q=luc").status_code == 405         # lo buscado nunca en la URL
     assert ask("luc", "otro").status_code in (400, 403)          # sin el token CSRF, no
     assert ask("luc").get_json()["items"] == [
-        {"value": "lucia@example.com", "name": "Lucía Pérez", "source": "Cuenta de StorageWeb"},
-        {"value": "avisos@example.com", "name": "Buzón de avisos", "source": "Entra ID"}]
+        {"value": "lucia@example.com", "label": "Lucía Pérez", "source": "Cuenta de StorageWeb"},
+        {"value": "avisos@example.com", "label": "Buzón de avisos", "source": "Entra ID"}]
     assert ask("l").get_json() == {"items": []}
     # «Enviar a»: las etiquetas (separadas por comas) o, sin JavaScript, una por línea
     form = settings_form(client, "notifications")

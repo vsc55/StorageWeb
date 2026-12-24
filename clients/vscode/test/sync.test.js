@@ -337,7 +337,7 @@ test("401 con motivo, IP bloqueada y mantenimiento paran la pasada y dicen por q
     remote.put = async () => { attempts++; throw denied(status, code); };
     const s = await engine.run();
     assert.equal(attempts, 1, `${code}: no lo intenta con todos`);
-    assert.equal(s.fatal && s.fatal.code, code);
+    assert.equal(s.fatal && s.fatal.reason, code);
     assert.equal(s.errors.length, 1);
     assert.equal(s.denied, "");
     assert.equal(local.files.size, 3, "nada se borra aquí");

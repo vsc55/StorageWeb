@@ -12,7 +12,7 @@ def test_foreign_partial_upload_not_reachable(world):
     ana, atok = world.client("ana")
     r = ana.post("/api/uploads", json={"address": "equipo", "path": "", "name": "big.bin", "size": 8},
                  headers={"X-CSRF-Token": atok})
-    upload_id = r.get_json()["id"]
+    upload_id = r.get_json()["upload_id"]
     assert ana.put(f"/api/uploads/{upload_id}?offset=0", data=b"ANA-PART", headers={"X-CSRF-Token": atok}
                    ).status_code == 200
     part = f".sw-upload-{upload_id}.part"

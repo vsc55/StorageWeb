@@ -15,6 +15,7 @@ from .. import alerts
 from ...settings import store
 from ...clock import iso_in, now_iso, parse_iso
 from ...i18n import _, _l, format_datetime
+from ...settings.errors import UserError
 
 # Los servicios en los que puede valer un bloqueo de IP (``ip_rules.services``, vacío = todos). «api» es todo lo que hace
 # un programa: /api/v1, el canje de /connect (la conexión de VS Code) y cualquier petición con un token Bearer
@@ -27,7 +28,7 @@ SERVICE_HINTS = {"web": _l("The pages, with the session"), "dav": _l("/dav: VS C
 CLOSABLE = ("dav", "api", "links")    # los que se pueden cerrar: la web, no
 
 
-class ServiceError(Exception):
+class ServiceError(UserError):
     pass
 
 
@@ -56,7 +57,7 @@ def _in_force(stored: dict) -> dict[str, dict]:
 
 
 def closures(cfg: dict) -> dict[str, dict]:
-    """Los servicios cerrados ahora, de los ajustes efectivos: ``{servicio: {reason, until, closed_by, closed_at}}`` (los de hora de
+    """Los servicios cerrados ahora, de los ajustes efectivos: ``{servicio: {note, until, closed_by, closed_at}}`` (los de hora de
     vuelta pasada, no)."""
     return _in_force(cfg.get("service_closures") or {})
 
@@ -72,11 +73,11 @@ def stored(conn: Connection) -> dict[str, dict]:
     return _in_force(store.read_service_closures(conn))
 
 
-def close(conn: Connection, service: str, *, by: str, reason: str = "", minutes: int = 0) -> dict:
+def close(conn: Connection, service: str, *, by: str, note: str = "", minutes: int = 0) -> dict:
     """Cierra ``service`` para todos ``minutes`` (0 = hasta abrirlo); ya cerrado, cambia su motivo y su hora."""
     if service not in CLOSABLE:
         raise ServiceError(_("That service cannot be closed."))
-    entry = {"reason": reason.strip()[:200], "until": iso_in(minutes=minutes) if minutes else None, "closed_by": by,
+    entry = {"note": note.strip()[:200], "until": iso_in(minutes=minutes) if minutes else None, "closed_by": by,
              "closed_at": now_iso()}
     store.put_service_closures(conn, {**stored(conn), service: entry}, username=by)
     return entry
@@ -94,15 +95,15 @@ def reopen(conn: Connection, service: str, *, by: str) -> bool:
 
 def detail(service: str, entry: dict) -> str:
     """El detalle de auditoría de un cierre (``service_closed``): el servicio, ``until=`` y el motivo."""
-    return " ".join(p for p in (service, f"until={entry['until']}" if entry.get("until") else "", entry.get("reason"))
+    return " ".join(p for p in (service, f"until={entry['until']}" if entry.get("until") else "", entry.get("note"))
                     if p)[:200]
 
 
 def closed_text(service: str, entry: dict) -> str:
     """Lo que lee quien llega a un servicio cerrado: cuál, por qué y hasta cuándo."""
     text = _("%(service)s is closed for now.", service=SERVICE_LABELS[service])
-    if entry.get("reason"):
-        text += " " + entry["reason"].rstrip(".") + "."
+    if entry.get("note"):
+        text += " " + entry["note"].rstrip(".") + "."
     if entry.get("until"):
         text += " " + _("Back around %(time)s.", time=format_datetime(entry["until"]))
     return text
@@ -133,13 +134,13 @@ def history(conn: Connection, limit: int = HISTORY) -> list[dict]:
     for row in reversed(rows):                 # de la más antigua a la más nueva
         service = row["target"] or ""
         if row["action"] == "service_closed":
-            _service, until, reason = _parse(row["detail"] or "")
+            _service, until, note = _parse(row["detail"] or "")
             entry = current.get(service)
             if entry is not None and (not entry["until"] or entry["until"] > row["at"]):
-                entry.update(until=until, reason=reason or entry["reason"])     # el mismo cierre, alargado
+                entry.update(until=until, note=note or entry["note"])     # el mismo cierre, alargado
                 continue
             entry = {"service": service, "label": SERVICE_LABELS.get(service, service), "closed_at": row["at"],
-                     "closed_by": row["username"] or "", "closed_by_uid": row["user_uid"], "reason": reason, "until": until,
+                     "closed_by": row["username"] or "", "closed_by_uid": row["user_uid"], "note": note, "until": until,
                      "end_reason": "open", "ended_at": None, "opened_by": "", "opened_by_uid": None}
             current[service] = entry
             out.append(entry)
@@ -158,7 +159,7 @@ def history(conn: Connection, limit: int = HISTORY) -> list[dict]:
 def preview(service: str, entry: dict | None) -> dict:
     """Lo que ve quien llega a ``service`` cerrado (el de ahora, o uno de ejemplo de una hora si está abierto): el
     texto (:func:`closed_text`) y cómo llega: una página (los enlaces), texto (WebDAV) o JSON (la API)."""
-    entry = entry or {"reason": "", "until": iso_in(minutes=60)}
+    entry = entry or {"note": "", "until": iso_in(minutes=60)}
     text = closed_text(service, entry)
     kind = {"dav": "text", "api": "json", "links": "page"}.get(service, "page")
     return {"service": service, "label": SERVICE_LABELS[service], "kind": kind, "text": text,
@@ -172,8 +173,8 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
     out = []
     for service, entry in closures(ctx.cfg).items():
         text = _("Since %(time)s.", time=format_datetime(entry["closed_at"])) if entry.get("closed_at") else ""
-        if entry.get("reason"):
-            text = f"{entry['reason'].rstrip('.')}. {text}".strip()
+        if entry.get("note"):
+            text = f"{entry['note'].rstrip('.')}. {text}".strip()
         if entry.get("until"):
             text += " " + _("Back around %(time)s.", time=format_datetime(entry["until"]))
         out.append(alerts.alert("info", f"service_closed_{service}",

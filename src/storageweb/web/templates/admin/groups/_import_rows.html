@@ -3,8 +3,8 @@
       {% for row in rows %}{% set gr = row.group %}
       <tr>
         <td class="check-col">{% if not row.imported %}<input type="checkbox" name="external_ids" value="{{ gr.id }}"
-               form="import-bulk" class="import-pick" data-name="{{ gr.name }}" aria-label="{{ _('Select %(name)s', name=gr.name) }}">{% endif %}</td>
-        <td><strong>{{ gr.name }}</strong><br><code class="muted small">{{ gr.id }}</code></td>
+               form="import-bulk" class="import-pick" data-name="{{ gr.label }}" aria-label="{{ _('Select %(name)s', name=gr.label) }}">{% endif %}</td>
+        <td><strong>{{ gr.label }}</strong><br><code class="muted small">{{ gr.id }}</code></td>
         <td class="muted">{{ gr.description or '' }}</td>
         <td>{% if row.imported %}<span class="badge badge-ok">{{ _("already registered") }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
         <td class="actions">

@@ -334,7 +334,7 @@ def _finish_connect(body: dict, flow: dict) -> tuple[str, str, list[dict] | None
         found = m365.connect(get_db(), runtime().secrets_key, body, flow["client_id"], flow["authority"],
                              g.user["username"])
     except notify.NotifyError as exc:
-        return "error", str(exc), None
+        return "error", exc.message, None
     _draft, error = save_partial(lambda: {"notifications": {"email": {"method": "graph", "graph_auth": "user"}}},
                                  strict=True)
     if error:

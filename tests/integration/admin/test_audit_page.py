@@ -246,7 +246,7 @@ def test_who_finds_people(admin, app):
     got = client.post("/admin/audit/people", json={"q": "martin"}, headers=h).get_json()
     assert [o["label"] for o in got["options"]] == ["Luis Martín"] and got["options"][0]["value"].startswith("u:")
     got = client.post("/admin/audit/people", json={"q": "storage"}, headers=h).get_json()
-    assert got["options"][0] == {"value": "n:system", "label": "StorageWeb", "sub": "system", "initials": "ST", "group": "system"}
+    assert got["options"][0] == {"value": "n:system", "label": "StorageWeb", "detail": "system", "initials": "ST", "group": "system"}
     assert client.post("/admin/audit/people", json={"q": "x"}).status_code in (400, 403)          # sin CSRF
 
 
@@ -277,7 +277,7 @@ def test_who_also_offers_names_without_account(admin, app):
     h = {"X-CSRF-Token": token, "Accept": "application/json"}
     got = client.post("/admin/audit/people", json={"q": "luis"}, headers=h).get_json()["options"]
     assert [(o["label"], o["group"]) for o in got] == [("Luis Martín", "accounts"), ("luisito", "loose")]
-    assert got[0]["value"].startswith("u:") and got[1]["sub"] == "sin cuenta"
+    assert got[0]["value"].startswith("u:") and got[1]["detail"] == "sin cuenta"
     log = audit_log_part(client.get(URL + "?username=luisito").get_data(as_text=True))
     assert "como luisito" in log or "luisito" in log
     assert "a.txt" not in log

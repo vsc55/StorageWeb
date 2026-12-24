@@ -106,12 +106,12 @@ def test_token_policy(app):
     with app.app_context():
         conn, ana = get_db(), get_user(app, "ana")
         with pytest.raises(tokens.TokenError):
-            tokens.create(conn, ana, name="x", scope="write", days=0, max_scope="read")
-        plain, _id = tokens.create(conn, ana, name="lectura", scope="read", days=0, max_scope="read")
+            tokens.create(conn, ana, label="x", scope="write", days=0, max_scope="read")
+        plain, _id = tokens.create(conn, ana, label="lectura", scope="read", days=0, max_scope="read")
         assert plain
-        tokens.create(conn, ana, name="dos", scope="read", days=0, per_user=2)
+        tokens.create(conn, ana, label="dos", scope="read", days=0, per_user=2)
         with pytest.raises(tokens.TokenError, match="revoca uno"):
-            tokens.create(conn, ana, name="tres", scope="read", days=0, per_user=2)
+            tokens.create(conn, ana, label="tres", scope="read", days=0, per_user=2)
         from storageweb.core import connect
         _plain, name, _days, token_id = connect._token_for(conn, ana, connect.CLIENTS["vscode"], "PC", "write", 90, 0,
                                                            "read", 0)
@@ -124,14 +124,14 @@ def test_profile_respects_the_policy(make_app):
     client, csrf = signed_in(app, "ana", csrf_url="/profile/tokens")
     page = client.get("/profile/tokens").get_data(as_text=True)
     assert 'value="write"' not in page and 'value="read"' in page
-    form = {"_csrf": csrf, "name": "script", "scope": "read", "days": "90"}
+    form = {"_csrf": csrf, "label": "script", "scope": "read", "days": "90"}
     client.post("/profile/tokens", data=form)                          # sin el segundo paso: vale
     secret, _codes = enrol(app, "ana")
     assert 'name="code"' in client.get("/profile/tokens").get_data(as_text=True)
-    client.post("/profile/tokens", data={**form, "name": "otro"})       # con él y sin código: no
-    client.post("/profile/tokens", data={**form, "name": "tercero", "code": code(secret, 1)})
+    client.post("/profile/tokens", data={**form, "label": "otro"})       # con él y sin código: no
+    client.post("/profile/tokens", data={**form, "label": "tercero", "code": code(secret, 1)})
     with app.app_context():
-        names = {r["name"] for r in get_db().execute("SELECT name FROM api_tokens").fetchall()}
+        names = {r["label"] for r in get_db().execute("SELECT label FROM api_tokens").fetchall()}
     assert names == {"script", "tercero"}
 
 
@@ -182,7 +182,7 @@ def test_now_counts_what_programs_do(drive):
     with app.app_context():
         conn, cfg = get_db(), settings()
         ana = get_user(app, "ana")
-        tokens.create(conn, ana, name="Visual Studio Code (PC-ANA)", scope="write", days=90)
+        tokens.create(conn, ana, label="Visual Studio Code (PC-ANA)", scope="write", days=90)
         audit.log(conn, "upload", "equipo:/b.txt", username="ana", detail="webdav token=Visual Studio Code (PC-ANA)")
         audit.log(conn, "download", "equipo:/a.txt", username="ana", detail="token=copias")
         found = apps.overview(conn, cfg)
@@ -211,8 +211,8 @@ def test_a_hand_made_token_used_by_the_extension_is_a_computer(admin, app):
     add_user(app, "ana")
     with app.app_context():
         conn, ana = get_db(), get_user(app, "ana")
-        plain, mine = tokens.create(conn, ana, name="WebDev", scope="write", days=90)
-        other_plain, other = tokens.create(conn, ana, name="respaldo-nocturno", scope="read", days=90)
+        plain, mine = tokens.create(conn, ana, label="WebDev", scope="write", days=90)
+        other_plain, other = tokens.create(conn, ana, label="respaldo-nocturno", scope="read", days=90)
     agent = "StorageWeb-Sync/0.8.1 (Visual Studio Code 1.99.0; MAC-ANA)"
     extension = {"Authorization": f"Bearer {plain}", "User-Agent": "windows-ai-studio/1.6.24", "X-StorageWeb-Agent": agent}
     assert app.test_client().get("/api/v1/roots", headers=extension).status_code == 200
@@ -277,8 +277,8 @@ def test_revoke_a_computers_token(admin, app):
     add_user(app, "ana")
     with app.app_context():
         conn, ana = get_db(), get_user(app, "ana")
-        _plain, vscode = tokens.create(conn, ana, name="Visual Studio Code (PC-ANA)", scope="write", days=90)
-        _plain, other = tokens.create(conn, ana, name="copias", scope="read", days=90)
+        _plain, vscode = tokens.create(conn, ana, label="Visual Studio Code (PC-ANA)", scope="write", days=90)
+        _plain, other = tokens.create(conn, ana, label="copias", scope="read", days=90)
     assert "PC-ANA" in visible(client.get(VSC).get_data(as_text=True))
     h = {**JSON, "X-CSRF-Token": token}
     assert client.post(f"{VSC}/devices/{other}/revoke", headers=h).status_code == 404

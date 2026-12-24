@@ -105,7 +105,7 @@ const SERVER_SETTINGS = POLICIES.filter((p) => p.setting && /** @type {any} */ (
 
 /** @typedef {{url: string, label: string}} ManagedServer */
 /** @typedef {{name: string, value: unknown, source: string}} PolicyEntry */
-/** @typedef {{name: string, source: string, why: string}} PolicyProblem */
+/** @typedef {{name: string, source: string, problem: string}} PolicyProblem */
 
 /** `%USERPROFILE%\x` → la carpeta de verdad (las variables que no existen se quedan como están). @param {string} text */
 function expandEnv(text, env = process.env) {
@@ -132,9 +132,9 @@ function asList(raw) {
 }
 
 /**
- * El valor de una directiva, comprobado con su forma: `{value}` o `{why}` (por qué no vale). Los textos admiten
+ * El valor de una directiva, comprobado con su forma: `{value}` o `{problem}` (por qué no vale). Los textos admiten
  * variables de entorno (`%USERPROFILE%`).
- * @param {PolicyDef} def @param {unknown} raw @returns {{value: unknown} | {why: string}}
+ * @param {PolicyDef} def @param {unknown} raw @returns {{value: unknown} | {problem: string}}
  */
 function coerce(def, raw) {
   const schema = def.schema;
@@ -146,41 +146,41 @@ function coerce(def, raw) {
       const text = String(raw).trim().toLowerCase();
       if (["1", "true"].includes(text)) return { value: true };
       if (["0", "false"].includes(text)) return { value: false };
-      return { why: "expected true/false (1/0)" };
+      return { problem: "expected true/false (1/0)" };
     }
     case "number":
     case "integer": {
       const value = typeof raw === "number" ? raw : String(raw).trim() === "" ? NaN : Number(String(raw).trim());
-      if (!Number.isFinite(value) || (schema.type === "integer" && !Number.isInteger(value))) return { why: "expected a number" };
-      if (schema.minimum !== undefined && value < schema.minimum) return { why: `the minimum is ${schema.minimum}` };
-      if (schema.maximum !== undefined && value > schema.maximum) return { why: `the maximum is ${schema.maximum}` };
+      if (!Number.isFinite(value) || (schema.type === "integer" && !Number.isInteger(value))) return { problem: "expected a number" };
+      if (schema.minimum !== undefined && value < schema.minimum) return { problem: `the minimum is ${schema.minimum}` };
+      if (schema.maximum !== undefined && value > schema.maximum) return { problem: `the maximum is ${schema.maximum}` };
       return { value };
     }
     case "string": {
-      if (typeof raw !== "string") return { why: "expected a text" };
+      if (typeof raw !== "string") return { problem: "expected a text" };
       if (schema.enum) {
         const text = raw.trim().toLowerCase();
-        return schema.enum.includes(text) ? { value: text } : { why: `expected one of ${schema.enum.join(", ")}` };
+        return schema.enum.includes(text) ? { value: text } : { problem: `expected one of ${schema.enum.join(", ")}` };
       }
       return { value: expandEnv(raw.trim()) };
     }
     case "array": {
       const list = asList(raw);
-      if (!list || list.some((/** @type {unknown} */ x) => typeof x !== "string")) return { why: "expected a list of texts" };
+      if (!list || list.some((/** @type {unknown} */ x) => typeof x !== "string")) return { problem: "expected a list of texts" };
       return { value: list.map((/** @type {unknown} */ x) => String(x).trim()).filter(Boolean) };
     }
     default:
-      return { why: `unknown type ${schema.type}` };
+      return { problem: `unknown type ${schema.type}` };
   }
 }
 
 /**
  * Los servidores de `Servers`: «https://files.empresa.es  Archivos de la empresa» (la dirección no lleva espacios;
- * el nombre, opcional) o `{url, label}`. @param {unknown} raw @returns {{value: ManagedServer[]} | {why: string}}
+ * el nombre, opcional) o `{url, label}`. @param {unknown} raw @returns {{value: ManagedServer[]} | {problem: string}}
  */
 function servers(raw) {
   const list = asList(raw);
-  if (!list) return { why: "expected a list of addresses" };
+  if (!list) return { problem: "expected a list of addresses" };
   /** @type {ManagedServer[]} */
   const found = [];
   for (const item of list) {
@@ -190,7 +190,7 @@ function servers(raw) {
         : ["", ""];
     if (!given) continue;
     const url = normalizeUrl(given);
-    if (!url) return { why: `not an http(s) address: ${given}` };
+    if (!url) return { problem: `not an http(s) address: ${given}` };
     if (!found.some((s) => s.url === url)) found.push({ url, label: label.trim() });
   }
   return { value: found };
@@ -243,12 +243,12 @@ class Policies {
       for (const [given, raw] of Object.entries(values)) {
         const def = BY_NAME.get(given.toLowerCase());
         if (!def) {
-          problems.push({ name: given, source, why: "unknown policy" });
+          problems.push({ name: given, source, problem: "unknown policy" });
           continue;
         }
         if (entries.has(def.name)) continue;
         const checked = coerce(def, raw);
-        if ("why" in checked) problems.push({ name: def.name, source, why: checked.why });
+        if ("problem" in checked) problems.push({ name: def.name, source, problem: checked.problem });
         else entries.set(def.name, { name: def.name, value: checked.value, source });
       }
     }
@@ -257,7 +257,7 @@ class Policies {
       for (const m of SIGN_IN) {
         const e = /** @type {PolicyEntry} */ (entries.get(signInName(m)));
         entries.delete(e.name);
-        problems.push({ name: e.name, source: e.source, why: "no way to sign in would be left: ignored" });
+        problems.push({ name: e.name, source: e.source, problem: "no way to sign in would be left: ignored" });
       }
     }
     return new Policies(entries, problems);
@@ -390,7 +390,7 @@ function serverLayer(defaults, locked) {
         continue;
       }
       const checked = coerce(def, value);
-      if ("why" in checked) problems.push(`${key}: ${checked.why}`);
+      if ("problem" in checked) problems.push(`${key}: ${checked.problem}`);
       else values[key] = checked.value;
     }
     return values;
@@ -523,7 +523,7 @@ async function read(options) {
     if (!values || typeof values !== "object" || Array.isArray(values)) throw new Error("not an object");
     return Policies.from([{ source: file, values }]);
   } catch (err) {
-    return new Policies(new Map(), [{ name: "*", source: file, why: `not valid JSON: ${err instanceof Error ? err.message : err}` }]);
+    return new Policies(new Map(), [{ name: "*", source: file, problem: `not valid JSON: ${err instanceof Error ? err.message : err}` }]);
   }
 }
 

@@ -34,7 +34,7 @@ def has_directories(cfg: dict) -> bool:
 
 def search_directories(cfg: dict, text: str) -> tuple[list[dict], bool]:
     """Los grupos de los directorios de los proveedores (Entra ID…) que coinciden con ``text``: ``(grupos, se pudo
-    leer)``; cada uno con ``id``, ``name`` y ``method`` (la etiqueta del proveedor). Para «Quién entra»."""
+    leer)``; cada uno con ``id``, ``label`` y ``method`` (la etiqueta del proveedor). Para «Quién entra»."""
     found, readable = [], True
     for method, directory in directories(cfg):
         got = directory.search(text)
@@ -46,7 +46,7 @@ def search_directories(cfg: dict, text: str) -> tuple[list[dict], bool]:
 
 
 def directory_details(cfg: dict, ids, only: str | None = None) -> dict[str, dict]:
-    """``{id: {"name", "description"}}`` de los grupos externos que conoce el directorio de su proveedor."""
+    """``{id: {"label", "description"}}`` de los grupos externos que conoce el directorio de su proveedor."""
     ids = list(ids)
     found: dict[str, dict] = {}
     for _method, directory in directories(cfg, only):
@@ -62,27 +62,27 @@ def directory_names(cfg: dict, ids, only: str | None = None) -> dict[str, str]:
 
 def provider_roles(cfg: dict, refs, source: str) -> tuple[list[str], list[dict]]:
     """Separa, de lo que el proveedor ``source`` manda junto a los grupos (``refs``, sin dar de alta), los roles de la
-    aplicación (Entra ID: App Roles): ``(grupos, roles)``, cada rol ``{"value", "name", "role"}`` (su nombre si se puede
+    aplicación (Entra ID: App Roles): ``(grupos, roles)``, cada rol ``{"value", "label", "role"}`` (su nombre si se puede
     leer; ``role``: el rol de StorageWeb que da por el mapeo de roles del método, o "")."""
     refs = list(refs)
     for method, directory in directories(cfg, source):
         values = [r for r in refs if directory.is_role(r)]
         if not values:
             return refs, []
-        known = {str(r["value"]).lower(): r["name"] for r in directory.roles() or []}
+        known = {str(r["value"]).lower(): r["label"] for r in directory.roles() or []}
         mappings = {str(k).strip().lower(): v for k, v in (method.section(cfg).get("role_mappings") or {}).items()}
         return ([r for r in refs if r not in values],
-                [{"value": v, "name": known.get(v.lower(), ""), "role": mappings.get(v.lower(), "")} for v in values])
+                [{"value": v, "label": known.get(v.lower(), ""), "role": mappings.get(v.lower(), "")} for v in values])
     return refs, []
 
 
 def split_detected(cfg: dict, detected: list[dict]) -> tuple[list[dict], list[dict]]:
     """Los grupos detectados (:func:`detected`) en dos: los grupos y los roles de la aplicación que su proveedor manda
-    junto a ellos (:func:`provider_roles`: con ``name`` y ``role``), en el mismo orden."""
+    junto a ellos (:func:`provider_roles`: con ``label`` y ``role``), en el mismo orden."""
     roles: dict[str, dict] = {}
     for source in {d["source"] for d in detected if d["source"]}:
         _plain, found = provider_roles(cfg, [d["id"] for d in detected if d["source"] == source], source)
         roles.update({r["value"]: r for r in found})
     return ([d for d in detected if d["id"] not in roles],
-            [{**d, "name": roles[d["id"]]["name"], "role": roles[d["id"]]["role"]}
+            [{**d, "label": roles[d["id"]]["label"], "role": roles[d["id"]]["role"]}
              for d in detected if d["id"] in roles])

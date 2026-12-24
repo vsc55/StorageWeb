@@ -130,10 +130,10 @@
     {% for r in app_roles %}
       <tr>
         <td class="name"><span class="user-cell">{% if provider and provider.icon %}<span class="provider-avatar" title="{{ _('Application role of %(source)s', source=source) }}"><svg class="icon" aria-hidden="true"><use href="#i-{{ provider.icon }}"></use></svg><span class="sr-only">{{ _('Application role of %(source)s', source=source) }}</span></span>{% endif %}
-          {% if r.name %}<strong>{{ r.name }}</strong>{% else %}<span class="muted">{{ _("Name unknown") }}</span>{% endif %}</span></td>
+          {% if r.label %}<strong>{{ r.label }}</strong>{% else %}<span class="muted">{{ _("Name unknown") }}</span>{% endif %}</span></td>
         <td><code class="small">{{ r.value }}</code></td>
         <td>{% if r.role %}{{ _("Gives the role %(role)s", role=role_label(r.role)) }}{% else %}<span class="muted">{{ _("Gives no role") }}</span>{% endif %}</td>
-        <td class="actions"><a class="btn btn-small" href="{{ url_for('groups.new', source=user['source'], external_id=r.value, label=r.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Register as a group") }}</a></td>
+        <td class="actions"><a class="btn btn-small" href="{{ url_for('groups.new', source=user['source'], external_id=r.value, label=r.label) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Register as a group") }}</a></td>
       </tr>
     {% endfor %}
     </tbody>
@@ -253,10 +253,10 @@
       {% endfor %}
       {% for t in user_tokens %}
       <li><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
-        <span class="access-text"><strong>{{ t['name'] }}</strong>
+        <span class="access-text"><strong>{{ t['label'] }}</strong>
           <span class="muted small"><code>{{ t['prefix'] }}…</code> · {{ t['scope'] }} · {{ _("last used %(when)s", when=t['last_used_at']|datetime) }}</span></span>
         {{ post_button(url_for('settings.user_token_delete', user_uid=user['uid'], token_id=t['id']), _("Revoke"), btn='link-btn small text-danger',
-                       next=next, confirm=_('Revoke the token «%(name)s»?', name=t['name'])) }}</li>
+                       next=next, confirm=_('Revoke the token «%(name)s»?', name=t['label'])) }}</li>
       {% endfor %}
     </ul>
   </div>

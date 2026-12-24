@@ -89,11 +89,11 @@ def test_the_page_comes_in_parts_sorted_and_searched_in_the_database(app, logged
     assert len(ROWS.findall(client.get(more.group(1).replace("&amp;", "&")).get_data(as_text=True))) == 10
     # Buscar: en la base de datos, sin acentos ni mayúsculas
     assert ROWS.findall(client.get("/trash?q=f05").get_data(as_text=True)) == [f"f05{i}.txt" for i in range(9)]
-    assert ROWS.findall(client.get("/trash?q=ANO").get_data(as_text=True)) == ["informe año.txt"]
+    assert ROWS.findall(client.get("/trash?q=ANO").get_data(as_text=True)) == ["Informe Año.txt"]
     nothing = client.get("/trash?q=no-existe&rows=1").get_data(as_text=True)
     assert "Nada en la papelera se llama así" in nothing
     # Ordenar por tamaño, al revés: el de verdad (1 byte) el último
-    assert ROWS.findall(client.get("/trash?sort=size&order=desc").get_data(as_text=True))[0] != "informe año.txt"
+    assert ROWS.findall(client.get("/trash?sort=size&order=desc").get_data(as_text=True))[0] != "Informe Año.txt"
     # Explorador: igual, por trozos
     explorer = client.get("/trash?view=explorer").get_data(as_text=True)
     assert explorer.count('tabindex="0" data-uid=') == 50 and "trash-more-btn" in explorer

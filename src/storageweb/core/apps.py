@@ -60,7 +60,7 @@ def _live(conn: Connection, event: dict) -> None:
 def program_of(token) -> str:
     """Con qué se conecta ``token`` (una de :data:`PROGRAMS` u ``other``): por su nombre si es de la extensión de VS
     Code; si no, por su último User-Agent."""
-    if is_vscode(token["name"]):
+    if is_vscode(token["label"]):
         return "vscode"
     agent = (token["last_user_agent"] or "").lower()
     for key, _label, words in PROGRAMS:
@@ -69,9 +69,9 @@ def program_of(token) -> str:
     return "other"
 
 
-def is_vscode(name: str) -> bool:
+def is_vscode(label: str) -> bool:
     """Si un token es de la extensión de VS Code (por su nombre, :func:`connect.device_of`)."""
-    return connect.device_of(name) is not None
+    return connect.device_of(label) is not None
 
 
 def is_extension_agent(user_agent: str | None) -> bool:
@@ -93,7 +93,7 @@ def from_extension(row) -> bool:
 def is_vscode_token(token) -> bool:
     """Si un token lo usa la extensión de VS Code: lo creó ella (su nombre) o es uno hecho a mano con el que la
     extensión se presentó (su último programa, :func:`is_extension_agent`)."""
-    return is_vscode(token["name"]) or is_extension_agent(token["last_user_agent"])
+    return is_vscode(token["label"]) or is_extension_agent(token["last_user_agent"])
 
 
 def agent_device(user_agent: str | None) -> str:
@@ -129,7 +129,7 @@ def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT) -> dict
     # Lo del periodo: lo hecho por vía y la cronología
     zone = zone_of(cfg)
     frame, rows = _period_rows(conn, period, zone)
-    by_name = {t["name"]: t for t in tokens.list_all(conn)}
+    by_label = {t["label"]: t for t in tokens.list_all(conn)}
 
     def via_of(row) -> str:
         if from_extension(row):
@@ -153,12 +153,12 @@ def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT) -> dict
             return ""
         return _token_of(row["detail"]) or (f"@{row['username']}" if (row["detail"] or "").startswith("webdav") else "")
 
-    def not_extension(name: str) -> bool:
-        token = by_name.get(name)
-        return not (is_vscode(name) or name in extension or (token is not None and is_vscode_token(token)))
+    def not_extension(label: str) -> bool:
+        token = by_label.get(label)
+        return not (is_vscode(label) or label in extension or (token is not None and is_vscode_token(token)))
     items = _runs(rows, key_of, keep=not_extension)
     for item in items:
-        token = by_name.get(item["token"])
+        token = by_label.get(item["token"])
         item["via"] = via_of(item["row"]) if item["kind"] == "sync" else ""
         item["program"] = program_of(token) if token else ""
         item["password"] = item["token"].startswith("@")
@@ -256,7 +256,7 @@ def devices(conn: Connection, cfg: dict) -> list[dict]:
     ``connect-desktop`` con la cuenta del sistema o ``token``, uno hecho a mano con el que se presentó la extensión)."""
     valid = [t for t in _valid(tokens.list_all(conn), cfg["security"]["api_token_max_days"], now_iso())
              if is_vscode_token(t)]
-    how = audit.app_tokens_created(conn, sorted({t["name"] for t in valid}))
+    how = audit.app_tokens_created(conn, sorted({t["label"] for t in valid}))
     online_since = iso_ago(minutes=ONLINE_MINUTES)
     unused_days = cfg["security"].get("api_token_unused_days") or 0
     idle_before = iso_ago(days=unused_days) if unused_days else ""
@@ -266,9 +266,9 @@ def devices(conn: Connection, cfg: dict) -> list[dict]:
                       else "idle" if t["last_used_at"] < idle_before else "recent")
         t["version"], t["editor"] = agent_parts(t["last_user_agent"])
         # Su equipo: el del nombre (los que crea la conexión) o el que dice la extensión; si no, el nombre del token
-        t["device"] = connect.device_of(t["name"]) or agent_device(t["last_user_agent"]) or t["name"]
+        t["device"] = connect.device_of(t["label"]) or agent_device(t["last_user_agent"]) or t["label"]
         # Cómo se conectó: desde el navegador, con la cuenta del equipo o con un token hecho a mano
-        t["how"] = how.get(t["name"]) or ("" if is_vscode(t["name"]) else "token")
+        t["how"] = how.get(t["label"]) or ("" if is_vscode(t["label"]) else "token")
     return sorted(valid, key=lambda t: t["last_used_at"] or "", reverse=True)
 
 
@@ -296,12 +296,12 @@ def vscode_overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT, 
     found = devices(conn, cfg) if found is None else found       # ``found``: el de la página, ya calculado
     zone = zone_of(cfg)
     frame, rows = _period_rows(conn, period, zone)
-    by_name = {d["name"]: d for d in found}
+    by_label = {d["label"]: d for d in found}
     # Lo de la extensión: lo que lleva su marca (aunque el token ya no exista); sus tokens, los de hoy y los que usó
     used = {_token_of(row["detail"]) for row in rows if row["action"] not in TOKEN_EVENTS and from_extension(row)}
 
-    def mine(name: str) -> bool:
-        return name in by_name or name in used or is_vscode(name)
+    def mine(label: str) -> bool:
+        return label in by_label or label in used or is_vscode(label)
 
     def key_of(row) -> str:
         return _token_of(row["detail"]) if from_extension(row) else ""
@@ -319,7 +319,7 @@ def vscode_overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT, 
         active.add(name)
     items = _runs(rows, key_of, keep=mine)
     for item in items:                              # el equipo y cómo entra: el de hoy, el de su nombre o el nombre
-        known = by_name.get(item["token"])
+        known = by_label.get(item["token"])
         item["device"] = (known["device"] if known else connect.device_of(item["token"])) or item["token"]
         if item["kind"] != "created":
             item["how"] = known["how"] if known else ""
@@ -354,7 +354,7 @@ def device_detail(conn: Connection, vscode_device: dict) -> dict:
     (:func:`audit.token_history`): desde qué direcciones entró (cuántas veces y la última), lo que hizo en
     :data:`DETAIL_DAYS` días (por tipo y lo subido en bytes), las carpetas que más toca (la raíz y su primer nivel), la
     historia del token (creado, rotado, revocado: :data:`TOKEN_KINDS`) y los últimos archivos."""
-    rows = audit.token_history(conn, vscode_device["name"])
+    rows = audit.token_history(conn, vscode_device["label"])
     since = iso_ago(days=DETAIL_DAYS)
     ips: dict[str, dict] = {}
     ops = {k: 0 for k in OP_KEYS}

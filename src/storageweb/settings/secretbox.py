@@ -28,7 +28,7 @@ from sqlite3 import Connection
 from ..i18n import _
 from . import credentials, location_types
 from .defaults import SECRET_FIELDS
-from .errors import ConfigError
+from .errors import ConfigError, UserError
 from .layers import _get, _set
 from ..fsutil import write_private
 
@@ -40,7 +40,7 @@ _AAD = b"storageweb-settings"
 _log = logging.getLogger(__name__)
 
 
-class SecretError(Exception):
+class SecretError(UserError):
     pass
 
 

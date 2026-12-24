@@ -100,10 +100,10 @@ def credential_taken(conn: Connection, credential_id: str) -> bool:
 
 
 def add_passkey(conn: Connection, user_id: int, *, credential_id: str, public_key: str, alg: int, sign_count: int,
-                name: str, aaguid: str) -> int:
-    cur = conn.execute("INSERT INTO mfa_passkeys (user_id, credential_id, public_key, alg, sign_count, name, aaguid, "
+                label: str, aaguid: str) -> int:
+    cur = conn.execute("INSERT INTO mfa_passkeys (user_id, credential_id, public_key, alg, sign_count, label, aaguid, "
                        "created_at, created_by, created_by_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                       (user_id, credential_id, public_key, alg, sign_count, name, aaguid, now_iso(),
+                       (user_id, credential_id, public_key, alg, sign_count, label, aaguid, now_iso(),
                         *created().values()))
     conn.commit()
     return cur.lastrowid
@@ -120,10 +120,10 @@ def note_passkey_use(conn: Connection, passkey_id: int, last_count: int, new_cou
     return cur.rowcount == 1
 
 
-def rename_passkey(conn: Connection, user_id: int, passkey_id: int, name: str) -> bool:
+def rename_passkey(conn: Connection, user_id: int, passkey_id: int, label: str) -> bool:
     stamp, values = updated_sql()
-    cur = conn.execute(f"UPDATE mfa_passkeys SET name = ?, {stamp} WHERE id = ? AND user_id = ?",
-                       (name, *values, passkey_id, user_id))
+    cur = conn.execute(f"UPDATE mfa_passkeys SET label = ?, {stamp} WHERE id = ? AND user_id = ?",
+                       (label, *values, passkey_id, user_id))
     conn.commit()
     return cur.rowcount == 1
 

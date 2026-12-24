@@ -54,9 +54,9 @@ def test_only_admin_tokens_of_admins_enter(make_app):
     with app.app_context():
         from storageweb.web.context import get_db
         with pytest.raises(tokens.TokenError):
-            tokens.create(get_db(), get_user(app, "ana"), name="x", scope="admin", days=30)
+            tokens.create(get_db(), get_user(app, "ana"), label="x", scope="admin", days=30)
         with pytest.raises(tokens.TokenError):            # 30 días como mucho
-            tokens.create(get_db(), get_user(app, "root"), name="x", scope="admin", days=90)
+            tokens.create(get_db(), get_user(app, "root"), label="x", scope="admin", days=90)
         get_db().execute("UPDATE users SET role = 'user' WHERE username = 'root'")
         get_db().commit()
     resp = client.get(A + "/users", headers=_bearer(admin_token))
@@ -111,7 +111,7 @@ def test_profile_creates_admin_tokens_only_when_allowed(make_app):
     app = make_app()
     client, csrf = signed_in(app, "root", role="admin", csrf_url="/profile/tokens")
     assert 'value="admin"' not in client.get("/profile/tokens").get_data(as_text=True)    # apagados: ni se ofrece
-    form = {"_csrf": csrf, "name": "auto", "scope": "admin", "days": "90"}
+    form = {"_csrf": csrf, "label": "auto", "scope": "admin", "days": "90"}
     client.post("/profile/tokens", data=form)
     with app.app_context():
         from storageweb.web.context import get_db
@@ -140,7 +140,7 @@ def test_profile_admin_token_asks_for_the_second_step(make_app):
     client, csrf = signed_in(app, "root", role="admin", csrf_url="/profile/tokens")
     secret, _codes = enrol(app, "root")
     assert 'name="code"' in client.get("/profile/tokens").get_data(as_text=True)
-    form = {"_csrf": csrf, "name": "auto", "scope": "admin", "days": "30"}
+    form = {"_csrf": csrf, "label": "auto", "scope": "admin", "days": "30"}
     client.post("/profile/tokens", data=form)                      # sin código: no
     with app.app_context():
         from storageweb.web.context import get_db
@@ -350,10 +350,10 @@ def test_sessions_and_tokens(api):
     assert api("DELETE", "/sessions/no-existe").status_code == 404
     other = api_token(api.app, "ana", name="portatil")
     listing = api("GET", "/tokens").get_json()["tokens"]
-    mine = next(t for t in listing if t["name"] == "portatil")
+    mine = next(t for t in listing if t["label"] == "portatil")
     assert mine["username"] == "ana" and mine["scope"] == "write"
     hers = api("GET", "/users/" + U(get_user(api.app, "ana")) + "/tokens").get_json()["tokens"]
-    assert [(t["name"], t["username"]) for t in hers] == [("portatil", "ana")]
+    assert [(t["label"], t["username"]) for t in hers] == [("portatil", "ana")]
     assert api("DELETE", f"/tokens/{mine['id']}").status_code == 204
     assert api.app.test_client().get("/api/v1/roots", headers=_bearer(other)).status_code == 401
     assert last_audit(api.app, "api_token_revoked")["detail"].startswith("portatil")
@@ -361,7 +361,7 @@ def test_sessions_and_tokens(api):
 
 
 def test_ip_rules(api):
-    resp = api("POST", "/ip-rules", js={"kind": "ban", "network": "203.0.113.0/24", "reason": "pruebas",
+    resp = api("POST", "/ip-rules", js={"kind": "ban", "network": "203.0.113.0/24", "note": "pruebas",
                                         "minutes": 60})
     assert resp.status_code == 201
     rule = resp.get_json()

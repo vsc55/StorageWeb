@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..i18n import _, _l
+from ..settings.errors import UserError
 from ..settings.defaults import LOGIN_ART_CHOICES, LOGIN_ARTS, SHARE_LAYOUTS, SHARE_PANELS, UNSAVED_MARKS
 from ..fsutil import atomic_write
 
@@ -101,7 +102,7 @@ IMAGES = {
 }
 
 
-class BrandingError(Exception):
+class BrandingError(UserError):
     pass
 
 

@@ -273,7 +273,7 @@
           box.appendChild(more);
         }
         if (nodes[k]) {
-          box.setAttribute("data-name", nodes[k].name.toLowerCase());
+          box.setAttribute("data-fold", window.SW.fold(nodes[k].name));
           box.setAttribute("data-state", nodes[k].state);
           box.setAttribute("data-worst", WORST_NAMES[worst[k]]);
         }
@@ -369,7 +369,7 @@
     var data = A.graphData();
     var scroll = box.querySelector(".adv-full-scroll");
     var find = document.querySelector("[data-adv-find]");
-    var q = find ? find.value.trim().toLowerCase() : "";
+    var q = find ? window.SW.fold(find.value.trim()) : "";
     var wanted = A.withUnknown(on);
     function wantedNode(n) { return wanted.some(function (f) { return A.hasFilter(n, f); }); }
     // Lo que cuelga de los orígenes que se enseñan (sin las de desarrollar o las que nadie pide, si se esconden)
@@ -425,8 +425,8 @@
       box.setAttribute("data-drawn", drawn);
     }
     var shown = 0, first = null;
-    box.querySelectorAll(".adv-gnode[data-name]").forEach(function (node) {
-      var found = !!q && node.getAttribute("data-name").indexOf(q) >= 0;
+    box.querySelectorAll(".adv-gnode[data-fold]").forEach(function (node) {
+      var found = !!q && node.getAttribute("data-fold").indexOf(q) >= 0;
       node.classList.toggle("is-found", found);
       node.classList.toggle("is-dim", !!q && !found);
       var n = data.nodes[node.getAttribute("data-key")];

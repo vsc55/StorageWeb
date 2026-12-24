@@ -80,7 +80,7 @@ DETAILS_MAX = 200      # cuántos grupos se preguntan de una vez (los de la tabl
 @admin_required
 def directory_details(method: str):
     """Lo que sabe el directorio de un método de los grupos dados (``{"external_ids": [Object IDs]}`` en el cuerpo, nunca en la
-    URL): ``{"known": {id en minúsculas: {name, kind}}}``. La tabla de grupos y roles de la pestaña del proveedor lo pide
+    URL): ``{"known": {id en minúsculas: {label, kind}}}``. La tabla de grupos y roles de la pestaña del proveedor lo pide
     después de pintarse (admin/group-picker.js): abrir la página nunca espera al directorio."""
     ids = (request.get_json(silent=True) or {}).get("external_ids")
     wanted = sorted({str(i).strip().lower() for i in ids if isinstance(i, str) and i.strip()}
@@ -88,7 +88,7 @@ def directory_details(method: str):
     if not any(True for _m in group_core.directories(settings(), method)):
         abort(404)
     known = group_core.directory_details(settings(), wanted, only=method) if wanted else {}
-    return jsonify(known={str(k).lower(): {"name": v["name"], "kind": v.get("kind", "group")} for k, v in known.items()})
+    return jsonify(known={str(k).lower(): {"label": v["label"], "kind": v.get("kind", "group")} for k, v in known.items()})
 
 
 @bp.route("/directory/<method>/roles")
@@ -301,7 +301,7 @@ def _fill_from_directory(form: dict) -> None:
     if not form["label"] or not form["description"]:
         info = group_core.directory_details(settings(), [form["external_id"]], form["source"]).get(
             form["external_id"].lower(), {})
-        form["label"] = form["label"] or info.get("name", "")
+        form["label"] = form["label"] or info.get("label", "")
         if not form["description"] and request.method == "GET":  # al guardar, vacía puede ser a propósito
             form["description"] = info.get("description", "")
 
@@ -580,7 +580,7 @@ def import_view():
             try:
                 group_id = group_core.register_external(get_db(), source=method.key, external_id=external_id, info=info)
             except group_core.GroupError as exc:
-                errors.append(f"{info['name']}: {exc.message}")
+                errors.append(f"{info['label']}: {exc.message}")
                 continue
             group = group_core.get_by_id(get_db(), group_id)
             _audit("group_created", group_core.label(group), f"{group['source']}:{group['external_id'] or ''} import")

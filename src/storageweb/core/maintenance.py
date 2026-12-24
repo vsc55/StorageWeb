@@ -387,7 +387,7 @@ def _note_hour(conn: Connection, run: Run, seconds: float, keep_days: int) -> No
 
 def describe_many(done: list) -> dict:
     """Lo que encontraron varias tareas ejecutadas juntas (``done``: ``(nombre, Run)`` en orden): un titular con
-    todas sus cifras, ``sub`` (cuántas) y ``tasks``, cada una con su nombre, su titular y su tono."""
+    todas sus cifras, ``detail`` (cuántas) y ``tasks``, cada una con su nombre, su titular y su tono."""
     shown = [(label, describe(run.result())) for label, run in done]
     figures = [f for _label, one in shown for f in one["figures"]]
     failed = sum(1 for _label, run in done if run.error)
@@ -395,7 +395,7 @@ def describe_many(done: list) -> dict:
     if any(one["tone"] == "warn" for _label, one in shown) and tone == "ok":
         tone = "warn"                                   # alguna se canceló
     return {"headline": headline, "tone": tone, "figures": [], "notes": [],
-            "sub": ngettext("%(num)s task run", "%(num)s tasks run", len(done)),
+            "detail": ngettext("%(num)s task run", "%(num)s tasks run", len(done)),
             "tasks": [{"label": str(label), "headline": one["headline"], "tone": one["tone"]} for label, one in shown]}
 
 

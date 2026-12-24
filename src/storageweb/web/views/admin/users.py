@@ -419,7 +419,7 @@ def user_password(user_uid: str):
                 audit_event("password_reset_by_admin", user["username"], f"sessions_closed={closed}")
                 done = _("New password for «%(name)s». Their open sessions have been closed.", name=user["username"])
                 if as_json:
-                    return jsonify(message=done)
+                    return jsonify(ok=True, message=done)
                 flash(done, "info")
                 return done_url
         if as_json:

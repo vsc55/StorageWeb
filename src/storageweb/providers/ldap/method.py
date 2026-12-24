@@ -436,7 +436,7 @@ class _Groups(GroupDirectory):
 
     def known(self, ids) -> list[dict]:
         # Su nombre es su identificador: no hace falta preguntar al directorio al abrir la página
-        return [{"id": i, "name": i} for i in ids]
+        return [{"id": i, "label": i} for i in ids]
 
     def _filter(self, text: str = "") -> str:
         base = self.section.get("group_filter") or "(objectClass=*)"
@@ -447,8 +447,8 @@ class _Groups(GroupDirectory):
         attr = self.section.get("group_name_attribute") or "cn"
         rows = []
         for entry in found:
-            name = entry.first(attr) or client.rdn_value(entry.dn)
-            rows.append({"id": name.lower(), "name": name, "description": entry.first("description")})
+            label = entry.first(attr) or client.rdn_value(entry.dn)
+            rows.append({"id": label.lower(), "label": label, "description": entry.first("description")})
         return rows
 
     def search(self, text: str, limit: int = 20) -> list[dict] | None:

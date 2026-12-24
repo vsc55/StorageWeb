@@ -219,7 +219,7 @@ def _run_check() -> list[dict]:
     try:
         results = m365.check(get_db(), runtime().secrets_key, settings(), secret_is_new=new)
     except notify.NotifyError as exc:
-        results = [{"key": "connection", "ok": False, "message": str(exc)}]
+        results = [{"key": "connection", "ok": False, "message": exc.message}]
     session["m365_check"] = {"results": results, "at": now_iso()}
     return results
 
@@ -270,13 +270,13 @@ def notifications_test(channel: str):
 @admin_required
 def notifications_addresses():
     """Las direcciones que coinciden con ``q`` (cuentas de StorageWeb y directorios como Entra ID), para el remitente
-    y «Enviar a» (``admin/suggest.js``): ``{items: [{value, name, source}]}``. Un POST con ``q`` en el cuerpo (JSON),
+    y «Enviar a» (``admin/suggest.js``): ``{items: [{value, label, source}]}``. Un POST con ``q`` en el cuerpo (JSON),
     nunca en la URL: lo que se busca no queda en los registros del proxy ni del servidor; y con el token CSRF, como
     todo POST (pregunta a Entra ID: otra web no puede provocarlo)."""
     body = request.get_json(silent=True) or {}
     text = str(body.get("q") or "")[:100]
     found = directory.addresses(get_db(), settings(), text)
-    return jsonify(items=[{"value": a["email"], "name": a["name"], "source": a["source"]} for a in found])
+    return jsonify(items=[{"value": a["email"], "label": a["label"], "source": a["source"]} for a in found])
 
 
 # --------------------------------------------------------------------------- Telegram (sus rutas: notifications_telegram.py)

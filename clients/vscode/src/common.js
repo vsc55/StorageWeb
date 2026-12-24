@@ -97,8 +97,8 @@ function applyLogSettings() {
   if ((logFile && logFile.file) === (target || undefined)) return;
   if (logFile) logFile.flush();
   logFile = target ? new logfile.LogFile(target, {
-    onError: (why) => exports.output && exports.output.appendLine(
-      `[${new Date().toLocaleTimeString()}] [error] cannot write the log file ${target}: ${why}`),
+    onError: (message) => exports.output && exports.output.appendLine(
+      `[${new Date().toLocaleTimeString()}] [error] cannot write the log file ${target}: ${message}`),
   }) : null;
 }
 

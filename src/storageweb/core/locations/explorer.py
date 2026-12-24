@@ -16,6 +16,7 @@ from sqlite3 import Connection
 
 from ...clock import now_iso
 from ...i18n import _, ngettext
+from ...settings.errors import UserError
 from .. import backends
 from ..security import TRASH_DIR, PathError
 
@@ -25,10 +26,10 @@ MEASURE_SECONDS = 20.0                 # «Medir» una carpeta: como mucho (si n
 MEASURE_ALL_SECONDS = 60.0             # «Medir todo»: entre todas las de la carpeta abierta
 
 
-class ExplorerError(Exception):
+class ExplorerError(UserError):
     def __init__(self, message: str, status: int = 400):
         super().__init__(message)
-        self.message, self.status = message, status
+        self.status = status
 
 
 @dataclass(frozen=True)

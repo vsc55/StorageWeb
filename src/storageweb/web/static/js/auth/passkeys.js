@@ -63,7 +63,7 @@
   }
 
   function create(form, o) {
-    var name = form.querySelector('[name="passkey_name"]');
+    var label = form.querySelector('[name="passkey_label"]');
     return navigator.credentials.create({ publicKey: {
       challenge: toBytes(o.challenge),
       rp: o.rp,
@@ -81,7 +81,7 @@
       return post(form.dataset.verify, {
         attestation_object: toB64u(cred.response.attestationObject),
         client_data_json: toB64u(cred.response.clientDataJSON),
-        name: name ? name.value : ""
+        label: label ? label.value : ""
       }).then(answered);
     }, browserFailed);
   }

@@ -267,9 +267,9 @@ def _link_guard(link, root: dict, rel: str) -> TransferGuard:
             return "no_access"
         return "hidden" if storage.is_hidden(cfg, rel) else ""
 
-    def cut(why: str) -> None:
-        _audit("download_cut", link, root, rel, why)
-        _record(link, "refused", rel=rel, detail=f"cut:{why}")
+    def cut(reason: str) -> None:
+        _audit("download_cut", link, root, rel, reason)
+        _record(link, "refused", rel=rel, detail=f"cut:{reason}")
 
     return TransferGuard(check, cut)
 

@@ -229,7 +229,7 @@ test("mantenimiento → Servicios: el interruptor pregunta en una ventana; cerra
   const modal = "document.querySelector('dialog.sw-modal[open] .svc-close-box')";
   await page.waitFor(`!!${modal} && ${modal}.querySelector('.svc-close-title').textContent === 'Cerrar WebDAV'`);
   assert.ok(await page.evaluate(`!${row(0)}.querySelector('details').open`), "el formulario no se despliega en la fila");
-  await page.evaluate(`(() => { const f = ${modal}.querySelector('form'); f.querySelector('input[name=reason]').value = 'Cambio de discos';
+  await page.evaluate(`(() => { const f = ${modal}.querySelector('form'); f.querySelector('input[name=note]').value = 'Cambio de discos';
     f.querySelector('button[type=submit]').click(); })()`);
   await page.waitFor(`!${modal} && ${row(0)}.classList.contains('is-closed') && ${row(0)}.textContent.includes('Cambio de discos')`);
   assert.match(await page.evaluate("document.querySelector('#maint-band').textContent"), /cerrado: WebDAV/);

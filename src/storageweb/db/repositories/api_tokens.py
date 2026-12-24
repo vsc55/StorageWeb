@@ -7,13 +7,13 @@ from ...clock import iso_ago
 from ..connection import created, now_iso, updated_sql
 
 
-def create(conn: Connection, *, user_id: int, name: str, token_hash: str, prefix: str, scope: str,
+def create(conn: Connection, *, user_id: int, label: str, token_hash: str, prefix: str, scope: str,
            expires_at: str | None) -> int:
     cur = conn.execute(
-        """INSERT INTO api_tokens (user_id, name, token_hash, prefix, scope, created_at, expires_at, created_by,
+        """INSERT INTO api_tokens (user_id, label, token_hash, prefix, scope, created_at, expires_at, created_by,
                                    created_by_id)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-        (user_id, name, token_hash, prefix, scope, now_iso(), expires_at, *created().values()))
+        (user_id, label, token_hash, prefix, scope, now_iso(), expires_at, *created().values()))
     conn.commit()
     return cur.lastrowid
 

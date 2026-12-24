@@ -92,7 +92,7 @@ def _active_now(frozen: list, waiting: list, blocked: list, closures: dict, rule
     bloqueadas, cuentas y direcciones frenadas, direcciones bloqueadas), cada cosa con lo que le queda (``seconds`` o
     ``until``) y lo que hace falta para su acción; como mucho :data:`ACTIVE_SHOWN`, y cuántas son en total."""
     now = now_iso()
-    items = [{"kind": "service", "key": s, "name": str(ipban.SERVICE_LABELS[s]), "note": e.get("reason") or "",
+    items = [{"kind": "service", "key": s, "name": str(ipban.SERVICE_LABELS[s]), "note": e.get("note") or "",
               "until": e.get("until")} for s, e in closures.items()]
     items += [{"kind": "account", "user_uid": u["uid"], "name": u["username"], "note": u["disabled_note"] or "",
                "until": u["disabled_until"]} for u in blocked]
@@ -100,7 +100,7 @@ def _active_now(frozen: list, waiting: list, blocked: list, closures: dict, rule
                "failures": w["failures"]} for w in waiting]
     items += [{"kind": "slowed_ip", "name": f["ip"], "seconds": f["seconds"], "failures": f["failures"],
                "where": str(ipban_page.LABELS["throttle_scopes"].get(f["scope"], f["scope"]))} for f in frozen]
-    items += [{"kind": "ip", "name": r["network"], "note": r["reason"] or "", "until": r["expires_at"],
+    items += [{"kind": "ip", "name": r["network"], "note": r["note"] or "", "until": r["expires_at"],
                "only": ipban.services_text(r), "automatic": bool(r["automatic"])}
               for r in rules if r["kind"] == "ban" and not (r["expires_at"] and r["expires_at"] <= now)]
     return items[:ACTIVE_SHOWN], len(items)
@@ -137,9 +137,9 @@ def _failure_how(row) -> str:
         return str(ipban_page.LABELS["failure"]["link"])
     if action == "csrf_rejected":
         return str(ipban_page.LABELS["failure"]["csrf"])
-    via, why = auth_page.failure_reason(row["detail"])
+    via, reason = auth_page.failure_reason(row["detail"])
     parts = [str(auth_page.FAILURE_VIAS[via])] if via in auth_page.FAILURE_VIAS else []
-    parts.append(str(auth_page.FAILURE_REASONS.get(why, why)))
+    parts.append(str(auth_page.FAILURE_REASONS.get(reason, reason)))
     return " · ".join(p for p in parts if p)
 
 
@@ -148,7 +148,7 @@ def _block_note(row) -> str:
     volvió sola."""
     if row["action"] == "ip_banned":
         found = ipban_page.ban_detail(row["detail"])
-        return str(_("automatic")) if found["auto"] else found["reason"].split(" services=")[0]
+        return str(_("automatic")) if found["auto"] else found["note"].split(" services=")[0]
     if row["action"] == "account_unblocked" and row["detail"] == "expired":
         return str(_("its time was up"))
     return ""
@@ -173,7 +173,7 @@ def ip_add():
     kind = request.form.get("kind")
     if kind not in ("ban", "allow"):
         abort(400)
-    items, reason = ipban.split_networks(request.form.get("network", "")), request.form.get("reason", "")
+    items, note = ipban.split_networks(request.form.get("network", "")), request.form.get("note", "")
     anchor = "ip-rules" if kind == "ban" else "ip-allow"
     minutes = request.form.get("minutes", 0, type=int) or 0
     # En qué servicios (todos marcados = en todos; sin el campo services_sent, como antes: en todos). Sin ninguno
@@ -185,15 +185,15 @@ def ip_add():
     for item in items or [""]:
         try:
             if kind == "ban":
-                net = ipban.ban(get_db(), item, by=g.user["username"], reason=reason, minutes=minutes,
+                net = ipban.ban(get_db(), item, by=g.user["username"], note=note, minutes=minutes,
                                 current_ip=client_ip(), services=services)
-                audit_event("ip_banned", net, ipban.manual_detail(reason, services))
+                audit_event("ip_banned", net, ipban.manual_detail(note, services))
             else:
-                net = ipban.allow(get_db(), item, by=g.user["username"], reason=reason)
-                audit_event("ip_allowed", net, reason[:200] or None)
+                net = ipban.allow(get_db(), item, by=g.user["username"], note=note)
+                audit_event("ip_allowed", net, note[:200] or None)
             done.append(net)
         except ipban.IPBanError as exc:
-            failed.append(str(exc))
+            failed.append(exc.message)
     if len(done) == 1 and not failed:
         net = done[0]
         if kind == "allow":
@@ -213,7 +213,7 @@ def ip_add():
     return action_done("security", anchor, message, ok=not failed)
 
 
-EXPORT_COLUMNS = ("network", "reason", "created_by", "created_at", "expires_at")
+EXPORT_COLUMNS = ("network", "note", "created_by", "created_at", "expires_at")
 
 
 def export_options(kind: str) -> list[dict]:
@@ -245,16 +245,16 @@ def account_block():
     recargar."""
     name = request.form.get("username", "").strip()
     minutes = max(0, request.form.get("minutes", 0, type=int) or 0)
-    reason = request.form.get("reason", "")
+    note = request.form.get("note", "")
     user = people.get_by_username(get_db(), name) if name else None
     if user is None:
         return action_done("security", "account-blocks", _("There is no account called %(name)s.", name=name or "—"),
                            ok=False)
     try:
-        accounts.block(get_db(), user, g.user, minutes=minutes, reason=reason)
+        accounts.block(get_db(), user, g.user, minutes=minutes, note=note)
     except accounts.AccountError as exc:
         return action_done("security", "account-blocks", exc.message, ok=False)
-    audit_event("account_blocked", user["username"], accounts.block_detail(minutes, reason))
+    audit_event("account_blocked", user["username"], accounts.block_detail(minutes, note))
     return action_done("security", "account-blocks",
                        _("%(name)s blocked for %(time)s.", name=user["username"], time=format_duration(minutes * 60))
                        if minutes else _("%(name)s blocked until an administrator unblocks it.", name=user["username"]))
@@ -279,14 +279,14 @@ def ip_export():
     fmt = request.args.get("format", "csv")
     if fmt not in downloads.EXPORT_FORMATS:
         abort(404)
-    rows = [[r["network"], r["reason"] or "", r["created_by"] or ("auto" if r["automatic"] else ""),
+    rows = [[r["network"], r["note"] or "", r["created_by"] or ("auto" if r["automatic"] else ""),
              r["created_at"] or "", r["expires_at"] or ""] for r in ipban.list_rules(get_db(), kind)]
     name = f"ip-{'blocked' if kind == 'ban' else 'allowed'}"
     audit_event("ip_rules_exported", None, f"{kind} {fmt} {len(rows)}")
     return downloads.table_response(fmt, EXPORT_COLUMNS, rows, name)
 
 
-ACCOUNT_EXPORT_COLUMNS = ("username", "state", "reason", "blocked_by", "blocked_at", "blocked_until")
+ACCOUNT_EXPORT_COLUMNS = ("username", "state", "note", "blocked_by", "blocked_at", "blocked_until")
 
 
 def account_export_options() -> list[dict]:
@@ -350,7 +350,7 @@ def ip_stats():
         data = ipban_page.stats(get_db(), settings(), request.args.get("network", "")[:100],
                            request.args.get("period", "30d"))
     except ipban.IPBanError as exc:
-        return str(exc), 400
+        return exc.message, 400
     return render_template("admin/settings/blocking/_ip_stats.html", s=data, blk_labels=ipban_page.LABELS)
 
 
@@ -376,13 +376,13 @@ def ip_remove(rule_id: int):
     if not rule:
         return action_done("security", "ip-rules")
     # El motivo de desbloquear (lo pide la página), en el detalle: el historial de la dirección lo enseña
-    reason = request.form.get("reason", "").strip()[:200] or None
+    note = request.form.get("note", "").strip()[:200] or None
     audit_event("ip_unbanned" if rule["kind"] == "ban" else "ip_allow_removed", rule["network"],
-                reason if rule["kind"] == "ban" else None)
+                note if rule["kind"] == "ban" else None)
     if rule["kind"] == "ban" and request.form.get("allow") == "1":    # y a las permitidas: no se vuelve a bloquear
-        note = request.form.get("allow_note", "").strip()[:200] or reason or ""      # su nota; si no, el motivo
-        ipban.allow(get_db(), rule["network"], by=g.user["username"], reason=note)
-        audit_event("ip_allowed", rule["network"], note or None)
+        allow_note = request.form.get("allow_note", "").strip()[:200] or note or ""      # su nota; si no, el motivo
+        ipban.allow(get_db(), rule["network"], by=g.user["username"], note=allow_note)
+        audit_event("ip_allowed", rule["network"], allow_note or None)
         return action_done("security", "ip-rules", _("%(network)s unblocked and added to the allow list: it will never "
                                                      "be blocked again.", network=rule["network"]))
     if rule["kind"] == "ban":

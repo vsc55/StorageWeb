@@ -228,13 +228,13 @@ storageweb ip-unban <network> [--all]
 Añade una IP o red a la lista blanca (nunca se bloquea).
 
 ```
-storageweb ip-allow <network> [--reason REASON]
+storageweb ip-allow <network> [--note NOTE]
 ```
 
 | Argumento | Descripción |
 |---|---|
 | `network` | Dirección IP o red (CIDR) |
-| `--reason` `REASON` | Nota |
+| `--note` `NOTE` | Nota |
 
 ### `sessions-close` {#sessions-close}
 

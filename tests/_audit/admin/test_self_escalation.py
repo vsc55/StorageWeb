@@ -42,10 +42,10 @@ def test_non_admin_cannot_create_admin_scope_tokens(world):
     w = world
     before = snapshot(w.app)
     for scope in ("admin", "ADMIN", "Admin", "admin ", " admin", "admin\x00"):
-        w.ana.post("/profile/tokens", data={"_csrf": w.ana_csrf, "name": "x", "scope": scope, "days": "30"})
-        w.pepe.post("/profile/tokens", data={"_csrf": w.pepe_csrf, "name": "x", "scope": scope, "days": "30"})
+        w.ana.post("/profile/tokens", data={"_csrf": w.ana_csrf, "label": "x", "scope": scope, "days": "30"})
+        w.pepe.post("/profile/tokens", data={"_csrf": w.pepe_csrf, "label": "x", "scope": scope, "days": "30"})
     # una lista con dos alcances: el formulario lee el primero
-    w.ana.post("/profile/tokens", data={"_csrf": w.ana_csrf, "name": "x", "scope": ["read", "admin"], "days": "30"})
+    w.ana.post("/profile/tokens", data={"_csrf": w.ana_csrf, "label": "x", "scope": ["read", "admin"], "days": "30"})
     from storageweb.web.context import get_db
     with w.app.app_context():
         scopes = [r[0] for r in get_db().execute(
@@ -61,7 +61,7 @@ def test_tokens_cannot_create_or_rotate_tokens(world):
     before = snapshot(w.app)["api_tokens"]
     c = w.app.test_client()
     for label, tok in w.tokens.items():
-        r1 = c.post("/profile/tokens", headers=bearer(tok), data={"name": "x", "scope": "admin", "days": "30"})
+        r1 = c.post("/profile/tokens", headers=bearer(tok), data={"label": "x", "scope": "admin", "days": "30"})
         r2 = c.post(f"/profile/tokens/{w.root_token_id}/rotate", headers=bearer(tok))
         assert r1.status_code == 403 and r2.status_code == 403, (label, r1.status_code, r2.status_code)
     assert snapshot(w.app)["api_tokens"] == before

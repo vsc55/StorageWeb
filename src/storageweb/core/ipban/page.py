@@ -418,11 +418,11 @@ RULE_ACTIONS = ("ip_banned", "ip_unbanned", "ip_ban_reviewed", "ip_allowed", "ip
 def ban_detail(detail: str | None) -> dict:
     """Lo que dice el detalle de un ``ip_banned`` de la auditoría: ``auto`` (solo) y, entonces, ``offense`` (de
     ``OFFENSE_KINDS``, ``trap`` o ``names``), ``count`` (cuántas faltas o nombres), ``name`` (el nombre trampa) y
-    ``repeat`` (bloqueos automáticos antes en 30 días); a mano, ``reason``. El historial de una dirección y la pestaña
+    ``repeat`` (bloqueos automáticos antes en 30 días); a mano, ``note``. El historial de una dirección y la pestaña
     Avisos lo cuentan con esto."""
     parts = (detail or "").split(":")
     if parts[0] != "auto":
-        return {"auto": False, "reason": (detail or "").partition(":")[2]}
+        return {"auto": False, "note": (detail or "").partition(":")[2]}
     offense = parts[1] if len(parts) > 1 else ""
     return {"auto": True, "offense": offense,
             "count": int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else None,
@@ -568,7 +568,7 @@ def stats(conn: Connection, cfg: dict, network: str, period: str = "30d") -> dic
             days_of = by_account.setdefault(row["username"], {})
             days_of[row["d"]] = days_of.get(row["d"], 0) + row["n"]
     rules = [{"kind": kind, "network": row["network"], "automatic": bool(row["automatic"]), "expires_at": expires_at,
-              "reason": row["reason"], "pending": pending_review(row)}
+              "note": row["note"], "pending": pending_review(row)}
              for kind, other, expires_at, row in _rules(conn)
              if other.version == net.version and other.overlaps(net) and (not expires_at or expires_at > now_iso())]
     history, blocked_days = _story(audit.on_targets(conn, list(dict.fromkeys([shown, str(net), *ips[:200]])),

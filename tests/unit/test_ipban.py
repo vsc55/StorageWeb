@@ -58,7 +58,7 @@ def test_loopback_allowlist_and_disabled_never_banned(db_conn, cfg):
 def test_manual_ban_network_and_self_protection(db_conn):
     with pytest.raises(ipban.IPBanError, match="usando"):
         ipban.ban(db_conn, "192.0.2.0/24", by="root", current_ip="192.0.2.50")
-    net = ipban.ban(db_conn, "192.0.2.0/24", by="root", reason="pruebas", current_ip="198.51.100.1")
+    net = ipban.ban(db_conn, "192.0.2.0/24", by="root", note="pruebas", current_ip="198.51.100.1")
     assert ipban.banned(db_conn, "192.0.2.77")["network"] == net
     ipban.allow(db_conn, "192.0.2.77", by="root")
     assert ipban.banned(db_conn, "192.0.2.77") is None            # la lista blanca gana

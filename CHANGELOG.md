@@ -82,6 +82,18 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
   - **Direcciones guardadas en marcadores**: la ruta dentro de una carpeta es siempre `?path=` (antes `?p=` o `?sub=`,
     también en los enlaces para compartir); en la papelera, `?folder=` es `?root_key=`; en Buscar, `?root=` e `?inside=`
     son `?address=` y `?search_content=`.
+- **Lo que se pone de nombre, lo que se escribe a mano y los motivos se llaman igual en todas partes** (migración
+  `005_labels_and_notes.sql`, que se aplica sola y conserva los datos; una copia de seguridad de antes se restaura
+  igual): `label` es el nombre que una persona pone a algo, `name` el de un archivo, `note` el texto que alguien escribe
+  y `reason` un motivo de una lista cerrada. Cambia para quien lo use desde fuera:
+  - **API y `/connect`**: el nombre de un token es `label` (antes `name`); el identificador de una subida por partes,
+    `upload_id` (antes `id`).
+  - **API de administración**: el texto de una regla de IP, de un servicio cerrado y del bloqueo de una cuenta es `note`
+    (antes `reason`); en los datos de una cuenta, `blocked_note` (antes `blocked_reason`).
+  - **Línea de comandos**: en `ip-allow`, `--note` (antes `--reason`).
+  - **CSV**: la columna del texto de las reglas de IP y de las cuentas bloqueadas es `note`, y la del nombre del archivo
+    en las subidas a medias y en los duplicados, `name` (antes `filename`).
+  - **Extensión de VS Code**: hace falta la 0.8.10; las anteriores no entienden la respuesta al entrar con el navegador.
 
 ### Añadido
 

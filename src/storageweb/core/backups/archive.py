@@ -34,6 +34,7 @@ from ...db.connection import integrity_ok
 from ...fsutil import atomic_write
 from ...i18n import _
 from ...settings import secretbox
+from ...settings.errors import UserError
 from ...clock import file_stamp, now_iso, utcnow
 
 FORMAT = 1
@@ -51,7 +52,7 @@ def is_backup_name(name: str) -> bool:
     return name.startswith(PREFIX) and name.endswith(SUFFIX)
 
 
-class BackupError(Exception):
+class BackupError(UserError):
     pass
 
 

@@ -64,9 +64,9 @@ def test_search_by_name_user_or_email_without_accents(admin, people):
     found = _json(client, "/admin/access/candidates", token, {"q": "garcia"}).get_json()
     assert [p["uid"] for p in found["people"]] == [PU("ana")] and found["people"][0]["label"] == "Ana García"   # su uid
     found = _json(client, "/admin/access/candidates", token, {"q": "DISEÑO"}).get_json()
-    assert [g["ref"] for g in found["groups"]] == [people["diseno"]] and "2 miembros" in found["groups"][0]["sub"]
+    assert [g["ref"] for g in found["groups"]] == [people["diseno"]] and "2 miembros" in found["groups"][0]["detail"]
     found = _json(client, "/admin/access/candidates", token, {"q": "sopor"}).get_json()
-    assert found["groups"][0]["enabled"] is False and "no da acceso" in found["groups"][0]["sub"]
+    assert found["groups"][0]["enabled"] is False and "no da acceso" in found["groups"][0]["detail"]
     found = _json(client, "/admin/access/candidates", token, {"q": "pedro"}).get_json()
     assert found["people"][0]["enabled"] is False
     assert _json(client, "/admin/access/candidates", token, {"q": "todos"}).get_json()["all"] is True

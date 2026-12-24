@@ -77,7 +77,7 @@ test("valores: se comprueban con la forma del package.json; manda el equipo; lo 
   assert.deepEqual(p.effective("exclude", ["c/"]), ["a/", "b/", "c/"]);  // las listas se suman
   assert.equal(p.effective("useGitignore", false), false);      // sin directiva, el de la persona
   assert.deepEqual(p.problems.map((x) => x.name).sort(), ["ConflictWinner", "PollSeconds", "Raro"]);
-  assert.match(p.problems.find((x) => x.name === "PollSeconds").why, /minimum is 15/);
+  assert.match(p.problems.find((x) => x.name === "PollSeconds").problem, /minimum is 15/);
   assert.equal(policy.expandEnv("%HOME_SW%\\a", { home_sw: "C:\\Users\\ana" }), "C:\\Users\\ana\\a");
 });
 
@@ -96,7 +96,7 @@ test("servidores: los de la organización, los permitidos y el HTTPS", () => {
   ]) assert.equal(p.serverAllowed(url), ok, url);
   assert.equal(p.insecureAllowed(), false);
   assert.ok(new policy.Policies().serverAllowed("https://cualquiera.es"));
-  assert.match(policy.Policies.from([{ source: "f", values: { Servers: ["ftp://x"] } }]).problems[0].why, /not an http/);
+  assert.match(policy.Policies.from([{ source: "f", values: { Servers: ["ftp://x"] } }]).problems[0].problem, /not an http/);
 });
 
 test("formas de entrar: las que no se permiten; las tres prohibidas no se aplican", () => {
@@ -127,7 +127,7 @@ test("read: el registro (HKLM manda) sin dejar archivos, y el archivo JSON de ma
     assert.equal(linux.setting("logLevel"), "warn");
     assert.equal(linux.serverAllowed("https://otro.es"), false);
     fs.writeFileSync(file, "{ roto");
-    assert.match((await policy.read({ dir, platform: "darwin", file })).problems[0].why, /not valid JSON/);
+    assert.match((await policy.read({ dir, platform: "darwin", file })).problems[0].problem, /not valid JSON/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

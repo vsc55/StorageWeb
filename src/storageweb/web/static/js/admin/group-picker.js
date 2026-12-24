@@ -40,13 +40,13 @@
   function accounts(n) { return n === 1 ? t("1 account") : t("%(num)s accounts", { num: n }); }
   var el = window.SW.el;
   var KINDS = { security: t("Security group"), m365: t("Microsoft 365"), group: t("Group") };
-  var known = {};                       // id en minúsculas → {name, kind}
+  var known = {};                       // id en minúsculas → {label, kind}
   Object.keys(cfg.known || {}).forEach(function (k) { known[k.toLowerCase()] = cfg.known[k]; });
   // Los App Roles que se ofrecen siempre: su valor o, si se sabe ya (SAML de Entra ID: los de StorageWeb, sin poder
   // leer la aplicación), {value, description}
   var roles = (cfg.suggest || []).map(function (v) {
-    return typeof v === "string" ? { value: v, name: v, description: "" }
-      : { value: v.value, name: v.name || v.value, description: v.description || "" };
+    return typeof v === "string" ? { value: v, label: v, description: "" }
+      : { value: v.value, label: v.label || v.value, description: v.description || "" };
   });
   var searches = {};                    // texto → promesa con {groups, readable}
   // Los nombres de los grupos ya puestos aún no han llegado (``details``): hasta entonces, un Object ID sin nombre es
@@ -59,8 +59,8 @@
   var rolesLoaded = !cfg.roles ? Promise.resolve() : window.SW.getJSON(cfg.roles).then(function (data) {
     (data.roles || []).forEach(function (r) {
       var same = roles.filter(function (x) { return low(x.value) === low(r.value); })[0];
-      if (same) { same.name = r.name || r.value; same.description = r.description || ""; }
-      else roles.push({ value: r.value, name: r.name || r.value, description: r.description || "" });
+      if (same) { same.label = r.label || r.value; same.description = r.description || ""; }
+      else roles.push({ value: r.value, label: r.label || r.value, description: r.description || "" });
     });
   }).catch(function () { /* sin poder leerlos: quedan los de StorageWeb */ });
 
@@ -72,7 +72,7 @@
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ q: text.trim() })
       }).then(function (data) {
         (data.groups || []).forEach(function (g) {
-          known[low(g.id)] = { name: g.name, kind: g.kind || "group", count: g.count };
+          known[low(g.id)] = { label: g.label, kind: g.kind || "group", count: g.count };
         });
         return { groups: data.groups || [], readable: data.readable !== false };
       }).catch(function () { return { groups: [], readable: false }; });
@@ -80,24 +80,24 @@
     return searches[key];
   }
 
-  // Cómo se enseña un valor: {title, sub, kind: role | group | unknown | id, type (la columna Tipo)}
+  // Cómo se enseña un valor: {title, detail, kind: role | group | unknown | id, type (la columna Tipo)}
   function describe(value) {
     var v = String(value || "").trim();
     var info = known[low(v)];
     if (plain) {
       // Por nombre: el que no esté en el sistema se avisa (si se pudo leer)
-      if (info) return { title: v, sub: info.count != null ? accounts(info.count) : "", kind: "group", type: tx("type", t("Group")) };
-      return cfg.directory ? { title: v, sub: tx("missing", t("Not on this server")), kind: "unknown", type: tx("type", t("Group")) }
-        : { title: v, sub: "", kind: "group", type: tx("type", t("Group")) };
+      if (info) return { title: v, detail: info.count != null ? accounts(info.count) : "", kind: "group", type: tx("type", t("Group")) };
+      return cfg.directory ? { title: v, detail: tx("missing", t("Not on this server")), kind: "unknown", type: tx("type", t("Group")) }
+        : { title: v, detail: "", kind: "group", type: tx("type", t("Group")) };
     }
-    if (info) return { title: info.name, sub: v, kind: "group", type: KINDS[info.kind] || KINDS.group };
+    if (info) return { title: info.label, detail: v, kind: "group", type: KINDS[info.kind] || KINDS.group };
     if (!window.SW.isGuid(v)) {
       var role = roles.filter(function (r) { return low(r.value) === low(v); })[0];
-      return { title: v, sub: role && role.description ? role.description : role && role.name !== role.value ? role.name : "",
+      return { title: v, detail: role && role.description ? role.description : role && role.label !== role.value ? role.label : "",
                kind: "role", type: t("App Role") };
     }
-    if (cfg.directory && detailsDone) return { title: v, sub: t("Not in the directory (deleted?)"), kind: "unknown", type: t("Unknown") };
-    return { title: v, sub: "", kind: "id", type: t("Object ID") };
+    if (cfg.directory && detailsDone) return { title: v, detail: t("Not in the directory (deleted?)"), kind: "unknown", type: t("Unknown") };
+    return { title: v, detail: "", kind: "id", type: t("Object ID") };
   }
 
   function iconOf(kind) { return kind === "role" ? "shield" : kind === "unknown" ? "alert" : "users"; }
@@ -115,9 +115,9 @@
   function renderMenu(query, found, ui) {
     var q = query.trim();
     var offered = [];
-    var option = function (value, title, sub, kind, mark) {
+    var option = function (value, title, detail, kind, mark) {
       offered.push(low(value));
-      ui.option(value, title, sub, iconOf(kind), mark);
+      ui.option(value, title, detail, iconOf(kind), mark);
     };
     if (plain) {
       if (searchable(query)) {
@@ -126,7 +126,7 @@
         else if (!found.readable) ui.note(tx("unreadable", t("The directory cannot be read: type the Object ID.")));
         else if (!found.groups.length) ui.note(t("No group starts with «%(text)s».", { text: q }));
         else found.groups.forEach(function (g) {
-          option(g.id, g.name, g.count != null ? accounts(g.count) : "", "group", q);
+          option(g.id, g.label, g.count != null ? accounts(g.count) : "", "group", q);
         });
       }
       if (q && offered.indexOf(low(q)) < 0) {
@@ -136,12 +136,12 @@
       return;
     }
     var matching = roles.filter(function (r) {
-      return !q || low(r.value).indexOf(low(q)) >= 0 || low(r.name).indexOf(low(q)) >= 0;
+      return !q || low(r.value).indexOf(low(q)) >= 0 || low(r.label).indexOf(low(q)) >= 0;
     });
     if (matching.length) {
       ui.section(t("App Roles of the application"));
       matching.forEach(function (r) {
-        option(r.value, r.value, r.description || (r.name !== r.value ? r.name : t("App Role")), "role", q);
+        option(r.value, r.value, r.description || (r.label !== r.value ? r.label : t("App Role")), "role", q);
       });
     }
     if (searchable(query)) {
@@ -150,11 +150,11 @@
       else if (!found.readable) ui.note(t("The directory cannot be read: type the Object ID."));
       else if (!found.groups.length) ui.note(t("No group starts with «%(text)s».", { text: q }));
       else found.groups.forEach(function (g) {
-        option(g.id, g.name, (KINDS[g.kind] || KINDS.group) + " · " + g.id, "group", q);
+        option(g.id, g.label, (KINDS[g.kind] || KINDS.group) + " · " + g.id, "group", q);
       });
     } else if (window.SW.isGuid(q) && known[low(q)]) {
       ui.section(t("Directory groups"));
-      option(q, known[low(q)].name, (KINDS[known[low(q)].kind] || KINDS.group) + " · " + q, "group", "");
+      option(q, known[low(q)].label, (KINDS[known[low(q)].kind] || KINDS.group) + " · " + q, "group", "");
     }
     if (q && offered.indexOf(low(q)) < 0) {
       ui.section(t("Other"));
@@ -408,7 +408,7 @@
         text.appendChild(el("span", "gp-sub gp-warn", mode === "any" ? t("No effect yet: choose a role.")
           : t("No effect yet: tick «Can sign in» or choose a role.")));
       }
-      else if (d.sub) text.appendChild(el("span", "gp-sub", d.sub));
+      else if (d.detail) text.appendChild(el("span", "gp-sub", d.detail));
       two.appendChild(text);
       cellWho.appendChild(two);
       tr.appendChild(cellWho);
@@ -475,7 +475,7 @@
   function showNames() {
     Array.prototype.forEach.call(document.querySelectorAll("[data-group-ref]"), function (node) {
       var info = known[low(node.getAttribute("data-group-ref"))];
-      if (info && info.name) { node.textContent = info.name; node.title = node.getAttribute("data-group-ref"); }
+      if (info && info.label) { node.textContent = info.label; node.title = node.getAttribute("data-group-ref"); }
     });
   }
   if (cfg.details) {

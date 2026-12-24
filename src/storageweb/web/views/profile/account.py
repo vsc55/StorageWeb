@@ -125,14 +125,14 @@ def token_create():
     elif settings()["security"]["api_token_mfa"] and not _token_proof_ok(code_in_form="code" in request.form):
         return redirect(back)
     try:
-        plain, _token_id = tokens.create(get_db(), g.user, name=request.form.get("name", ""),
+        plain, _token_id = tokens.create(get_db(), g.user, label=request.form.get("label", ""),
                                          scope=request.form.get("scope", "read"), days=days,
                                          **tokens.policy(settings()))
     except tokens.TokenError as exc:
-        flash(str(exc), "error")
+        flash(exc.message, "error")
     else:
         session["new_token"] = plain  # se muestra una sola vez
-        _audit("api_token_created", target=request.form.get("name", "").strip())
+        _audit("api_token_created", target=request.form.get("label", "").strip())
     return redirect(back)
 
 
@@ -179,8 +179,8 @@ def token_rotate(token_id: int):
         abort(404)
     session["new_token"] = plain  # se muestra una sola vez
     token = tokens.get(get_db(), _token_id)
-    _audit("api_token_rotated", target=token["name"])
-    flash(_("Token «%(name)s» rotated: copy the new one; the previous one no longer works.", name=token["name"]), "info")
+    _audit("api_token_rotated", target=token["label"])
+    flash(_("Token «%(name)s» rotated: copy the new one; the previous one no longer works.", name=token["label"]), "info")
     return redirect(section_url("tokens"))
 
 
@@ -191,6 +191,6 @@ def token_delete(token_id: int):
     if token is None or token["user_id"] != g.user["id"]:
         abort(404)
     tokens.delete(get_db(), token_id)
-    _audit("api_token_revoked", token["name"])
-    flash(_("Token «%(name)s» revoked.", name=token["name"]), "info")
+    _audit("api_token_revoked", token["label"])
+    flash(_("Token «%(name)s» revoked.", name=token["label"]), "info")
     return redirect(section_url("tokens"))

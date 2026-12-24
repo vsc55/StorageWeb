@@ -234,7 +234,7 @@ def test_a_half_done_app_setup_needs_a_fresh_proof_to_finish(app, monkeypatch):
     with app.app_context():
         user = users.get_by_username(get_db(), "ana")
         mfa_repo.add_passkey(get_db(), user["id"], credential_id="Y3JlZC0x", public_key="x", alg=-7, sign_count=0,
-                             name="Llave", aaguid="")
+                             label="Llave", aaguid="")
         recovery = mfa._new_recovery(get_db(), user)
     token = get_csrf(client, "/profile/security")
     assert client.post("/profile/mfa/prove", data={"_csrf": token, "code": recovery[0]}).status_code == 302

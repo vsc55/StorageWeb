@@ -163,7 +163,7 @@ def test_chunked_upload_attacks(world, root):
         resp = client.post("/api/uploads", data=json.dumps({"address": root, "path": "docs", "name": name, "size": 1}),
                            headers=headers, content_type="application/json")
         if resp.status_code == 201:
-            uid = resp.get_json()["id"]
+            uid = resp.get_json()["upload_id"]
             client.put(f"/api/uploads/{uid}?offset=0", data=b"x", headers=headers,
                        content_type="application/octet-stream")
             done = client.post(f"/api/uploads/{uid}/complete", headers=headers).get_json()
@@ -193,7 +193,7 @@ def test_permission_escalation(world, make_app):
     assert client.post("/mkdir/local/docs", data={"name": "sin-csrf"}).status_code == 400
     # La subida de otro usuario no se puede continuar ni completar
     uid = client.post("/api/uploads", data=json.dumps({"address": "home", "path": "", "name": "a.txt", "size": 3}),
-                      headers=headers, content_type="application/json").get_json()["id"]
+                      headers=headers, content_type="application/json").get_json()["upload_id"]
     other, _ = signed_in(app, "beto", csrf_url=None)
     other_headers = {"X-CSRF-Token": get_csrf(other, "/f/home/"), "Accept": "application/json"}
     assert other.put(f"/api/uploads/{uid}?offset=0", data=b"abc", headers=other_headers,

@@ -368,7 +368,7 @@ test("papelera: Lista (desplegar, restaurar uno de dentro y ordenar) y Explorado
   await search("zzz-nada", "!!document.querySelector('#trash-table tr.trash-none') && location.search.includes('q=zzz-nada')");
   await search("", "!document.querySelector('#trash-table tr.trash-none') && document.querySelectorAll('tr.trash-row').length > 1");
   // Por trozos: una carpeta con más de storage.page_size (50) trae 50 y «Mostrar más» trae el resto en su sitio
-  const muchos = "[...document.querySelectorAll('tr.trash-row')].find((r) => r.dataset.name === 'monton')";
+  const muchos = "[...document.querySelectorAll('tr.trash-row')].find((r) => r.dataset.name === 'Monton')";
   await page.evaluate(`${muchos}.querySelector('.trash-toggle').click()`);
   const inMuchos = `document.querySelectorAll('tr.trash-child[data-of="' + ${muchos}.dataset.uid + '"][data-path]').length`;
   await page.waitFor(`${inMuchos} === 50 && !!document.querySelector('tr.trash-more[data-of]')`);
@@ -377,7 +377,7 @@ test("papelera: Lista (desplegar, restaurar uno de dentro y ordenar) y Explorado
   await page.evaluate(`${muchos}.querySelector('.trash-toggle').click()`);     // plegarla: se van todas, también las cargadas después
   assert.equal(await page.evaluate(inMuchos), 0);
   // Lista: la carpeta borrada se despliega en la misma tabla, también sus subcarpetas
-  const viejo = "[...document.querySelectorAll('tr.trash-row')].find((r) => r.dataset.name === 'viejo')";
+  const viejo = "[...document.querySelectorAll('tr.trash-row')].find((r) => r.dataset.name === 'Viejo')";
   await page.evaluate(`${viejo}.querySelector('.trash-toggle').click()`);
   await page.waitFor("!!document.querySelector('tr.trash-child[data-path=\"sub\"]')");
   await page.evaluate("document.querySelector('tr.trash-child[data-path=\"sub\"] .trash-toggle').click()");

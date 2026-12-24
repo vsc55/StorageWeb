@@ -72,9 +72,9 @@ def send_offsite(conn: Connection, cfg: dict, path: Path, by: str) -> str | None
     except archive.BackupError as exc:
         _log.warning("Could not send the backup %s to %s: %s", path.name, where, exc)
         maintenance.put_state(conn, "offsite", {"at": now_iso(), "ok": False, "name": path.name,
-                                                "error": str(exc)[:300]})
+                                                "error": exc.message[:300]})
         audit.log(conn, "backup_offsite_failed", path.name, username=by, detail=f"{where}: {exc}"[:300])
-        return str(exc)
+        return exc.message
     maintenance.put_state(conn, "offsite", {"at": now_iso(), "ok": True, "name": path.name, "error": ""})
     audit.log(conn, "backup_offsite", path.name, username=by,
               detail=where + (f" (-{len(removed)})" if removed else ""))

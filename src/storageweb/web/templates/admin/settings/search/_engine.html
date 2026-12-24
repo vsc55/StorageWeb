@@ -9,7 +9,7 @@
     {% for e in engines %}
     <label class="choice-card">
       <input{{ lock('storage.search_engine') }} type="radio" name="search_engine" value="{{ e.value }}" {% if st.search_engine == e.value %}checked{% endif %}>
-      <span class="search-engine-text"><b>{{ e.label }}</b><small class="muted">{{ e.note }}</small>
+      <span class="search-engine-text"><b>{{ e.label }}</b><small class="muted">{{ e.hint }}</small>
         <span class="search-engine-points">
           {%- for g in e.good %}<span class="is-ok"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ g }}</span>{% endfor %}
           {%- for b in e.bad %}<span class="is-warn"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg>{{ b }}</span>{% endfor %}

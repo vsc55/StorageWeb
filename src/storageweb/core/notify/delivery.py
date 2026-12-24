@@ -143,8 +143,8 @@ def deliver(conn: Connection, cfg: dict, link_for, *, now: datetime | None = Non
         try:
             recipient = send(conn, cfg, channel, rows, link_for, user, key=key)
         except NotifyError as exc:
-            _failed(conn, rows, str(exc), now, summary)
-            health[channel] = {"ok": False, "error": str(exc)[:300], "at": stamp}
+            _failed(conn, rows, exc.message, now, summary)
+            health[channel] = {"ok": False, "error": exc.message[:300], "at": stamp}
             continue
         except Exception as exc:  # noqa: BLE001 (un fallo inesperado de un canal no para los demás)
             _log.exception("Notification channel %s failed", channel)
@@ -220,7 +220,7 @@ def test_personal(conn: Connection, cfg: dict, user, link_for, key: bytes | None
         try:
             done.append((channel, send(conn, cfg, channel, [row], link_for, user=user, kind="test", key=key), True))
         except NotifyError as exc:
-            done.append((channel, str(exc), False))
+            done.append((channel, exc.message, False))
     return done
 
 
@@ -242,7 +242,7 @@ def test(conn: Connection, cfg: dict, channel: str, link_for, by: str, fallback:
     try:
         recipient = send(conn, cfg, channel, [row], link_for, to=to, kind="test", key=key)
     except NotifyError as exc:
-        _note_health(conn, {channel: {"ok": False, "error": str(exc)[:300], "at": now_iso()}})
+        _note_health(conn, {channel: {"ok": False, "error": exc.message[:300], "at": now_iso()}})
         raise
     _note_health(conn, {channel: {"ok": True, "error": None, "at": now_iso()}})
     return recipient

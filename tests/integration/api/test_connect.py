@@ -62,14 +62,14 @@ def test_full_flow_gives_a_working_token(app, logged):
     assert resp.headers["Cache-Control"] == "no-store"
     data = resp.get_json()
     assert data["username"] == "ana"
-    assert data["name"] == "Visual Studio Code (PORTATIL-01)"
+    assert data["label"] == "Visual Studio Code (PORTATIL-01)"
     assert app_client.open("/dav/home/", method="PROPFIND", headers={**basic_auth("ana", data["token"]), "Depth": "1"}).status_code == 207
 
     # Un solo uso
     assert app_client.post("/connect/token", json={"code": code, "verifier": verifier}).status_code == 400
     with app.app_context():
         user = users.get_by_username(get_db(), "ana")
-        names = [t["name"] for t in api_tokens.list_for_user(get_db(), user["id"])]
+        names = [t["label"] for t in api_tokens.list_for_user(get_db(), user["id"])]
         actions = [(r["action"], r["detail"]) for r in audit.recent(get_db(), limit=20)]
     assert names == ["Visual Studio Code (PORTATIL-01)"]
     assert ("app_authorized", "PORTATIL-01") in actions
@@ -86,8 +86,8 @@ def test_reuse_one_of_my_tokens_rotates_it(app, logged):
     with app.app_context():
         conn = get_db()
         ana, otra = users.get_by_username(conn, "ana"), users.get_by_username(conn, "otra")
-        old, mine = tokens.create(conn, ana, name="WebDev", scope="write", days=90)
-        _plain, theirs = tokens.create(conn, otra, name="De otra", scope="write", days=90)
+        old, mine = tokens.create(conn, ana, label="WebDev", scope="write", days=90)
+        _plain, theirs = tokens.create(conn, otra, label="De otra", scope="write", days=90)
     verifier, challenge = _pkce()
     page = _start(client, challenge).get_data(as_text=True)
     assert "Reutilizar uno de mis tokens" in page and f'<option value="{mine}">WebDev' in page and "De otra" not in page
@@ -99,12 +99,12 @@ def test_reuse_one_of_my_tokens_rotates_it(app, logged):
     assert client.post("/connect/vscode", data=form).status_code == 400
     back = _allow(client, challenge, token_choice="reuse", token_id=str(mine))
     data = app.test_client().post("/connect/token", json={"code": back["code"][0], "verifier": verifier}).get_json()
-    assert data["name"] == "WebDev" and data["token"] != old
+    assert data["label"] == "WebDev" and data["token"] != old
     http = app.test_client()
     assert http.open("/dav/home/", method="PROPFIND", headers={**basic_auth("ana", data["token"]), "Depth": "1"}).status_code == 207
     assert http.open("/dav/home/", method="PROPFIND", headers={**basic_auth("ana", old), "Depth": "1"}).status_code == 401
     with app.app_context():
-        names = [t["name"] for t in api_tokens.list_for_user(get_db(), ana["id"])]
+        names = [t["label"] for t in api_tokens.list_for_user(get_db(), ana["id"])]
         actions = [(r["action"], r["target"], r["detail"]) for r in audit.recent(get_db(), limit=20)]
     assert names == ["WebDev"]                                          # el mismo, no uno más
     assert ("api_token_rotated", "WebDev", "connect") in actions
@@ -116,7 +116,7 @@ def test_a_token_revoked_meanwhile_is_not_reused(app, logged):
     from storageweb.core import tokens
     client, _csrf = logged
     with app.app_context():
-        _old, mine = tokens.create(get_db(), users.get_by_username(get_db(), "ana"), name="WebDev", scope="write", days=90)
+        _old, mine = tokens.create(get_db(), users.get_by_username(get_db(), "ana"), label="WebDev", scope="write", days=90)
     verifier, challenge = _pkce()
     back = _allow(client, challenge, token_choice="reuse", token_id=str(mine))
     with app.app_context():

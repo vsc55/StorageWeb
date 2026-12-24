@@ -93,8 +93,8 @@ class ServersTree {
   getTreeItem(node) {
     if (node.kind === "server") {
       const policies = this.policies();
-      const why = policies.blocked(node.profile.url);
-      const allowed = !why;
+      const reason = policies.blocked(node.profile.url);
+      const allowed = !reason;
       const item = new vscode.TreeItem(this.store.title(node.profile), allowed ? vscode.TreeItemCollapsibleState.Collapsed
         : vscode.TreeItemCollapsibleState.None);
       item.id = `server:${node.profile.id}`;
@@ -105,7 +105,7 @@ class ServersTree {
       item.iconPath = new vscode.ThemeIcon("server");
       if (!allowed) {
         item.description = `${t("blocked")} · ${item.description}`;
-        item.tooltip += `\n${why}`;
+        item.tooltip += `\n${reason}`;
         item.iconPath = new vscode.ThemeIcon("circle-slash");
       }
       item.contextValue = "server";

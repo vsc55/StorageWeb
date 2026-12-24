@@ -50,7 +50,7 @@ class ConnectError extends Error {
 /**
  * @param {string} server @param {string} code @param {string} verifier
  * @param {{fetch?: typeof fetch, timeoutMs?: number}} [options]
- * @returns {Promise<{username: string, token: string, name: string, days: number}>}
+ * @returns {Promise<{username: string, token: string, label: string, days: number}>}
  */
 async function exchange(server, code, verifier, options = {}) {
   const doFetch = options.fetch || fetch;
@@ -88,7 +88,7 @@ async function exchange(server, code, verifier, options = {}) {
   if (!data || typeof data.token !== "string" || typeof data.username !== "string") {
     throw new ConnectError("invalid_grant", "Unexpected answer from the server");
   }
-  return { username: data.username, token: data.token, name: String(data.name || ""), days: Number(data.days) || 0 };
+  return { username: data.username, token: data.token, label: String(data.label || ""), days: Number(data.days) || 0 };
 }
 
 /** La vuelta del navegador (`?code=…&state=…` o `?error=…&state=…`). @param {string} query */
@@ -222,7 +222,7 @@ const DESKTOP_ERRORS = {
  * `invalid_token`, `denied`; o `network`, `failed`) y, en `serverMessage`, la explicación del servidor.
  * @param {string} server @param {DesktopMethod} method @param {string} accessToken @param {string} device
  * @param {{fetch?: typeof fetch, timeoutMs?: number, language?: string, client?: string}} [options]
- * @returns {Promise<{username: string, token: string, name: string, days: number}>}
+ * @returns {Promise<{username: string, token: string, label: string, days: number}>}
  */
 async function redeemDesktop(server, method, accessToken, device, options = {}) {
   const doFetch = options.fetch || fetch;
@@ -254,7 +254,7 @@ async function redeemDesktop(server, method, accessToken, device, options = {}) 
     if (!data || typeof data.token !== "string" || typeof data.username !== "string") {
       throw new ConnectError("failed", "Unexpected answer from the server");
     }
-    return { username: data.username, token: data.token, name: String(data.name || ""), days: Number(data.days) || 0 };
+    return { username: data.username, token: data.token, label: String(data.label || ""), days: Number(data.days) || 0 };
   }
   let code = data && typeof data.error === "string" ? data.error : "";
   if (!code) {

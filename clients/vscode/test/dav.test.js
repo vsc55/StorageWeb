@@ -16,7 +16,7 @@ function clientWith(answer) {
   return { client: new DavClient("https://files.example.com", "ana", "sw_x", { fetch: /** @type {any} */ (fetch) }), calls };
 }
 
-test("el motivo de StorageWeb (X-StorageWeb-Reason) queda en DavError.code", async () => {
+test("el motivo de StorageWeb (X-StorageWeb-Reason) queda en DavError.reason", async () => {
   const cases = [[401, "account_disabled"], [401, "token_expired"], [403, "read_only"], [403, "ip_banned"],
     [503, "maintenance"], [413, "too_large"]];
   for (const [status, code] of cases) {
@@ -24,16 +24,16 @@ test("el motivo de StorageWeb (X-StorageWeb-Reason) queda en DavError.code", asy
       status, headers: { "X-StorageWeb-Reason": code, ...(status === 503 ? { "Retry-After": "30" } : {}) } }));
     await assert.rejects(client.put("home/a.txt", Buffer.from("x")), (err) => {
       assert.ok(err instanceof DavError);
-      assert.deepEqual([err.status, err.code, err.path], [status, code, "home/a.txt"]);
-      if (status === 413) assert.equal(err.reason, "No cabe", "el texto del motivo, como con el 507");
+      assert.deepEqual([err.status, err.reason, err.path], [status, code, "home/a.txt"]);
+      if (status === 413) assert.equal(err.detail, "No cabe", "el texto del motivo, como con el 507");
       return true;
     });
   }
   // Sin cabecera, sin código (401 = credenciales rechazadas, como siempre); un valor raro se limpia
   const { client } = clientWith(() => new Response("", { status: 401 }));
-  await assert.rejects(client.roots(), (err) => err.status === 401 && err.code === "");
+  await assert.rejects(client.roots(), (err) => err.status === 401 && err.reason === "");
   const odd = clientWith(() => new Response("", { status: 403, headers: { "X-StorageWeb-Reason": " Read_Only<script> " } }));
-  await assert.rejects(odd.client.remove("home/a.txt"), (err) => err.code === "read_onlyscript");
+  await assert.rejects(odd.client.remove("home/a.txt"), (err) => err.reason === "read_onlyscript");
   // La raíz vinculada que ya no está: stat da null (404), sin distinguir si es que ya no hay acceso
   const gone = clientWith(() => new Response("", { status: 404 }));
   assert.equal(await gone.client.stat("compartida/proyecto"), null);
@@ -43,17 +43,17 @@ test("una descarga con menos bytes de los anunciados o que falla al leer es un e
   const short = clientWith(() => new Response("solo un trozo", { status: 200, headers: { "Content-Length": "1000" } }));
   await assert.rejects(short.client.download("home/a.txt"), (err) => {
     assert.ok(err instanceof DavError);
-    assert.deepEqual([err.status, err.code], [0, "interrupted"]);
+    assert.deepEqual([err.status, err.reason], [0, "interrupted"]);
     assert.match(err.message, /13 of 1000 bytes/);
     return true;
   });
   const broken = clientWith(() => new Response(new ReadableStream({
     start(c) { c.enqueue(new TextEncoder().encode("un poco")); c.error(new Error("socket hang up")); },
   }), { status: 200 }));
-  await assert.rejects(broken.client.get("home/a.txt"), (err) => err.status === 0 && err.code === "interrupted");
+  await assert.rejects(broken.client.get("home/a.txt"), (err) => err.status === 0 && err.reason === "interrupted");
   // Un listado cortado, igual (nunca un listado a medias que haría creer que faltan archivos)
   const listing = clientWith(() => new Response("<d:multistatus", { status: 207, headers: { "Content-Length": "5000" } }));
-  await assert.rejects(listing.client.list("home"), (err) => err.status === 0 && err.code === "interrupted");
+  await assert.rejects(listing.client.list("home"), (err) => err.status === 0 && err.reason === "interrupted");
   // Completa: se acepta; comprimida, Content-Length es lo que ocupa comprimida (fetch la descomprime): no se compara
   const ok = clientWith(() => new Response("hola", { status: 200, headers: { ETag: '"v1"', "Content-Length": "4" } }));
   assert.deepEqual(await ok.client.download("home/a.txt"), { data: Buffer.from("hola"), etag: "v1" });
@@ -74,7 +74,7 @@ test("el servidor corta la conexión a mitad de la descarga (fetch de verdad)", 
     const client = new DavClient(`http://127.0.0.1:${port}`, "ana", "sw_x");
     await assert.rejects(client.download("home/grande.bin"), (err) => {
       assert.ok(err instanceof DavError, String(err));
-      assert.deepEqual([err.status, err.code], [0, "interrupted"]);
+      assert.deepEqual([err.status, err.reason], [0, "interrupted"]);
       return true;
     });
   } finally {
@@ -118,7 +118,7 @@ test("lo que fija el servidor (clientSettings): la API con el token como Bearer,
   const old = clientWith(() => new Response("", { status: 404 }));
   assert.equal(await old.client.clientSettings(), null);
   const off = clientWith(() => new Response("", { status: 401, headers: { "X-StorageWeb-Reason": "tokens_disabled" } }));
-  await assert.rejects(off.client.clientSettings(), (err) => err instanceof DavError && err.code === "tokens_disabled");
+  await assert.rejects(off.client.clientSettings(), (err) => err instanceof DavError && err.reason === "tokens_disabled");
 });
 
 test("se presenta en el User-Agent y en su cabecera (otras extensiones cambian el User-Agent del fetch)", async () => {
@@ -136,11 +136,11 @@ test("credenciales rechazadas (token revocado): no se vuelven a enviar; frenado 
   let calls = 0, reason = "token_invalid";
   const fetch = async () => { calls++; return new Response("", { status: 401, headers: { "X-StorageWeb-Reason": reason } }); };
   const client = new DavClient("https://files.example.com", "ana", "sw_viejo", { fetch: /** @type {any} */ (fetch) });
-  await assert.rejects(client.request("PROPFIND", "/"), (e) => e instanceof DavError && e.code === "token_invalid");
+  await assert.rejects(client.request("PROPFIND", "/"), (e) => e instanceof DavError && e.reason === "token_invalid");
   assert.equal(client.refused, "token_invalid");
   // Ni WebDAV ni la API: el mismo error sin preguntar (cada intento cuenta como un fallo de esta IP en el servidor)
-  await assert.rejects(client.request("PROPFIND", "/"), (e) => e.status === 401 && e.code === "token_invalid");
-  await assert.rejects(client.clientSettings(), (e) => e.status === 401 && e.code === "token_invalid");
+  await assert.rejects(client.request("PROPFIND", "/"), (e) => e.status === 401 && e.reason === "token_invalid");
+  await assert.rejects(client.clientSettings(), (e) => e.status === 401 && e.reason === "token_invalid");
   assert.equal(calls, 1);
   // Frenado: pasa solo, se sigue preguntando
   reason = "throttled";

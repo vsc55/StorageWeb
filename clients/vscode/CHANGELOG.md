@@ -1,5 +1,10 @@
 # Cambios
 
+## 0.8.10
+
+- Al entrar con el navegador o con la cuenta de Windows, el nombre del token llega del servidor como `label`: esta versión necesita un servidor igual de reciente.
+- Por dentro, el código del motivo de un error del servidor (`X-StorageWeb-Reason`) se llama `reason` en todas partes, como en el servidor.
+
 ## 0.8.9
 
 - El estado guardado de cada carpeta (`sync-*.json`, versión 3) llama `hiddenAt` a cuándo dijo el servidor que un archivo está oculto. Uno de antes no se lee: la primera sincronización lo compara todo otra vez (lo que es igual no se toca; no se borra nada).

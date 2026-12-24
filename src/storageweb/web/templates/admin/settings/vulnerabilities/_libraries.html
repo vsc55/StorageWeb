@@ -111,7 +111,7 @@
 {% macro tree_nodes(nodes) -%}
 <ul>
 {%- for n in nodes recursive %}
-<li class="adv-tnode{% if n.again %} is-again{% endif %}" data-name="{{ advisories_graph.label(n.key)|lower }}"{{ marks(n.state, n) }}{% if n.again %} data-again{% else %} id="dep-{{ n.key }}"{% endif %}>
+<li class="adv-tnode{% if n.again %} is-again{% endif %}" data-fold="{{ advisories_graph.label(n.key)|lower }}"{{ marks(n.state, n) }}{% if n.again %} data-again{% else %} id="dep-{{ n.key }}"{% endif %}>
   {%- if n.children %}<details{% if n.new or n.bad %} open data-open{% endif %}><summary class="adv-tn">{{ tree_line(n) }}</summary><ul>{{ loop(n.children) }}</ul></details>
   {%- else %}<div class="adv-tn">{{ tree_line(n) }}</div>{% endif %}
 </li>

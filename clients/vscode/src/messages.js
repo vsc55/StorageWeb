@@ -2,8 +2,8 @@
 "use strict";
 /**
  * Qué decirle a la persona cuando el servidor deniega algo. StorageWeb explica el motivo en la cabecera
- * `X-StorageWeb-Reason` de sus errores (dav.js lo guarda en `DavError.code`; remotefs.js, en
- * `RemoteFsError.serverCode`):
+ * `X-StorageWeb-Reason` de sus errores (dav.js lo guarda en `DavError.reason`; remotefs.js, en
+ * `RemoteFsError.reason`):
  *
  * - 401: `account_disabled`, `token_expired`, `token_invalid`, `tokens_disabled`, `password_not_allowed`,
  *   `mfa_requires_token`, `throttled`; sin código, usuario o token rechazados.
@@ -36,10 +36,10 @@ function statusOf(err) {
 }
 
 /** El código de StorageWeb de un error de dav.js o de remotefs.js ("" si no tiene). @param {unknown} err */
-function codeOf(err) {
-  if (err instanceof DavError) return err.code || "";
-  const code = err && typeof err === "object" ? /** @type {any} */ (err).serverCode : "";
-  return typeof code === "string" ? code : "";
+function reasonOf(err) {
+  if (err instanceof DavError) return err.reason || "";
+  const reason = err && typeof err === "object" ? /** @type {any} */ (err).reason : "";
+  return typeof reason === "string" ? reason : "";
 }
 
 /** El servidor no acepta las credenciales (o la cuenta), con cualquier motivo. @param {unknown} err */
@@ -50,15 +50,15 @@ function isRejected(err) {
 
 /** ¿Se arregla con otro token? (401 sin código, caducado, revocado, contraseña no admitida…) @param {unknown} err */
 function needsToken(err) {
-  return isRejected(err) && TOKEN_FIXABLE.has(codeOf(err));
+  return isRejected(err) && TOKEN_FIXABLE.has(reasonOf(err));
 }
 
 /**
  * Por qué no se puede escribir en una carpeta (403 de permisos), como final de frase: «… porque {texto}».
- * @param {string} code
+ * @param {string} reason
  */
-function deniedReason(code) {
-  switch (code) {
+function deniedText(reason) {
+  switch (reason) {
     case "read_only": return t("the folder is read-only for you");
     case "token_read_only": return t("the API token only allows reading");
     case "no_permission": return t("your role does not allow uploading or deleting files");
@@ -68,10 +68,10 @@ function deniedReason(code) {
 
 /**
  * La explicación de un código de StorageWeb (o de `interrupted`), o "" si no es uno conocido.
- * @param {string} code @param {number} [status]
+ * @param {string} reason @param {number} [status]
  */
-function reasonText(code, status) {
-  switch (code) {
+function reasonText(reason, status) {
+  switch (reason) {
     case "account_disabled": return t("Your StorageWeb account is disabled: ask an administrator.");
     case "token_expired": return t("The API token has expired: sign in again or set a new token.");
     case "token_invalid": return t("The server does not recognize the API token (revoked or deleted): sign in again or set a new token.");
@@ -88,15 +88,15 @@ function reasonText(code, status) {
     case "same_path": return t("A file or folder cannot be moved or copied onto itself, inside itself or onto the folder that contains it (on the server, a name that only changes in upper or lower case is the same).");
     case "interrupted": return t("The transfer was interrupted before it finished: nothing was saved. Try again.");
     default:
-      if (status === 403 && DENIED.has(code)) return t("Not allowed: {0}.", deniedReason(code));
+      if (status === 403 && DENIED.has(reason)) return t("Not allowed: {0}.", deniedText(reason));
       return "";
   }
 }
 
 /** Un error del cliente, de remotefs o de VS Code, en una frase para la persona. @param {unknown} err */
 function describe(err) {
-  const status = statusOf(err), code = codeOf(err);
-  const known = reasonText(code, status);
+  const status = statusOf(err), reason = reasonOf(err);
+  const known = reasonText(reason, status);
   if (known) return known;
   if (isRejected(err)) return t("The server rejected the user or the token.");
   if (status === 413) return reasonText("too_large");
@@ -116,4 +116,4 @@ function describe(err) {
   return err instanceof Error ? err.message : String(err);
 }
 
-module.exports = { DENIED, codeOf, deniedReason, describe, isRejected, needsToken, reasonText, statusOf };
+module.exports = { DENIED, reasonOf, deniedText, describe, isRejected, needsToken, reasonText, statusOf };

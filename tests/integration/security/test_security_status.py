@@ -22,7 +22,7 @@ def _result(total=0, worst=""):
 def test_the_dashboard_and_the_checklist(app, admin):
     client, _token = admin
     with app.app_context():
-        ip_rules.add(get_db(), "ban", "203.0.113.7", reason="pruebas", automatic=True)
+        ip_rules.add(get_db(), "ban", "203.0.113.7", note="pruebas", automatic=True)
         from storageweb.db.repositories import audit
         audit.log(get_db(), "login_failed", username="nadie", ip="203.0.113.7")
         audit.log(get_db(), "login_blocked", username="nadie", ip="203.0.113.7")
@@ -60,7 +60,7 @@ def test_posture_checks(app, make_app):
         conn = get_db()
         from storageweb.web.context import settings
         cfg = settings()
-        ctx = posture.Context(conn, cfg, app.config["SW"], {}, {"notes": []}, secrets_key=False)
+        ctx = posture.Context(conn, cfg, app.config["SW"], {}, {"notices": []}, secrets_key=False)
         rows = {r["key"]: r for r in posture.collect(ctx)}
     assert rows["admins_mfa"]["state"] == "warn"          # la política se la pedirá: a revisar, no a corregir
     assert rows["guessing"]["state"] == "warn" and rows["passwords"]["state"] == "warn"
@@ -74,13 +74,13 @@ def test_posture_checks(app, make_app):
         with app.app_context():
             cfg = {**settings(), "security": {**settings()["security"], "password_check": True,
                                                "password_breach_check": breach}}
-            ctx = posture.Context(get_db(), cfg, app.config["SW"], {}, {"notes": []}, secrets_key=False)
+            ctx = posture.Context(get_db(), cfg, app.config["SW"], {}, {"notices": []}, secrets_key=False)
             rows = {r["key"]: r for r in posture.collect(ctx)}
         assert rows["passwords"]["state"] == state
         assert ("no se miran" in rows["passwords"]["detail"]) is not breach
     with app.app_context():
         maintenance.put_state(get_db(), advisories.STATE_KEY, _result(3, "critical"))
-        ctx = posture.Context(get_db(), settings(), app.config["SW"], maintenance.state(get_db()), {"notes": []}, True)
+        ctx = posture.Context(get_db(), settings(), app.config["SW"], maintenance.state(get_db()), {"notices": []}, True)
         libraries = {r["key"]: r for r in posture.collect(ctx)}["libraries"]
     assert libraries["state"] == "bad" and "3 vulnerabilidades" in libraries["detail"]
     # Sin ninguna conocida pero de hace más de 30 días: a revisar si no se comprueba sola, al día si sí
@@ -89,7 +89,7 @@ def test_posture_checks(app, make_app):
         update_settings(app, maintenance={"schedule": {"dependency_check": minutes}})
         with app.app_context():
             maintenance.put_state(get_db(), advisories.STATE_KEY, old)
-            ctx = posture.Context(get_db(), settings(), app.config["SW"], maintenance.state(get_db()), {"notes": []},
+            ctx = posture.Context(get_db(), settings(), app.config["SW"], maintenance.state(get_db()), {"notices": []},
                                   True)
             assert {r["key"]: r for r in posture.collect(ctx)}["libraries"]["state"] == state
 

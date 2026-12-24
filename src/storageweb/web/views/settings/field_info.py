@@ -36,7 +36,7 @@ def _events_shape(value, default) -> dict:
              "default": False} for e in ADMIN]
     values = [{"value": c, "text": str(CHANNEL_LABELS[c]), "help": "", "now": False, "default": False} for c in CHANNELS]
     return {"keys": keys, "values": values,
-            "note": _("Each notification takes a list of channels; only those that differ from the default are kept "
+            "hint": _("Each notification takes a list of channels; only those that differ from the default are kept "
                       "(the default: every channel or none). ● = it has its own value now.")}
 
 

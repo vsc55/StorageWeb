@@ -321,11 +321,11 @@ sequenceDiagram
     S->>W: POST /api/v1/uploads {address, path, name, size}
     W-->>S: 201 {id, chunk_size, received: 0}
     loop Cada trozo de chunk_size bytes
-        S->>W: PUT /api/v1/uploads/{id}?offset=N (el trozo)
+        S->>W: PUT /api/v1/uploads/{upload_id}?offset=N (el trozo)
         W-->>S: 200 {received}
     end
-    Note over S,W: Si se corta: GET /api/v1/uploads/{id} → received, y seguir desde ahí
-    S->>W: POST /api/v1/uploads/{id}/complete
+    Note over S,W: Si se corta: GET /api/v1/uploads/{upload_id} → received, y seguir desde ahí
+    S->>W: POST /api/v1/uploads/{upload_id}/complete
     W-->>S: 200 {name, size}
 ```
 
@@ -343,7 +343,7 @@ def upload(local, address="home", folder=""):
     size, state = os.path.getsize(local), local + ".sw-upload.json"
     if os.path.exists(state):                                   # una subida anterior a medias
         up = json.load(open(state))
-        r = s.get(f"{API}/uploads/{up['id']}")
+        r = s.get(f"{API}/uploads/{up['upload_id']}")
         up = r.json() if r.ok else None
     else:
         up = None
@@ -352,12 +352,12 @@ def upload(local, address="home", folder=""):
                                            "name": os.path.basename(local), "size": size})
         r.raise_for_status()
         up = r.json()
-        json.dump({"id": up["id"]}, open(state, "w"))
+        json.dump({"upload_id": up["upload_id"]}, open(state, "w"))
     done = up["received"]
     with open(local, "rb") as f:
         while done < size:
             f.seek(done)
-            r = s.put(f"{API}/uploads/{up['id']}", params={"offset": done}, data=f.read(up["chunk_size"]),
+            r = s.put(f"{API}/uploads/{up['upload_id']}", params={"offset": done}, data=f.read(up["chunk_size"]),
                       headers={"Content-Type": "application/octet-stream"})
             if r.status_code == 409:                            # el servidor tiene otra cosa: seguir desde ahí
                 done = r.json()["received"]
@@ -365,7 +365,7 @@ def upload(local, address="home", folder=""):
             r.raise_for_status()
             done = r.json()["received"]
             print(f"\r{done * 100 // size} %", end="", file=sys.stderr)
-    r = s.post(f"{API}/uploads/{up['id']}/complete")
+    r = s.post(f"{API}/uploads/{up['upload_id']}/complete")
     r.raise_for_status()
     os.remove(state)
     return r.json()                                             # {"name": "…", "size": …}
@@ -376,7 +376,7 @@ print(upload(sys.argv[1], folder="Copias"))
 - `chunk_size` lo decide el servidor (como mucho 32 MB): usa ese.
 - Al empezar se comprueban el permiso, el nombre, el tamaño máximo, la **cuota** (contando lo que ya tienes a medias
   en esa carpeta) y el espacio libre; al terminar, la cuota otra vez. Puedes tener como mucho **20 subidas a medias**
-  (`429` si no); las que llevan un día sin moverse se borran solas. `DELETE /uploads/{id}` cancela una.
+  (`429` si no); las que llevan un día sin moverse se borran solas. `DELETE /uploads/{upload_id}` cancela una.
 
 ### Crear una carpeta
 

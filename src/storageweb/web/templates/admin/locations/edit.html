@@ -117,7 +117,7 @@
         {% if mode %}
         <div class="loc-mode-strip is-{{ mode.mode }}"><span class="loc-state-dot is-{{ mode.mode }}" aria-hidden="true"></span>
           <span><strong>{{ _("%(state)s since %(time)s", state=mode.label, time=mode.set_at|datetime) }}</strong>
-            <span class="muted">{% if mode.set_by %} · {{ who(person(mode.set_by, id=mode.set_by_id)) }}{% endif %}{% if mode.message %} · «{{ mode.message }}»{% endif %}
+            <span class="muted">{% if mode.set_by %} · {{ who(person(mode.set_by, id=mode.set_by_id)) }}{% endif %}{% if mode.note %} · «{{ mode.note }}»{% endif %}
               · {{ _("nobody enters until it is active again") if mode.mode == 'maintenance' else _("it can be seen, nothing is written") }}</span></span>
           {{ form_button('loc-mode-form', url_for('locations.mode', uid=original_uid), _("Reactivate"), btn='btn btn-small', icon='power', name='mode', value='active') }}</div>
         {% endif %}
@@ -257,7 +257,7 @@
           </div>
           <div class="loc-mode-fields">
             <label>{{ _("What whoever tries to enter will see") }}
-              <input type="text" name="message" form="loc-mode-form" maxlength="300" value="{{ mode.message if mode else '' }}" placeholder="{{ _('Scheduled maintenance') }}"></label>
+              <input type="text" name="note" form="loc-mode-form" maxlength="300" value="{{ mode.note if mode else '' }}" placeholder="{{ _('Scheduled maintenance') }}"></label>
             <label>{{ _("Until (empty = until it is reactivated)") }}
               <input type="datetime-local" name="until" form="loc-mode-form" value="{{ mode.until|datetime_input if mode and mode.until else '' }}"></label>
           </div>
@@ -276,7 +276,7 @@
                 {%- if current == 'maintenance' %}{{ _("Its folders do not open (503); they show the message:") }}
                 {%- elif current == 'read_only' %}{{ _("Its folders open, but nothing can be uploaded, changed or deleted.") }}
                 {%- else %}{{ _("Its folders open as usual.") }}{% endif %}</span>
-              {% if current == 'maintenance' %}<span class="loc-see-quote">«{{ mode.message or mode.label }}»</span>{% endif %}
+              {% if current == 'maintenance' %}<span class="loc-see-quote">«{{ mode.note or mode.label }}»</span>{% endif %}
             </div>
             <div class="loc-see">
               <span class="loc-see-icon" aria-hidden="true"><svg class="icon"><use href="#i-code"></use></svg></span>

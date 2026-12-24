@@ -60,12 +60,12 @@ test("bloqueos: la caja de añadir avisa mientras se escribe y las estadísticas
   await page.evaluate(`${row}.querySelector('form:last-of-type button').click()`);
   // Desbloquear pide el motivo en su ventana (qué se desbloquea, respuestas rápidas): vacío lo vuelve a pedir; con
   // una respuesta rápida, desbloquea
-  await page.waitFor("!!document.querySelector('dialog.sw-modal[open] [data-reason-text]')");
+  await page.waitFor("!!document.querySelector('dialog.sw-modal[open] [data-note-text]')");
   assert.match(await page.evaluate("document.querySelector('dialog.sw-modal[open] .unban-facts').textContent"), /Bloqueada desde/);
   assert.ok(await page.evaluate("document.querySelector('dialog.sw-modal[open]').classList.contains('is-warn')"), "la raya naranja");
   await page.evaluate("document.querySelector('dialog.sw-modal[open] button[value=ok]').click()");
-  await page.waitFor("!!document.querySelector('dialog.sw-modal[open] [data-reason-missing]:not([hidden])')");
-  await page.evaluate("(() => { const d = document.querySelector('dialog.sw-modal[open]'); d.querySelector('[data-reason-chip]').click(); d.querySelector('button[value=ok]').click(); })()");
+  await page.waitFor("!!document.querySelector('dialog.sw-modal[open] [data-note-missing]:not([hidden])')");
+  await page.evaluate("(() => { const d = document.querySelector('dialog.sw-modal[open]'); d.querySelector('[data-note-chip]').click(); d.querySelector('button[value=ok]').click(); })()");
   await page.waitFor(`!(${row})`);
   noErrors(page);
 });
@@ -136,7 +136,7 @@ async function untilLive(expr) {
 
 const connectToken = (name) => page.evaluate(`fetch('/profile/tokens', { method: 'POST', credentials: 'same-origin',
   redirect: 'manual', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-  body: new URLSearchParams({ _csrf: SW.csrf, name: 'Visual Studio Code (${name})', scope: 'write', days: '30' })
+  body: new URLSearchParams({ _csrf: SW.csrf, label: 'Visual Studio Code (${name})', scope: 'write', days: '30' })
 }).then((r) => r.status)`);
 
 test("vs code: la última actividad de Ahora y los equipos se ponen al día solos, sin recargar ni avisar", async () => {

@@ -192,7 +192,7 @@
           result.options.forEach(function (o) {
             if (several && o.group !== last) { ui.section((result.groups || {})[o.group] || o.group); last = o.group; }
             found[o.value] = o;
-            ui.option(o.value, o.label, o.sub, null, q, { avatar: { text: o.initials, off: o.enabled === false } });
+            ui.option(o.value, o.label, o.detail, null, q, { avatar: { text: o.initials, off: o.enabled === false } });
           });
           if (result.more) ui.note(t("And %(num)s more: write more of the name.", { num: result.more }));
         },

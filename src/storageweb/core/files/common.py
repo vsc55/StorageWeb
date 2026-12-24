@@ -2,6 +2,8 @@
 """
 from __future__ import annotations
 
+from ...settings.errors import UserError
 
-class FilesError(Exception):
+
+class FilesError(UserError):
     """Algo que no se puede hacer con un elemento concreto (el mensaje es para el usuario)."""

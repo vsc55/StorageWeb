@@ -40,7 +40,7 @@ def _failed_target() -> str | None:
     if upload_id and g.get("user") is not None:
         row = core.get(get_db(), upload_id)
         if row is not None and row["user_id"] == g.user["id"]:
-            return storage.target_of(settings(), row["root_key"], backends.join_rel(row['dir_rel'] or '', row['filename']))
+            return storage.target_of(settings(), row["root_key"], backends.join_rel(row['dir_rel'] or '', row['name']))
     data = request.get_json(silent=True) if request.is_json else None
     if isinstance(data, dict):
         parts = [str(data.get(k) or "") for k in ("path", "subpath", "name")]
@@ -76,11 +76,11 @@ def report():
     if not isinstance(data, dict):
         abort(400)
     target = None
-    upload_id = str(data.get("id") or "")
+    upload_id = str(data.get("upload_id") or "")
     if upload_id:
         row = core.get(get_db(), upload_id)
         if row is not None and row["user_id"] == g.user["id"]:
-            target = storage.target_of(settings(), row["root_key"], backends.join_rel(row['dir_rel'] or '', row['filename']))
+            target = storage.target_of(settings(), row["root_key"], backends.join_rel(row['dir_rel'] or '', row['name']))
     if target is None:
         parts = [str(data.get(k) or "") for k in ("path", "subpath", "name")]
         target = f"{str(data.get('address') or '')[:64]}:/{'/'.join(p.strip('/') for p in parts if p)}"[:300]
@@ -177,8 +177,8 @@ def init():
     if subpath:   # subir una carpeta entera: las subcarpetas que traiga el archivo se crean si faltan
         dir_rel = _make_folders(root, dir_rel, subpath)
     try:
-        filename = safe_filename(str(data.get("name", "")))
-        storage.check_visible_name(settings(), backends.join_rel(dir_rel, filename))
+        name = safe_filename(str(data.get("name", "")))
+        storage.check_visible_name(settings(), backends.join_rel(dir_rel, name))
     except ValueError as exc:
         abort(400, description=str(exc))
     size = core.validate_size(data.get("size"), settings()["storage"]["max_file_size_mb"])
@@ -188,22 +188,22 @@ def init():
         raise core.UploadError(_("Too many unfinished uploads: finish or cancel some first."), 429)
     # Lo que ya tiene a medias en esta carpeta también cuenta: si no, varias subidas a la vez se saltaban la cuota
     waiting = sum(row["size"] for row in pending if row["root_key"] == root["key"])
-    _check_quota(root, backends.join_rel(dir_rel, filename), size, waiting)
+    _check_quota(root, backends.join_rel(dir_rel, name), size, waiting)
     core.check_space(root["backend"], dir_rel, size)
 
     upload_id = secrets.token_hex(16)
     staging = root["backend"].staging_dir(dir_rel)  # junto al destino si es local; si no, <data_dir>/uploads
     core.part_path(staging, upload_id).touch(exist_ok=False)
     core.create(get_db(), upload_id=upload_id, user_id=g.user["id"], root_key=root["key"],
-                dir_rel=dir_rel, staging_dir=str(staging), filename=filename, size=size)
-    audit_path("upload_started", root, backends.join_rel(dir_rel, filename), str(size))
-    return {"id": upload_id, "name": filename, "size": size, "received": 0, "chunk_size": _chunk_size()}, 201
+                dir_rel=dir_rel, staging_dir=str(staging), name=name, size=size)
+    audit_path("upload_started", root, backends.join_rel(dir_rel, name), str(size))
+    return {"upload_id": upload_id, "name": name, "size": size, "received": 0, "chunk_size": _chunk_size()}, 201
 
 
 @bp.route("/<upload_id>", methods=["GET"])
 def status(upload_id: str):
     row, _root, _dir, part = _load(upload_id)
-    return {"id": row["id"], "name": row["filename"], "size": row["size"],
+    return {"upload_id": row["id"], "name": row["name"], "size": row["size"],
             "received": core.received(part), "chunk_size": _chunk_size()}
 
 
@@ -233,12 +233,12 @@ def complete(upload_id: str):
     row, root, dir_rel, part = _load(upload_id)
     try:
         # Otra vez al acabar: mientras subía, otras subidas (suyas o de otra persona en una compartida) pudieron llenarla
-        _check_quota(root, backends.join_rel(dir_rel, row["filename"]), row["size"])
+        _check_quota(root, backends.join_rel(dir_rel, row["name"]), row["size"])
     except core.UploadError:
         core.discard(part)
         core.delete(get_db(), upload_id)
         raise
-    final = core.finalize(part, root["backend"], dir_rel, row["filename"], row["size"])
+    final = core.finalize(part, root["backend"], dir_rel, row["name"], row["size"])
     quota.record(root, row["size"])
     metrics.inc("storageweb_upload_bytes_total", row["size"], via="api" if g.get("api_token") else "web")
     core.delete(get_db(), upload_id)

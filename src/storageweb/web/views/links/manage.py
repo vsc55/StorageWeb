@@ -70,7 +70,7 @@ def revoke(uid: str):
         abort(404)
     audit_event("link_revoked", storage.target_of(settings(), link["root_key"], link['rel']), f"owner={link['owner']}")
     if wants_json():
-        return jsonify(message=_("Link removed: it no longer works."))
+        return jsonify(ok=True, message=_("Link removed: it no longer works."))
     flash(_("Link removed: it no longer works."), "info")
     return redirect(safe_next(request.form.get("next")))
 
@@ -230,7 +230,7 @@ def edit(uid: str):
                                      f"max={link['max_downloads']}" if link["max_downloads"] else None])) or None
     audit_event("link_changed", storage.target_of(settings(), link["root_key"], link['rel']), detail)
     _record(link, "changed", detail=f"{g.user['username']}: {detail or ''}".strip())
-    return jsonify(message=_("Link changed."))
+    return jsonify(ok=True, message=_("Link changed."))
 
 
 def listing_context(rows: list, session_key: str, owner_id: int | None = None) -> tuple[list, dict]:

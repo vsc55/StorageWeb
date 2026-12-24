@@ -166,8 +166,8 @@ def failure_reason(detail: str | None) -> tuple[str, str]:
     text = detail or ""
     if ":" not in text:
         return "", text
-    via, _sep, why = text.partition(":")
-    return via, why
+    via, _sep, reason = text.partition(":")
+    return via, reason
 
 
 def ways(cfg: dict, data: dict, accounts_of: dict) -> list[dict]:

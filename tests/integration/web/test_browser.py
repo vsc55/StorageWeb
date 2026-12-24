@@ -99,14 +99,14 @@ def test_in_a_real_browser(make_app, home, monkeypatch):
         everyone[int(skiptoken or 0):int(skiptoken or 0) + 1],
         str(int(skiptoken or 0) + 1) if int(skiptoken or 0) + 1 < len(everyone) else ""))
     # El buscador de grupos de la tarjeta de Entra ID (tests/browser/admin-inicio-sesion.test.mjs): un grupo y los App Roles
-    sistemas = {"id": "11111111-1111-1111-1111-111111111111", "name": "Sistemas", "description": "", "kind": "security"}
+    sistemas = {"id": "11111111-1111-1111-1111-111111111111", "label": "Sistemas", "description": "", "kind": "security"}
     monkeypatch.setattr(entra_directory, "search_groups", lambda ecfg, text, limit=20: [
         sistemas] if "sistemas".startswith(text.strip().lower()) else [])
     monkeypatch.setattr(entra_directory, "info_for", lambda ecfg, ids: {
-        i: {k: sistemas[k] for k in ("name", "description", "kind")} for i in ids if i == sistemas["id"]})
+        i: {k: sistemas[k] for k in ("label", "description", "kind")} for i in ids if i == sistemas["id"]})
     monkeypatch.setattr(entra_directory, "app_roles", lambda ecfg: [
-        {"value": "Auditores", "name": "Auditores", "description": "Solo la auditoría"},
-        {"value": "StorageWeb.Admin", "name": "StorageWeb Admin", "description": "Todo"}])
+        {"value": "Auditores", "label": "Auditores", "description": "Solo la auditoría"},
+        {"value": "StorageWeb.Admin", "label": "StorageWeb Admin", "description": "Todo"}])
     # El inicio de sesión con Microsoft en el modal común (tests/browser/admin-notificaciones.test.mjs): un código que nunca se canjea
     from storageweb.providers.entraid import register as entra_register
     monkeypatch.setattr(entra_register, "device_start", lambda *a: {

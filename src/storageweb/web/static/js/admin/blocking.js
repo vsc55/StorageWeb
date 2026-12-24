@@ -48,10 +48,10 @@
   });
 
   // Desbloquear: una ventana con qué se desbloquea (data-facts de la fila), el motivo —respuestas rápidas que lo
-  // rellenan y el cuadro; sin él, se vuelve a pedir— y, si se marca, añadirla a las permitidas. Pone «reason» y
+  // rellenan y el cuadro; sin él, se vuelve a pedir— y, si se marca, añadirla a las permitidas. Pone «note» y
   // «allow» en el formulario de la fila y lo envía (data-quiet: sin recargar). Cancelar no hace nada. El contenido es
   // la plantilla #unban-template de la página (ya traducida)
-  window.SW.component("button[data-ask-reason]", function (button, scope) {
+  window.SW.component("button[data-ask-note]", function (button, scope) {
     scope.on(button, "click", function (e) {
       e.preventDefault();
       var template = document.getElementById("unban-template");
@@ -62,8 +62,8 @@
       Array.prototype.forEach.call(box.querySelectorAll("[data-fact]"), function (dd) {
         dd.textContent = facts[dd.dataset.fact] || "—";
       });
-      var text = box.querySelector("[data-reason-text]");
-      var missing = box.querySelector("[data-reason-missing]");
+      var text = box.querySelector("[data-note-text]");
+      var missing = box.querySelector("[data-note-missing]");
       var allow = box.querySelector("[data-also-allow]");
       var noteField = box.querySelector("[data-allow-note-field]");
       allow.addEventListener("change", function () {         // su nota, solo si se añade a las permitidas
@@ -71,19 +71,19 @@
         if (allow.checked) noteField.querySelector("input").focus();
       });
       box.addEventListener("click", function (ev) {
-        var chip = ev.target.closest && ev.target.closest("[data-reason-chip]");
+        var chip = ev.target.closest && ev.target.closest("[data-note-chip]");
         if (!chip) return;
         text.value = chip.textContent.trim();
         missing.hidden = true;
         text.focus();
       });
       var ask = function () {
-        window.SW.confirm(button.dataset.askReason, { content: box, ok: button.textContent.trim(), wide: true, warn: true })
+        window.SW.confirm(button.dataset.askNote, { content: box, ok: button.textContent.trim(), wide: true, warn: true })
           .then(function (ok) {
             if (!ok) return;
-            var reason = text.value.trim();
-            if (!reason) { missing.hidden = false; ask(); return; }
-            form.elements.reason.value = reason;
+            var note = text.value.trim();
+            if (!note) { missing.hidden = false; ask(); return; }
+            form.elements.note.value = note;
             form.elements.allow.value = allow.checked ? "1" : "";
             form.elements.allow_note.value = allow.checked ? box.querySelector("[data-allow-note]").value.trim() : "";
             form.requestSubmit();

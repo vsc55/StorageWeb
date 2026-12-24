@@ -46,7 +46,7 @@
           <span class="choice-text"><span class="choice-title">{{ _("Reuse one of my tokens") }}</span>
           <small>{{ _("It keeps its name, scope and history and gets a new value: wherever it was used before, it stops working.") }}</small></span></label>
         <div class="choice-more"><label>{{ _("Token") }}<select name="token_id">
-          {%- for t in reusable %}<option value="{{ t['id'] }}">{{ t['name'] }} · {{ SCOPE_LABELS.get(t['scope'], t['scope']) }} · {% if t['last_used_at'] %}{{ _("used %(time)s ago", time=t['last_used_at']|ago) }}{% else %}{{ _("never used") }}{% endif %}</option>{% endfor -%}
+          {%- for t in reusable %}<option value="{{ t['id'] }}">{{ t['label'] }} · {{ SCOPE_LABELS.get(t['scope'], t['scope']) }} · {% if t['last_used_at'] %}{{ _("used %(time)s ago", time=t['last_used_at']|ago) }}{% else %}{{ _("never used") }}{% endif %}</option>{% endfor -%}
         </select></label></div>
       </div>
     </div>

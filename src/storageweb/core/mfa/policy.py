@@ -51,7 +51,7 @@ def status(conn: Connection, user) -> dict:
     """Lo que necesitan el perfil y la administración, y nada más: nunca la semilla, ni cifrada."""
     row = repo.factor(conn, user["id"])
     totp_on = bool(row and row["confirmed"])
-    keys = [{"id": k["id"], "name": k["name"], "created_at": k["created_at"], "last_used_at": k["last_used_at"]}
+    keys = [{"id": k["id"], "label": k["label"], "created_at": k["created_at"], "last_used_at": k["last_used_at"]}
             for k in repo.passkeys(conn, user["id"])]
     active = totp_on or bool(keys)
     return {"enrolled": active, "totp": totp_on, "pending": bool(row and not row["confirmed"]),

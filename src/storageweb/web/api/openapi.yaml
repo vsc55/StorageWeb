@@ -101,7 +101,7 @@ components:
     Upload:
       type: object
       properties:
-        id: {type: string, description: Identificador de la subida (32 caracteres hexadecimales)}
+        upload_id: {type: string, description: Identificador de la subida (32 caracteres hexadecimales)}
         name: {type: string, description: Nombre final saneado}
         size: {type: integer, description: Tamaño total declarado en bytes}
         received: {type: integer, description: Bytes recibidos hasta ahora}
@@ -218,7 +218,7 @@ components:
         enabled: {type: boolean}
         disabled_reason: {type: [string, "null"], description: "`directory` = la desactivó la revisión del directorio; `blocked` = bloqueada un tiempo (`blocked_until`)"}
         blocked_until: {type: [string, "null"], description: "Bloqueada: cuándo vuelve a poder entrar (sola); `null` = hasta desbloquearla"}
-        blocked_reason: {type: [string, "null"], description: "Bloqueada: el motivo, lo que lee al intentar entrar"}
+        blocked_note: {type: [string, "null"], description: "Bloqueada: el motivo, lo que lee al intentar entrar"}
         groups: {type: array, items: {type: string}, description: "Sus grupos efectivos: el uid de los dados de alta y el identificador externo de los del proveedor que no lo están"}
         quota_mb: {type: [integer, "null"]}
         home_path: {type: [string, "null"]}
@@ -396,7 +396,7 @@ components:
       type: object
       properties:
         id: {type: integer}
-        name: {type: string}
+        label: {type: string, description: El nombre que le puso su dueño}
         prefix: {type: string, description: "El principio del token (`sw_abc123`), para reconocerlo"}
         scope: {type: string, enum: [read, write, admin]}
         username: {type: string}
@@ -410,7 +410,7 @@ components:
         id: {type: integer}
         kind: {type: string, enum: [ban, allow]}
         network: {type: string}
-        reason: {type: string}
+        note: {type: string}
         automatic: {type: boolean, description: La puso el bloqueo automático}
         created_by: {type: [string, "null"]}
         created_at: {type: string}
@@ -425,7 +425,7 @@ components:
         service: {type: string, enum: [dav, api, links]}
         label: {type: string}
         closed: {type: boolean}
-        reason: {type: string}
+        note: {type: string}
         until: {type: [string, "null"], description: "La hora de vuelta (`null` = hasta abrirlo)"}
         closed_by: {type: [string, "null"]}
         closed_at: {type: [string, "null"]}
@@ -1483,7 +1483,7 @@ paths:
               type: object
               properties:
                 minutes: {type: integer, description: "Cuánto (0 o sin él = hasta desbloquearla)"}
-                reason: {type: string, description: Lo que lee al intentar entrar}
+                note: {type: string, description: Lo que lee al intentar entrar}
       responses:
         "200":
           description: La cuenta
@@ -2270,7 +2270,7 @@ paths:
               properties:
                 kind: {type: string, enum: [ban, allow]}
                 network: {type: string, description: "Una IP o una red CIDR (`203.0.113.0/24`)"}
-                reason: {type: string}
+                note: {type: string}
                 minutes: {type: integer, description: "Solo `ban`: cuánto dura (0 = hasta quitarlo)"}
                 services:
                   type: array
@@ -2319,7 +2319,7 @@ paths:
               type: object
               properties:
                 minutes: {type: integer, description: "Cuánto (0 o sin él = hasta abrirlo)"}
-                reason: {type: string, description: Lo que lee quien llega}
+                note: {type: string, description: Lo que lee quien llega}
       responses:
         "200":
           description: El servicio

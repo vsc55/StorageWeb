@@ -25,7 +25,7 @@
       {% for w in mt_ways %}
       <li class="mt-way{% if w.on %} is-on{% endif %}"{% if w.on %} aria-current="true"{% endif %}>
         <span class="mt-way-mark" aria-hidden="true">{% if w.on %}<svg class="icon icon-sm"><use href="#i-check"></use></svg>{% else %}{{ w.n }}{% endif %}</span>
-        <span class="mt-way-text"><strong>{{ w.label }}</strong><span class="muted small">{{ w.note }}{% if w.on %} {{ _("What applies now.") }}{% endif %}</span></span>
+        <span class="mt-way-text"><strong>{{ w.label }}</strong><span class="muted small">{{ w.hint }}{% if w.on %} {{ _("What applies now.") }}{% endif %}</span></span>
       </li>
       {% endfor %}
     </ul>

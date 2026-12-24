@@ -142,12 +142,12 @@ async function addChecked(url, username, token, client) {
   const got = await settingsOf(client);
   const candidate = { url, label: hostOf(url), id: (got && got.serverId) || client.serverId || "",
     exclusive: Boolean(got && got.servers.exclusive), allowed: got ? got.servers.allowed : [] };
-  const why = exclusive.refusal(common.policies, common.knownServers(), candidate);
-  if (why) {
-    const others = why.clashes.map((k) => k.label || k.url).join(", ");
-    common.showError(new Error(why.by === candidate
+  const refusal = exclusive.refusal(common.policies, common.knownServers(), candidate);
+  if (refusal) {
+    const others = refusal.clashes.map((k) => k.label || k.url).join(", ");
+    common.showError(new Error(refusal.by === candidate
       ? t("{0} can only be used alone (or with the servers it allows), and there are others here: {1}. Remove them first.", hostOf(url), others)
-      : t("{0} can only be used alone (or with the servers it allows): {1} cannot be added.", why.by.label || why.by.url, hostOf(url))));
+      : t("{0} can only be used alone (or with the servers it allows): {1} cannot be added.", refusal.by.label || refusal.by.url, hostOf(url))));
     return undefined;
   }
   // El nombre que le da la organización, si es uno de los suyos (y no tenía ya otro)

@@ -239,13 +239,13 @@ def saml_entra_poll():
         fields.update(entra_tenant_id=result["tenant_id"], entra_app_id=result["client_id"], role_mappings=mappings,
                       roles_attribute=item.get("roles_attribute") or hints.roles_attribute,
                       cert_months=options.get("cert_months") or item["cert_months"])
-    xml, why = _fetch_metadata(result["metadata_url"])
+    xml, error = _fetch_metadata(result["metadata_url"])
     if xml:
         fields.update(metadata_xml=xml, metadata_at=now_iso())
         steps.append({"key": "metadata", "ok": True, "message": _("Its metadata read")})
     else:
         steps.append({"key": "metadata", "ok": False, "message": _(
-            "Its metadata could not be read yet (%(error)s): use «Read the metadata again» in a minute.", error=why)})
+            "Its metadata could not be read yet (%(error)s): use «Read the metadata again» in a minute.", error=error)})
     save_error = _save_item(provider_uid, fields)
     if save_error:
         return answer("error", _("Entra ID did it (%(client)s) but the settings could not be saved: %(error)s",

@@ -124,7 +124,7 @@ def test_add_members_by_searching_without_reloading(app, admin):
     ask = lambda q: client.post(url, json={"q": q}, headers={"X-CSRF-Token": token}).get_json()   # noqa: E731
     found = ask("garcia")                                           # sin tilde: por su nombre visible
     assert [p["label"] for p in found["people"]] == ["Ana García"] and found["people"][0]["member"] is False
-    assert found["people"][0]["sub"] == "ana · ana@corp.example" and found["people"][0]["uid"] == U(ana)
+    assert found["people"][0]["detail"] == "ana · ana@corp.example" and found["people"][0]["uid"] == U(ana)
     assert [p["username"] for p in ask("corp.example")["people"]] == ["ana"]           # por su correo
     json_headers = {"Accept": "application/json"}
     got = client.post(f"/admin/groups/{G(group_id)}/members", data={"_csrf": token, "user_uid": U(ana)}, headers=json_headers)
@@ -351,8 +351,8 @@ def test_builtin_admins_group_pages(app, admin):
 # --------------------------------------------------------------------------- alta desde el directorio (Entra ID)
 
 G_SALES, G_IT = "11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222"
-DIRECTORY = {G_SALES: {"name": "Ventas España", "description": "Equipo comercial"},
-             G_IT: {"name": "Permitir Instalación", "description": ""}}
+DIRECTORY = {G_SALES: {"label": "Ventas España", "description": "Equipo comercial"},
+             G_IT: {"label": "Permitir Instalación", "description": ""}}
 
 
 @pytest.fixture
@@ -361,7 +361,7 @@ def directory(monkeypatch):
     monkeypatch.setattr(entra_directory, "info_for",
                         lambda ecfg, ids: {i: DIRECTORY[i] for i in ids if i in DIRECTORY})
     monkeypatch.setattr(entra_directory, "names_for",
-                        lambda ecfg, ids: {i: DIRECTORY[i]["name"] for i in ids if i in DIRECTORY})
+                        lambda ecfg, ids: {i: DIRECTORY[i]["label"] for i in ids if i in DIRECTORY})
 
 
 def test_register_form_is_filled_from_the_directory(app, admin, directory):
@@ -568,12 +568,12 @@ def test_group_avatar_with_initials(app, admin):
 @pytest.fixture
 def groups_directory(monkeypatch):
     from storageweb.providers.entraid import directory as entra_directory
-    everyone = sorted(({"id": k, **v} for k, v in DIRECTORY.items()), key=lambda g: g["name"])
+    everyone = sorted(({"id": k, **v} for k, v in DIRECTORY.items()), key=lambda g: g["label"])
     monkeypatch.setattr(entra_directory, "configured", lambda ecfg: True)
     monkeypatch.setattr(entra_directory, "info_for",
                         lambda ecfg, ids: {i: DIRECTORY[i] for i in ids if i in DIRECTORY})
     monkeypatch.setattr(entra_directory, "search_groups", lambda ecfg, text, limit=20: [
-        g for g in everyone if g["name"].lower().startswith(text.lower())])
+        g for g in everyone if g["label"].lower().startswith(text.lower())])
 
     def pages(ecfg, skiptoken="", page_size=50):
         start = int(skiptoken or 0)

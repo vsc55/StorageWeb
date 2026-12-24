@@ -120,7 +120,7 @@
       {% for f in k.files %}
       <li><span class="bk-effect-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ f.icon }}"></use></svg></span>
         <span class="bk-file-text"><strong>{% if f.name == 'storageweb.db' %}{{ f.label }}{% if r.manifest %} <span class="muted small">· {{ _("schema %(num)s", num=r.manifest.schema_version) }}</span>{% endif %}{% else %}<code>{{ f.label }}</code>{% endif %}</strong>
-          {%- if f.note %}<span class="muted small">{{ f.note }}</span>{% endif %}</span>
+          {%- if f.hint %}<span class="muted small">{{ f.hint }}</span>{% endif %}</span>
         <span class="bk-file-size"><span class="signin-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ [f.percent, 1]|max }}"></span></span>{{ f.size|filesize }}</span></li>
       {% endfor %}
     </ul>

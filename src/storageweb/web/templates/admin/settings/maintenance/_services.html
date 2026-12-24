@@ -36,7 +36,7 @@
                   {%- endfor %}
                 </span></div>
               <label class="svc-close-field">{{ _("Reason (whoever arrives reads it)") }}
-                <input type="text" name="reason" maxlength="200" placeholder="{{ _('Scheduled maintenance, an attack…') }}"></label>
+                <input type="text" name="note" maxlength="200" placeholder="{{ _('Scheduled maintenance, an attack…') }}"></label>
               <p class="muted small">{{ _("Closed for everyone, from any address: whoever arrives gets 503 with the reason and when it is back; at its time it opens by itself.") }}</p>
               <div class="svc-close-actions"><button type="button" class="btn" data-close hidden>{{ _("Cancel") }}</button>
                 <button class="btn btn-danger" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Close %(service)s", service=r.label) }}</button></div>
@@ -47,7 +47,7 @@
           <div class="svc-strip">
             <span title="{{ e.closed_at|datetime }}"><span class="muted small">{{ _("Since") }}</span>{{ r.since_text }}<span class="muted small">{{ r.closed_by_name }}</span></span>
             <span{% if e.until %} title="{{ e.until|datetime }}"{% endif %}><span class="muted small">{{ _("Back at") }}</span>{% if e.until %}{{ r.until_text }}<span class="muted small">{{ r.left }}</span>{% else %}{{ _("when you open it") }}{% endif %}</span>
-            <span class="svc-strip-reason"><span class="muted small">{{ _("Reason") }}</span>{{ e.reason or '—' }}</span>
+            <span class="svc-strip-note"><span class="muted small">{{ _("Reason") }}</span>{{ e.note or '—' }}</span>
             <span class="svc-strip-actions">
             {% if e.until %}
             <form method="post" action="{{ url_for('settings.service_close') }}" class="inline" data-quiet data-quiet-swap="{{ swap }}">
@@ -105,7 +105,7 @@ X-StorageWeb-Reason: service_closed
         {% for h in svc_history %}
         <tr><td><strong>{{ h.label }}</strong></td><td class="col-date">{{ h.closed_at|datetime }}</td>
           <td class="nowrap">{% if h.lasted_text %}{{ h.lasted_text }}{% elif h.until %}{{ _("until %(time)s", time=h.until|datetime) }}{% else %}{{ _("until it is opened") }}{% endif %}</td>
-          <td>{{ h.reason or '—' }}</td><td>{{ person_name(h.closed_by, uid=h.closed_by_uid) }}</td>
+          <td>{{ h.note or '—' }}</td><td>{{ person_name(h.closed_by, uid=h.closed_by_uid) }}</td>
           <td>{% if h.end_reason == 'open' %}<span class="pill tone-bad">{{ _("still closed") }}</span>
             {%- elif h.end_reason == 'manual' %}<span class="muted">{{ _("opened by %(name)s", name=person_name(h.opened_by, uid=h.opened_by_uid)) }}</span>
             {%- else %}<span class="muted">{{ _("it opened by itself") }}</span>{% endif %}</td></tr>
