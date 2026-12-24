@@ -251,7 +251,7 @@ def test_permissions_normalized(tmp_path):
     cfg = load_config(_cfg(tmp_path, {"permissions": {"user": {"delete": 1, "otro": True}}}))
     # Los permisos no indicados toman el valor por defecto; las claves desconocidas se ignoran
     assert cfg["permissions"]["user"] == {"upload": True, "download": True, "mkdir": True,
-                                          "rename": False, "delete": True, "edit": False, "share": False,
+                                          "rename": False, "delete": True, "edit": False, "share_links": False,
                                           "trash": False, "quarantine": False}
 
 
@@ -269,11 +269,11 @@ def test_mask_secrets(tmp_path):
 def test_environment_wins_over_everything(tmp_path):
     p = _cfg(tmp_path, {"app_name": "Fichero", "server": {"port": 9000}})
     env = {"STORAGEWEB_APP_NAME": "Entorno", "STORAGEWEB_PORT": "7000", "STORAGEWEB_AUTH__PAM__ALLOWED_GROUPS": "a, b",
-           "STORAGEWEB_SECURITY__IPBAN_ENABLED": "false", "STORAGEWEB_STORAGE__SHARES": f'[{{"uid": "{S("x")}", "address": "x", "path": "/x"}}]',
+           "STORAGEWEB_SECURITY__IP_BAN_ENABLED": "false", "STORAGEWEB_STORAGE__SHARES": f'[{{"uid": "{S("x")}", "address": "x", "path": "/x"}}]',
            "STORAGEWEB_LANG": "es", "STORAGEWEB_CONFIG": "no-cuenta"}
     cfg = load_config(p, overrides={"app_name": "Web"}, environ=env)
     assert cfg["app_name"] == "Entorno" and cfg["server"]["port"] == 7000
-    assert cfg["auth"]["pam"]["allowed_groups"] == ["a", "b"] and cfg["security"]["ipban_enabled"] is False
+    assert cfg["auth"]["pam"]["allowed_groups"] == ["a", "b"] and cfg["security"]["ip_ban_enabled"] is False
     assert [s["address"] for s in cfg["storage"]["shares"]] == ["x"]
 
 
@@ -320,14 +320,14 @@ def test_runtime_saves_only_differences_from_defaults(tmp_path, db_conn):
     p = _cfg(tmp_path, {"app_name": "Fichero"})
     rt = RuntimeSettings(*read_config_file(p))
     view = runtime_view(rt.current(db_conn))
-    view["security"]["lockout_minutes"] = 42
+    view["security"]["block_minutes"] = 42
     view["app_name"] = "Intento"                      # bloqueado por config.json: no se guarda
-    assert rt.save(db_conn, view, "root") == {"security": {"lockout_minutes": 42}}
+    assert rt.save(db_conn, view, "root") == {"security": {"block_minutes": 42}}
     assert rt.current(db_conn)["app_name"] == "Fichero"
-    assert rt.origins(db_conn) == {"security.lockout_minutes": "web", "app_name": "file"}
-    assert rt.modified_paths(db_conn) == {"security.lockout_minutes", "app_name"}
-    rt.reset_path(db_conn, "security.lockout_minutes", "root")     # vuelve al predeterminado
-    assert rt.overrides(db_conn) == {} and rt.current(db_conn)["security"]["lockout_minutes"] == 15
+    assert rt.origins(db_conn) == {"security.block_minutes": "web", "app_name": "file"}
+    assert rt.modified_paths(db_conn) == {"security.block_minutes", "app_name"}
+    rt.reset_path(db_conn, "security.block_minutes", "root")     # vuelve al predeterminado
+    assert rt.overrides(db_conn) == {} and rt.current(db_conn)["security"]["block_minutes"] == 15
     with pytest.raises(ConfigError, match="config.json"):
         rt.reset_path(db_conn, "app_name", "root")
 

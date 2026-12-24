@@ -12,14 +12,14 @@ from .common import bp
 
 # Las entradas del limitador (``scope``): la web (contraseña, código, passkeys), la unidad de red y los enlaces
 SCOPES = ("", "webdav", "links")
-ACTIONS = ("freeze_ip", "slow_account", "block_account", "release", "clear")
+ACTIONS = ("throttle_ip", "throttle_account", "block_account", "remove", "clear")
 
 
 def _state(limiter) -> dict:
-    return {"frozen": limiter.frozen_addresses(), "waiting": limiter.waiting(),
-            "limits": {"max_failures": limiter.max_failures, "lockout": limiter.lockout,
-                       "account_failures": limiter.account_failures, "account_free": limiter.account_free,
-                       "max_delay": limiter.max_delay}}
+    return {"addresses": limiter.throttled_addresses(), "accounts": limiter.throttled_accounts(),
+            "limits": {"ip_max_failures": limiter.ip_max_failures, "block_seconds": limiter.block_seconds,
+                       "account_max_failures": limiter.account_max_failures, "account_free_failures": limiter.account_free_failures,
+                       "account_max_wait_seconds": limiter.account_max_wait_seconds}}
 
 
 @bp.get("/_dev/throttle")
@@ -31,10 +31,10 @@ def throttle_state():
 
 @bp.post("/_dev/throttle")
 def throttle_sim():
-    """``{action, ip, username, scope}``: ``freeze_ip`` (la dirección, con ``max_failures`` fallos en esa entrada; con o
-    sin cuenta), ``slow_account`` (la cuenta esperando lo más que espera sin bloquearse: ``max_delay``; con
-    ``account_free + 1`` fallos esperaría 1 s y no daría tiempo a verlo), ``block_account`` (la cuenta
-    bloqueada: ``account_failures`` fallos), ``release`` (lo de esa dirección o cuenta) y ``clear`` (todo)."""
+    """``{action, ip, username, scope}``: ``throttle_ip`` (la dirección, con ``ip_max_failures`` fallos en esa entrada; con o
+    sin cuenta), ``throttle_account`` (la cuenta esperando lo más que espera sin bloquearse: ``account_max_wait_seconds``; con
+    ``account_free_failures + 1`` fallos esperaría 1 s y no daría tiempo a verlo), ``block_account`` (la cuenta
+    bloqueada: ``account_max_failures`` fallos), ``remove`` (lo de esa dirección o cuenta) y ``clear`` (todo)."""
     from ..context import login_limiter  # noqa: PLC0415
     body = request.get_json(silent=True) or {}
     action = str(body.get("action") or "")
@@ -49,29 +49,29 @@ def throttle_sim():
     if action == "clear":
         limiter.clear()
         return jsonify(_state(limiter))
-    if action == "release":
+    if action == "remove":
         if not ip and not username:
             return jsonify(error="falta la dirección o la cuenta"), 400
         if ip:
-            limiter.release(ip=ip)
+            limiter.remove(ip=ip)
         if username:
-            limiter.release(username=username)
+            limiter.remove(username=username)
         return jsonify(_state(limiter))
-    if action == "freeze_ip":
+    if action == "throttle_ip":
         if not ip:
             return jsonify(error="falta la dirección"), 400
-        for _ in range(limiter.max_failures):
-            limiter.failure(ip, username or None, scope)
+        for _ in range(limiter.ip_max_failures):
+            limiter.record_failure(ip, username or None, scope)
         return jsonify(_state(limiter))
     if not username:
         return jsonify(error="falta la cuenta"), 400
     # La cuenta: sus fallos desde una dirección de documentación (no la de este equipo: frenaría también la dirección)
-    if action == "slow_account":
-        times = limiter.account_free + 1
-        while limiter.account_delay(times) < limiter.max_delay and times + 1 < limiter.account_failures:
+    if action == "throttle_account":
+        times = limiter.account_free_failures + 1
+        while limiter.account_delay(times) < limiter.account_max_wait_seconds and times + 1 < limiter.account_max_failures:
             times += 1
     else:
-        times = limiter.account_failures
+        times = limiter.account_max_failures
     for n in range(times):
-        limiter.failure(ip or f"198.51.100.{n % 250 + 1}", username, scope)
+        limiter.record_failure(ip or f"198.51.100.{n % 250 + 1}", username, scope)
     return jsonify(_state(limiter))

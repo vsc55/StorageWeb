@@ -470,7 +470,7 @@ def _demo_roles(conn, ids) -> None:
     from storageweb.core import roles
     from storageweb.db.repositories import users
     key = roles.create(conn, "Revisores", "Descargan, comparten y recuperan lo borrado; no suben ni cambian nada",
-                       permissions=("download", "share", "trash"), username="ana.garcia")
+                       permissions=("download", "share_links", "trash"), username="ana.garcia")
     users.update(conn, ids["carlos.diaz"], role=key)
     conn.commit()
 

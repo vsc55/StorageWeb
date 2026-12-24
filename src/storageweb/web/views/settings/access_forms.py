@@ -26,15 +26,15 @@ def _quotas() -> dict:
     }}
 
 
-def _sharing() -> dict:
-    return {"sharing": {
-        "links_enabled": checked("sharing_links_enabled"),
-        "default_days": form_int("sharing_default_days", "sharing.default_days", _("Days a link lasts by default")),
-        "max_days": form_int("sharing_max_days", "sharing.max_days", _("Days a link can last at most")),
-        "require_password": checked("sharing_require_password"),
-        "upload_links_enabled": checked("sharing_upload_links_enabled"),
+def _links() -> dict:
+    return {"links": {
+        "enabled": checked("enabled"),
+        "default_days": form_int("links_default_days", "links.default_days", _("Days a link lasts by default")),
+        "max_days": form_int("links_max_days", "links.max_days", _("Days a link can last at most")),
+        "require_password": checked("links_require_password"),
+        "drop_boxes_enabled": checked("links_drop_boxes_enabled"),
     }}
 
 
 # Página → lo que se lee de su formulario (forms.PARSERS los junta)
-PARSERS = {"storage": _storage, "quotas": _quotas, "sharing": _sharing}
+PARSERS = {"storage": _storage, "quotas": _quotas, "links": _links}

@@ -1,10 +1,10 @@
 """Bloqueo de direcciones IP.
 
 * **Automático**: cada infracción (contraseña errónea, CSRF no válido, token de API no válido) se
-  anota; con ``security.ipban_threshold`` infracciones en ``ipban_window_minutes`` la IP queda
-  bloqueada ``ipban_minutes`` (0 = hasta que un admin la desbloquee).
+  anota; con ``security.ip_ban_threshold`` infracciones en ``ip_ban_window_minutes`` la IP queda
+  bloqueada ``ip_ban_minutes`` (0 = hasta que un admin la desbloquee).
 * **Manual**: un admin bloquea una IP o una red CIDR, con o sin caducidad.
-* **Lista blanca**: las IPs o redes permitidas nunca se bloquean ni cuentan infracciones.
+* **Lista de permitidas**: las IPs o redes permitidas nunca se bloquean ni cuentan infracciones.
 
 Las direcciones de loopback nunca se bloquean automáticamente: sin ``server.behind_proxy`` todas las
 peticiones que pasan por un proxy local llegan como 127.0.0.1, y bloquearla dejaría fuera a todos.
@@ -120,7 +120,7 @@ def is_allowed(conn: Connection, ip: str) -> bool:
 
 
 def banned(conn: Connection, ip: str, service: str | None = None) -> dict | None:
-    """La regla que bloquea ``ip`` (None si no está bloqueada o está en la lista blanca); con ``service``, solo una que
+    """La regla que bloquea ``ip`` (None si no está bloqueada o está en la lista de permitidas); con ``service``, solo una que
     valga en ese servicio (las de todos, también)."""
     if is_allowed(conn, ip):
         return None
@@ -133,19 +133,19 @@ def banned_everywhere(conn: Connection, ip: str) -> bool:
     return not is_allowed(conn, ip) and _match(conn, ip, "ban", everywhere=True) is not None
 
 
-def offense(conn: Connection, cfg: dict, ip: str, kind: str) -> bool:
+def record_offense(conn: Connection, cfg: dict, ip: str, kind: str) -> bool:
     """Anota una infracción. Devuelve True si con ella la IP queda bloqueada."""
     sec = cfg["security"]
     addr = _ip(ip)
-    if not sec["ipban_enabled"] or addr is None or addr.is_loopback or is_allowed(conn, ip):
+    if not sec["ip_ban_enabled"] or addr is None or addr.is_loopback or is_allowed(conn, ip):
         return False
     repo.add_offense(conn, str(addr), kind)
-    since = iso_ago(minutes=sec["ipban_window_minutes"])
+    since = iso_ago(minutes=sec["ip_ban_window_minutes"])
     count = repo.count_offenses(conn, str(addr), since)
-    if count < sec["ipban_threshold"]:
+    if count < sec["ip_ban_threshold"]:
         return False
     _auto_ban(conn, cfg, str(addr), _("%(count)s offenses in %(minutes)s minutes (last one: %(kind)s)", count=count,
-                                      minutes=sec["ipban_window_minutes"], kind=kind), f"auto:{kind}:{count}")
+                                      minutes=sec["ip_ban_window_minutes"], kind=kind), f"auto:{kind}:{count}")
     return True
 
 
@@ -162,19 +162,19 @@ def shared_logins(conn: Connection, ips) -> dict[str, int]:
 
 def is_shared(conn: Connection, cfg: dict, ip: str) -> bool:
     """Si una dirección es compartida (una oficina, una VPN): entraron bien desde ella al menos
-    ``security.ipban_shared_accounts`` personas distintas en ``SHARED_DAYS`` días (0 = ninguna lo es). A ella no se le
+    ``security.ip_ban_shared_accounts`` personas distintas en ``SHARED_DAYS`` días (0 = ninguna lo es). A ella no se le
     aplican los reincidentes, probar muchos nombres ni los nombres trampa: así no hay falsos positivos."""
-    need = int(cfg["security"].get("ipban_shared_accounts", 3) or 0)
+    need = int(cfg["security"].get("ip_ban_shared_accounts", 3) or 0)
     return bool(need) and shared_logins(conn, [ip]).get(ip, 0) >= need
 
 
 def _duration(conn: Connection, cfg: dict, ip: str) -> tuple[int, int]:
     """Cuánto dura un bloqueo automático de ``ip`` (minutos; 0 = para siempre) y cuántos tuvo antes en
-    ``REPEAT_DAYS`` días: con ``security.ipban_escalate``, la duración de serie, luego 1 día, 1 semana y para siempre;
+    ``REPEAT_DAYS`` días: con ``security.ip_ban_escalate``, la duración de serie, luego 1 día, 1 semana y para siempre;
     a una dirección compartida, siempre la de serie."""
     sec = cfg["security"]
-    base = int(sec["ipban_minutes"])
-    if not base or not sec.get("ipban_escalate", True) or is_shared(conn, cfg, ip):
+    base = int(sec["ip_ban_minutes"])
+    if not base or not sec.get("ip_ban_escalate", True) or is_shared(conn, cfg, ip):
         return base, 0
     before = audit.auto_bans_of(conn, ip, iso_ago(days=REPEAT_DAYS))
     return [base, max(base, 1440), max(base, 10080), 0][min(before, 3)], before
@@ -218,18 +218,18 @@ def _live(conn: Connection, event: dict) -> None:
 @audit.listen
 def _on_failed_sign_in(conn: Connection, event: dict) -> None:
     """Cada intento fallido con un nombre **que no existe** (contraseña o código): si es un nombre trampa
-    (``security.ipban_trap_names``), la dirección queda bloqueada al momento; si con él ya van
-    ``security.ipban_names_threshold`` nombres que no existen en la ventana, también. Nunca a una dirección compartida
+    (``security.ip_ban_trap_names``), la dirección queda bloqueada al momento; si con él ya van
+    ``security.ip_ban_names_threshold`` nombres que no existen en la ventana, también. Nunca a una dirección compartida
     (:func:`is_shared`), permitida, ya bloqueada ni de este equipo; los nombres que existen nunca cuentan."""
     if _config is None or event.get("action") not in ("login_failed", "mfa_failed"):
         return
     sec = _config["security"]
     name, addr = (event.get("username") or "").strip(), _ip(event.get("ip") or "")
-    if (not sec.get("ipban_enabled") or not name or addr is None or addr.is_loopback
+    if (not sec.get("ip_ban_enabled") or not name or addr is None or addr.is_loopback
             or (event.get("detail") or "") == "account_disabled"):
         return
-    trap = name.lower() in (sec.get("ipban_trap_names") or ())
-    threshold = int(sec.get("ipban_names_threshold") or 0)
+    trap = name.lower() in (sec.get("ip_ban_trap_names") or ())
+    threshold = int(sec.get("ip_ban_names_threshold") or 0)
     ip = str(addr)
     if not (trap or threshold) or is_allowed(conn, ip) or banned_everywhere(conn, ip):
         return
@@ -239,7 +239,7 @@ def _on_failed_sign_in(conn: Connection, event: dict) -> None:
     if trap:
         _auto_ban(conn, _config, ip, _("Tried the trap name «%(name)s»", name=name), f"auto:trap:{name.lower()}")
         return
-    window = int(sec.get("ipban_names_window_minutes") or 60)
+    window = int(sec.get("ip_ban_names_window_minutes") or 60)
     tried = audit.names_tried_from(conn, ip, iso_ago(minutes=window))
     known = people.by_usernames(conn, tried)
     unknown = [n for n in tried if n not in known]
@@ -327,13 +327,13 @@ def remove(conn: Connection, rule_id: int) -> dict | None:
     return dict(rule) if rule else None
 
 
-@task("ipban_prune", minutes=60, order=15, icon="ban", topic="access", details="security",
+@task("ip_ban_prune", minutes=60, order=15, icon="ban", topic="access", details="security",
       label=_l("Expired IP blocks"),
       hint=_l("Removes the IP blocks that already expired."))
 def prune(conn: Connection, cfg: dict, run=None) -> None:
     """Quita los bloqueos caducados y las infracciones fuera de la ventana."""
     removed = repo.delete_expired(conn)
-    window = cfg["security"]["ipban_window_minutes"]
+    window = cfg["security"]["ip_ban_window_minutes"]
     repo.clear_offenses(conn, before=iso_ago(minutes=window))
     invalidate()
     if run is not None:

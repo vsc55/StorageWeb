@@ -644,7 +644,7 @@ def test_a_share_link_to_a_quarantined_file_says_nothing_but_a_reference(setup):
     apunta; ni se puede añadir a favoritos."""
     from tests.helpers import update_settings
     app, shared, ana, ana_token, _admin, _admin_token = setup
-    update_settings(app, permissions={"user": {"share": True, "download": True}})
+    update_settings(app, permissions={"user": {"share_links": True, "download": True}})
     links = {}
     for path in ("informes/doc.txt", "informes"):
         resp = ana.post("/links", data={"address": "equipo", "path": path},

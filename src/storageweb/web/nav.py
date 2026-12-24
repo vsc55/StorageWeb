@@ -91,7 +91,7 @@ ZONES: tuple[Zone, ...] = (
              # Dos vistas (Lista | Matriz, la de grupos × carpetas): la matriz sigue en /admin/groups/matrix
              also=("access.*", "groups.matrix_view"),
              words="carpetas compartidas shares acceso permiso folders matriz accesos grupos matrix"),
-        _settings("sharing", _l("Share links"), hint=_l("Links for people without an account and drop boxes"),
+        _settings("links", _l("Share links"), hint=_l("Links for people without an account and drop boxes"),
                   words="enlaces compartir fuera público buzón subir link share drop box caducidad"),
         # Roles (web/views/roles.py): vistas Lista y Paneles como Usuarios y Grupos; la clave sigue siendo
         # «permissions» (la página de sus ajustes: permissions.user.*, permissions.default_role)
@@ -124,7 +124,7 @@ ZONES: tuple[Zone, ...] = (
              words="credenciales credencial almacén vault contraseña clave secreto cuenta de servicio usuario ssh "
                    "access key azure rotar caducar credentials secret"),
         _settings("security", _l("Blocking"), hint=_l("Failed sign-ins, blocked addresses and the allow list"),
-                  words="bloqueo bloqueos intentos fallidos contraseña ip automático lockout bloqueadas desbloquear "
+                  words="bloqueo bloqueos intentos fallidos contraseña ip automático block bloqueadas desbloquear "
                         "ban unban lista permitidas allow"),
         _settings("clients", _l("API and WebDAV"),
                   hint=_l("API tokens, the administration API, WebDAV and other applications"),
@@ -186,7 +186,7 @@ HELP = {
     "groups": "administracion/personas/grupos.md",
     "sessions": "administracion/personas/sesiones.md",
     "folders": "administracion/acceso/carpetas.md",
-    "sharing": "administracion/acceso/enlaces.md",
+    "links": "administracion/acceso/enlaces.md",
     "permissions": "administracion/personas/roles.md",
     "storage": "administracion/acceso/carpetas-personales.md",
     "quotas": "administracion/acceso/cuotas.md",
@@ -235,7 +235,7 @@ KIND_CHIPS = {"info": (_l("Read only"), "eye")}
 # El icono de cada página de ajustes en su cabecera (los de _icons.html); sin él, el de su zona
 PAGE_ICONS = {"users": "user", "groups": "users", "folders": "share", "permissions": "lock",
               "locations": "nas",
-              "sessions": "clock", "sharing": "link", "storage": "home", "quotas": "gauge",
+              "sessions": "clock", "links": "link", "storage": "home", "quotas": "gauge",
               "security_status": "shield", "vulnerabilities": "alert", "integrity": "fingerprint", "auth": "login", "passwords": "key", "credentials": "vault",
               "security": "ban", "clients": "monitor", "vscode": "vscode", "audit": "audit", "general": "settings",
               "appearance": "eye", "network": "globe", "files": "folder", "search": "search", "trash": "delete",
@@ -243,7 +243,7 @@ PAGE_ICONS = {"users": "user", "groups": "users", "folders": "share", "permissio
               "notifications": "bell", "system": "info"}
 
 # El nombre de cada página en el menú de la zona plegado (debajo de su icono, en ~90 px): solo las que no caben
-SHORT_LABELS = {"sessions": _l("Sessions"), "folders": _l("Folders"), "sharing": _l("Links"),
+SHORT_LABELS = {"sessions": _l("Sessions"), "folders": _l("Folders"), "links": _l("Links"),
                 "storage": _l("Personal"), "security_status": _l("Status"), "vulnerabilities": _l("Vulns."),
                 "auth": _l("Log-in"), "network": _l("Network"),
                 "locations": _l("Storage"), "preview": _l("Preview"),

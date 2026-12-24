@@ -232,7 +232,7 @@ Los avisos personales son:
 
 | Aviso | De serie | Cuándo |
 |---|---|---|
-| Archivos recibidos en un buzón | sí | Alguien subió un archivo con uno de sus [enlaces de subida](../acceso/enlaces.md). |
+| Archivos recibidos en un buzón | sí | Alguien subió un archivo con uno de sus [buzones](../acceso/enlaces.md). |
 | Descargas de sus enlaces | no | Cada descarga con uno de sus enlaces. |
 | Un enlace está a punto de caducar | sí | Dos días antes de que uno de sus enlaces deje de funcionar (una vez por enlace). |
 | Inicio de sesión desde una dirección nueva | sí | Alguien entró en su cuenta desde una IP que no aparece en sus inicios de sesión de los últimos 120 días. El primer inicio de sesión no cuenta: no hay con qué comparar. Hace falta que la auditoría guarde los inicios de sesión (`audit.min_level` en `info` o `debug`). |

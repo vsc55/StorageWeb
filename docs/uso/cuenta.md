@@ -88,7 +88,7 @@ El administrador puede quitar esta sección a todos en *Seguridad → Auditoría
 
 Si el administrador las ha activado, en *Mi perfil → Notificaciones* tienes arriba una ficha por canal: **Correo** (a la dirección de tu cuenta) y **Telegram** (si el administrador lo ofrece). Cada una se enciende o se apaga entera con *Activado* y tiene su botón **Enviar una prueba**, que te manda un aviso de prueba solo por ese canal (con lo guardado). Debajo, agrupados por tema (*Tus enlaces*, *Tu cuenta*, *Tu espacio*), eliges **aviso por aviso por qué canal te llega**: por ejemplo, la seguridad de tu cuenta por los dos y los archivos recibidos solo por Telegram. Los avisos son:
 
-- **Archivos recibidos en un buzón**: alguien subió un archivo con uno de tus [enlaces de subida](compartir.md).
+- **Archivos recibidos en un buzón**: alguien subió un archivo con uno de tus [buzones](compartir.md).
 - **Descargas de tus enlaces**: cada vez que alguien descarga con uno de tus enlaces (apagado de serie).
 - **Un enlace está a punto de caducar**: dos días antes de que deje de funcionar, por si hay que crear otro.
 - **Inicio de sesión desde una dirección nueva**: alguien entró en tu cuenta desde un sitio desde el que no entrabas. Si no has sido tú, cambia la contraseña y cierra las demás sesiones en *Mi perfil → Seguridad*.

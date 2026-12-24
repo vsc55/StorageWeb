@@ -19,7 +19,7 @@ PROGRAM_PATHS = ("/api/v1", "/connect/token", "/connect/desktop")
 def request_service() -> str:
     """A qué servicio va esta petición (core/ipban.SERVICES), para los bloqueos de IP de un servicio: ``webdav`` (la
     unidad de red), ``api`` (la API, el canje de /connect y cualquier petición con un token Bearer), ``links`` (los
-    enlaces públicos, /s/…) o ``web`` (lo demás: la web con su sesión, también /api/uploads desde el navegador)."""
+    enlaces para compartir, /s/…) o ``web`` (lo demás: la web con su sesión, también /api/uploads desde el navegador)."""
     path = request.path
     if request.blueprint == DAV_BLUEPRINT or path == "/dav" or path.startswith("/dav/"):
         return "webdav"
@@ -47,7 +47,7 @@ ADMIN_API = "/api/v1/admin"
 
 
 def service_gate() -> None:
-    """Un servicio cerrado (``core/ipban/services``: la unidad de red, la API, los enlaces públicos) contesta 503
+    """Un servicio cerrado (``core/ipban/services``: la unidad de red, la API, los enlaces para compartir) contesta 503
     ``service_closed`` con su motivo y su hora de vuelta, a todos. Las peticiones de la web no consultan nada."""
     if static_request() or request.endpoint in OPEN_ALWAYS or request.path.startswith(ADMIN_API):
         return

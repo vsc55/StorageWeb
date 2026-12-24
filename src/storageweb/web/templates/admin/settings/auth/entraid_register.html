@@ -1,5 +1,5 @@
 {% extends "admin/_layout.html" %}
-{% from "_ui.html" import back_link with context %}
+{% from "_ui.html" import back_button with context %}
 {% from "admin/settings/auth/_register_tabs.html" import auth_tabs with context %}
 {% from "admin/settings/auth/_entraid_register_fields.html" import register_fields with context %}
 {% block title %}{{ _("Register in Entra ID") }} · {{ app_name }}{% endblock %}
@@ -17,7 +17,7 @@
   {{ auth_tabs(method_key) }}
   <div class="tab-panel">
 <div class="wizard">
-  <div class="title-row">{{ back_link(back, label) }}<h1>{% if saml %}{{ _("Register the SAML application in Entra ID") }}{% else %}{{ _("Register StorageWeb in Entra ID") }}{% endif %}</h1></div>
+  <div class="title-row">{{ back_button(back, label) }}<h1>{% if saml %}{{ _("Register the SAML application in Entra ID") }}{% else %}{{ _("Register StorageWeb in Entra ID") }}{% endif %}</h1></div>
   <p class="muted small">{% if saml %}{{ _("You sign in with Microsoft once and StorageWeb creates the SAML application, its signing certificate and reads its metadata. Nothing to copy from the Entra admin center.") }}{% else %}{{ _("You sign in with Microsoft once and StorageWeb creates and configures the application for you. Nothing to copy from the Azure portal.") }}{% endif %}</p>
   <form method="post" class="card form-grid" data-device-flow>
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">

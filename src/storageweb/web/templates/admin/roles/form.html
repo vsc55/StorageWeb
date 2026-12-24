@@ -1,5 +1,5 @@
 {% extends "admin/_layout.html" %}
-{% from "_ui.html" import back_link with context %}
+{% from "_ui.html" import back_button with context %}
 {% from "admin/roles/_macros.html" import role_form, who_has, delete_zone with context %}
 {% block title %}{{ role.label if role else _("New role") }} · {{ _("Roles") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
@@ -7,7 +7,7 @@
    serie Usuario (role.builtin) solo tiene los permisos: su nombre no cambia y los bloqueados no se tocan #}
 <section class="settings-main">
   <div class="settings-head">
-    <div class="title-row">{{ back_link(url_for('roles.index'), _("Roles")) }}<h1>{{ role.label if role else _("New role") }}</h1></div>
+    <div class="title-row">{{ back_button(url_for('roles.index'), _("Roles")) }}<h1>{{ role.label if role else _("New role") }}</h1></div>
     {% if not role and form.source|default('') %}
     <p class="muted small">{{ _("A copy of «%(name)s»: change what you need and create it. The original is not touched.", name=form.source) }}</p>
     {% elif role and role.builtin %}

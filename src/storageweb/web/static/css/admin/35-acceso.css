@@ -1,5 +1,5 @@
 /* Acceso → Carpetas personales, Cuotas, Enlaces para compartir y Roles (admin/settings/storage.html, quotas.html,
-   sharing.html y sus homes/, quotas/, sharing/; admin/roles/): la banda y las pestañas de siempre (.status-bar,
+   links.html y sus homes/, quotas/, links/; admin/roles/): la banda y las pestañas de siempre (.status-bar,
    .js-tabs); aquí, las filas de una persona o una carpeta (.homes-row), la tabla de las que más ocupan, el ejemplo de la
    plantilla, cómo de llenas están, de dónde sale la cuota, «Probar con una persona», las series del gráfico de los
    enlaces y los permisos de un rol por temas. (Carpetas compartidas: 34-carpetas.css.) */
@@ -36,7 +36,7 @@
 .quota-try input { flex: 1 1 auto; }
 .quota-try-result { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--primary-soft); color: var(--primary-ink); }
 
-/* Acceso → Enlaces para compartir, Ahora: las series del gráfico (stacked_column, core/link_page.SERIES_LABELS) */
+/* Acceso → Enlaces para compartir, Ahora: las series del gráfico (stacked_column, core/links/page.SERIES_LABELS) */
 .blk-seg.is-download, .blk-legend .is-download .blk-key { background: var(--series-1); }
 .blk-seg.is-opened, .blk-legend .is-opened .blk-key { background: var(--series-2); }
 .blk-seg.is-upload, .blk-legend .is-upload .blk-key { background: var(--series-3); }
@@ -56,61 +56,61 @@
 
 /* Enlaces → Ahora, «Los que más se usan»: un archivo por fila, de más a menos usado, con su barra frente al primero
    (dos tramos: lo descargado y lo subido, anchos de data-percent) y, debajo, de quién es y cuántos enlaces tiene */
-.link-rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
-.link-rank > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; }
-.link-rank-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.link-rank-name > .icon { color: var(--muted); }
-.link-rank-name a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg); }
-.link-rank-name .muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.link-rank-num { text-align: right; font-size: 15px; }
-.link-rank-bar { display: flex; height: 8px; border-radius: 4px; background: var(--line-soft); overflow: hidden; }
-.link-rank-bar > span { display: block; height: 100%; }
-.link-rank-bar > .is-download { background: var(--series-1); }
-.link-rank-bar > .is-upload { background: var(--series-3); }
-.link-rank-kind { text-align: right; }
-.link-rank-who { grid-column: 1 / -1; }
+.links-rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.links-rank > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; }
+.links-rank-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.links-rank-name > .icon { color: var(--muted); }
+.links-rank-name a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg); }
+.links-rank-name .muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.links-rank-num { text-align: right; font-size: 15px; }
+.links-rank-bar { display: flex; height: 8px; border-radius: 4px; background: var(--line-soft); overflow: hidden; }
+.links-rank-bar > span { display: block; height: 100%; }
+.links-rank-bar > .is-download { background: var(--series-1); }
+.links-rank-bar > .is-upload { background: var(--series-3); }
+.links-rank-kind { text-align: right; }
+.links-rank-who { grid-column: 1 / -1; }
 
 /* Enlaces → Enlaces: el estado, el tipo y la búsqueda en una fila; el archivo con su carpeta debajo */
-.link-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.link-tools .link-filter { flex: none; height: 36px; box-sizing: border-box; align-items: stretch; margin: 0; align-self: center; }   /* sin el margen ni el flex-start de 09-compartir.css */
-.link-tools .link-filter .segment { display: inline-flex; align-items: center; }
-.link-search { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
-.link-search > select, .link-search > input { height: 36px; box-sizing: border-box; padding-top: 0; padding-bottom: 0; }
-.link-search input[type=search] { width: 240px; max-width: 100%; }
-.link-tools .link-view { flex: none; height: 36px; box-sizing: border-box; margin: 0; }
-.link-tools .link-view .segment { display: inline-flex; align-items: center; gap: 6px; }
-.link-only { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0; }
+.links-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.links-tools .links-filter { flex: none; height: 36px; box-sizing: border-box; align-items: stretch; margin: 0; align-self: center; }   /* sin el margen ni el flex-start de 09-compartir.css */
+.links-tools .links-filter .segment { display: inline-flex; align-items: center; }
+.links-search { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.links-search > select, .links-search > input { height: 36px; box-sizing: border-box; padding-top: 0; padding-bottom: 0; }
+.links-search input[type=search] { width: 240px; max-width: 100%; }
+.links-tools .links-view { flex: none; height: 36px; box-sizing: border-box; margin: 0; }
+.links-tools .links-view .segment { display: inline-flex; align-items: center; gap: 6px; }
+.links-only { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0; }
 /* La tabla con su paginación arriba y abajo (#admin-links): el hueco con los filtros lo da .stack; entre paginación y
    tabla, el suyo (sin el margen propio de .pager, 12-personas.css) */
-.link-pages { display: flex; flex-direction: column; gap: 10px; }
-.link-pages > .pager { margin: 0; }
-.link-only .chip-x { display: inline-flex; color: var(--muted); }
-.link-only .chip-x:hover { color: var(--fg); }
+.links-pages { display: flex; flex-direction: column; gap: 10px; }
+.links-pages > .pager { margin: 0; }
+.links-only .chip-x { display: inline-flex; color: var(--muted); }
+.links-only .chip-x:hover { color: var(--fg); }
 /* El nombre del archivo (Enlaces, Por archivo): su icono o su botón de desplegar y el nombre, cortado con «…» si no cabe
    ([data-clip], common.js) */
-.link-file { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
-.link-file > .icon { color: var(--muted); flex: none; }
-.link-file a { color: var(--fg); }
-.link-file a:hover strong { text-decoration: underline; }
-.link-file > .row-toggle { flex: none; }
+.links-file { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.links-file > .icon { color: var(--muted); flex: none; }
+.links-file a { color: var(--fg); }
+.links-file a:hover strong { text-decoration: underline; }
+.links-file > .row-toggle { flex: none; }
 /* Por archivo: sus enlaces, filas hijas en las mismas columnas (tables.js, tr[data-detail]), sangradas y atadas al
    archivo por una raya a la izquierda */
 /* La madre abierta, con un toque del color principal; las hijas, hundidas (más que la tabla: el fondo de la página) */
-.link-files tr.is-open > td { background: color-mix(in srgb, var(--primary) 12%, var(--surface)); }
-.link-files tr.link-child > td { background: var(--bg); font-size: 12.5px; border-bottom-color: var(--line-soft); }
+.links-files tr.is-open > td { background: color-mix(in srgb, var(--primary) 12%, var(--surface)); }
+.links-files tr.links-child > td { background: var(--bg); font-size: 12.5px; border-bottom-color: var(--line-soft); }
 /* … también en la de las acciones, pegada a la derecha (03-tablas.css le da el fondo de la tabla) */
-table.link-files.has-actions-end tr.is-open > td:last-child { background: color-mix(in srgb, var(--primary) 12%, var(--surface)); }
-table.link-files.has-actions-end tr.link-child > td:last-child { background: var(--bg); }
+table.links-files.has-actions-end tr.is-open > td:last-child { background: color-mix(in srgb, var(--primary) 12%, var(--surface)); }
+table.links-files.has-actions-end tr.links-child > td:last-child { background: var(--bg); }
 /* La raya de la izquierda: la madre abierta, del color principal; cada hija, del color de su estado (verde funciona,
    rojo caducado o agotado, violeta quitado); la de «Ver N más», neutra */
-.link-files tr.is-open > td:first-child { box-shadow: inset 3px 0 0 var(--primary); }
-/* El color de cada estado (también en la vista de enlaces, .link-list: una raya por fila) */
-.link-files tr.link-child, .link-list tbody tr { --link-mark: var(--line); }
-.link-files tr.is-ok, .link-list tr.is-ok { --link-mark: var(--ok-fg); }
-.link-files tr.is-expired, .link-files tr.is-used_up, .link-list tr.is-expired, .link-list tr.is-used_up { --link-mark: var(--danger); }
-.link-files tr.is-revoked, .link-files tr.is-deleted, .link-list tr.is-revoked, .link-list tr.is-deleted { --link-mark: var(--series-3); }
-.link-files tr.link-child > td:first-child { padding-left: 34px; box-shadow: inset 3px 0 0 var(--link-mark); }
-.link-list tbody tr > td:first-child { box-shadow: inset 3px 0 0 var(--link-mark); }
+.links-files tr.is-open > td:first-child { box-shadow: inset 3px 0 0 var(--primary); }
+/* El color de cada estado (también en la vista de enlaces, .links-list: una raya por fila) */
+.links-files tr.links-child, .links-list tbody tr { --link-mark: var(--line); }
+.links-files tr.is-ok, .links-list tr.is-ok { --link-mark: var(--ok-fg); }
+.links-files tr.is-expired, .links-files tr.is-used_up, .links-list tr.is-expired, .links-list tr.is-used_up { --link-mark: var(--danger); }
+.links-files tr.is-revoked, .links-files tr.is-deleted, .links-list tr.is-revoked, .links-list tr.is-deleted { --link-mark: var(--series-3); }
+.links-files tr.links-child > td:first-child { padding-left: 34px; box-shadow: inset 3px 0 0 var(--link-mark); }
+.links-list tbody tr > td:first-child { box-shadow: inset 3px 0 0 var(--link-mark); }
 /* Ver sus enlaces y Quitar, cada uno en su hueco fijo: sin Quitar (caducado, quitado…), el otro no se mueve */
-.link-list td .row-actions, .link-files td .row-actions { display: inline-grid; grid-template-columns: 24px 24px; }
-.link-child-what { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.links-list td .row-actions, .links-files td .row-actions { display: inline-grid; grid-template-columns: 24px 24px; }
+.links-child-what { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }

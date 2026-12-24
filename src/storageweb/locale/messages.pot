@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 16:09+0100\n"
+"POT-Creation-Date: 2026-12-24 17:50+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -225,7 +225,7 @@ msgstr ""
 #: storageweb/cli/config.py storageweb/web/templates/_ui.html
 #: storageweb/web/templates/admin/settings/integrity/_pending_review.html
 #: storageweb/web/templates/files/browse.html storageweb/web/templates/files/search.html
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 msgid "Location"
 msgstr ""
 
@@ -847,9 +847,9 @@ msgstr ""
 msgid "Files"
 msgstr ""
 
-#: storageweb/core/activity.py storageweb/web/nav.py
-#: storageweb/web/templates/admin/settings/sharing.html storageweb/web/views/settings/forms.py
-#: storageweb/web/views/settings/maintenance.py storageweb/web/views/settings/retention.py
+#: storageweb/core/activity.py storageweb/web/nav.py storageweb/web/templates/admin/settings/links.html
+#: storageweb/web/views/settings/forms.py storageweb/web/views/settings/maintenance.py
+#: storageweb/web/views/settings/retention.py
 msgid "Links"
 msgstr ""
 
@@ -936,7 +936,7 @@ msgstr ""
 
 #: storageweb/core/activity.py
 #, python-format
-msgid "You stopped sharing %(name)s"
+msgid "You revoked the link to %(name)s"
 msgstr ""
 
 #: storageweb/core/activity.py
@@ -1234,9 +1234,9 @@ msgstr ""
 msgid "Uploads"
 msgstr ""
 
-#: storageweb/core/activity.py storageweb/core/browse.py storageweb/core/link_page.py
-#: storageweb/web/templates/admin/settings/sharing.html
-#: storageweb/web/templates/admin/settings/sharing/_now.html
+#: storageweb/core/activity.py storageweb/core/browse.py storageweb/core/links/page.py
+#: storageweb/web/templates/admin/settings/links.html
+#: storageweb/web/templates/admin/settings/links/_now.html
 #: storageweb/web/templates/links/_at_activity.html storageweb/web/templates/links/activity.html
 #: storageweb/web/templates/profile/profile.html
 msgid "Downloads"
@@ -1324,7 +1324,7 @@ msgstr ""
 msgid "Downloaded"
 msgstr ""
 
-#: storageweb/core/apps.py storageweb/core/links.py
+#: storageweb/core/apps.py storageweb/core/links/__init__.py
 #: storageweb/web/templates/admin/settings/trash/_now.html
 #: storageweb/web/templates/files/_search_rows.html storageweb/web/templates/files/_trash_explorer.html
 #: storageweb/web/templates/files/_trash_list.html
@@ -1489,7 +1489,7 @@ msgstr ""
 msgid "Storage layers"
 msgstr ""
 
-#: storageweb/core/branding.py storageweb/web/templates/admin/settings/appearance/_shared_links.html
+#: storageweb/core/branding.py storageweb/web/templates/admin/settings/appearance/_links.html
 msgid "Random"
 msgstr ""
 
@@ -1649,7 +1649,7 @@ msgstr ""
 #: storageweb/web/templates/files/_trash_explorer.html storageweb/web/templates/files/_trash_list.html
 #: storageweb/web/templates/files/browse.html storageweb/web/templates/files/search.html
 #: storageweb/web/templates/files/search_duplicates.html storageweb/web/templates/files/trash_item.html
-#: storageweb/web/templates/links/share.html storageweb/web/templates/profile/_activity.html
+#: storageweb/web/templates/links/public.html storageweb/web/templates/profile/_activity.html
 #: storageweb/web/views/admin/audit.py
 msgid "Size"
 msgstr ""
@@ -1659,7 +1659,7 @@ msgstr ""
 #: storageweb/web/templates/admin/locations/disk.html
 #: storageweb/web/templates/admin/settings/integrity/_watch.html
 #: storageweb/web/templates/files/browse.html storageweb/web/templates/files/search.html
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 msgid "Modified"
 msgstr ""
 
@@ -1716,7 +1716,7 @@ msgstr ""
 #: storageweb/web/templates/admin/users/_import_results.html
 #: storageweb/web/templates/files/_trash_explorer.html storageweb/web/templates/files/_trash_list.html
 #: storageweb/web/templates/files/search.html storageweb/web/templates/files/trash_item.html
-#: storageweb/web/templates/home.html storageweb/web/templates/links/share.html
+#: storageweb/web/templates/home.html storageweb/web/templates/links/public.html
 #: storageweb/web/templates/profile/profile.html
 msgid "Name"
 msgstr ""
@@ -1786,11 +1786,13 @@ msgstr ""
 msgid "Trash"
 msgstr ""
 
-#: storageweb/core/database.py storageweb/core/links.py storageweb/core/posture.py
-#: storageweb/core/vias.py storageweb/settings/fields/access.py storageweb/web/js_messages.py
-#: storageweb/web/nav.py storageweb/web/templates/admin/overview/space.html
+#: storageweb/core/database.py storageweb/core/ipban/services.py storageweb/core/links/__init__.py
+#: storageweb/core/posture.py storageweb/core/vias.py storageweb/settings/fields/access.py
+#: storageweb/web/js_messages.py storageweb/web/nav.py
+#: storageweb/web/templates/admin/overview/space.html
 #: storageweb/web/templates/admin/overview/zones.html
-#: storageweb/web/templates/admin/settings/sharing.html storageweb/web/views/profile/common.py
+#: storageweb/web/templates/admin/settings/appearance.html
+#: storageweb/web/templates/admin/settings/links.html storageweb/web/views/profile/common.py
 #: storageweb/web/views/settings/common.py storageweb/web/views/settings/retention.py
 msgid "Share links"
 msgstr ""
@@ -1875,7 +1877,7 @@ msgid_plural "%(num)s items"
 msgstr[0] ""
 msgstr[1] ""
 
-#: storageweb/core/database.py storageweb/web/templates/admin/settings/sharing/_now.html
+#: storageweb/core/database.py storageweb/web/templates/admin/settings/links/_now.html
 #, python-format
 msgid "%(num)s link"
 msgid_plural "%(num)s links"
@@ -2279,7 +2281,7 @@ msgstr ""
 msgid "large uploads that were cut"
 msgstr ""
 
-#: storageweb/core/home.py storageweb/web/templates/links/share.html
+#: storageweb/core/home.py storageweb/web/templates/links/public.html
 msgid "Shared with you"
 msgstr ""
 
@@ -2513,317 +2515,6 @@ msgstr[1] ""
 
 #: storageweb/core/integrity.py
 msgid "An administrator put their folder under review: they stay blocked until they are accepted."
-msgstr ""
-
-#: storageweb/core/link_page.py storageweb/core/links.py
-msgid "Opened"
-msgstr ""
-
-#: storageweb/core/link_page.py storageweb/web/templates/admin/settings/sharing/_now.html
-msgid "Uploads to drop boxes"
-msgstr ""
-
-#: storageweb/core/link_page.py
-msgid "Refused or wrong password"
-msgstr ""
-
-#: storageweb/core/link_story.py storageweb/web/templates/admin/settings/audit/_log.html
-#: storageweb/web/templates/admin/settings/vulnerabilities/_status.html
-msgid "Everything"
-msgstr ""
-
-#: storageweb/core/link_story.py storageweb/web/templates/admin/settings/sharing.html
-#: storageweb/web/templates/links/_at_activity.html storageweb/web/templates/links/activity.html
-msgid "Visits"
-msgstr ""
-
-#: storageweb/core/link_story.py
-msgid "Downloads and uploads"
-msgstr ""
-
-#: storageweb/core/link_story.py storageweb/core/links.py storageweb/core/monitoring/reads.py
-#: storageweb/web/templates/admin/settings/monitoring/_now.html
-#: storageweb/web/templates/links/activity.html
-msgid "Refused"
-msgstr ""
-
-#: storageweb/core/link_story.py
-msgid "by whoever shared it"
-msgstr ""
-
-#: storageweb/core/link_story.py
-msgid "by an administrator"
-msgstr ""
-
-#: storageweb/core/link_story.py
-msgid "what it shared was deleted"
-msgstr ""
-
-#: storageweb/core/link_story.py storageweb/web/templates/admin/settings/apps/_now.html
-#: storageweb/web/templates/admin/settings/vscode/_device.html
-#: storageweb/web/templates/links/_at_activity.html storageweb/web/templates/links/activity.html
-msgid "never expires"
-msgstr ""
-
-#: storageweb/core/link_story.py
-#, python-format
-msgid "lasts %(num)s day"
-msgid_plural "lasts %(num)s days"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/core/link_story.py
-#, python-format
-msgid "%(num)s more day from then"
-msgid_plural "%(num)s more days from then"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/core/link_story.py
-msgid "with a password"
-msgstr ""
-
-#: storageweb/core/link_story.py
-msgid "new password"
-msgstr ""
-
-#: storageweb/core/link_story.py
-msgid "password removed"
-msgstr ""
-
-#: storageweb/core/link_story.py
-#, python-format
-msgid "up to %(num)s download"
-msgid_plural "up to %(num)s downloads"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/core/accounts/page.py storageweb/core/link_story.py
-msgid "wrong password"
-msgstr ""
-
-#: storageweb/core/links.py storageweb/web/js_messages.py
-msgid "View and download"
-msgstr ""
-
-#: storageweb/core/links.py storageweb/web/js_messages.py
-msgid "Upload only (drop box)"
-msgstr ""
-
-#: storageweb/core/links.py
-msgid "Share links are turned off."
-msgstr ""
-
-#: storageweb/core/links.py
-msgid "You are not allowed to share with links in this folder."
-msgstr ""
-
-#: storageweb/core/links.py
-msgid "That file or folder does not exist."
-msgstr ""
-
-#: storageweb/core/links.py
-msgid "Unknown kind of link."
-msgstr ""
-
-#: storageweb/core/links.py
-msgid "A drop box is for folders."
-msgstr ""
-
-#: storageweb/core/links.py
-msgid "Drop boxes are turned off."
-msgstr ""
-
-#: storageweb/core/links.py
-msgid "You are not allowed to upload to this folder."
-msgstr ""
-
-#: storageweb/core/links.py
-msgid "You are not allowed to download from this folder."
-msgstr ""
-
-#: storageweb/core/links.py
-msgid "A password is required for share links."
-msgstr ""
-
-#: storageweb/core/links.py
-msgid "The secrets key is not available."
-msgstr ""
-
-#: storageweb/core/links.py
-#, python-format
-msgid "A link can last at most %(num)s day."
-msgid_plural "A link can last at most %(num)s days."
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/core/links.py
-#, python-format
-msgid "The password of a link must be at least %(num)s characters long."
-msgstr ""
-
-#: storageweb/core/links.py
-#, python-format
-msgid "The download limit must be between 1 and %(num)s."
-msgstr ""
-
-#: storageweb/core/links.py
-msgid "That link does not exist or is not yours."
-msgstr ""
-
-#: storageweb/core/links.py storageweb/web/js_messages.py storageweb/web/templates/admin/_panels.html
-#: storageweb/web/templates/admin/groups/_macros.html
-#: storageweb/web/templates/admin/settings/vscode/_now.html
-#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/panel.html
-msgid "Active"
-msgstr ""
-
-#: storageweb/core/links.py storageweb/web/templates/links/activity.html
-msgid "Removed"
-msgstr ""
-
-#: storageweb/core/links.py
-msgid "Expired"
-msgstr ""
-
-#: storageweb/core/links.py
-msgid "No downloads left"
-msgstr ""
-
-#: storageweb/core/links.py storageweb/web/templates/_ui.html
-#: storageweb/web/templates/admin/settings/sharing.html
-#: storageweb/web/templates/admin/settings/vscode/_connect.html
-#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/files/_file_about.html
-#: storageweb/web/templates/links/activity.html
-msgid "Created"
-msgstr ""
-
-#: storageweb/core/links.py
-msgid "Wrong password"
-msgstr ""
-
-#: storageweb/core/links.py
-msgid "Right password"
-msgstr ""
-
-#: storageweb/core/links.py storageweb/core/permissions.py
-#: storageweb/web/templates/admin/settings/_macros.html
-#: storageweb/web/templates/admin/settings/backups/_info.html
-#: storageweb/web/templates/admin/settings/backups/_list.html
-#: storageweb/web/templates/admin/settings/backups/_restore.html
-#: storageweb/web/templates/files/_file_rows.html storageweb/web/templates/files/_search_peek.html
-#: storageweb/web/templates/files/browse.html storageweb/web/templates/files/view.html
-#: storageweb/web/templates/links/share.html
-msgid "Download"
-msgstr ""
-
-#: storageweb/core/links.py storageweb/web/templates/files/_file_rows.html
-msgid "Download as ZIP"
-msgstr ""
-
-#: storageweb/core/links.py storageweb/web/templates/admin/settings/appearance/_shared_links.html
-#: storageweb/web/templates/admin/settings/appearance/_theme_and_branding.html
-#: storageweb/web/templates/admin/settings/preview/_diagrams.html
-msgid "Upload"
-msgstr ""
-
-#: storageweb/core/links.py storageweb/settings/credentials.py
-#: storageweb/web/templates/admin/settings/system/_origin_of_each_value.html
-#: storageweb/web/templates/links/activity.html
-msgid "Changed"
-msgstr ""
-
-#: storageweb/core/links.py
-msgid "it was removed"
-msgstr ""
-
-#: storageweb/core/links.py
-msgid "it had expired"
-msgstr ""
-
-#: storageweb/core/links.py
-msgid "no downloads left"
-msgstr ""
-
-#: storageweb/core/links.py
-msgid "its owner can no longer share it"
-msgstr ""
-
-#: storageweb/core/links.py
-msgid "share links are turned off"
-msgstr ""
-
-#: storageweb/core/links.py
-msgid "too many wrong passwords"
-msgstr ""
-
-#: storageweb/core/links.py
-msgid "the file was too large"
-msgstr ""
-
-#: storageweb/core/links.py
-msgid "no space left in the quota"
-msgstr ""
-
-#: storageweb/core/links.py
-msgid "the file is blocked by Integrity"
-msgstr ""
-
-#: storageweb/core/links.py
-#, python-format
-msgid "%(num)s expired"
-msgid_plural "%(num)s expired"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/core/links.py
-#, python-format
-msgid "%(num)s removed"
-msgid_plural "%(num)s removed"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/core/links.py
-#, python-format
-msgid "%(num)s deleted"
-msgid_plural "%(num)s deleted"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/core/links.py
-#, python-format
-msgid "%(num)s in all"
-msgid_plural "%(num)s in all"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/core/links.py storageweb/web/templates/admin/overview/zones.html
-#: storageweb/web/templates/admin/settings/sharing.html
-#, python-format
-msgid "%(num)s active"
-msgid_plural "%(num)s active"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/core/links.py
-msgid "This link is no longer available."
-msgstr ""
-
-#: storageweb/core/links.py storageweb/core/pathpicker.py storageweb/core/storage/listing.py
-#: storageweb/web/views/settings/integrity.py
-msgid "That path is not valid."
-msgstr ""
-
-#: storageweb/core/links.py
-msgid "Purges the revoked and expired share links, and their old history."
-msgstr ""
-
-#: storageweb/core/links.py
-msgid "Revoked or expired links deleted"
-msgstr ""
-
-#: storageweb/core/links.py
-msgid "Old history entries deleted"
 msgstr ""
 
 #: storageweb/core/maintenance.py storageweb/web/views/settings/maintenance.py
@@ -3248,6 +2939,11 @@ msgstr ""
 msgid "Turn it on"
 msgstr ""
 
+#: storageweb/core/links/__init__.py storageweb/core/pathpicker.py storageweb/core/storage/listing.py
+#: storageweb/web/views/settings/integrity.py
+msgid "That path is not valid."
+msgstr ""
+
 #: storageweb/core/pathpicker.py storageweb/core/storage/listing.py
 msgid "That path is hidden for everyone (Hidden for everyone)."
 msgstr ""
@@ -3325,6 +3021,17 @@ msgstr ""
 #: storageweb/core/permissions.py storageweb/web/templates/files/browse.html
 #: storageweb/web/views/settings/general.py
 msgid "Upload files"
+msgstr ""
+
+#: storageweb/core/links/__init__.py storageweb/core/permissions.py
+#: storageweb/web/templates/admin/settings/_macros.html
+#: storageweb/web/templates/admin/settings/backups/_info.html
+#: storageweb/web/templates/admin/settings/backups/_list.html
+#: storageweb/web/templates/admin/settings/backups/_restore.html
+#: storageweb/web/templates/files/_file_rows.html storageweb/web/templates/files/_search_peek.html
+#: storageweb/web/templates/files/browse.html storageweb/web/templates/files/view.html
+#: storageweb/web/templates/links/public.html
+msgid "Download"
 msgstr ""
 
 #: storageweb/core/permissions.py
@@ -3509,13 +3216,13 @@ msgid "Protection against password guessing"
 msgstr ""
 
 #: storageweb/core/posture.py
-msgid "Automatic IP blocking is off: only the per-account lockout slows down an attack."
+msgid "Automatic IP blocking is off: only the per-account block slows down an attack."
 msgstr ""
 
 #: storageweb/core/posture.py
 #, python-format
 msgid ""
-"An address is locked after %(fails)s failures and an account after %(account)s (waiting longer "
+"An address is blocked after %(fails)s failures and an account after %(account)s (waiting longer "
 "after each one), for %(minutes)s minutes; an address with %(offenses)s offenses is blocked."
 msgstr ""
 
@@ -4206,6 +3913,10 @@ msgstr ""
 msgid "With a user name and password"
 msgstr ""
 
+#: storageweb/core/accounts/page.py storageweb/core/links/story.py
+msgid "wrong password"
+msgstr ""
+
 #: storageweb/core/accounts/page.py
 msgid "invalid API token"
 msgstr ""
@@ -4614,7 +4325,7 @@ msgstr ""
 
 #: storageweb/core/audit/page.py
 #, python-format
-msgid "stopped sharing %(target)s"
+msgid "revoked the link to %(target)s"
 msgstr ""
 
 #: storageweb/core/audit/page.py
@@ -5001,8 +4712,8 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/integrity.html
 #: storageweb/web/templates/admin/settings/integrity/_pending_review.html
 #: storageweb/web/templates/admin/settings/integrity/_watch.html
+#: storageweb/web/templates/admin/settings/links.html
 #: storageweb/web/templates/admin/settings/search/_fingerprints.html
-#: storageweb/web/templates/admin/settings/sharing.html
 #: storageweb/web/templates/admin/settings/system/_folders.html
 #: storageweb/web/templates/admin/settings/trash/_places.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/files/_file_rows.html
@@ -5039,7 +4750,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/auth/_ways.html
 #: storageweb/web/templates/admin/settings/passwords.html
 #: storageweb/web/templates/admin/users/form.html storageweb/web/templates/auth/login.html
-#: storageweb/web/templates/links/_macros.html storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/_macros.html storageweb/web/templates/links/public.html
 #: storageweb/web/templates/profile/profile.html
 msgid "Password"
 msgstr ""
@@ -6409,10 +6120,6 @@ msgid "It undoes a block that is in force: %(network)s."
 msgstr ""
 
 #: storageweb/core/ipban/services.py
-msgid "Public share links"
-msgstr ""
-
-#: storageweb/core/ipban/services.py
 msgid "The pages, with the session"
 msgstr ""
 
@@ -6525,6 +6232,297 @@ msgstr ""
 #: storageweb/core/jobs/registry.py
 msgid "You no longer have access to this folder."
 msgstr ""
+
+#: storageweb/core/links/__init__.py storageweb/web/js_messages.py
+msgid "View and download"
+msgstr ""
+
+#: storageweb/core/links/__init__.py storageweb/web/js_messages.py
+msgid "Upload only (drop box)"
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+msgid "Share links are turned off."
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+msgid "You are not allowed to share with links in this folder."
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+msgid "That file or folder does not exist."
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+msgid "Unknown kind of link."
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+msgid "A drop box is for folders."
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+msgid "Drop boxes are turned off."
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+msgid "You are not allowed to upload to this folder."
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+msgid "You are not allowed to download from this folder."
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+msgid "A password is required for share links."
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+msgid "The secrets key is not available."
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+#, python-format
+msgid "A link can last at most %(num)s day."
+msgid_plural "A link can last at most %(num)s days."
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/links/__init__.py
+#, python-format
+msgid "The password of a link must be at least %(num)s characters long."
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+#, python-format
+msgid "The download limit must be between 1 and %(num)s."
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+msgid "That link does not exist or is not yours."
+msgstr ""
+
+#: storageweb/core/links/__init__.py storageweb/web/js_messages.py
+#: storageweb/web/templates/admin/_panels.html storageweb/web/templates/admin/groups/_macros.html
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/panel.html
+msgid "Active"
+msgstr ""
+
+#: storageweb/core/links/__init__.py storageweb/web/templates/links/activity.html
+msgid "Revoked"
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+msgid "Expired"
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+msgid "No downloads left"
+msgstr ""
+
+#: storageweb/core/links/__init__.py storageweb/web/templates/_ui.html
+#: storageweb/web/templates/admin/settings/links.html
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/files/_file_about.html
+#: storageweb/web/templates/links/activity.html
+msgid "Created"
+msgstr ""
+
+#: storageweb/core/links/__init__.py storageweb/core/links/page.py
+msgid "Opened"
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+msgid "Wrong password"
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+msgid "Right password"
+msgstr ""
+
+#: storageweb/core/links/__init__.py storageweb/web/templates/files/_file_rows.html
+msgid "Download as ZIP"
+msgstr ""
+
+#: storageweb/core/links/__init__.py storageweb/web/templates/admin/settings/appearance/_links.html
+#: storageweb/web/templates/admin/settings/appearance/_theme_and_branding.html
+#: storageweb/web/templates/admin/settings/preview/_diagrams.html
+msgid "Upload"
+msgstr ""
+
+#: storageweb/core/links/__init__.py storageweb/core/links/story.py storageweb/core/monitoring/reads.py
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+#: storageweb/web/templates/links/activity.html
+msgid "Refused"
+msgstr ""
+
+#: storageweb/core/links/__init__.py storageweb/settings/credentials.py
+#: storageweb/web/templates/admin/settings/system/_origin_of_each_value.html
+#: storageweb/web/templates/links/activity.html
+msgid "Changed"
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+msgid "it was revoked"
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+msgid "it had expired"
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+msgid "no downloads left"
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+msgid "its owner can no longer share it"
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+msgid "share links are turned off"
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+msgid "too many wrong passwords"
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+msgid "the file was too large"
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+msgid "no space left in the quota"
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+msgid "the file is blocked by Integrity"
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+#, python-format
+msgid "%(num)s expired"
+msgid_plural "%(num)s expired"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/links/__init__.py
+#, python-format
+msgid "%(num)s revoked"
+msgid_plural "%(num)s revoked"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/links/__init__.py
+#, python-format
+msgid "%(num)s deleted"
+msgid_plural "%(num)s deleted"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/links/__init__.py
+#, python-format
+msgid "%(num)s in all"
+msgid_plural "%(num)s in all"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/links/__init__.py storageweb/web/templates/admin/overview/zones.html
+#: storageweb/web/templates/admin/settings/links.html
+#, python-format
+msgid "%(num)s active"
+msgid_plural "%(num)s active"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/links/__init__.py
+msgid "This link is no longer available."
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+msgid "Purges the revoked and expired share links, and their old history."
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+msgid "Revoked or expired links deleted"
+msgstr ""
+
+#: storageweb/core/links/__init__.py
+msgid "Old history entries deleted"
+msgstr ""
+
+#: storageweb/core/links/page.py storageweb/web/templates/admin/settings/links/_now.html
+msgid "Uploads to drop boxes"
+msgstr ""
+
+#: storageweb/core/links/page.py
+msgid "Refused or wrong password"
+msgstr ""
+
+#: storageweb/core/links/story.py storageweb/web/templates/admin/settings/audit/_log.html
+#: storageweb/web/templates/admin/settings/vulnerabilities/_status.html
+msgid "Everything"
+msgstr ""
+
+#: storageweb/core/links/story.py storageweb/web/templates/admin/settings/links.html
+#: storageweb/web/templates/links/_at_activity.html storageweb/web/templates/links/activity.html
+msgid "Visits"
+msgstr ""
+
+#: storageweb/core/links/story.py
+msgid "Downloads and uploads"
+msgstr ""
+
+#: storageweb/core/links/story.py
+msgid "by whoever shared it"
+msgstr ""
+
+#: storageweb/core/links/story.py
+msgid "by an administrator"
+msgstr ""
+
+#: storageweb/core/links/story.py
+msgid "what it shared was deleted"
+msgstr ""
+
+#: storageweb/core/links/story.py storageweb/web/templates/admin/settings/apps/_now.html
+#: storageweb/web/templates/admin/settings/vscode/_device.html
+#: storageweb/web/templates/links/_at_activity.html storageweb/web/templates/links/activity.html
+msgid "never expires"
+msgstr ""
+
+#: storageweb/core/links/story.py
+#, python-format
+msgid "lasts %(num)s day"
+msgid_plural "lasts %(num)s days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/links/story.py
+#, python-format
+msgid "%(num)s more day from then"
+msgid_plural "%(num)s more days from then"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/links/story.py
+msgid "with a password"
+msgstr ""
+
+#: storageweb/core/links/story.py
+msgid "new password"
+msgstr ""
+
+#: storageweb/core/links/story.py
+msgid "password removed"
+msgstr ""
+
+#: storageweb/core/links/story.py
+#, python-format
+msgid "up to %(num)s download"
+msgid_plural "up to %(num)s downloads"
+msgstr[0] ""
+msgstr[1] ""
 
 #: storageweb/core/locations/__init__.py
 msgid "tells its space"
@@ -7786,8 +7784,8 @@ msgid "Link"
 msgstr ""
 
 #: storageweb/core/notify/render.py storageweb/web/js_messages.py
+#: storageweb/web/templates/admin/settings/links.html
 #: storageweb/web/templates/admin/settings/sessions.html
-#: storageweb/web/templates/admin/settings/sharing.html
 #: storageweb/web/templates/admin/settings/vscode/_connect.html
 #: storageweb/web/templates/auth/connect.html storageweb/web/templates/home.html
 #: storageweb/web/templates/links/_macros.html storageweb/web/templates/profile/profile.html
@@ -7844,7 +7842,7 @@ msgstr ""
 #: storageweb/core/notify/render.py storageweb/web/templates/admin/settings/backups/_offsite.html
 #: storageweb/web/templates/admin/settings/files/_uploads.html
 #: storageweb/web/templates/admin/settings/integrity/_pending_review.html
-#: storageweb/web/templates/admin/settings/sharing.html
+#: storageweb/web/templates/admin/settings/links.html
 #: storageweb/web/templates/admin/settings/system/_database.html
 #: storageweb/web/templates/files/_file_rows.html storageweb/web/templates/files/_trash_item_rows.html
 #: storageweb/web/templates/files/_trash_list_rows.html
@@ -10410,30 +10408,30 @@ msgstr ""
 msgid "Where personal folders live"
 msgstr ""
 
-#: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/sharing.html
+#: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/links.html
 #: storageweb/web/views/settings/access_forms.py
 msgid "Days a link lasts by default"
 msgstr ""
 
-#: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/sharing.html
+#: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/links.html
 #: storageweb/web/views/settings/access_forms.py
 msgid "Days a link can last at most"
 msgstr ""
 
-#: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/sharing.html
+#: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/links.html
 msgid "Require a password for every link"
 msgstr ""
 
 #: storageweb/settings/fields/access.py storageweb/web/views/settings/retention.py
-msgid "Keep removed or expired links (days)"
+msgid "Keep revoked or expired links (days)"
 msgstr ""
 
 #: storageweb/settings/fields/access.py storageweb/web/views/settings/retention.py
 msgid "Keep the history of the links (days)"
 msgstr ""
 
-#: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/sharing.html
-msgid "Allow drop boxes (upload links)"
+#: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/links.html
+msgid "Allow drop boxes"
 msgstr ""
 
 #: storageweb/settings/fields/lookup.py storageweb/web/templates/admin/overview/space.html
@@ -10545,11 +10543,11 @@ msgid "Do not watch"
 msgstr ""
 
 #: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/security.html
-msgid "Failed attempts from one address before locking it"
+msgid "Failed attempts from one address before blocking it"
 msgstr ""
 
 #: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/security.html
-msgid "Failed attempts on one account before locking it"
+msgid "Failed attempts on one account before blocking it"
 msgstr ""
 
 #: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/security.html
@@ -10562,7 +10560,7 @@ msgstr ""
 
 #: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/security.html
 #: storageweb/web/views/settings/security_forms.py
-msgid "Lockout minutes"
+msgid "Block minutes"
 msgstr ""
 
 #: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/security.html
@@ -11268,15 +11266,15 @@ msgid "Sign-in illustration"
 msgstr ""
 
 #: storageweb/settings/fields/system.py
-msgid "Background of the shared link page"
+msgid "Background of the share link page"
 msgstr ""
 
 #: storageweb/settings/fields/system.py
-msgid "Text of the shared link page"
+msgid "Text of the share link page"
 msgstr ""
 
 #: storageweb/settings/fields/system.py
-msgid "Panel of the text of the shared link page"
+msgid "Panel of the text of the share link page"
 msgstr ""
 
 #: storageweb/settings/fields/system.py
@@ -11284,7 +11282,7 @@ msgid "Mark of unsaved changes"
 msgstr ""
 
 #: storageweb/settings/fields/system.py
-msgid "Shared link page photo"
+msgid "Share link page photo"
 msgstr ""
 
 #: storageweb/settings/fields/system.py
@@ -11299,13 +11297,13 @@ msgstr ""
 #: storageweb/settings/loader/check_access.py
 #, python-format
 msgid ""
-"sharing.history_keep_days cannot be less than sharing.links_keep_days (a link would keep no "
-"history): 0, or %(num)s or more"
+"links.history_keep_days cannot be less than links.keep_days (a link would keep no history): 0, or"
+" %(num)s or more"
 msgstr ""
 
 #: storageweb/settings/loader/check_access.py
 #, python-format
-msgid "sharing.default_days cannot be more than sharing.max_days (%(num)s)"
+msgid "links.default_days cannot be more than links.max_days (%(num)s)"
 msgstr ""
 
 #: storageweb/settings/loader/check_security.py
@@ -11655,17 +11653,17 @@ msgstr ""
 
 #: storageweb/settings/loader/check_system.py
 #, python-format
-msgid "branding.share_art can only have: %(values)s"
+msgid "branding.link_art can only have: %(values)s"
 msgstr ""
 
 #: storageweb/settings/loader/check_system.py
 #, python-format
-msgid "branding.share_layout must be one of: %(values)s"
+msgid "branding.link_layout must be one of: %(values)s"
 msgstr ""
 
 #: storageweb/settings/loader/check_system.py
 #, python-format
-msgid "branding.share_panel must be one of: %(values)s"
+msgid "branding.link_panel must be one of: %(values)s"
 msgstr ""
 
 #: storageweb/settings/loader/check_system.py
@@ -12327,7 +12325,7 @@ msgid "Permission for %(name)s"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/blocking/_account_stats.html
-#: storageweb/web/templates/admin/settings/sharing.html
+#: storageweb/web/templates/admin/settings/links.html
 msgid "disabled"
 msgstr ""
 
@@ -12999,7 +12997,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/network/_now.html
 #: storageweb/web/templates/admin/settings/system/_installation.html
 #: storageweb/web/templates/auth/mfa_codes.html storageweb/web/templates/files/_file_about.html
-#: storageweb/web/templates/links/share.html storageweb/web/views/settings/maintenance.py
+#: storageweb/web/templates/links/public.html storageweb/web/views/settings/maintenance.py
 msgid "Copy"
 msgstr ""
 
@@ -13020,7 +13018,7 @@ msgstr ""
 msgid "Choose a folder"
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/links/share.html
+#: storageweb/web/js_messages.py storageweb/web/templates/links/public.html
 msgid "Up"
 msgstr ""
 
@@ -13373,7 +13371,6 @@ msgstr ""
 #: storageweb/web/templates/admin/locations/edit.html
 #: storageweb/web/templates/admin/settings/auth/_item_fields.html
 #: storageweb/web/templates/admin/settings/blocking/_allows.html
-#: storageweb/web/templates/admin/settings/sharing.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/home.html
 #: storageweb/web/templates/links/_macros.html storageweb/web/templates/profile/profile.html
 msgid "Remove"
@@ -13482,6 +13479,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
 #: storageweb/web/templates/admin/settings/blocking/_now.html
 #: storageweb/web/templates/admin/settings/files/_now.html
+#: storageweb/web/templates/admin/settings/links/_now.html
 #: storageweb/web/templates/admin/settings/maintenance/_background.html
 #: storageweb/web/templates/admin/settings/maintenance/_now.html
 #: storageweb/web/templates/admin/settings/maintenance/_schedule.html
@@ -13489,7 +13487,6 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/monitoring/_now.html
 #: storageweb/web/templates/admin/settings/preview/_now.html
 #: storageweb/web/templates/admin/settings/search/_now.html
-#: storageweb/web/templates/admin/settings/sharing/_now.html
 #: storageweb/web/templates/admin/settings/trash/_now.html
 #: storageweb/web/templates/admin/settings/vscode/_now.html
 msgid "now"
@@ -14063,7 +14060,7 @@ msgstr ""
 #: storageweb/web/templates/admin/roles/panel.html
 #: storageweb/web/templates/admin/settings/auth/_diagnostics.html
 #: storageweb/web/templates/admin/settings/auth/_test_macros.html
-#: storageweb/web/templates/admin/settings/sharing.html
+#: storageweb/web/templates/admin/settings/links.html
 #: storageweb/web/templates/admin/settings/trash/_general.html
 msgid "Roles"
 msgstr ""
@@ -14241,8 +14238,8 @@ msgstr ""
 #: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/list.html
 #: storageweb/web/templates/admin/settings/backups/_info.html
 #: storageweb/web/templates/admin/settings/backups/_restore.html
+#: storageweb/web/templates/admin/settings/links.html
 #: storageweb/web/templates/admin/settings/maintenance/_views.html
-#: storageweb/web/templates/admin/settings/sharing.html
 #: storageweb/web/templates/admin/settings/vscode/_connect.html
 #: storageweb/web/templates/admin/settings/vulnerabilities.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/list.html
@@ -14281,10 +14278,10 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/blocking/_allows.html
 #: storageweb/web/templates/admin/settings/blocking/_bans.html
 #: storageweb/web/templates/admin/settings/files/_uploads.html
+#: storageweb/web/templates/admin/settings/links.html
 #: storageweb/web/templates/admin/settings/maintenance/_views.html
 #: storageweb/web/templates/admin/settings/search/_engine.html
 #: storageweb/web/templates/admin/settings/sessions.html
-#: storageweb/web/templates/admin/settings/sharing.html
 #: storageweb/web/templates/admin/settings/system/_origin_of_each_value.html
 #: storageweb/web/templates/admin/settings/trash/_places.html
 #: storageweb/web/templates/admin/settings/vscode/_connect.html
@@ -14304,8 +14301,8 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/apps/_drive.html
 #: storageweb/web/templates/admin/settings/audit.html
 #: storageweb/web/templates/admin/settings/integrity/_settings.html
+#: storageweb/web/templates/admin/settings/links.html
 #: storageweb/web/templates/admin/settings/quotas.html
-#: storageweb/web/templates/admin/settings/sharing.html
 #: storageweb/web/templates/admin/settings/vscode.html
 #: storageweb/web/templates/admin/settings/vscode/_groups.html
 #: storageweb/web/templates/admin/settings/vulnerabilities.html
@@ -14462,7 +14459,7 @@ msgid "Write whole numbers for the days and the downloads."
 msgstr ""
 
 #: storageweb/web/api/v1/admin/links.py storageweb/web/api/v1/links.py
-msgid "It was already removed."
+msgid "It was already revoked."
 msgstr ""
 
 #: storageweb/web/api/v1/search.py
@@ -14724,8 +14721,8 @@ msgstr[1] ""
 #: storageweb/web/templates/_forms.html storageweb/web/templates/admin/access/folder.html
 #: storageweb/web/templates/admin/access/folders.html
 #: storageweb/web/templates/admin/settings/homes/_now.html
+#: storageweb/web/templates/admin/settings/links.html
 #: storageweb/web/templates/admin/settings/sessions.html
-#: storageweb/web/templates/admin/settings/sharing.html
 #: storageweb/web/templates/admin/settings/vscode/_connect.html
 #: storageweb/web/templates/links/_filter.html storageweb/web/templates/links/_macros.html
 #: storageweb/web/templates/links/activity.html storageweb/web/templates/profile/profile.html
@@ -14966,11 +14963,11 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/blocking/_warnings.html
 #: storageweb/web/templates/admin/settings/files/_uploads.html
 #: storageweb/web/templates/admin/settings/homes/_now.html
+#: storageweb/web/templates/admin/settings/links.html
 #: storageweb/web/templates/admin/settings/monitoring/_now.html
 #: storageweb/web/templates/admin/settings/monitoring/_published.html
 #: storageweb/web/templates/admin/settings/search/_now.html
 #: storageweb/web/templates/admin/settings/security_status.html
-#: storageweb/web/templates/admin/settings/sharing.html
 #: storageweb/web/templates/admin/settings/trash/_places.html
 #: storageweb/web/templates/admin/settings/vscode/_connect.html
 #: storageweb/web/templates/admin/settings/vscode/_device.html
@@ -15070,7 +15067,7 @@ msgstr ""
 #: storageweb/web/templates/admin/users/_import_rows.html
 #: storageweb/web/templates/files/_search_peek.html storageweb/web/templates/files/_trash_explorer.html
 #: storageweb/web/templates/files/browse.html storageweb/web/templates/home.html
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 msgid "Open"
 msgstr ""
 
@@ -15875,7 +15872,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/roles/_macros.html
 #: storageweb/web/templates/admin/settings/_field_info.html
-#: storageweb/web/templates/admin/settings/sharing.html storageweb/web/templates/profile/_activity.html
+#: storageweb/web/templates/admin/settings/links.html storageweb/web/templates/profile/_activity.html
 #: storageweb/web/templates/profile/profile.html
 msgid "Kind"
 msgstr ""
@@ -16046,10 +16043,10 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/blocking/_now.html
 #: storageweb/web/templates/admin/settings/files/_now.html
 #: storageweb/web/templates/admin/settings/integrity/_pending_review.html
+#: storageweb/web/templates/admin/settings/links/_now.html
 #: storageweb/web/templates/admin/settings/maintenance/_now.html
 #: storageweb/web/templates/admin/settings/preview/_now.html
 #: storageweb/web/templates/admin/settings/search/_now.html
-#: storageweb/web/templates/admin/settings/sharing/_now.html
 #: storageweb/web/templates/admin/settings/trash/_now.html
 #: storageweb/web/templates/admin/settings/vulnerabilities/_status.html
 #: storageweb/web/templates/links/activity.html storageweb/web/views/admin/audit.py
@@ -16136,6 +16133,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/clients.html
 #: storageweb/web/templates/admin/settings/files.html
 #: storageweb/web/templates/admin/settings/integrity/_watch.html
+#: storageweb/web/templates/admin/settings/links.html
 #: storageweb/web/templates/admin/settings/monitoring.html
 #: storageweb/web/templates/admin/settings/monitoring/_published.html
 #: storageweb/web/templates/admin/settings/network/_now.html
@@ -16143,7 +16141,6 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/quotas.html
 #: storageweb/web/templates/admin/settings/search.html
 #: storageweb/web/templates/admin/settings/security.html
-#: storageweb/web/templates/admin/settings/sharing.html
 #: storageweb/web/templates/admin/settings/storage.html
 #: storageweb/web/templates/admin/settings/trash.html
 #: storageweb/web/templates/admin/settings/vscode.html storageweb/web/views/settings/maintenance.py
@@ -16385,11 +16382,11 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/backups/_now.html
 #: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
 #: storageweb/web/templates/admin/settings/files/_now.html
+#: storageweb/web/templates/admin/settings/links/_now.html
 #: storageweb/web/templates/admin/settings/maintenance/_now.html
 #: storageweb/web/templates/admin/settings/monitoring/_now.html
 #: storageweb/web/templates/admin/settings/preview/_now.html
 #: storageweb/web/templates/admin/settings/search/_now.html
-#: storageweb/web/templates/admin/settings/sharing/_now.html
 #: storageweb/web/templates/admin/settings/trash/_now.html
 #: storageweb/web/templates/admin/settings/vscode/_now.html
 #: storageweb/web/templates/admin/settings/vulnerabilities/_libraries.html
@@ -17172,8 +17169,7 @@ msgstr ""
 msgid "Start of the group name (at least 2 letters)"
 msgstr ""
 
-#: storageweb/web/templates/admin/groups/import.html
-#: storageweb/web/templates/admin/settings/sharing.html
+#: storageweb/web/templates/admin/groups/import.html storageweb/web/templates/admin/settings/links.html
 #: storageweb/web/templates/admin/users/import.html
 msgid "Show all"
 msgstr ""
@@ -17485,7 +17481,7 @@ msgid "Nothing has been saved in it yet."
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/_explore.html storageweb/web/templates/files/browse.html
-#: storageweb/web/templates/files/trash_item.html storageweb/web/templates/links/share.html
+#: storageweb/web/templates/files/trash_item.html storageweb/web/templates/links/public.html
 msgid "This folder is empty"
 msgstr ""
 
@@ -19074,7 +19070,7 @@ msgstr ""
 msgid "Postponed"
 msgstr ""
 
-#: storageweb/web/templates/admin/overview/pending.html storageweb/web/templates/links/share.html
+#: storageweb/web/templates/admin/overview/pending.html storageweb/web/templates/links/public.html
 #, python-format
 msgid "until %(when)s"
 msgstr ""
@@ -19318,7 +19314,7 @@ msgid "Shared outside"
 msgstr ""
 
 #: storageweb/web/templates/admin/overview/space.html
-#: storageweb/web/templates/admin/settings/sharing/_band.html
+#: storageweb/web/templates/admin/settings/links/_band.html
 #: storageweb/web/views/settings/maintenance.py
 #, python-format
 msgid "%(num)s active link"
@@ -20103,10 +20099,6 @@ msgid "File browser"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/appearance.html
-msgid "Shared links"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/appearance.html
 msgid ""
 "Take everyone back to the default file browser? Their own columns, order, widths and panel are "
 "lost."
@@ -20352,6 +20344,150 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/vulnerabilities.html
 #: storageweb/web/templates/admin/settings/vulnerabilities/_band.html
 msgid "Change the schedule…"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links.html
+#: storageweb/web/templates/admin/settings/links/_band.html
+#, python-format
+msgid "%(num)s wrong password in the last 24 hours"
+msgid_plural "%(num)s wrong passwords in the last 24 hours"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/links.html
+msgid "How to show the links"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links.html
+msgid "Search a file or a person"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links.html
+#, python-format
+msgid "Only the links of %(name)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links.html
+msgid "Shared by"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links.html
+msgid "Received"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links.html
+msgid "Last link"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links.html storageweb/web/templates/links/activity.html
+msgid "Last visit"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links.html
+msgid "See its links"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links.html storageweb/web/templates/links/_filter.html
+#: storageweb/web/views/links/manage.py
+#, python-format
+msgid "in %(time)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links.html storageweb/web/templates/admin/users/panel.html
+#: storageweb/web/templates/links/_filter.html storageweb/web/templates/profile/profile.html
+msgid "Activity"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links.html
+#: storageweb/web/templates/admin/settings/sessions.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/profile/profile.html
+msgid "Revoke"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links.html
+#, python-format
+msgid "Revoke this link of %(name)s? It stops working at once."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links.html
+#, python-format
+msgid "See %(num)s more link"
+msgid_plural "See %(num)s more links"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
+#: storageweb/web/templates/admin/settings/files/_uploads.html
+#: storageweb/web/templates/admin/settings/homes/_now.html
+#: storageweb/web/templates/admin/settings/links.html storageweb/web/templates/links/_filter.html
+msgid "Person"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links.html
+msgid "No link matches"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links.html
+msgid "Try another search or another kind, or show all the links."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links.html storageweb/web/templates/profile/profile.html
+msgid "No link here"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links.html storageweb/web/templates/profile/profile.html
+msgid "Links move to the other tabs when they expire, run out of downloads or are revoked."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links.html
+msgid "Nobody has shared anything yet"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links.html
+msgid "When someone shares a file or a folder with a link, it shows here, with its activity."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links.html
+#: storageweb/web/templates/admin/settings/monitoring/_access.html
+msgid "Availability"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links.html
+msgid ""
+"Links for people without an account, with an expiry, an optional password and a download limit. "
+"They are created by whoever has the permission «Share with links» (Role permissions; "
+"administrators always). Off, none works, not even the ones already created."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links.html
+msgid "The «User» role cannot create links now: only administrators."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+#: storageweb/web/templates/admin/settings/links.html
+#: storageweb/web/templates/admin/settings/maintenance/_services.html
+msgid "Duration"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links.html
+msgid "0 = no maximum: links that never expire can then be created."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links.html
+msgid "What is allowed"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links.html
+msgid ""
+"A link to a folder so that someone outside uploads files without seeing what is there. It also "
+"needs permission to upload to that folder; nothing is overwritten."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links.html
+msgid ""
+"Every day the cleanup deletes the links revoked or expired long ago (their history stays: filter "
+"Deleted) and the history older than its limit."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/maintenance.html
@@ -21275,7 +21411,7 @@ msgid ""
 "An address is blocked for those minutes after its failed attempts. An account is not blocked at "
 "once: after its failures without waiting, each one makes the next attempt wait twice as long (1 "
 "s, 2 s, 4 s… up to the longest wait), and only when it reaches its limit is it blocked for those "
-"minutes. So nobody can lock a person out with a few wrong passwords, and guessing from many "
+"minutes. So nobody can keep a person out with a few wrong passwords, and guessing from many "
 "addresses goes at one attempt per longest wait."
 msgstr ""
 
@@ -21409,8 +21545,8 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/security_status.html
 #, python-format
-msgid "%(num)s lockout"
-msgid_plural "%(num)s lockouts"
+msgid "%(num)s block"
+msgid_plural "%(num)s blocks"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -21579,11 +21715,6 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/sessions.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/profile/profile.html
-msgid "Revoke"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sessions.html
-#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/profile/profile.html
 #, python-format
 msgid "Revoke the token «%(name)s»?"
 msgstr ""
@@ -21594,144 +21725,6 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/sessions.html
 msgid "People create them in My profile → API tokens, for scripts, WebDAV or VS Code."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing.html
-#: storageweb/web/templates/admin/settings/sharing/_band.html
-#, python-format
-msgid "%(num)s wrong password in the last 24 hours"
-msgid_plural "%(num)s wrong passwords in the last 24 hours"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/admin/settings/sharing.html
-msgid "How to show the links"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing.html
-msgid "Search a file or a person"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing.html
-#, python-format
-msgid "Only the links of %(name)s"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing.html
-msgid "Shared by"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing.html
-msgid "Received"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing.html
-msgid "Last link"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing.html
-msgid "Last visit"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing.html
-msgid "See its links"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing.html storageweb/web/templates/links/_filter.html
-#: storageweb/web/views/links/manage.py
-#, python-format
-msgid "in %(time)s"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing.html storageweb/web/templates/admin/users/panel.html
-#: storageweb/web/templates/links/_filter.html storageweb/web/templates/profile/profile.html
-msgid "Activity"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing.html
-#, python-format
-msgid "Remove this link of %(name)s? It stops working at once."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing.html
-#, python-format
-msgid "See %(num)s more link"
-msgid_plural "See %(num)s more links"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
-#: storageweb/web/templates/admin/settings/files/_uploads.html
-#: storageweb/web/templates/admin/settings/homes/_now.html
-#: storageweb/web/templates/admin/settings/sharing.html storageweb/web/templates/links/_filter.html
-msgid "Person"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing.html
-msgid "No link matches"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing.html
-msgid "Try another search or another kind, or show all the links."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing.html storageweb/web/templates/profile/profile.html
-msgid "No link here"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing.html storageweb/web/templates/profile/profile.html
-msgid "Links move to the other tabs when they expire, run out of downloads or are removed."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing.html
-msgid "Nobody has shared anything yet"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing.html
-msgid "When someone shares a file or a folder with a link, it shows here, with its activity."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/monitoring/_access.html
-#: storageweb/web/templates/admin/settings/sharing.html
-msgid "Availability"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing.html
-msgid ""
-"Links for people without an account, with an expiry, an optional password and a download limit. "
-"They are created by whoever has the permission «Share with links» (Role permissions; "
-"administrators always). Off, none works, not even the ones already created."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing.html
-msgid "The «User» role cannot create links now: only administrators."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/blocking/_accounts.html
-#: storageweb/web/templates/admin/settings/blocking/_bans.html
-#: storageweb/web/templates/admin/settings/maintenance/_services.html
-#: storageweb/web/templates/admin/settings/sharing.html
-msgid "Duration"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing.html
-msgid "0 = no maximum: links that never expire can then be created."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing.html
-msgid "What is allowed"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing.html
-msgid ""
-"A link to a folder so that someone outside uploads files without seeing what is there. It also "
-"needs permission to upload to that folder; nothing is overwritten."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing.html
-msgid ""
-"Every day the cleanup deletes the links removed or expired long ago (their history stays: filter "
-"Deleted) and the history older than its limit."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/storage.html
@@ -22365,55 +22358,55 @@ msgstr ""
 msgid "Show them on the web"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/appearance/_shared_links.html
+#: storageweb/web/templates/admin/settings/appearance/_links.html
 #: storageweb/web/templates/files/edit.html storageweb/web/templates/files/view.html
 #: storageweb/web/views/locations.py storageweb/web/views/settings/field_info.py
 msgid "Text"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/appearance/_shared_links.html
+#: storageweb/web/templates/admin/settings/appearance/_links.html
 msgid "What goes next to the card of the link, on the page whoever opens it sees."
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/appearance/_shared_links.html
+#: storageweb/web/templates/admin/settings/appearance/_links.html
 msgid "Panel of the text"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/appearance/_shared_links.html
+#: storageweb/web/templates/admin/settings/appearance/_links.html
 msgid ""
 "How the text stands out from the background so that it reads on any image. Only with text (The "
 "brand or Who shares it)."
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/appearance/_shared_links.html
+#: storageweb/web/templates/admin/settings/appearance/_links.html
 msgid "Background"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/appearance/_shared_links.html
+#: storageweb/web/templates/admin/settings/appearance/_links.html
 msgid "Tick one or several: several, a different one on each visit."
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/appearance/_shared_links.html
+#: storageweb/web/templates/admin/settings/appearance/_links.html
 msgid "Like the sign-in"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/appearance/_shared_links.html
+#: storageweb/web/templates/admin/settings/appearance/_links.html
 msgid "Your own photo"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/appearance/_shared_links.html
+#: storageweb/web/templates/admin/settings/appearance/_links.html
 msgid "Remove your photo"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/appearance/_shared_links.html
+#: storageweb/web/templates/admin/settings/appearance/_links.html
 msgid "It is cropped to fill the whole page."
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/appearance/_shared_links.html
+#: storageweb/web/templates/admin/settings/appearance/_links.html
 msgid "Or your own photo: JPEG or WebP, up to 3 MB, wide (at least 1600 px)."
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/appearance/_shared_links.html
+#: storageweb/web/templates/admin/settings/appearance/_links.html
 #: storageweb/web/templates/admin/settings/appearance/_theme_and_branding.html
 msgid "Choose a photo"
 msgstr ""
@@ -26563,7 +26556,7 @@ msgstr ""
 msgid ""
 "A blocked account cannot sign in anywhere (web, WebDAV, its API tokens, its share links) and is "
 "told why and until when; it comes back by itself at its time. Rescue from the server: storageweb-"
-"admin user-enable or throttle-release"
+"admin user-enable or throttle-remove"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/blocking/_allows.html
@@ -27583,7 +27576,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/files/_now.html
 #, python-format
-msgid "Upload links of %(name)s"
+msgid "Drop boxes of %(name)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/files/_now.html
@@ -27711,8 +27704,8 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/files/_uploads.html
 msgid ""
-"A larger file is refused before it starts to upload (web, WebDAV, the API and upload links). "
-"Large uploads are sent in parts, so the limit does not depend on the proxy."
+"A larger file is refused before it starts to upload (web, WebDAV, the API and drop boxes). Large "
+"uploads are sent in parts, so the limit does not depend on the proxy."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/files/_uploads.html
@@ -28222,6 +28215,157 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/integrity/_watch.html
 msgid "Nothing changed outside StorageWeb and nothing was checked in this period."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links/_band.html
+msgid "Share links are off"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links/_band.html
+msgid "none works, not even the ones already created"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links/_band.html
+#, python-format
+msgid "%(num)s expires this week"
+msgid_plural "%(num)s expire this week"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/links/_band.html
+#: storageweb/web/templates/admin/settings/links/_now.html
+#, python-format
+msgid "%(num)s drop box"
+msgid_plural "%(num)s drop boxes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/links/_band.html
+#, python-format
+msgid "%(num)s download in 14 days"
+msgid_plural "%(num)s downloads in 14 days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/links/_now.html
+msgid "Active links"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links/_now.html
+#, python-format
+msgid "%(num)s with a password"
+msgid_plural "%(num)s with a password"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/links/_now.html
+#, python-format
+msgid "of %(num)s link"
+msgid_plural "of %(num)s links"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/links/_now.html
+msgid "Wrong passwords"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links/_now.html
+#, python-format
+msgid "%(num)s in the last 24 hours"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links/_now.html
+msgid "Each day"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links/_now.html
+msgid "Each hour"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links/_now.html
+msgid "What happened with the links"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links/_now.html
+msgid "The most used"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links/_now.html
+msgid "downloads and uploads"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links/_now.html
+msgid "upload"
+msgid_plural "uploads"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/links/_now.html
+msgid "download"
+msgid_plural "downloads"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/links/_now.html
+msgid "drop box"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links/_now.html
+msgid "No downloads or uploads in this period."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links/_now.html
+#, python-format
+msgid "%(name)s shared %(file)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links/_now.html
+#, python-format
+msgid "%(name)s revoked the link to %(file)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links/_now.html
+#, python-format
+msgid "%(name)s changed the link to %(file)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links/_now.html
+#, python-format
+msgid "%(file)s was downloaded"
+msgid_plural "%(file)s was downloaded %(num)s times"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/links/_now.html
+#, python-format
+msgid "%(num)s file uploaded to %(file)s"
+msgid_plural "%(num)s files uploaded to %(file)s"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/links/_now.html
+#, python-format
+msgid "Wrong password in %(file)s"
+msgid_plural "%(num)s wrong passwords in %(file)s"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/links/_now.html
+#: storageweb/web/templates/admin/settings/vscode/_device.html
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "%(num)s time"
+msgid_plural "%(num)s times"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/links/_now.html
+#, python-format
+msgid "link of %(name)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links/_now.html
+msgid "Nothing happened with the links in this period."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/maintenance/_background.html
@@ -31295,157 +31439,6 @@ msgstr ""
 msgid "Nothing happened these days"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/sharing/_band.html
-msgid "Share links are off"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing/_band.html
-msgid "none works, not even the ones already created"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing/_band.html
-#, python-format
-msgid "%(num)s expires this week"
-msgid_plural "%(num)s expire this week"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/admin/settings/sharing/_band.html
-#: storageweb/web/templates/admin/settings/sharing/_now.html
-#, python-format
-msgid "%(num)s drop box"
-msgid_plural "%(num)s drop boxes"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/admin/settings/sharing/_band.html
-#, python-format
-msgid "%(num)s download in 14 days"
-msgid_plural "%(num)s downloads in 14 days"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/admin/settings/sharing/_now.html
-msgid "Active links"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing/_now.html
-#, python-format
-msgid "%(num)s with a password"
-msgid_plural "%(num)s with a password"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/admin/settings/sharing/_now.html
-#, python-format
-msgid "of %(num)s link"
-msgid_plural "of %(num)s links"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/admin/settings/sharing/_now.html
-msgid "Wrong passwords"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing/_now.html
-#, python-format
-msgid "%(num)s in the last 24 hours"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing/_now.html
-msgid "Each day"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing/_now.html
-msgid "Each hour"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing/_now.html
-msgid "What happened with the links"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing/_now.html
-msgid "The most used"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing/_now.html
-msgid "downloads and uploads"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing/_now.html
-msgid "upload"
-msgid_plural "uploads"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/admin/settings/sharing/_now.html
-msgid "download"
-msgid_plural "downloads"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/admin/settings/sharing/_now.html
-msgid "drop box"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing/_now.html
-msgid "No downloads or uploads in this period."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing/_now.html
-#, python-format
-msgid "%(name)s shared %(file)s"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing/_now.html
-#, python-format
-msgid "%(name)s removed the link to %(file)s"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing/_now.html
-#, python-format
-msgid "%(name)s changed the link to %(file)s"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing/_now.html
-#, python-format
-msgid "%(file)s was downloaded"
-msgid_plural "%(file)s was downloaded %(num)s times"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/admin/settings/sharing/_now.html
-#, python-format
-msgid "%(num)s file uploaded to %(file)s"
-msgid_plural "%(num)s files uploaded to %(file)s"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/admin/settings/sharing/_now.html
-#, python-format
-msgid "Wrong password in %(file)s"
-msgid_plural "%(num)s wrong passwords in %(file)s"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/admin/settings/sharing/_now.html
-#: storageweb/web/templates/admin/settings/vscode/_device.html
-#: storageweb/web/views/settings/maintenance.py
-#, python-format
-msgid "%(num)s time"
-msgid_plural "%(num)s times"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/admin/settings/sharing/_now.html
-#, python-format
-msgid "link of %(name)s"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing/_now.html
-msgid "Nothing happened with the links in this period."
-msgstr ""
-
 #: storageweb/web/templates/admin/settings/system/_components.html
 msgid "Components"
 msgstr ""
@@ -34436,7 +34429,7 @@ msgstr ""
 msgid "Upload folder"
 msgstr ""
 
-#: storageweb/web/templates/files/browse.html storageweb/web/templates/links/share.html
+#: storageweb/web/templates/files/browse.html storageweb/web/templates/links/public.html
 msgid "Send"
 msgstr ""
 
@@ -35271,7 +35264,7 @@ msgid_plural "%(num)s lines"
 msgstr[0] ""
 msgstr[1] ""
 
-#: storageweb/web/templates/files/view.html storageweb/web/templates/links/share.html
+#: storageweb/web/templates/files/view.html storageweb/web/templates/links/public.html
 #, python-format
 msgid "modified %(when)s"
 msgstr ""
@@ -35348,7 +35341,7 @@ msgstr[1] ""
 
 #: storageweb/web/templates/links/_at_activity.html
 #, python-format
-msgid "removed on %(when)s"
+msgid "revoked on %(when)s"
 msgstr ""
 
 #: storageweb/web/templates/links/_at_activity.html
@@ -35376,7 +35369,7 @@ msgid "downloads"
 msgstr ""
 
 #: storageweb/web/templates/links/_at_activity.html
-msgid "last access"
+msgid "last visit"
 msgstr ""
 
 #: storageweb/web/templates/links/_at_activity.html
@@ -35407,7 +35400,7 @@ msgid "Expired ones"
 msgstr ""
 
 #: storageweb/web/templates/links/_at_activity.html
-msgid "Removed ones"
+msgid "Revoked ones"
 msgstr ""
 
 #: storageweb/web/templates/links/_at_activity.html
@@ -35459,7 +35452,7 @@ msgstr ""
 
 #: storageweb/web/templates/links/_filter.html
 msgid ""
-"When a link is purged (expired or removed, after the days set in Share links), its history stays "
+"When a link is purged (expired or revoked, after the days set in Share links), its history stays "
 "here."
 msgstr ""
 
@@ -35494,7 +35487,7 @@ msgid "QR code"
 msgstr ""
 
 #: storageweb/web/templates/links/_macros.html
-msgid "Remove this link? Whoever has it will no longer be able to open it."
+msgid "Revoke this link? Whoever has it will no longer be able to open it."
 msgstr ""
 
 #: storageweb/web/templates/links/_macros.html
@@ -35564,7 +35557,7 @@ msgstr ""
 
 #: storageweb/web/templates/links/activity.html
 #, python-format
-msgid "Removed %(when)s by %(name)s."
+msgid "Revoked %(when)s by %(name)s."
 msgstr ""
 
 #: storageweb/web/templates/links/activity.html
@@ -35593,10 +35586,6 @@ msgstr ""
 #: storageweb/web/templates/links/activity.html
 #, python-format
 msgid "of %(num)s allowed"
-msgstr ""
-
-#: storageweb/web/templates/links/activity.html
-msgid "Last access"
 msgstr ""
 
 #: storageweb/web/templates/links/activity.html
@@ -35705,138 +35694,138 @@ msgstr ""
 msgid "If it had an expiry date, it may have passed."
 msgstr ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 msgid "Drop box"
 msgstr ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 #, python-format
 msgid "Available for %(time)s more"
 msgstr ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 msgid "It expires now"
 msgstr ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 #, python-format
 msgid "%(num)s download left of %(max)s"
 msgid_plural "%(num)s downloads left of %(max)s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 #, python-format
 msgid "%(num)s done"
 msgid_plural "%(num)s done"
 msgstr[0] ""
 msgstr[1] ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 msgid ""
 "Private link: only whoever has it can open it. Every visit and every download is recorded for "
 "whoever shared it."
 msgstr ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 #, python-format
 msgid "Files of %(name)s, shared safely"
 msgstr ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 msgid "Private link"
 msgstr ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 msgid "Only whoever has it can open it; every visit is recorded."
 msgstr ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 msgid "With an expiry date"
 msgstr ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 #, python-format
 msgid "It stops working on %(when)s."
 msgstr ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 msgid "Checkable"
 msgstr ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 msgid "Its fingerprint tells whether what you download is the same file."
 msgstr ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 msgid "shares a link with a password with you"
 msgstr ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 msgid "asks you to send files"
 msgstr ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 msgid "has shared with you"
 msgstr ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 msgid "You do not need an account to send them."
 msgstr ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 msgid "You do not need an account to download it."
 msgstr ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 msgid "This link has a password"
 msgstr ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 #, python-format
 msgid "%(name)s shared it with a password. Ask them for it."
 msgstr ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 #, python-format
 msgid "Send files to %(name)s"
 msgstr ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 #, python-format
 msgid ""
 "What you upload goes to a folder of %(name)s. You will not see what is there, not even your own "
 "files once uploaded."
 msgstr ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 msgid "Files to send"
 msgstr ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 #, python-format
 msgid "Up to %(mb)s MB at once."
 msgstr ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 #, python-format
 msgid "Each file, at most %(mb)s MB."
 msgstr ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 #, python-format
 msgid "%(kind)s fingerprint"
 msgstr ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 msgid "To check that what you download is the same file: compare it with the fingerprint of your copy."
 msgstr ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 msgid "Download all (ZIP)"
 msgstr ""
 
-#: storageweb/web/templates/links/share.html
+#: storageweb/web/templates/links/public.html
 #, python-format
 msgid "And %(num)s more: download them all as a ZIP."
 msgid_plural "And %(num)s more: download them all as a ZIP."
@@ -36161,11 +36150,7 @@ msgid "Whoever has this address can open it, without an account."
 msgstr ""
 
 #: storageweb/web/templates/profile/profile.html
-msgid "Stop sharing"
-msgstr ""
-
-#: storageweb/web/templates/profile/profile.html
-msgid "Stop sharing? The link stops working at once."
+msgid "Revoke this link? It stops working at once."
 msgstr ""
 
 #: storageweb/web/templates/profile/profile.html
@@ -37028,7 +37013,7 @@ msgid "What you are looking for is in its name, not inside."
 msgstr ""
 
 #: storageweb/web/views/links/manage.py
-msgid "Link removed: it no longer works."
+msgid "Link revoked: it no longer works."
 msgstr ""
 
 #: storageweb/web/views/links/manage.py
@@ -37222,7 +37207,7 @@ msgid "What your personal folder takes up."
 msgstr ""
 
 #: storageweb/web/views/profile/common.py
-msgid "What you have shared with people outside: copy a link again or stop sharing."
+msgid "What you have shared with people outside: copy a link again or revoke it."
 msgstr ""
 
 #: storageweb/web/views/profile/common.py
@@ -37512,11 +37497,11 @@ msgid "Sign-in image removed."
 msgstr ""
 
 #: storageweb/web/views/settings/branding.py
-msgid "Shared link page photo updated."
+msgid "Share link page photo updated."
 msgstr ""
 
 #: storageweb/web/views/settings/branding.py
-msgid "Shared link page photo removed."
+msgid "Share link page photo removed."
 msgstr ""
 
 #: storageweb/web/views/settings/branding.py
@@ -37839,7 +37824,7 @@ msgstr ""
 #: storageweb/web/views/settings/forms.py
 msgid ""
 "How the web looks and what each person starts with: theme, logo and color, tables and lists, the "
-"file browser, folders and the page of shared links."
+"file browser, folders and the page of the share links."
 msgstr ""
 
 #: storageweb/web/views/settings/forms.py
@@ -38870,7 +38855,7 @@ msgid "The links that were made and what happened with them"
 msgstr ""
 
 #: storageweb/web/views/settings/retention.py
-msgid "They stay in the list (filters Removed and Expired) this long. 0 = they are never deleted."
+msgid "They stay in the list (filters Revoked and Expired) this long. 0 = they are never deleted."
 msgstr ""
 
 #: storageweb/web/views/settings/retention.py

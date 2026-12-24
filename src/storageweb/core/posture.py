@@ -202,15 +202,16 @@ def _passwords(ctx: Context) -> dict:
 @check(40)
 def _guessing(ctx: Context) -> dict:
     sec = ctx.cfg["security"]
-    if not sec.get("ipban_enabled"):
+    if not sec.get("ip_ban_enabled"):
         return result("guessing", "warn", _("Protection against password guessing"),
-                      _("Automatic IP blocking is off: only the per-account lockout slows down an attack."),
+                      _("Automatic IP blocking is off: only the per-account block slows down an attack."),
                       "security")
     return result("guessing", "ok", _("Protection against password guessing"),
-                  _("An address is locked after %(fails)s failures and an account after %(account)s (waiting longer "
-                    "after each one), for %(minutes)s minutes; an address with %(offenses)s offenses is blocked.",
+                  _("An address is blocked after %(fails)s failures and an account after %(account)s (waiting "
+                    "longer after each one), for %(minutes)s minutes; an address with %(offenses)s offenses is "
+                    "blocked.",
                     fails=sec["ip_max_failures"], account=sec["account_max_failures"],
-                    minutes=sec["lockout_minutes"], offenses=sec["ipban_threshold"]), "security")
+                    minutes=sec["block_minutes"], offenses=sec["ip_ban_threshold"]), "security")
 
 
 @check(50)
@@ -331,18 +332,18 @@ def _libraries(ctx: Context) -> dict:
 
 @check(95)
 def _share_links(ctx: Context) -> dict:
-    sharing = ctx.cfg.get("sharing") or {}
-    if not sharing.get("links_enabled"):
+    opts = ctx.cfg.get("links") or {}
+    if not opts.get("enabled"):
         return result("share_links", "ok", _("Share links"), _("Turned off: nothing can be shared with people outside."),
-                      "sharing")
-    if not int(sharing.get("max_days") or 0):
+                      "links")
+    if not int(opts.get("max_days") or 0):
         return result("share_links", "warn", _("Share links"),
                       _("They can be created without an expiry: a forgotten link stays open forever. Set a maximum."),
-                      "sharing")
+                      "links")
     return result("share_links", "ok", _("Share links"),
                   ngettext("They expire in %(num)s day at most.", "They expire in %(num)s days at most.",
-                           int(sharing["max_days"]))
-                  + (" " + _("A password is required.") if sharing.get("require_password") else ""), "sharing")
+                           int(opts["max_days"]))
+                  + (" " + _("A password is required.") if opts.get("require_password") else ""), "links")
 
 
 @check(92)

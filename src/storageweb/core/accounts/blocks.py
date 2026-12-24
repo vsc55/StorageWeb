@@ -1,6 +1,6 @@
 """Cuentas bloqueadas un tiempo (*Seguridad → Bloqueos → Cuentas*): una cuenta desactivada con
-``disabled_reason = blocked``, su hora de vuelta (``disabled_until``; None = hasta desbloquearla) y su motivo
-(``disabled_note``, lo que lee al intentar entrar). Al estar desactivada, no entra por ningún sitio: sus sesiones se
+``disabled_reason = blocked``, su hora de vuelta (``blocked_until``; None = hasta desbloquearla) y su motivo
+(``blocked_note``, lo que lee al intentar entrar); ``blocked_by`` es quien la bloqueó. Al estar desactivada, no entra por ningún sitio: sus sesiones se
 cierran, sus tokens dejan de valer, la unidad de red la rechaza y sus enlaces dejan de abrirse.
 
 Llegada su hora se activa sola: la tarea ``account_unblock`` (cada 5 minutos: cada minuto llenaría la auditoría) y,
@@ -33,9 +33,10 @@ def block(conn: Connection, user, actor, *, minutes: int = 0, note: str = "") ->
         if actor is not None:
             _guard_last_admin(conn, user, user["role"], False)
         people.update(conn, user["id"], enabled=False, disabled_reason=people.BLOCKED,
-                      disabled_until=iso_in(minutes=minutes) if minutes else None,
-                      disabled_note=note.strip()[:200] or None, disabled_at=now_iso(),
-                      disabled_by_id=actor["id"] if actor is not None else None)
+                      blocked_until=iso_in(minutes=minutes) if minutes else None,
+                      blocked_note=note.strip()[:200] or None, blocked_at=now_iso(),
+                      blocked_by=actor["username"] if actor is not None else "cli",
+                      blocked_by_id=actor["id"] if actor is not None else None)
     sessions.delete_for_user(conn, user["id"])
     uploads.discard_for_user(conn, user["id"])
 
@@ -55,16 +56,16 @@ def detail(minutes: int, note: str) -> str:
 
 def message(user) -> str:
     """Lo que lee la persona bloqueada al intentar entrar: hasta cuándo y por qué."""
-    text = (_("Your account is blocked until %(time)s.", time=format_datetime(user["disabled_until"]))
-            if user["disabled_until"] else _("Your account is blocked."))
-    if user["disabled_note"]:
-        text += " " + user["disabled_note"].rstrip(".") + "."
+    text = (_("Your account is blocked until %(time)s.", time=format_datetime(user["blocked_until"]))
+            if user["blocked_until"] else _("Your account is blocked."))
+    if user["blocked_note"]:
+        text += " " + user["blocked_note"].rstrip(".") + "."
     return text
 
 
 def lift_if_due(conn: Connection, user):
     """La cuenta, desbloqueada si su hora ya pasó (al intentar entrar: no espera a la tarea); si no, tal cual."""
-    if is_blocked(user) and user["disabled_until"] and user["disabled_until"] <= now_iso():
+    if is_blocked(user) and user["blocked_until"] and user["blocked_until"] <= now_iso():
         unblock(conn, user)
         audit.log(conn, "account_unblocked", user["username"], username="system", detail="expired")
         return people.get_by_id(conn, user["id"])

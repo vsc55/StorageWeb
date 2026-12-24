@@ -96,9 +96,9 @@ def login_limiter(conn: Connection | None = None) -> LoginThrottle:
     """El limitador de intentos (contraseñas, códigos, contraseñas de enlaces, la unidad de red) sobre la base de datos
     de esta petición (u otra conexión: la de solo lectura de las herramientas de desarrollo), con los ajustes de ahora:
     ``security.ip_max_failures`` fallos por IP, ``security.account_max_failures`` por cuenta y
-    ``security.lockout_minutes`` de bloqueo."""
+    ``security.block_minutes`` de bloqueo."""
     sec = settings()["security"]
-    return LoginThrottle(conn or get_db(), sec["ip_max_failures"], sec["lockout_minutes"] * 60,
+    return LoginThrottle(conn or get_db(), sec["ip_max_failures"], sec["block_minutes"] * 60,
                          sec["account_max_failures"], sec["account_free_failures"], sec["account_max_wait_seconds"])
 
 

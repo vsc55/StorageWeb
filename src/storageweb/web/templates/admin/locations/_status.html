@@ -13,7 +13,7 @@
 {# Un uso de la ubicación, con su enlace (la carpeta compartida —por su uid—, las personales o las copias fuera del
    servidor) #}
 {% macro use_link(u) -%}
-{%- if u.kind == 'share' -%}<a href="{{ url_for('access.folder', uid=u.uid) }}">{{ u.label }}</a>
+{%- if u.kind == 'share' -%}<a href="{{ url_for('access.share', uid=u.uid) }}">{{ u.label }}</a>
 {%- elif u.kind == 'home' -%}<a href="{{ url_for('settings.section', section='storage') }}">{{ u.label }}</a>
 {%- else -%}<a href="{{ url_for('settings.section', section='backups') }}">{{ u.label }}</a>{%- endif -%}
 {%- endmacro %}

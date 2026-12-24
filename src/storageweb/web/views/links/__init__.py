@@ -1,7 +1,7 @@
-"""Enlaces para compartir (``core/links.py``): un blueprint (``links``) y un módulo por página, con sus rutas.
+"""Enlaces para compartir (``core/links/``): un blueprint (``links``) y un módulo por página, con sus rutas.
 
 * ``public.py``   — las páginas públicas, sin sesión: ``/s/<token>`` y su descarga, ZIP y buzón.
-* ``manage.py``   — las de su dueño, con sesión: crear, cambiar, quitar, los de un archivo («Compartido») y el QR; y
+* ``manage.py``   — las de su dueño, con sesión: crear, cambiar, revocar, los de un archivo («Compartido») y el QR; y
   ``listing_context`` (las listas de *Mi perfil* y de la administración).
 * ``activity.py`` — lo que ha pasado con uno (y su CSV).
 

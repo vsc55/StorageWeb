@@ -20,9 +20,9 @@ GROUPS = (
          _l("0 = forever. Older entries are removed once a day."), 0, None),
     )),
     (_l("Share links"), _l("Links"), _l("The links that were made and what happened with them"), "link", (
-        ("sharing.links_keep_days", "sharing_links_keep_days", _l("Keep removed or expired links (days)"),
-         _l("They stay in the list (filters Removed and Expired) this long. 0 = they are never deleted."), 0, 3650),
-        ("sharing.history_keep_days", "sharing_history_keep_days", _l("Keep the history of the links (days)"),
+        ("links.keep_days", "links_keep_days", _l("Keep revoked or expired links (days)"),
+         _l("They stay in the list (filters Revoked and Expired) this long. 0 = they are never deleted."), 0, 3650),
+        ("links.history_keep_days", "links_history_keep_days", _l("Keep the history of the links (days)"),
          _l("Visits, downloads, uploads and refusals with their IP and browser. 0 = forever. Never less than the "
             "one above."), 0, 3650),
     )),
@@ -91,7 +91,7 @@ UNITS = {"storage.search_max_history": _l("searches"), "maintenance.max_history_
          "storage.upload_keep_unused_hours": _l("hours"), "storage.search_gone_keep_hours": _l("hours"),
          "maintenance.location_max_sizes": _l("measures")}
 # La página de cada tema (nav), para «Ir a su página» en la ficha
-PAGES = {"audit": "audit", "link": "sharing", "bell": "notifications", "fingerprint": "integrity", "search": "search", "trend": "monitoring",
+PAGES = {"audit": "audit", "link": "links", "bell": "notifications", "fingerprint": "integrity", "search": "search", "trend": "monitoring",
          "upload": "files", "image": "preview", "shield": "vulnerabilities", "wrench": ""}
 # El icono del aviso de cada límite, por su tono (core/database.retention_facts: ``note``)
 NOTE_ICONS = {"forever": "infinity", "would": "delete", "none": "check"}

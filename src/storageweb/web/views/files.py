@@ -230,7 +230,7 @@ def browse(address, path):
                            space=storage.space_of(r, rel), quota_status=quota.status(r),
                            max_upload_mb=boot_config()["server"]["max_upload_mb"],
                            sort=sort, descending=descending, layout=layout,
-                           favorites=favorites.listing(get_db(), g.user, settings(), starred), share=_share_config(r),
+                           favorites=favorites.listing(get_db(), g.user, settings(), starred), link_config=_link_config(r),
                            max_file_size_mb=settings()["storage"]["max_file_size_mb"], live=live.folder(r, rel),
                            resume=_resume(r, rel))
 
@@ -265,16 +265,16 @@ def layout_save():
     return jsonify(shown=layout["shown"], details=layout["details"], rev=layout["rev"])
 
 
-def _share_config(root: dict) -> dict | None:
-    """Lo que necesita el botón «Compartir enlace» (js/files/share.js), o None si aquí no se puede compartir."""
+def _link_config(root: dict) -> dict | None:
+    """Lo que necesita el botón «Compartir enlace» (js/files/links.js), o None si aquí no se puede compartir."""
     cfg = settings()
-    if g.get("api_token") is not None or not links.can_share(cfg, g.user, root):
+    if g.get("api_token") is not None or not links.can_create(cfg, g.user, root):
         return None
     perms = _perms(root)
-    opts = cfg["sharing"]
+    opts = cfg["links"]
     return {"url": url_for("links.create"), "address": root["address"], "days": links.allowed_days(cfg),
             "default_days": opts["default_days"], "require_password": opts["require_password"],
-            "download": "download" in perms, "upload": bool(opts["upload_links_enabled"]) and "upload" in perms,
+            "download": "download" in perms, "upload": bool(opts["drop_boxes_enabled"]) and "upload" in perms,
             "password_min": links.PASSWORD_MIN, "mine": url_for("profile.section", section="links")}
 
 

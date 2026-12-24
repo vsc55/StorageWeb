@@ -7,10 +7,10 @@ from __future__ import annotations
 from collections import Counter
 from sqlite3 import Connection
 
-from ..clock import parse_iso, zone_of
-from ..i18n import _, _l, ngettext
-from . import links, periods
-from .link_page import SERIES, SERIES_LABELS
+from ...clock import parse_iso, zone_of
+from ...i18n import _, _l, ngettext
+from .. import links, periods
+from .page import SERIES, SERIES_LABELS
 
 RUN_GAP_MINUTES = 30        # lo mismo, desde la misma IP y el mismo navegador, con menos de esto entre medias: una línea
 PROGRAM_RUN = 20            # tantas visitas seguidas en …
@@ -22,7 +22,7 @@ KIND_LABELS = {"all": _l("Everything"), "visits": _l("Visits"), "downloads": _l(
          "refused": _l("Refused")}
 KINDS = {"visits": {"opened", "unlocked"}, "downloads": {"download", "zip", "upload"},
          "refused": {"refused", "password_failed"}}
-# Lo que se junta cuando se repite seguido (crear, cambiar o quitar el enlace va siempre en su línea)
+# Lo que se junta cuando se repite seguido (crear, cambiar o revocar el enlace va siempre en su línea)
 JOINS = {"opened", "unlocked", "password_failed", "download", "zip", "upload", "refused"}
 # El icono de cada línea (admin/settings/_timeline.html)
 ICONS = {"created": "plus", "opened": "eye", "unlocked": "unlock", "password_failed": "lock", "download": "download",
@@ -40,7 +40,7 @@ REVOKED_BY = {"owner": _l("by whoever shared it"), "admin": _l("by an administra
 
 
 def said(kind: str, detail: str | None) -> tuple[str, list[str]]:
-    """Quién y qué, en palabras, de crear, cambiar o quitar un enlace (``detail`` como lo guardan links.manage y
+    """Quién y qué, en palabras, de crear, cambiar o revocar un enlace (``detail`` como lo guardan links.manage y
     core/links.revoke: «ana: download, 7d, password, max=50», «ana: 3d, no-password», «admin:ana») → ``(quién,
     trozos)``: «ver y descargar», «dura 7 días», «con contraseña», «hasta 50 descargas»…"""
     detail = detail or ""
@@ -116,7 +116,7 @@ def page(conn: Connection, cfg: dict, link, uid: str, kind: str = "all") -> dict
     ``story`` (por días, :func:`periods.by_day`) y ``cut`` (si hay más de lo que se pinta)."""
     zone = zone_of(cfg)
     events = links.events(conn, uid)
-    summary = links.activity(conn, [uid]).get(uid, {"opened": 0, "downloads": 0, "uploads": 0, "refused": 0, "last_at": ""})
+    summary = links.summary(conn, [uid]).get(uid, {"opened": 0, "downloads": 0, "uploads": 0, "refused": 0, "last_at": ""})
     box = link["mode"] == "upload"
     # Las cuatro cifras: de cuántas personas distintas (IP + navegador), cuánto del límite y por qué se rechazó
     visitors = len({(e["ip"], e["user_agent"]) for e in events if e["event"] == "opened"})
@@ -125,7 +125,7 @@ def page(conn: Connection, cfg: dict, link, uid: str, kind: str = "all") -> dict
                       if e["event"] in KINDS["refused"])
     limit = link["max_downloads"] if not box else None
     figures = {"visits": summary["opened"], "visitors": visitors,
-               "downloads": summary["uploads"] if box else summary["downloads"], "limit": limit,
+               "transfers": summary["uploads"] if box else summary["downloads"], "limit": limit,
                "limit_percent": min(100, round(summary["downloads"] * 100 / limit)) if limit else None,
                "refused": sum(reasons.values()), "why": reasons.most_common(1)[0][0] if reasons else "",
                "last_at": summary["last_at"]}

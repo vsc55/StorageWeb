@@ -28,7 +28,7 @@ def client_agent() -> str | None:
 
 def request_via() -> str:
     """Por dónde llega esta petición (``core/vias.VIAS``): la extensión de VS Code (se presenta, o es un token suyo),
-    WebDAV, la API (``/api/v1`` o cualquier otra con un token), los enlaces públicos (``/s/…``) o la web."""
+    WebDAV, la API (``/api/v1`` o cualquier otra con un token), los enlaces para compartir (``/s/…``) o la web."""
     token = g.get("api_token")
     if token is not None and (apps.is_extension_agent(client_agent()) or apps.is_vscode(token["label"])):
         return "vscode"

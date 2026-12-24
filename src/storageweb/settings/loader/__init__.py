@@ -62,7 +62,7 @@ from .check_storage import (  # noqa: F401
 )
 from .check_access import (  # noqa: F401
     _permissions,
-    _sharing,
+    _links,
     _trash,
 )
 from .check_security import (  # noqa: F401

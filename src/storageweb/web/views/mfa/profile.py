@@ -48,8 +48,8 @@ def _manage_blocked(user) -> bool:
 
 def _manage_failed(user, reason: str) -> None:
     audit_event("mfa_failed", None, f"stage=manage error={reason}")
-    _limiter().failure(client_ip(), user["username"])
-    ipban.offense(get_db(), settings(), client_ip(), "mfa_failed")
+    _limiter().record_failure(client_ip(), user["username"])
+    ipban.record_offense(get_db(), settings(), client_ip(), "mfa_failed")
 
 
 def _proved(user) -> bool:

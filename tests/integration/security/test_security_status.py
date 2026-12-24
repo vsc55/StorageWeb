@@ -53,7 +53,7 @@ def test_the_dashboard_and_the_checklist(app, admin):
 
 
 def test_posture_checks(app, make_app):
-    app = make_app({"security": {"mfa_required": "admins", "ipban_enabled": False, "password_check": False,
+    app = make_app({"security": {"mfa_required": "admins", "ip_ban_enabled": False, "password_check": False,
                                  "webdav_passwords_enabled": True}})
     add_user(app, "root", role="admin")
     with app.app_context():

@@ -15,7 +15,7 @@
 {{ locked_notice(locked_message) }}
 {% if not shares %}
   {% call empty_state('grid', _("There are no shared folders"), _("The matrix gives each group access to each shared folder: first make a shared folder.")) %}
-    <a class="btn btn-primary" href="{{ url_for('access.folder_new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New shared folder") }}</a>
+    <a class="btn btn-primary" href="{{ url_for('access.share_new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New shared folder") }}</a>
   {% endcall %}
 {% elif not matrix %}
   {% call empty_state('grid', _("There are no groups yet"), _("The matrix gives each group access to each shared folder: first make a group.")) %}
@@ -43,7 +43,7 @@
         {% for s in shares %}
         {% set col = columns.get(s.uid) %}
         <th scope="col" class="matrix-col" data-col="{{ loop.index0 }}" data-fold="{{ (s.label or s.address)|lower }}">
-          <a href="{{ url_for('access.folder', uid=s.uid) }}"><span class="tab-state{% if col %} is-{{ col.state }}{% endif %}" aria-hidden="true"></span>{{ s.label }}</a>
+          <a href="{{ url_for('access.share', uid=s.uid) }}"><span class="tab-state{% if col %} is-{{ col.state }}{% endif %}" aria-hidden="true"></span>{{ s.label }}</a>
           {% if col and col.state == 'bad' %}<span class="small text-danger">{{ _("does not exist") }}</span>
           {% elif '*' in s.users %}<span class="muted small">{{ _("all users") }}{% if s.read_only %} · {{ _("read") }}{% endif %}</span>
           {% elif s.read_only %}<span class="muted small">{{ _("read-only folder") }}</span>

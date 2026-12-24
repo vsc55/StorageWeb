@@ -95,7 +95,7 @@ def _timeline(rows, bans, zone, now) -> list[dict]:
     """*Últimas entradas* por día (lo más reciente primero, :func:`periods.by_day`): ``[{"day", "items"}]``. Cada elemento, una entrada o
     varios fallos seguidos (misma cuenta y dirección, cada uno a menos de :data:`RUN_GAP` del siguiente) juntos:
     ``kind`` (``ok``, ``passkey``, ``failed``), ``first``/``last`` (ISO), ``count``, ``row`` (el último) y, de los
-    fallos, cómo acabó: ``banned_at`` (la fecha en que se bloqueó su dirección), ``locked`` (la cuenta quedó frenada) y
+    fallos, cómo acabó: ``banned_at`` (la fecha en que se bloqueó su dirección), ``throttled`` (la cuenta quedó frenada) y
     ``then_in`` (entró después). De las entradas, ``two_step``: ``"yes"`` con la verificación en dos pasos, ``"no"``
     sin ella por un método de contraseña (local, PAM), ``"sso"`` cuando la hace el proveedor (Entra ID: StorageWeb no
     sabe si la pidió) y ``None`` con una passkey sin contraseña (ya es la verificación)."""
@@ -111,13 +111,13 @@ def _timeline(rows, bans, zone, now) -> list[dict]:
                 and datetime.fromisoformat(last["first_at"]) - datetime.fromisoformat(row["at"]) <= RUN_GAP):
             last["first_at"] = row["at"]
             last["count"] += 1
-            last["locked"] = last["locked"] or row["action"] == "login_blocked"
+            last["throttled"] = last["throttled"] or row["action"] == "login_blocked"
             last["code"] = last["code"] or row["action"] == "mfa_failed"
             continue
         if len(items) >= LATEST:
             break
         items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "count": 1, "row": row,
-                      "username": row["username"], "ip": row["ip"], "locked": row["action"] == "login_blocked",
+                      "username": row["username"], "ip": row["ip"], "throttled": row["action"] == "login_blocked",
                       "code": row["action"] == "mfa_failed", "banned_at": None, "then_in": False,
                       "two_step": _two_step(row["detail"], password_methods, sso_methods) if kind == "ok" else None})
     for i, item in enumerate(items):

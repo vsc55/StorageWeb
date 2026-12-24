@@ -39,7 +39,7 @@
   {{ stat_tile(_("Two-step verification"), mfa_value, _("accounts with a password that have it"), href=url_for('settings.section', section='auth'),
                state=tl.mfa.state,
                icon='shield') }}
-  {{ stat_tile(_("Failed sign-ins (24 h)"), tl.failed.value, ngettext("%(num)s lockout", "%(num)s lockouts", tl.failed.blocked),
+  {{ stat_tile(_("Failed sign-ins (24 h)"), tl.failed.value, ngettext("%(num)s block", "%(num)s blocks", tl.failed.blocked),
                href=url_for('settings.section', section='audit', _anchor='audit-log', action='login_failed'), state='warn' if tl.failed.blocked else None, icon='lock') }}
   {{ stat_tile(_("Blocked IPs"), tl.bans.value, ngettext("%(num)s automatic", "%(num)s automatic", tl.bans.automatic),
                href=url_for('settings.section', section='security') ~ '#ip-rules', icon='ban') }}

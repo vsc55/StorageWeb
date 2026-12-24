@@ -160,12 +160,12 @@ def test_user_role_and_none(app, admin, write_config, make_app):
     fixed.testing = True
     root, _ = signed_in(fixed, "jefa", role="admin", csrf_url=None)
     html = root.get("/admin/access/roles/user").get_data(as_text=True)
-    assert 'value="upload" checked disabled' in html and 'value="share"  >' not in html and "bloqueado" in html
+    assert 'value="upload" checked disabled' in html and 'value="share_links"  >' not in html and "bloqueado" in html
     tok = get_csrf(root, "/admin/access/roles/user")
-    assert root.post("/admin/access/roles/user", data={"_csrf": tok, "permissions": ["share"]}).status_code == 302
+    assert root.post("/admin/access/roles/user", data={"_csrf": tok, "permissions": ["share_links"]}).status_code == 302
     with fixed.app_context():
         user = settings()["permissions"]["user"]
-        assert user["upload"] and user["delete"] and user["share"]
+        assert user["upload"] and user["delete"] and user["share_links"]
 
 
 def test_panel_tabs_save_only_their_part(app, admin):
@@ -181,10 +181,10 @@ def test_panel_tabs_save_only_their_part(app, admin):
     with app.app_context():
         role = settings()["roles"]["editores"]
         assert role["label"] == "Redactores" and set(role["permissions"]) == {"download", "upload"}
-    client.post("/admin/access/roles/editores", data={"_csrf": token, "part": "permissions", "permissions": ["share"]})
+    client.post("/admin/access/roles/editores", data={"_csrf": token, "part": "permissions", "permissions": ["share_links"]})
     with app.app_context():
         role = settings()["roles"]["editores"]
-        assert role["label"] == "Redactores" and role["permissions"] == ["share"]
+        assert role["label"] == "Redactores" and role["permissions"] == ["share_links"]
     # Administrador y Sin permisos: sus permisos se ven, desactivados, sin botón de guardar
     page = client.get("/admin/access/roles/panel?role=admin&tab=permissions").get_data(as_text=True)
     assert 'value="upload" checked disabled' in page and 'form="role-tab-form"' not in page

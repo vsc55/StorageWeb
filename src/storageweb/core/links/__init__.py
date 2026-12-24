@@ -1,14 +1,14 @@
 """Enlaces para compartir un archivo o una carpeta con gente de fuera, sin cuenta (``/s/<token>``).
 
-* **Quién**: quien tenga el permiso ``share`` (rol; los administradores siempre) en esa carpeta de StorageWeb, con
-  ``sharing.links_enabled`` encendido. Un enlace de descarga pide además poder descargar; un **buzón** (``upload``: solo
-  subir, sin ver lo que hay; solo carpetas, si ``sharing.upload_links_enabled``), poder subir.
+* **Quién**: quien tenga el permiso ``share_links`` (rol; los administradores siempre) en esa carpeta de StorageWeb, con
+  ``links.enabled`` encendido. Un enlace de descarga pide además poder descargar; un **buzón** (``upload``: solo
+  subir, sin ver lo que hay; solo carpetas, si ``links.drop_boxes_enabled``), poder subir.
 * **Al abrirlo** cuentan los permisos de AHORA de quien lo creó (:func:`resolve`): si se desactiva su cuenta, pierde
   la carpeta o el permiso, el enlace deja de funcionar. Nunca da más de lo que esa persona puede.
 * **El token**: 24 bytes aleatorios (192 bits). Se guarda su SHA-256 (para encontrarlo) y, cifrado con la clave de
   los secretos, el token (para que su dueño pueda volver a copiar el enlace); con la base de datos sola no se abre.
-* **Límites**: caducidad (``sharing.default_days``, como mucho ``sharing.max_days``), contraseña opcional (obligatoria
-  con ``sharing.require_password``) y número de descargas (cada archivo o ZIP cuenta una, de forma atómica).
+* **Límites**: caducidad (``links.default_days``, como mucho ``links.max_days``), contraseña opcional (obligatoria
+  con ``links.require_password``) y número de descargas (cada archivo o ZIP cuenta una, de forma atómica).
 * Sigue al archivo si se renombra o se mueve desde StorageWeb y se borra con él (:func:`moved`, :func:`deleted`,
   como los favoritos: los de la carpeta personal, solo los de quien hace la operación).
 
@@ -22,17 +22,17 @@ from sqlite3 import Connection
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from ..db.repositories import share_links as repo
-from . import people
-from ..i18n import N_, _, _l, ngettext
-from ..settings import secretbox
-from . import backends, maintenance, storage
-from .audit.details import split_target
-from .permissions import effective_for_root, permissions_for
-from .security import PathError
-from ..settings.errors import UserError
-from ..clock import iso_ago, iso_in, now_iso, utcnow
-from ..text import offered_days, sha256_hex
+from ...db.repositories import share_links as repo
+from .. import people
+from ...i18n import N_, _, _l, ngettext
+from ...settings import secretbox
+from .. import backends, maintenance, storage
+from ..audit.details import split_target
+from ..permissions import effective_for_root, permissions_for
+from ..security import PathError
+from ...settings.errors import UserError
+from ...clock import iso_ago, iso_in, now_iso, utcnow
+from ...text import offered_days, sha256_hex
 
 TOKEN_BYTES = 24
 MODES = ("download", "upload")
@@ -51,7 +51,7 @@ downloads_by_link = repo.downloads_by_link
 owner_counts = repo.owner_counts
 expiring = repo.expiring                  # los que caducan pronto (el aviso a su dueño)
 all_events_since = repo.all_events_since   # todos, de un periodo (Ahora)
-last_visit = repo.last_visit              # la última entrada por un enlace público (Mantenimiento → Servicios)
+last_visit = repo.last_visit              # la última entrada por un enlace para compartir (Mantenimiento → Servicios)
 
 
 class LinkError(UserError):
@@ -59,11 +59,11 @@ class LinkError(UserError):
 
 
 def options(cfg: dict) -> dict:
-    return cfg.get("sharing") or {}
+    return cfg.get("links") or {}
 
 
 def enabled(cfg: dict) -> bool:
-    return bool(options(cfg).get("links_enabled"))
+    return bool(options(cfg).get("enabled"))
 
 
 def allowed_days(cfg: dict) -> list[int]:
@@ -71,9 +71,9 @@ def allowed_days(cfg: dict) -> list[int]:
     return offered_days((1, 7, 30, 90, 365), int(options(cfg).get("max_days") or 0))
 
 
-def can_share(cfg: dict, user, root: dict) -> bool:
+def can_create(cfg: dict, user, root: dict) -> bool:
     """Si ``user`` puede crear enlaces de algo de ``root``."""
-    return enabled(cfg) and "share" in effective_for_root(permissions_for(user, cfg), root)
+    return enabled(cfg) and "share_links" in effective_for_root(permissions_for(user, cfg), root)
 
 
 def create(conn: Connection, cfg: dict, key: bytes | None, user, root: dict, rel: str, *, mode: str = "download",
@@ -84,7 +84,7 @@ def create(conn: Connection, cfg: dict, key: bytes | None, user, root: dict, rel
     if not enabled(cfg):
         raise LinkError(_("Share links are turned off."))
     perms = effective_for_root(permissions_for(user, cfg), root)
-    if "share" not in perms:
+    if "share_links" not in perms:
         raise LinkError(_("You are not allowed to share with links in this folder."))
     try:
         rel, entry = storage.existing_entry(cfg, root, rel)
@@ -97,7 +97,7 @@ def create(conn: Connection, cfg: dict, key: bytes | None, user, root: dict, rel
     if mode == "upload":
         if not entry.is_dir:
             raise LinkError(_("A drop box is for folders."))
-        if not opts.get("upload_links_enabled"):
+        if not opts.get("drop_boxes_enabled"):
             raise LinkError(_("Drop boxes are turned off."))
         if "upload" not in perms:
             raise LinkError(_("You are not allowed to upload to this folder."))
@@ -122,7 +122,7 @@ def create(conn: Connection, cfg: dict, key: bytes | None, user, root: dict, rel
 
 
 def _check_days(opts: dict, days: int) -> int:
-    """Cuántos días dura (0 = siempre), dentro de lo que permite ``sharing.max_days``."""
+    """Cuántos días dura (0 = siempre), dentro de lo que permite ``links.max_days``."""
     top = int(opts.get("max_days") or 0)
     if days < 0 or (top and (days == 0 or days > top)):
         raise LinkError(ngettext("A link can last at most %(num)s day.", "A link can last at most %(num)s days.",
@@ -146,7 +146,7 @@ events_since = repo.events_since
 
 def at(conn: Connection, user, root: dict, rel: str, *, include_ended: bool = False, viewer=None) -> list[dict]:
     """Los enlaces activos de ``rel`` en ``root`` de ``user`` (la columna «Compartido» del explorador; con ``include_ended``,
-    también los caducados y quitados): en la carpeta personal, los suyos; en una compartida, los de todos. Cada uno con
+    también los caducados y revocados): en la carpeta personal, los suyos; en una compartida, los de todos. Cada uno con
     ``mine`` (lo puede cambiar y ver su dirección: de ``viewer``, de serie ``user``; un administrador que mira la
     carpeta personal de otro) y su ``state``."""
     mine_only = storage.home_owner(user, root["key"]) is not None
@@ -160,7 +160,7 @@ KEEP = object()          # update(): lo que no se manda se queda como estaba
 
 def update(conn: Connection, cfg: dict, uid: str, actor, *, is_admin: bool = False, days: int | None = None,
            password: str = "", clear_password: bool = False, max_downloads=KEEP, note=KEEP) -> dict:
-    """Cambia un enlace sin quitar de ``actor`` (o, con ``is_admin``, cualquiera; uno caducado vuelve a funcionar si se
+    """Cambia un enlace sin revocar de ``actor`` (o, con ``is_admin``, cualquiera; uno caducado vuelve a funcionar si se
     amplía): ``days`` (None: como estaba; 0: nunca caduca; N: N días desde ahora), una contraseña nueva o quitarla, el
     límite de descargas (None: sin límite) y el mensaje; :data:`KEEP`, como estaba. Con las mismas reglas que al
     crearlo. Devuelve la fila nueva; :class:`LinkError` si no se puede."""
@@ -202,7 +202,7 @@ def token_of(link, key: bytes | None) -> str:
 
 
 def state(link, now: datetime | None = None) -> str:
-    """``ok``, ``revoked`` (quitado), ``expired`` (caducado), ``used_up`` (sin descargas) o ``deleted`` (ya no
+    """``ok``, ``revoked`` (revocado), ``expired`` (caducado), ``used_up`` (sin descargas) o ``deleted`` (ya no
     existe: :func:`history_link`)."""
     if isinstance(link, dict) and link.get("deleted"):
         return "deleted"
@@ -216,13 +216,13 @@ def state(link, now: datetime | None = None) -> str:
     return "ok"
 
 
-STATE_LABELS = {"ok": _l("Active"), "revoked": _l("Removed"), "expired": _l("Expired"),
+STATE_LABELS = {"ok": _l("Active"), "revoked": _l("Revoked"), "expired": _l("Expired"),
                 "used_up": _l("No downloads left"), "deleted": _l("Deleted")}
 # Lo que se apunta de cada enlace (share_link_events, la página de actividad): un nombre para cada suceso
 EVENT_LABELS = {"created": _l("Created"), "opened": _l("Opened"), "password_failed": _l("Wrong password"),
                 "unlocked": _l("Right password"), "download": _l("Download"), "zip": _l("Download as ZIP"),
-                "upload": _l("Upload"), "refused": _l("Refused"), "revoked": _l("Removed"), "changed": _l("Changed")}
-REFUSED_LABELS = {"revoked": _l("it was removed"), "expired": _l("it had expired"),
+                "upload": _l("Upload"), "refused": _l("Refused"), "revoked": _l("Revoked"), "changed": _l("Changed")}
+REFUSED_LABELS = {"revoked": _l("it was revoked"), "expired": _l("it had expired"),
                   "used_up": _l("no downloads left"), "unavailable": _l("its owner can no longer share it"),
                   "off": _l("share links are turned off"), "locked": _l("too many wrong passwords"),
                   "too_large": _l("the file was too large"), "quota": _l("no space left in the quota"),
@@ -240,7 +240,7 @@ def events(conn: Connection, uid: str) -> list:
     return repo.events(conn, uid)
 
 
-# Los filtros de las listas: activos (de entrada), caducados (o sin descargas), quitados, borrados (ya no existen:
+# Los filtros de las listas: activos (de entrada), caducados (o sin descargas), revocados, borrados (ya no existen:
 # solo su historial) y todos (los que existen)
 BUCKETS = ("active", "expired", "revoked", "deleted", "all")
 
@@ -250,7 +250,7 @@ def bucket_label(bucket: str, num: int) -> str:
     if bucket == "expired":
         return ngettext("%(num)s expired", "%(num)s expired", num)
     if bucket == "revoked":
-        return ngettext("%(num)s removed", "%(num)s removed", num)
+        return ngettext("%(num)s revoked", "%(num)s revoked", num)
     if bucket == "deleted":
         return ngettext("%(num)s deleted", "%(num)s deleted", num)
     if bucket == "all":
@@ -259,7 +259,7 @@ def bucket_label(bucket: str, num: int) -> str:
 
 
 def active_count(conn: Connection) -> int:
-    """Cuántos enlaces funcionan ahora (ni quitados, ni caducados, ni gastados): el Resumen de la administración."""
+    """Cuántos enlaces funcionan ahora (ni revocados, ni caducados, ni gastados): el Resumen de la administración."""
     return sum(1 for row in repo.list_all(conn) if state(row) == "ok")
 
 
@@ -312,8 +312,8 @@ def history_link(conn: Connection, uid: str) -> dict | None:
             "revoked_by": by or None, "revoked_by_id": None, "revoke_reason": reason or None, "deleted": True}
 
 
-def activity(conn: Connection, uids: list[str]) -> dict[str, dict]:
-    """Visitas, descargas, subidas, rechazos y último acceso de cada enlace."""
+def summary(conn: Connection, uids: list[str]) -> dict[str, dict]:
+    """Visitas, descargas, subidas, rechazos y última visita de cada enlace."""
     return repo.summary(conn, uids)
 
 
@@ -335,7 +335,7 @@ def resolve(conn: Connection, cfg: dict, link) -> tuple[object, dict, frozenset]
         raise LinkError(_("This link is no longer available.")) from exc
     perms = effective_for_root(permissions_for(owner, cfg), root)
     needed = "upload" if link["mode"] == "upload" else "download"
-    if "share" not in perms or needed not in perms:
+    if "share_links" not in perms or needed not in perms:
         raise LinkError(_("This link is no longer available."))
     return owner, root, perms
 
@@ -367,7 +367,7 @@ def get(conn: Connection, uid: str):
 def revoke(conn: Connection, uid: str, actor, *, is_admin: bool = False, ip: str | None = None,
            user_agent: str | None = None) -> dict | None:
     """Deja de compartir el enlace ``uid``: el de ``actor`` o, con ``is_admin``, cualquiera. No se borra: queda
-    «quitado», con quién y cuándo, y su historial. Lo devuelve, o None si no existe, no es suyo o ya estaba quitado."""
+    «revocado», con quién y cuándo, y su historial. Lo devuelve, o None si no existe, no es suyo o ya estaba revocado."""
     link = repo.get_by_uid(conn, uid)
     if link is None or link["revoked_at"] or (not is_admin and link["owner_id"] != actor["id"]):
         return None
@@ -382,27 +382,27 @@ def moved(conn: Connection, user, root_key: str, rel: str, new_root_key: str, ne
 
 
 def deleted(conn: Connection, user, root_key: str, rel: str) -> None:
-    """Se borró lo compartido (o lo que lo contenía): sus enlaces quedan quitados, con su historial."""
+    """Se borró lo compartido (o lo que lo contenía): sus enlaces quedan revocados, con su historial."""
     for link in repo.matching(conn, root_key, rel, storage.home_owner(user, root_key)):
         repo.revoke(conn, link["id"], user["username"], "deleted")
         record(conn, link, "revoked", detail=f"deleted:{user['username']}")
 
 
-@maintenance.task("link_cleanup", minutes=1440, order=75, icon="link-off", topic="files", details="sharing",
+@maintenance.task("link_cleanup", minutes=1440, order=75, icon="link-off", topic="files", details="links",
                   audit_links={"links": "links_purged", "events": "links_purged"},
                   label=_l("Share links"),
                   hint=_l("Purges the revoked and expired share links, and their old history."))
 def _purge(conn: Connection, cfg: dict, run=None) -> None:
-    """Borra las filas de los enlaces quitados o caducados hace más de ``sharing.links_keep_days`` días (0 = nunca; su
-    historial se queda) y el historial más viejo que ``sharing.history_keep_days`` (0 = siempre). Lo que borra queda en
+    """Borra las filas de los enlaces revocados o caducados hace más de ``links.keep_days`` días (0 = nunca; su
+    historial se queda) y el historial más viejo que ``links.history_keep_days`` (0 = siempre). Lo que borra queda en
     la auditoría."""
-    sharing = cfg.get("sharing") or {}
-    keep = int(sharing.get("links_keep_days", KEEP_EXPIRED_DAYS) or 0)
+    opts = cfg.get("links") or {}
+    keep = int(opts.get("keep_days", KEEP_EXPIRED_DAYS) or 0)
     links_removed = repo.purge_old(conn, iso_ago(days=keep)) if keep else 0
-    days = int(sharing.get("history_keep_days") or 0)
+    days = int(opts.get("history_keep_days") or 0)
     events_removed = repo.purge_events(conn, iso_ago(days=days)) if days else 0
     if links_removed or events_removed:
-        from . import audit  # noqa: PLC0415
+        from .. import audit  # noqa: PLC0415
         audit.log(conn, "links_purged", detail=f"links={links_removed} events={events_removed}")
     if run is not None:
         run.figure("links", links_removed, N_("Revoked or expired links deleted"), "fixed")

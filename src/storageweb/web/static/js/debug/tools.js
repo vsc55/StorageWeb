@@ -652,7 +652,7 @@
       .catch(function () { D.throttleState = { error: true }; });
   }
   function noteThrottle(d) {        // la píldora avisa mientras haya algo frenado
-    if (D.info.server && D.info.server.dev) D.info.server.dev.throttle = { frozen: d.frozen.length, waiting: d.waiting.length };
+    if (D.info.server && D.info.server.dev) D.info.server.dev.throttle = { addresses: d.addresses.length, accounts: d.accounts.length };
     D.pill();
   }
   function throttleTab() {
@@ -686,30 +686,30 @@
       var o = D.el("option", null, s[1]); o.value = s[0]; o.selected = throttleDraft.scope === s[0]; sel.appendChild(o);
     });
     sel.addEventListener("change", function () { throttleDraft.scope = sel.value; });
-    var held = st.frozen.length + st.waiting.length;
+    var held = st.addresses.length + st.accounts.length;
     var grid = D.el("div", "sw-dev-blocks");
-    grid.appendChild(D.block("Frenar a mano", held ? st.frozen.length + " direcciones · " + st.waiting.length + " cuentas" : "Nada frenado", !!held,
-      "Con los límites de ahora: la dirección, " + lim.max_failures + " fallos y frenada " + Math.round((lim.lockout || 0) / 60) +
-      " min (con cualquier cuenta); la cuenta espera hasta " + lim.max_delay + " s y se bloquea con " + lim.account_failures +
+    grid.appendChild(D.block("Frenar a mano", held ? st.addresses.length + " direcciones · " + st.accounts.length + " cuentas" : "Nada frenado", !!held,
+      "Con los límites de ahora: la dirección, " + lim.ip_max_failures + " fallos y frenada " + Math.round((lim.block_seconds || 0) / 60) +
+      " min (con cualquier cuenta); la cuenta espera hasta " + lim.account_max_wait_seconds + " s y se bloquea con " + lim.account_max_failures +
       ". Como un fallo de verdad (en la base de datos) y sin auditoría; sale en Seguridad → Bloqueos → Direcciones y Cuentas.", [
         [D.el("span", "sw-dev-label", "Dirección"), field("ip", "127.0.0.1", "Dirección"),
          D.el("span", "sw-dev-label", "Cuenta"), field("username", "ana", "Cuenta"),
          D.el("span", "sw-dev-label", "Entrada"), sel],
-        [D.button("Frenar la dirección", function () { act("freeze_ip", { ip: throttleDraft.ip }); }),
-         D.button("Cuenta esperando", function () { act("slow_account", { username: throttleDraft.username }); }),
+        [D.button("Frenar la dirección", function () { act("throttle_ip", { ip: throttleDraft.ip }); }),
+         D.button("Cuenta esperando", function () { act("throttle_account", { username: throttleDraft.username }); }),
          D.button("Cuenta bloqueada", function () { act("block_account", { username: throttleDraft.username }); })],
-        [D.button("Quitar", function () { act("release", { ip: throttleDraft.ip, username: throttleDraft.username }); }),
+        [D.button("Quitar", function () { act("remove", { ip: throttleDraft.ip, username: throttleDraft.username }); }),
          D.button("Quitar todos", function () { act("clear", {}); }),
          D.button("Volver a mirar", loadThrottle)]]));
     box.appendChild(grid);
     function left(s) { return s >= 60 ? Math.ceil(s / 60) + " min" : s + " s"; }
     var scopeName = {}; THROTTLE_SCOPES.forEach(function (s) { scopeName[s[0]] = s[1]; });
     box.appendChild(D.el("h4", null, "Direcciones frenadas ahora"));
-    box.appendChild(D.table(st.frozen.map(function (f) {
+    box.appendChild(D.table(st.addresses.map(function (f) {
       return { "dirección": f.ip, entrada: scopeName[f.scope] || f.scope, fallos: f.failures, queda: left(f.wait_seconds) };
     })));
     box.appendChild(D.el("h4", null, "Cuentas frenadas ahora"));
-    box.appendChild(D.table(st.waiting.map(function (w) {
+    box.appendChild(D.table(st.accounts.map(function (w) {
       return { cuenta: w.username, estado: w.blocked ? "bloqueada" : "esperando", queda: left(w.wait_seconds) };
     })));
     return box;

@@ -1,12 +1,12 @@
 // Explorador: «Compartir enlace» (barra de acciones y panel de detalle, un elemento). Abre una ventana para elegir qué
 // se puede hacer con el enlace (ver y descargar, o buzón para subir si es una carpeta), cuánto dura, una contraseña
 // opcional, un límite de descargas y un mensaje; lo crea (links.create, JSON) y enseña la dirección para copiarla.
-// Lo que se puede elegir lo dice el servidor en #share-config (files._share_config).
+// Lo que se puede elegir lo dice el servidor en #links-config (files._link_config).
 (function () {
   "use strict";
 
   var files = window.SW && window.SW.files;
-  var node = document.getElementById("share-config");
+  var node = document.getElementById("links-config");
   if (!files || !node) return;
   var config = JSON.parse(node.textContent);
   var t = window.SW.t;
@@ -34,7 +34,7 @@
   function open(row) {
     var dir = files.isDir(row);
     var panel = document.createElement("div");
-    panel.className = "share-form form-grid";
+    panel.className = "links-form form-grid";
 
     var mode = document.createElement("select");
     mode.name = "mode";
@@ -116,7 +116,7 @@
 
   function done(panel, data) {
     panel.innerHTML = "";
-    panel.className = "share-done stack";
+    panel.className = "links-done stack";
     var p = document.createElement("p");
     p.textContent = t("Anyone with this link can open it:");
     var row = document.createElement("div");
@@ -151,5 +151,5 @@
     input.select();
   }
 
-  files.actions.share = function (sel) { if (sel.length === 1) open(sel[0]); };
+  files.actions.link = function (sel) { if (sel.length === 1) open(sel[0]); };
 })();

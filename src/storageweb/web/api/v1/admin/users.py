@@ -39,8 +39,8 @@ def _user(row, *, mfa_ids: set | None = None) -> dict:
     """Una cuenta para la API (``mfa_ids``: las que tienen verificación, leídas de una vez para una lista)."""
     return {"uid": row["uid"], "username": row["username"], "display_name": row["display_name"],
             "email": row["email"], "source": row["source"], "role": row["role"], "enabled": bool(row["enabled"]),
-            "disabled_reason": row["disabled_reason"], "blocked_until": row["disabled_until"],
-            "blocked_note": row["disabled_note"], "groups": sorted(people.groups_of(row)),
+            "disabled_reason": row["disabled_reason"], "blocked_until": row["blocked_until"],
+            "blocked_note": row["blocked_note"], "groups": sorted(people.groups_of(row)),
             "home_quota_mb": row["home_quota_mb"], "home_path": row["home_path"], "created_at": row["created_at"],
             "last_login_at": row["last_login_at"],
             "has_mfa": (row["id"] in mfa_ids) if mfa_ids is not None else mfa.enrolled(get_db(), row)}

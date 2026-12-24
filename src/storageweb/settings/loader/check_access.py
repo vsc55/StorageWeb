@@ -30,18 +30,18 @@ def _trash(cfg) -> None:
     trash["max_mb"] = _non_negative_int(trash.get("max_mb", 0) or 0, "trash.max_mb")
 
 
-def _sharing(cfg) -> None:
+def _links(cfg) -> None:
     """Los enlaces para compartir."""
-    sharing = cfg["sharing"]
-    for key in ("links_enabled", "require_password", "upload_links_enabled"):
-        sharing[key] = bool(sharing.get(key, DEFAULTS["sharing"][key]))
-    sharing["default_days"] = _int_range(sharing.get("default_days", 7), 1, 3650, "sharing.default_days")
-    sharing["max_days"] = _int_range(sharing.get("max_days", 30), 0, 3650, "sharing.max_days")
-    sharing["links_keep_days"] = _int_range(sharing.get("links_keep_days", 30), 0, 3650, "sharing.links_keep_days")
-    sharing["history_keep_days"] = _int_range(sharing.get("history_keep_days", 0), 0, 3650, "sharing.history_keep_days")
-    if sharing["history_keep_days"] and (not sharing["links_keep_days"] or sharing["history_keep_days"] < sharing["links_keep_days"]):
-        raise ConfigError(_("sharing.history_keep_days cannot be less than sharing.links_keep_days (a link would keep no "
-                            "history): 0, or %(num)s or more", num=sharing["links_keep_days"] or 1), "sharing.history_keep_days")
-    if sharing["max_days"] and sharing["default_days"] > sharing["max_days"]:
-        raise ConfigError(_("sharing.default_days cannot be more than sharing.max_days (%(num)s)",
-                            num=sharing["max_days"]), "sharing.default_days")
+    links = cfg["links"]
+    for key in ("enabled", "require_password", "drop_boxes_enabled"):
+        links[key] = bool(links.get(key, DEFAULTS["links"][key]))
+    links["default_days"] = _int_range(links.get("default_days", 7), 1, 3650, "links.default_days")
+    links["max_days"] = _int_range(links.get("max_days", 30), 0, 3650, "links.max_days")
+    links["keep_days"] = _int_range(links.get("keep_days", 30), 0, 3650, "links.keep_days")
+    links["history_keep_days"] = _int_range(links.get("history_keep_days", 0), 0, 3650, "links.history_keep_days")
+    if links["history_keep_days"] and (not links["keep_days"] or links["history_keep_days"] < links["keep_days"]):
+        raise ConfigError(_("links.history_keep_days cannot be less than links.keep_days (a link would keep no "
+                            "history): 0, or %(num)s or more", num=links["keep_days"] or 1), "links.history_keep_days")
+    if links["max_days"] and links["default_days"] > links["max_days"]:
+        raise ConfigError(_("links.default_days cannot be more than links.max_days (%(num)s)",
+                            num=links["max_days"]), "links.default_days")

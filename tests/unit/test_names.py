@@ -31,7 +31,8 @@ FORBIDDEN: dict[str, dict[str, str]] = {
     "columna": {**_DATES, **_IDS, "until": "<qué>_until", "when": "at", "root": "root_key", "location": "location_uid",
                 "share": "share_uid", "path": "field (un ajuste) o rel (un archivo)", "n": "<qué>_count",
                 "way": "access_method", "agent": "user_agent", "last_agent": "last_user_agent", "batch": "job_id",
-                "user": "username o user_id"},
+                "user": "username o user_id", "disabled_until": "blocked_until", "disabled_note": "blocked_note",
+                "disabled_at": "blocked_at", "disabled_by_id": "blocked_by_id"},
     # Lo que se lee de una dirección o va en su ruta
     "direccion": {**_IDS, "p": "path", "sub": "path", "rel": "path", "root": "address o root_key", "u": "user_uid",
                   "g": "group_uid", "r": "role", "s": "setting", "t": "topic", "w": "watch", "v": "version",

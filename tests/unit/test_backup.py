@@ -161,6 +161,7 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
                                   "storage_space": {"locations": {"n": {"ours": {"used": 3, "complete": False}}}},
                                   "notify_alerts_seen": {"backup": {"level": "warn", "since": when, "sent": when}},
                                   "db_integrity": {"ok": True, "by": "ana", "seconds": 2},
+                                  "ipban_prune": when,
                                   "task_results": {"cleanup": {"by": "ana", "error": ""}, "backup": {"error": ""}},
                                   "location_tests": {"n": {"ok": True, "by": "web", "changes": [{"by": "task"}, {}]}}}),
                       when))
@@ -198,6 +199,20 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
         conn.executemany("INSERT INTO audit_log (ts, username, action, target, detail) VALUES (?, 'ana', ?, 'home:/a', ?)", [
             (when, "upload", "webdav token=portatil"), (when, "upload", "webdav:nuevo app=vscode token=Visual Studio Code (PC)"),
             (when, "delete", "api token=copias"), (when, "mkdir", ""), (when, "integrity_refused", "link:home:/a")])
+        # Una cuenta bloqueada, los bloqueos de direcciones y los enlaces para compartir
+        conn.execute("INSERT INTO users (id, uid, username, source, enabled, disabled_reason, disabled_until, disabled_note, "
+                     "disabled_at, disabled_by_id, created_at, updated_at) "
+                     "VALUES (8, 'u-luis', 'luis', 'local', 0, 'blocked', ?, 'vacaciones', ?, 7, ?, ?)", (when, when, when, when))
+        conn.executemany("INSERT INTO settings_values (profile, path, value, updated_at) VALUES ('default', ?, ?, ?)", [
+            ("security.ipban_threshold", "9", when), ("security.lockout_minutes", "20", when), ("sharing.links", "false", when),
+            ("sharing.keep_days", "90", when), ("branding.share_panel", '"veil"', when), ("permissions.user.share", "true", when),
+            ("maintenance.schedule", '{"ipban_prune": 120, "cleanup": 60}', when)])
+        conn.executemany("INSERT INTO roles (key, label, permissions, updated_at) VALUES (?, ?, ?, ?)", [
+            ("socios", "Socios", "download,share", when), ("solo", "Solo enlaces", "share", when)])
+        conn.execute("INSERT INTO maintenance_runs (task, started, finished) VALUES ('ipban_prune', ?, ?)", (when, when))
+        conn.executemany("INSERT INTO audit_log (ts, username, action, target, detail) VALUES (?, 'system', ?, 'fase-7', ?)", [
+            (when, "maintenance_scheduled", "task=ipban_prune removed=1"), (when, "login_throttle_released", "ip"),
+            (when, "settings_updated", "sharing")])
         conn.commit()
         conn.close()
         made = archive.create(old, tmp_path / "copias")
@@ -247,5 +262,18 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
     assert [r["detail"] for r in conn.execute("SELECT detail FROM audit_log WHERE target = 'home:/a' ORDER BY id")] == [
         "via=webdav token=portatil", "nuevo via=vscode token=Visual Studio Code (PC)", "via=api token=copias", "",
         "home:/a via=links"]
+    # 007: una cuenta bloqueada, los bloqueos de direcciones, la carpeta compartida y el enlace
+    assert tuple(conn.execute("SELECT blocked_until, blocked_note, blocked_at, blocked_by, blocked_by_id FROM users WHERE id = 8")
+                 .fetchone()) == (when, "vacaciones", when, "ana", 7)
+    assert {k: values.get(k) for k in ("security.ip_ban_threshold", "security.block_minutes", "links.enabled", "links.keep_days",
+                                       "branding.link_panel", "permissions.user.share_links", "maintenance.schedule")} == {
+        "security.ip_ban_threshold": 9, "security.block_minutes": 20, "links.enabled": False, "links.keep_days": 90,
+        "branding.link_panel": "veil", "permissions.user.share_links": True,
+        "maintenance.schedule": {"ip_ban_prune": 120, "cleanup": 60}}
+    assert dict(tuple(r) for r in conn.execute("SELECT key, permissions FROM roles WHERE key IN ('socios', 'solo')")) == {
+        "socios": "download,share_links", "solo": "share_links"}
+    assert (state["ip_ban_prune"], conn.execute("SELECT task FROM maintenance_runs").fetchone()["task"]) == (when, "ip_ban_prune")
+    assert [tuple(r) for r in conn.execute("SELECT action, detail FROM audit_log WHERE target = 'fase-7' ORDER BY id")] == [
+        ("maintenance_scheduled", "task=ip_ban_prune removed=1"), ("login_throttle_removed", "ip"), ("settings_updated", "links")]
     assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
     conn.close()

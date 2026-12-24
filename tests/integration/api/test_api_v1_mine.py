@@ -13,7 +13,7 @@ V1 = "/api/v1"
 @pytest.fixture
 def api(make_app, tmp_path):
     app = make_app({"permissions": {"user": {"upload": True, "download": True, "mkdir": True, "rename": True,
-                                             "delete": True, "trash": True, "share": True}}})
+                                             "delete": True, "trash": True, "share_links": True}}})
     add_user(app, "ana")
     add_user(app, "beto")
     client = app.test_client()

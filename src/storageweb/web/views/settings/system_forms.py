@@ -20,10 +20,10 @@ def _general() -> dict:
 def _share_art() -> list[str]:
     """El fondo de la página de un enlace: los marcados (uno o varios); sin ninguno, «Aleatoria» (``["random"]``) o
     «Como la entrada» (``[]``)."""
-    chosen = [a for a in request.form.getlist("share_art") if a]
+    chosen = [a for a in request.form.getlist("link_art") if a]
     if chosen:
         return chosen
-    return ["random"] if request.form.get("share_art_mode") == "random" else []
+    return ["random"] if request.form.get("link_art_mode") == "random" else []
 
 
 def _appearance() -> dict:
@@ -34,9 +34,9 @@ def _appearance() -> dict:
     return {"default_theme": request.form.get("default_theme", ""),
             "tables": _tables(),
             "branding": {"primary_color": color, "login_art": request.form.get("login_art", "").strip(),
-                         "share_art": _share_art(),
-                         "share_layout": request.form.get("share_layout", "").strip(),
-                         "share_panel": request.form.get("share_panel", "").strip(),
+                         "link_art": _share_art(),
+                         "link_layout": request.form.get("link_layout", "").strip(),
+                         "link_panel": request.form.get("link_panel", "").strip(),
                          "unsaved_mark": request.form.get("unsaved_mark", "").strip()},
             "storage": {
                 "page_size": form_int("page_size", "storage.page_size", _("Items shown at once")),

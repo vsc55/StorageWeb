@@ -31,8 +31,8 @@
   {% call tab(_("Folders"), 'brand-zones') %}
     {% include "admin/settings/appearance/_folders.html" %}
   {% endcall %}
-  {% call tab(_("Shared links"), 'brand-zones') %}
-    {% include "admin/settings/appearance/_shared_links.html" %}
+  {% call tab(_("Share links"), 'brand-zones') %}
+    {% include "admin/settings/appearance/_links.html" %}
   {% endcall %}
   </div>
   {{ save_bar() }}
@@ -50,10 +50,10 @@
 <form id="login-image-delete" method="post" action="{{ url_for('settings.branding_login_image_delete') }}" hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
-<form id="share-image-upload" method="post" action="{{ url_for('settings.branding_share_image') }}" enctype="multipart/form-data" hidden>
+<form id="brand-link-image-upload" method="post" action="{{ url_for('settings.branding_link_image') }}" enctype="multipart/form-data" hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
-<form id="share-image-delete" method="post" action="{{ url_for('settings.branding_share_image_delete') }}" hidden>
+<form id="brand-link-image-delete" method="post" action="{{ url_for('settings.branding_link_image_delete') }}" hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 {# Devolver lo de serie (pestaña Explorador, web/views/settings/browse.py): por la navegación sin recarga, que trae la

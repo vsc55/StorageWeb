@@ -56,7 +56,7 @@ def world(make_app):
     add_user(app, "root2", role="admin")
     with app.app_context():
         conn = get_db()
-        roles.create(conn, "Poder", permissions=["upload", "download", "mkdir", "rename", "delete", "edit", "share",
+        roles.create(conn, "Poder", permissions=["upload", "download", "mkdir", "rename", "delete", "edit", "share_links",
                                                   "trash"], key="poder")
         group_id = group_core.create_group(conn, label="Equipo")
         group_core.set_role(conn, group_repo.get_by_id(conn, group_id), "poder")

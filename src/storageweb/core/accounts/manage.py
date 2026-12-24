@@ -29,8 +29,8 @@ def _check_role(conn: Connection, role: str) -> None:
 
 
 # Lo de un bloqueo de una cuenta (core/accounts/blocks): activarla o desactivarla a mano lo borra
-BLOCK_CLEARED = {"disabled_reason": None, "disabled_until": None, "disabled_note": None, "disabled_at": None,
-                 "disabled_by_id": None}
+BLOCK_CLEARED = {"disabled_reason": None, "blocked_until": None, "blocked_note": None, "blocked_at": None,
+                 "blocked_by": None, "blocked_by_id": None}
 
 
 def _guard_last_admin(conn: Connection, user, new_role: str, new_enabled: bool) -> None:

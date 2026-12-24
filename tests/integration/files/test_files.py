@@ -253,7 +253,7 @@ def test_details_say_who_uploaded_edited_or_created(shares_app, tmp_path):
                headers={"X-CSRF-Token": carla_token})
     for _ in range(2):
         carla.get("/download/comun/x.txt")
-    update_settings(shares_app, permissions={"user": {"share": True}})
+    update_settings(shares_app, permissions={"user": {"share_links": True}})
     made = ana.post("/links", data={"_csrf": ana_token, "address": "comun", "path": "x.txt", "mode": "download"})
     page = carla.get("/f/comun/").get_data(as_text=True)
     cells = page.split('data-name="x.txt"', 1)[1].split("</tr>", 1)[0]

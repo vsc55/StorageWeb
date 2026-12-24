@@ -172,7 +172,7 @@ def _address_bases() -> dict:
             "dav": external_url("dav.item", path=mark).replace(mark, "{address}")}
 
 
-def _render_folder(share: dict, original_uid: str | None, status: int = 200, error: str | None = None):
+def _render_share(share: dict, original_uid: str | None, status: int = 200, error: str | None = None):
     directory = _directory()
     title = (share.get("label") or share["address"]) if original_uid else _("New shared folder")
     people = _people(share)
@@ -212,17 +212,17 @@ def _store(original_uid: str | None):
         draft = {"uid": original_uid or "", "address": request.form.get("address", ""), "label": request.form.get("label", ""),
                  "location_uid": request.form.get("location_uid", ""), "path": request.form.get("path", ""), "read_only": False, "users": [], "read_only_users": [],
                  "groups": [], "read_only_groups": []}
-        return _render_folder(draft, original_uid, 400, exc.message)
+        return _render_share(draft, original_uid, 400, exc.message)
     _draft, error = save_partial(lambda: {"storage": {"shares": new_list}}, strict=True)
     if error:
-        return _render_folder(share, original_uid, 400, str(error))
+        return _render_share(share, original_uid, 400, str(error))
     if original_uid is None:
         _audit("share_created", share["address"], location_core.where(settings(), share["location_uid"], share["path"]))
         flash(_("Shared folder «%(label)s» created.", label=share["label"] or share["address"]), "info")
     else:
         _audit("share_updated", share["address"], _entries_detail(share))
         flash(_("Shared folder «%(label)s» saved.", label=share["label"] or share["address"]), "info")
-    return redirect(url_for("access.folder", uid=share["uid"]))        # la ficha, como la de una ubicación
+    return redirect(url_for("access.share", uid=share["uid"]))        # la ficha, como la de una ubicación
 
 
 def _entries_detail(share: dict) -> str:
@@ -355,7 +355,7 @@ def check_person():
 
 @bp.route("/folders/new", methods=["GET", "POST"])
 @admin_required
-def folder_new():
+def share_new():
     if request.method == "POST":
         return _store(None)
     blank = {"uid": "", "address": "", "label": "", "location_uid": "", "path": "", "read_only": False, "users": [],
@@ -366,24 +366,24 @@ def folder_new():
                                  [s.get("label") or s["address"] for s in _shares()])
         blank = {**copy.deepcopy({k: v for k, v in source.items() if k not in ("origin", "uid")}), "uid": "",
                  "address": share_core.address_for(label, _shares()), "label": label}
-    return _render_folder(blank, None)
+    return _render_share(blank, None)
 
 
 @bp.route("/folders/<uid>", methods=["GET", "POST"])
 @admin_required
-def folder(uid: str):
+def share(uid: str):
     """La ficha de una carpeta compartida, por su uid (su dirección, ``address``, se puede cambiar)."""
     share = share_core.find(_shares(), uid)
     if share is None:
         abort(404)
     if request.method == "POST":
         return _store(uid)
-    return _render_folder(share, uid)
+    return _render_share(share, uid)
 
 
 @bp.route("/folders/<uid>/delete", methods=["POST"])
 @admin_required
-def folder_delete(uid: str):
+def share_delete(uid: str):
     share = share_core.find(_shares(), uid)
     if share is None:
         abort(404)
@@ -393,18 +393,18 @@ def folder_delete(uid: str):
     _draft, error = save_partial(lambda: {"storage": {"shares": share_core.remove(_shares(), uid)}}, strict=True)
     if error:
         flash(_("The changes were not saved: %(error)s", error=error), "error")
-        return redirect(url_for("access.folder", uid=uid))
+        return redirect(url_for("access.share", uid=uid))
     _audit("share_deleted", share["address"], location_core.where(settings(), share["location_uid"], share["path"]))
     flash(_("Shared folder «%(label)s» removed. Its files are still on the server.", label=share["label"]), "info")
     return redirect(url_for("access.folders"))
 
 
-search.action("folder", _l("New shared folder"), "access.folder_new",
+search.action("share", _l("New shared folder"), "access.share_new",
               words="crear carpeta compartida share add create", order=30)
 
 
 @search.provider("share", _l("Shared folders"), order=30)
 def _search_shares(terms, conn, cfg):
-    return [search.item("share", s["label"], f"/f/{s['address']}", url_for("access.folder", uid=s["uid"]),
+    return [search.item("share", s["label"], f"/f/{s['address']}", url_for("access.share", uid=s["uid"]),
                         icon="folder")
             for s in cfg["storage"]["shares"] if search.matches(terms, s["label"], s["address"], s["path"])]

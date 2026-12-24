@@ -89,7 +89,7 @@ def require_unblocked(root: dict, rel: str, is_dir: bool = False, analysis: bool
         user = g.get("user")
         integrity.note_refused(get_db(), f"{root['address']}:/{rel}", user["username"] if user is not None else None,
                                _attempt(), client_ip())
-        if request.blueprint == "links":       # un enlace público: nada que dé pistas (lo comprueba antes links._blocked)
+        if request.blueprint == "links":       # un enlace para compartir: nada que dé pistas (lo comprueba antes links._blocked)
             abort(404)
         deny(423, "integrity_blocked", exc.message)
 

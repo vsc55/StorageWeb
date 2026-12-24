@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 ROLES = ("admin", "user", "none")
-PERMISSIONS = ("upload", "download", "mkdir", "rename", "delete", "edit", "share", "trash", "quarantine")
+PERMISSIONS = ("upload", "download", "mkdir", "rename", "delete", "edit", "share_links", "trash", "quarantine")
 # Los que un administrador no tiene por serlo: se dan con un rol (a un administrador, por un grupo). «quarantine»:
 # descargar lo que Integridad tiene en cuarentena, para analizarlo (core/integrity.can_analyse)
 BY_ROLE_ONLY = ("quarantine",)
@@ -27,16 +27,16 @@ BROWSE_WIDTH_RANGE = (50, 1200)
 LOGIN_ARTS = ("classic", "sync", "waves", "mosaic", "layers")
 # Valores de branding.login_art: una de ellas o «random» (una distinta en cada carga)
 LOGIN_ART_CHOICES = (*LOGIN_ARTS, "random")
-# Fondos de la página de un enlace para compartir (branding.share_art): las ilustraciones y «photo», su foto propia
-# (branding.share_image); [] = el mismo que el inicio de sesión; ["random"] = uno al azar de todos en cada visita
-SHARE_ARTS = (*LOGIN_ARTS, "photo")
-# El texto de esa página (branding.share_layout): brand (la marca y por qué es de fiar), who (quién lo comparte y qué)
+# Fondos de la página de un enlace para compartir (branding.link_art): las ilustraciones y «photo», su foto propia
+# (branding.link_image); [] = el mismo que el inicio de sesión; ["random"] = uno al azar de todos en cada visita
+LINK_ARTS = (*LOGIN_ARTS, "photo")
+# El texto de esa página (branding.link_layout): brand (la marca y por qué es de fiar), who (quién lo comparte y qué)
 # o none (sin texto: la tarjeta en el centro)
-SHARE_LAYOUTS = ("brand", "who", "none")
-# Cómo se separa ese texto del fondo (branding.share_panel; solo con texto): card (gemela de la tarjeta), band (franja
+LINK_LAYOUTS = ("brand", "who", "none")
+# Cómo se separa ese texto del fondo (branding.link_panel; solo con texto): card (gemela de la tarjeta), band (franja
 # lateral a toda la altura), fade (velo que oscurece hacia la izquierda), veil (velo más fuerte en toda la imagen) o
 # blur (desenfoque con borde y sombra)
-SHARE_PANELS = ("card", "band", "fade", "veil", "blur")
+LINK_PANELS = ("card", "band", "fade", "veil", "blur")
 # Cómo se marca en los formularios un campo cambiado sin guardar (branding.unsaved_mark): siempre con el contorno
 # ámbar, y además label (la etiqueta «sin guardar»), dot (un punto en la esquina), pencil (un lápiz en la esquina),
 # name (un punto junto a su nombre), corner (la esquina doblada) o undo (un botón ↶ que lo devuelve a lo guardado)
@@ -62,7 +62,7 @@ PREVIEW_EXTENSIONS = tuple(sorted({
 PREVIEW_BLOCKED = ("asc", "env", "key", "pem", "ppk")
 
 RUNTIME_SECTIONS = ("app_name", "default_locale", "default_theme", "timezone", "tables", "branding", "network", "storage", "permissions", "auth", "security",
-                    "maintenance", "metrics", "preview", "audit", "sharing", "trash", "notifications", "integrity",
+                    "maintenance", "metrics", "preview", "audit", "links", "trash", "notifications", "integrity",
                     "advisories", "vscode")
 
 # Campos secretos: nunca se muestran en la web; si se guardan vacíos se conserva el valor anterior.
@@ -247,10 +247,10 @@ DEFAULTS: dict = {
     },
     # Permisos del rol "user" (el rol "admin" los tiene todos)
     "permissions": {
-        # edit: editar archivos de texto en el navegador (visor → Editar); share: enlaces para compartir (/s/…);
+        # edit: editar archivos de texto en el navegador (visor → Editar); share_links: enlaces para compartir (/s/…);
         # trash: ver la papelera, restaurar y eliminar para siempre lo que uno ve en ella (core/trash/)
         "user": {"upload": True, "download": True, "mkdir": True, "rename": False, "delete": False, "edit": False,
-                 "share": False, "trash": False, "quarantine": False},
+                 "share_links": False, "trash": False, "quarantine": False},
         # El rol de las cuentas nuevas (alta, CLI, importar y las que crea un método al entrar si el suyo está vacío):
         # «user», «admin» o la clave de un rol propio (core/roles.py)
         "default_role": "none",
@@ -299,19 +299,19 @@ DEFAULTS: dict = {
         "max_percent": 0,
         "max_mb": 0,
     },
-    # Enlaces para compartir un archivo o una carpeta con gente de fuera (core/links.py, /s/<token>)
-    "sharing": {
-        "links_enabled": True,
+    # Enlaces para compartir un archivo o una carpeta con gente de fuera (core/links/, /s/<token>)
+    "links": {
+        "enabled": True,
         # Caducidad que se propone y la máxima (días; 0 = sin máximo, y entonces se pueden crear sin caducidad)
         "default_days": 7,
         "max_days": 30,
         # Exigir contraseña a todos los enlaces
         "require_password": False,
         # Buzones: enlaces para que alguien de fuera SUBA archivos a una carpeta (sin ver lo que hay)
-        "upload_links_enabled": True,
-        # Días que se conservan los enlaces quitados o caducados (en la lista, con su filtro) antes de que la limpieza
+        "drop_boxes_enabled": True,
+        # Días que se conservan los enlaces revocados o caducados (en la lista, con su filtro) antes de que la limpieza
         # diaria borre su fila; 0 = nunca. Su historial sigue (history_keep_days)
-        "links_keep_days": 30,
+        "keep_days": 30,
         # Días que se conserva el historial de los enlaces (visitas, descargas…); 0 = siempre
         "history_keep_days": 0,
     },
@@ -322,31 +322,31 @@ DEFAULTS: dict = {
         # Las credenciales guardadas (Seguridad → Credenciales; settings/credentials.py): una lista por uid, campo a
         # campo como los proveedores (settings/items.py); las ubicaciones las nombran por su uid
         "credentials": [],
-        # Por IP: fallos antes de bloquearla lockout_minutes
+        # Por IP: fallos antes de bloquearla block_minutes
         "ip_max_failures": 5,
         # Por cuenta: fallos antes de bloquearla (antes, cada uno obliga a esperar más: core/throttle.LoginThrottle)
         "account_max_failures": 20,
         # Por cuenta, antes del bloqueo: fallos sin espera y la espera más larga (segundos; se dobla desde 1 s)
         "account_free_failures": 2,
         "account_max_wait_seconds": 60,
-        "lockout_minutes": 15,
+        "block_minutes": 15,
         # Bloqueo de IPs tras muchas infracciones (contraseñas erróneas, CSRF, tokens no válidos)
-        "ipban_enabled": True,
-        "ipban_threshold": 20,
-        "ipban_window_minutes": 10,
-        "ipban_minutes": 60,
+        "ip_ban_enabled": True,
+        "ip_ban_threshold": 20,
+        "ip_ban_window_minutes": 10,
+        "ip_ban_minutes": 60,
         # Reincidentes: cada bloqueo automático de la misma dirección en 30 días dura más (1 día, 1 semana, siempre)
-        "ipban_escalate": True,
+        "ip_ban_escalate": True,
         # Probar muchos nombres: con tantos nombres que no existen desde una dirección en esos minutos, bloquearla
         # (0 = no)
-        "ipban_names_threshold": 10,
-        "ipban_names_window_minutes": 60,
+        "ip_ban_names_threshold": 10,
+        "ip_ban_names_window_minutes": 60,
         # Nombres trampa: si no existe una cuenta con ese nombre, quien lo intente queda bloqueado al momento
-        "ipban_trap_names": ["admin", "administrator", "administrador", "root", "test", "guest", "oracle", "postgres",
+        "ip_ban_trap_names": ["admin", "administrator", "administrador", "root", "test", "guest", "oracle", "postgres",
                              "ubuntu", "user"],
         # Una dirección desde la que entraron bien tantas personas distintas en 7 días es compartida (una oficina):
         # ni reincidente, ni por probar nombres, ni por nombres trampa (0 = ninguna lo es)
-        "ipban_shared_accounts": 3,
+        "ip_ban_shared_accounts": 3,
         # Tokens de API personales (Authorization: Bearer sw_…)
         "api_tokens_enabled": True,
         # El explorador de la API (/api/v1/docs: la referencia con ejemplos y «probar», para quien ha entrado)
@@ -568,15 +568,15 @@ DEFAULTS: dict = {
         "login_art": "classic",
         # Lo pone la subida de la imagen del inicio de sesión: login.jpg, login.webp…; vacío = la ilustración
         "login_image": "",
-        # La página de un enlace para compartir: sus fondos (SHARE_ARTS; varios = uno al azar en cada visita; ninguno =
-        # el del inicio de sesión) y su texto (SHARE_LAYOUTS)
-        "share_art": [],
-        "share_layout": "brand",
-        "share_panel": "card",
+        # La página de un enlace para compartir: sus fondos (LINK_ARTS; varios = uno al azar en cada visita; ninguno =
+        # el del inicio de sesión) y su texto (LINK_LAYOUTS)
+        "link_art": [],
+        "link_layout": "brand",
+        "link_panel": "card",
         # Cómo se marca un campo cambiado sin guardar (UNSAVED_MARKS)
         "unsaved_mark": "label",
         # Lo pone la subida de la foto de la página de un enlace: share.jpg, share.webp…
-        "share_image": "",
+        "link_image": "",
     },
 }
 

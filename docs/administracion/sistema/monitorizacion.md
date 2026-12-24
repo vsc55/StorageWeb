@@ -109,9 +109,9 @@ en los demás formatos.
 | `storageweb_sessions` | gauge | Sesiones web abiertas. |
 | `storageweb_api_tokens` | gauge | Tokens de API vigentes. |
 | `storageweb_ip_bans` | gauge | IPs o redes bloqueadas en vigor. |
-| `storageweb_folder_used_bytes{address}` | gauge | Lo que ocupa cada carpeta compartida. |
-| `storageweb_folder_quota_bytes{address}` | gauge | Su cuota (`0` = sin cuota). |
-| `storageweb_folder_free_bytes{address}` | gauge | Espacio libre donde está, si se sabe (disco del servidor). |
+| `storageweb_share_used_bytes{address}` | gauge | Lo que ocupa cada carpeta compartida. |
+| `storageweb_share_quota_bytes{address}` | gauge | Su cuota (`0` = sin cuota). |
+| `storageweb_share_free_bytes{address}` | gauge | Espacio libre donde está, si se sabe (disco del servidor). |
 | `storageweb_location_up{location,label,type}` | gauge | Si cada ubicación remota respondió en su última comprobación (1/0); `location` es su uid y `label`, su nombre. |
 | `storageweb_location_last_check_timestamp_seconds{location}` | gauge | Cuándo se comprobó. |
 | `storageweb_trash_items{address}`, `storageweb_trash_bytes{address}` | gauge | Lo que hay en la papelera de cada carpeta compartida; `home` = todas las carpetas personales juntas (nunca por persona). |
@@ -198,7 +198,7 @@ groups:
         expr: sum(rate(storageweb_http_requests_total{code=~"5.."}[5m])) > 0.1
         for: 10m
       - alert: StorageWebFolderAlmostFull
-        expr: storageweb_folder_used_bytes / (storageweb_folder_quota_bytes > 0) > 0.9
+        expr: storageweb_share_used_bytes / (storageweb_share_quota_bytes > 0) > 0.9
         for: 1h
 ```
 

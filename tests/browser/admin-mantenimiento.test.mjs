@@ -59,7 +59,7 @@ test("mantenimiento: cambiar de vista o de tarea en Paneles cambia solo la lista
   const segment = (key) => `document.querySelector('.maintenance-views a[href*="view=${key}"]')`;
   await page.evaluate(`${segment("panels")}.click()`);
   await page.waitFor("document.querySelector('.maintenance-tasks-view').dataset.view === 'panels' && location.search.includes('view=panels')");
-  await page.evaluate("[...document.querySelectorAll('.mv-plist a')].find((a) => a.href.includes('task=ipban_prune')).click()");
+  await page.evaluate("[...document.querySelectorAll('.mv-plist a')].find((a) => a.href.includes('task=ip_ban_prune')).click()");
   await page.waitFor("!!document.querySelector('.mv-pdetail h4') && document.querySelector('.mv-pdetail h4').textContent === 'Bloqueos de IP caducados'");
   assert.ok(await page.evaluate(`${segment("panels")}.classList.contains('is-active')`), "la barra marca la vista elegida");
   assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar la web");
@@ -75,8 +75,8 @@ test("mantenimiento: cambiar de vista o de tarea en Paneles cambia solo la lista
   await page.waitFor(`getComputedStyle(document.querySelector('${idle}')).backgroundColor !== '${before.split("|")[0]}'`);
   assert.match(await rowLook(idle), /\|none$/, "sin subrayado");
   // «Cambiar» cada cuánto: la pestaña Programación, con el foco en el desplegable de esa tarea
-  await page.evaluate("document.querySelector('.mv-pdetail a[href=\"#f-schedule-ipban_prune\"]').click()");
-  await page.waitFor("document.activeElement && document.activeElement.name === 'schedule_ipban_prune'");
+  await page.evaluate("document.querySelector('.mv-pdetail a[href=\"#f-schedule-ip_ban_prune\"]').click()");
+  await page.waitFor("document.activeElement && document.activeElement.name === 'schedule_ip_ban_prune'");
   await tasksTab();
   await page.evaluate(`${segment("compact")}.click()`);
   await page.waitFor("document.querySelector('.maintenance-tasks-view').dataset.view === 'compact'");
@@ -175,7 +175,7 @@ test("mantenimiento: elegir varias tareas y ejecutarlas juntas, con una línea p
   await tasksTab();
   const run = "document.getElementById('maintenance-run-selected')";
   assert.ok(await page.evaluate(`${run}.disabled`), "sin elegir ninguna no se puede");
-  for (const name of ["cleanup", "ipban_prune"]) await page.evaluate(`document.querySelector('#task-${name} .maintenance-check').click()`);
+  for (const name of ["cleanup", "ip_ban_prune"]) await page.evaluate(`document.querySelector('#task-${name} .maintenance-check').click()`);
   assert.match(await page.evaluate(`${run}.textContent`), /Ejecutar las elegidas \(2\)/);
   assert.ok(await page.evaluate("document.getElementById('maintenance-all').indeterminate"));
   await page.evaluate(`${run}.click()`);

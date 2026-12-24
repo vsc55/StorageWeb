@@ -1,6 +1,6 @@
 """Seguridad → Bloqueos: la página que junta las reglas de bloqueo y las IPs bloqueadas. La banda, las cuatro pestañas
 (Ahora, Direcciones, Cuentas, Permitidas, Reglas), los datos de Ahora (``core/ipban/page.activity``: intentos por hora, direcciones con
-más fallos y si están bloqueadas o permitidas), las cuentas que el limitador frena ahora (``LoginThrottle.waiting``) y
+más fallos y si están bloqueadas o permitidas), las cuentas que el limitador frena ahora (``LoginThrottle.throttled_accounts``) y
 las acciones sin recargar."""
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ def test_the_page(admin, app):
     assert "data-ladder" in html and "Intentos fallidos por tipo" in page and "por revisar" not in html
     assert "El bloqueo automático de IPs está apagado" not in html
     # Con el bloqueo automático apagado: naranja, y el punto en Reglas
-    update_settings(app, security={"ipban_enabled": False})
+    update_settings(app, security={"ip_ban_enabled": False})
     html = client.get("/admin/settings/security").get_data(as_text=True)
     assert 'class="status-bar is-warn" id="blk-band"' in html
     assert 'data-tab-state="warn" data-tab-state-text="El bloqueo automático de IPs está apagado"' in html
@@ -121,58 +121,58 @@ def test_the_add_box_warns(admin, app):
 def test_waiting_accounts(db_conn):
     """Las cuentas que ahora no pueden intentarlo: esperando tras sus fallos libres, o bloqueadas; de cualquier
     ``scope``; las IP no son cuentas."""
-    t = LoginThrottle(db_conn, max_failures=100, lockout_seconds=900, account_failures=5, account_free=2, max_delay=60)
+    t = LoginThrottle(db_conn, ip_max_failures=100, block_seconds=900, account_max_failures=5, account_free_failures=2, account_max_wait_seconds=60)
     for _ in range(2):
-        t.failure("203.0.113.1", "Ana")
-    assert t.waiting() == []                                    # las libres: no espera
-    t.failure("203.0.113.1", "Ana")
-    assert [(w["username"], w["blocked"]) for w in t.waiting()] == [("ana", False)]
+        t.record_failure("203.0.113.1", "Ana")
+    assert t.throttled_accounts() == []                                    # las libres: no espera
+    t.record_failure("203.0.113.1", "Ana")
+    assert [(w["username"], w["blocked"]) for w in t.throttled_accounts()] == [("ana", False)]
     for _ in range(2):
-        t.failure("203.0.113.2", "luis", scope="webdav")
+        t.record_failure("203.0.113.2", "luis", scope="webdav")
     for _ in range(3):
-        t.failure("203.0.113.2", "luis", scope="webdav")
-    first = t.waiting()[0]
+        t.record_failure("203.0.113.2", "luis", scope="webdav")
+    first = t.throttled_accounts()[0]
     assert first["username"] == "luis" and first["blocked"] and first["wait_seconds"] > 60
-    t.success("203.0.113.1", "Ana")
-    assert [w["username"] for w in t.waiting()] == ["luis"]
+    t.record_success("203.0.113.1", "Ana")
+    assert [w["username"] for w in t.throttled_accounts()] == ["luis"]
 
 
-def test_frozen_addresses_and_release(db_conn):
-    """Las direcciones frenadas (las que llegaron a ``max_failures`` fallos), con su entrada, sus fallos y lo que les
+def test_throttled_addresses_and_remove(db_conn):
+    """Las direcciones frenadas (las que llegaron a ``ip_max_failures`` fallos), con su entrada, sus fallos y lo que les
     falta; quitar el freno olvida sus fallos en todas las entradas (y el de una cuenta, el suyo)."""
-    t = LoginThrottle(db_conn, max_failures=3, lockout_seconds=900, account_failures=50)
+    t = LoginThrottle(db_conn, ip_max_failures=3, block_seconds=900, account_max_failures=50)
     for _ in range(2):
-        t.failure("203.0.113.9", "ana", scope="webdav")
-    assert t.frozen_addresses() == []                           # aún no llega al límite
-    t.failure("203.0.113.9", "luis", scope="webdav")               # con otra cuenta: cuenta igual para la dirección
-    [frozen] = t.frozen_addresses()
-    assert (frozen["ip"], frozen["scope"], frozen["failures"]) == ("203.0.113.9", "webdav", 3) and frozen["wait_seconds"] > 800
+        t.record_failure("203.0.113.9", "ana", scope="webdav")
+    assert t.throttled_addresses() == []                           # aún no llega al límite
+    t.record_failure("203.0.113.9", "luis", scope="webdav")               # con otra cuenta: cuenta igual para la dirección
+    [throttled] = t.throttled_addresses()
+    assert (throttled["ip"], throttled["scope"], throttled["failures"]) == ("203.0.113.9", "webdav", 3) and throttled["wait_seconds"] > 800
     assert t.is_blocked("203.0.113.9", "admin", scope="webdav")    # frena a cualquier cuenta desde ella
-    assert t.release(ip="203.0.113.9") == 1
-    assert t.frozen_addresses() == [] and not t.is_blocked("203.0.113.9", "admin", scope="webdav")
-    assert t.release(ip="203.0.113.9") == 0                     # ya no estaba
-    t.failure("203.0.113.1", "pepa")
-    assert t.release(username="PEPA") == 1                      # la cuenta (sin tocar la dirección)
+    assert t.remove(ip="203.0.113.9") == 1
+    assert t.throttled_addresses() == [] and not t.is_blocked("203.0.113.9", "admin", scope="webdav")
+    assert t.remove(ip="203.0.113.9") == 0                     # ya no estaba
+    t.record_failure("203.0.113.1", "pepa")
+    assert t.remove(username="PEPA") == 1                      # la cuenta (sin tocar la dirección)
 
 
-def test_release_a_slowed_address_from_the_page(admin, app):
+def test_remove_the_throttle_of_an_address_from_the_page(admin, app):
     """Las direcciones frenadas salen en la tabla de *Direcciones* (con las bloqueadas, arriba) y «Quitar el freno» lo
     quita sin recargar, auditado."""
     client, token = admin
     with app.test_request_context():
         for _ in range(int(settings_of(app)["ip_max_failures"])):
-            login_limiter().failure("198.51.100.77", "jpastor", scope="webdav")
+            login_limiter().record_failure("198.51.100.77", "jpastor", scope="webdav")
     page = visible(client.get("/admin/settings/security").get_data(as_text=True))
     assert "198.51.100.77" in page and "solo en: WebDAV" in page and "frenada" in page    # en la tabla de Direcciones
     assert "1 dirección frenada ahora" in page
-    got = client.post("/admin/settings/security/throttle/release", data={"ip": "198.51.100.77"},
+    got = client.post("/admin/settings/security/throttle/remove", data={"ip": "198.51.100.77"},
                       headers={"Accept": "application/json", "X-CSRF-Token": token}).get_json()
     assert got["ok"] and "198.51.100.77" in got["message"]
     with app.test_request_context():
         assert not login_limiter().is_blocked("198.51.100.77", "admin", scope="webdav")
     with app.app_context():
         row = audit.recent(get_db(), limit=5)[0]
-    assert (row["action"], row["target"], row["detail"]) == ("login_throttle_released", "198.51.100.77", "ip")
+    assert (row["action"], row["target"], row["detail"]) == ("login_throttle_removed", "198.51.100.77", "ip")
     page = client.get("/admin/settings/security").get_data(as_text=True)
     assert "<code>198.51.100.77</code>" not in page                          # la dirección ya no está frenada
     assert "quitó el freno de 198.51.100.77" in page                         # y sale en Ahora → Últimos bloqueos
@@ -204,12 +204,12 @@ def test_automatic_blocks_to_review(admin, app):
     """El punto de Direcciones y la cifra de Ahora: solo los bloqueos automáticos sin ver. «Revisado» los quita de ahí y
     siguen bloqueados; si la misma red se bloquea otra vez, vuelve a estar por revisar."""
     client, token = admin
-    cfg = {"security": {"ipban_enabled": True, "ipban_threshold": 2, "ipban_window_minutes": 10, "ipban_minutes": 0}}
+    cfg = {"security": {"ip_ban_enabled": True, "ip_ban_threshold": 2, "ip_ban_window_minutes": 10, "ip_ban_minutes": 0}}
     with app.app_context():
         conn = get_db()
         ipban.ban(conn, "198.51.100.0/24", by="admin", note="a mano")
         for _ in range(2):
-            ipban.offense(conn, cfg, "203.0.113.200", "login_failed")
+            ipban.record_offense(conn, cfg, "203.0.113.200", "login_failed")
         rule = next(r for r in ipban.list_rules(conn, "ban") if r["network"] == "203.0.113.200")
         assert ipban.pending_review(rule) and ipban_page.activity(conn, settings())["pending"] == 1
     html = client.get("/admin/settings/security").get_data(as_text=True)
@@ -224,7 +224,7 @@ def test_automatic_blocks_to_review(admin, app):
         assert ipban.banned(conn, "203.0.113.200") is not None                # sigue bloqueada
         assert ipban.review(conn, rule["id"], by="admin") is None             # ya estaba vista
         for _ in range(2):                                                    # otra vez: vuelve a estar por revisar
-            ipban.offense(conn, cfg, "203.0.113.200", "login_failed")
+            ipban.record_offense(conn, cfg, "203.0.113.200", "login_failed")
         assert ipban_page.activity(conn, settings())["pending"] == 1
     from tests.helpers import last_audit
     assert last_audit(app, "ip_ban_reviewed")["target"] == "203.0.113.200"
@@ -399,7 +399,7 @@ def test_account_stats(admin, app):
         audit.log(conn, "user_disabled", "ana", username="admin", ip="127.0.0.1")
         audit.log(conn, "login_failed", None, username="nadie", ip="203.0.113.9")
         ipban.ban(conn, "203.0.113.9", by="admin")
-        got = ipban_page.account_stats(conn, settings(), "ana", waiting={"username": "ana", "wait_seconds": 600, "blocked": True})
+        got = ipban_page.account_stats(conn, settings(), "ana", throttled={"username": "ana", "wait_seconds": 600, "blocked": True})
         nobody = ipban_page.account_stats(conn, settings(), "nadie")
     assert got["exists"] and got["failed"] == 3 and got["logins"] == 1 and got["kinds"]["password"] == 3
     assert [(a["ip"], a["failed"], a["logins"], a["state"]) for a in got["addresses"]] == [
@@ -428,7 +428,7 @@ def test_trap_names_and_many_names(app):
     personas: una oficina) nunca se bloquea así."""
     from tests.helpers import add_user
     add_user(app, "root")                                     # existe: deja de ser trampa
-    update_settings(app, security={"ipban_names_threshold": 3, "ipban_names_window_minutes": 60})
+    update_settings(app, security={"ip_ban_names_threshold": 3, "ip_ban_names_window_minutes": 60})
     with app.app_context():
         conn = get_db()
         ipban.configure(settings())
@@ -460,7 +460,7 @@ def test_repeat_offenders_get_longer_blocks(app):
         for n, expected in ((1, 1440), (2, 10080), (3, 0)):
             audit.log(conn, "ip_banned", "203.0.113.30", ip="203.0.113.30", detail="auto:login_failed:20")
             assert ipban._duration(conn, cfg, "203.0.113.30") == (expected, n)
-        assert ipban._duration(conn, {"security": {**cfg["security"], "ipban_escalate": False}}, "203.0.113.30") == (60, 0)
+        assert ipban._duration(conn, {"security": {**cfg["security"], "ip_ban_escalate": False}}, "203.0.113.30") == (60, 0)
         for person in ("ana", "luis", "eva"):
             audit.log(conn, "login", None, username=person, ip="203.0.113.30")
         assert ipban._duration(conn, cfg, "203.0.113.30") == (60, 0)             # compartida: la de serie
@@ -590,7 +590,7 @@ def test_warnings_tab(admin, app):
     html = client.get("/admin/settings/security").get_data(as_text=True)
     page = visible(html)
     assert 'data-tab-state-text="Los avisos de bloqueos no le llegan a nadie"' not in html
-    assert "203.0.113.5 bloqueada" in page and "20 faltas" in page and "reincidente" in page
+    assert "203.0.113.5 bloqueada" in page and "20 infracciones" in page and "reincidente" in page
     assert "Correo: enviado" in page and "Telegram: falló" in page
     assert "Entrada bloqueada: ana" in page and "desde 198.51.100.7" in page and "otra cosa" not in page
     assert "de 2 sucesos" in page
@@ -688,7 +688,7 @@ def test_block_only_in_some_services(app, admin):
 
 def test_automatic_block_widens_a_partial_one(app):
     """El bloqueo automático de una dirección bloqueada solo en unos servicios la bloquea en todos."""
-    update_settings(app, security={"ipban_names_threshold": 0})
+    update_settings(app, security={"ip_ban_names_threshold": 0})
     with app.app_context():
         conn = get_db()
         ipban.ban(conn, "198.51.100.70", by="root", services=["webdav"])
@@ -766,7 +766,7 @@ def test_block_an_account_for_a_while(app, admin):
     assert got["ok"] and "ana" in got["message"]
     with app.app_context():
         row = people.get_by_username(get_db(), "ana")
-        assert not row["enabled"] and row["disabled_reason"] == "blocked" and row["disabled_until"]
+        assert not row["enabled"] and row["disabled_reason"] == "blocked" and row["blocked_until"]
     assert last_detail(app, "account_blocked") == "minutes=60 Contraseña filtrada"
     assert last_audit(app, "account_blocked")["target_uid"] == U(row)
     assert ana.get("/home").status_code == 302                                     # su sesión, cerrada
@@ -806,18 +806,18 @@ def test_a_block_ends_by_itself(app, admin):
         conn = get_db()
         for name in ("ana", "luis"):
             blocks.block(conn, people.get_by_username(conn, name), None, minutes=5)
-            people.update(conn, people.get_by_username(conn, name)["id"], disabled_until="2000-01-01T00:00:00+00:00")
+            people.update(conn, people.get_by_username(conn, name)["id"], blocked_until="2000-01-01T00:00:00+00:00")
         people.update(conn, people.get_by_username(conn, "eva")["id"], enabled=False)
         maintenance.run_task(conn, settings(), maintenance.find_task("account_unblock"))
         assert people.get_by_username(conn, "ana")["enabled"] and people.get_by_username(conn, "luis")["enabled"]
         assert not people.get_by_username(conn, "eva")["enabled"]
         assert not blocks.unblock(conn, people.get_by_username(conn, "eva"))       # no estaba bloqueada
         blocks.block(conn, people.get_by_username(conn, "ana"), None, minutes=5)
-        people.update(conn, people.get_by_username(conn, "ana")["id"], disabled_until="2000-01-01T00:00:00+00:00")
+        people.update(conn, people.get_by_username(conn, "ana")["id"], blocked_until="2000-01-01T00:00:00+00:00")
     assert login(app.test_client(), "ana").status_code == 302                    # entra: ya pasó su hora
     assert last_detail(app, "account_unblocked") == "expired"
     with app.app_context():
-        assert people.get_by_username(get_db(), "ana")["disabled_until"] is None
+        assert people.get_by_username(get_db(), "ana")["blocked_until"] is None
     uid = client.get("/api/v1/admin/users?q=luis").get_json()["users"][0]["uid"]
     answer = client.put(f"/api/v1/admin/users/{uid}/blocked", json={"note": "revisión"}, headers=csrf)
     blocked = answer.get_json()
@@ -829,7 +829,7 @@ def test_a_block_ends_by_itself(app, admin):
 
 
 def test_automatic_ban_from_failed_logins(make_app):
-    app = make_app({"security": {"ipban_threshold": 3, "ip_max_failures": 50}})
+    app = make_app({"security": {"ip_ban_threshold": 3, "ip_max_failures": 50}})
     add_user(app, "ana")
     client = app.test_client()
     for _ in range(3):
@@ -862,22 +862,22 @@ def test_cli_throttle_release(app):
 
     with app.test_request_context():
         for _ in range(int(settings_of(app)["ip_max_failures"])):
-            login_limiter().failure("198.51.100.8", "ana")
+            login_limiter().record_failure("198.51.100.8", "ana")
     cfg_path = app.config["SW"]["_config_path"]
-    assert cli.main(["--config", cfg_path, "throttle-release", "198.51.100.8"]) == 0
+    assert cli.main(["--config", cfg_path, "throttle-remove", "198.51.100.8"]) == 0
     with app.test_request_context():
         assert not login_limiter().is_blocked("198.51.100.8", None)
-        assert [w["username"] for w in login_limiter().waiting()] == ["ana"]
-    assert last_detail(app, "login_throttle_released") == "ip"
-    assert cli.main(["--config", cfg_path, "throttle-release", "--all"]) == 0
+        assert [w["username"] for w in login_limiter().throttled_accounts()] == ["ana"]
+    assert last_detail(app, "login_throttle_removed") == "ip"
+    assert cli.main(["--config", cfg_path, "throttle-remove", "--all"]) == 0
     with app.test_request_context():
-        assert login_limiter().waiting() == []
+        assert login_limiter().throttled_accounts() == []
 
 
 def test_an_ipv4_seen_as_ipv6_is_the_same_address(make_app):
     """Con un servidor que escucha en «::» con doble pila, una IPv4 llega como «::ffff:a.b.c.d»: es la misma dirección
-    para los bloqueos, las listas blancas y el contador de intentos fallidos (y así se apunta en la auditoría)."""
-    app = make_app({"security": {"ipban_threshold": 2, "ip_max_failures": 50}})
+    para los bloqueos, las listas de permitidas y el contador de intentos fallidos (y así se apunta en la auditoría)."""
+    app = make_app({"security": {"ip_ban_threshold": 2, "ip_max_failures": 50}})
     add_user(app, "ana")
     mapped = {"REMOTE_ADDR": "::ffff:203.0.113.60"}
     plain = {"REMOTE_ADDR": "203.0.113.60"}

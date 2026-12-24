@@ -15,11 +15,11 @@
   {{ period_head('security', 'period', blk_labels.periods, b.period, '#blk-now') }}
   <div class="stat-grid security-tiles" role="list">
     {{ stat_tile(_("Failed sign-ins"), b.failed, _("web %(web)s · WebDAV %(dav)s · links %(links)s", web=sv.web.failed, dav=sv.webdav.failed, links=sv.links.failed), state='warn' if b.failed else None, icon='lock') }}
-    {% call stat_tile(_("Addresses"), b.ban_count + frozen|length, href="#ip-rules", state='warn' if b.pending or frozen else None, icon='ban') -%}
-      {{ ngettext("%(num)s blocked", "%(num)s blocked", b.ban_count) }} · {{ ngettext("%(num)s slowed down", "%(num)s slowed down", frozen|length) }}{% if b.pending %} · {{ ngettext("%(num)s to review", "%(num)s to review", b.pending) }}{% endif %}
+    {% call stat_tile(_("Addresses"), b.ban_count + throttled_addresses|length, href="#ip-rules", state='warn' if b.pending or throttled_addresses else None, icon='ban') -%}
+      {{ ngettext("%(num)s blocked", "%(num)s blocked", b.ban_count) }} · {{ ngettext("%(num)s slowed down", "%(num)s slowed down", throttled_addresses|length) }}{% if b.pending %} · {{ ngettext("%(num)s to review", "%(num)s to review", b.pending) }}{% endif %}
     {%- endcall %}
-    {% call stat_tile(_("Accounts"), blocked_accounts|length + waiting|length, href="#account-blocks", state='warn' if blocked_accounts or waiting else None, icon='user') -%}
-      {{ ngettext("%(num)s blocked", "%(num)s blocked", blocked_accounts|length) }} · {{ ngettext("%(num)s slowed down", "%(num)s slowed down", waiting|length) }} · {{ ngettext("%(num)s name tried", "%(num)s names tried", b.name_count) }}
+    {% call stat_tile(_("Accounts"), blocked_accounts|length + throttled_accounts|length, href="#account-blocks", state='warn' if blocked_accounts or throttled_accounts else None, icon='user') -%}
+      {{ ngettext("%(num)s blocked", "%(num)s blocked", blocked_accounts|length) }} · {{ ngettext("%(num)s slowed down", "%(num)s slowed down", throttled_accounts|length) }} · {{ ngettext("%(num)s name tried", "%(num)s names tried", b.name_count) }}
     {%- endcall %}
     {% call stat_tile(_("Services"), _("%(num)s of %(total)s", num=closable|length - closures|length, total=closable|length), href=url_for('settings.section', section='maintenance') ~ '#service-closures', state='warn' if closures else None, icon='server') -%}
       {%- if closures %}{{ ngettext("%(num)s closed", "%(num)s closed", closures|length) }}: {% for s in closures %}{{ service_labels[s] }}{% if not loop.last %}, {% endif %}{% endfor %}
@@ -51,12 +51,12 @@
           <form method="post" action="{{ url_for('settings.account_unblock', user_uid=a.user_uid) }}" class="inline blk-act" data-quiet data-quiet-swap="{{ now_swap }}">
             <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
             <button class="btn btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-unlock"></use></svg>{{ _("Unblock") }}</button></form>
-          {%- elif a.kind in ('slowed_account', 'slowed_ip') %}
-          <svg class="icon icon-sm is-warn" aria-hidden="true"><use href="#i-clock"></use></svg><div class="blk-what">{% if a.kind == 'slowed_ip' %}<code>{{ a.name }}</code>{% else %}<strong>{{ a.name }}</strong>{% endif %} <span class="badge badge-warn">{{ _("slowed down") }}</span>
+          {%- elif a.kind in ('throttled_account', 'throttled_ip') %}
+          <svg class="icon icon-sm is-warn" aria-hidden="true"><use href="#i-clock"></use></svg><div class="blk-what">{% if a.kind == 'throttled_ip' %}<code>{{ a.name }}</code>{% else %}<strong>{{ a.name }}</strong>{% endif %} <span class="badge badge-warn">{{ _("slowed down") }}</span>
           <span class="muted small">{% if a.where|default('') %}{{ a.where }} · {% endif %}{{ ngettext("%(num)s failed attempt", "%(num)s failed attempts", a.failures) }} ·
             <strong class="is-warn">{% if a.wait_seconds > 120 %}{{ ngettext("%(num)s minute left", "%(num)s minutes left", ((a.wait_seconds + 59) // 60)|int) }}{% else %}{{ ngettext("%(num)s second left", "%(num)s seconds left", a.wait_seconds) }}{% endif %}</strong></span></div>
-          <form method="post" action="{{ url_for('settings.throttle_release') }}" class="inline blk-act" data-quiet data-quiet-swap="{{ now_swap }}">
-            <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="{{ 'ip' if a.kind == 'slowed_ip' else 'username' }}" value="{{ a.name }}">
+          <form method="post" action="{{ url_for('settings.throttle_remove') }}" class="inline blk-act" data-quiet data-quiet-swap="{{ now_swap }}">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="{{ 'ip' if a.kind == 'throttled_ip' else 'username' }}" value="{{ a.name }}">
             <button class="btn btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-unlock"></use></svg>{{ _("Remove the slowdown") }}</button></form>
           {%- else %}
           <svg class="icon icon-sm is-bad" aria-hidden="true"><use href="#i-ban"></use></svg><div class="blk-what"><code>{{ a.name }}</code> <span class="badge badge-err">{{ _("blocked") }}{% if a.automatic %} · {{ _("automatic") }}{% endif %}</span>

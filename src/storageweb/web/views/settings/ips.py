@@ -45,14 +45,14 @@ def context(cfg: dict) -> dict:
     allows["bans_over"] = {r["id"]: ipban_page.bans_over(get_db(), r["network"]) for r in allows["rows"]}
     closures = ipban.closures(cfg)
     blocked_accounts = people.blocked(get_db())
-    frozen, waiting = throttle().held()
+    throttled_addresses, throttled_accounts = throttle().throttled()
     failed = ipban_page.failed_rows(get_db(), period)            # una lectura: la cronología y por qué se bloquea
     notify_history = notify.history_of(get_db(), NOTIFY_EVENTS)   # una lectura: lo que salió y sus cifras (Avisos)
-    active, active_total = _active_now(frozen, waiting, blocked_accounts, closures, blocking["ban_rules"])
+    active, active_total = _active_now(throttled_addresses, throttled_accounts, blocked_accounts, closures, blocking["ban_rules"])
     return {"ip_bans": _paged(blocking["ban_rules"], "ip_bans_per_page", "bpage", "bper_page"),
             "ip_allows": allows,
-            "my_ip": client_ip(), "now": now_iso(), "blocking": blocking, "waiting": waiting,
-            "frozen": frozen, "service_labels": ipban.SERVICE_LABELS,
+            "my_ip": client_ip(), "now": now_iso(), "blocking": blocking, "throttled_accounts": throttled_accounts,
+            "throttled_addresses": throttled_addresses, "service_labels": ipban.SERVICE_LABELS,
             "services_text": ipban.services_text, "block_for": BLOCK_FOR,
             # Los servicios cerrados ahora (core/ipban/services) y los que se pueden cerrar
             "closures": closures, "closable": ipban.CLOSABLE,
@@ -60,17 +60,17 @@ def context(cfg: dict) -> dict:
             # bloquea y lo de cada servicio
             "active_now": active, "active_total": active_total, "story": _story(cfg, period, failed),
             "why_blocked": ipban_page.why_blocked(get_db(), period, failed),
-            "by_service": ipban_page.by_service(blocking["kinds"], frozen, blocking["ban_rules"], closures),
+            "by_service": ipban_page.by_service(blocking["kinds"], throttled_addresses, blocking["ban_rules"], closures),
             # Las cuentas bloqueadas un tiempo (core/accounts/blocks) y lo que dicen los puntos de las pestañas
             # Cuentas y Servicios
             "blocked_accounts": blocked_accounts,
             # La tabla de la pestaña Cuentas, por páginas (las frenadas primero, luego las bloqueadas)
-            "account_rows": _paged([{"kind": "slowed", **w} for w in waiting] + [{"kind": "blocked", "row": u} for u in blocked_accounts],
+            "account_rows": _paged([{"kind": "throttled", **w} for w in throttled_accounts] + [{"kind": "blocked", "row": u} for u in blocked_accounts],
                                    "account_blocks_per_page", "cpage", "cper_page"),
-            "accounts_state": _accounts_state(blocked_accounts, waiting),
+            "accounts_state": _accounts_state(blocked_accounts, throttled_accounts),
             "blk_labels": ipban_page.LABELS, "channel_icons": CHANNEL_ICONS,
             # La banda: verde con el bloqueo automático encendido, sin un proxy sospechoso delante ni servicios cerrados
-            "blk_band": {"tone": "ok" if cfg["security"]["ipban_enabled"] and not blocking.get("suspect_proxy")
+            "blk_band": {"tone": "ok" if cfg["security"]["ip_ban_enabled"] and not blocking.get("suspect_proxy")
                          and not closures else "warn"},
             # La pestaña Avisos: a quién llegan los de esta página (se eligen en Sistema → Notificaciones) y los
             # últimos que salieron
@@ -87,19 +87,19 @@ def context(cfg: dict) -> dict:
 ACTIVE_SHOWN = 8       # Ahora → Activo ahora: cuántas cosas enseña (el resto, en su pestaña)
 
 
-def _active_now(frozen: list, waiting: list, blocked: list, closures: dict, rules: list) -> tuple[list[dict], int]:
+def _active_now(throttled_addresses: list, throttled_accounts: list, blocked: list, closures: dict, rules: list) -> tuple[list[dict], int]:
     """*Ahora → Activo ahora*: lo que impide entrar en este momento, lo más grave primero (servicios cerrados, cuentas
     bloqueadas, cuentas y direcciones frenadas, direcciones bloqueadas), cada cosa con lo que le queda (``seconds`` o
     ``until``) y lo que hace falta para su acción; como mucho :data:`ACTIVE_SHOWN`, y cuántas son en total."""
     now = now_iso()
     items = [{"kind": "service", "key": s, "name": str(ipban.SERVICE_LABELS[s]), "note": e.get("note") or "",
               "until": e.get("until")} for s, e in closures.items()]
-    items += [{"kind": "account", "user_uid": u["uid"], "name": u["username"], "note": u["disabled_note"] or "",
-               "until": u["disabled_until"]} for u in blocked]
-    items += [{"kind": "slowed_account", "name": w["username"], "wait_seconds": w["wait_seconds"], "blocked": w["blocked"],
-               "failures": w["failures"]} for w in waiting]
-    items += [{"kind": "slowed_ip", "name": f["ip"], "wait_seconds": f["wait_seconds"], "failures": f["failures"],
-               "where": str(ipban_page.LABELS["throttle_scopes"].get(f["scope"], f["scope"]))} for f in frozen]
+    items += [{"kind": "account", "user_uid": u["uid"], "name": u["username"], "note": u["blocked_note"] or "",
+               "until": u["blocked_until"]} for u in blocked]
+    items += [{"kind": "throttled_account", "name": w["username"], "wait_seconds": w["wait_seconds"], "blocked": w["blocked"],
+               "failures": w["failures"]} for w in throttled_accounts]
+    items += [{"kind": "throttled_ip", "name": f["ip"], "wait_seconds": f["wait_seconds"], "failures": f["failures"],
+               "where": str(ipban_page.LABELS["throttle_scopes"].get(f["scope"], f["scope"]))} for f in throttled_addresses]
     items += [{"kind": "ip", "name": r["network"], "note": r["note"] or "", "until": r["expires_at"],
                "only": ipban.services_text(r), "automatic": bool(r["automatic"])}
               for r in rules if r["kind"] == "ban" and not (r["expires_at"] and r["expires_at"] <= now)]
@@ -154,13 +154,13 @@ def _block_note(row) -> str:
     return ""
 
 
-def _accounts_state(blocked: list, waiting: list) -> str:
+def _accounts_state(blocked: list, throttled_accounts: list) -> str:
     """El texto del punto de la pestaña Cuentas: cuántas bloqueadas y cuántas frenadas ahora (vacío = nada)."""
     parts = []
     if blocked:
         parts.append(ngettext("%(num)s account blocked", "%(num)s accounts blocked", len(blocked)))
-    if waiting:
-        parts.append(ngettext("%(num)s account slowed down now", "%(num)s accounts slowed down now", len(waiting)))
+    if throttled_accounts:
+        parts.append(ngettext("%(num)s account slowed down now", "%(num)s accounts slowed down now", len(throttled_accounts)))
     return " · ".join(parts)
 
 
@@ -221,18 +221,18 @@ def export_options(kind: str) -> list[dict]:
     return downloads.export_options("settings.ip_export", _l("For programs: every rule with all its data"), kind=kind)
 
 
-@bp.route("/security/throttle/release", methods=["POST"])
+@bp.route("/security/throttle/remove", methods=["POST"])
 @admin_required
-def throttle_release():
+def throttle_remove():
     """Quitar el freno de una dirección (``ip``) o de una cuenta (``username``) en todas sus entradas: el contador de
     intentos fallidos, en memoria (no es un bloqueo guardado). Sin recargar."""
     ip, username = request.form.get("ip", "").strip(), request.form.get("username", "").strip()
     if not ip and not username:
         abort(400)
-    released = throttle().release(ip=ip or None, username=username or None)
-    if released:
-        audit_event("login_throttle_released", ip or username, "ip" if ip else "account")
-    message = (_("%(name)s can try again.", name=ip or username) if released
+    removed = throttle().remove(ip=ip or None, username=username or None)
+    if removed:
+        audit_event("login_throttle_removed", ip or username, "ip" if ip else "account")
+    message = (_("%(name)s can try again.", name=ip or username) if removed
                else _("%(name)s was no longer slowed down.", name=ip or username))
     return action_done("security", "ip-rules" if ip else "account-blocks", message)
 
@@ -297,17 +297,17 @@ def account_export_options() -> list[dict]:
 @bp.route("/security/account/export")
 @admin_required
 def account_export():
-    """La tabla de la pestaña Cuentas en CSV o JSON (``?format=``): las frenadas por intentos fallidos (``slowed``) y
+    """La tabla de la pestaña Cuentas en CSV o JSON (``?format=``): las frenadas por intentos fallidos (``throttled``) y
     las bloqueadas (``blocked``), con el motivo, quién, desde y hasta cuándo."""
     fmt = request.args.get("format", "csv")
     if fmt not in downloads.EXPORT_FORMATS:
         abort(404)
-    _frozen, waiting = throttle().held()
-    rows = [[w["username"], "slowed", f"failures={w['failures']}", "", w["held_since"], w["held_until"]] for w in waiting]
+    _addresses, throttled_accounts = throttle().throttled()
+    rows = [[w["username"], "throttled", f"failures={w['failures']}", "", w["throttled_since"], w["throttled_until"]] for w in throttled_accounts]
     for u in people.blocked(get_db()):
-        by = people.get_by_id(get_db(), u["disabled_by_id"]) if u["disabled_by_id"] else None
-        rows.append([u["username"], "blocked", u["disabled_note"] or "", by["username"] if by else "",
-                     u["disabled_at"] or "", u["disabled_until"] or ""])
+        by = people.get_by_id(get_db(), u["blocked_by_id"]) if u["blocked_by_id"] else None
+        rows.append([u["username"], "blocked", u["blocked_note"] or "", by["username"] if by else u["blocked_by"] or "",
+                     u["blocked_at"] or "", u["blocked_until"] or ""])
     audit_event("accounts_exported", None, f"{fmt} {len(rows)}")
     return downloads.table_response(fmt, ACCOUNT_EXPORT_COLUMNS, rows, "accounts-blocked")
 
@@ -361,9 +361,9 @@ def account_stats():
     que abren los botones de las cuentas de Ahora y de las estadísticas de una dirección: un trozo de página (el mismo
     marco que el de una dirección). Solo lee."""
     username = request.args.get("username", "")
-    waiting = next((w for w in throttle().waiting() if w["username"] == username.strip().lower()), None)
+    throttled = next((w for w in throttle().throttled_accounts() if w["username"] == username.strip().lower()), None)
     try:
-        data = ipban_page.account_stats(get_db(), settings(), username, request.args.get("period", "30d"), waiting)
+        data = ipban_page.account_stats(get_db(), settings(), username, request.args.get("period", "30d"), throttled)
     except ValueError:
         return _("Which account?"), 400
     return render_template("admin/settings/blocking/_account_stats.html", s=data, blk_labels=ipban_page.LABELS)

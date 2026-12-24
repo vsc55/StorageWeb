@@ -34,7 +34,7 @@ def token():
         user, plain, label, days, reused = connect.redeem(get_db(), data.get("code"), data.get("verifier"),
                                                          **tokens.policy(settings()))
     except connect.ConnectError:
-        ipban.offense(get_db(), settings(), client_ip(), "bad_token")
+        ipban.record_offense(get_db(), settings(), client_ip(), "bad_token")
         return jsonify(error="invalid_grant"), 400
     except tokens.TokenError as exc:          # ya tiene los tokens que puede (security.api_token_max_per_user)
         return jsonify(error="too_many_tokens", message=exc.message), 409
@@ -86,7 +86,7 @@ def desktop():
             # la auditoría mientras dure; el registro del servidor ya lo dice al pedir las claves)
             return jsonify(error="unavailable", message=exc.message), 503
         if exc.code in BAD_TOKEN:
-            ipban.offense(get_db(), cfg, ip, "bad_token")
+            ipban.record_offense(get_db(), cfg, ip, "bad_token")
         audit.log(get_db(), "login_failed", ip=ip, detail=f"{method.key}:desktop:{exc.code}")
         invalid = exc.code in BAD_TOKEN or exc.code in REFUSED
         return jsonify(error="invalid_token" if invalid else "denied", message=exc.message), 401 if invalid else 403

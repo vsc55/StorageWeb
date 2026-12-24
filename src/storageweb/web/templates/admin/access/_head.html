@@ -17,14 +17,14 @@
       <a class="segment{% if view == 'matrix' %} is-active{% endif %}" href="{{ url_for('groups.matrix_view') }}"{% if view == 'matrix' %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-grid"></use></svg>{{ _("Matrix") }}</a>
     </nav>
     {% if view == 'matrix' %}<a class="btn" href="{{ url_for('groups.new', next=url_for('groups.matrix_view')) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New group") }}</a>{% endif %}
-    {% if not locked_message %}<a class="btn btn-primary" href="{{ url_for('access.folder_new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New shared folder") }}</a>{% endif %}
+    {% if not locked_message %}<a class="btn btn-primary" href="{{ url_for('access.share_new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New shared folder") }}</a>{% endif %}
   </div>
 </div>
 {%- endmacro %}
 
 {# La banda (core/shares/page.band): «Ver la que falla» lleva a la ficha de la primera con problemas #}
 {% macro folders_band(b) -%}
-{% set tail %}{% if b.first|default('') %}<a class="btn btn-small" href="{{ url_for('access.folder', uid=b.first.share.uid) }}">{{ _("See the one that fails") if b.bad else _("See it") }}</a>{% endif %}{% endset %}
+{% set tail %}{% if b.first|default('') %}<a class="btn btn-small" href="{{ url_for('access.share', uid=b.first.share.uid) }}">{{ _("See the one that fails") if b.bad else _("See it") }}</a>{% endif %}{% endset %}
 {% call status_band('shares-band', b.tone, tail=tail) %}
   {%- if not b.total %}
   <strong>{{ _("No shared folders yet") }}</strong> <span class="muted">· {{ _("every user only sees their personal folder") }}</span>

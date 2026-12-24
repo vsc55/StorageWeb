@@ -1,4 +1,4 @@
-/* Ajustes: Sistema → Apariencia (explorador, enlaces compartidos, tablas y listas, carpetas) y General. Parte de los estilos de administración: ver 06-ajustes.css */
+/* Ajustes: Sistema → Apariencia (explorador, enlaces para compartir, tablas y listas, carpetas) y General. Parte de los estilos de administración: ver 06-ajustes.css */
 /* Sistema → Archivos → Explorador: las columnas de serie (admin/browse-defaults.js), una fila por columna con su
    casilla, su ancho y ↑ ↓ */
 .browse-defaults { display: flex; flex-direction: column; gap: 8px; }
@@ -55,49 +55,49 @@ label.check > .browse-panel-reset { order: 2; flex: none; }
 .browse-zones .browse-drop-hint > td { padding: 12px; text-align: center; border: 1px dashed var(--line); }
 /* Las ilustraciones de la entrada, en su zona: más pequeñas, para que quepan en una fila */
 .brand-zone .art-option { width: 76px; }
-/* Apariencia → Enlaces compartidos: dos tarjetas a lo ancho, el texto y el fondo */
-.share-swatch-icon { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; color: #fff; }
-.share-swatch-icon .icon { width: 26px; height: 26px; }
-.share-look-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-@media (max-width: 1100px) { .share-look-cols { grid-template-columns: minmax(0, 1fr); } }
-/* Las miniaturas del fondo como en la página: el dibujo sobre el fondo oscuro y con su velo (css/files/, .share-stage) */
-.share-swatch { position: relative; overflow: hidden; background: #0c1222; }
-.share-swatch::after { content: ""; position: absolute; inset: 0; background: rgba(8, 12, 22, .45); }
-/* El texto de la página de un enlace (branding.share_layout): cada opción con un esquema de cómo queda */
-.share-layouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-.share-layout-option { display: flex; flex-direction: column; gap: 8px; padding: 10px; }   /* + .choice-card (08) */
-.share-layout-text { display: flex; flex-direction: column; gap: 2px; }
-.share-layout-sketch { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 64px; padding: 8px 10px;
+/* Apariencia → Enlaces para compartir: dos tarjetas a lo ancho, el texto y el fondo */
+.brand-link-swatch-icon { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; color: #fff; }
+.brand-link-swatch-icon .icon { width: 26px; height: 26px; }
+.brand-link-look-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+@media (max-width: 1100px) { .brand-link-look-cols { grid-template-columns: minmax(0, 1fr); } }
+/* Las miniaturas del fondo como en la página: el dibujo sobre el fondo oscuro y con su velo (css/files/, .links-public-stage) */
+.brand-link-swatch { position: relative; overflow: hidden; background: #0c1222; }
+.brand-link-swatch::after { content: ""; position: absolute; inset: 0; background: rgba(8, 12, 22, .45); }
+/* El texto de la página de un enlace (branding.link_layout): cada opción con un esquema de cómo queda */
+.brand-link-layouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.brand-link-layout-option { display: flex; flex-direction: column; gap: 8px; padding: 10px; }   /* + .choice-card (08) */
+.brand-link-layout-text { display: flex; flex-direction: column; gap: 2px; }
+.brand-link-layout-sketch { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 64px; padding: 8px 10px;
   border-radius: 8px; background: #0c1222; box-sizing: border-box; }
-.share-layout-sketch .sk-text { display: flex; flex-direction: column; gap: 5px; flex: 1; }
-.share-layout-sketch .sk-text { padding: 6px; border-radius: 6px; background: rgba(255, 255, 255, .08); }
-.share-layout-sketch .sk-text i { display: block; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .55); }
-.share-layout-sketch .sk-text i:first-child { width: 22px; height: 12px; border-radius: 4px; background: var(--primary); }
-.share-layout-sketch .sk-text i:nth-child(2) { width: 80%; height: 7px; }
-.share-layout-sketch .sk-text i:nth-child(3) { width: 60%; }
-.share-layout-sketch.is-who .sk-text i:first-child { width: 14px; height: 14px; border-radius: 50%; }
-.share-layout-sketch.is-who .sk-text i:nth-child(2) { width: 90%; height: 10px; }
-.share-layout-sketch .sk-card { width: 34%; max-width: 46px; aspect-ratio: 1; border-radius: 6px; background: rgba(255, 255, 255, .85); flex: none; }
-.share-layout-sketch.is-none { justify-content: center; }
-.share-layout-sketch.is-none .sk-text { display: none; }
-/* El panel del texto (branding.share_panel): un esquema de cada forma sobre un fondo con dibujo */
-.share-panels { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
-.share-panel-sketch { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 64px;
+.brand-link-layout-sketch .sk-text { display: flex; flex-direction: column; gap: 5px; flex: 1; }
+.brand-link-layout-sketch .sk-text { padding: 6px; border-radius: 6px; background: rgba(255, 255, 255, .08); }
+.brand-link-layout-sketch .sk-text i { display: block; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .55); }
+.brand-link-layout-sketch .sk-text i:first-child { width: 22px; height: 12px; border-radius: 4px; background: var(--primary); }
+.brand-link-layout-sketch .sk-text i:nth-child(2) { width: 80%; height: 7px; }
+.brand-link-layout-sketch .sk-text i:nth-child(3) { width: 60%; }
+.brand-link-layout-sketch.is-who .sk-text i:first-child { width: 14px; height: 14px; border-radius: 50%; }
+.brand-link-layout-sketch.is-who .sk-text i:nth-child(2) { width: 90%; height: 10px; }
+.brand-link-layout-sketch .sk-card { width: 34%; max-width: 46px; aspect-ratio: 1; border-radius: 6px; background: rgba(255, 255, 255, .85); flex: none; }
+.brand-link-layout-sketch.is-none { justify-content: center; }
+.brand-link-layout-sketch.is-none .sk-text { display: none; }
+/* El panel del texto (branding.link_panel): un esquema de cada forma sobre un fondo con dibujo */
+.brand-link-panels { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.brand-link-panel-sketch { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 64px;
   padding: 8px 10px; border-radius: 8px; box-sizing: border-box; overflow: hidden;
   background: repeating-linear-gradient(135deg, #2a3142 0 6px, #1b2130 6px 14px); }
-.share-panel-sketch .sp-text { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 5px; width: 48%; padding: 7px;
+.brand-link-panel-sketch .sp-text { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 5px; width: 48%; padding: 7px;
   border-radius: 6px; box-sizing: border-box; }
-.share-panel-sketch .sp-text i { display: block; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .8); }
-.share-panel-sketch .sp-text i:first-child { width: 70%; height: 7px; }
-.share-panel-sketch .sp-text i:last-child { width: 55%; }
-.share-panel-sketch .sk-card { position: relative; z-index: 1; }
-.share-panel-sketch.is-card .sp-text { background: #232a37; border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 4px 10px rgba(0, 0, 0, .5); }
-.share-panel-sketch.is-band .sp-text { align-self: stretch; margin: -8px 0 -8px -10px; padding: 7px 10px; justify-content: center;
+.brand-link-panel-sketch .sp-text i { display: block; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .8); }
+.brand-link-panel-sketch .sp-text i:first-child { width: 70%; height: 7px; }
+.brand-link-panel-sketch .sp-text i:last-child { width: 55%; }
+.brand-link-panel-sketch .sk-card { position: relative; z-index: 1; }
+.brand-link-panel-sketch.is-card .sp-text { background: #232a37; border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 4px 10px rgba(0, 0, 0, .5); }
+.brand-link-panel-sketch.is-band .sp-text { align-self: stretch; margin: -8px 0 -8px -10px; padding: 7px 10px; justify-content: center;
   border-radius: 0; background: rgba(12, 16, 26, .92); border-right: 1px solid rgba(255, 255, 255, .1); width: 52%; }
-.share-panel-sketch.is-fade::before { content: ""; position: absolute; inset: 0;
+.brand-link-panel-sketch.is-fade::before { content: ""; position: absolute; inset: 0;
   background: linear-gradient(90deg, rgba(8, 12, 22, .95) 0%, rgba(8, 12, 22, .8) 40%, rgba(8, 12, 22, .2) 75%); }
-.share-panel-sketch.is-veil::before { content: ""; position: absolute; inset: 0; background: rgba(8, 12, 22, .75); }
-.share-panel-sketch.is-blur .sp-text { background: rgba(10, 14, 24, .6); border: 1px solid rgba(255, 255, 255, .18);
+.brand-link-panel-sketch.is-veil::before { content: ""; position: absolute; inset: 0; background: rgba(8, 12, 22, .75); }
+.brand-link-panel-sketch.is-blur .sp-text { background: rgba(10, 14, 24, .6); border: 1px solid rgba(255, 255, 255, .18);
   -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 .brand-zone .art-swatch { width: 72px; height: 96px; }
 /* Apariencia → Tablas y listas: «Por página» de serie como selector segmentado y el pie de una lista de ejemplo */

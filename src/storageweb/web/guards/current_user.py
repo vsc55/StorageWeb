@@ -115,7 +115,7 @@ def _load_token_user(plain: str) -> None:
         # Solo un token inventado o revocado cuenta como intento: uno caducado o de una cuenta desactivada es de un
         # programa legítimo que reintenta solo (bloquearía la IP de la oficina)
         if reason == "token_invalid":
-            ipban.offense(get_db(), cfg, client_ip(), "bad_token")
+            ipban.record_offense(get_db(), cfg, client_ip(), "bad_token")
         deny(401, reason, _("Your account is disabled.") if reason == "account_disabled"
              else _("Invalid or expired API token."))
     g.user, g.api_token = found
@@ -235,11 +235,11 @@ def _load_dav_user(header: str) -> None:
     if user is None:
         if reason == "bad_token":
             g.deny_reason = "token_invalid"
-        limiter.failure(ip, username, "webdav")
+        limiter.record_failure(ip, username, "webdav")
         audit.log(get_db(), "login_failed", username=username, ip=ip, detail=f"{reason} via=webdav")
-        ipban.offense(get_db(), cfg, ip, "login_failed")
+        ipban.record_offense(get_db(), cfg, ip, "login_failed")
         return
-    limiter.success(ip, username, "webdav")
+    limiter.record_success(ip, username, "webdav")
     g.user, g.api_token = user, token
     if token is not None and not tokens.administers(cfg, token):
         g.user = without_admin(user)

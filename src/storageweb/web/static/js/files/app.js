@@ -145,7 +145,7 @@
         if (quarantined) { b.disabled = true; return; }          // en cuarentena (Integridad): nada que hacer
         if (a === "download") b.disabled = n === 0 || sel.some(function (r) { return !r.dataset.zip; });
         if (a === "move" || a === "copy") b.disabled = n === 0;
-        if (a === "rename" || a === "share") b.disabled = n !== 1;
+        if (a === "rename" || a === "link") b.disabled = n !== 1;
         if (a === "delete") b.disabled = n === 0;
       });
     }

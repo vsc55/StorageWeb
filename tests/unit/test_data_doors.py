@@ -20,7 +20,7 @@ DOORS = {                                     # repositorio -> la única puerta 
     "ip_rules": "core/ipban/",
     "login_failures": "core/throttle.py",
     "notifications": "core/notify/",
-    "share_links": "core/links.py",
+    "share_links": "core/links/",
     "uploads": "core/uploads.py",
     "trash": "core/trash/",
     "sessions": "core/sessions.py",

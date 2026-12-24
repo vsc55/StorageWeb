@@ -118,7 +118,7 @@ SENTENCES: dict[str, tuple[str, str, str]] = {
     "trash_purged": (N_("You deleted %(name)s from the trash for good"), "delete", "del"),
     "trash_emptied": (N_("You emptied the trash"), "delete", "del"),
     "link_created": (N_("You shared %(name)s with a link"), "link", "link"),
-    "link_revoked": (N_("You stopped sharing %(name)s"), "link-off", "link"),
+    "link_revoked": (N_("You revoked the link to %(name)s"), "link-off", "link"),
     "link_download": (N_("Someone downloaded %(name)s with your link"), "download", "link"),
     "link_upload": (N_("Someone uploaded %(name)s with your link"), "upload", "link"),
     "login": (N_("You signed in"), "login", "acct"),

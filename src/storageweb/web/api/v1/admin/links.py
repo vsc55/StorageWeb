@@ -2,7 +2,7 @@
 
     GET    /api/v1/admin/links[?state=&user=]       los de todos (con ``owner``; nunca la dirección)
     GET    /api/v1/admin/links/{uid}                uno, de quien sea
-    DELETE /api/v1/admin/links/{uid}                dejar de compartirlo (queda «revocado», con su historial)
+    DELETE /api/v1/admin/links/{uid}                revocarlo (queda «revocado», con su historial)
     GET    /api/v1/admin/links/{uid}/activity       lo que ha pasado con él
 
 Los propios de cada persona, con su dirección, están en ``/api/v1/links`` (``v1/links.py``). Un administrador nunca ve
@@ -51,7 +51,7 @@ def links_revoke(uid: str):
     _link_or_404(uid)
     row = links.revoke(get_db(), uid, g.user, is_admin=True, ip=client_ip(), user_agent=request.user_agent.string)
     if row is None:
-        abort(409, description=_("It was already removed."))
+        abort(409, description=_("It was already revoked."))
     audit_event("link_revoked", storage.target_of(settings(), row["root_key"], row['rel']), f"owner={row['owner']}")
     return "", 204
 

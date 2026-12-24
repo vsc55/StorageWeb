@@ -33,7 +33,7 @@ def test_promotion_with_mfa_policy_does_not_skip_second_step(make_app):
 
 
 def test_links_of_others_are_not_reachable_by_non_admins(make_app):
-    app = make_app({"permissions": {"user": {"upload": True, "download": True, "share": True}}})
+    app = make_app({"permissions": {"user": {"upload": True, "download": True, "share_links": True}}})
     add_user(app, "root", role="admin")
     root_tok = api_token(app, "root", scope="write")
     c = app.test_client()

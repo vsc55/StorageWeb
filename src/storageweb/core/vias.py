@@ -2,7 +2,7 @@
 suceso de la auditoría (``… via=webdav token=<nombre>``).
 
 La marca la pone ``web/guards/auditing.with_via`` al final del detalle, justo antes del token; lo hecho desde la web no
-lleva ninguna. Sigue diciendo quién fue aunque el token se revoque. Lo de un enlace público lo dice su acción
+lleva ninguna. Sigue diciendo quién fue aunque el token se revoque. Lo de un enlace para compartir lo dice su acción
 (``link_…``)."""
 from __future__ import annotations
 

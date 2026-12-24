@@ -71,7 +71,7 @@
       <p class="small">{% if trash.count %}{{ ngettext("%(num)s item", "%(num)s items", trash.count) }} · {% if trash.partial_items %}≥ {% endif %}{{ trash.size|filesize }}{% elif trash.enabled %}{{ _("empty") }}{% else %}{{ _("off") }}{% endif %}</p>
     </section>
     <section class="ov-card" aria-labelledby="sp-ln">
-      <div class="ov-section-head"><h2 class="ov-h3" id="sp-ln">{{ _("Shared outside") }}</h2><a class="small" href="{{ url_for('settings.section', section='sharing') }}">{{ _("Share links") }} →</a></div>
+      <div class="ov-section-head"><h2 class="ov-h3" id="sp-ln">{{ _("Shared outside") }}</h2><a class="small" href="{{ url_for('settings.section', section='links') }}">{{ _("Share links") }} →</a></div>
       <p class="small">{{ ngettext("%(num)s active link", "%(num)s active links", links_active) }}</p>
     </section>
   </div>

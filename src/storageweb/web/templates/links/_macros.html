@@ -1,7 +1,7 @@
 {# Las piezas de la ventana de enlaces de la columna «Compartido» (_links_at_*.html, una por forma; el marco —título,
-   archivo y ✕— lo pone static/js/files/link-list.js). Cada enlace llega con lo que enseñan los diseños: ``left``
+   archivo y ✕— lo pone static/js/files/links-list.js). Cada enlace llega con lo que enseñan los diseños: ``left``
    («en 7 días»), ``last_ago`` («hace 2 h»), ``tone``/``badge`` (su pastilla), ``pct`` (descargas frente al límite),
-   ``spark`` (frente al más descargado), ``qr`` (SVG) y ``act`` (visitas, último acceso) #}
+   ``spark`` (frente al más descargado), ``qr`` (SVG) y ``act`` (visitas, última visita) #}
 {% from "_forms.html" import copy_icon with context %}
 
 {% macro icon(name) -%}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ name }}"></use></svg>{%- endmacro %}
@@ -18,13 +18,13 @@
 {%- else %}{{ ngettext("%(num)s download", "%(num)s downloads", l.downloads) }}{% endif -%}
 {%- endmacro %}
 
-{# Su pastilla: activo (verde), caduca pronto (ámbar), sin descargas, caducado o quitado (rojo) #}
+{# Su pastilla: activo (verde), caduca pronto (ámbar), sin descargas, caducado o revocado (rojo) #}
 {% macro pill(l, text=None) -%}<span class="links-pill is-{{ l.tone }}">{{ text or l.badge }}</span>{%- endmacro %}
 
 {# La dirección, escondida, para los botones de copiar (solo la ve quien lo creó) #}
-{% macro url_hidden(l) -%}{% if l.url %}<input type="hidden" id="link-url-{{ l.uid }}" value="{{ l.url }}">{% endif %}{%- endmacro %}
+{% macro url_hidden(l) -%}{% if l.url %}<input type="hidden" id="links-url-{{ l.uid }}" value="{{ l.url }}">{% endif %}{%- endmacro %}
 
-{% macro copy_btn(l) -%}{% if l.url %}{{ copy_icon('#link-url-' ~ l.uid, _('Copy the address')) }}{% endif %}{%- endmacro %}
+{% macro link_copy_icon(l) -%}{% if l.url %}{{ copy_icon('#links-url-' ~ l.uid, _('Copy the address')) }}{% endif %}{%- endmacro %}
 
 {# El código QR de la dirección como imagen (links.qr_image: se puede copiar o guardar con el botón derecho) y
    «Descargar QR»; solo quien lo creó, como la dirección #}
@@ -43,7 +43,7 @@
 
 {% macro remove_form(l) -%}
 {% if l.can_change %}
-<form method="post" action="{{ url_for('links.revoke', uid=l.uid) }}" data-link-form data-confirm="{{ _('Remove this link? Whoever has it will no longer be able to open it.') }}">
+<form method="post" action="{{ url_for('links.revoke', uid=l.uid) }}" data-link-form data-confirm="{{ _('Revoke this link? Whoever has it will no longer be able to open it.') }}">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <button class="btn btn-small btn-ghost btn-icon btn-danger" type="submit" title="{{ _('Remove') }}" aria-label="{{ _('Remove') }}">{{ icon('delete') }}</button>
 </form>
@@ -98,4 +98,4 @@
 {%- endmacro %}
 
 {# Volver a otra pantalla #}
-{% macro back(to, text) -%}<button type="button" class="links-back" data-go="{{ to }}">{{ icon('chevron-left') }}{{ text }}</button>{%- endmacro %}
+{% macro back_button(target, label) -%}<button type="button" class="links-back" data-go="{{ target }}">{{ icon('chevron-left') }}{{ label }}</button>{%- endmacro %}

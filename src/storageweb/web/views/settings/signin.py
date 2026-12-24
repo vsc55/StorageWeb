@@ -116,7 +116,7 @@ def auth_test():
         return jsonify(ok=False, message=_("Too many failed attempts: wait a moment and try again."))
     found = accounts.try_password(get_db(), settings(), username, password, method)
     if found["reason"] in ("bad_password", "no_user"):
-        limiter.failure(ip, username)
+        limiter.record_failure(ip, username)
     audit_event("login_tested", username, f"{method or 'login'}:{'ok' if found['ok'] else found['reason']}")
     return jsonify(ok=found["ok"], html=render_template("admin/settings/auth/_test_result.html", t=found,
                                                         method=method))

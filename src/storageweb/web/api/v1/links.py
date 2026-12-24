@@ -3,7 +3,7 @@
     GET    /api/v1/links[?state=]               mis enlaces
     POST   /api/v1/links                        crear uno ({address, path, mode, days, password, max_downloads, note})
     GET    /api/v1/links/{uid}                  uno mío (con su dirección)
-    DELETE /api/v1/links/{uid}                  dejar de compartirlo
+    DELETE /api/v1/links/{uid}                  revocarlo
     GET    /api/v1/links/{uid}/activity         lo que ha pasado con él
 
 Lo que cambia algo pide un token de escritura (o la sesión de la web). Las mismas comprobaciones y auditoría que la
@@ -48,7 +48,7 @@ def _own_link(uid: str):
 
 def _activity(uid: str) -> dict:
     """El resumen y los eventos de un enlace (también para ``admin/links.py``)."""
-    summary = links.activity(get_db(), [uid]).get(uid, {})
+    summary = links.summary(get_db(), [uid]).get(uid, {})
     return {"summary": dict(summary), "events": [
         {"at": e["at"], "event": e["event"], "path": e["rel"], "ip": e["ip"], "user_agent": e["user_agent"],
          "detail": e["detail"]} for e in links.events(get_db(), uid)]}
@@ -99,12 +99,12 @@ def links_get(uid: str):
 
 @bp.route("/links/<uid>", methods=["DELETE"])
 def links_revoke(uid: str):
-    """Dejar de compartir: el enlace y su historial se quedan (``revoked``)."""
+    """Revocarlo: el enlace y su historial se quedan (``revoked``)."""
     require_write()
     _own_link(uid)
     row = links.revoke(get_db(), uid, g.user, ip=client_ip(), user_agent=request.user_agent.string)
     if row is None:
-        abort(409, description=_("It was already removed."))
+        abort(409, description=_("It was already revoked."))
     audit_event("link_revoked", storage.target_of(settings(), row["root_key"], row['rel']), f"owner={row['owner']}")
     return "", 204
 

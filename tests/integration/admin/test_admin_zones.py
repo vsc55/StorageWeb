@@ -59,7 +59,7 @@ def test_zone_subnav_and_page_kind(admin):
     # Una página por tema: los tokens y WebDAV no están entre las reglas de bloqueo, sino en la suya
     assert 'name="api_tokens_enabled"' not in html and 'name="webdav_enabled"' not in html
     html = client.get("/admin/settings/clients").get_data(as_text=True)
-    assert 'name="api_tokens_enabled"' in html and 'name="webdav_passwords_enabled"' in html and 'name="lockout_minutes"' not in html
+    assert 'name="api_tokens_enabled"' in html and 'name="webdav_passwords_enabled"' in html and 'name="block_minutes"' not in html
     assert client.get("/admin/settings/ips").status_code == 404           # unida a Bloqueos
     html = client.get("/admin/settings/security_status").get_data(as_text=True)
     assert 'class="head-chip"' in html and "Solo lectura" in html

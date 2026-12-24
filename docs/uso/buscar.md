@@ -76,9 +76,9 @@ Con el [índice](../administracion/sistema/buscador.md) encendido, la pestaña *
 - Cada fila es un archivo; la flecha despliega sus copias: dónde está cada una, su fecha, quién la subió y cuál es **la más antigua**. Si el visor lo abre, el ojo (o su nombre) enseña su contenido, el de la más antigua, como en el explorador; se abre solo para ver (sin *Editar*) y su botón de volver te trae de vuelta a esta lista, con sus filtros y su orden. Un archivo en cuarentena (*Integridad*) no se abre.
 - **Exportar** (a la derecha de los filtros, junto a *Dejar la más antigua*) descarga la lista con una fila por copia, en CSV o JSON, con los filtros puestos.
 
-**Quedarme con una…** (en cada archivo) abre una ventana con sus copias: eliges la que se queda (de serie, la más antigua) y ves de cada una sus enlaces compartidos, descargas y en cuántos favoritos está. Las demás **van a la papelera** (se pueden recuperar) en segundo plano, con la ventana de progreso de siempre; las de carpetas de solo lectura no se tocan. Opciones:
+**Quedarme con una…** (en cada archivo) abre una ventana con sus copias: eliges la que se queda (de serie, la más antigua) y ves de cada una sus enlaces para compartir, descargas y en cuántos favoritos está. Las demás **van a la papelera** (se pueden recuperar) en segundo plano, con la ventana de progreso de siempre; las de carpetas de solo lectura no se tocan. Opciones:
 
-- **Sus enlaces y favoritos pasan a la que se queda** (de serie): un enlace compartido a una copia que se quita sigue funcionando, ahora con la que queda.
+- **Sus enlaces y favoritos pasan a la que se queda** (de serie): un enlace a una copia que se quita sigue funcionando, ahora con la que queda.
 - **Dejar un acceso directo en su sitio**: un archivo `.url` que abre la que se queda (necesita la dirección pública de StorageWeb).
 
 ![Quedarme con una: la copia que se queda y las que van a la papelera](../img/uso/duplicados-quedarme.webp)

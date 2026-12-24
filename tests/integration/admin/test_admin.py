@@ -405,22 +405,22 @@ def test_settings_origin_and_field_reset(app, make_app, admin):
     data["app_name"] = ["Desde la web"]
     client.post("/admin/settings/general", data=data)
     data = settings_form(client, "security")
-    data["lockout_minutes"] = ["30"]
+    data["block_minutes"] = ["30"]
     client.post("/admin/settings/security", data=data)
     with app.app_context():
         saved = runtime().overrides(get_db())
-        assert saved["app_name"] == "Desde la web" and saved["security"] == {"lockout_minutes": 30}
+        assert saved["app_name"] == "Desde la web" and saved["security"] == {"block_minutes": 30}
     html = client.get("/admin/settings/general").get_data(as_text=True)
     assert 'value="app_name"' in html and 'class="mod-bar"' in html and "Cambiado · de serie: StorageWeb" in html
     assert "Volver al valor predeterminado: StorageWeb" in html
     html = client.get("/admin/settings/system").get_data(as_text=True)
     # Lista de Información: la etiqueta del campo y, al lado, su ruta
-    assert "Nombre de la aplicación</a>" in html and "security.lockout_minutes</code>" in html
+    assert "Nombre de la aplicación</a>" in html and "security.block_minutes</code>" in html
 
     resp = client.post("/admin/settings/reset-field", data={"_csrf": token, "field": "app_name"})
     assert resp.location.endswith("/admin/settings/general")
     with app.test_request_context():
-        assert settings()["app_name"] == "StorageWeb" and settings()["security"]["lockout_minutes"] == 30
+        assert settings()["app_name"] == "StorageWeb" and settings()["security"]["block_minutes"] == 30
     assert "settings_field_reset" in client.get("/admin/settings/audit").get_data(as_text=True)
 
 

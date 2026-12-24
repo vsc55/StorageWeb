@@ -1,5 +1,5 @@
 """Enlaces para compartir (core/links.py, web/views/links.py): crearlos, abrirlos sin cuenta, contraseña, caducidad,
-límite de descargas, buzones, que nunca salgan de lo compartido, que sigan al archivo y quién los quita."""
+límite de descargas, buzones, que nunca salgan de lo compartido, que sigan al archivo y quién los revoca."""
 from __future__ import annotations
 
 import io
@@ -25,7 +25,7 @@ def _token(url: str) -> str:
     return url.rsplit("/s/", 1)[1]
 
 
-ALL = {p: True for p in ("upload", "download", "mkdir", "rename", "delete", "share")}
+ALL = {p: True for p in ("upload", "download", "mkdir", "rename", "delete", "share_links")}
 
 
 @pytest.fixture
@@ -114,22 +114,22 @@ def test_password_expiry_and_download_limit(app, sharer):
 
 def test_the_rules_of_the_settings(app, sharer):
     client, token = sharer
-    update_settings(app, sharing={"max_days": 7, "default_days": 7})
+    update_settings(app, links={"max_days": 7, "default_days": 7})
     code, data = _share(client, token, "Docs/plan.txt", days="30")
     assert code == 400 and "7" in data["error"]
     code, data = _share(client, token, "Docs/plan.txt", days="0")            # sin caducidad: no, con máximo
     assert code == 400
-    update_settings(app, sharing={"require_password": True})
+    update_settings(app, links={"require_password": True})
     assert _share(client, token, "Docs/plan.txt")[0] == 400
     assert _share(client, token, "Docs/plan.txt", password="una-clave-larga")[0] == 200
-    update_settings(app, sharing={"links_enabled": False})
+    update_settings(app, links={"enabled": False})
     assert _share(client, token, "Docs/plan.txt", password="una-clave-larga")[0] == 400
     # Sin el permiso del rol
-    update_settings(app, sharing={"links_enabled": True, "require_password": False},
-                    permissions={"user": {**ALL, "share": False}})
+    update_settings(app, links={"enabled": True, "require_password": False},
+                    permissions={"user": {**ALL, "share_links": False}})
     code, data = _share(client, token, "Docs/plan.txt")
     assert code == 400 and "No puedes compartir" in data["error"]
-    assert 'data-action="share"' not in client.get("/f/home/").get_data(as_text=True)
+    assert 'data-action="link"' not in client.get("/f/home/").get_data(as_text=True)
 
 
 def test_drop_box(app, sharer, home):
@@ -149,7 +149,7 @@ def test_drop_box(app, sharer, home):
     assert (home / "Docs" / "plan.txt").read_text(encoding="utf-8") == "el plan"     # nunca sobrescribe
     assert (home / "Docs" / "plan (1).txt").read_bytes() == b"nuevo"
     assert not (home / "escapa.txt").exists()
-    update_settings(app, sharing={"upload_links_enabled": False})
+    update_settings(app, links={"drop_boxes_enabled": False})
     assert _share(client, token, "Docs", mode="upload")[0] == 400
 
 
@@ -160,7 +160,7 @@ def test_the_link_follows_the_owner_and_the_file(app, sharer, home):
     client.post("/rename/home/Docs/plan.txt", data={"_csrf": token, "name": "plan-v2.txt"})
     page = anon.get(f"/s/{t}").get_data(as_text=True)
     assert "plan-v2.txt" in page                                            # sigue al archivo
-    update_settings(app, permissions={"user": {**ALL, "share": False}})
+    update_settings(app, permissions={"user": {**ALL, "share_links": False}})
     assert anon.get(f"/s/{t}").status_code == 404                           # quien lo creó ya no puede compartir
     update_settings(app, permissions={"user": ALL})
     with app.app_context():
@@ -175,7 +175,7 @@ def test_the_link_follows_the_owner_and_the_file(app, sharer, home):
     again.post("/delete/home/Docs", data={"_csrf": get_csrf(again, "/f/home/")})
     with app.app_context():
         gone = repo.list_all(get_db())
-        assert [links.state(r) for r in gone] == ["revoked"] and gone[0]["revoke_reason"] == "deleted"   # quitado
+        assert [links.state(r) for r in gone] == ["revoked"] and gone[0]["revoke_reason"] == "deleted"   # revocado
 
 
 def test_who_removes_them(app, sharer):
@@ -183,16 +183,16 @@ def test_who_removes_them(app, sharer):
     data = _share(client, token, "Docs/plan.txt")[1]
     t = _token(data["url"])
     page = client.get("/profile/links").get_data(as_text=True)
-    assert data["url"] in page and "Dejar de compartir" in page               # su dueño lo vuelve a copiar
-    # La dirección ya no ocupa la tabla: un icono abre una ventana con ella y Copiar (su <template>, profile/link-url.js)
-    assert f'data-link-url="link-url-{data["uid"]}"' in page and f'<template id="link-url-{data["uid"]}">' in page
+    assert data["url"] in page and "Revocar" in page               # su dueño lo vuelve a copiar
+    # La dirección ya no ocupa la tabla: un icono abre una ventana con ella y Copiar (su <template>, profile/links-url.js)
+    assert f'data-link-url="links-url-{data["uid"]}"' in page and f'<template id="links-url-{data["uid"]}">' in page
     luis, _ = signed_in(app, "luis", csrf_url=None)
     assert luis.post(f"/links/{data['uid']}/revoke", data={"_csrf": get_csrf(luis, "/f/home/")}).status_code == 404
     root, _ = signed_in(app, "root", role="admin", csrf_url=None)
-    admin_page = root.get("/admin/settings/sharing").get_data(as_text=True)
+    admin_page = root.get("/admin/settings/links").get_data(as_text=True)
     assert "ana" in admin_page and data["url"] not in admin_page              # la lista, sin las direcciones
-    root.post(f"/links/{data['uid']}/revoke", data={"_csrf": get_csrf(root, "/admin/settings/sharing")})
-    assert app.test_client().get(f"/s/{t}").status_code == 410                # quitado (no borrado)
+    root.post(f"/links/{data['uid']}/revoke", data={"_csrf": get_csrf(root, "/admin/settings/links")})
+    assert app.test_client().get(f"/s/{t}").status_code == 410                # revocado (no borrado)
 
 
 def test_purge_of_old_expired(app, sharer):
@@ -235,18 +235,18 @@ def test_activity_is_kept_for_traceability(app, sharer, home):
     assert "Contraseña equivocada" in page and "Docs/plan.txt" in page and "Firefox" in page
     csv = client.get(f"/links/{uid}/activity.csv")
     assert csv.mimetype == "text/csv" and "password_failed" in csv.get_data(as_text=True)
-    # Quitarlo: deja de funcionar, se ve como quitado y el historial sigue
+    # Revocarlo: deja de funcionar, se ve como revocado y el historial sigue
     client.post(f"/links/{uid}/revoke", data={"_csrf": token})
     assert anon.get(f"/s/{t}").status_code == 410
     page = client.get(f"/links/{uid}/activity").get_data(as_text=True)
-    assert "Quitado" in page and "Contraseña equivocada" in page
-    assert "Quitado" in client.get("/profile/links?state=revoked").get_data(as_text=True)
+    assert "Revocado" in page and "Contraseña equivocada" in page
+    assert "Revocado" in client.get("/profile/links?state=revoked").get_data(as_text=True)
     # Otra persona no lo ve; un administrador sí
     luis, _ = signed_in(app, "luis", csrf_url=None)
     assert luis.get(f"/links/{uid}/activity").status_code == 404
     root, _ = signed_in(app, "root", role="admin", csrf_url=None)
     assert root.get(f"/links/{uid}/activity").status_code == 200
-    assert "visita" in root.get("/admin/settings/sharing?state=all").get_data(as_text=True)
+    assert "visita" in root.get("/admin/settings/links?state=all").get_data(as_text=True)
     # La limpieza borra el enlace viejo pero no su historial
     with app.app_context():
         long_ago = (datetime.now(timezone.utc) - timedelta(days=links.KEEP_EXPIRED_DAYS + 1)).isoformat()
@@ -264,21 +264,21 @@ def test_filters_deleted_history_and_retention(app, sharer):
     gone = _share(client, token, "fuera.txt")[1]
     client.post(f"/links/{gone['uid']}/revoke", data={"_csrf": token})
     page = visible(client.get("/profile/links").get_data(as_text=True))
-    assert "1 activo" in page and "1 quitado" in page and "2 en total" in page and "0 borrados" in page
+    assert "1 activo" in page and "1 revocado" in page and "2 en total" in page and "0 borrados" in page
     assert "plan.txt" in page and "fuera.txt" not in page                             # de entrada, los activos
     revoked = visible(client.get("/profile/links?state=revoked").get_data(as_text=True))
     assert "fuera.txt" in revoked and "plan.txt" not in revoked
     again = visible(client.get("/profile/links").get_data(as_text=True))           # al volver, el último filtro
     assert "fuera.txt" in again and "plan.txt" not in again
     client.get("/profile/links?state=active")
-    # La limpieza respeta sharing.links_keep_days (0 = nunca)
+    # La limpieza respeta links.keep_days (0 = nunca)
     with app.app_context():
         long_ago = (datetime.now(timezone.utc) - timedelta(days=40)).isoformat()
         get_db().execute("UPDATE share_links SET revoked_at = ? WHERE uid = ?", (long_ago, gone["uid"]))
         get_db().commit()
-        links._purge(get_db(), {"sharing": {"links_keep_days": 0, "history_keep_days": 0}})  # noqa: SLF001
+        links._purge(get_db(), {"links": {"keep_days": 0, "history_keep_days": 0}})  # noqa: SLF001
         assert links.get(get_db(), gone["uid"]) is not None
-        links._purge(get_db(), {"sharing": {"links_keep_days": 30, "history_keep_days": 0}})  # noqa: SLF001
+        links._purge(get_db(), {"links": {"keep_days": 30, "history_keep_days": 0}})  # noqa: SLF001
         assert links.get(get_db(), gone["uid"]) is None and links.get(get_db(), live["uid"]) is not None
         purged = get_db().execute("SELECT detail FROM audit_log WHERE action = 'links_purged'").fetchall()
         assert [r["detail"] for r in purged] == ["links=1 events=0"]
@@ -292,18 +292,18 @@ def test_filters_deleted_history_and_retention(app, sharer):
     assert luis.get(f"/links/{gone['uid']}/activity").status_code == 404
     assert "fuera.txt" not in luis.get("/profile/links?state=deleted").get_data(as_text=True)
     root, _ = signed_in(app, "root", role="admin", csrf_url=None)
-    admin = visible(root.get("/admin/settings/sharing?state=deleted").get_data(as_text=True))
+    admin = visible(root.get("/admin/settings/links?state=deleted").get_data(as_text=True))
     assert "home:/fuera.txt" in admin and root.get(f"/links/{gone['uid']}/activity").status_code == 200
-    # El historial se borra con sharing.history_keep_days
+    # El historial se borra con links.history_keep_days
     with app.app_context():
         old = (datetime.now(timezone.utc) - timedelta(days=100)).isoformat()
         get_db().execute("UPDATE share_link_events SET at = ? WHERE link_uid = ?", (old, gone["uid"]))
         get_db().commit()
         # 0 = siempre (antes: lo que la auditoría): nada se borra, aunque la auditoría tenga días
-        links._purge(get_db(), {"sharing": {"links_keep_days": 30, "history_keep_days": 0},  # noqa: SLF001
+        links._purge(get_db(), {"links": {"keep_days": 30, "history_keep_days": 0},  # noqa: SLF001
                                 "maintenance": {"audit_keep_days": 30}})
         assert links.events(get_db(), gone["uid"])
-        links._purge(get_db(), {"sharing": {"links_keep_days": 30, "history_keep_days": 60}})  # noqa: SLF001
+        links._purge(get_db(), {"links": {"keep_days": 30, "history_keep_days": 60}})  # noqa: SLF001
         assert links.events(get_db(), gone["uid"]) == [] and links.events(get_db(), live["uid"])
     assert client.get(f"/links/{gone['uid']}/activity").status_code == 404
 
@@ -311,22 +311,22 @@ def test_filters_deleted_history_and_retention(app, sharer):
 def test_retention_settings_are_checked(app, admin):
     client, token = admin
     # Se cambian en Mantenimiento → Cuánto se guarda (la página de Enlaces enlaza allí)
-    assert "#f-sharing-links_keep_days" in client.get("/admin/settings/sharing").get_data(as_text=True)
-    resp = client.post("/admin/settings/maintenance", data={"_csrf": token, "sharing_links_keep_days": "30",
-                                                            "sharing_history_keep_days": "10"})
+    assert "#f-links-keep_days" in client.get("/admin/settings/links").get_data(as_text=True)
+    resp = client.post("/admin/settings/maintenance", data={"_csrf": token, "links_keep_days": "30",
+                                                            "links_history_keep_days": "10"})
     assert "no puede ser menor" in resp.get_data(as_text=True)
-    resp = client.post("/admin/settings/maintenance", data={"_csrf": token, "sharing_links_keep_days": "15",
-                                                            "sharing_history_keep_days": "90"}, follow_redirects=True)
+    resp = client.post("/admin/settings/maintenance", data={"_csrf": token, "links_keep_days": "15",
+                                                            "links_history_keep_days": "90"}, follow_redirects=True)
     assert resp.status_code == 200
     with app.app_context():
         from storageweb.web.context import settings
-        assert settings()["sharing"]["links_keep_days"] == 15 and settings()["sharing"]["history_keep_days"] == 90
+        assert settings()["links"]["keep_days"] == 15 and settings()["links"]["history_keep_days"] == 90
 
 
 def test_activity_csv_has_no_formulas(make_app):
     """El User-Agent de quien abre un enlace (sin cuenta) acaba en el CSV de la actividad: nunca como fórmula."""
     from tests.helpers import signed_in
-    app = make_app({"permissions": {"user": {"share": True}}})
+    app = make_app({"permissions": {"user": {"share_links": True}}})
     client, token = signed_in(app, "ana")
     client.post("/upload/home/", data={"files": [(io.BytesIO(b"x"), "c.txt")]},
                 headers={"X-CSRF-Token": token, "Accept": "application/json"}, content_type="multipart/form-data")
@@ -396,7 +396,7 @@ def test_the_shared_column_opens_the_links_of_a_file_to_change_or_remove_them(ap
     luis, luis_token = signed_in(app, "luis", csrf_url="/f/home/")
     assert luis.post(f"/links/{data['uid']}/edit", data={"days": "1"},
                      headers={"X-CSRF-Token": luis_token, "Accept": "application/json"}).status_code == 400
-    # Quitarlo desde la ventana: JSON, y deja de contar
+    # Revocarlo desde la ventana: JSON, y deja de contar
     gone = client.post(f"/links/{data['uid']}/revoke", headers={"X-CSRF-Token": token, "Accept": "application/json"})
     assert gone.status_code == 200 and "ya no funciona" in gone.get_json()["message"]
     assert "data-links-at" not in client.get("/f/home/Docs").get_data(as_text=True)
@@ -422,7 +422,7 @@ def test_links_and_favorites_wake_the_open_folder(app, sharer):
 
 
 def test_the_activity_page_joins_what_repeats_and_filters_it(app, sharer):
-    """La actividad de un enlace (core/link_story): las cifras con algo que decir, los últimos 30 días y, por días,
+    """La actividad de un enlace (core/links/story): las cifras con algo que decir, los últimos 30 días y, por días,
     lo repetido seguido en una línea («Abierto 3 veces»); ?kind= deja solo un tipo."""
     client, token = sharer
     data = _share(client, token, "Docs/plan.txt", max_downloads="50")[1]
@@ -433,9 +433,14 @@ def test_the_activity_page_joins_what_repeats_and_filters_it(app, sharer):
     page = visible(client.get(f"/links/{data['uid']}/activity").get_data(as_text=True))
     assert "Abierto 3 veces" in page and "Descargado" in page and "Creado" in page
     assert "de 1 visitante" in page and "de 50 permitidas" in page and "Últimos 30 días" in page
-    assert 'data-soft-parts="#link-story"' in page                        # los filtros cambian solo esa parte
+    assert 'data-soft-parts="#links-story"' in page                        # los filtros cambian solo esa parte
     only = visible(client.get(f"/links/{data['uid']}/activity?kind=refused").get_data(as_text=True))
     assert "Nada de este tipo." in only and "Abierto 3 veces" not in only
+    # El de una carpeta entera no tiene ruta: su título es la dirección de la carpeta
+    with app.app_context():
+        get_db().execute("UPDATE share_links SET rel = '' WHERE uid = ?", (data["uid"],))
+        get_db().commit()
+    assert "<h1>home</h1>" in client.get(f"/links/{data['uid']}/activity").get_data(as_text=True)
 
 
 def test_the_links_window_counts_the_activity_of_expired_links_too(app, sharer):
@@ -455,8 +460,8 @@ def test_the_links_window_counts_the_activity_of_expired_links_too(app, sharer):
 
 
 def test_the_links_window_has_tabs_by_state_and_extending_keeps_the_rest(app, sharer):
-    """La ventana de la columna «Compartido» con los activos, los caducados y los quitados en sus pestañas; ampliar
-    manda solo los días: el límite y el mensaje se quedan; uno caducado vuelve a funcionar al ampliarlo; uno quitado,
+    """La ventana de la columna «Compartido» con los activos, los caducados y los revocados en sus pestañas; ampliar
+    manda solo los días: el límite y el mensaje se quedan; uno caducado vuelve a funcionar al ampliarlo; uno revocado,
     no."""
     client, token = sharer
     data = _share(client, token, "Docs/plan.txt", days="7", max_downloads="5", note="Equipo")[1]
@@ -466,7 +471,7 @@ def test_the_links_window_has_tabs_by_state_and_extending_keeps_the_rest(app, sh
     with app.app_context():
         repo.update(get_db(), links.get(get_db(), old["uid"])["id"], expires_at="2000-01-01T00:00:00+00:00")
     base = "/links/at?root_key=home&path=Docs/plan.txt"
-    # «Resumen y actividad»: también los caducados (con Ampliar) y los quitados (sin dirección), cada uno en su pestaña
+    # «Resumen y actividad»: también los caducados (con Ampliar) y los revocados (sin dirección), cada uno en su pestaña
     page = client.get(base).get_data(as_text=True)
     lists = {k: page.split(f'data-screen="list-{k}"', 1)[1].split('</div>', 1)[0] for k in ("active", "expired", "revoked")}
     assert f"link-{data['uid']}" in lists["active"] and f"link-{old['uid']}" in lists["expired"]
@@ -479,7 +484,7 @@ def test_the_links_window_has_tabs_by_state_and_extending_keeps_the_rest(app, sh
         kept = links.get(get_db(), data["uid"])
         assert kept["max_downloads"] == 5 and kept["note"] == "Equipo"
         assert links.state(links.get(get_db(), old["uid"])) == "ok"                  # vuelve a funcionar
-    assert extend(gone["uid"]).status_code == 400                                     # uno quitado, no
+    assert extend(gone["uid"]).status_code == 400                                     # uno revocado, no
     # La contraseña como Mantener / Poner una / Quitar
     edit = lambda **form: client.post(f"/links/{data['uid']}/edit", data=form,   # noqa: E731
                                       headers={"X-CSRF-Token": token, "Accept": "application/json"})
@@ -494,7 +499,7 @@ def test_the_links_window_has_tabs_by_state_and_extending_keeps_the_rest(app, sh
 
 def test_the_qr_code_of_a_link_is_an_image_only_for_its_owner(app, sharer):
     """El código QR de un enlace (links.qr_image) es un PNG de verdad (se copia o se guarda) que solo ve su dueño, con
-    «Descargar QR» como adjunto; quitado el enlace, ya no hay código."""
+    «Descargar QR» como adjunto; revocado el enlace, ya no hay código."""
     client, token = sharer
     data = _share(client, token, "Docs/plan.txt", note="Equipo")[1]
     image = client.get(f"/links/{data['uid']}/qr.png")
@@ -576,15 +581,15 @@ def test_the_look_of_the_public_page_is_chosen_in_appearance(app, sharer):
     url = "/s/" + _token(data["url"])
     html = public.get(url).get_data(as_text=True)
     assert "is-brand panel-card" in html                                          # de serie: la gemela de la tarjeta
-    update_settings(app, branding={"share_layout": "who", "share_art": ["waves"], "share_panel": "band"})
+    update_settings(app, branding={"link_layout": "who", "link_art": ["waves"], "link_panel": "band"})
     html = visible(public.get(url).get_data(as_text=True))
     assert "panel-band" in html
     assert "te ha compartido" in html and "<h2>plan.txt</h2>" in html and "img/login-waves.svg" in html
-    update_settings(app, branding={"share_layout": "none", "share_art": ["mosaic", "layers"]})
+    update_settings(app, branding={"link_layout": "none", "link_art": ["mosaic", "layers"]})
     html = visible(public.get(url).get_data(as_text=True))
-    assert "share-hello" not in html and "share-below" in html and "Enlace privado" in html
+    assert "links-public-hello" not in html and "links-public-below" in html and "Enlace privado" in html
     assert "img/login-mosaic.svg" in html or "img/login-layers.svg" in html
-    update_settings(app, branding={"share_layout": "brand", "share_art": [], "login_art": "sync"})
+    update_settings(app, branding={"link_layout": "brand", "link_art": [], "login_art": "sync"})
     assert "img/login-sync.svg" in public.get(url).get_data(as_text=True)      # ninguno: el del inicio de sesión
 
 
@@ -600,7 +605,7 @@ def test_the_admin_page_has_its_band_and_now(app, sharer):
         anon.post(f"/s/{t}", data={"_csrf": csrf, "password": "mal"})
     with app.app_context():
         users.update(get_db(), users.get_by_username(get_db(), "ana")["id"], role="admin")
-    html = visible(client.get("/admin/settings/sharing?lperiod=24h").get_data(as_text=True))
+    html = visible(client.get("/admin/settings/links?lperiod=24h").get_data(as_text=True))
     assert 'class="status-bar is-warn" id="links-band"' in html and "1 enlace activo" in html
     assert "3 contraseñas mal en las últimas 24 horas" in html
     assert 'id="links-now"' in html and "Los que más se usan" in html and "3 contraseñas mal en" in html and "plan.txt" in html
@@ -609,7 +614,7 @@ def test_the_admin_page_has_its_band_and_now(app, sharer):
 
 def test_the_most_used_go_by_file_not_by_link():
     """«Los que más se usan»: tres enlaces al mismo archivo son una fila, con lo de todos y cuántos enlaces tiene."""
-    from storageweb.core import link_page
+    from storageweb.core.links import page as link_page
     rows = [{"root_key": "compartido", "rel": "Codigo/CHANGELOG.md", "is_dir": 0, "mode": "download"} for _ in range(3)]
     rows.append({"root_key": "home", "rel": "ToDo.txt", "is_dir": 0, "mode": "download"})
     used = {"compartido:/Codigo/CHANGELOG.md": {"target_key": "compartido:/Codigo/CHANGELOG.md", "owner": "javi",
@@ -624,7 +629,7 @@ def test_the_most_used_go_by_file_not_by_link():
 
 def test_the_admin_table_searches_filters_and_says_when(app, sharer):
     """La tabla de todos los enlaces: el nombre de quien lo compartió, el archivo con su carpeta, la búsqueda, el tipo,
-    la última visita, la caducidad en relativo y «Quitar» solo en los que funcionan."""
+    la última visita, la caducidad en relativo y «Revocar» solo en los que funcionan."""
     client, token = sharer
     _share(client, token, "Docs/plan.txt")
     _share(client, token, "fuera.txt")
@@ -633,16 +638,16 @@ def test_the_admin_table_searches_filters_and_says_when(app, sharer):
         users.update(get_db(), ana["id"], role="admin")
         gone = links.for_user(get_db(), ana)[0]
         repo.update(get_db(), gone["id"], expires_at="2020-01-01T00:00:00+00:00")
-    html = visible(client.get("/admin/settings/sharing?state=all").get_data(as_text=True))
+    html = visible(client.get("/admin/settings/links?state=all").get_data(as_text=True))
     assert "Ana López" in html and "<strong>plan.txt</strong>" in html and "home:/Docs" in html
     assert "Última visita" in html and "en 1 semana" in html and "hace " in html
-    assert html.count('aria-label="Quitar"') == 1                        # el caducado ya no se quita (un icono)
-    found = visible(client.get("/admin/settings/sharing?state=all&q=plan").get_data(as_text=True))
+    assert html.count('aria-label="Revocar"') == 1                        # el caducado ya no se revoca (un icono)
+    found = visible(client.get("/admin/settings/links?state=all&q=plan").get_data(as_text=True))
     assert "<strong>plan.txt</strong>" in found and "<strong>fuera.txt</strong>" not in found   # en la tabla
-    boxes = visible(client.get("/admin/settings/sharing?state=all&q=&lkind=upload").get_data(as_text=True))
+    boxes = visible(client.get("/admin/settings/links?state=all&q=&lkind=upload").get_data(as_text=True))
     assert "<strong>plan.txt</strong>" not in boxes and "<strong>fuera.txt</strong>" not in boxes
     assert '<option value="upload" selected>' in boxes                    # el elegido sale marcado (y se recuerda)
-    again = client.get("/admin/settings/sharing").get_data(as_text=True)
+    again = client.get("/admin/settings/links").get_data(as_text=True)
     assert '<option value="upload" selected>' in again
 
 
@@ -657,22 +662,22 @@ def test_the_admin_table_groups_by_file_and_opens_its_links(app, sharer):
         ana = users.get_by_username(get_db(), "ana")
         users.update(get_db(), ana["id"], role="admin")
         ana_uid = ana["uid"]
-    html = visible(client.get("/admin/settings/sharing?state=all&lview=files").get_data(as_text=True))
+    html = visible(client.get("/admin/settings/links?state=all&lview=files").get_data(as_text=True))
     assert 'data-table="admin-link-files"' in html and "Compartido por" in html
     assert html.count("<strong data-clip>plan.txt</strong>") == 1      # dos enlaces, una fila
     assert html.count("data-detail-toggle") == 2                       # su desplegable: un enlace por fila, en sus
-    assert html.count('<tr data-detail class="link-child is-ok"') == 3  # columnas, con la raya de su estado,
-    assert html.count('<tr data-detail class="link-child"') == 2          # y «Solo los enlaces de…»
+    assert html.count('<tr data-detail class="links-child is-ok"') == 3  # columnas, con la raya de su estado,
+    assert html.count('<tr data-detail class="links-child"') == 2          # y «Solo los enlaces de…»
     assert "target_key=home:/Docs/plan.txt" in html and "· 2 activos" not in html  # todos funcionan: sin «· N activos»
-    again = client.get("/admin/settings/sharing?state=all").get_data(as_text=True)
+    again = client.get("/admin/settings/links?state=all").get_data(as_text=True)
     assert 'data-table="admin-link-files"' in again                     # se recuerda
-    one = visible(client.get(f"/admin/settings/sharing?state=all&target_key=home:/Docs/plan.txt&owner_uid={ana_uid}").get_data(as_text=True))
+    one = visible(client.get(f"/admin/settings/links?state=all&target_key=home:/Docs/plan.txt&owner_uid={ana_uid}").get_data(as_text=True))
     assert 'data-table="admin-links"' in one and "Solo los enlaces de plan.txt" in one
     assert one.count("<strong>plan.txt</strong>") == 2 and "<strong>fuera.txt</strong>" not in one
     assert "data-reorder" in one and "data-resize" in one
     assert one.count('<tr class="is-ok">') == 2                        # la raya del color de su estado
     assert "home:/Docs</span>" in one                                 # el chip: el archivo y su carpeta
-    none = visible(client.get("/admin/settings/sharing?state=all&target_key=home:/no.txt").get_data(as_text=True))
+    none = visible(client.get("/admin/settings/links?state=all&target_key=home:/no.txt").get_data(as_text=True))
     assert "Ningún enlace coincide" in none and "Nadie ha compartido" not in none
 
 
@@ -687,7 +692,7 @@ def test_the_admin_table_goes_by_pages_sorted_on_the_server(app, sharer):
     add_user(app, "jefa", role="admin")
     boss, _boss_token = signed_in(app, "jefa", create=False, csrf_url=None)
     names = lambda html: re.findall(r"<strong>([^<]+)</strong></a>", html)        # noqa: E731
-    base = "/admin/settings/sharing?state=all&lview=links&lper=2"
+    base = "/admin/settings/links?state=all&lview=links&lper=2"
     first = visible(boss.get(f"{base}&sort=file&order=asc").get_data(as_text=True))
     assert names(first) == ["dentro.txt", "fuera.txt"]
     assert 'data-sort-server="file"' in first and 'data-page-arg="lpage"' in first and "is-sticky-head" in first
@@ -696,7 +701,7 @@ def test_the_admin_table_goes_by_pages_sorted_on_the_server(app, sharer):
     assert names(second) == ["plan.txt"]
     assert names(visible(boss.get(f"{base}&sort=file&order=desc").get_data(as_text=True))) == ["plan.txt", "fuera.txt"]
     # Por archivo, igual (una fila por archivo)
-    files = visible(boss.get("/admin/settings/sharing?state=all&lview=files&lper=2&sort=file&order=desc").get_data(as_text=True))
+    files = visible(boss.get("/admin/settings/links?state=all&lview=files&lper=2&sort=file&order=desc").get_data(as_text=True))
     assert re.findall(r"<strong data-clip>([^<]+)</strong>", files) == ["plan.txt", "fuera.txt"]
 
 
@@ -711,24 +716,24 @@ def test_an_admin_opens_the_links_window_of_someone_elses_file(app, sharer):
         ana_uid = users.get_by_username(get_db(), "ana")["uid"]
     add_user(app, "jefa", role="admin")
     boss, _boss_token = signed_in(app, "jefa", create=False, csrf_url=None)
-    page = boss.get("/admin/settings/sharing?state=all&lview=links").get_data(as_text=True)
+    page = boss.get("/admin/settings/links?state=all&lview=links").get_data(as_text=True)
     assert "data-links-modal" in page and f"owner_uid={ana_uid}" in page
     assert f'data-link="{data["uid"]}"' in page                                       # abierta en ese enlace
     # Su actividad (la columna Actividad) vuelve aquí con la flecha, no a Mi perfil (?next=; antes solo los borrados)
     import html as _html
     act_href = _html.unescape(re.search(r'href="(/links/[^"]+/activity\?next=[^"]+)"', page).group(1))
     back = re.search(r'class="back-link" href="([^"]+)"', boss.get(act_href).get_data(as_text=True)).group(1)
-    assert _html.unescape(back).startswith("/admin/settings/sharing")
+    assert _html.unescape(back).startswith("/admin/settings/links")
     base = "/links/at?root_key=home&path=Docs/plan.txt"
     modal = boss.get(f"{base}&owner_uid={ana_uid}").get_data(as_text=True)
     assert "Ver y descargar" in modal and f'/links/{data["uid"]}/edit' in modal      # un administrador lo cambia
     assert data["url"] not in modal                                                   # pero no ve su dirección
     assert "no tiene enlaces activos" in boss.get(base).get_data(as_text=True)        # su propia carpeta
-    files = boss.get("/admin/settings/sharing?state=all&lview=files").get_data(as_text=True)
+    files = boss.get("/admin/settings/links?state=all&lview=files").get_data(as_text=True)
     assert f"owner_uid={ana_uid}" in files                                               # home:/ es de cada uno
-    one = visible(boss.get(f"/admin/settings/sharing?state=all&target_key=home:/Docs/plan.txt&owner_uid={ana_uid}").get_data(as_text=True))
+    one = visible(boss.get(f"/admin/settings/links?state=all&target_key=home:/Docs/plan.txt&owner_uid={ana_uid}").get_data(as_text=True))
     assert one.count("<strong>plan.txt</strong>") == 1
-    other = visible(boss.get("/admin/settings/sharing?state=all&target_key=home:/Docs/plan.txt&owner_uid=x").get_data(as_text=True))
+    other = visible(boss.get("/admin/settings/links?state=all&target_key=home:/Docs/plan.txt&owner_uid=x").get_data(as_text=True))
     assert "Ningún enlace coincide" in other                                          # el mismo nombre, de otro
     # Quien no es administrador no pide la de otro: ?owner no cuenta
     assert "no tiene enlaces activos" not in client.get(f"{base}&owner_uid=nadie").get_data(as_text=True)

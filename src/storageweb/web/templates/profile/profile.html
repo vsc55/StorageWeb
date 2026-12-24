@@ -290,9 +290,9 @@
       {% elif my_links %}
       {#- Como la tabla de Acceso → Enlaces: la raya del color de su estado, las columnas que caben («Qué» es la que cede)
           y, en vez de la dirección con Copiar (ocupaba media tabla), dos iconos: el de enlace abre una ventana con esa
-          dirección y Copiar (su <template>: static/js/profile/link-url.js) y la × deja de compartir #}
+          dirección y Copiar (su <template>: static/js/profile/links-url.js) y la × deja de compartir #}
       <div class="table-fit">
-        <table class="files small share-links link-list" data-table="my-links" data-resize data-link-urls>
+        <table class="files small links-list" data-table="my-links" data-resize data-link-urls>
           <thead><tr><th data-fill>{{ _("What") }}</th><th>{{ _("Kind") }}</th><th data-keep-width>{{ _("Status") }}</th><th>{{ _("Expires") }}</th><th class="num">{{ _("Downloads") }}</th><th>{{ _("Activity") }}</th><th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
           <tbody>
             {% for l in my_links %}
@@ -305,20 +305,20 @@
               {{ link_uses(l) }}
               {{ link_visits(l.uid, link_activity.get(l.uid, {}), last=True) }}
               <td class="cell-end"><span class="row-actions">
-                {%- if l.url and l.state == 'ok' %}<button type="button" class="btn btn-small btn-icon btn-ghost" data-link-url="link-url-{{ l.uid }}"
+                {%- if l.url and l.state == 'ok' %}<button type="button" class="btn btn-small btn-icon btn-ghost" data-link-url="links-url-{{ l.uid }}"
                   title="{{ _('Copy the link') }}" aria-label="{{ _('Copy the link') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"></use></svg></button>
-                <template id="link-url-{{ l.uid }}"><h2 class="sw-modal-title">{{ l.rel.split('/')[-1] if l.rel else l.root_label }}</h2>
+                <template id="links-url-{{ l.uid }}"><h2 class="sw-modal-title">{{ l.rel.split('/')[-1] if l.rel else l.root_label }}</h2>
                   <p class="muted small">{{ _("Whoever has this address can open it, without an account.") }}</p>
-                  {{ copy_field('link-' ~ l.uid, l.url, _('Link')) }}</template>
+                  {{ copy_field('links-field-' ~ l.uid, l.url, _('Link')) }}</template>
                 {%- else %}<span></span>{% endif %}
-                {{- revoke_link(l, _("Stop sharing"), _('Stop sharing? The link stops working at once.'), icon=True) }}</span></td>
+                {{- revoke_link(l, _("Revoke"), _('Revoke this link? It stops working at once.'), icon=True) }}</span></td>
             </tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
       {% elif link_counts['all'] or link_counts['deleted'] %}
-      <div class="card">{{ empty_state('link', _("No link here"), _("Links move to the other tabs when they expire, run out of downloads or are removed."), compact=True) }}</div>
+      <div class="card">{{ empty_state('link', _("No link here"), _("Links move to the other tabs when they expire, run out of downloads or are revoked."), compact=True) }}</div>
       {% else %}
       <div class="card">{{ empty_state('link', _("You have not shared anything yet"), _("You have not shared anything with a link. Select a file or a folder in the file browser and choose «Share link»."), compact=True) }}</div>
       {% endif %}
@@ -442,7 +442,7 @@
   </div>
 </div>
 {% endblock %}
-{% block scripts %}{% if section == 'security' and mfa_applies %}<script src="{{ url_for('static', filename='js/auth/passkeys.js') }}"></script>{% endif %}{% if section == 'links' %}<script src="{{ url_for('static', filename='js/profile/link-url.js') }}"></script>{% endif %}
+{% block scripts %}{% if section == 'security' and mfa_applies %}<script src="{{ url_for('static', filename='js/auth/passkeys.js') }}"></script>{% endif %}{% if section == 'links' %}<script src="{{ url_for('static', filename='js/profile/links-url.js') }}"></script>{% endif %}
 {% if section == 'security' %}<script src="{{ url_for('static', filename='js/auth/password-meter.js') }}"></script>{% endif %}
 {% if section == 'notifications' %}<script src="{{ url_for('static', filename='js/profile/telegram.js') }}"></script>{% endif %}
 {% if section == 'activity' %}<script src="{{ url_for('static', filename='js/profile/activity.js') }}"></script>{% endif %}{% endblock %}

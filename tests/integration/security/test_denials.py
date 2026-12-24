@@ -77,7 +77,7 @@ def test_expired_or_disabled_tokens_are_not_offenses(app, monkeypatch):
     inventado, sí)."""
     from storageweb.core import ipban
     offenses = []
-    monkeypatch.setattr(ipban, "offense", lambda conn, cfg, ip, kind: offenses.append(kind))
+    monkeypatch.setattr(ipban, "record_offense", lambda conn, cfg, ip, kind: offenses.append(kind))
     add_user(app, "ana")
     client = app.test_client()
     plain = api_token(app)
@@ -209,7 +209,7 @@ def test_a_zip_stops_when_the_session_is_closed(app, home, check_always):
 
 
 def test_a_share_link_download_stops_when_revoked(app, home, check_always):
-    update_settings(app, permissions={"user": {"share": True}})
+    update_settings(app, permissions={"user": {"share_links": True}})
     home.mkdir(parents=True)
     (home / "grande.bin").write_bytes(b"y" * BIG)
     owner, csrf = signed_in(app)
@@ -267,7 +267,7 @@ def test_a_page_opened_before_the_session_was_closed(app, home, monkeypatch):
     contar para bloquear la IP, y de vuelta a la página desde la que se hizo."""
     from storageweb.core import ipban
     offenses = []
-    monkeypatch.setattr(ipban, "offense", lambda conn, cfg, ip, kind: offenses.append(kind))
+    monkeypatch.setattr(ipban, "record_offense", lambda conn, cfg, ip, kind: offenses.append(kind))
     home.mkdir(parents=True)
     (home / "notas.txt").write_text("hola\n", encoding="utf-8")
     client, csrf = signed_in(app)

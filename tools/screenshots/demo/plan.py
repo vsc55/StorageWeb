@@ -44,7 +44,7 @@ def plan(uids: dict) -> list[dict]:
         {"file": "uso/visor-codigo.webp", "path": "/view/proyectos/Web%20corporativa/publicar.py", "as": "ana.garcia"},
         {"file": "uso/compartir.webp", "path": "/f/home/", "as": "ana.garcia",
          "js": f"({select})(['Informe trimestral T3.pdf']);"
-               " document.querySelector('#selection-bar [data-action=share]').click()", "wait": 900},
+               " document.querySelector('#selection-bar [data-action=link]').click()", "wait": 900},
         {"file": "uso/enlace.webp", "path": f"/s/{DEMO_LINK.get('token', '')}", "as": None},
         {"file": "uso/enlace-archivo.webp", "path": f"/s/{DEMO_LINK.get('file', '')}", "as": None},
         {"file": "uso/visor-imagen.webp", "path": "/view/proyectos/Web%20corporativa/Maquetas/Inicio%20v3.png",
@@ -185,7 +185,7 @@ def plan(uids: dict) -> list[dict]:
         {"file": "admin/integridad-ajustes.webp", "path": "/admin/settings/integrity", "as": "ana.garcia",
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[2].click()", "wait": 600},
         {"file": "admin/carpetas-servidor.webp", "path": "/admin/storage/server?ltab=allowed", "as": "ana.garcia"},
-        {"file": "admin/compartir.webp", "path": "/admin/settings/sharing", "as": "ana.garcia"},
+        {"file": "admin/compartir.webp", "path": "/admin/settings/links", "as": "ana.garcia"},
         {"file": "admin/cuotas.webp", "path": "/admin/settings/quotas", "as": "ana.garcia"},
         {"file": "admin/personales.webp", "path": "/admin/settings/storage", "as": "ana.garcia"},
         {"file": "admin/archivos.webp", "path": "/admin/settings/files", "as": "ana.garcia"},

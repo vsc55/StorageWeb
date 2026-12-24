@@ -112,7 +112,7 @@ components:
         address: {type: string, description: "Su dirección en las rutas (`home`, `equipo`…)"}
         label: {type: string, description: El nombre que se ve en la web}
         read_only: {type: boolean, description: Solo lectura para ti}
-        permissions: {type: array, items: {type: string}, description: "Lo que puedes hacer en ella: `download`, `upload`, `mkdir`, `rename`, `delete`, `edit`, `share`, `trash`"}
+        permissions: {type: array, items: {type: string}, description: "Lo que puedes hacer en ella: `download`, `upload`, `mkdir`, `rename`, `delete`, `edit`, `share_links`, `trash`"}
     Entry:
       type: object
       properties:
@@ -274,7 +274,7 @@ components:
             downloads: {type: integer}
             uploads: {type: integer}
             refused: {type: integer}
-            last_at: {type: string, description: "El último acceso de alguien de fuera (vacío si ninguno)"}
+            last_at: {type: string, description: "La última visita de alguien de fuera (vacío si ninguno)"}
         events:
           type: array
           items:
@@ -417,7 +417,7 @@ components:
         services:
           type: array
           items: {type: string, enum: [web, webdav, api, links]}
-          description: "Solo `ban`: los servicios en los que vale (vacía = en todos): la web, WebDAV (`/dav`), la API (`/api/v1`, el canje de `/connect`, cualquier petición con un token), los enlaces públicos (`/s/`)"
+          description: "Solo `ban`: los servicios en los que vale (vacía = en todos): la web, WebDAV (`/dav`), la API (`/api/v1`, el canje de `/connect`, cualquier petición con un token), los enlaces para compartir (`/s/`)"
     ServiceClosure:
       type: object
       properties:
@@ -1225,10 +1225,10 @@ paths:
       x-permission: "share + download (descarga) · share + upload (buzón)"
       summary: Crear un enlace para compartir
       description: |
-        Un enlace público a un archivo o una carpeta: para **descargar** (`mode: download`) o, en una carpeta, un
+        Un enlace para compartir un archivo o una carpeta: para **descargar** (`mode: download`) o, en una carpeta, un
         **buzón** donde otros suben sin ver lo que hay (`mode: upload`). La dirección, con su secreto, va en `url`
         (también se ve luego con `GET /api/v1/links/{uid}`). Los límites (días, contraseña obligatoria…) son los de
-        *Acceso → Enlaces para compartir* (`sharing.*`).
+        *Acceso → Enlaces para compartir* (`links.*`).
       requestBody:
         required: true
         content:
@@ -1240,7 +1240,7 @@ paths:
                 address: {type: string, description: La carpeta de StorageWeb}
                 path: {type: string, description: El archivo o la carpeta dentro de ella}
                 mode: {type: string, enum: [download, upload], description: "De serie, `download`"}
-                days: {type: integer, description: "Días hasta que caduca (dentro de lo que permite `sharing.max_days`)"}
+                days: {type: integer, description: "Días hasta que caduca (dentro de lo que permite `links.max_days`)"}
                 password: {type: string, description: Contraseña para abrirlo (vacío = sin contraseña)}
                 max_downloads: {type: integer, description: Descargas como mucho}
                 note: {type: string, description: Una nota para ti}
@@ -1272,7 +1272,7 @@ paths:
       operationId: linksRevoke
       tags: [Enlaces]
       x-scope: write
-      summary: Dejar de compartir
+      summary: Revocar un enlace
       description: El enlace deja de funcionar al momento; él y su historial se quedan (estado `revoked`).
       responses:
         "204": {description: Revocado}
@@ -1898,7 +1898,7 @@ paths:
                 label: {type: string}
                 description: {type: string}
                 key: {type: string, description: "Su clave (de serie, sale de la etiqueta)"}
-                permissions: {type: array, items: {type: string}, description: "`upload`, `download`, `mkdir`, `rename`, `delete`, `edit`, `share`, `trash`"}
+                permissions: {type: array, items: {type: string}, description: "`upload`, `download`, `mkdir`, `rename`, `delete`, `edit`, `share_links`, `trash`"}
       responses:
         "201":
           description: El rol
@@ -2139,7 +2139,7 @@ paths:
       operationId: adminLinksRevoke
       tags: [Acceso]
       x-scope: admin
-      summary: Dejar de compartir el enlace de otra persona
+      summary: Revocar el enlace de otra persona
       description: Deja de funcionar al momento; él y su historial se quedan (estado `revoked`, con quién lo quitó).
       responses:
         "204": {description: Revocado}
@@ -2289,7 +2289,7 @@ paths:
       tags: [Seguridad]
       x-scope: admin
       summary: Los servicios que se pueden cerrar y si lo están
-      description: "WebDAV (`webdav`), la API (`api`: `/api/v1`, el canje de `/connect`, cualquier petición con un token) y los enlaces públicos (`links`). La web y esta API de administración no se cierran nunca."
+      description: "WebDAV (`webdav`), la API (`api`: `/api/v1`, el canje de `/connect`, cualquier petición con un token) y los enlaces para compartir (`links`). La web y esta API de administración no se cierran nunca."
       responses:
         "200":
           description: "`services`"

@@ -239,7 +239,7 @@ JS_MESSAGES = [
     # live.js: la página cambió mientras se estaba a medias de algo
     N_("Something changed here."),
     N_("Update"),
-    # files/share.js (Compartir enlace)
+    # files/links.js (Compartir enlace)
     N_("View and download"),
     N_("Upload only (drop box)"),
     N_("Never"),

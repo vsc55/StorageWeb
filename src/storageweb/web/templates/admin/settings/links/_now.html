@@ -1,12 +1,12 @@
 {# Acceso → Enlaces para compartir, pestaña Ahora: solo datos del periodo (24 horas, 7 o 30 días: ?lperiod=, se
-   recuerda; cambiarlo renueva solo esta parte), de core/link_page.now: cuatro cifras, lo de cada día por serie, los que
+   recuerda; cambiarlo renueva solo esta parte), de core/links/page.now: cuatro cifras, lo de cada día por serie, los que
    más se usan y lo que ha pasado #}
 {% from "admin/settings/_macros.html" import period_head with context %}
 {% from "_ui.html" import stacked_column, stat_tile with context %}
 {% from "admin/settings/_timeline.html" import activity_timeline with context %}
 {% set n = link_now %}
 <div id="links-now" class="stack">
-  {{ period_head('sharing', 'lperiod', link_period_labels, n.period, '#links-now') }}
+  {{ period_head('links', 'lperiod', link_period_labels, n.period, '#links-now') }}
   <div class="stat-grid security-tiles" role="list">
     {% call stat_tile(_("Active links"), n.active|number, icon='link') -%}
       {{ ngettext("%(num)s drop box", "%(num)s drop boxes", n.boxes) }} · {{ ngettext("%(num)s with a password", "%(num)s with a password", n.protected) }}
@@ -42,21 +42,21 @@
       </ul>
     </figure>
 
-    {#- Los que más se usan (core/link_page.most_used): un archivo por fila, de más a menos usado, con una barra frente al
+    {#- Los que más se usan (core/links/page.most_used): un archivo por fila, de más a menos usado, con una barra frente al
         primero —azul lo descargado, violeta lo subido a un buzón— y, debajo, de quién es y cuántos enlaces tiene #}
     <section class="card stack" aria-labelledby="links-top-title">
       <h3 class="card-title" id="links-top-title">{{ _("The most used") }} <span class="muted small">· {{ period_labels[n.period] }}</span></h3>
       {% if n.top %}
-      <ol class="link-rank">
+      <ol class="links-rank">
         {% for u in n.top %}
         <li>
-          <span class="link-rank-name"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'folder' if u.is_dir or u.box else 'file' }}"></use></svg>
+          <span class="links-rank-name"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'folder' if u.is_dir or u.box else 'file' }}"></use></svg>
             <a href="{{ url_for('links.activity', uid=u.link_uid, next=request.full_path) }}" title="{{ u.target }}"><strong>{{ u.name }}</strong></a>
             <span class="muted small">{{ u.parent_target }}</span></span>
-          <strong class="link-rank-num">{{ u.total|number }}</strong>
-          <span class="link-rank-bar" aria-hidden="true"><span class="is-download" data-percent="{{ u.download_percent }}"></span><span class="is-upload" data-percent="{{ u.upload_percent }}"></span></span>
-          <span class="muted small link-rank-kind">{% if u.downloads and u.uploads %}{{ _("downloads and uploads") }}{% elif u.uploads %}{{ ngettext("upload", "uploads", u.uploads) }}{% else %}{{ ngettext("download", "downloads", u.downloads) }}{% endif %}</span>
-          <span class="muted small link-rank-who">{{ person_name(u.owner, id=u.owner_id) }} · {% if u.box %}{{ _("drop box") }}{% else %}{{ ngettext("%(num)s link", "%(num)s links", u.links) }}{% endif %}</span>
+          <strong class="links-rank-num">{{ u.total|number }}</strong>
+          <span class="links-rank-bar" aria-hidden="true"><span class="is-download" data-percent="{{ u.download_percent }}"></span><span class="is-upload" data-percent="{{ u.upload_percent }}"></span></span>
+          <span class="muted small links-rank-kind">{% if u.downloads and u.uploads %}{{ _("downloads and uploads") }}{% elif u.uploads %}{{ ngettext("upload", "uploads", u.uploads) }}{% else %}{{ ngettext("download", "downloads", u.downloads) }}{% endif %}</span>
+          <span class="muted small links-rank-who">{{ person_name(u.owner, id=u.owner_id) }} · {% if u.box %}{{ _("drop box") }}{% else %}{{ ngettext("%(num)s link", "%(num)s links", u.links) }}{% endif %}</span>
         </li>
         {% endfor %}
       </ol>
@@ -65,7 +65,7 @@
   </div>
 
   {#- Lo que ha pasado, como en las demás pestañas Ahora: sin tarjeta, una frase por suceso y lo mismo con el mismo
-      enlace seguido en una línea (core/link_page.story_of) #}
+      enlace seguido en una línea (core/links/page.story_of) #}
   <section class="stack" aria-labelledby="links-story-title">
     <div class="sec-title-row">
       <h3 class="sec-title" id="links-story-title">{{ _("What happened") }}</h3>
@@ -75,7 +75,7 @@
       {%- set file %}<a href="{{ url_for('links.activity', uid=e.link_uid, next=request.full_path) }}" title="{{ e.target }}">{{ e.name }}</a>{% endset %}
       {%- set owner = person_name(e.owner, id=e.owner_id) %}
       {%- if e.kind == 'created' %}<strong>{{ _("%(name)s shared %(file)s", name=owner, file=file) }}</strong>
-      {%- elif e.kind == 'revoked' %}<strong>{{ _("%(name)s removed the link to %(file)s", name=owner, file=file) }}</strong>
+      {%- elif e.kind == 'revoked' %}<strong>{{ _("%(name)s revoked the link to %(file)s", name=owner, file=file) }}</strong>
       {%- elif e.kind == 'changed' %}<strong>{{ _("%(name)s changed the link to %(file)s", name=owner, file=file) }}</strong>
       {%- elif e.kind == 'download' %}<strong>{{ ngettext("%(file)s was downloaded", "%(file)s was downloaded %(num)s times", e.count, file=file) }}</strong>
       {%- elif e.kind == 'upload' %}<strong>{{ ngettext("%(num)s file uploaded to %(file)s", "%(num)s files uploaded to %(file)s", e.count, file=file) }}</strong>

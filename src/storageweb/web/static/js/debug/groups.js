@@ -151,8 +151,8 @@
     proxy: function () { return D.proxyState ? (D.proxyState.proxies || []).map(function (p, i) { return { orden: i + 1, nombre: p.name, ip: p.ip }; }) : []; },
     throttle: function () {
       var t = D.throttleState || {};
-      return (t.frozen || []).map(function (f) { return { "dirección": f.ip, entrada: f.scope || "web", fallos: f.failures, segundos: f.wait_seconds }; })
-        .concat((t.waiting || []).map(function (w) { return { cuenta: w.username, bloqueada: w.blocked, segundos: w.wait_seconds }; }));
+      return (t.addresses || []).map(function (f) { return { "dirección": f.ip, entrada: f.scope || "web", fallos: f.failures, segundos: f.wait_seconds }; })
+        .concat((t.accounts || []).map(function (w) { return { cuenta: w.username, bloqueada: w.blocked, segundos: w.wait_seconds }; }));
     },
     background: function () { return D.bg ? D.bg.tasks : []; },
     caches: function () { return D.caches || []; },
@@ -266,9 +266,9 @@
                       (advOn ? " · CVE simuladas" : "") + (dev.pam ? " · PAM simulado" : ""),
                  tone: on ? "warn" : null };
       case "throttle":
-        var th = dev.throttle || {}, held = (th.frozen || 0) + (th.waiting || 0);
+        var th = dev.throttle || {}, held = (th.addresses || 0) + (th.accounts || 0);
         return { count: held || null, value: held ? held + (held === 1 ? " frenada" : " frenadas") : "Nada",
-                 sub: held ? (th.frozen || 0) + " direcciones · " + (th.waiting || 0) + " cuentas" : "nadie frenado", tone: held ? "warn" : null };
+                 sub: held ? (th.addresses || 0) + " direcciones · " + (th.accounts || 0) + " cuentas" : "nadie frenado", tone: held ? "warn" : null };
       case "proxy":
         var px = dev.proxy || {};
         return { count: px.on ? px.count : null, value: px.on ? px.count + " proxy(s)" : "Sin simular",
@@ -651,7 +651,7 @@
     var s = D.server(), warns = D.warnings(), dev = s.dev || {}, onNow = [];
     if (s.view_as) onNow.push("como " + s.view_as.label);
     if (dev.simulate && dev.simulate.times) onNow.push("simulando");
-    if (dev.throttle && (dev.throttle.frozen || dev.throttle.waiting)) onNow.push("frenos");
+    if (dev.throttle && (dev.throttle.addresses || dev.throttle.accounts)) onNow.push("frenos");
     if (dev.proxy && dev.proxy.on) onNow.push("proxy ×" + dev.proxy.count);
     if (dev.clock_days) onNow.push("reloj " + (dev.clock_days > 0 ? "+" : "") + dev.clock_days + " d");
     var bad = D.badCount();

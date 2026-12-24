@@ -141,6 +141,24 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
   - **Direcciones con filtros**: `?state=` en las listas (antes `?show=` o `?status=`), `?kind=` en la actividad de un
     enlace y `?action=` en *Recientes* (antes `?what=`).
   - **Extensión de VS Code**: hace falta la 0.8.11; las anteriores no leen los ajustes que obliga el servidor.
+- **Los bloqueos, y la carpeta compartida frente al enlace, se llaman igual en todas partes** (migración
+  `007_blocks_and_links.sql`, que se aplica sola y conserva los datos; una copia de seguridad de antes se restaura igual).
+  Una dirección con una regla está *bloqueada* (`ip_ban_*`); una cuenta bloqueada a mano también (`blocked_*`, ahora con el
+  nombre de quien lo hizo además de su cuenta); la que falla demasiado está *frenada* (`throttled`); un servicio parado,
+  *cerrado*. «Lista blanca» es *lista de permitidas* y «falta», *infracción*. `share` es una carpeta compartida y `link`,
+  un enlace para compartir, que se *revoca* (ya no se «quita» ni se «deja de compartir»); un enlace para subir es un
+  *buzón*, y quien lo abre hace una *visita*. Cambia para quien lo use desde fuera:
+  - **Ajustes** en `config.json` y en las variables (el nombre viejo no se lee; `check-config` avisa): la sección `sharing`
+    pasa a `links` (`links_enabled` → `enabled`, `upload_links_enabled` → `drop_boxes_enabled`, `links_keep_days` →
+    `keep_days`; los demás, igual); en `security`, `ipban_*` → `ip_ban_*` y `lockout_minutes` → `block_minutes`; en
+    `branding`, `share_art`, `share_layout`, `share_panel` y `share_image` → `link_*`; en `permissions.user`, `share` →
+    `share_links`; y la tarea `ipban_prune` de `maintenance.schedule` → `ip_ban_prune`.
+  - **API**: el permiso de los enlaces es `share_links` (antes `share`), en las carpetas y en los roles.
+  - **Métricas**: `storageweb_folder_used_bytes`, `_quota_bytes` y `_free_bytes` → `storageweb_share_…`.
+  - **CLI**: `throttle-release` → `throttle-remove`.
+  - **Auditoría**: `login_throttle_released` → `login_throttle_removed`, y `branding_share_image_updated` y `_removed` →
+    `branding_link_image_…` (también en lo ya escrito).
+  - **Direcciones**: *Acceso → Enlaces para compartir* pasa a `/admin/settings/links` (antes `/admin/settings/sharing`).
 
 ### Añadido
 

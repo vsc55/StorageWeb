@@ -72,13 +72,13 @@ def login():
                 # Falta el segundo factor: no hay sesión todavía (y el limitador no se reinicia hasta el código)
                 return mfa_views.hold(user, username, next_url, step)
             if user:
-                limiter.success(ip, username)
+                limiter.record_success(ip, username)
                 start_session(user)
                 audit.log(get_db(), "login", username=user["username"], ip=ip, detail=user["source"])
                 return redirect(safe_next(next_url))
-            limiter.failure(ip, username)
+            limiter.record_failure(ip, username)
             audit.log(get_db(), "login_failed", username=username, ip=ip)
-            ipban.offense(get_db(), cfg, ip, "login_failed")
+            ipban.record_offense(get_db(), cfg, ip, "login_failed")
             flash(_("Wrong user name or password."), "error")
 
     buttons = [(m.key, m.login_button(m.section(cfg))) for m in _enabled(cfg, sso=True)]

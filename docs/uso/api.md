@@ -553,7 +553,7 @@ Las tareas viven en la memoria del servidor: si se reinicia, desaparecen (lo hec
 ## Administración
 
 La API de administración, en **`/api/v1/admin`**, hace lo mismo que las páginas de la administración: crear y
-cambiar cuentas, grupos y sus miembros, roles, carpetas compartidas y quién entra, ver y quitar los enlaces
+cambiar cuentas, grupos y sus miembros, roles, carpetas compartidas y quién entra, ver y revocar los enlaces
 para compartir de cualquiera, cerrar sesiones, revocar tokens,
 bloquear IP, leer y exportar la auditoría, lanzar tareas de mantenimiento, hacer copias de seguridad y cambiar
 ajustes. Cada operación hace las mismas comprobaciones que su página (nadie se quita a sí mismo la administración,

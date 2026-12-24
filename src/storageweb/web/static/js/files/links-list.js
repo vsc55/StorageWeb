@@ -114,9 +114,9 @@
       Array.prototype.forEach.call(content.querySelectorAll("[data-go]"), function (b) {
         if (ids.indexOf(b.dataset.go) < 0 || b.closest("[data-screen]") === screen) return;
         var on = b.dataset.go === id;
-        b.classList.toggle(b.classList.contains("link-pick") ? "is-selected" : "is-active", on);
+        b.classList.toggle(b.classList.contains("links-pick") ? "is-selected" : "is-active", on);
         if (b.getAttribute("role") === "tab") b.setAttribute("aria-selected", on ? "true" : "false");
-        else if (b.classList.contains("link-pick")) { if (on) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); }
+        else if (b.classList.contains("links-pick")) { if (on) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); }
       });
       if (quiet) return;
       var focus = screen.querySelector(".links-back, select, input:not([type=hidden])");
@@ -125,7 +125,7 @@
 
     // La fila del enlace desde el que se abrió (data-link), marcada también tras ponerse al día; la devuelve
     function mark() {
-      var pick = button.dataset.link && content.querySelector('.link-pick[data-go="link-' + button.dataset.link + '"]');
+      var pick = button.dataset.link && content.querySelector('.links-pick[data-go="link-' + button.dataset.link + '"]');
       if (pick) pick.classList.add("is-marked");
       return pick;
     }
@@ -175,7 +175,7 @@
         if (!yes) return;
         var sending = form.querySelector("button[type=submit]");
         if (sending) sending.disabled = true;
-        // Tras cambiar, de vuelta a donde estaba (la pantalla del enlace, no la del formulario); tras quitar, a la lista
+        // Tras cambiar, de vuelta a donde estaba (la pantalla del enlace, no la del formulario); tras revocar, a la lista
         var keep = shown().filter(function (s) { return s.indexOf("edit-") !== 0; });
         var back = form.dataset.back ? { dataset: { go: form.dataset.back } } : null;
         send(form.action, new FormData(form))
@@ -194,7 +194,7 @@
       if (!dialog.isConnected) return;
       dialog.showModal();
       // Desde la fila de un enlace (data-link, Acceso → Enlaces para compartir): el resumen en su pestaña
-      // (Caducados, Quitados…) con su fila marcada y a la vista
+      // (Caducados, Revocados…) con su fila marcada y a la vista
       var pick = mark();
       var list = pick && pick.closest("[data-screen]");
       if (list) {
@@ -203,7 +203,7 @@
         pick.focus();
         return;
       }
-      var first = content.querySelector("[data-screen]:not([hidden]) .link-pick");
+      var first = content.querySelector("[data-screen]:not([hidden]) .links-pick");
       (first || close).focus();
     });
   }

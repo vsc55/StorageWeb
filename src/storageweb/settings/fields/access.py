@@ -134,50 +134,50 @@ FIELDS: dict[str, Field] = {
         label=_l("Role of new accounts"),
         page="permissions",
         words="rol por defecto cuentas nuevas alta usuarios nuevos default role"),
-    "permissions.user.share": Field(doc=("El rol `user` puede crear **enlaces para compartir** con gente de fuera "
-                                         "(ver `sharing.*`). Apagado de serie."), page="permissions"),
-    "sharing.links_enabled": Field(
+    "permissions.user.share_links": Field(doc=("El rol `user` puede crear **enlaces para compartir** con gente de fuera "
+                                         "(ver `links.*`). Apagado de serie."), page="permissions"),
+    "links.enabled": Field(
         doc=("Enlaces para compartir un archivo o una carpeta con gente sin cuenta (`/s/<token>`): con caducidad, "
              "contraseña opcional y límite de descargas, o un **buzón** para que suban archivos. Los crea quien tenga "
              "el permiso *Compartir con enlaces* (los administradores siempre). Apagado, ninguno funciona (ni los ya "
              "creados) y no se pueden crear."),
         label=_l("Share links"),
-        page="sharing",
+        page="links",
         words="enlaces compartir fuera público externo link share anonymous"),
-    "sharing.default_days": Field(
+    "links.default_days": Field(
         doc="Cuántos días dura un enlace si quien lo crea no elige otra cosa (de `1` a `3650`).",
         label=_l("Days a link lasts by default"),
-        page="sharing",
+        page="links",
         words="enlaces caducidad días"),
-    "sharing.max_days": Field(
+    "links.max_days": Field(
         doc=("Lo máximo que puede durar un enlace, en días (de `0` a `3650`); `0` = sin máximo, y entonces se pueden "
              "crear enlaces que no caducan."),
         label=_l("Days a link can last at most"),
-        page="sharing",
+        page="links",
         words="enlaces caducidad máximo días"),
-    "sharing.require_password": Field(
+    "links.require_password": Field(
         doc="Exigir contraseña a todos los enlaces nuevos (los ya creados no cambian).",
         label=_l("Require a password for every link"),
-        page="sharing",
+        page="links",
         words="enlaces contraseña obligatoria"),
-    "sharing.links_keep_days": Field(
-        doc=("Días que se conservan los enlaces **quitados o caducados** (siguen en la lista, con los filtros "
-             "*Quitados* y *Caducados*) antes de que la limpieza diaria borre su fila; `0` = nunca se borran. Su "
-             "historial no se borra con ellos: sigue `sharing.history_keep_days` y se ve en el filtro *Borrados*."),
-        label=_l("Keep removed or expired links (days)"),
+    "links.keep_days": Field(
+        doc=("Días que se conservan los enlaces **revocados o caducados** (siguen en la lista, con los filtros "
+             "*Revocados* y *Caducados*) antes de que la limpieza diaria borre su fila; `0` = nunca se borran. Su "
+             "historial no se borra con ellos: sigue `links.history_keep_days` y se ve en el filtro *Borrados*."),
+        label=_l("Keep revoked or expired links (days)"),
         page="maintenance",
-        words="enlaces conservar quitados caducados borrar limpieza días retención"),
-    "sharing.history_keep_days": Field(
+        words="enlaces conservar revocados quitados caducados borrar limpieza días retención"),
+    "links.history_keep_days": Field(
         doc=("Días que se conserva el **historial** de los enlaces (cada visita, descarga, subida, contraseña "
              "equivocada… con su IP y navegador); `0` = siempre. "
-             "Con un número, no puede ser menor que `sharing.links_keep_days`: un enlace no se queda sin su historial."),
+             "Con un número, no puede ser menor que `links.keep_days`: un enlace no se queda sin su historial."),
         label=_l("Keep the history of the links (days)"),
         page="maintenance",
         words="enlaces historial actividad trazabilidad conservar retención días ip navegador"),
-    "sharing.upload_links_enabled": Field(
+    "links.drop_boxes_enabled": Field(
         doc=("Permitir **buzones**: enlaces a una carpeta para que alguien de fuera suba archivos sin ver lo que hay "
              "(necesitan además poder subir a esa carpeta)."),
-        label=_l("Allow drop boxes (upload links)"),
-        page="sharing",
+        label=_l("Allow drop boxes"),
+        page="links",
         words="buzón subir enlace recibir archivos upload drop box"),
 }

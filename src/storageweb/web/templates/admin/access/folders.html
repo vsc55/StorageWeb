@@ -13,7 +13,7 @@
 
 {% if not total %}
 {% call empty_state('share', _("There are no shared folders"), _("Every user only sees their personal folder. A shared folder is one place for a team, with read or write access per group or person.")) %}
-  {% if not locked_message %}<a class="btn btn-primary" href="{{ url_for('access.folder_new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New shared folder") }}</a>{% endif %}
+  {% if not locked_message %}<a class="btn btn-primary" href="{{ url_for('access.share_new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New shared folder") }}</a>{% endif %}
 {% endcall %}
 {% else %}
 <div class="share-filters">
@@ -32,7 +32,7 @@
   <div class="share-row is-head" aria-hidden="true"><span>{{ _("Folder and where it is") }}</span><span>{{ _("Who enters") }}</span><span>{{ _("Space") }}</span><span>{{ _("Last activity") }}</span><span></span></div>
   {% for r in rows %}
   {% set s = r.share %}
-  <a class="share-row{% if r.state == 'bad' %} is-bad{% endif %}" role="listitem" id="share-{{ s.uid }}" href="{{ url_for('access.folder', uid=s.uid) }}">
+  <a class="share-row{% if r.state == 'bad' %} is-bad{% endif %}" role="listitem" id="share-{{ s.uid }}" href="{{ url_for('access.share', uid=s.uid) }}">
     <span class="share-main">
       <span class="share-name"><span class="tab-state is-{{ r.state }}" aria-hidden="true"></span><strong>{{ s.label or s.address }}</strong>
         <span class="muted small">/f/{{ s.address }}</span>{% if s.origin in ('file', 'env') %} {{ origin_badge(s.origin) }}{% endif %}

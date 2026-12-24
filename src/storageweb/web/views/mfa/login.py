@@ -87,8 +87,8 @@ def _failed(user, held: dict, stage: str, code: str = "", *, error: str = "", no
     ip = client_ip()
     reason = error or ("empty" if not code.strip() else "bad_code")
     audit.log(get_db(), "mfa_failed", username=user["username"], ip=ip, detail=f"stage={stage} error={reason}")
-    _limiter().failure(ip, held["username"])
-    ipban.offense(get_db(), settings(), ip, "mfa_failed")
+    _limiter().record_failure(ip, held["username"])
+    ipban.record_offense(get_db(), settings(), ip, "mfa_failed")
     if notify:
         # Lo mismo para vacío que para equivocado: cuál fue no se le dice a quien los está mandando
         flash(_("The code is not valid."), "error")
@@ -101,7 +101,7 @@ def _finish(user, held: dict, detail: str):
         session.pop(_PENDING, None)
         flash(_("Your account is disabled."), "error")
         return None
-    _limiter().success(client_ip(), held["username"])
+    _limiter().record_success(client_ip(), held["username"])
     start_session(user)   # también quita la nota, el challenge y la prueba
     audit.log(get_db(), "login", username=user["username"], ip=client_ip(), detail=detail)
     return user

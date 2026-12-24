@@ -40,7 +40,7 @@ def test_the_file_browser_loads_its_modules_after_the_core():
     scripts = SCRIPT.findall((TEMPLATES / "files/browse.html").read_text(encoding="utf-8"))
     assert scripts[0] == "js/files/app.js", "app.js (crea SW.files) tiene que ir antes que sus módulos"
     assert set(scripts) == {"js/files/app.js", "js/files/upload.js", "js/files/transfer.js", "js/files/listing.js",
-                            "js/files/thumbs.js", "js/files/share.js", "js/files/columns.js", "js/files/link-list.js",
+                            "js/files/thumbs.js", "js/files/links.js", "js/files/columns.js", "js/files/links-list.js",
                             "js/files/live-merge.js", "js/files/about.js"}
-    for module in ("transfer", "listing", "thumbs", "share"):
+    for module in ("transfer", "listing", "thumbs", "links"):
         assert "window.SW.files" in (JS / "files" / f"{module}.js").read_text(encoding="utf-8")

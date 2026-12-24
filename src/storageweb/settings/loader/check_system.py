@@ -8,7 +8,7 @@ import re
 from ...i18n import LOCALES, _
 from .. import checks
 from ..defaults import (DEFAULTS, GRAPH_AUTHS, LOGIN_ART_CHOICES, MAIL_METHODS, NOTIFY_CHANNELS, SECRET_MONTHS_MAX,
-    SHARE_ARTS, SHARE_LAYOUTS, SHARE_PANELS, SMTP_SECURITY, TELEGRAM_TOPIC_GROUPS, THEMES, UNSAVED_MARKS)
+    LINK_ARTS, LINK_LAYOUTS, LINK_PANELS, SMTP_SECURITY, TELEGRAM_TOPIC_GROUPS, THEMES, UNSAVED_MARKS)
 from ..errors import ConfigError
 from .secret_keys import secretbox_like
 from .values import (_HOST_RE, _inside_location, _int_range, _networks, _non_negative_int, _positive_int, _schedule,
@@ -225,7 +225,7 @@ def _metrics(cfg) -> None:
 
 
 def _branding(cfg) -> None:
-    """La marca: colores, imagen de entrada, enlaces públicos, logotipos."""
+    """La marca: colores, imagen de entrada, enlaces para compartir, logotipos."""
     brand = cfg["branding"]
     brand["primary_color"] = str(brand.get("primary_color") or "").strip().lower()
     if brand["primary_color"] and not re.match(r"^#[0-9a-f]{6}$", brand["primary_color"]):
@@ -234,25 +234,26 @@ def _branding(cfg) -> None:
     if brand["login_art"] not in LOGIN_ART_CHOICES:
         raise ConfigError(_("branding.login_art must be one of: %(values)s", values=", ".join(LOGIN_ART_CHOICES)),
                           "branding.login_art")
-    arts = _str_list(brand.get("share_art") or [], "branding.share_art")
-    wrong = [a for a in arts if a not in SHARE_ARTS] if arts != ["random"] else []
+    arts = _str_list(brand.get("link_art") or [], "branding.link_art")
+    wrong = [a for a in arts if a not in LINK_ARTS] if arts != ["random"] else []
     if wrong:
-        raise ConfigError(_("branding.share_art can only have: %(values)s", values=", ".join((*SHARE_ARTS, "random"))),
-                          "branding.share_art")
-    brand["share_art"] = list(dict.fromkeys(arts))
-    brand["share_layout"] = str(brand.get("share_layout") or "").strip() or DEFAULTS["branding"]["share_layout"]
-    if brand["share_layout"] not in SHARE_LAYOUTS:
-        raise ConfigError(_("branding.share_layout must be one of: %(values)s", values=", ".join(SHARE_LAYOUTS)),
-                          "branding.share_layout")
-    brand["share_panel"] = str(brand.get("share_panel") or "").strip() or DEFAULTS["branding"]["share_panel"]
-    if brand["share_panel"] not in SHARE_PANELS:
-        raise ConfigError(_("branding.share_panel must be one of: %(values)s", values=", ".join(SHARE_PANELS)),
-                          "branding.share_panel")
+        raise ConfigError(_("branding.link_art can only have: %(values)s", values=", ".join((*LINK_ARTS, "random"))),
+                          "branding.link_art")
+    brand["link_art"] = list(dict.fromkeys(arts))
+    brand["link_layout"] = str(brand.get("link_layout") or "").strip() or DEFAULTS["branding"]["link_layout"]
+    if brand["link_layout"] not in LINK_LAYOUTS:
+        raise ConfigError(_("branding.link_layout must be one of: %(values)s", values=", ".join(LINK_LAYOUTS)),
+                          "branding.link_layout")
+    brand["link_panel"] = str(brand.get("link_panel") or "").strip() or DEFAULTS["branding"]["link_panel"]
+    if brand["link_panel"] not in LINK_PANELS:
+        raise ConfigError(_("branding.link_panel must be one of: %(values)s", values=", ".join(LINK_PANELS)),
+                          "branding.link_panel")
     brand["unsaved_mark"] = str(brand.get("unsaved_mark") or "").strip() or DEFAULTS["branding"]["unsaved_mark"]
     if brand["unsaved_mark"] not in UNSAVED_MARKS:
         raise ConfigError(_("branding.unsaved_mark must be one of: %(values)s", values=", ".join(UNSAVED_MARKS)),
                           "branding.unsaved_mark")
-    for key, stem in (("logo", "logo"), ("login_image", "login"), ("share_image", "share")):
+    # (lo que va delante de la extensión en el directorio de datos: core/branding.IMAGES)
+    for key, stem in (("logo", "logo"), ("login_image", "login"), ("link_image", "share")):
         brand[key] = str(brand.get(key) or "").strip()
         if brand[key] and not re.match(rf"^{stem}\.(png|jpg|jpeg|webp|svg)$", brand[key]):
             raise ConfigError(_("branding.%(key)s is not valid", key=key), f"branding.{key}")

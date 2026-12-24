@@ -56,7 +56,7 @@ def send_entry(root: dict, rel: str, entry, *, headers_only: bool = False, mimet
     Con ``mimetype``, en línea (no como adjunto) y con ese tipo; ``csp`` es la política de la respuesta. Con
     ``guard`` (``guards.transfer_guard``…), se corta a mitad si deja de poder descargarse (:func:`guarded`). Lo
     bloqueado por Integridad, 423 para todos: todas las descargas pasan por aquí (la web, la unidad de red, la API, los
-    enlaces compartidos); ``analysis`` (la descarga de la web) deja pasar a quien puede analizarlo."""
+    enlaces para compartir); ``analysis`` (la descarga de la web) deja pasar a quien puede analizarlo."""
     from .guards import request_via, require_unblocked  # noqa: PLC0415 (guards importa este módulo)
     require_unblocked(root, rel, analysis=analysis)
     local = root["backend"].local_path(rel)

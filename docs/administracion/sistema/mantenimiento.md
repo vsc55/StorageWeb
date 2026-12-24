@@ -279,13 +279,13 @@ las tareas solo se hacen a mano.
 ### Servicios
 
 Parar un servicio entero durante un mantenimiento, para todos y desde cualquier dirección: WebDAV, la API o los
-enlaces públicos. Cada uno tiene su **interruptor**: apagarlo abre una ventana con cuánto tiempo (1 hora, 1 día, 1
+enlaces para compartir. Cada uno tiene su **interruptor**: apagarlo abre una ventana con cuánto tiempo (1 hora, 1 día, 1
 semana o hasta abrirlo) y el motivo, que lee quien llega («Mantenimiento programado», «Cambio de discos»). Cerrado,
 una franja dice desde cuándo y quién, cuándo vuelve y el motivo, con **Alargar 1 h** (una hora más sobre lo que le
 quedaba, con el mismo motivo) y **Abrir ahora**; volver a encender el interruptor también lo abre. Nada de esto
 recarga la página.
 
-Al lado, **Lo que ve quien llega** a cada uno cerrado: la página de los enlaces públicos y la respuesta que reciben la
+Al lado, **Lo que ve quien llega** a cada uno cerrado: la página de los enlaces para compartir y la respuesta que reciben la
 unidad de red o VS Code (texto) y un programa con un token (JSON), con el texto de ahora o, si está abierto, el de un
 cierre de una hora sin motivo. Quien llega recibe `503`
 [`service_closed`](../../referencia/codigos-de-error.md) con el motivo y la hora de vuelta (la extensión de VS Code lo
@@ -327,7 +327,7 @@ Limpiar la auditoría antigua y exportarla a CSV están en *Seguridad → Audito
 
 En un solo sitio, todo lo que se borra solo, por temas (cada página de tema lo dice con un
 enlace aquí): la auditoría (`maintenance.audit_keep_days`, con sus atajos y cuántas entradas se borrarían), los
-enlaces quitados o caducados y su historial (`sharing.links_keep_days`, `sharing.history_keep_days`), los envíos de las
+enlaces revocados o caducados y su historial (`links.keep_days`, `links.history_keep_days`), los envíos de las
 notificaciones (`notifications.history_keep_days`), lo contado y los casos aceptados de Integridad
 (`integrity.activity_keep_days`, `integrity.closed_keep_days`), las búsquedas recordadas, las mudanzas y lo desaparecido del
 buscador (`storage.search_max_history`, `storage.search_moves_keep_days`, `storage.search_gone_keep_hours`, en horas), las

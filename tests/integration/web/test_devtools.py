@@ -555,31 +555,31 @@ def test_simulated_throttle_of_addresses_and_accounts(dev_app):
         limiter = throttle()
         limiter.clear()
         state = client.get("/_dev/throttle", environ_base=LOCAL).get_json()
-        assert state["frozen"] == [] and state["waiting"] == []
-        assert state["limits"]["max_failures"] == limiter.max_failures
+        assert state["addresses"] == [] and state["accounts"] == []
+        assert state["limits"]["ip_max_failures"] == limiter.ip_max_failures
 
-        frozen = _post(client, "/_dev/throttle", {"action": "freeze_ip", "ip": "203.0.113.7", "scope": "webdav"}).get_json()
-        assert [(f["ip"], f["scope"]) for f in frozen["frozen"]] == [("203.0.113.7", "webdav")]
+        throttled = _post(client, "/_dev/throttle", {"action": "throttle_ip", "ip": "203.0.113.7", "scope": "webdav"}).get_json()
+        assert [(f["ip"], f["scope"]) for f in throttled["addresses"]] == [("203.0.113.7", "webdav")]
         assert limiter.is_blocked("203.0.113.7", None, "webdav") and not limiter.is_blocked("203.0.113.7", None)
 
-        slow = _post(client, "/_dev/throttle", {"action": "slow_account", "username": "ana"}).get_json()
-        assert [(w["username"], w["blocked"]) for w in slow["waiting"]] == [("ana", False)]
-        assert 1 < limiter.wait("192.0.2.1", "ana") <= limiter.max_delay      # espera, no bloqueada
+        slow = _post(client, "/_dev/throttle", {"action": "throttle_account", "username": "ana"}).get_json()
+        assert [(w["username"], w["blocked"]) for w in slow["accounts"]] == [("ana", False)]
+        assert 1 < limiter.wait("192.0.2.1", "ana") <= limiter.account_max_wait_seconds      # espera, no bloqueada
         blocked = _post(client, "/_dev/throttle", {"action": "block_account", "username": "eva", "scope": "links"}).get_json()
-        assert ("eva", True) in [(w["username"], w["blocked"]) for w in blocked["waiting"]]
-        assert limiter.wait("192.0.2.1", "eva", "links") > limiter.max_delay and not limiter.is_blocked("192.0.2.1", "eva")
-        assert len(blocked["frozen"]) == 1                      # las cuentas no frenan otras direcciones
+        assert ("eva", True) in [(w["username"], w["blocked"]) for w in blocked["accounts"]]
+        assert limiter.wait("192.0.2.1", "eva", "links") > limiter.account_max_wait_seconds and not limiter.is_blocked("192.0.2.1", "eva")
+        assert len(blocked["addresses"]) == 1                      # las cuentas no frenan otras direcciones
 
-        released = _post(client, "/_dev/throttle", {"action": "release", "username": "ana"}).get_json()
-        assert [w["username"] for w in released["waiting"]] == ["eva"]
-        released = _post(client, "/_dev/throttle", {"action": "release", "ip": "203.0.113.7"}).get_json()
-        assert released["frozen"] == []
+        removed = _post(client, "/_dev/throttle", {"action": "remove", "username": "ana"}).get_json()
+        assert [w["username"] for w in removed["accounts"]] == ["eva"]
+        removed = _post(client, "/_dev/throttle", {"action": "remove", "ip": "203.0.113.7"}).get_json()
+        assert removed["addresses"] == []
         cleared = _post(client, "/_dev/throttle", {"action": "clear"}).get_json()
-        assert cleared["frozen"] == [] and cleared["waiting"] == [] and not limiter.frozen_addresses()
+        assert cleared["addresses"] == [] and cleared["accounts"] == [] and not limiter.throttled_addresses()
 
-        for body, error in (({"action": "freeze_ip", "ip": "1.2.3.4", "scope": "ftp"}, "entrada"),
-                            ({"action": "nope"}, "acción"), ({"action": "freeze_ip"}, "dirección"),
-                            ({"action": "block_account"}, "cuenta"), ({"action": "release"}, "dirección")):
+        for body, error in (({"action": "throttle_ip", "ip": "1.2.3.4", "scope": "ftp"}, "entrada"),
+                            ({"action": "nope"}, "acción"), ({"action": "throttle_ip"}, "dirección"),
+                            ({"action": "block_account"}, "cuenta"), ({"action": "remove"}, "dirección")):
             answer = _post(client, "/_dev/throttle", body)
             assert answer.status_code == 400 and error in answer.get_json()["error"], body
 

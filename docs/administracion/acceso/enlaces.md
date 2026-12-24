@@ -13,23 +13,23 @@ en 24 horas; en gris con los enlaces apagados). Debajo, tres pestañas:
 - **Ahora** (solo datos del periodo: 24 horas, 7 o 30 días, que se recuerda): los activos (con cuántos son buzones y
   cuántos llevan contraseña), las descargas, las subidas a buzones y las contraseñas fallidas; lo de cada día (o cada
   hora) por serie —descargas, aperturas, subidas, rechazadas o contraseña mal—; los que más se usan y lo que ha pasado
-  (creados, quitados, descargas, subidas, contraseñas mal), cada uno con un enlace a su actividad.
-- **Enlaces**: todos los de todos, para quitar el que haga falta (abajo), con el filtro por estado, el tipo
+  (creados, revocados, descargas, subidas, contraseñas mal), cada uno con un enlace a su actividad.
+- **Enlaces**: todos los de todos, para revocar el que haga falta (abajo), con el filtro por estado, el tipo
   (descarga, buzón, con contraseña, caducan esta semana; se recuerda) y una búsqueda por archivo, carpeta o persona.
   Se ven de dos formas (se recuerda): **un enlace por fila** —quién, el archivo y su carpeta en columnas aparte, el
   tipo, el estado, cuándo caduca, las descargas, cuándo se creó, la última visita y su actividad— o **por archivo**:
   una fila por archivo o carpeta con lo de todos sus enlaces junto (cuántos y cuántos funcionan, quién los compartió,
   descargas, archivos recibidos, visitas, el último creado y la última visita), cuyo nombre despliega debajo sus
   enlaces más recientes, cada uno en las mismas columnas y con una raya del color de su estado (verde funciona, rojo
-  caducado o agotado, violeta quitado), para quitarlos o ver su actividad; un botón junto a *Columnas* los despliega
+  caducado o agotado, violeta revocado), para revocarlos o ver su actividad; un botón junto a *Columnas* los despliega
   o los pliega todos. El nombre de un archivo en la vista de enlaces, o *Solo los enlaces
   de…* en el desplegable, deja solo los de ese archivo (el chip de encima vuelve a todos). En la vista de enlaces
   cada fila lleva también la raya de su estado. El icono de enlace de cada fila (o el número de enlaces en la vista
   por archivo) abre la misma ventana que la columna *Compartido* del explorador, con el resumen y la actividad de
-  ese archivo y sus enlaces para cambiarlos o quitarlos (la carpeta es la de quien lo compartió); desde una fila se
-  abre en el resumen, en la pestaña de ese enlace (*Caducados*, *Quitados*…) y con su fila marcada; la raya de arriba
+  ese archivo y sus enlaces para cambiarlos o revocarlos (la carpeta es la de quien lo compartió); desde una fila se
+  abre en el resumen, en la pestaña de ese enlace (*Caducados*, *Revocados*…) y con su fila marcada; la raya de arriba
   de la ventana es del color de su estado. Las visitas, las descargas y las barras de la ventana suman todos los enlaces del archivo,
-  también los caducados y los quitados. La ✕ lo quita.
+  también los caducados y los revocados. La ✕ lo revoca.
   La tabla va por páginas (*Por página*, arriba y abajo) y su cabecera se queda arriba al bajar por la página.
   Los nombres largos se cortan con «…», que enseña el nombre entero. Las columnas se ordenan pulsando su cabecera
   (la lista entera, no solo la página que se ve), se
@@ -42,10 +42,10 @@ en 24 horas; en gris con los enlaces apagados). Debajo, tres pestañas:
 
 ## Ajustes y todos los enlaces
 
-*Acceso → Enlaces para compartir* (`sharing.*`) decide si se pueden compartir archivos y carpetas con gente sin
+*Acceso → Enlaces para compartir* (`links.*`) decide si se pueden compartir archivos y carpetas con gente sin
 cuenta, cuánto duran los enlaces (de serie 7 días, como mucho 30; con máximo `0`, también sin caducidad), si todos
 llevan contraseña y si se permiten **buzones** (enlaces para que alguien de fuera suba archivos a una carpeta sin ver
-lo que hay). Debajo están todos los enlaces de todos, con su dueño, su estado y sus descargas, para quitar el que
+lo que hay). Debajo están todos los enlaces de todos, con su dueño, su estado y sus descargas, para revocar el que
 haga falta; las direcciones no se enseñan (un administrador no abre los enlaces de los demás desde ahí).
 
 Para crear enlaces hace falta el permiso *Compartir con enlaces* del rol (ver [Roles y permisos](../personas/roles.md)).
@@ -58,28 +58,28 @@ con él. Los de cada persona están en *Mi perfil → Enlaces*.
 ## Actividad de cada enlace
 
 Cada visita (también a cada subcarpeta), contraseña equivocada o correcta, descarga (qué y cuánto), ZIP, subida a un
-buzón e intento rechazado (caducado, sin descargas, quitado…) queda con su fecha y hora, la IP y el navegador. Se ve
+buzón e intento rechazado (caducado, sin descargas, revocado…) queda con su fecha y hora, la IP y el navegador. Se ve
 en *Actividad* (en *Mi perfil → Enlaces* para su dueño y en esta lista para los administradores; su flecha vuelve a
 la página de la que se vino):
 
 - **Cuatro cifras:** las visitas y de cuántas personas distintas (IP y navegador), las descargas frente a su límite
-  (con su barra; en un buzón, los archivos recibidos), los rechazos con su motivo más repetido y el último acceso.
+  (con su barra; en un buzón, los archivos recibidos), los rechazos con su motivo más repetido y la última visita.
 - **Los últimos 30 días:** un gráfico por día de visitas, descargas (o subidas) y rechazos.
 - **Lo que ha pasado**, por días: lo mismo seguido desde la misma IP y el mismo navegador, con menos de 30 minutos
   entre medias, va en una línea («Abierto 4 veces», con su hora de principio y de fin), con lo descargado y quién.
   Muchas visitas en muy poco tiempo (20 en 10 minutos) dicen «parece un programa» y, a un administrador, llevan a
   *Bloqueos*. Arriba, filtros: todo, visitas, descargas y subidas, rechazos.
 
-La descarga en CSV lleva cada suceso suelto. Quitar un enlace no lo borra: queda *Quitado*, con quién y cuándo.
+La descarga en CSV lleva cada suceso suelto. Revocar un enlace no lo borra: queda *Revocado*, con quién y cuándo.
 
 ## Cuánto se conservan
 
 Las dos listas (*Mi perfil → Enlaces* y la de esta página) enseñan de entrada los enlaces **activos**, con un filtro
-encima que dice cuántos hay de cada clase: *activos*, *caducados* (o sin descargas), *quitados*, *borrados* y *en
-total*. La limpieza diaria borra los quitados o caducados hace más de `sharing.links_keep_days` días (30 de serie; `0` =
+encima que dice cuántos hay de cada clase: *activos*, *caducados* (o sin descargas), *revocados*, *borrados* y *en
+total*. La limpieza diaria borra los revocados o caducados hace más de `links.keep_days` días (30 de serie; `0` =
 nunca), pero su historial se queda: esos enlaces aparecen en *Borrados*, con lo que compartían, el primer y el último
-suceso y su *Actividad* entera. El historial se borra pasados `sharing.history_keep_days` días (`0`, de serie, = siempre);
-con un número, nunca menos que `sharing.links_keep_days`, para que
+suceso y su *Actividad* entera. El historial se borra pasados `links.history_keep_days` días (`0`, de serie, = siempre);
+con un número, nunca menos que `links.keep_days`, para que
 ningún enlace se quede sin su historial. Lo que borra la limpieza queda en la auditoría (`links_purged`). Los dos se
 cambian en [*Mantenimiento → Cuánto se guarda*](../sistema/mantenimiento.md#cuanto-se-guarda).
 
@@ -93,10 +93,10 @@ Quien tenga la dirección entra, sin cuenta, solo a ese archivo o carpeta:
   bloqueo.
 - **Nunca sale de lo compartido**: la ruta pedida pasa por las mismas comprobaciones que el explorador (`..`,
   enlaces simbólicos, lo oculto para todos); un enlace a un archivo solo da ese archivo.
-- **Contraseña** opcional (obligatoria con `sharing.require_password`), al menos 8 caracteres, guardada como hash.
+- **Contraseña** opcional (obligatoria con `links.require_password`), al menos 8 caracteres, guardada como hash.
   Los fallos van al limitador de intentos (por IP y enlace) y cuentan como infracción de la IP; una contraseña
   correcta vale una hora en ese navegador.
-- **Caducidad** (`sharing.max_days`) y **límite de descargas**, contadas de forma atómica (cada archivo o ZIP, una).
+- **Caducidad** (`links.max_days`) y **límite de descargas**, contadas de forma atómica (cada archivo o ZIP, una).
 - **Permisos de ahora** de quien lo creó, en cada petición; los buzones nunca sobrescriben (`nombre (1).ext`) y
   cuentan para la cuota de la carpeta.
 - Las páginas públicas van con `Referrer-Policy: no-referrer` (el token va en la dirección y no debe salir a otra

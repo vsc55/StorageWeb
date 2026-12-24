@@ -83,7 +83,7 @@
         {% if f.people %}
         <ul class="blk-meters is-two">
           {% for p in f.people %}
-          <li><span class="blk-name"><span class="blk-cell">{% if p.link %}{{ _("Upload links of %(name)s", name=person_name(p.username)) }}{% else %}{{ who(person(p.username, uid=p.user_uid)) }}{% endif %}</span>
+          <li><span class="blk-name"><span class="blk-cell">{% if p.link %}{{ _("Drop boxes of %(name)s", name=person_name(p.username)) }}{% else %}{{ who(person(p.username, uid=p.user_uid)) }}{% endif %}</span>
               <span class="muted small">{{ ngettext("%(num)s file", "%(num)s files", p.count) }}</span></span>
             <span class="signin-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ (p.size * 100 / f.most_size)|round|int }}"></span></span>
             <span class="blk-meters-num">{{ p.size|filesize if p.size else "—" }}</span></li>

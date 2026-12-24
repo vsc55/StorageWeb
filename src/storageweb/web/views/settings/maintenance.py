@@ -760,7 +760,7 @@ search.action("sync", _l("Check the trash"), "settings.section", {"section": "ma
 # --------------------------------------------------------------------------- servicios (pestaña Servicios)
 
 def services_context(cfg: dict) -> dict:
-    """La pestaña *Servicios*: WebDAV, la API y los enlaces públicos (core/ipban/services: la web no se cierra), cuáles
+    """La pestaña *Servicios*: WebDAV, la API y los enlaces para compartir (core/ipban/services: la web no se cierra), cuáles
     están cerrados ahora y lo que hace falta para la caja de cerrar uno."""
     closures = ipban.closures(cfg)
     conn = get_db()
@@ -807,7 +807,7 @@ def _when_short(iso: str | None, cfg: dict) -> str:
 
 
 def _service_use(conn, key: str) -> str:
-    """Una línea con el uso de un servicio, si se sabe: los enlaces públicos (cuántos activos y la última entrada).
+    """Una línea con el uso de un servicio, si se sabe: los enlaces para compartir (cuántos activos y la última entrada).
     De WebDAV y la API no se apunta cada petición (los clientes de sincronización preguntan sin parar)."""
     if key != "links":
         return ""
@@ -832,7 +832,7 @@ EXTEND_MINUTES = 60          # «Alargar 1 h»
 @bp.route("/maintenance/service/close", methods=["POST"])
 @admin_required
 def service_close():
-    """Cerrar un servicio para todos (``service``: WebDAV, la API o los enlaces públicos) ``minutes`` (0 = hasta
+    """Cerrar un servicio para todos (``service``: WebDAV, la API o los enlaces para compartir) ``minutes`` (0 = hasta
     abrirlo), con un motivo que lee quien llega: para un mantenimiento. Ya cerrado, cambia su motivo y su hora. Sin
     recargar."""
     service = request.form.get("service", "")

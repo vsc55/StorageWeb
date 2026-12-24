@@ -1,5 +1,5 @@
 """Repositorio de los enlaces para compartir (tabla ``share_links``). Las reglas, en
-``core/links.py``."""
+``core/links/``."""
 from __future__ import annotations
 
 import uuid
@@ -99,7 +99,7 @@ def moved(conn: Connection, root_key: str, rel: str, new_root_key: str, new_rel:
 
 
 def matching(conn: Connection, root_key: str, rel: str, owner_id: int | None = None) -> list:
-    """Los enlaces activos (sin quitar) de ``rel`` y de lo que tiene dentro."""
+    """Los enlaces activos (sin revocar) de ``rel`` y de lo que tiene dentro."""
     owner, args = owner_filter(owner_id, "l.owner_id")
     inside, paths = subtree("l.rel", rel)
     return conn.execute(f"{_SELECT} WHERE l.revoked_at IS NULL AND l.root_key = ? AND {inside}{owner}",
@@ -107,7 +107,7 @@ def matching(conn: Connection, root_key: str, rel: str, owner_id: int | None = N
 
 
 def count_active_on(conn: Connection, root_key: str, rels, now_iso: str, owner_id: int | None = None) -> list:
-    """Cuántos enlaces activos (sin quitar ni caducados) tiene cada una de ``rels`` de ``root_key`` (con ``owner_id``, solo
+    """Cuántos enlaces activos (sin revocar ni caducar) tiene cada una de ``rels`` de ``root_key`` (con ``owner_id``, solo
     los de esa cuenta: la carpeta personal). Filas ``(rel, n)``."""
     rels, rows = list(rels), []
     owner, args = owner_filter(owner_id, "owner_id")
@@ -122,7 +122,7 @@ def count_active_on(conn: Connection, root_key: str, rels, now_iso: str, owner_i
 
 def on_path(conn: Connection, root_key: str, rel: str, now_iso: str, owner_id: int | None = None, *,
             include_ended: bool = False) -> list:
-    """Los enlaces activos (sin quitar ni caducados; con ``include_ended``, también esos) de exactamente ``rel`` en ``root_key``,
+    """Los enlaces activos (sin revocar ni caducar; con ``include_ended``, también esos) de exactamente ``rel`` en ``root_key``,
     los más nuevos primero (con ``owner_id``, solo los de esa cuenta: la carpeta personal)."""
     owner, args = owner_filter(owner_id, "l.owner_id")
     active, when = ("", ()) if include_ended else (" AND l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at > ?)",
@@ -177,7 +177,7 @@ def revoke(conn: Connection, link_id: int, by: str | None, reason: str) -> None:
 
 
 def purge_old(conn: Connection, before: str) -> int:
-    """Borra los quitados o caducados antes de ``before`` (ISO). Su historial (share_link_events) se queda."""
+    """Borra los revocados o caducados antes de ``before`` (ISO). Su historial (share_link_events) se queda."""
     cur = conn.execute("""DELETE FROM share_links WHERE (revoked_at IS NOT NULL AND revoked_at < ?)
                           OR (expires_at IS NOT NULL AND expires_at < ?)""", (before, before))
     conn.commit()
@@ -197,7 +197,7 @@ def log_event(conn: Connection, link, event: str, *, rel: str | None = None, ip:
 
 
 def last_visit(conn: Connection) -> str | None:
-    """Cuándo entró alguien por última vez por un enlace público (abrirlo, descargar, subir): de la más nueva hacia
+    """Cuándo entró alguien por última vez por un enlace para compartir (abrirlo, descargar, subir): de la más nueva hacia
     atrás, sin recorrer la tabla."""
     row = conn.execute("SELECT at FROM share_link_events WHERE event IN ('opened', 'download', 'zip', 'upload', "
                        "'unlocked') ORDER BY id DESC LIMIT 1").fetchone()

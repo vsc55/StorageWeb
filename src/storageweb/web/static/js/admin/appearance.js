@@ -10,14 +10,14 @@
   // marca la opción
   // El fondo de la página de un enlace: «Como la entrada» y «Aleatoria» (radios) excluyen los elegidos (casillas,
   // uno o varios); al quitar el último elegido vuelve «Como la entrada»
-  SW.component("[data-share-art]", function (box, scope) {
-    var checks = function () { return box.querySelectorAll("input[name=share_art]"); };
-    var modes = function () { return box.querySelectorAll("input[name=share_art_mode]"); };
+  SW.component("[data-link-art]", function (box, scope) {
+    var checks = function () { return box.querySelectorAll("input[name=link_art]"); };
+    var modes = function () { return box.querySelectorAll("input[name=link_art_mode]"); };
     scope.on(box, "change", function (e) {
       var input = e.target;
-      if (input.name === "share_art_mode" && input.checked) {
+      if (input.name === "link_art_mode" && input.checked) {
         checks().forEach(function (c) { c.checked = false; });
-      } else if (input.name === "share_art") {
+      } else if (input.name === "link_art") {
         var any = Array.prototype.some.call(checks(), function (c) { return c.checked; });
         modes().forEach(function (m) { m.checked = !any && m.value === "login"; });
       }

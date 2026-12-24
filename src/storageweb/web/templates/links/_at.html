@@ -1,5 +1,5 @@
 {# La ventana de enlaces de un archivo o carpeta (la columna «Compartido» del explorador: links.at,
-   static/js/files/link-list.js): su resumen y actividad (links/_at_activity.html; piezas en links/_macros.html) #}
+   static/js/files/links-list.js): su resumen y actividad (links/_at_activity.html; piezas en links/_macros.html) #}
 {{- people_for(items + expired + revoked, id_column='owner_id') -}}
 {% if items or expired or revoked %}
 {% include "links/_at_activity.html" %}

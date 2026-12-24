@@ -6,11 +6,11 @@ from __future__ import annotations
 from datetime import timedelta, timezone
 from sqlite3 import Connection
 
-from ..clock import iso, parse_iso, utcnow, zone_of
-from ..i18n import _l
-from ..text import fold
-from . import links, periods, storage
-from .audit.details import parent_target, split_target
+from ...clock import iso, parse_iso, utcnow, zone_of
+from ...i18n import _l
+from ...text import fold
+from .. import links, periods, storage
+from ..audit.details import parent_target, split_target
 
 PERIODS = ("24h", "7d", "30d")
 LIMIT = 20000                # sucesos que se leen como mucho (una tienda pequeña no llega; una grande, sus últimos)
@@ -31,7 +31,7 @@ ICONS = {"created": "plus", "revoked": "x", "download": "download", "zip": "down
 
 
 def active(rows) -> list:
-    """Los enlaces que funcionan ahora (sin quitar, sin caducar, con descargas)."""
+    """Los enlaces que funcionan ahora (sin revocar, sin caducar, con descargas)."""
     return [r for r in rows if links.state(r) == "ok"]
 
 

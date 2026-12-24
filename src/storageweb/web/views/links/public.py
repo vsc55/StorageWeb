@@ -55,7 +55,7 @@ def _open(token: str):
     """``(enlace, dueño, carpeta, permisos)`` o una respuesta de error (no existe, caducó, ya no funciona)."""
     link = links.find(get_db(), token)
     if link is None:
-        ipban.offense(get_db(), settings(), client_ip(), "bad_token")
+        ipban.record_offense(get_db(), settings(), client_ip(), "bad_token")
         return None, _gone(404)
     state = links.state(link)
     if state != "ok":
@@ -118,7 +118,7 @@ def public(token: str):
     if not _unlocked(link):
         if request.method == "GET":
             _record(link, "opened", detail="password")
-        return render_template("links/share.html", current_user=None, state="locked", link=link, token=token,
+        return render_template("links/public.html", current_user=None, state="locked", link=link, token=token,
                                owner=owner, **_bars(link), **_look())
     cfg = settings()
     context = dict(current_user=None, state="open", link=link, token=token, owner=owner,
@@ -129,7 +129,7 @@ def public(token: str):
         _record(link, "opened")
         context.update(max_upload_mb=boot_config()["server"]["max_upload_mb"],
                        max_file_size_mb=cfg["storage"]["max_file_size_mb"])
-        return render_template("links/share.html", **context)
+        return render_template("links/public.html", **context)
     path = request.args.get("path", "")
     rel, entry = _target(link, root, path)
     if not entry.is_dir and (refused := _blocked(link, root, rel, False)) is not None:
@@ -141,7 +141,7 @@ def public(token: str):
         context.update(file={"name": name, "size_text": format_size(entry.size), "ext": preview.extension(name).upper(),
                              "mtime_text": format_datetime(datetime.fromtimestamp(entry.mtime, timezone.utc))},
                        path=path, fingerprint=_fingerprint(root, rel, entry))
-        return render_template("links/share.html", **context)
+        return render_template("links/public.html", **context)
     try:
         listing = storage.list_directory(root, rel, cfg["storage"]["show_hidden"], hidden=patterns.of(cfg))
     except (PermissionError, backends.BackendError):
@@ -158,18 +158,18 @@ def public(token: str):
     context.update(rows=rows[:size], more_count=max(0, len(rows) - size), crumbs=crumbs, path=here,
                    parent=("/".join(here.split("/")[:-1]) if here else None))
     links.touch(get_db(), link["id"])
-    return render_template("links/share.html", **context)
+    return render_template("links/public.html", **context)
 
 
 def _look() -> dict:
-    """Cómo se ve la página (Sistema → Apariencia): su fondo (``share_bg``: la imagen subida o una ilustración; de los
-    elegidos, uno al azar en cada visita) y su texto (``share_layout``: brand, who o none). Siempre en el tema oscuro
+    """Cómo se ve la página (Sistema → Apariencia): su fondo (``link_bg``: la imagen subida o una ilustración; de los
+    elegidos, uno al azar en cada visita) y su texto (``link_layout``: brand, who o none). Siempre en el tema oscuro
     (``current_theme``, por encima del de quien la abre): está pensada sobre el fondo oscuro de la imagen."""
     from ....core import branding  # noqa: PLC0415
     cfg = settings()
-    return {"share_bg": branding.pick_share_art(cfg),
-            "share_layout": cfg["branding"].get("share_layout") or "brand",
-            "share_panel": cfg["branding"].get("share_panel") or "card", "current_theme": "dark"}
+    return {"link_bg": branding.pick_link_art(cfg),
+            "link_layout": cfg["branding"].get("link_layout") or "brand",
+            "link_panel": cfg["branding"].get("link_panel") or "card", "current_theme": "dark"}
 
 
 def _bars(link) -> dict:
@@ -211,13 +211,13 @@ def _try_password(token: str, link, root):
         _record(link, "refused", detail="locked")
         flash(_("Too many failed attempts. Wait a few minutes."), "error")
     elif links.check_password(link, request.form.get("password", "")):
-        limiter.success(ip, link["uid"], scope="links")
+        limiter.record_success(ip, link["uid"], scope="links")
         _unlock(link)
         _record(link, "unlocked")
         return redirect(url_for("links.public", token=token))
     else:
-        limiter.failure(ip, link["uid"], scope="links")
-        ipban.offense(get_db(), cfg, ip, "login_failed")
+        limiter.record_failure(ip, link["uid"], scope="links")
+        ipban.record_offense(get_db(), cfg, ip, "login_failed")
         _audit("link_password_failed", link, root, link["rel"])
         _record(link, "password_failed")
         flash(_("Wrong password."), "error")

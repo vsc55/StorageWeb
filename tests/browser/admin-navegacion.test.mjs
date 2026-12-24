@@ -316,7 +316,7 @@ test("tablas data-resize con th[data-fill]: caben sin desplazarse, la elástica 
       + '<th><span class="sr-only">Acciones</span></th></tr></thead><tbody><tr><td>Ana García</td>'
       + '<td>un-nombre-de-archivo-larguisimo-que-no-cabe-de-ninguna-manera-en-la-columna.txt</td>'
       + '<td>compartido:/Proyectos/Clientes/2026/Diciembre</td><td>Ver y descargar · con contraseña</td><td>Activo</td>'
-      + '<td>20/12/26, 17:54</td><td><button class="link-btn">Quitar</button></td></tr></tbody></table></div>';
+      + '<td>20/12/26, 17:54</td><td><button class="link-btn">Revocar</button></td></tr></tbody></table></div>';
     div.querySelector('.table-scroll').style.width = '620px';   // estrecha (con style= en el HTML, la CSP lo rechaza)
     document.querySelector('.page').appendChild(div);
   })()`);
@@ -350,7 +350,7 @@ test("tablas is-sticky-head: la cabecera se queda arriba al bajar; en una caja e
     const div = document.createElement('div');
     div.id = 't-fija-box';
     let rows = '';
-    for (let i = 0; i < 80; i++) rows += '<tr><td>Ana</td><td>archivo-' + i + '.txt</td><td>home:/Docs</td><td>Activo</td><td><button class="link-btn">Quitar</button></td></tr>';
+    for (let i = 0; i < 80; i++) rows += '<tr><td>Ana</td><td>archivo-' + i + '.txt</td><td>home:/Docs</td><td>Activo</td><td><button class="link-btn">Revocar</button></td></tr>';
     div.innerHTML = '<div class="table-fit"><table class="files is-sticky-head" data-table="t-fija" data-resize><thead><tr>'
       + '<th>Persona</th><th data-fill>Archivo</th><th>Carpeta</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr></thead>'
       + '<tbody>' + rows + '</tbody></table></div>';

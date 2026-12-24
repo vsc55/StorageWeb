@@ -70,10 +70,10 @@
           {%- set how = [] %}{% if it.code %}{% set _x = how.append(_("wrong code")) %}{% elif via in vias or labels.get(via) %}{% set _x = how.append(vias.get(via) or labels.get(via)) %}{% if why %}{% set _x = how.append(reasons.get(why, why)) %}{% endif %}{% else %}{% set _x = how.append(reasons.get(why, why)) %}{% endif %}
           <strong>{% if it.count > 1 %}{{ ngettext("%(name)s failed once", "%(name)s failed %(num)s times", it.count, name=it.username or '—') }}{% else %}{{ _("Failed attempt as %(name)s", name=it.username or '—') }}{% endif %}</strong>
           <span class="muted"> · {{ how|select|join(' · ') }}{% if it.ip %} · {{ _("from %(ip)s", ip=it.ip) }}{% endif %}</span>
-          {%- if it.banned_at or it.locked or it.then_in %}
+          {%- if it.banned_at or it.throttled or it.then_in %}
           <div class="signin-sub">
             {%- if it.banned_at %}<span class="is-bad">{{ _("the address ended up blocked at %(time)s", time=it.banned_at|time) }}</span> <a href="{{ url_for('settings.section', section='security') }}">{{ _("Blocking") }} →</a>{% endif %}
-            {%- if it.locked %}<span class="is-warn">{{ _("the account was slowed down") }}</span>{% endif %}
+            {%- if it.throttled %}<span class="is-warn">{{ _("the account was slowed down") }}</span>{% endif %}
             {%- if it.then_in %}<span class="is-ok">{{ _("and then signed in") }}</span>{% endif %}
           </div>{% endif %}
           {%- else %}

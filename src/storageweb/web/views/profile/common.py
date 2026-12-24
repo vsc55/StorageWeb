@@ -56,7 +56,7 @@ SECTIONS = (
     ("drive", _l("WebDAV"),
      _l("Your folders as a drive in the file explorer (Windows, macOS, Linux) or with rclone, Cyberduck or WinSCP.")),
     ("space", _l("Space"), _l("What your personal folder takes up.")),
-    ("links", _l("Share links"), _l("What you have shared with people outside: copy a link again or stop sharing.")),
+    ("links", _l("Share links"), _l("What you have shared with people outside: copy a link again or revoke it.")),
     ("activity", _l("My activity"), _l("What you have done in StorageWeb: files, links and your account. Only you see it.")),
     ("notifications", _l("Notifications"),
      _l("What you get by email or Telegram about your things: files received, links, sign-ins and the security of "
@@ -73,7 +73,7 @@ def _visible_sections(cfg, home_quota, home_space) -> list[str]:
         shown.add("drive")
     if home_quota or home_space:
         shown.add("space")
-    if links.enabled(cfg) and ("share" in permissions_for(g.user, cfg) or links.for_user(get_db(), g.user)):
+    if links.enabled(cfg) and ("share_links" in permissions_for(g.user, cfg) or links.for_user(get_db(), g.user)):
         shown.add("links")
     if notify.offered(cfg):
         shown.add("notifications")

@@ -82,6 +82,6 @@ def _throttle_counts() -> dict:
     conn = _readonly()
     try:
         limiter = login_limiter(conn)
-        return {"frozen": len(limiter.frozen_addresses()), "waiting": len(limiter.waiting())}
+        return {"addresses": len(limiter.throttled_addresses()), "accounts": len(limiter.throttled_accounts())}
     finally:
         conn.close()

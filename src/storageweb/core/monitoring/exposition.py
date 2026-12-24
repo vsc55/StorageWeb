@@ -45,9 +45,9 @@ def snapshot(conn: Connection, cfg: dict, boot: dict) -> list[metrics.Family]:
     out.append(F("storageweb_ip_bans", "gauge", "Blocked IP addresses or networks in force.",
                  [({}, ipban.count_bans_in_force(conn))]))
 
-    used = F("storageweb_folder_used_bytes", "gauge", "Space used by each shared folder (measured every 10 minutes).")
-    limit = F("storageweb_folder_quota_bytes", "gauge", "Quota of each shared folder (0 = none).")
-    free = F("storageweb_folder_free_bytes", "gauge", "Free space where each shared folder is stored, when known.")
+    used = F("storageweb_share_used_bytes", "gauge", "Space used by each shared folder (measured every 10 minutes).")
+    limit = F("storageweb_share_quota_bytes", "gauge", "Quota of each shared folder (0 = none).")
+    free = F("storageweb_share_free_bytes", "gauge", "Free space where each shared folder is stored, when known.")
     for root in share_roots(cfg):
         labels = {"address": root["address"]}
         limit.samples.append((labels, quota.limit_bytes(root)))

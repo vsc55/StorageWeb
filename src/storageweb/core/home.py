@@ -159,7 +159,7 @@ def offered(conn: Connection, cfg: dict, user) -> list[str]:
         has.add("connect")
     if _shares(cfg, user):
         has |= {"shares", "news"}
-    if links.enabled(cfg) and ("share" in permissions_for(user, cfg) or links.for_user(conn, user)):
+    if links.enabled(cfg) and ("share_links" in permissions_for(user, cfg) or links.for_user(conn, user)):
         has.add("links")
     if trash.can_see(cfg, user):
         has.add("trash")

@@ -10,11 +10,11 @@ Arriba, la banda dice cómo está en una línea: el tamaño máximo, las subidas
 
 Solo datos, del periodo elegido (24 horas, 7 días, 30 días o todo), sacados de la [auditoría](../../referencia/auditoria.md):
 
-- **Las cifras**: las subidas y lo que ocupan, por vía (la web, WebDAV, VS Code, la API y los enlaces de subida); las rechazadas, por motivo; las que están a medias ahora; y cada cuánto se ponen al día las páginas.
+- **Las cifras**: las subidas y lo que ocupan, por vía (la web, WebDAV, VS Code, la API y los buzones); las rechazadas, por motivo; las que están a medias ahora; y cada cuánto se ponen al día las páginas.
 - **A medias ahora**: las subidas grandes que se pararon, con lo que llevan, cuánto hace que no avanzan y cuándo se descartarán. **Descartar** borra lo que llevaba (pregunta antes).
 - **Subidas**: un gráfico por hora o por día, con cada vía de un color; las columnas con rechazos van marcadas en rojo.
 - **Por qué se rechazan**: demasiado grande, cuota llena, nombre o tamaño no válido, sin permiso, demasiadas a medias, se cortó la conexión, error al escribir.
-- **Quién sube más**, por lo que ocupa (lo de los enlaces de subida, con el nombre de quien los creó).
+- **Quién sube más**, por lo que ocupa (lo de los buzones, con el nombre de quien los creó).
 - **Lo que ha pasado**: las subidas seguidas de una persona a una carpeta por la misma vía, en una línea; cada rechazo con su motivo; y lo que se descartó, a mano o la tarea *Subidas a medias*.
 
 ## Subidas

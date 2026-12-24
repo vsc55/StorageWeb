@@ -63,7 +63,7 @@ def _brand() -> dict:
     # La versión va en las URL (se cachean una hora): cambia con el color y con cada imagen subida
     version = color + "".join(f"{p.name}{int(p.stat().st_mtime)}" for p in found.values() if p)
     return {"color": color, "logo": bool(found["logo"]), "login_image": bool(found["login_image"]),
-            "share_image": bool(found["share_image"]),
+            "link_image": bool(found["link_image"]),
             "login_art": branding.pick_login_art(cfg["branding"]["login_art"]),
             "version": version or "0"}
 

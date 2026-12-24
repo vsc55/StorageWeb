@@ -174,7 +174,7 @@ Aquí todos leen, y esa persona (Ana, por ejemplo) y ese grupo (*Sistemas*) adem
 
 ```json
 "permissions": {"user": {"upload": true, "download": true, "mkdir": true, "rename": true, "delete": false,
-                         "edit": false, "share": false}}
+                         "edit": false, "share_links": false}}
 ```
 
 ### Límites
@@ -182,7 +182,7 @@ Aquí todos leen, y esa persona (Ana, por ejemplo) y ese grupo (*Sistemas*) adem
 ```json
 "server":  {"max_upload_mb": 2048},
 "storage": {"max_file_size_mb": 10240},
-"security": {"ip_max_failures": 5, "account_max_failures": 20, "lockout_minutes": 15}
+"security": {"ip_max_failures": 5, "account_max_failures": 20, "block_minutes": 15}
 ```
 
 `server.max_upload_mb` limita cada **petición** (y requiere reinicio). `storage.max_file_size_mb` limita cada **archivo**.

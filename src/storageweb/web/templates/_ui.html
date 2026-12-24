@@ -32,8 +32,8 @@
 {# Volver a la página de la que cuelga esta (la lista de usuarios, la de ubicaciones…): un botón de solo icono con la
    flecha, a la izquierda del título (o del avatar), en su misma fila; a dónde vuelve, al pasar el ratón y para los
    lectores de pantalla («Volver a Usuarios») #}
-{% macro back_link(url, label) -%}
-<a class="back-link" href="{{ url }}" title="{{ _('Back to %(place)s', place=label) }}" aria-label="{{ _('Back to %(place)s', place=label) }}"><svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg></a>
+{% macro back_button(target, label) -%}
+<a class="back-link" href="{{ target }}" title="{{ _('Back to %(place)s', place=label) }}" aria-label="{{ _('Back to %(place)s', place=label) }}"><svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg></a>
 {%- endmacro %}
 
 {# El avatar del grupo: un cuadrado de bordes redondeados con sus iniciales (el de una persona es redondo); gris y
@@ -104,7 +104,7 @@
    aquí con los colores del tema (currentColor y clases de css/files/), sin imágenes ni estilos en línea (CSP).
    ``kind``: trash | folder (con la flecha de subir) | folder-plain | recent | search | key | link | share (carpetas
    compartidas) | cloud (almacenamiento externo) | users | grid (la matriz) | shield (nada bloqueado, nada que avisar)
-   | check (lista blanca) | box (copias) | list (auditoría, actividad). ``compact``: más pequeño, dentro de una tarjeta,
+   | check (lista de permitidas) | box (copias) | list (auditoría, actividad). ``compact``: más pequeño, dentro de una tarjeta,
    una pestaña o una fila vacía de una tabla (``tr.row-empty``, como el explorador) #}
 {# El botón desplegable «Exportar» (Mi actividad, Seguridad → Bloqueos): ``options`` = [{url, label, hint}], un
    formato por opción; ``note``: una línea al pie (p. ej. «Con los filtros que tienes puestos»); ``empty``: si se da,

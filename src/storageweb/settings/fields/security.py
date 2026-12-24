@@ -87,7 +87,7 @@ FIELDS: dict[str, Field] = {
         doc=("Poner en cuarentena lo cambiado o aparecido fuera de StorageWeb, o con la integridad dañada, hasta que un "
              "administrador lo libere (*Es correcto*): nadie, tampoco un administrador, lo puede abrir, descargar, "
              "editar, mover, copiar, renombrar ni borrar, ni por la web, ni por la unidad de red, la API, VS Code o un "
-             "enlace compartido."),
+             "enlace para compartir."),
         label=_l("Block it until an administrator releases it"),
         page="integrity",
         words="integridad bloquear cuarentena liberar descargar block quarantine release"),
@@ -159,19 +159,19 @@ FIELDS: dict[str, Field] = {
         words="integridad excluir no vigilar rutas patrones programa externo exclude ignore"),
     "security.ip_max_failures": Field(
         doc=("Intentos fallidos desde una misma **IP** (contraseñas, códigos de la verificación en dos pasos, "
-             "contraseñas de enlaces) antes de bloquearla `security.lockout_minutes`."),
-        label=_l("Failed attempts from one address before locking it"),
+             "contraseñas de enlaces) antes de bloquearla `security.block_minutes`."),
+        label=_l("Failed attempts from one address before blocking it"),
         page="security",
         words="intentos fallidos contraseña bloqueo ip"),
     "security.account_max_failures": Field(
         doc=("Intentos fallidos contra una misma **cuenta** (desde cualquier IP) antes de bloquearla "
-             "`security.lockout_minutes`. Antes de llegar, los dos primeros no cuentan y desde el tercero cada uno "
+             "`security.block_minutes`. Antes de llegar, los dos primeros no cuentan y desde el tercero cada uno "
              "obliga a esperar el doble que el anterior (1 s, 2 s, 4 s… hasta 1 minuto) antes de poder intentarlo "
              "otra vez: quien prueba contraseñas desde muchas IPs va a un intento por minuto, y nadie deja fuera a "
              "una persona con unas pocas contraseñas malas."),
-        label=_l("Failed attempts on one account before locking it"),
+        label=_l("Failed attempts on one account before blocking it"),
         page="security",
-        words="intentos fallidos cuenta bloqueo esperar retraso fuerza bruta lockout"),
+        words="intentos fallidos cuenta bloqueo esperar retraso fuerza bruta block"),
     "security.account_free_failures": Field(
         doc=("Fallos contra una cuenta que **no hacen esperar** (de 0 a 100): desde el siguiente, cada uno obliga a "
              "esperar el doble que el anterior antes de otro intento, empezando por 1 segundo. `0` = desde el "
@@ -187,59 +187,59 @@ FIELDS: dict[str, Field] = {
         label=_l("Longest wait between attempts on one account (seconds)"),
         page="security",
         words="intentos fallidos cuenta espera máxima segundos retraso"),
-    "security.lockout_minutes": Field(
+    "security.block_minutes": Field(
         doc="Duración del bloqueo tras demasiados intentos fallidos, en minutos.",
-        label=_l("Lockout minutes"),
+        label=_l("Block minutes"),
         page="security",
-        words="bloqueo minutos lockout"),
-    "security.ipban_enabled": Field(
+        words="bloqueo minutos block"),
+    "security.ip_ban_enabled": Field(
         doc=("Bloquear automáticamente las IPs con muchas infracciones (contraseñas erróneas, CSRF no válido, tokens"
-         " de API no válidos). Las direcciones de loopback y las de la lista blanca nunca se bloquean."),
+         " de API no válidos). Las direcciones de loopback y las de la lista de permitidas nunca se bloquean."),
         label=_l("Block addresses with many offenses"),
         page="security",
         words="ip bloqueo automático ban infracciones"),
-    "security.ipban_threshold": Field(
+    "security.ip_ban_threshold": Field(
         doc="Infracciones que bloquean una IP.",
         label=_l("Offenses"),
         page="security",
         words="ip bloqueo infracciones umbral"),
-    "security.ipban_window_minutes": Field(
+    "security.ip_ban_window_minutes": Field(
         doc="Ventana en la que se cuentan las infracciones, en minutos.",
         label=_l("In (minutes)"),
         page="security"),
-    "security.ipban_minutes": Field(
+    "security.ip_ban_minutes": Field(
         doc="Duración del bloqueo automático, en minutos; `0` = hasta que un admin lo quite.",
         label=_l("Block for (minutes)"),
         page="security",
         words="ip bloqueo duración"),
-    "security.ipban_escalate": Field(
+    "security.ip_ban_escalate": Field(
         doc=("Reincidentes: cada bloqueo automático de la misma dirección en 30 días dura más que el anterior: la "
              "duración de serie, luego 1 día, 1 semana y para siempre. Nunca con una dirección compartida "
-             "(`security.ipban_shared_accounts`): una oficina detrás de una sola dirección no acaba bloqueada para "
+             "(`security.ip_ban_shared_accounts`): una oficina detrás de una sola dirección no acaba bloqueada para "
              "siempre por los despistes de unos pocos."),
         label=_l("Longer blocks for repeat offenders"),
         page="security",
         words="reincidentes repetidores escalado bloqueo más largo"),
-    "security.ipban_names_threshold": Field(
+    "security.ip_ban_names_threshold": Field(
         doc=("Probar muchos nombres: con tantos nombres **que no existen** desde una misma dirección en "
-             "`security.ipban_names_window_minutes`, se bloquea (adivinar cuentas, o probar una contraseña en "
+             "`security.ip_ban_names_window_minutes`, se bloquea (adivinar cuentas, o probar una contraseña en "
              "muchas). Solo cuentan los que no existen, y nunca con una dirección compartida. `0` = no."),
         label=_l("Different names that do not exist"),
         page="security",
         words="nombres distintos adivinar cuentas spraying"),
-    "security.ipban_names_window_minutes": Field(
-        doc="La ventana, en minutos, de `security.ipban_names_threshold`.",
+    "security.ip_ban_names_window_minutes": Field(
+        doc="La ventana, en minutos, de `security.ip_ban_names_threshold`.",
         label=_l("In (minutes)"),
         page="security",
         words="nombres ventana minutos"),
-    "security.ipban_trap_names": Field(
+    "security.ip_ban_trap_names": Field(
         doc=("Nombres trampa: nombres que nadie usa aquí (`admin`, `root`, `test`…). Si no existe una cuenta con "
              "ese nombre, la dirección que lo intente queda bloqueada al momento; desde una dirección compartida, "
-             "cuenta como una falta más. Uno por línea, sin distinguir mayúsculas."),
+             "cuenta como una infracción más. Uno por línea, sin distinguir mayúsculas."),
         label=_l("Trap names"),
         page="security",
         words="nombres trampa admin root honeypot"),
-    "security.ipban_shared_accounts": Field(
+    "security.ip_ban_shared_accounts": Field(
         doc=("Una dirección desde la que entraron bien al menos tantas personas distintas en los últimos 7 días es "
              "compartida (una oficina, una VPN): no se le aplican los reincidentes, probar muchos nombres ni los "
              "nombres trampa, solo el bloqueo normal. `0` = ninguna es compartida."),

@@ -98,7 +98,7 @@ La especificación completa está en [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1
 | [Mis enlaces para compartir](#linksList) | `GET /api/v1/links` | lectura | — |
 | [Crear un enlace para compartir](#linksCreate) | `POST /api/v1/links` | escritura | share + download (descarga) · share + upload (buzón) |
 | [Un enlace](#linksGet) | `GET /api/v1/links/{uid}` | lectura | — |
-| [Dejar de compartir](#linksRevoke) | `DELETE /api/v1/links/{uid}` | escritura | — |
+| [Revocar un enlace](#linksRevoke) | `DELETE /api/v1/links/{uid}` | escritura | — |
 | [Lo que ha pasado con un enlace](#linksActivity) | `GET /api/v1/links/{uid}/activity` | lectura | — |
 
 **Tareas**
@@ -150,7 +150,7 @@ La especificación completa está en [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1
 | [Dejar de compartir una carpeta](#adminSharesDelete) | `DELETE /api/v1/admin/shares/{uid}` | administración | — |
 | [Los enlaces para compartir de todos](#adminLinksList) | `GET /api/v1/admin/links` | administración | — |
 | [Un enlace de quien sea](#adminLinksGet) | `GET /api/v1/admin/links/{uid}` | administración | — |
-| [Dejar de compartir el enlace de otra persona](#adminLinksRevoke) | `DELETE /api/v1/admin/links/{uid}` | administración | — |
+| [Revocar el enlace de otra persona](#adminLinksRevoke) | `DELETE /api/v1/admin/links/{uid}` | administración | — |
 | [Lo que ha pasado con un enlace de quien sea](#adminLinksActivity) | `GET /api/v1/admin/links/{uid}/activity` | administración | — |
 
 **Seguridad**
@@ -817,10 +817,10 @@ Token: **lectura**
 
 `POST /api/v1/links`
 
-Un enlace público a un archivo o una carpeta: para **descargar** (`mode: download`) o, en una carpeta, un
+Un enlace para compartir un archivo o una carpeta: para **descargar** (`mode: download`) o, en una carpeta, un
 **buzón** donde otros suben sin ver lo que hay (`mode: upload`). La dirección, con su secreto, va en `url`
 (también se ve luego con `GET /api/v1/links/{uid}`). Los límites (días, contraseña obligatoria…) son los de
-*Acceso → Enlaces para compartir* (`sharing.*`).
+*Acceso → Enlaces para compartir* (`links.*`).
 
 Token: **escritura** · permiso: share + download (descarga) · share + upload (buzón)
 
@@ -831,7 +831,7 @@ Cuerpo (`application/json`):
 | `address` * | string | La carpeta de StorageWeb |
 | `path` * | string | El archivo o la carpeta dentro de ella |
 | `mode` | string (download, upload) | De serie, `download` |
-| `days` | integer | Días hasta que caduca (dentro de lo que permite `sharing.max_days`) |
+| `days` | integer | Días hasta que caduca (dentro de lo que permite `links.max_days`) |
 | `password` | string | Contraseña para abrirlo (vacío = sin contraseña) |
 | `max_downloads` | integer | Descargas como mucho |
 | `note` | string | Una nota para ti |
@@ -862,7 +862,7 @@ Token: **lectura**
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
-### Dejar de compartir {#linksRevoke}
+### Revocar un enlace {#linksRevoke}
 
 `DELETE /api/v1/links/{uid}`
 
@@ -1449,7 +1449,7 @@ Cuerpo (`application/json`):
 | `label` * | string |  |
 | `description` | string |  |
 | `key` | string | Su clave (de serie, sale de la etiqueta) |
-| `permissions` | lista de string | `upload`, `download`, `mkdir`, `rename`, `delete`, `edit`, `share`, `trash` |
+| `permissions` | lista de string | `upload`, `download`, `mkdir`, `rename`, `delete`, `edit`, `share_links`, `trash` |
 
 | Respuesta | Descripción |
 |---|---|
@@ -1695,7 +1695,7 @@ Token: **administración**
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
-### Dejar de compartir el enlace de otra persona {#adminLinksRevoke}
+### Revocar el enlace de otra persona {#adminLinksRevoke}
 
 `DELETE /api/v1/admin/links/{uid}`
 
@@ -1909,7 +1909,7 @@ Cuerpo (`application/json`):
 
 `GET /api/v1/admin/services`
 
-WebDAV (`webdav`), la API (`api`: `/api/v1`, el canje de `/connect`, cualquier petición con un token) y los enlaces públicos (`links`). La web y esta API de administración no se cierran nunca.
+WebDAV (`webdav`), la API (`api`: `/api/v1`, el canje de `/connect`, cualquier petición con un token) y los enlaces para compartir (`links`). La web y esta API de administración no se cierran nunca.
 
 Token: **administración**
 

@@ -13,7 +13,7 @@ from tests.helpers import config_file
 @pytest.fixture
 def cfg(tmp_path):
     return load_config(config_file(tmp_path, {"data_dir": str(tmp_path / "data"), "security": {
-        "ipban_threshold": 3, "ipban_window_minutes": 10, "ipban_minutes": 60}}))
+        "ip_ban_threshold": 3, "ip_ban_window_minutes": 10, "ip_ban_minutes": 60}}))
 
 
 pytestmark = pytest.mark.usefixtures("fresh_ipban")
@@ -32,26 +32,26 @@ def test_normalize_network_invalid():
 
 def test_automatic_ban_after_threshold(db_conn, cfg):
     ip = "203.0.113.7"
-    assert not ipban.offense(db_conn, cfg, ip, "login_failed")
-    assert not ipban.offense(db_conn, cfg, ip, "csrf")
-    assert ipban.offense(db_conn, cfg, ip, "login_failed")         # tercera: bloqueada
+    assert not ipban.record_offense(db_conn, cfg, ip, "login_failed")
+    assert not ipban.record_offense(db_conn, cfg, ip, "csrf")
+    assert ipban.record_offense(db_conn, cfg, ip, "login_failed")         # tercera: bloqueada
     rule = ipban.banned(db_conn, ip)
     assert rule and rule["automatic"] and rule["expires_at"]
     assert ipban.banned(db_conn, "203.0.113.8") is None
     assert [r["action"] for r in audit.recent(db_conn, 5)] == ["ip_banned"]
 
 
-def test_loopback_allowlist_and_disabled_never_banned(db_conn, cfg):
+def test_loopback_allow_list_and_disabled_never_banned(db_conn, cfg):
     for _ in range(5):
-        ipban.offense(db_conn, cfg, "127.0.0.1", "login_failed")
+        ipban.record_offense(db_conn, cfg, "127.0.0.1", "login_failed")
     assert ipban.banned(db_conn, "127.0.0.1") is None
     ipban.allow(db_conn, "198.51.100.0/24", by="root")
     for _ in range(5):
-        ipban.offense(db_conn, cfg, "198.51.100.20", "login_failed")
+        ipban.record_offense(db_conn, cfg, "198.51.100.20", "login_failed")
     assert ipban.banned(db_conn, "198.51.100.20") is None
-    off = {**cfg, "security": {**cfg["security"], "ipban_enabled": False}}
+    off = {**cfg, "security": {**cfg["security"], "ip_ban_enabled": False}}
     for _ in range(5):
-        ipban.offense(db_conn, off, "192.0.2.1", "login_failed")
+        ipban.record_offense(db_conn, off, "192.0.2.1", "login_failed")
     assert ipban.banned(db_conn, "192.0.2.1") is None
 
 
@@ -61,7 +61,7 @@ def test_manual_ban_network_and_self_protection(db_conn):
     net = ipban.ban(db_conn, "192.0.2.0/24", by="root", note="pruebas", current_ip="198.51.100.1")
     assert ipban.banned(db_conn, "192.0.2.77")["network"] == net
     ipban.allow(db_conn, "192.0.2.77", by="root")
-    assert ipban.banned(db_conn, "192.0.2.77") is None            # la lista blanca gana
+    assert ipban.banned(db_conn, "192.0.2.77") is None            # la lista de permitidas gana
 
 
 def test_expired_ban_ignored_and_pruned(db_conn, cfg):

@@ -839,29 +839,29 @@ FIELDS: dict[str, Field] = {
         label=_l("Sign-in illustration"),
         page="appearance",
         words="ilustración imagen fondo inicio sesión login marca branding illustration background"),
-    "branding.share_art": Field(
+    "branding.link_art": Field(
         doc=("Fondo de la página que ve quien abre un **enlace para compartir**: una lista de `classic`, `sync`, "
              "`waves`, `mosaic`, `layers` (las ilustraciones del inicio de sesión) y `photo` (su foto propia, "
-             "`branding.share_image`, si la hay): con una, siempre esa; con varias, una distinta en cada visita. "
+             "`branding.link_image`, si la hay): con una, siempre esa; con varias, una distinta en cada visita. "
              "Vacía = el mismo fondo que el inicio de sesión; `[\"random\"]` = uno al azar de todos en cada visita."),
-        label=_l("Background of the shared link page"),
+        label=_l("Background of the share link page"),
         page="appearance",
         words="enlace compartir página pública fondo imagen ilustración share link background"),
-    "branding.share_layout": Field(
+    "branding.link_layout": Field(
         doc=("El texto a la izquierda de la tarjeta en la página de un **enlace para compartir**: `brand` (el nombre "
              "del servidor y por qué el enlace es de fiar: privado, con caducidad, comprobable con su huella), `who` "
              "(quién lo comparte y el nombre de lo compartido, en grande) o `none` (sin texto: la tarjeta en el centro "
              "y el aviso de privacidad debajo)."),
-        label=_l("Text of the shared link page"),
+        label=_l("Text of the share link page"),
         page="appearance",
         words="enlace compartir página pública texto diseño marca share link text layout"),
-    "branding.share_panel": Field(
-        doc=("Cómo se separa del fondo el texto de la página de un **enlace para compartir** (con `branding.share_layout` "
+    "branding.link_panel": Field(
+        doc=("Cómo se separa del fondo el texto de la página de un **enlace para compartir** (con `branding.link_layout` "
              "`brand` o `who`), para que se lea sobre cualquier imagen: `card` (un panel gemelo de la tarjeta: mismo "
              "fondo, borde y sombra), `band` (una franja oscura a toda la altura, a la izquierda), `fade` (un velo que "
              "oscurece la imagen hacia la izquierda, sin panel), `veil` (un velo más fuerte en toda la imagen, sin "
              "panel) o `blur` (desenfoca lo de detrás, con borde y sombra)."),
-        label=_l("Panel of the text of the shared link page"),
+        label=_l("Panel of the text of the share link page"),
         page="appearance",
         words="enlace compartir página pública texto panel fondo velo desenfoque franja share link panel"),
     "branding.unsaved_mark": Field(
@@ -872,10 +872,10 @@ FIELDS: dict[str, Field] = {
         label=_l("Mark of unsaved changes"),
         page="appearance",
         words="sin guardar cambios cambiado marca formulario contorno punto lápiz deshacer unsaved changes dirty mark"),
-    "branding.share_image": Field(
+    "branding.link_image": Field(
         doc=("Foto propia del fondo de la página de un enlace para compartir: la rellena la subida desde *Sistema → "
-             "Apariencia* (`share.jpg`, `share.webp`…). Sale si `branding.share_art` incluye `photo`."),
-        label=_l("Shared link page photo"),
+             "Apariencia* (`share.jpg`, `share.webp`…). Sale si `branding.link_art` incluye `photo`."),
+        label=_l("Share link page photo"),
         page="appearance",
         words="foto imagen fondo enlace compartir página pública share link background photo"),
     "branding.login_image": Field(

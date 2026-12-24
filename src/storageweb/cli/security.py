@@ -40,14 +40,14 @@ def cmd_ip_unban(cfg, conn, args):
     print(_("%(num)s block(s) removed (the service notices within 30 seconds).", num=removed))
 
 
-def _throttle_release_args(p):
+def _throttle_remove_args(p):
     p.add_argument("target", nargs="?", help=_("IP address or account name"))
     p.add_argument("--all", action="store_true", help=_("Forget every failed attempt"))
 
 
-@command("throttle-release", _l("Let an address or an account slowed down by failed attempts try again (rescue)"),
-         _throttle_release_args, order=133)
-def cmd_throttle_release(cfg, conn, args):
+@command("throttle-remove", _l("Let an address or an account slowed down by failed attempts try again (rescue)"),
+         _throttle_remove_args, order=133)
+def cmd_throttle_remove(cfg, conn, args):
     """Lo mismo que *Quitar el freno* de Seguridad → Bloqueos → Ahora: los fallos están en la base de datos, así que
     reiniciar el servicio ya no los olvida."""
     import ipaddress
@@ -55,10 +55,10 @@ def cmd_throttle_release(cfg, conn, args):
     from ..core.throttle import LoginThrottle
 
     sec = effective(cfg, conn, args)["security"]
-    limiter = LoginThrottle(conn, sec["ip_max_failures"], sec["lockout_minutes"] * 60)
+    limiter = LoginThrottle(conn, sec["ip_max_failures"], sec["block_minutes"] * 60)
     if args.all:
         limiter.clear()
-        audit.log(conn, "login_throttle_released", "*", username="cli", detail="all")
+        audit.log(conn, "login_throttle_removed", "*", username="cli", detail="all")
         print(_("Every failed attempt forgotten: nobody is slowed down."))
         return
     if not args.target:
@@ -68,10 +68,10 @@ def cmd_throttle_release(cfg, conn, args):
         kind = "ip"
     except ValueError:
         kind = "account"
-    released = limiter.release(ip=args.target) if kind == "ip" else limiter.release(username=args.target)
-    if released:
-        audit.log(conn, "login_throttle_released", args.target, username="cli", detail=kind)
-    print(_("%(name)s can try again.", name=args.target) if released
+    removed = limiter.remove(ip=args.target) if kind == "ip" else limiter.remove(username=args.target)
+    if removed:
+        audit.log(conn, "login_throttle_removed", args.target, username="cli", detail=kind)
+    print(_("%(name)s can try again.", name=args.target) if removed
           else _("%(name)s was no longer slowed down.", name=args.target))
 
 

@@ -29,7 +29,7 @@
   <legend>{{ _("Allowed") }}</legend>
   {% include "admin/settings/blocking/_allows.html" %}
 </fieldset>
-<fieldset class="tab-panel"{% if not sec.ipban_enabled %} data-tab-state="warn" data-tab-state-text="{{ _('Automatic IP blocking is off') }}"{% endif %}>
+<fieldset class="tab-panel"{% if not sec.ip_ban_enabled %} data-tab-state="warn" data-tab-state-text="{{ _('Automatic IP blocking is off') }}"{% endif %}>
   <legend>{{ _("Rules") }}</legend>
   {{ form_start() }}
   <section class="card form-grid" aria-labelledby="blk-failed-title">
@@ -42,10 +42,10 @@
       <p class="muted small blk-ladder-note"></p>
     </div>
 
-    <label class="{{ err_class('security.ip_max_failures') }}"><span class="label-row">{{ _("Failed attempts from one address before locking it") }} {{ origin('security.ip_max_failures') }}</span>
+    <label class="{{ err_class('security.ip_max_failures') }}"><span class="label-row">{{ _("Failed attempts from one address before blocking it") }} {{ origin('security.ip_max_failures') }}</span>
       <input{{ lock('security.ip_max_failures') }} type="number" name="ip_max_failures" value="{{ sec.ip_max_failures }}" min="1">
       {{ field_error('security.ip_max_failures') }}</label>
-    <label class="{{ err_class('security.account_max_failures') }}"><span class="label-row">{{ _("Failed attempts on one account before locking it") }} {{ origin('security.account_max_failures') }}</span>
+    <label class="{{ err_class('security.account_max_failures') }}"><span class="label-row">{{ _("Failed attempts on one account before blocking it") }} {{ origin('security.account_max_failures') }}</span>
       <input{{ lock('security.account_max_failures') }} type="number" name="account_max_failures" value="{{ sec.account_max_failures }}" min="1">
       {{ field_error('security.account_max_failures') }}</label>
     <label class="{{ err_class('security.account_free_failures') }}"><span class="label-row">{{ _("Failed attempts on one account without waiting") }} {{ origin('security.account_free_failures') }}</span>
@@ -54,47 +54,47 @@
     <label class="{{ err_class('security.account_max_wait_seconds') }}"><span class="label-row">{{ _("Longest wait between attempts on one account (seconds)") }} {{ origin('security.account_max_wait_seconds') }}</span>
       <input{{ lock('security.account_max_wait_seconds') }} type="number" name="account_max_wait_seconds" value="{{ sec.account_max_wait_seconds }}" min="1" max="3600">
       {{ field_error('security.account_max_wait_seconds') }}</label>
-    <label class="{{ err_class('security.lockout_minutes') }}"><span class="label-row">{{ _("Lockout minutes") }} {{ origin('security.lockout_minutes') }}</span>
-      <input{{ lock('security.lockout_minutes') }} type="number" name="lockout_minutes" value="{{ sec.lockout_minutes }}" min="1">
-      {{ field_error('security.lockout_minutes') }}</label>
-    <p class="muted small span2">{{ _("An address is blocked for those minutes after its failed attempts. An account is not blocked at once: after its failures without waiting, each one makes the next attempt wait twice as long (1 s, 2 s, 4 s… up to the longest wait), and only when it reaches its limit is it blocked for those minutes. So nobody can lock a person out with a few wrong passwords, and guessing from many addresses goes at one attempt per longest wait.") }}</p>
+    <label class="{{ err_class('security.block_minutes') }}"><span class="label-row">{{ _("Block minutes") }} {{ origin('security.block_minutes') }}</span>
+      <input{{ lock('security.block_minutes') }} type="number" name="block_minutes" value="{{ sec.block_minutes }}" min="1">
+      {{ field_error('security.block_minutes') }}</label>
+    <p class="muted small span2">{{ _("An address is blocked for those minutes after its failed attempts. An account is not blocked at once: after its failures without waiting, each one makes the next attempt wait twice as long (1 s, 2 s, 4 s… up to the longest wait), and only when it reaches its limit is it blocked for those minutes. So nobody can keep a person out with a few wrong passwords, and guessing from many addresses goes at one attempt per longest wait.") }}</p>
   </section>
   <section class="card form-grid" aria-labelledby="blk-auto-title">
     <h3 class="card-title span2" id="blk-auto-title">{{ _("Automatic IP blocking") }}</h3>
 
-    <label class="check span2"><input{{ lock('security.ipban_enabled') }} type="checkbox" name="ipban_enabled" {% if sec.ipban_enabled %}checked{% endif %}>
-      <span>{{ _("Block addresses with many offenses") }} {{ origin('security.ipban_enabled') }}
+    <label class="check span2"><input{{ lock('security.ip_ban_enabled') }} type="checkbox" name="ip_ban_enabled" {% if sec.ip_ban_enabled %}checked{% endif %}>
+      <span>{{ _("Block addresses with many offenses") }} {{ origin('security.ip_ban_enabled') }}
         <small class="muted">{{ _("Wrong passwords, invalid CSRF tokens and invalid API tokens count. Loopback addresses and the allow list are never blocked.") }}</small></span></label>
-    <label class="{{ err_class('security.ipban_threshold') }}"><span class="label-row">{{ _("Offenses") }} {{ origin('security.ipban_threshold') }}</span>
-      <input{{ lock('security.ipban_threshold') }} type="number" name="ipban_threshold" value="{{ sec.ipban_threshold }}" min="1">{{ field_error('security.ipban_threshold') }}</label>
-    <label class="{{ err_class('security.ipban_window_minutes') }}"><span class="label-row">{{ _("In (minutes)") }} {{ origin('security.ipban_window_minutes') }}</span>
-      <input{{ lock('security.ipban_window_minutes') }} type="number" name="ipban_window_minutes" value="{{ sec.ipban_window_minutes }}" min="1">{{ field_error('security.ipban_window_minutes') }}</label>
-    <label class="{{ err_class('security.ipban_minutes') }}"><span class="label-row">{{ _("Block for (minutes)") }} {{ origin('security.ipban_minutes') }}</span>
-      <input{{ lock('security.ipban_minutes') }} type="number" name="ipban_minutes" value="{{ sec.ipban_minutes }}" min="0">
-      <small class="muted">{{ _("0 = until an administrator removes it") }}</small>{{ field_error('security.ipban_minutes') }}</label>
-    <label class="check span2"><input{{ lock('security.ipban_escalate') }} type="checkbox" name="ipban_escalate" {% if sec.ipban_escalate %}checked{% endif %}>
-      <span>{{ _("Longer blocks for repeat offenders") }} {{ origin('security.ipban_escalate') }}
+    <label class="{{ err_class('security.ip_ban_threshold') }}"><span class="label-row">{{ _("Offenses") }} {{ origin('security.ip_ban_threshold') }}</span>
+      <input{{ lock('security.ip_ban_threshold') }} type="number" name="ip_ban_threshold" value="{{ sec.ip_ban_threshold }}" min="1">{{ field_error('security.ip_ban_threshold') }}</label>
+    <label class="{{ err_class('security.ip_ban_window_minutes') }}"><span class="label-row">{{ _("In (minutes)") }} {{ origin('security.ip_ban_window_minutes') }}</span>
+      <input{{ lock('security.ip_ban_window_minutes') }} type="number" name="ip_ban_window_minutes" value="{{ sec.ip_ban_window_minutes }}" min="1">{{ field_error('security.ip_ban_window_minutes') }}</label>
+    <label class="{{ err_class('security.ip_ban_minutes') }}"><span class="label-row">{{ _("Block for (minutes)") }} {{ origin('security.ip_ban_minutes') }}</span>
+      <input{{ lock('security.ip_ban_minutes') }} type="number" name="ip_ban_minutes" value="{{ sec.ip_ban_minutes }}" min="0">
+      <small class="muted">{{ _("0 = until an administrator removes it") }}</small>{{ field_error('security.ip_ban_minutes') }}</label>
+    <label class="check span2"><input{{ lock('security.ip_ban_escalate') }} type="checkbox" name="ip_ban_escalate" {% if sec.ip_ban_escalate %}checked{% endif %}>
+      <span>{{ _("Longer blocks for repeat offenders") }} {{ origin('security.ip_ban_escalate') }}
         <small class="muted">{{ _("Each automatic block of the same address in 30 days lasts longer: the one above, then 1 day, 1 week and for ever. Never for a shared address.") }}</small></span></label>
   </section>
   {# Reconocer ataques: probar muchos nombres, nombres trampa y lo que los frena (una dirección compartida: una oficina) #}
   <section class="card form-grid" aria-labelledby="blk-recognise-title">
     <h3 class="card-title span2" id="blk-recognise-title">{{ _("Recognising attacks") }}</h3>
     <p class="muted small span2">{{ _("Only names that do not exist count: whoever tries real accounts goes by the rules above. And none of this applies to a shared address (an office or a VPN, where many people sign in), so it does not give false positives.") }}</p>
-    <label class="{{ err_class('security.ipban_names_threshold') }}"><span class="label-row">{{ _("Different names that do not exist") }} {{ origin('security.ipban_names_threshold') }}</span>
-      <input{{ lock('security.ipban_names_threshold') }} type="number" name="ipban_names_threshold" value="{{ sec.ipban_names_threshold }}" min="0">
-      <small class="muted">{{ _("From one address: it is blocked. 0 = no.") }}</small>{{ field_error('security.ipban_names_threshold') }}</label>
-    <label class="{{ err_class('security.ipban_names_window_minutes') }}"><span class="label-row">{{ _("In (minutes)") }} {{ origin('security.ipban_names_window_minutes') }}</span>
-      <input{{ lock('security.ipban_names_window_minutes') }} type="number" name="ipban_names_window_minutes" value="{{ sec.ipban_names_window_minutes }}" min="1">{{ field_error('security.ipban_names_window_minutes') }}</label>
-    <label class="span2 {{ err_class('security.ipban_trap_names') }}"><span class="label-row">{{ _("Trap names") }} {{ origin('security.ipban_trap_names') }}</span>
-      <textarea{{ lock('security.ipban_trap_names') }} name="ipban_trap_names" rows="3" class="mono" spellcheck="false" data-list="pattern" placeholder="{{ _('A name and Enter to add it') }}">{{ sec.ipban_trap_names|join('\n') }}</textarea>
-      <small class="muted">{{ _("Names nobody uses here: if no account has it, the address that tries it is blocked at once (from a shared address, it is one more offense).") }}</small>{{ field_error('security.ipban_trap_names') }}</label>
-    <label class="{{ err_class('security.ipban_shared_accounts') }}"><span class="label-row">{{ _("A shared address: people who signed in from it (7 days)") }} {{ origin('security.ipban_shared_accounts') }}</span>
-      <input{{ lock('security.ipban_shared_accounts') }} type="number" name="ipban_shared_accounts" value="{{ sec.ipban_shared_accounts }}" min="0">
-      <small class="muted">{{ _("From that many different people up, it is shared: only the normal block applies to it. 0 = none is.") }}</small>{{ field_error('security.ipban_shared_accounts') }}</label>
+    <label class="{{ err_class('security.ip_ban_names_threshold') }}"><span class="label-row">{{ _("Different names that do not exist") }} {{ origin('security.ip_ban_names_threshold') }}</span>
+      <input{{ lock('security.ip_ban_names_threshold') }} type="number" name="ip_ban_names_threshold" value="{{ sec.ip_ban_names_threshold }}" min="0">
+      <small class="muted">{{ _("From one address: it is blocked. 0 = no.") }}</small>{{ field_error('security.ip_ban_names_threshold') }}</label>
+    <label class="{{ err_class('security.ip_ban_names_window_minutes') }}"><span class="label-row">{{ _("In (minutes)") }} {{ origin('security.ip_ban_names_window_minutes') }}</span>
+      <input{{ lock('security.ip_ban_names_window_minutes') }} type="number" name="ip_ban_names_window_minutes" value="{{ sec.ip_ban_names_window_minutes }}" min="1">{{ field_error('security.ip_ban_names_window_minutes') }}</label>
+    <label class="span2 {{ err_class('security.ip_ban_trap_names') }}"><span class="label-row">{{ _("Trap names") }} {{ origin('security.ip_ban_trap_names') }}</span>
+      <textarea{{ lock('security.ip_ban_trap_names') }} name="ip_ban_trap_names" rows="3" class="mono" spellcheck="false" data-list="pattern" placeholder="{{ _('A name and Enter to add it') }}">{{ sec.ip_ban_trap_names|join('\n') }}</textarea>
+      <small class="muted">{{ _("Names nobody uses here: if no account has it, the address that tries it is blocked at once (from a shared address, it is one more offense).") }}</small>{{ field_error('security.ip_ban_trap_names') }}</label>
+    <label class="{{ err_class('security.ip_ban_shared_accounts') }}"><span class="label-row">{{ _("A shared address: people who signed in from it (7 days)") }} {{ origin('security.ip_ban_shared_accounts') }}</span>
+      <input{{ lock('security.ip_ban_shared_accounts') }} type="number" name="ip_ban_shared_accounts" value="{{ sec.ip_ban_shared_accounts }}" min="0">
+      <small class="muted">{{ _("From that many different people up, it is shared: only the normal block applies to it. 0 = none is.") }}</small>{{ field_error('security.ip_ban_shared_accounts') }}</label>
   </section>
   {# Lo que vive en otras páginas y toca a esta #}
   <p class="foot-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>
-    <span>{{ _("The expired blocks are removed by the maintenance task") }} <a href="{{ url_for('settings.section', section='maintenance') }}#task-ipban_prune">{{ _("Expired IP blocks") }}</a>.
+    <span>{{ _("The expired blocks are removed by the maintenance task") }} <a href="{{ url_for('settings.section', section='maintenance') }}#task-ip_ban_prune">{{ _("Expired IP blocks") }}</a>.
       {{ _("How far back the history of Now and of each address goes depends on") }} <a href="{{ url_for('settings.section', section='audit') }}#f-maintenance-audit_keep_days">{{ _("how long the audit log is kept") }}</a>.
       {{ _("If everything comes from one address of your network, check") }} <a href="{{ url_for('settings.section', section='network') }}">{{ _("the trusted proxies") }}</a>.</span></p>
   {{ save_bar() }}

@@ -24,17 +24,17 @@ def test_plain_ipv4_ban_blocks(app):
 
 
 def test_loopback_never_auto_banned(make_app):
-    app = make_app({"security": {"ipban_enabled": True, "ipban_threshold": 2}})
+    app = make_app({"security": {"ip_ban_enabled": True, "ip_ban_threshold": 2}})
     with app.app_context():
         for _ in range(5):
-            assert not ipban.offense(get_db(), app.config["SW"] | {"security": {**app.config["SW"]["security"],
-                                     "ipban_enabled": True, "ipban_threshold": 2,
-                                     "ipban_window_minutes": 10, "ipban_minutes": 10}}, "127.0.0.1", "login_failed")
+            assert not ipban.record_offense(get_db(), app.config["SW"] | {"security": {**app.config["SW"]["security"],
+                                     "ip_ban_enabled": True, "ip_ban_threshold": 2,
+                                     "ip_ban_window_minutes": 10, "ip_ban_minutes": 10}}, "127.0.0.1", "login_failed")
 
 
 def _two_failures(make_app, addrs):
-    app = make_app({"security": {"ipban_enabled": True, "ipban_threshold": 2, "ipban_window_minutes": 10,
-                                 "ipban_minutes": 10}})
+    app = make_app({"security": {"ip_ban_enabled": True, "ip_ban_threshold": 2, "ip_ban_window_minutes": 10,
+                                 "ip_ban_minutes": 10}})
     add_user(app, "ana")
     client = app.test_client()
     from tests.helpers import get_csrf

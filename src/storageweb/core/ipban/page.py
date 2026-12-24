@@ -12,7 +12,7 @@ from .. import alerts, audit
 from ...i18n import _, _l, format_duration, format_number, ngettext
 from ...clock import iso_ago, local_days, local_today, now_iso, parse_iso, tz_offset, utcnow, zone_of
 
-from ..ipban import (SERVICES, IPBanError, _ip, _rules, banned, is_allowed, list_rules, normalize_network, offense,
+from ..ipban import (SERVICES, IPBanError, _ip, _rules, banned, is_allowed, list_rules, normalize_network,
                     pending_review, services_of, shared_logins, split_networks)
 
 
@@ -26,7 +26,7 @@ WEEKLY_AFTER_DAYS = 92      # con todo: más días que estos, una columna por se
 # cada uno (su icono y su color en la cronología)
 BLOCK_ACTIONS = {"ip_banned": "block", "account_blocked": "block", "service_closed": "block",
                  "ip_unbanned": "unblock", "account_unblocked": "unblock", "service_opened": "unblock",
-                 "login_throttle_released": "unblock", "ip_allowed": "change", "ip_allow_removed": "change",
+                 "login_throttle_removed": "unblock", "ip_allowed": "change", "ip_allow_removed": "change",
                  "ip_ban_changed": "change", "ip_ban_reviewed": "change"}
 RECENT_BLOCKS = 25          # cuántos enseña
 # *Ahora → Lo que ha pasado*: los intentos fallidos (y los rechazados por un freno) que se juntan en una línea cuando son
@@ -37,7 +37,7 @@ STORY_GAP = timedelta(minutes=30)
 STORY_OUTCOME = timedelta(minutes=15)
 STORY_ITEMS = 30
 # A qué servicio va cada tipo de intento fallido (*Ahora → Por servicio*; la API no apunta sus tokens no válidos uno a
-# uno: solo cuentan como falta de su dirección)
+# uno: solo cuentan como infracción de su dirección)
 KIND_SERVICE = {"password": "web", "code": "web", "csrf": "web", "webdav": "webdav", "link": "links"}
 ORIGINS = ("internet", "private", "allowed", "local")      # de dónde vienen, de lo más a lo menos preocupante
 # Los nombres de lo que enseña la página Bloqueos (periodos, orígenes, tipos de intento, sucesos), para sus plantillas
@@ -55,9 +55,9 @@ LABELS = {
     "periods": {"24h": _l("24 hours"), "7d": _l("7 days"), "30d": _l("30 days"), "all": _l("All")},
     # *Ahora → Por qué se bloquea*: cada motivo (why_blocked), en este orden
     "why": {"offenses": _l("Offenses (automatic)"), "trap": _l("Trap name"), "names": _l("Many names"),
-            "manual": _l("By hand"), "slowed": _l("Slowdowns after failures")},
+            "manual": _l("By hand"), "throttled": _l("Slowdowns after failures")},
     # … y el color de su barra (--series-N: automático, a mano, frenos)
-    "why_series": {"offenses": "m1", "trap": "m1", "names": "m1", "manual": "m2", "slowed": "m4"},
+    "why_series": {"offenses": "m1", "trap": "m1", "names": "m1", "manual": "m2", "throttled": "m4"},
     # Dónde se frenó una dirección (core/throttle: el scope de cada contador)
     "throttle_scopes": {"": _l("web sign-in"), "webdav": _l("WebDAV"), "links": _l("link passwords")},
     "origins": {
@@ -176,12 +176,12 @@ def why_blocked(conn: Connection, period: str = "24h", failed: list | None = Non
         rows[key] += n
         repeat += n if found["auto"] and found.get("repeat") else 0
     # Los frenos: cada cuenta o dirección que el limitador de intentos rechazó en el periodo, una vez
-    rows["slowed"] = len({(r["username"], r["ip"]) for r in (failed_rows(conn, period) if failed is None else failed)
+    rows["throttled"] = len({(r["username"], r["ip"]) for r in (failed_rows(conn, period) if failed is None else failed)
                           if r["action"] == "login_blocked"})
     return {"rows": rows, "repeat": repeat, "most": max(rows.values()) or 1}
 
 
-def by_service(kinds: dict, frozen: list[dict], rules: list, closures: dict) -> dict:
+def by_service(kinds: dict, throttled_addresses: list[dict], rules: list, closures: dict) -> dict:
     """*Ahora → Por servicio*: de cada servicio (core/ipban/services.SERVICES), los intentos fallidos del periodo
     (``failed``; la API no los apunta: ``None``) y lo que lo bloquea ahora (``blocked``: las reglas de IP en vigor que
     valen en él, las direcciones frenadas en esa entrada y, si está cerrado, ``closed``)."""
@@ -194,7 +194,7 @@ def by_service(kinds: dict, frozen: list[dict], rules: list, closures: dict) -> 
         if rule["kind"] == "ban" and not (rule["expires_at"] and rule["expires_at"] <= now):
             for s in services_of(rule) or SERVICES:
                 out[s]["blocked"] += 1
-    for f in frozen:
+    for f in throttled_addresses:
         out[f["scope"] or "web"]["blocked"] += 1
     most = max([v["failed"] or 0 for v in out.values()] + [1])
     return {"rows": out, "most": most}
@@ -247,7 +247,7 @@ def activity(conn: Connection, cfg: dict, period: str = "24h") -> dict:
     for row in ips:
         origins[origin_of[row["ip"]]] += row["count"]
     top_ips = []
-    need = int(cfg["security"].get("ipban_shared_accounts", 3) or 0)
+    need = int(cfg["security"].get("ip_ban_shared_accounts", 3) or 0)
     people_in = shared_logins(conn, [row["ip"] for row in ips[:8]]) if need else {}
     for row in ips[:8]:
         rule = banned(conn, row["ip"])
@@ -305,19 +305,19 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
     if not sec or not ctx.cfg.get("database"):
         return []
     out = []
-    if not sec.get("ipban_enabled"):
+    if not sec.get("ip_ban_enabled"):
         out.append(alerts.alert("info", "blocking_off", _("Automatic IP blocking is off"),
                                 _("An address that keeps failing is only slowed down, never blocked."), "security",
-                                _("Turn it on"), "f-security-ipban_enabled", mark=True))
+                                _("Turn it on"), "f-security-ip_ban_enabled", mark=True))
     try:
         with ctx.database() as conn:
             proxy = suspect_proxy(conn, audit.failures_by_ip(conn, iso_ago(hours=24)))
             now = now_iso()
             pending = sum(1 for r in list_rules(conn) if pending_review(r) and (not r["expires_at"] or r["expires_at"] > now))
             blocked = len(people.blocked(conn))
-            waiting = len(LoginThrottle(conn, sec["ip_max_failures"], sec["lockout_minutes"] * 60,
+            throttled = len(LoginThrottle(conn, sec["ip_max_failures"], sec["block_minutes"] * 60,
                                         sec["account_max_failures"], sec["account_free_failures"],
-                                        sec["account_max_wait_seconds"]).held()[1])
+                                        sec["account_max_wait_seconds"]).throttled()[1])
     except (sqlite3.Error, KeyError):
         return out
     if proxy:
@@ -329,12 +329,12 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
                                 ngettext("%(num)s automatic block to review", "%(num)s automatic blocks to review", pending),
                                 _("Look at why each address was blocked and mark it as seen, or remove it."), "security",
                                 _("Review them"), mark=True))
-    if blocked or waiting:
+    if blocked or throttled:
         parts = []
         if blocked:
             parts.append(ngettext("%(num)s account blocked", "%(num)s accounts blocked", blocked))
-        if waiting:
-            parts.append(ngettext("%(num)s account slowed down now", "%(num)s accounts slowed down now", waiting))
+        if throttled:
+            parts.append(ngettext("%(num)s account slowed down now", "%(num)s accounts slowed down now", throttled))
         out.append(alerts.alert("info", "blocking_accounts", _("Accounts that cannot sign in now"), " · ".join(parts),
                                 "security", _("See them"), mark=True))
     if not any(r["on"] for key in NOTIFY_EVENTS for r in notify.routes(ctx.cfg, key)):
@@ -416,7 +416,7 @@ RULE_ACTIONS = ("ip_banned", "ip_unbanned", "ip_ban_reviewed", "ip_allowed", "ip
 
 def ban_detail(detail: str | None) -> dict:
     """Lo que dice el detalle de un ``ip_banned`` de la auditoría: ``auto`` (solo) y, entonces, ``offense`` (de
-    ``OFFENSE_KINDS``, ``trap`` o ``names``), ``count`` (cuántas faltas o nombres), ``name`` (el nombre trampa) y
+    ``OFFENSE_KINDS``, ``trap`` o ``names``), ``count`` (cuántas infracciones o nombres), ``name`` (el nombre trampa) y
     ``repeat`` (bloqueos automáticos antes en 30 días); a mano, ``note``. El historial de una dirección y la pestaña
     Avisos lo cuentan con esto."""
     parts = (detail or "").split(":")
@@ -431,7 +431,7 @@ def ban_detail(detail: str | None) -> dict:
 
 def _story(rows, cfg: dict, banned_now: bool, labels: list[str]) -> tuple[list[dict], dict[str, str]]:
     """La historia de bloqueos de una dirección (``rows``: sus sucesos de la auditoría, el más reciente primero): cada
-    suceso con lo que hace falta para contarlo (``auto``, por qué —``count`` faltas, la última ``offense``, de
+    suceso con lo que hace falta para contarlo (``auto``, por qué —``count`` infracciones, la última ``offense``, de
     ``OFFENSE_KINDS``— o el motivo
     puesto a mano) y, en los bloqueos, cuánto duró (``seconds``; ``state``: ``ended`` desbloqueada, ``now`` sigue,
     ``expired`` caducó sola —la auditoría no apunta cuándo—). Y qué días de ``labels`` estuvo bloqueada (``now`` si
@@ -594,10 +594,10 @@ ACCOUNT_ACTIONS = ("login_blocked", "password_changed", "password_reset_by_admin
                    "user_enabled", "sessions_closed")
 
 
-def account_stats(conn: Connection, cfg: dict, username: str, period: str = "30d", waiting: dict | None = None) -> dict:
+def account_stats(conn: Connection, cfg: dict, username: str, period: str = "30d", throttled: dict | None = None) -> dict:
     """Las estadísticas de una cuenta (por su nombre; puede no existir: alguien probando nombres) en el periodo
     (``STATS_PERIODS``), como las de una dirección: los intentos fallidos con ese nombre por tipo, en columnas, con
-    los días en que la cuenta quedó bloqueada (``login_blocked``; ``waiting``: lo que dice ahora el limitador de
+    los días en que la cuenta quedó bloqueada (``login_blocked``; ``throttled``: lo que dice ahora el limitador de
     intentos, ``blocked`` = bloqueada ahora); las entradas buenas; la primera y la última vez que aparece en la
     auditoría; desde qué direcciones (bloqueadas o permitidas) y de dónde vienen; y su historial
     (``ACCOUNT_ACTIONS``; los bloqueos seguidos, juntos). ``ValueError`` sin nombre."""
@@ -631,7 +631,7 @@ def account_stats(conn: Connection, cfg: dict, username: str, period: str = "30d
         place["failed"] += row["count"]
     blocked_days = {d: "past" for d in audit.days_of_username(conn, offset, since, username, "login_blocked")
                     if d in per_day}
-    blocked_now = bool(waiting and waiting.get("blocked"))
+    blocked_now = bool(throttled and throttled.get("blocked"))
     if blocked_now:
         blocked_days[labels[-1]] = "now"
     columns, _chunks, top = _chart(labels, step, per_day, kinds, blocked_days)
@@ -660,7 +660,7 @@ def account_stats(conn: Connection, cfg: dict, username: str, period: str = "30d
     seen_first, seen_last = audit.seen_span_of_username(conn, username)
     return {"username": username, "exists": person is not None, "user_uid": person["uid"] if person else None,
             "id": person["id"] if person else None, "enabled": bool(person["enabled"]) if person else None,
-            "waiting": waiting, "period": period, "days": span, "step": step, "columns": columns, "top": top,
+            "throttled": throttled, "period": period, "days": span, "step": step, "columns": columns, "top": top,
             "kinds": {k: sum(c["parts"][k] for c in columns) for k in kinds},
             "failed": sum(c["total"] for c in columns), "logins": logins, "first_at": seen_first, "last_at": seen_last,
             "addresses": places[:10], "seen": len(places), "origins": origins, "history": history,

@@ -106,39 +106,39 @@ def test_choose_the_look_of_the_shared_link_page(app, admin):
     from tests.helpers import page_form, stored_settings
     client, token = admin
     page = client.get("/admin/settings/appearance").get_data(as_text=True)
-    assert page.count('name="share_art"') == 5 and page.count('name="share_art_mode"') == 2
-    assert page.count('name="share_layout"') == 3 and page.index('name="share_layout"') < page.index('name="share_art"')
-    assert page.count('name="share_panel"') == 5 and 'name="share_panel" value="card" data-field="branding.share_panel" checked' in page
-    assert 'name="share_layout" value="brand" data-field="branding.share_layout" checked' in page
-    assert 'name="share_art_mode" value="login" checked' in page                  # de serie: como la entrada
+    assert page.count('name="link_art"') == 5 and page.count('name="link_art_mode"') == 2
+    assert page.count('name="link_layout"') == 3 and page.index('name="link_layout"') < page.index('name="link_art"')
+    assert page.count('name="link_panel"') == 5 and 'name="link_panel" value="card" data-field="branding.link_panel" checked' in page
+    assert 'name="link_layout" value="brand" data-field="branding.link_layout" checked' in page
+    assert 'name="link_art_mode" value="login" checked' in page                  # de serie: como la entrada
     form = page_form(client, "/admin/settings/appearance")
-    data = {**form, "share_art": ["waves", "mosaic"], "share_layout": "none", "share_panel": "fade"}
+    data = {**form, "link_art": ["waves", "mosaic"], "link_layout": "none", "link_panel": "fade"}
     assert client.post("/admin/settings/appearance", data=data).status_code == 302
     saved = stored_settings(app)["branding"]
-    assert saved["share_art"] == ["waves", "mosaic"] and saved["share_layout"] == "none" and saved["share_panel"] == "fade"
-    html = client.post("/admin/settings/appearance", data={**data, "share_panel": "otro"},
+    assert saved["link_art"] == ["waves", "mosaic"] and saved["link_layout"] == "none" and saved["link_panel"] == "fade"
+    html = client.post("/admin/settings/appearance", data={**data, "link_panel": "otro"},
                        follow_redirects=True).get_data(as_text=True)
-    assert "branding.share_panel" in html
-    random_data = {k: v for k, v in data.items() if k != "share_art"}
-    client.post("/admin/settings/appearance", data={**random_data, "share_art_mode": "random"})
-    assert stored_settings(app)["branding"]["share_art"] == ["random"]
-    client.post("/admin/settings/appearance", data={**random_data, "share_art_mode": "login"})
-    assert stored_settings(app)["branding"].get("share_art", []) == []
-    html = client.post("/admin/settings/appearance", data={**data, "share_layout": "otro"},
+    assert "branding.link_panel" in html
+    random_data = {k: v for k, v in data.items() if k != "link_art"}
+    client.post("/admin/settings/appearance", data={**random_data, "link_art_mode": "random"})
+    assert stored_settings(app)["branding"]["link_art"] == ["random"]
+    client.post("/admin/settings/appearance", data={**random_data, "link_art_mode": "login"})
+    assert stored_settings(app)["branding"].get("link_art", []) == []
+    html = client.post("/admin/settings/appearance", data={**data, "link_layout": "otro"},
                        follow_redirects=True).get_data(as_text=True)
-    assert "branding.share_layout" in html                                     # no válido: no se guarda
+    assert "branding.link_layout" in html                                     # no válido: no se guarda
     # Su foto propia: subirla la elige como fondo; la página del enlace la sirve
     jpeg = b"\xff\xd8\xff" + b"\0" * 64
-    resp = client.post("/admin/settings/branding/share-image",
-                       data={"_csrf": token, "share_image": (io.BytesIO(jpeg), "fondo.jpg")},
+    resp = client.post("/admin/settings/branding/link-image",
+                       data={"_csrf": token, "link_image": (io.BytesIO(jpeg), "fondo.jpg")},
                        content_type="multipart/form-data")
     assert resp.status_code == 302
-    assert "photo" in stored_settings(app)["branding"]["share_art"]
-    assert app.test_client().get("/brand/share-image").status_code == 200
+    assert "photo" in stored_settings(app)["branding"]["link_art"]
+    assert app.test_client().get("/brand/link-image").status_code == 200
     page = client.get("/admin/settings/appearance").get_data(as_text=True)
-    assert 'name="share_art" value="photo"' in page and "Quitar tu foto" in page
-    client.post("/admin/settings/branding/share-image/delete", data={"_csrf": token})
-    assert app.test_client().get("/brand/share-image").status_code == 404
+    assert 'name="link_art" value="photo"' in page and "Quitar tu foto" in page
+    client.post("/admin/settings/branding/link-image/delete", data={"_csrf": token})
+    assert app.test_client().get("/brand/link-image").status_code == 404
 
 
 def test_post_without_csrf_rejected(app, client):
@@ -246,7 +246,7 @@ def test_account_waits_longer_from_many_addresses(make_app, monkeypatch):
     from storageweb.core import throttle
     now = [1000.0]
     monkeypatch.setattr(throttle, "_now", lambda: now[0])
-    app = make_app({"security": {"account_max_failures": 4, "ipban_enabled": False}})
+    app = make_app({"security": {"account_max_failures": 4, "ip_ban_enabled": False}})
     add_user(app, "ana")
 
     def attempt(ip, password="mal"):

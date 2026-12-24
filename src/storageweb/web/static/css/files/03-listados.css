@@ -53,10 +53,10 @@ th.col-filler .col-resize, th:last-child .col-resize { display: none; }
 #file-table tr.is-new > td { animation: sw-row-new 4s ease-out; }
 @keyframes sw-row-new { from { background: color-mix(in srgb, var(--primary) 22%, transparent); } to { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { #file-table tr.is-new > td { animation: none; background: var(--primary-soft); } }
-/* La columna «Compartido»: el número abre la ventana de sus enlaces (static/js/files/link-list.js, _links_at.html) */
-button.link-count { border: 0; background: none; padding: 2px 6px; border-radius: 6px; font: inherit; cursor: pointer; color: var(--primary-ink); }
-button.link-count:hover { background: var(--primary-soft); }
-/* El marco (link-list.js): alto y ancho fijos por forma, cabecera quieta y dentro solo se desplaza .links-scroll */
+/* La columna «Compartido»: el número abre la ventana de sus enlaces (static/js/files/links-list.js, _links_at.html) */
+button.links-count { border: 0; background: none; padding: 2px 6px; border-radius: 6px; font: inherit; cursor: pointer; color: var(--primary-ink); }
+button.links-count:hover { background: var(--primary-soft); }
+/* El marco (links-list.js): alto y ancho fijos por forma, cabecera quieta y dentro solo se desplaza .links-scroll */
 .links-modal { width: min(860px, calc(100vw - 32px)); height: min(740px, calc(100vh - 32px)); max-height: none; overflow: hidden; }
 .links-frame { height: 100%; box-sizing: border-box; padding: 22px 24px; display: flex; flex-direction: column; gap: 16px; }
 .links-frame-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }

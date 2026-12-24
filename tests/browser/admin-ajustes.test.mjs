@@ -88,7 +88,7 @@ test("tablas y listas: «Por página» de serie sigue a las opciones (quitar la 
 });
 test("apariencia: las zonas de soltar el logo y las fotos (data-dropzone de admin/forms/dropzone.js) esconden su botón Subir", async () => {
   await page.go(`${BASE}/admin/settings/appearance`);
-  for (const form of ["logo-upload", "login-image-upload", "share-image-upload"]) {
+  for (const form of ["logo-upload", "login-image-upload", "brand-link-image-upload"]) {
     assert.ok(await page.evaluate(`document.querySelector('[data-dropzone-submit][form=${form}]').hidden`), form);
   }
   noErrors(page);
@@ -189,9 +189,9 @@ test("ajustes: ⓘ abre la ficha (diálogo o panel), el nombre del campo enfoca 
   await page.evaluate("document.querySelector('input[name=preview_enabled]').click()");
   await page.waitFor("!document.querySelector('input[name=preview_images]').closest('label').classList.contains('is-needs-off')");
   // Un campo de número que depende de una casilla (Enlaces → Ajustes, los días): atenuado, en solo lectura (se envía)
-  await page.go(`${BASE}/admin/settings/sharing`);
-  const days = "document.querySelector('input[name=sharing_default_days]')";
-  const links = "document.querySelector('input[name=sharing_links_enabled]')";
+  await page.go(`${BASE}/admin/settings/links`);
+  const days = "document.querySelector('input[name=links_default_days]')";
+  const links = "document.querySelector('input[name=links_enabled]')";
   if (!(await page.evaluate(`${links}.checked`))) await page.evaluate(`${links}.click()`);
   await page.waitFor(`!${days}.readOnly && !${days}.closest('label').classList.contains('is-needs-off')`);
   await page.evaluate(`${links}.click()`);

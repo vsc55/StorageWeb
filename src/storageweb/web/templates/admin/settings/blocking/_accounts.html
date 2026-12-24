@@ -7,7 +7,7 @@
 {% set swap = "#blk-band, #account-blocks" %}
 {% set pg = account_rows %}
 <section class="list-section" id="account-blocks" aria-label="{{ _('Blocked accounts') }}"
-         data-tab-state-part="{{ 'warn' if blocked_accounts or waiting else '' }}" data-tab-state-text="{{ accounts_state }}">
+         data-tab-state-part="{{ 'warn' if blocked_accounts or throttled_accounts else '' }}" data-tab-state-text="{{ accounts_state }}">
   <form method="post" action="{{ url_for('settings.account_block') }}" class="add-box" data-quiet data-quiet-swap="{{ swap }}">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     <div class="add-box-fields">
@@ -36,19 +36,19 @@
     <thead><tr><th>{{ _("Account") }}</th><th>{{ _("Reason") }}</th><th>{{ _("Blocked by") }}</th><th>{{ _("Since") }}</th><th>{{ _("Until") }}</th><th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
     <tbody>
       {% for item in pg.rows %}
-      {% if item.kind == 'slowed' %}{% set w = item %}
-      <tr class="is-slowed">
+      {% if item.kind == 'throttled' %}{% set w = item %}
+      <tr class="is-throttled">
         <td><strong>{{ w.username }}</strong> <span class="badge badge-warn">{{ _("slowed down") }}</span>
           <br><span class="muted small">{% if w.blocked %}{{ ngettext("blocked: %(num)s minute left", "blocked: %(num)s minutes left", ((w.wait_seconds + 59) // 60)|int) }}
             {%- else %}{{ ngettext("waits %(num)s second before the next attempt", "waits %(num)s seconds before the next attempt", w.wait_seconds) }}{% endif %}</span></td>
         <td>{{ ngettext("%(num)s failed attempt", "%(num)s failed attempts", w.failures) }}
           <br><span class="muted small">{{ _("It passes by itself; nobody put it.") }}</span></td>
         <td><span class="badge">{{ _("failed attempts") }}</span></td>
-        <td class="nowrap">{{ w.held_since|datetime }}</td>
-        <td class="nowrap">{{ w.held_until|datetime }}</td>
+        <td class="nowrap">{{ w.throttled_since|datetime }}</td>
+        <td class="nowrap">{{ w.throttled_until|datetime }}</td>
         <td class="actions"><span class="row-buttons">
           <button type="button" class="btn btn-small btn-ghost btn-icon" data-ip-stats="{{ url_for('settings.account_stats', username=w.username) }}" data-title="{{ w.username }}" title="{{ _('Statistics of this account') }}" aria-label="{{ _('Statistics of %(network)s', network=w.username) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trend"></use></svg></button>
-          <form method="post" action="{{ url_for('settings.throttle_release') }}" class="inline" data-quiet data-quiet-swap="{{ swap }}">
+          <form method="post" action="{{ url_for('settings.throttle_remove') }}" class="inline" data-quiet data-quiet-swap="{{ swap }}">
             <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="username" value="{{ w.username }}">
             <button class="btn btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-unlock"></use></svg>{{ _("Remove the slowdown") }}</button>
           </form></span></td>
@@ -56,10 +56,10 @@
       {% else %}{% set u = item.row %}
       <tr>
         <td>{{ who(person(u['username'], uid=u['uid'])) }} <span class="badge badge-err">{{ _("blocked") }}</span></td>
-        <td>{{ u['disabled_note'] or '—' }}</td>
-        <td>{% if u['disabled_by_id'] %}{{ who(person(None, id=u['disabled_by_id'])) }}{% else %}<span class="muted">—</span>{% endif %}</td>
-        <td class="nowrap">{{ u['disabled_at']|datetime if u['disabled_at'] else '—' }}</td>
-        <td class="nowrap">{{ u['disabled_until']|datetime if u['disabled_until'] else _("until it is unblocked") }}</td>
+        <td>{{ u['blocked_note'] or '—' }}</td>
+        <td>{% if u['blocked_by'] %}{{ who(person(u['blocked_by'], id=u['blocked_by_id'])) }}{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td class="nowrap">{{ u['blocked_at']|datetime if u['blocked_at'] else '—' }}</td>
+        <td class="nowrap">{{ u['blocked_until']|datetime if u['blocked_until'] else _("until it is unblocked") }}</td>
         <td class="actions"><span class="row-buttons">
           <form method="post" action="{{ url_for('settings.account_unblock', user_uid=u['uid']) }}" class="inline" data-quiet data-quiet-swap="{{ swap }}">
             <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
@@ -76,5 +76,5 @@
   </div>
   {% if pg.pages > 1 %}{{ pager('accounts-bottom', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'section': 'security'}, parts='#account-blocks', arg=pg.arg, size_arg=pg.size_arg) }}{% endif %}
   <p class="foot-note section-gap"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>
-    <span>{{ _("A blocked account cannot sign in anywhere (web, WebDAV, its API tokens, its share links) and is told why and until when; it comes back by itself at its time. Rescue from the server: storageweb-admin user-enable or throttle-release") }}</span></p>
+    <span>{{ _("A blocked account cannot sign in anywhere (web, WebDAV, its API tokens, its share links) and is told why and until when; it comes back by itself at its time. Rescue from the server: storageweb-admin user-enable or throttle-remove") }}</span></p>
 </section>

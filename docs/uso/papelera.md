@@ -31,7 +31,7 @@ Lo que se elimina, desde la web, la [unidad de red](unidad-de-red.md) o la [exte
   Explorador) baja un archivo tal cual o una carpeta en ZIP, sin sacarlo de la papelera. Hace falta poder descargar en
   esa carpeta.
 - **Eliminar para siempre** y **Vaciar** (todo lo que ves, o lo de una carpeta con el filtro) no se pueden deshacer.
-- **Favoritos y enlaces:** las estrellas de lo borrado se apartan y vuelven al restaurar; los enlaces para compartir quedan quitados y no reviven.
+- **Favoritos y enlaces:** las estrellas de lo borrado se apartan y vuelven al restaurar; los enlaces para compartir quedan revocados y no reviven.
 - **Recientes** enseña lo borrado en gris, *En la papelera*, con el botón **Restaurar**; lo eliminado para siempre ya no sale.
 - Lo que lleva mucho tiempo en la papelera, o lo más antiguo si ocupa demasiado, se elimina solo; la página dice cuándo.
 

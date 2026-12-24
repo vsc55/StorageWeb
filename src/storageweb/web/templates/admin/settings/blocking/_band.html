@@ -10,15 +10,15 @@
       <span class="muted"> · {{ _("it looks like a proxy StorageWeb does not trust: it sees its address instead of the real ones, and blocking it would leave everyone out.") }}
         <a href="{{ url_for('settings.section', section='network') }}">{{ _("Check the trusted proxies") }} →</a></span>
     {%- else %}
-    <strong>{{ _("Automatic blocking on") if sec.ipban_enabled else _("Automatic IP blocking is off") }}</strong>
+    <strong>{{ _("Automatic blocking on") if sec.ip_ban_enabled else _("Automatic IP blocking is off") }}</strong>
     <span class="muted"> ·
       {%- if b.ban_count %} {{ ngettext("%(num)s address blocked", "%(num)s addresses blocked", b.ban_count) }}{% if b.automatic %} ({{ ngettext("%(num)s automatic", "%(num)s automatic", b.automatic) }}{% if b.pending %}, {{ ngettext("%(num)s to review", "%(num)s to review", b.pending) }}{% endif %}){% endif %}
       {%- else %} {{ _("no address blocked") }}{% endif %}
       · {{ ngettext("%(num)s failed sign-in in 24 h", "%(num)s failed sign-ins in 24 h", b.failed_24h) }}
-      {%- if frozen %} · <a href="#ip-rules">{{ ngettext("%(num)s address slowed down now", "%(num)s addresses slowed down now", frozen|length) }}</a>{% endif %}
-      {%- if waiting %} · <a href="#account-blocks">{{ ngettext("%(num)s account slowed down now", "%(num)s accounts slowed down now", waiting|length) }}</a>{% endif %}
+      {%- if throttled_addresses %} · <a href="#ip-rules">{{ ngettext("%(num)s address slowed down now", "%(num)s addresses slowed down now", throttled_addresses|length) }}</a>{% endif %}
+      {%- if throttled_accounts %} · <a href="#account-blocks">{{ ngettext("%(num)s account slowed down now", "%(num)s accounts slowed down now", throttled_accounts|length) }}</a>{% endif %}
       {%- if blocked_accounts %} · <a href="#account-blocks">{{ ngettext("%(num)s account blocked", "%(num)s accounts blocked", blocked_accounts|length) }}</a>{% endif %}
       {%- for service in closures %} · <a href="{{ url_for('settings.section', section='maintenance') }}#service-closures">{{ _("%(service)s closed", service=service_labels[service]) }}</a>{% endfor %}
-      {%- if not sec.ipban_enabled %} · {{ _("addresses with many offenses are not blocked by themselves: turn it on in the Rules tab") }}{% endif %}</span>
+      {%- if not sec.ip_ban_enabled %} · {{ _("addresses with many offenses are not blocked by themselves: turn it on in the Rules tab") }}{% endif %}</span>
     {%- endif %}
 {% endcall %}

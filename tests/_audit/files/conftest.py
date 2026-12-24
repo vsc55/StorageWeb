@@ -13,7 +13,7 @@ import pytest
 
 from tests.helpers import PU, S, add_user, api_token, basic_auth, get_csrf, login
 
-ALL = {p: True for p in ("upload", "download", "mkdir", "rename", "delete", "edit", "share", "trash")}
+ALL = {p: True for p in ("upload", "download", "mkdir", "rename", "delete", "edit", "share_links", "trash")}
 
 
 class World:

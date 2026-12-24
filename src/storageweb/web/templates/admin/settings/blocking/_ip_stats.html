@@ -40,7 +40,7 @@
     <section class="stack" aria-labelledby="ips-history-title">
       {% if not s.single and s.addresses %}
       <h3 class="card-title">{{ _("Addresses with most failures") }}</h3>
-      <ul class="blk-waiting">{% for ip, n in s.addresses %}<li><code>{{ ip }}</code> <span class="muted small">{{ ngettext("%(num)s failure", "%(num)s failures", n) }}</span></li>{% endfor %}</ul>
+      <ul class="blk-addresses">{% for ip, n in s.addresses %}<li><code>{{ ip }}</code> <span class="muted small">{{ ngettext("%(num)s failure", "%(num)s failures", n) }}</span></li>{% endfor %}</ul>
       {% endif %}
       <h3 class="card-title" id="ips-history-title">{{ _("History") }}</h3>
       {# Una línea de tiempo: cada suceso con su icono y color, quién, por qué y, en los bloqueos, cuánto duró #}

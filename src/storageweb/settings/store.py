@@ -138,7 +138,7 @@ def put_location_modes(conn: Connection, modes: dict, username: str | None = Non
 
 # --------------------------------------------------------------------------- servicios cerrados
 
-# WebDAV, la API o los enlaces públicos cerrados para todos un tiempo (core/ipban/services): como los modos de las
+# WebDAV, la API o los enlaces para compartir cerrados para todos un tiempo (core/ipban/services): como los modos de las
 # ubicaciones, va en los ajustes efectivos (``cfg["service_closures"]``), así cada petición lo sabe sin consultarlo
 SERVICE_CLOSURES = "state:service_closures"
 

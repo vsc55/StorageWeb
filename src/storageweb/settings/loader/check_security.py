@@ -144,19 +144,19 @@ def _security(cfg) -> None:
     sec["account_free_failures"] = _int_range(sec["account_free_failures"], 0, 100, "security.account_free_failures")
     sec["account_max_wait_seconds"] = _int_range(sec["account_max_wait_seconds"], 1, 3600,
                                                  "security.account_max_wait_seconds")
-    sec["lockout_minutes"] = _positive_int(sec["lockout_minutes"], "security.lockout_minutes")
-    sec["ipban_enabled"] = bool(sec["ipban_enabled"])
-    sec["ipban_threshold"] = _positive_int(sec["ipban_threshold"], "security.ipban_threshold")
-    sec["ipban_window_minutes"] = _positive_int(sec["ipban_window_minutes"], "security.ipban_window_minutes")
-    sec["ipban_minutes"] = _non_negative_int(sec["ipban_minutes"], "security.ipban_minutes")
-    sec["ipban_escalate"] = bool(sec.get("ipban_escalate", True))
-    sec["ipban_names_threshold"] = _non_negative_int(sec.get("ipban_names_threshold", 10), "security.ipban_names_threshold")
-    sec["ipban_names_window_minutes"] = _positive_int(sec.get("ipban_names_window_minutes", 60),
-                                                      "security.ipban_names_window_minutes")
-    sec["ipban_trap_names"] = list(dict.fromkeys(n.strip().lower() for n in _lines(sec.get("ipban_trap_names") or [],
-                                                                                   "security.ipban_trap_names")
+    sec["block_minutes"] = _positive_int(sec["block_minutes"], "security.block_minutes")
+    sec["ip_ban_enabled"] = bool(sec["ip_ban_enabled"])
+    sec["ip_ban_threshold"] = _positive_int(sec["ip_ban_threshold"], "security.ip_ban_threshold")
+    sec["ip_ban_window_minutes"] = _positive_int(sec["ip_ban_window_minutes"], "security.ip_ban_window_minutes")
+    sec["ip_ban_minutes"] = _non_negative_int(sec["ip_ban_minutes"], "security.ip_ban_minutes")
+    sec["ip_ban_escalate"] = bool(sec.get("ip_ban_escalate", True))
+    sec["ip_ban_names_threshold"] = _non_negative_int(sec.get("ip_ban_names_threshold", 10), "security.ip_ban_names_threshold")
+    sec["ip_ban_names_window_minutes"] = _positive_int(sec.get("ip_ban_names_window_minutes", 60),
+                                                      "security.ip_ban_names_window_minutes")
+    sec["ip_ban_trap_names"] = list(dict.fromkeys(n.strip().lower() for n in _lines(sec.get("ip_ban_trap_names") or [],
+                                                                                   "security.ip_ban_trap_names")
                                                  if n.strip()))
-    sec["ipban_shared_accounts"] = _non_negative_int(sec.get("ipban_shared_accounts", 3), "security.ipban_shared_accounts")
+    sec["ip_ban_shared_accounts"] = _non_negative_int(sec.get("ip_ban_shared_accounts", 3), "security.ip_ban_shared_accounts")
     sec["api_tokens_enabled"] = bool(sec["api_tokens_enabled"])
     sec["webdav_enabled"] = bool(sec["webdav_enabled"])
     sec["webdav_passwords_enabled"] = bool(sec["webdav_passwords_enabled"])

@@ -1,6 +1,6 @@
 """Los enlaces para compartir de su dueño (con sesión): ``POST /links`` (crear, JSON, desde el explorador),
 ``GET /links/at`` (los activos de un archivo o carpeta: la ventana de la columna «Compartido»), ``GET
-/links/<uid>/qr.png``, ``POST /links/<uid>/edit`` (cambiarlo) y ``POST /links/<uid>/revoke`` (quitarlo; su dueño o
+/links/<uid>/qr.png``, ``POST /links/<uid>/edit`` (cambiarlo) y ``POST /links/<uid>/revoke`` (revocarlo; su dueño o
 un administrador). Y :func:`listing_context`, las listas de enlaces de *Mi perfil* y de la administración.
 """
 from __future__ import annotations
@@ -70,8 +70,8 @@ def revoke(uid: str):
         abort(404)
     audit_event("link_revoked", storage.target_of(settings(), link["root_key"], link['rel']), f"owner={link['owner']}")
     if wants_json():
-        return jsonify(ok=True, message=_("Link removed: it no longer works."))
-    flash(_("Link removed: it no longer works."), "info")
+        return jsonify(ok=True, message=_("Link revoked: it no longer works."))
+    flash(_("Link revoked: it no longer works."), "info")
     return redirect(safe_next(request.form.get("next")))
 
 
@@ -79,7 +79,7 @@ def revoke(uid: str):
 @login_required
 def at():
     """Los enlaces activos de un archivo o carpeta (``?root_key=<clave de su raíz>&path=``): la ventana que abre la columna «Compartido» del
-    explorador (static/js/files/link-list.js), con su dirección para quien lo creó y cambiar o quitar los suyos (o
+    explorador (static/js/files/links-list.js), con su dirección para quien lo creó y cambiar o revocar los suyos (o
     cualquiera, un administrador)."""
     cfg = settings()
     key, admin, db = runtime().secrets_key, is_admin(g.user), get_db()
@@ -93,9 +93,9 @@ def at():
         rel = backends.clean_rel(request.args.get("path", ""))
     except (storage.RootNotFound, PathError):
         abort(404)
-    # Los activos y también los caducados y los quitados (sus pestañas)
+    # Los activos y también los caducados y los revocados (sus pestañas)
     every = links.at(db, owner, root, rel, include_ended=True, viewer=g.user)
-    acts = links.activity(db, [i["uid"] for i in every])
+    acts = links.summary(db, [i["uid"] for i in every])
     soon = iso_in(days=2)
     for item in every:
         token = links.token_of(item, key) if item["mine"] and item["state"] != "revoked" else ""
@@ -138,7 +138,7 @@ def at():
 @login_required
 def qr_image(uid: str):
     """El código QR de la dirección de un enlace como imagen PNG (para verlo, copiarlo o, con ``?download=1``,
-    descargarlo). Solo su dueño, como la dirección, y mientras no esté quitado."""
+    descargarlo). Solo su dueño, como la dirección, y mientras no esté revocado."""
     link = links.get(get_db(), uid)
     token = links.token_of(link, runtime().secrets_key) if link is not None and link["owner_id"] == g.user["id"]         and not link["revoked_at"] else ""
     image = qr.png(external_url("links.public", token=token)) if token else b""
@@ -185,8 +185,8 @@ def _life(cfg: dict, link: dict) -> dict:
 
 def _links_summary(cfg: dict, db, items: list[dict], every: list[dict]) -> dict:
     """La cabecera de «Resumen y actividad»: cuántos activos (``items``) y cuántos de ellos caducan esta semana; los
-    accesos, las descargas, el último acceso y, de cada uno de los últimos 14 días (en la zona horaria de StorageWeb),
-    los accesos y las descargas, de todos sus enlaces (``every``: también los caducados y los quitados, que tuvieron su
+    visitas, las descargas, la última visita y, de cada uno de los últimos 14 días (en la zona horaria de StorageWeb),
+    las visitas y las descargas, de todos sus enlaces (``every``: también los caducados y los revocados, que tuvieron su
     actividad; si no, un archivo con solo un enlace caducado diría 0 visitas)."""
     today, zone = local_today(cfg), zone_of(cfg)
     days = {today - timedelta(days=n): {"opened": 0, "downloads": 0} for n in range(14)}
@@ -246,4 +246,4 @@ def listing_context(rows: list, session_key: str, owner_id: int | None = None) -
                                      for d in deleted] if state == "deleted" else [],
                    "BUCKETS": links.BUCKETS, "bucket_label": links.bucket_label, "MODE_LABELS": links.MODE_LABELS,
                    "STATE_LABELS": links.STATE_LABELS,
-                   "link_activity": links.activity(get_db(), [r["uid"] for r in shown])}
+                   "link_activity": links.summary(get_db(), [r["uid"] for r in shown])}

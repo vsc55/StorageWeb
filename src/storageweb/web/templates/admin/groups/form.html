@@ -1,5 +1,5 @@
 {% extends "admin/_layout.html" %}
-{% from "_ui.html" import group_avatar, back_link with context %}
+{% from "_ui.html" import group_avatar, back_button with context %}
 {% from "admin/groups/_macros.html" import source_badge, group_fields, member_list, member_picker, share_chips, group_actions, group_head with context %}
 {% from "admin/users/_macros.html" import status with context %}
 {% from "_forms.html" import post_button with context %}
@@ -98,7 +98,7 @@
 </div>
 {% else %}
 <div class="page-head">
-  <div class="title-row">{{ back_link(url_for('groups.index'), _("Groups")) }}<h1>{% if original %}{{ _("Clone «%(name)s»", name=(original|group_label)) }}{% else %}{{ _("New group") }}{% endif %}</h1></div>
+  <div class="title-row">{{ back_button(url_for('groups.index'), _("Groups")) }}<h1>{% if original %}{{ _("Clone «%(name)s»", name=(original|group_label)) }}{% else %}{{ _("New group") }}{% endif %}</h1></div>
 </div>
 {{ settings_form() }}
 {% endif %}

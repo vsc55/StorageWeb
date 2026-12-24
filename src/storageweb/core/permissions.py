@@ -20,14 +20,14 @@ PERMISSION_LABELS = {
     "rename": _l("Rename"),
     "delete": _l("Delete"),
     "edit": _l("Edit text files"),
-    "share": _l("Share with links"),
+    "share_links": _l("Share with links"),
     "trash": _l("See the trash"),
     "quarantine": _l("Download what is in quarantine, to analyse it (administrators)"),
 }
 QUARANTINE = "quarantine"
 # Los permisos por tema, con lo que hace cada uno (la ficha de un rol, Acceso → Roles)
 PERMISSION_GROUPS = (("files", _l("Files"), "folder", ("download", "upload", "mkdir", "rename", "delete", "edit")),
-                     ("share", _l("Sharing"), "link", ("share",)),
+                     ("links", _l("Sharing"), "link", ("share_links",)),
                      ("trash", _l("Trash"), "delete", ("trash",)),
                      ("integrity", _l("Integrity"), "shield", ("quarantine",)))
 PERMISSION_HELP = {
@@ -37,7 +37,7 @@ PERMISSION_HELP = {
     "rename": _l("and move inside what it can write"),
     "delete": _l("what is deleted goes to the trash, if it is on"),
     "edit": _l("text files, in the browser"),
-    "share": _l("links for people without an account and drop boxes"),
+    "share_links": _l("links for people without an account and drop boxes"),
     "trash": _l("its own deletions, to restore them"),
     "quarantine": _l("to analyse what Integrity has blocked"),
 }
@@ -124,6 +124,6 @@ def role_label(cfg: dict, key: str) -> str:
 
 
 def effective_for_root(perms: frozenset[str], root: dict) -> frozenset[str]:
-    """En una carpeta de solo lectura únicamente se conservan 'download', 'share' (un enlace para descargar) y
+    """En una carpeta de solo lectura únicamente se conservan 'download', 'share_links' (un enlace para descargar) y
     'quarantine' (descargar para analizar)."""
-    return perms & {"download", "share", QUARANTINE} if root.get("read_only") else perms
+    return perms & {"download", "share_links", QUARANTINE} if root.get("read_only") else perms

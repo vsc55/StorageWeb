@@ -22,8 +22,8 @@ from .common import _CHALLENGE, _body, _error, _issue, _limiter, _no_passkeys, _
 def _passwordless_failed(ip: str, user, reason: str) -> None:
     audit.log(get_db(), "login_failed", username=user["username"] if user is not None else None, ip=ip,
               detail=f"passkey error={reason}")
-    _limiter().failure(ip, user["username"] if user is not None else None)
-    ipban.offense(get_db(), settings(), ip, "login_failed")
+    _limiter().record_failure(ip, user["username"] if user is not None else None)
+    ipban.record_offense(get_db(), settings(), ip, "login_failed")
 
 
 @bp.route("/login/passkey/options", methods=["POST"])
@@ -77,7 +77,7 @@ def passwordless():
         # Desactivada, o una cuenta de PAM: la passkey es buena pero no basta para entrar en ella
         _passwordless_failed(ip, user, "not_allowed")
         return _error(_("This account cannot sign in with a passkey only. Use your password."))
-    _limiter().success(ip, user["username"])
+    _limiter().record_success(ip, user["username"])
     people.touch_login(get_db(), user["id"])
     start_session(user)
     audit.log(get_db(), "login", username=user["username"], ip=ip, detail=f"{user['source']}+passkey-only")

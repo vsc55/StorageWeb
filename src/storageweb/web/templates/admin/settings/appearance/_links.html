@@ -1,0 +1,82 @@
+{# appearance.html, pestaña «Shared links»: la incluye la página (con su contexto) #}
+{# Lo que ve quien abre un enlace para compartir (links/public.html): dos tarjetas a lo ancho, el texto junto a la tarjeta
+   del enlace y el fondo (como la entrada, uno o varios dibujos —varios: uno al azar en cada visita—, aleatoria o
+   su foto propia) #}
+<section class="brand-zone brand-link-look{{ err_class('branding.link_layout') }}" aria-labelledby="brand-link-layout-label">
+  <header class="brand-zone-head"><h3 id="brand-link-layout-label">{{ _("Text") }} {{ origin('branding.link_layout') }}</h3>
+    <small class="muted">{{ _("What goes next to the card of the link, on the page whoever opens it sees.") }}</small></header>
+        <div class="brand-link-layouts" role="radiogroup" aria-labelledby="brand-link-layout-label">
+          {% for key, label, what in link_layouts %}
+          <label class="choice-card brand-link-layout-option">
+            <input{{ lock('branding.link_layout') }} type="radio" name="link_layout" value="{{ key }}" data-field="branding.link_layout" {% if cfg.branding.link_layout == key %}checked{% endif %}>
+            <span class="brand-link-layout-sketch is-{{ key }}" aria-hidden="true"><span class="sk-text"><i></i><i></i><i></i></span><span class="sk-card"></span></span>
+            <span class="brand-link-layout-text"><b>{{ label }}</b><small class="muted">{{ what }}</small></span>
+          </label>
+          {% endfor %}
+        </div>
+        {{ field_error('branding.link_layout') }}
+</section>
+<section class="brand-zone brand-link-look{{ err_class('branding.link_panel') }}" aria-labelledby="brand-link-panel-label">
+  <header class="brand-zone-head"><h3 id="brand-link-panel-label">{{ _("Panel of the text") }} {{ origin('branding.link_panel') }}</h3>
+    <small class="muted">{{ _("How the text stands out from the background so that it reads on any image. Only with text (The brand or Who shares it).") }}</small></header>
+  <div class="brand-link-layouts brand-link-panels" role="radiogroup" aria-labelledby="brand-link-panel-label">
+    {% for key, label, what in link_panels %}
+    <label class="choice-card brand-link-layout-option">
+      <input{{ lock('branding.link_panel') }} type="radio" name="link_panel" value="{{ key }}" data-field="branding.link_panel" {% if cfg.branding.link_panel == key %}checked{% endif %}>
+      <span class="brand-link-panel-sketch is-{{ key }}" aria-hidden="true"><span class="sp-text"><i></i><i></i><i></i></span><span class="sk-card"></span></span>
+      <span class="brand-link-layout-text"><b>{{ label }}</b><small class="muted">{{ what }}</small></span>
+    </label>
+    {% endfor %}
+  </div>
+  {{ field_error('branding.link_panel') }}
+</section>
+<section class="brand-zone art-field brand-link-look{{ err_class('branding.link_art') }}" aria-labelledby="brand-link-art-label">
+  <header class="brand-zone-head"><h3 id="brand-link-art-label">{{ _("Background") }} {{ origin('branding.link_art') }}</h3>
+    <small class="muted">{{ _("Tick one or several: several, a different one on each visit.") }}</small></header>
+        {# Como la entrada o Aleatoria (excluyen el resto) o los elegidos: uno o varios (admin/appearance.js,
+           data-link-art); cada miniatura como se ve en la página: el dibujo sobre el fondo oscuro y su velo #}
+        {% set arts = cfg.branding.link_art %}
+        <div class="art-options" role="group" aria-labelledby="brand-link-art-label" data-link-art>
+          <label class="art-option">
+            <input{{ lock('branding.link_art') }} type="radio" name="link_art_mode" value="login" {% if not arts %}checked{% endif %}>
+            <span class="art-swatch brand-link-swatch" aria-hidden="true">
+              {%- if brand.login_image %}<img class="login-art" alt="" src="{{ url_for('brand.login_image', v=brand.version) }}">
+              {%- elif cfg.branding.login_art == 'random' %}<span class="brand-link-swatch-icon"><svg class="icon"><use href="#i-sync"></use></svg></span>
+              {%- else %}<img class="login-art" alt="" src="{{ url_for('static', filename='img/login-' ~ cfg.branding.login_art ~ '.svg') }}">{% endif -%}</span>
+            <span>{{ _("Like the sign-in") }}</span>
+          </label>
+          {% for code, label in login_arts if code != 'random' %}
+          <label class="art-option">
+            <input{{ lock('branding.link_art') }} type="checkbox" name="link_art" value="{{ code }}" data-field="branding.link_art" {% if code in arts %}checked{% endif %}>
+            <span class="art-swatch brand-link-swatch" aria-hidden="true"><img class="login-art" alt="" src="{{ url_for('static', filename='img/login-' ~ code ~ '.svg') }}"></span>
+            <span>{{ label }}</span>
+          </label>
+          {% endfor %}
+          {% if brand.link_image %}
+          <label class="art-option">
+            <input{{ lock('branding.link_art') }} type="checkbox" name="link_art" value="photo" data-field="branding.link_art" {% if 'photo' in arts %}checked{% endif %}>
+            <span class="art-swatch brand-link-swatch" aria-hidden="true"><img class="login-art" alt="" src="{{ url_for('brand.link_image', v=brand.version) }}"></span>
+            <span>{{ _("Your own photo") }}</span>
+          </label>
+          {% endif %}
+          <label class="art-option">
+            <input{{ lock('branding.link_art') }} type="radio" name="link_art_mode" value="random" {% if arts == ['random'] %}checked{% endif %}>
+            <span class="art-swatch brand-link-swatch" aria-hidden="true"><span class="brand-link-swatch-icon"><svg class="icon"><use href="#i-sync"></use></svg></span></span>
+            <span>{{ _("Random") }}</span>
+          </label>
+        </div>
+        {{ field_error('branding.link_art') }}
+        {% if brand.link_image %}
+        <div class="brand-zone-actions"><button{{ lock('branding.link_image') }} class="btn btn-small btn-ghost btn-danger" type="submit" form="brand-link-image-delete"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Remove your photo") }}</button></div>
+        {% endif %}
+        <label class="brand-drop is-strip" data-dropzone title="{{ _('It is cropped to fill the whole page.') }}">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>
+          <small class="muted">{{ _("Or your own photo: JPEG or WebP, up to 3 MB, wide (at least 1600 px).") }}</small>
+          <span class="btn btn-small">{{ _("Choose a photo") }}</span>
+          <input{{ lock('branding.link_image') }} type="file" class="sr-only" name="link_image" form="brand-link-image-upload" accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml" required>
+        </label>
+        <div class="brand-zone-actions">
+          <button{{ lock('branding.link_image') }} class="btn btn-small" type="submit" form="brand-link-image-upload" data-dropzone-submit><svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>{{ _("Upload") }}</button>
+        </div>
+</section>
+

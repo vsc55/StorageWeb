@@ -1,7 +1,7 @@
-"""La actividad de un enlace (core/link_story): lo repetido seguido, en una línea."""
+"""La actividad de un enlace (core/links/story): lo repetido seguido, en una línea."""
 from __future__ import annotations
 
-from storageweb.core import link_story
+from storageweb.core.links import story as link_story
 
 
 def _ev(at, event, ip="203.0.113.5", ua="Firefox", detail=None, rel=None):

@@ -48,7 +48,7 @@
   {%- elif key in ('added_by', 'edited_by') %}{% set a = f.added if key == 'added_by' else f.edited %}<td>{% if a %}{{ person_name(a.username, uid=a.user_uid) }}{% endif %}</td>
   {%- elif key in ('added_at', 'edited_at') %}{% set a = f.added if key == 'added_at' else f.edited %}<td class="col-date">{% if a %}{{ a.at|datetime }}{% endif %}</td>
   {%- elif key == 'downloads' %}<td class="num">{{ f.downloads or '' }}</td>
-  {%- elif key == 'links' %}<td>{% if f.links %}<button type="button" class="col-mark link-count" data-links-at="{{ url_for('links.at', root_key=root.key, path=e.rel) }}"
+  {%- elif key == 'links' %}<td>{% if f.links %}<button type="button" class="col-mark links-count" data-links-at="{{ url_for('links.at', root_key=root.key, path=e.rel) }}"
       data-title="{{ e.name }}" title="{{ ngettext('%(num)d active share link', '%(num)d active share links', f.links) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"></use></svg>{{ f.links }}</button>{% endif %}</td>
   {%- elif key == 'favorite' %}<td><span class="col-mark is-fav" data-fav-mark title="{{ _('In your favorites') }}"{% if (root.key, e.rel) not in favorite_keys %} hidden{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-star"></use></svg><span class="sr-only">{{ _("In your favorites") }}</span></span></td>
   {%- elif key == 'opened' %}<td class="col-date">{% if f.opened %}{{ f.opened|datetime }}{% endif %}</td>

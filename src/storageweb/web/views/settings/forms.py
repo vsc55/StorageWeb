@@ -26,19 +26,19 @@ SECTIONS = ("general", "appearance", "storage", "quotas", "security_status", "vu
             "security",
             "clients", "vscode",
             "sessions", "network",
-            "sharing", "files", "search", "trash", "preview", "audit", "backups", "maintenance", "monitoring",
+            "links", "files", "search", "trash", "preview", "audit", "backups", "maintenance", "monitoring",
             "notifications", "system")
 SECTION_LABELS = {name: nav.PAGES[name].label for name in SECTIONS}
 SECTION_DESCRIPTIONS = {
     "integrity": _l("What changed outside StorageWeb and the check that each file is still what it was (its "
                     "fingerprint): it is blocked until an administrator releases it."),
     "general": _l("Name of the application, default language and time zone."),
-    "appearance": _l("How the web looks and what each person starts with: theme, logo and color, tables and lists, "
-                     "the file browser, folders and the page of shared links."),
+    "appearance": _l("How the web looks and what each person starts with: theme, logo and color, tables and "
+                     "lists, the file browser, folders and the page of the share links."),
     "storage": _l("Where personal folders live and how they are created."),
     "quotas": _l("How much each personal folder can hold and whether what does not fit is blocked; the usage is "
                  "measured again by a maintenance task."),
-    "sharing": _l("Links to share a file or a folder with people without an account, and drop boxes to receive "
+    "links": _l("Links to share a file or a folder with people without an account, and drop boxes to receive "
                   "files. Who can create them is the permission «Share with links» of the role."),
     "files": _l("How the server treats files: the largest one, what does not exist for anyone, unfinished uploads "
                 "and keeping open pages up to date."),
@@ -122,7 +122,7 @@ def _maintenance_schedule() -> dict:
 
 def _share_rows(rows) -> list[dict]:
     """Los enlaces para la tabla de la administración: con su estado, sin el token (ni cifrado: un administrador no
-    abre los enlaces de los demás desde aquí; los puede quitar)."""
+    abre los enlaces de los demás desde aquí; los puede revocar)."""
     out, cfg = [], settings()
     for row in rows:
         parent_rel, _slash, name = (row["rel"] or "").rpartition("/")
@@ -153,9 +153,9 @@ def _admin_links(every) -> tuple[list[dict], dict]:
     acentos ni mayúsculas), el tipo (?lkind=), los de un solo archivo (?target_key=clave:/ruta y, en una carpeta personal,
     ?owner_uid=<uid de su dueño>: «home:/» es de cada uno) y
     lo de la lista por estado (link_listing); con la vista por archivo (?lview=files, se recuerda), también sus filas
-    (``link_files``: link_page.by_file)."""
+    (``link_files``: core/links/page.by_file)."""
     from ....clock import iso, utcnow  # noqa: PLC0415
-    from ....core import link_page  # noqa: PLC0415
+    from ....core.links import page as link_page  # noqa: PLC0415
     from ....text import fold  # noqa: PLC0415
     from datetime import timedelta  # noqa: PLC0415
     query = query_arg()
@@ -241,9 +241,9 @@ def _context(section: str, cfg: dict) -> dict:
         "info": info, "locales": [(code, locale_display_name(code)) for code in LOCALES],
         "server_tz": maintenance.server_tz_label(),
         "login_arts": list(branding.LOGIN_ART_LABELS.items()),
-        "share_layouts": branding.SHARE_LAYOUT_TEXTS,
+        "link_layouts": branding.LINK_LAYOUT_TEXTS,
         "unsaved_marks": branding.UNSAVED_MARK_TEXTS,
-        "share_panels": branding.SHARE_PANEL_TEXTS,
+        "link_panels": branding.LINK_PANEL_TEXTS,
         "primary_colors": branding.PRIMARY_COLORS,
         "permissions": PERMISSIONS, "PERMISSION_LABELS": PERMISSION_LABELS,
         "ROLES": ROLES, "ROLE_LABELS": ROLE_LABELS,
@@ -279,11 +279,12 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
         ctx.update(system_info.context(ctx["origin_rows"]))
     if section == "network":
         ctx.update(network_context(cfg))
-    if section == "sharing":
+    if section == "links":
         every = links.all_links(get_db())                 # una lectura: la tabla, la banda y Ahora
         rows, extra = _admin_links(every)
         ctx.update(share_links=rows, **extra)
-        from ....core import link_page, periods  # noqa: PLC0415
+        from ....core import periods  # noqa: PLC0415
+        from ....core.links import page as link_page  # noqa: PLC0415
         period = remembered("lperiod", "links_period", list(link_page.PERIODS), "7d")
         link_band, link_now = link_page.context(get_db(), cfg, period, every)
         ctx.update(link_band=link_band, link_now=link_now,

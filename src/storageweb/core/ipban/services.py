@@ -1,7 +1,7 @@
 """Los servicios de StorageWeb (a qué va cada petición: ``web/guards/gates.request_service``), en los que se puede
 bloquear una dirección (``ip_rules.services``) o que se pueden **cerrar** del todo un tiempo, para todos.
 
-Un servicio cerrado (la unidad de red, la API, los enlaces públicos; la web nunca: dejaría fuera a quien lo abre)
+Un servicio cerrado (la unidad de red, la API, los enlaces para compartir; la web nunca: dejaría fuera a quien lo abre)
 contesta 503 ``service_closed`` con su motivo hasta su hora de vuelta (pasada, abierto otra vez solo) o hasta que un
 administrador lo abre. Se guarda aparte de los ajustes (``settings/store``, ``state:service_closures``) y va en los
 ajustes efectivos (``cfg["service_closures"]``, como los modos de las ubicaciones): cada petición lo sabe sin
@@ -21,7 +21,7 @@ from ...settings.errors import UserError
 # un programa: /api/v1, el canje de /connect (la conexión de VS Code) y cualquier petición con un token Bearer
 SERVICES = ("web", "webdav", "api", "links")
 SERVICE_LABELS = {"web": _l("Web"), "webdav": _l("WebDAV"), "api": _l("API"),
-                  "links": _l("Public share links")}
+                  "links": _l("Share links")}
 # Qué es cada uno, en una línea (la tabla de la pestaña Servicios)
 SERVICE_HINTS = {"web": _l("The pages, with the session"), "webdav": _l("/dav: VS Code, mapped drives, rclone"),
                  "api": _l("/api/v1, connecting VS Code, any token"), "links": _l("/s/…: the share links")}

@@ -27,7 +27,7 @@ PANELS = ((_l("Everything that is published, as a table"), ""),
           (_l("Alerts of the Overview, by tone"), "storageweb_alerts"),
           (_l("Storage locations answering"), "storageweb_location_up"),
           (_l("How each maintenance task went"), "storageweb_maintenance_task_status"),
-          (_l("Space of the shared folders"), "storageweb_folder_*"),
+          (_l("Space of the shared folders"), "storageweb_share_*"),
           (_l("The trash of each folder"), "storageweb_trash_*"),
           (_l("Memory and CPU of the process"), "process_*"))
 DEFAULT_FILE = "storageweb.yml"
@@ -158,7 +158,7 @@ def _rules() -> list[tuple[str, str, str, str]]:
         ("StorageWebServerErrors", 'sum(rate(storageweb_http_requests_total{code=~"5.."}[5m])) > 0.1', "10m",
          _("StorageWeb is answering with server errors")),
         ("StorageWebFolderAlmostFull",
-         "storageweb_folder_used_bytes / (storageweb_folder_quota_bytes > 0) > 0.9", "1h",
+         "storageweb_share_used_bytes / (storageweb_share_quota_bytes > 0) > 0.9", "1h",
          _("The shared folder {{ $labels.address }} is almost full: over 90 percent of its quota")),
     ]
 

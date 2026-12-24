@@ -1,5 +1,5 @@
 {% extends "admin/_layout.html" %}
-{% from "_ui.html" import back_link with context %}
+{% from "_ui.html" import back_button with context %}
 {% from "admin/_page.html" import page_kind, locked_notice with context %}
 {# Nueva ubicación, primero el tipo (paso 1 de 3): una tarjeta por cada uno (su etiqueta, su nombre, para qué sirve y
    lo que da: si dice su espacio, si trae su huella, si mover es rápido; core/locations.type_cards) y, del elegido, lo
@@ -10,7 +10,7 @@
 {% block admin_content %}
 <div class="page-head">
   <div>
-    <div class="settings-title">{{ back_link(url_for('locations.index'), _("Storage locations")) }}<h1>{{ _("New storage location") }}</h1>{{ page_kind() }}</div>
+    <div class="settings-title">{{ back_button(url_for('locations.index'), _("Storage locations")) }}<h1>{{ _("New storage location") }}</h1>{{ page_kind() }}</div>
     <p class="muted small">{{ _("Choose where the files are. Then its name and how to connect; test it before saving it.") }}</p>
   </div>
 </div>

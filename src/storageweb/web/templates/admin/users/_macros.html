@@ -1,4 +1,4 @@
-{% from "_ui.html" import empty_state, who, back_link, group_avatar with context %}
+{% from "_ui.html" import empty_state, who, back_button, group_avatar with context %}
 {# Piezas comunes de las vistas de usuarios (importar «with context»). La cabecera y la búsqueda de Lista y Paneles
    son las de admin/_panels.html, con lo propio de usuarios #}
 {% import "admin/_panels.html" as panels with context %}
@@ -272,7 +272,7 @@
 {% set method = auth_method(user['source']) %}
 <div class="user-head">
   <div class="user-head-top{% if back %} has-back{% endif %}">
-    {% if back %}{{ back_link(back[0], back[1]) }}{% endif %}
+    {% if back %}{{ back_button(back[0], back[1]) }}{% endif %}
     {{ avatar(user, 'xl') }}
     <div class="user-head-text">
       <{{ heading }}{% if heading_cls %} class="{{ heading_cls }}"{% endif %}>{{ title or user|shown_name }}</{{ heading }}>

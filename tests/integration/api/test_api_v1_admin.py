@@ -317,7 +317,7 @@ def test_shares_from_config_json_are_locked(write_config, tmp_path):
 
 def test_links_of_everyone(api):
     # ana comparte un archivo con su token de archivos (por /api/v1/links, el suyo)
-    update_settings(api.app, permissions={"user": {"upload": True, "download": True, "share": True}})
+    update_settings(api.app, permissions={"user": {"upload": True, "download": True, "share_links": True}})
     ana = _bearer(api_token(api.app, "ana"))
     client = api.app.test_client()
     client.put("/api/v1/content/home/c.txt", data=b"x", headers=ana)

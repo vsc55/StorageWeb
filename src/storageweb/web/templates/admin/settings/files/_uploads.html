@@ -14,7 +14,7 @@
       <input{{ lock('storage.max_file_size_mb') }} type="number" name="max_file_size_mb" value="{{ st.max_file_size_mb }}" min="0">
       <small class="muted">{% if st.max_file_size_mb %}= {{ (st.max_file_size_mb * 1048576)|filesize }} · {% endif %}{{ _("0 = no limit; uploads are sent in parts") }}</small>
       {{ field_error('storage.max_file_size_mb') }}</label>
-    <p class="muted small">{{ _("A larger file is refused before it starts to upload (web, WebDAV, the API and upload links). Large uploads are sent in parts, so the limit does not depend on the proxy.") }}</p>
+    <p class="muted small">{{ _("A larger file is refused before it starts to upload (web, WebDAV, the API and drop boxes). Large uploads are sent in parts, so the limit does not depend on the proxy.") }}</p>
     {%- if not lim %}{# Se trae al abrir la pestaña (admin/forms.js, data-tab-load): un mes de subidas cuesta leerlo #}
     <div class="say-box" id="files-limits" data-tab-load="{{ url_for('settings.section', section='files', limits=1) }}" aria-busy="true">
       <span class="muted small">{{ _("Loading…") }}</span></div>

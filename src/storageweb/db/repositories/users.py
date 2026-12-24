@@ -10,8 +10,8 @@ from ... import uids
 
 _UPDATABLE = {"display_name", "email", "groups", "home_path", "enabled", "role", "password_hash",
               "external_id", "last_login_at", "locale", "theme", "external_groups", "home_quota_mb", "disabled_reason",
-              "home_widgets", "notify", "telegram_chat", "ui", "disabled_until", "disabled_note", "disabled_at",
-              "disabled_by_id"}
+              "home_widgets", "notify", "telegram_chat", "ui", "blocked_until", "blocked_note", "blocked_at",
+              "blocked_by", "blocked_by_id"}
 DIRECTORY = "directory"  # disabled_reason: lo desactivó el proveedor (se reactiva solo)
 BLOCKED = "blocked"      # disabled_reason: bloqueada un tiempo (Seguridad → Bloqueos; se activa sola a su hora)
 
@@ -181,14 +181,14 @@ def update(conn: Connection, user_id: int, **fields) -> None:
 
 def blocked(conn: Connection) -> list:
     """Las cuentas bloqueadas (``disabled_reason = blocked``), la última primero."""
-    return conn.execute("SELECT * FROM users WHERE enabled = 0 AND disabled_reason = ? ORDER BY disabled_at DESC",
+    return conn.execute("SELECT * FROM users WHERE enabled = 0 AND disabled_reason = ? ORDER BY blocked_at DESC",
                         (BLOCKED,)).fetchall()
 
 
 def blocks_due(conn: Connection, now_iso: str) -> list:
     """Las bloqueadas cuya hora de vuelta ya pasó."""
-    return conn.execute("SELECT * FROM users WHERE enabled = 0 AND disabled_reason = ? AND disabled_until IS NOT NULL"
-                        " AND disabled_until <= ?", (BLOCKED, now_iso)).fetchall()
+    return conn.execute("SELECT * FROM users WHERE enabled = 0 AND disabled_reason = ? AND blocked_until IS NOT NULL"
+                        " AND blocked_until <= ?", (BLOCKED, now_iso)).fetchall()
 
 
 def touch_login(conn: Connection, user_id: int, **fields) -> None:

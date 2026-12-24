@@ -167,12 +167,12 @@ test("explorador: la miniatura de una imagen sustituye a su icono", async () => 
 test("compartir enlace: la ventana lo crea y el enlace abre el archivo", async () => {
   await page.go(`${BASE}/f/home/`);
   await page.evaluate("document.querySelector('tr.file-row[data-name=\"texto.txt\"] input.row-check').click()");
-  await page.evaluate("document.querySelector('#selection-bar [data-action=share]').click()");
-  await page.waitFor("!!document.querySelector('dialog.sw-modal[open] .share-form')");
+  await page.evaluate("document.querySelector('#selection-bar [data-action=link]').click()");
+  await page.waitFor("!!document.querySelector('dialog.sw-modal[open] .links-form')");
   assert.equal(await page.evaluate("document.querySelectorAll('dialog.sw-modal[open] input[type=password]').length"), 0);
-  await page.evaluate("[...document.querySelectorAll('dialog.sw-modal[open] .share-form button')].find((b) => b.textContent === 'Crear enlace').click()");
-  await page.waitFor("!!document.querySelector('dialog.sw-modal[open] .share-done input')");
-  const url = await page.evaluate("document.querySelector('dialog.sw-modal[open] .share-done input').value");
+  await page.evaluate("[...document.querySelectorAll('dialog.sw-modal[open] .links-form button')].find((b) => b.textContent === 'Crear enlace').click()");
+  await page.waitFor("!!document.querySelector('dialog.sw-modal[open] .links-done input')");
+  const url = await page.evaluate("document.querySelector('dialog.sw-modal[open] .links-done input').value");
   assert.match(url, /\/s\/[A-Za-z0-9_-]{30,}$/);
   await page.go(url.replace(/^https?:\/\/[^/]+/, BASE));
   assert.match(await page.evaluate("document.body.textContent"), /texto\.txt/);

@@ -2,15 +2,15 @@
 /* Las filas que llevan a la pantalla de cada enlace */
 .links-rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .links-rows > li { border-bottom: 1px solid var(--line); }
-.link-pick { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 8px; border: 0; background: none; color: inherit;
+.links-pick { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 8px; border: 0; background: none; color: inherit;
              font: inherit; text-align: left; cursor: pointer; }
-.link-pick:hover, .link-pick.is-selected { background: var(--bg-hover); }
+.links-pick:hover, .links-pick.is-selected { background: var(--bg-hover); }
 /* El enlace desde el que se abrió la ventana (la fila pulsada en Acceso → Enlaces para compartir) */
-.link-pick.is-marked { background: color-mix(in srgb, var(--primary) 14%, transparent);
+.links-pick.is-marked { background: color-mix(in srgb, var(--primary) 14%, transparent);
                        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 45%, transparent); }
-.link-pick-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.link-pick-text b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.link-pick > .icon { color: var(--muted); flex: none; }
+.links-pick-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.links-pick-text b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.links-pick > .icon { color: var(--muted); flex: none; }
 /* Cifras, barras, pestañas, filas con su barra y la línea de tiempo */
 /* El código QR (una imagen: se copia o se guarda) con «Descargar QR»; en «Cambiar el enlace», al lado del formulario */
 .links-qr-card { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
@@ -53,12 +53,12 @@
 .links-modal.is-ok { --modal-mark: var(--ok-fg); }
 .links-modal.is-expired, .links-modal.is-used_up { --modal-mark: var(--danger); }
 .links-modal.is-revoked, .links-modal.is-deleted { --modal-mark: var(--series-3); }
-.link-pick.links-act-row { position: relative; }
-.link-pick.is-u1::before, .link-pick.is-u2::before, .link-pick.is-u3::before, .link-pick.is-bad::before {
+.links-pick.links-act-row { position: relative; }
+.links-pick.is-u1::before, .links-pick.is-u2::before, .links-pick.is-u3::before, .links-pick.is-bad::before {
   content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; }
-.link-pick.is-u1::before { background: radial-gradient(circle, var(--u1) 1.5px, transparent 1.8px) 0 0 / 3px 10px repeat-y; }
-.link-pick.is-u2::before { background: repeating-linear-gradient(to bottom, var(--u2) 0 8px, transparent 8px 12px); }
-.link-pick.is-u3::before, .link-pick.is-bad::before { background: var(--u3); border-radius: 2px; }
+.links-pick.is-u1::before { background: radial-gradient(circle, var(--u1) 1.5px, transparent 1.8px) 0 0 / 3px 10px repeat-y; }
+.links-pick.is-u2::before { background: repeating-linear-gradient(to bottom, var(--u2) 0 8px, transparent 8px 12px); }
+.links-pick.is-u3::before, .links-pick.is-bad::before { background: var(--u3); border-radius: 2px; }
 .links-u1 { color: color-mix(in srgb, var(--u1) 70%, var(--fg)); }
 .links-u2 { color: color-mix(in srgb, var(--u2) 80%, var(--fg)); }
 .links-u3 { color: var(--u3); }
@@ -85,19 +85,19 @@
   .links-act-row { grid-template-columns: minmax(0, 1fr) 90px 16px; }
   .links-act-row .links-spark { display: none; }
 }
-/* La actividad de un enlace (links/activity.html, core/link_story): la barra de lo descargado frente al límite, bajo
+/* La actividad de un enlace (links/activity.html, core/links/story): la barra de lo descargado frente al límite, bajo
    su cifra; cada línea de «Lo que ha pasado» con quién (IP · navegador) a la derecha; y el aviso de «parece un
    programa» (muchas visitas seguidas en muy poco tiempo), en el naranja de la aplicación */
-.link-act-meter { display: block; height: 5px; margin-top: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
-.link-act-meter > span { display: block; height: 100%; border-radius: 3px; background: var(--ok-dot); }
-.link-activity .signin-what { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
-.link-act-who { margin-left: auto; white-space: nowrap; }
-.link-act-program { color: var(--badge-admin-fg); }
-.link-activity .blk-chart { margin: 0; }
+.links-act-meter { display: block; height: 5px; margin-top: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.links-act-meter > span { display: block; height: 100%; border-radius: 3px; background: var(--ok-dot); }
+.links-activity .signin-what { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+.links-act-who { margin-left: auto; white-space: nowrap; }
+.links-act-program { color: var(--badge-admin-fg); }
+.links-activity .blk-chart { margin: 0; }
 /* «Qué ha pasado»: una tarjeta hundida, más oscura que las de arriba y que la página (--surface-sunk, base.css: casi
    negra en el tema oscuro, un gris suave en el claro), para que la cronología se lea como un fondo y no como otra
    tarjeta más */
-.link-activity .link-story-card { background: var(--surface-sunk); }
-/* Mi perfil → Enlaces: la ventana con la dirección de un enlace y Copiar (static/js/profile/link-url.js) */
-.link-url-box { display: flex; flex-direction: column; gap: 12px; padding: 20px 22px 18px; }
-.link-url-box > .sw-modal-title, .link-url-box > p { margin: 0; overflow-wrap: anywhere; }
+.links-activity .links-story-card { background: var(--surface-sunk); }
+/* Mi perfil → Enlaces: la ventana con la dirección de un enlace y Copiar (static/js/profile/links-url.js) */
+.links-url-box { display: flex; flex-direction: column; gap: 12px; padding: 20px 22px 18px; }
+.links-url-box > .sw-modal-title, .links-url-box > p { margin: 0; overflow-wrap: anywhere; }
