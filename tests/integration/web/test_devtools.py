@@ -412,13 +412,13 @@ def test_simulated_reverse_proxies(dev_app):
     assert state["on"] and state["preview"]["REMOTE_ADDR"] == "127.0.0.1"
     assert state["preview"]["HTTP_X_FORWARDED_FOR"] == "203.0.113.50, 10.0.0.5"
     html = client.get("/admin/settings/network").get_data(as_text=True)
-    assert 'data-set-field="proxy_hops" data-set-value="2"' in html       # 1 salto con 2 proxies: propone 2
+    assert 'data-set-field="network_proxy_hops" data-set-value="2"' in html       # 1 salto con 2 proxies: propone 2
     # «como si behind_proxy» viene marcado de serie (aquí no cambia nada: este servidor ya arrancó con él)
     assert _info(html)["server"]["dev"]["proxy"] == {"on": True, "count": 2, "behind": True}
     assert client.get("/_dev/proxy", environ_base=LOCAL).status_code == 200   # el panel llega tal cual
     assert "error" in _post(client, "/_dev/proxy", {**body, "client": "no-es-una-ip"}).get_json()
     assert _post(client, "/_dev/proxy", {"on": False}).get_json()["on"] is False
-    assert 'data-set-field="proxy_hops"' not in client.get("/admin/settings/network").get_data(as_text=True)
+    assert 'data-set-field="network_proxy_hops"' not in client.get("/admin/settings/network").get_data(as_text=True)
 
 
 def test_simulated_proxies_as_if_behind_proxy(make_app):

@@ -86,7 +86,7 @@ python_install_all() {
 pkg_postinst() {
 	elog "Configuración: /etc/storageweb/config.json"
 	elog "Crea el primer administrador con:"
-	elog "  storageweb-admin user-add admin --role admin"
+	elog "  storageweb-admin user-create admin --role admin"
 	elog "Arranque:"
 	elog "  OpenRC:  rc-update add storageweb default && rc-service storageweb start"
 	elog "  systemd: systemctl enable --now storageweb"

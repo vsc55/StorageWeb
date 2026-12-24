@@ -3,11 +3,11 @@
     "host": "127.0.0.1",
     "port": 5080,
     "behind_proxy": false,
-    "max_upload_mb": 512
+    "max_request_mb": 512
   },
   "data_dir": "../.dev/data",
   "session": {
-    "lifetime_hours": 24,
+    "idle_hours": 24,
     "cookie_secure": false
   },
   "storage": {

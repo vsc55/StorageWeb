@@ -15,7 +15,7 @@
         <h3 class="card-title" id="notify-{{ key }}-title">{{ title }}</h3>
         <p class="muted small">{{ description }}</p>
       </div>
-      <label class="switch" title="{{ switch_title }}"><input{{ lock('notifications.' ~ key ~ '.enabled') }} type="checkbox" name="{{ key }}_enabled" {% if nt[key].enabled %}checked{% endif %}>
+      <label class="switch" title="{{ switch_title }}"><input{{ lock('notifications.' ~ key ~ '.enabled') }} type="checkbox" name="notifications_{{ key }}_enabled" {% if nt[key].enabled %}checked{% endif %}>
         <span>{{ _("Enabled") }}</span> {{ origin('notifications.' ~ key ~ '.enabled') }}</label>
     </div>
 {%- endmacro %}

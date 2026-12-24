@@ -97,10 +97,10 @@
     scope.on(document, "input", function (e) { if (e.target.form === form) refresh(); });
     scope.on(document, "change", function (e) { if (e.target.form === form) refresh(); });
     scope.on(form, "reset", function () { setTimeout(function () { passed = null; refresh(); }, 0); });
-    // Al guardar se prueba (then=test) solo si cambió algo de la conexión: cambiar el nombre no se conecta a nada
+    // Al guardar se prueba (test_after_save) solo si cambió algo de la conexión: cambiar el nombre no se conecta a nada
     scope.on(form, "submit", function () {
       submitting = true;
-      if (form.elements.then) form.elements.then.value = connChanged() ? "test" : "";
+      if (form.elements.test_after_save) form.elements.test_after_save.value = connChanged() ? "1" : "";
     });
     window.SW.guardUnload(function () { return form.isConnected && !submitting && changes() > 0; });
     refresh();

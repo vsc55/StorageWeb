@@ -23,7 +23,7 @@
   </section>
   <section class="card stack" aria-labelledby="bk-keep-title">
     <label class="field-stack {{ err_class('maintenance.backup_keep_count') }}"><span class="label-row"><span class="card-title" id="bk-keep-title">{{ _("Backups to keep") }}</span> {{ origin('maintenance.backup_keep_count') }}</span>
-      <input{{ lock('maintenance.backup_keep_count') }} type="number" name="backup_keep_count" value="{{ m.backup_keep_count }}" min="1">
+      <input{{ lock('maintenance.backup_keep_count') }} type="number" name="maintenance_backup_keep_count" value="{{ m.backup_keep_count }}" min="1">
       <small class="muted">{{ _("when a new one is made, the oldest are deleted") }}</small>
       {{ field_error('maintenance.backup_keep_count') }}</label>
     {%- if n.slots or n.free_slots %}

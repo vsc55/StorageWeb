@@ -13,7 +13,7 @@
 
     ```bash
     python -m venv .venv && .venv/bin/python tools/deps.py sync     # en Windows: .venv\Scripts\python
-    storageweb --config config/config.dev.json user-add admin --role admin
+    storageweb --config config/config.dev.json user-create admin --role admin
     storageweb --config config/config.dev.json serve --dev
     ```
 

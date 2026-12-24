@@ -13,16 +13,16 @@ from .common import checked, form_int
 
 def _passwords() -> dict:
     return {"security": {
-        "password_min_length": form_int("password_min_length", "security.password_min_length",
+        "password_min_length": form_int("security_password_min_length", "security.password_min_length",
                                         _("Minimum password length")),
-        "password_min_distinct": form_int("password_min_distinct", "security.password_min_distinct",
+        "password_min_distinct": form_int("security_password_min_distinct", "security.password_min_distinct",
                                           _("Different characters at least")),
-        "password_require": request.form.getlist("password_require"),
-        "password_reject_username": checked("password_reject_username"),
-        "password_check": checked("password_check"),
-        "password_list_urls": split_lines("password_list_urls"),
-        "password_blocklist": split_lines("password_blocklist"),
-        "password_breach_check": checked("password_breach_check"),
+        "password_require": request.form.getlist("security_password_require"),
+        "password_reject_username": checked("security_password_reject_username"),
+        "password_reject_common": checked("security_password_reject_common"),
+        "password_common_urls": split_lines("security_password_common_urls"),
+        "password_reject_words": split_lines("security_password_reject_words"),
+        "password_reject_breached": checked("security_password_reject_breached"),
     }}
 
 
@@ -51,50 +51,50 @@ def _integrity() -> dict:
 
 def _blocking() -> dict:
     return {"security": {
-        "ip_max_failures": form_int("ip_max_failures", "security.ip_max_failures", _("Failed attempts")),
-        "account_max_failures": form_int("account_max_failures", "security.account_max_failures",
+        "ip_max_failures": form_int("security_ip_max_failures", "security.ip_max_failures", _("Failed attempts")),
+        "account_max_failures": form_int("security_account_max_failures", "security.account_max_failures",
                                              _("Failed attempts")),
-        "account_free_failures": form_int("account_free_failures", "security.account_free_failures",
+        "account_free_failures": form_int("security_account_free_failures", "security.account_free_failures",
                                           _("Failed attempts")),
-        "account_max_wait_seconds": form_int("account_max_wait_seconds", "security.account_max_wait_seconds",
+        "account_max_wait_seconds": form_int("security_account_max_wait_seconds", "security.account_max_wait_seconds",
                                              _("Seconds")),
-        "block_minutes": form_int("block_minutes", "security.block_minutes", _("Block minutes")),
-        "ip_ban_enabled": checked("ip_ban_enabled"),
-        "ip_ban_threshold": form_int("ip_ban_threshold", "security.ip_ban_threshold", _("Offenses")),
-        "ip_ban_window_minutes": form_int("ip_ban_window_minutes", "security.ip_ban_window_minutes", _("Window")),
-        "ip_ban_minutes": form_int("ip_ban_minutes", "security.ip_ban_minutes", _("Block duration")),
-        "ip_ban_escalate": checked("ip_ban_escalate"),
-        "ip_ban_names_threshold": form_int("ip_ban_names_threshold", "security.ip_ban_names_threshold",
+        "block_minutes": form_int("security_block_minutes", "security.block_minutes", _("Block minutes")),
+        "ip_ban_enabled": checked("security_ip_ban_enabled"),
+        "ip_ban_threshold": form_int("security_ip_ban_threshold", "security.ip_ban_threshold", _("Offenses")),
+        "ip_ban_window_minutes": form_int("security_ip_ban_window_minutes", "security.ip_ban_window_minutes", _("Window")),
+        "ip_ban_minutes": form_int("security_ip_ban_minutes", "security.ip_ban_minutes", _("Block duration")),
+        "ip_ban_escalate": checked("security_ip_ban_escalate"),
+        "ip_ban_names_threshold": form_int("security_ip_ban_names_threshold", "security.ip_ban_names_threshold",
                                           _("Different names that do not exist")),
-        "ip_ban_names_window_minutes": form_int("ip_ban_names_window_minutes", "security.ip_ban_names_window_minutes",
+        "ip_ban_names_window_minutes": form_int("security_ip_ban_names_window_minutes", "security.ip_ban_names_window_minutes",
                                                _("Window")),
-        "ip_ban_trap_names": split_lines("ip_ban_trap_names"),
-        "ip_ban_shared_accounts": form_int("ip_ban_shared_accounts", "security.ip_ban_shared_accounts",
+        "ip_ban_trap_names": split_lines("security_ip_ban_trap_names"),
+        "ip_ban_shared_accounts": form_int("security_ip_ban_shared_accounts", "security.ip_ban_shared_accounts",
                                           _("A shared address: people who signed in from it (7 days)")),
     }}
 
 
 def _apps() -> dict:
     return {"security": {
-        "api_tokens_enabled": checked("api_tokens_enabled"),
-        "api_explorer_enabled": checked("api_explorer_enabled"),
-        "api_token_max_days": form_int("api_token_max_days", "security.api_token_max_days",
+        "api_tokens_enabled": checked("security_api_tokens_enabled"),
+        "api_explorer_enabled": checked("security_api_explorer_enabled"),
+        "api_token_max_days": form_int("security_api_token_max_days", "security.api_token_max_days",
                                        _("Longest API token lifetime (days)")),
-        "api_token_unused_days": form_int("api_token_unused_days", "security.api_token_unused_days",
+        "api_token_unused_days": form_int("security_api_token_unused_days", "security.api_token_unused_days",
                                           _("Warn about tokens unused for (days)")),
-        "webdav_enabled": checked("webdav_enabled"),
-        "webdav_passwords_enabled": checked("webdav_passwords_enabled"),
-        "webdav_read_only": checked("webdav_read_only"),
-        "webdav_networks": split_list(request.form.get("webdav_networks", "")),
-        "admin_tokens_enabled": checked("admin_tokens_enabled"),
-        "admin_token_networks": split_list(request.form.get("admin_token_networks", "")),
-        "api_token_mfa": checked("api_token_mfa"),
+        "webdav_enabled": checked("security_webdav_enabled"),
+        "webdav_passwords_enabled": checked("security_webdav_passwords_enabled"),
+        "webdav_read_only": checked("security_webdav_read_only"),
+        "webdav_allowed_networks": split_list(request.form.get("security_webdav_allowed_networks", "")),
+        "admin_tokens_enabled": checked("security_admin_tokens_enabled"),
+        "admin_token_allowed_networks": split_list(request.form.get("security_admin_token_allowed_networks", "")),
+        "api_token_mfa": checked("security_api_token_mfa"),
         # Los que no son casillas, solo si llegan (un formulario a medias no los borra)
-        **({"api_token_max_scope": "read" if request.form["api_token_max_scope"] == "read" else "write"}
-           if "api_token_max_scope" in request.form else {}),
-        **({"api_token_max_per_user": form_int("api_token_max_per_user", "security.api_token_max_per_user",
+        **({"api_token_max_scope": "read" if request.form["security_api_token_max_scope"] == "read" else "write"}
+           if "security_api_token_max_scope" in request.form else {}),
+        **({"api_token_max_per_user": form_int("security_api_token_max_per_user", "security.api_token_max_per_user",
                                             _("Tokens per person, at most"))}
-           if "api_token_max_per_user" in request.form else {}),
+           if "security_api_token_max_per_user" in request.form else {}),
     },
         # Reemplazar carpetas solo pasa por la unidad de red (y VS Code): su ajuste está aquí, aunque sea de la papelera
         "trash": {"keep_replaced_folders": checked("trash_keep_replaced_folders")}}
@@ -107,8 +107,8 @@ def _audit() -> dict:
         "syslog": request.form.get("audit_syslog", "").strip(),
         "syslog_format": request.form.get("audit_syslog_format", "rfc5424"),
         "syslog_facility": request.form.get("audit_syslog_facility", "local0"),
-        "syslog_ca": request.form.get("audit_syslog_ca", "").strip(),
-        "tls_verify": checked("audit_tls_verify"),
+        "syslog_ca_file": request.form.get("audit_syslog_ca_file", "").strip(),
+        "syslog_tls_verify": checked("audit_syslog_tls_verify"),
         "file": request.form.get("audit_file", "").strip(),
         "own_activity_enabled": checked("audit_own_activity_enabled"),
         "own_activity_level": request.form.get("audit_own_activity_level", "debug"),
@@ -124,10 +124,10 @@ def _vscode() -> dict:
     from .vscode import chosen_group  # noqa: PLC0415 (importa este paquete)
     if request.form.get("vscode_part") == "connect":
         # Pestaña Conexión: conectar desde el navegador (un ajuste de seguridad, pero de VS Code: la única aplicación)
-        return {"security": {"app_connect_enabled": checked("app_connect_enabled")}}
+        return {"security": {"app_connect_enabled": checked("security_app_connect_enabled")}}
     if request.form.get("vscode_part") == "servers":
         # Pestaña Servidores: solo este servidor (y los permitidos, por su identificador, uno por línea)
-        mode = request.form.get("vscode_exclusive", "any")
+        mode = request.form.get("vscode_servers_mode", "any")
         return {"vscode": {"exclusive": mode in ("only", "list"),
                            "allowed_servers": split_lines("vscode_allowed_servers") if mode == "list" else []}}
     current = settings()["vscode"]

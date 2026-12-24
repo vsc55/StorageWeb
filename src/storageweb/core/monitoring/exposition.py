@@ -151,7 +151,7 @@ def _notifications(conn: Connection, maint_state: dict) -> list[metrics.Family]:
     F = metrics.Family
     queue = F("storageweb_notifications", "gauge", "Notifications waiting (pending) or that failed for good, by channel.",
               [({"channel": channel, "state": kind}, n) for channel, kind, n in notifications.queue_counts(conn)])
-    health = F("storageweb_notify_channel_ok", "gauge", "Whether the last delivery of each notification channel arrived (1).",
+    health = F("storageweb_notification_channel_ok", "gauge", "Whether the last delivery of each notification channel arrived (1).",
                [({"channel": channel}, 1 if got.get("ok") else 0)
                 for channel, got in sorted(notify_delivery.health(maint_state).items()) if isinstance(got, dict)])
     return [queue, health]

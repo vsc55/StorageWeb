@@ -28,7 +28,7 @@ def _rows(app):
 
 def _save_general(client, name):
     form = {"_csrf": get_csrf(client, "/admin/settings/general"), "app_name": name, "default_locale": "es",
-            "primary_color": ""}
+            "branding_primary_color": ""}
     return client.post("/admin/settings/general", data=form)
 
 
@@ -43,7 +43,7 @@ def test_one_row_per_field_with_who_and_when(make_app):
     rows = _rows(app)
     assert json.loads(rows["app_name"]["value"]) == "Archivos" and rows["app_name"]["updated_by"] == "ana"
     # La retención de la auditoría se guarda en Mantenimiento → Cuánto se guarda
-    form = {"_csrf": get_csrf(eva, "/admin/settings/maintenance"), "audit_keep_days": "30"}
+    form = {"_csrf": get_csrf(eva, "/admin/settings/maintenance"), "maintenance_audit_keep_days": "30"}
     eva.post("/admin/settings/maintenance", data=form)
     rows = _rows(app)
     assert rows["app_name"]["updated_by"] == "ana"                            # no lo tocó quien guardó otra cosa

@@ -50,7 +50,7 @@ def test_full_chunked_upload(app, logged, home):
 
 
 def test_file_bigger_than_request_limit(app, logged, home):
-    """max_upload_mb=5 en los tests: un archivo de 7 MB entra porque va por partes."""
+    """max_request_mb=5 en los tests: un archivo de 7 MB entra porque va por partes."""
     client, token = logged
     data = b"\x01" * (7 * core.MB)
     chunk = init(client, token, size=len(data)).get_json()["chunk_size"]

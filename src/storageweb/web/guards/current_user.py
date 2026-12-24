@@ -129,13 +129,13 @@ def _load_token_user(plain: str) -> None:
 
 
 def admin_token_network_ok(cfg: dict, ip: str) -> bool:
-    """Si un token de administración vale desde ``ip`` (``security.admin_token_networks``; vacío = desde cualquiera)."""
-    return network_ok(cfg["security"].get("admin_token_networks") or [], ip)
+    """Si un token de administración vale desde ``ip`` (``security.admin_token_allowed_networks``; vacío = desde cualquiera)."""
+    return network_ok(cfg["security"].get("admin_token_allowed_networks") or [], ip)
 
 
 def network_ok(nets: list[str], ip: str) -> bool:
     """Si ``ip`` está en alguna de las redes ``nets`` (vacío = desde cualquiera): los tokens de administración y la
-    unidad de red (``security.webdav_networks``)."""
+    unidad de red (``security.webdav_allowed_networks``)."""
     if not nets:
         return True
     try:
@@ -169,7 +169,7 @@ def _load_dav_user(header: str) -> None:
         abort(404)
     # Solo desde sus redes (API y WebDAV → Unidad de red): desde otra, ni se miran las credenciales (no cuenta
     # como intento fallido: es la oficina o la VPN de alguien que se olvidó)
-    if not network_ok(cfg["security"].get("webdav_networks") or [], client_ip()):
+    if not network_ok(cfg["security"].get("webdav_allowed_networks") or [], client_ip()):
         deny(403, "network_not_allowed", _("WebDAV is not available from this address."))
     if header[:7].lower() == "bearer ":
         _load_token_user(header[7:].strip())

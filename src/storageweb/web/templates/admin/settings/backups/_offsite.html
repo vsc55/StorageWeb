@@ -13,7 +13,7 @@
     <h3 class="card-title" id="bk-offsite-title">{{ _("Where to") }}</h3>
     <p class="muted small">{{ _("If the server is lost, so are the backups in its own disk. Each backup can also go to a storage location (S3, a NAS by SMB, SFTP…).") }}</p>
     <label class="{{ err_class('maintenance.offsite_location') }}"><span class="label-row">{{ _("Also send backups to") }} {{ origin('maintenance.offsite_location') }}</span>
-      <select{{ lock('maintenance.offsite_location') }} name="offsite_location">
+      <select{{ lock('maintenance.offsite_location') }} name="maintenance_offsite_location">
         <option value="">{{ _("Nowhere else (only this server)") }}</option>
         {{ location_options(cfg.storage.locations, m.offsite_location) }}
       </select>
@@ -21,12 +21,12 @@
       {{ field_error('maintenance.offsite_location') }}</label>
     <div class="bk-offsite-fields">
       <label class="{{ err_class('maintenance.offsite_path') }}"><span class="label-row">{{ _("Folder in the location") }} {{ origin('maintenance.offsite_path') }}</span>
-        <input{{ lock('maintenance.offsite_path') }} type="text" name="offsite_path" value="{{ m.offsite_path }}" class="mono" placeholder="storageweb-backups"
-               data-browse="{{ url_for('admin.browse', where='location') }}" data-location-from="select[name=offsite_location]"
+        <input{{ lock('maintenance.offsite_path') }} type="text" name="maintenance_offsite_path" value="{{ m.offsite_path }}" class="mono" placeholder="storageweb-backups"
+               data-browse="{{ url_for('admin.browse', where='location') }}" data-location-from="select[name=maintenance_offsite_location]"
                data-pick-title="{{ _('Folder in the location') }}">
         {{ field_error('maintenance.offsite_path') }}</label>
       <label class="{{ err_class('maintenance.offsite_keep_count') }}"><span class="label-row">{{ _("Backups to keep there") }} {{ origin('maintenance.offsite_keep_count') }}</span>
-        <input{{ lock('maintenance.offsite_keep_count') }} type="number" name="offsite_keep_count" value="{{ m.offsite_keep_count }}" min="1">{{ field_error('maintenance.offsite_keep_count') }}</label>
+        <input{{ lock('maintenance.offsite_keep_count') }} type="number" name="maintenance_offsite_keep_count" value="{{ m.offsite_keep_count }}" min="1">{{ field_error('maintenance.offsite_keep_count') }}</label>
     </div>
     <div class="say-box">{{ _("They carry the database and the keys: use a location only the administrators can reach.") }}</div>
   </section>

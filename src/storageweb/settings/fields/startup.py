@@ -13,14 +13,14 @@ FIELDS: dict[str, Field] = {
     "server.behind_proxy": Field(
         doc=("Confiar en las cabeceras `X-Forwarded-*` (IP real, HTTPS, host) de un proxy inverso. Actívalo solo si "
          "hay un proxy delante.")),
-    "server.instance_id": Field(
+    "server.id": Field(
         doc=("Identificador de este servidor, el mismo aunque cambien su dirección o su puerto: la extensión de VS Code "
              "lo usa para saber si una dirección nueva es el mismo servidor (y seguir donde lo dejó) o es otro (y "
              "empezar de cero preguntando antes de tocar nada). Va en cada respuesta de la unidad de red "
              "(`X-StorageWeb-Server`). Vacío = se genera uno al azar la primera vez y se guarda en la base de datos "
              "(viaja con las copias de seguridad). Si se pone: de 8 a 64 letras, números, `.`, `_` o `-`; dos "
              "servidores distintos no deben compartirlo.")),
-    "server.max_upload_mb": Field(
+    "server.max_request_mb": Field(
         doc=("Tamaño máximo de cada petición HTTP: cada parte de una subida y la subida clásica sin JavaScript. No "
          "limita el tamaño de los archivos (ver `uploads.max_file_size_mb`).")),
     "secret_key": Field(
@@ -32,7 +32,7 @@ FIELDS: dict[str, Field] = {
         doc=("Perfil de ajustes web: nombre del juego de ajustes guardados en la base de datos que usa esta "
          "instancia (letras, números, `_` y `-`). Varias instancias pueden compartir base de datos con ajustes "
          "distintos.")),
-    "session.lifetime_hours": Field(doc="Duración de la sesión iniciada, en horas sin actividad."),
+    "session.idle_hours": Field(doc="Duración de la sesión iniciada, en horas sin actividad."),
     "session.max_hours": Field(
         doc=("Lo más que dura una sesión desde que se inicia, en horas, aunque se use sin parar (1–8760; `0` = sin "
              "límite). Pasado ese tiempo hay que volver a entrar.")),

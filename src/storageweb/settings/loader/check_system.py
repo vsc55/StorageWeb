@@ -153,11 +153,11 @@ def _notifications(section: dict) -> dict:
         clean[str(key)] = [c for c in NOTIFY_CHANNELS if c in chosen]
     out["events"] = clean
     out["personal_enabled"] = bool(out.get("personal_enabled"))
-    off = _str_list(out.get("personal_off") or [], "notifications.personal_off")
+    off = _str_list(out.get("personal_not_offered") or [], "notifications.personal_not_offered")
     if any(not EVENT_KEY_RE.match(k) for k in off):
-        raise ConfigError(_("notifications.personal_off must be a list of notification names"),
-                          "notifications.personal_off")
-    out["personal_off"] = sorted(set(off))
+        raise ConfigError(_("notifications.personal_not_offered must be a list of notification names"),
+                          "notifications.personal_not_offered")
+    out["personal_not_offered"] = sorted(set(off))
     out["history_keep_days"] = _int_range(out.get("history_keep_days", 30), 0, 36500, "notifications.history_keep_days")
     return out
 

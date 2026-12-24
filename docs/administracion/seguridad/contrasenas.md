@@ -1,8 +1,8 @@
 # Contraseñas
 
 Las reglas de las contraseñas de las cuentas locales están en *Seguridad → Contraseñas*. Se aplican al ponerlas
-(crear la cuenta, cambiarla en *Mi perfil*, un administrador a otra persona o `storageweb-admin user-add`/
-`user-passwd`); las que ya existen no se tocan. Se guardan con el hash scrypt de Werkzeug.
+(crear la cuenta, cambiarla en *Mi perfil*, un administrador a otra persona o `storageweb-admin user-create`/
+`user-password`); las que ya existen no se tocan. Se guardan con el hash scrypt de Werkzeug.
 
 La página tiene arriba una **banda** con cómo está la política (la longitud, cuántas comunes se rechazan, cuántas
 palabras prohibidas hay y si se miran las filtraciones): verde mientras se rechacen las contraseñas comunes y naranja
@@ -43,9 +43,9 @@ caracteres, con una mayúscula, un número.»).
 | Caracteres distintos como mínimo (`aaaaaaaaaa`, `abababababab`) | `security.password_min_distinct` | 4 |
 | Tipos obligatorios: minúscula, mayúscula, número, símbolo | `security.password_require` | ninguno |
 | No contener el nombre de usuario (si tiene 4 letras o más; si no, no ser igual) | `security.password_reject_username` | sí |
-| No contener ninguna **palabra prohibida** (la empresa, el servicio, la ciudad…) | `security.password_blocklist` | ninguna |
-| No ser una de las **más comunes** | `security.password_check` | sí |
-| No aparecer en **filtraciones conocidas** (Have I Been Pwned) | `security.password_breach_check` | no |
+| No contener ninguna **palabra prohibida** (la empresa, el servicio, la ciudad…) | `security.password_reject_words` | ninguna |
+| No ser una de las **más comunes** | `security.password_reject_common` | sí |
+| No aparecer en **filtraciones conocidas** (Have I Been Pwned) | `security.password_reject_breached` | no |
 
 La pestaña *Probar*, en la misma página, dice regla por regla si una contraseña (y, con *Probar como*, un nombre
 de usuario) se aceptaría con las reglas que hay en las otras pestañas, aunque aún no estén guardadas, y sin guardarla
@@ -68,7 +68,7 @@ fuera**; la genera `tools/common_passwords.py` desde un commit fijo y con su hue
 Se puede cambiar por una **lista propia** del servidor (`<data_dir>/common_passwords.txt`), desde la misma página o
 con la CLI:
 
-- **Descargar ahora** la junta de las direcciones de `security.password_list_urls` (de serie, la versión actual de
+- **Descargar ahora** la junta de las direcciones de `security.password_common_urls` (de serie, la versión actual de
   las mismas listas de SecLists: el millón de las más usadas, de las que se quedan las de 10 caracteres o más). Solo
   `https://`, con un tope de 64 MB; una dirección que redirige no se sigue (el error dice adónde lleva: escribe esa).
   Es la tarea de mantenimiento *Lista de contraseñas comunes*, en segundo plano y con su ventana de progreso (qué
@@ -81,7 +81,7 @@ con la CLI:
 - **Volver a la lista predeterminada** borra la propia (pregunta antes).
 
 La tarjeta dice cuántas tiene la que se usa, si es la propia o la predeterminada y, la propia, cuándo se puso y de qué
-ficheros salió. En la [auditoría](../../referencia/auditoria.md) queda `password_list_updated` con los ficheros y
+ficheros salió. En la [auditoría](../../referencia/auditoria.md) queda `common_passwords_updated` con los ficheros y
 cuántas tiene.
 
 De cualquier lista solo se guardan las de 10 caracteres o más (las más cortas ya las rechaza la longitud), en
@@ -89,10 +89,10 @@ minúsculas y sin repetir. Para añadir unas pocas palabras propias, mejor *Pala
 las contraseñas que las **contienen**.
 
 ```bash
-sudo storageweb-admin password-list                 # cuál se usa y cuántas tiene
-sudo storageweb-admin password-list --download      # de security.password_list_urls (o --url …)
-sudo storageweb-admin password-list --file lista.txt
-sudo storageweb-admin password-list --reset         # vuelve la predeterminada
+sudo storageweb-admin common-passwords                 # cuál se usa y cuántas tiene
+sudo storageweb-admin common-passwords --download      # de security.password_common_urls (o --url …)
+sudo storageweb-admin common-passwords --file lista.txt
+sudo storageweb-admin common-passwords --reset         # vuelve la predeterminada
 ```
 
 ## Filtraciones conocidas

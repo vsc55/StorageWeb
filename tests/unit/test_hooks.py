@@ -127,6 +127,28 @@ def test_both_sides_use_the_same_name(what):
     assert not new, f"{what}: {', '.join(new)}"
 
 
+FIELD = re.compile(r"""\[name=\\?["']?([a-z_]+)\\?["']?\]|\.elements\.([a-z_]+)\b|\.elements\["([a-z_]+)"\]""")
+
+
+def test_every_field_the_scripts_and_styles_look_for_exists():
+    """``[name=x]`` y ``form.elements.x`` buscan un campo de un formulario: si cambia de nombre y ellos no, no encuentran
+    nada y no lo dicen. Los que se montan por partes (``{{ key }}_enabled``) valen si su final existe."""
+    templates, scripts, sheets, _python = _sources()
+    pages = "\n".join(templates)
+    known = set(re.findall(r"""\bname=["']([a-z_]+)["']|'([a-z_]+)'""", pages))
+    known = {name for pair in known for name in pair if name} | {"_csrf", "length"}
+    ends = set(re.findall(r"""\bname="[^"]*\}([a-z_]+)\"""", pages))
+    missing = set()
+    for text in [*scripts, *sheets, *re.findall(r'data-[a-z-]+="([^"]*\[name=[^"]*)"', pages)]:
+        made = set(re.findall(r"""\.name = "([a-z_]+)"|<[a-z]+[^>]*\bname="([a-z_]+)\"""", text))
+        made = {name for pair in made for name in pair if name}
+        for m in FIELD.finditer(text):
+            name = m[1] or m[2] or m[3]
+            if name not in known | made and not any(name.endswith(end) for end in ends):
+                missing.add(name)
+    assert not missing, f"campos que se buscan y no existen: {sorted(missing)}"
+
+
 def test_the_pending_list_only_shrinks():
     gone = sorted(pending() - found())
     assert not gone, "ya arreglados: quítalos de hooks_pending.txt (python -m tests.unit.test_hooks): " + str(gone)

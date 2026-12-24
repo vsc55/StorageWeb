@@ -6,7 +6,7 @@
 {% set st = cfg.storage %}
 <div class="stack">
 <div class="card form-grid">
-  <label class="check"><input{{ lock('storage.create_shares') }} type="checkbox" name="create_shares" {% if st.create_shares %}checked{% endif %}> {{ _("Create shared folders if they do not exist") }} {{ origin('storage.create_shares') }}</label>
+  <label class="check"><input{{ lock('storage.create_shares') }} type="checkbox" name="storage_create_shares" {% if st.create_shares %}checked{% endif %}> {{ _("Create shared folders if they do not exist") }} {{ origin('storage.create_shares') }}</label>
   <p class="muted small span2">{{ _("When someone enters a shared folder whose folder is not there, it is created empty. Off, it says «Not available» until someone creates it on the server.") }}</p>
 </div>
 <section class="stack" aria-labelledby="files-shares-title">

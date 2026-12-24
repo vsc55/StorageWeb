@@ -26,7 +26,7 @@ def waitress_options(srv: dict) -> dict:
     proxy se siguen borrando, y la aplicación tampoco las usaría.
     """
     return {"threads": int(srv["threads"]),
-            "max_request_body_size": srv["max_upload_mb"] * 1024 * 1024 + 1024 * 1024,
+            "max_request_body_size": srv["max_request_mb"] * 1024 * 1024 + 1024 * 1024,
             "channel_timeout": 300, "ident": "StorageWeb",
             "clear_untrusted_proxy_headers": not srv["behind_proxy"]}
 

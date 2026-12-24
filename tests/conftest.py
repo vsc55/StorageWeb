@@ -103,7 +103,7 @@ def fresh_ipban():
 def write_config(tmp_path: Path):
     def _write(overrides: dict | None = None) -> Path:
         cfg = {
-            "server": {"behind_proxy": False, "max_upload_mb": 5},
+            "server": {"behind_proxy": False, "max_request_mb": 5},
             "data_dir": "data",
             "session": {"cookie_secure": False},
             "storage": {"home_template": "data/homes/{username}"},
@@ -256,7 +256,7 @@ def admin(app, client):
 
 @pytest.fixture
 def cli(write_config):
-    """La CLI en otro proceso con el config.json de los tests: ``cli("user-add", "ana", ...)``. Exige que acabe
+    """La CLI en otro proceso con el config.json de los tests: ``cli("user-create", "ana", ...)``. Exige que acabe
     bien salvo ``ok=False``; el resto de argumentos van a :func:`tests.helpers.run_cli`."""
     cfg = write_config()
 

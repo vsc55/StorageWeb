@@ -79,7 +79,7 @@ Renovar y reparar piden iniciar sesión con una cuenta de administrador, igual q
 **Iniciando sesión con una cuenta** (`user`). Alguien inicia sesión una vez con la cuenta que envía: un buzón de servicio como `avisos@empresa.es`, o la suya. StorageWeb envía solo como esa cuenta y no hay nada que registrar.
 
 1. Pulsa **Iniciar sesión con la cuenta**: un modal da un código para pegar en `microsoft.com/devicelogin`, en otra pestaña. Es el mismo código de dispositivo del [registro en un clic](../personas/entra-id.md) del inicio de sesión.
-2. Inicia sesión con esa cuenta y acepta. StorageWeb pide `Mail.Send` (delegado) y `offline_access`, y guarda el token de renovación **cifrado** con la [clave de los secretos](../seguridad/secretos.md). Lo vuelve a cifrar si se rota la clave, y viaja en las copias de seguridad.
+2. Inicia sesión con esa cuenta y acepta. StorageWeb pide `Mail.Send` (delegado) y `offline_access`, y guarda el token de renovación **cifrado** con la [clave de cifrado](../seguridad/secretos.md). Lo vuelve a cifrar si se rota la clave, y viaja en las copias de seguridad.
 3. La página dice como quién se envía. **Probar la conexión** comprueba que Microsoft sigue renovando el token y que permite enviar correo, sin enviar nada. **Desconectar** borra el token.
 
 El apartado va en dos pasos:
@@ -207,7 +207,7 @@ La pestaña **Qué se avisa** tiene arriba los canales con su estado (pulsa uno 
 | Copia de seguridad fallida | todos | La copia automática no se hizo, o no se pudo [enviar fuera del servidor](copias.md). |
 | Tarea de mantenimiento fallida | todos | Una [tarea](mantenimiento.md) terminó con un error. |
 | Copia de seguridad restaurada | todos | |
-| Cambios que no se deshacen | todos | Se descartaron los ajustes web, se rotó la clave de los secretos o se purgó la auditoría. |
+| Cambios que no se deshacen | todos | Se descartaron los ajustes web, se rotó la clave de cifrado o se purgó la auditoría. |
 | Elementos que faltan en la papelera | ninguno | La revisión de la [papelera](papelera.md) encontró elementos cuyos archivos ya no están. |
 | Aviso nuevo en el Resumen | todos | Lo que pide atención en el [Resumen](../index.md): un secreto a punto de caducar, una carpeta compartida que no existe, copias antiguas, vulnerabilidades, una papelera casi llena… |
 | Aviso resuelto | ninguno | Un aviso del Resumen ha desaparecido. |
@@ -224,7 +224,7 @@ Cada persona recibe lo que tiene que ver con ella y elige, una por una, por qué
 
 Para vincular su Telegram, la persona pulsa *Vincular Telegram*: se abre el bot con un código de un solo uso que caduca en diez minutos; al pulsar *Iniciar* allí, la página lo detecta y queda vinculado (`telegram_connected` en la auditoría; `telegram_disconnected` al desvincularlo).
 
-En la pestaña **Personales** se eligen cuáles se ofrecen (`notifications.personal_off`, los que no), agrupados por tema (*Sus enlaces*, *Su cuenta*, *Su espacio*). A la derecha, el panel de estado dice si están encendidas (*Ofrecer notificaciones personales*), por qué canales salen (con *Configurar*, que lleva a su pestaña), a cuántas personas pueden llegar (con correo, con Telegram vinculado y sin ningún canal; *Ver quiénes* las nombra, cada una con lo que le falta y un enlace a su ficha) y cuántos se enviaron la última semana (con *Ver en el historial*).
+En la pestaña **Personales** se eligen cuáles se ofrecen (`notifications.personal_not_offered`, los que no), agrupados por tema (*Sus enlaces*, *Su cuenta*, *Su espacio*). A la derecha, el panel de estado dice si están encendidas (*Ofrecer notificaciones personales*), por qué canales salen (con *Configurar*, que lleva a su pestaña), a cuántas personas pueden llegar (con correo, con Telegram vinculado y sin ningún canal; *Ver quiénes* las nombra, cada una con lo que le falta y un enlace a su ficha) y cuántos se enviaron la última semana (con *Ver en el historial*).
 
 ![Sistema → Notificaciones → Personales: las que se ofrecen, por temas, y el panel de estado con los canales, las personas y la última semana](../../img/admin/notificaciones-personales.webp)
 
@@ -262,4 +262,4 @@ Las filas se borran solas a los 30 días. Lo que se apunta mientras el servicio 
 
 ## En config.json o variables de entorno
 
-Como cualquier ajuste: `notifications.email.host` es `STORAGEWEB_NOTIFICATIONS__EMAIL__HOST`, y lo que se fija así queda bloqueado en la web. Los secretos (`notifications.email.password`, `notifications.email.graph_client_secret`, `notifications.teams.url`, `notifications.telegram.token`, `notifications.webhook.url`, `notifications.webhook.secret`) se pueden escribir cifrados con `storageweb encrypt-secret`. La [referencia de los ajustes](../../referencia/configuracion.md) los describe todos.
+Como cualquier ajuste: `notifications.email.host` es `STORAGEWEB_NOTIFICATIONS__EMAIL__HOST`, y lo que se fija así queda bloqueado en la web. Los secretos (`notifications.email.password`, `notifications.email.graph_client_secret`, `notifications.teams.url`, `notifications.telegram.token`, `notifications.webhook.url`, `notifications.webhook.secret`) se pueden escribir cifrados con `storageweb secret-encrypt`. La [referencia de los ajustes](../../referencia/configuracion.md) los describe todos.

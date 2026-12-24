@@ -1,6 +1,6 @@
 """Los ajustes de ``config.json`` y del entorno que StorageWeb no conoce (:func:`unknown_settings`): mal escritos, en la
 sección que no es o de otra versión. No impiden arrancar, pero tampoco hacen nada, así que se dicen: al arrancar, en el
-registro, y en ``check-config``. No hay una lista de nombres antiguos: se compara con los que existen."""
+registro, y en ``config-check``. No hay una lista de nombres antiguos: se compara con los que existen."""
 from __future__ import annotations
 
 import difflib

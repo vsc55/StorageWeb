@@ -30,7 +30,7 @@ def test_a_fresh_install_marks_what_its_pages_show(make_app):
 
 
 def test_settings_that_turn_a_page_amber_mark_it(make_app):
-    app = make_app({"security": {"password_check": False, "ip_ban_enabled": False}})
+    app = make_app({"security": {"password_reject_common": False, "ip_ban_enabled": False}})
     client, _ = signed_in(app, "root", role="admin", csrf_url=None)
     zone = _dots(client.get("/admin/settings/passwords").get_data(as_text=True))       # la zona Seguridad
     assert zone["/admin/settings/passwords"] == "warn"                     # las comunes, sin comprobar

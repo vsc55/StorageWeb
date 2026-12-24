@@ -1,5 +1,5 @@
 """Seguridad → Contraseñas: la lista de contraseñas comunes (subir una o volver a la de serie; acciones sin recargar:
-``action_done``; descargarla de las direcciones guardadas es la tarea de mantenimiento ``password_list``, que la
+``action_done``; descargarla de las direcciones guardadas es la tarea de mantenimiento ``common_passwords``, que la
 página lanza con su barra de progreso: ``POST /jobs`` o, sin JavaScript, ``settings.maintenance_run``). Las reglas se guardan con el formulario de la página (``security_forms._passwords``); la lista la
 lleva ``core/passwords``. Y el probador: qué reglas cumple una contraseña escrita, sin guardar nada."""
 from __future__ import annotations
@@ -21,7 +21,7 @@ from .common import action_done
 
 @bp.route("/passwords/list/upload", methods=["POST"])
 @admin_required
-def password_list_upload():
+def common_passwords_upload():
     file = uploaded("file")
     if file is None:
         return action_done("passwords", "common-list", _("Choose a text file with one password per line."), ok=False)
@@ -29,16 +29,16 @@ def password_list_upload():
         count = passwords.upload(boot_config()["data_dir"], file.read(passwords.MAX_BYTES + 1), file.filename)
     except passwords.PasswordListError as exc:
         return action_done("passwords", "common-list", exc.message, ok=False)
-    audit_event("password_list_updated", (file.filename or "")[:300] or None, passwords.audit_detail("upload", count))
+    audit_event("common_passwords_updated", (file.filename or "")[:300] or None, passwords.audit_detail("upload", count))
     return action_done("passwords", "common-list", _("Common passwords list updated: %(num)s passwords.", num=count))
 
 
 @bp.route("/passwords/list/reset", methods=["POST"])
 @admin_required
-def password_list_reset():
+def common_passwords_reset():
     if not passwords.reset(boot_config()["data_dir"]):
         return action_done("passwords", "common-list")
-    audit_event("password_list_reset")
+    audit_event("common_passwords_reset")
     return action_done("passwords", "common-list", _("The default list is used again."))
 
 
@@ -59,8 +59,8 @@ def _page_rules() -> dict:
 # página: su nombre en el formulario y el ajuste, para el enlace #f-… y la marca «sin guardar»)
 RULE_PLACES = {"length": (0, "password_min_length"), "require": (0, "password_require"),
                "distinct": (0, "password_min_distinct"), "username": (0, "password_reject_username"),
-               "blocklist": (1, "password_blocklist"), "common": (1, "password_check"),
-               "breach": (2, "password_breach_check")}
+               "blocklist": (1, "password_reject_words"), "common": (1, "password_reject_common"),
+               "breach": (2, "password_reject_breached")}
 TAB_LABELS = (_l("Rules"), _l("Rejected"), _l("Breaches"))
 
 
@@ -96,7 +96,7 @@ def tester_rows(password: str, username: str, rules: dict, *, typing: bool = Fal
                    "message": _("There are no forbidden words.") if key == "blocklist" else _("Off: not checked.")}
         else:
             continue
-        row.update(tab=str(TAB_LABELS[tab]), anchor=f"f-security-{field}", field=field)
+        row.update(tab=str(TAB_LABELS[tab]), anchor=f"f-security-{field}", field=f"security_{field}")
         rows.append(row)
     return rows
 

@@ -112,7 +112,7 @@ def test_admin_manages_locations(make_app, s3, nas):
     # Sin ubicaciones, la carpeta nueva ya ofrece dónde guardar (solo el disco) y cómo añadir una
     page = client.get("/admin/access/shares/new").get_data(as_text=True)
     assert 'name="location_uid"' in page and "Disco del servidor" in page and "añade una ubicación" in page
-    assert 'name="home_location"' in client.get("/admin/settings/homes").get_data(as_text=True)
+    assert 'name="storage_home_location"' in client.get("/admin/settings/homes").get_data(as_text=True)
 
     form = {"_csrf": token, "type": "s3", "uid": L("s3"), "label": "Bucket", "bucket": "bucket", "prefix": "",
             "region": "", "endpoint_url": "", "access_key": "AK", "secret_key": "SECRETO"}
@@ -148,7 +148,7 @@ def test_admin_manages_locations(make_app, s3, nas):
     assert "La usan: Docs" in client.get(f"/admin/locations/{uid}").get_data(as_text=True)
 
     # Carpetas personales en la ubicación (página Carpetas personales)
-    assert 'name="home_location"' in client.get("/admin/settings/homes").get_data(as_text=True)
+    assert 'name="storage_home_location"' in client.get("/admin/settings/homes").get_data(as_text=True)
 
     with app.app_context():                                # la creó la web: su uid, uno nuevo
         docs = next(s["uid"] for s in settings()["storage"]["shares"] if s["address"] == "docs")
@@ -510,7 +510,7 @@ def test_personal_folders_in_a_location_made_on_the_web(make_app, s3, nas):
     app = make_app(_storage())
     client, _ = signed_in(app, "root", role="admin", csrf_url="/admin/settings/homes")
     data = page_form(client, "/admin/settings/homes")
-    data["home_location"] = [L("nas")]
+    data["storage_home_location"] = [L("nas")]
     assert client.post("/admin/settings/homes", data=data).status_code == 302
     with app.app_context():
         assert settings()["storage"]["home_location"] == L("nas")
@@ -645,7 +645,7 @@ def test_location_timeout_option():
         with pytest.raises(ConfigError):
             opt.normalize(bad, "U")
     from storageweb.core.backends.webdav import WebDAVClient
-    assert WebDAVClient({"url": "https://x/", "timeout": 90}).timeout == 90
+    assert WebDAVClient({"url": "https://x/", "timeout_seconds": 90}).timeout == 90
     assert WebDAVClient({"url": "https://x/"}).timeout == 30
 
 

@@ -35,18 +35,18 @@ test("contraseñas: el probador dice regla por regla si se aceptaría", async ()
   // Nunca un campo de contraseña ni un formulario: el navegador no ofrece guardarla
   assert.equal(await page.evaluate("document.querySelectorAll('#password-test input[type=password], #password-test form').length"), 0);
   // Las reglas de la página, aunque no estén guardadas: marcar «una mayúscula» y probar otra vez
-  await page.evaluate("document.querySelector('form.settings-form input[name=password_require][value=upper]').click()");
+  await page.evaluate("document.querySelector('form.settings-form input[name=security_password_require][value=upper]').click()");
   await page.evaluate(`${form}.querySelector('.js-try').click()`);
   await page.waitFor("document.querySelector('.password-test-summary').textContent.startsWith('Se rechazaría')");
   assert.match(await page.evaluate("document.querySelector('.password-checks li.is-bad').textContent"), /mayúscula/);
   // Esa regla, «sin guardar»; su enlace abre su pestaña (Reglas) con el campo
-  await page.waitFor("!document.querySelector('.pw-rules li[data-field=password_require] .pw-unsaved').hidden");
-  assert.ok(await page.evaluate("document.querySelector('.pw-rules li[data-field=password_min_length] .pw-unsaved').hidden"));
-  await page.evaluate("document.querySelector('.pw-rules li[data-field=password_require] a').click()");
+  await page.waitFor("!document.querySelector('.pw-rules li[data-field=security_password_require] .pw-unsaved').hidden");
+  assert.ok(await page.evaluate("document.querySelector('.pw-rules li[data-field=security_password_min_length] .pw-unsaved').hidden"));
+  await page.evaluate("document.querySelector('.pw-rules li[data-field=security_password_require] a').click()");
   await page.waitFor("document.getElementById('f-security-password_require').closest('.tab-panel').getClientRects().length > 0");
   await page.evaluate("[...document.querySelectorAll('button.tab')].find((b) => b.textContent.includes('Probar')).click()");
   // Sin la regla del nombre de usuario, el campo del usuario no sale
-  await page.evaluate("document.querySelector('form.settings-form input[name=password_reject_username]').click()");
+  await page.evaluate("document.querySelector('form.settings-form input[name=security_password_reject_username]').click()");
   assert.equal(await page.evaluate("getComputedStyle(document.querySelector('.js-test-username')).display"), "none");
   noErrors(page);
 });
@@ -94,9 +94,9 @@ test("contraseñas: la lista de comunes sin recargar: subir una y volver a la pr
   await page.evaluate(`[...${modal}.querySelectorAll('button')].find((b) => b.textContent === 'Cerrar').click()`);
   assert.equal(await page.evaluate("window.__samePage"), true, "la página no se recargó");
   // «Cambiar la programación…»: a Mantenimiento sin recargar, con la tarea a la vista (su pestaña abierta)
-  await page.evaluate("document.querySelector('#common-list a[href$=\"#f-schedule-password_list\"]').click()");
+  await page.evaluate("document.querySelector('#common-list a[href$=\"#f-schedule-common_passwords\"]').click()");
   await page.waitFor("location.pathname.endsWith('/admin/settings/maintenance')");
-  await page.waitFor("(() => { const f = document.getElementById('f-schedule-password_list'); return !!f && !!f.closest('.tab-panel:not([hidden])') && f.getClientRects().length > 0; })()");
+  await page.waitFor("(() => { const f = document.getElementById('f-schedule-common_passwords'); return !!f && !!f.closest('.tab-panel:not([hidden])') && f.getClientRects().length > 0; })()");
   assert.equal(await page.evaluate("window.__samePage"), true, "la página no se recargó");
   noErrors(page);
 });

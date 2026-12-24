@@ -10,7 +10,7 @@ Group=@APP_GROUP@
 Environment=STORAGEWEB_CONFIG=@CONF_DIR@/config.json
 WorkingDirectory=@DATA_DIR@
 # Conserva las 14 copias más recientes en @DATA_DIR@/backups
-ExecStart=@STORAGEWEB_BIN@ backup --keep 14
+ExecStart=@STORAGEWEB_BIN@ backup-create --keep 14
 UMask=0077
 Nice=10
 IOSchedulingClass=idle

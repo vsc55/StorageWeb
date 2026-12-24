@@ -95,7 +95,7 @@ cortafuegos, un nombre que no se resuelve, permisos del archivo), con **Enviar u
 formato, en botones, con un suceso de ejemplo tal como saldrá en el formato elegido: cada parte con su color (la
 prioridad, la fecha, el servidor, la acción, cada campo y su valor; una leyenda debajo y, al pasar el ratón, qué es).
 
-- **Syslog** (`audit.syslog`): `udp://host:514`, `tcp://host:514` (un mensaje por línea) o `tls://host:6514` (RFC 5425, con la longitud delante). Con TLS se comprueba el certificado del colector (`audit.tls_verify`); si lo firma una CA propia, indica su fichero PEM en `audit.syslog_ca`.
+- **Syslog** (`audit.syslog`): `udp://host:514`, `tcp://host:514` (un mensaje por línea) o `tls://host:6514` (RFC 5425, con la longitud delante). Con TLS se comprueba el certificado del colector (`audit.syslog_tls_verify`); si lo firma una CA propia, indica su fichero PEM en `audit.syslog_ca_file`.
 - **Formato** (`audit.syslog_format`), siempre con cabecera RFC 5424 (facilidad `audit.syslog_facility`, `local0` por defecto; severidad *warning* para fallos, bloqueos y rechazos —`login_failed`, `login_blocked`, `ip_banned`…— e *informational* para lo demás; `MSGID` = la acción):
     - `rfc5424`: datos estructurados `[storageweb@32473 user="ana" user_uid="…" ip="…" target="home:/informe.pdf" detail="…"]`.
     - `json`: el evento en JSON (`at`, `username`, `user_uid`, `action`, `target`, `target_uid`, `ip`, `detail`): Graylog, Logstash, Wazuh.

@@ -20,7 +20,7 @@ from . import auth_forms, bp
 from .common import action_done, checked, save_partial, to_page
 
 PATH = "auth.ldap.providers"
-NUMBERS = ("port", "timeout")           # los valida el cargador (fuera de rango: el error, junto al campo)
+NUMBERS = ("port", "timeout_seconds")           # los valida el cargador (fuera de rango: el error, junto al campo)
 
 
 def _items(cfg: dict) -> list[dict]:
@@ -70,7 +70,7 @@ def parse(cfg: dict) -> dict:
 
 
 # Los campos que marcan «cambiado» respecto a lo de serie de su plantilla (auth/_item_marks.html)
-MARKED = ("security", "port", "verify_cert", "timeout", "user_bind", "user_filter", "username_attribute",
+MARKED = ("security", "port", "tls_verify", "timeout_seconds", "user_bind", "user_filter", "username_attribute",
           "name_attribute", "email_attribute", "id_attribute", "strip_domain", "group_mode", "group_base_dn",
           "group_filter", "group_name_attribute", "nested_groups", "auto_provision", "sync_role_on_login",
           "diagnostics")

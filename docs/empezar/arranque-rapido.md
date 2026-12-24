@@ -6,7 +6,7 @@ De cero a entrar en unos minutos, para probarlo. Para un servidor de verdad, sig
 
     ```bash
     sudo apt install ./storageweb_X.Y.Z_amd64.deb
-    sudo storageweb-admin user-add admin --role admin
+    sudo storageweb-admin user-create admin --role admin
     ```
 
 === "Docker"
@@ -21,7 +21,7 @@ De cero a entrar en unos minutos, para probarlo. Para un servidor de verdad, sig
 
     ```bash
     pip install storageweb-X.Y.Z-py3-none-any.whl
-    storageweb --config config.json user-add admin --role admin
+    storageweb --config config.json user-create admin --role admin
     storageweb --config config.json serve
     ```
 

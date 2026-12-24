@@ -2,7 +2,7 @@
     {# Maestro y detalle (web/views/settings/browse.py): a la izquierda «Lo de serie» y quién tiene sus propios
        ajustes; a la derecha, lo elegido (?user_uid=<uid>). Los dos se guardan con la barra de la página: lo de serie son
        ajustes (dos campos ocultos que llena admin/browse-defaults.js: así Restablecer, Descartar y los borradores van
-       como en cualquier ajuste) y lo de la persona, campos p_<uid>_* que guarda browse.save_person #}
+       como en cualquier ajuste) y lo de la persona, campos layout_<uid>_* que guarda browse.save_person #}
     {% set cols_locked = is_locked('tables.browse_columns') %}{% set widths_locked = is_locked('tables.browse_widths') %}
     {% set shown_user = browse_user %}
     {#- Se pone al día sola si alguien cambia su explorador o lo de serie (static/js/live.js; a medias de algo, avisa) #}
@@ -36,9 +36,9 @@
             <small class="muted">{{ _("Drag them to put them in order or from one list to the other (or use their buttons). An empty width is StorageWeb's own (the grey number).") }}</small></header>
           <div class="browse-defaults {{ err_class('tables.browse_columns') }} {{ err_class('tables.browse_widths') }}" data-browse-defaults data-dirty-field>
             {{ browse_macros.table(browse, cols_locked, widths_locked, '', origin('tables.browse_widths')) }}
-            <input type="text" hidden name="browse_columns" data-browse-columns{{ lock('tables.browse_columns') }}
+            <input type="text" hidden name="tables_browse_columns" data-browse-columns{{ lock('tables.browse_columns') }}
                    value="{{ cfg.tables.browse_columns if cfg.tables.browse_columns is string else cfg.tables.browse_columns|join(', ') }}">
-            <input type="text" hidden name="browse_widths" data-browse-widths{{ lock('tables.browse_widths') }}
+            <input type="text" hidden name="tables_browse_widths" data-browse-widths{{ lock('tables.browse_widths') }}
                    value="{% if cfg.tables.browse_widths is mapping %}{% for k, v in cfg.tables.browse_widths.items() %}{{ k }}:{{ v }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}{{ cfg.tables.browse_widths }}{% endif %}">
             {{ field_error('tables.browse_columns') }}{{ field_error('tables.browse_widths') }}
           </div>
@@ -51,7 +51,7 @@
           <section class="brand-zone" aria-labelledby="browse-panel">
             <header class="brand-zone-head"><h3 id="browse-panel">{{ _("Details panel") }} {{ origin('tables.browse_details') }}</h3>
               <small class="muted">{{ _("The panel on the right of the file browser, with what is selected. Each person can fold it with its button.") }}</small></header>
-            <label class="check browse-panel-row"><input{{ lock('tables.browse_details') }} type="checkbox" name="browse_details" {% if cfg.tables.browse_details %}checked{% endif %}>
+            <label class="check browse-panel-row"><input{{ lock('tables.browse_details') }} type="checkbox" name="tables_browse_details" {% if cfg.tables.browse_details %}checked{% endif %}>
               <svg class="icon icon-sm" aria-hidden="true"><use href="#i-panels"></use></svg><span>{{ _("Open by default") }}</span></label>
           </section>
         </div>
@@ -71,12 +71,12 @@
             {{ browse_macros.table(ed) }}
             {#- Con su uid en el nombre: un borrador de la página nunca va a parar a otra persona. Texto oculto, no
                 type=hidden: así guardan su valor de partida y «Descartar» los devuelve #}
-            <input type="text" hidden name="p_{{ shown_user['uid'] }}_columns" data-browse-columns value="{{ ed.columns }}">
-            <input type="text" hidden name="p_{{ shown_user['uid'] }}_widths" data-browse-widths value="{{ ed.widths }}">
+            <input type="text" hidden name="layout_{{ shown_user['uid'] }}_columns" data-browse-columns value="{{ ed.columns }}">
+            <input type="text" hidden name="layout_{{ shown_user['uid'] }}_widths" data-browse-widths value="{{ ed.widths }}">
             <input type="hidden" name="user_uid" value="{{ shown_user['uid'] }}">
             {#- Lo cargado y su revisión: al guardar, si no se tocó no se guarda, y si ella lo cambió entretanto no se pisa #}
-            <input type="hidden" name="p_{{ shown_user['uid'] }}_base" value="{{ ed.base }}">
-            <input type="hidden" name="p_{{ shown_user['uid'] }}_revision" value="{{ ed.revision }}">
+            <input type="hidden" name="layout_{{ shown_user['uid'] }}_base" value="{{ ed.base }}">
+            <input type="hidden" name="layout_{{ shown_user['uid'] }}_revision" value="{{ ed.revision }}">
           </div>
           </section>
           <section class="brand-zone" aria-labelledby="browse-person-look">
@@ -88,7 +88,7 @@
           <section class="brand-zone" aria-labelledby="browse-person-panel">
           <header class="brand-zone-head"><h3 id="browse-person-panel">{{ _("Details panel") }}</h3>
             <small class="muted">{{ _("Their panel on the right of the file browser.") }}</small></header>
-          <label class="check browse-panel-row"><input type="checkbox" name="p_{{ shown_user['uid'] }}_details" data-switch data-panel-default="{{ 1 if cfg.tables.browse_details else 0 }}"{% if ed.details %} checked{% endif %}>
+          <label class="check browse-panel-row"><input type="checkbox" name="layout_{{ shown_user['uid'] }}_details" data-switch data-panel-default="{{ 1 if cfg.tables.browse_details else 0 }}"{% if ed.details %} checked{% endif %}>
             <svg class="icon icon-sm" aria-hidden="true"><use href="#i-panels"></use></svg><span><span class="browse-panel-title">{{ _("Panel open") }}<span class="browse-diff{% if panel_diff %} is-on{% endif %}" data-diff-title="{{ _('Different from the default') }}"{% if panel_diff %} title="{{ _('Different from the default') }}"{% endif %}></span></span>
 </span>
             <button type="button" class="btn btn-icon btn-small btn-ghost browse-panel-reset{% if not panel_diff %} is-off{% endif %}" data-reset-panel{% if not panel_diff %} disabled{% endif %}

@@ -47,7 +47,7 @@ En *Acceso → Roles* se crean **roles propios**: un nombre y los permisos de la
 ejemplo, *Lectores* solo descarga; *Editores* además sube, renombra y edita textos). Se asignan:
 
 - **a una persona**, en su ficha (pestaña *Perfil*), en bloque desde la lista de personas o con
-  `storageweb-admin user-set ana --role editores`: es su rol, uno solo;
+  `storageweb-admin user-update ana --role editores`: es su rol, uno solo;
 - **a un grupo**, en la ficha del grupo (*Rol de los miembros*): todos sus miembros reciben también esos permisos.
 
 ![Acceso → Roles: los integrados y uno propio, con sus permisos, cuántas personas y grupos lo tienen y la estrella del rol de las cuentas nuevas](../../img/admin/roles.webp)
@@ -58,7 +58,7 @@ añadir a alguien a un grupo lo haría administrador). En el mapeo de Entra ID t
 
 El **rol de las cuentas nuevas** (`permissions.default_role`) es el que lleva la **estrella** rellena delante del
 nombre, en las dos vistas; se cambia pulsando la estrella de otro (cualquiera, también *Administrador*: la página lo
-confirma antes y *Seguridad → Estado de la seguridad* lo marca como un problema mientras siga así). Es el que reciben las cuentas que se dan de alta desde la web o con `user-add` sin `--role`, las
+confirma antes y *Seguridad → Estado de la seguridad* lo marca como un problema mientras siga así). Es el que reciben las cuentas que se dan de alta desde la web o con `user-create` sin `--role`, las
 importadas y las que crea un método de inicio de sesión al entrar si el suyo está vacío (en Entra ID, *Rol de los
 usuarios nuevos* vacío = este). De serie, **Sin permisos**: una cuenta nueva no puede hacer nada con los archivos
 hasta que un grupo o un rol se lo da. Para el comportamiento anterior, elige *Usuario*.

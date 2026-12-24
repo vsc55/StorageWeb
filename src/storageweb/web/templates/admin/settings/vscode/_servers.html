@@ -11,12 +11,12 @@
     <p class="muted">{{ _("Whether the VS Code extension can use this server together with other StorageWeb servers. A policy of the organization that says which servers are used (Servers, AllowedServers) wins over this.") }}</p>
     <fieldset class="vsc-who choices{{ err_class('vscode.allowed_servers') }}">
       <legend class="sr-only">{{ _("Together with other servers") }}</legend>
-      <label class="choice"><input type="radio" name="vscode_exclusive" value="any"{{ off }}{% if vscode_exclusive == 'any' %} checked{% endif %}>
+      <label class="choice"><input type="radio" name="vscode_servers_mode" value="any"{{ off }}{% if vscode_exclusive == 'any' %} checked{% endif %}>
         <span class="choice-text"><span class="choice-title">{{ _("With any other server") }}</span><small>{{ _("as before") }}</small></span></label>
-      <label class="choice"><input type="radio" name="vscode_exclusive" value="only"{{ off }}{% if vscode_exclusive == 'only' %} checked{% endif %}>
+      <label class="choice"><input type="radio" name="vscode_servers_mode" value="only"{{ off }}{% if vscode_exclusive == 'only' %} checked{% endif %}>
         <span class="choice-text"><span class="choice-title">{{ _("Only this server") }}</span><small>{{ _("no other one can be added") }}</small></span></label>
       <div class="choice has-more">
-        <label class="choice-row"><input type="radio" name="vscode_exclusive" value="list"{{ off }}{% if vscode_exclusive == 'list' %} checked{% endif %}>
+        <label class="choice-row"><input type="radio" name="vscode_servers_mode" value="list"{{ off }}{% if vscode_exclusive == 'list' %} checked{% endif %}>
           <span class="choice-text"><span class="choice-title">{{ _("This server and the ones listed") }}</span><small>{{ _("by their identifier") }}</small></span></label>
         <div class="choice-more vsc-ids"><div class="label-row"><label for="vsc-allowed-servers">{{ _("Identifiers of the allowed servers") }}</label> {{ origin('vscode.allowed_servers') }}</div>
           <textarea id="vsc-allowed-servers" name="vscode_allowed_servers" rows="4" data-list="server-id" placeholder="{{ _('Write an identifier and press Enter') }}"{{ ' disabled' if is_locked('vscode.allowed_servers') else '' }}>{{ cfg.vscode.allowed_servers|join('\n') }}</textarea>

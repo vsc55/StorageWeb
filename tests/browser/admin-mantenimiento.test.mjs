@@ -206,7 +206,7 @@ test("mantenimiento: solo la pestaña abierta viene pintada; las demás llegan a
   await openTab("Cuánto se guarda", "keep");
   assert.match(await page.evaluate("location.search"), /tab=keep/);
   assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar la web");
-  assert.ok(await page.evaluate("!!document.querySelector('#mt-db-keep input[name=notify_history_keep_days]')"));
+  assert.ok(await page.evaluate("!!document.querySelector('#mt-db-keep input[name=notifications_history_keep_days]')"));
   // Un enlace a un campo de una pestaña sin traer (#f-…) la abre y lleva a él
   await page.go(`${BASE}/admin/settings/maintenance?tab=now#f-notifications-history_keep_days`);
   await page.waitFor(`${loaded("keep")} && document.querySelector('.js-tabs .tabs .tab.is-active').textContent === 'Cuánto se guarda'`);

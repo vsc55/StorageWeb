@@ -276,10 +276,10 @@
       return li;
     }
     function draw() {
-      var free = Math.max(0, num("account_free_failures", 2));
-      var max = Math.max(1, num("account_max_wait_seconds", 60));
-      var limit = Math.max(1, num("account_max_failures", 20));
-      var minutes = Math.max(1, num("block_minutes", 15));
+      var free = Math.max(0, num("security_account_free_failures", 2));
+      var max = Math.max(1, num("security_account_max_wait_seconds", 60));
+      var limit = Math.max(1, num("security_account_max_failures", 20));
+      var minutes = Math.max(1, num("security_block_minutes", 15));
       steps.textContent = "";
       // Los fallos antes del bloqueo, juntando los que esperan lo mismo
       var from = 1;
@@ -293,13 +293,13 @@
       }
       steps.appendChild(step("is-block", t("Failure %(num)s", { num: limit }),
                              t("blocked %(num)s min", { num: minutes })));
-      var text = t("One address: at failure %(num)s, blocked %(min)s min.", { num: Math.max(1, num("ip_max_failures", 5)), min: minutes });
-      if (on("ip_ban_enabled")) {
-        var banFor = num("ip_ban_minutes", 60);
+      var text = t("One address: at failure %(num)s, blocked %(min)s min.", { num: Math.max(1, num("security_ip_max_failures", 5)), min: minutes });
+      if (on("security_ip_ban_enabled")) {
+        var banFor = num("security_ip_ban_minutes", 60);
         text += " " + (banFor ? t("With automatic blocking, %(num)s offenses in %(window)s min block it for %(min)s min.",
-                                   { num: num("ip_ban_threshold", 20), window: num("ip_ban_window_minutes", 10), min: banFor })
+                                   { num: num("security_ip_ban_threshold", 20), window: num("security_ip_ban_window_minutes", 10), min: banFor })
                               : t("With automatic blocking, %(num)s offenses in %(window)s min block it until an administrator removes it.",
-                                   { num: num("ip_ban_threshold", 20), window: num("ip_ban_window_minutes", 10) }));
+                                   { num: num("security_ip_ban_threshold", 20), window: num("security_ip_ban_window_minutes", 10) }));
       }
       note.textContent = text;
       box.hidden = false;

@@ -75,7 +75,7 @@
       "type": "process",
       "command": "${workspaceFolder}/.venv/bin/python",
       "windows": { "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe" },
-      "args": ["-m", "storageweb", "--config", "config/config.dev.json", "user-add", "${input:devUser}", "--role", "${input:devRole}"],
+      "args": ["-m", "storageweb", "--config", "config/config.dev.json", "user-create", "${input:devUser}", "--role", "${input:devRole}"],
       "options": { "cwd": "${workspaceFolder}" },
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "shared", "focus": true }
@@ -86,7 +86,7 @@
       "type": "process",
       "command": "${workspaceFolder}/.venv/bin/python",
       "windows": { "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe" },
-      "args": ["-m", "storageweb", "--config", "config/config.dev.json", "user-passwd", "${input:devUser}"],
+      "args": ["-m", "storageweb", "--config", "config/config.dev.json", "user-password", "${input:devUser}"],
       "options": { "cwd": "${workspaceFolder}" },
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "shared", "focus": true }

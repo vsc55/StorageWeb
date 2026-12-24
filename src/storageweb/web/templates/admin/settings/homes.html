@@ -18,7 +18,7 @@
     <legend>{{ _("Where they live") }}</legend>
     <div class="card form-grid">
       <label class="span2{{ err_class('storage.home_location') }}"><span class="label-row">{{ _("Where personal folders live") }} {{ origin('storage.home_location') }}</span>
-        <select{{ lock('storage.home_location') }} name="home_location">
+        <select{{ lock('storage.home_location') }} name="storage_home_location">
           <option value="">{{ _("Disk of the server") }}</option>
           {{ location_options(st.locations, st.home_location) }}
         </select>
@@ -29,11 +29,11 @@
       {# Una plantilla por sitio: la del disco del servidor y la de dentro de la ubicación; se ve la de lo elegido arriba
          (08-ajustes-campos.css, :has). Las dos se guardan: cambiar de sitio no pierde la otra #}
       <label class="span2 homes-for-disk{{ err_class('storage.home_template') }}"><span class="label-row">{{ _("Personal folder template") }} {{ origin('storage.home_template') }}</span>
-        <input{{ lock('storage.home_template') }} type="text" name="home_template" value="{{ st.home_template }}" class="mono">
+        <input{{ lock('storage.home_template') }} type="text" name="storage_home_template" value="{{ st.home_template }}" class="mono">
         <small class="muted">{{ _("Path on the disk of the server. Must contain {username}, which is replaced by the user name.") }}</small>
         {{ field_error('storage.home_template') }}</label>
       <label class="span2 homes-for-location{{ err_class('storage.home_location_template') }}"><span class="label-row">{{ _("Template inside the location") }} {{ origin('storage.home_location_template') }}</span>
-        <input{{ lock('storage.home_location_template') }} type="text" name="home_location_template" value="{{ st.home_location_template }}" class="mono" placeholder="homes/{username}">
+        <input{{ lock('storage.home_location_template') }} type="text" name="storage_home_location_template" value="{{ st.home_location_template }}" class="mono" placeholder="homes/{username}">
         <small class="muted">{{ _("Folder inside the storage location, relative to it (for example homes/{username}). Must contain {username}.") }}</small>
         {{ field_error('storage.home_location_template') }}</label>
       {% if homes_example %}<p class="span2 small muted homes-example"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow-right"></use></svg>{{ _("For example: %(user)s →", user=homes_example.username) }} <code>{{ homes_example.path }}</code></p>{% endif %}
@@ -43,7 +43,7 @@
   <fieldset class="tab-panel"{% if homes_band.bad_missing %} data-tab-state="warn" data-tab-state-text="{{ ngettext('%(num)s not created yet', '%(num)s not created yet', homes_band.missing_count) }}"{% endif %}>
     <legend>{{ _("How they are created") }}</legend>
     <div class="card form-grid">
-      <label class="check span2"><input{{ lock('storage.create_home') }} type="checkbox" name="create_home" {% if st.create_home %}checked{% endif %}>
+      <label class="check span2"><input{{ lock('storage.create_home') }} type="checkbox" name="storage_create_home" {% if st.create_home %}checked{% endif %}>
         <span>{{ _("Create the personal folder on first access") }} {{ origin('storage.create_home') }}
           <small class="muted">{{ _("The first time each person enters, their folder is created with the template. Off, it has to exist already: whoever has none sees an error instead of their folder.") }}</small></span></label>
     </div>

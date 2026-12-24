@@ -128,7 +128,7 @@ FIELDS: dict[str, Field] = {
         page="roles"),
     "permissions.default_role": Field(
         doc=("El rol de las **cuentas nuevas**: las que se dan de alta desde la web o con `storageweb-admin "
-             "user-add` sin `--role`, las importadas y las que crea un método de inicio de sesión al entrar si el suyo "
+             "user-create` sin `--role`, las importadas y las que crea un método de inicio de sesión al entrar si el suyo "
              "(Entra ID: *Rol de los usuarios nuevos*) está vacío. `user`, `admin` o la clave de un rol propio "
              "(*Acceso → Roles*). Las cuentas que ya existen no cambian."),
         label=_l("Role of new accounts"),

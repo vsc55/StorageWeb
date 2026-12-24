@@ -13,11 +13,11 @@
 }</pre>
     <p class="inline"><button type="button" class="btn btn-small js-copy" data-copy="#net-hops-snippet"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Copy") }}</button></p>
     {% else %}
-    <p class="inline"><button type="button" class="btn btn-small btn-primary" data-set-field="proxy_hops" data-set-value="{{ chain.suggested }}">{{ ngettext("Count %(num)s proxy", "Count %(num)s proxies", chain.suggested) }}</button>
+    <p class="inline"><button type="button" class="btn btn-small btn-primary" data-set-field="network_proxy_hops" data-set-value="{{ chain.suggested }}">{{ ngettext("Count %(num)s proxy", "Count %(num)s proxies", chain.suggested) }}</button>
       <span class="muted small">{{ _("It goes to Chained proxies (Proxy and HTTPS): save to apply it, without restarting.") }}</span></p>
     {% endif %}
   {% elif c.key == 'public' and not cfg.network.public_url and not is_locked('network.public_url') %}
-    <p class="inline"><button type="button" class="btn btn-small btn-primary" data-set-field="public_url" data-set-value="{{ seen.host }}{{ seen.prefix if seen.prefix != '/' else '' }}">{{ _("Use %(name)s", name=seen.host) }}</button>
+    <p class="inline"><button type="button" class="btn btn-small btn-primary" data-set-field="network_public_url" data-set-value="{{ seen.host }}{{ seen.prefix if seen.prefix != '/' else '' }}">{{ _("Use %(name)s", name=seen.host) }}</button>
       <span class="muted small">{{ _("The name this request arrives through. It goes to Public name: save to apply it.") }}</span></p>
   {% endif %}
 {%- endmacro %}

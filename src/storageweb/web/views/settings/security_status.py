@@ -50,7 +50,7 @@ def context(cfg: dict) -> dict:
     conn = get_db()
     state = maintenance_state()
     now, day_ago = now_iso(), iso_ago(hours=24)
-    ctx = posture.Context(conn, cfg, boot_config(), state, network_diagnosis(cfg), runtime().secrets_key is not None)
+    ctx = posture.Context(conn, cfg, boot_config(), state, network_diagnosis(cfg), runtime().encryption_key is not None)
     checks = posture.collect(ctx)
     for row in checks:
         row["url"] = nav.PAGES[row["page"]].url() + (f"#{row['anchor']}" if row["anchor"] else "")

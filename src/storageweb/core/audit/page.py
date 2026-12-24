@@ -24,11 +24,11 @@ TOPICS = {
                             "folder_listed", "duplicates_*", "quota_exceeded", "browse_layout_*")),
     "sharing": (_l("Sharing"), ("link_*", "link_cleaned", "share_*")),
     "security": (_l("Security"), ("ip_*", "integrity_*", "csrf_rejected", "access_denied", "api_token_*",
-                                  "app_authorized", "webdav_tested", "secrets_key_rotated",
+                                  "app_authorized", "webdav_tested", "encryption_key_rotated",
                                   "vulnerabilities_checked")),
     "admin": (_l("Administration"), ("user_*", "group_*", "role_*", "settings_*", "backup_*", "maintenance_*",
                                      "location_*", "audit_*", "notification_tested", "entraid_*", "mail_*", "branding_*",
-                                     "directory_synced", "db_vacuumed", "system_report_downloaded", "alert_*", "password_list_*",
+                                     "directory_synced", "db_vacuumed", "system_report_downloaded", "alert_*", "common_passwords_*",
                                      "finder_index_cleared", "backups_exported", "uploads_exported", "accounts_exported",
                                      "vscode_*")),
 }
@@ -203,8 +203,8 @@ SENTENCES = {
     "vulnerabilities_checked": _l("checked the installed libraries for vulnerabilities"),
     "maintenance_failed": _l("the maintenance task %(target)s failed"),
     "trash_emptied": _l("emptied the trash"),
-    "password_list_updated": _l("updated the list of common passwords"),
-    "password_list_reset": _l("went back to the default list of common passwords"),
+    "common_passwords_updated": _l("updated the list of common passwords"),
+    "common_passwords_reset": _l("went back to the default list of common passwords"),
 }
 
 

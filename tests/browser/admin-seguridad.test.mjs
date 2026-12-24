@@ -12,7 +12,7 @@ test("bloqueos: la escalera de una cuenta sigue a los valores del formulario, si
   const last = "[...document.querySelectorAll('.blk-steps li')].pop()";
   await page.waitFor(`!document.querySelector('[data-ladder]').hidden && /Fallo 20/.test(${last}.textContent)`);
   assert.match(await page.evaluate("document.querySelector('.blk-steps li').textContent"), /Fallos 1–2.*sin espera/);
-  await page.evaluate(`(() => { const i = document.querySelector('input[name=account_max_failures]'); i.value = '10';
+  await page.evaluate(`(() => { const i = document.querySelector('input[name=security_account_max_failures]'); i.value = '10';
     i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await page.waitFor(`/Fallo 10/.test(${last}.textContent) && /bloqueada 15 min/.test(${last}.textContent)`);
   assert.match(await page.evaluate("document.querySelector('.blk-ladder-note').textContent"), /Una dirección: al fallo 5/);
@@ -117,11 +117,11 @@ test("aplicaciones y API: probar la unidad de red contesta en su sitio, sin reca
   assert.match(await page.evaluate("document.getElementById('apps-drive-check').textContent"), /contesta/);
   assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar");
   // Las redes desde las que se puede usar: una e Intro, como etiqueta
-  const box = "document.querySelector('input[name=webdav_networks]').parentElement.querySelector('input:not([name])')";
+  const box = "document.querySelector('input[name=security_webdav_allowed_networks]').parentElement.querySelector('input:not([name])')";
   await page.evaluate(`${box}.focus()`);
   await page.send("Input.insertText", { text: "10.0.0.0/8" });
   await page.press("Enter");
-  await page.waitFor("document.querySelector('input[name=webdav_networks]').value === '10.0.0.0/8'");
+  await page.waitFor("document.querySelector('input[name=security_webdav_allowed_networks]').value === '10.0.0.0/8'");
   noErrors(page);
 });
 

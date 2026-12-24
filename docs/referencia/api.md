@@ -17,7 +17,7 @@ grupos y cada carpeta). También vale la sesión de la web con la cabecera `X-CS
 **Administración** (`/api/v1/admin/…`): solo para administradores, con la sesión de la web o con un token de
 alcance **administración**. Esos tokens están **apagados de serie** (`security.admin_tokens_enabled`); solo los crea un
 administrador, confirmando su verificación en dos pasos si la tiene; duran como mucho 30 días; pueden limitarse a
-unas redes (`security.admin_token_networks`, si no `403` `network_not_allowed`); y el Resumen avisa mientras haya
+unas redes (`security.admin_token_allowed_networks`, si no `403` `network_not_allowed`); y el Resumen avisa mientras haya
 alguno. Un token de lectura o escritura nunca entra aquí (`403` `admin_token_required`), aunque sea de un
 administrador. Cada operación hace las mismas comprobaciones que su página y queda en la auditoría con el nombre del
 token. Restaurar o descargar copias de seguridad y las ubicaciones (con sus credenciales) solo se hacen desde la
@@ -360,7 +360,7 @@ En la carpeta `{path}` (`/api/v1/files/{address}/` = la raíz), según lo que se
   y su nombre final) y `400` si ninguno; lo que no se pudo va en `errors`, uno por archivo. Para escribir en una
   ruta exacta (y sustituir), `PUT /api/v1/content/…`; para archivos grandes, las subidas por partes.
 
-Cada petición está limitada por `server.max_upload_mb`; cada archivo, por `uploads.max_file_size_mb` y la cuota.
+Cada petición está limitada por `server.max_request_mb`; cada archivo, por `uploads.max_file_size_mb` y la cuota.
 
 Token: **escritura** · permiso: mkdir (carpeta) · upload (archivos)
 
@@ -389,7 +389,7 @@ Cuerpo (`multipart/form-data`):
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 | `409` | Ya hay algo con ese nombre, o falta la carpeta donde iría — `error`, `field`, `name` |
-| `413` | La petición supera `server.max_upload_mb` |
+| `413` | La petición supera `server.max_request_mb` |
 | `502` | El almacenamiento (disco, S3, SMB…) falló — `error`, `field`, `name` |
 
 ### Renombrar o mover {#updateItem}
@@ -490,7 +490,7 @@ Cuerpo (`application/octet-stream`): datos binarios.
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 | `409` | Ya hay algo con ese nombre, o falta la carpeta donde iría — `error`, `field`, `name` |
 | `412` | No se cumple `If-Match` o `If-None-Match` |
-| `413` | Supera `uploads.max_file_size_mb` o `server.max_upload_mb` |
+| `413` | Supera `uploads.max_file_size_mb` o `server.max_request_mb` |
 | `502` | El almacenamiento (disco, S3, SMB…) falló — `error`, `field`, `name` |
 | `507` | No cabe en la cuota de la carpeta o en el almacenamiento — `error`, `field`, `name` |
 
@@ -581,7 +581,7 @@ Token: **escritura** · permiso: `upload`
 
 Añade el cuerpo de la petición (binario) al final de lo recibido. `offset` debe ser igual a los bytes ya
 recibidos; si no, responde 409 con el valor correcto (`received`) para seguir desde ahí. Cada parte, como
-mucho `chunk_size` (lo dice el servidor al empezar; lo limita `server.max_upload_mb`).
+mucho `chunk_size` (lo dice el servidor al empezar; lo limita `server.max_request_mb`).
 
 Token: **escritura** · permiso: `upload`
 
@@ -600,7 +600,7 @@ Cuerpo (`application/octet-stream`): datos binarios.
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 | `409` | El offset no coincide con lo recibido — `error`, `received` |
-| `413` | La parte supera `server.max_upload_mb` — `error`, `field`, `name` |
+| `413` | La parte supera `server.max_request_mb` — `error`, `field`, `name` |
 
 ### Cancelar una subida {#uploadCancel}
 
@@ -2197,7 +2197,7 @@ Un secreto con `********` se queda como estaba, también el de un proveedor de i
 (sus listas se mandan enteras). Un valor que no vale, o un ajuste fijado en config.json o en el
 entorno: `400` con el ajuste en `field`. Las carpetas compartidas van por `/api/v1/admin/shares`; las
 ubicaciones (con sus credenciales), solo en la web. Con un token no se cambian `security.admin_tokens_enabled`,
-`security.admin_token_networks` ni `security.mfa_required` (`403` `session_required`): un token no puede
+`security.admin_token_allowed_networks` ni `security.mfa_required` (`403` `session_required`): un token no puede
 quitarse sus propios límites; esos, desde la web con la sesión.
 
 Token: **administración**

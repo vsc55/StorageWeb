@@ -7,7 +7,7 @@
       <h3 class="card-title" id="notify-email-title">{{ notify_channel_labels.email }}</h3>
       <p class="muted small">{{ _("By your mail server (SMTP) or by Microsoft 365 without SMTP. It also carries the personal notifications, to the address of each account.") }}</p>
     </div>
-    <label class="switch" title="{{ _('Send notifications by email') }}"><input{{ lock('notifications.email.enabled') }} type="checkbox" name="email_enabled" {% if nt.email.enabled %}checked{% endif %}>
+    <label class="switch" title="{{ _('Send notifications by email') }}"><input{{ lock('notifications.email.enabled') }} type="checkbox" name="notifications_email_enabled" {% if nt.email.enabled %}checked{% endif %}>
       <span>{{ _("Enabled") }}</span> {{ origin('notifications.email.enabled') }}</label>
   </div>
   <div class="state-split">
@@ -17,12 +17,12 @@
         <p class="notify-group-title"><span>{{ _("How the email is sent") }}</span> {{ origin('notifications.email.method') }}</p>
         <div class="notify-pickers">
           <div class="segmented is-radio {{ err_class('notifications.email.method') }}" role="radiogroup" aria-label="{{ _('How the email is sent') }}">
-            <label class="segment"><input{{ lock('notifications.email.method') }} type="radio" name="email_method" value="graph" {% if nt.email.method == 'graph' %}checked{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>Microsoft 365</label>
-            <label class="segment"><input{{ lock('notifications.email.method') }} type="radio" name="email_method" value="smtp" {% if nt.email.method != 'graph' %}checked{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-send"></use></svg>{{ _("SMTP server") }}</label>
+            <label class="segment"><input{{ lock('notifications.email.method') }} type="radio" name="notifications_email_method" value="graph" {% if nt.email.method == 'graph' %}checked{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>Microsoft 365</label>
+            <label class="segment"><input{{ lock('notifications.email.method') }} type="radio" name="notifications_email_method" value="smtp" {% if nt.email.method != 'graph' %}checked{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-send"></use></svg>{{ _("SMTP server") }}</label>
           </div>
           <div class="segmented is-radio notify-graph-only {{ err_class('notifications.email.graph_auth') }}" role="radiogroup" aria-label="{{ _('Microsoft 365: sign in with') }}">
-            <label class="segment" title="{{ _('It sends as a mailbox with the Mail.Send permission and a client secret. Nobody has to sign in; the secret has to be renewed when it expires.') }}"><input{{ lock('notifications.email.graph_auth') }} type="radio" name="email_graph_auth" value="app" {% if nt.email.graph_auth != 'user' %}checked{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("Application") }}</label>
-            <label class="segment" title="{{ _('Someone signs in once with the account that sends and StorageWeb keeps its token, encrypted. It sends as that account only; nothing else to register.') }}"><input{{ lock('notifications.email.graph_auth') }} type="radio" name="email_graph_auth" value="user" {% if nt.email.graph_auth == 'user' %}checked{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-user"></use></svg>{{ _("Account") }}</label>
+            <label class="segment" title="{{ _('It sends as a mailbox with the Mail.Send permission and a client secret. Nobody has to sign in; the secret has to be renewed when it expires.') }}"><input{{ lock('notifications.email.graph_auth') }} type="radio" name="notifications_email_graph_auth" value="app" {% if nt.email.graph_auth != 'user' %}checked{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("Application") }}</label>
+            <label class="segment" title="{{ _('Someone signs in once with the account that sends and StorageWeb keeps its token, encrypted. It sends as that account only; nothing else to register.') }}"><input{{ lock('notifications.email.graph_auth') }} type="radio" name="notifications_email_graph_auth" value="user" {% if nt.email.graph_auth == 'user' %}checked{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-user"></use></svg>{{ _("Account") }}</label>
           </div>
         </div>
         <p class="muted small notify-only-graph-app">{{ _("An application of Entra ID sends as a mailbox (the sender address) with a client secret: nobody has to sign in; the secret has to be renewed when it expires.") }}</p>
@@ -35,28 +35,28 @@
         <p class="notify-group-title"><span>{{ _("Application of Entra ID") }}</span></p>
         <div class="form-grid">
           <label class="{{ err_class('notifications.email.graph_tenant_id') }}"><span class="label-row">{{ _("Tenant ID") }} {{ origin('notifications.email.graph_tenant_id') }}</span>
-            <input{{ lock('notifications.email.graph_tenant_id') }} type="text" name="email_graph_tenant" value="{{ nt.email.graph_tenant_id }}" class="mono" placeholder="00000000-0000-0000-0000-000000000000" autocomplete="off">
+            <input{{ lock('notifications.email.graph_tenant_id') }} type="text" name="notifications_email_graph_tenant_id" value="{{ nt.email.graph_tenant_id }}" class="mono" placeholder="00000000-0000-0000-0000-000000000000" autocomplete="off">
             {{ field_error('notifications.email.graph_tenant_id') }}</label>
           <label class="{{ err_class('notifications.email.graph_client_id') }}"><span class="label-row">{{ _("Client ID") }} {{ origin('notifications.email.graph_client_id') }}</span>
-            <input{{ lock('notifications.email.graph_client_id') }} type="text" name="email_graph_client_id" value="{{ nt.email.graph_client_id }}" class="mono" placeholder="00000000-0000-0000-0000-000000000000" autocomplete="off">
+            <input{{ lock('notifications.email.graph_client_id') }} type="text" name="notifications_email_graph_client_id" value="{{ nt.email.graph_client_id }}" class="mono" placeholder="00000000-0000-0000-0000-000000000000" autocomplete="off">
             {{ field_error('notifications.email.graph_client_id') }}</label>
           {# El secreto: de una credencial guardada de esta aplicación (Seguridad → Credenciales) o escrito aquí #}
           <div class="span2 stack">
             <span class="label-row">{{ _("The secret") }} {{ origin('notifications.email.graph_credential') }}</span>
-            {{ credential_choice('email_graph_credential_mode', 'email_graph_credential', m365_credentials, nt.email.graph_credential, 'm365:m365', ' disabled' if is_locked('notifications.email.graph_credential') else '', kind='app_secret') }}
+            {{ credential_choice('notifications_email_graph_credential_mode', 'notifications_email_graph_credential', m365_credentials, nt.email.graph_credential, 'm365:m365', ' disabled' if is_locked('notifications.email.graph_credential') else '', kind='app_secret') }}
           </div>
           <fieldset class="plain-fieldset span2" data-cred-part="here"{% if nt.email.graph_credential %} disabled{% endif %}>
           <label class="{{ err_class('notifications.email.graph_client_secret') }}"><span class="label-row">{{ _("Client secret") }} {{ origin('notifications.email.graph_client_secret') }}</span>
-            <input{{ lock('notifications.email.graph_client_secret') }} type="password" name="email_graph_client_secret" autocomplete="new-password"
+            <input{{ lock('notifications.email.graph_client_secret') }} type="password" name="notifications_email_graph_client_secret" autocomplete="new-password"
                    placeholder="{{ _('•••••••• (configured, leave empty to keep it)') if notify_secret_set.graph_client_secret else _('Not configured') }}">
             {{ field_error('notifications.email.graph_client_secret') }}</label>
           </fieldset>
           {# Junto al secreto: cuándo avisar de que caduca (como en el inicio de sesión) y cuánto duran los nuevos #}
           <label class="{{ err_class('notifications.email.graph_secret_warn_days') }}"><span class="label-row">{{ _("Warn before the secret expires (days)") }} {{ origin('notifications.email.graph_secret_warn_days') }}</span>
-            <input{{ lock('notifications.email.graph_secret_warn_days') }} type="number" name="email_graph_secret_warn_days" value="{{ nt.email.graph_secret_warn_days }}" min="1" max="365">
+            <input{{ lock('notifications.email.graph_secret_warn_days') }} type="number" name="notifications_email_graph_secret_warn_days" value="{{ nt.email.graph_secret_warn_days }}" min="1" max="365">
             {{ field_error('notifications.email.graph_secret_warn_days') }}</label>
           <label class="{{ err_class('notifications.email.graph_secret_months') }}"><span class="label-row">{{ _("Months a new secret lasts") }} {{ origin('notifications.email.graph_secret_months') }}</span>
-            <input{{ lock('notifications.email.graph_secret_months') }} type="number" name="email_graph_secret_months" value="{{ nt.email.graph_secret_months }}" min="1" max="1200">
+            <input{{ lock('notifications.email.graph_secret_months') }} type="number" name="notifications_email_graph_secret_months" value="{{ nt.email.graph_secret_months }}" min="1" max="1200">
             <small class="muted">{{ _("For the secrets StorageWeb creates (register, renew, repair). The Entra portal offers up to 24, but through the API they can last longer; if your tenant's policies ask for less, put that number.") }}</small>
             {{ field_error('notifications.email.graph_secret_months') }}</label>
         </div>
@@ -77,12 +77,12 @@
                (vacía graph_user_client_id; la cuenta conectada se desconecta: notifications.after_save). La propia hay que
                registrarla: su botón (o sus datos, ya registrada) se ven dentro de su fila al elegirla (.choice.has-more) #}
             <div class="choices">
-            <label class="choice"><input type="radio" name="email_login_app" value="public" {% if not own_app %}checked{% endif %}{% if app_locked %} disabled{% endif %}>
+            <label class="choice"><input type="radio" name="notifications_email_login_app" value="public" {% if not own_app %}checked{% endif %}{% if app_locked %} disabled{% endif %}>
               <span class="choice-text"><span class="choice-title">{{ _("The public client of Microsoft") }} <span class="pill tone-ok">{{ _("Recommended") }}</span></span>
               <small>{{ _("«Microsoft Graph Command Line Tools». Nothing to register; the first time, Microsoft may ask to consent to it.") }}</small></span>
             </label>
             <div class="choice has-more">
-              <label class="choice-row"><input type="radio" name="email_login_app" value="own" {% if own_app %}checked{% endif %}{% if app_locked %} disabled{% endif %}>
+              <label class="choice-row"><input type="radio" name="notifications_email_login_app" value="own" {% if own_app %}checked{% endif %}{% if app_locked %} disabled{% endif %}>
                 <span class="choice-text"><span class="choice-title">{{ _("An own application") }}</span>
                 <small>{{ _("Only for signing in: delegated Mail.Send, no secret. For when your organization does not allow the client of Microsoft or you want the consent to show the name of your organization.") }}</small></span></label>
               {% if own_app or not app_locked %}<div class="choice-more">{% endif %}
@@ -125,32 +125,32 @@
         <p class="notify-group-title"><span>{{ _("SMTP server") }}</span></p>
         <div class="form-grid">
           <label class="{{ err_class('notifications.email.host') }}"><span class="label-row">{{ _("SMTP server") }} {{ origin('notifications.email.host') }}</span>
-            <input{{ lock('notifications.email.host') }} type="text" name="email_host" value="{{ nt.email.host }}" class="mono" placeholder="smtp.example.com" autocomplete="off">
+            <input{{ lock('notifications.email.host') }} type="text" name="notifications_email_host" value="{{ nt.email.host }}" class="mono" placeholder="smtp.example.com" autocomplete="off">
             {{ field_error('notifications.email.host') }}</label>
           <label class="{{ err_class('notifications.email.security') }}"><span class="label-row">{{ _("Connection security") }} {{ origin('notifications.email.security') }}</span>
-            <select{{ lock('notifications.email.security') }} name="email_security">
+            <select{{ lock('notifications.email.security') }} name="notifications_email_security">
               {% for key, port in smtp_security %}
               <option value="{{ key }}" {% if nt.email.security == key %}selected{% endif %}>{{ {'starttls': 'STARTTLS', 'tls': 'TLS', 'none': _('None (not encrypted)')}[key] }} · {{ port }}</option>{% endfor %}
             </select>{{ field_error('notifications.email.security') }}</label>
           {# Con qué entra: una credencial guardada (Seguridad → Credenciales) o el usuario y la contraseña de aquí #}
           <div class="span2 stack">
             <span class="label-row">{{ _("What it enters with") }} {{ origin('notifications.email.credential') }}</span>
-            {{ credential_choice('email_credential_mode', 'email_credential', smtp_credentials, nt.email.credential, 'smtp:smtp', ' disabled' if is_locked('notifications.email.credential') else '') }}
+            {{ credential_choice('notifications_email_credential_mode', 'notifications_email_credential', smtp_credentials, nt.email.credential, 'smtp:smtp', ' disabled' if is_locked('notifications.email.credential') else '') }}
           </div>
           <fieldset class="plain-fieldset form-grid span2" data-cred-part="here"{% if nt.email.credential %} disabled{% endif %}>
           <label class="{{ err_class('notifications.email.username') }}"><span class="label-row">{{ _("SMTP user") }} {{ origin('notifications.email.username') }}</span>
-            <input{{ lock('notifications.email.username') }} type="text" name="email_username" value="{{ nt.email.username }}" autocomplete="off">
+            <input{{ lock('notifications.email.username') }} type="text" name="notifications_email_username" value="{{ nt.email.username }}" autocomplete="off">
             <small class="muted">{{ _("Empty = without signing in (a relay that accepts this server).") }}</small>
             {{ field_error('notifications.email.username') }}</label>
           <label class="{{ err_class('notifications.email.password') }}"><span class="label-row">{{ _("SMTP password") }} {{ origin('notifications.email.password') }}</span>
-            <input{{ lock('notifications.email.password') }} type="password" name="email_password" autocomplete="new-password"
+            <input{{ lock('notifications.email.password') }} type="password" name="notifications_email_password" autocomplete="new-password"
                    placeholder="{{ _('•••••••• (configured, leave empty to keep it)') if notify_secret_set.email_password else _('Not configured') }}">
             {{ field_error('notifications.email.password') }}</label>
           </fieldset>
           <label class="{{ err_class('notifications.email.port') }}"><span class="label-row">{{ _("Port") }} {{ origin('notifications.email.port') }}</span>
-            <input{{ lock('notifications.email.port') }} type="number" name="email_port" value="{{ nt.email.port }}" min="1" max="65535">
+            <input{{ lock('notifications.email.port') }} type="number" name="notifications_email_port" value="{{ nt.email.port }}" min="1" max="65535">
             {{ field_error('notifications.email.port') }}</label>
-          <label class="check"><input{{ lock('notifications.email.tls_verify') }} type="checkbox" name="email_tls_verify" {% if nt.email.tls_verify %}checked{% endif %}>
+          <label class="check"><input{{ lock('notifications.email.tls_verify') }} type="checkbox" name="notifications_email_tls_verify" {% if nt.email.tls_verify %}checked{% endif %}>
             <span>{{ _("Check the certificate of the SMTP server") }} {{ origin('notifications.email.tls_verify') }}</span></label>
         </div>
       </div>
@@ -227,7 +227,7 @@
 <section class="card form-grid section-gap" id="notify-email-recipients" aria-labelledby="notify-recipients-title">
   <h3 class="card-title span2" id="notify-recipients-title">{{ _("Sender and recipients") }}</h3>
     <label class="notify-sender {{ err_class('notifications.email.sender') }}"><span class="label-row">{{ _("Sender address") }} {{ origin('notifications.email.sender') }}</span>
-      <input{{ lock('notifications.email.sender') }} type="email" name="email_sender" value="{{ nt.email.sender }}" placeholder="storageweb@example.com"
+      <input{{ lock('notifications.email.sender') }} type="email" name="notifications_email_sender" value="{{ nt.email.sender }}" placeholder="storageweb@example.com"
              autocomplete="off" data-suggest="{{ url_for('settings.notifications_addresses') }}">
       <small class="muted">{{ _("With SMTP, one the user may send from; with an application of Microsoft 365, the mailbox it sends as. The name shown is that of the application. Type a name to look it up among the accounts and in Entra ID, or write any address.") }}</small>
       {# Con una aplicación: el buzón que hay que limitar es este (Mail.Send de aplicación vale para todos) #}
@@ -238,11 +238,11 @@
       <output class="readonly-value">{% if m365_account %}{{ m365_account.account or '?' }}{% else %}{{ _("Nobody has signed in yet") }}{% endif %}</output>
       <small class="muted">{{ _("With an account, the email is sent as that account: to change it, «Sign in with another account».") }}</small></div>
     <label class="{{ err_class('notifications.email.to') }}"><span class="label-row">{{ _("Send to") }} {{ origin('notifications.email.to') }}</span>
-      <textarea{{ lock('notifications.email.to') }} name="email_to" rows="3" class="mono" data-list="email" spellcheck="false"
+      <textarea{{ lock('notifications.email.to') }} name="notifications_email_to" rows="3" class="mono" data-list="email" spellcheck="false"
                 data-suggest="{{ url_for('settings.notifications_addresses') }}" placeholder="{{ _('Type a name or an address, Enter to add') }}">{{ nt.email.to|join(', ') }}</textarea>
       <small class="muted">{{ _("Who gets the notifications for the administration: look them up by name among the accounts and in Entra ID, or write any address and press Enter.") }}</small>
       {{ field_error('notifications.email.to') }}</label>
-    <label class="check span2"><input{{ lock('notifications.email.to_admins') }} type="checkbox" name="email_to_admins" {% if nt.email.to_admins %}checked{% endif %}>
+    <label class="check span2"><input{{ lock('notifications.email.to_admins') }} type="checkbox" name="notifications_email_to_admins" {% if nt.email.to_admins %}checked{% endif %}>
       <span>{{ _("Also to the administrators") }} {{ origin('notifications.email.to_admins') }}
         <small class="muted">{{ _("Each administrator with an email address in their account.") }}</small></span></label>
     {% if nt.email.enabled %}

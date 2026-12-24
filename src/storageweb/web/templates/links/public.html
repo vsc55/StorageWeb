@@ -100,7 +100,7 @@
         <input type="file" name="files" multiple required aria-label="{{ _('Files to send') }}">
         <button class="btn btn-primary links-public-main-btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>{{ _("Send") }}</button>
       </form>
-      <p class="muted small">{{ _("Up to %(mb)s MB at once.", mb=max_upload_mb) }}{% if max_file_size_mb %} {{ _("Each file, at most %(mb)s MB.", mb=max_file_size_mb) }}{% endif %}</p>
+      <p class="muted small">{{ _("Up to %(mb)s MB at once.", mb=max_request_mb) }}{% if max_file_size_mb %} {{ _("Each file, at most %(mb)s MB.", mb=max_file_size_mb) }}{% endif %}</p>
       {{ limits(downloads=false) }}
       <hr class="links-public-sep">
       {{ who_box(who) }}

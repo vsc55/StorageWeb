@@ -11,7 +11,7 @@ Al principio el esquema se creaba con `CREATE TABLE IF NOT EXISTS` y los cambios
 
 - **Ficheros numerados:** `db/migrations/NNN_descripcion.sql`, consecutivos y que **nunca se modifican** una vez publicados.
 - **Versión en la base de datos:** `PRAGMA user_version` guarda la última migración aplicada.
-- **Aplicación:** `migrate()` aplica las pendientes en orden, cada una en una transacción (`BEGIN … PRAGMA user_version = N; COMMIT`). Se ejecuta al arrancar y con `storageweb init-db`.
+- **Aplicación:** `migrate()` aplica las pendientes en orden, cada una en una transacción (`BEGIN … PRAGMA user_version = N; COMMIT`). Se ejecuta al arrancar y con `storageweb db-init`.
 - **Tests:** comprueban la numeración consecutiva, la idempotencia y el rollback de una migración fallida.
 
 ## Historia

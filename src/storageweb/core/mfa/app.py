@@ -27,7 +27,7 @@ def enroll_begin(conn: Connection, key: bytes | None, user, issuer: str) -> dict
     """Empieza un alta: semilla nueva (sin confirmar), con su QR. Volver a empezar sustituye la pendiente: quien cerró
     la página a medias recibe una semilla nueva, no la que puede estar en una captura de pantalla."""
     if key is None:
-        raise secretbox.SecretError("no secrets key")
+        raise secretbox.SecretError("no encryption key")
     secret = totp.secret_new()
     repo.begin(conn, user["id"], secretbox.encrypt(key, secret))
     return _setup(secret, user, issuer)

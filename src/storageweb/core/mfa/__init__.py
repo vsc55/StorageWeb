@@ -8,7 +8,7 @@ Basado en el de ServiceSentry (mismo autor). Las piezas:
 * **qué** pasa (dar de alta, comprobar un código o una passkey, gastar uno de recuperación) y **a quién** se le pide,
   un módulo por tema: :mod:`.policy` (a quién), :mod:`.app` (la app de códigos), :mod:`.passkeys` (las passkeys y
   entrar solo con una) y :mod:`.recovery` (los códigos de recuperación y la baja); este, solo reexporta. Reciben una
-  conexión y la clave de los secretos y devuelven datos: todo lo importante («un código vale una vez», «un código de
+  conexión y la clave de cifrado y devuelven datos: todo lo importante («un código vale una vez», «un código de
   recuperación se gasta», «un alta a medias no protege nada») se prueba sin aplicación ni navegador.
 
 Las reglas de fondo:
@@ -23,7 +23,7 @@ Las reglas de fondo:
 * **Una cuenta con factor lo usa siempre**, diga lo que diga la política: apagarla no puede dejar de pedir en silencio
   lo que alguien configuró. La política solo decide a quién se le **exige** tenerlo (y quien lo debe y no lo tiene lo
   configura al entrar, nunca se queda fuera).
-* **La semilla se guarda cifrada** con la clave de los secretos (como los demás secretos), de los códigos de
+* **La semilla se guarda cifrada** con la clave de cifrado (como los demás secretos), de los códigos de
   recuperación solo el hash y de las passkeys solo la clave pública.
 * **Nada dice por qué falló.** Un código equivocado y uno ya gastado contestan igual; el porqué va a la auditoría.
 """

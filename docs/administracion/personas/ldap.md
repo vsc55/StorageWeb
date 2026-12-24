@@ -131,5 +131,5 @@ sigue editando en la web; uno con algo fijado no se puede quitar desde la web.
 }
 ```
 
-La contraseña de la cuenta de servicio se puede escribir cifrada (`storageweb encrypt-secret`); guardada desde la web,
+La contraseña de la cuenta de servicio se puede escribir cifrada (`storageweb secret-encrypt`); guardada desde la web,
 siempre lo está.

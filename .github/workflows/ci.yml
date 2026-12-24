@@ -82,8 +82,8 @@ jobs:
           cd /tmp
           /tmp/venv/bin/storageweb --help
           printf '{"data_dir": "/tmp/sw", "storage": {"home_template": "/tmp/sw/homes/{username}"}}' > /tmp/sw.json
-          /tmp/venv/bin/storageweb --config /tmp/sw.json user-add ci --role admin --password ci-password-123
-          /tmp/venv/bin/storageweb --config /tmp/sw.json check-config
+          /tmp/venv/bin/storageweb --config /tmp/sw.json user-create ci --role admin --password ci-password-123
+          /tmp/venv/bin/storageweb --config /tmp/sw.json config-check
 
   docker:
     name: Imagen Docker

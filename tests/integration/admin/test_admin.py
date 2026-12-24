@@ -308,13 +308,13 @@ def test_settings_permissions_affect_users(app, admin):
 def test_settings_invalid_shows_error_next_to_field(app, admin):
     client, _ = admin
     data = settings_form(client, "homes")
-    data["home_template"] = ["/srv/sin-placeholder"]
+    data["storage_home_template"] = ["/srv/sin-placeholder"]
     resp = client.post("/admin/settings/homes", data=data)
     html = resp.get_data(as_text=True)
     assert resp.status_code == 400 and "{username}" in html
     assert 'class="span2 homes-for-disk has-error"' in html and 'class="field-error"' in html
     assert 'value="/srv/sin-placeholder"' in html                     # se conserva lo escrito
-    assert settings_form(client, "homes")["home_template"][0] != "/srv/sin-placeholder"
+    assert settings_form(client, "homes")["storage_home_template"][0] != "/srv/sin-placeholder"
 
 
 def test_settings_cannot_disable_all_logins(app, admin):
@@ -405,7 +405,7 @@ def test_settings_origin_and_field_reset(app, make_app, admin):
     data["app_name"] = ["Desde la web"]
     client.post("/admin/settings/general", data=data)
     data = settings_form(client, "blocking")
-    data["block_minutes"] = ["30"]
+    data["security_block_minutes"] = ["30"]
     client.post("/admin/settings/blocking", data=data)
     with app.app_context():
         saved = runtime().overrides(get_db())

@@ -22,7 +22,7 @@
   var password = form.querySelector('input[name="test_password"]');
   var settingsForm = document.querySelector("form.settings-form");
   // El campo del usuario solo tiene sentido con la regla del nombre de usuario (la casilla de la página)
-  var nameRule = settingsForm && settingsForm.querySelector('input[name="password_reject_username"]');
+  var nameRule = settingsForm && settingsForm.querySelector('input[name="security_password_reject_username"]');
   var nameField = form.querySelector(".js-test-username");
   if (nameRule && nameField) {
     scope.on(nameRule, "change", function () { nameField.hidden = !nameRule.checked; });

@@ -128,7 +128,7 @@ def public(token: str):
                    **_bars(link), **_look())
     if link["mode"] == "upload":
         _record(link, "opened")
-        context.update(max_upload_mb=boot_config()["server"]["max_upload_mb"],
+        context.update(max_request_mb=boot_config()["server"]["max_request_mb"],
                        max_file_size_mb=cfg["uploads"]["max_file_size_mb"])
         return render_template("links/public.html", **context)
     path = request.args.get("path", "")

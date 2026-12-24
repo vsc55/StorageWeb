@@ -45,8 +45,8 @@ El paquete hace lo siguiente:
 Crea el primer administrador y comprueba el estado:
 
 ```bash
-sudo storageweb-admin user-add admin --role admin    # pide la contraseña
-sudo storageweb-admin check-config
+sudo storageweb-admin user-create admin --role admin    # pide la contraseña
+sudo storageweb-admin config-check
 systemctl status storageweb
 ```
 
@@ -58,7 +58,7 @@ En Ubuntu, desde una copia del repositorio o del `.tar.gz` de la release:
 
 ```bash
 sudo ./packaging/install.sh --nginx        # o --apache; --pam para permitir usuarios del sistema
-sudo storageweb-admin user-add admin --role admin
+sudo storageweb-admin user-create admin --role admin
 ```
 
 Para cambiar el usuario del servicio o las rutas:
@@ -75,7 +75,7 @@ Las variables disponibles son `APP_USER`, `APP_GROUP`, `APP_DIR`, `CONF_DIR`, `D
 python -m venv venv
 venv/bin/pip install storageweb-X.Y.Z-py3-none-any.whl     # Windows: venv\Scripts\pip
 cp config.example.json config.json                         # y ajústalo
-storageweb --config config.json user-add admin --role admin
+storageweb --config config.json user-create admin --role admin
 storageweb --config config.json serve
 ```
 

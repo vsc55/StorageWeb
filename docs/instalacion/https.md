@@ -32,7 +32,7 @@ sudo nginx -t && sudo systemctl reload nginx
 
 | Directiva | Valor | Por qué |
 |---|---|---|
-| `client_max_body_size` | ≥ `server.max_upload_mb` | Tamaño máximo de petición. Las subidas desde el navegador van en partes de hasta 32 MB, pero la subida sin JavaScript y la [unidad de red](../uso/unidad-de-red.md) (WebDAV) usan una sola petición por archivo. |
+| `client_max_body_size` | ≥ `server.max_request_mb` | Tamaño máximo de petición. Las subidas desde el navegador van en partes de hasta 32 MB, pero la subida sin JavaScript y la [unidad de red](../uso/unidad-de-red.md) (WebDAV) usan una sola petición por archivo. |
 | `proxy_request_buffering off` | | Las subidas pasan directas a la aplicación, sin copia temporal en nginx. |
 | `proxy_buffering off` y `proxy_max_temp_file_size 0` | | Descargas en streaming sin límite (por defecto nginx guarda hasta 1 GB en temporal). |
 | `proxy_read_timeout`, `proxy_send_timeout` | `300s` | Son tiempos de inactividad, no de duración total. |
@@ -63,7 +63,7 @@ RHEL / Fedora / Rocky: copia la plantilla a `/etc/httpd/conf.d/storageweb.conf` 
 
 | Directiva | Valor | Por qué |
 |---|---|---|
-| `LimitRequestBody` | ≥ `server.max_upload_mb` (en bytes) | Tamaño máximo de petición, como `client_max_body_size` en nginx. **Desde Apache 2.4.54 el límite por defecto es 1 GB**: sin esta línea, la subida sin JavaScript y la unidad de red (WebDAV) fallan con 413 en archivos grandes. Como mucho 2147483647; `0` = sin límite. |
+| `LimitRequestBody` | ≥ `server.max_request_mb` (en bytes) | Tamaño máximo de petición, como `client_max_body_size` en nginx. **Desde Apache 2.4.54 el límite por defecto es 1 GB**: sin esta línea, la subida sin JavaScript y la unidad de red (WebDAV) fallan con 413 en archivos grandes. Como mucho 2147483647; `0` = sin límite. |
 | `RequestReadTimeout … body=300,MinRate=1` | | `mod_reqtimeout` corta por defecto a los 20 s una petición cuyo cuerpo llega despacio: una subida lenta fallaría. |
 | `Timeout`, `ProxyTimeout` | `300` | Tiempos de inactividad con el cliente y con la aplicación. |
 | `ProxyPass … nocanon` y `AllowEncodedSlashes NoDecode` | | La ruta llega tal cual a la aplicación, que la valida. Sin ellas, Apache rechaza o cambia nombres con `%`, `#`, `?` o barras codificadas. |
@@ -95,7 +95,7 @@ sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
 
 | Directiva | Por qué |
 |---|---|
-| `request_body { max_size … }` | Tamaño máximo de petición (≥ `server.max_upload_mb`), como `client_max_body_size` en nginx. Sin él, Caddy no pone límite y lo pone la aplicación. |
+| `request_body { max_size … }` | Tamaño máximo de petición (≥ `server.max_request_mb`), como `client_max_body_size` en nginx. Sin él, Caddy no pone límite y lo pone la aplicación. |
 | `header_up -X-Forwarded-Prefix` | La subruta solo la dice el proxy: se quita la que pudiera mandar el cliente (Caddy la dejaría pasar). Bajo una subruta, el ejemplo de *Red y HTTPS* usa `handle_path` y la pone. |
 | `flush_interval -1` | Las descargas y los ZIP salen al momento, sin esperar a llenar un búfer. |
 | `tls …` | Solo si el equipo no es accesible desde internet: tu certificado (`tls cert.pem key.pem`), la CA propia de Caddy (`tls internal`) o Let's Encrypt validando por DNS. Ver [el certificado en una red interna](windows.md#el-certificado). |

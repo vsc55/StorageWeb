@@ -51,7 +51,7 @@ METRICS = {
     "storageweb_vulnerabilities_last_check_timestamp_seconds": ("security", _l("When the vulnerabilities were last checked"), "time"),
     "storageweb_alerts": ("alerts", _l("The alerts of the Overview, by tone: red, amber or blue"), "count"),
     "storageweb_notifications": ("alerts", _l("Notifications waiting or failed for good, by channel"), "count"),
-    "storageweb_notify_channel_ok": ("alerts", _l("Whether the last delivery of each channel arrived"), "ok"),
+    "storageweb_notification_channel_ok": ("alerts", _l("Whether the last delivery of each channel arrived"), "ok"),
     "storageweb_audit_forward_errors_total": ("alerts", _l("Audit events that could not be forwarded"), "count"),
     "storageweb_audit_forward_dropped_total": ("alerts", _l("Audit events dropped: the queue was full"), "count"),
     "storageweb_info": ("server", _l("The StorageWeb version"), "info"),

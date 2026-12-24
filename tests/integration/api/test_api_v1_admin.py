@@ -78,13 +78,13 @@ def test_admin_session_needs_csrf_and_non_admins_are_out(make_app):
 
 
 def test_admin_token_networks_and_expiry(make_app):
-    app = make_app({"security": {"admin_tokens_enabled": True, "admin_token_networks": ["10.0.0.0/8"]}})
+    app = make_app({"security": {"admin_tokens_enabled": True, "admin_token_allowed_networks": ["10.0.0.0/8"]}})
     add_user(app, "root", role="admin")
     client = app.test_client()
     token = api_token(app, "root", scope="admin", days=30)
     resp = client.get(A + "/users", headers=_bearer(token))                 # el cliente de pruebas es 127.0.0.1
     assert resp.status_code == 403 and resp.headers["X-StorageWeb-Reason"] == "network_not_allowed"
-    update_settings(app, security={"admin_tokens_enabled": True, "admin_token_networks": ["127.0.0.0/8"]})
+    update_settings(app, security={"admin_tokens_enabled": True, "admin_token_allowed_networks": ["127.0.0.0/8"]})
     assert client.get(A + "/users", headers=_bearer(token)).status_code == 200
     # Uno de antes de que existiera el límite (o con la fecha tocada): caduca a los 30 días de crearlo
     with app.app_context():
@@ -487,25 +487,25 @@ def test_a_token_cannot_lift_its_own_limits(api):
     """Con un token no se cambian los ajustes que limitan a los propios tokens de administración ni la verificación en
     dos pasos (403 ``session_required``, sin guardar nada); el resto sí. Con la sesión de la web, todo."""
     app = api.app
-    update_settings(app, security={"admin_tokens_enabled": True, "admin_token_networks": ["127.0.0.0/8"]})
-    for change in ({"admin_token_networks": []}, {"admin_tokens_enabled": False}, {"mfa_required": "off"},
-                   {"ip_max_failures": 9, "admin_token_networks": ["0.0.0.0/0"]}):
+    update_settings(app, security={"admin_tokens_enabled": True, "admin_token_allowed_networks": ["127.0.0.0/8"]})
+    for change in ({"admin_token_allowed_networks": []}, {"admin_tokens_enabled": False}, {"mfa_required": "off"},
+                   {"ip_max_failures": 9, "admin_token_allowed_networks": ["0.0.0.0/0"]}):
         resp = api("PATCH", "/settings", js={"security": change})
         assert resp.status_code == 403 and resp.headers["X-StorageWeb-Reason"] == "session_required", change
     sec = api("GET", "/settings").get_json()["settings"]["security"]
-    assert sec["admin_token_networks"] == ["127.0.0.0/8"] and sec["admin_tokens_enabled"] is True
+    assert sec["admin_token_allowed_networks"] == ["127.0.0.0/8"] and sec["admin_tokens_enabled"] is True
     assert sec["ip_max_failures"] != 9
     assert api("PATCH", "/settings", js={"security": {"ip_max_failures": 9}}).status_code == 200
     root, csrf = signed_in(app, "root", create=False, csrf_url="/admin/")
-    resp = root.patch(A + "/settings", json={"security": {"admin_token_networks": []}}, headers={"X-CSRF-Token": csrf})
-    assert resp.status_code == 200 and resp.get_json()["settings"]["security"]["admin_token_networks"] == []
+    resp = root.patch(A + "/settings", json={"security": {"admin_token_allowed_networks": []}}, headers={"X-CSRF-Token": csrf})
+    assert resp.status_code == 200 and resp.get_json()["settings"]["security"]["admin_token_allowed_networks"] == []
 
 
 def test_an_admin_token_as_a_network_drive_password_respects_its_networks(make_app):
     """Un token de administración como contraseña de la unidad de red (``Basic usuario:token``) solo vale desde sus
     redes, como con ``Bearer``."""
     from tests.helpers import basic_auth
-    app = make_app({"security": {"admin_tokens_enabled": True, "admin_token_networks": ["10.20.30.0/24"]}})
+    app = make_app({"security": {"admin_tokens_enabled": True, "admin_token_allowed_networks": ["10.20.30.0/24"]}})
     add_user(app, "root", role="admin")
     token = api_token(app, "root", scope="admin", days=30)
     client = app.test_client()

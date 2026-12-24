@@ -32,7 +32,7 @@ def build(base: Path, port: int) -> Path:
         # Como detrás de un proxy HTTPS: capture.mjs manda X-Forwarded-Proto y la IP del cliente
         "server": {"host": "127.0.0.1", "port": port, "behind_proxy": True},
         "data_dir": str(data), "secret_key": "demo-" + "x" * 40,
-        "session": {"lifetime_hours": 24, "cookie_secure": True},
+        "session": {"idle_hours": 24, "cookie_secure": True},
     }), encoding="utf-8")
 
     trees = [(homes / "ana.garcia", HOME_ANA)] + [(shares / name, items) for name, items in SHARES.items()]
@@ -106,7 +106,7 @@ def build(base: Path, port: int) -> Path:
         "quotas": {"home_quota_mb": 5120, "group_quotas": {"diseno": 10240}},
         # El índice de búsqueda (con sus huellas): Buscar → Duplicados y Sistema → Buscador con sus cifras
         "finder": {"engine": "index"},
-        "security": {"password_blocklist": ["ejemplo"], "credentials": [
+        "security": {"password_reject_words": ["ejemplo"], "credentials": [
             {"uid": CRED_UID, "label": "Cuenta de servicio del dominio", "kind": "password",
              "description": "La cuenta con la que StorageWeb entra en el NAS. La gestiona Sistemas.",
              "username": "OFICINA\\storageweb", "password": "demo-secreto",
@@ -205,7 +205,7 @@ def build(base: Path, port: int) -> Path:
         # Verificación en dos pasos: Luis la tiene (pantalla del código al entrar) y Ana, un alta a medias (el QR)
         from storageweb.core import mfa
         from storageweb.core.mfa import totp
-        key = app.extensions["storageweb.runtime"].secrets_key
+        key = app.extensions["storageweb.runtime"].encryption_key
         luis = users.get_by_id(conn, ids["luis.martin"])
         setup = mfa.enroll_begin(conn, key, luis, "StorageWeb")
         mfa.enroll_confirm(conn, key, luis, totp.code_at(setup["secret"], totp.current_step()))
@@ -524,7 +524,7 @@ def _demo_links(app, conn, runtime, ids) -> None:
     from storageweb.core import links, storage
     from storageweb.db.repositories import users
     cfg = runtime.current(conn)
-    key = runtime.secrets_key
+    key = runtime.encryption_key
     ana = users.get_by_id(conn, ids["ana.garcia"])
     home = storage.root_at(ana, cfg, "home")
     proyectos = storage.root_at(ana, cfg, "proyectos")

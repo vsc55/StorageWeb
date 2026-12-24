@@ -9,7 +9,7 @@
 // número o @canal). data-list="network":
 // direcciones IP o redes (los proxies de confianza de Red y HTTPS). data-list="group": nombres de grupo del sistema
 // (los de PAM, en minúsculas). data-list="server-id": identificadores de servidores de StorageWeb (8 a 64 letras,
-// cifras, «.», «_» o «-», tal cual: la regla de server.instance_id, settings/checks.SERVER_ID_RE), uno por línea:
+// cifras, «.», «_» o «-», tal cual: la regla de server.id, settings/checks.SERVER_ID_RE), uno por línea:
 // los que se permiten junto a este en Seguridad → VS Code. data-list="email":
 // direcciones de correo; con data-suggest (admin/suggest.js), lo que se
 // escribe se busca y elegir una sugerencia la añade (input.swAdd; input.swHas: si ya está). Un <select

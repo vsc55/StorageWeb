@@ -57,9 +57,9 @@ def test_zone_subnav_and_page_kind(admin):
     head = html[html.index('class="page-card-title"'):html.index("</h1>", html.index('class="page-card-title"')) + 200]
     assert 'class="head-chip"' not in head.split("</div>")[0] and "Se aplica al guardar" not in html
     # Una página por tema: los tokens y WebDAV no están entre las reglas de bloqueo, sino en la suya
-    assert 'name="api_tokens_enabled"' not in html and 'name="webdav_enabled"' not in html
+    assert 'name="security_api_tokens_enabled"' not in html and 'name="security_webdav_enabled"' not in html
     html = client.get("/admin/settings/apps").get_data(as_text=True)
-    assert 'name="api_tokens_enabled"' in html and 'name="webdav_passwords_enabled"' in html and 'name="block_minutes"' not in html
+    assert 'name="security_api_tokens_enabled"' in html and 'name="security_webdav_passwords_enabled"' in html and 'name="security_block_minutes"' not in html
     assert client.get("/admin/settings/ips").status_code == 404           # unida a Bloqueos
     html = client.get("/admin/settings/security_status").get_data(as_text=True)
     assert 'class="head-chip"' in html and "Solo lectura" in html
@@ -88,7 +88,7 @@ def test_long_page_names_are_short_in_the_zone_menu(admin):
 def test_web_changes_badge_in_subnav(admin):
     client, _ = admin
     data = page_form(client, "/admin/settings/homes")
-    data.pop("create_home", None)                      # Carpetas personales: no crearlas al entrar
+    data.pop("storage_create_home", None)                      # Carpetas personales: no crearlas al entrar
     client.post("/admin/settings/homes", data=data)
     html = client.get("/admin/access/roles/list").get_data(as_text=True)
     # Submenú: valores no predeterminados por página (los tests ponen rename y delete a True)

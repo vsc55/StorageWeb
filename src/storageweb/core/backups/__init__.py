@@ -25,7 +25,7 @@ _log = logging.getLogger(__name__)
 
 
 def backup_dir(cfg: dict) -> Path:
-    """Carpeta de las copias (la misma que usa ``storageweb backup`` por defecto)."""
+    """Carpeta de las copias (la misma que usa ``storageweb backup-create`` por defecto)."""
     return Path(cfg["data_dir"]) / "backups"
 
 
@@ -54,7 +54,7 @@ def create_backup(cfg: dict, prune: bool = True, progress=None) -> Path:
 
 def backup_made(conn: Connection, cfg: dict, path: Path, by: str, trigger: str, *, ip: str | None = None,
                 send: bool = True) -> str | None:
-    """Lo que sigue a hacer una copia (la automática, la de la web y la de ``storageweb backup``): apuntarla
+    """Lo que sigue a hacer una copia (la automática, la de la web y la de ``storageweb backup-create``): apuntarla
     (``backup_created``; ``trigger`` dice cuál: auto, web, api, cli) y, salvo ``send=False``, enviarla fuera del servidor
     si está configurado. ``cfg`` son los ajustes efectivos. Devuelve el error del envío o ``None``."""
     audit.log(conn, "backup_created", path.name, username=by, ip=ip, detail=detail_of(trigger=trigger))

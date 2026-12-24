@@ -76,7 +76,7 @@ en todo a los de debajo.
 
 Si la extensión puede usar este servidor **junto a otros** servidores de StorageWeb: con cualquiera (de serie), **solo
 este servidor** o **este servidor y los de la lista**. Los de la lista van por su **identificador** (el de
-`X-StorageWeb-Server`, el `server.instance_id` de cada uno), nunca por su dirección ni su IP: es el mismo aunque cambien.
+`X-StorageWeb-Server`, el `server.id` de cada uno), nunca por su dirección ni su IP: es el mismo aunque cambien.
 Se escribe y Intro lo añade. El de este servidor sale debajo, para copiarlo y dárselo a quien administre los otros.
 
 Lo que hace la extensión:

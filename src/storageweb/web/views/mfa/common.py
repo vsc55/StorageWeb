@@ -29,7 +29,7 @@ def _issuer() -> str:
 
 
 def _key():
-    return runtime().secrets_key
+    return runtime().encryption_key
 
 
 # --------------------------------------------------------------------------- piezas de las passkeys

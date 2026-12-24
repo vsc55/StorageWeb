@@ -1,8 +1,8 @@
 /* Ajustes: piezas de los campos (la plantilla de las carpetas personales, los valores de la ficha ⓘ, los sí/no con interruptor y data-needs). Parte de los estilos de administración: ver 06-ajustes.css */
 /* Acceso → Carpetas personales: se ve la plantilla del sitio elegido (la del disco o la de dentro de la ubicación);
    las dos se envían y se guardan, así cambiar de sitio no pierde la otra */
-.form-grid:has(select[name="home_location"] option[value=""]:checked) .homes-for-location,
-.form-grid:has(select[name="home_location"] option:not([value=""]):checked) .homes-for-disk { display: none; }
+.form-grid:has(select[name="storage_home_location"] option[value=""]:checked) .homes-for-location,
+.form-grid:has(select[name="storage_home_location"] option:not([value=""]):checked) .homes-for-disk { display: none; }
 
 /* ⓘ de cada ajuste (static/js/admin/field-info.js, admin/settings/_field_info.html): la ficha en una ventana junto al
    botón (.fi-pop) o en un panel fijo a la derecha (.fi-panel, con el contenido apartado y el campo marcado) */

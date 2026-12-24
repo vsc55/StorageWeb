@@ -1,6 +1,6 @@
 """Sistema → Apariencia → Explorador, como maestro y detalle: a la izquierda «Lo de serie» y quién tiene sus propios
 ajustes; a la derecha, el editor de lo elegido (``?user_uid=<uid>``). Los dos se guardan con la barra de la página: lo de
-serie son ajustes (``forms``) y lo de la persona elegida, campos con su uid en el nombre (``p_<uid>_columns``…, así un
+serie son ajustes (``forms``) y lo de la persona elegida, campos con su uid en el nombre (``layout_<uid>_columns``…, así un
 borrador nunca va a otra persona) que guarda :func:`save_person` después de los ajustes. Devolverle lo de serie (a una o
 a todas) es una acción aparte."""
 from __future__ import annotations
@@ -85,13 +85,13 @@ def _raw(columns: str, widths: str, with_details: bool) -> dict:
 
 
 def save_person(before: dict) -> None:
-    """Lo de la persona elegida en la pestaña (``user_uid`` y sus ``p_<uid>_*``), al guardar la página, como si lo
+    """Lo de la persona elegida en la pestaña (``user_uid`` y sus ``layout_<uid>_*``), al guardar la página, como si lo
     hubiera cambiado ella (después de los ajustes: se compara con lo de serie ya guardado); igual que lo de serie =
-    deja de tener ajustes propios. Sin tocar (igual que ``p_<uid>_base``, lo cargado), nada. Si la persona (u otra
-    pestaña) lo cambió desde que se cargó (``p_<uid>_rev``, con los ajustes de antes de guardar, ``before``), no se
+    deja de tener ajustes propios. Sin tocar (igual que ``layout_<uid>_base``, lo cargado), nada. Si la persona (u otra
+    pestaña) lo cambió desde que se cargó (``layout_<uid>_revision``, con los ajustes de antes de guardar, ``before``), no se
     pisa: se avisa y queda lo suyo."""
     uid = request.form.get("user_uid", "")
-    prefix = f"p_{uid}_"
+    prefix = f"layout_{uid}_"
     if not uid or prefix + "columns" not in request.form:
         return
     conn, cfg = get_db(), settings()

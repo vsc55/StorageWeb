@@ -156,7 +156,7 @@ flowchart TD
 
 ### El mismo servidor en otra dirección
 
-La extensión recuerda, por carpeta, cómo estaba cada archivo en la última sincronización: así sabe qué cambió en cada lado. Lo recuerda junto con el **identificador del servidor** (cada StorageWeb tiene uno, ajuste [`server.instance_id`](../referencia/configuracion.md); va en cada respuesta de la unidad de red, cabecera `X-StorageWeb-Server`), no con su dirección: si cambias la dirección o el puerto del servidor (*Editar servidor*), sigue donde lo dejó.
+La extensión recuerda, por carpeta, cómo estaba cada archivo en la última sincronización: así sabe qué cambió en cada lado. Lo recuerda junto con el **identificador del servidor** (cada StorageWeb tiene uno, ajuste [`server.id`](../referencia/configuracion.md); va en cada respuesta de la unidad de red, cabecera `X-StorageWeb-Server`), no con su dirección: si cambias la dirección o el puerto del servidor (*Editar servidor*), sigue donde lo dejó.
 
 - **Mismo identificador:** sigue donde lo dejó y lo apunta en el registro.
 - **Otro identificador** (es otro servidor, o se reinstaló sin conservar la base de datos) o un servidor antiguo que no lo dice y la dirección cambió: pregunta antes de tocar nada. **Sí, el mismo servidor** sigue donde lo dejó; **Empezar de cero** compara todo otra vez (lo igual se deja, y si varios archivos son distintos pregunta qué versión manda; no borra nada); **Cancelar** deja la carpeta en pausa.
@@ -303,7 +303,7 @@ Las plantillas y la [referencia](../referencia/vscode-directivas.md) se generan 
 - Las carpetas vacías no se sincronizan, solo los archivos.
 - Abrir archivos del servidor sin sincronizar necesita conexión: sin red no se abren ni se guardan. La búsqueda de VS Code (`Ctrl+Shift+F`) no busca dentro de las carpetas del servidor añadidas al espacio de trabajo.
 - El panel no se entera solo de los cambios que hacen otros: *Actualizar*.
-- Cada archivo, como mucho `server.max_upload_mb` del servidor.
+- Cada archivo, como mucho `server.max_request_mb` del servidor.
 - La sincronización completa recorre toda la carpeta (una consulta al servidor por cada subcarpeta): con muchos miles de archivos, excluye lo que no haga falta o sube `storageweb.pollSeconds`. No sincronices carpetas enteras de dependencias o compilados.
 - Entrar con la cuenta de Windows necesita un equipo unido a Entra ID, VS Code de escritorio y que el administrador lo active; si no, *Iniciar sesión en el navegador* también usa el inicio de sesión de Microsoft.
 

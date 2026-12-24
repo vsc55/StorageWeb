@@ -4,12 +4,12 @@ Los secretos (``SECRET_FIELDS``: el ``client_secret`` de Entra ID, el token de l
 ``secret`` de cada ubicación remota) se guardan en la tabla ``settings`` cifrados, como ``enc:v1:<base64>``.
 Quien se lleve solo la base de datos (o una copia de ella) no los puede leer.
 
-La clave (32 bytes, en base64url) es, por orden: la variable ``STORAGEWEB_SECRETS_KEY`` o el fichero
-``<data_dir>/secrets.key`` (``0600``), que se genera la primera vez. Es independiente de la ``secret_key`` de las
+La clave (32 bytes, en base64url) es, por orden: la variable ``STORAGEWEB_ENCRYPTION_KEY`` o el fichero
+``<data_dir>/encryption.key`` (``0600``), que se genera la primera vez. Es independiente de la ``secret_key`` de las
 sesiones. Las copias de seguridad la incluyen; al restaurar una copia de otro servidor, sus secretos se vuelven a
 cifrar con la clave de este (:func:`rekey`).
 
-En ``config.json`` o en el entorno también se puede poner un secreto cifrado (``storageweb encrypt-secret``); lo
+En ``config.json`` o en el entorno también se puede poner un secreto cifrado (``storageweb secret-encrypt``); lo
 que no empiece por ``enc:v1:`` se usa tal cual. Contraseñas y tokens de API no pasan por aquí: de ellos solo se
 guarda el hash.
 """
@@ -33,8 +33,8 @@ from .layers import _get, _set
 from ..fsutil import write_private
 
 PREFIX = "enc:v1:"
-KEY_FILE = "secrets.key"
-ENV = "STORAGEWEB_SECRETS_KEY"
+KEY_FILE = "encryption.key"
+ENV = "STORAGEWEB_ENCRYPTION_KEY"
 _NONCE = 12
 _AAD = b"storageweb-settings"
 _log = logging.getLogger(__name__)
@@ -54,9 +54,9 @@ def parse_key(text: str) -> bytes:
     try:
         key = base64.urlsafe_b64decode(text.strip() + "=" * (-len(text.strip()) % 4))
     except (binascii.Error, ValueError) as exc:
-        raise SecretError(_("The secrets key is not valid base64.")) from exc
+        raise SecretError(_("The encryption key is not valid base64.")) from exc
     if len(key) != 32:
-        raise SecretError(_("The secrets key must be 32 bytes (44 base64 characters)."))
+        raise SecretError(_("The encryption key must be 32 bytes (44 base64 characters)."))
     return key
 
 
@@ -65,7 +65,7 @@ def key_path(data_dir: str | Path) -> Path:
 
 
 def load_key(data_dir: str | Path, environ=None, create: bool = True) -> bytes | None:
-    """La clave: de ``STORAGEWEB_SECRETS_KEY`` o de ``<data_dir>/secrets.key`` (que se crea si falta y
+    """La clave: de ``STORAGEWEB_ENCRYPTION_KEY`` o de ``<data_dir>/encryption.key`` (que se crea si falta y
     ``create``). ``None`` si no hay ninguna y no se crea."""
     environ = os.environ if environ is None else environ
     if environ.get(ENV):
@@ -106,7 +106,7 @@ def decrypt(key: bytes | None, value: str) -> str:
     if not is_encrypted(value):
         return value
     if key is None:
-        raise SecretError(_("A secret is encrypted but there is no secrets key (%(file)s or %(env)s).",
+        raise SecretError(_("A secret is encrypted but there is no encryption key (%(file)s or %(env)s).",
                             file=KEY_FILE, env=ENV))
     from cryptography.exceptions import InvalidTag  # noqa: PLC0415
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM  # noqa: PLC0415
@@ -114,7 +114,7 @@ def decrypt(key: bytes | None, value: str) -> str:
         raw = base64.urlsafe_b64decode(value[len(PREFIX):])
         return AESGCM(key).decrypt(raw[:_NONCE], raw[_NONCE:], _AAD).decode("utf-8")
     except (InvalidTag, binascii.Error, ValueError) as exc:
-        raise SecretError(_("A secret cannot be decrypted with this secrets key (was it changed?).")) from exc
+        raise SecretError(_("A secret cannot be decrypted with this encryption key (was it changed?).")) from exc
 
 
 # --------------------------------------------------------------------------- un documento de ajustes
@@ -162,7 +162,7 @@ def decrypt_doc(key: bytes | None, doc: dict, lenient: bool = False) -> dict:
         except SecretError:
             if not lenient:
                 raise
-            _log.error("A stored secret cannot be decrypted with the secrets key: it is ignored until saved again")
+            _log.error("A stored secret cannot be decrypted with the encryption key: it is ignored until saved again")
             return ""
     return _map(doc, open_one)
 

@@ -37,7 +37,7 @@ def test_band_and_tabs(admin, app):
     # Métodos de inicio de sesión: una tarjeta por método, «Configurar» abre su pestaña; la página de inicio de sesión
     assert 'href="#p-local"' in html and "La página de inicio de sesión" in text
     # La verificación en dos pasos: la política en botones (los mismos valores), y quién la debe
-    assert 'type="radio" name="mfa_required" value="admins"' in html
+    assert 'type="radio" name="security_mfa_required" value="admins"' in html
     # Con la política «todos», la deben quienes no la tienen (aquí se mira sin la página: el propio administrador de la
     # prueba también la debería, y la página le mandaría a ponerla)
     from storageweb.core.accounts import page as auth_page
@@ -251,7 +251,7 @@ def test_order_of_the_ways(admin, app):
     assert f'data-default-order="{ENTRAID_KEY},{adfs},local,pam"' in table
     # Guardado desde el formulario: PAM antes que local (en su grupo); SAML antes que Entra ID
     data = settings_form(client, "auth")
-    data["login_order"] = [f"{adfs},pam"]
+    data["security_login_order"] = [f"{adfs},pam"]
     assert client.post(URL, data=data).status_code == 302
     with app.test_request_context():
         assert settings()["security"]["login_order"] == [adfs, "pam"]
@@ -259,7 +259,7 @@ def test_order_of_the_ways(admin, app):
     assert sorted(keys, key=lambda k: table.index(f'data-key="{k}"')) == [adfs, ENTRAID_KEY, "pam", "local"]
     # Una clave que no es de método
     data = settings_form(client, "auth")
-    data["login_order"] = [f"{ENTRAID_KEY},no vale!"]
+    data["security_login_order"] = [f"{ENTRAID_KEY},no vale!"]
     assert client.post(URL, data=data).status_code == 400
 
 

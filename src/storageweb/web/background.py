@@ -133,7 +133,7 @@ def _notifier_loop(app, stop: threading.Event) -> None:
         try:
             cfg = runtime_settings.current(conn)
             notifications.configure(cfg)
-            done = delivery.deliver(conn, cfg, notify_links(app, cfg), key=runtime_settings.secrets_key)
+            done = delivery.deliver(conn, cfg, notify_links(app, cfg), key=runtime_settings.encryption_key)
             wait = NOTIFY_BUSY if done["waiting"] or done["retry"] else NOTIFY_IDLE
         except Exception:  # noqa: BLE001 (un fallo al enviar no tumba el hilo: se reintenta en la siguiente vuelta)
             app.logger.exception("Sending notifications failed")

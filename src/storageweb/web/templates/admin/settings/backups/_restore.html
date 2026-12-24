@@ -109,7 +109,7 @@
         {%- else %}{{ _("No backup has been restored from the web.") }}{% endif %}</span>
       <details class="bk-cli"><summary>{{ _("From the command line") }} →</summary>
         <p>{{ _("With the service stopped (for example, if the web does not start):") }}</p>
-        <pre class="bk-code"><code>sudo storageweb-admin restore {{ backup_folder }}/&lt;{{ _("file") }}&gt;</code></pre>
+        <pre class="bk-code"><code>sudo storageweb-admin backup-restore {{ backup_folder }}/&lt;{{ _("file") }}&gt;</code></pre>
         <p>{{ _("A backup that is only outside the server: bring it first from the Outside the server tab.") }}</p>
       </details>
     </div>

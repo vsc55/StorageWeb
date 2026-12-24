@@ -31,8 +31,8 @@ def test_generated_passwords_follow_the_rules():
 
 
 def test_check_says_each_rule_and_the_strength(app):
-    update_settings(app, security={"password_require": ["upper", "digit"], "password_blocklist": ["empresa"],
-                                   "password_breach_check": True})
+    update_settings(app, security={"password_require": ["upper", "digit"], "password_reject_words": ["empresa"],
+                                   "password_reject_breached": True})
     client, csrf = signed_in(app)
     weak = _post(client, csrf, CHECK, password="empresa-ana").get_json()
     assert not weak["ok"] and weak["score"] <= 1 and weak["label"] in ("Muy débil", "Débil")
@@ -103,7 +103,7 @@ def test_the_tester_has_the_strength_and_generates_with_the_page_rules(app):
     assert tried["score"] == 0 and tried["label"] == "Muy débil" and not tried["ok"]
     # Con las reglas que hay en la página aunque no estén guardadas (aquí, 40 caracteres como mínimo)
     from tests.helpers import settings_form
-    data = {**settings_form(client, "passwords"), "password_min_length": ["40"], "use_form_rules": "1"}
+    data = {**settings_form(client, "passwords"), "security_password_min_length": ["40"], "use_form_rules": "1"}
     made = client.post("/admin/settings/passwords/generate", data=data,
                        headers={"X-CSRF-Token": csrf, "Accept": "application/json"}).get_json()
     assert len(made["password"]) >= 40
@@ -114,7 +114,7 @@ def test_the_tester_while_typing_does_not_go_to_the_internet(app, monkeypatch):
     from storageweb.providers import hibp as breach
     asked = []
     monkeypatch.setattr(breach, "times_breached", lambda password: asked.append(password) or 0)
-    update_settings(app, security={"password_breach_check": True})
+    update_settings(app, security={"password_reject_breached": True})
     client, csrf = signed_in(app, "root", role="admin", csrf_url="/admin/settings/passwords")
     headers = {"X-CSRF-Token": csrf, "Accept": "application/json"}
     live = client.post("/admin/settings/passwords/check", data={"test_password": "Tr4n-qu1L0!casa", "typing": "1"},

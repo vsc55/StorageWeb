@@ -324,11 +324,11 @@ def test_the_server_sets_the_default_layout_of_the_file_browser(shares_app, tmp_
     add_user(shares_app, "root", role="admin")
     login(admin, "root")
     form = settings_form(admin, "appearance")
-    assert form["browse_columns"] == ["name, type, size, mtime"] and form["browse_widths"] == [""]
-    assert "browse_details" in form
-    form["browse_columns"] = ["mtime, downloads, type"]
-    form["browse_widths"] = ["name:420, mtime:150, downloads:130"]          # 150 = el de StorageWeb: no se guarda
-    form.pop("browse_details")
+    assert form["tables_browse_columns"] == ["name, type, size, mtime"] and form["tables_browse_widths"] == [""]
+    assert "tables_browse_details" in form
+    form["tables_browse_columns"] = ["mtime, downloads, type"]
+    form["tables_browse_widths"] = ["name:420, mtime:150, downloads:130"]          # 150 = el de StorageWeb: no se guarda
+    form.pop("tables_browse_details")
     assert admin.post("/admin/settings/appearance", data=form).status_code in (200, 302)
     stored = stored_settings(shares_app)["tables"]
     assert stored["browse_columns"] == ["name", "mtime", "downloads", "type"]
@@ -345,7 +345,7 @@ def test_the_server_sets_the_default_layout_of_the_file_browser(shares_app, tmp_
     ana.post("/files/layout", json={"order": ["mtime", "downloads", "type"], "shown": ["mtime", "downloads", "type"],
                                     "widths": {"mtime": 200}, "details": True}, headers={"X-CSRF-Token": token})
     form = settings_form(admin, "appearance")
-    form["browse_widths"] = ["downloads:140"]
+    form["tables_browse_widths"] = ["downloads:140"]
     admin.post("/admin/settings/appearance", data=form)
     page = ana.get("/f/comun/").get_data(as_text=True)
     heads = re.findall(r'<th class="[^"]*" scope="col" data-col="(\w+)" data-width="(\d+)" data-default="(\d+)"', page)
@@ -364,7 +364,7 @@ def test_the_server_sets_the_default_layout_of_the_file_browser(shares_app, tmp_
     assert 'id="browse-defaults-pane">' in page and "Guardar su explorador" not in page
     page = admin.get(f"/admin/settings/appearance?user_uid={carla_uid}").get_data(as_text=True)
     assert 'id="browse-defaults-pane" hidden' in page and f'name="user_uid" value="{carla_uid}"' in page
-    assert f'name="p_{carla_uid}_columns" data-browse-columns value="name"' in page          # Nombre siempre se ve
+    assert f'name="layout_{carla_uid}_columns" data-browse-columns value="name"' in page          # Nombre siempre se ve
     # Cada fila con su ↺ (a lo de serie: ancho vacío, y si se ve y dónde: data-default-pos)
     assert 'max="1200" step="1"' in page                # cualquier píxel: el explorador guarda 477, no 470
     assert page.count("data-reset-row") == 26 and 'data-col="mtime" data-label="Modificado" data-index="3" data-default-pos="1"' in page
@@ -373,9 +373,9 @@ def test_the_server_sets_the_default_layout_of_the_file_browser(shares_app, tmp_
     # Se guarda con la barra de la página, como los ajustes, y se vuelve a la misma persona
     url = f"/admin/settings/appearance?user_uid={carla_uid}"
     form = page_form(admin, url)
-    form[f"p_{carla_uid}_columns"] = ["size, type"]
-    form[f"p_{carla_uid}_widths"] = ["name:500, size:x"]
-    form[f"p_{carla_uid}_details"] = ["on"]
+    form[f"layout_{carla_uid}_columns"] = ["size, type"]
+    form[f"layout_{carla_uid}_widths"] = ["name:500, size:x"]
+    form[f"layout_{carla_uid}_details"] = ["on"]
     saved = admin.post(url, data=form)
     assert saved.status_code == 302 and saved.headers["Location"].endswith(f"?user_uid={carla_uid}")
     heads = re.findall(r'<th class="[^"]*" scope="col" data-col="(\w+)" data-width="(\d+)"', carla.get("/f/comun/").get_data(as_text=True))
@@ -384,9 +384,9 @@ def test_the_server_sets_the_default_layout_of_the_file_browser(shares_app, tmp_
     admin.post(url, data=page_form(admin, url))                         # sin cambios: nada (ni auditoría)
     # Igual que lo de serie: deja de tener ajustes propios
     form = page_form(admin, url)
-    form[f"p_{carla_uid}_columns"] = ["mtime, downloads, type"]
-    form[f"p_{carla_uid}_widths"] = ["downloads:140"]
-    form.pop(f"p_{carla_uid}_details", None)
+    form[f"layout_{carla_uid}_columns"] = ["mtime, downloads, type"]
+    form[f"layout_{carla_uid}_widths"] = ["downloads:140"]
+    form.pop(f"layout_{carla_uid}_details", None)
     admin.post(url, data=form)
     assert f"user_uid={carla_uid}" not in listing(admin.get("/admin/settings/appearance").get_data(as_text=True))
     carla.post("/files/layout", json={"shown": ["size"]}, headers={"X-CSRF-Token": carla_token})
@@ -442,9 +442,9 @@ def test_the_file_browser_layout_is_never_overwritten_and_updates_itself(shares_
     # La administración la tiene cargada; ana la cambia; guardar lo de la administración no la pisa
     url = f"/admin/settings/appearance?user_uid={ana_row['uid']}"
     form = page_form(admin, url)
-    assert form[f"p_{ana_row['uid']}_revision"] == [rev_of()] and form[f"p_{ana_row['uid']}_base"] == ["name, size||1"]
+    assert form[f"layout_{ana_row['uid']}_revision"] == [rev_of()] and form[f"layout_{ana_row['uid']}_base"] == ["name, size||1"]
     post({"shown": ["size", "downloads"], "revision": rev_of()})
-    form[f"p_{ana_row['uid']}_columns"] = ["type"]
+    form[f"layout_{ana_row['uid']}_columns"] = ["type"]
     page = admin.post(url, data=form, follow_redirects=True).get_data(as_text=True)
     assert "ana cambió su explorador mientras lo editabas" in page
     assert re.findall(r'scope="col" data-col="(\w+)"', ana.get("/f/comun/").get_data(as_text=True)) == ["name", "size", "downloads"]
@@ -459,8 +459,8 @@ def test_the_file_browser_layout_is_never_overwritten_and_updates_itself(shares_
     carla_rev = lambda: re.search(r'data-layout-revision="(\w+)"', carla.get("/f/comun/").get_data(as_text=True)).group(1)  # noqa: E731
     before, defaults = carla_rev(), watch(changes.BROWSE_DEFAULTS)
     form = page_form(admin, "/admin/settings/appearance")
-    form["browse_details"] = []
-    form.pop("browse_details")
+    form["tables_browse_details"] = []
+    form.pop("tables_browse_details")
     admin.post("/admin/settings/appearance", data=form)
     assert watch(changes.BROWSE_DEFAULTS) != defaults and carla_rev() != before
     page = admin.get(url).get_data(as_text=True)

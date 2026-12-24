@@ -23,13 +23,13 @@ ENV_ALIASES = {
     "STORAGEWEB_PORT": "server.port",
     "STORAGEWEB_BEHIND_PROXY": "server.behind_proxy",
     "STORAGEWEB_PROXY_HOPS": "network.proxy_hops",
-    "STORAGEWEB_MAX_UPLOAD_MB": "server.max_upload_mb",
+    "STORAGEWEB_MAX_REQUEST_MB": "server.max_request_mb",
     "STORAGEWEB_COOKIE_SECURE": "session.cookie_secure",
 }
 # Las demás ``STORAGEWEB_*`` que existen y no son un ajuste: dónde está config.json, el idioma de la CLI, la clave de los
 # secretos y las de los guiones de instalación, Docker, Compose y las pruebas (:mod:`.unknown` avisa del resto)
 ENV_OTHERS = frozenset({
-    "STORAGEWEB_CONFIG", "STORAGEWEB_LANG", "STORAGEWEB_SECRETS_KEY", "STORAGEWEB_ADMIN_USER", "STORAGEWEB_ADMIN_PASSWORD",
+    "STORAGEWEB_CONFIG", "STORAGEWEB_LANG", "STORAGEWEB_ENCRYPTION_KEY", "STORAGEWEB_ADMIN_USER", "STORAGEWEB_ADMIN_PASSWORD",
     "STORAGEWEB_ADMIN_PASSWORD_FILE", "STORAGEWEB_BIN", "STORAGEWEB_USER", "STORAGEWEB_GROUP", "STORAGEWEB_LOG",
     "STORAGEWEB_OPTS", "STORAGEWEB_DOMAIN", "STORAGEWEB_METRICS_TOKEN", "STORAGEWEB_NODE", "STORAGEWEB_BROWSER",
     "STORAGEWEB_REQUIRE_BROWSER"})

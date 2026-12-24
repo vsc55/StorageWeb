@@ -89,7 +89,7 @@ def test_the_trash_is_searched_too(setup):
 def test_chips_and_conditions_write_the_query(setup):
     _app, client, _token, _home, _shared = setup
     assert _query(client.get("/search?q=informe&add_size=>1MB&add_ext=pdf"))["q"] == "informe ext:pdf tamaño:>1MB"
-    got = _query(client.get("/search?c_field=name&c_not=0&c_value=acta&c_field=ext&c_not=1&c_value=tmp&match=any"))
+    got = _query(client.get("/search?condition_field=name&condition_not=0&condition_value=acta&condition_field=ext&condition_not=1&condition_value=tmp&match=any"))
     assert got == {"q": "acta -ext:tmp", "match": "any"}
     assert _query(client.get("/search?q=a+papelera:no&add_trash=solo"))["q"] == "a papelera:solo"
     got = _query(client.get("/search?q=plan&address=home&path=Proyectos"))     # «buscar en esta carpeta»

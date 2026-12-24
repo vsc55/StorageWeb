@@ -789,7 +789,7 @@ FIELDS: dict[str, Field] = {
         label=_l("Notification history (days)"),
         page="maintenance",
         words="historial envíos notificaciones avisos días guardar borrar"),
-    "notifications.personal_off": Field(
+    "notifications.personal_not_offered": Field(
         doc="Los avisos personales que no se ofrecen (sus nombres, como `link_downloaded`): nadie los recibe ni los ve "
             "en su perfil.",
         label=_l("Personal notifications not offered"),

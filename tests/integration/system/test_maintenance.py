@@ -111,7 +111,7 @@ def test_maintenance_band_background_services_and_database(app, admin):
     assert 'id="mt-db"' in html and "Lo que guarda" in html and "Registro de auditoría" in html
     assert "Sin comprobar" in html and "Por ahora, solo hoy" in html and 'class="mt-db-growth-bar is-today"' in html
     html = page("keep")
-    assert "<legend>Cuánto se guarda</legend>" in html and 'name="notify_history_keep_days"' in html
+    assert "<legend>Cuánto se guarda</legend>" in html and 'name="notifications_history_keep_days"' in html
 
 
 def test_database_check_and_compact_without_reloading(app, admin):
@@ -186,7 +186,7 @@ def test_how_long_it_is_kept_detail_and_growth(app, admin):
         conn = get_db()
         audit.log(conn, "login", username="ana")
         conn.commit()
-    client.post("/admin/settings/maintenance", data={"_csrf": token, "audit_keep_days": "0"})
+    client.post("/admin/settings/maintenance", data={"_csrf": token, "maintenance_audit_keep_days": "0"})
     html = client.get("/admin/settings/maintenance?keep_view=panels").get_data(as_text=True)
     assert "Lo que hace cada persona y el sistema" in html and "Seguridad → Auditoría →" in html
     assert "Ahora hay" in html and "Se guarda todo. Con 365 días, esta noche se borrarían" in html
@@ -203,17 +203,17 @@ def test_only_the_open_tab_is_drawn(app, admin):
     las demás, un hueco que trae su contenido al abrirla, con sus ajustes cambiados y sus anclas."""
     client, token = admin
     html = client.get("/admin/settings/maintenance?tab=schedule").get_data(as_text=True)
-    assert 'id="mt-schedule"' in html and 'name="scheduler_seconds"' in html and 'data-tab-param="tab"' in html
+    assert 'id="mt-schedule"' in html and 'name="maintenance_scheduler_seconds"' in html and 'data-tab-param="tab"' in html
     assert 'id="mt-tasks" data-tab-load="/admin/settings/maintenance?tab=tasks"' in html and 'id="mt-task-session_cleanup"' not in html
     assert 'data-tab-anchors="mt-task-history mt-task-' in html and "f-maintenance-audit_keep_days" in html
     # La última abierta se recuerda; los parámetros de una vista abren la suya
-    assert 'name="scheduler_seconds"' in client.get("/admin/settings/maintenance").get_data(as_text=True)
+    assert 'name="maintenance_scheduler_seconds"' in client.get("/admin/settings/maintenance").get_data(as_text=True)
     assert 'id="mt-keep" data-tab-load' not in (html := client.get("/admin/settings/maintenance?keep_view=table").get_data(as_text=True))
-    assert 'name="notify_history_keep_days"' in html and 'name="scheduler_seconds"' not in html
+    assert 'name="notifications_history_keep_days"' in html and 'name="maintenance_scheduler_seconds"' not in html
     # Un ajuste cambiado de una pestaña sin pintar: su número, en el hueco
-    client.post("/admin/settings/maintenance?tab=keep", data={"_csrf": token, "notify_history_keep_days": "10"})
+    client.post("/admin/settings/maintenance?tab=keep", data={"_csrf": token, "notifications_history_keep_days": "10"})
     html = client.get("/admin/settings/maintenance?tab=now").get_data(as_text=True)
     assert 'data-tab-changed="notifications.history_keep_days"' in html
     # Guardar vuelve a la misma pestaña
-    resp = client.post("/admin/settings/maintenance?tab=keep", data={"_csrf": token, "notify_history_keep_days": "12"})
+    resp = client.post("/admin/settings/maintenance?tab=keep", data={"_csrf": token, "notifications_history_keep_days": "12"})
     assert resp.headers["Location"].endswith("/admin/settings/maintenance?tab=keep")

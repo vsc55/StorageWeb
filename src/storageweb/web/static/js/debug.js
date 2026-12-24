@@ -115,7 +115,7 @@
     console.groupCollapsed("%c▸ Servidor%c " + D.info.endpoint + " · " + ms(D.info.server_ms) + " · " +
                            (server.sql_count || 0) + " consultas SQL", BLUE + ";" + BOLD, DIM);
     console.log("StorageWeb", D.info.version, "· Python", D.info.python, "· Flask", D.info.flask, "· perfil de ajustes", D.info.profile);
-    console.log("Identificador del servidor", D.info.server_id || "—", "(server.instance_id o al azar; cabecera X-StorageWeb-Server)");
+    console.log("Identificador del servidor", D.info.server_id || "—", "(server.id o al azar; cabecera X-StorageWeb-Server)");
     console.log("Vista", D.info.endpoint, D.info.view_args, "· plantillas", D.templatesText(server.templates) || "—");
     if (server.repeated && server.repeated.length) console.warn("Consultas repetidas:", server.repeated);
     if (server.sql && server.sql.length) console.table(server.sql);

@@ -80,9 +80,9 @@ class RuntimeSettings:
         self.env_cfg = env_cfg or {}
         self.profile = profile
         self.labeler = lambda field: field  # la web lo sustituye por la etiqueta visible del campo
-        # Clave de los secretos guardados (``secretbox``): con ella se cifran al guardar y se descifran al leer.
+        # Clave de cifrado guardados (``secretbox``): con ella se cifran al guardar y se descifran al leer.
         # Sin clave (pruebas, herramientas) se guardan tal cual.
-        self.secrets_key: bytes | None = None
+        self.encryption_key: bytes | None = None
         self._lock = threading.Lock()
         self._rev: int | None = None
         self._cfg: dict | None = None
@@ -211,12 +211,12 @@ class RuntimeSettings:
 
     def overrides(self, conn: Connection) -> dict:
         """Los ajustes web guardados del perfil, con los secretos ya descifrados (las entidades van aparte)."""
-        return secretbox.decrypt_doc(self.secrets_key, store.read_doc(conn, self.profile), lenient=True)
+        return secretbox.decrypt_doc(self.encryption_key, store.read_doc(conn, self.profile), lenient=True)
 
     def entities(self, conn: Connection) -> dict:
         """Carpetas, ubicaciones y cuotas de grupo guardadas desde la web (los secretos, descifrados)."""
         found = store.read_entities(conn, self.profile)
-        opened = secretbox.decrypt_doc(self.secrets_key, {"storage": {"locations": found["locations"]}}, lenient=True)
+        opened = secretbox.decrypt_doc(self.encryption_key, {"storage": {"locations": found["locations"]}}, lenient=True)
         found["locations"] = opened["storage"]["locations"]
         return found
 
@@ -339,7 +339,7 @@ class RuntimeSettings:
         begin_immediate(conn)  # nadie más escribe ajustes entre leer y guardar
         try:
             raw = store.read_doc(conn, self.profile)
-            current = store.flatten(secretbox.decrypt_doc(self.secrets_key, raw, lenient=True))
+            current = store.flatten(secretbox.decrypt_doc(self.encryption_key, raw, lenient=True))
             entities_now = self.entities(conn)
             if before is None:
                 merged = wanted
@@ -378,17 +378,17 @@ class RuntimeSettings:
                 continue
             if new is _MISSING:
                 out.pop(field, None)
-            elif self.secrets_key is not None:
-                out[field] = store.flatten(secretbox.encrypt_doc(self.secrets_key, store.unflatten({field: new})))[field]
+            elif self.encryption_key is not None:
+                out[field] = store.flatten(secretbox.encrypt_doc(self.encryption_key, store.unflatten({field: new})))[field]
             else:
                 out[field] = new
         store.put_doc(conn, self.profile, store.unflatten(out), username, commit=False)
 
     def _seal_entity(self, key: str, item: dict) -> dict:
         """Una ubicación se guarda con sus secretos cifrados."""
-        if key != "locations" or self.secrets_key is None:
+        if key != "locations" or self.encryption_key is None:
             return item
-        return secretbox.encrypt_doc(self.secrets_key, {"storage": {"locations": [item]}})["storage"]["locations"][0]
+        return secretbox.encrypt_doc(self.encryption_key, {"storage": {"locations": [item]}})["storage"]["locations"][0]
 
     def reset_path(self, conn: Connection, field: str, username: str | None) -> None:
         """Vuelve un ajuste a su valor predeterminado."""
@@ -413,5 +413,5 @@ def open_runtime(config_path=None, *, create_key: bool = True) -> tuple[RuntimeS
     file_cfg, cfg_path, env_cfg, key = decrypted_layers(config_path, create_key=create_key, always_key=True)
     cfg = normalize(file_cfg, cfg_path, env_cfg=env_cfg)
     runtime = RuntimeSettings(file_cfg, cfg_path, env_cfg, cfg["settings_profile"])
-    runtime.secrets_key = key
+    runtime.encryption_key = key
     return runtime, cfg

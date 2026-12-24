@@ -9,7 +9,7 @@ const page = signedIn("root");
 test("cambiar un ajuste marca el campo y despierta la barra de guardar", async () => {
   await page.go(`${BASE}/admin/settings/appearance`);
   assert.ok(await page.evaluate("document.querySelector('[data-save-bar]').classList.contains('is-idle')"));
-  await page.evaluate(`(() => { const i = document.querySelector('input[name=page_size]');
+  await page.evaluate(`(() => { const i = document.querySelector('input[name=tables_folder_page_size]');
                                i.value = '300'; i.dispatchEvent(new Event('input', {bubbles: true}));
                                i.dispatchEvent(new Event('change', {bubbles: true})); })()`);
   await page.waitFor("!document.querySelector('[data-save-bar]').classList.contains('is-idle')");
@@ -113,49 +113,49 @@ test("un borrador no pisa lo que se guardó después por otro lado (registrar un
   await page.go(`${BASE}/admin/settings/notifications`);
   const set = (name, value) => `(() => { const i = document.querySelector('[name=${name}]'); i.value = '${value}';
     i.dispatchEvent(new Event('input', {bubbles: true})); i.dispatchEvent(new Event('change', {bubbles: true})); })()`;
-  await page.evaluate(set("notify_remind_hours", "48"));
-  await page.evaluate(set("notify_language", "en"));
+  await page.evaluate(set("notifications_remind_hours", "48"));
+  await page.evaluate(set("notifications_language", "en"));
   await page.waitFor("document.querySelectorAll('form .is-dirty').length === 2");
   // Por detrás (como el registro en Entra ID, que guarda solo): otro valor guardado en uno de los dos campos
   const saved = await page.evaluate(`(async () => {
     const data = new FormData(document.querySelector('form.settings-form'));
-    data.set('notify_remind_hours', '12'); data.set('notify_language', '');
+    data.set('notifications_remind_hours', '12'); data.set('notifications_language', '');
     const r = await fetch(location.pathname, {method: 'POST', body: data, redirect: 'manual'});
     return r.type === 'opaqueredirect' || r.status === 302; })()`);
   assert.ok(saved, "guardado por detrás");
   await page.go(`${BASE}/admin/settings/files`);
   await page.go(`${BASE}/admin/settings/notifications`);
-  await page.waitFor("!!document.querySelector('[name=notify_remind_hours]')");
-  assert.equal(await page.evaluate("document.querySelector('[name=notify_remind_hours]').value"), "12",
+  await page.waitFor("!!document.querySelector('[name=notifications_remind_hours]')");
+  assert.equal(await page.evaluate("document.querySelector('[name=notifications_remind_hours]').value"), "12",
     "el campo cambiado en el servidor enseña lo guardado");
-  assert.equal(await page.evaluate("document.querySelector('[name=notify_language]').value"), "en",
+  assert.equal(await page.evaluate("document.querySelector('[name=notifications_language]').value"), "en",
     "lo demás del borrador sigue");
   assert.equal(await page.evaluate("document.querySelectorAll('form .is-dirty').length"), 1);
   // Lo deja como estaba: descarta el borrador y vuelve a guardar las 24 h de serie
   await page.evaluate(`(async () => {
     localStorage.removeItem('sw-drafts:' + SW.csrf);
     const data = new FormData(document.querySelector('form.settings-form'));
-    data.set('notify_remind_hours', '24'); data.set('notify_language', '');
+    data.set('notifications_remind_hours', '24'); data.set('notifications_language', '');
     await fetch(location.pathname, {method: 'POST', body: data, redirect: 'manual'}); })()`);
   noErrors(page);
 });
 test("F5 enseña lo guardado: ni lo elegido sin guardar ni un campo cambiado se quedan al recargar", async () => {
   await page.go(`${BASE}/admin/settings/notifications`);
   // La tarjeta del modo cuenta es un ajuste: elegirla es un cambio sin guardar
-  const own = "document.querySelector('input[name=email_login_app][value=own]')";
+  const own = "document.querySelector('input[name=notifications_email_login_app][value=own]')";
   await page.evaluate(`${own}.click()`);
   assert.ok(await page.evaluate(`${own}.checked`));
   await page.waitFor("document.querySelectorAll('form .is-dirty').length > 0");
   // Y un campo del formulario cambiado sin guardar
-  await page.evaluate(`(() => { const i = document.querySelector('[name=notify_remind_hours]'); i.value = '7';
+  await page.evaluate(`(() => { const i = document.querySelector('[name=notifications_remind_hours]'); i.value = '7';
     i.dispatchEvent(new Event('input', {bubbles: true})); })()`);
   // F5 de verdad (la recarga del navegador, que restaura lo que había en los campos; location.reload() no lo hace)
   await page.markPrevious();
   await page.send("Page.reload", {});
   await page.newDocument();
-  await page.waitFor("!!document.querySelector('[name=notify_remind_hours]')");
-  assert.ok(await page.evaluate("document.querySelector('input[name=email_login_app][value=public]').checked"), "lo guardado");
-  assert.equal(await page.evaluate("document.querySelector('[name=notify_remind_hours]').value"), "24");
+  await page.waitFor("!!document.querySelector('[name=notifications_remind_hours]')");
+  assert.ok(await page.evaluate("document.querySelector('input[name=notifications_email_login_app][value=public]').checked"), "lo guardado");
+  assert.equal(await page.evaluate("document.querySelector('[name=notifications_remind_hours]').value"), "24");
   assert.equal(await page.evaluate("document.querySelectorAll('form .is-dirty').length"), 0);
   noErrors(page);
 });

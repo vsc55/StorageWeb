@@ -6,7 +6,7 @@ from storageweb.db.repositories import audit, users
 from storageweb.settings import secretbox
 from storageweb.web.context import get_db
 from tests.helpers import PASSWORD, add_user, get_csrf, last_audit, login, settings_form, api_token, basic_auth
-from tests.mfa_helpers import code, enroll, secrets_key, submit
+from tests.mfa_helpers import code, enroll, encryption_key, submit
 from tests.sso_helpers import ENTRAID_KEY
 
 
@@ -154,8 +154,8 @@ def test_the_parked_sign_in_expires(app, client, monkeypatch):
 def test_policy_setting(app, admin):
     client, _token = admin
     data = settings_form(client, "auth")
-    assert data["mfa_required"] == ["off"]
-    data["mfa_required"] = ["all"]
+    assert data["security_mfa_required"] == ["off"]
+    data["security_mfa_required"] = ["all"]
     # Quien la hace obligatoria sin tenerla: primero la suya (si no, su sesión se cerraría al momento)
     page = client.post("/admin/settings/auth", data=data).get_data(as_text=True)
     assert "Configura primero tu propia verificación en dos pasos" in page
@@ -167,17 +167,17 @@ def test_policy_setting(app, admin):
     with app.app_context():
         from storageweb.web.context import settings
         assert settings()["security"]["mfa_required"] == "all"
-    data["mfa_required"] = ["todos"]
+    data["security_mfa_required"] = ["todos"]
     assert "security.mfa_required" in client.post("/admin/settings/auth", data=data).get_data(as_text=True)
 
 
-def test_seeds_follow_a_new_secrets_key(app, client):
+def test_seeds_follow_a_new_encryption_key(app, client):
     add_user(app, "ana")
     secret, _codes = enroll(app, "ana")
     new = secretbox.parse_key(secretbox.generate_key())
     with app.app_context():
-        assert secretbox.rekey(get_db(), secrets_key(app), new) >= 1
-        app.extensions["storageweb.runtime"].secrets_key = new
+        assert secretbox.rekey(get_db(), encryption_key(app), new) >= 1
+        app.extensions["storageweb.runtime"].encryption_key = new
     login(client, "ana")
     assert submit(client, "/login/mfa", code(secret, 1)).status_code == 302
 
@@ -240,7 +240,7 @@ def test_a_half_done_app_setup_needs_a_fresh_proof_to_finish(app, monkeypatch):
     assert client.post("/profile/mfa/prove", data={"_csrf": token, "code": recovery[0]}).status_code == 302
     assert client.post("/profile/mfa/begin", data={"_csrf": token}).location.endswith("/profile/mfa")
     with app.app_context():
-        secret = mfa.pending_setup(get_db(), secrets_key(app), users.get_by_username(get_db(), "ana"), "x")["secret"]
+        secret = mfa.pending_setup(get_db(), encryption_key(app), users.get_by_username(get_db(), "ana"), "x")["secret"]
     later = real_time.time() + 600
     monkeypatch.setattr(profile.time, "time", lambda: later)
     page = client.get("/profile/mfa")
@@ -272,7 +272,7 @@ def test_new_recovery_codes_never_travel_in_the_cookie(app):
     token = get_csrf(client, "/profile/security")
     client.post("/profile/mfa/begin", data={"_csrf": token})
     with app.app_context():
-        secret = mfa.pending_setup(get_db(), secrets_key(app), users.get_by_username(get_db(), "ana"), "x")["secret"]
+        secret = mfa.pending_setup(get_db(), encryption_key(app), users.get_by_username(get_db(), "ana"), "x")["secret"]
     assert client.post("/profile/mfa/confirm", data={"_csrf": token, "code": code(secret)}).location.endswith(
         "/profile/mfa/codes")
     cookie = readable(client.get_cookie("storageweb_session").value)

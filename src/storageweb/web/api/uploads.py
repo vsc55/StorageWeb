@@ -96,7 +96,7 @@ def _require_login():
 
 
 def _chunk_size() -> int:
-    return core.chunk_size(boot_config()["server"]["max_upload_mb"])
+    return core.chunk_size(boot_config()["server"]["max_request_mb"])
 
 
 def _writable_dir(root_ref: str, rel: str, *, by_key: bool = False) -> tuple[dict, str]:

@@ -269,7 +269,7 @@ def _render(page_key: str, cfg: dict, status: int = 200, error: ConfigError | No
     if page_key == "about":
         boot = boot_config()
         ctx.update(boot={"config_path": boot["_config_path"], "database": boot["database"], "host": boot["server"]["host"],
-                         "port": boot["server"]["port"], "max_upload_mb": boot["server"]["max_upload_mb"],
+                         "port": boot["server"]["port"], "max_request_mb": boot["server"]["max_request_mb"],
                          "behind_proxy": boot["server"]["behind_proxy"],
                          "cookie_secure": boot["session"]["cookie_secure"]},
                    effective_json=json.dumps(mask_secrets(runtime_view(settings())), indent=2, ensure_ascii=False),
@@ -302,14 +302,14 @@ def _render(page_key: str, cfg: dict, status: int = 200, error: ConfigError | No
     if page_key == "passwords":
         # La lista de comunes y su tarea (Lista de contraseñas comunes): cada cuánto se descarga sola y la próxima
         from .maintenance import how_often, next_text  # noqa: PLC0415 (importa este paquete)
-        task, eff = maintenance.find_task("password_list"), settings()
+        task, eff = maintenance.find_task("common_passwords"), settings()
         scheduled = bool(task.hours(eff))
         from .passwords import tester_rows  # noqa: PLC0415 (importa este paquete)
-        ctx.update(pw_band={"tone": "ok" if cfg["security"]["password_check"] else "warn"},
+        ctx.update(pw_band={"tone": "ok" if cfg["security"]["password_reject_common"] else "warn"},
                    password_kinds=list(local.KIND_LABELS.items()),
-                   password_list=passwords.status(boot_config()["data_dir"]),
+                   common_passwords=passwords.status(boot_config()["data_dir"]),
                    password_rules=tester_rows("", "", local.rules(eff)),       # el probador: las reglas, esperando
-                   password_list_task={"scheduled": scheduled, "runs": task.available(eff),
+                   common_passwords_task={"scheduled": scheduled, "runs": task.available(eff),
                                        "every": how_often(task, eff) if scheduled else "",
                                        "next": next_text(task, eff, maintenance_state().get(task.name)) if scheduled
                                        else ""})
@@ -359,7 +359,7 @@ def _render(page_key: str, cfg: dict, status: int = 200, error: ConfigError | No
         rows = sessions.list_all(get_db())
         ctx.update(sessions=rows, current_session_id=g.get("session_id"), all_tokens=tokens.list_all(get_db()),
                    session_users=len({r["user_id"] for r in rows}),
-                   lifetime_hours=boot_config()["session"]["lifetime_hours"],
+                   idle_hours=boot_config()["session"]["idle_hours"],
                    max_hours=boot_config()["session"]["max_hours"])
     if page_key == "auth":
         ctx.update(auth_forms.context(cfg), user_counts=people.count_by_source(get_db()))

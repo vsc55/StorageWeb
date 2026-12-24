@@ -73,16 +73,16 @@ def test_network_section_save_and_validate(app):
 
     client = _admin(app)
     token = get_csrf(client, "/admin/settings/network")
-    resp = client.post("/admin/settings/network", data={"_csrf": token, "public_url": "files example.com", **PROXY_FIELDS})
+    resp = client.post("/admin/settings/network", data={"_csrf": token, "network_public_url": "files example.com", **PROXY_FIELDS})
     html = resp.get_data(as_text=True)
     assert resp.status_code == 400 and 'class="field-error"' in html and "network.public_url" in html
-    resp = client.post("/admin/settings/network", data={"_csrf": token, "public_url": "files.example.com", **PROXY_FIELDS})
+    resp = client.post("/admin/settings/network", data={"_csrf": token, "network_public_url": "files.example.com", **PROXY_FIELDS})
     assert resp.status_code == 302
     with app.test_request_context():
         assert settings()["network"]["public_url"] == "https://files.example.com"
     html = client.get("/admin/settings/network").get_data(as_text=True)
     assert "Estás entrando por localhost" in html and "server_name files.example.com;" in html
-    assert 'name="public_url" value="files.example.com"' in html             # se muestra sin https://
+    assert 'name="network_public_url" value="files.example.com"' in html             # se muestra sin https://
 
 
 def test_diagnostics_headers_ignored_without_behind_proxy(app):
@@ -115,7 +115,7 @@ def test_diagnostics_all_consistent(make_app):
 
 def test_apache_example_with_the_configured_values(make_app):
     """La página de red genera también el ejemplo de Apache con el nombre, la subruta y el tamaño máximo."""
-    app = make_app({"network": {"public_url": "www.example.com/archivos"}, "server": {"max_upload_mb": 100}})
+    app = make_app({"network": {"public_url": "www.example.com/archivos"}, "server": {"max_request_mb": 100}})
     client, _ = signed_in(app, "root", role="admin", csrf_url=None)
     html = client.get("/admin/settings/network").get_data(as_text=True)
     assert "<legend>Apache 2.4</legend>" in html and 'id="ex-apache"' in html
@@ -198,12 +198,12 @@ def test_the_check_tab_draws_the_chain_and_proposes_the_hops(make_app):
     # El camino dibujado (Ahora): la que toma ahora (la del proxy) y la que parece la real (la del usuario)
     now = html[html.index('id="net-now"'):]
     assert "la que se toma ahora" in now and "la real" in now and "<code>192.0.2.15</code>" in now
-    assert 'data-set-field="proxy_hops" data-set-value="2"' in html and "Contar 2 proxies" in html
+    assert 'data-set-field="network_proxy_hops" data-set-value="2"' in html and "Contar 2 proxies" in html
     # La dirección del usuario y otra más de esta instalación de pruebas: dos cosas a revisar, en Ahora (la primera
     # pestaña) y en la banda
     assert re.findall(r'data-tab-state="(\w+)" data-tab-note="([^"]*)"', html)[0] == ("warn", "2 para revisar")
     assert 'id="net-band"' in html and "2 cosas que revisar" in html
-    assert 'name="proxy_hops" value="1"' in html and "10.0.0.0/8" in html and 'name="trusted_proxies"' in html
+    assert 'name="network_proxy_hops" value="1"' in html and "10.0.0.0/8" in html and 'name="network_trusted_proxies"' in html
 
 
 def test_the_hops_are_set_from_the_web_without_restarting(make_app):
@@ -213,12 +213,12 @@ def test_the_hops_are_set_from_the_web_without_restarting(make_app):
     client = _admin(app)
     form = settings_form(client, "network")
     headers = {"X-Forwarded-For": "192.0.2.15, 10.0.0.5"}
-    form.update({"proxy_hops": ["2"], "trusted_proxies": ["127.0.0.1, 10.0.0.0/8"]})
+    form.update({"network_proxy_hops": ["2"], "network_trusted_proxies": ["127.0.0.1, 10.0.0.0/8"]})
     assert client.post("/admin/settings/network", data=form).status_code == 302
     client.get("/home")                                  # la que toma los ajustes nuevos
     html = client.get("/admin/settings/network", headers=headers, base_url="https://localhost").get_data(as_text=True)
     assert "<code>192.0.2.15</code>" in html             # con 2 saltos, la del usuario (no la de la CDN)
-    assert 'name="proxy_hops" value="2"' in html and "127.0.0.1/32" in html
+    assert 'name="network_proxy_hops" value="2"' in html and "127.0.0.1/32" in html
 
 
 def test_the_hops_locked_by_config_json(write_config):
@@ -228,8 +228,8 @@ def test_the_hops_locked_by_config_json(write_config):
     client = _admin(app)
     headers = {"X-Forwarded-For": "192.0.2.15, 10.0.0.5"}
     html = client.get("/admin/settings/network", headers=headers, base_url="https://localhost").get_data(as_text=True)
-    assert 'name="proxy_hops" value="1" min="1" max="10"' not in html or "disabled" in html
-    assert 'data-set-field="proxy_hops"' not in html and '"proxy_hops": 2' in html   # bloqueado: el trozo de config.json
+    assert 'name="network_proxy_hops" value="1" min="1" max="10"' not in html or "disabled" in html
+    assert 'data-set-field="network_proxy_hops"' not in html and '"proxy_hops": 2' in html   # bloqueado: el trozo de config.json
 
 
 def test_the_recipe_without_a_proxy(make_app):
@@ -238,7 +238,7 @@ def test_the_recipe_without_a_proxy(make_app):
     app = make_app({"server": {"behind_proxy": False}, "network": {"proxy_hops": 2}})
     client = _admin(app)
     html = client.get("/admin/settings/network").get_data(as_text=True)
-    assert "Hoy llegan directos, sin HTTPS" in html and 'name="proxy_hops"' not in html and 'name="trusted_proxies"' not in html
+    assert "Hoy llegan directos, sin HTTPS" in html and 'name="network_proxy_hops"' not in html and 'name="network_trusted_proxies"' not in html
     assert "Sin proxy:" in html and "Configurar el proxy, paso a paso" in html             # la banda y la pestaña
     assert "Actívalo en StorageWeb" in html and "Compruébalo" in html
     assert 'STORAGEWEB_BEHIND_PROXY: "true"' in html and '"behind_proxy": true' in html
@@ -250,7 +250,7 @@ def test_the_recipe_without_a_proxy(make_app):
     for legend in ("Instalado en el equipo", "Con Docker", "nginx", "Apache 2.4", "Caddy", "Traefik"):
         assert f"<legend>{legend}</legend>" in html, legend
     form = settings_form(client, "network")
-    form["public_url"] = ["files.example.com"]
+    form["network_public_url"] = ["files.example.com"]
     assert client.post("/admin/settings/network", data=form).status_code == 302
     from tests.helpers import stored_settings
     assert stored_settings(app)["network"]["proxy_hops"] == 2               # sin tocar

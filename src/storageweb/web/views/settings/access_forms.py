@@ -10,18 +10,18 @@ from .common import checked, form_int
 
 def _homes() -> dict:
     return {"storage": {
-        "home_location": request.form.get("home_location", "").strip(),
-        "home_template": request.form.get("home_template", "").strip(),
-        "home_location_template": request.form.get("home_location_template", "").strip(),
-        "create_home": checked("create_home"),
+        "home_location": request.form.get("storage_home_location", "").strip(),
+        "home_template": request.form.get("storage_home_template", "").strip(),
+        "home_location_template": request.form.get("storage_home_location_template", "").strip(),
+        "create_home": checked("storage_create_home"),
     }}
 
 
 def _quotas() -> dict:
     return {"quotas": {
-        "home_quota_mb": form_int("home_quota_mb", "quotas.home_quota_mb", _("Quota of personal folders (MB)")),
-        "enforce": checked("quota_enforce"),
-        "warn_percent": form_int("quota_warn_percent", "quotas.warn_percent", _("Warn from (percent of the quota)")),
+        "home_quota_mb": form_int("quotas_home_quota_mb", "quotas.home_quota_mb", _("Quota of personal folders (MB)")),
+        "enforce": checked("quotas_enforce"),
+        "warn_percent": form_int("quotas_warn_percent", "quotas.warn_percent", _("Warn from (percent of the quota)")),
     }}
 
 

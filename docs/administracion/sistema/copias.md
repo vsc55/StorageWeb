@@ -4,21 +4,21 @@ Hay que proteger dos cosas, y cada una se copia de forma distinta:
 
 | Qué | Contiene | Cómo |
 |---|---|---|
-| **Estado del servicio** | Base de datos (usuarios, ajustes web, auditoría), `config.json`, `secret_key`, `secrets.key` | `storageweb backup` |
+| **Estado del servicio** | Base de datos (usuarios, ajustes web, auditoría), `config.json`, `secret_key`, `encryption.key` | `storageweb backup-create` |
 | **Archivos de los usuarios** | `/srv/storageweb` (homes y carpetas compartidas) | Herramientas incrementales: rsync, borg, restic o snapshots |
 
-## `storageweb backup`
+## `storageweb backup-create`
 
 ```bash
-sudo storageweb-admin backup --keep 14
+sudo storageweb-admin backup-create --keep 14
 # /var/lib/storageweb/backups/storageweb-backup-20261112-031500.tar.gz
 sudo storageweb-admin backup-list
 ```
 
 - **Copia consistente** con el servicio en marcha: usa la API de backup en línea de SQLite y comprueba la integridad de la copia. Copiar el fichero `.db` a mano mientras el servicio escribe puede dar una copia dañada.
-- **Contenido:** `manifest.json` (versión y esquema), `storageweb.db`, `config.json`, `secret_key` y `secrets.key` (la [clave de los secretos](../seguridad/secretos.md) de los ajustes).
+- **Contenido:** `manifest.json` (versión y esquema), `storageweb.db`, `config.json`, `secret_key` y `encryption.key` (la [clave de cifrado](../seguridad/secretos.md) de los ajustes).
 - **Permisos `0600`:** contiene hashes de contraseñas y, con la clave, los secretos de los ajustes (el `client_secret`, contraseñas de ubicaciones), así que guárdala cifrada fuera del servidor.
-- **Rotación:** `--keep N` conserva las N más recientes de la carpeta. Con `--output DIR` eliges otra carpeta.
+- **Rotación:** `--keep N` conserva las N más recientes de la carpeta. Con `--folder CARPETA` eliges otra carpeta.
 - **Al lado de cada copia**, `<copia>.tar.gz.json`: su manifiesto y lo que ocupa cada fichero de dentro, para que la
   página la enseñe sin abrirla (abrir entera una copia grande tarda). Lo que manda es lo de dentro de la copia: si ese
   fichero falta o no corresponde a la copia (otro tamaño o fecha), se vuelve a sacar de ella y se guarda; al borrar la
@@ -149,13 +149,13 @@ Las copias de antes de restaurar y las subidas no entran en la rotación (`backu
 
     ```cron
     # /etc/cron.d/storageweb
-    15 3 * * *  root  storageweb-admin backup --keep 14 >/dev/null
+    15 3 * * *  root  storageweb-admin backup-create --keep 14 >/dev/null
     ```
 
 === "Docker"
 
     ```bash
-    docker exec storageweb storageweb backup --keep 14     # queda en el volumen: /data/db/backups
+    docker exec storageweb storageweb backup-create --keep 14     # queda en el volumen: /data/db/backups
     ```
 
 Después, sácalas del servidor: con la [copia fuera del servidor](#copia-fuera-del-servidor) de StorageWeb o con rsync, restic o similar. Una copia que solo está en el mismo disco no protege frente a la pérdida del disco.
@@ -168,10 +168,10 @@ StorageWeb puede enviar cada copia, además, a una [ubicación de almacenamiento
 - **Carpeta en la ubicación** (`maintenance.offsite_path`, `storageweb-backups` por defecto): se crea si no existe.
 - **Copias que se guardan allí** (`maintenance.offsite_keep_count`, 14): las más antiguas se borran allí al enviar otra. Las de *antes de restaurar* y las subidas a mano no se borran solas.
 
-Se envían todas: la automática del servicio, la de *Hacer una copia ahora* y la de `storageweb backup` (también la del timer de systemd o de cron, que lee la ubicación aunque se haya elegido desde la web; `--no-offsite` para no enviarla). Si el envío falla, la copia del servidor se queda igualmente, el *Resumen* lo avisa y en *Copias de seguridad* cada copia tiene **Enviar fuera** para reintentarlo. En la auditoría quedan `backup_sent_offsite` y `backup_offsite_failed`.
+Se envían todas: la automática del servicio, la de *Hacer una copia ahora* y la de `storageweb backup-create` (también la del timer de systemd o de cron, que lee la ubicación aunque se haya elegido desde la web; `--no-offsite` para no enviarla). Si el envío falla, la copia del servidor se queda igualmente, el *Resumen* lo avisa y en *Copias de seguridad* cada copia tiene **Enviar fuera** para reintentarlo. En la auditoría quedan `backup_sent_offsite` y `backup_offsite_failed`.
 
 !!! warning "Llevan la base de datos y las claves"
-    Una copia contiene los hashes de las contraseñas, `secret_key` y `secrets.key` (con la que se descifran los secretos de los ajustes). Usa una ubicación a la que solo lleguen los administradores, con su propio usuario y, si el servicio lo permite, cifrado en reposo y versiones (S3 *Object Lock*, instantáneas del NAS) para que un atacante que entre en el servidor no pueda borrarlas.
+    Una copia contiene los hashes de las contraseñas, `secret_key` y `encryption.key` (con la que se descifran los secretos de los ajustes). Usa una ubicación a la que solo lleguen los administradores, con su propio usuario y, si el servicio lo permite, cifrado en reposo y versiones (S3 *Object Lock*, instantáneas del NAS) para que un atacante que entre en el servidor no pueda borrarlas.
 
 **Recuperar un servidor perdido:** instala StorageWeb en uno nuevo, da de alta la misma ubicación y elígela en *Copias de seguridad → Fuera del servidor*. En esa misma pestaña, **Ver las copias de allí** las lista (solo se conecta cuando lo pides); **Traer a este servidor** descarga una a la lista de copias, comprueba que se puede restaurar y desde ahí se **restaura** como cualquier otra (auditoría `backup_fetched`).
 
@@ -192,7 +192,7 @@ También restaura la `secret_key` y, si se pide, `config.json`. Se hace con el s
 1. Para el servicio: `sudo systemctl stop storageweb` (o `rc-service storageweb stop`, o `docker stop`).
 2. Restaura:
    ```bash
-   sudo storageweb-admin restore /ruta/storageweb-backup-AAAAMMDD-HHMMSS.tar.gz --force
+   sudo storageweb-admin backup-restore /ruta/storageweb-backup-AAAAMMDD-HHMMSS.tar.gz --force
    ```
    - Antes guarda la base de datos actual como `storageweb.db.antes-de-restaurar-<fecha>`.
    - Comprueba la integridad de la copia.
@@ -200,7 +200,7 @@ También restaura la `secret_key` y, si se pide, `config.json`. Se hace con el s
    - Vuelve a cifrar los secretos con la clave de este servidor (si no tenía, se queda con la de la copia).
    - Se niega a restaurar copias de una versión **más nueva** que la instalada.
 3. Si necesitas también la configuración, añade `--config-to /tmp/config.restaurado.json` y revísala antes de copiarla a `/etc/storageweb/config.json`.
-4. Arranca el servicio y comprueba: `storageweb-admin check-config` y `storageweb-admin audit --limit 5`.
+4. Arranca el servicio y comprueba: `storageweb-admin config-check` y `storageweb-admin audit-list --limit 5`.
 
 Restaura los archivos de los usuarios con la herramienta con la que los copiaste.
 

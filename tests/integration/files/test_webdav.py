@@ -248,7 +248,7 @@ def test_xml_bodies(dav):
     call("PUT", "/dav/home/a.txt", b"1")
     patch = bomb.replace("propfind", "propertyupdate").encode("utf-16")
     assert call("PROPPATCH", "/dav/home/a.txt", patch).status_code == 400
-    big = b" " * (2 * 1024 * 1024)  # se leía entero en memoria (hasta server.max_upload_mb)
+    big = b" " * (2 * 1024 * 1024)  # se leía entero en memoria (hasta server.max_request_mb)
     for method, path in (("PROPFIND", "/dav/home/"), ("PROPPATCH", "/dav/home/a.txt"), ("LOCK", "/dav/home/a.txt"),
                          ("MKCOL", "/dav/home/x")):
         assert call(method, path, big, {"Depth": "0"}).status_code == 413
@@ -302,7 +302,7 @@ def test_profile_and_settings(make_app):
     admin = app.test_client()
     login(admin, "root")
     page = admin.get("/admin/settings/apps").get_data(as_text=True)     # Seguridad → API y unidad de red
-    assert 'name="webdav_enabled"' in page and 'name="webdav_passwords_enabled"' in page
+    assert 'name="security_webdav_enabled"' in page and 'name="security_webdav_passwords_enabled"' in page
 
 
 def test_profile_without_webdav(make_app):
@@ -395,10 +395,10 @@ def test_every_answer_says_which_server(dav, make_app, monkeypatch):
 
 
 def test_server_id_from_config_or_env(make_app, monkeypatch):
-    monkeypatch.setenv("STORAGEWEB_SERVER__INSTANCE_ID", "mi-servidor-01")
+    monkeypatch.setenv("STORAGEWEB_SERVER__ID", "mi-servidor-01")
     app = make_app()
     assert app.config["SW_SERVER_ID"] == "mi-servidor-01"
-    monkeypatch.setenv("STORAGEWEB_SERVER__INSTANCE_ID", "no vale!")
+    monkeypatch.setenv("STORAGEWEB_SERVER__ID", "no vale!")
     import pytest
     from storageweb.settings.errors import ConfigError
     with pytest.raises(ConfigError):

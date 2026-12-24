@@ -1,7 +1,7 @@
-"""La lista de contraseñas comunes que rechaza ``security.password_check``: la que viene con StorageWeb
+"""La lista de contraseñas comunes que rechaza ``security.password_reject_common``: la que viene con StorageWeb
 (``providers/local/common_passwords.txt``) o una propia en ``<data_dir>/common_passwords.txt``, descargada de las
-direcciones de ``security.password_list_urls`` (de serie, SecLists) o subida a mano (*Seguridad → Contraseñas* o
-``storageweb-admin password-list``). Si existe la propia, manda; *Volver a la de serie* la borra.
+direcciones de ``security.password_common_urls`` (de serie, SecLists) o subida a mano (*Seguridad → Contraseñas* o
+``storageweb-admin common-passwords``). Si existe la propia, manda; *Volver a la de serie* la borra.
 
 Como la de serie: una por línea, en minúsculas, sin repetir y solo las que llegan a la longitud mínima que se puede
 pedir (``MIN_PASSWORD_LENGTH``: las más cortas ya las rechaza la longitud). Lo descargado son solo palabras (nunca
@@ -69,12 +69,12 @@ def sources_of(source: str) -> list[dict]:
 
 
 def audit_target(urls: Iterable[str]) -> str:
-    """El objetivo de ``password_list_updated`` al descargar: los ficheros, por su nombre («a.txt, b.txt»)."""
+    """El objetivo de ``common_passwords_updated`` al descargar: los ficheros, por su nombre («a.txt, b.txt»)."""
     return ", ".join(url_parts(u)["name"] for u in urls if u and u.strip())[:300]
 
 
 def audit_detail(origin: str, count: int) -> str:
-    """El detalle de ``password_list_updated``: de dónde (``source=download|upload|auto``) y cuántas tiene ahora."""
+    """El detalle de ``common_passwords_updated``: de dónde (``source=download|upload|auto``) y cuántas tiene ahora."""
     return detail_of(source=origin, count=count)
 
 
@@ -114,7 +114,7 @@ def install(data_dir: str | os.PathLike, texts: Iterable[str], source: str) -> i
     path.parent.mkdir(parents=True, exist_ok=True)
     now = now_iso()
     source = " ".join(str(source).split())[:2000]
-    body = (f"# Contraseñas comunes que rechaza security.password_check (lista propia de este servidor).\n"
+    body = (f"# Contraseñas comunes que rechaza security.password_reject_common (lista propia de este servidor).\n"
             f"# source: {source}\n# updated: {now}\n" + "\n".join(words) + "\n")
     atomic_write(path, body)
     return len(words)
@@ -122,7 +122,7 @@ def install(data_dir: str | os.PathLike, texts: Iterable[str], source: str) -> i
 
 def download(data_dir: str | os.PathLike, urls: list[str],
              on_file: Callable[[int, str], None] | None = None) -> int:
-    """Descarga y junta las listas de ``urls`` (``security.password_list_urls``) como lista propia; la descarga es
+    """Descarga y junta las listas de ``urls`` (``security.password_common_urls``) como lista propia; la descarga es
     del proveedor de listas de palabras (``providers/wordlists``), y un fallo, un :class:`PasswordListError`.
     ``on_file(i, url)``: antes de descargar cada una (el progreso de la tarea)."""
     urls = [u.strip() for u in urls if u and u.strip()]
@@ -161,17 +161,17 @@ def reset(data_dir: str | os.PathLike) -> bool:
 def _list_enabled(cfg: dict) -> bool:
     """Solo con la comprobación de contraseñas comunes activa y alguna dirección de donde descargarla."""
     sec = cfg.get("security") or {}
-    return bool(sec.get("password_check")) and any(u.strip() for u in sec.get("password_list_urls") or [])
+    return bool(sec.get("password_reject_common")) and any(u.strip() for u in sec.get("password_common_urls") or [])
 
 
 # De serie, nunca: sale a internet y cambia la lista de serie por la descargada (eso lo decide un administrador)
-@maintenance.task("password_list", minutes=0, needs=_list_enabled, page="passwords",
-                  setting="security.password_list_urls", order=17, icon="key", topic="access", details_page="passwords",
-                  audit_links={"count": "password_list_updated"},
+@maintenance.task("common_passwords", minutes=0, needs=_list_enabled, page="passwords",
+                  setting="security.password_common_urls", order=17, icon="key", topic="access", details_page="passwords",
+                  audit_links={"count": "common_passwords_updated"},
                   label=_l("Common passwords list"),
                   hint=_l("Downloads the list of common passwords again from its addresses (it goes to the internet)."))
 def _refresh_list(conn: Connection, cfg: dict, run) -> None:
-    urls = [u.strip() for u in cfg["security"]["password_list_urls"] if u and u.strip()]
+    urls = [u.strip() for u in cfg["security"]["password_common_urls"] if u and u.strip()]
     run.total = len(urls) + 1                     # cada fichero y, al final, juntarlos e instalar la lista
 
     def progress(index: int, url: str) -> None:
@@ -182,7 +182,7 @@ def _refresh_list(conn: Connection, cfg: dict, run) -> None:
     count = download(cfg["data_dir"], urls, on_file=progress)
     run.step(_("List installed"), done=run.total - run.done)
     # A mano (el botón «Descargar ahora» de la página, «Ejecutar ahora»): una descarga; si no, la programada
-    audit.log(conn, "password_list_updated", audit_target(urls), username=run.by, ip=run.ip,
+    audit.log(conn, "common_passwords_updated", audit_target(urls), username=run.by, ip=run.ip,
               detail=audit_detail("download" if run.by_hand else "auto", count))
     run.figure("count", count, N_("Passwords in the list"))
     run.figure("changed", 1 if _words_hash(cfg["data_dir"]) != before else 0, N_("New version installed"), "fixed")
@@ -197,12 +197,12 @@ def _words_hash(data_dir) -> str:
     return hashlib.sha256("\n".join(lines).encode()).hexdigest()
 
 
-@alerts.source("password_check", order=30)
+@alerts.source("password_reject_common", order=30)
 def _alerts(ctx: alerts.Context) -> list[dict]:
     """La comprobación de contraseñas comunes apagada: lo que pone en naranja *Seguridad → Contraseñas*."""
     sec = ctx.cfg.get("security")
-    if not sec or "password_check" not in sec or sec["password_check"]:
+    if not sec or "password_reject_common" not in sec or sec["password_reject_common"]:
         return []
     return [alerts.alert("info", "password_check_off", _("Common passwords are not checked"),
                          _("Anyone can choose «123456» or «password» as long as it follows the other rules."),
-                         "passwords", _("Turn it on"), "f-security-password_check", mark=True)]
+                         "passwords", _("Turn it on"), "f-security-password_reject_common", mark=True)]

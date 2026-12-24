@@ -183,7 +183,7 @@ def test_app_and_passkeys_together(pk_app):
     # Volver a poner la app (con la prueba aún vigente) no cambia los códigos
     assert client.post("/profile/mfa/begin", data={"_csrf": token}).location.endswith("/profile/mfa")
     with pk_app.app_context():
-        setup = mfa.pending_setup(get_db(), pk_app.extensions["storageweb.runtime"].secrets_key, get_user(pk_app), "x")
+        setup = mfa.pending_setup(get_db(), pk_app.extensions["storageweb.runtime"].encryption_key, get_user(pk_app), "x")
     resp = client.post("/profile/mfa/confirm", data={"_csrf": token, "code": code(setup["secret"])})
     assert resp.location.endswith("#mfa")
     # Cancelar un alta a medias de la app no toca las passkeys
@@ -236,9 +236,9 @@ def test_the_setting(make_app):
     app = make_app(PUBLIC)
     client, _ = signed_in(app, "root", role="admin", csrf_url=None)
     data = settings_form(client, "auth")
-    assert data["passkeys_enabled"] == ["on"]
+    assert data["security_passkeys_enabled"] == ["on"]
     assert "panel.example.com" in client.get("/admin/settings/auth").get_data(as_text=True)
-    del data["passkeys_enabled"]
+    del data["security_passkeys_enabled"]
     assert client.post("/admin/settings/auth", data=data).status_code == 302
     with app.app_context():
         from storageweb.web.context import settings

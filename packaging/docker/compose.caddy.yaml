@@ -50,7 +50,7 @@ configs:
     # dentro del bloque del nombre: ver la plantilla.
     content: |
       ${STORAGEWEB_DOMAIN} {
-          # >= server.max_upload_mb: la unidad de red sube cada archivo en una sola petición
+          # >= server.max_request_mb: la unidad de red sube cada archivo en una sola petición
           request_body {
               max_size 2100MB
           }

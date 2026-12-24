@@ -6,7 +6,7 @@ Una copia es un ``.tar.gz`` con:
     storageweb.db    copia consistente de SQLite (API de backup en línea: válida con el servicio arrancado)
     config.json      el fichero de configuración, si se puede leer
     secret_key       la clave de sesiones generada, si existe
-    secrets.key      la clave con la que están cifrados los secretos de los ajustes (``settings.secretbox``)
+    encryption.key      la clave con la que están cifrados los secretos de los ajustes (``settings.secretbox``)
 
 Al lado de cada copia, ``<copia>.tar.gz.json`` (:func:`info`): su manifiesto y lo que ocupa cada fichero de dentro, para
 enseñarla sin abrirla (abrir entera una de 100 MB tarda casi un segundo). Lo de dentro manda: si falta o no es de ese
@@ -41,7 +41,8 @@ FORMAT = 1
 PREFIX = "storageweb-backup-"
 SUFFIX = ".tar.gz"
 INFO_SUFFIX = ".json"     # el fichero de al lado de cada copia (:func:`info`)
-_MEMBERS = {"manifest.json", "storageweb.db", "config.json", "secret_key", secretbox.KEY_FILE}
+_OLD_KEY_FILE = "secrets.key"     # la clave de cifrado en las copias de un esquema anterior al 13
+_MEMBERS = {"manifest.json", "storageweb.db", "config.json", "secret_key", secretbox.KEY_FILE, _OLD_KEY_FILE}
 
 
 current_schema = schema_version      # la versión del esquema de la base de datos en uso (la página de copias)
@@ -100,7 +101,7 @@ def create(cfg: dict, output_dir: Path, keep: int | None = None, label: str = ""
         key_file = Path(cfg["data_dir"]) / "secret_key"
         if key_file.is_file():
             extra.append((key_file, "secret_key"))
-        # La clave de los secretos: del fichero o, si viene del entorno, la que se usa (sin ella, la copia no
+        # La clave de cifrado: del fichero o, si viene del entorno, la que se usa (sin ella, la copia no
         # sirve para restaurar los secretos en otro servidor)
         secrets_text = os.environ.get(secretbox.ENV, "").strip()
         secrets_file = secretbox.key_path(cfg["data_dir"])
@@ -267,8 +268,9 @@ def _rekey(db_path: Path, tar: tarfile.TarFile, data_dir: str) -> None:
     """Los secretos de la base de datos restaurada estaban cifrados con la clave de la copia: se vuelven a cifrar
     con la de este servidor (si es la misma, no cambia nada; si este no tenía, se queda con la de la copia)."""
     backup_key = None
-    if secretbox.KEY_FILE in tar.getnames():
-        text = tar.extractfile(secretbox.KEY_FILE).read().decode("utf-8").strip()
+    member = next((name for name in (secretbox.KEY_FILE, _OLD_KEY_FILE) if name in tar.getnames()), None)
+    if member:
+        text = tar.extractfile(member).read().decode("utf-8").strip()
         backup_key = secretbox.parse_key(text)
         if not os.environ.get(secretbox.ENV) and not secretbox.key_path(data_dir).exists():
             secretbox.write_key(data_dir, text)  # servidor nuevo: la clave de la copia

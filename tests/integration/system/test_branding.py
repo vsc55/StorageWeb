@@ -15,21 +15,21 @@ def test_logo_and_color(app, admin):
     assert app.test_client().get("/branding/logo").data == PNG                  # también sin iniciar sesión
     from tests.helpers import page_form
     data = page_form(client, "/admin/settings/appearance")          # Sistema → Apariencia → Tema y marca
-    data.update({"primary_color": ["custom"], "primary_custom": ["#AA3300"]})       # «Otro…», con su selector
+    data.update({"branding_primary_color": ["custom"], "branding_primary_custom": ["#AA3300"]})       # «Otro…», con su selector
     assert client.post("/admin/settings/appearance", data=data).status_code == 302
     html = app.test_client().get("/login").get_data(as_text=True)
     assert "/branding.css?v=" in html
     assert "--primary: #aa3300" in client.get("/branding.css").get_data(as_text=True)
     page = client.get("/admin/settings/appearance").get_data(as_text=True)
-    assert 'name="primary_color" value="custom" checked' in page and 'value="#aa3300" aria-label="Tu propio color principal"' in page
+    assert 'name="branding_primary_color" value="custom" checked' in page and 'value="#aa3300" aria-label="Tu propio color principal"' in page
     # Una de las muestras, y la de serie («»: sin color propio)
-    data.update({"primary_color": ["#7c3aed"]})
+    data.update({"branding_primary_color": ["#7c3aed"]})
     client.post("/admin/settings/appearance", data=data)
     assert "--primary: #7c3aed" in client.get("/branding.css").get_data(as_text=True)
-    assert 'name="primary_color" value="#7c3aed" checked' in client.get("/admin/settings/appearance").get_data(as_text=True)
-    data.update({"primary_color": [""]})
+    assert 'name="branding_primary_color" value="#7c3aed" checked' in client.get("/admin/settings/appearance").get_data(as_text=True)
+    data.update({"branding_primary_color": [""]})
     client.post("/admin/settings/appearance", data=data)
-    assert 'name="primary_color" value="" checked' in client.get("/admin/settings/appearance").get_data(as_text=True)
+    assert 'name="branding_primary_color" value="" checked' in client.get("/admin/settings/appearance").get_data(as_text=True)
     client.post("/admin/settings/branding/logo/delete", data={"_csrf": token})
     assert app.test_client().get("/branding/logo").status_code == 404
 

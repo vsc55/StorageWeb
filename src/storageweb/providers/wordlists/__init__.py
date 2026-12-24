@@ -1,5 +1,5 @@
 """Listas de palabras de internet: descargar una o varias por HTTPS (de serie, las de contraseñas comunes de SecLists,
-``security.password_list_urls``; y ``tools/common_passwords.py``, la que viene con StorageWeb). Lo de hablar con el
+``security.password_common_urls``; y ``tools/common_passwords.py``, la que viene con StorageWeb). Lo de hablar con el
 servidor está aquí; las peticiones pasan por :mod:`storageweb.httpclient` (sin redirecciones: una dirección que
 redirige se dice, con adónde, y se escribe la final). Qué se hace con las palabras es de quien las pide
 (``core/passwords``).

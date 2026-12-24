@@ -23,10 +23,10 @@ def test_the_page(admin):
         assert f"<legend>{tab}</legend>" in html
     assert 'class="status-bar is-ok" id="files-band"' in html and "Subidas sin límite de tamaño" in page
     # Los ajustes, todos en el formulario de la página; los botones de las tablas, en el formulario oculto
-    for name in ("max_file_size_mb", "hidden_patterns", "create_shares", "live_seconds", "live_scan_seconds"):
+    for name in ("uploads_max_file_size_mb", "storage_hidden_patterns", "storage_create_shares", "storage_live_seconds", "storage_live_scan_seconds"):
         assert f'name="{name}"' in html
     # Cuándo se descartan las subidas a medias, en Mantenimiento → Cuánto se guarda (aquí, el valor y el enlace)
-    assert 'name="upload_keep_unused_hours"' not in html and "#f-uploads-keep_unused_hours" in html
+    assert 'name="uploads_keep_unused_hours"' not in html and "#f-uploads-keep_unused_hours" in html
     assert '<form id="files-act" method="post" class="js-confirm" data-quiet' in html
     assert "No hay subidas a medias." in page and "Probar una ruta" in page and 'data-pattern="@eaDir/"' in html
 

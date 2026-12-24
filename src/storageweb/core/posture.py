@@ -30,13 +30,13 @@ STATES = ("bad", "warn", "ok", "info")      # también el orden en la página: l
 @dataclass(frozen=True)
 class Context:
     """``cfg`` los ajustes efectivos, ``boot`` los de arranque, ``maint_state`` el de mantenimiento, ``network`` el
-    diagnóstico de red de la petición (``core.network.diagnose``) y ``secrets_key`` si hay clave de los secretos."""
+    diagnóstico de red de la petición (``core.network.diagnose``) y ``encryption_key`` si hay clave de cifrado."""
     conn: Connection
     cfg: dict
     boot: dict
     maint_state: dict
     network: dict
-    secrets_key: bool
+    encryption_key: bool
     _memo: dict = field(default_factory=dict, compare=False, repr=False)
 
     def _once(self, key: str, read):
@@ -182,16 +182,16 @@ def _users_mfa(ctx: Context) -> dict | None:
 @check(30)
 def _passwords(ctx: Context) -> dict:
     sec = ctx.cfg["security"]
-    if not sec.get("password_check", True):
+    if not sec.get("password_reject_common", True):
         return result("passwords", "warn", _("Password rules"),
                       _("Common passwords are accepted. Turn on «Reject common passwords»."), "passwords")
-    extra = [_("forbidden words")] if sec.get("password_blocklist") else []
-    if sec.get("password_breach_check"):
+    extra = [_("forbidden words")] if sec.get("password_reject_words") else []
+    if sec.get("password_reject_breached"):
         extra.append(_("known data breaches"))
     detail = _("At least %(num)s characters; common ones are refused.", num=sec.get("password_min_length", 10))
     if extra:
         detail += " " + _("Also: %(checks)s.", checks=", ".join(extra))
-    if not sec.get("password_breach_check"):
+    if not sec.get("password_reject_breached"):
         # Apagadas de serie a propósito (van a internet): para saber, no a revisar (como la verificación en dos pasos
         # opcional o la auditoría sin enviar fuera). La banda de Contraseñas dice lo mismo
         detail += " " + _("Passwords leaked on other websites are not looked up: it needs internet access.")
@@ -292,11 +292,11 @@ def _audit(ctx: Context) -> dict:
 
 @check(80)
 def _secrets(ctx: Context) -> dict:
-    if ctx.secrets_key:
+    if ctx.encryption_key:
         return result("secrets", "ok", _("Secrets in the settings"),
-                      _("Encrypted with the secrets key (AES-256-GCM)."), "about")
+                      _("Encrypted with the encryption key (AES-256-GCM)."), "about")
     return result("secrets", "bad", _("Secrets in the settings"),
-                  _("There is no secrets key: the secrets saved from the web cannot be encrypted."), "about")
+                  _("There is no encryption key: the secrets saved from the web cannot be encrypted."), "about")
 
 
 @check(90)

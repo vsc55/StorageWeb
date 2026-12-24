@@ -70,7 +70,7 @@ fi
 
 # --- base de datos (crea o migra el esquema) ---------------------------------------
 ( cd "$DATA_DIR" && runuser -u "$APP_USER" -- env STORAGEWEB_CONFIG="$CONF_DIR/config.json" \
-    "$VENV/bin/storageweb" init-db ) || log "AVISO: no se pudo inicializar la BD (revisa config.json)"
+    "$VENV/bin/storageweb" db-init ) || log "AVISO: no se pudo inicializar la BD (revisa config.json)"
 
 # --- servicio ---------------------------------------------------------------------
 if [ -d /run/systemd/system ]; then
@@ -81,5 +81,5 @@ if [ -d /run/systemd/system ]; then
   fi
 fi
 
-log "listo. Config: $CONF_DIR/config.json | Primer admin: sudo storageweb-admin user-add admin --role admin"
+log "listo. Config: $CONF_DIR/config.json | Primer admin: sudo storageweb-admin user-create admin --role admin"
 exit 0

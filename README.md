@@ -45,7 +45,7 @@ Servidor de archivos propio: cada persona tiene su carpeta y las carpetas compar
 ```bash
 # Ubuntu / Debian (paquete de la release)
 sudo apt install ./storageweb_X.Y.Z_amd64.deb
-sudo storageweb-admin user-add admin --role admin
+sudo storageweb-admin user-create admin --role admin
 
 # Docker
 docker run -d -p 8080:8080 -v storageweb-data:/data \
@@ -74,7 +74,7 @@ La documentación completa se publica en GitHub Pages con cada release. También
 
 ```bash
 python -m venv .venv && .venv/bin/python tools/deps.py sync       # dependencias fijadas; en Windows: .venv\Scripts\python
-storageweb --config config/config.dev.json user-add admin --role admin
+storageweb --config config/config.dev.json user-create admin --role admin
 storageweb --config config/config.dev.json serve --dev     # http://127.0.0.1:5080, con recarga automática
 python -m pytest -q                                        # todas las pruebas (unos minutos); tests/unit, las rápidas
 ```

@@ -65,17 +65,17 @@ def test_choose_sign_in_illustration(app, admin):
     client, token = admin
     from tests.helpers import page_form
     page = client.get("/admin/settings/appearance").get_data(as_text=True)
-    assert page.count('name="login_art"') == 6 and 'value="classic" checked' in page
-    data = {**page_form(client, "/admin/settings/appearance"), "login_art": "waves"}
+    assert page.count('name="branding_login_art"') == 6 and 'value="classic" checked' in page
+    data = {**page_form(client, "/admin/settings/appearance"), "branding_login_art": "waves"}
     assert client.post("/admin/settings/appearance", data=data).status_code == 302
     assert "/static/img/login-waves.svg" in app.test_client().get("/login").get_data(as_text=True)
     assert app.test_client().get("/static/img/login-waves.svg").status_code == 200
-    html = client.post("/admin/settings/appearance", data={**data, "login_art": "../x"},
+    html = client.post("/admin/settings/appearance", data={**data, "branding_login_art": "../x"},
                        follow_redirects=True).get_data(as_text=True)
     assert "branding.login_art" in html                                       # valor no válido: no se guarda
     assert "/static/img/login-waves.svg" in app.test_client().get("/login").get_data(as_text=True)
     # Aleatoria: una de las cinco en cada carga
-    assert client.post("/admin/settings/appearance", data={**data, "login_art": "random"}).status_code == 302
+    assert client.post("/admin/settings/appearance", data={**data, "branding_login_art": "random"}).status_code == 302
     seen = set()
     for _ in range(40):
         html = app.test_client().get("/login").get_data(as_text=True)
@@ -89,13 +89,13 @@ def test_choose_the_mark_of_unsaved_changes(app, admin):
     from tests.helpers import page_form, stored_settings
     client, _token = admin
     page = client.get("/admin/settings/appearance").get_data(as_text=True)
-    assert page.count('name="unsaved_mark"') == 6 and 'data-unsaved-mark="label"' in page
-    assert 'name="unsaved_mark" value="label" data-field="branding.unsaved_mark" checked' in page
+    assert page.count('name="branding_unsaved_mark"') == 6 and 'data-unsaved-mark="label"' in page
+    assert 'name="branding_unsaved_mark" value="label" data-field="branding.unsaved_mark" checked' in page
     form = page_form(client, "/admin/settings/appearance")
-    assert client.post("/admin/settings/appearance", data={**form, "unsaved_mark": "undo"}).status_code == 302
+    assert client.post("/admin/settings/appearance", data={**form, "branding_unsaved_mark": "undo"}).status_code == 302
     assert stored_settings(app)["branding"]["unsaved_mark"] == "undo"
     assert 'data-unsaved-mark="undo"' in client.get("/admin/settings/general").get_data(as_text=True)
-    html = client.post("/admin/settings/appearance", data={**form, "unsaved_mark": "otra"},
+    html = client.post("/admin/settings/appearance", data={**form, "branding_unsaved_mark": "otra"},
                        follow_redirects=True).get_data(as_text=True)
     assert "branding.unsaved_mark" in html and stored_settings(app)["branding"]["unsaved_mark"] == "undo"
 
@@ -106,25 +106,25 @@ def test_choose_the_look_of_the_shared_link_page(app, admin):
     from tests.helpers import page_form, stored_settings
     client, token = admin
     page = client.get("/admin/settings/appearance").get_data(as_text=True)
-    assert page.count('name="link_art"') == 5 and page.count('name="link_art_mode"') == 2
-    assert page.count('name="link_layout"') == 3 and page.index('name="link_layout"') < page.index('name="link_art"')
-    assert page.count('name="link_panel"') == 5 and 'name="link_panel" value="card" data-field="branding.link_panel" checked' in page
-    assert 'name="link_layout" value="brand" data-field="branding.link_layout" checked' in page
-    assert 'name="link_art_mode" value="login" checked' in page                  # de serie: como la entrada
+    assert page.count('name="branding_link_art"') == 5 and page.count('name="branding_link_art_mode"') == 2
+    assert page.count('name="branding_link_layout"') == 3 and page.index('name="branding_link_layout"') < page.index('name="branding_link_art"')
+    assert page.count('name="branding_link_panel"') == 5 and 'name="branding_link_panel" value="card" data-field="branding.link_panel" checked' in page
+    assert 'name="branding_link_layout" value="brand" data-field="branding.link_layout" checked' in page
+    assert 'name="branding_link_art_mode" value="login" checked' in page                  # de serie: como la entrada
     form = page_form(client, "/admin/settings/appearance")
-    data = {**form, "link_art": ["waves", "mosaic"], "link_layout": "none", "link_panel": "fade"}
+    data = {**form, "branding_link_art": ["waves", "mosaic"], "branding_link_layout": "none", "branding_link_panel": "fade"}
     assert client.post("/admin/settings/appearance", data=data).status_code == 302
     saved = stored_settings(app)["branding"]
     assert saved["link_art"] == ["waves", "mosaic"] and saved["link_layout"] == "none" and saved["link_panel"] == "fade"
-    html = client.post("/admin/settings/appearance", data={**data, "link_panel": "otro"},
+    html = client.post("/admin/settings/appearance", data={**data, "branding_link_panel": "otro"},
                        follow_redirects=True).get_data(as_text=True)
     assert "branding.link_panel" in html
-    random_data = {k: v for k, v in data.items() if k != "link_art"}
-    client.post("/admin/settings/appearance", data={**random_data, "link_art_mode": "random"})
+    random_data = {k: v for k, v in data.items() if k != "branding_link_art"}
+    client.post("/admin/settings/appearance", data={**random_data, "branding_link_art_mode": "random"})
     assert stored_settings(app)["branding"]["link_art"] == ["random"]
-    client.post("/admin/settings/appearance", data={**random_data, "link_art_mode": "login"})
+    client.post("/admin/settings/appearance", data={**random_data, "branding_link_art_mode": "login"})
     assert stored_settings(app)["branding"].get("link_art", []) == []
-    html = client.post("/admin/settings/appearance", data={**data, "link_layout": "otro"},
+    html = client.post("/admin/settings/appearance", data={**data, "branding_link_layout": "otro"},
                        follow_redirects=True).get_data(as_text=True)
     assert "branding.link_layout" in html                                     # no válido: no se guarda
     # Su foto propia: subirla la elige como fondo; la página del enlace la sirve
@@ -136,7 +136,7 @@ def test_choose_the_look_of_the_shared_link_page(app, admin):
     assert "photo" in stored_settings(app)["branding"]["link_art"]
     assert app.test_client().get("/branding/link-image").status_code == 200
     page = client.get("/admin/settings/appearance").get_data(as_text=True)
-    assert 'name="link_art" value="photo"' in page and "Quitar tu foto" in page
+    assert 'name="branding_link_art" value="photo"' in page and "Quitar tu foto" in page
     client.post("/admin/settings/branding/link-image/delete", data={"_csrf": token})
     assert app.test_client().get("/branding/link-image").status_code == 404
 

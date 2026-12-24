@@ -36,7 +36,7 @@ def test_server_paths():
     assert locations.describe(loc, "docs") == "sftp://ana@h:2222/srv/datos/docs"
     assert locations.describe({**loc, "path": "rel", "port": 22}) == "sftp://ana@h/~/rel"
     ftp = location_types.get("ftp").normalize({"host": "f", "path": "/x"}, "f")
-    assert ftp["tls"] is True and ftp["verify_tls"] is True and ftp["port"] == 21
+    assert ftp["tls"] is True and ftp["tls_verify"] is True and ftp["port"] == 21
     assert locations.describe(ftp) == "ftps://f/x"
 
 

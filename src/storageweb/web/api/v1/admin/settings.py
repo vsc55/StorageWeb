@@ -24,7 +24,7 @@ from .....core.audit.details import detail_of
 NOT_HERE = ("storage.shares", "storage.locations")   # las carpetas, por /admin/shares; las ubicaciones, en la web
 # Lo que limita a los propios tokens de administración y el segundo paso: solo con la sesión de la web (un token no
 # puede quitarse sus límites, encender los suyos ni rebajar la verificación en dos pasos)
-SESSION_ONLY = ("security.admin_tokens_enabled", "security.admin_token_networks", "security.mfa_required")
+SESSION_ONLY = ("security.admin_tokens_enabled", "security.admin_token_allowed_networks", "security.mfa_required")
 
 
 @admin_bp.route("/settings")

@@ -43,7 +43,7 @@ carpetas compartidas y personales (rutas absolutas, por ejemplo `/srv/storageweb
 cualquiera. Con una lista:
 
 - No se puede guardar una carpeta compartida en el disco, la plantilla de las carpetas personales ni la carpeta
-  personal propia de una persona (web y `storageweb-admin user-add/user-set --home`) fuera de ellas.
+  personal propia de una persona (web y `storageweb-admin user-create/user-update --home-path`) fuera de ellas.
 - Una que ya estaba fuera deja de abrirse («no disponible») hasta que se mueva o se añada su carpeta. La página
   enseña antes de guardar cuáles quedarían fuera.
 - El botón *Examinar* solo lista lo que hay dentro de ellas.
@@ -313,7 +313,7 @@ Una conexión SSH por ubicación, con un canal por hilo; si se cae, se reabre so
 |---|---|
 | `url` | Dirección WebDAV. Nextcloud y ownCloud: `https://servidor/remote.php/dav/files/USUARIO/`; Synology: `https://nas:5006/`; SharePoint: la de la biblioteca |
 | `path` | Carpeta dentro de esa dirección (vacía = su raíz) |
-| `verify_tls` | Comprobar el certificado (desactívalo solo con un certificado propio del NAS) |
+| `tls_verify` | Comprobar el certificado (desactívalo solo con un certificado propio del NAS) |
 | `username`, `password` | Usuario y contraseña. En Nextcloud y ownCloud, mejor una **contraseña de aplicación** (*Configuración → Seguridad*) |
 
 Las descargas piden por rangos (`Range`); si el servidor no los admite, funcionan igual pero reanudar descarga desde el principio.
@@ -325,7 +325,7 @@ Las descargas piden por rangos (`Range`); si el servidor no los admite, funciona
 | `host`, `port` | Servidor y puerto (21) |
 | `path` | Carpeta del servidor: absoluta (`/datos`) o relativa a la del usuario |
 | `tls` | FTPS explícito (`AUTH TLS`): **activado por defecto**. Sin él, la contraseña y los archivos viajan sin cifrar |
-| `verify_tls` | Comprobar el certificado (desactívalo solo con un certificado propio) |
+| `tls_verify` | Comprobar el certificado (desactívalo solo con un certificado propio) |
 | `username`, `password` | Usuario y contraseña (usuario vacío = anónimo) |
 
 - Modo pasivo. Cada operación abre su conexión (FTP no admite varias a la vez), así que es más lento que los demás tipos.
@@ -351,7 +351,7 @@ Como en S3, las carpetas son prefijos (una carpeta vacía es un blob `carpeta/`)
 
 ### Secretos y bloqueo
 
-- Los secretos (`secret_key`, `password`, `private_key`, `account_key`, `sas_token`) se guardan en la base de datos de StorageWeb (o en `config.json` si los pones ahí) y nunca se vuelven a mostrar. Si dejas el campo vacío al editar, se conserva el guardado. `check-config` y *Sistema → Información* los ocultan.
+- Los secretos (`secret_key`, `password`, `private_key`, `account_key`, `sas_token`) se guardan en la base de datos de StorageWeb (o en `config.json` si los pones ahí) y nunca se vuelven a mostrar. Si dejas el campo vacío al editar, se conserva el guardado. `config-check` y *Sistema → Información* los ocultan.
 - Las ubicaciones de `config.json` o de `STORAGEWEB_STORAGE__LOCATIONS` (JSON) se ven en la página con su origen y de solo lectura; junto a ellas se pueden crear otras desde la web, que se guardan en la base de datos. Si un `uid` está en los dos sitios, manda el de `config.json`. Lo mismo con las carpetas compartidas (`storage.shares`) y la cuota de cada grupo (`quotas.group_quotas`).
 - El `uid` de una ubicación no cambia nunca (las carpetas lo usan); su etiqueta sí. No se puede quitar mientras alguna carpeta la use, y quitarla no borra ningún archivo.
 

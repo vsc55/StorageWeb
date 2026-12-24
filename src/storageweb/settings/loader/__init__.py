@@ -13,7 +13,7 @@ Un módulo por tema; este, solo reexporta lo que se usa desde fuera (``loader.lo
 * ``combine.py``        — :func:`normalize`: combinar las capas (las entidades y las listas de proveedores aparte) y
   validar cada sección, en orden
 * ``values.py``         — los validadores de un valor (rutas, enteros, listas, redes, direcciones, horarios…)
-* ``secret_keys.py``    — la clave de los secretos y tapar los secretos
+* ``secret_keys.py``    — la clave que firma las sesiones y tapar los secretos
 * ``check_startup.py``  — el arranque (servidor, sesión, carpeta de datos, base de datos)
 * ``check_storage.py``  — las carpetas, las ubicaciones y la búsqueda
 * ``check_access.py``   — los permisos, la papelera y los enlaces

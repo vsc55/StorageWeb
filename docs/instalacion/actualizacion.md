@@ -3,7 +3,7 @@
 ## Antes de actualizar
 
 1. Lee el [registro de cambios](../proyecto/changelog.md), sobre todo los apartados **Cambios incompatibles** y **Notas de actualización**.
-2. Haz una copia: `sudo storageweb-admin backup`.
+2. Haz una copia: `sudo storageweb-admin backup-create`.
 
 ## Cómo actualizar
 
@@ -35,7 +35,7 @@
 
 ## Migraciones de la base de datos
 
-Se aplican solas al arrancar, o con `storageweb-admin init-db`, en orden y cada una en una transacción. El log muestra `Migraciones aplicadas: 002, …`.
+Se aplican solas al arrancar, o con `storageweb-admin db-init`, en orden y cada una en una transacción. El log muestra `Migraciones aplicadas: 002, …`.
 
 **Volver a una versión anterior** no deshace las migraciones. Si una actualización sale mal, restaura la copia que hiciste antes de actualizar, con la versión anterior instalada ([Restaurar desde la línea de comandos](../administracion/sistema/copias.md#restaurar-desde-la-linea-de-comandos)).
 

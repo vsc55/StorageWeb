@@ -22,17 +22,17 @@
   {% set preset = not pc or pc in primary_colors|map(attribute=0)|list %}
   <div class="color-swatches {{ err_class('branding.primary_color') }}" role="radiogroup" aria-labelledby="brand-color">
     <label class="color-swatch-option" title="{{ _('Default') }}">
-      <input{{ lock('branding.primary_color') }} type="radio" name="primary_color" value="" {% if not pc %}checked{% endif %}>
+      <input{{ lock('branding.primary_color') }} type="radio" name="branding_primary_color" value="" {% if not pc %}checked{% endif %}>
       <span class="color-swatch" data-swatch="default" aria-hidden="true"></span><span class="sr-only">{{ _("Default") }}</span></label>
     {% for hex, key, label in primary_colors %}
     <label class="color-swatch-option" title="{{ label }}">
-      <input{{ lock('branding.primary_color') }} type="radio" name="primary_color" value="{{ hex }}" {% if pc == hex %}checked{% endif %}>
+      <input{{ lock('branding.primary_color') }} type="radio" name="branding_primary_color" value="{{ hex }}" {% if pc == hex %}checked{% endif %}>
       <span class="color-swatch" data-swatch="{{ key }}" aria-hidden="true"></span><span class="sr-only">{{ label }}</span></label>
     {% endfor %}
     <label class="color-swatch-option color-swatch-other">
-      <input{{ lock('branding.primary_color') }} type="radio" name="primary_color" value="custom" {% if not preset %}checked{% endif %}>
+      <input{{ lock('branding.primary_color') }} type="radio" name="branding_primary_color" value="custom" {% if not preset %}checked{% endif %}>
       <span class="color-swatch-other-text"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Another color…") }}</span></label>
-    <input type="color" name="primary_custom" class="color-swatch-custom" value="{{ pc if not preset else '#2563eb' }}" aria-label="{{ _('Your own main color') }}" data-swatch-custom{% if is_locked('branding.primary_color') %} disabled{% endif %}>
+    <input type="color" name="branding_primary_custom" class="color-swatch-custom" value="{{ pc if not preset else '#2563eb' }}" aria-label="{{ _('Your own main color') }}" data-swatch-custom{% if is_locked('branding.primary_color') %} disabled{% endif %}>
   </div>
   {{ field_error('branding.primary_color') }}
 </section>
@@ -42,7 +42,7 @@
   <div class="theme-cards {{ err_class('branding.unsaved_mark') }}" role="radiogroup" aria-labelledby="brand-unsaved">
     {% for key, label, what in unsaved_marks %}
     <label class="choice-card theme-card mode-card" title="{{ what }}">
-      <input{{ lock('branding.unsaved_mark') }} type="radio" name="unsaved_mark" value="{{ key }}" data-field="branding.unsaved_mark" {% if cfg.branding.unsaved_mark == key %}checked{% endif %}>
+      <input{{ lock('branding.unsaved_mark') }} type="radio" name="branding_unsaved_mark" value="{{ key }}" data-field="branding.unsaved_mark" {% if cfg.branding.unsaved_mark == key %}checked{% endif %}>
       <span class="unsaved-art is-{{ key }}" aria-hidden="true"><span class="ua-name"></span><span class="ua-field"><i></i></span></span>
       <span class="mode-card-text"><b>{{ label }}</b><small class="muted">{{ what }}</small></span>
     </label>
@@ -83,7 +83,7 @@
     <div class="art-options{% if brand.login_image %} is-overridden{% endif %}" role="radiogroup" aria-labelledby="art-title">
       {% for code, label in login_arts %}
       <label class="art-option">
-        <input{{ lock('branding.login_art') }} type="radio" name="login_art" value="{{ code }}" {% if cfg.branding.login_art == code %}checked{% endif %}>
+        <input{{ lock('branding.login_art') }} type="radio" name="branding_login_art" value="{{ code }}" {% if cfg.branding.login_art == code %}checked{% endif %}>
         <span class="login-aside art-swatch{% if code == 'random' %} art-random{% endif %}" aria-hidden="true">
           {%- if code == 'random' %}<svg class="icon"><use href="#i-sync"></use></svg>
           {%- else %}<img class="login-art" alt="" src="{{ url_for('static', filename='img/login-' ~ code ~ '.svg') }}">{% endif -%}

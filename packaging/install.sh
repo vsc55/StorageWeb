@@ -123,5 +123,5 @@ StorageWeb instalado.
   Datos/BD:   $DATA_DIR
   Archivos:   $STORAGE_DIR
   Servicio:   systemctl status storageweb  |  journalctl -u storageweb -f
-  Admin:      sudo storageweb-admin user-add admin --role admin   (luego entra en /admin)
+  Admin:      sudo storageweb-admin user-create admin --role admin   (luego entra en /admin)
 EOF

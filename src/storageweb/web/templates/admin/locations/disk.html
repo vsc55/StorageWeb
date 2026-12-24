@@ -111,7 +111,7 @@
         {% endif %}
         <div class="allowed-folders {{ err_class('storage.allowed_folders') }}">
           <label class="allowed-raw"><span class="sr-only">{{ _("Allowed server folders") }}</span>
-            <textarea{{ lock('storage.allowed_folders') }} name="allowed_folders" rows="5" class="mono" spellcheck="false" placeholder="D:\Datos&#10;/srv/storageweb">{{ allowed_text }}</textarea></label>
+            <textarea{{ lock('storage.allowed_folders') }} name="storage_allowed_folders" rows="5" class="mono" spellcheck="false" placeholder="D:\Datos&#10;/srv/storageweb">{{ allowed_text }}</textarea></label>
           <div class="allowed-view" hidden></div>
           {% if not locked_list %}
           <div class="allowed-add" hidden>

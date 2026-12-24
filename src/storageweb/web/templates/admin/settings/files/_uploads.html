@@ -10,7 +10,7 @@
 <div class="card-pair">
   <section class="card stack" aria-labelledby="files-max-title">
     <label class="{{ err_class('uploads.max_file_size_mb') }}"><span class="label-row"><span class="card-title" id="files-max-title">{{ _("Maximum size per file (MB)") }}</span> {{ origin('uploads.max_file_size_mb') }}</span>
-      <input{{ lock('uploads.max_file_size_mb') }} type="number" name="max_file_size_mb" value="{{ cfg.uploads.max_file_size_mb }}" min="0">
+      <input{{ lock('uploads.max_file_size_mb') }} type="number" name="uploads_max_file_size_mb" value="{{ cfg.uploads.max_file_size_mb }}" min="0">
       <small class="muted">{% if cfg.uploads.max_file_size_mb %}= {{ (cfg.uploads.max_file_size_mb * 1048576)|filesize }} · {% endif %}{{ _("0 = no limit; uploads are sent in parts") }}</small>
       {{ field_error('uploads.max_file_size_mb') }}</label>
     <p class="muted small">{{ _("A larger file is refused before it starts to upload (web, WebDAV, the API and drop boxes). Large uploads are sent in parts, so the limit does not depend on the proxy.") }}</p>

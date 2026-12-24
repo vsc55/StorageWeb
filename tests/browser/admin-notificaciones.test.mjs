@@ -10,13 +10,13 @@ test("modo Cuenta guardado: cambiar «Enviar a» saca la barra de guardar", asyn
   await page.go(`${BASE}/admin/settings/notifications`);
   const save = (method, auth) => page.evaluate(`(async () => {
     const data = new FormData(document.querySelector('form.settings-form'));
-    data.set('email_method', '${method}'); data.set('email_graph_auth', '${auth}'); data.set('email_login_app', 'public');
+    data.set('notifications_email_method', '${method}'); data.set('notifications_email_graph_auth', '${auth}'); data.set('notifications_email_login_app', 'public');
     const r = await fetch(location.pathname, {method: 'POST', body: data, redirect: 'manual'});
     return r.type === 'opaqueredirect' || r.status === 302; })()`);
   assert.ok(await save("graph", "user"), "guardado en modo cuenta");
   await page.go(`${BASE}/admin/settings/notifications`);
-  assert.ok(await page.evaluate("document.querySelector('input[name=email_graph_auth][value=user]').checked"));
-  const to = "document.querySelector('[name=email_to]').nextElementSibling.querySelector('.tags-input')";
+  assert.ok(await page.evaluate("document.querySelector('input[name=notifications_email_graph_auth][value=user]').checked"));
+  const to = "document.querySelector('[name=notifications_email_to]').nextElementSibling.querySelector('.tags-input')";
   await page.evaluate(`(() => { const i = ${to}; i.value = 'ops@example.com';
     i.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true})); })()`);
   await page.waitFor("document.querySelectorAll('form .is-dirty').length > 0");
@@ -37,15 +37,15 @@ test("la notificación de prueba se envía sin recargar la página y su resultad
   assert.match(await page.evaluate("document.querySelector('.toast-error').textContent"), /todavía no está configurado/);
   assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar la web");
   // «Enviar a» son etiquetas de correo: una dirección con Intro se añade; algo que no lo es, no
-  const to = "document.querySelector('[name=email_to]').nextElementSibling.querySelector('.tags-input')";
+  const to = "document.querySelector('[name=notifications_email_to]').nextElementSibling.querySelector('.tags-input')";
   assert.ok(await page.evaluate(`!!${to} && ${to}.getAttribute('role') === 'combobox'`), "con buscador");
   // Buscar por el nombre: el desplegable ofrece la cuenta con su dirección; elegirla la añade
   await page.evaluate(`(() => { const i = ${to}; i.focus(); i.value = 'luis'; i.dispatchEvent(new Event('input', {bubbles: true})); })()`);
   await page.waitFor("[...document.querySelectorAll('.tags .combo-menu:not([hidden]) .combo-opt')].some((o) => o.textContent.includes('luis@example.com'))", 10000);
   await page.evaluate("[...document.querySelectorAll('.tags .combo-menu .combo-opt')].find((o) => o.textContent.includes('luis@example.com')).click()");
-  assert.match(await page.evaluate("document.querySelector('[name=email_to]').value"), /luis@example\.com/);
+  assert.match(await page.evaluate("document.querySelector('[name=notifications_email_to]').value"), /luis@example\.com/);
   // El remitente, un campo suelto: también busca, y lo buscado nunca va en la URL (es un POST)
-  const sender = "document.querySelector('[name=email_sender]')";
+  const sender = "document.querySelector('[name=notifications_email_sender]')";
   await page.evaluate(`(() => { const i = ${sender}; i.focus(); i.value = 'gil'; i.dispatchEvent(new Event('input', {bubbles: true})); })()`);
   await page.waitFor(`!!${sender}.closest('.combo-holder').querySelector('.combo-menu:not([hidden]) .combo-opt')`, 10000);
   await page.evaluate(`${sender}.closest('.combo-holder').querySelector('.combo-opt').click()`);
@@ -53,24 +53,24 @@ test("la notificación de prueba se envía sin recargar la página y su resultad
   const typeIn = (text) => page.evaluate(`(() => { const i = ${to}; i.value = ${JSON.stringify(text)};
     i.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true})); return i.validationMessage; })()`);
   assert.equal(await typeIn("ops@example.com"), "");
-  assert.match(await page.evaluate("document.querySelector('[name=email_to]').value"), /ops@example\.com/);
+  assert.match(await page.evaluate("document.querySelector('[name=notifications_email_to]').value"), /ops@example\.com/);
   assert.match(await typeIn("noesuncorreo"), /no es una dirección de correo/);
   // Escribir para buscar no esconde las que ya están (en las de correo, lo escrito es un nombre, no un filtro)
   await page.evaluate(`(() => { const i = ${to}; i.value = 'zz'; i.dispatchEvent(new Event('input', {bubbles: true})); })()`);
-  assert.ok(await page.evaluate("[...document.querySelector('[name=email_to]').nextElementSibling.querySelectorAll('.tag')].every((x) => !x.hidden)"));
+  assert.ok(await page.evaluate("[...document.querySelector('[name=notifications_email_to]').nextElementSibling.querySelectorAll('.tag')].every((x) => !x.hidden)"));
   // «Chats» de Telegram, también etiquetas: un número o @canal con Intro; otra cosa, no
-  const chats = "document.querySelector('[name=telegram_chats]').nextElementSibling.querySelector('.tags-input')";
+  const chats = "document.querySelector('[name=notifications_telegram_chats]').nextElementSibling.querySelector('.tags-input')";
   const chatIn = (text) => page.evaluate(`(() => { const i = ${chats}; i.value = ${JSON.stringify(text)};
     i.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true})); return i.validationMessage; })()`);
   assert.equal(await chatIn("-1001234567890"), "");
-  assert.match(await page.evaluate("document.querySelector('[name=telegram_chats]').value"), /-1001234567890/);
+  assert.match(await page.evaluate("document.querySelector('[name=notifications_telegram_chats]').value"), /-1001234567890/);
   assert.match(await chatIn("hola mundo"), /no es un chat/);
   await page.evaluate(`(() => { ${chats}.value = ''; })()`);
   await page.evaluate(`(() => { ${to}.value = ''; ${sender}.value = ''; localStorage.removeItem('sw-drafts:' + SW.csrf); })()`);
   // Renovar una parte con un selector que lleva comas dentro (:is(a, b)): la de ese campo, sin tocar lo demás
-  await page.evaluate("document.querySelector('[name=email_sender]').closest('label').__vieja = 1");
+  await page.evaluate("document.querySelector('[name=notifications_email_sender]').closest('label').__vieja = 1");
   await page.evaluate("SW.swapParts(':is(label, .field):has(#f-notifications-email-sender)')");
-  await page.waitFor("!document.querySelector('[name=email_sender]').closest('label').__vieja");
+  await page.waitFor("!document.querySelector('[name=notifications_email_sender]').closest('label').__vieja");
   assert.equal(await page.evaluate("window.__misma"), 1);
   // Probar la conexión de Microsoft 365 (aquí, sin configurar): el resultado en una línea, renovada sin recargar
   await page.evaluate("document.getElementById('m365-check-form').requestSubmit()");
@@ -107,7 +107,7 @@ test("el inicio de sesión con Microsoft (registrar la aplicación del correo) s
   // Desde «Cuenta»: pulsar la opción «Una aplicación propia» solo la elige y enseña su botón (no abre nada); el
   // botón abre el de solo iniciar sesión con una cuenta
   await page.evaluate("document.getElementById('m365-register-setup').close()");
-  const own = "document.querySelector('input[name=email_login_app][value=own]')";
+  const own = "document.querySelector('input[name=notifications_email_login_app][value=own]')";
   const ownButton = `${own}.closest('.choice').querySelector('[data-choice-action]')`;
   const ownMore = `getComputedStyle(${own}.closest('.choice').querySelector('.choice-more')).display`;
   assert.equal(await page.evaluate(ownMore), "none", "oculto hasta elegirla");
@@ -136,10 +136,10 @@ test("notificaciones, qué se avisa: chips por canal, ↺ de la fila, «Ninguno�
   await page.go(`${BASE}/admin/settings/notifications`);
   const row = "document.querySelector('.notify-event-row[data-event=ip_banned]')";
   // De serie va a todos los canales: quitar uno la marca como cambiada y ↺ la devuelve
-  await page.evaluate(`${row}.querySelector('input[value=email]').click()`);
+  await page.evaluate(`${row}.querySelector('input[name=notify_ip_banned_email]').click()`);
   await page.waitFor(`${row}.classList.contains('is-mod') && ${row}.querySelector('.notify-event-reset').classList.contains('is-shown')`);
   await page.evaluate(`${row}.querySelector('.notify-event-reset').click()`);
-  await page.waitFor(`!${row}.classList.contains('is-mod') && ${row}.querySelector('input[value=email]').checked`);
+  await page.waitFor(`!${row}.classList.contains('is-mod') && ${row}.querySelector('input[name=notify_ip_banned_email]').checked`);
   // «Ninguno» del grupo: todas las de Seguridad, apagadas (también en los canales apagados); «Todos a todos», todas
   await page.evaluate("document.querySelector('.notify-event-group[data-group=security] [data-notify-event-all=off]').click()");
   assert.equal(await page.evaluate("[...document.querySelectorAll('.notify-event-group[data-group=security] input')].some((b) => b.checked)"), false);
@@ -147,7 +147,7 @@ test("notificaciones, qué se avisa: chips por canal, ↺ de la fila, «Ninguno�
   assert.equal(await page.evaluate("[...document.querySelectorAll('.notify-event-group[data-group=security] input')].every((b) => b.checked)"), true);
   await page.evaluate("document.querySelector('.notify-event-group[data-group=security] [data-notify-event-all=off]').click()");
   // Solo en un canal apagado (en estas pruebas no hay ninguno encendido): «no llega a nadie»
-  await page.evaluate(`${row}.querySelector('input[value=webhook]').click()`);
+  await page.evaluate(`${row}.querySelector('input[name=notify_ip_banned_webhook]').click()`);
   await page.waitFor(`!${row}.querySelector('.notify-event-warn').hidden`);
   assert.match(await page.evaluate(`${row}.querySelector('.notify-event-warn').textContent`), /No llega a nadie/);
   // Lo deja como estaba (Descartar)

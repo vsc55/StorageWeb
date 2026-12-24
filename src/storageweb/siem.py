@@ -143,7 +143,7 @@ class _Sender:
             return sock
         sock = socket.create_connection((host, port), timeout=TIMEOUT)
         if scheme == "tls":
-            context = client_context(self.options.get("tls_verify", True), self.options.get("syslog_ca"))
+            context = client_context(self.options.get("syslog_tls_verify", True), self.options.get("syslog_ca_file"))
             sock = context.wrap_socket(sock, server_hostname=host)
         return sock
 

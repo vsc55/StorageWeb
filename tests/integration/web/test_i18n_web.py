@@ -166,23 +166,23 @@ def _cli(lang, *args, cfg):
 
 def test_cli_english(write_config):
     cfg = write_config()
-    out = _cli("en", "check-config", cfg=cfg).stdout
+    out = _cli("en", "config-check", cfg=cfg).stdout
     assert "Valid configuration." in out and "WARNING: there is no administrator" in out
     assert "Start the web server" in _cli("en", "--help", cfg=cfg).stdout
-    res = _cli("en", "user-add", "x", "--password", "corta", cfg=cfg)
+    res = _cli("en", "user-create", "x", "--password", "corta", cfg=cfg)
     assert "at least 10 characters" in res.stderr
 
 
 def test_cli_spanish(write_config):
     cfg = write_config()
-    assert "Configuración válida." in _cli("es", "check-config", cfg=cfg).stdout
+    assert "Configuración válida." in _cli("es", "config-check", cfg=cfg).stdout
     assert "Arranca el servidor web" in _cli("es", "--help", cfg=cfg).stdout
 
 
 def test_cli_user_locale(write_config):
     cfg = write_config()
-    _cli("es", "user-add", "eva", "--password", "contraseña-larga", cfg=cfg)
-    assert _cli("es", "user-set", "eva", "--locale", "en", cfg=cfg).returncode == 0
+    _cli("es", "user-create", "eva", "--password", "contraseña-larga", cfg=cfg)
+    assert _cli("es", "user-update", "eva", "--locale", "en", cfg=cfg).returncode == 0
     from storageweb.db import connect
     from storageweb.settings import load_config
 

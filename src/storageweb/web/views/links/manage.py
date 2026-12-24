@@ -43,7 +43,7 @@ def create():
     limit = request.form.get("max_downloads", "").strip()
     try:
         link, token = links.create(
-            get_db(), cfg, runtime().secrets_key, g.user, root, request.form.get("path", ""),
+            get_db(), cfg, runtime().encryption_key, g.user, root, request.form.get("path", ""),
             mode=request.form.get("mode", "download"), days=int(days) if days.strip() else None,
             password=request.form.get("password", ""), max_downloads=int(limit) if limit else None,
             note=request.form.get("note", ""))
@@ -80,7 +80,7 @@ def at():
     explorador (static/js/files/links-list.js), con su dirección para quien lo creó y cambiar o revocar los suyos (o
     cualquiera, un administrador)."""
     cfg = settings()
-    key, admin, db = runtime().secrets_key, is_admin(g.user), get_db()
+    key, admin, db = runtime().encryption_key, is_admin(g.user), get_db()
     # ?owner_uid=<uid> (solo un administrador, desde Acceso → Enlaces para compartir): las carpetas de quien creó el enlace
     # (su carpeta personal, no la del administrador; una compartida en la que el administrador no entra)
     owner = g.user
@@ -138,7 +138,7 @@ def qr_image(uid: str):
     """El código QR de la dirección de un enlace como imagen PNG (para verlo, copiarlo o, con ``?download=1``,
     descargarlo). Solo su dueño, como la dirección, y mientras no esté revocado."""
     link = links.get(get_db(), uid)
-    token = links.token_of(link, runtime().secrets_key) if link is not None and link["owner_id"] == g.user["id"]         and not link["revoked_at"] else ""
+    token = links.token_of(link, runtime().encryption_key) if link is not None and link["owner_id"] == g.user["id"]         and not link["revoked_at"] else ""
     image = qr.png(external_url("links.public", token=token)) if token else b""
     if not image:
         abort(404)

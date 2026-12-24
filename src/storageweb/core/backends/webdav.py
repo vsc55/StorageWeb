@@ -74,12 +74,12 @@ class WebDAVClient:
 
     def __init__(self, location: dict):
         self.base_url = location["url"].rstrip("/") + "/"
-        self.timeout = int(location.get("timeout") or TIMEOUT)
+        self.timeout = int(location.get("timeout_seconds") or TIMEOUT)
         self.headers = {"User-Agent": "StorageWeb"}
         if location.get("username"):
             token = f"{location['username']}:{location.get('password') or ''}".encode()
             self.headers["Authorization"] = "Basic " + base64.b64encode(token).decode()
-        self.verify = bool(location.get("verify_tls", True))
+        self.verify = bool(location.get("tls_verify", True))
 
     @property
     def context(self):
@@ -215,11 +215,11 @@ class WebDAVBackend(RemoteBackend):
             Option("path", _l("Folder"), "Carpeta dentro de esa dirección donde va todo (vacía = su raíz).",
                    kind="path", placeholder="storageweb",
                    help=_l("Folder inside that address where everything goes (empty = its root).")),
-            Option("verify_tls", _l("Check the certificate"),
+            Option("tls_verify", _l("Check the certificate"),
                    "Comprobar el certificado TLS del servidor. Desactívalo solo con certificados propios.",
                    kind="bool", default=True,
                    help=_l("Disable it only for servers with their own certificate (many NAS).")),
-            Option("timeout", _l("Wait for the server (seconds)"),
+            Option("timeout_seconds", _l("Wait for the server (seconds)"),
                    "Segundos que se espera al servidor (conectar y cada respuesta) antes de dar la operación por fallida (de 1 a 600). Súbelo para un servidor lento o lejano.", kind="seconds", default=30,
                    help=_l("How long to wait for the server before giving up. Raise it for a slow or distant server.")),
             Option("username", _l("User"), "Usuario.", section="credentials"),

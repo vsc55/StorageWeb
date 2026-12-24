@@ -103,7 +103,7 @@
     {% set tick %}<div class="mt-schedule-tick {{ err_class('maintenance.scheduler_seconds') }}">
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>
       <label for="scheduler-seconds">{{ _("The scheduler looks every") }}</label>
-      <span class="mt-schedule-tick-n"><input{{ lock('maintenance.scheduler_seconds') }} id="scheduler-seconds" type="number" name="scheduler_seconds" value="{{ cfg.maintenance.scheduler_seconds }}" min="10" max="300">
+      <span class="mt-schedule-tick-n"><input{{ lock('maintenance.scheduler_seconds') }} id="scheduler-seconds" type="number" name="maintenance_scheduler_seconds" value="{{ cfg.maintenance.scheduler_seconds }}" min="10" max="300">
       <span>{{ _("seconds") }}</span></span> {{ origin('maintenance.scheduler_seconds') }}
       <span class="muted small">{{ _("(from 10 to 300; a task can be late by up to this)") }}</span>
       {{ field_error('maintenance.scheduler_seconds') }}

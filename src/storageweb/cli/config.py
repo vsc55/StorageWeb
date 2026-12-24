@@ -11,28 +11,28 @@ from ..settings.unknown import unknown_settings
 from .common import command
 
 
-@command("init-db", _l("Create the database or apply pending migrations"), order=20)
-def cmd_init_db(cfg, conn, args):
+@command("db-init", _l("Create the database or apply pending migrations"), order=20)
+def cmd_db_init(cfg, conn, args):
     print(_("Database ready: %(path)s", path=cfg["database"]))
 
 
-def _audit_args(p):
+def _audit_list_args(p):
     from ..audit_levels import LEVELS
     p.add_argument("--limit", type=int, default=50, help=_("Maximum number of entries"))
-    p.add_argument("--user", help=_("Filter by user"))
+    p.add_argument("--username", help=_("Filter by user"))
     p.add_argument("--level", choices=LEVELS, help=_("Only from this level up"))
 
 
-@command("audit", _l("Show the audit log"), _audit_args, order=100)
-def cmd_audit(cfg, conn, args):
-    username, user_uid = people.filter_of(conn, name=args.user)   # una cuenta: también lo de antes de renombrarse
+@command("audit-list", _l("Show the audit log"), _audit_list_args, order=100)
+def cmd_audit_list(cfg, conn, args):
+    username, user_uid = people.filter_of(conn, name=args.username)   # una cuenta: también lo de antes de renombrarse
     for r in audit.recent(conn, args.limit, username=username, user_uid=user_uid, min_level=args.level):
         print(f"{r['at']}  {r['level']:<8} {r['username'] or '-':<25} {r['action']:<16} {r['target'] or '':<40} "
               f"{r['ip'] or ''} {r['detail'] or ''}")
 
 
-@command("check-config", _l("Validate the configuration and warn if there is no administrator"), order=110)
-def cmd_check_config(cfg, conn, args):
+@command("config-check", _l("Validate the configuration and warn if there is no administrator"), order=110)
+def cmd_config_check(cfg, conn, args):
     rows = [
         (_("Config"), cfg["_config_path"]),
         (_("Database"), cfg["database"]),
@@ -59,7 +59,7 @@ def cmd_check_config(cfg, conn, args):
         print(_("WARNING: %(name)s is not a setting and does nothing; did you mean %(similar)s?", name=name, similar=similar)
               if similar else _("WARNING: %(name)s is not a setting and does nothing.", name=name))
     if people.count_admins(conn) == 0:
-        print(_("WARNING: there is no administrator. Create one with: user-add <user> --role admin"))
+        print(_("WARNING: there is no administrator. Create one with: user-create <user> --role admin"))
     print(_("Valid configuration."))
 
 

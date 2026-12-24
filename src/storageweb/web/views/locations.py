@@ -159,7 +159,7 @@ def disk():
     error = error_field = None
     status, allowed = 200, None
     if request.method == "POST":
-        allowed = split_lines("allowed_folders")
+        allowed = split_lines("storage_allowed_folders")
         draft, failure = save_partial(lambda: {"storage": {"allowed_folders": allowed}})
         if failure is None:
             audit_event("settings_updated", None, detail_of(fields="storage.allowed_folders"))

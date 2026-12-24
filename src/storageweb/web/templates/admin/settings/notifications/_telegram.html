@@ -6,19 +6,19 @@
   <div class="state-split">
   <div class="state-main"><div class="form-grid">
   <label class="{{ err_class('notifications.telegram.token') }}"><span class="label-row">{{ _("Token of the bot") }} {{ origin('notifications.telegram.token') }}</span>
-    <input{{ lock('notifications.telegram.token') }} type="password" name="telegram_token" class="mono" autocomplete="off"
+    <input{{ lock('notifications.telegram.token') }} type="password" name="notifications_telegram_token" class="mono" autocomplete="off"
            placeholder="{{ _('•••••••• (configured, leave empty to keep it)') if notify_secret_set.telegram_token else '123456789:AA…' }}">
     {{ field_error('notifications.telegram.token') }}</label>
   <label class="{{ err_class('notifications.telegram.chats') }}"><span class="label-row">{{ _("Chats") }} {{ origin('notifications.telegram.chats') }}</span>
-    <textarea{{ lock('notifications.telegram.chats') }} name="telegram_chats" id="telegram-chats" rows="2" class="mono" data-list="telegram-chat" spellcheck="false"
+    <textarea{{ lock('notifications.telegram.chats') }} name="notifications_telegram_chats" id="telegram-chats" rows="2" class="mono" data-list="telegram-chat" spellcheck="false"
               data-suggest="{{ url_for('settings.notifications_telegram_suggest') }}"
               placeholder="{{ _('A number or @channel, Enter to add') }}">{{ nt.telegram.chats|join(', ') }}</textarea>
     <small class="muted">{{ _("The number of a person or a group (-1001234567890), or @name of a public channel; «Look for chats» finds them.") }}</small>
     {{ field_error('notifications.telegram.chats') }}</label>
-  <label class="check span2"><input{{ lock('notifications.telegram.quiet') }} type="checkbox" name="telegram_quiet" {% if nt.telegram.quiet %}checked{% endif %}>
+  <label class="check span2"><input{{ lock('notifications.telegram.quiet') }} type="checkbox" name="notifications_telegram_quiet" {% if nt.telegram.quiet %}checked{% endif %}>
     <span>{{ _("Without sound unless urgent") }} {{ origin('notifications.telegram.quiet') }}
       <small class="muted">{{ _("Only what needs attention now (a blocked address, a failed backup…) rings; the rest arrives silently.") }}</small></span></label>
-  <label class="check span2"><input{{ lock('notifications.telegram.personal_enabled') }} type="checkbox" name="telegram_personal_enabled" {% if nt.telegram.personal_enabled %}checked{% endif %}>
+  <label class="check span2"><input{{ lock('notifications.telegram.personal_enabled') }} type="checkbox" name="notifications_telegram_personal_enabled" {% if nt.telegram.personal_enabled %}checked{% endif %}>
     <span>{{ _("Personal notifications by Telegram too") }} {{ origin('notifications.telegram.personal_enabled') }}
       <small class="muted">{{ _("Each person links their Telegram in My profile → Notifications and gets theirs there (also without chats here).") }}</small></span></label>
   </div>
@@ -66,7 +66,7 @@
     <small class="muted">{{ _("In a group with topics, the topic each kind of notification goes to: its number is in the link of a message of the topic (t.me/c/…/number/…). Empty = General.") }}</small>
     <div class="notify-topics-grid">
       {% for key, label in telegram_topic_groups %}
-      <label>{{ label }}<input type="number" name="telegram_topic_{{ key }}" value="{{ nt.telegram.topics.get(key, '') }}" min="1" placeholder="{{ _('General') }}"></label>
+      <label>{{ label }}<input type="number" name="notifications_telegram_topic_{{ key }}" value="{{ nt.telegram.topics.get(key, '') }}" min="1" placeholder="{{ _('General') }}"></label>
       {% endfor %}
     </div>
     {{ field_error('notifications.telegram.topics') }}

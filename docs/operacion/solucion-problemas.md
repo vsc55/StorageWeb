@@ -6,9 +6,9 @@
 |---|---|
 | Log del servicio | `journalctl -u storageweb -f` · OpenRC: `/var/log/storageweb/storageweb.log` · Docker: `docker logs -f storageweb` |
 | Estado | `curl -s http://127.0.0.1:8080/healthz` → `{"status": "ok"}` (`restoring` mientras se restaura una copia) |
-| Configuración efectiva | `storageweb-admin check-config` y *Sistema → Información → Configuración efectiva* |
+| Configuración efectiva | `storageweb-admin config-check` y *Sistema → Información → Configuración efectiva* |
 | Qué es esta instalación | *Sistema → Información*: versión, cómo se ejecuta (servicio de Windows, contenedor, systemd…), desde cuándo, máquina, hora del servidor, base de datos (versión del esquema), carpetas (si existen, si se pueden escribir y el espacio libre) y las bibliotecas instaladas. **Descargar el informe** (texto o JSON, sin secretos) para adjuntarlo a una incidencia |
-| Quién hizo qué | `storageweb-admin audit --limit 50 [--user ana]` o *Seguridad → Auditoría* |
+| Quién hizo qué | `storageweb-admin audit-list --limit 50 [--username ana]` o *Seguridad → Auditoría* |
 
 ## Inicio de sesión
 
@@ -22,7 +22,7 @@
 : `sudo storageweb-admin settings-reset` descarta los ajustes web y vuelve a `config.json` sin reiniciar.
 
 **No hay ningún administrador.**
-: `sudo storageweb-admin user-add admin --role admin`, o promociona uno existente con `user-set <usuario> --role admin`.
+: `sudo storageweb-admin user-create admin --role admin`, o promociona uno existente con `user-update <usuario> --role admin`.
 
 **Errores de Microsoft Entra ID.**
 : Ver la tabla de errores en [Entra ID](../administracion/personas/entra-id.md#errores-frecuentes).
@@ -39,7 +39,7 @@
 : El usuario `storageweb` (uid 10001 en Docker) no tiene permisos sobre la ruta. Corrige el propietario o las ACL. Con systemd, comprueba además que la ruta está en `ReadWritePaths` y no la oculta `ProtectHome` (`systemctl edit storageweb`).
 
 **`413 Request Entity Too Large` al subir.**
-: Lo devuelve el proxy: en nginx, `client_max_body_size`; en Apache, `LimitRequestBody` (desde la 2.4.54 limita a 1 GB por defecto). Debe ser al menos 33 MB para las subidas por partes, y al menos `server.max_upload_mb` para la subida sin JavaScript y la unidad de red.
+: Lo devuelve el proxy: en nginx, `client_max_body_size`; en Apache, `LimitRequestBody` (desde la 2.4.54 limita a 1 GB por defecto). Debe ser al menos 33 MB para las subidas por partes, y al menos `server.max_request_mb` para la subida sin JavaScript y la unidad de red.
 
 **«El archivo supera el máximo permitido».**
 : `uploads.max_file_size_mb`.
@@ -59,10 +59,10 @@
 ## Servicio
 
 **No arranca: `Error de configuración: …`.**
-: El mensaje indica la opción incorrecta. Valida con `storageweb-admin check-config`.
+: El mensaje indica la opción incorrecta. Valida con `storageweb-admin config-check`.
 
 **Docker: el contenedor queda `unhealthy`.**
 : Revisa `docker logs`. Si cambiaste el puerto en `config.json`, define también `STORAGEWEB_PORT` para que el healthcheck use el mismo.
 
 **`database is locked`.**
-: Otro proceso tiene la base de datos bloqueada mucho tiempo, por ejemplo una copia manual con `sqlite3`. Usa `storageweb backup`, que no bloquea.
+: Otro proceso tiene la base de datos bloqueada mucho tiempo, por ejemplo una copia manual con `sqlite3`. Usa `storageweb backup-create`, que no bloquea.

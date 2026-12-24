@@ -19,6 +19,12 @@ from storageweb.db.connection import MIGRATIONS_DIR
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "src" / "storageweb"
 PENDING = Path(__file__).with_name("names_pending.txt")
+# Los campos que no son el valor del ajuste, sino una parte (dos listas a la par, la otra opción) o un archivo que se sube
+# a su propia ruta
+OTHER_FORM_NAMES = {
+    ("auth.pam.role_mappings", "pam_mapping_group"), ("auth.pam.role_mappings", "pam_mapping_role"),
+    ("branding.link_art", "branding_link_art_mode"), ("branding.logo", "logo"),
+    ("branding.login_image", "login_image"), ("branding.link_image", "link_image")}
 
 # Las fechas acaban en _at (cuándo pasó algo; «at» a secas en la fila de un suceso) o en _until (hasta cuándo)
 _DATES = {"ts": "at", "expires": "expires_at", "last_login": "last_login_at", "last_seen": "last_seen_at",
@@ -61,7 +67,8 @@ FORBIDDEN: dict[str, dict[str, str]] = {
             "modified": "modified_at", "dest_root": "destination", "by": "<papel>_by", "is_dir": "type",
             "default": "default_role (el valor de serie de un esquema no es un campo)"},
     "clave": {**_DATES, **_IDS, **_LOGIN, "fowner": "owner_uid", "took": "duration_text", "lasted": "duration_seconds",
-              "useAs": "use_as", "noteAny": "note_any", "emptyAny": "empty_any", "emptyOnly": "empty_only"},
+              "useAs": "use_as", "verify_tls": "tls_verify", "verify_cert": "tls_verify", "secrets_key": "encryption_key",
+              "noteAny": "note_any", "emptyAny": "empty_any", "emptyOnly": "empty_only"},
     "variable": {**_IDS, **_LOGIN, "ecfg": "section", "pcfg": "section", "ts": "at (texto ISO) o mtime (segundos)", "dotted": "field"},
     "atributo": {"data-rel": "data-path", "data-root": "data-address o data-root-key", "data-ts": "data-mtime-text",
                  "data-user": "data-user-uid", "data-place": "data-address"},
@@ -224,6 +231,22 @@ def test_the_pending_list_only_shrinks():
 
 def test_every_exception_is_still_needed():
     assert not [e for e in EXCEPTIONS if e not in names()]
+
+
+def test_a_setting_has_the_same_name_in_its_form():
+    """El campo de un ajuste se llama como él, con «_» (``trash.keep_days`` → ``trash_keep_days``): así el formulario de
+    una página, los ajustes y las variables de entorno se leen igual. Los de un método de inicio de sesión empiezan por
+    su clave (``pam_service``, como los de un proveedor: ``oidc-<uid>_…``)."""
+    tag = re.compile(r"<(?:input|select|textarea)\b(?:[^>{]|\{\{.*?\}\}|\{%.*?%\}|\{)*>", re.S)
+    wrong = set()
+    for path in (PACKAGE / "web" / "templates" / "admin").rglob("*.html"):
+        for found_tag in tag.findall(path.read_text(encoding="utf-8")):
+            field = re.search(r"lock\('([a-z_]+(?:\.[a-z_]+)*)'\)", found_tag)
+            name = re.search(r'\bname="([a-z_]+)"', found_tag)
+            if field and name and name[1] != field[1].removeprefix("auth.").replace(".", "_") \
+                    and (field[1], name[1]) not in OTHER_FORM_NAMES:
+                wrong.add(f"{path.relative_to(PACKAGE)}: {field[1]} → {name[1]}")
+    assert not wrong, "\n".join(sorted(wrong))
 
 
 def test_every_reference_says_what_it_points_to():

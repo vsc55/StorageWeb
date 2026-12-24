@@ -88,7 +88,7 @@ cambian en [*Mantenimiento → Cuánto se guarda*](../sistema/mantenimiento.md#c
 Quien tenga la dirección entra, sin cuenta, solo a ese archivo o carpeta:
 
 - **El token** son 24 bytes aleatorios (192 bits). En la base de datos está su SHA-256 (para encontrarlo) y,
-  cifrado con la clave de los secretos, el token (para que su dueño pueda volver a copiarlo): con la base de datos
+  cifrado (con la clave `encryption.key`), el token (para que su dueño pueda volver a copiarlo): con la base de datos
   sola no se abre ninguno. Un token que no existe cuenta como infracción de la IP, así que probar tokens acaba en
   bloqueo.
 - **Nunca sale de lo compartido**: la ruta pedida pasa por las mismas comprobaciones que el explorador (`..`,

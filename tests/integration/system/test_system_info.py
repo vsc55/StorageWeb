@@ -35,13 +35,13 @@ def test_the_server_id_and_where_it_comes_from(app, admin, make_app, monkeypatch
     assert "Identificador del servidor" in page and f'value="{server_id}"' in page and "Generado al azar" in page
     assert client.get("/admin/settings/about/export?format=json").get_json(force=True)["system"]["server_id"] == server_id
 
-    monkeypatch.setenv("STORAGEWEB_SERVER__INSTANCE_ID", "desde-el-entorno")
+    monkeypatch.setenv("STORAGEWEB_SERVER__ID", "desde-el-entorno")
     other = make_app()
     browser = other.test_client()
     add_user(other, "jefa", role="admin")
     login(browser, "jefa")
     html = browser.get("/admin/settings/about").get_data(as_text=True)
-    assert 'value="desde-el-entorno"' in html and "STORAGEWEB_SERVER__INSTANCE_ID" in html
+    assert 'value="desde-el-entorno"' in html and "STORAGEWEB_SERVER__ID" in html
 
 
 def test_report_in_text_and_json_without_secrets(app, admin, make_app):

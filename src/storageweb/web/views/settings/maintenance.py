@@ -649,8 +649,8 @@ def maintenance_history(task: str):
 def parse_schedule() -> dict:
     """La pestaña *Programación*: cada cuánto, de las tareas que trae el formulario (un diseño puede traer solo una:
     las demás se quedan como estaban). Cada una llega como minutos (``schedule_<tarea>``), o como «custom» con número y
-    unidad (``_count``, ``_unit``; «Otra…» de los botones); o, en Paneles, «A una hora» (``_mode=at``): ``_cal``
-    daily|weekly|monthly, los días (``_wd``, de la semana; ``_md``, del mes) y las horas (``_times``), que se guardan en
+    unidad (``_amount``, ``_unit``; «Otra…» de los botones); o, en Paneles, «A una hora» (``_mode=at``): ``_calendar``
+    daily|weekly|monthly, los días (``_week_days``, de la semana; ``_month_days``, del mes) y las horas (``_times``), que se guardan en
     ``maintenance.schedule_at``. Solo se guardan las que no van como las de serie (si cambia la de serie, las que no se
     tocaron la siguen)."""
     schedule = dict((settings().get("maintenance") or {}).get("schedule") or {})
@@ -670,7 +670,7 @@ def parse_schedule() -> dict:
             continue
         raw = request.form.get(key, "custom")
         if raw == "custom":
-            amount = form_int(f"{key}_count", "maintenance.schedule", str(t.label))
+            amount = form_int(f"{key}_amount", "maintenance.schedule", str(t.label))
             minutes = amount * factors.get(request.form.get(f"{key}_unit", "minutes"), 1)
         else:
             minutes = form_int(key, "maintenance.schedule", str(t.label))
@@ -680,18 +680,18 @@ def parse_schedule() -> dict:
             schedule[t.name] = minutes
         at.pop(t.name, None)                            # cada cierto tiempo: ya no a una hora
     out = {"schedule": schedule, "schedule_at": at}
-    if "scheduler_seconds" in request.form:
-        out["scheduler_seconds"] = form_int("scheduler_seconds", "maintenance.scheduler_seconds",
+    if "maintenance_scheduler_seconds" in request.form:
+        out["scheduler_seconds"] = form_int("maintenance_scheduler_seconds", "maintenance.scheduler_seconds",
                                             _("The scheduler looks every (seconds)"))
     return {"maintenance": out}
 
 
 def _calendar_from_form(t, key: str) -> str:
     """«A una hora» del formulario como se guarda («1,3,5 03:00»); sin hora, o por días sin ninguno, el error."""
-    kind = request.form.get(f"{key}_cal", "daily")
+    kind = request.form.get(f"{key}_calendar", "daily")
     split = lambda name: [x for x in re.split(r"[,;\s]+", request.form.get(name, "")) if x]  # noqa: E731
-    days = ([int(x) for x in request.form.getlist(f"{key}_wd") if x.isdigit()] if kind == "weekly" else
-            [int(x) for x in split(f"{key}_md") if x.isdigit()] if kind == "monthly" else [])
+    days = ([int(x) for x in request.form.getlist(f"{key}_week_days") if x.isdigit()] if kind == "weekly" else
+            [int(x) for x in split(f"{key}_month_days") if x.isdigit()] if kind == "monthly" else [])
     times = split(f"{key}_times")
     if not times or (kind in ("weekly", "monthly") and not days):
         raise ConfigError(_("«%(name)s», at a time: say at what time and, by days, which ones.", name=t.label),

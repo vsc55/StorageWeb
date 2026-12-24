@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 22:19+0100\n"
+"POT-Creation-Date: 2026-12-24 23:20+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -256,7 +256,7 @@ msgid "WARNING: %(name)s is not a setting and does nothing."
 msgstr ""
 
 #: storageweb/cli/config.py
-msgid "WARNING: there is no administrator. Create one with: user-add <user> --role admin"
+msgid "WARNING: there is no administrator. Create one with: user-create <user> --role admin"
 msgstr ""
 
 #: storageweb/cli/config.py
@@ -305,7 +305,7 @@ msgid "New key saved in %(path)s; %(count)s settings re-encrypted. Start the ser
 msgstr ""
 
 #: storageweb/cli/secrets.py
-msgid "Secrets encrypted in config.json with the old key must be encrypted again with encrypt-secret."
+msgid "Secrets encrypted in config.json with the old key must be encrypted again with secret-encrypt."
 msgstr ""
 
 #: storageweb/cli/security.py
@@ -472,7 +472,7 @@ msgid "off"
 msgstr ""
 
 #: storageweb/cli/security.py
-msgid "Download it from security.password_list_urls (or --url) as the own list"
+msgid "Download it from security.password_common_urls (or --url) as the own list"
 msgstr ""
 
 #: storageweb/cli/security.py
@@ -678,7 +678,7 @@ msgstr ""
 
 #: storageweb/cli/users.py
 #, python-format
-msgid "Values: %(values)s or the key of an OAuth2 / OIDC provider (oidc-google…)."
+msgid "Values: %(values)s or the key of an OAuth2 / OIDC provider (oidc-<uid>)."
 msgstr ""
 
 #: storageweb/cli/users.py
@@ -3306,11 +3306,11 @@ msgid "Secrets in the settings"
 msgstr ""
 
 #: storageweb/core/posture.py
-msgid "Encrypted with the secrets key (AES-256-GCM)."
+msgid "Encrypted with the encryption key (AES-256-GCM)."
 msgstr ""
 
 #: storageweb/core/posture.py
-msgid "There is no secrets key: the secrets saved from the web cannot be encrypted."
+msgid "There is no encryption key: the secrets saved from the web cannot be encrypted."
 msgstr ""
 
 #: storageweb/core/posture.py
@@ -6272,7 +6272,7 @@ msgid "A password is required for share links."
 msgstr ""
 
 #: storageweb/core/links/__init__.py
-msgid "The secrets key is not available."
+msgid "The encryption key is not available."
 msgstr ""
 
 #: storageweb/core/links/__init__.py
@@ -7422,7 +7422,7 @@ msgid "Changes that cannot be undone"
 msgstr ""
 
 #: storageweb/core/notifications/events.py
-msgid "Web settings discarded, the secrets key rotated or the audit log cleaned."
+msgid "Web settings discarded, the encryption key rotated or the audit log cleaned."
 msgstr ""
 
 #: storageweb/core/notifications/events.py
@@ -7602,7 +7602,7 @@ msgid "The web settings were discarded"
 msgstr ""
 
 #: storageweb/core/notifications/events.py
-msgid "The secrets key was rotated"
+msgid "The encryption key was rotated"
 msgstr ""
 
 #: storageweb/core/notifications/events.py
@@ -10259,20 +10259,20 @@ msgid "%(what)s is set in config.json and cannot be changed from the web."
 msgstr ""
 
 #: storageweb/settings/secretbox.py
-msgid "The secrets key is not valid base64."
+msgid "The encryption key is not valid base64."
 msgstr ""
 
 #: storageweb/settings/secretbox.py
-msgid "The secrets key must be 32 bytes (44 base64 characters)."
+msgid "The encryption key must be 32 bytes (44 base64 characters)."
 msgstr ""
 
 #: storageweb/settings/secretbox.py
 #, python-format
-msgid "A secret is encrypted but there is no secrets key (%(file)s or %(env)s)."
+msgid "A secret is encrypted but there is no encryption key (%(file)s or %(env)s)."
 msgstr ""
 
 #: storageweb/settings/secretbox.py
-msgid "A secret cannot be decrypted with this secrets key (was it changed?)."
+msgid "A secret cannot be decrypted with this encryption key (was it changed?)."
 msgstr ""
 
 #: storageweb/settings/vscode_client.py
@@ -11290,12 +11290,12 @@ msgstr ""
 
 #: storageweb/settings/loader/check_security.py
 #, python-format
-msgid "security.password_blocklist: «%(word)s» is too short (4 characters at least)"
+msgid "security.password_reject_words: «%(word)s» is too short (4 characters at least)"
 msgstr ""
 
 #: storageweb/settings/loader/check_security.py
 #, python-format
-msgid "security.password_list_urls: %(url)s is not an https:// address"
+msgid "security.password_common_urls: %(url)s is not an https:// address"
 msgstr ""
 
 #: storageweb/settings/loader/check_security.py
@@ -11373,7 +11373,7 @@ msgid "audit.syslog_facility must be one of: %(values)s"
 msgstr ""
 
 #: storageweb/settings/loader/check_startup.py
-msgid "server.instance_id must have between 8 and 64 letters, digits, «.», «_» or «-»"
+msgid "server.id must have between 8 and 64 letters, digits, «.», «_» or «-»"
 msgstr ""
 
 #: storageweb/settings/loader/check_storage.py
@@ -11589,7 +11589,7 @@ msgid "notifications.events: %(key)s → only %(values)s"
 msgstr ""
 
 #: storageweb/settings/loader/check_system.py
-msgid "notifications.personal_off must be a list of notification names"
+msgid "notifications.personal_not_offered must be a list of notification names"
 msgstr ""
 
 #: storageweb/settings/loader/check_system.py
@@ -16490,7 +16490,7 @@ msgstr ""
 #: storageweb/web/templates/admin/credentials/edit.html
 msgid ""
 "One variable per field (the dashes of its identifier, as «_»); the secret can be written "
-"encrypted (storageweb encrypt-secret):"
+"encrypted (storageweb secret-encrypt):"
 msgstr ""
 
 #: storageweb/web/templates/admin/credentials/edit.html
@@ -19900,7 +19900,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/_field_info.html
 msgid ""
-"Encrypt it first with «storageweb encrypt-secret» and put what it returns (enc:v1:…); it also "
+"Encrypt it first with «storageweb secret-encrypt» and put what it returns (enc:v1:…); it also "
 "works in clear text, but then it can be read in the file."
 msgstr ""
 
@@ -21699,7 +21699,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/sessions.html
 #, python-format
-msgid "A session ends after %(hours)s hours without activity (session.lifetime_hours in config.json)."
+msgid "A session ends after %(hours)s hours without activity (session.idle_hours in config.json)."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/sessions.html
@@ -22244,13 +22244,13 @@ msgid "Set by the environment variable %(name)s."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/about/_installation.html
-msgid "Set in config.json (server.instance_id)."
+msgid "Set in config.json (server.id)."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/about/_installation.html
 msgid ""
 "Generated at random the first time and kept in the database (it travels with the backups); "
-"server.instance_id in config.json or the environment sets your own."
+"server.id in config.json or the environment sets your own."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/about/_installation.html
@@ -31253,7 +31253,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/passwords/_list.html
 msgid ""
 "Only passwords of 10 characters or more are kept (shorter ones are already rejected by the "
-"length), in lower case. The command line does the same: storageweb-admin password-list."
+"length), in lower case. The command line does the same: storageweb-admin common-passwords."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/preview/_band.html

@@ -111,7 +111,7 @@ def _check_quota(root: dict, rel: str, incoming: int, freed: int = 0) -> None:
 
 def _body() -> bytes:
     """El cuerpo de PROPFIND, PROPPATCH, LOCK o MKCOL. Es XML corto: más de :data:`XML_MAX_BYTES` es 413 (se lee
-    solo hasta ahí; ``server.max_upload_mb``, el límite de las subidas, dejaría meter gigas en memoria)."""
+    solo hasta ahí; ``server.max_request_mb``, el límite de las subidas, dejaría meter gigas en memoria)."""
     length = request.content_length
     if length is not None and length > XML_MAX_BYTES:
         abort(413)

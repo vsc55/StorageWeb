@@ -173,7 +173,7 @@ def test_location_form_chooses_one(make_app, smb):
     app = _app(make_app, locs=[_nas(username="x", password="y")])
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/locations/")
     form = {"_csrf": token, "label": "NAS", "host":"nas", "share": "files", "path": "sw", "port": "445",
-            "timeout": "30", "credential_mode": "saved", "credential": C, "username": "", "password": ""}
+            "timeout_seconds": "30", "credential_mode": "saved", "credential": C, "username": "", "password": ""}
     assert client.post(f"/admin/locations/{L('nas')}", data=form).status_code == 302
     with app.app_context():
         loc = settings()["storage"]["locations"][0]
@@ -332,7 +332,7 @@ def test_link_ldap_and_smtp(make_app, directory, smb, monkeypatch):
     auth = client.get("/admin/settings/auth").get_data(as_text=True)
     assert f'name="ldap-{LDAP_UID}_bind_mode" value="saved" checked' in auth
     notif = client.get("/admin/settings/notifications").get_data(as_text=True)
-    assert 'name="email_credential_mode" value="saved" checked' in notif
+    assert 'name="notifications_email_credential_mode" value="saved" checked' in notif
 
 
 # --------------------------------------------------------------------------- secretos de aplicación (OIDC, Entra ID, M365)
@@ -440,4 +440,4 @@ def test_m365_and_generic_oidc(make_app, microsoft):
     page = client.get(f"/admin/credentials/{APP}?tab=uses").get_data(as_text=True)
     assert "no se puede probar aquí" in page and "Correo por Microsoft 365" in page
     notif = client.get("/admin/settings/notifications").get_data(as_text=True)
-    assert 'name="email_graph_credential_mode" value="saved" checked' in notif
+    assert 'name="notifications_email_graph_credential_mode" value="saved" checked' in notif

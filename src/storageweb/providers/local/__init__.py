@@ -45,12 +45,12 @@ def rules(cfg: dict) -> dict:
     sec = cfg["security"]
     own = Path(cfg["data_dir"]) / "common_passwords.txt" if cfg.get("data_dir") else None
     return {"min_length": int(sec.get("password_min_length") or MIN_PASSWORD_LENGTH),
-            "check_common": bool(sec.get("password_check", True)),
+            "check_common": bool(sec.get("password_reject_common", True)),
             "min_distinct": int(sec.get("password_min_distinct", MIN_DISTINCT_CHARACTERS)),
             "require": tuple(sec.get("password_require") or ()),
             "reject_username": bool(sec.get("password_reject_username", True)),
-            "blocklist": tuple(sec.get("password_blocklist") or ()),
-            "breach_check": bool(sec.get("password_breach_check", False)),
+            "blocklist": tuple(sec.get("password_reject_words") or ()),
+            "breach_check": bool(sec.get("password_reject_breached", False)),
             "common_file": str(own) if own and own.is_file() else ""}
 
 

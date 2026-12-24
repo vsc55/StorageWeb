@@ -57,12 +57,12 @@ def context(cfg: dict) -> dict:
 @bp.route("/preview/check", methods=["POST"])
 @admin_required
 def preview_check():
-    """*¿Se abre este archivo?*: con lo escrito en la página (``enabled``, ``extensions``, ``blocked_extensions`` y los
+    """*¿Se abre este archivo?*: con lo escrito en la página (``preview_enabled``, ``preview_extensions``, ``preview_blocked_extensions`` y los
     tipos de medios, aunque no estén guardados), qué pasa con cada nombre (``name``). JSON ``{results}``."""
     form = request.form
-    options = {"enabled": form.get("enabled") == "1",
-               "extensions": [x.lstrip(".").lower() for x in split_list(form.get("extensions", ""))],
-               "blocked_extensions": [x.lstrip(".").lower() for x in split_list(form.get("blocked_extensions", ""))],
-               **{key: form.get(key) == "1" for key in ("images", "pdf", "video", "audio")}}
+    options = {"enabled": form.get("preview_enabled") == "1",
+               "extensions": [x.lstrip(".").lower() for x in split_list(form.get("preview_extensions", ""))],
+               "blocked_extensions": [x.lstrip(".").lower() for x in split_list(form.get("preview_blocked_extensions", ""))],
+               **{key: form.get(f"preview_{key}") == "1" for key in ("images", "pdf", "video", "audio")}}
     names = [n[:300] for n in form.getlist("name")][:TEST_NAMES]
     return jsonify(results=preview_page.test_names(options, names))

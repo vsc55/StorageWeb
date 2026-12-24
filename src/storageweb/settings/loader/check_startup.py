@@ -14,13 +14,13 @@ from .values import _int_range, _positive_int, _resolve
 def _startup(cfg, base_dir) -> None:
     """El arranque: el servidor, la sesión, la clave, la carpeta de datos y la base de datos (rutas relativas al
     config.json)."""
-    cfg["server"]["max_upload_mb"] = _positive_int(cfg["server"]["max_upload_mb"], "server.max_upload_mb")
-    instance = str(cfg["server"].get("instance_id") or "").strip()
+    cfg["server"]["max_request_mb"] = _positive_int(cfg["server"]["max_request_mb"], "server.max_request_mb")
+    instance = str(cfg["server"].get("id") or "").strip()
     if instance and not checks.SERVER_ID_RE.fullmatch(instance):
-        raise ConfigError(_("server.instance_id must have between 8 and 64 letters, digits, «.», «_» or «-»"),
-                          "server.instance_id")
-    cfg["server"]["instance_id"] = instance
-    cfg["session"]["lifetime_hours"] = _positive_int(cfg["session"]["lifetime_hours"], "session.lifetime_hours")
+        raise ConfigError(_("server.id must have between 8 and 64 letters, digits, «.», «_» or «-»"),
+                          "server.id")
+    cfg["server"]["id"] = instance
+    cfg["session"]["idle_hours"] = _positive_int(cfg["session"]["idle_hours"], "session.idle_hours")
     cfg["session"]["max_hours"] = _int_range(cfg["session"].get("max_hours", DEFAULTS["session"]["max_hours"]), 0,
                                              8760, "session.max_hours")
     _check_secret_key(cfg.get("secret_key"), "secret_key")

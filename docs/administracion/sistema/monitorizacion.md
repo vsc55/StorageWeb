@@ -123,7 +123,7 @@ en los demás formatos.
 | `storageweb_database_size_bytes` | gauge | Tamaño de la base de datos. |
 | `storageweb_alerts{tone}` | gauge | Avisos del Resumen de la administración, por tono (`bad`, `warn`, `info`). |
 | `storageweb_notifications{channel,state}` | gauge | [Notificaciones](notificaciones.md) en espera (`pending`) o fallidas del todo (`failed`), por canal. |
-| `storageweb_notify_channel_ok{channel}` | gauge | `1` si llegó el último envío de cada canal. |
+| `storageweb_notification_channel_ok{channel}` | gauge | `1` si llegó el último envío de cada canal. |
 | `storageweb_integrity_open_cases{kind}` | gauge | Casos abiertos de [Integridad](../seguridad/integridad.md), por tipo (`modified`, `created`, `mismatch`, `mass`). |
 | `storageweb_vulnerabilities{severity}` | gauge | Vulnerabilidades distintas de la última [comprobación](../seguridad/vulnerabilidades.md), por gravedad (solo tras la primera). |
 | `storageweb_dependencies_behind`, `storageweb_vulnerabilities_last_check_timestamp_seconds` | gauge | Bibliotecas con una versión más nueva que instalar y cuándo se comprobó. |
@@ -192,7 +192,7 @@ groups:
         expr: storageweb_backup_offsite_ok == 0
         for: 0m
       - alert: StorageWebNotificationsFailing
-        expr: storageweb_notify_channel_ok == 0
+        expr: storageweb_notification_channel_ok == 0
         for: 30m
       - alert: StorageWebServerErrors
         expr: sum(rate(storageweb_http_requests_total{code=~"5.."}[5m])) > 0.1

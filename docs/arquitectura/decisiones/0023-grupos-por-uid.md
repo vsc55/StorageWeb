@@ -30,5 +30,5 @@ Lo de serie (el grupo *Administradores* y quien firma la auditoría sin ser una 
 
 - Un grupo nuevo nunca hereda el acceso de uno borrado, y el nombre de cualquier grupo, el de serie incluido, se cambia cuando haga falta.
 - Escribir un grupo en `config.json` pide su uid, que se copia desde la cabecera de su ficha.
-- La CLI (`user-add --groups`) acepta el uid o el nombre visible de un grupo; uno que no existe se crea como grupo local con ese nombre.
+- La CLI (`user-create --groups`) acepta el uid o el nombre visible de un grupo; uno que no existe se crea como grupo local con ese nombre.
 - No hay conversión de `config.json` antiguos: no hay instalaciones en producción. Tampoco de bases de datos: al fundirse las migraciones en una (ADR 0007) se quitó la que convertía las de desarrollo.

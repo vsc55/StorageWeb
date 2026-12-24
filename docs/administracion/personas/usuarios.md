@@ -28,12 +28,12 @@
 === "CLI"
 
     ```bash
-    sudo storageweb-admin user-add ana --role user --groups rrhh,it   # grupos manuales; se crean si no existen
-    sudo storageweb-admin user-set ana --role admin
-    sudo storageweb-admin user-set ana --disable
-    sudo storageweb-admin user-set ana --locale en      # idioma preferido de la interfaz
-    sudo storageweb-admin user-passwd ana
-    sudo storageweb-admin user-add juan@contoso.com --source entra     # alta previa de Entra
+    sudo storageweb-admin user-create ana --role user --groups rrhh,it   # grupos manuales; se crean si no existen
+    sudo storageweb-admin user-update ana --role admin
+    sudo storageweb-admin user-update ana --disable
+    sudo storageweb-admin user-update ana --locale en      # idioma preferido de la interfaz
+    sudo storageweb-admin user-password ana
+    sudo storageweb-admin user-create juan@contoso.com --source oidc-<uid>     # alta previa de Entra ID (la clave de su proveedor)
     sudo storageweb-admin user-list
     ```
 

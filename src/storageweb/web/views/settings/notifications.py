@@ -64,65 +64,65 @@ def parse() -> dict:
     """Los campos de la página (solo los suyos). Los secretos vacíos conservan el que hay (``RuntimeSettings.save``)."""
     matrix = {}
     for event in ADMIN:
-        chosen = [c for c in channels.CHANNELS if c in request.form.getlist(f"ev_{event.key}")]
+        chosen = [c for c in channels.CHANNELS if checked(f"notify_{event.key}_{c}")]
         if chosen != notifications.channels_for({}, event):
             matrix[event.key] = chosen
-    offered = set(request.form.getlist("personal_offer"))
+    offered = set(request.form.getlist("notifications_personal_offered"))
     email_extra = {}
     # Modo cuenta: con qué aplicación se inicia sesión. El cliente público = sin graph_user_client_id (y su tenant);
     # la propia hay que registrarla antes (su botón), no se escribe aquí. La del modo aplicación no se toca
-    if request.form.get("email_graph_auth") == "user" and request.form.get("email_method") == "graph":
-        choice = request.form.get("email_login_app")
+    if request.form.get("notifications_email_graph_auth") == "user" and request.form.get("notifications_email_method") == "graph":
+        choice = request.form.get("notifications_email_login_app")
         if choice == "public":
             email_extra.update(graph_user_client_id="", graph_user_tenant_id="", graph_user_app_name="")
         elif choice == "own" and not settings()["notifications"]["email"]["graph_user_client_id"]:
             raise ConfigError(_("To use an own application, register it first («Register it in Entra ID»), or choose "
                                 "the public client of Microsoft."), "notifications.email.login_app")
-    if request.form.get("email_graph_client_secret", "").strip():
+    if request.form.get("notifications_email_graph_client_secret", "").strip():
         email_extra["graph_secret_expires_at"] = ""     # otro secreto: su caducidad la lee «Reparar» de Entra ID
     return {"notifications": {
-        "language": request.form.get("notify_language", "").strip(),
-        "remind_hours": form_int("notify_remind_hours", "notifications.remind_hours",
+        "language": request.form.get("notifications_language", "").strip(),
+        "remind_hours": form_int("notifications_remind_hours", "notifications.remind_hours",
                                  _("Remind pending alerts every (hours)")),
         "email": {
-            "enabled": checked("email_enabled"),
-            "method": request.form.get("email_method", "smtp"),
-            "graph_auth": request.form.get("email_graph_auth", "app"),
-            "graph_tenant_id": request.form.get("email_graph_tenant", "").strip(),
-            "graph_client_id": request.form.get("email_graph_client_id", "").strip(),
-            "graph_client_secret": request.form.get("email_graph_client_secret", "").strip(),
+            "enabled": checked("notifications_email_enabled"),
+            "method": request.form.get("notifications_email_method", "smtp"),
+            "graph_auth": request.form.get("notifications_email_graph_auth", "app"),
+            "graph_tenant_id": request.form.get("notifications_email_graph_tenant_id", "").strip(),
+            "graph_client_id": request.form.get("notifications_email_graph_client_id", "").strip(),
+            "graph_client_secret": request.form.get("notifications_email_graph_client_secret", "").strip(),
             # El secreto: una credencial guardada de aplicación (su uid) o el escrito aquí
-            "graph_credential": (request.form.get("email_graph_credential", "").strip().lower()
-                                 if request.form.get("email_graph_credential_mode") == "saved" else ""),
-            "graph_secret_warn_days": form_int("email_graph_secret_warn_days",
+            "graph_credential": (request.form.get("notifications_email_graph_credential", "").strip().lower()
+                                 if request.form.get("notifications_email_graph_credential_mode") == "saved" else ""),
+            "graph_secret_warn_days": form_int("notifications_email_graph_secret_warn_days",
                                                "notifications.email.graph_secret_warn_days",
                                                _("Warn before the secret expires (days)")),
-            "graph_secret_months": form_int("email_graph_secret_months", "notifications.email.graph_secret_months",
+            "graph_secret_months": form_int("notifications_email_graph_secret_months", "notifications.email.graph_secret_months",
                                             _("Months a new secret lasts")),
-            "host": request.form.get("email_host", "").strip(),
-            "port": form_int("email_port", "notifications.email.port", _("Port")),
-            "security": request.form.get("email_security", "starttls"),
-            "username": request.form.get("email_username", "").strip(),
+            "host": request.form.get("notifications_email_host", "").strip(),
+            "port": form_int("notifications_email_port", "notifications.email.port", _("Port")),
+            "security": request.form.get("notifications_email_security", "starttls"),
+            "username": request.form.get("notifications_email_username", "").strip(),
             # Con qué entra: una credencial guardada (su uid) o lo escrito aquí
-            "credential": (request.form.get("email_credential", "").strip().lower()
-                           if request.form.get("email_credential_mode") == "saved" else ""),
-            "password": request.form.get("email_password", ""),
-            "sender": request.form.get("email_sender", "").strip(),
-            "to": items_of("email_to"),
-            "to_admins": checked("email_to_admins"),
-            "tls_verify": checked("email_tls_verify"),
+            "credential": (request.form.get("notifications_email_credential", "").strip().lower()
+                           if request.form.get("notifications_email_credential_mode") == "saved" else ""),
+            "password": request.form.get("notifications_email_password", ""),
+            "sender": request.form.get("notifications_email_sender", "").strip(),
+            "to": items_of("notifications_email_to"),
+            "to_admins": checked("notifications_email_to_admins"),
+            "tls_verify": checked("notifications_email_tls_verify"),
             **email_extra,
         },
-        "teams": {"enabled": checked("teams_enabled"), "url": request.form.get("teams_url", "").strip()},
-        "telegram": {"enabled": checked("telegram_enabled"), "token": request.form.get("telegram_token", "").strip(),
-                     "chats": items_of("telegram_chats"), "quiet": checked("telegram_quiet"),
-                     "personal_enabled": checked("telegram_personal_enabled"), "topics": _topics()},
-        "webhook": {"enabled": checked("webhook_enabled"), "url": request.form.get("webhook_url", "").strip(),
-                    "secret": request.form.get("webhook_secret", "").strip(),
-                    "tls_verify": checked("webhook_tls_verify")},
+        "teams": {"enabled": checked("notifications_teams_enabled"), "url": request.form.get("notifications_teams_url", "").strip()},
+        "telegram": {"enabled": checked("notifications_telegram_enabled"), "token": request.form.get("notifications_telegram_token", "").strip(),
+                     "chats": items_of("notifications_telegram_chats"), "quiet": checked("notifications_telegram_quiet"),
+                     "personal_enabled": checked("notifications_telegram_personal_enabled"), "topics": _topics()},
+        "webhook": {"enabled": checked("notifications_webhook_enabled"), "url": request.form.get("notifications_webhook_url", "").strip(),
+                    "secret": request.form.get("notifications_webhook_secret", "").strip(),
+                    "tls_verify": checked("notifications_webhook_tls_verify")},
         "events": matrix,
-        "personal_enabled": checked("personal_enabled"),
-        "personal_off": [e.key for e in PERSONAL if e.key not in offered],
+        "personal_enabled": checked("notifications_personal_enabled"),
+        "personal_not_offered": [e.key for e in PERSONAL if e.key not in offered],
     }}
 
 
@@ -184,7 +184,7 @@ def context(cfg: dict) -> dict:
         # Cuánto se guarda el historial (notifications.history_keep_days, en Mantenimiento → Cuánto se guarda; 0 = siempre)
         "notify_kept_days": int(section.get("history_keep_days") or 0),
         "notify_recipients": delivery.admin_recipients(get_db(), settings()) if section["email"]["enabled"] else [],
-        "notify_offered": [e.key for e in PERSONAL if e.key not in set(section["personal_off"])],
+        "notify_offered": [e.key for e in PERSONAL if e.key not in set(section["personal_not_offered"])],
         # La pestaña Personales (diseño G): los avisos por tema y el panel de estado (canales, personas, lo enviado)
         "notify_personal_topics": [(label, [e for e in PERSONAL if e.topic == key]) for key, label in THEIR_TOPICS.items()],
         "notify_recipients": notifications.recipients(get_db(), settings()),
@@ -218,7 +218,7 @@ def _m365_card(mail: dict) -> dict:
 def _run_check() -> list[dict]:
     new = device_flow.secret_is_new("notifications")
     try:
-        results = m365.check(get_db(), runtime().secrets_key, settings(), secret_is_new=new)
+        results = m365.check(get_db(), runtime().encryption_key, settings(), secret_is_new=new)
     except notifications.NotifyError as exc:
         results = [{"key": "connection", "ok": False, "message": exc.message}]
     session["m365_check"] = {"results": results, "at": now_iso()}
@@ -255,7 +255,7 @@ def notifications_test(channel: str):
     cfg = settings()
     try:
         to = delivery.test(get_db(), cfg, channel, notify_links(current_app, cfg), g.user["username"],
-                           fallback=(g.user["email"] or "").strip() or None, key=runtime().secrets_key)
+                           fallback=(g.user["email"] or "").strip() or None, key=runtime().encryption_key)
     except notifications.NotifyError as exc:
         audit_event("notification_tested", channel, detail_of(result="failed", error=str(exc)[:300]))
         ok, message = False, _("The test notification could not be sent: %(error)s", error=exc)
@@ -297,7 +297,7 @@ def _topics() -> dict:
     """Los temas de Telegram del formulario: ``{grupo: número}`` (los vacíos, al general)."""
     found = {}
     for group in TELEGRAM_TOPIC_GROUPS:
-        value = request.form.get(f"telegram_topic_{group}", "").strip()
+        value = request.form.get(f"notifications_telegram_topic_{group}", "").strip()
         if value:
             try:
                 found[group] = int(value)

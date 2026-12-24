@@ -4,7 +4,7 @@
     POST   /api/v1/admin/backups                            hacer una ahora (y enviarla fuera, si está configurado)
     DELETE /api/v1/admin/backups/{name}                     eliminar una
 
-Fuera de la API, a propósito: restaurar y descargar copias (llevan la clave de los secretos y sustituyen la base de
+Fuera de la API, a propósito: restaurar y descargar copias (llevan la clave de cifrado y sustituyen la base de
 datos: se hacen mirando, en la web). Mismas funciones que ``web/views/settings/backups.py``, y misma auditoría.
 """
 from __future__ import annotations

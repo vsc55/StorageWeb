@@ -86,8 +86,8 @@ def test_settings_in_the_monitoring_page(app):
     admin, _ = signed_in(app, "root", role="admin", csrf_url=None)
     page = admin.get("/admin/settings/monitoring").get_data(as_text=True)
     assert 'name="metrics_enabled"' in page and "/metrics" in page
-    form = {"_csrf": get_csrf(admin, "/admin/settings/monitoring"), "audit_keep_days": "0",
-            "backup_interval_hours": "0", "backup_keep_count": "7", "offsite_keep_count": "14", "metrics_enabled": "on", "metrics_token": TOKEN,
+    form = {"_csrf": get_csrf(admin, "/admin/settings/monitoring"), "maintenance_audit_keep_days": "0",
+            "backup_interval_hours": "0", "maintenance_backup_keep_count": "7", "maintenance_offsite_keep_count": "14", "metrics_enabled": "on", "metrics_token": TOKEN,
             "metrics_allowed_networks": "10.0.0.5, 192.168.10.0/24"}
     admin.post("/admin/settings/monitoring", data=form)
     with app.app_context():

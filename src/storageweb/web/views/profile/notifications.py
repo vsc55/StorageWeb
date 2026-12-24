@@ -32,7 +32,7 @@ def notifications_save():
 
     def picked(key: str) -> list[str]:
         kept = [c for c in notifications.channels_of(g.user, key) if c not in shown]
-        found = kept + [c for c in shown if request.form.get(f"n_{key}_{c}") == "on"]
+        found = kept + [c for c in shown if request.form.get(f"notify_{key}_{c}") == "on"]
         return [c for c in PERSONAL_CHANNELS if c in found]
     chosen = {**notifications.choices(g.user), **{e.key: picked(e.key) for e in offered}}
     channels = [c for c in notifications.via(g.user) if c not in shown]
@@ -67,7 +67,7 @@ def notifications_test():
         abort(404)
     try:
         done = delivery.test_personal(get_db(), cfg, g.user, notify_links(current_app, cfg),
-                                      key=runtime().secrets_key, only=only)
+                                      key=runtime().encryption_key, only=only)
     except notifications.NotifyError as exc:
         return _answer(exc.message, False)
     labels = {"email": _("By email"), "telegram": _("By Telegram")}

@@ -207,7 +207,7 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
         conn.executemany("INSERT INTO settings_values (profile, path, value, updated_at) VALUES ('default', ?, ?, ?)", [
             ("security.ipban_threshold", "9", when), ("security.lockout_minutes", "20", when), ("sharing.links", "false", when),
             ("sharing.keep_days", "90", when), ("branding.share_panel", '"veil"', when), ("permissions.user.share", "true", when),
-            ("maintenance.schedule", '{"ipban_prune": 120, "cleanup": 60}', when)])
+            ("maintenance.schedule", '{"ipban_prune": 120, "cleanup": 60, "password_list": 1440}', when)])
         conn.executemany("INSERT INTO roles (key, label, permissions, updated_at) VALUES (?, ?, ?, ?)", [
             ("socios", "Socios", "download,share", when), ("solo", "Solo enlaces", "share", when)])
         conn.execute("INSERT INTO maintenance_runs (task, started, finished) VALUES ('ipban_prune', ?, ?)", (when, when))
@@ -234,7 +234,8 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
         conn.executemany("INSERT INTO settings_values (profile, path, value, updated_at) VALUES ('default', ?, ?, ?)", [
             ("auth.saml.providers", json.dumps([{"uid": "s", "preset": "entraid", "entra_app_id": "app", "entra_tenant_id": "ten",
                                                  "entra_cert_thumbprint": "ab", "desktop_sign_in": True}]), when),
-            ("auth.ldap.providers", json.dumps([{"uid": "l", "groups": "memberof", "role_mappings": {"groups": "user"}}]), when),
+            ("auth.ldap.providers", json.dumps([{"uid": "l", "groups": "memberof", "role_mappings": {"groups": "user"},
+                                                "verify_cert": False, "timeout": 5}]), when),
             ("notifications.events", '{"account_locked": ["email"], "admin_sign_in": []}', when),
             ("notifications.personal_off", '["new_sign_in"]', when),
             ("notifications.email.graph_tenant", '"ten"', when)])
@@ -293,6 +294,16 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
             (when, "ip_banned", "manual:obra"), (when, "location_tested", "draft: ok"), (when, "location_tested", "draft: no se pudo"),
             (when, "vulnerabilities_checked", "packages=3 vulnerable=1 advisories=1 behind=0"),
             (when, "algo_que_no_existe", "texto libre")])
+        # Los ajustes y la tarea de las contraseñas comunes, con sus nombres de antes
+        conn.executemany("INSERT INTO settings_values (profile, path, value, updated_at) VALUES ('default', ?, ?, ?)", [
+            ("security.password_check", "false", when), ("security.password_blocklist", '["obra"]', when),
+            ("security.webdav_networks", '["10.0.0.0/8"]', when), ("audit.tls_verify", "false", when)])
+        conn.executemany("INSERT INTO location_options (profile, location, name, value) VALUES ('default', 'l-dav', ?, ?)", [
+            ("timeout", "30"), ("verify_tls", "false")])
+        conn.execute("INSERT INTO maintenance_runs (task, started, finished) VALUES ('password_list', ?, ?)", (when, when))
+        conn.executemany("INSERT INTO audit_log (ts, username, action, target, detail) VALUES (?, 'fase-13', ?, NULL, ?)", [
+            (when, "password_list_updated", "source=auto count=9"), (when, "password_list_reset", None),
+            (when, "maintenance_run", "task=password_list count=9"), (when, "secrets_key_rotated", "count=1")])
         conn.commit()
         conn.close()
         made = archive.create(old, tmp_path / "copias")
@@ -350,7 +361,7 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
                                        "branding.link_panel", "permissions.user.share_links", "maintenance.schedule")} == {
         "security.ip_ban_threshold": 9, "security.block_minutes": 20, "links.enabled": False, "links.keep_days": 90,
         "branding.link_panel": "veil", "permissions.user.share_links": True,
-        "maintenance.schedule": {"ip_ban_cleanup": 120, "session_cleanup": 60}}
+        "maintenance.schedule": {"ip_ban_cleanup": 120, "session_cleanup": 60, "common_passwords": 1440}}
     assert dict(tuple(r) for r in conn.execute("SELECT key, permissions FROM roles WHERE key IN ('socios', 'solo')")) == {
         "socios": "download,share_links", "solo": "share_links"}
     assert (state["ip_ban_cleanup"], conn.execute("SELECT task FROM maintenance_runs ORDER BY id").fetchone()["task"]) == (when, "ip_ban_cleanup")
@@ -364,7 +375,7 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
         "storage.show_dotfiles": True, "storage.hidden_patterns": ["*.tmp"], "vulnerabilities.min_days": 9}
     assert values["maintenance.schedule_at"] == {"vulnerability_check": "03:00"}
     assert [r["task"] for r in conn.execute("SELECT task FROM maintenance_runs ORDER BY id")] == [
-        "ip_ban_cleanup", "vulnerability_check", "session_cleanup", "audit_cleanup", "trash_cleanup", "finder_index"]
+        "ip_ban_cleanup", "vulnerability_check", "session_cleanup", "audit_cleanup", "trash_cleanup", "finder_index", "common_passwords"]
     assert [json.loads(r["payload"])["page"] for r in conn.execute("SELECT payload FROM notifications WHERE event = 'alert'")] == ["about"]
     assert [tuple(r) for r in conn.execute("SELECT action, detail FROM audit_log WHERE target = 'fase-8' ORDER BY id")] == [
         ("vulnerabilities_checked", "checked_count=3"), ("settings_updated", "section=homes"), ("settings_updated", "section=blocking"),
@@ -373,9 +384,10 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
     # 009: el inicio de sesión es login; Entra ID, entraid; y un proveedor es el objeto de lo que se le hace
     assert values["auth.saml.providers"] == [{"uid": "s", "preset": "entraid", "entraid_client_id": "app", "entraid_tenant_id": "ten",
                                               "entraid_cert_thumbprint": "ab", "desktop_login": True}]
-    assert values["auth.ldap.providers"] == [{"uid": "l", "group_mode": "memberof", "role_mappings": {"groups": "user"}}]
+    assert values["auth.ldap.providers"] == [{"uid": "l", "group_mode": "memberof", "role_mappings": {"groups": "user"},
+                                              "tls_verify": False, "timeout_seconds": 5}]
     assert {k: v for k, v in values.items() if k.startswith("notifications.")} == {
-        "notifications.events": {"login_blocked": ["email"], "admin_login": []}, "notifications.personal_off": ["new_login"],
+        "notifications.events": {"login_blocked": ["email"], "admin_login": []}, "notifications.personal_not_offered": ["new_login"],
         "notifications.email.graph_tenant_id": "ten"}
     assert json.loads(conn.execute("SELECT notification_choices FROM users WHERE id = 8").fetchone()[0]) == {
         "new_login": ["email"], "_via": ["email"]}
@@ -402,7 +414,7 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
     assert (conn.execute("SELECT name_fold FROM finder_files").fetchone()[0],
             conn.execute("SELECT COUNT(*) FROM finder_folders").fetchone()[0]) == ("a.txt", 1)
     assert [tuple(r) for r in conn.execute("SELECT location_uid, name FROM location_options ORDER BY location_uid, name")] == [
-        ("l-az", "endpoint_url"), ("l-dav", "server"), ("l-smb", "host"), ("l-smb", "search_mode")]
+        ("l-az", "endpoint_url"), ("l-dav", "server"), ("l-dav", "timeout_seconds"), ("l-dav", "tls_verify"), ("l-smb", "host"), ("l-smb", "search_mode")]
     assert conn.execute("SELECT permissions FROM roles WHERE key = 'papelera'").fetchone()[0] == \
         "download,view_trash,download_quarantined"
     assert (values["permissions.user.view_trash"], values["storage.hidden_patterns"], values["trash.keep_replaced_folders"]) == (
@@ -425,5 +437,11 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
         ("location_tested", "result=ok draft=yes"), ("location_tested", 'result=failed error="no se pudo" draft=yes'),
         ("vulnerabilities_checked", "checked_count=3 vulnerable_count=1 advisory_count=1 behind_count=0"),
         ("algo_que_no_existe", "texto libre")]
+    # 013: los ajustes, por lo que son; y la lista de contraseñas comunes, common_passwords también como tarea
+    assert (values["security.password_reject_common"], values["security.password_reject_words"],
+            values["security.webdav_allowed_networks"], values["audit.syslog_tls_verify"]) == (False, ["obra"], ["10.0.0.0/8"], False)
+    assert [tuple(r) for r in conn.execute("SELECT action, detail FROM audit_log WHERE username = 'fase-13' ORDER BY id")] == [
+        ("common_passwords_updated", "source=auto count=9"), ("common_passwords_reset", None),
+        ("maintenance_ran", "task=common_passwords count=9"), ("encryption_key_rotated", "count=1")]
     assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
     conn.close()

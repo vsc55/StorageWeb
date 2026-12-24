@@ -148,7 +148,7 @@ def _render(page_key: str):
                        notify_reach={c: notifications.reachable(user, c) for c in personal_channels(cfg)},
                        channel_labels=CHANNEL_LABELS, telegram_link=telegram_pending())
     elif page_key == "links":
-        key = runtime().secrets_key
+        key = runtime().encryption_key
         labels = {r["key"]: str(r["label"]) for r in storage.available_roots(user, cfg)}
         rows = [{**dict(row), "state": links.state(row),
                  "root_label": labels.get(row["root_key"]) or storage.address_of(cfg, row["root_key"]),

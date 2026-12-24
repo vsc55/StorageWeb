@@ -2,7 +2,7 @@
 módulos. No tiene rutas; están en los módulos de cada zona (ver ``__init__.py``).
 
 Entra solo un administrador: con la sesión de la web (y ``X-CSRF-Token``) o con un token de alcance **administración**
-(``security.admin_tokens_enabled``, apagado de serie; desde ``security.admin_token_networks`` si hay redes, lo mira
+(``security.admin_tokens_enabled``, apagado de serie; desde ``security.admin_token_allowed_networks`` si hay redes, lo mira
 ``guards._load_token_user``). Un token de lectura o escritura nunca entra, aunque su dueño sea administrador
 (``admin_token_required``); quien ya no es administrador, tampoco (``no_permission``). Lo comprueba
 :func:`_only_admins` para todo el blueprint: una ruta nueva no puede olvidarlo.

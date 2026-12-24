@@ -1,7 +1,7 @@
 """Línea de comandos de StorageWeb: servidor y administración.
 
     storageweb serve [--dev] [--host H] [--port P]   arranca el servidor
-    storageweb user-add admin --role admin           crea un usuario
+    storageweb user-create admin --role admin           crea un usuario
     storageweb --help                                lista todos los comandos
 
 En el servidor ejecútala con el usuario del servicio: ``sudo storageweb-admin <comando>``.

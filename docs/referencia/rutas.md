@@ -32,5 +32,5 @@
 | `STORAGEWEB_LANG` | Idioma de la CLI (`es` o `en`). Si no está, se usan `LC_ALL`, `LC_MESSAGES` o `LANG`, y si tampoco, `en` |
 | `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY` | Proxy de salida para contactar con Entra ID (`oauth2` y `msal`) |
 | `STORAGEWEB_ADMIN_USER`, `STORAGEWEB_ADMIN_PASSWORD`, `STORAGEWEB_ADMIN_PASSWORD_FILE` | Solo Docker: admin inicial |
-| `STORAGEWEB_PORT`, `STORAGEWEB_BEHIND_PROXY`, `STORAGEWEB_COOKIE_SECURE`, `STORAGEWEB_MAX_UPLOAD_MB`, `STORAGEWEB_APP_NAME` | Solo Docker: valores al generar `config.json` |
+| `STORAGEWEB_PORT`, `STORAGEWEB_BEHIND_PROXY`, `STORAGEWEB_COOKIE_SECURE`, `STORAGEWEB_MAX_REQUEST_MB`, `STORAGEWEB_APP_NAME` | Solo Docker: valores al generar `config.json` |
 | `APP_USER`, `APP_GROUP`, `APP_DIR`, `CONF_DIR`, `DATA_DIR`, `STORAGE_DIR`, `SHARE_DIR` | Solo `packaging/install.sh`: usuario y rutas de la instalación |

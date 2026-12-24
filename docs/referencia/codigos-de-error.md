@@ -17,8 +17,8 @@ Cuando StorageWeb deniega algo a un programa (la [unidad de red](../uso/unidad-d
 | `token_read_only` | 403 | El token solo permite leer |
 | `no_permission` | 403 | Su rol no permite eso (subir, borrar…) |
 | `admin_token_required` | 403 | La API de administración (`/api/v1/admin`) con un token que no es de administración, o con los tokens de administración apagados (`security.admin_tokens_enabled`) |
-| `network_not_allowed` | 403 | Un token de administración desde una dirección fuera de `security.admin_token_networks`, o la unidad de red desde una fuera de `security.webdav_networks` |
-| `session_required` | 403 | (API de administración) Ese ajuste no se cambia con un token, solo desde la web con la sesión: `security.admin_tokens_enabled`, `security.admin_token_networks` y `security.mfa_required` |
+| `network_not_allowed` | 403 | Un token de administración desde una dirección fuera de `security.admin_token_allowed_networks`, o la unidad de red desde una fuera de `security.webdav_allowed_networks` |
+| `session_required` | 403 | (API de administración) Ese ajuste no se cambia con un token, solo desde la web con la sesión: `security.admin_tokens_enabled`, `security.admin_token_allowed_networks` y `security.mfa_required` |
 | `same_path` | 403 | `MOVE` o `COPY` sobre sí mismo (también con otras mayúsculas en Windows, macOS o SMB), dentro de sí mismo o encima de la carpeta que lo contiene |
 | `locked` | 409 | (API de administración) Está en config.json o en el entorno: se cambia allí |
 | `integrity_blocked` | 423 | El archivo cambió o apareció fuera de StorageWeb o ya no coincide con su huella ([Integridad](../administracion/seguridad/integridad.md#bloqueados)): nadie, tampoco un administrador, lo descarga, abre, cambia, mueve, copia ni borra hasta que un administrador lo libere. Un enlace para compartir no lo dice: contesta 404 con la página genérica y la referencia `Q423` |

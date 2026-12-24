@@ -50,7 +50,7 @@
   }
 
   SW.component("[data-allowed-folders]", function (box, scope) {
-    var field = box.querySelector("textarea[name=allowed_folders]");
+    var field = box.querySelector("textarea[name=storage_allowed_folders]");
     var holder = box.querySelector(".allowed-view");
     var adder = box.querySelector(".allowed-add");
     var input = adder && adder.querySelector("input");

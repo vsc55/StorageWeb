@@ -19,7 +19,7 @@ Los usuarios necesitan subir archivos de varios GB.
 - **Progreso en disco:** el estado real es el tamaño del fichero `.sw-upload-<id>.part`. Un `offset` incorrecto devuelve 409 con el valor correcto, así que el cliente se resincroniza solo.
 - **Al terminar:** `complete` renombra de forma atómica al nombre final, sin sobrescribir.
 - **Comprobaciones:** permisos en cada parte, espacio libre al empezar, tamaño máximo por archivo configurable y limpieza de subidas abandonadas a las 24 h.
-- **Alternativa sin JavaScript:** se mantiene la subida multipart clásica, limitada por `server.max_upload_mb`.
+- **Alternativa sin JavaScript:** se mantiene la subida multipart clásica, limitada por `server.max_request_mb`.
 
 ## Alternativas consideradas
 

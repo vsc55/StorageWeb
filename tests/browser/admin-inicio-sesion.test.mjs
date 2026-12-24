@@ -64,7 +64,7 @@ test("Métodos de inicio de sesión: pestañas agrupadas y el interruptor de cad
   // El orden: Alt+↓ en el asa de «Local» la baja en su grupo y escribe el orden en el campo oculto; Descartar lo
   // devuelve y las filas vuelven a su sitio
   const order = "[...document.querySelectorAll('.auth-methods tbody tr[data-key]')].map((r) => r.dataset.key).join(',')";
-  const field = "document.querySelector('input[name=\"login_order\"]').value";
+  const field = "document.querySelector('input[name=\"security_login_order\"]').value";
   const before = await page.evaluate(order);
   assert.equal(await page.evaluate(field), "");
   await page.evaluate(`(() => { const g = document.querySelector('.auth-methods tr[data-key="local"] [data-grip]'); g.focus();

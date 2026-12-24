@@ -55,7 +55,7 @@
   {% endfor %}
   <label class="mt-schedule-other"><input{{ lock('maintenance.schedule') }} type="radio" name="schedule_{{ t.name }}" value="custom"{% if t.custom %} checked{% endif %}>
     <span>{{ _("Other…") }}</span></label>
-  <span class="mt-schedule-custom"><input{{ lock('maintenance.schedule') }} type="number" class="mt-schedule-n" name="schedule_{{ t.name }}_count" value="{{ t.count }}" min="1" max="43200" aria-label="{{ _('Amount') }}">
+  <span class="mt-schedule-custom"><input{{ lock('maintenance.schedule') }} type="number" class="mt-schedule-n" name="schedule_{{ t.name }}_amount" value="{{ t.count }}" min="1" max="43200" aria-label="{{ _('Amount') }}">
   {{ unit_select(t) }}</span>
 </span>
 {%- endmacro %}
@@ -78,15 +78,15 @@
    toca se oculta según lo elegido (css/admin/21-mantenimiento.css, :has) #}
 {% macro calendar_fields(t) -%}
 <div class="mt-schedule-cal">
-  <select{{ lock('maintenance.schedule_at') }} class="mt-schedule-cal-kind" name="schedule_{{ t.name }}_cal" aria-label="{{ _('Which days: %(name)s', name=t.label) }}">
+  <select{{ lock('maintenance.schedule_at') }} class="mt-schedule-cal-kind" name="schedule_{{ t.name }}_calendar" aria-label="{{ _('Which days: %(name)s', name=t.label) }}">
     <option value="daily"{% if t.cal_kind == 'daily' %} selected{% endif %}>{{ ngettext("Every day", "Every %(num)s days", 1) }}</option>
     <option value="weekly"{% if t.cal_kind == 'weekly' %} selected{% endif %}>{{ _("Some days of the week") }}</option>
     <option value="monthly"{% if t.cal_kind == 'monthly' %} selected{% endif %}>{{ _("Some days of the month") }}</option>
   </select>
   <span class="mt-schedule-cal-wd" role="group" aria-label="{{ _('Days of the week') }}">
-    {%- for num, letter in week_letters %}<label class="mt-schedule-day" title="{{ week_days[num - 1][1] }}"><input{{ lock('maintenance.schedule_at') }} type="checkbox" name="schedule_{{ t.name }}_wd" value="{{ num }}"{% if num in t.cal_days %} checked{% endif %}><span>{{ letter }}</span></label>{% endfor %}</span>
+    {%- for num, letter in week_letters %}<label class="mt-schedule-day" title="{{ week_days[num - 1][1] }}"><input{{ lock('maintenance.schedule_at') }} type="checkbox" name="schedule_{{ t.name }}_week_days" value="{{ num }}"{% if num in t.cal_days %} checked{% endif %}><span>{{ letter }}</span></label>{% endfor %}</span>
   <label class="mt-schedule-cal-md"><span class="small muted">{{ _("days") }}</span>
-    <input{{ lock('maintenance.schedule_at') }} type="text" name="schedule_{{ t.name }}_md" value="{{ t.cal_mdays }}" placeholder="1, 15" size="7" inputmode="numeric" aria-label="{{ _('Days of the month') }}"></label>
+    <input{{ lock('maintenance.schedule_at') }} type="text" name="schedule_{{ t.name }}_month_days" value="{{ t.cal_mdays }}" placeholder="1, 15" size="7" inputmode="numeric" aria-label="{{ _('Days of the month') }}"></label>
   <label class="mt-schedule-cal-times"><span class="small muted">{{ _("at") }}</span>
     <input{{ lock('maintenance.schedule_at') }} type="text" name="schedule_{{ t.name }}_times" value="{{ t.cal_times }}" placeholder="03:00" size="12" aria-label="{{ _('At what time: %(name)s', name=t.label) }}"></label>
   <span class="small muted mt-schedule-cal-hint">{{ _("(several: 03:00, 15:00)") }}</span>

@@ -21,7 +21,7 @@ from .values import (_check_allowed, _int_range, _lines, _networks, _non_negativ
 def password_settings(sec: dict) -> dict:
     """Valida y deja en su forma las reglas de las contraseñas (``security.password_*``), en el sitio. La usan
     :func:`normalize` y el probador de *Seguridad → Contraseñas* (con lo que hay en la página, sin guardar)."""
-    sec["password_check"] = bool(sec.get("password_check", True))
+    sec["password_reject_common"] = bool(sec.get("password_reject_common", True))
     sec["password_min_length"] = _positive_int(sec.get("password_min_length"), "security.password_min_length")
     if not 10 <= sec["password_min_length"] <= 128:
         raise ConfigError(_("security.password_min_length must be between 10 and 128"), "security.password_min_length")
@@ -34,22 +34,22 @@ def password_settings(sec: dict) -> dict:
                             allowed=", ".join(PASSWORD_KINDS)), "security.password_require")
     sec["password_require"] = [k for k in PASSWORD_KINDS if k in require]
     sec["password_reject_username"] = bool(sec.get("password_reject_username", True))
-    sec["password_breach_check"] = bool(sec.get("password_breach_check", False))
+    sec["password_reject_breached"] = bool(sec.get("password_reject_breached", False))
     words = []
-    for word in _lines(sec.get("password_blocklist") or [], "security.password_blocklist"):
+    for word in _lines(sec.get("password_reject_words") or [], "security.password_reject_words"):
         word = word.lower()
         if len(word) < 4:
-            raise ConfigError(_("security.password_blocklist: «%(word)s» is too short (4 characters at least)",
-                                word=word), "security.password_blocklist")
+            raise ConfigError(_("security.password_reject_words: «%(word)s» is too short (4 characters at least)",
+                                word=word), "security.password_reject_words")
         if word not in words:
             words.append(word)
-    sec["password_blocklist"] = words
-    urls = _lines(sec.get("password_list_urls") or [], "security.password_list_urls")
+    sec["password_reject_words"] = words
+    urls = _lines(sec.get("password_common_urls") or [], "security.password_common_urls")
     for url in urls:
         if not url.lower().startswith("https://") or any(c.isspace() for c in url):
-            raise ConfigError(_("security.password_list_urls: %(url)s is not an https:// address", url=url),
-                              "security.password_list_urls")
-    sec["password_list_urls"] = urls
+            raise ConfigError(_("security.password_common_urls: %(url)s is not an https:// address", url=url),
+                              "security.password_common_urls")
+    sec["password_common_urls"] = urls
     return sec
 
 
@@ -57,7 +57,7 @@ def _check_audit_file(path: str, cfg: dict, cfg_path: Path) -> None:
     r"""``audit.file``: el servidor AÑADE líneas a ese fichero, así que no puede ser cualquiera. Dentro de
     ``storage.allowed_folders`` (si hay); nunca una ruta de red que no esté en ellas (escribir en ``\\equipo\x``
     es conectarse a ese equipo con la cuenta del servicio); nunca en la carpeta de datos ni el config.json
-    (añadir líneas a la base de datos o a ``secrets.key`` los estropea)."""
+    (añadir líneas a la base de datos o a ``encryption.key`` los estropea)."""
     field = "audit.file"
     allowed = cfg["storage"]["allowed_folders"]
     _check_allowed(path, allowed, field, _("the audit log file"))
@@ -138,7 +138,7 @@ def _security(cfg) -> None:
     sec["ip_max_failures"] = _positive_int(sec["ip_max_failures"], "security.ip_max_failures")
     sec["admin_tokens_enabled"] = bool(sec.get("admin_tokens_enabled"))
     sec["api_explorer_enabled"] = bool(sec.get("api_explorer_enabled"))
-    sec["admin_token_networks"] = _networks(sec.get("admin_token_networks") or [], "security.admin_token_networks")
+    sec["admin_token_allowed_networks"] = _networks(sec.get("admin_token_allowed_networks") or [], "security.admin_token_allowed_networks")
     sec["account_max_failures"] = _positive_int(sec["account_max_failures"],
                                                     "security.account_max_failures")
     sec["account_free_failures"] = _int_range(sec["account_free_failures"], 0, 100, "security.account_free_failures")
@@ -161,7 +161,7 @@ def _security(cfg) -> None:
     sec["webdav_enabled"] = bool(sec["webdav_enabled"])
     sec["webdav_passwords_enabled"] = bool(sec["webdav_passwords_enabled"])
     sec["webdav_read_only"] = bool(sec.get("webdav_read_only"))
-    sec["webdav_networks"] = _networks(sec.get("webdav_networks") or [], "security.webdav_networks")
+    sec["webdav_allowed_networks"] = _networks(sec.get("webdav_allowed_networks") or [], "security.webdav_allowed_networks")
     sec["app_connect_enabled"] = bool(sec.get("app_connect_enabled", True))
     sec["api_token_mfa"] = bool(sec.get("api_token_mfa"))
     sec["api_token_max_per_user"] = _int_range(sec.get("api_token_max_per_user", 0), 0, 1000, "security.api_token_max_per_user")
@@ -212,9 +212,9 @@ def _audit(cfg, base_dir, cfg_path) -> None:
     if fwd["syslog_facility"] not in SYSLOG_FACILITIES:
         raise ConfigError(_("audit.syslog_facility must be one of: %(values)s", values=", ".join(SYSLOG_FACILITIES)),
                           "audit.syslog_facility")
-    fwd["tls_verify"] = bool(fwd.get("tls_verify", True))
+    fwd["syslog_tls_verify"] = bool(fwd.get("syslog_tls_verify", True))
     fwd["own_activity_enabled"] = bool(fwd.get("own_activity_enabled", True))
-    fwd["syslog_ca"] = str(_resolve(base_dir, fwd["syslog_ca"])) if str(fwd.get("syslog_ca") or "").strip() else ""
+    fwd["syslog_ca_file"] = str(_resolve(base_dir, fwd["syslog_ca_file"])) if str(fwd.get("syslog_ca_file") or "").strip() else ""
     fwd["file"] = str(_resolve(base_dir, fwd["file"])) if str(fwd.get("file") or "").strip() else ""
     if fwd["file"]:
         _check_audit_file(fwd["file"], cfg, cfg_path)

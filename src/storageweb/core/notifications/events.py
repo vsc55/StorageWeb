@@ -7,7 +7,7 @@ Hay dos públicos:
   ``default`` dice si de serie va a todos los canales o a ninguno);
 - **personales** (``personal=True``): a cada persona, por correo (a su dirección) o por Telegram (si lo vinculó);
   cada una elige en *Mi perfil → Notificaciones* (``users.notification_choices``), aviso por aviso y canal por canal, entre los que
-  ofrece el administrador (``notifications.personal_off``, los que no). ``topic`` los agrupa en esa página.
+  ofrece el administrador (``notifications.personal_not_offered``, los que no). ``topic`` los agrupa en esa página.
 
 Casi todos salen de una acción de la auditoría (``actions``, ver ``docs/referencia/auditoria.md``); los avisos del
 Resumen, el enlace que caduca y la cuota los mandan sus tareas.
@@ -87,8 +87,8 @@ EVENTS: tuple[Event, ...] = (
           page="maintenance"),
     Event("backup_restored", _l("Backup restored"), "", "system", ("backup_restored",), page="backups"),
     Event("critical_change", _l("Changes that cannot be undone"),
-          _l("Web settings discarded, the secrets key rotated or the audit log cleaned."),
-          "system", ("settings_reset", "secrets_key_rotated", "audit_cleaned"), page="system"),
+          _l("Web settings discarded, the encryption key rotated or the audit log cleaned."),
+          "system", ("settings_reset", "encryption_key_rotated", "audit_cleaned"), page="system"),
     Event("trash_missing", _l("Items missing from the trash"),
           _l("The trash check found deleted items whose files are gone."), "system", ("trash_missing",),
           default=False, page="trash"),
@@ -155,7 +155,7 @@ ADMIN_TITLES = {
     "maintenance_failed": N_("A maintenance task failed"),
     "backup_restored": N_("A backup was restored"),
     "settings_reset": N_("The web settings were discarded"),
-    "secrets_key_rotated": N_("The secrets key was rotated"),
+    "encryption_key_rotated": N_("The encryption key was rotated"),
     "audit_cleaned": N_("Audit log entries were deleted"),
     "trash_missing": N_("An item of the trash is missing: %(target)s"),
 }

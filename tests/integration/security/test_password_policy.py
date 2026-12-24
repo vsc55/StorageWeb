@@ -80,13 +80,13 @@ def test_breach_check_sends_only_a_prefix(monkeypatch):
 def test_settings_are_validated(tmp_path):
     def norm(sec):
         return normalize({"security": sec}, tmp_path / "config.json")
-    got = norm({"password_require": ["digit", "upper"], "password_blocklist": "Contoso\ncontoso\n madrid ",
-                "password_list_urls": "https://ejemplo.es/a.txt\n"})["security"]
-    assert got["password_require"] == ["upper", "digit"] and got["password_blocklist"] == ["contoso", "madrid"]
-    assert got["password_list_urls"] == ["https://ejemplo.es/a.txt"]
+    got = norm({"password_require": ["digit", "upper"], "password_reject_words": "Contoso\ncontoso\n madrid ",
+                "password_common_urls": "https://ejemplo.es/a.txt\n"})["security"]
+    assert got["password_require"] == ["upper", "digit"] and got["password_reject_words"] == ["contoso", "madrid"]
+    assert got["password_common_urls"] == ["https://ejemplo.es/a.txt"]
     for sec, field in (({"password_require": ["emoji"]}, "security.password_require"),
-                       ({"password_blocklist": ["abc"]}, "security.password_blocklist"),
-                       ({"password_list_urls": ["http://ejemplo.es/a.txt"]}, "security.password_list_urls"),
+                       ({"password_reject_words": ["abc"]}, "security.password_reject_words"),
+                       ({"password_common_urls": ["http://ejemplo.es/a.txt"]}, "security.password_common_urls"),
                        ({"password_min_distinct": 0}, "security.password_min_distinct")):
         with pytest.raises(ConfigError) as exc:
             norm(sec)
@@ -156,14 +156,14 @@ def test_the_page_tabs_and_band(admin):
     assert "Las reglas de ahora" in page and html.count('<li class="is-wait"') >= 3 and '<li class="is-off"' in html
     # Encendidas: verde, sin punto
     data = settings_form(client, "passwords")
-    data.update({"password_breach_check": ["on"], "password_blocklist": ["contoso\nmadrid"]})
+    data.update({"security_password_reject_breached": ["on"], "security_password_reject_words": ["contoso\nmadrid"]})
     assert client.post("/admin/settings/passwords", data=data).status_code == 302
     html = client.get("/admin/settings/passwords").get_data(as_text=True)
     assert 'class="status-bar is-ok" id="pw-band"' in html and "data-tab-state=" not in html
     assert "Todas las defensas encendidas" in visible(html) and "2 palabras prohibidas" in visible(html)
     # Sin las comunes: naranja, y el punto en Rechazadas
     data = settings_form(client, "passwords")
-    data.pop("password_check", None)
+    data.pop("security_password_reject_common", None)
     assert client.post("/admin/settings/passwords", data=data).status_code == 302
     html = client.get("/admin/settings/passwords").get_data(as_text=True)
     assert 'class="status-bar is-warn" id="pw-band"' in html and "Se aceptan las contraseñas comunes" in visible(html)
@@ -194,14 +194,14 @@ def test_the_page(app, admin, monkeypatch):
     page = visible(client.get("/admin/settings/passwords").get_data(as_text=True))
     assert "La que viene con StorageWeb, de SecLists." in page and "Volver a la lista predeterminada" not in page
     assert "Solo con el botón: no se descarga sola." in page             # la tarea, de serie nunca
-    assert 'name="password_check"' not in client.get("/admin/settings/auth").get_data(as_text=True)
+    assert 'name="security_password_reject_common"' not in client.get("/admin/settings/auth").get_data(as_text=True)
     data = settings_form(client, "passwords")
-    data.update({"password_require": ["upper", "digit"], "password_blocklist": ["Contoso"],
-                 "password_min_distinct": ["6"], "password_breach_check": ["on"]})
+    data.update({"security_password_require": ["upper", "digit"], "security_password_reject_words": ["Contoso"],
+                 "security_password_min_distinct": ["6"], "security_password_reject_breached": ["on"]})
     assert client.post("/admin/settings/passwords", data=data).status_code == 302
     sec = stored_settings(app)["security"]
-    assert sec["password_require"] == ["upper", "digit"] and sec["password_blocklist"] == ["contoso"]
-    assert sec["password_min_distinct"] == 6 and sec["password_breach_check"] is True
+    assert sec["password_require"] == ["upper", "digit"] and sec["password_reject_words"] == ["contoso"]
+    assert sec["password_min_distinct"] == 6 and sec["password_reject_breached"] is True
     # Lo que se pide se dice al poner una contraseña
     _hibp(monkeypatch, "")
     ana, _ = signed_in(app, "ana", csrf_url=None)
@@ -232,12 +232,12 @@ def test_the_page(app, admin, monkeypatch):
     # de las direcciones guardadas; en la auditoría, de dónde y cuántas
     fake_http(monkeypatch, lambda method, url, body: (200, b"descargada-clave-1\n"))
     response = client.post("/admin/settings/maintenance/run",
-                           data={"_csrf": token, "task": "password_list", "page_key": "passwords"})
+                           data={"_csrf": token, "task": "common_passwords", "page_key": "passwords"})
     assert response.status_code == 302 and response.headers["Location"].endswith("/admin/settings/passwords")
     with app.app_context():
         state = passwords.status(boot_config()["data_dir"])
     assert state["own"] and state["count"] == 1 and state["sources"][0]["host"] == "raw.githubusercontent.com"
-    row = last_audit(app, "password_list_updated")
+    row = last_audit(app, "common_passwords_updated")
     assert row["detail"] == "source=download count=1" and row["target"].endswith(".txt")
     page = visible(client.get("/admin/settings/passwords").get_data(as_text=True))
     assert "Propia" in page and "Actualizada el" in page and "raw.githubusercontent.com" in page
@@ -250,10 +250,10 @@ def test_the_cli(write_config, tmp_path):
 
     def run(*args):
         return run_cli(cfg, *args, ok=True).stdout
-    assert "La lista que viene con StorageWeb" in run("password-list")
-    assert "1 contraseñas" in run("password-list", "--file", str(lista))
-    assert "Lista propia" in run("password-list")
-    assert "Se vuelve a usar" in run("password-list", "--reset")
+    assert "La lista que viene con StorageWeb" in run("common-passwords")
+    assert "1 contraseñas" in run("common-passwords", "--file", str(lista))
+    assert "Lista propia" in run("common-passwords")
+    assert "Se vuelve a usar" in run("common-passwords", "--reset")
 
 
 def test_the_tester(app, admin, monkeypatch):
@@ -278,7 +278,7 @@ def test_the_tester(app, admin, monkeypatch):
     assert got.get_json()["ok"] and got.get_json()["summary"] == "Se aceptaría."
     # Con las filtraciones: sin servicio, «sin comprobar», y no cuenta como fallo
     from tests.helpers import update_settings
-    update_settings(app, security={"password_breach_check": True, "password_require": ["upper"]})
+    update_settings(app, security={"password_reject_breached": True, "password_require": ["upper"]})
     _hibp(monkeypatch, HTTPFailure("api.pwnedpasswords.com: sin red"))
     got = client.post("/admin/settings/passwords/check", data={"test_password": "Caballo-grapa-bateria"},
                       headers=h).get_json()
@@ -300,13 +300,13 @@ def test_the_tester_uses_the_page(app, admin, monkeypatch):
     h = {"X-CSRF-Token": token}
     _hibp(monkeypatch, "")
     page = settings_form(client, "passwords")
-    page.update({"password_breach_check": ["on"], "password_require": ["upper"], "use_form_rules": ["1"],
+    page.update({"security_password_reject_breached": ["on"], "security_password_require": ["upper"], "use_form_rules": ["1"],
                  "test_password": ["caballo-grapa-bateria"]})
     got = client.post("/admin/settings/passwords/check", data=page, headers=h).get_json()
     keys = [c["key"] for c in got["checks"]]
     assert "breach" in keys and "require" in keys and not got["ok"]
-    assert stored_settings(app).get("security", {}).get("password_breach_check") is not True     # no se ha guardado
-    page["password_blocklist"] = ["abc"]                                                 # demasiado corta
+    assert stored_settings(app).get("security", {}).get("password_reject_breached") is not True     # no se ha guardado
+    page["security_password_reject_words"] = ["abc"]                                                 # demasiado corta
     got = client.post("/admin/settings/passwords/check", data=page, headers=h).get_json()
     assert not got["ok"] and "demasiado corta" in got["summary"]
 
@@ -315,7 +315,7 @@ def test_the_tester_uses_the_page(app, admin, monkeypatch):
 def test_password_min_length(make_app):
     with pytest.raises(ValueError, match="al menos 14"):
         local.validate_password("caballo-grapa", **local.rules({"security": {"password_min_length": 14,
-                                                                            "password_check": True}}))
+                                                                            "password_reject_common": True}}))
     with pytest.raises(ValueError, match="al menos 10"):
         local.validate_password("corta-ya", min_length=4)                    # por debajo de 10, nunca
     app = make_app({"security": {"password_min_length": 20}})

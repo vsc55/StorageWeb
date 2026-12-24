@@ -545,7 +545,7 @@
   </div>
   {# Guardar: la barra de siempre de una ficha (admin/_page.html record_save_bar: sale solo con cambios), debajo de las
      pestañas. admin/location-form.js cuenta los cambios y solo activa «Guardar» cuando lo que cambia de la conexión
-     (data-loc-conn) pasó «Probar lo escrito»; al guardar, se prueba (then=test) #}
+     (data-loc-conn) pasó «Probar lo escrito»; al guardar, se prueba (test_after_save) #}
   {% if not locked_message %}
   <input type="hidden" name="test_after_save" value="1">
   <span hidden data-loc-texts data-one="{{ _('1 unsaved change') }}" data-some="{{ _('%(num)s unsaved changes', num='__N__') }}"

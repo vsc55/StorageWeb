@@ -227,7 +227,7 @@ class AuthMethod:
     # pide el token CSRF (la respuesta va firmada y tiene que responder a esa petición)
     post_callback: bool = False
     # De una familia (``auth.<family>.<items>``, OAuth2 / OIDC): el método es un elemento de esa lista, con su clave
-    # propia (``oidc-google``); no se descubre, lo crea ``providers.sync`` desde los ajustes. Vacío: un método solo
+    # propia (``oidc-<uid>``); no se descubre, lo crea ``providers.sync`` desde los ajustes. Vacío: un método solo
     family: str = ""
     # La plantilla de su pestaña (``admin/settings/auth/<template>.html``); vacía, la de su clave
     template: str = ""

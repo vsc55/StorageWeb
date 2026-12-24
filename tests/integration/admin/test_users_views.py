@@ -101,7 +101,7 @@ def test_bulk_actions(app, admin):
 def test_record_shows_effective_access_and_activity(app, admin):
     client, token = admin
     group_id = _group(app, "it", "Sistemas")
-    client.post("/admin/access/shares/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S('software')}": "write"})
+    client.post("/admin/access/shares/matrix", data={"_csrf": token, f"access_{G(group_id)}_{S('software')}": "write"})
     ana = add_user(app, "ana")
     login(app.test_client(), "ana")
     _join(app, ana, group_id)

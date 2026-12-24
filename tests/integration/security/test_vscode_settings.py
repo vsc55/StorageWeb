@@ -217,11 +217,11 @@ def test_only_this_server_by_identifier(app):
         from storageweb.core import server_id
         own = server_id.server_id(get_db(), settings())
     page = admin.get(PAGE).get_data(as_text=True)
-    assert f'value="{own}"' in page and 'name="vscode_exclusive" value="any" checked' in page
+    assert f'value="{own}"' in page and 'name="vscode_servers_mode" value="any" checked' in page
     assert 'id="vsc-band"' in page and "Cada persona decide en su VS Code" in page    # la banda: no dice nada
     admin.post(PAGE, data={"_csrf": get_csrf(admin, PAGE), "vscode_part": "settings",
                            "vscode_pollSeconds_mode": "default", "vscode_pollSeconds": "90"})
-    form = {"_csrf": get_csrf(admin, PAGE), "vscode_part": "servers", "vscode_exclusive": "list",
+    form = {"_csrf": get_csrf(admin, PAGE), "vscode_part": "servers", "vscode_servers_mode": "list",
             "vscode_allowed_servers": "otro-servidor-1\n\notro-servidor-1\nnas.oficina_2"}
     assert admin.post(PAGE, data=form).status_code == 302
     with app.app_context():
@@ -236,7 +236,7 @@ def test_only_this_server_by_identifier(app):
         assert got["user"] == {"uid": get_user(app, "ana")["uid"], "username": "ana"}
     bad = admin.post(PAGE, data={**form, "vscode_allowed_servers": "https://files.empresa.es"})
     assert bad.status_code == 400 and "identificador de un servidor" in bad.get_data(as_text=True)
-    admin.post(PAGE, data={**form, "vscode_exclusive": "any"})
+    admin.post(PAGE, data={**form, "vscode_servers_mode": "any"})
     assert _api(app, "ana")["servers"] == {"exclusive": False, "allowed": []}
 
 

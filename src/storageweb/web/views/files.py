@@ -223,7 +223,7 @@ def browse(address, path):
                            listing=listing, **rows,
                            tree=storage.folder_tree(r, rel, settings()["storage"]["show_dotfiles"], hidden, entries),
                            space=storage.space_of(r, rel), quota_status=quota.status(r),
-                           max_upload_mb=boot_config()["server"]["max_upload_mb"],
+                           max_request_mb=boot_config()["server"]["max_request_mb"],
                            sort=sort, descending=descending, layout=layout,
                            favorites=favorites.listing(get_db(), g.user, settings(), starred), link_config=_link_config(r),
                            max_file_size_mb=settings()["uploads"]["max_file_size_mb"], live=live.folder(r, rel),

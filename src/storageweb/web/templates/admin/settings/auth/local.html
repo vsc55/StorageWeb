@@ -22,8 +22,8 @@
         <a class="btn btn-small" href="{{ url_for('settings.page', page_key='passwords') }}">{{ _("Change in Passwords") }} →</a></div>
       <dl class="auth-rows">
         <dt>{{ _("Length") }}</dt><dd>{{ _("%(num)s characters at least", num=sec.password_min_length) }}</dd>
-        <dt>{{ _("Common ones") }}</dt><dd><span class="auth-state is-{{ 'on' if sec.password_check else 'off' }}">{{ _("rejected") if sec.password_check else _("allowed") }}</span></dd>
-        <dt>{{ _("Leaked ones (HIBP)") }}</dt><dd><span class="auth-state is-{{ 'on' if sec.password_breach_check else 'off' }}">{{ _("rejected") if sec.password_breach_check else _("not checked") }}</span></dd>
+        <dt>{{ _("Common ones") }}</dt><dd><span class="auth-state is-{{ 'on' if sec.password_reject_common else 'off' }}">{{ _("rejected") if sec.password_reject_common else _("allowed") }}</span></dd>
+        <dt>{{ _("Leaked ones (HIBP)") }}</dt><dd><span class="auth-state is-{{ 'on' if sec.password_reject_breached else 'off' }}">{{ _("rejected") if sec.password_reject_breached else _("not checked") }}</span></dd>
       </dl>
       <p class="muted small">{{ _("Only to read here: the rules have their own page.") }}</p>
     </section>

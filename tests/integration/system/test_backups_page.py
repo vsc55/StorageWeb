@@ -34,7 +34,7 @@ def test_the_page(admin_app):
     assert 'id="bk-band"' in html and "Todavía no hay copias" in html
     # «Hacer una copia ahora» es la tarea en segundo plano (con su modal) y al acabar renueva solo unas partes
     assert 'id="bk-run-backup"' in html and 'data-jobs-swap="#bk-band, #bk-now' in html
-    for name in ("backup_keep_count", "offsite_location", "offsite_path", "offsite_keep_count"):
+    for name in ("maintenance_backup_keep_count", "maintenance_offsite_location", "maintenance_offsite_path", "maintenance_offsite_keep_count"):
         assert f'name="{name}"' in html, name
 
 
@@ -137,7 +137,7 @@ def test_the_record_of_a_backup_has_what_it_carries_and_its_history(admin_app):
     name = _create(app, client)
     client.get(f"/admin/settings/backups/{name}")                          # descargada
     carries = client.get(URL + f"?restore={name}&tab=contents").get_data(as_text=True)
-    assert "Base de datos" in carries and ("config.json" in carries or "secrets.key" in carries)
+    assert "Base de datos" in carries and ("config.json" in carries or "encryption.key" in carries)
     history = client.get(URL + f"?restore={name}&tab=history").get_data(as_text=True)
     assert "hizo una copia" in history and "la descargó" in history
 

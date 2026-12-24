@@ -29,5 +29,5 @@ start_pre() {
 		/var/lib/storageweb "$(dirname "${STORAGEWEB_LOG}")"
 	checkpath --file --owner "${command_user}" --mode 0640 "${STORAGEWEB_LOG}"
 	# Valida la configuración y aplica migraciones antes de arrancar
-	su -s /bin/sh -c "STORAGEWEB_CONFIG='${STORAGEWEB_CONFIG}' ${command} init-db" "${STORAGEWEB_USER}" >/dev/null
+	su -s /bin/sh -c "STORAGEWEB_CONFIG='${STORAGEWEB_CONFIG}' ${command} db-init" "${STORAGEWEB_USER}" >/dev/null
 }

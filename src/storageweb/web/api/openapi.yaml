@@ -18,7 +18,7 @@ info:
     **Administración** (`/api/v1/admin/…`): solo para administradores, con la sesión de la web o con un token de
     alcance **administración**. Esos tokens están **apagados de serie** (`security.admin_tokens_enabled`); solo los crea un
     administrador, confirmando su verificación en dos pasos si la tiene; duran como mucho 30 días; pueden limitarse a
-    unas redes (`security.admin_token_networks`, si no `403` `network_not_allowed`); y el Resumen avisa mientras haya
+    unas redes (`security.admin_token_allowed_networks`, si no `403` `network_not_allowed`); y el Resumen avisa mientras haya
     alguno. Un token de lectura o escritura nunca entra aquí (`403` `admin_token_required`), aunque sea de un
     administrador. Cada operación hace las mismas comprobaciones que su página y queda en la auditoría con el nombre del
     token. Restaurar o descargar copias de seguridad y las ubicaciones (con sus credenciales) solo se hacen desde la
@@ -637,7 +637,7 @@ paths:
           y su nombre final) y `400` si ninguno; lo que no se pudo va en `errors`, uno por archivo. Para escribir en una
           ruta exacta (y sustituir), `PUT /api/v1/content/…`; para archivos grandes, las subidas por partes.
 
-        Cada petición está limitada por `server.max_upload_mb`; cada archivo, por `uploads.max_file_size_mb` y la cuota.
+        Cada petición está limitada por `server.max_request_mb`; cada archivo, por `uploads.max_file_size_mb` y la cuota.
       requestBody:
         required: true
         content:
@@ -670,7 +670,7 @@ paths:
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
         "409": {$ref: "#/components/responses/Conflict"}
-        "413": {description: "La petición supera `server.max_upload_mb`"}
+        "413": {description: "La petición supera `server.max_request_mb`"}
         "502": {$ref: "#/components/responses/StorageError"}
     patch:
       operationId: updateItem
@@ -799,7 +799,7 @@ paths:
         "404": {$ref: "#/components/responses/NotFound"}
         "409": {$ref: "#/components/responses/Conflict"}
         "412": {description: "No se cumple `If-Match` o `If-None-Match`"}
-        "413": {description: "Supera `uploads.max_file_size_mb` o `server.max_upload_mb`"}
+        "413": {description: "Supera `uploads.max_file_size_mb` o `server.max_request_mb`"}
         "502": {$ref: "#/components/responses/StorageError"}
         "507": {$ref: "#/components/responses/NoSpace"}
 
@@ -986,7 +986,7 @@ paths:
       description: |
         Añade el cuerpo de la petición (binario) al final de lo recibido. `offset` debe ser igual a los bytes ya
         recibidos; si no, responde 409 con el valor correcto (`received`) para seguir desde ahí. Cada parte, como
-        mucho `chunk_size` (lo dice el servidor al empezar; lo limita `server.max_upload_mb`).
+        mucho `chunk_size` (lo dice el servidor al empezar; lo limita `server.max_request_mb`).
       parameters:
         - name: offset
           in: query
@@ -1015,7 +1015,7 @@ paths:
           description: El offset no coincide con lo recibido
           content: {application/json: {schema: {$ref: "#/components/schemas/OffsetError"}}}
         "413":
-          description: La parte supera `server.max_upload_mb`
+          description: La parte supera `server.max_request_mb`
           content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
     delete:
       operationId: uploadCancel
@@ -2614,7 +2614,7 @@ paths:
         (sus listas se mandan enteras). Un valor que no vale, o un ajuste fijado en config.json o en el
         entorno: `400` con el ajuste en `field`. Las carpetas compartidas van por `/api/v1/admin/shares`; las
         ubicaciones (con sus credenciales), solo en la web. Con un token no se cambian `security.admin_tokens_enabled`,
-        `security.admin_token_networks` ni `security.mfa_required` (`403` `session_required`): un token no puede
+        `security.admin_token_allowed_networks` ni `security.mfa_required` (`403` `session_required`): un token no puede
         quitarse sus propios límites; esos, desde la web con la sesión.
       requestBody:
         required: true

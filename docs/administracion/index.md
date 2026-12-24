@@ -49,7 +49,7 @@ La instalación, `config.json` y HTTPS están en [Instalación](../instalacion/i
 
 - lo que hace (el mismo texto que la [referencia de configuración](../referencia/configuracion.md)) y su ruta (`preview.max_mb`), para copiarla;
 - el valor de ahora, el de serie, de qué tipo es, qué valores admite (las opciones de un desplegable o los límites de un número) y en qué página está;
-- **cómo fijarlo fuera de la web**, en pestañas *config.json*, *Variable de entorno* y *Docker Compose*, con el valor de ahora ya puesto y *Copiar*. Si ya lo fija `config.json` o el entorno, dice cuál y cómo volver a cambiarlo desde la web. Un secreto nunca se enseña: dice cómo cifrarlo con `storageweb encrypt-secret`.
+- **cómo fijarlo fuera de la web**, en pestañas *config.json*, *Variable de entorno* y *Docker Compose*, con el valor de ahora ya puesto y *Copiar*. Si ya lo fija `config.json` o el entorno, dice cuál y cómo volver a cambiarlo desde la web. Un secreto nunca se enseña: dice cómo cifrarlo con `storageweb secret-encrypt`.
 
 La ficha sale en una ventana centrada; el botón de su cabecera la pasa a un **panel a la derecha**, que se queda abierto al pulsar ⓘ en otro campo. El navegador recuerda cuál prefieres.
 

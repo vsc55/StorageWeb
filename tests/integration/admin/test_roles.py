@@ -110,9 +110,9 @@ def test_entraid_mapping_can_give_a_role(app):
 def test_the_cli(app, cli):
     def run(*args):
         return cli(*args, ok=False)
-    assert run("user-add", "ana", "--password", "contraseña-larga", "--role", "no-existe").returncode != 0
-    assert run("user-add", "ana", "--password", "contraseña-larga").returncode == 0
-    res = run("user-set", "ana", "--role", "tampoco")
+    assert run("user-create", "ana", "--password", "contraseña-larga", "--role", "no-existe").returncode != 0
+    assert run("user-create", "ana", "--password", "contraseña-larga").returncode == 0
+    res = run("user-update", "ana", "--role", "tampoco")
     assert res.returncode != 0 and "no válido" in res.stderr
 
 

@@ -241,7 +241,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **La auditoría y la API dicen lo mismo de la misma forma** (migración `012_audit_details.sql`, que se aplica sola,
   reescribe las entradas guardadas y conserva los datos; una copia de seguridad de antes se restaura igual). El detalle de
   una entrada de la auditoría son siempre pares `clave=valor`, con las mismas claves en todas
-  ([la lista](docs/referencia/auditoria.md)), y las acciones dicen lo que pasó. Cambia para quien lo use desde fuera:
+  (la lista está en *Referencia → Auditoría*), y las acciones dicen lo que pasó. Cambia para quien lo use desde fuera:
   - **Auditoría** (también lo que se envía a un SIEM): `restore` es `backup_restored`, como al restaurar desde la web;
     `backup_offsite`, `db_vacuum`, `maintenance_run` y `system_report` son `backup_sent_offsite`, `db_vacuumed`,
     `maintenance_ran` y `system_report_downloaded`; `login_wait`, `login_throttled`; `link_download`, `link_upload` y
@@ -263,6 +263,33 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
   - **Direcciones de la web**: las tablas se descargan en `…/export?format=csv|json`; la pestaña, el periodo y la vista de
     cualquier página van en `tab`, `period` y `view`; la página de inicio de sesión se enseña aunque haya redirección
     automática con `/login?show_page=1` (antes `manual=1`).
+- **Los ajustes, los comandos y las métricas se llaman por lo que son** (migración `013_settings_and_tasks.sql`, que se
+  aplica sola y conserva los datos; una copia de seguridad de antes se restaura igual). Cambia para quien lo use desde
+  fuera:
+  - **La clave de los secretos guardados es la clave de cifrado**: su fichero pasa de `<data_dir>/secrets.key` a
+    **`<data_dir>/encryption.key`** y su variable, de `STORAGEWEB_SECRETS_KEY` a `STORAGEWEB_ENCRYPTION_KEY`. Hay que
+    **renombrar el fichero (o la variable) antes de arrancar**: sin él se crea una clave nueva y los secretos guardados no
+    se pueden leer. En la auditoría, `secrets_key_rotated` es `encryption_key_rotated`.
+  - **Ajustes** en `config.json` y en las variables: `server.max_upload_mb` → `server.max_request_mb`
+    (`STORAGEWEB_MAX_UPLOAD_MB` → `STORAGEWEB_MAX_REQUEST_MB`): es lo que mide, cada petición; `server.instance_id` →
+    `server.id`; `session.lifetime_hours` → `session.idle_hours`; `audit.syslog_ca` y `audit.tls_verify` →
+    `audit.syslog_ca_file` y `audit.syslog_tls_verify`; `security.webdav_networks` y `admin_token_networks` →
+    `webdav_allowed_networks` y `admin_token_allowed_networks`; `security.password_check`, `password_breach_check`,
+    `password_blocklist` y `password_list_urls` → `password_reject_common`, `password_reject_breached`,
+    `password_reject_words` y `password_common_urls`; `notifications.personal_off` → `personal_not_offered`.
+  - **Ubicaciones y LDAP**: comprobar el certificado es `tls_verify` en todas partes (antes `verify_tls` en FTP y WebDAV y
+    `verify_cert` en LDAP) y la espera, `timeout_seconds` (antes `timeout`).
+  - **Comandos**, todos `<cosa>-<verbo>`: `user-add`, `user-set`, `user-del` y `user-passwd` → `user-create`,
+    `user-update`, `user-delete` y `user-password`; `backup` y `restore` → `backup-create` y `backup-restore`; `audit` →
+    `audit-list`; `init-db` y `check-config` → `db-init` y `config-check`; `encrypt-secret` y `rotate-secrets-key` →
+    `secret-encrypt` y `encryption-key-rotate`; `password-list` → `common-passwords`. Opciones: `--output` → `--folder`
+    (copias), `--name` y `--home` → `--display-name` y `--home-path` (cuentas), `--user` → `--username` (auditoría) y
+    `--reason` → `--note` (`ip-allow`). El servicio de systemd y los guiones de instalación ya van con los nuevos.
+  - **La tarea de la lista de contraseñas comunes** es `common_passwords` (antes `password_list`), también en
+    `maintenance.schedule`, y en la auditoría, `common_passwords_updated` y `common_passwords_reset`.
+  - **Métricas**: `storageweb_notify_channel_ok` → `storageweb_notification_channel_ok`.
+  - **Formularios de la administración**: el campo de un ajuste se llama como él (`security_ip_max_failures`,
+    `notifications_email_host`).
 
 ### Añadido
 

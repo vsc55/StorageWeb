@@ -568,7 +568,7 @@ siempre queda un administrador, lo fijado en config.json no se toca…) y queda 
     - Solo los crea un administrador, en *Mi perfil → Tokens de API* con el alcance **Administración**, y si tiene
       verificación en dos pasos, la confirma (un código de su aplicación) al crearlo o rotarlo.
     - Duran **como mucho 30 días**.
-    - Se pueden limitar a unas redes (`security.admin_token_networks`, p. ej. el servidor que automatiza): desde otra
+    - Se pueden limitar a unas redes (`security.admin_token_allowed_networks`, p. ej. el servidor que automatiza): desde otra
       dirección, `403` `network_not_allowed` (también usado como contraseña de la unidad de red).
     - El *Resumen* de la administración avisa mientras haya alguno que valga.
     - Un token de lectura o de escritura **nunca** entra aquí, aunque sea de un administrador
@@ -576,7 +576,7 @@ siempre queda un administrador, lo fijado en config.json no se toca…) y queda 
       Tampoco da poderes de administrador en el resto de la API: con él, un administrador solo ve y toca lo suyo,
       como cualquiera (en la papelera, solo lo que borró él).
     - Un token de administración no cambia los ajustes que lo limitan a él ni la verificación en dos pasos
-      (`security.admin_tokens_enabled`, `security.admin_token_networks`, `security.mfa_required`: `403` `session_required`);
+      (`security.admin_tokens_enabled`, `security.admin_token_allowed_networks`, `security.mfa_required`: `403` `session_required`);
       esos, desde la web con la sesión.
 
     Guárdalo en el gestor de secretos del sistema que automatiza, revócalo al acabar y no lo uses para lo que basta
@@ -635,7 +635,7 @@ Todo lo que hay, con sus parámetros, en la referencia: [Personas](../referencia
 
 | Qué | Cuánto | Ajuste (lo pone el administrador) |
 |---|---|---|
-| Tamaño de cada petición (subir, escribir, cada parte) | 2 GB de serie | `server.max_upload_mb` |
+| Tamaño de cada petición (subir, escribir, cada parte) | 2 GB de serie | `server.max_request_mb` |
 | Tamaño de cada archivo | Sin límite de serie | `uploads.max_file_size_mb` |
 | Lo que cabe en cada carpeta | Su cuota (`507` si no cabe) | [Cuotas](../administracion/acceso/cuotas.md) |
 | Elementos por petición al ver una carpeta | 10000 (`limit` y `offset` para más) | |

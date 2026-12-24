@@ -86,7 +86,7 @@ def servers(section: dict) -> list[tuple[str, int, bool]]:
 
 def _tls(section: dict):
     import ldap3  # noqa: PLC0415
-    verify = section.get("verify_cert", True)
+    verify = section.get("tls_verify", True)
     return ldap3.Tls(validate=ssl.CERT_REQUIRED if verify else ssl.CERT_NONE,
                      ca_certs_data=(section.get("ca_cert") or "").strip() or None)
 
@@ -95,7 +95,7 @@ def connection(section: dict, bind_name: str | None, password: str | None):
     """La conexión (sin abrir ni enlazar) con el directorio de ``section``, como ``bind_name``/``password`` (``None``:
     anónima). Solo lectura, sin seguir referencias (no lleva la contraseña a otro servidor)."""
     import ldap3  # noqa: PLC0415
-    timeout = int(section.get("timeout") or 10)
+    timeout = int(section.get("timeout_seconds") or 10)
     tls = _tls(section) if section.get("security") in ("tls", "starttls") else None
     found = [ldap3.Server(host, port=port, use_ssl=use_ssl, tls=tls, get_info=ldap3.NONE, connect_timeout=timeout)
              for host, port, use_ssl in servers(section)]

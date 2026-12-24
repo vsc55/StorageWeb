@@ -142,4 +142,4 @@ pestaña y lo demás se sigue editando en la web; uno con algo fijado no se pued
 }
 ```
 
-El `client_secret` se puede escribir cifrado (`storageweb encrypt-secret`); guardado desde la web, siempre lo está.
+El `client_secret` se puede escribir cifrado (`storageweb secret-encrypt`); guardado desde la web, siempre lo está.

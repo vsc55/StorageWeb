@@ -24,7 +24,7 @@ Cada valor sale de la capa con más prioridad que lo fije, **campo a campo**:
 
 *Sistema → Información* empieza por lo que se pregunta primero cuando algo falla. Cada pestaña dice cómo está (un punto verde, naranja o rojo) y lo resume en una línea, para ver qué mirar sin abrirlas; cada tarjeta empieza con lo principal en grande:
 
-- **Esta instalación:** la versión, el **identificador del servidor** ([`server.instance_id`](../referencia/configuracion.md); si no se pone, uno al azar guardado en la base de datos) con de dónde sale y un botón para copiarlo, cómo se ejecuta (servicio de Windows, contenedor Docker o Podman, servicio de systemd, servidor de desarrollo o un proceso a mano), cuándo arrancó, el PID y los hilos de Waitress, y el Python que la ejecuta.
+- **Esta instalación:** la versión, el **identificador del servidor** ([`server.id`](../referencia/configuracion.md); si no se pone, uno al azar guardado en la base de datos) con de dónde sale y un botón para copiarlo, cómo se ejecuta (servicio de Windows, contenedor Docker o Podman, servicio de systemd, servidor de desarrollo o un proceso a mano), cuándo arrancó, el PID y los hilos de Waitress, y el Python que la ejecuta.
 - **Servidor:** nombre, sistema operativo y arquitectura, procesadores (y la carga en Linux y macOS), memoria y la **hora del servidor** con su zona: los códigos de la app de verificación dependen de ella.
 - **Base de datos:** versión de SQLite, modo del diario, tamaño (y lo que hay en el WAL) y la versión del esquema frente a la que espera esta versión de StorageWeb.
 - **Carpetas** donde escribe: datos, carpetas personales, copias, subidas a medias y registros, cada una con si existe, si se puede escribir y el espacio libre (una vez por disco). Las que se crean al hacer falta no salen como un fallo.
@@ -52,7 +52,7 @@ STORAGEWEB_STORAGE__SHARES='[{"uid": "4e8a1c2f-6b3d-4f90-a7e5-2c9d1b8f3a64", "ad
 
 - **Booleanos:** `true`/`false` (también `1`/`0`, `yes`/`no`, `on`/`off`).
 - **Listas y objetos:** JSON. Las listas de texto también se pueden separar por comas.
-- **Nombres cortos:** se mantienen `STORAGEWEB_PUBLIC_URL`, `STORAGEWEB_PORT`, `STORAGEWEB_BEHIND_PROXY`, `STORAGEWEB_PROXY_HOPS`, `STORAGEWEB_MAX_UPLOAD_MB` y `STORAGEWEB_COOKIE_SECURE`.
+- **Nombres cortos:** se mantienen `STORAGEWEB_PUBLIC_URL`, `STORAGEWEB_PORT`, `STORAGEWEB_BEHIND_PROXY`, `STORAGEWEB_PROXY_HOPS`, `STORAGEWEB_MAX_REQUEST_MB` y `STORAGEWEB_COOKIE_SECURE`.
 - Un valor no válido impide arrancar, con un error que nombra la variable.
 
 ### Proveedores de inicio de sesión (OIDC, Entra ID, SAML)
@@ -97,7 +97,7 @@ y en `config.json`, lo mismo: un proveedor con su `uid` y solo los campos que se
 
 ### Varias configuraciones en una base de datos
 
-`settings_profile` (o `STORAGEWEB_SETTINGS_PROFILE`) elige el **perfil** de ajustes web que usa la instancia. Por defecto es `default`. Varias instancias pueden compartir base de datos con ajustes distintos, igual que si cada una tuviera su `config.json`: por ejemplo, una de pruebas y otra de producción. Lo demás de la base de datos (usuarios, grupos, sesiones, auditoría) es común. `settings-reset` solo descarta el perfil de la instancia. *Sistema → Información* muestra el perfil activo, los demás perfiles de la base de datos y quién y cuándo cambió cada ajuste. Si las instancias comparten base de datos, que compartan también la [clave de los secretos](../administracion/seguridad/secretos.md) (`STORAGEWEB_SECRETS_KEY` o el mismo `secrets.key`): al restaurar una copia se vuelven a cifrar los secretos de todos los perfiles con la clave de quien restaura.
+`settings_profile` (o `STORAGEWEB_SETTINGS_PROFILE`) elige el **perfil** de ajustes web que usa la instancia. Por defecto es `default`. Varias instancias pueden compartir base de datos con ajustes distintos, igual que si cada una tuviera su `config.json`: por ejemplo, una de pruebas y otra de producción. Lo demás de la base de datos (usuarios, grupos, sesiones, auditoría) es común. `settings-reset` solo descarta el perfil de la instancia. *Sistema → Información* muestra el perfil activo, los demás perfiles de la base de datos y quién y cuándo cambió cada ajuste. Si las instancias comparten base de datos, que compartan también la [clave de cifrado](../administracion/seguridad/secretos.md) (`STORAGEWEB_ENCRYPTION_KEY` o el mismo `encryption.key`): al restaurar una copia se vuelven a cifrar los secretos de todos los perfiles con la clave de quien restaura.
 
 ## Dónde se busca `config.json`
 
@@ -113,7 +113,7 @@ Las **rutas relativas** del fichero se resuelven respecto a la carpeta donde est
 ## Validar
 
 ```bash
-sudo storageweb-admin check-config
+sudo storageweb-admin config-check
 ```
 
 El comando muestra:
@@ -134,12 +134,12 @@ El comando muestra:
 
 La interfaz y la CLI están en español (`es`, por defecto) e inglés (`en`). El idioma de cada petición se elige por este orden:
 
-1. la preferencia del usuario, guardada al pulsar ES/EN (o con `storageweb-admin user-set <usuario> --locale en`);
+1. la preferencia del usuario, guardada al pulsar ES/EN (o con `storageweb-admin user-update <usuario> --locale en`);
 2. el idioma elegido en la sesión;
 3. el `Accept-Language` del navegador;
 4. `default_locale`.
 
-La CLI usa `STORAGEWEB_LANG`, o `LC_ALL`/`LANG` (por ejemplo `STORAGEWEB_LANG=en storageweb-admin check-config`). Los logs siempre están en inglés.
+La CLI usa `STORAGEWEB_LANG`, o `LC_ALL`/`LANG` (por ejemplo `STORAGEWEB_LANG=en storageweb-admin config-check`). Los logs siempre están en inglés.
 
 ### Carpetas compartidas
 
@@ -179,11 +179,11 @@ Aquí todos leen, y esa persona (Ana, por ejemplo) y ese grupo (*Sistemas*) adem
 ### Límites
 
 ```json
-"server":  {"max_upload_mb": 2048},
+"server":  {"max_request_mb": 2048},
 "uploads": {"max_file_size_mb": 10240},
 "security": {"ip_max_failures": 5, "account_max_failures": 20, "block_minutes": 15}
 ```
 
-`server.max_upload_mb` limita cada **petición** (y requiere reinicio). `uploads.max_file_size_mb` limita cada **archivo**.
+`server.max_request_mb` limita cada **petición** (y requiere reinicio). `uploads.max_file_size_mb` limita cada **archivo**.
 
 La lista completa de opciones está en la [referencia de configuración](../referencia/configuracion.md).

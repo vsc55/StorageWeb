@@ -12,7 +12,7 @@ from storageweb.db.repositories import mfa as mfa_repo, users
 from storageweb.web.context import get_db
 
 from tests.helpers import get_csrf, signed_in
-from tests.mfa_helpers import code, secrets_key
+from tests.mfa_helpers import code, encryption_key
 
 
 def _passkey_account(app, username="ana"):
@@ -37,7 +37,7 @@ def _start_totp_with_proof(client, recovery):
 def _pending_secret(app, username="ana"):
     with app.app_context():
         user = users.get_by_username(get_db(), username)
-        return mfa.pending_setup(get_db(), secrets_key(app), user, "x")["secret"]
+        return mfa.pending_setup(get_db(), encryption_key(app), user, "x")["secret"]
 
 
 def _later(monkeypatch, seconds=600):

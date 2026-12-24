@@ -416,7 +416,7 @@
             {% for ev in events %}
               <tr><th scope="row"><span>{{ ev.label }}</span><small class="muted">{{ ev.hint }}</small></th>
                 {% for c in notify_channels %}
-                <td class="notify-col-{{ c }}"><input type="checkbox" name="n_{{ ev.key }}_{{ c }}" aria-label="{{ ev.label }}: {{ channel_labels[c] }}"
+                <td class="notify-col-{{ c }}"><input type="checkbox" name="notify_{{ ev.key }}_{{ c }}" aria-label="{{ ev.label }}: {{ channel_labels[c] }}"
                   {% if c in notify_choice[ev.key] %}checked{% endif %}{% if not notify_reach[c] %} disabled title="{{ _('Link your Telegram first.') if c == 'telegram' else _('Your account has no email address.') }}"{% endif %}></td>
                 {% endfor %}</tr>
             {% endfor %}

@@ -207,25 +207,25 @@ def test_matrix_changes_share_access(app, admin):
         gc.set_manual_groups(get_db(), uid, [G(group_id)])
 
     html = client.get("/admin/access/shares/matrix").get_data(as_text=True)
-    assert f'name="access-{G(group_id)}-{S("software")}"' in html
-    assert f'name="access-{G(group_id)}-{S("publico")}"' not in html and "Todos" in html   # abierta a todos
+    assert f'name="access_{G(group_id)}_{S("software")}"' in html
+    assert f'name="access_{G(group_id)}_{S("publico")}"' not in html and "Todos" in html   # abierta a todos
 
     def roots():
         with app.test_request_context():
             return {r["address"]: r["read_only"] for r in available_roots(users.get_by_id(get_db(), uid), settings())}
     assert "software" not in roots()
 
-    resp = client.post("/admin/access/shares/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S('software')}": "write",
-                                                     f"access-{G(group_id)}-{S('facturas')}": "write"})
+    resp = client.post("/admin/access/shares/matrix", data={"_csrf": token, f"access_{G(group_id)}_{S('software')}": "write",
+                                                     f"access_{G(group_id)}_{S('facturas')}": "write"})
     assert resp.status_code == 302
     assert roots()["software"] is False and roots()["facturas"] is True      # carpeta de solo lectura
-    client.post("/admin/access/shares/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S('software')}": "read",
-                                              f"access-{G(group_id)}-{S('facturas')}": "read"})
+    client.post("/admin/access/shares/matrix", data={"_csrf": token, f"access_{G(group_id)}_{S('software')}": "read",
+                                              f"access_{G(group_id)}_{S('facturas')}": "read"})
     assert roots()["software"] is True
-    html = client.post("/admin/access/shares/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S('software')}": "read"},
+    html = client.post("/admin/access/shares/matrix", data={"_csrf": token, f"access_{G(group_id)}_{S('software')}": "read"},
                        follow_redirects=True).get_data(as_text=True)
     assert "No había cambios" in html
-    client.post("/admin/access/shares/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S('software')}": "none"})
+    client.post("/admin/access/shares/matrix", data={"_csrf": token, f"access_{G(group_id)}_{S('software')}": "none"})
     assert "software" not in roots()
     assert "group_access_updated" in audit_actions(app)
 
@@ -233,7 +233,7 @@ def test_matrix_changes_share_access(app, admin):
 def test_settings_page_keeps_read_only_groups(app, admin):
     client, token = admin
     group_id = _group(app, "it")
-    client.post("/admin/access/shares/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S('software')}": "read"})
+    client.post("/admin/access/shares/matrix", data={"_csrf": token, f"access_{G(group_id)}_{S('software')}": "read"})
     # La ficha de la carpeta lo muestra y guardarla sin cambios lo conserva
     data = page_form(client, f"/admin/access/shares/{S('software')}")
     assert data["entry_ref"] == [G(group_id)] and data["entry_access_level"] == ["read"]
@@ -450,7 +450,7 @@ def _roots(app, uid):
 
 
 def _with_access(client, token, group_id, share="software", level="write"):
-    client.post("/admin/access/shares/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S(share)}": level})
+    client.post("/admin/access/shares/matrix", data={"_csrf": token, f"access_{G(group_id)}_{S(share)}": level})
 
 
 def _builtin(app):

@@ -222,7 +222,7 @@
       var other = form.querySelector('input[type=radio][name="' + name + '"][value="custom"]');
       if (other) other.checked = true;
       var unit = UNITS.filter(function (u) { return minutes && minutes % u[1] === 0; })[0] || ["hours", 60];
-      var n = form.querySelector('[name="' + name + '_count"]');
+      var n = form.querySelector('[name="' + name + '_amount"]');
       var u = form.querySelector('[name="' + name + '_unit"]');
       if (n && minutes) n.value = String(minutes / unit[1]);
       if (u && minutes) u.value = unit[0];

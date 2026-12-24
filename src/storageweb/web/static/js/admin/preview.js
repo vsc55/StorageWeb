@@ -101,10 +101,10 @@
       var mine = ++seq;
       var body = new FormData();
       var on = function (name) { var el = field(name); return el && el.checked ? "1" : "0"; };
-      body.append("enabled", on("preview_enabled"));
-      ["images", "pdf", "video", "audio"].forEach(function (k) { body.append(k, on("preview_" + k)); });
-      body.append("extensions", (field("preview_extensions") || {}).value || "");
-      body.append("blocked_extensions", (field("preview_blocked_extensions") || {}).value || "");
+      body.append("preview_enabled", on("preview_enabled"));
+      ["images", "pdf", "video", "audio"].forEach(function (k) { body.append("preview_" + k, on("preview_" + k)); });
+      body.append("preview_extensions", (field("preview_extensions") || {}).value || "");
+      body.append("preview_blocked_extensions", (field("preview_blocked_extensions") || {}).value || "");
       names.forEach(function (n) { body.append("name", n); });
       window.SW.getJSON(card.dataset.pvProbe, { method: "POST", body: body }).then(function (data) {
         if (mine === seq) paint(data.results || []);

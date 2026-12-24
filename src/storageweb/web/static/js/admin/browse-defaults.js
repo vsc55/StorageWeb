@@ -171,7 +171,7 @@
       var cols = Array.prototype.map.call(editor.querySelectorAll("tbody[data-zone=shown] tr[data-col]"), function (row) {
         return { label: row.dataset.label, width: widthOf(row), name: row.hasAttribute("data-keep") };
       });
-      var panel = pane.querySelector("input[name=browse_details], input[data-panel-default]");
+      var panel = pane.querySelector("input[name=tables_browse_details], input[data-panel-default]");
       var open = panel ? panel.checked : true;
       var room = box.clientWidth || 700;
       var used = cols.reduce(function (sum, c) { return sum + c.width; }, 0) + (open ? PANEL : 0) + 40;
@@ -233,7 +233,7 @@
   // (sus campos llevan su uid): antes, se pregunta
   SW.component("[data-browse-master]", function (box, scope) {
     var detail = box.querySelector("#browse-detail");
-    var fields = detail ? Array.prototype.slice.call(detail.querySelectorAll("input[name^='p_']")) : [];
+    var fields = detail ? Array.prototype.slice.call(detail.querySelectorAll("input[name^='layout_']")) : [];
     var now = function (el) { return el.type === "checkbox" ? String(el.checked) : el.value; };
     var start = new Map(fields.map(function (el) { return [el, now(el)]; }));
     var pending = function () { return fields.some(function (el) { return now(el) !== start.get(el); }); };

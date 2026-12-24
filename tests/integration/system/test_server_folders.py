@@ -112,11 +112,11 @@ def test_the_page_and_the_route(make_app, tmp_path):
     # Lo que queda fuera se ve antes de guardar, y no deja guardar una lista que deja fuera las personales
     page = visible(client.get("/admin/locations/server").get_data(as_text=True))
     assert "Carpetas personales" in page and "Sin restricción" in page
-    data["allowed_folders"] = [str(tmp_path / "otra")]
+    data["storage_allowed_folders"] = [str(tmp_path / "otra")]
     response = client.post("/admin/locations/server", data=data)
     assert response.status_code == 400 and "fuera de las carpetas del servidor permitidas" in \
         response.get_data(as_text=True)
-    data["allowed_folders"] = [f"{tmp_path / 'data'}\n{tmp_path / 'datos'}"]
+    data["storage_allowed_folders"] = [f"{tmp_path / 'data'}\n{tmp_path / 'datos'}"]
     assert client.post("/admin/locations/server", data=data).status_code == 302
     with app.app_context():
         assert settings()["storage"]["allowed_folders"] == [str(tmp_path / "data"), str(tmp_path / "datos")]
@@ -159,9 +159,9 @@ def test_locked_from_config_json(write_config, tmp_path):
     app = create_app(str(path))
     client, _ = signed_in(app, "jefa", role="admin", csrf_url=None)
     html = client.get("/admin/locations/server").get_data(as_text=True)
-    assert 'name="allowed_folders" rows="5" class="mono" spellcheck="false"' not in html or "disabled" in html
+    assert 'name="storage_allowed_folders" rows="5" class="mono" spellcheck="false"' not in html or "disabled" in html
     data = page_form(client, "/admin/locations/server")
-    assert "allowed_folders" not in data                                      # bloqueado: el navegador no lo envía
+    assert "storage_allowed_folders" not in data                                      # bloqueado: el navegador no lo envía
     assert json.loads(path.read_text(encoding="utf-8"))["storage"]["allowed_folders"]
 
 
@@ -173,7 +173,7 @@ def test_the_audit_file(tmp_path):
                           "storage": {"home_template": str(tmp_path / "homes" / "{username}"),
                                       "allowed_folders": list(allowed)}}, tmp_path / "config.json")
     assert norm(str(tmp_path / "logs" / "audit.jsonl"))["audit"]["file"] == str(tmp_path / "logs" / "audit.jsonl")
-    for bad in (str(tmp_path / "data" / "storageweb.db"), str(tmp_path / "data" / "secrets.key"),
+    for bad in (str(tmp_path / "data" / "storageweb.db"), str(tmp_path / "data" / "encryption.key"),
                 str(tmp_path / "data" / "x" / ".." / "storageweb.db-wal"), str(tmp_path / "config.json"),
                 r"\\equipo\recurso\audit.jsonl", "//equipo/recurso/audit.jsonl"):
         with pytest.raises(ConfigError) as exc:

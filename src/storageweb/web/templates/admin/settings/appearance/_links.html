@@ -8,7 +8,7 @@
         <div class="brand-link-layouts" role="radiogroup" aria-labelledby="brand-link-layout-label">
           {% for key, label, what in link_layouts %}
           <label class="choice-card brand-link-layout-option">
-            <input{{ lock('branding.link_layout') }} type="radio" name="link_layout" value="{{ key }}" data-field="branding.link_layout" {% if cfg.branding.link_layout == key %}checked{% endif %}>
+            <input{{ lock('branding.link_layout') }} type="radio" name="branding_link_layout" value="{{ key }}" data-field="branding.link_layout" {% if cfg.branding.link_layout == key %}checked{% endif %}>
             <span class="brand-link-layout-sketch is-{{ key }}" aria-hidden="true"><span class="sk-text"><i></i><i></i><i></i></span><span class="sk-card"></span></span>
             <span class="brand-link-layout-text"><b>{{ label }}</b><small class="muted">{{ what }}</small></span>
           </label>
@@ -22,7 +22,7 @@
   <div class="brand-link-layouts brand-link-panels" role="radiogroup" aria-labelledby="brand-link-panel-label">
     {% for key, label, what in link_panels %}
     <label class="choice-card brand-link-layout-option">
-      <input{{ lock('branding.link_panel') }} type="radio" name="link_panel" value="{{ key }}" data-field="branding.link_panel" {% if cfg.branding.link_panel == key %}checked{% endif %}>
+      <input{{ lock('branding.link_panel') }} type="radio" name="branding_link_panel" value="{{ key }}" data-field="branding.link_panel" {% if cfg.branding.link_panel == key %}checked{% endif %}>
       <span class="brand-link-panel-sketch is-{{ key }}" aria-hidden="true"><span class="sp-text"><i></i><i></i><i></i></span><span class="sk-card"></span></span>
       <span class="brand-link-layout-text"><b>{{ label }}</b><small class="muted">{{ what }}</small></span>
     </label>
@@ -38,7 +38,7 @@
         {% set arts = cfg.branding.link_art %}
         <div class="art-options" role="group" aria-labelledby="brand-link-art-label" data-link-art>
           <label class="art-option">
-            <input{{ lock('branding.link_art') }} type="radio" name="link_art_mode" value="login" {% if not arts %}checked{% endif %}>
+            <input{{ lock('branding.link_art') }} type="radio" name="branding_link_art_mode" value="login" {% if not arts %}checked{% endif %}>
             <span class="art-swatch brand-link-swatch" aria-hidden="true">
               {%- if brand.login_image %}<img class="login-art" alt="" src="{{ url_for('branding.login_image', v=brand.version) }}">
               {%- elif cfg.branding.login_art == 'random' %}<span class="brand-link-swatch-icon"><svg class="icon"><use href="#i-sync"></use></svg></span>
@@ -47,20 +47,20 @@
           </label>
           {% for code, label in login_arts if code != 'random' %}
           <label class="art-option">
-            <input{{ lock('branding.link_art') }} type="checkbox" name="link_art" value="{{ code }}" data-field="branding.link_art" {% if code in arts %}checked{% endif %}>
+            <input{{ lock('branding.link_art') }} type="checkbox" name="branding_link_art" value="{{ code }}" data-field="branding.link_art" {% if code in arts %}checked{% endif %}>
             <span class="art-swatch brand-link-swatch" aria-hidden="true"><img class="login-art" alt="" src="{{ url_for('static', filename='img/login-' ~ code ~ '.svg') }}"></span>
             <span>{{ label }}</span>
           </label>
           {% endfor %}
           {% if brand.link_image %}
           <label class="art-option">
-            <input{{ lock('branding.link_art') }} type="checkbox" name="link_art" value="photo" data-field="branding.link_art" {% if 'photo' in arts %}checked{% endif %}>
+            <input{{ lock('branding.link_art') }} type="checkbox" name="branding_link_art" value="photo" data-field="branding.link_art" {% if 'photo' in arts %}checked{% endif %}>
             <span class="art-swatch brand-link-swatch" aria-hidden="true"><img class="login-art" alt="" src="{{ url_for('branding.link_image', v=brand.version) }}"></span>
             <span>{{ _("Your own photo") }}</span>
           </label>
           {% endif %}
           <label class="art-option">
-            <input{{ lock('branding.link_art') }} type="radio" name="link_art_mode" value="random" {% if arts == ['random'] %}checked{% endif %}>
+            <input{{ lock('branding.link_art') }} type="radio" name="branding_link_art_mode" value="random" {% if arts == ['random'] %}checked{% endif %}>
             <span class="art-swatch brand-link-swatch" aria-hidden="true"><span class="brand-link-swatch-icon"><svg class="icon"><use href="#i-sync"></use></svg></span></span>
             <span>{{ _("Random") }}</span>
           </label>

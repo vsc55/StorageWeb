@@ -168,7 +168,7 @@ label.check > .browse-panel-reset { order: 2; flex: none; }
 .sample-row.is-dotfile { color: var(--muted); }
 [data-recent-zone] .sample-row.is-dotfile { display: none; }       /* en la de lo reciente, el archivo con punto no hace falta */
 [data-recent-zone].is-no-recent .sample-dot { display: none; }
-[data-dotfiles-zone]:has(input[name=show_dotfiles]:not(:checked)) .sample-row.is-dotfile { display: none; }
+[data-dotfiles-zone]:has(input[name=storage_show_dotfiles]:not(:checked)) .sample-row.is-dotfile { display: none; }
 /* En las zonas, ⓘ ↺ junto a su texto (no al otro extremo) */
 .brand-zone > .label-row, .folders-count > .label-row, .folders-big-controls > .label-row { display: inline-flex; align-self: flex-start; gap: 8px; }
 .brand-zone > .label-row .mod-actions, .folders-count > .label-row .mod-actions, .folders-big-controls > .label-row .mod-actions { margin-left: 0; }

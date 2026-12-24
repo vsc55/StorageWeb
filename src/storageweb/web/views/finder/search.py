@@ -68,8 +68,8 @@ FIELDS = ("name", "content", "ext", "kind", "size", "modified", "in")
 
 
 def _added_tokens(source) -> list[str]:
-    """Los filtros que trae un formulario de ficha (``add_<clave>``) o de condiciones (``c_field``/``c_not``/
-    ``c_value``), escritos como consulta."""
+    """Los filtros que trae un formulario de ficha (``add_<clave>``) o de condiciones (``condition_field``/``condition_not``/
+    ``condition_value``), escritos como consulta."""
     out = []
     for key in ("kind", "ext", "size", "modified", "content", "in", "trash", "name"):
         value = str(source.get(f"add_{key}") or "").strip()
@@ -93,9 +93,9 @@ def _added_tokens(source) -> list[str]:
 
 def _conditions(source) -> list[str] | None:
     """La búsqueda avanzada: una fila por condición (campo, «no», valor). ``None`` si no viene de ahí."""
-    if "c_field" not in source:
+    if "condition_field" not in source:
         return None
-    fields, values, nots = source.getlist("c_field"), source.getlist("c_value"), source.getlist("c_not")
+    fields, values, nots = source.getlist("condition_field"), source.getlist("condition_value"), source.getlist("condition_not")
     out = []
     for i, key in enumerate(fields):
         value = (values[i] if i < len(values) else "").strip()

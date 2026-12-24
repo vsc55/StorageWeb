@@ -1,5 +1,5 @@
 // Sistema → Notificaciones → Qué se avisa (templates/admin/settings/notifications.html, [data-notify-events]): cada
-// aviso es una fila con un chip por canal (sus casillas ev_<aviso>). Aquí, lo que cambia al tocarlas:
+// aviso es una fila con un chip por canal (sus casillas notify_<aviso>_<canal>). Aquí, lo que cambia al tocarlas:
 // * la raya y ↺ de la fila cuando no va como de serie (data-default: all = todos los canales, none = ninguno);
 // * «Todos a todos / Ninguno» de cada grupo: todos los canales, también los apagados (marcado en uno apagado, empieza
 //   a llegar en cuanto se encienda);

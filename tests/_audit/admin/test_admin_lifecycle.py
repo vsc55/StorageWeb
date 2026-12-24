@@ -60,7 +60,7 @@ def test_admin_token_off_switch_and_network(world):
     c = w.app.test_client()
     update_settings(w.app, security={"admin_tokens_enabled": False})
     assert c.get(A + "/users", headers=bearer(w.tokens["root_admin"])).status_code == 403
-    update_settings(w.app, security={"admin_tokens_enabled": True, "admin_token_networks": ["10.0.0.0/8"]})
+    update_settings(w.app, security={"admin_tokens_enabled": True, "admin_token_allowed_networks": ["10.0.0.0/8"]})
     resp = c.get(A + "/users", headers=bearer(w.tokens["root_admin"]))
     assert resp.status_code == 403 and resp.headers["X-StorageWeb-Reason"] == "network_not_allowed"
 

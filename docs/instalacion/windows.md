@@ -29,7 +29,7 @@ Un `config.json` para Windows detrás de Caddy (las barras pueden ser `/`):
 
 ```json
 {
-  "server": { "host": "127.0.0.1", "port": 8080, "behind_proxy": true, "max_upload_mb": 2048 },
+  "server": { "host": "127.0.0.1", "port": 8080, "behind_proxy": true, "max_request_mb": 2048 },
   "data_dir": "C:/StorageWeb/data",
   "session": { "cookie_secure": true },
   "network": { "public_url": "archivos.midominio.es" },
@@ -44,7 +44,7 @@ Un `config.json` para Windows detrás de Caddy (las barras pueden ser `/`):
 Crea el primer administrador:
 
 ```powershell
-venv\Scripts\storageweb --config C:\StorageWeb\config.json user-add admin --role admin
+venv\Scripts\storageweb --config C:\StorageWeb\config.json user-create admin --role admin
 ```
 
 ## 2. StorageWeb como servicio

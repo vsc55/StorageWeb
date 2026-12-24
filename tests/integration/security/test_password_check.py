@@ -1,4 +1,4 @@
-"""Contraseñas comunes (security.password_check): la regla, la lista que viaja con StorageWeb y los tres sitios donde
+"""Contraseñas comunes (security.password_reject_common): la regla, la lista que viaja con StorageWeb y los tres sitios donde
 se pone una contraseña (alta y cambio del administrador, Mi perfil, la CLI)."""
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ def test_admin_my_profile_and_the_switch(app, admin, make_app):
                                                "repeat_password": "1q2w3e4r5t"}, follow_redirects=True)
     assert "de las más comunes" in page.get_data(as_text=True)
 
-    off = make_app({"security": {"password_check": False}})       # la misma base de datos: otra cuenta
+    off = make_app({"security": {"password_reject_common": False}})       # la misma base de datos: otra cuenta
     ana, t = signed_in(off, "eva", csrf_url="/profile/security")
     page = ana.post("/profile/password", data={"_csrf": t, "current_password": PASSWORD, "new_password": "1q2w3e4r5t",
                                                "repeat_password": "1q2w3e4r5t"}, follow_redirects=True)
@@ -60,14 +60,14 @@ def test_admin_my_profile_and_the_switch(app, admin, make_app):
 
 
 def test_the_cli_follows_the_setting(cli, write_config):
-    res = cli("user-add", "ana", "--password", "password123", ok=False)
+    res = cli("user-create", "ana", "--password", "password123", ok=False)
     assert res.returncode != 0 and "más comunes" in res.stderr
-    cli("user-add", "ana", "--password", "contraseña-larga")
-    res = cli("user-passwd", "ana", "--password", "ana", ok=False)
+    cli("user-create", "ana", "--password", "contraseña-larga")
+    res = cli("user-password", "ana", "--password", "ana", ok=False)
     assert res.returncode != 0
     # Apagado en config.json: la CLI lo respeta
-    cfg = write_config({"security": {"password_check": False}})
-    run_cli(cfg, "user-passwd", "ana", "--password", "password123", ok=True)
+    cfg = write_config({"security": {"password_reject_common": False}})
+    run_cli(cfg, "user-password", "ana", "--password", "password123", ok=True)
 
 
 def test_the_task_downloads_the_list_again(make_app, monkeypatch):
@@ -78,8 +78,8 @@ def test_the_task_downloads_the_list_again(make_app, monkeypatch):
     from storageweb.web.context import get_db, settings
     from tests.helpers import fake_http, last_audit
     fake_http(monkeypatch, lambda method, url, body: (200, b"contrasena-uno\ncontrasena-dos\n"))
-    app = make_app({"security": {"password_list_urls": ["https://ejemplo.com/lista.txt"]}})
-    task = maintenance.find_task("password_list")
+    app = make_app({"security": {"password_common_urls": ["https://ejemplo.com/lista.txt"]}})
+    task = maintenance.find_task("common_passwords")
     with app.test_request_context():
         cfg = settings()
         assert task.available(cfg) and task.hours(cfg) == 0                 # de serie, nunca
@@ -88,9 +88,9 @@ def test_the_task_downloads_the_list_again(make_app, monkeypatch):
     first = {f["key"]: f["value"] for f in run.figures}
     assert first == {"count": 2, "changed": 1} and not run.error
     assert {f["key"]: f["value"] for f in again.figures}["changed"] == 0     # la misma lista
-    row = last_audit(app, "password_list_updated")
+    row = last_audit(app, "common_passwords_updated")
     assert row["detail"] == "source=auto count=2" and row["username"] == "system" and row["target"] == "lista.txt"
     assert run.total == 2 and run.done == 2                                  # un paso por fichero y el de instalarla
-    off = make_app({"security": {"password_check": False}})
+    off = make_app({"security": {"password_reject_common": False}})
     with off.test_request_context():
         assert not task.available(settings())                                # sin la comprobación, no tiene sentido

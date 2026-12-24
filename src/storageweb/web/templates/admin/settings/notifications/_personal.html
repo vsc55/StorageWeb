@@ -8,13 +8,13 @@
   <div class="state-main">
     <h3 class="sr-only" id="notify-personal-title">{{ _("Personal notifications") }}</h3>
     <p class="muted small">{{ _("What is offered to each person in My profile → Notifications: each one chooses which ones and by which channel. What you take out is sent to no one.") }}</p>
-    <fieldset class="plain-fieldset notify-offer"{% if is_locked('notifications.personal_off') %} disabled{% endif %}>
-      <legend class="label-row">{{ _("Which ones are offered") }} {{ origin('notifications.personal_off') }}</legend>
+    <fieldset class="plain-fieldset notify-offer"{% if is_locked('notifications.personal_not_offered') %} disabled{% endif %}>
+      <legend class="label-row">{{ _("Which ones are offered") }} {{ origin('notifications.personal_not_offered') }}</legend>
       {% for label, events in notify_personal_topics %}
       <div class="notify-group">
         <p class="notify-group-title"><span>{{ label }}</span></p>
         {% for ev in events %}
-        <label class="check"><input type="checkbox" name="personal_offer" value="{{ ev.key }}" data-field="notifications.personal_off" data-item-in="unchecked" {% if ev.key in notify_offered %}checked{% endif %}>
+        <label class="check"><input type="checkbox" name="notifications_personal_offered" value="{{ ev.key }}" data-field="notifications.personal_not_offered" data-item-in="unchecked" {% if ev.key in notify_offered %}checked{% endif %}>
           <span class="notify-offer-text"><span>{{ ev.admin_label }}{% if not ev.default %} <span class="pill">{{ _("off by default") }}</span>{% endif %}</span>
             <small class="muted">{{ ev.admin_hint }}</small></span></label>
         {% endfor %}
@@ -28,7 +28,7 @@
       {% if live %}<span class="pill tone-ok"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("On") }}</span>
       {% elif nt.personal_enabled %}<span class="pill tone-bad">{{ _("No channel") }}</span>
       {% else %}<span class="pill">{{ _("Off") }}</span>{% endif %}</div>
-    <label class="check"><input{{ lock('notifications.personal_enabled') }} type="checkbox" name="personal_enabled" {% if nt.personal_enabled %}checked{% endif %}>
+    <label class="check"><input{{ lock('notifications.personal_enabled') }} type="checkbox" name="notifications_personal_enabled" {% if nt.personal_enabled %}checked{% endif %}>
       <span>{{ _("Offer personal notifications") }} {{ origin('notifications.personal_enabled') }}</span></label>
     <div class="state-box">
       <span class="small muted">{{ _("Channels") }}</span>

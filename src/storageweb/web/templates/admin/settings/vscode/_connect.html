@@ -14,7 +14,7 @@
   <input type="hidden" name="vscode_part" value="connect">
   <div class="vsc-ways" role="group" aria-label="{{ _('How they connect') }}">
     <span class="muted">{{ _("They connect with:") }}</span>
-    <label class="check vsc-way" title="{{ _('The extension opens this web, the person signs in and goes back with a read and write token. Off, it connects with a token made by hand.') }}"><input{{ lock('security.app_connect_enabled') }} type="checkbox" name="app_connect_enabled" data-field="security.app_connect_enabled" {% if cfg.security.app_connect_enabled %}checked{% endif %}>
+    <label class="check vsc-way" title="{{ _('The extension opens this web, the person signs in and goes back with a read and write token. Off, it connects with a token made by hand.') }}"><input{{ lock('security.app_connect_enabled') }} type="checkbox" name="security_app_connect_enabled" data-field="security.app_connect_enabled" {% if cfg.security.app_connect_enabled %}checked{% endif %}>
       <span>{{ _("The browser") }} {{ origin('security.app_connect_enabled') }}</span></label>
     <span class="vsc-way-sep" aria-hidden="true"></span>
     {#- La cuenta del equipo: es de cada método de inicio de sesión (su pestaña «VS Code»); aquí solo se ve #}

@@ -14,7 +14,7 @@
       <h3 class="card-title" id="mfa-who-title">{{ _("Who must use it") }} {{ origin('security.mfa_required') }}</h3>
       <span class="segmented is-radio {{ err_class('security.mfa_required') }}" role="radiogroup" aria-label="{{ _('Two-step verification required for') }}">
         {%- set short = {"off": _("Nobody"), "admins": _("Administrators"), "all": _("Everyone")} %}
-        {%- for code, label in mfa_policies %}<label class="segment" title="{{ label }}"><input{{ lock('security.mfa_required') }} type="radio" name="mfa_required" value="{{ code }}" data-field="security.mfa_required"{% if cfg.security.mfa_required == code %} checked{% endif %}>{{ short.get(code, label) }}</label>{% endfor -%}
+        {%- for code, label in mfa_policies %}<label class="segment" title="{{ label }}"><input{{ lock('security.mfa_required') }} type="radio" name="security_mfa_required" value="{{ code }}" data-field="security.mfa_required"{% if cfg.security.mfa_required == code %} checked{% endif %}>{{ short.get(code, label) }}</label>{% endfor -%}
       </span>
       {{ field_error('security.mfa_required') }}
       <p class="muted small">{{ _("A code from an authenticator app (TOTP) or a passkey besides the password, for local and system (PAM) accounts; Microsoft Entra ID accounts use Microsoft's own. Whoever has it on uses it always; whoever must have it and does not sets it up on their next sign-in, so turning this on never locks anyone out. With it, WebDAV only accepts API tokens.") }}</p>
@@ -22,12 +22,12 @@
     </section>
     <section class="card stack" aria-labelledby="mfa-keys-title">
       <h3 class="card-title" id="mfa-keys-title">{{ _("Passkeys") }}</h3>
-      <label class="check"><input type="checkbox" name="passkeys_enabled" data-field="security.passkeys_enabled"{{ lock('security.passkeys_enabled') }} {% if cfg.security.passkeys_enabled %}checked{% endif %}>
+      <label class="check"><input type="checkbox" name="security_passkeys_enabled" data-field="security.passkeys_enabled"{{ lock('security.passkeys_enabled') }} {% if cfg.security.passkeys_enabled %}checked{% endif %}>
         <span>{{ _("Allow passkeys") }} {{ origin('security.passkeys_enabled') }}
           <small class="muted">{% if passkey_rp %}{{ _("Windows Hello, Touch ID, a phone or a security key. They are bound to %(name)s and cannot be moved to another address.", name=passkey_rp) }}
           {%- else %}<span class="text-danger">{{ _("Not available yet: passkeys need the public address of the server with a name (not an IP) and HTTPS.") }}</span>
           <a href="{{ url_for('settings.page', page_key='network') }}">{{ _("Network and HTTPS") }}</a>{% endif %}</small></span></label>
-      <label class="check"><input type="checkbox" name="passkey_login_enabled" data-field="security.passkey_login_enabled" data-needs="passkeys_enabled"{{ lock('security.passkey_login_enabled') }} {% if cfg.security.passkey_login_enabled %}checked{% endif %}>
+      <label class="check"><input type="checkbox" name="security_passkey_login_enabled" data-field="security.passkey_login_enabled" data-needs="security_passkeys_enabled"{{ lock('security.passkey_login_enabled') }} {% if cfg.security.passkey_login_enabled %}checked{% endif %}>
         <span>{{ _("Sign in with a passkey only, without the password") }} {{ origin('security.passkey_login_enabled') }}
           <small class="muted">{{ _("A «Sign in with a passkey» button on the sign-in page, for local accounts. The passkey must verify the person (PIN, fingerprint or face), so it counts for both steps. Passkeys added while this is on are kept on the device, which is what lets the browser offer them without typing the user name.") }}</small></span></label>
     </section>

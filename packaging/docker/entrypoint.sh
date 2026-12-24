@@ -10,7 +10,7 @@
 # volumen /data). El resto se cambia desde la web o con variables de entorno, que se leen en cada
 # arranque y bloquean el campo en la web: STORAGEWEB_<RUTA> con __ entre niveles
 # (STORAGEWEB_AUTH__PAM__SERVICE) y los nombres cortos STORAGEWEB_PORT, STORAGEWEB_BEHIND_PROXY,
-# STORAGEWEB_COOKIE_SECURE, STORAGEWEB_MAX_UPLOAD_MB, STORAGEWEB_PROXY_HOPS y STORAGEWEB_PUBLIC_URL.
+# STORAGEWEB_COOKIE_SECURE, STORAGEWEB_MAX_REQUEST_MB, STORAGEWEB_PROXY_HOPS y STORAGEWEB_PUBLIC_URL.
 set -e
 
 CONFIG="${STORAGEWEB_CONFIG:-/data/config.json}"
@@ -43,7 +43,7 @@ if [ "${1:-serve}" = "serve" ] && [ -n "$STORAGEWEB_ADMIN_USER" ]; then
       exit 1
     fi
     printf '%s\n' "$STORAGEWEB_ADMIN_PASSWORD" | \
-      storageweb user-add "$STORAGEWEB_ADMIN_USER" --role admin --password-stdin
+      storageweb user-create "$STORAGEWEB_ADMIN_USER" --role admin --password-stdin
   fi
 fi
 unset STORAGEWEB_ADMIN_PASSWORD

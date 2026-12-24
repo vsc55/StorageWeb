@@ -1,4 +1,4 @@
-"""Lista de contraseñas comunes que rechaza ``security.password_check`` (``providers/local/common_passwords.txt``).
+"""Lista de contraseñas comunes que rechaza ``security.password_reject_common`` (``providers/local/common_passwords.txt``).
 
 Sale de SecLists (Daniel Miessler y colaboradores, licencia MIT), descargada de un **commit fijo** y comprobada con su
 SHA-256: las más usadas de las filtraciones (Pwdb, por frecuencia) y la lista corta en castellano. Solo las que
@@ -33,8 +33,8 @@ SOURCES = [
     ("Language-Specific/Spanish_Pwdb_common-password-list-top-150.txt", None,
      "46cda56105d02a06a02155619a62eed89f2c4879bea45828907bcea3a6ec7a72"),
 ]
-OUTPUT_SHA256 = "033b5f9223afb728f0e765b58f10f914a0305473ede8f810a9537d175d9f6eff"
-HEADER = (f"# Contraseñas comunes que rechaza security.password_check. Generada por tools/common_passwords.py\n"
+OUTPUT_SHA256 = "7f9f96a39e30d6f21b94df290b74e7ced578b3705a4d9bccde7e11cda7e4e75c"
+HEADER = (f"# Contraseñas comunes que rechaza security.password_reject_common. Generada por tools/common_passwords.py\n"
           f"# desde SecLists (licencia MIT, https://github.com/danielmiessler/SecLists, commit {COMMIT}).\n"
           f"# Solo las de {MIN_PASSWORD_LENGTH} caracteres o más, en minúsculas. No la edites a mano.\n")
 

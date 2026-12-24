@@ -29,7 +29,7 @@ El ebuild descarga `storageweb-X.Y.Z.tar.gz` de la release de GitHub y comprueba
 ## Puesta en marcha
 
 ```bash
-sudo storageweb-admin user-add admin --role admin
+sudo storageweb-admin user-create admin --role admin
 ```
 
 === "OpenRC"

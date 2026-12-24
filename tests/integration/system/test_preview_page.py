@@ -73,8 +73,8 @@ def test_does_this_file_open():
 def test_the_probe_uses_what_is_written(admin):
     client, token = admin
     answer = client.post(URL.replace("/preview", "/preview/check"),
-                         data={"_csrf": token, "enabled": "1", "extensions": "md, .CNF", "blocked_extensions": "",
-                               "images": "1", "pdf": "1", "video": "1", "audio": "1", "name": ["conf.cnf", "z.log"]},
+                         data={"_csrf": token, "preview_enabled": "1", "preview_extensions": "md, .CNF", "preview_blocked_extensions": "",
+                               "preview_images": "1", "preview_pdf": "1", "preview_video": "1", "preview_audio": "1", "name": ["conf.cnf", "z.log"]},
                          headers={"Accept": "application/json"})
     results = answer.get_json()["results"]
     assert [r["state"] for r in results] == ["open", "download"]

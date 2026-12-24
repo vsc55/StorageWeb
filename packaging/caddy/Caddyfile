@@ -24,7 +24,7 @@ files.midominio.com {
 	#	dns cloudflare {env.CF_API_TOKEN}
 	# }
 
-	# Tamaño máximo de cada petición, >= server.max_upload_mb. Las subidas desde el navegador van en partes
+	# Tamaño máximo de cada petición, >= server.max_request_mb. Las subidas desde el navegador van en partes
 	# de hasta 32 MB, así que no dependen de esto; solo afecta a la subida sin JavaScript y a la unidad de
 	# red (WebDAV), que suben cada archivo en una sola petición.
 	request_body {

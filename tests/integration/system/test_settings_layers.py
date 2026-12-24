@@ -59,8 +59,8 @@ def test_saving_a_section_ignores_locked_fields(locked_app):
     client, _ = _admin(locked_app)
     assert client.post("/admin/settings/general", data=page_form(client, "/admin/settings/general")).status_code == 302
     data = page_form(client, "/admin/settings/appearance")
-    data["primary_color"] = ["custom"]
-    data["primary_custom"] = ["#112233"]
+    data["branding_primary_color"] = ["custom"]
+    data["branding_primary_custom"] = ["#112233"]
     assert client.post("/admin/settings/appearance", data=data).status_code == 302
     with locked_app.test_request_context():
         assert settings()["app_name"] == "Del fichero" and settings()["branding"]["primary_color"] == "#112233"
@@ -148,9 +148,9 @@ def test_invalid_profile_name(write_config):
 def test_reset_button_carries_the_default_and_messages_use_labels(app, admin):
     client, token = admin
     data = page_form(client, "/admin/settings/files")
-    data.pop("create_shares", None)
-    data["create_shares"] = ["on"]
-    data["max_file_size_mb"] = ["50"]
+    data.pop("storage_create_shares", None)
+    data["storage_create_shares"] = ["on"]
+    data["uploads_max_file_size_mb"] = ["50"]
     client.post("/admin/settings/files", data=data)
     html = client.get("/admin/settings/files").get_data(as_text=True)
     # El JavaScript pone estos valores en el formulario sin guardar (se aplican con «Guardar»)
@@ -188,10 +188,10 @@ def test_location_with_a_disk_template_fixed_in_config(tmp_path, monkeypatch):
         app.testing = True
         client, _ = signed_in(app, "root", role="admin", csrf_url="/admin/settings/homes")
         page = client.get("/admin/settings/homes").get_data(as_text=True)
-        assert 'name="home_location_template" value="homes/{username}"' in page and "homes-for-disk" in page
+        assert 'name="storage_home_location_template" value="homes/{username}"' in page and "homes-for-disk" in page
         data = page_form(client, "/admin/settings/homes")
-        data["home_location"] = [L("s3")]
-        data["home_location_template"] = ["personales/{username}"]
+        data["storage_home_location"] = [L("s3")]
+        data["storage_home_location_template"] = ["personales/{username}"]
         assert client.post("/admin/settings/homes", data=data).status_code == 302
         with app.app_context():
             cfg = settings()
@@ -205,25 +205,25 @@ def test_location_with_a_disk_template_fixed_in_config(tmp_path, monkeypatch):
 def test_settings_pages_save_them(make_app):
     app = make_app({"auth": entraid_auth(**entraid_cfg())})     # un Entra ID: su pestaña tiene sus límites del secreto
     client, token = signed_in(app, "root", role="admin")
-    assert 'name="upload_keep_unused_hours"' in client.get("/admin/settings/maintenance?tab=keep").get_data(as_text=True)
+    assert 'name="uploads_keep_unused_hours"' in client.get("/admin/settings/maintenance?tab=keep").get_data(as_text=True)
     assert 'name="finder_max_seconds"' in client.get("/admin/settings/finder").get_data(as_text=True)
-    client.post("/admin/settings/files", data={"_csrf": token, "max_file_size_mb": "0", "hidden_patterns": "",
-                                               "live_seconds": "5", "live_scan_seconds": "30"})
-    client.post("/admin/settings/maintenance", data={"_csrf": token, "upload_keep_unused_hours": "48",
+    client.post("/admin/settings/files", data={"_csrf": token, "uploads_max_file_size_mb": "0", "storage_hidden_patterns": "",
+                                               "storage_live_seconds": "5", "storage_live_scan_seconds": "30"})
+    client.post("/admin/settings/maintenance", data={"_csrf": token, "uploads_keep_unused_hours": "48",
                                                      "finder_gone_keep_hours": "12"})
     client.post("/admin/settings/finder", data={"_csrf": token, "finder_engine": "live", "finder_max_results": "500",
                                                 "finder_max_seconds": "20", "finder_max_folders": "50000",
                                                 "search_content": "on", "finder_content_max_mb": "10",
                                                 "finder_hashes": "on", "finder_hash_min_mb": "1"})
-    client.post("/admin/settings/quotas", data={"_csrf": token, "home_quota_mb": "0", "quota_enforce": "on",
-                                                "quota_refresh_minutes": "60", "quota_warn_percent": "80"})
-    client.post("/admin/settings/apps", data={"_csrf": token, "api_tokens_enabled": "on", "api_token_max_days": "0",
-                                                 "api_token_unused_days": "0", "webdav_enabled": "on"})
+    client.post("/admin/settings/quotas", data={"_csrf": token, "quotas_home_quota_mb": "0", "quotas_enforce": "on",
+                                                "quota_refresh_minutes": "60", "quotas_warn_percent": "80"})
+    client.post("/admin/settings/apps", data={"_csrf": token, "security_api_tokens_enabled": "on", "security_api_token_max_days": "0",
+                                                 "security_api_token_unused_days": "0", "security_webdav_enabled": "on"})
     stored = stored_settings(app)
     assert stored["uploads"]["keep_unused_hours"] == 48 and stored["finder"]["max_seconds"] == 20
     assert stored["finder"]["gone_keep_hours"] == 12
     assert stored["finder"]["max_results"] == 500 and stored["quotas"]["warn_percent"] == 80
     assert stored["security"]["api_token_unused_days"] == 0
     page = client.get("/admin/settings/auth").get_data(as_text=True)
-    assert 'name="password_min_length"' not in page and f'name="{ENTRAID_KEY}_secret_months"' in page
-    assert 'name="password_min_length"' in client.get("/admin/settings/passwords").get_data(as_text=True)
+    assert 'name="security_password_min_length"' not in page and f'name="{ENTRAID_KEY}_secret_months"' in page
+    assert 'name="security_password_min_length"' in client.get("/admin/settings/passwords").get_data(as_text=True)

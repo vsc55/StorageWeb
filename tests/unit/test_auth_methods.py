@@ -188,7 +188,7 @@ def test_new_method_in_the_web(extra_methods, make_app):
         assert f'name="{name}"' in html
     assert 'type="password" name="llave_api_key"' in html
     token = get_csrf(admin, "/admin/settings/auth")
-    form = {"_csrf": token, "local_enabled": "on", "password_min_length": "10",
+    form = {"_csrf": token, "local_enabled": "on", "security_password_min_length": "10",
             "llave_enabled": "on", "llave_realm": "casa", "llave_groups": "a, b", "llave_timeout": "9",
             "llave_api_key": "NUEVA", "demo_enabled": "on"}
     admin.post("/admin/settings/auth", data=form)

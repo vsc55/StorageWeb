@@ -68,11 +68,11 @@
 /* Un aviso bajo un campo (el remitente con una aplicación: limitar su buzón) */
 .notify-warn { font-size: 12px; color: var(--warn-bar); }
 /* El correo: SMTP o Microsoft 365 (y en ese caso, aplicación o cuenta). Se enseña solo lo de lo elegido */
-.notify-mail-tab:has(input[name=email_method][value=smtp]:checked) :is(.notify-graph-only, .notify-only-graph-app, .notify-only-graph-user),
-.notify-mail-tab:has(input[name=email_method][value=graph]:checked) .notify-only-smtp,
-.notify-mail-tab:has(input[name=email_graph_auth][value=app]:checked) .notify-only-graph-user,
-.notify-mail-tab:has(input[name=email_graph_auth][value=user]:checked) .notify-only-graph-app,
-.notify-mail-tab:has(input[name=email_method][value=graph]:checked):has(input[name=email_graph_auth][value=user]:checked) .notify-sender { display: none; }
+.notify-mail-tab:has(input[name=notifications_email_method][value=smtp]:checked) :is(.notify-graph-only, .notify-only-graph-app, .notify-only-graph-user),
+.notify-mail-tab:has(input[name=notifications_email_method][value=graph]:checked) .notify-only-smtp,
+.notify-mail-tab:has(input[name=notifications_email_graph_auth][value=app]:checked) .notify-only-graph-user,
+.notify-mail-tab:has(input[name=notifications_email_graph_auth][value=user]:checked) .notify-only-graph-app,
+.notify-mail-tab:has(input[name=notifications_email_method][value=graph]:checked):has(input[name=notifications_email_graph_auth][value=user]:checked) .notify-sender { display: none; }
 .notify-pickers { display: flex; flex-wrap: wrap; gap: 10px; }
 /* Modo cuenta, en dos pasos numerados: 1, con qué aplicación se inicia sesión (dos opciones, la elegida marcada);
    2, la cuenta que envía */

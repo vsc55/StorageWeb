@@ -28,7 +28,7 @@ WARNING = frozenset({"login_failed", "login_throttled", "link_password_failed", 
                      "integrity_blocked", "integrity_refused"})
 ERROR = frozenset({"backup_failed", "backup_offsite_failed", "maintenance_failed", "integrity_mismatch"})
 CRITICAL = frozenset({"login_blocked", "ip_banned", "backup_restored", "settings_reset",
-                      "secrets_key_rotated", "mfa_reset_by_admin", "user_deleted", "audit_cleaned", "integrity_mass_changed"})
+                      "encryption_key_rotated", "mfa_reset_by_admin", "user_deleted", "audit_cleaned", "integrity_mass_changed"})
 # Pruebas: con ``result=ok`` en el detalle, info; con cualquier otro resultado, aviso
 TESTS = frozenset({"location_tested", "audit_forward_tested", "entraid_tested", "notification_tested", "credential_tested"})
 

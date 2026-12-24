@@ -33,7 +33,7 @@ def matrix_view():
         changes = []
         for row in rows:
             for share in list(shares):
-                value = request.form.get(f"access-{row['uid']}-{share['uid']}")      # grupo y carpeta, por su uid
+                value = request.form.get(f"access_{row['uid']}_{share['uid']}")      # grupo y carpeta, por su uid
                 if value is None or group_core.open_to_everyone(share) or share.get("origin") in CONFIG_ORIGINS:
                     continue
                 current = next(s for s in shares if s["uid"] == share["uid"])

@@ -29,7 +29,7 @@ Todos los archivos estaban en el disco del servidor: cada raíz (carpeta persona
 - **Subida multiparte directa a S3 desde las partes del navegador:** ahorra el disco local, pero el tamaño mínimo de parte de S3 (5 MB), la reanudación y SMB (sin equivalente) complicarían el protocolo de subida. Se puede añadir más adelante sin cambiar la API.
 - **Tipos fijos en el código general** (una lista de campos por tipo en `settings/defaults.py` y plantillas con `if s3 / smb`): fue la primera versión. Cada tipo nuevo obligaba a tocar el cargador, la web y la documentación.
 - **Entry points de Python** (`[project.entry-points]`) para descubrir tipos de otros paquetes: más flexible, pero obliga a reinstalar el paquete al añadir uno. `backends.register()` deja la puerta abierta si algún día hace falta.
-- **Credenciales en un almacén aparte:** no hay otro almacén en el proyecto; se tratan como el `client_secret` de Entra ID (base de datos o `config.json`, ocultos en la web y en `check-config`).
+- **Credenciales en un almacén aparte:** no hay otro almacén en el proyecto; se tratan como el `client_secret` de Entra ID (base de datos o `config.json`, ocultos en la web y en `config-check`).
 
 ## Consecuencias
 

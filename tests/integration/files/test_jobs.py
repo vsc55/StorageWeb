@@ -581,9 +581,9 @@ def test_how_often_the_scheduler_looks(app, admin, monkeypatch):
     from storageweb.web import background
     from tests.helpers import stored_settings
     client, token = admin
-    client.post("/admin/settings/maintenance", data={"_csrf": token, "scheduler_seconds": "30"})
+    client.post("/admin/settings/maintenance", data={"_csrf": token, "maintenance_scheduler_seconds": "30"})
     assert stored_settings(app)["maintenance"]["scheduler_seconds"] == 30
-    html = client.post("/admin/settings/maintenance", data={"_csrf": token, "scheduler_seconds": "5"},
+    html = client.post("/admin/settings/maintenance", data={"_csrf": token, "maintenance_scheduler_seconds": "5"},
                        follow_redirects=True).get_data(as_text=True)
     assert "maintenance.scheduler_seconds" in html and stored_settings(app)["maintenance"]["scheduler_seconds"] == 30
     ran = threading.Event()
@@ -614,14 +614,14 @@ def test_every_schedule_design(app, admin, elsewhere_task):
         assert f'data-schedule-view="{key}"' in html and "schedule_" in html, key
     # Otra: 2 horas
     client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_session_cleanup": "custom",
-                                                     "schedule_session_cleanup_count": "2", "schedule_session_cleanup_unit": "hours"})
+                                                     "schedule_session_cleanup_amount": "2", "schedule_session_cleanup_unit": "hours"})
     assert stored_settings(app)["maintenance"]["schedule"]["session_cleanup"] == 120
     # Nunca, y otra con 3 días; la que no viene en el formulario, como estaba
     client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_ip_ban_cleanup": "0"})
     schedule = stored_settings(app)["maintenance"]["schedule"]
     assert schedule["ip_ban_cleanup"] == 0 and schedule["session_cleanup"] == 120
     client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_ip_ban_cleanup": "custom",
-                                                     "schedule_ip_ban_cleanup_count": "3", "schedule_ip_ban_cleanup_unit": "days"})
+                                                     "schedule_ip_ban_cleanup_amount": "3", "schedule_ip_ban_cleanup_unit": "days"})
     assert stored_settings(app)["maintenance"]["schedule"]["ip_ban_cleanup"] == 4320
     # Volver a la de serie la quita de lo guardado
     client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_session_cleanup": "60"})
@@ -649,7 +649,7 @@ def test_the_link_goes_to_the_setting_it_depends_on(admin, elsewhere_task):
         linked = {t.name: (_page_of(t.page).url(), "f-" + t.setting_path(cfg).replace(".", "-"),
                            not t.configurable or not t.available(cfg))
                   for t in maintenance.tasks() if t.setting_path(cfg)}
-    assert {"elsewhere", "audit_cleanup", "monitoring_measure", "thumbnail_cleanup", "password_list"} <= set(linked)
+    assert {"elsewhere", "audit_cleanup", "monitoring_measure", "thumbnail_cleanup", "common_passwords"} <= set(linked)
     html = client.get("/admin/settings/maintenance?schedule_view=table").get_data(as_text=True)
     assert linked["elsewhere"][2] and linked["monitoring_measure"][2]        # de otra página; apagada (sin métricas)
     for name, (url, anchor, shown) in linked.items():
@@ -730,7 +730,7 @@ def test_a_task_at_a_time_from_the_page(app, admin):
     html = client.get("/admin/settings/maintenance?schedule_view=panels&schedule_task=backup").get_data(as_text=True)
     assert 'name="schedule_backup_mode" value="at"' in html and "Unos días de la semana" in html
     # Lunes, miércoles y viernes a las 03:00 (la copia, de serie «Nunca», queda activa)
-    post(schedule_backup_mode="at", schedule_backup_cal="weekly", schedule_backup_wd=["1", "3", "5"],
+    post(schedule_backup_mode="at", schedule_backup_calendar="weekly", schedule_backup_week_days=["1", "3", "5"],
          schedule_backup_times="03:00", schedule_backup="0")
     stored = stored_settings(app)["maintenance"]
     assert stored["schedule_at"] == {"backup": "1,3,5 03:00"} and stored["schedule"]["backup"] == 1440
@@ -738,15 +738,15 @@ def test_a_task_at_a_time_from_the_page(app, admin):
     for view in ("table", "groups"):
         html = client.get(f"/admin/settings/maintenance?schedule_view={view}").get_data(as_text=True)
         assert 'name="schedule_backup_mode" value="at" aria-label="A una hora" checked' in html, view
-        assert 'name="schedule_backup_wd" value="3" checked' in html and 'value="03:00"' in html, view
+        assert 'name="schedule_backup_week_days" value="3" checked' in html and 'value="03:00"' in html, view
     assert "Lunes, miércoles y viernes a las 03:00" in client.get("/admin/settings/maintenance?tab=tasks").get_data(as_text=True)
     # Cada mes, los días 1 y 15, a dos horas
-    post(schedule_backup_mode="at", schedule_backup_cal="monthly", schedule_backup_md="1, 15",
+    post(schedule_backup_mode="at", schedule_backup_calendar="monthly", schedule_backup_month_days="1, 15",
          schedule_backup_times="04:30, 16:00")
     assert stored_settings(app)["maintenance"]["schedule_at"] == {"backup": "m1,15 04:30,16:00"}
     assert "Cada mes, los días 1 y 15 a las 04:30 y 16:00" in client.get("/admin/settings/maintenance?tab=tasks").get_data(as_text=True)
     # Sin hora, o por días sin ninguno: el error y nada cambia
-    html = post(schedule_backup_mode="at", schedule_backup_cal="weekly", schedule_backup_times="03:00")
+    html = post(schedule_backup_mode="at", schedule_backup_calendar="weekly", schedule_backup_times="03:00")
     assert "a una hora: di a qué hora" in html
     assert stored_settings(app)["maintenance"]["schedule_at"] == {"backup": "m1,15 04:30,16:00"}
     # Volver a cada cierto tiempo (Paneles, o elegirlo en la Tabla): ya no a una hora

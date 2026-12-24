@@ -53,14 +53,14 @@ def test_the_dashboard_and_the_checklist(app, admin):
 
 
 def test_posture_checks(app, make_app):
-    app = make_app({"security": {"mfa_required": "admins", "ip_ban_enabled": False, "password_check": False,
+    app = make_app({"security": {"mfa_required": "admins", "ip_ban_enabled": False, "password_reject_common": False,
                                  "webdav_passwords_enabled": True}})
     add_user(app, "root", role="admin")
     with app.app_context():
         conn = get_db()
         from storageweb.web.context import settings
         cfg = settings()
-        ctx = posture.Context(conn, cfg, app.config["SW"], {}, {"notices": []}, secrets_key=False)
+        ctx = posture.Context(conn, cfg, app.config["SW"], {}, {"notices": []}, encryption_key=False)
         rows = {r["key"]: r for r in posture.collect(ctx)}
     assert rows["admins_mfa"]["state"] == "warn"          # la política se la pedirá: a revisar, no a corregir
     assert rows["guessing"]["state"] == "warn" and rows["passwords"]["state"] == "warn"
@@ -72,9 +72,9 @@ def test_posture_checks(app, make_app):
     # Con las comunes, las filtraciones apagadas (de serie: van a internet) son para saber, no a revisar; encendidas, bien
     for breach, state in ((False, "info"), (True, "ok")):
         with app.app_context():
-            cfg = {**settings(), "security": {**settings()["security"], "password_check": True,
-                                               "password_breach_check": breach}}
-            ctx = posture.Context(get_db(), cfg, app.config["SW"], {}, {"notices": []}, secrets_key=False)
+            cfg = {**settings(), "security": {**settings()["security"], "password_reject_common": True,
+                                               "password_reject_breached": breach}}
+            ctx = posture.Context(get_db(), cfg, app.config["SW"], {}, {"notices": []}, encryption_key=False)
             rows = {r["key"]: r for r in posture.collect(ctx)}
         assert rows["passwords"]["state"] == state
         assert ("no se miran" in rows["passwords"]["detail"]) is not breach

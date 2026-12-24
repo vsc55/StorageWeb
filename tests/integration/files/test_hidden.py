@@ -123,11 +123,11 @@ def test_validation_and_admin_form(admin, tmp_path):
     assert normalize({"storage": {"hidden_patterns": [" a.tmp ", "a.tmp", "# c"]}}, tmp_path / "config.json")["storage"]["hidden_patterns"] == ["a.tmp"]
     client, _ = admin
     data = settings_form(client, "files")
-    data["hidden_patterns"] = ["Thumbs.db\n\n*.tmp\n# comentario\n.git/"]
+    data["storage_hidden_patterns"] = ["Thumbs.db\n\n*.tmp\n# comentario\n.git/"]
     assert client.post("/admin/settings/files", data=data).status_code in (200, 302)
     form = settings_form(client, "files")
-    assert form["hidden_patterns"][0].split("\n") == ["Thumbs.db", "*.tmp", ".git/"]
-    data["hidden_patterns"] = ["*"]
+    assert form["storage_hidden_patterns"][0].split("\n") == ["Thumbs.db", "*.tmp", ".git/"]
+    data["storage_hidden_patterns"] = ["*"]
     resp = client.post("/admin/settings/files", data=data)
     assert resp.status_code == 400 and "storage.hidden_patterns" not in resp.headers.get("Location", "")
 

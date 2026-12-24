@@ -29,11 +29,11 @@
   {# Los dos que se cambian aquí (o bloqueados por config.json / el entorno) #}
   {% macro proxy_rows() -%}
   {% call row(_("Chained proxies"), hops_origin if hops_origin in ('file', 'env') else 'web', _("on restart") if hops_origin in ('file', 'env') else _("when saving"), live=hops_origin not in ('file', 'env'), anchor='network-proxy_hops') %}
-    <span class="{{ err_class('network.proxy_hops') }}"><span class="stepper js-stepper"><input{{ lock('network.proxy_hops') }} type="number" name="proxy_hops" value="{{ cfg.network.proxy_hops }}" min="1" max="10" aria-label="{{ _('Chained proxies') }}"></span>
+    <span class="{{ err_class('network.proxy_hops') }}"><span class="stepper js-stepper"><input{{ lock('network.proxy_hops') }} type="number" name="network_proxy_hops" value="{{ cfg.network.proxy_hops }}" min="1" max="10" aria-label="{{ _('Chained proxies') }}"></span>
       {{ field_error('network.proxy_hops') }}</span>
   {% endcall %}
   {% call row(_("Trusted proxies"), nets_origin if nets_origin in ('file', 'env') else 'web', _("on restart") if nets_origin in ('file', 'env') else _("when saving"), live=nets_origin not in ('file', 'env'), anchor='network-trusted_proxies') %}
-    <span class="{{ err_class('network.trusted_proxies') }}"><input{{ lock('network.trusted_proxies') }} type="text" name="trusted_proxies" data-list="network" value="{{ cfg.network.trusted_proxies|join(', ') }}" placeholder="{{ _('Add an address or network…') }}" aria-label="{{ _('Trusted proxies') }}">
+    <span class="{{ err_class('network.trusted_proxies') }}"><input{{ lock('network.trusted_proxies') }} type="text" name="network_trusted_proxies" data-list="network" value="{{ cfg.network.trusted_proxies|join(', ') }}" placeholder="{{ _('Add an address or network…') }}" aria-label="{{ _('Trusted proxies') }}">
       {{ field_error('network.trusted_proxies') }}</span>
   {% endcall %}
   {%- endmacro %}
@@ -62,7 +62,7 @@
     </div>
     {% endif %}
     {% if not net_peer.trusted and not is_locked('network.trusted_proxies') %}
-    <p class="inline"><button type="button" class="btn btn-small" data-set-field="trusted_proxies" data-set-add data-set-value="{{ net_peer.ip }}">{{ _("Add %(ip)s", ip=net_peer.ip) }}</button>
+    <p class="inline"><button type="button" class="btn btn-small" data-set-field="network_trusted_proxies" data-set-add data-set-value="{{ net_peer.ip }}">{{ _("Add %(ip)s", ip=net_peer.ip) }}</button>
       <span class="muted small">{{ _("The proxy this request comes through, to the trusted ones: save to apply it.") }}</span></p>
     {% endif %}
     <dl class="kv net-settings-help small">
@@ -81,7 +81,7 @@
         {% call row(_("Listens on"), 'file', _("on restart")) %}<code title="server.host : server.port">{{ boot_server.host }}:{{ boot_server.port }}</code>
           {%- if boot_server.host in ('0.0.0.0', '::') %} <span class="muted small">{{ _("better 127.0.0.1 if the proxy is on this computer: nobody gets in without it") }}</span>{% endif %}{% endcall %}
         {% call row(_("Secure cookie"), 'file', _("on restart")) %}<span title="session.cookie_secure"{% if not cookie_secure %} class="text-warn"{% endif %}>{{ _("Yes") if cookie_secure else _("No") }}</span>{% endcall %}
-        {% call row(_("Maximum per request"), 'file', _("on restart")) %}<span title="server.max_upload_mb">{{ boot_server.max_upload_mb }} MB</span> <span class="muted small">{{ _("the proxy has to let a bit more through (%(mb)s MB in the examples)", mb=example.body_mb) }}</span>{% endcall %}
+        {% call row(_("Maximum per request"), 'file', _("on restart")) %}<span title="server.max_request_mb">{{ boot_server.max_request_mb }} MB</span> <span class="muted small">{{ _("the proxy has to let a bit more through (%(mb)s MB in the examples)", mb=example.body_mb) }}</span>{% endcall %}
       </tbody>
     </table>
     </div>
@@ -117,7 +117,7 @@
         {% call plate_item(_("Behind a proxy")) %}<strong>{{ _("No") }}</strong>{% endcall %}
         {% call plate_item(_("Listening on")) %}<strong>{{ boot_server.host }}:{{ boot_server.port }}</strong>{% endcall %}
         {% call plate_item(_("Secure cookie")) %}<strong{% if not cookie_secure %} class="text-warn"{% endif %}>{{ _("Yes") if cookie_secure else _("No") }}</strong>{% endcall %}
-        {% call plate_item(_("Maximum per request")) %}<strong>{{ boot_server.max_upload_mb }} MB</strong>{% endcall %}
+        {% call plate_item(_("Maximum per request")) %}<strong>{{ boot_server.max_request_mb }} MB</strong>{% endcall %}
       </div>
     </section>
   </div>
@@ -276,7 +276,7 @@ services:
     <h3 class="card-title">{{ _("Set up the proxy") }}</h3>
     {% if not behind %}<span class="badge net-setup-badge">{{ _("Without a proxy: also how to enable it") }}</span>{% endif %}
   </div>
-  <p class="muted small">{{ _("With your values: the public name (%(host)s), the port (%(port)s) and the maximum size (%(mb)s MB). Choose how you run it and which proxy; the steps follow.", host=example.host ~ example.prefix, port=boot_server.port, mb=boot_server.max_upload_mb) }}</p>
+  <p class="muted small">{{ _("With your values: the public name (%(host)s), the port (%(port)s) and the maximum size (%(mb)s MB). Choose how you run it and which proxy; the steps follow.", host=example.host ~ example.prefix, port=boot_server.port, mb=boot_server.max_request_mb) }}</p>
   <section class="net-recipe">
     <div class="js-tabs net-choice" data-tabs-row="cards" data-choice-label="{{ _('How do you run it?') }}">
       <fieldset class="tab-panel" data-tab-icon="server" data-tab-note="{{ _('configured with config.json') }}">

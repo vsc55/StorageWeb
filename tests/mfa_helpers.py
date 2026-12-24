@@ -5,9 +5,9 @@ from __future__ import annotations
 from tests.helpers import get_csrf
 
 
-def secrets_key(app):
+def encryption_key(app):
     """La clave con la que la aplicación cifra los secretos (y las semillas TOTP)."""
-    return app.extensions["storageweb.runtime"].secrets_key
+    return app.extensions["storageweb.runtime"].encryption_key
 
 
 def code(secret: str, offset: int = 0) -> str:
@@ -24,8 +24,8 @@ def enroll(app, username: str) -> tuple[str, list[str]]:
     from storageweb.web.context import get_db
     with app.app_context():
         user = users.get_by_username(get_db(), username)
-        setup = mfa.enroll_begin(get_db(), secrets_key(app), user, "StorageWeb")
-        codes = mfa.enroll_confirm(get_db(), secrets_key(app), user, code(setup["secret"]))
+        setup = mfa.enroll_begin(get_db(), encryption_key(app), user, "StorageWeb")
+        codes = mfa.enroll_confirm(get_db(), encryption_key(app), user, code(setup["secret"]))
     assert len(codes) == 10
     return setup["secret"], codes
 

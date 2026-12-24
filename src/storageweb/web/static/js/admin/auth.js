@@ -51,7 +51,7 @@
   // se recolocan (swRenderTags: lo llama admin/forms.js)
   window.SW.component(".auth-methods.is-sortable", function (table, scope) {
     var form = table.closest("form");
-    var field = form && form.querySelector('input[name="login_order"]');
+    var field = form && form.querySelector('input[name="security_login_order"]');
     if (!field || field.disabled) return;
     var defaults = (table.dataset.defaultOrder || "").split(",").filter(Boolean);
     var keys = function () {

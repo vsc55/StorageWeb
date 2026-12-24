@@ -153,7 +153,7 @@ def _rules() -> list[tuple[str, str, str, str]]:
          _("The maintenance task {{ $labels.task }} failed")),
         ("StorageWebOffsiteFailed", "storageweb_backup_offsite_ok == 0", "0m",
          _("The last backup could not be sent outside the server")),
-        ("StorageWebNotificationsFailing", "storageweb_notify_channel_ok == 0", "30m",
+        ("StorageWebNotificationsFailing", "storageweb_notification_channel_ok == 0", "30m",
          _("The notifications by {{ $labels.channel }} are not arriving")),
         ("StorageWebServerErrors", 'sum(rate(storageweb_http_requests_total{code=~"5.."}[5m])) > 0.1', "10m",
          _("StorageWeb is answering with server errors")),

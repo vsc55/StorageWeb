@@ -44,7 +44,7 @@
             {{ field('port', _("Port"), s.port, type='number', extra=' min="0" max="65535"', help=_("0 = the usual one")) }}
           </div>
           {% if s.security == 'none' %}<p class="oidc-check is-bad small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg><span>{{ _("Without encryption the passwords travel in clear: use it only in a network you trust.") }}</span></p>{% endif %}
-          <div class="form-grid">{{ switch('verify_cert', _("Check the certificate of the server"), s.verify_cert) }}</div>
+          <div class="form-grid">{{ switch('tls_verify', _("Check the certificate of the server"), s.tls_verify) }}</div>
           {#- La última «Probar conexión» (en la sesión: abrir la página nunca conecta), con el botón debajo #}
           {% if o.check %}{% with results = o.check.results, at = o.check.at %}{% include "admin/settings/auth/_ldap_check.html" %}{% endwith %}{% else %}<p class="small muted">{{ _("Not checked yet") }}</p>{% endif %}
           <div class="state-actions">
@@ -118,7 +118,7 @@
         {#- El ancla del lápiz de la cabecera (fuera de la rejilla: no ocupa una celda) #}<span class="field-anchor" id="f-{{ key }}-label"></span>
         <div class="form-grid">
           {{ field('label', _("Name"), s.label, extra=' required maxlength="60"', help=_("The one of this tab and the origin of its accounts.")) }}
-          {{ field('timeout', _("Timeout (seconds)"), s.timeout, type='number', extra=' min="1" max="60"') }}
+          {{ field('timeout_seconds', _("Timeout (seconds)"), s.timeout_seconds, type='number', extra=' min="1" max="60"') }}
         </div>
         {{ field('user_bind', _("Bind as the person (without a service account)"), s.user_bind, cls='mono', placeholder='{username}@contoso.com',
                  help=_("Only without a service account: then people and groups cannot be imported nor the accounts reviewed.")) }}

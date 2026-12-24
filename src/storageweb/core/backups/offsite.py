@@ -1,6 +1,6 @@
 """Copias de seguridad fuera del servidor (``maintenance.offsite_*``).
 
-Cada copia (la automática, la de la web y la de ``storageweb backup``) se envía también a una ubicación de
+Cada copia (la automática, la de la web y la de ``storageweb backup-create``) se envía también a una ubicación de
 almacenamiento (S3, SMB, SFTP…), a la carpeta ``offsite_path``, que conserva las ``offsite_keep_count`` más recientes
 con fecha (las de antes de restaurar y las subidas a mano no se borran solas). Si el servidor se pierde, uno
 nuevo con la misma ubicación las lista y se trae la que quiera (:func:`fetch`) para restaurarla como cualquier

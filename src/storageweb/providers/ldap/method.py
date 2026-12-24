@@ -35,9 +35,9 @@ ITEM = {
     "server": "",                   # uno o varios (el primero que responda): nombre, nombre:puerto, ldaps://nombre
     "security": "tls",              # tls | starttls | none
     "port": 0,                      # 0: el de serie (636 con LDAPS, 389 si no)
-    "verify_cert": True,            # comprobar el certificado del servidor (LDAPS, StartTLS)
+    "tls_verify": True,            # comprobar el certificado del servidor (LDAPS, StartTLS)
     "ca_cert": "",                  # su CA en PEM, si no es de las del sistema
-    "timeout": 10,                  # segundos
+    "timeout_seconds": 10,                  # segundos
     "bind_dn": "",                  # la cuenta de servicio (vacía: anónima)
     "bind_password": "",            # secreto: su contraseña
     "bind_credential": "",          # o una credencial guardada (su uid): su contraseña y, sin bind_dn, su usuario
@@ -67,7 +67,7 @@ ITEM = {
 
 TEXTS = ("server", "ca_cert", "bind_dn", "bind_credential", "user_bind", "base_dn", "user_filter", "username_attribute",
          "name_attribute", "email_attribute", "id_attribute", "group_base_dn", "group_filter", "group_name_attribute")
-FLAGS = ("enabled", "verify_cert", "strip_domain", "nested_groups", "auto_provision", "sync_role_on_login",
+FLAGS = ("enabled", "tls_verify", "strip_domain", "nested_groups", "auto_provision", "sync_role_on_login",
          "diagnostics")
 
 
@@ -97,7 +97,7 @@ def _check(item: dict, base: str) -> None:
     item["security"] = checks.one_of(item["security"], SECURITY, f"{base}.security")
     item["group_mode"] = checks.one_of(item["group_mode"], GROUP_MODES, f"{base}.group_mode")
     item["port"] = checks.int_range(item["port"] or 0, 0, 65535, f"{base}.port")
-    item["timeout"] = checks.int_range(item["timeout"], 1, 60, f"{base}.timeout")
+    item["timeout_seconds"] = checks.int_range(item["timeout_seconds"], 1, 60, f"{base}.timeout_seconds")
     for name in ("user_filter", "user_bind"):
         where = f"{base}.{name}"
         if item[name] and "{username}" not in item[name]:
@@ -124,12 +124,12 @@ ITEM_DOCS = {
                            "contraseñas viajan a la vista; solo en una red de confianza)."),
                       label=_l("Security"), page="auth"),
     "port": Field(doc="El puerto. 0: el de serie (636 con LDAPS, 389 si no).", label=_l("Port"), page="auth"),
-    "verify_cert": Field(doc=("Comprobar el certificado del servidor (que sea de una CA de confianza y para ese "
+    "tls_verify": Field(doc=("Comprobar el certificado del servidor (que sea de una CA de confianza y para ese "
                               "nombre). Apagarlo solo para probar: cualquiera en medio podría leer las contraseñas."),
                          label=_l("Check the certificate of the server"), page="auth"),
     "ca_cert": Field(doc=("El certificado (PEM) de la CA que firmó el del servidor, si no es una de las del sistema "
                           "(la CA de la empresa). Vacío: las del sistema."), label=_l("CA certificate"), page="auth"),
-    "timeout": Field(doc="Cuántos segundos se espera al servidor (al conectar y cada respuesta), de 1 a 60.",
+    "timeout_seconds": Field(doc="Cuántos segundos se espera al servidor (al conectar y cada respuesta), de 1 a 60.",
                      label=_l("Timeout (seconds)"), page="auth"),
     "bind_dn": Field(doc=("La cuenta de servicio con la que StorageWeb busca a las personas y sus grupos (su DN o, en "
                           "Active Directory, también `usuario@dominio`). Solo necesita leer. Vacía: búsquedas "
@@ -182,8 +182,8 @@ CONFIG = AuthConfig(
         doc=("Directorios LDAP y Active Directory, cada uno un método de inicio de sesión con usuario y contraseña. Una lista de "
              "objetos: `uid` (su UUID: la crea la web al darlo de alta; en config.json o el entorno se escribe uno; el "
              "origen de sus cuentas es `ldap-<uid>`), `label`, `preset` (`ad`, `openldap`, `freeipa`, `generic`), "
-             "`enabled`, `server`, `security` (`tls`, `starttls`, `none`), `port`, `verify_cert`, `ca_cert`, "
-             "`timeout`, `bind_dn` y `bind_password` (secreto: la cuenta de servicio) o `user_bind`, `base_dn`, "
+             "`enabled`, `server`, `security` (`tls`, `starttls`, `none`), `port`, `tls_verify`, `ca_cert`, "
+             "`timeout_seconds`, `bind_dn` y `bind_password` (secreto: la cuenta de servicio) o `user_bind`, `base_dn`, "
              "`user_filter` (con `{username}`), `username_attribute`, `name_attribute`, `email_attribute`, "
              "`id_attribute`, `strip_domain`, `groups` (`memberof` o `search`), `group_base_dn`, `group_filter`, "
              "`group_name_attribute`, `nested_groups`, `allowed_groups`, `auto_provision`, `default_role`, "
@@ -312,7 +312,7 @@ class LDAPMethod(ListMethod):
     def status(self, section: dict) -> tuple[str, str] | None:
         if section.get("enabled") and section.get("security") == "none":
             return "warn", _("not encrypted")
-        if section.get("enabled") and not section.get("verify_cert", True):
+        if section.get("enabled") and not section.get("tls_verify", True):
             return "warn", _("certificate not checked")
         return None
 

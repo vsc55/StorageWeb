@@ -65,14 +65,14 @@ Se entra con la sesión de la web o con un token de un **alcance nuevo, `admin`*
   sesión abierta y olvidada no basta para sacar un token así.
 - Dura **como mucho 30 días** (`tokens.ADMIN_MAX_DAYS`), aunque la política general sea más larga, también los de
   antes del límite (se cuenta desde su creación).
-- Puede limitarse a unas **redes** (`security.admin_token_networks`).
+- Puede limitarse a unas **redes** (`security.admin_token_allowed_networks`).
 - El **Resumen** avisa mientras haya alguno que valga.
 - **Los alcances no se mezclan hacia arriba:** uno de lectura o escritura nunca entra en `/api/v1/admin`
   (`admin_token_required`), aunque su dueño sea administrador; y el de administración solo vale mientras su dueño lo
   sea. Hacia abajo sí: un token de administración también trabaja con los archivos, como uno de escritura.
 - Conectar una aplicación desde el navegador (`/connect`, la extensión de VS Code) nunca da este alcance.
 
-**Fuera de la API, a propósito:** restaurar y descargar copias de seguridad (llevan la clave de los secretos y
+**Fuera de la API, a propósito:** restaurar y descargar copias de seguridad (llevan la clave de cifrado y
 sustituyen la base de datos entera: se hacen mirando, en la web), las ubicaciones (sus credenciales; las carpetas
 compartidas sí, por `/admin/shares`) y el perfil propio (contraseña, verificación en dos pasos, tokens).
 

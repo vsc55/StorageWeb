@@ -135,9 +135,9 @@
     <div class="finder-conds" data-finder-conds>
       {% for c in ctx.conditions + [{'key': 'name', 'not': False, 'value': ''}] %}
       <div class="finder-cond">
-        <select name="c_field" aria-label="{{ _('Field') }}">{% for key, label in ctx.fields %}<option value="{{ key }}" {% if key == c.key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
-        <select name="c_not" aria-label="{{ _('Condition') }}"><option value="0">{{ _("is / contains") }}</option><option value="1" {% if c['not'] %}selected{% endif %}>{{ _("is not / does not contain") }}</option></select>
-        <input type="text" name="c_value" value="{{ c.value }}" aria-label="{{ _('Value') }}" spellcheck="false">
+        <select name="condition_field" aria-label="{{ _('Field') }}">{% for key, label in ctx.fields %}<option value="{{ key }}" {% if key == c.key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+        <select name="condition_not" aria-label="{{ _('Condition') }}"><option value="0">{{ _("is / contains") }}</option><option value="1" {% if c['not'] %}selected{% endif %}>{{ _("is not / does not contain") }}</option></select>
+        <input type="text" name="condition_value" value="{{ c.value }}" aria-label="{{ _('Value') }}" spellcheck="false">
         <button class="btn btn-icon btn-ghost" type="button" data-finder-remove title="{{ _('Remove this condition') }}" aria-label="{{ _('Remove this condition') }}" hidden><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg></button>
       </div>
       {% endfor %}

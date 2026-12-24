@@ -11,13 +11,13 @@
   // El fondo de la página de un enlace: «Como la entrada» y «Aleatoria» (radios) excluyen los elegidos (casillas,
   // uno o varios); al quitar el último elegido vuelve «Como la entrada»
   SW.component("[data-link-art]", function (box, scope) {
-    var checks = function () { return box.querySelectorAll("input[name=link_art]"); };
-    var modes = function () { return box.querySelectorAll("input[name=link_art_mode]"); };
+    var checks = function () { return box.querySelectorAll("input[name=branding_link_art]"); };
+    var modes = function () { return box.querySelectorAll("input[name=branding_link_art_mode]"); };
     scope.on(box, "change", function (e) {
       var input = e.target;
-      if (input.name === "link_art_mode" && input.checked) {
+      if (input.name === "branding_link_art_mode" && input.checked) {
         checks().forEach(function (c) { c.checked = false; });
-      } else if (input.name === "link_art") {
+      } else if (input.name === "branding_link_art") {
         var any = Array.prototype.some.call(checks(), function (c) { return c.checked; });
         modes().forEach(function (m) { m.checked = !any && m.value === "login"; });
       }
@@ -99,13 +99,13 @@
 
   // La carpeta grande de ejemplo: cuántos de una vez ({n}, entre 50 y 5000) y el modo (su pie); {p}, las páginas
   SW.component("[data-big-zone]", function (zone, scope) {
-    var size = zone.querySelector("input[name=page_size]");
+    var size = zone.querySelector("input[name=tables_folder_page_size]");
     var preview = zone.querySelector("[data-big-preview]");
     if (!size || !preview) return;
     var total = Number(preview.dataset.total) || 1840;
     function paint() {
       var n = Math.round(Math.min(5000, Math.max(50, Number(size.value) || 50)));
-      var mode = zone.querySelector("input[name=listing_mode]:checked");
+      var mode = zone.querySelector("input[name=tables_listing_mode]:checked");
       preview.dataset.mode = mode ? mode.value : "scroll";
       preview.querySelectorAll("[data-tpl]").forEach(function (el) {
         el.textContent = el.dataset.tpl.replace("{n}", Math.min(n, total)).replace("{p}", Math.ceil(total / n));
@@ -119,7 +119,7 @@
 
   // Las filas de ejemplo de la marca de lo reciente: sin marca con 0 horas
   SW.component("[data-recent-zone]", function (zone, scope) {
-    var field = zone.querySelector("input[name=recent_hours]");
+    var field = zone.querySelector("input[name=storage_recent_hours]");
     if (!field) return;
     function paint() { zone.classList.toggle("is-no-recent", Number(field.value) === 0); }
     scope.on(field, "input", paint);

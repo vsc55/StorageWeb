@@ -255,8 +255,8 @@
         const all = list.querySelectorAll(".finder-cond");
         all.forEach((row) => {
           row.querySelector("[data-finder-remove]").hidden = all.length < 2;
-          const field = row.querySelector("select[name=c_field]").value;
-          row.querySelector("input[name=c_value]").placeholder = PLACEHOLDERS[field] || "";
+          const field = row.querySelector("select[name=condition_field]").value;
+          row.querySelector("input[name=condition_value]").placeholder = PLACEHOLDERS[field] || "";
         });
       };
       const addButton = advanced.querySelector("[data-finder-add-cond]");
@@ -264,11 +264,11 @@
       on(addButton, "click", () => {
         const rowsNow = list.querySelectorAll(".finder-cond");
         const copy = rowsNow[rowsNow.length - 1].cloneNode(true);
-        copy.querySelector("input[name=c_value]").value = "";
-        copy.querySelector("select[name=c_not]").value = "0";
+        copy.querySelector("input[name=condition_value]").value = "";
+        copy.querySelector("select[name=condition_not]").value = "0";
         list.appendChild(copy);
         refresh();
-        copy.querySelector("input[name=c_value]").focus();
+        copy.querySelector("input[name=condition_value]").focus();
       });
       on(list, "click", (e) => {
         const remove = e.target.closest("[data-finder-remove]");
@@ -276,7 +276,7 @@
         remove.closest(".finder-cond").remove();
         refresh();
       });
-      on(list, "change", (e) => { if (e.target.name === "c_field") refresh(); });
+      on(list, "change", (e) => { if (e.target.name === "condition_field") refresh(); });
       refresh();
     }
     wireConditions();
@@ -284,7 +284,7 @@
       on(advButton, "click", () => {
         advanced.hidden = !advanced.hidden;
         advButton.setAttribute("aria-expanded", advanced.hidden ? "false" : "true");
-        if (!advanced.hidden) advanced.querySelector("input[name=c_value]").focus();
+        if (!advanced.hidden) advanced.querySelector("input[name=condition_value]").focus();
       });
     }
 

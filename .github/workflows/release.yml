@@ -141,9 +141,9 @@ jobs:
           systemctl is-active storageweb
           for i in $(seq 1 20); do curl -fsS -o /dev/null http://127.0.0.1:8080/login && break; sleep 1; done
           curl -fsS -H 'Accept-Language: es' http://127.0.0.1:8080/login | grep -q 'Iniciar sesión'  # sale en inglés por defecto
-          sudo storageweb-admin user-add ci --role admin --password contraseña-de-prueba
+          sudo storageweb-admin user-create ci --role admin --password contraseña-de-prueba
           sudo storageweb-admin user-list | grep -q '^ci .* admin '
-          sudo storageweb-admin check-config
+          sudo storageweb-admin config-check
           sudo apt-get remove -y storageweb
           ! systemctl is-active storageweb
 
@@ -217,7 +217,7 @@ jobs:
           cp "dist/storageweb-$V.tar.gz" /var/cache/distfiles/
           emerge --quiet-build --getbinpkg www-apps/storageweb
           storageweb --help
-          storageweb --config /etc/storageweb/config.json check-config
+          storageweb --config /etc/storageweb/config.json config-check
 
   install:
     # Cada paquete, instalado como lo haría una persona en su sistema: arranca, contesta en /login (en castellano,
@@ -266,9 +266,9 @@ jobs:
           runuser -u storageweb -- env STORAGEWEB_CONFIG=/etc/storageweb/config.json \
             /opt/storageweb/venv/bin/storageweb serve > /tmp/serve.log 2>&1 &
           python3 "$GITHUB_WORKSPACE/tools/install_smoke.py" || { cat /tmp/serve.log; exit 1; }
-          storageweb-admin user-add ci --role admin --password contraseña-de-prueba
+          storageweb-admin user-create ci --role admin --password contraseña-de-prueba
           storageweb-admin user-list | grep -q '^ci .* admin '
-          storageweb-admin check-config
+          storageweb-admin config-check
           kill %1 || true
       - name: Desinstalar
         if: matrix.kind == 'rpm' || matrix.kind == 'deb'
@@ -283,8 +283,8 @@ jobs:
           sudo apt-get install -y ./dist/storageweb_*_arm64.deb
           systemctl is-active storageweb
           python3 tools/install_smoke.py || { sudo journalctl -u storageweb -n 80 --no-pager; exit 1; }
-          sudo storageweb-admin user-add ci --role admin --password contraseña-de-prueba
-          sudo storageweb-admin check-config
+          sudo storageweb-admin user-create ci --role admin --password contraseña-de-prueba
+          sudo storageweb-admin config-check
           sudo apt-get remove -y storageweb
           ! systemctl is-active storageweb
 
@@ -308,10 +308,10 @@ jobs:
           SW="$RUNNER_TEMP/venv/bin/storageweb --config $RUNNER_TEMP/config.json"
           printf '{"server": {"host": "127.0.0.1", "port": 8080}, "data_dir": "%s/data",
                    "storage": {"home_template": "%s/homes/{username}"}}' "$RUNNER_TEMP" "$RUNNER_TEMP" > "$RUNNER_TEMP/config.json"
-          $SW check-config
+          $SW config-check
           $SW serve > "$RUNNER_TEMP/serve.log" 2>&1 &
           python tools/install_smoke.py || { cat "$RUNNER_TEMP/serve.log"; exit 1; }
-          $SW user-add ci --role admin --password contraseña-de-prueba
+          $SW user-create ci --role admin --password contraseña-de-prueba
           $SW user-list | grep -q '^ci .* admin '
           kill %1 || true
 
@@ -336,8 +336,8 @@ jobs:
           $sw = "$root\venv\Scripts\storageweb.exe"
           # (no "$args:" en una cadena: PowerShell lo lee como una variable con ámbito, como $env:)
           function Invoke-Sw { & $sw --config "$root\config.json" @args; Assert-Ok ("storageweb " + ($args -join " ")) }
-          Invoke-Sw check-config
-          Invoke-Sw user-add ci --role admin --password contraseña-de-prueba
+          Invoke-Sw config-check
+          Invoke-Sw user-create ci --role admin --password contraseña-de-prueba
           Invoke-Sw service install
           Invoke-Sw service start
           python tools/install_smoke.py

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Ejecuta la CLI de StorageWeb como el usuario del servicio.
-# Ejemplos: sudo storageweb-admin user-add admin --role admin
+# Ejemplos: sudo storageweb-admin user-create admin --role admin
 #           sudo storageweb-admin --help
 STORAGEWEB_BIN="@STORAGEWEB_BIN@"
 APP_USER="@APP_USER@"

@@ -1,4 +1,4 @@
-"""La clave de los secretos (``secret_key``: su forma, crearla si falta) y tapar los secretos de unos ajustes para
+"""La clave que firma las sesiones (``secret_key``: su forma, crearla si falta) y tapar los secretos de unos ajustes para
 enseñarlos (``mask_secrets``).
 """
 from __future__ import annotations

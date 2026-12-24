@@ -110,7 +110,7 @@ def test_graph_with_the_signed_in_account(db_conn, microsoft):
     # Microsoft dio otro refresh token: se guarda (cifrado)
     stored = settings_repo.get(db_conn, MAIL_ACCOUNT_KEY)
     assert secretbox.decrypt(KEY, stored["refresh_token"]) == "rt-2"
-    # Rotar la clave de los secretos también lo vuelve a cifrar
+    # Rotar la clave de cifrado también lo vuelve a cifrar
     new = secretbox.parse_key(secretbox.generate_key())
     assert secretbox.rekey(db_conn, KEY, new) >= 1
     assert secretbox.decrypt(new, settings_repo.get(db_conn, MAIL_ACCOUNT_KEY)["refresh_token"]) == "rt-2"

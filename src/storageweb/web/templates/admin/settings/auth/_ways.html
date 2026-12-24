@@ -17,7 +17,7 @@
   </div>
   {#- El orden, un campo oculto que lleva la tabla (admin/auth.js): cambiado, se marca la tabla (data-dirty) #}
   <div class="auth-methods-order" data-dirty-field>
-  <input type="hidden" name="login_order" value="{{ sec.login_order|join(',') }}" data-dirty{{ lock('security.login_order') }}>
+  <input type="hidden" name="security_login_order" value="{{ sec.login_order|join(',') }}" data-dirty{{ lock('security.login_order') }}>
   <div class="auth-methods-box">
   <table class="auth-methods{% if not order_locked %} is-sortable{% endif %}" data-default-order="{{ auth_default_order|join(',') }}">
     <thead><tr>

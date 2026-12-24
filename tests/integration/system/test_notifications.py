@@ -53,8 +53,8 @@ def test_page_renders_and_saves_unchanged(admin):
 def test_save_a_channel_keeps_its_secret_and_the_matrix_stores_only_changes(app, admin):
     client, csrf = admin
     form = settings_form(client, "notifications")
-    form.update({"webhook_enabled": "on", "webhook_url": WEBHOOK["url"], "webhook_secret": "firma-secreta"})
-    form["ev_user_created"] = ["webhook"]           # de serie, ninguno
+    form.update({"notifications_webhook_enabled": "on", "notifications_webhook_url": WEBHOOK["url"], "notifications_webhook_secret": "firma-secreta"})
+    form["notify_user_created_webhook"] = "on"           # de serie, ninguno
     assert client.post("/admin/settings/notifications", data=form).status_code == 302
     with app.app_context():
         saved = settings()["notifications"]
@@ -72,7 +72,7 @@ def test_save_a_channel_keeps_its_secret_and_the_matrix_stores_only_changes(app,
 def test_enabled_channel_must_be_complete(admin):
     client, csrf = admin
     form = settings_form(client, "notifications")
-    form["email_enabled"] = "on"
+    form["notifications_email_enabled"] = "on"
     page = client.post("/admin/settings/notifications", data=form)
     assert page.status_code == 400
     assert "notifications.email.host hace falta para enviar correo" in page.get_data(as_text=True)
@@ -165,9 +165,9 @@ def test_personal_notifications_in_the_profile(app, client):
     assert page.status_code == 200
     html = page.get_data(as_text=True)
     assert "A ana@example.com" in html and "Archivos recibidos en un buzón" in html and "Tus enlaces" in html
-    assert 'name="n_link_uploaded_email"' in html and 'name="via_telegram"' not in html     # sin el bot, no se ofrece
-    assert 'name="n_link_uploaded_telegram"' not in html
-    data = {"_csrf": csrf, "via_email": "on", "n_link_uploaded_email": "on"}
+    assert 'name="notify_link_uploaded_email"' in html and 'name="via_telegram"' not in html     # sin el bot, no se ofrece
+    assert 'name="notify_link_uploaded_telegram"' not in html
+    data = {"_csrf": csrf, "via_email": "on", "notify_link_uploaded_email": "on"}
     assert client.post("/profile/notifications", data=data).status_code == 302
     with app.app_context():
         user = get_user(app, "ana")
@@ -482,7 +482,7 @@ def test_addresses_to_choose_and_the_recipients_as_a_list(app, admin, monkeypatc
     assert ask("l").get_json() == {"items": []}
     # «Enviar a»: las etiquetas (separadas por comas) o, sin JavaScript, una por línea
     form = settings_form(client, "notifications")
-    form["email_to"] = "it@example.com, ops@example.com;" + chr(10) + "IT@example.com"
+    form["notifications_email_to"] = "it@example.com, ops@example.com;" + chr(10) + "IT@example.com"
     assert client.post("/admin/settings/notifications", data=form).status_code == 302
     with app.app_context():
         assert settings()["notifications"]["email"]["to"] == ["it@example.com", "ops@example.com"]
@@ -535,13 +535,13 @@ def test_account_mode_in_two_steps(app, admin):
     update_settings(app, notifications={"email": {"method": "graph", "graph_auth": "user"}})
     html = client.get("/admin/settings/notifications").get_data(as_text=True)
     assert "Con qué aplicación se inicia sesión" in html and "La cuenta que envía" in html
-    assert 'name="email_login_app" value="public" checked' in html and "Registrarla en Entra ID" in html   # el público
+    assert 'name="notifications_email_login_app" value="public" checked' in html and "Registrarla en Entra ID" in html   # el público
     assert 'form="m365-unlink-form"' not in html
     update_settings(app, notifications={"email": {"method": "graph", "graph_auth": "user",
                                                   "graph_user_client_id": "33333333-3333-3333-3333-333333333333"}})
     html = client.get("/admin/settings/notifications").get_data(as_text=True)
     assert "Desvincular la aplicación" in html                                                 # una propia
-    assert 'name="email_login_app" value="own" checked' in html
+    assert 'name="notifications_email_login_app" value="own" checked' in html
 
 
 def test_choosing_the_public_client_and_saving_unlinks_the_own_application(app, admin, device):
@@ -551,7 +551,7 @@ def test_choosing_the_public_client_and_saving_unlinks_the_own_application(app, 
     client, csrf = admin
     update_settings(app, notifications={"email": {"method": "graph", "graph_auth": "user"}})
     form = settings_form(client, "notifications")
-    form["email_login_app"] = "own"
+    form["notifications_email_login_app"] = "own"
     page = client.post("/admin/settings/notifications", data=form)
     assert page.status_code == 400 and "regístrala antes" in page.get_data(as_text=True)
     update_settings(app, notifications={"email": {"method": "graph", "graph_auth": "user",
@@ -560,7 +560,7 @@ def test_choosing_the_public_client_and_saving_unlinks_the_own_application(app, 
     with app.app_context():
         m365.connect(get_db(), None, {"refresh_token": "rt", "access_token": "x.e30.y"}, "33333333", "organizations", "root")
     form = settings_form(client, "notifications")
-    form["email_login_app"] = "public"
+    form["notifications_email_login_app"] = "public"
     assert client.post("/admin/settings/notifications", data=form).status_code == 302
     with app.app_context():
         mail = settings()["notifications"]["email"]
@@ -581,7 +581,7 @@ def test_mail_secret_warning_days_and_unlinking_the_application(app, admin):
     update_settings(app, notifications={"email": {**MAIL_APP, "graph_secret_expires_at": in_45, "graph_secret_warn_days": 60}})
     assert "El secreto de la aplicación de correo caduca en" in client.get("/admin/?view=pending").get_data(as_text=True)
     html = client.get("/admin/settings/notifications").get_data(as_text=True)
-    assert 'name="email_graph_secret_warn_days" value="60"' in html and 'form="m365-unlink-app-form"' in html
+    assert 'name="notifications_email_graph_secret_warn_days" value="60"' in html and 'form="m365-unlink-app-form"' in html
     answer = client.post("/admin/settings/notifications/m365/unregister", data={"_csrf": csrf, "unlink": "app"},
                          headers={"Accept": "application/json"}).get_json()
     assert answer["ok"] is True and "se ha desactivado" in answer["message"]
@@ -639,14 +639,14 @@ def test_test_the_telegram_connection_without_sending(app, admin, bot):
 def test_topics_and_quiet_are_saved(app, admin):
     client, csrf = admin
     form = settings_form(client, "notifications")
-    form.update({"telegram_token": BOT, "telegram_topic_security": "12", "telegram_topic_system": ""})
-    form.pop("telegram_quiet", None)
+    form.update({"notifications_telegram_token": BOT, "notifications_telegram_topic_security": "12", "notifications_telegram_topic_system": ""})
+    form.pop("notifications_telegram_quiet", None)
     client.post("/admin/settings/notifications", data=form)
     with app.app_context():
         bot_cfg = settings()["notifications"]["telegram"]
     assert bot_cfg["topics"] == {"security": 12} and bot_cfg["quiet"] is False
     form = settings_form(client, "notifications")
-    form["telegram_topic_accounts"] = "tres"
+    form["notifications_telegram_topic_accounts"] = "tres"
     html = client.post("/admin/settings/notifications", data=form, follow_redirects=True).get_data(as_text=True)
     assert "Temas" in html and "debe ser un número" in html
 
@@ -656,7 +656,7 @@ def test_link_your_telegram_from_the_profile(app, client, bot):
     client, csrf = signed_in(app, "ana", client=client)
     html = client.get("/profile/notifications").get_data(as_text=True)
     assert 'name="via_telegram"' in html and "Vincular Telegram" in html
-    assert 'name="n_link_uploaded_telegram"' in html and "Vincula antes tu Telegram" in html     # sin vincular, apagado
+    assert 'name="notify_link_uploaded_telegram"' in html and "Vincula antes tu Telegram" in html     # sin vincular, apagado
     # Empieza: el enlace al bot con un código de un solo uso
     client.post("/profile/telegram/connect", data={"_csrf": csrf})
     html = client.get("/profile/notifications").get_data(as_text=True)
@@ -751,8 +751,8 @@ def test_each_notice_by_its_own_channels(app, client, bot, monkeypatch):
         users.update(get_db(), get_user(app, "ana")["id"], telegram_chat_id="5005")
     # La seguridad por los dos; los buzones solo por Telegram; lo demás, nada
     client.post("/profile/notifications", data={"_csrf": csrf, "via_email": "on", "via_telegram": "on",
-                                                "n_account_security_email": "on", "n_account_security_telegram": "on",
-                                                "n_link_uploaded_telegram": "on"})
+                                                "notify_account_security_email": "on", "notify_account_security_telegram": "on",
+                                                "notify_link_uploaded_telegram": "on"})
     with app.app_context():
         ana = get_user(app, "ana")
         assert notifications.channels_of(ana, "account_security") == ["email", "telegram"]
@@ -768,7 +768,7 @@ def test_each_notice_by_its_own_channels(app, client, bot, monkeypatch):
     def checked(name):
         return bool(re.search(r'name="%s"[^>]*\schecked\W' % name, html))
 
-    assert checked("n_link_uploaded_telegram") and not checked("n_link_uploaded_email")
+    assert checked("notify_link_uploaded_telegram") and not checked("notify_link_uploaded_email")
     # La prueba de una ficha va solo por ese canal, aunque esté apagado
     client.post("/profile/notifications", data={"_csrf": csrf, "via_email": "on"})
     monkeypatch.setattr(channels, "send_email", lambda *a: "x")

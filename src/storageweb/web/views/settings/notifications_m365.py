@@ -332,7 +332,7 @@ def _finish_register(token: str, options: dict) -> tuple[str, str, list[dict] | 
 
 def _finish_connect(body: dict, flow: dict) -> tuple[str, str, list[dict] | None]:
     try:
-        found = m365.connect(get_db(), runtime().secrets_key, body, flow["client_id"], flow["authority"],
+        found = m365.connect(get_db(), runtime().encryption_key, body, flow["client_id"], flow["authority"],
                              g.user["username"])
     except notifications.NotifyError as exc:
         return "error", exc.message, None

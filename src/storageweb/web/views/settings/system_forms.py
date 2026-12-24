@@ -20,40 +20,40 @@ def _general() -> dict:
 def _share_art() -> list[str]:
     """El fondo de la página de un enlace: los marcados (uno o varios); sin ninguno, «Aleatoria» (``["random"]``) o
     «Como la entrada» (``[]``)."""
-    chosen = [a for a in request.form.getlist("link_art") if a]
+    chosen = [a for a in request.form.getlist("branding_link_art") if a]
     if chosen:
         return chosen
-    return ["random"] if request.form.get("link_art_mode") == "random" else []
+    return ["random"] if request.form.get("branding_link_art_mode") == "random" else []
 
 
 def _appearance() -> dict:
     # El color: una muestra (su valor), la de serie («») u «Otro…» (``custom``: el del selector de color)
-    color = request.form.get("primary_color", "").strip()
+    color = request.form.get("branding_primary_color", "").strip()
     if color == "custom":
-        color = request.form.get("primary_custom", "").strip()
+        color = request.form.get("branding_primary_custom", "").strip()
     return {"default_theme": request.form.get("default_theme", ""),
             "tables": _tables(),
-            "branding": {"primary_color": color, "login_art": request.form.get("login_art", "").strip(),
+            "branding": {"primary_color": color, "login_art": request.form.get("branding_login_art", "").strip(),
                          "link_art": _share_art(),
-                         "link_layout": request.form.get("link_layout", "").strip(),
-                         "link_panel": request.form.get("link_panel", "").strip(),
-                         "unsaved_mark": request.form.get("unsaved_mark", "").strip()},
+                         "link_layout": request.form.get("branding_link_layout", "").strip(),
+                         "link_panel": request.form.get("branding_link_panel", "").strip(),
+                         "unsaved_mark": request.form.get("branding_unsaved_mark", "").strip()},
             "storage": {
-                "recent_hours": form_int("recent_hours", "storage.recent_hours",
+                "recent_hours": form_int("storage_recent_hours", "storage.recent_hours",
                                          _("Mark files modified in the last (hours)")),
-                "show_dotfiles": checked("show_dotfiles"),
+                "show_dotfiles": checked("storage_show_dotfiles"),
             }}
 
 
 def _tables() -> dict:
     """Tablas y listas, y cómo se ve una carpeta en el explorador (dos pestañas de Apariencia)."""
-    tables = {"folder_page_size": form_int("page_size", "tables.folder_page_size", _("Items shown at once")),
-              "listing_mode": request.form.get("listing_mode", "").strip(),
-              "browse_details": checked("browse_details")}
+    tables = {"folder_page_size": form_int("tables_folder_page_size", "tables.folder_page_size", _("Items shown at once")),
+              "listing_mode": request.form.get("tables_listing_mode", "").strip(),
+              "browse_details": checked("tables_browse_details")}
     # Los dos campos ocultos de la tabla del explorador: solo si llegan (vacío = ninguna columna, que vale)
-    if "browse_columns" in request.form:
-        tables["browse_columns"] = request.form["browse_columns"]
-    if "browse_widths" in request.form:
+    if "tables_browse_columns" in request.form:
+        tables["browse_columns"] = request.form["tables_browse_columns"]
+    if "tables_browse_widths" in request.form:
         tables["browse_widths"] = _browse_widths()
     if "tables_page_sizes" in request.form:
         tables["page_sizes"] = request.form.get("tables_page_sizes", "").strip()
@@ -64,13 +64,13 @@ def _tables() -> dict:
 
 def _files() -> dict:
     return {"uploads": {
-        "max_file_size_mb": form_int("max_file_size_mb", "uploads.max_file_size_mb", _("Maximum size per file")),
+        "max_file_size_mb": form_int("uploads_max_file_size_mb", "uploads.max_file_size_mb", _("Maximum size per file")),
     }, "storage": {
-        "create_shares": checked("create_shares"),
-        "hidden_patterns": split_lines("hidden_patterns"),
-        "live_seconds": form_int("live_seconds", "storage.live_seconds",
+        "create_shares": checked("storage_create_shares"),
+        "hidden_patterns": split_lines("storage_hidden_patterns"),
+        "live_seconds": form_int("storage_live_seconds", "storage.live_seconds",
                                  _("Keep open pages up to date (every … seconds)")),
-        "live_scan_seconds": form_int("live_scan_seconds", "storage.live_scan_seconds",
+        "live_scan_seconds": form_int("storage_live_scan_seconds", "storage.live_scan_seconds",
                                       _("Look for changes made outside StorageWeb (every … seconds)")),
     }}
 
@@ -94,7 +94,7 @@ def _browse_widths() -> dict:
     """El campo oculto de los anchos de serie → {clave: píxeles}, sin los que son el de StorageWeb (siguen a él si un
     día cambia); lo que no vale, lo dice el loader."""
     from .browse import parse_widths  # noqa: PLC0415 (importa este paquete)
-    return {k: v for k, v in parse_widths(request.form.get("browse_widths", "")).items()
+    return {k: v for k, v in parse_widths(request.form.get("tables_browse_widths", "")).items()
             if v != browse_core.builtin_width(k)}
 
 
@@ -110,13 +110,13 @@ def _trash() -> dict:
 
 
 def _network() -> dict:
-    found = {"public_url": request.form.get("public_url", "").strip()}
+    found = {"public_url": request.form.get("network_public_url", "").strip()}
     # Los del proxy solo se enseñan con server.behind_proxy: si no llegan (sin proxy), se quedan como están
-    if "proxy_hops" in request.form:
-        found["proxy_hops"] = form_int("proxy_hops", "network.proxy_hops", _("Chained proxies"))
-    if "trusted_proxies" in request.form:
+    if "network_proxy_hops" in request.form:
+        found["proxy_hops"] = form_int("network_proxy_hops", "network.proxy_hops", _("Chained proxies"))
+    if "network_trusted_proxies" in request.form:
         # Una por línea o separadas por comas; el loader las valida y las deja como red (10.0.0.1 → 10.0.0.1/32)
-        found["trusted_proxies"] = split_list(request.form["trusted_proxies"])
+        found["trusted_proxies"] = split_list(request.form["network_trusted_proxies"])
     return {"network": found}
 
 
@@ -143,10 +143,10 @@ def _extensions(name: str) -> list[str]:
 
 def _backups() -> dict:
     return {"maintenance": {
-        "backup_keep_count": form_int("backup_keep_count", "maintenance.backup_keep_count", _("Backups to keep")),
-        "offsite_location": request.form.get("offsite_location", "").strip(),
-        "offsite_path": request.form.get("offsite_path", "").strip(),
-        "offsite_keep_count": form_int("offsite_keep_count", "maintenance.offsite_keep_count", _("Backups to keep in the location")),
+        "backup_keep_count": form_int("maintenance_backup_keep_count", "maintenance.backup_keep_count", _("Backups to keep")),
+        "offsite_location": request.form.get("maintenance_offsite_location", "").strip(),
+        "offsite_path": request.form.get("maintenance_offsite_path", "").strip(),
+        "offsite_keep_count": form_int("maintenance_offsite_keep_count", "maintenance.offsite_keep_count", _("Backups to keep in the location")),
     }}
 
 

@@ -63,7 +63,7 @@
       <div class="fi-code"><pre class="code" id="fi-code-{{ key }}">{{ text }}</pre>
         <button type="button" class="mod-reset js-copy" data-copy="#fi-code-{{ key }}" title="{{ _('Copy') }}" aria-label="{{ _('Copy') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg></button></div>
       <p class="muted small fi-note">
-        {%- if secret %}{{ _("Encrypt it first with «storageweb encrypt-secret» and put what it returns (enc:v1:…); it also works in clear text, but then it can be read in the file.") }} {% endif %}
+        {%- if secret %}{{ _("Encrypt it first with «storageweb secret-encrypt» and put what it returns (enc:v1:…); it also works in clear text, but then it can be read in the file.") }} {% endif %}
         {%- if key == 'config' %}{{ _("With the value it has now. config.json is read at start-up: restart StorageWeb.") }}
         {%- elif key == 'env' %}{{ _("With the value it has now. The environment is read at start-up: restart StorageWeb.") }}
         {%- else %}{{ _("In compose.yaml; «docker compose up -d» applies it.") }}{% if aliases %} {{ _("The short name %(short)s and the long one %(long)s both work.", short=aliases[0], long=long_name) }}{% endif %}{% endif %}</p>

@@ -44,7 +44,7 @@ FIELDS: dict[str, Field] = {
         words="vscode exclusivo solo este servidor otros servidores bloquear"),
     "vscode.allowed_servers": Field(
         doc=("Con `vscode.exclusive`, los servidores que sí se pueden usar junto a este, por su **identificador** "
-             "(`X-StorageWeb-Server`, el `server.instance_id` de cada uno: el de este sale en la página), nunca por su "
+             "(`X-StorageWeb-Server`, el `server.id` de cada uno: el de este sale en la página), nunca por su "
              "dirección o su IP."),
         label=_l("Servers allowed together with this one"),
         page="vscode",
@@ -271,12 +271,12 @@ FIELDS: dict[str, Field] = {
              "(`/api/v1/admin`: usuarios, grupos, roles, carpetas compartidas, sesiones, bloqueos de IP, auditoría, "
              "mantenimiento, copias y ajustes). **Apagado de serie.** Solo los crean administradores, duran como mucho "
              "30 días, piden confirmar la verificación en dos pasos si la tienen, valen solo desde "
-             "`security.admin_token_networks` si se ponen redes, y el Resumen avisa mientras haya alguno. Apagarlo "
+             "`security.admin_token_allowed_networks` si se ponen redes, y el Resumen avisa mientras haya alguno. Apagarlo "
              "deja sin valor los que existan para la administración (siguen valiendo para los archivos)."),
         label=_l("Allow administration API tokens"),
         page="apps",
         words="token api administración admin automatizar scim"),
-    "security.admin_token_networks": Field(
+    "security.admin_token_allowed_networks": Field(
         doc=("Desde qué direcciones o redes (CIDR) valen los tokens de administración; vacío = desde cualquiera. Desde "
              "otra, `403` con el motivo `network_not_allowed`. Pon aquí el servidor o la red desde la que se automatiza."),
         label=_l("Networks allowed for administration tokens"),
@@ -330,7 +330,7 @@ FIELDS: dict[str, Field] = {
         label=_l("Read only for everyone"),
         page="apps",
         words="webdav unidad red solo lectura read only"),
-    "security.webdav_networks": Field(
+    "security.webdav_allowed_networks": Field(
         doc=("Desde qué direcciones o redes (CIDR) se puede usar la unidad de red; vacío = desde cualquiera. Desde "
              "otra, `403` con el motivo `network_not_allowed` (no cuenta como intento fallido). Para dejarla solo en "
              "la oficina o la VPN."),
@@ -379,10 +379,10 @@ FIELDS: dict[str, Field] = {
         label=_l("Order of the sign-in methods"),
         page="auth",
         words="orden botones página entrada login proveedores sso arrastrar order buttons"),
-    "security.password_check": Field(
+    "security.password_reject_common": Field(
         doc=("Al poner una contraseña (crear una cuenta, cambiarla en *Mi perfil* o un administrador a otra persona), "
              "rechazar las **más comunes**: la lista de unas 19 000 que viaja con StorageWeb o, si se ha descargado o "
-             "subido una en *Seguridad → Contraseñas* (o con `storageweb-admin password-list`), la propia del "
+             "subido una en *Seguridad → Contraseñas* (o con `storageweb-admin common-passwords`), la propia del "
              "servidor (`<data_dir>/common_passwords.txt`). No se consulta nada fuera. Las contraseñas que ya existen "
              "no se tocan."),
         label=_l("Reject common passwords"),
@@ -406,14 +406,14 @@ FIELDS: dict[str, Field] = {
         label=_l("Reject passwords that contain the user name"),
         page="passwords",
         words="contraseña nombre usuario password username"),
-    "security.password_blocklist": Field(
+    "security.password_reject_words": Field(
         doc=("Palabras propias que una contraseña nueva no puede **contener**, sin distinguir mayúsculas: el nombre "
              "de la empresa, del servicio, la ciudad… De 4 caracteres o más. Se aplica aunque las comunes estén "
              "apagadas."),
         label=_l("Forbidden words"),
         page="passwords",
         words="contraseña palabras prohibidas lista negra empresa password blocklist banned words"),
-    "security.password_breach_check": Field(
+    "security.password_reject_breached": Field(
         doc=("Rechazar las contraseñas que aparecen en **filtraciones conocidas**, preguntando a Pwned Passwords de "
              "Have I Been Pwned (`api.pwnedpasswords.com`) al ponerlas. Solo se envían los 5 primeros caracteres de "
              "su SHA-1 (k-anonimato): ni la contraseña ni su hash completo salen del servidor. **Sale a internet**; "
@@ -421,9 +421,9 @@ FIELDS: dict[str, Field] = {
         label=_l("Reject passwords that appear in known data breaches (Have I Been Pwned)"),
         page="passwords",
         words="contraseña filtrada filtraciones pwned hibp have i been pwned breach leaked"),
-    "security.password_list_urls": Field(
+    "security.password_common_urls": Field(
         doc=("De dónde se descarga la lista propia de contraseñas comunes (*Descargar ahora* en *Seguridad → "
-             "Contraseñas* o `storageweb-admin password-list --download`): direcciones `https://` de ficheros de "
+             "Contraseñas* o `storageweb-admin common-passwords --download`): direcciones `https://` de ficheros de "
              "texto con una por línea, que se juntan. De serie, las de SecLists de las que sale la lista de serie, en "
              "su versión actual. Solo se guardan las de 10 caracteres o más, en minúsculas, con un tope de 64 MB."),
         label=_l("Download the list from"),
@@ -472,12 +472,12 @@ FIELDS: dict[str, Field] = {
         label=_l("Syslog facility"),
         page="audit",
         words="siem syslog facility facilidad"),
-    "audit.syslog_ca": Field(
+    "audit.syslog_ca_file": Field(
         doc="Con `tls://`: fichero PEM con la CA del colector, si no la firma una de las del sistema.",
         label=_l("CA of the collector (PEM)"),
         page="audit",
         words="siem syslog tls certificado ca"),
-    "audit.tls_verify": Field(
+    "audit.syslog_tls_verify": Field(
         doc="Con `tls://`: comprobar el certificado del colector. Desactivarlo solo para pruebas.",
         label=_l("Check the certificate of the collector"),
         page="audit",

@@ -98,7 +98,7 @@ def test_the_tls_context_is_made_once(tmp_path, monkeypatch):
     from storageweb.core.backends.webdav import WebDAVClient
     dav = WebDAVClient({"url": "https://dav.example/"})
     assert dav.context is not dav.context and dav.context.verify_mode == ssl.CERT_REQUIRED
-    assert WebDAVClient({"url": "https://dav.example/", "verify_tls": False}).context.verify_mode == ssl.CERT_NONE
+    assert WebDAVClient({"url": "https://dav.example/", "tls_verify": False}).context.verify_mode == ssl.CERT_NONE
 
 
 def _any_ca() -> str:

@@ -5,7 +5,7 @@ conexión, así que cada operación abre la suya (modo pasivo). Para listar usa 
 no lo tiene, ``NLST`` preguntando por cada nombre. Las descargas usan ``REST`` para empezar donde haga
 falta (descargas reanudadas, vídeo).
 
-Con ``tls`` (recomendado) la sesión y los datos van cifrados (FTPS explícito). ``verify_tls``
+Con ``tls`` (recomendado) la sesión y los datos van cifrados (FTPS explícito). ``tls_verify``
 comprueba el certificado; desactívalo solo con certificados propios de un NAS.
 """
 from __future__ import annotations
@@ -58,9 +58,9 @@ class FTPConnector:
 
     def open(self):
         loc = self.location
-        timeout = int(loc.get("timeout") or TIMEOUT)
+        timeout = int(loc.get("timeout_seconds") or TIMEOUT)
         if loc.get("tls"):
-            context = client_context(loc.get("verify_tls", True))
+            context = client_context(loc.get("tls_verify", True))
             ftp = self.tls_class(context=context, timeout=timeout)
         else:
             ftp = self.ftp_class(timeout=timeout)
@@ -142,7 +142,7 @@ class FTPBackend(RemoteBackend):
         options=(
             Option("host", _l("Server"), "Nombre o IP del servidor.", required=True, placeholder="ftp.example.com"),
             Option("port", _l("Port"), "Puerto (`21`).", kind="port", default=21),
-            Option("timeout", _l("Wait for the server (seconds)"),
+            Option("timeout_seconds", _l("Wait for the server (seconds)"),
                    "Segundos que se espera al servidor (conectar y cada respuesta) antes de dar la operación por fallida (de 1 a 600). Súbelo para un servidor lento o lejano.", kind="seconds", default=30,
                    help=_l("How long to wait for the server before giving up. Raise it for a slow or distant server.")),
             Option("path", _l("Folder"),
@@ -152,7 +152,7 @@ class FTPBackend(RemoteBackend):
             Option("tls", _l("Encrypt with TLS (FTPS)"), "Usar FTPS explícito (`AUTH TLS`): sesión y datos cifrados.",
                    kind="bool", default=True,
                    help=_l("Recommended. Without it the password and the files travel in clear text.")),
-            Option("verify_tls", _l("Check the certificate"),
+            Option("tls_verify", _l("Check the certificate"),
                    "Comprobar el certificado TLS del servidor. Desactívalo solo con certificados propios.",
                    kind="bool", default=True,
                    help=_l("Disable it only for servers with their own certificate (many NAS).")),

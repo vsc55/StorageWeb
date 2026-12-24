@@ -96,10 +96,10 @@ def test_quick_days_mark_the_value(admin, app):
     assert "#f-maintenance-audit_keep_days" in client.get(URL).get_data(as_text=True)
     update_settings(app, maintenance={"audit_keep_days": 0})
     html = client.get("/admin/settings/maintenance?keep_view=panels").get_data(as_text=True)
-    assert 'name="audit_keep_days" value="0"' in html and 'data-would-delete=' in html and "Se guarda todo." in html
+    assert 'name="maintenance_audit_keep_days" value="0"' in html and 'data-would-delete=' in html and "Se guarda todo." in html
     update_settings(app, maintenance={"audit_keep_days": 365})
     html = client.get("/admin/settings/maintenance?keep_view=table").get_data(as_text=True)
-    assert 'name="audit_keep_days" value="365"' in html
+    assert 'name="maintenance_audit_keep_days" value="365"' in html
 
 
 def test_my_activity_from_a_level(make_app):

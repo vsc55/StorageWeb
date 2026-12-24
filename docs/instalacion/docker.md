@@ -54,7 +54,7 @@ El `Caddyfile` añade lo propio de StorageWeb:
 
 | Directiva | Por qué |
 |---|---|
-| `request_body { max_size … }` | Tamaño máximo de petición, ≥ `STORAGEWEB_MAX_UPLOAD_MB`. La [unidad de red](../uso/unidad-de-red.md) sube cada archivo en una sola petición. |
+| `request_body { max_size … }` | Tamaño máximo de petición, ≥ `STORAGEWEB_MAX_REQUEST_MB`. La [unidad de red](../uso/unidad-de-red.md) sube cada archivo en una sola petición. |
 | `reverse_proxy storageweb:8080` | El contenedor de StorageWeb, por su nombre en la red de Compose. |
 | `header_up -X-Forwarded-Prefix` | La subruta solo la dice el proxy: se quita la que mande el cliente. |
 | `flush_interval -1` | Descargas y ZIP al momento, sin esperar a llenar un búfer. |
@@ -148,7 +148,7 @@ docker run ... -v storageweb-data:/data -v /srv/archivos:/data/files ...
 | `STORAGEWEB_COOKIE_SECURE` | `true`/`false` (por defecto `true`) |
 | `STORAGEWEB_PUBLIC_URL` | Nombre público (FQDN), p. ej. `files.midominio.com`; se asume HTTPS (por defecto vacío: el host de cada petición) |
 | `STORAGEWEB_PROXY_HOPS` | Proxies encadenados delante del contenedor (por defecto `1`) |
-| `STORAGEWEB_MAX_UPLOAD_MB` | Máximo por petición (por defecto `2048`) |
+| `STORAGEWEB_MAX_REQUEST_MB` | Máximo por petición (por defecto `2048`) |
 | `STORAGEWEB_APP_NAME` | Nombre visible |
 | `STORAGEWEB_<RUTA>` | Cualquier ajuste, con `__` entre niveles: `STORAGEWEB_AUTH__PAM__SERVICE`; un campo de un proveedor de inicio de sesión, por su uid: `STORAGEWEB_AUTH__OIDC__PROVIDERS__<UID>__CLIENT_SECRET` ([cómo](configuracion.md#proveedores-de-inicio-de-sesion-oidc-entra-id-saml)). Ver la [referencia](../referencia/configuracion.md) |
 | `STORAGEWEB_SETTINGS_PROFILE` | Perfil de ajustes web, para compartir base de datos entre instancias |
@@ -163,7 +163,7 @@ Las variables se leen **en cada arranque** y ganan sobre `config.json` y sobre l
 
 ```bash
 docker exec -it storageweb storageweb user-list
-docker exec -it storageweb storageweb backup --keep 14      # copia en /data/db/backups
+docker exec -it storageweb storageweb backup-create --keep 14      # copia en /data/db/backups
 docker logs -f storageweb
 docker inspect -f '{{.State.Health.Status}}' storageweb     # healthcheck contra /healthz
 ```

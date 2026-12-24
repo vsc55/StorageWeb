@@ -6,7 +6,7 @@
   <div class="info-plate section-gap">
     {% call plate_item(_("Listening on")) %}<strong>{{ boot.host }}:{{ boot.port }}</strong>{% endcall %}
     {% call plate_item(_("Settings profile")) %}<code>{{ profile }}</code>{% endcall %}
-    {% call plate_item(_("Maximum per request")) %}<strong>{{ boot.max_upload_mb }} MB</strong>{% endcall %}
+    {% call plate_item(_("Maximum per request")) %}<strong>{{ boot.max_request_mb }} MB</strong>{% endcall %}
   </div>
   <dl class="kv section-gap">
     <dt>{{ _("Configuration file") }}</dt><dd><code>{{ boot.config_path }}</code></dd>

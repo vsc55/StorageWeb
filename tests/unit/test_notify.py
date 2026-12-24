@@ -94,7 +94,7 @@ def test_personal_notifications_follow_the_owner_and_their_choice(db_conn):
     audit.log(db_conn, "link_uploaded", "home:/buzon/b.pdf", detail="link=abcd1234 owner=ana 10")
     assert len([r for r in repo.ready(db_conn, "9999") if r["audience"] == "user"]) == 1
     # Y lo que el administrador no ofrece, tampoco
-    notifications.configure(notify_cfg(email=EMAIL, personal_off=["account_security"]))
+    notifications.configure(notify_cfg(email=EMAIL, personal_not_offered=["account_security"]))
     audit.log(db_conn, "password_changed", "ana", username="ana")
     assert len([r for r in repo.ready(db_conn, "9999") if r["audience"] == "user"]) == 1
 

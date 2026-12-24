@@ -70,7 +70,7 @@ class SFTPSession:
     def _connect(self):
         loc, pk = self.location, self.paramiko
         transport = pk.Transport((loc["host"], int(loc.get("port") or 22)))
-        timeout = int(loc.get("timeout") or TIMEOUT)
+        timeout = int(loc.get("timeout_seconds") or TIMEOUT)
         transport.banner_timeout = timeout
         transport.start_client(timeout=timeout)
         server_key = transport.get_remote_server_key()
@@ -130,7 +130,7 @@ class SFTPBackend(RemoteBackend):
         options=(
             Option("host", _l("Server"), "Nombre o IP del servidor.", required=True, placeholder="files.example.com"),
             Option("port", _l("Port"), "Puerto SSH (`22`).", kind="port", default=22),
-            Option("timeout", _l("Wait for the server (seconds)"),
+            Option("timeout_seconds", _l("Wait for the server (seconds)"),
                    "Segundos que se espera al servidor (conectar y cada respuesta) antes de dar la operación por fallida (de 1 a 600). Súbelo para un servidor lento o lejano.", kind="seconds", default=20,
                    help=_l("How long to wait for the server before giving up. Raise it for a slow or distant server.")),
             Option("path", _l("Folder"),

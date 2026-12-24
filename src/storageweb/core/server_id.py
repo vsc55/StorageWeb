@@ -4,7 +4,7 @@ Lo usan los clientes que sincronizan (la extensión de VS Code) para saber si un
 servidor o es otro: con el mismo, siguen donde lo dejaron; con otro, empiezan de cero y preguntan antes de tocar
 nada. Va en cada respuesta de la unidad de red (cabecera ``X-StorageWeb-Server``).
 
-Se toma de ``server.instance_id`` (config.json o ``STORAGEWEB_SERVER__INSTANCE_ID``) o, si no está, se genera al azar
+Se toma de ``server.id`` (config.json o ``STORAGEWEB_SERVER__ID``) o, si no está, se genera al azar
 la primera vez y se guarda en la base de datos (así viaja con una copia de seguridad restaurada en otra máquina).
 """
 from __future__ import annotations
@@ -21,7 +21,7 @@ HEADER = "X-StorageWeb-Server"
 
 
 def server_id(conn: Connection, cfg: dict) -> str:
-    configured = (cfg.get("server") or {}).get("instance_id") or ""
+    configured = (cfg.get("server") or {}).get("id") or ""
     if configured:
         return configured
     stored = state.get(conn, STATE_KEY) or {}
@@ -35,6 +35,6 @@ def server_id(conn: Connection, cfg: dict) -> str:
 def origin(cfg: dict, environ=None) -> str:
     """De dónde sale: ``env`` (variable de entorno), ``file`` (config.json) o ``generated`` (al azar, en la base de
     datos)."""
-    if not (cfg.get("server") or {}).get("instance_id"):
+    if not (cfg.get("server") or {}).get("id"):
         return "generated"
-    return "env" if (os.environ if environ is None else environ).get(env_name("server.instance_id")) else "file"
+    return "env" if (os.environ if environ is None else environ).get(env_name("server.id")) else "file"

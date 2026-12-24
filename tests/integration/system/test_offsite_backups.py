@@ -100,12 +100,12 @@ def test_list_and_bring_back_to_another_server(admin_app, s3, make_app):
 def test_cli_backup_sends_it_too(admin_app, s3, tmp_path, capsys):
     """El timer de systemd usa la CLI: la ubicación elegida desde la web (en la base de datos) también vale."""
     app, _client = admin_app
-    cli_main(["--config", str(tmp_path / "config.json"), "backup"])
+    cli_main(["--config", str(tmp_path / "config.json"), "backup-create"])
     created = capsys.readouterr().out.strip().splitlines()[-1]
     assert _remote(s3) == [f"sw/copias/{created.replace(chr(92), '/').rsplit('/', 1)[1]}"]
     with app.app_context():
         assert audit.recent(get_db(), 5, action="backup_sent_offsite")[0]["username"] == "cli"
-    cli_main(["--config", str(tmp_path / "config.json"), "backup", "--no-offsite"])
+    cli_main(["--config", str(tmp_path / "config.json"), "backup-create", "--no-offsite"])
     assert len(_remote(s3)) == 1
 
 

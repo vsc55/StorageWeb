@@ -49,7 +49,7 @@ def test_encrypt_decrypt_and_documents():
 
 def test_key_from_file_or_environment(tmp_path):
     key = secretbox.load_key(tmp_path)
-    path = tmp_path / "secrets.key"
+    path = tmp_path / "encryption.key"
     assert path.exists() and secretbox.load_key(tmp_path) == key            # se crea una vez
     if os.name != "nt":
         assert oct(path.stat().st_mode & 0o777) == "0o600"
@@ -67,8 +67,8 @@ def _raw(app):
 def test_secrets_saved_from_the_web_are_encrypted(make_app):
     app = make_app()
     admin, _ = signed_in(app, "root", role="admin", csrf_url=None)
-    form = {"_csrf": get_csrf(admin, "/admin/settings/monitoring"), "audit_keep_days": "0",
-            "backup_interval_hours": "0", "backup_keep_count": "7", "offsite_keep_count": "14", "metrics_enabled": "on", "metrics_token": TOKEN,
+    form = {"_csrf": get_csrf(admin, "/admin/settings/monitoring"), "maintenance_audit_keep_days": "0",
+            "backup_interval_hours": "0", "maintenance_backup_keep_count": "7", "maintenance_offsite_keep_count": "14", "metrics_enabled": "on", "metrics_token": TOKEN,
             "metrics_allowed_networks": ""}
     admin.post("/admin/settings/monitoring", data=form)
     stored = _raw(app)["metrics"]["token"]
@@ -91,7 +91,7 @@ def test_encrypted_secret_in_config_json(write_config, tmp_path):
     app = create_app(str(path))
     with app.app_context():
         assert settings()["metrics"]["token"] == TOKEN                     # y el servicio
-    (tmp_path / "data" / "secrets.key").write_text(secretbox.generate_key(), encoding="utf-8")
+    (tmp_path / "data" / "encryption.key").write_text(secretbox.generate_key(), encoding="utf-8")
     with pytest.raises(Exception, match="config.json"):
         create_app(str(path))                                               # otra clave: error claro
 
@@ -99,15 +99,15 @@ def test_encrypted_secret_in_config_json(write_config, tmp_path):
 def test_backup_carries_the_key_and_another_server_re_encrypts(make_app, tmp_path):
     first = make_app()
     admin, _ = signed_in(first, "root", role="admin", csrf_url=None)
-    form = {"_csrf": get_csrf(admin, "/admin/settings/monitoring"), "audit_keep_days": "0",
-            "backup_interval_hours": "0", "backup_keep_count": "7", "offsite_keep_count": "14", "metrics_enabled": "on", "metrics_token": TOKEN,
+    form = {"_csrf": get_csrf(admin, "/admin/settings/monitoring"), "maintenance_audit_keep_days": "0",
+            "backup_interval_hours": "0", "maintenance_backup_keep_count": "7", "maintenance_offsite_keep_count": "14", "metrics_enabled": "on", "metrics_token": TOKEN,
             "metrics_allowed_networks": ""}
     admin.post("/admin/settings/monitoring", data=form)
     with first.app_context():
         made = backups.create_backup({**boot_config(), "maintenance": settings()["maintenance"]})
     import tarfile
     with tarfile.open(made) as tar:
-        assert "secrets.key" in tar.getnames()
+        assert "encryption.key" in tar.getnames()
 
     other_dir = tmp_path / "otro"
     other_dir.mkdir()
@@ -128,13 +128,13 @@ def test_cli_encrypt_and_rotate(write_config, tmp_path, make_app):
     def cli(*args):
         return run_cli(path, *args, env=env, ok=True).stdout
 
-    sealed = cli("encrypt-secret", "--value", "clave-de-ubicacion").strip().splitlines()[-1]
+    sealed = cli("secret-encrypt", "--value", "clave-de-ubicacion").strip().splitlines()[-1]
     key = secretbox.load_key(tmp_path / "data")
     assert secretbox.decrypt(key, sealed) == "clave-de-ubicacion"
     app = create_app(str(path))
     store_settings(app, secretbox.encrypt_doc(key, {"metrics": {"token": TOKEN}}))
-    out = cli("rotate-secrets-key")
-    assert "1" in out and "encrypt-secret" in out
+    out = cli("encryption-key-rotate")
+    assert "1" in out and "secret-encrypt" in out
     new_key = secretbox.load_key(tmp_path / "data")
     assert new_key != key
     stored = stored_settings(app)["metrics"]["token"]

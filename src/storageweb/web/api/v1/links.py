@@ -33,7 +33,7 @@ def _link(row, *, with_url: bool = False) -> dict:
     if "owner" in row.keys():
         out["owner"] = row["owner"]
     if with_url and row["owner_id"] == g.user["id"] and out["state"] != "revoked":
-        token = links.token_of(row, runtime().secrets_key)
+        token = links.token_of(row, runtime().encryption_key)
         out["url"] = external_url("links.public", token=token) if token else None
     return out
 
@@ -78,7 +78,7 @@ def links_create():
     if (days is not None and not isinstance(days, int)) or (limit is not None and not isinstance(limit, int)):
         abort(400, description=_("Write whole numbers for the days and the downloads."))
     try:
-        row, token = links.create(get_db(), cfg, runtime().secrets_key, g.user, root, str(data.get("path") or ""),
+        row, token = links.create(get_db(), cfg, runtime().encryption_key, g.user, root, str(data.get("path") or ""),
                                   mode=str(data.get("mode") or "download"), days=days,
                                   password=str(data.get("password") or ""), max_downloads=limit,
                                   note=str(data.get("note") or ""))

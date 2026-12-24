@@ -366,7 +366,7 @@ def test_a_short_secret_key_is_refused(tmp_path, key):
 
 @pytest.mark.parametrize("session, ok", [({"max_hours": 0}, True), ({"max_hours": 8760}, True),
                                          ({"max_hours": -1}, False), ({"max_hours": 8761}, False),
-                                         ({"lifetime_hours": 0}, False), ({"lifetime_hours": "x"}, False)])
+                                         ({"idle_hours": 0}, False), ({"idle_hours": "x"}, False)])
 def test_session_durations_are_checked(tmp_path, session, ok):
     if ok:
         assert load_config(_cfg(tmp_path, {"session": session}))["session"]["max_hours"] == session["max_hours"]

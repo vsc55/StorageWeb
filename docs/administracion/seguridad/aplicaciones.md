@@ -49,7 +49,7 @@ Solo datos, nada se cambia. Arriba se elige el **periodo** (24 horas, 7 días �
       como ya se pide para los de administración. Una sesión abierta en un equipo ajeno no basta para sacar un token.
 - **API de administración:** los tokens de alcance *Administración* (`security.admin_tokens_enabled`, **apagado de serie**),
   con los que un programa usa la [API de administración](../../uso/api.md#administracion), y desde qué redes valen
-  (`security.admin_token_networks`). Solo los crean administradores, duran como mucho 30 días y el *Resumen* avisa
+  (`security.admin_token_allowed_networks`). Solo los crean administradores, duran como mucho 30 días y el *Resumen* avisa
   mientras haya alguno; la tarjeta dice cuántos valen y cuándo caduca el primero.
 - **Explorador de la API** (`/api/v1/docs`, `security.api_explorer_enabled`): cada operación con ejemplos y un botón para
   probarla, con los permisos de quien la prueba. El botón *Abrir* lleva a él.
@@ -65,7 +65,7 @@ Solo datos, nada se cambia. Arriba se elige el **periodo** (24 horas, 7 días �
       apagado de serie: mejor tokens).
     - **Solo lectura para todos** (`security.webdav_read_only`): por la unidad de red se ve y se descarga, pero subir,
       crear carpetas, renombrar, mover, copiar y borrar se rechazan (`403`, motivo `read_only`). La web sigue igual.
-    - **Redes desde las que se puede usar** (`security.webdav_networks`, vacío = desde cualquiera; una dirección o red
+    - **Redes desde las que se puede usar** (`security.webdav_allowed_networks`, vacío = desde cualquiera; una dirección o red
       e Intro para añadirla): desde otra dirección, `403` con el motivo `network_not_allowed`, sin mirar las credenciales ni contar como intento fallido.
     - **Las carpetas reemplazadas van a la papelera** (`trash.keep_replaced_folders`): copiar o mover una carpeta encima de
       otra con el mismo nombre y elegir *Reemplazar* la elimina entera; encendido, va a la papelera. Solo pasa por la

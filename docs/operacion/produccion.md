@@ -6,14 +6,14 @@
 - [ ] El proxy solo acepta TLS 1.2 y 1.3, no anuncia su versión y quita la cabecera `X-Forwarded-Prefix` que mande el cliente (las plantillas de [nginx, Apache y Caddy](../instalacion/https.md) ya lo hacen).
 - [ ] `server.host = 127.0.0.1` y `server.behind_proxy = true`, de modo que la aplicación solo sea accesible a través del proxy.
 - [ ] El cortafuegos solo expone 443 (y 80 para la redirección). El 8080 no debe ser accesible desde fuera.
-- [ ] `/etc/storageweb/config.json` en `root:storageweb 0640`. Si pones secretos en él (el `client_secret`, contraseñas de ubicaciones), cífralos con `storageweb-admin encrypt-secret` o pásalos por variables de entorno.
-- [ ] `<data_dir>/secrets.key` y `<data_dir>/secret_key` solo legibles por el servicio (`0600`, los crea así).
+- [ ] `/etc/storageweb/config.json` en `root:storageweb 0640`. Si pones secretos en él (el `client_secret`, contraseñas de ubicaciones), cífralos con `storageweb-admin secret-encrypt` o pásalos por variables de entorno.
+- [ ] `<data_dir>/encryption.key` y `<data_dir>/secret_key` solo legibles por el servicio (`0600`, los crea así).
 - [ ] Al menos un admin con una contraseña larga y **verificación en dos pasos** (`security.mfa_required = admins`), o solo admins de Entra ID con el MFA de Microsoft.
-- [ ] *Rechazar las contraseñas comunes* activado (`security.password_check`, de serie).
+- [ ] *Rechazar las contraseñas comunes* activado (`security.password_reject_common`, de serie).
 - [ ] *Seguridad → Estado de la seguridad* sin nada «A corregir», y la comprobación automática de *Seguridad → Vulnerabilidades* encendida (de serie, cada 24 horas) o, en un servidor sin salida a internet, *Comprobar ahora* de vez en cuando desde otro que la tenga, y actualizar lo que salga con avisos.
 - [ ] Entra ID: *Assignment required* y App Roles; anota la caducidad del `client_secret`.
 - [ ] Copias programadas y [restauración probada](../administracion/sistema/copias.md).
-- [ ] La auditoría se revisa periódicamente (*Seguridad → Auditoría* o `storageweb-admin audit`).
+- [ ] La auditoría se revisa periódicamente (*Seguridad → Auditoría* o `storageweb-admin audit-list`).
 - [ ] Actualizaciones del sistema y de StorageWeb al día.
 - [ ] *Acceso → Enlaces para compartir* con una caducidad máxima (de serie, 30 días) y, si lo que se comparte es delicado, contraseña obligatoria; o los enlaces desactivados si no se usan.
 - [ ] *Sistema → Almacenamiento → Disco del servidor → Permitidas* con las carpetas de datos, fijadas en el `config.json`: así un administrador de la web no puede publicar otras carpetas del servidor ni recorrerlas con *Examinar*.

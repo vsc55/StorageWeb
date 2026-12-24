@@ -20,15 +20,15 @@ storageweb [--config RUTA] <comando> [opciones]
 |---|---|
 | [`serve`](#serve) | Arranca el servidor web |
 | [`service`](#service) | Servicio de Windows: instalar, quitar, arrancar, parar o ver su estado |
-| [`init-db`](#init-db) | Crea la base de datos o aplica las migraciones pendientes |
-| [`user-add`](#user-add) | Crea un usuario (local por defecto) |
-| [`user-passwd`](#user-passwd) | Cambia la contraseña de un usuario local |
-| [`user-set`](#user-set) | Modifica rol, grupos, carpeta, idioma o estado de un usuario |
-| [`user-del`](#user-del) | Elimina un usuario (no borra sus archivos) |
+| [`db-init`](#db-init) | Crea la base de datos o aplica las migraciones pendientes |
+| [`user-create`](#user-create) | Crea un usuario (local por defecto) |
+| [`user-password`](#user-password) | Cambia la contraseña de un usuario local |
+| [`user-update`](#user-update) | Modifica rol, grupos, carpeta, idioma o estado de un usuario |
+| [`user-delete`](#user-delete) | Elimina un usuario (no borra sus archivos) |
 | [`user-list`](#user-list) | Lista usuarios |
 | [`user-exists`](#user-exists) | Código de salida 0 si el usuario existe, 1 si no |
-| [`audit`](#audit) | Muestra el registro de auditoría |
-| [`check-config`](#check-config) | Valida la configuración y avisa si no hay ningún administrador |
+| [`audit-list`](#audit-list) | Muestra el registro de auditoría |
+| [`config-check`](#config-check) | Valida la configuración y avisa si no hay ningún administrador |
 | [`settings-reset`](#settings-reset) | Descartar los ajustes guardados desde la web y volver a los valores predeterminados |
 | [`ip-list`](#ip-list) | Lista las direcciones IP bloqueadas y permitidas |
 | [`ip-unban`](#ip-unban) | Desbloquea una IP o red (rescate si te has bloqueado) |
@@ -37,12 +37,12 @@ storageweb [--config RUTA] <comando> [opciones]
 | [`throttle-remove`](#throttle-remove) | Dejar que una dirección o una cuenta frenadas por intentos fallidos vuelvan a intentarlo (rescate) |
 | [`mfa-reset`](#mfa-reset) | Quitar la verificación en dos pasos de un usuario (perdió el móvil y los códigos de recuperación) |
 | [`mfa-status`](#mfa-status) | Listar qué cuentas tienen la verificación en dos pasos |
-| [`password-list`](#password-list) | Ver, descargar o cambiar la lista de contraseñas comunes |
-| [`backup`](#backup) | Copia de seguridad de la base de datos, config.json y secret_key |
+| [`common-passwords`](#common-passwords) | Ver, descargar o cambiar la lista de contraseñas comunes |
+| [`backup-create`](#backup-create) | Copia de seguridad de la base de datos, config.json y secret_key |
 | [`backup-list`](#backup-list) | Lista las copias de seguridad de una carpeta |
-| [`restore`](#restore) | Restaura una copia (con el servicio parado) |
-| [`encrypt-secret`](#encrypt-secret) | Cifrar un secreto para ponerlo en config.json o en una variable de entorno |
-| [`rotate-secrets-key`](#rotate-secrets-key) | Crear una clave nueva para los secretos guardados y volver a cifrarlos (con el servicio parado) |
+| [`backup-restore`](#backup-restore) | Restaura una copia (con el servicio parado) |
+| [`secret-encrypt`](#secret-encrypt) | Cifrar un secreto para ponerlo en config.json o en una variable de entorno |
+| [`encryption-key-rotate`](#encryption-key-rotate) | Crear una clave nueva para los secretos guardados y volver a cifrarlos (con el servicio parado) |
 
 ### `serve` {#serve}
 
@@ -73,41 +73,41 @@ storageweb service <action> [--name NAME] [--account ACCOUNT]
 | `--name` `NAME` | Nombre del servicio (por defecto StorageWeb) Por defecto: `StorageWeb`. |
 | `--account` `ACCOUNT` | Cuenta que lo ejecuta: «virtual» (por defecto: NT SERVICE\<nombre>, con acceso solo a las carpetas que necesita) o LocalSystem (acceso total al equipo) Valores: `virtual`, `LocalSystem`. Por defecto: `virtual`. |
 
-### `init-db` {#init-db}
+### `db-init` {#db-init}
 
 Crea la base de datos o aplica las migraciones pendientes.
 
 ```
-storageweb init-db
+storageweb db-init
 ```
 
 
-### `user-add` {#user-add}
+### `user-create` {#user-create}
 
 Crea un usuario (local por defecto).
 
 ```
-storageweb user-add <username> [--source SOURCE] [--role ROLE] [--password PASSWORD] [--password-stdin] [--name NAME] [--email EMAIL] [--groups GROUPS] [--home HOME]
+storageweb user-create <username> [--source SOURCE] [--role ROLE] [--password PASSWORD] [--password-stdin] [--display-name DISPLAY_NAME] [--email EMAIL] [--groups GROUPS] [--home-path HOME_PATH]
 ```
 
 | Argumento | Descripción |
 |---|---|
 | `username` | Nombre de usuario (para Entra ID, el UPN: juan@contoso.com) |
-| `--source` `SOURCE` | Método de inicio de sesión de la cuenta (por defecto, el primero que guarda la contraseña aquí: local). Con los demás, el usuario se da de alta antes y se vincula en su primer inicio de sesión. Valores: local, pam o la clave de un proveedor OAuth2 / OIDC (oidc-google…). |
+| `--source` `SOURCE` | Método de inicio de sesión de la cuenta (por defecto, el primero que guarda la contraseña aquí: local). Con los demás, el usuario se da de alta antes y se vincula en su primer inicio de sesión. Valores: local, pam o la clave de un proveedor OAuth2 / OIDC (oidc-<uid>). |
 | `--role` `ROLE` | Rol del usuario: admin, user o la clave de un rol (de serie, el de las cuentas nuevas) |
 | `--password` `PASSWORD` | Contraseña (evítalo: queda en el historial; mejor que la pregunte) |
 | `--password-stdin` | Lee la contraseña de la entrada estándar |
-| `--name` `NAME` | Nombre visible |
+| `--display-name` `DISPLAY_NAME` | Nombre visible |
 | `--email` `EMAIL` | Correo electrónico |
 | `--groups` `GROUPS` | Grupos separados por comas (dan acceso a carpetas compartidas) |
-| `--home` `HOME` | Carpeta personal propia (por defecto storage.home_template) |
+| `--home-path` `HOME_PATH` | Carpeta personal propia (por defecto storage.home_template) |
 
-### `user-passwd` {#user-passwd}
+### `user-password` {#user-password}
 
 Cambia la contraseña de un usuario local.
 
 ```
-storageweb user-passwd <username> [--password PASSWORD] [--password-stdin]
+storageweb user-password <username> [--password PASSWORD] [--password-stdin]
 ```
 
 | Argumento | Descripción |
@@ -116,12 +116,12 @@ storageweb user-passwd <username> [--password PASSWORD] [--password-stdin]
 | `--password` `PASSWORD` | Nueva contraseña (si se omite, se pregunta) |
 | `--password-stdin` | Lee la contraseña de la entrada estándar |
 
-### `user-set` {#user-set}
+### `user-update` {#user-update}
 
 Modifica rol, grupos, carpeta, idioma o estado de un usuario.
 
 ```
-storageweb user-set <username> [--role ROLE] [--groups GROUPS] [--home HOME] [--name NAME] [--email EMAIL] [--locale LOCALE] [--enable] [--disable]
+storageweb user-update <username> [--role ROLE] [--groups GROUPS] [--home-path HOME_PATH] [--display-name DISPLAY_NAME] [--email EMAIL] [--locale LOCALE] [--enable] [--disable]
 ```
 
 | Argumento | Descripción |
@@ -129,19 +129,19 @@ storageweb user-set <username> [--role ROLE] [--groups GROUPS] [--home HOME] [--
 | `username` | Usuario |
 | `--role` `ROLE` | Rol nuevo: admin, user o la clave de un rol |
 | `--groups` `GROUPS` | Grupos separados por comas (sustituye los actuales) |
-| `--home` `HOME` | Carpeta personal; '' para volver a storage.home_template |
-| `--name` `NAME` | Nombre visible |
+| `--home-path` `HOME_PATH` | Carpeta personal; '' para volver a storage.home_template |
+| `--display-name` `DISPLAY_NAME` | Nombre visible |
 | `--email` `EMAIL` | Correo electrónico |
 | `--locale` `LOCALE` | Idioma preferido de la interfaz Valores: `en`, `es`. |
 | `--enable` | Activa la cuenta |
 | `--disable` | Desactiva la cuenta |
 
-### `user-del` {#user-del}
+### `user-delete` {#user-delete}
 
 Elimina un usuario (no borra sus archivos).
 
 ```
-storageweb user-del <username>
+storageweb user-delete <username>
 ```
 
 | Argumento | Descripción |
@@ -169,26 +169,26 @@ storageweb user-exists <username>
 |---|---|
 | `username` | Usuario |
 
-### `audit` {#audit}
+### `audit-list` {#audit-list}
 
 Muestra el registro de auditoría.
 
 ```
-storageweb audit [--limit LIMIT] [--user USER] [--level LEVEL]
+storageweb audit-list [--limit LIMIT] [--username USERNAME] [--level LEVEL]
 ```
 
 | Argumento | Descripción |
 |---|---|
 | `--limit` `LIMIT` | Número máximo de entradas Por defecto: `50`. |
-| `--user` `USER` | Filtra por usuario |
+| `--username` `USERNAME` | Filtra por usuario |
 | `--level` `LEVEL` | Solo desde este nivel hacia arriba Valores: `debug`, `info`, `warning`, `error`, `critical`. |
 
-### `check-config` {#check-config}
+### `config-check` {#config-check}
 
 Valida la configuración y avisa si no hay ningún administrador.
 
 ```
-storageweb check-config
+storageweb config-check
 ```
 
 
@@ -283,32 +283,32 @@ storageweb mfa-status
 ```
 
 
-### `password-list` {#password-list}
+### `common-passwords` {#common-passwords}
 
 Ver, descargar o cambiar la lista de contraseñas comunes.
 
 ```
-storageweb password-list [--download] [--file FILE] [--reset] [--url URL]
+storageweb common-passwords [--download] [--file FILE] [--reset] [--url URL]
 ```
 
 | Argumento | Descripción |
 |---|---|
-| `--download` | Descargarla de security.password_list_urls (o de --url) como lista propia |
+| `--download` | Descargarla de security.password_common_urls (o de --url) como lista propia |
 | `--file` `FILE` | Usar este fichero de texto (una contraseña por línea) como lista propia |
 | `--reset` | Eliminar la lista propia: vuelve a usarse la de serie |
 | `--url` `URL` | Dirección de la que descargarla (en lugar del ajuste); se puede repetir |
 
-### `backup` {#backup}
+### `backup-create` {#backup-create}
 
 Copia de seguridad de la base de datos, config.json y secret_key.
 
 ```
-storageweb backup [--output OUTPUT] [--keep KEEP] [--no-offsite]
+storageweb backup-create [--folder FOLDER] [--keep KEEP] [--no-offsite]
 ```
 
 | Argumento | Descripción |
 |---|---|
-| `--output` `OUTPUT` | Carpeta de destino (por defecto <data_dir>/backups) |
+| `--folder` `FOLDER` | Carpeta de destino (por defecto <data_dir>/backups) |
 | `--keep` `KEEP` | Conserva solo las N copias más recientes de la carpeta |
 | `--no-offsite` | No enviarla fuera del servidor aunque maintenance.offsite_location esté configurado |
 
@@ -317,19 +317,19 @@ storageweb backup [--output OUTPUT] [--keep KEEP] [--no-offsite]
 Lista las copias de seguridad de una carpeta.
 
 ```
-storageweb backup-list [--output OUTPUT]
+storageweb backup-list [--folder FOLDER]
 ```
 
 | Argumento | Descripción |
 |---|---|
-| `--output` `OUTPUT` | Carpeta de copias (por defecto <data_dir>/backups) |
+| `--folder` `FOLDER` | Carpeta de copias (por defecto <data_dir>/backups) |
 
-### `restore` {#restore}
+### `backup-restore` {#backup-restore}
 
 Restaura una copia (con el servicio parado).
 
 ```
-storageweb restore <archive> [--force] [--config-to CONFIG_TO]
+storageweb backup-restore <archive> [--force] [--config-to CONFIG_TO]
 ```
 
 | Argumento | Descripción |
@@ -338,23 +338,23 @@ storageweb restore <archive> [--force] [--config-to CONFIG_TO]
 | `--force` | Reemplaza la base de datos existente (antes guarda una copia .antes-de-restaurar-*) |
 | `--config-to` `CONFIG_TO` | Escribe el config.json de la copia en esta ruta |
 
-### `encrypt-secret` {#encrypt-secret}
+### `secret-encrypt` {#secret-encrypt}
 
 Cifrar un secreto para ponerlo en config.json o en una variable de entorno.
 
 ```
-storageweb encrypt-secret [--value VALUE]
+storageweb secret-encrypt [--value VALUE]
 ```
 
 | Argumento | Descripción |
 |---|---|
 | `--value` `VALUE` | El secreto (si falta, se pide sin mostrarlo) |
 
-### `rotate-secrets-key` {#rotate-secrets-key}
+### `encryption-key-rotate` {#encryption-key-rotate}
 
 Crear una clave nueva para los secretos guardados y volver a cifrarlos (con el servicio parado).
 
 ```
-storageweb rotate-secrets-key
+storageweb encryption-key-rotate
 ```
 

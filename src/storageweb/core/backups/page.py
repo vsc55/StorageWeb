@@ -42,13 +42,13 @@ HISTORY = ("backup_created", "backup_uploaded", "backup_fetched", "backup_downlo
            "backup_offsite_failed", "backup_restored")
 # Lo que lleva cada copia (los ficheros de dentro), en este orden
 CONTENTS = (("storageweb.db", _l("Database")), ("config.json", "config.json"), ("secret_key", "secret_key"),
-            ("secrets.key", "secrets.key"))
+            ("encryption.key", "encryption.key"))
 # *Restaurar → Qué lleva*: qué es cada fichero, en una línea, y su icono (_icons.html)
 FILE_HINTS = {"storageweb.db": (_l("Users, groups, shared folders, settings saved from the web, tokens and the audit log"),
                                 "server"),
               "config.json": (_l("The configuration file of the server"), "settings"),
               "secret_key": (_l("The key that signs the sessions"), "key"),
-              "secrets.key": (_l("The key of the encrypted secrets of the settings"), "lock"),
+              "encryption.key": (_l("The key of the encrypted secrets of the settings"), "lock"),
               "manifest.json": (_l("Which backup it is: StorageWeb version, schema and date"), "info")}
 PRE_LABEL = "antes-de-restaurar"
 # Cada suceso de una copia (:func:`events`): su icono (_icons.html) y su tono, si no es el normal

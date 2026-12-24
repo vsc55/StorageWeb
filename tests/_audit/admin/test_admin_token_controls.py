@@ -1,5 +1,5 @@
 """Controles propios de los tokens de administración fuera de /api/v1/admin: redes permitidas
-(``security.admin_token_networks``: «valen solo desde ahí», docs/referencia/configuracion.md) y lo que el propio token
+(``security.admin_token_allowed_networks``: «valen solo desde ahí», docs/referencia/configuracion.md) y lo que el propio token
 puede quitarse; y el selector de rutas del disco con carpetas permitidas."""
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ def _basic(user, secret):
 
 @pytest.fixture
 def restricted(make_app):
-    app = make_app({"security": {"admin_tokens_enabled": True, "webdav_enabled": True, "admin_token_networks": ["10.20.30.0/24"]}})
+    app = make_app({"security": {"admin_tokens_enabled": True, "webdav_enabled": True, "admin_token_allowed_networks": ["10.20.30.0/24"]}})
     add_user(app, "root", role="admin")
     tok = api_token(app, "root", scope="admin", days=30)
     return app, tok
@@ -44,13 +44,13 @@ def test_admin_token_over_webdav_basic_respects_networks(restricted):
 
 
 def test_admin_token_cannot_lift_its_own_network_limit(make_app):
-    app = make_app({"security": {"admin_tokens_enabled": True, "admin_token_networks": ["127.0.0.0/8"]}})
+    app = make_app({"security": {"admin_tokens_enabled": True, "admin_token_allowed_networks": ["127.0.0.0/8"]}})
     add_user(app, "root", role="admin")
     tok = api_token(app, "root", scope="admin", days=30)
     c = app.test_client()
     resp = c.patch(A + "/settings", headers=bearer(tok), content_type="application/json",
-                   data=json.dumps({"security": {"admin_token_networks": []}}))
-    print("PATCH admin_token_networks=[] con el propio token:", resp.status_code)
+                   data=json.dumps({"security": {"admin_token_allowed_networks": []}}))
+    print("PATCH admin_token_allowed_networks=[] con el propio token:", resp.status_code)
     assert resp.status_code in (400, 403)
 
 

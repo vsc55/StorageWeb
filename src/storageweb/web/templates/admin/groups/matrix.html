@@ -65,7 +65,7 @@
           {% if c.everyone %}
             <span class="muted small" title="{{ _('The folder is open to all users: groups do not change anything.') }}">{{ _("Everyone") }}</span>
           {% else %}
-          <select name="access-{{ gr['uid'] }}-{{ c.share.uid }}" class="access access-{{ c.access_level }}" data-initial="{{ c.access_level }}"{% if c.share.origin in ('file', 'env') %} disabled title="{{ _('Set in config.json: it cannot be changed here. Remove it from the file to edit it from the web.') }}"{% endif %}
+          <select name="access_{{ gr['uid'] }}_{{ c.share.uid }}" class="access access-{{ c.access_level }}" data-initial="{{ c.access_level }}"{% if c.share.origin in ('file', 'env') %} disabled title="{{ _('Set in config.json: it cannot be changed here. Remove it from the file to edit it from the web.') }}"{% endif %}
                   aria-label="{{ _('%(group)s in %(share)s', group=(gr|group_label), share=c.share.label) }}">
             <option value="none" {% if c.access_level == 'none' %}selected{% endif %}>—</option>
             <option value="read" {% if c.access_level == 'read' %}selected{% endif %}>{{ _("Read") }}</option>

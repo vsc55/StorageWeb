@@ -110,7 +110,7 @@ def create(conn: Connection, cfg: dict, key: bytes | None, user, root: dict, rel
     _check_password(password)
     _check_limit(max_downloads)
     if key is None:
-        raise LinkError(_("The secrets key is not available."))
+        raise LinkError(_("The encryption key is not available."))
     token = secrets.token_urlsafe(TOKEN_BYTES)
     link_id = repo.create(
         conn, owner_id=user["id"], token_hash=sha256_hex(token), token_enc=secretbox.encrypt(key, token),

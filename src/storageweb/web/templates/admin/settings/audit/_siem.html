@@ -40,17 +40,17 @@
       <input{{ lock('audit.file') }} form="audit-form" type="text" name="audit_file" value="{{ au.file }}" class="mono" placeholder="/var/log/storageweb/audit.jsonl">
       <small class="muted">{{ _("For Filebeat, Fluent Bit or the Wazuh agent.") }}</small>
       {{ field_error('audit.file') }}</label>
-    <label class="{{ err_class('audit.syslog_ca') }}"><span class="label-row">{{ _("CA of the collector (PEM)") }} {{ origin('audit.syslog_ca') }}</span>
-      <input{{ lock('audit.syslog_ca') }} form="audit-form" type="text" name="audit_syslog_ca" value="{{ au.syslog_ca }}" class="mono" placeholder="/etc/storageweb/siem-ca.pem">
+    <label class="{{ err_class('audit.syslog_ca_file') }}"><span class="label-row">{{ _("CA of the collector (PEM)") }} {{ origin('audit.syslog_ca_file') }}</span>
+      <input{{ lock('audit.syslog_ca_file') }} form="audit-form" type="text" name="audit_syslog_ca_file" value="{{ au.syslog_ca_file }}" class="mono" placeholder="/etc/storageweb/siem-ca.pem">
       <small class="muted">{{ _("Only with tls:// and a CA that is not a system one.") }}</small>
-      {{ field_error('audit.syslog_ca') }}</label>
+      {{ field_error('audit.syslog_ca_file') }}</label>
     <label class="{{ err_class('audit.syslog_facility') }}"><span class="label-row">{{ _("Facility") }} {{ origin('audit.syslog_facility') }}</span>
       <select{{ lock('audit.syslog_facility') }} form="audit-form" name="audit_syslog_facility">
         {% for f in ('local0', 'local1', 'local2', 'local3', 'local4', 'local5', 'local6', 'local7', 'auth', 'authpriv', 'user') %}
         <option value="{{ f }}" {% if au.syslog_facility == f %}selected{% endif %}>{{ f }}</option>{% endfor %}
       </select>{{ field_error('audit.syslog_facility') }}</label>
-    <label class="check span2"><input{{ lock('audit.tls_verify') }} form="audit-form" type="checkbox" name="audit_tls_verify" data-field="audit.tls_verify" {% if au.tls_verify %}checked{% endif %}>
-      <span>{{ _("Check the certificate of the collector") }} {{ origin('audit.tls_verify') }}</span></label>
+    <label class="check span2"><input{{ lock('audit.syslog_tls_verify') }} form="audit-form" type="checkbox" name="audit_syslog_tls_verify" data-field="audit.syslog_tls_verify" {% if au.syslog_tls_verify %}checked{% endif %}>
+      <span>{{ _("Check the certificate of the collector") }} {{ origin('audit.syslog_tls_verify') }}</span></label>
   </section>
   <section class="card stack" aria-labelledby="siem-what-title">
     <h3 class="card-title" id="siem-what-title">{{ _("What is sent") }}

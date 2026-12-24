@@ -1,5 +1,5 @@
 """Have I Been Pwned (Pwned Passwords): ¿aparece una contraseña en filtraciones conocidas?
-(``security.password_breach_check``). Todo lo de hablar con el servicio está aquí; las peticiones pasan por
+(``security.password_reject_breached``). Todo lo de hablar con el servicio está aquí; las peticiones pasan por
 :mod:`storageweb.httpclient`.
 
 **k-anonimato**: solo se envían los 5 primeros caracteres del SHA-1 de la contraseña; el servicio devuelve los

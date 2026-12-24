@@ -94,7 +94,7 @@ GRAPH_AUTHS = ("app", "user")
 # Tipos de caracteres que se pueden exigir en una contraseña (security.password_require)
 PASSWORD_KINDS = ("lower", "upper", "digit", "symbol")
 # La lista de contraseñas comunes de SecLists (licencia MIT), la misma de la que sale la de serie, en su versión actual
-PASSWORD_LIST_URLS = (
+PASSWORD_COMMON_URLS = (
     "https://raw.githubusercontent.com/danielmiessler/SecLists/master/Passwords/Common-Credentials/"
     "Pwdb_top-1000000.txt",
     "https://raw.githubusercontent.com/danielmiessler/SecLists/master/Passwords/Common-Credentials/"
@@ -137,9 +137,9 @@ DEFAULTS: dict = {
         # True si hay un proxy inverso (nginx) delante que envía X-Forwarded-*
         "behind_proxy": True,
         # Tamaño máximo de cada petición HTTP (cada parte de una subida y la subida clásica sin JS)
-        "max_upload_mb": 2048,
+        "max_request_mb": 2048,
         # El identificador de este servidor (core/server_id.py): vacío = uno al azar, guardado en la base de datos
-        "instance_id": "",
+        "id": "",
     },
     # Si se deja vacío se genera y guarda en <data_dir>/secret_key
     "secret_key": "",
@@ -161,7 +161,7 @@ DEFAULTS: dict = {
         "trusted_proxies": ["127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"],
     },
     "session": {
-        "lifetime_hours": 8,
+        "idle_hours": 8,
         # Lo más que dura una sesión desde que se inicia, aunque se use sin parar (0 = sin límite)
         "max_hours": 24,
         # Debe ser True en producción (HTTPS). False solo para pruebas en http://localhost
@@ -208,7 +208,7 @@ DEFAULTS: dict = {
         # Cuota por defecto de las carpetas personales en MB (0 = sin cuota). Cada usuario puede tener la suya
         # (users.home_quota_mb), cada grupo la de sus miembros (group_quotas) y cada carpeta compartida, «quota_mb»
         "home_quota_mb": 0,
-        # Cuota de la carpeta personal de los miembros de cada grupo: {"rrhh": 5120}. Si alguien está en varios,
+        # Cuota de la carpeta personal de los miembros de cada grupo: {"<uid del grupo>": 5120}. Si alguien está en varios,
         # la mayor (0 = sin cuota gana); la del propio usuario manda sobre todas
         "group_quotas": {},
         # True: lo que no quepa en la cuota no se puede subir, copiar ni mover (HTTP 507). False: solo avisa
@@ -219,7 +219,7 @@ DEFAULTS: dict = {
     # Las subidas de archivos
     "uploads": {
         # Tamaño máximo por archivo en MB (0 = sin límite). Las subidas se hacen por partes,
-        # así que no dependen de server.max_upload_mb (que limita cada petición).
+        # así que no dependen de server.max_request_mb (que limita cada petición).
         "max_file_size_mb": 0,
         # Horas sin actividad tras las que se descarta una subida por partes a medias (y su .part)
         "keep_unused_hours": 24,
@@ -363,7 +363,7 @@ DEFAULTS: dict = {
         # Tokens de alcance administración (la API /api/v1/admin): apagados de serie; y desde qué redes valen (vacío =
         # desde cualquiera)
         "admin_tokens_enabled": False,
-        "admin_token_networks": [],
+        "admin_token_allowed_networks": [],
         # Días como mucho que puede durar un token; 0 = sin límite (se pueden crear sin caducidad). También se
         # aplica a los que ya existen: dejan de valer al cumplir ese tiempo desde que se crearon
         "api_token_max_days": 0,
@@ -384,7 +384,7 @@ DEFAULTS: dict = {
         # La unidad de red solo para ver y descargar (la web, igual)
         "webdav_read_only": False,
         # Desde qué redes se puede usar la unidad de red (vacío = desde cualquiera)
-        "webdav_networks": [],
+        "webdav_allowed_networks": [],
         # Quién debe tener la verificación en dos pasos (MFA_POLICIES): off, admins o all. Quien la tenga la usa siempre
         "mfa_required": "off",
         # Passkeys (WebAuthn) como segundo paso, además de la app de códigos. Necesitan network.public_url con un
@@ -398,7 +398,7 @@ DEFAULTS: dict = {
         "login_order": [],
         # Rechazar, al ponerlas, las contraseñas más comunes (una lista local, sin consultar nada fuera: la de serie o
         # la propia de <data_dir>/common_passwords.txt, core/passwords.py)
-        "password_check": True,
+        "password_reject_common": True,
         # Longitud mínima de una contraseña nueva de las cuentas locales: de 10 (nunca menos) a 128
         "password_min_length": 10,
         # Caracteres distintos como mínimo («aaaaaaaaaa»): de 1 (sin comprobar) a 20
@@ -408,11 +408,11 @@ DEFAULTS: dict = {
         # Rechazar las que contienen el nombre de usuario
         "password_reject_username": True,
         # Palabras propias que no puede contener (el nombre de la empresa, la ciudad…), sin distinguir mayúsculas
-        "password_blocklist": [],
+        "password_reject_words": [],
         # Rechazar las que aparecen en filtraciones (Have I Been Pwned, k-anonimato): sale a internet
-        "password_breach_check": False,
-        # De dónde se descarga la lista propia de contraseñas comunes (Descargar ahora, CLI password-list)
-        "password_list_urls": list(PASSWORD_LIST_URLS),
+        "password_reject_breached": False,
+        # De dónde se descarga la lista propia de contraseñas comunes (Descargar ahora, CLI common-passwords)
+        "password_common_urls": list(PASSWORD_COMMON_URLS),
         # Cada cuántas horas se comprueban solas las bibliotecas instaladas contra OSV.dev, PyPI y npm (sale a
         # internet): de serie, una vez al día; 0 = solo con el botón (un servidor sin salida a internet)
     },
@@ -482,8 +482,8 @@ DEFAULTS: dict = {
         "syslog": "",
         "syslog_format": "rfc5424",     # rfc5424 | json | cef
         "syslog_facility": "local0",
-        "syslog_ca": "",                # CA del colector (tls://); vacío = las del sistema
-        "tls_verify": True,
+        "syslog_ca_file": "",           # CA del colector (tls://); vacío = las del sistema
+        "syslog_tls_verify": True,
         "file": "",
         # «Mi actividad» en Mi perfil: cada persona ve lo suyo de la auditoría (core/activity)
         "own_activity_enabled": True,
@@ -543,7 +543,7 @@ DEFAULTS: dict = {
         "events": {},
         # Avisos personales (solo por correo, a la dirección de cada cuenta), y los que no se ofrecen
         "personal_enabled": True,
-        "personal_off": [],
+        "personal_not_offered": [],
         # El historial de envíos (la pestaña Avisos), en días; 0 = siempre
         "history_keep_days": 30,
     },

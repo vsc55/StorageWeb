@@ -16,7 +16,7 @@ from .web import init_web
 
 def create_app(config_path: str | None = None) -> Flask:
     # Configuración de arranque (config.json + entorno, sin ajustes web: servidor, BD, sesión) y los ajustes por
-    # capas, con la clave de los secretos guardados (con ella se descifran también los de config.json y entorno)
+    # capas, con la clave de cifrado (con ella se descifran también los de config.json y entorno)
     runtime, cfg = open_runtime(config_path)
 
     app = Flask(__name__, template_folder="web/templates", static_folder="web/static",
@@ -24,8 +24,8 @@ def create_app(config_path: str | None = None) -> Flask:
     app.config["SW"] = cfg
     app.config.update(
         SECRET_KEY=ensure_secret_key(cfg),
-        MAX_CONTENT_LENGTH=cfg["server"]["max_upload_mb"] * 1024 * 1024,
-        PERMANENT_SESSION_LIFETIME=timedelta(hours=cfg["session"]["lifetime_hours"]),
+        MAX_CONTENT_LENGTH=cfg["server"]["max_request_mb"] * 1024 * 1024,
+        PERMANENT_SESSION_LIFETIME=timedelta(hours=cfg["session"]["idle_hours"]),
         SESSION_COOKIE_NAME="storageweb_session",
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SECURE=bool(cfg["session"]["cookie_secure"]),

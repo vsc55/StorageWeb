@@ -66,7 +66,7 @@ def _home(cfg: dict) -> str | None:
 def send(conn: Connection, cfg: dict, channel: str, rows: list[dict], link_for, user=None,
          to: list[str] | None = None, kind: str = "notification", key: bytes | None = None) -> str:
     """Escribe ``rows`` en un mensaje y lo entrega por ``channel``. Devuelve a quién fue; :class:`NotifyError`.
-    ``key``: la clave de los secretos (la cuenta de Microsoft 365 conectada guarda su token cifrado)."""
+    ``key``: la clave de cifrado (la cuenta de Microsoft 365 conectada guarda su token cifrado)."""
     with render.speaking(language(cfg, user), cfg):
         msg = render.message(rows, cfg.get("app_name") or "StorageWeb", _footer(cfg, user), link_for, _home(cfg))
         if channel == "email":

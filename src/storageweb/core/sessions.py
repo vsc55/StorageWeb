@@ -33,6 +33,6 @@ delete_all = repo.delete_all                  # todas (restaurar una copia, el r
                   hint=_l("Removes the sessions that went past their lifetime."))
 def _close_idle_sessions(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
     max_hours = cfg["session"].get("max_hours") or 0
-    closed = delete_idle(conn, iso_ago(hours=cfg["session"]["lifetime_hours"]),
+    closed = delete_idle(conn, iso_ago(hours=cfg["session"]["idle_hours"]),
                          iso_ago(hours=max_hours) if max_hours else None)
     run.figure("closed", closed, N_("Expired sessions closed"), "fixed")

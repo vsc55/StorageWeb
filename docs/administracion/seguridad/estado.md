@@ -17,7 +17,7 @@
   entonces es un problema), la verificación en dos pasos de los administradores y de
   los usuarios, las reglas de las contraseñas, la protección contra quien prueba contraseñas, los tokens de API (sin
   caducidad o sin usar), la unidad de red (si admite la contraseña de la cuenta), las copias (automáticas, recientes y
-  fuera del servidor), la auditoría (si sale a un SIEM), la clave de los secretos y las vulnerabilidades de las
+  fuera del servidor), la auditoría (si sale a un SIEM), la clave de cifrado y las vulnerabilidades de las
   bibliotecas. Van **por grupos**: *A corregir* y *Por revisar* abiertos; *Para tu información* (lo que depende de la
   organización, como tener un SIEM) y *Bien*, plegados (se abren con un clic). Cada punto dice por qué y lleva a la
   página donde se cambia.

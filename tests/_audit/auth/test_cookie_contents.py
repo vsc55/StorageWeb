@@ -10,7 +10,7 @@ from storageweb.db.repositories import users
 from storageweb.web.context import get_db
 
 from tests.helpers import get_csrf, signed_in
-from tests.mfa_helpers import code, secrets_key
+from tests.mfa_helpers import code, encryption_key
 from tests.sso_helpers import start_login
 
 
@@ -42,7 +42,7 @@ def test_recovery_codes_not_readable_from_cookie(app):
     client.post("/profile/mfa/begin", data={"_csrf": token})
     with app.app_context():
         from storageweb.core import mfa
-        secret = mfa.pending_setup(get_db(), secrets_key(app), users.get_by_username(get_db(), "ana"), "x")["secret"]
+        secret = mfa.pending_setup(get_db(), encryption_key(app), users.get_by_username(get_db(), "ana"), "x")["secret"]
     resp = client.post("/profile/mfa/confirm", data={"_csrf": token, "code": code(secret)})
     assert resp.location.endswith("/profile/mfa/codes")
     content = json.dumps(_readable(client.get_cookie("storageweb_session").value))
