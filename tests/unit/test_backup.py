@@ -157,8 +157,10 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
                      (json.dumps({"event": {"ts": when, "action": "login_blocked", "user": "ana", "user_name": "Ana"},
                                   "by": "root", "expires": when}),))
         conn.execute("INSERT INTO settings (key, value, updated_at) VALUES ('maintenance_state', ?, ?)",
-                     (json.dumps({"notify_alerts_seen": {"backup": {"level": "warn", "since": when, "sent": when}},
-                                  "db_integrity": {"ok": True, "by": "ana"},
+                     (json.dumps({"advisories": {"checked": 2, "vuln_packages": 1, "rows": [{"vulns": [{"published": True}]}]},
+                                  "storage_space": {"locations": {"n": {"ours": {"used": 3, "complete": False}}}},
+                                  "notify_alerts_seen": {"backup": {"level": "warn", "since": when, "sent": when}},
+                                  "db_integrity": {"ok": True, "by": "ana", "seconds": 2},
                                   "task_results": {"cleanup": {"by": "ana", "error": ""}, "backup": {"error": ""}},
                                   "location_tests": {"n": {"ok": True, "by": "web", "changes": [{"by": "task"}, {}]}}}),
                       when))
@@ -176,7 +178,7 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
                          "VALUES (?, ?, 'home', '', '/x', 'a.bin', 3, ?, ?)", [("mia", 7, when, when), ("huerfana", 99, when, when)])
         # Lo que señala algo de una carpeta: su clave, la ruta y el historial de Buscar de cada persona
         conn.execute("UPDATE users SET ui = ? WHERE id = 7", (json.dumps({"search_history": [
-            {"q": "acta", "match": "any", "inside": True, "n": 2}], "browse": {"details": True}}),))
+            {"q": "acta", "match": "any", "inside": True, "n": 2, "more": True}], "browse": {"details": True}}),))
         conn.execute("INSERT INTO favorites (user_id, root, rel, is_dir) VALUES (7, 'home', 'Docs/a.txt', 0)")
         conn.execute("INSERT INTO share_link_events (link_uid, owner, event, target, path, at) "
                      "VALUES ('l', 'ana', 'download', 'home:/Docs', 'Docs/a.txt', ?)", (when,))
@@ -184,6 +186,18 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
         conn.execute("INSERT INTO api_tokens (user_id, name, token_hash, prefix, scope, created_at) "
                      "VALUES (7, 'copias', 'h', 'sw_1', 'read', ?)", (when,))
         conn.execute("INSERT INTO ip_rules (kind, network, reason, created_at) VALUES ('ban', '203.0.113.7', 'abuso', ?)", (when,))
+        # Las vías, los sí/no y los ajustes que cambian de nombre
+        conn.execute("INSERT INTO ip_rules (kind, network, services, created_at) VALUES ('ban', '203.0.113.8', 'dav,api', ?)",
+                     (when,))
+        conn.executemany("INSERT INTO settings_values (profile, path, value, updated_at) VALUES ('default', ?, ?, ?)", [
+            ("security.max_login_failures", "7", when), ("maintenance.audit_retention_days", "30", when),
+            ("integrity.block", "true", when)])
+        conn.execute("INSERT INTO shares (profile, uid, address, label, path, trash, updated_at) "
+                     "VALUES ('default', 's-1', 'docs', 'Docs', '/docs', 0, ?)", (when,))
+        conn.execute("INSERT INTO share_access (profile, share, kind, ref, level) VALUES ('default', 's-1', 'all', '*', 'read')")
+        conn.executemany("INSERT INTO audit_log (ts, username, action, target, detail) VALUES (?, 'ana', ?, 'home:/a', ?)", [
+            (when, "upload", "webdav token=portatil"), (when, "upload", "webdav:nuevo app=vscode token=Visual Studio Code (PC)"),
+            (when, "delete", "api token=copias"), (when, "mkdir", ""), (when, "integrity_refused", "link:home:/a")])
         conn.commit()
         conn.close()
         made = archive.create(old, tmp_path / "copias")
@@ -200,10 +214,10 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
         "event": {"at": when, "action": "login_blocked", "username": "ana", "shown_name": "Ana"}, "sent_by": "root",
         "expires_at": when}
     state = json.loads(conn.execute("SELECT value FROM settings WHERE key = 'maintenance_state'").fetchone()["value"])
-    assert state["notify_alerts_seen"] == {"backup": {"level": "warn", "alert_since": when, "sent_at": when}}
+    assert state["notify_alerts_seen"] == {"backup": {"tone": "warn", "alert_since": when, "sent_at": when}}
     # 003: quién lo hizo se llama según su papel y cada identificador dice de qué es
     assert values["vscode.groups"] == [{"group_uid": "g", "locked": {"pollSeconds": 5}, "inherit": False}]
-    assert state["db_integrity"] == {"ok": True, "checked_by": "ana"}
+    assert state["db_integrity"] == {"ok": True, "checked_by": "ana", "duration_seconds": 2}
     assert state["task_results"] == {"cleanup": {"created_by": "ana", "error": ""}, "backup": {"error": ""}}
     assert state["location_tests"] == {"n": {"ok": True, "test_origin": "web", "changes": [{"test_origin": "task"}, {}]}}
     stored = {r["key"]: json.loads(r["value"]) for r in conn.execute("SELECT key, value FROM settings")
@@ -211,17 +225,27 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
     assert stored == {
         "state:location_modes": {"n": {"mode": "maintenance", "note": "Discos", "set_at": when, "set_by": "ana", "set_by_id": 7},
                                  "m": {"mode": "read_only"}},
-        "state:service_closures": {"dav": {"note": "obra", "closed_at": when, "closed_by": "ana"}},
+        "state:service_closures": {"webdav": {"note": "obra", "closed_at": when, "closed_by": "ana"}},
         "notify_m365_account": {"account": "avisos@x.es", "connected_at": when, "connected_by": "ana", "connected_by_id": 7}}
     # 004: la clave de una carpeta es root_key; una ruta dentro, rel; la preparación de una subida, staging_dir
     assert [tuple(r) for r in conn.execute("SELECT id, user_id, root_key, staging_dir FROM uploads")] == [("mia", 7, "home", "/x")]
     assert json.loads(conn.execute("SELECT ui FROM users WHERE id = 7").fetchone()["ui"]) == {
-        "search_history": [{"q": "acta", "match": "any", "search_content": True, "n": 2}], "browse": {"details": True}}
+        "search_history": [{"q": "acta", "match": "any", "search_content": True, "count": 2, "has_more": True}], "browse": {"details": True}}
     assert tuple(conn.execute("SELECT root_key, rel FROM favorites").fetchone()) == ("home", "Docs/a.txt")
     assert tuple(conn.execute("SELECT target_key, rel FROM share_link_events").fetchone()) == ("home:/Docs", "Docs/a.txt")
     # 005: el nombre que pone una persona es label; el de un archivo, name; lo que escribe a mano, note (también arriba)
     assert conn.execute("SELECT label FROM api_tokens").fetchone()["label"] == "copias"
     assert conn.execute("SELECT name FROM uploads").fetchone()["name"] == "a.bin"
     assert conn.execute("SELECT note FROM ip_rules").fetchone()["note"] == "abuso"
+    # 006: los sí/no, las cantidades, lo que se guarda y las vías
+    assert (values["security.ip_max_failures"], values["maintenance.audit_keep_days"], values["integrity.block_enabled"]) == (7, 30, True)
+    assert conn.execute("SELECT services FROM ip_rules WHERE network = '203.0.113.8'").fetchone()["services"] == "webdav,api"
+    assert conn.execute("SELECT trash_enabled FROM shares").fetchone()["trash_enabled"] == 0
+    assert conn.execute("SELECT access_level FROM share_access").fetchone()["access_level"] == "read"
+    assert state["advisories"] == {"checked_count": 2, "vulnerable_count": 1, "rows": [{"vulns": [{"severity_published": True}]}]}
+    assert state["storage_space"]["locations"]["n"]["ours"] == {"used": 3, "size_complete": False}
+    assert [r["detail"] for r in conn.execute("SELECT detail FROM audit_log WHERE target = 'home:/a' ORDER BY id")] == [
+        "via=webdav token=portatil", "nuevo via=vscode token=Visual Studio Code (PC)", "via=api token=copias", "",
+        "home:/a via=links"]
     assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
     conn.close()

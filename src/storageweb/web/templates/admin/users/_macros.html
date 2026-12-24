@@ -31,8 +31,8 @@
 {% macro filters_form(filters, target, extra='') -%}
 {% set more = caller|default(none) %}
 {% call panels.search_form(target, filters.q, _('Search by user name, name or email'),
-                           filters.q or filters.status != 'all' or filters.source or filters.role or filters.group_uid, extra, 'user-filters') %}
-  {{ panels.status_select(filters.status) }}
+                           filters.q or filters.enabled is not none or filters.source or filters.role or filters.group_uid, extra, 'user-filters') %}
+  {{ panels.enabled_select(filters.enabled) }}
   <select name="source" aria-label="{{ _('Source') }}">
     <option value="">{{ _("Any source") }}</option>
     {% for s, label in SOURCE_LABELS.items() %}<option value="{{ s }}" {% if filters.source == s %}selected{% endif %}>{{ label }}</option>{% endfor %}
@@ -78,7 +78,7 @@
     <thead><tr><th>{{ _("Group") }}</th><th>{{ _("Membership") }}</th><th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
     <tbody>
     {% for m in memberships %}
-      <tr{% if not m['enabled'] %} class="row-disabled"{% endif %}>
+      <tr{% if not m['enabled'] %} class="row-off"{% endif %}>
         <td class="name"><a class="user-cell" href="{{ url_for('groups.edit', group_uid=m['uid']) }}">{{ group_avatar(m) }}
           <span><strong>{{ m|group_label }}</strong>{% if not m['enabled'] %}<span class="muted small">{{ _("disabled: it gives nothing") }}</span>{% endif %}</span></a></td>
         <td>{% if m['origin'] == 'role' %}<span class="membership"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("By the administrator role") }}</span>
@@ -153,7 +153,7 @@
   <li>
     <svg class="icon folder-icon" aria-hidden="true"><use href="#i-folder"></use></svg>
     <span class="access-text"><strong>{{ a.label }}</strong><span class="muted small">{{ a.reasons|join(' · ') }}</span></span>
-    <span class="access-level access-level-{{ a.level }}">{{ _("Write") if a.level == 'write' else _("Read") }}</span>
+    <span class="access-level access-level-{{ a.access_level }}">{{ _("Write") if a.access_level == 'write' else _("Read") }}</span>
   </li>
   {% endfor %}
 </ul>
@@ -321,12 +321,12 @@
 {% set confirm = _('Disable «%(name)s»? They will not be able to sign in, not even with %(source)s.', name=user['username'], source=SOURCE_LABELS[user['source']]) if on else None %}
 {% set fields = {'enabled': '0' if on else '1'} %}
 {% if icon %}
-{%- call post_button(url_for('admin.user_status', user_uid=user['uid']), btn=btn, confirm=confirm, next=next, hidden=fields,
+{%- call post_button(url_for('admin.user_set_enabled', user_uid=user['uid']), btn=btn, confirm=confirm, next=next, hidden=fields,
                      title=label, aria_label=label ~ ' ' ~ user['username']) -%}
 <svg class="icon" aria-hidden="true"><use href="#{{ 'i-ban' if on else 'i-check-circle' }}"></use></svg>
 {%- endcall %}
 {% else %}
-{{- post_button(url_for('admin.user_status', user_uid=user['uid']), label, btn=btn, confirm=confirm, next=next, hidden=fields,
+{{- post_button(url_for('admin.user_set_enabled', user_uid=user['uid']), label, btn=btn, confirm=confirm, next=next, hidden=fields,
                  icon=('ban' if on else 'check-circle') if 'link-btn' not in btn else None) }}
 {% endif %}
 {%- endmacro %}
@@ -370,13 +370,13 @@
 {# Cuota de la carpeta personal y lo que ocupa (con cuota, su barra) #}
 {% macro quota_fields(form, home_quota, home_usage, default_quota_mb, form_id=None) -%}
 <label>{{ _("Quota (MB)") }}
-  <input{% if form_id %} form="{{ form_id }}"{% endif %} type="number" name="quota_mb" min="0" value="{{ '' if form.quota_mb is none else form.quota_mb }}"
+  <input{% if form_id %} form="{{ form_id }}"{% endif %} type="number" name="home_quota_mb" min="0" value="{{ '' if form.home_quota_mb is none else form.home_quota_mb }}"
          placeholder="{{ _('default: %(mb)s', mb=default_quota_mb) if default_quota_mb else _('default: no quota') }}">
   <small class="muted">{{ _("Empty = the one of their groups or the default one; 0 = no quota.") }}</small></label>
 <div class="field">
   {% if home_quota %}{{ quota_meter(home_quota) }}
   {% else %}<span class="label">{{ _("In use") }}</span>
-  <span>{{ ('≥ ' if not home_usage.complete else '') ~ home_usage.used }} <span class="muted small">· {{ _("default: no quota") }}</span></span>{% endif %}
+  <span>{{ ('≥ ' if not home_usage.size_complete else '') ~ home_usage.used }} <span class="muted small">· {{ _("default: no quota") }}</span></span>{% endif %}
 </div>
 {%- endmacro %}
 

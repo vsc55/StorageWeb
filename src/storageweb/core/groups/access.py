@@ -37,7 +37,7 @@ def shares_of(group, shares: list[dict]) -> list[dict]:
     for share in shares:
         level = share_level(group, share)
         if level != "none":
-            result.append({**share, "level": level})
+            result.append({**share, "access_level": level})
     return result
 
 

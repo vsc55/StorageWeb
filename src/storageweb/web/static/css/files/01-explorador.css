@@ -8,12 +8,12 @@
 .tree-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
 .tree-item { display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 6px; color: var(--fg); }
 .tree-item:hover { text-decoration: none; background: var(--bg-hover); }
-.tree-item.active { background: var(--primary-soft); color: var(--primary-ink); font-weight: 600; }
+.tree-item.is-current { background: var(--primary-soft); color: var(--primary-ink); font-weight: 600; }
 .tree-item.on-path { font-weight: 600; }  /* carpetas por encima de la actual */
 .tree-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tree-item.level-1 { padding-left: 28px; } .tree-item.level-2 { padding-left: 44px; }
-.tree-item.level-3 { padding-left: 60px; } .tree-item.level-4 { padding-left: 76px; }
-.tree-item.level-5 { padding-left: 92px; } .tree-item.level-6 { padding-left: 108px; }
+.tree-item.depth-1 { padding-left: 28px; } .tree-item.depth-2 { padding-left: 44px; }
+.tree-item.depth-3 { padding-left: 60px; } .tree-item.depth-4 { padding-left: 76px; }
+.tree-item.depth-5 { padding-left: 92px; } .tree-item.depth-6 { padding-left: 108px; }
 
 .listing { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .listing-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px;
@@ -79,7 +79,7 @@
 .ext { font-size: 10px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
 .file-row { cursor: default; }
 .file-row:hover { background: var(--bg-soft); }
-.file-row.selected { background: var(--primary-soft); }
+.file-row.is-selected { background: var(--primary-soft); }
 /* «Subir» de la página pública de un enlace compartido (share.html), que no tiene árbol de carpetas */
 .row-up a { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
 .empty { text-align: center; padding: 28px 10px; }
@@ -164,12 +164,12 @@
 .space-info p { margin: 0; }
 .space-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .space-bar > span { display: block; height: 100%; width: 0; background: var(--primary); border-radius: 3px; }
-.space-bar.space-warn > span { background: var(--warn-bar); }
-.space-bar.space-danger > span { background: var(--danger); }
+.space-bar.is-warn > span { background: var(--warn-bar); }
+.space-bar.is-bad > span { background: var(--danger); }
 
 /* Cuota: aviso encima de la lista cuando está casi llena o superada (solo avisa) */
 .quota-notice { margin: 8px 16px 0; padding: 8px 12px; border-radius: var(--radius); font-size: 13px;
   background: var(--surface-head); border-left: 4px solid var(--warn-bar); }
-.quota-notice.quota-over { border-left-color: var(--danger); background: var(--err-bg); }
+.quota-notice.is-bad { border-left-color: var(--danger); background: var(--err-bg); }
 .quota-info + .space-info { margin-top: 10px; }
 

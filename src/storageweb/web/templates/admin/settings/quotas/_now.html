@@ -6,12 +6,12 @@
 <div class="stack">
   <div class="signin-cols">
     <section class="card stack" aria-labelledby="q-hist-title">
-      <h3 class="card-title" id="q-hist-title">{{ _("How full they are") }} <small class="muted">{{ ngettext("%(num)s personal folder with a quota, measured", "%(num)s personal folders with a quota, measured", q.measured) }}</small></h3>
-      {% if q.measured %}
+      <h3 class="card-title" id="q-hist-title">{{ _("How full they are") }} <small class="muted">{{ ngettext("%(num)s personal folder with a quota, measured", "%(num)s personal folders with a quota, measured", q.measured_count) }}</small></h3>
+      {% if q.measured_count %}
       <ul class="quota-hist">
         {% for b in q.histogram %}
         <li><span class="small muted">{{ b.label }}</span>
-          <span class="loc-mini-bar{% if b.tone != 'ok' %} is-{{ 'err' if b.tone == 'over' else 'warn' }}{% endif %}" aria-hidden="true"><span data-percent="{{ b.height }}"></span></span>
+          <span class="loc-mini-bar{% if b.tone != 'ok' %} is-{{ b.tone }}{% endif %}" aria-hidden="true"><span data-percent="{{ b.percent }}"></span></span>
           <span class="small">{{ b.count }}</span></li>
         {% endfor %}
       </ul>
@@ -20,7 +20,7 @@
     <section class="card stack" aria-labelledby="q-over-title">
       <h3 class="card-title" id="q-over-title">{{ _("Above the warning") }} <small class="muted">{{ _("from %(percent)s %%", percent=warn_percent) }}</small></h3>
       {% for o in q.over %}
-      <div class="homes-row"><span class="tab-state is-{{ 'err' if o.level == 'over' else 'warn' }}" aria-hidden="true"></span>
+      <div class="homes-row"><span class="tab-state is-{{ o.tone }}" aria-hidden="true"></span>
         {% if o.kind == 'home' %}<a href="{{ url_for('admin.user_edit', user_uid=o.uid) }}">{{ o.label }}</a> <span class="muted small">· {{ _("personal") }}</span>
         {% else %}<a href="{{ url_for('access.folder', uid=o.uid, ftab='settings') }}">{{ o.label }}</a> <span class="muted small">· {{ _("shared") }}</span>{% endif %}
         <span class="small muted homes-row-end">{{ _("%(used)s of %(limit)s", used=o.used|filesize, limit=o.limit|filesize) }}</span></div>

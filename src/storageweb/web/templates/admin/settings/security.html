@@ -42,12 +42,12 @@
       <p class="muted small blk-ladder-note"></p>
     </div>
 
-    <label class="{{ err_class('security.max_login_failures') }}"><span class="label-row">{{ _("Failed attempts from one address before locking it") }} {{ origin('security.max_login_failures') }}</span>
-      <input{{ lock('security.max_login_failures') }} type="number" name="max_login_failures" value="{{ sec.max_login_failures }}" min="1">
-      {{ field_error('security.max_login_failures') }}</label>
-    <label class="{{ err_class('security.account_lockout_failures') }}"><span class="label-row">{{ _("Failed attempts on one account before locking it") }} {{ origin('security.account_lockout_failures') }}</span>
-      <input{{ lock('security.account_lockout_failures') }} type="number" name="account_lockout_failures" value="{{ sec.account_lockout_failures }}" min="1">
-      {{ field_error('security.account_lockout_failures') }}</label>
+    <label class="{{ err_class('security.ip_max_failures') }}"><span class="label-row">{{ _("Failed attempts from one address before locking it") }} {{ origin('security.ip_max_failures') }}</span>
+      <input{{ lock('security.ip_max_failures') }} type="number" name="ip_max_failures" value="{{ sec.ip_max_failures }}" min="1">
+      {{ field_error('security.ip_max_failures') }}</label>
+    <label class="{{ err_class('security.account_max_failures') }}"><span class="label-row">{{ _("Failed attempts on one account before locking it") }} {{ origin('security.account_max_failures') }}</span>
+      <input{{ lock('security.account_max_failures') }} type="number" name="account_max_failures" value="{{ sec.account_max_failures }}" min="1">
+      {{ field_error('security.account_max_failures') }}</label>
     <label class="{{ err_class('security.account_free_failures') }}"><span class="label-row">{{ _("Failed attempts on one account without waiting") }} {{ origin('security.account_free_failures') }}</span>
       <input{{ lock('security.account_free_failures') }} type="number" name="account_free_failures" value="{{ sec.account_free_failures }}" min="0" max="100">
       {{ field_error('security.account_free_failures') }}</label>
@@ -95,7 +95,7 @@
   {# Lo que vive en otras páginas y toca a esta #}
   <p class="foot-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>
     <span>{{ _("The expired blocks are removed by the maintenance task") }} <a href="{{ url_for('settings.section', section='maintenance') }}#task-ipban_prune">{{ _("Expired IP blocks") }}</a>.
-      {{ _("How far back the history of Now and of each address goes depends on") }} <a href="{{ url_for('settings.section', section='audit') }}#f-maintenance-audit_retention_days">{{ _("how long the audit log is kept") }}</a>.
+      {{ _("How far back the history of Now and of each address goes depends on") }} <a href="{{ url_for('settings.section', section='audit') }}#f-maintenance-audit_keep_days">{{ _("how long the audit log is kept") }}</a>.
       {{ _("If everything comes from one address of your network, check") }} <a href="{{ url_for('settings.section', section='network') }}">{{ _("the trusted proxies") }}</a>.</span></p>
   {{ save_bar() }}
   </form>

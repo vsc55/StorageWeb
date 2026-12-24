@@ -13,7 +13,7 @@
   <section class="card stack" id="audit-retention" aria-labelledby="audit-retention-title">
     <h3 class="card-title" id="audit-retention-title">{{ _("How long it is kept") }}</h3>
     <p class="audit-kept"><strong>{% if rt.days %}{{ ngettext("%(num)s day", "%(num)s days", rt.days) }}{% else %}{{ _("Forever") }}{% endif %}</strong></p>
-    {{ kept_in_db('maintenance.audit_retention_days') }}
+    {{ kept_in_db('maintenance.audit_keep_days') }}
     {# Lo que hay y lo que se borraría: el texto lo cambia audit-settings.js al escribir otro valor #}
     <div class="audit-meter">
       <span class="audit-meter-bar" aria-hidden="true"><span data-percent="{{ ((rt.total - rt.to_remove) * 100 / (rt.total or 1))|round|int }}"></span></span>
@@ -41,7 +41,7 @@
   </span>
   {%- set first = [audit_levels.index(chosen) if chosen in audit_levels else 0, stored]|max %}
   <span class="level-bar" aria-hidden="true" data-level-bar="{{ name }}">
-    {%- for lv in audit_levels %}<i{% if loop.index0 >= first %} class="on"{% endif %}></i>{% endfor -%}
+    {%- for lv in audit_levels %}<i{% if loop.index0 >= first %} class="is-active"{% endif %}></i>{% endfor -%}
   </span>
 {%- endmacro %}
 <section class="card stack section-gap" id="audit-levels" aria-labelledby="audit-levels-title">
@@ -56,7 +56,7 @@
     <div class="level-row {{ err_class('audit.own_activity_level') }}">
       <span class="level-row-label"><span class="label-row"><strong>{{ _("Each person sees it") }}</strong> {{ origin('audit.own_activity_level') }}</span>
         <small class="muted">{{ _("in My profile → My activity") }}</small></span>
-      {{ level_row('audit.own_activity_level', 'audit_own_activity_level', au.own_activity_level, stored, needs='audit_own_activity') }}
+      {{ level_row('audit.own_activity_level', 'audit_own_activity_level', au.own_activity_level, stored, needs='audit_own_activity_enabled') }}
     </div>
     {{ field_error('audit.min_level') }}{{ field_error('audit.own_activity_level') }}
     <dl class="level-legend">
@@ -66,7 +66,7 @@
 </section>
 <section class="card stack section-gap" aria-labelledby="audit-mine-title">
   <h3 class="card-title" id="audit-mine-title">{{ _("My activity") }}</h3>
-  <label class="check"><input{{ lock('audit.own_activity') }} form="audit-form" type="checkbox" name="audit_own_activity" data-field="audit.own_activity" {% if au.own_activity %}checked{% endif %}>
-    <span>{{ _("Each person sees their own activity") }} {{ origin('audit.own_activity') }}
+  <label class="check"><input{{ lock('audit.own_activity_enabled') }} form="audit-form" type="checkbox" name="audit_own_activity_enabled" data-field="audit.own_activity_enabled" {% if au.own_activity_enabled %}checked{% endif %}>
+    <span>{{ _("Each person sees their own activity") }} {{ origin('audit.own_activity_enabled') }}
       <small class="muted">{{ _("In My profile → My activity: what they did with files, links and their account, and what an administrator did on their account (without saying who). They can export it. Off: the row «Each person sees it» does not apply.") }}</small></span></label>
 </section>

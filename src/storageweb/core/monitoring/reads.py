@@ -1,7 +1,7 @@
 """Las lecturas de ``/metrics``: cada una se suma a su hora, dirección y forma de entrar (tabla ``metrics_reads``,
 la única puerta a su repositorio) y la pestaña *Ahora* de Sistema → Monitorización las cuenta por el periodo elegido:
 cuántas, la última, las rechazadas, lo que tarda en responder y quién las lee. Nunca se guarda el token. Lo de más de
-``metrics.reads_days`` días se borra al empezar cada hora."""
+``metrics.reads_keep_days`` días se borra al empezar cada hora."""
 from __future__ import annotations
 
 import threading
@@ -16,7 +16,7 @@ from .access import enabled
 
 AGENT_MAX = 120                 # lo que se guarda del User-Agent
 WHO_MAX = 12                    # direcciones en «Quién las lee»
-DAYS = 30                       # de serie (metrics.reads_days; 0 = siempre)
+DAYS = 30                       # de serie (metrics.reads_keep_days; 0 = siempre)
 SERIES = {"token": "m1", "network": "m2", "local": "m3", "refused": "failed"}   # la clase de cada forma en el gráfico
 LABELS = {"token": _l("With the token"), "network": _l("From an allowed network"),
           "local": _l("From this server"), "refused": _l("Refused")}
@@ -30,18 +30,18 @@ def _hour(at: datetime) -> str:
     return iso(at.replace(minute=0, second=0, microsecond=0))
 
 
-def note(conn: Connection, cfg: dict, ip: str, way: str, reason: str, seconds: float, size: int, user_agent: str) -> None:
-    """Apunta una lectura (``way``: token, network, local o refused, con su ``reason``). Al empezar cada hora borra
-    lo de más de ``metrics.reads_days`` días."""
+def note(conn: Connection, cfg: dict, ip: str, access_method: str, reason: str, seconds: float, size: int, user_agent: str) -> None:
+    """Apunta una lectura (``access_method``: token, network, local o refused, con su ``reason``). Al empezar cada hora borra
+    lo de más de ``metrics.reads_keep_days`` días."""
     global _purged
     now = utcnow()
     hour = _hour(now)
-    repo.add(conn, hour, ip, way, reason if way == "refused" else "", seconds, size, (user_agent or "")[:AGENT_MAX], iso(now))
+    repo.add(conn, hour, ip, access_method, reason if access_method == "refused" else "", seconds, size, (user_agent or "")[:AGENT_MAX], iso(now))
     with _purge_lock:
         if _purged == hour:
             return
         _purged = hour
-    days = int(cfg.get("metrics", {}).get("reads_days", DAYS) or 0)
+    days = int(cfg.get("metrics", {}).get("reads_keep_days", DAYS) or 0)
     if days:
         repo.purge_before(conn, _hour(now - timedelta(days=days)))
 
@@ -55,40 +55,40 @@ def forget_purge() -> None:
 
 def overview(conn: Connection, cfg: dict, period: str) -> dict:
     """*Ahora*: el periodo (``period``, ``step``, ``columns`` por forma de entrar, ``made``: cuántas de cada una,
-    ``total``, ``refused``), lo que tarda en responder y lo que envía de media (``ms``, ``bytes``), la última lectura
+    ``total``, ``refused``), lo que tarda en responder y lo que envía de media (``ms``, ``size``), la última lectura
     que entró y la última rechazada de lo que se guarda (``last``, ``last_refused``, con ``ms``) y quién las lee
     (``who``: por dirección, la más reciente primero)."""
     frame = periods.frame(period, zone_of(cfg), repo.oldest(conn))
     since = _hour(parse_iso(frame.since)) if frame.since else None
     rows = repo.since(conn, since)
-    counts = [{way: 0 for way in SERIES} for _ in frame.starts]
-    made = {way: 0 for way in SERIES}
+    counts = [{access_method: 0 for access_method in SERIES} for _ in frame.starts]
+    made = {access_method: 0 for access_method in SERIES}
     seconds = size = taken = 0
     who: dict[str, dict] = {}
     for row in rows:
         at = frame.place(row["hour"])
         if at is not None:
-            counts[at][row["way"]] = counts[at].get(row["way"], 0) + row["reads"]
-        made[row["way"]] = made.get(row["way"], 0) + row["reads"]
-        if row["way"] != "refused":
-            seconds, size, taken = seconds + row["seconds"], size + row["bytes"], taken + row["reads"]
-        one = who.setdefault(row["ip"], {"ip": row["ip"], "reads": 0, "refused": 0, "ways": set(), "reason": "",
-                                         "user_agent": "", "last_at": "", "way": ""})
-        if row["way"] == "refused":
+            counts[at][row["access_method"]] = counts[at].get(row["access_method"], 0) + row["reads"]
+        made[row["access_method"]] = made.get(row["access_method"], 0) + row["reads"]
+        if row["access_method"] != "refused":
+            seconds, size, taken = seconds + row["duration_seconds"], size + row["bytes"], taken + row["reads"]
+        one = who.setdefault(row["ip"], {"ip": row["ip"], "reads": 0, "refused": 0, "access_methods": set(), "reason": "",
+                                         "user_agent": "", "last_at": "", "access_method": ""})
+        if row["access_method"] == "refused":
             one["refused"] += row["reads"]
             one["reason"] = row["reason"]
         else:
             one["reads"] += row["reads"]
-            one["ways"].add(row["way"])
+            one["access_methods"].add(row["access_method"])
         if row["last_at"] >= one["last_at"]:
-            one.update(last_at=row["last_at"], user_agent=row["user_agent"], way=row["way"])
+            one.update(last_at=row["last_at"], user_agent=row["user_agent"], access_method=row["access_method"])
     readers = sorted(who.values(), key=lambda w: w["last_at"], reverse=True)[:WHO_MAX]
     for one in readers:
-        one["ways"] = [LABELS[w] for w in ("token", "network", "local") if w in one["ways"]]
+        one["access_methods"] = [LABELS[w] for w in ("token", "network", "local") if w in one["access_methods"]]
         one["reason_label"] = REASONS.get(one["reason"], "")
     return {"period": frame.period, "step": frame.step, "columns": frame.columns(counts), "made": made,
             "total": sum(v for k, v in made.items() if k != "refused"), "refused": made.get("refused", 0),
-            "ms": round(seconds * 1000 / taken) if taken else None, "bytes": round(size / taken) if taken else None,
+            "ms": round(seconds * 1000 / taken) if taken else None, "size": round(size / taken) if taken else None,
             "last": _with_ms(repo.latest(conn)), "last_refused": repo.latest(conn, refused=True), "who": readers}
 
 
@@ -100,7 +100,7 @@ def last_read(conn: Connection) -> dict | None:
 def _with_ms(row: dict | None) -> dict | None:
     if row is None:
         return None
-    return {**row, "ms": round(row["seconds"] * 1000 / row["reads"]) if row["reads"] else None}
+    return {**row, "ms": round(row["duration_seconds"] * 1000 / row["reads"]) if row["reads"] else None}
 
 
 SILENT_MINUTES = 30                     # publicadas y sin lecturas desde hace más: la banda y su aviso

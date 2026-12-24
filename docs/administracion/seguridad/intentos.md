@@ -26,7 +26,7 @@ frenando el servidor ahora. Debajo, cinco pestañas. La página **se pone al dí
 - **Direcciones** y **Cuentas**: lo que ahora impide entrar, cada cosa en su pestaña, con su caja de
   añadir arriba, su tabla debajo y sus acciones al momento, sin recargar la página; la pestaña lleva un punto naranja
   cuando hay algo. *Direcciones*: las bloqueadas ([bloquear y quitar](#bloqueo-de-ips)) y, arriba, las **frenadas por
-  intentos fallidos**: las que llegaron a `security.max_login_failures` fallos (desde ellas nadie puede intentarlo un
+  intentos fallidos**: las que llegaron a `security.ip_max_failures` fallos (desde ellas nadie puede intentarlo un
   rato, con ninguna cuenta: por eso una conexión con un token revocado puede frenar a las demás del mismo equipo), en
   qué entrada (web, WebDAV, contraseñas de enlaces), cuántos fallos y hasta cuándo. *Cuentas*: las
   [bloqueadas](#bloquear-una-cuenta) y las frenadas, con su espera o su bloqueo. **Quitar el freno** olvida los fallos al momento (queda en
@@ -62,8 +62,8 @@ frenando el servidor ahora. Debajo, cinco pestañas. La página **se pone al dí
 
 *Seguridad → Bloqueos*, pestaña *Reglas*, tarjeta *Inicios de sesión fallidos*. Cuentan las contraseñas equivocadas, los códigos de la verificación en dos pasos y las contraseñas de los enlaces; la unidad de red lleva su propia cuenta (una unidad mal configurada que reintenta sola no bloquea la web).
 
-- **Por IP** (`security.max_login_failures`, 5 de serie): con esos fallos desde una misma dirección, queda bloqueada `security.lockout_minutes` (15 de serie) para cualquier cuenta.
-- **Por cuenta** (`security.account_lockout_failures`, 20 de serie), desde cualquier IP: **no se bloquea a la primera**. Los primeros fallos no hacen esperar (`security.account_free_failures`, 2 de serie); desde el siguiente, cada uno obliga a esperar **el doble** que el anterior antes de poder intentarlo otra vez, empezando por 1 segundo, hasta la espera más larga (`security.account_max_wait_seconds`, 60 de serie), y al llegar al límite se bloquea `security.lockout_minutes`. Con los valores de serie:
+- **Por IP** (`security.ip_max_failures`, 5 de serie): con esos fallos desde una misma dirección, queda bloqueada `security.lockout_minutes` (15 de serie) para cualquier cuenta.
+- **Por cuenta** (`security.account_max_failures`, 20 de serie), desde cualquier IP: **no se bloquea a la primera**. Los primeros fallos no hacen esperar (`security.account_free_failures`, 2 de serie); desde el siguiente, cada uno obliga a esperar **el doble** que el anterior antes de poder intentarlo otra vez, empezando por 1 segundo, hasta la espera más larga (`security.account_max_wait_seconds`, 60 de serie), y al llegar al límite se bloquea `security.lockout_minutes`. Con los valores de serie:
 
     | Fallos de la cuenta | 1–2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 y siguientes | El límite (20) |
     |---|---|---|---|---|---|---|---|---|---|

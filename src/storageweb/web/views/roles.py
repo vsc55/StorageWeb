@@ -92,7 +92,7 @@ def _tabs(role: dict) -> list[tuple[str, str]]:
     tabs = [] if role["builtin"] else [("general", _("General"))]
     perms = len(PERMISSIONS) if role["key"] == ADMIN else len(role["permissions"])
     tabs.append(("permissions", _("Permissions (%(count)s)", count=perms)))
-    tabs.append(("members", _("Who has it (%(count)s)", count=role["users"] + role["groups"])))
+    tabs.append(("members", _("Who has it (%(count)s)", count=role["user_count"] + role["group_count"])))
     tabs.append(("compare", _("Compare")))
     return tabs
 
@@ -233,8 +233,8 @@ def delete(key: str):
     if role is None:
         abort(404)
     moved = roles.delete(get_db(), key, username=g.user["username"])
-    audit_event("role_deleted", key, f"users={moved['users']} groups={moved['groups']}")
+    audit_event("role_deleted", key, f"users={moved['user_count']} groups={moved['group_count']}")
     flash(_("Role «%(name)s» deleted.", name=role["label"]) + (
         " " + ngettext("%(num)s person now has no permissions.", "%(num)s people now have no permissions.",
-                       moved["users"]) if moved["users"] else ""), "info")
+                       moved["user_count"]) if moved["user_count"] else ""), "info")
     return redirect(_list_url())

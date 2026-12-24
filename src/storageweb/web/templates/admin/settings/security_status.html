@@ -43,7 +43,7 @@
                href=url_for('settings.section', section='audit', _anchor='audit-log', action='login_failed'), state='warn' if tl.failed.blocked else None, icon='lock') }}
   {{ stat_tile(_("Blocked IPs"), tl.bans.value, ngettext("%(num)s automatic", "%(num)s automatic", tl.bans.automatic),
                href=url_for('settings.section', section='security') ~ '#ip-rules', icon='ban') }}
-  {{ stat_tile(_("Open sessions"), tl.sessions.value, ngettext("%(num)s of an administrator", "%(num)s of administrators", tl.sessions.admins),
+  {{ stat_tile(_("Open sessions"), tl.sessions.value, ngettext("%(num)s of an administrator", "%(num)s of administrators", tl.sessions.admin_count),
                href=url_for('settings.section', section='sessions'), icon='monitor') }}
   {{ stat_tile(_("Valid API tokens"), tl.tokens.value, _("scripts, apps and WebDAV"), href=url_for('settings.section', section='sessions'), icon='key') }}
   {% call stat_tile(_("Backup"), (_("%(time)s ago", time=tl.backup.last|ago) if tl.backup.last else '—'), href=url_for('settings.section', section='backups'), state=tl.backup.state, icon='save') -%}
@@ -82,10 +82,10 @@
   <section class="sec-events" aria-labelledby="events-title">
     <div class="sec-title-row">
       <h3 class="sec-title" id="events-title">{{ _("Latest security events") }}</h3>
-      <a class="small" href="{{ url_for('settings.section', section='audit', _anchor='audit-log', level='warning') }}">{{ _("See the audit log") }} →</a>
+      <a class="small" href="{{ url_for('settings.section', section='audit', _anchor='audit-log', min_level='warning') }}">{{ _("See the audit log") }} →</a>
     </div>
     {% if events %}
-    {% call(e) activity_timeline(events, {"warning": "alert", "error": "x", "critical": "shield"}, bad=("warning",), tones={"error": "banned", "critical": "banned"}) -%}
+    {% call(e) activity_timeline(events, {"warning": "alert", "error": "x", "critical": "shield"}, tones={"warning": "warn", "error": "bad", "critical": "bad"}) -%}
       {% if e.who %}<strong>{% if e.who is string %}{{ e.who }}{% else %}{{ who(e.who) }}{% endif %}</strong> {% endif -%}
       {%- if e.text %}{{ e.text }}{% else %}<code>{{ e.action }}</code>{% if e.target %} {{ e.target }}{% endif %}{% endif %}
       {%- if e.ip %}<span class="muted"> · {{ _("from %(ip)s", ip=e.ip) }}</span>{% endif %}

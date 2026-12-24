@@ -97,13 +97,13 @@ def expose_desktop_api(access_token: str, entra_app: dict) -> list[str]:
     return done
 
 
-def _optional_claims(current: dict | None, groups: bool = False) -> dict | None:
+def _optional_claims(current: dict | None, with_groups: bool = False) -> dict | None:
     """``optionalClaims`` con los que necesita StorageWeb añadidos a los que ya hubiera; ``None`` si no falta
     ninguno."""
     claims = {k: list(v or []) for k, v in (current or {}).items() if k in ("idToken", "accessToken", "saml2Token")}
     id_token = claims.setdefault("idToken", [])
     have = {c.get("name") for c in id_token}
-    wanted = [*ID_TOKEN_CLAIMS, *(["groups"] if groups else [])]
+    wanted = [*ID_TOKEN_CLAIMS, *(["groups"] if with_groups else [])]
     missing = [name for name in wanted if name not in have]
     if not missing:
         return None
@@ -132,7 +132,7 @@ def register_app(access_token: str, *, name: str, redirect_uri: str, app_roles: 
                                     + ([{"id": i, "type": "Role"} for i in DIRECTORY_ROLES.values()]
                                        if group_read else [])}],
         "appRoles": roles,
-        "optionalClaims": _optional_claims(None, groups=group_claims),
+        "optionalClaims": _optional_claims(None, with_groups=group_claims),
     }
     if group_claims:
         app_body["groupMembershipClaims"] = "SecurityGroup"
@@ -283,7 +283,7 @@ def repair_app(access_token: str, client_id: str, *, redirect_uri: str = "", new
     def optional_claims() -> None:
         current = app.get("optionalClaims") or {}
         has_groups = any(c.get("name") == "groups" for c in current.get("idToken") or [])
-        wanted = _optional_claims(current, groups=has_groups)
+        wanted = _optional_claims(current, with_groups=has_groups)
         if wanted is not None:
             http._graph("PATCH", f"/applications/{app['id']}", access_token, {"optionalClaims": wanted})
             fixed.append(_("Optional claims added to the ID token (email, sid)"))

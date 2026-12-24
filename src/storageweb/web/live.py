@@ -7,7 +7,7 @@ from flask import Blueprint, abort, g, jsonify, request, url_for
 
 from .. import changes
 from ..core import backends, storage
-from ..core.security import PathError, internal_name
+from ..core.security import PathError, is_internal_name
 from .context import settings
 from .guards import login_required
 
@@ -25,7 +25,7 @@ def config(keys, scan: tuple[str, str] | None = None) -> dict | None:
         return None
     ids = [changes.watch_id(key) for key in keys]
     out = {"url": url_for("live.changes_view"), "ids": ids, "version": changes.version(ids),
-           "every": st["live_seconds"]}
+           "interval_seconds": st["live_seconds"]}
     if scan is not None and st["live_scan_seconds"]:
         out["scan"] = {"address": scan[0], "path": scan[1]}
     return out
@@ -58,7 +58,7 @@ def changes_view():
             abort(404)
         if storage.is_hidden(cfg, rel):
             abort(404)
-        changes.scan(root["backend"], rel, cfg["storage"]["live_scan_seconds"], ignore=internal_name)
+        changes.scan(root["backend"], rel, cfg["storage"]["live_scan_seconds"], ignore=is_internal_name)
     response = jsonify(version=changes.version(ids))
     response.headers["Cache-Control"] = "no-store"
     return response

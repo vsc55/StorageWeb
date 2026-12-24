@@ -45,7 +45,7 @@ def test_now_counts_the_failed_sign_ins(admin, app):
         conn = get_db()
         for _ in range(3):
             audit.log(conn, "login_failed", None, username="ana", ip="203.0.113.9")
-        audit.log(conn, "login_failed", None, username="nadie", ip="203.0.113.9", detail="webdav:bad_password")
+        audit.log(conn, "login_failed", None, username="nadie", ip="203.0.113.9", detail="bad_password via=webdav")
         audit.log(conn, "mfa_failed", None, username="ana", ip="198.51.100.4")
         audit.log(conn, "csrf_rejected", None, ip="10.0.0.5")
         audit.log(conn, "login_failed", None, username="ana", ip="198.51.100.4", detail="account_disabled")  # no cuenta
@@ -54,16 +54,16 @@ def test_now_counts_the_failed_sign_ins(admin, app):
         ipban.allow(conn, "198.51.100.4", by="admin")
         got = ipban_page.activity(conn, settings())
         week = ipban_page.activity(conn, settings(), "7d")
-    assert got["failed"] == got["failed_day"] == 6 and got["addresses"] == 3 and len(got["columns"]) == 24
+    assert got["failed"] == got["failed_24h"] == 6 and got["address_count"] == 3 and len(got["columns"]) == 24
     assert got["kinds"] == {"password": 3, "webdav": 1, "code": 1, "link": 0, "csrf": 1}
-    assert got["columns"][-1]["total"] == 6 and got["columns"][-1]["h"] == 100
+    assert got["columns"][-1]["total"] == 6 and got["columns"][-1]["percent"] == 100
     assert len(week["columns"]) == 28 and week["failed"] == 6                       # 7 días, de 6 en 6 horas
     top = {r["ip"]: r for r in got["top"]}
-    assert top["203.0.113.9"]["n"] == 4 and top["203.0.113.9"]["state"] == "blocked"
+    assert top["203.0.113.9"]["count"] == 4 and top["203.0.113.9"]["state"] == "blocked"
     assert top["198.51.100.4"]["state"] == "allowed"
     assert got["origins"] == {"internet": 4, "private": 1, "allowed": 1, "local": 0}
     accounts = {a["username"]: a for a in got["accounts"]}
-    assert accounts["ana"]["n"] == 4 and accounts["ana"]["ips"] == 2 and accounts["nadie"]["exists"] is False
+    assert accounts["ana"]["count"] == 4 and accounts["ana"]["ips"] == 2 and accounts["nadie"]["exists"] is False
     page = visible(client.get("/admin/settings/security").get_data(as_text=True))
     assert "203.0.113.9" in page and "6 intentos fallidos en 24 h" in page and "WebDAV" in page
     assert "no existe" in page and "De dónde vienen" in page
@@ -106,15 +106,15 @@ def test_the_add_box_warns(admin, app):
 
     def lines(network, kind="ban"):
         got = client.post("/admin/settings/security/ip/check", data={"network": network, "kind": kind}, headers=h)
-        return [(line["level"], line["text"]) for line in got.get_json()["lines"]]
+        return [(line["tone"], line["text"]) for line in got.get_json()["lines"]]
 
     assert lines("no-es-una-ip") == [("bad", "No es una dirección IP ni una red.")]
     assert ("bad", "Tu dirección (127.0.0.1) está dentro: no se puede bloquear.") in lines("127.0.0.0/8")
     assert ("ok", "Tu dirección (127.0.0.1) no está en ella.") in lines("192.0.2.7")
-    assert any(level == "warn" and "muy grande" in text for level, text in lines("10.0.0.0/8"))
-    assert any("Ya está bloqueada" in text for _level, text in lines("203.0.113.0/24"))
-    assert any("lista de permitidas (198.51.100.0/24)" in text for _level, text in lines("198.51.100.7"))
-    assert any("Deja sin efecto un bloqueo en vigor: 203.0.113.0/24" in text for _level, text in lines("203.0.113.5", "allow"))
+    assert any(tone == "warn" and "muy grande" in text for tone, text in lines("10.0.0.0/8"))
+    assert any("Ya está bloqueada" in text for _tone, text in lines("203.0.113.0/24"))
+    assert any("lista de permitidas (198.51.100.0/24)" in text for _tone, text in lines("198.51.100.7"))
+    assert any("Deja sin efecto un bloqueo en vigor: 203.0.113.0/24" in text for _tone, text in lines("203.0.113.5", "allow"))
     assert client.post("/admin/settings/security/ip/check", data={"network": ""}, headers=h).get_json() == {"lines": []}
 
 
@@ -128,11 +128,11 @@ def test_waiting_accounts(db_conn):
     t.failure("203.0.113.1", "Ana")
     assert [(w["username"], w["blocked"]) for w in t.waiting()] == [("ana", False)]
     for _ in range(2):
-        t.failure("203.0.113.2", "luis", scope="dav")
+        t.failure("203.0.113.2", "luis", scope="webdav")
     for _ in range(3):
-        t.failure("203.0.113.2", "luis", scope="dav")
+        t.failure("203.0.113.2", "luis", scope="webdav")
     first = t.waiting()[0]
-    assert first["username"] == "luis" and first["blocked"] and first["seconds"] > 60
+    assert first["username"] == "luis" and first["blocked"] and first["wait_seconds"] > 60
     t.success("203.0.113.1", "Ana")
     assert [w["username"] for w in t.waiting()] == ["luis"]
 
@@ -142,14 +142,14 @@ def test_frozen_addresses_and_release(db_conn):
     falta; quitar el freno olvida sus fallos en todas las entradas (y el de una cuenta, el suyo)."""
     t = LoginThrottle(db_conn, max_failures=3, lockout_seconds=900, account_failures=50)
     for _ in range(2):
-        t.failure("203.0.113.9", "ana", scope="dav")
+        t.failure("203.0.113.9", "ana", scope="webdav")
     assert t.frozen_addresses() == []                           # aún no llega al límite
-    t.failure("203.0.113.9", "luis", scope="dav")               # con otra cuenta: cuenta igual para la dirección
+    t.failure("203.0.113.9", "luis", scope="webdav")               # con otra cuenta: cuenta igual para la dirección
     [frozen] = t.frozen_addresses()
-    assert (frozen["ip"], frozen["scope"], frozen["failures"]) == ("203.0.113.9", "dav", 3) and frozen["seconds"] > 800
-    assert t.is_blocked("203.0.113.9", "admin", scope="dav")    # frena a cualquier cuenta desde ella
+    assert (frozen["ip"], frozen["scope"], frozen["failures"]) == ("203.0.113.9", "webdav", 3) and frozen["wait_seconds"] > 800
+    assert t.is_blocked("203.0.113.9", "admin", scope="webdav")    # frena a cualquier cuenta desde ella
     assert t.release(ip="203.0.113.9") == 1
-    assert t.frozen_addresses() == [] and not t.is_blocked("203.0.113.9", "admin", scope="dav")
+    assert t.frozen_addresses() == [] and not t.is_blocked("203.0.113.9", "admin", scope="webdav")
     assert t.release(ip="203.0.113.9") == 0                     # ya no estaba
     t.failure("203.0.113.1", "pepa")
     assert t.release(username="PEPA") == 1                      # la cuenta (sin tocar la dirección)
@@ -160,8 +160,8 @@ def test_release_a_slowed_address_from_the_page(admin, app):
     quita sin recargar, auditado."""
     client, token = admin
     with app.test_request_context():
-        for _ in range(int(settings_of(app)["max_login_failures"])):
-            login_limiter().failure("198.51.100.77", "jpastor", scope="dav")
+        for _ in range(int(settings_of(app)["ip_max_failures"])):
+            login_limiter().failure("198.51.100.77", "jpastor", scope="webdav")
     page = visible(client.get("/admin/settings/security").get_data(as_text=True))
     assert "198.51.100.77" in page and "solo en: WebDAV" in page and "frenada" in page    # en la tabla de Direcciones
     assert "1 dirección frenada ahora" in page
@@ -169,7 +169,7 @@ def test_release_a_slowed_address_from_the_page(admin, app):
                       headers={"Accept": "application/json", "X-CSRF-Token": token}).get_json()
     assert got["ok"] and "198.51.100.77" in got["message"]
     with app.test_request_context():
-        assert not login_limiter().is_blocked("198.51.100.77", "admin", scope="dav")
+        assert not login_limiter().is_blocked("198.51.100.77", "admin", scope="webdav")
     with app.app_context():
         row = audit.recent(get_db(), limit=5)[0]
     assert (row["action"], row["target"], row["detail"]) == ("login_throttle_released", "198.51.100.77", "ip")
@@ -246,7 +246,7 @@ def test_stats_of_an_address_or_network(admin, app):
         net = ipban_page.stats(conn, settings(), "203.0.113.0/24")
     assert one["single"] and one["failed"] == 2 and one["logins"] == 0 and one["kinds"]["password"] == 2
     assert [r["kind"] for r in one["rules"]] == ["ban"] and one["history"][0]["action"] == "ip_banned"
-    assert one["history"][0]["state"] == "now" and one["columns"][-1]["blocked"] == "now" and one["blocked_days"] == 1
+    assert one["history"][0]["state"] == "now" and one["columns"][-1]["blocked"] == "now" and one["blocked_day_count"] == 1
     assert not net["single"] and net["seen"] == 2 and net["failed"] == 3 and net["logins"] == 1
     assert [(a["username"], a["failed"], a["logins"]) for a in net["accounts"]] == [("ana", 3, 1)]
     assert len(net["accounts"][0]["cols"]) == 30 and sum(net["accounts"][0]["cols"]) == 3     # para resaltarla
@@ -271,8 +271,8 @@ def test_many_different_accounts(admin, app):
         now = ipban_page.activity(conn, settings())
         one = ipban_page.stats(conn, settings(), "203.0.113.44")
         took = time.monotonic() - start
-    assert now["names"] == 2000 and len(now["accounts"]) == 8 and now["failed"] == 2000
-    assert one["names"] == 2000 and len(one["accounts"]) == 10 and one["failed"] == 2000
+    assert now["name_count"] == 2000 and len(now["accounts"]) == 8 and now["failed"] == 2000
+    assert one["name_count"] == 2000 and len(one["accounts"]) == 10 and one["failed"] == 2000
     assert took < 3, took
     page = visible(client.get("/admin/settings/security").get_data(as_text=True))
     assert "2000 nombres probados" in page.replace(".", "") and "y 1992 nombres más" in page.replace(".", "")
@@ -303,7 +303,7 @@ def test_stats_history_tells_each_block(admin, app):
     now, unban, old = got["history"]
     assert now["state"] == "now" and now["auto"] and now["offense"] == "csrf"
     assert unban["action"] == "ip_unbanned"
-    assert old["state"] == "ended" and old["count"] == 20 and old["ended_by"] == "admin" and "2 días" in old["duration"]
+    assert old["state"] == "ended" and old["count"] == 20 and old["ended_by"] == "admin" and "2 días" in old["duration_text"]
     states = [c["blocked"] for c in got["columns"]]
     assert states.count("past") == 3 and states.count("now") == 2
     assert next(c for c in got["columns"] if c["blocked"] == "past")["run"] == 3
@@ -399,12 +399,12 @@ def test_account_stats(admin, app):
         audit.log(conn, "user_disabled", "ana", username="admin", ip="127.0.0.1")
         audit.log(conn, "login_failed", None, username="nadie", ip="203.0.113.9")
         ipban.ban(conn, "203.0.113.9", by="admin")
-        got = ipban_page.account_stats(conn, settings(), "ana", waiting={"username": "ana", "seconds": 600, "blocked": True})
+        got = ipban_page.account_stats(conn, settings(), "ana", waiting={"username": "ana", "wait_seconds": 600, "blocked": True})
         nobody = ipban_page.account_stats(conn, settings(), "nadie")
     assert got["exists"] and got["failed"] == 3 and got["logins"] == 1 and got["kinds"]["password"] == 3
     assert [(a["ip"], a["failed"], a["logins"], a["state"]) for a in got["addresses"]] == [
         ("203.0.113.9", 2, 0, "blocked"), ("198.51.100.4", 1, 1, "")]
-    assert got["columns"][-1]["blocked"] == "now" and got["blocked_days"] == 1
+    assert got["columns"][-1]["blocked"] == "now" and got["blocked_day_count"] == 1
     actions = [(h["action"], h["count"]) for h in got["history"]]
     assert actions == [("user_disabled", 1), ("password_changed", 1), ("login_blocked", 3)]
     assert not nobody["exists"] and nobody["failed"] == 1
@@ -654,7 +654,7 @@ def test_block_only_in_some_services(app, admin):
     client, token = admin
     form = {"_csrf": token, "kind": "ban", "network": "203.0.113.50", "minutes": "0", "note": "solo dav",
             "services_sent": "1"}
-    resp = client.post("/admin/settings/security/ip", data={**form, "services": ["dav", "api"]})
+    resp = client.post("/admin/settings/security/ip", data={**form, "services": ["webdav", "api"]})
     assert resp.status_code == 302
     other = app.test_client()
     dav = other.open("/dav/", method="PROPFIND", environ_base=OTHER_IP)
@@ -664,16 +664,16 @@ def test_block_only_in_some_services(app, admin):
     assert other.get("/s/no-existe", environ_base=OTHER_IP).status_code == 404
     with app.app_context():
         rule = ip_rules.list_rules(get_db(), "ban")[0]
-        assert ipban.services_of(rule) == ("dav", "api") and ipban.services_text(rule) == "WebDAV, API"
+        assert ipban.services_of(rule) == ("webdav", "api") and ipban.services_text(rule) == "WebDAV, API"
         assert not ipban.banned_everywhere(get_db(), "203.0.113.50")
-    assert last_detail(app, "ip_banned") == "manual:solo dav services=dav,api"
+    assert last_detail(app, "ip_banned") == "manual:solo dav services=webdav,api"
     html = client.get("/admin/settings/security").get_data(as_text=True)
     assert "solo en: WebDAV, API" in html
     # La tuya, en la unidad de red sí; en la web no
     assert client.post("/admin/settings/security/ip",
-                       data={**form, "network": "127.0.0.1", "services": ["dav"]}).status_code == 302
+                       data={**form, "network": "127.0.0.1", "services": ["webdav"]}).status_code == 302
     with app.app_context():
-        assert ipban.banned(get_db(), "127.0.0.1", "dav") and not ipban.banned(get_db(), "127.0.0.1", "web")
+        assert ipban.banned(get_db(), "127.0.0.1", "webdav") and not ipban.banned(get_db(), "127.0.0.1", "web")
     html = client.post("/admin/settings/security/ip", data={**form, "network": "127.0.0.1", "services": ["web"]},
                        follow_redirects=True).get_data(as_text=True)
     assert "No puedes bloquear la dirección que estás usando" in html
@@ -691,7 +691,7 @@ def test_automatic_block_widens_a_partial_one(app):
     update_settings(app, security={"ipban_names_threshold": 0})
     with app.app_context():
         conn = get_db()
-        ipban.ban(conn, "198.51.100.70", by="root", services=["dav"])
+        ipban.ban(conn, "198.51.100.70", by="root", services=["webdav"])
         ipban.configure(settings())
         _failed(conn, "admin", "198.51.100.70")                     # nombre trampa
         assert ipban.banned_everywhere(conn, "198.51.100.70")
@@ -703,7 +703,7 @@ def test_close_a_service_for_everyone(app, admin):
     administración siguen; la banda y el Resumen lo dicen; abrirla la deja como estaba. La web no se cierra."""
     client, token = admin
     resp = client.post("/admin/settings/maintenance/service/close",
-                       data={"_csrf": token, "service": "dav", "minutes": "0", "note": "Cambio de discos"},
+                       data={"_csrf": token, "service": "webdav", "minutes": "0", "note": "Cambio de discos"},
                        headers={"Accept": "application/json"})
     assert resp.status_code == 200 and resp.get_json()["ok"]
     dav = app.test_client().open("/dav/", method="PROPFIND")
@@ -711,18 +711,18 @@ def test_close_a_service_for_everyone(app, admin):
     assert "Cambio de discos" in dav.get_data(as_text=True)
     assert client.get("/home").status_code == 200
     listed = client.get("/api/v1/admin/services").get_json()["services"]
-    assert [s["service"] for s in listed if s["closed"]] == ["dav"] and listed[0]["note"] == "Cambio de discos"
+    assert [s["service"] for s in listed if s["closed"]] == ["webdav"] and listed[0]["note"] == "Cambio de discos"
     html = client.get("/admin/settings/security").get_data(as_text=True)
     assert "servicio cerrado: WebDAV" in html                                     # la banda de Bloqueos lo dice
     assert "cuando lo abras" in client.get("/admin/settings/maintenance?mtab=services").get_data(as_text=True)   # se cierra allí
     with app.test_request_context():
         from storageweb.web.context import admin_alerts
         shown = {a["key"]: a["title"] for a in admin_alerts()}
-        assert shown["service_closed_dav"] == "Servicio cerrado: WebDAV"
-    assert last_detail(app, "service_closed") == "dav Cambio de discos"
-    client.post("/admin/settings/maintenance/service/open", data={"_csrf": token, "service": "dav"})
+        assert shown["service_closed_webdav"] == "Servicio cerrado: WebDAV"
+    assert last_detail(app, "service_closed") == "webdav Cambio de discos"
+    client.post("/admin/settings/maintenance/service/open", data={"_csrf": token, "service": "webdav"})
     assert app.test_client().open("/dav/", method="PROPFIND").status_code != 503
-    assert last_detail(app, "service_opened") is None and last_audit(app, "service_opened")["target"] == "dav"
+    assert last_detail(app, "service_opened") is None and last_audit(app, "service_opened")["target"] == "webdav"
     html = client.post("/admin/settings/maintenance/service/close", data={"_csrf": token, "service": "web"},
                        follow_redirects=True).get_data(as_text=True)
     assert "Ese servicio no se puede cerrar" in html
@@ -829,7 +829,7 @@ def test_a_block_ends_by_itself(app, admin):
 
 
 def test_automatic_ban_from_failed_logins(make_app):
-    app = make_app({"security": {"ipban_threshold": 3, "max_login_failures": 50}})
+    app = make_app({"security": {"ipban_threshold": 3, "ip_max_failures": 50}})
     add_user(app, "ana")
     client = app.test_client()
     for _ in range(3):
@@ -861,7 +861,7 @@ def test_cli_throttle_release(app):
     from storageweb import cli
 
     with app.test_request_context():
-        for _ in range(int(settings_of(app)["max_login_failures"])):
+        for _ in range(int(settings_of(app)["ip_max_failures"])):
             login_limiter().failure("198.51.100.8", "ana")
     cfg_path = app.config["SW"]["_config_path"]
     assert cli.main(["--config", cfg_path, "throttle-release", "198.51.100.8"]) == 0
@@ -877,7 +877,7 @@ def test_cli_throttle_release(app):
 def test_an_ipv4_seen_as_ipv6_is_the_same_address(make_app):
     """Con un servidor que escucha en «::» con doble pila, una IPv4 llega como «::ffff:a.b.c.d»: es la misma dirección
     para los bloqueos, las listas blancas y el contador de intentos fallidos (y así se apunta en la auditoría)."""
-    app = make_app({"security": {"ipban_threshold": 2, "max_login_failures": 50}})
+    app = make_app({"security": {"ipban_threshold": 2, "ip_max_failures": 50}})
     add_user(app, "ana")
     mapped = {"REMOTE_ADDR": "::ffff:203.0.113.60"}
     plain = {"REMOTE_ADDR": "203.0.113.60"}

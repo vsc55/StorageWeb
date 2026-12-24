@@ -277,7 +277,7 @@
     p.steps.hidden = true;
     var shown = run && !planned ? card.steps.slice(-4) : [];
     shown.forEach(function (step, i) {
-      var now = i === shown.length - 1 && step === job.current;
+      var now = i === shown.length - 1 && step === job.current_item;
       var li = SW.el("li", now ? "is-now" : "is-done");
       li.appendChild(SW.icon(now ? "sync" : "check", "icon-sm"));
       li.appendChild(SW.el("span", "", step));
@@ -357,8 +357,8 @@
     }
     p.report.hidden = run || !p.report.childNodes.length;
     p.time.textContent = run
-      ? [job.action === "maintenance" ? "" : countOf(job), t("Running…"), duration(job.elapsed)].filter(Boolean).join(" · ")
-      : t("Took %(time)s", { time: duration(job.elapsed) });
+      ? [job.action === "maintenance" ? "" : countOf(job), t("Running…"), duration(job.duration_seconds)].filter(Boolean).join(" · ")
+      : t("Took %(time)s", { time: duration(job.duration_seconds) });
     p.stop.hidden = !run || job.cancellable === false;
     p.background.hidden = !run;
     p.close.hidden = run;
@@ -428,8 +428,8 @@
     }
     card.job = job;
     // Lo que va haciendo, para la lista de la ventana (lo último, con ✓, y lo de ahora)
-    if (running(job) && job.current && card.steps[card.steps.length - 1] !== job.current) {
-      card.steps.push(job.current);
+    if (running(job) && job.current_item && card.steps[card.steps.length - 1] !== job.current_item) {
+      card.steps.push(job.current_item);
       if (card.steps.length > 20) card.steps.shift();
     }
     paint(card);

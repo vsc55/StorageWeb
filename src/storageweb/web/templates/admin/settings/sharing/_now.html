@@ -17,7 +17,7 @@
     {% call stat_tile(_("Uploads to drop boxes"), n.uploads|number, icon='upload') -%}
       {{ period_labels[n.period] }}
     {%- endcall %}
-    {% call stat_tile(_("Wrong passwords"), n.failed|number, state='warn' if n.failed_24h else None, icon='lock') -%}
+    {% call stat_tile(_("Wrong passwords"), n.password_failed|number, state='warn' if n.failed_24h else None, icon='lock') -%}
       {{ _("%(num)s in the last 24 hours", num=n.failed_24h|number) }}
     {%- endcall %}
   </div>
@@ -54,7 +54,7 @@
             <a href="{{ url_for('links.activity', uid=u.link_uid, next=request.full_path) }}" title="{{ u.target }}"><strong>{{ u.name }}</strong></a>
             <span class="muted small">{{ u.parent_target }}</span></span>
           <strong class="link-rank-num">{{ u.total|number }}</strong>
-          <span class="link-rank-bar" aria-hidden="true"><span class="is-download" data-percent="{{ u.down_pct }}"></span><span class="is-upload" data-percent="{{ u.up_pct }}"></span></span>
+          <span class="link-rank-bar" aria-hidden="true"><span class="is-download" data-percent="{{ u.download_percent }}"></span><span class="is-upload" data-percent="{{ u.upload_percent }}"></span></span>
           <span class="muted small link-rank-kind">{% if u.downloads and u.uploads %}{{ _("downloads and uploads") }}{% elif u.uploads %}{{ ngettext("upload", "uploads", u.uploads) }}{% else %}{{ ngettext("download", "downloads", u.downloads) }}{% endif %}</span>
           <span class="muted small link-rank-who">{{ person_name(u.owner, id=u.owner_id) }} · {% if u.box %}{{ _("drop box") }}{% else %}{{ ngettext("%(num)s link", "%(num)s links", u.links) }}{% endif %}</span>
         </li>
@@ -71,16 +71,16 @@
       <h3 class="sec-title" id="links-story-title">{{ _("What happened") }}</h3>
     </div>
     {% if n.story %}
-    {% call(e) activity_timeline(n.story, link_icons, bad=('password_failed',), tones={'revoked': 'banned'}) -%}
+    {% call(e) activity_timeline(n.story, link_icons, tones={'password_failed': 'warn', 'revoked': 'bad'}) -%}
       {%- set file %}<a href="{{ url_for('links.activity', uid=e.link_uid, next=request.full_path) }}" title="{{ e.target }}">{{ e.name }}</a>{% endset %}
       {%- set owner = person_name(e.owner, id=e.owner_id) %}
       {%- if e.kind == 'created' %}<strong>{{ _("%(name)s shared %(file)s", name=owner, file=file) }}</strong>
       {%- elif e.kind == 'revoked' %}<strong>{{ _("%(name)s removed the link to %(file)s", name=owner, file=file) }}</strong>
       {%- elif e.kind == 'changed' %}<strong>{{ _("%(name)s changed the link to %(file)s", name=owner, file=file) }}</strong>
-      {%- elif e.kind == 'download' %}<strong>{{ ngettext("%(file)s was downloaded", "%(file)s was downloaded %(num)s times", e.n, file=file) }}</strong>
-      {%- elif e.kind == 'upload' %}<strong>{{ ngettext("%(num)s file uploaded to %(file)s", "%(num)s files uploaded to %(file)s", e.n, file=file) }}</strong>
-      {%- else %}<strong>{{ ngettext("Wrong password in %(file)s", "%(num)s wrong passwords in %(file)s", e.n, file=file) }}</strong>{% endif %}
-      {%- if e.n > 1 and e.kind in ('created', 'revoked', 'changed') %}<span class="muted"> · {{ ngettext("%(num)s time", "%(num)s times", e.n) }}</span>{% endif %}
+      {%- elif e.kind == 'download' %}<strong>{{ ngettext("%(file)s was downloaded", "%(file)s was downloaded %(num)s times", e.count, file=file) }}</strong>
+      {%- elif e.kind == 'upload' %}<strong>{{ ngettext("%(num)s file uploaded to %(file)s", "%(num)s files uploaded to %(file)s", e.count, file=file) }}</strong>
+      {%- else %}<strong>{{ ngettext("Wrong password in %(file)s", "%(num)s wrong passwords in %(file)s", e.count, file=file) }}</strong>{% endif %}
+      {%- if e.count > 1 and e.kind in ('created', 'revoked', 'changed') %}<span class="muted"> · {{ ngettext("%(num)s time", "%(num)s times", e.count) }}</span>{% endif %}
       {%- if e.kind in ('download', 'upload', 'password_failed') %}<span class="muted"> · {{ _("link of %(name)s", name=owner) }}{% if e.ips %} · {{ e.ips[:3]|join(', ') }}{% if e.ips|length > 3 %}…{% endif %}{% endif %}</span>{% endif %}
     {%- endcall %}
     {% else %}<p class="muted small">{{ _("Nothing happened with the links in this period.") }}</p>{% endif %}

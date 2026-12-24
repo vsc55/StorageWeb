@@ -30,11 +30,11 @@ def key_of(row: dict) -> str:
 
 
 def state_of(row: dict) -> str:
-    """``bad`` con vulnerabilidades conocidas, ``new`` con una versión más nueva, ``unknown`` si no se supo su versión
+    """``bad`` con vulnerabilidades conocidas, ``behind`` con una versión más nueva, ``unknown`` si no se supo su versión
     más nueva (PyPI o npm no la dijo: no se puede decir que esté al día) y ``ok`` si no."""
     if row.get("vulns"):
         return "bad"
-    return {"behind": "new", "unknown": "unknown"}.get(str(row.get("state") or ""), "ok")
+    return {"behind": "behind", "unknown": "unknown"}.get(str(row.get("state") or ""), "ok")
 
 
 class Graph:
@@ -87,12 +87,12 @@ class Graph:
 
     def paths(self, which: str | dict) -> dict:
         """Los caminos hasta ``name`` desde StorageWeb o las herramientas: ``{"paths": [{"root", "feature",
-        "steps"}], "total", "more", "origin"}``. ``steps`` va de arriba abajo (la última es ella); ``feature`` es el
+        "steps"}], "total", "more_count", "origin"}``. ``steps`` va de arriba abajo (la última es ella); ``feature`` es el
         extra del primer paso (``Opcional: S3``). Primero los de StorageWeb y los cortos. ``origin``: ``storageweb``,
         ``tools`` o ``none`` (nadie la pide). ``which``: su clave o su fila."""
         key = key_of(which) if isinstance(which, dict) else which
         if key not in self.rows:
-            return {"paths": [], "total": 0, "more": 0, "origin": "none"}
+            return {"paths": [], "total": 0, "more_count": 0, "origin": "none"}
         found: list[tuple[str, list[str]]] = []
 
         def walk(node: str, trail: list[str], want: str) -> None:
@@ -119,7 +119,7 @@ class Graph:
                           "included": top.get("group") == "javascript"})
         roots = self.roots_above(key)          # de todo lo que hay por encima, no solo de los caminos contados
         origin = "storageweb" if "storageweb" in roots else ("tools" if roots else "none")
-        return {"paths": paths[:SHOWN_PATHS], "total": len(paths), "more": max(0, len(paths) - SHOWN_PATHS),
+        return {"paths": paths[:SHOWN_PATHS], "total": len(paths), "more_count": max(0, len(paths) - SHOWN_PATHS),
                 "origin": origin}
 
     # ---------------------------------------------------------------- Árbol
@@ -156,7 +156,7 @@ class Graph:
         keys = list(keys)
         states = [state_of(self.rows[k]) for k in keys]
         ripe = [str(self.rows[k].get("ripe") or "") for k in keys]
-        return {"count": len(states), "new": states.count("new"), "bad": states.count("bad"),
+        return {"count": len(states), "behind": states.count("behind"), "bad": states.count("bad"),
                 "unknown": states.count("unknown"), "ready": ripe.count("ready"), "wait": ripe.count("wait")}
 
     def tree(self) -> list[dict]:
@@ -223,7 +223,7 @@ class Graph:
                       "installed": str(row.get("installed") or ""),
                       "latest": str(row.get("latest") or "") if row.get("state") == "behind" else "",
                       "state": state_of(row), "group": str(row.get("group") or ""),
-                      "feature": str(row.get("feature") or ""), "vulns": len(row.get("vulns") or []),
+                      "feature": str(row.get("feature") or ""), "vuln_count": len(row.get("vulns") or []),
                       "parents": self.parents.get(key, []), "children": self.children.get(key, []),
                       "paths": self.paths(key)["total"],
                       # Sus avisos: qué fallo, su gravedad (y la puntuación si es la calculada) y dónde leerlo
@@ -231,11 +231,11 @@ class Graph:
                       # Si ya se puede poner (advisories.ripeness): la versión que se pondría y, si la más nueva
                       # espera al plazo, cuál y qué día estará lista
                       "ripe": str(row.get("ripe") or ""), "to": str(row.get("to") or ""),
-                      "later": str(row.get("later") or ""), "ready_day": str(row.get("ready_day") or ""),
+                      "later": str(row.get("later") or ""), "ready_on_text": str(row.get("ready_on_text") or ""),
                       "advisories": [{"id": str(v.get("id") or ""), "url": str(v.get("url") or ""),
                                       "cve": str(v.get("cve") or ""), "cve_url": str(v.get("cve_url") or ""),
                                       "severity": str(v.get("severity") or ""),
-                                      "score": v.get("score") if not v.get("published") else None,
+                                      "score": v.get("score") if not v.get("severity_published") else None,
                                       "summary": str(v.get("summary") or "")} for v in row.get("vulns") or []],
                       "blocked": [node_key(b["by"], self._ecosystem(key)) for b in row.get("blocked") or []
                                   if b.get("by") and b.get("by") != "Python"]}

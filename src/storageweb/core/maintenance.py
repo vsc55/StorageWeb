@@ -25,7 +25,7 @@ from ..clock import now_iso, parse_iso, utcnow, zone_of
 from ..db.repositories import maintenance_hours as hours_repo
 from ..db.repositories import maintenance_runs as runs_repo
 
-HISTORY_KEEP = runs_repo.KEEP      # las vueltas de cada tarea que guarda su historial, de serie (history_runs)
+HISTORY_KEEP = runs_repo.KEEP      # las vueltas de cada tarea que guarda su historial, de serie (max_history_runs)
 from ..i18n import _, format_number, ngettext
 from ..settings.checks import schedule_calendar
 
@@ -229,7 +229,7 @@ _when = parse_iso          # una fecha guardada (ISO) con zona (sin zona, UTC); 
 
 @dataclass
 class Run:
-    """Una ejecución de una tarea: lo que va contando mientras (``total``, ``done``, ``current``; ``total`` 0 = no se
+    """Una ejecución de una tarea: lo que va contando mientras (``total``, ``done``, ``current_item``; ``total`` 0 = no se
     sabe cuánto falta) y lo que encontró: cifras con nombre y tipo (:meth:`figure`) y, si hace falta, una nota
     (:meth:`note`). Los nombres van marcados con ``N_`` y se traducen al enseñarlos (:func:`describe`); las cifras
     van a la auditoría como ``clave=valor``. ``by_hand``: «Ejecutar ahora» (la tarea hace la vuelta entera, sin el
@@ -243,7 +243,7 @@ class Run:
     ip: str | None = None
     total: int = 0
     done: int = 0
-    current: str = ""
+    current_item: str = ""
     plan: list = field(default_factory=list)
     figures: list = field(default_factory=list)
     notes: list = field(default_factory=list)
@@ -253,11 +253,11 @@ class Run:
     started_at: str = ""
     started_mono: float = 0.0
 
-    def step(self, current: str | None = None, done: int = 1) -> None:
-        """Uno (o ``done``) más hecho; ``current``: lo que se está haciendo ahora."""
+    def step(self, current_item: str | None = None, done: int = 1) -> None:
+        """Uno (o ``done``) más hecho; ``current_item``: lo que se está haciendo ahora."""
         self.done += done
-        if current is not None:
-            self.current = current
+        if current_item is not None:
+            self.current_item = current_item
 
     def figure(self, key: str, value: int, label: str, kind: str = "info", **params) -> None:
         """Una cifra de lo que encontró: ``label`` (``N_``, con ``params``) y su tipo, que decide el titular y el
@@ -365,14 +365,14 @@ runs_since = runs_repo.since              # las ejecuciones enteras de un period
 runs_last_of = runs_repo.last_of          # la última ejecución entera de cada tarea (los nombres de sus cifras)
 
 
-def history_runs(cfg: dict) -> int:
-    """Cuántas ejecuciones enteras se guardan de cada tarea (``maintenance.history_runs``; 0 = todas)."""
-    return int((cfg.get("maintenance") or {}).get("history_runs", HISTORY_KEEP))
+def max_history_runs(cfg: dict) -> int:
+    """Cuántas ejecuciones enteras se guardan de cada tarea (``maintenance.max_history_runs``; 0 = todas)."""
+    return int((cfg.get("maintenance") or {}).get("max_history_runs", HISTORY_KEEP))
 
 
-def summary_days(cfg: dict) -> int:
-    """Cuántos días se guarda el resumen por tarea y hora (``maintenance.summary_days``; 0 = siempre)."""
-    return int((cfg.get("maintenance") or {}).get("summary_days", hours_repo.KEEP_DAYS))
+def summary_keep_days(cfg: dict) -> int:
+    """Cuántos días se guarda el resumen por tarea y hora (``maintenance.summary_keep_days``; 0 = siempre)."""
+    return int((cfg.get("maintenance") or {}).get("summary_keep_days", hours_repo.KEEP_DAYS))
 
 
 def _note_hour(conn: Connection, run: Run, seconds: float, keep_days: int) -> None:
@@ -523,10 +523,10 @@ def _finish(conn: Connection, run: Run, cfg: dict) -> None:
         current[RESULTS_KEY] = results
     state_core.put(conn, STATE_KEY, current, "system")
     seconds = time.monotonic() - run.started_mono if run.started_mono else 0
-    _note_hour(conn, run, seconds, summary_days(cfg))
+    _note_hour(conn, run, seconds, summary_keep_days(cfg))
     if run.figures or run.notes or run.error or run.by_hand:
         runs_repo.add(conn, run.task, run.started_at or current[run.task], current[run.task], seconds, run.by,
-                      run.by_hand, run.result(), history_runs(cfg))
+                      run.by_hand, run.result(), max_history_runs(cfg))
     if run.by_hand:
         audit.log(conn, "maintenance_failed" if run.error else "maintenance_run", None, username=run.by, ip=run.ip,
                   detail=run.detail())
@@ -564,7 +564,7 @@ def last_runs(conn: Connection, names) -> dict[str, dict]:
 
 def _shown(row) -> dict:
     """Una ejecución guardada para enseñarla (:func:`history`)."""
-    return {"started_at": row["started_at"], "finished_at": row["finished_at"], "seconds": row["seconds"], "created_by": row["created_by"],
+    return {"started_at": row["started_at"], "finished_at": row["finished_at"], "duration_seconds": row["duration_seconds"], "created_by": row["created_by"],
             "created_by_id": row["created_by_id"], "by_hand": bool(row["by_hand"]),
             "result": describe(row["result"]) or describe({"notes": []})}
 

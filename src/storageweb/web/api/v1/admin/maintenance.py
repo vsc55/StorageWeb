@@ -24,7 +24,7 @@ def maintenance_tasks():
     cfg, state = settings(), maintenance.state(get_db())
     results = state.get(maintenance.RESULTS_KEY) or {}
     return {"tasks": [{"name": t.name, "label": str(t.label), "available": t.available(cfg),
-                       "every_hours": t.hours(cfg),
+                       "interval_hours": t.hours(cfg),
                        "last_run_at": state.get(t.name) if isinstance(state.get(t.name), str) else None,
                        "running": maintenance.is_running(t.name),
                        "result": maintenance.describe(results.get(t.name)) if results.get(t.name) else None}

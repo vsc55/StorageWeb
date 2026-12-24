@@ -31,7 +31,7 @@
         <span class="muted small">{{ ngettext("%(num)s day", "%(num)s days", gr.bars|length) }}</span></div>
       {% if gr.bars %}
       <div class="db-growth" role="img" aria-label="{{ _('From %(first)s to %(last)s', first=gr.first.size|filesize, last=gr.last.size|filesize) }}">
-        {%- for b in gr.bars %}<span class="db-growth-bar{% if b.today %} is-today{% endif %}" data-height="{{ b.percent }}" title="{{ b.date|date }} · {{ b.size|filesize }}"></span>{% endfor -%}
+        {%- for b in gr.bars %}<span class="db-growth-bar{% if b.today %} is-today{% endif %}" data-height="{{ b.percent }}" data-height-min="2" title="{{ b.date|date }} · {{ b.size|filesize }}"></span>{% endfor -%}
       </div>
       <div class="mt-pulse-axis muted small"><span>{{ gr.first.date|date('short') }} · {{ gr.first.size|filesize }}</span><span>{{ gr.last.date|date('short') }} · {{ gr.last.size|filesize }}</span></div>
       {% if gr.per_day_text %}<p class="muted small">{{ _("%(size)s a day on average.", size=gr.per_day_text) }}</p>

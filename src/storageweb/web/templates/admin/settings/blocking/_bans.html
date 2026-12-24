@@ -82,7 +82,7 @@
       {% endfor %}
       {% for r in pg.rows %}
       {% set to_review = r['automatic'] and not r['reviewed_at'] and not (r['expires_at'] and r['expires_at'] < now) %}
-      <tr{% if r['expires_at'] and r['expires_at'] < now %} class="row-disabled"{% endif %}>
+      <tr{% if r['expires_at'] and r['expires_at'] < now %} class="row-off"{% endif %}>
         <td><code>{{ r['network'] }}</code>{% if to_review %} <span class="badge badge-warn">{{ _("to review") }}</span>{% endif %}
           {%- set only = services_text(r) %}
           {%- if only %}<br><span class="muted small">{{ _("only in: %(services)s", services=only) }}</span>{% endif %}</td>

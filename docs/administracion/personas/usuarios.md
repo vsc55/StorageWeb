@@ -57,7 +57,7 @@ Desactivar funciona con **cualquier origen**: local, Entra ID o PAM. Una cuenta 
 | Editor | Si estaba guardando, lo escrito no se pierde: al volver al archivo se ofrece recuperarlo. |
 | Tokens de API, unidad de red y extensión de VS Code | Dejan de valer en la siguiente petición (vuelven a valer si se activa de nuevo). El programa recibe el motivo (`X-StorageWeb-Reason: account_disabled`) y la extensión lo dice tal cual. Los reintentos de un token que fue bueno no cuentan para bloquear la IP. |
 | Descargas en curso (archivo, ZIP, unidad de red, enlaces) | Se comprueba cada 30 segundos mientras se envían: si ya no puede, **se cortan** a mitad (el cliente sabe que no la tiene entera) y queda `download_cut` en la auditoría. |
-| Subidas por partes (archivos grandes) | La parte siguiente se rechaza y lo subido a medias **se borra** al momento. Las que nadie sigue se borran solas a las `storage.upload_stale_hours` (cada hora). |
+| Subidas por partes (archivos grandes) | La parte siguiente se rechaza y lo subido a medias **se borra** al momento. Las que nadie sigue se borran solas a las `storage.upload_keep_unused_hours` (cada hora). |
 | Subida o descarga de una sola vez ya empezada | Termina. |
 | Enlaces para compartir que creó | Dejan de funcionar al momento (y su descarga en curso se corta). |
 

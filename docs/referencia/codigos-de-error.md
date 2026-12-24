@@ -7,8 +7,8 @@ Cuando StorageWeb deniega algo a un programa (la [unidad de red](../uso/unidad-d
 | `account_disabled` | 401 | El token o la contraseña son buenos, pero la cuenta está desactivada |
 | `token_expired` | 401 | El token ha caducado (por su fecha o por `security.api_token_max_days`) |
 | `token_invalid` | 401 | El token no existe (revocado, borrado o mal copiado) |
-| `tokens_disabled` | 401 | El servidor no admite tokens de API (`security.api_tokens`) |
-| `password_not_allowed` | 401 | Se usó la contraseña de la cuenta y no se admite (`security.webdav_passwords`) |
+| `tokens_disabled` | 401 | El servidor no admite tokens de API (`security.api_tokens_enabled`) |
+| `password_not_allowed` | 401 | Se usó la contraseña de la cuenta y no se admite (`security.webdav_passwords_enabled`) |
 | `mfa_requires_token` | 401 | La cuenta tiene verificación en dos pasos: solo valen tokens |
 | `throttled` | 401 | Demasiados intentos fallidos: hay que esperar unos minutos |
 | `signed_out` | 401 | (El JavaScript de la web) la sesión ha terminado |
@@ -16,9 +16,9 @@ Cuando StorageWeb deniega algo a un programa (la [unidad de red](../uso/unidad-d
 | `read_only` | 403 | La carpeta es de solo lectura para esa persona, o la unidad de red es de solo lectura para todos (`security.webdav_read_only`) |
 | `token_read_only` | 403 | El token solo permite leer |
 | `no_permission` | 403 | Su rol no permite eso (subir, borrar…) |
-| `admin_token_required` | 403 | La API de administración (`/api/v1/admin`) con un token que no es de administración, o con los tokens de administración apagados (`security.admin_tokens`) |
+| `admin_token_required` | 403 | La API de administración (`/api/v1/admin`) con un token que no es de administración, o con los tokens de administración apagados (`security.admin_tokens_enabled`) |
 | `network_not_allowed` | 403 | Un token de administración desde una dirección fuera de `security.admin_token_networks`, o la unidad de red desde una fuera de `security.webdav_networks` |
-| `session_required` | 403 | (API de administración) Ese ajuste no se cambia con un token, solo desde la web con la sesión: `security.admin_tokens`, `security.admin_token_networks` y `security.mfa_required` |
+| `session_required` | 403 | (API de administración) Ese ajuste no se cambia con un token, solo desde la web con la sesión: `security.admin_tokens_enabled`, `security.admin_token_networks` y `security.mfa_required` |
 | `same_path` | 403 | `MOVE` o `COPY` sobre sí mismo (también con otras mayúsculas en Windows, macOS o SMB), dentro de sí mismo o encima de la carpeta que lo contiene |
 | `locked` | 409 | (API de administración) Está en config.json o en el entorno: se cambia allí |
 | `integrity_blocked` | 423 | El archivo cambió o apareció fuera de StorageWeb o ya no coincide con su huella ([Integridad](../administracion/seguridad/integridad.md#bloqueados)): nadie, tampoco un administrador, lo descarga, abre, cambia, mueve, copia ni borra hasta que un administrador lo libere. Un enlace para compartir no lo dice: contesta 404 con la página genérica y la referencia `Q423` |

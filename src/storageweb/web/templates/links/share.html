@@ -153,7 +153,7 @@
           </tbody>
         </table>
       </div>
-      {% if more %}<p class="muted small">{{ ngettext("And %(num)s more: download them all as a ZIP.", "And %(num)s more: download them all as a ZIP.", more) }}</p>{% endif %}
+      {% if more_count %}<p class="muted small">{{ ngettext("And %(num)s more: download them all as a ZIP.", "And %(num)s more: download them all as a ZIP.", more_count) }}</p>{% endif %}
       {% else %}
       {{ empty_state('folder-plain', _("This folder is empty"), None, compact=True) }}
       {% endif %}

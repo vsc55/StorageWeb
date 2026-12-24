@@ -135,9 +135,9 @@ def test_export_rows(db_conn):
 def test_timeline_comes_in_chunks_without_splitting_runs(db_conn):
     for i in range(70):                                   # carpetas alternas: nada se junta
         log(db_conn, "upload", f"home:/{'AB'[i % 2]}/f{i:02d}.txt")
-    first, following = activity.timeline(db_conn, cfg(), ANA, "all", "all", chunk=50)
+    first, following = activity.timeline(db_conn, cfg(), ANA, "all", "all", limit=50)
     assert sum(len(g["run"]) for g in first) == 50 and following == 50
-    rest, following = activity.timeline(db_conn, cfg(), ANA, "all", "all", offset=50, chunk=50)
+    rest, following = activity.timeline(db_conn, cfg(), ANA, "all", "all", offset=50, limit=50)
     assert sum(len(g["run"]) for g in rest) == 20 and following is None
     names = [i["name"] for g in first + rest for i in g["run"]]
     assert len(set(names)) == 70
@@ -148,7 +148,7 @@ def test_timeline_keeps_a_run_whole(db_conn):
         log(db_conn, "upload", f"home:/Otra/o{i}.txt")
     for i in range(30):                                   # lo más nuevo: 30 seguidas en la misma carpeta
         log(db_conn, "upload", f"home:/Fotos/f{i:02d}.txt")
-    groups, following = activity.timeline(db_conn, cfg(), ANA, "all", "all", chunk=10)
+    groups, following = activity.timeline(db_conn, cfg(), ANA, "all", "all", limit=10)
     assert len(groups) == 1 and len(groups[0]["run"]) == 30 and following == 30
 
 
@@ -159,6 +159,6 @@ def test_timeline_skips_hidden_rows_without_repeating(db_conn):
     c = cfg(hidden=[".git"])
     seen, offset = [], 0
     while offset is not None:
-        groups, offset = activity.timeline(db_conn, c, ANA, "all", "all", offset=offset, chunk=2)
+        groups, offset = activity.timeline(db_conn, c, ANA, "all", "all", offset=offset, limit=2)
         seen += [i["name"] for g in groups for i in g["run"]]
     assert sorted(seen) == [f"v{i}.txt" for i in range(6)]

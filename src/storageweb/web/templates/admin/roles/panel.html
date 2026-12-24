@@ -13,7 +13,7 @@
     {{- default_star(r, request.full_path) }}
     {%- call md_item(url_for('roles.panel_view', role=r.key, tab=tab or None, q=filters.q or None, kind=filters.kind or None), current and r.key == current.key) %}
         <span class="md-item-text"><span class="md-item-line"><strong>{{ r.label }}</strong>{{ builtin_mark(r) }}</span>
-          <span class="muted small">{{ ngettext("%(num)s person", "%(num)s people", r.users) }}
+          <span class="muted small">{{ ngettext("%(num)s person", "%(num)s people", r.user_count) }}
             · {% if r.key == 'admin' %}{{ _("everything") }}{% else %}{{ ngettext("%(num)s permission", "%(num)s permissions", r.permissions|length) }}{% endif %}</span></span>
     {% endcall -%}
   {% endcall %}
@@ -26,7 +26,7 @@
         <div class="role-name role-title">{{ default_star(current, here) }}<h2 class="md-title">{{ current.label }}</h2>{{ builtin_mark(current) }}</div>
         <div class="inline small muted">
           {% if current.key == default_key %}<span>{{ _("Role of new accounts") }} ·</span>{% endif %}
-          <span>{{ ngettext("%(num)s person", "%(num)s people", current.users) }}{% if current.key not in ('admin', 'none') %} · {{ ngettext("%(num)s group", "%(num)s groups", current.groups) }}{% endif %}</span>
+          <span>{{ ngettext("%(num)s person", "%(num)s people", current.user_count) }}{% if current.key not in ('admin', 'none') %} · {{ ngettext("%(num)s group", "%(num)s groups", current.group_count) }}{% endif %}</span>
         </div>
         {% if current.description %}<p class="muted small">{{ current.description }}</p>{% endif %}
       </div>

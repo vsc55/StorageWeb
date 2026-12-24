@@ -4,7 +4,7 @@
 {% from "_forms.html" import post_button with context %}
 
 {# Qué se hizo con el archivo (la columna «Qué» y las frases) #}
-{% macro what_label(action) -%}
+{% macro action_label(action) -%}
 {{ _("Uploaded") if action == 'upload' else _("Copied") if action == 'copy' else _("Edited") if action == 'edit' else _("Opened or downloaded") }}
 {%- endmacro %}
 
@@ -45,7 +45,7 @@
     </span>
     {% if where %}<span class="recent-where muted small">{% if i.trash|default('') %}{{ i.root_label }}{% if i.parent_rel %} / {{ i.parent_rel }}{% endif %}{% else %}<a href="{{ url_for('files.browse', address=i.address, path=i.parent_rel) }}">{{ i.root_label }}{% if i.parent_rel %} / {{ i.parent_rel }}{% endif %}</a>{% endif %}</span>{% endif %}
   </span>
-  <span class="recent-what muted small">{{ what_label(i.action) }}</span>
+  <span class="recent-action muted small">{{ action_label(i.action) }}</span>
   <span class="recent-time muted small" title="{{ i.last_used_at|datetime }}">{{ i.last_used_at|datetime(when_fmt) }}</span>
   {{ row_actions(i) }}
 </li>

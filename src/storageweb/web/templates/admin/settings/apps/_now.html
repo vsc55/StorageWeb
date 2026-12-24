@@ -14,7 +14,7 @@
     {{ stat_tile(_("Valid tokens"), a.valid, _("%(read)s read · %(write)s read and write", read=a.by_scope.read, write=a.by_scope.write), icon='key') }}
     {% call stat_tile(_("For administration"), a.admin|length, state='warn' if a.admin else None, icon='shield') -%}
       {%- if a.admin %}{{ person(a.admin[0].username, uid=a.admin[0].user_uid).name }} · {{ _("expires %(when)s", when=a.admin[0].expires_at|date) if a.admin[0].expires_at else _("never expires") }}
-      {%- elif sec.admin_tokens %}{{ _("none now") }}{% else %}{{ _("turned off") }}{% endif %}
+      {%- elif sec.admin_tokens_enabled %}{{ _("none now") }}{% else %}{{ _("turned off") }}{% endif %}
     {%- endcall %}
     {% call stat_tile(_("Expiring in 30 days"), a.soon|length, icon='clock') -%}
       {%- if a.soon %}{{ _("the first one, %(when)s", when=a.soon[0].expires_at|date) }}{% else %}{{ _("none") }}{% endif %}
@@ -50,7 +50,7 @@
       {% if a.clients %}
       <ul class="apps-clients">
         {% for c in a.clients %}
-        <li><span>{{ c.label }}</span><span class="muted small">{{ ngettext("%(num)s person", "%(num)s people", c.people) }}</span>
+        <li><span>{{ c.label }}</span><span class="muted small">{{ ngettext("%(num)s person", "%(num)s people", c.user_count) }}</span>
           <span class="apps-meter" aria-hidden="true"><span data-percent="{{ c.percent }}"></span></span></li>
         {% endfor %}
       </ul>
@@ -68,7 +68,7 @@
       <a class="small" href="{{ url_for('settings.section', section='sessions') }}#tokens">{{ _("All of them in People → Sessions and tokens") }} →</a>
     </div>
     {% if a.timeline %}
-    {% call(it) activity_timeline(a.timeline, {"sync": "sync", "created": "key", "rotated": "reset", "revoked": "x"}, bad=("revoked",)) -%}
+    {% call(it) activity_timeline(a.timeline, {"sync": "sync", "created": "key", "rotated": "reset", "revoked": "x"}, tones={"revoked": "warn"}) -%}
       {%- set r = it.row %}
       <strong>{{ person(r['username'], uid=r['user_uid']).name }} · {% if it.password %}{{ _("WebDAV with the account password") }}{% else %}{{ it.token }}{% endif %}</strong>
       {%- if it.program %} <span class="badge">{{ PROGRAM_LABELS[it.program] }}</span>{% endif %}

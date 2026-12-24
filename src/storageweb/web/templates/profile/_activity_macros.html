@@ -14,7 +14,7 @@
 
 {% macro week_bars(bars) -%}
 <div class="act-bars" aria-hidden="true">
-  {% for b in bars %}<span class="act-bar" title="{{ b.count }}"><span class="act-bar-fill{% if loop.last %} is-today{% endif %}" data-height="{{ b.percent }}"></span></span>{% endfor %}
+  {% for b in bars %}<span class="act-bar" title="{{ b.count }}"><span class="act-bar-fill{% if loop.last %} is-today{% endif %}" data-height="{{ b.percent }}" data-height-min="4"></span></span>{% endfor %}
 </div>
 <div class="act-bar-labels" aria-hidden="true">{% for b in bars %}<span>{{ b.label }}</span>{% endfor %}</div>
 <p class="sr-only">{% for b in bars %}{{ b.label }}: {{ b.count }}{% if not loop.last %}, {% endif %}{% endfor %}</p>

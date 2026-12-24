@@ -36,7 +36,7 @@ def snapshot(conn: Connection, cfg: dict, boot: dict) -> list[metrics.Family]:
 
     users = F("storageweb_users", "gauge", "Accounts by source and state.")
     for row in people.count_by_state(conn):
-        users.samples.append(({"source": row["source"], "state": "enabled" if row["enabled"] else "disabled"}, row["n"]))
+        users.samples.append(({"source": row["source"], "state": "enabled" if row["enabled"] else "disabled"}, row["count"]))
     out.append(users)
     out.append(F("storageweb_sessions", "gauge", "Open web sessions.",
                  [({}, sessions.count(conn))]))
@@ -101,11 +101,11 @@ def snapshot(conn: Connection, cfg: dict, boot: dict) -> list[metrics.Family]:
     except Exception:  # noqa: BLE001 (un aviso roto no deja sin métricas)
         _log.exception("Alerts could not be collected for the metrics")
         current = []
-    levels = {level: 0 for level in alerts.LEVELS}
+    tones = {tone: 0 for tone in alerts.TONES}
     for item in current:
-        levels[item["level"]] = levels.get(item["level"], 0) + 1
-    out.append(F("storageweb_alerts", "gauge", "Alerts shown in the admin Overview, by level.",
-                 [({"level": level}, count) for level, count in levels.items()]))
+        tones[item["tone"]] = tones.get(item["tone"], 0) + 1
+    out.append(F("storageweb_alerts", "gauge", "Alerts shown in the admin Overview, by tone.",
+                 [({"tone": tone}, count) for tone, count in tones.items()]))
     out += _notifications(conn, state)
     out += _trash(conn, cfg)
     out += _integrity(conn)
@@ -114,14 +114,14 @@ def snapshot(conn: Connection, cfg: dict, boot: dict) -> list[metrics.Family]:
     return out
 
 
-def _tasks(state: dict, names: set[str]) -> list[metrics.Family]:
+def _tasks(maint_state: dict, names: set[str]) -> list[metrics.Family]:
     """Cómo fue la última ejecución de cada tarea con resultado: 0 bien, 1 con avisos, 2 con problemas; y si falló
     (lanzó un error: no llegó a terminar)."""
     F = metrics.Family
     status = F("storageweb_maintenance_task_status", "gauge",
                "How the last run of each maintenance task went: 0 fine, 1 with warnings, 2 with problems.")
     failed = F("storageweb_maintenance_task_failed", "gauge", "Whether the last run of each maintenance task failed (1).")
-    for task, result in sorted((state.get(maintenance.RESULTS_KEY) or {}).items()):
+    for task, result in sorted((maint_state.get(maintenance.RESULTS_KEY) or {}).items()):
         if task not in names or not isinstance(result, dict):
             continue
         tone = maintenance.tone(result)
@@ -131,9 +131,9 @@ def _tasks(state: dict, names: set[str]) -> list[metrics.Family]:
     return [status, failed]
 
 
-def _offsite(cfg: dict, state: dict) -> list[metrics.Family]:
+def _offsite(cfg: dict, maint_state: dict) -> list[metrics.Family]:
     """El último envío de una copia fuera del servidor (solo si está configurado y se ha enviado alguna)."""
-    sent = state.get("offsite") if offsite.enabled(cfg) else None
+    sent = maint_state.get("offsite") if offsite.enabled(cfg) else None
     if not isinstance(sent, dict) or not sent.get("at"):
         return []
     F = metrics.Family
@@ -146,14 +146,14 @@ def _offsite(cfg: dict, state: dict) -> list[metrics.Family]:
     return out
 
 
-def _notifications(conn: Connection, state: dict) -> list[metrics.Family]:
+def _notifications(conn: Connection, maint_state: dict) -> list[metrics.Family]:
     """Las notificaciones que esperan y las que fallaron del todo, por canal; y si el último envío de cada canal llegó."""
     F = metrics.Family
     queue = F("storageweb_notifications", "gauge", "Notifications waiting (pending) or that failed for good, by channel.",
               [({"channel": channel, "state": kind}, n) for channel, kind, n in notify.queue_counts(conn)])
     health = F("storageweb_notify_channel_ok", "gauge", "Whether the last delivery of each notification channel arrived (1).",
                [({"channel": channel}, 1 if got.get("ok") else 0)
-                for channel, got in sorted(notify_delivery.health(state).items()) if isinstance(got, dict)])
+                for channel, got in sorted(notify_delivery.health(maint_state).items()) if isinstance(got, dict)])
     return [queue, health]
 
 
@@ -175,10 +175,10 @@ def _integrity(conn: Connection) -> list[metrics.Family]:
                            [({"kind": kind}, n) for kind, n in sorted(found.items())])]
 
 
-def _advisories(state: dict) -> list[metrics.Family]:
+def _advisories(maint_state: dict) -> list[metrics.Family]:
     """La última comprobación de vulnerabilidades (solo si se ha hecho alguna): las distintas por gravedad, las
     bibliotecas con una versión más nueva y cuándo."""
-    last = state.get(advisories.STATE_KEY)
+    last = maint_state.get(advisories.STATE_KEY)
     if not isinstance(last, dict) or not last.get("at"):
         return []
     F = metrics.Family

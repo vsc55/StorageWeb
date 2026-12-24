@@ -9,8 +9,8 @@
     <label class="check span2"><input{{ lock('trash.enabled') }} type="checkbox" name="trash_enabled" {% if tr.enabled %}checked{% endif %}>
       <span>{{ _("Trash") }} {{ origin('trash.enabled') }}
         <small class="muted">{{ _("Deleting (web, WebDAV, VS Code) moves the file or the folder to the trash of its folder, in the same storage and invisible, and it can be restored. Off, deleting is for good at once (what is already in the trash stays until it expires).") }}</small></span></label>
-    <label class="check span2"><input{{ lock('trash.home') }} type="checkbox" name="trash_home" {% if tr.home %}checked{% endif %}>
-      <span>{{ _("Trash in personal folders") }} {{ origin('trash.home') }}
+    <label class="check span2"><input{{ lock('trash.home_enabled') }} type="checkbox" name="trash_home_enabled" {% if tr.home_enabled %}checked{% endif %}>
+      <span>{{ _("Trash in personal folders") }} {{ origin('trash.home_enabled') }}
         <small class="muted">{{ _("Each shared folder has its own switch in its record: %(with)s of %(of)s have it.", with=bin_shares.with, of=bin_shares.of) if bin_shares.of else _("Each shared folder has its own switch in its record.") }} <a href="{{ url_for('access.folders') }}">{{ _("Shared folders") }}</a></small></span></label>
     <label class="check span2"><input{{ lock('trash.counts_quota') }} type="checkbox" name="trash_counts_quota" {% if tr.counts_quota %}checked{% endif %}>
       <span>{{ _("The trash counts for the quota") }} {{ origin('trash.counts_quota') }}
@@ -23,7 +23,7 @@
         {% for r in bin_who %}
         <li><span><strong>{{ r.label }}</strong>
             <span class="muted small">{% if r.key == 'admin' %}{{ _("all of it, of every folder") }}{% else %}{{ _("what they deleted and their personal folder") }}{% endif %}
-              {%- if not r.builtin %} · {{ ngettext("%(num)s person", "%(num)s people", r.users) }}, {{ ngettext("%(num)s group", "%(num)s groups", r.groups) }}{% endif %}</span></span>
+              {%- if not r.builtin %} · {{ ngettext("%(num)s person", "%(num)s people", r.user_count) }}, {{ ngettext("%(num)s group", "%(num)s groups", r.group_count) }}{% endif %}</span></span>
           {% if r.key == 'admin' %}<span class="badge badge-ok">{{ _("always") }}</span>
           {% elif r.sees %}<span class="badge badge-ok">{{ _("sees it") }}</span>
           {% else %}<span class="badge badge-warn">{{ _("does not see it") }}</span>{% endif %}</li>
@@ -33,7 +33,7 @@
     </section>
     <section class="card stack" aria-labelledby="bin-know-title">
       <h3 class="card-title" id="bin-know-title">{{ _("Good to know") }}</h3>
-      {% if bin_slow %}<p class="quota-notice quota-warn small">{{ _("In these storage locations moving is copying and deleting each file, so sending a large folder to the trash takes a while: %(names)s.", names=bin_slow|join(', ')) }}</p>{% endif %}
+      {% if bin_slow %}<p class="quota-notice is-warn small">{{ _("In these storage locations moving is copying and deleting each file, so sending a large folder to the trash takes a while: %(names)s.", names=bin_slow|join(', ')) }}</p>{% endif %}
       <p class="small">{{ _("What happens to a folder replaced through WebDAV (it goes to the trash or not) is set in") }}
         <a href="{{ url_for('settings.section', section='clients') }}#f-trash-replaced_folders">{{ _("API and WebDAV") }}</a>.</p>
       <p class="small">{{ _("«Delete for good», without going through the trash, is only for whoever sees it.") }}</p>

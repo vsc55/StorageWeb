@@ -9,7 +9,7 @@
    (``recheck_form``: el formulario de la prueba, que admin/device-flow.js vuelve a enviar a los pocos segundos) #}
 {% macro check_summary(results, ok, details_id, hide_form, repair_form='', repairable=None, repair_text='', recheck_form='') -%}
 {% set problems = results|selectattr('ok', 'sameas', false)|list|length %}
-<div class="state-check{% if ok %} is-ok{% elif ok is sameas false %} is-fail{% endif %}" role="status" data-check-result>
+<div class="state-check{% if ok %} is-ok{% elif ok is sameas false %} is-bad{% endif %}" role="status" data-check-result>
   <div class="state-check-head">
     <span class="state-check-verdict small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'check' if ok else ('alert' if ok is sameas false else 'clock') }}"></use></svg>
       <strong>{% if ok %}{{ _("Connection OK") }}{% elif ok is sameas false %}{{ ngettext("%(num)s problem in the connection test", "%(num)s problems in the connection test", problems) }}{% elif recheck_form %}{{ _("Connection test: waiting for Microsoft") }}{% else %}{{ _("Connection test: partly checked") }}{% endif %}</strong></span>

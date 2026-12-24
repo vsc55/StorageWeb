@@ -61,14 +61,14 @@ def test_tokens_say_why(app):
         get_db().commit()
     expired = _dav(client, plain)
     assert expired.status_code == 401 and expired.headers[REASON] == "token_expired"
-    assert last_audit(app, "login_failed")["detail"] == "webdav:token_expired"
+    assert last_audit(app, "login_failed")["detail"] == "token_expired via=webdav"
     # La API con Bearer, igual
     other = api_token(app, name="otro")
     _disable(app, "ana")
     resp = client.get("/api/uploads/x", headers={"Authorization": f"Bearer {other}"})
     assert resp.status_code == 401 and resp.headers[REASON] == "account_disabled"
     assert _dav(client, other).headers[REASON] == "account_disabled"
-    update_settings(app, security={"api_tokens": False})
+    update_settings(app, security={"api_tokens_enabled": False})
     assert _dav(client, other).headers[REASON] == "tokens_disabled"
 
 
@@ -95,7 +95,7 @@ def test_passwords_say_why(app):
     client = app.test_client()
     resp = _dav(client, PASSWORD)
     assert resp.status_code == 401 and resp.headers[REASON] == "password_not_allowed"
-    update_settings(app, security={"webdav_passwords": True})
+    update_settings(app, security={"webdav_passwords_enabled": True})
     assert _dav(client, PASSWORD).status_code == 207
     _disable(app, "ana")
     assert _dav(client, PASSWORD).headers[REASON] == "account_disabled"     # contraseña buena, cuenta desactivada

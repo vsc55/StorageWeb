@@ -114,4 +114,4 @@ def test_cleanup(tmp_path):
         f.write_bytes(b"x" * 400_000)
         os.utime(f, (time.time() - 1000 + i, time.time() - 1000 + i))
     assert thumbnails.cleanup(tmp_path, max_mb=1) >= 3                     # pasan de 1 MB: fuera las menos usadas
-    assert thumbnails.usage(tmp_path)["bytes"] <= 1024 * 1024
+    assert thumbnails.usage(tmp_path)["size"] <= 1024 * 1024

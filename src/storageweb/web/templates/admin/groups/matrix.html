@@ -43,7 +43,7 @@
         {% for s in shares %}
         {% set col = columns.get(s.uid) %}
         <th scope="col" class="matrix-col" data-col="{{ loop.index0 }}" data-fold="{{ (s.label or s.address)|lower }}">
-          <a href="{{ url_for('access.folder', uid=s.uid) }}"><span class="tab-state {{ col.dot if col else '' }}" aria-hidden="true"></span>{{ s.label }}</a>
+          <a href="{{ url_for('access.folder', uid=s.uid) }}"><span class="tab-state{% if col %} is-{{ col.state }}{% endif %}" aria-hidden="true"></span>{{ s.label }}</a>
           {% if col and col.state == 'bad' %}<span class="small text-danger">{{ _("does not exist") }}</span>
           {% elif '*' in s.users %}<span class="muted small">{{ _("all users") }}{% if s.read_only %} · {{ _("read") }}{% endif %}</span>
           {% elif s.read_only %}<span class="muted small">{{ _("read-only folder") }}</span>
@@ -58,18 +58,18 @@
       <tr data-fold="{{ (gr|group_label)|lower }}">
         <th scope="row">
           <a href="{{ url_for('groups.edit', group_uid=gr['uid']) }}"><strong>{{ (gr|group_label) }}</strong></a> {{ source_badge(gr['source']) }}
-          <div class="muted small">{{ ngettext("%(num)s member", "%(num)s members", gr['members']) }}</div>
+          <div class="muted small">{{ ngettext("%(num)s member", "%(num)s members", gr['member_count']) }}</div>
         </th>
         {% for c in row.cells %}
         <td class="matrix-cell" data-col="{{ loop.index0 }}">
           {% if c.everyone %}
             <span class="muted small" title="{{ _('The folder is open to all users: groups do not change anything.') }}">{{ _("Everyone") }}</span>
           {% else %}
-          <select name="access-{{ gr['uid'] }}-{{ c.share.uid }}" class="access access-{{ c.level }}" data-initial="{{ c.level }}"{% if c.share.origin in ('file', 'env') %} disabled title="{{ _('Set in config.json: it cannot be changed here. Remove it from the file to edit it from the web.') }}"{% endif %}
+          <select name="access-{{ gr['uid'] }}-{{ c.share.uid }}" class="access access-{{ c.access_level }}" data-initial="{{ c.access_level }}"{% if c.share.origin in ('file', 'env') %} disabled title="{{ _('Set in config.json: it cannot be changed here. Remove it from the file to edit it from the web.') }}"{% endif %}
                   aria-label="{{ _('%(group)s in %(share)s', group=(gr|group_label), share=c.share.label) }}">
-            <option value="none" {% if c.level == 'none' %}selected{% endif %}>—</option>
-            <option value="read" {% if c.level == 'read' %}selected{% endif %}>{{ _("Read") }}</option>
-            <option value="write" {% if c.level == 'write' %}selected{% endif %} {% if c.share.read_only %}disabled{% endif %}>{{ _("Write") }}</option>
+            <option value="none" {% if c.access_level == 'none' %}selected{% endif %}>—</option>
+            <option value="read" {% if c.access_level == 'read' %}selected{% endif %}>{{ _("Read") }}</option>
+            <option value="write" {% if c.access_level == 'write' %}selected{% endif %} {% if c.share.read_only %}disabled{% endif %}>{{ _("Write") }}</option>
           </select>
           {% endif %}
         </td>

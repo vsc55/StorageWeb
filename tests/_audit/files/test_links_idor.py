@@ -202,5 +202,5 @@ def test_deleted_link_history_not_inherited_by_new_account_with_same_name(world)
     world._clients.pop("luis", None)
     nuevo, _ = world.client("luis")
     assert nuevo.get(f"/links/{uid}/activity").status_code == 404
-    page = nuevo.get("/profile/links?show=deleted").get_data(as_text=True)
+    page = nuevo.get("/profile/links?state=deleted").get_data(as_text=True)
     assert uid[:8] not in page

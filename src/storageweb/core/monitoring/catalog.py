@@ -49,7 +49,7 @@ METRICS = {
     "storageweb_vulnerabilities": ("security", _l("Vulnerabilities of the last check, by severity"), "count"),
     "storageweb_dependencies_behind": ("security", _l("Libraries with a newer version to install"), "count"),
     "storageweb_vulnerabilities_last_check_timestamp_seconds": ("security", _l("When the vulnerabilities were last checked"), "time"),
-    "storageweb_alerts": ("alerts", _l("The alerts of the Overview, by level"), "count"),
+    "storageweb_alerts": ("alerts", _l("The alerts of the Overview, by tone: red, amber or blue"), "count"),
     "storageweb_notifications": ("alerts", _l("Notifications waiting or failed for good, by channel"), "count"),
     "storageweb_notify_channel_ok": ("alerts", _l("Whether the last delivery of each channel arrived"), "ok"),
     "storageweb_audit_forward_errors_total": ("alerts", _l("Audit events that could not be forwarded"), "count"),
@@ -141,7 +141,7 @@ def glance(families: list[metrics.Family]) -> list[dict]:
     places = [v for _labels, v in by_name.get("storageweb_location_up", ())]
     up = sum(1 for v in places if v)
     last_backup = max((v for _l, v in by_name.get("storageweb_backup_last_success_timestamp_seconds", ())), default=None)
-    alerts = {labels.get("level"): v for labels, v in by_name.get("storageweb_alerts", ())}
+    alerts = {labels.get("tone"): v for labels, v in by_name.get("storageweb_alerts", ())}
     return [
         {"key": "requests", "page": "", "value": int(requests), "errors": int(errors),
          "since": iso_from_ts(metrics.START_TIME), "tone": "warn" if errors else ""},
@@ -152,7 +152,7 @@ def glance(families: list[metrics.Family]) -> list[dict]:
         {"key": "backups", "page": "backups", "value": iso_from_ts(last_backup) if last_backup else None,
          "kept": int(total("storageweb_backups")),
          "tone": "" if last_backup and time.time() - last_backup < 2 * 86400 else "warn"},
-        {"key": "alerts", "page": "overview", "danger": int(alerts.get("danger", 0)), "warn": int(alerts.get("warn", 0)),
-         "tone": "bad" if alerts.get("danger") else ("warn" if alerts.get("warn") else "")},
+        {"key": "alerts", "page": "overview", "bad_count": int(alerts.get("bad", 0)), "warn_count": int(alerts.get("warn", 0)),
+         "tone": "bad" if alerts.get("bad") else ("warn" if alerts.get("warn") else "")},
         {"key": "bans", "page": "security", "value": int(total("storageweb_ip_bans")), "tone": ""},
     ]

@@ -12,9 +12,9 @@
     {%- else %}
     <strong>{{ _("Automatic blocking on") if sec.ipban_enabled else _("Automatic IP blocking is off") }}</strong>
     <span class="muted"> ·
-      {%- if b.bans %} {{ ngettext("%(num)s address blocked", "%(num)s addresses blocked", b.bans) }}{% if b.automatic %} ({{ ngettext("%(num)s automatic", "%(num)s automatic", b.automatic) }}{% if b.pending %}, {{ ngettext("%(num)s to review", "%(num)s to review", b.pending) }}{% endif %}){% endif %}
+      {%- if b.ban_count %} {{ ngettext("%(num)s address blocked", "%(num)s addresses blocked", b.ban_count) }}{% if b.automatic %} ({{ ngettext("%(num)s automatic", "%(num)s automatic", b.automatic) }}{% if b.pending %}, {{ ngettext("%(num)s to review", "%(num)s to review", b.pending) }}{% endif %}){% endif %}
       {%- else %} {{ _("no address blocked") }}{% endif %}
-      · {{ ngettext("%(num)s failed sign-in in 24 h", "%(num)s failed sign-ins in 24 h", b.failed_day) }}
+      · {{ ngettext("%(num)s failed sign-in in 24 h", "%(num)s failed sign-ins in 24 h", b.failed_24h) }}
       {%- if frozen %} · <a href="#ip-rules">{{ ngettext("%(num)s address slowed down now", "%(num)s addresses slowed down now", frozen|length) }}</a>{% endif %}
       {%- if waiting %} · <a href="#account-blocks">{{ ngettext("%(num)s account slowed down now", "%(num)s accounts slowed down now", waiting|length) }}</a>{% endif %}
       {%- if blocked_accounts %} · <a href="#account-blocks">{{ ngettext("%(num)s account blocked", "%(num)s accounts blocked", blocked_accounts|length) }}</a>{% endif %}

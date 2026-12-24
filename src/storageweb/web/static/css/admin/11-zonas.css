@@ -17,7 +17,7 @@
 .zone-link { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px;
              border-radius: 8px; color: var(--fg); border: 1px solid transparent; }
 .zone-icon { flex: none; color: var(--muted); }
-.zone-link.active .zone-icon { color: var(--primary-ink); }
+.zone-link.is-current .zone-icon { color: var(--primary-ink); }
 .zone-label { flex: 1 1 auto; min-width: 0; }
 .zone-short { display: none; }
 /* Plegado: icono y nombre corto debajo, como la barra de la izquierda; las marcas (puntos, números), en la esquina */
@@ -34,7 +34,7 @@
 .is-folded .zone-marks .pill { font-size: 9px; padding: 0 4px; line-height: 14px; }
 .is-folded .zone-marks .pill-lock { display: none; }
 .zone-link:hover { text-decoration: none; background: var(--bg-hover); }
-.zone-link.active { background: var(--surface); border-color: var(--line); color: var(--primary-ink); font-weight: 600; }
+.zone-link.is-current { background: var(--surface); border-color: var(--line); color: var(--primary-ink); font-weight: 600; }
 .zone-link .pill { margin-left: 0; }
 .zone-layout > .page { flex: 1 1 auto; min-width: 0; }
 .dot-danger { background: var(--danger); }

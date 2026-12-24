@@ -49,7 +49,7 @@ def _resolve(base_dir: Path, value: str) -> Path:
     r"""La ruta de un ajuste: absoluta, o relativa al config.json. Una ruta de red (``\\equipo\recurso``) se deja
     tal cual en todos los sistemas: fuera de Windows no es absoluta y acabaría siendo una carpeta junto al config.json
     (y saltándose la comprobación de rutas de red)."""
-    if server_paths.network_path(value):
+    if server_paths.is_network_path(value):
         return Path(str(value).strip())
     p = Path(os.path.expanduser(value))
     return p if p.is_absolute() else (base_dir / p)
@@ -203,7 +203,7 @@ def _allowed_folders(value, base_dir: Path) -> list[str]:
     for text in _lines(value, field):
         if re.search(r"[\x00-\x1f\x7f]", text) or "{" in text:
             raise ConfigError(_("%(field)s: %(path)s is not a valid folder", field=field, path=repr(text)), field)
-        path = text if server_paths.network_path(text) else str(_resolve(base_dir, text))
+        path = text if server_paths.is_network_path(text) else str(_resolve(base_dir, text))
         if server_paths.real(path) not in {server_paths.real(p) for p in found}:
             found.append(path)
     return found
@@ -214,7 +214,7 @@ def _check_allowed(path: str, allowed: list[str], field: str, what: str) -> None
     de red, siempre dentro de una de ellas (:func:`server_paths.permitted`)."""
     if server_paths.permitted(path, allowed):
         return
-    if server_paths.network_path(path):
+    if server_paths.is_network_path(path):
         raise ConfigError(_("%(what)s (%(path)s) is a network path: it is only accepted inside an allowed server "
                             "folder (System → Storage → Server disk). For a NAS, use a storage location of type SMB.",
                             what=what[:1].upper() + what[1:], path=path), field)

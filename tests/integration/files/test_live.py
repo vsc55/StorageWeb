@@ -47,7 +47,7 @@ def test_counter():
 def test_the_folder_page_follows_web_and_network_drive_changes(app, logged, home):
     client, token = logged
     cfg = _live(client.get("/f/home/").get_data(as_text=True))
-    assert cfg and cfg["every"] == 5 and cfg["scan"] == {"address": "home", "path": ""}
+    assert cfg and cfg["interval_seconds"] == 5 and cfg["scan"] == {"address": "home", "path": ""}
     start = _version(client, cfg)
     assert _version(client, cfg) == start                    # sin cambios, la misma
     client.post("/mkdir/home/", data={"name": "Proyectos", "_csrf": token})

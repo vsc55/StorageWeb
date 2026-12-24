@@ -214,14 +214,14 @@ def search(conn, base: str, flt: str, attrs: list[str], *, scope: str = "SUBTREE
     return _entries(conn)
 
 
-def search_page(conn, base: str, flt: str, attrs: list[str], size: int, cursor: str = "") -> tuple[list[Entry], str]:
+def search_page(conn, base: str, flt: str, attrs: list[str], page_size: int, cursor: str = "") -> tuple[list[Entry], str]:
     """Una página de una búsqueda (el control de páginas, RFC 2696): sus entradas y el cursor de la siguiente
     (``""``: no hay más). ``cursor`` viene del navegador: se comprueba que es lo que dio la página anterior."""
     import ldap3  # noqa: PLC0415
     from ldap3.core.exceptions import LDAPException  # noqa: PLC0415
     cookie = decode_cursor(cursor) if cursor else None
     try:
-        conn.search(base, flt, search_scope=ldap3.SUBTREE, attributes=attrs, paged_size=max(1, min(size, 500)),
+        conn.search(base, flt, search_scope=ldap3.SUBTREE, attributes=attrs, paged_size=max(1, min(page_size, 500)),
                     paged_cookie=cookie)
     except LDAPException as exc:
         raise LDAPUnavailable("search", str(exc)[:300]) from exc
@@ -449,7 +449,7 @@ def check(item: dict) -> list[dict]:
     """*Probar conexión*: llegar al servidor (y su TLS), enlazar con la cuenta de servicio, buscar en la base y en la
     de los grupos. Sin iniciar sesión nadie. ``[{key, ok, message}]``: con ``connect``, el servidor que respondió y
     cuánto tardó (``host``, ``ms``); con ``users`` y ``groups``, cuántos encuentra (``count``, hasta
-    :data:`CHECK_LIMIT`: ``more`` si hay más); si falla, lo que dijo el directorio."""
+    :data:`CHECK_LIMIT`: ``has_more`` si hay más); si falla, lo que dijo el directorio."""
     out = []
     started = time.monotonic()
     try:
@@ -467,7 +467,7 @@ def check(item: dict) -> list[dict]:
             try:
                 found = search(conn, base, flt, [], limit=CHECK_LIMIT)
                 out.append({"key": key, "ok": bool(found), "message": "", "count": len(found),
-                            "more": len(found) >= CHECK_LIMIT})
+                            "has_more": len(found) >= CHECK_LIMIT})
             except LDAPUnavailable as exc:
                 out.append({"key": key, "ok": False, "message": exc.message})
     finally:

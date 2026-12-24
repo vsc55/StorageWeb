@@ -9,21 +9,21 @@
 {% set labels = {} %}{% for m in auth_methods %}{% set _x = labels.update({m.key: m.label}) %}{% endfor %}
 {% set series = {} %}{% for m in auth_methods %}{% set _x = series.update({m.key: 'm' ~ loop.index}) %}{% endfor %}
 {#- Las formas que no pueden funcionar en este servidor (PAM en Windows) y no tienen nada, fuera del gráfico y la lista #}
-{% set shown = [] %}{% for m in auth_methods if not (m.unavailable() and not sg.totals.get(m.key) and not sg.methods[m.key].people) %}{% set _x = shown.append(m) %}{% endfor %}
+{% set shown = [] %}{% for m in auth_methods if not (m.unavailable() and not sg.totals.get(m.key) and not sg.methods[m.key].user_count) %}{% set _x = shown.append(m) %}{% endfor %}
 <div class="stack" id="signin-now">
   {{ period_head('auth', 'lperiod', period_labels, sg.period, '#signin-now') }}
   {%- set in_period = _("in %(period)s", period=period_labels[sg.period]|lower) if sg.period != 'all' else _("since the audit log starts") %}
   <div class="stat-grid security-tiles" role="list">
-    {{ stat_tile(_("Sign-ins"), sg.in_period|number, in_period, icon='login') }}
+    {{ stat_tile(_("Sign-ins"), sg.signins_period|number, in_period, icon='login') }}
     {{ stat_tile(_("Failed ones"), sg.failed_period|number, in_period, state='warn' if sg.failed_period else None, icon='alert') }}
     {{ stat_tile(_("With two-step verification"), _("%(num)s of %(total)s", num=two_step.enrolled, total=two_step.total), _("accounts with a password"), state='warn' if two_step.owed else None, icon='shield') }}
-    {{ stat_tile(_("Passkeys"), two_step.passkeys|number, ngettext("of %(num)s person", "of %(num)s people", two_step.passkey_people), icon='key') }}
+    {{ stat_tile(_("Passkeys"), two_step.passkey_count|number, ngettext("of %(num)s person", "of %(num)s people", two_step.passkey_user_count), icon='key') }}
   </div>
   {#- Dos columnas: el gráfico y cómo entra la gente, uno encima de otro; a la derecha, la cronología #}
   <div class="signin-cols">
   <div class="stack">
     <figure class="mini-chart blk-chart">
-      <figcaption><strong>{{ _("Sign-ins") }}</strong><span class="mini-chart-now">{{ (sg.in_period + sg.failed_period)|number }}</span></figcaption>
+      <figcaption><strong>{{ _("Sign-ins") }}</strong><span class="mini-chart-now">{{ (sg.signins_period + sg.failed_period)|number }}</span></figcaption>
       <div class="mini-chart-bars blk-bars" role="img" aria-label="{{ _('Sign-ins per day and way to sign in') }}">
         {%- for c in sg.columns %}
         {%- set head = (c.start|time) if c.step == 'hour' else (_("week of %(date)s", date=c.start|date) if c.step == 'week' else c.start|date) %}
@@ -40,12 +40,12 @@
     </figure>
     <section class="card stack" aria-labelledby="signin-people-title">
       <h3 class="card-title" id="signin-people-title">{{ _("How people sign in") }}</h3>
-      {% set most = [1] %}{% for m in shown %}{% set _x = most.append(sg.methods[m.key].period_people) %}{% endfor %}
-      {%- set keys = [] %}{% for m in shown %}{% set _x = keys.append(sg.methods[m.key].passkey_only) %}{% endfor %}
+      {% set most = [1] %}{% for m in shown %}{% set _x = most.append(sg.methods[m.key].period_user_count) %}{% endfor %}
+      {%- set keys = [] %}{% for m in shown %}{% set _x = keys.append(sg.methods[m.key].passkey_only_count) %}{% endfor %}
       <ul class="signin-ways">
         {% for m in shown %}{% set it = sg.methods[m.key] %}
-        <li><span class="signin-ways-name" title="{{ m.label }}">{{ m.label }}</span><span class="signin-meter" aria-hidden="true"><span class="is-{{ series[m.key] }}" data-percent="{{ (it.period_people * 100 / most|max)|round|int }}"></span></span>
-          <span class="signin-ways-num">{{ ngettext("%(num)s person", "%(num)s people", it.period_people) }}</span></li>
+        <li><span class="signin-ways-name" title="{{ m.label }}">{{ m.label }}</span><span class="signin-meter" aria-hidden="true"><span class="is-{{ series[m.key] }}" data-percent="{{ (it.period_user_count * 100 / most|max)|round|int }}"></span></span>
+          <span class="signin-ways-num">{{ ngettext("%(num)s person", "%(num)s people", it.period_user_count) }}</span></li>
         {% endfor %}
         {% if keys|sum %}<li><span class="signin-ways-name">{{ _("Passkey") }}</span><span class="signin-meter" aria-hidden="true"><span class="is-passkey" data-percent="{{ (keys|sum * 100 / most|max)|round|int }}"></span></span>
           <span class="signin-ways-num">{{ _("%(num)s (without a password)", num=keys|sum) }}</span></li>{% endif %}
@@ -64,15 +64,15 @@
         core/accounts/page.py._timeline #}
     {%- set reasons, vias = failure_reasons, failure_vias %}
     {% if sg.timeline %}
-    {% call(it) activity_timeline(sg.timeline, {"ok": "login", "passkey": "key", "failed": "alert"}, bad=("failed",), tones={"passkey": "passkey"}) %}{% set r = it.row %}
+    {% call(it) activity_timeline(sg.timeline, {"ok": "login", "passkey": "key", "failed": "alert"}, tones={"failed": "warn", "passkey": "info"}) %}{% set r = it.row %}
           {%- if it.kind == 'failed' %}
           {%- set via, why = failure_reason(r['detail']) %}
           {%- set how = [] %}{% if it.code %}{% set _x = how.append(_("wrong code")) %}{% elif via in vias or labels.get(via) %}{% set _x = how.append(vias.get(via) or labels.get(via)) %}{% if why %}{% set _x = how.append(reasons.get(why, why)) %}{% endif %}{% else %}{% set _x = how.append(reasons.get(why, why)) %}{% endif %}
           <strong>{% if it.count > 1 %}{{ ngettext("%(name)s failed once", "%(name)s failed %(num)s times", it.count, name=it.username or '—') }}{% else %}{{ _("Failed attempt as %(name)s", name=it.username or '—') }}{% endif %}</strong>
           <span class="muted"> · {{ how|select|join(' · ') }}{% if it.ip %} · {{ _("from %(ip)s", ip=it.ip) }}{% endif %}</span>
-          {%- if it.banned or it.locked or it.then_in %}
+          {%- if it.banned_at or it.locked or it.then_in %}
           <div class="signin-sub">
-            {%- if it.banned %}<span class="is-bad">{{ _("the address ended up blocked at %(time)s", time=it.banned|time) }}</span> <a href="{{ url_for('settings.section', section='security') }}">{{ _("Blocking") }} →</a>{% endif %}
+            {%- if it.banned_at %}<span class="is-bad">{{ _("the address ended up blocked at %(time)s", time=it.banned_at|time) }}</span> <a href="{{ url_for('settings.section', section='security') }}">{{ _("Blocking") }} →</a>{% endif %}
             {%- if it.locked %}<span class="is-warn">{{ _("the account was slowed down") }}</span>{% endif %}
             {%- if it.then_in %}<span class="is-ok">{{ _("and then signed in") }}</span>{% endif %}
           </div>{% endif %}

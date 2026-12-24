@@ -74,7 +74,7 @@ Debajo, **la lista por días** (Hoy, Ayer, la fecha), la más nueva primero:
   las demás en [*Sistema → Mantenimiento → Programación*](mantenimiento.md) (`maintenance.schedule.backup`, de serie
   *Nunca*). La pestaña dice cada cuánto y cuándo toca la próxima, con *Ejecutar ahora*. Es una alternativa al timer de
   systemd: no actives los dos. Si pasa el doble de ese tiempo sin una copia, el *Resumen* avisa.
-- **Copias que se conservan** (`maintenance.backup_keep`), con una casilla por copia: la que se borrará con la próxima,
+- **Copias que se conservan** (`maintenance.backup_keep_count`), con una casilla por copia: la que se borrará con la próxima,
   en rojo. Las de antes de restaurar y las subidas no cuentan ni se borran solas.
 - **Las últimas vueltas de la tarea**, con lo que hizo cada una.
 
@@ -126,7 +126,7 @@ sequenceDiagram
 
 Desde la web **no** se restauran `config.json` ni la `secret_key` (las sesiones firmadas seguirían valiendo), ni, claro, los archivos de los usuarios. Los secretos de la copia se vuelven a cifrar con la clave de este servidor (con la de la copia, que va dentro), así que también funciona con una copia de otro servidor. Si varias instancias comparten la base de datos (`settings_profile`), para las demás antes de restaurar: solo la que restaura se pone en mantenimiento.
 
-Las copias de antes de restaurar y las subidas no entran en la rotación (`backup_keep`): se quedan hasta que las borres.
+Las copias de antes de restaurar y las subidas no entran en la rotación (`backup_keep_count`): se quedan hasta que las borres.
 
 !!! warning "Restaura solo copias que sean tuyas"
     Una copia lleva **toda la base de datos**: cuentas, contraseñas (su hash), administradores, tokens y ajustes. Restaurar una copia que te pasa otra persona es darle el servidor: puede traer su propia cuenta de administrador. StorageWeb comprueba que el archivo sea una copia bien formada (solo los archivos que tiene que llevar, sin rutas que salgan de su sitio ni enlaces), pero no puede saber quién la hizo. Restaura solo copias de tus servidores, guardadas donde nadie más pueda cambiarlas.
@@ -166,7 +166,7 @@ StorageWeb puede enviar cada copia, además, a una [ubicación de almacenamiento
 
 - **Enviar también las copias a** (`maintenance.offsite_location`): la ubicación; vacío = solo en este servidor.
 - **Carpeta en la ubicación** (`maintenance.offsite_path`, `storageweb-backups` por defecto): se crea si no existe.
-- **Copias que se guardan allí** (`maintenance.offsite_keep`, 14): las más antiguas se borran allí al enviar otra. Las de *antes de restaurar* y las subidas a mano no se borran solas.
+- **Copias que se guardan allí** (`maintenance.offsite_keep_count`, 14): las más antiguas se borran allí al enviar otra. Las de *antes de restaurar* y las subidas a mano no se borran solas.
 
 Se envían todas: la automática del servicio, la de *Hacer una copia ahora* y la de `storageweb backup` (también la del timer de systemd o de cron, que lee la ubicación aunque se haya elegido desde la web; `--no-offsite` para no enviarla). Si el envío falla, la copia del servidor se queda igualmente, el *Resumen* lo avisa y en *Copias de seguridad* cada copia tiene **Enviar fuera** para reintentarlo. En la auditoría quedan `backup_offsite` y `backup_offsite_failed`.
 

@@ -11,7 +11,7 @@ from flask import jsonify, request
 from .common import bp
 
 # Las entradas del limitador (``scope``): la web (contraseña, código, passkeys), la unidad de red y los enlaces
-SCOPES = ("", "dav", "link")
+SCOPES = ("", "webdav", "links")
 ACTIONS = ("freeze_ip", "slow_account", "block_account", "release", "clear")
 
 

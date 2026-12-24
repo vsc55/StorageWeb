@@ -53,7 +53,7 @@ def discard(conn: Connection, cfg: dict, root: dict, rel: str, user, via: str = 
                     purge_reason="forever" if forever else "direct", **common)
         return False
     # Una carpeta enorme no se termina de medir aquí: «al menos» y la tarea trash_measure la termina
-    size, complete = quota.measure(backend, rel, seconds=MEASURE_SECONDS)
+    size, size_complete = quota.measure(backend, rel, seconds=MEASURE_SECONDS)
     uid = uuid.uuid4().hex
     folder = shard_of(uid)
     _ensure_dir(backend, TRASH_DIR)
@@ -64,12 +64,12 @@ def discard(conn: Connection, cfg: dict, root: dict, rel: str, user, via: str = 
     except Exception:
         _remove_quietly(backend, backends.join_rel(TRASH_DIR, folder))
         raise
-    item_id = repo.create(conn, uid=uid, is_dir=entry.is_dir, size=size, folder=folder, size_complete=complete,
+    item_id = repo.create(conn, uid=uid, is_dir=entry.is_dir, size=size, folder=folder, size_complete=size_complete,
                           ext=kind_of(common["name"], entry.is_dir), fold=fold(common["name"]), **common)
     repo.stash_favorites(conn, item_id, root["key"], rel, owner_id)
     links.deleted(conn, home_user or user, root["key"], rel)
     if not counts_quota(cfg):
-        _account(root, -size, complete)     # ya no cuenta
+        _account(root, -size, size_complete)     # ya no cuenta
     # Si se pasa del límite, lo más antiguo se va; aquí solo un momento (lo que quede, la limpieza de cada hora)
     removed = limits._enforce_size(conn, cfg, root, seconds=MEASURE_SECONDS)
     if removed:

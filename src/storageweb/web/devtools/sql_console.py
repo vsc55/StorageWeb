@@ -104,4 +104,4 @@ def console():
             text = "no se puede: la consola es solo para leer"
         return jsonify(error=text)
     return jsonify(columns=columns, rows=[[_cell(v) for v in r] for r in rows[:CONSOLE_ROWS]],
-                   more=len(rows) > CONSOLE_ROWS, ms=round((time.perf_counter() - started) * 1000, 1))
+                   has_more=len(rows) > CONSOLE_ROWS, ms=round((time.perf_counter() - started) * 1000, 1))

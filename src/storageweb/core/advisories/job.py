@@ -62,34 +62,34 @@ def try_start(by: str, total: int = 0) -> bool:
 
 
 def run_job(rows: list[dict], database: str, username: str, ip: str | None = None, run=None,
-            min_days: int = 0, history_days: int = 0) -> dict:
+            min_days: int = 0, history_keep_days: int = 0) -> dict:
     """La comprobación reservada con :func:`try_start`: comprobar, guardar el resultado, auditarlo y apuntar que acabó
     pase lo que pase (un fallo no puede dejar el botón bloqueado para siempre). Devuelve el resumen. ``run``
-    (``maintenance.Run``, la tarea de mantenimiento) va contando también. ``history_days``: lo que se guarda del
+    (``maintenance.Run``, la tarea de mantenimiento) va contando también. ``history_keep_days``: lo que se guarda del
     historial (pestaña Estado, ``advisory_history``; 0 = nada)."""
     def progress(phase: str, done: int, total: int) -> None:
         with _JOB_LOCK:
             _JOB.update(phase=phase, done=done, total=total)
         if run is not None:
             run.total, run.done = total, done
-            run.current = _(_PHASES[phase], done=done, total=total) if phase in _PHASES else phase
+            run.current_item = _(_PHASES[phase], done=done, total=total) if phase in _PHASES else phase
 
     summary: dict = {}
     try:
         result = check(rows, progress=progress, min_days=min_days)
-        summary = {k: result.get(k, 0) for k in ("vuln_total", "vuln_packages", "behind", "unknown", "vulns_ok",
-                                                 "vulns_error", "checked")}
+        summary = {k: result.get(k, 0) for k in ("vuln_total", "vulnerable_count", "behind", "unknown", "vulns_ok",
+                                                 "vulns_error", "checked_count")}
         # Para el modal al acabar: cuáles (las primeras; el resto, en la página)
         summary["vulnerable"] = [r["name"] for r in result["rows"] if r.get("vulns")][:SUMMARY_NAMES]
-        summary["newer"] = [r["name"] for r in result["rows"] if r.get("state") == "behind"][:SUMMARY_NAMES]
+        summary["behind_names"] = [r["name"] for r in result["rows"] if r.get("state") == "behind"][:SUMMARY_NAMES]
         conn = connect(database)
         try:
             maintenance.put_state(conn, STATE_KEY, result)
             from . import history as advisory_history  # noqa: PLC0415 (lee advisories: sin importarse en círculo)
-            advisory_history.record(conn, result, history_days)
+            advisory_history.record(conn, result, history_keep_days)
             changes.bump(changes.ADVISORIES)        # la página, si está abierta, se pone al día sola (live.js)
             audit.log(conn, "dependencies_checked", username=username, ip=ip,
-                      detail=f"packages={result['checked']} vulnerable={result['vuln_packages']} "
+                      detail=f"packages={result['checked_count']} vulnerable={result['vulnerable_count']} "
                              f"advisories={result['vuln_total']} behind={result['behind']}"
                              + ("" if result["vulns_ok"] else f" error={result['vulns_error']}"))
         finally:
@@ -117,11 +117,11 @@ def _periodic_check(conn, cfg: dict, run) -> None:
         return
     summary = run_job(rows, cfg["database"], run.by, ip=run.ip, run=run,
                       min_days=int((cfg.get("advisories") or {}).get("min_days") or 0),
-                      history_days=int((cfg.get("advisories") or {}).get("history_days") or 0))
+                      history_keep_days=int((cfg.get("advisories") or {}).get("history_keep_days") or 0))
     if not summary.get("vulns_ok"):
         run.error = error_text(str(summary.get("vulns_error") or "failed"))[:200]
         return
     run.figure("packages", len(rows), N_("Libraries checked"))
-    run.figure("vulnerable", summary["vuln_packages"], N_("Libraries with vulnerabilities"))
+    run.figure("vulnerable", summary["vulnerable_count"], N_("Libraries with vulnerabilities"))
     run.figure("advisories", summary["vuln_total"], N_("Known vulnerabilities"), "bad")
     run.figure("behind", summary["behind"], N_("With a newer version"), "warn")

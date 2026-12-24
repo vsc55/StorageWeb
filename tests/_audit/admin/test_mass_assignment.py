@@ -18,7 +18,7 @@ JS = "application/json"
 
 @pytest.fixture
 def api(make_app):
-    app = make_app({"security": {"admin_tokens": True}})
+    app = make_app({"security": {"admin_tokens_enabled": True}})
     add_user(app, "root", role="admin")
     add_user(app, "ana")
     token = api_token(app, "root", scope="admin", days=30)
@@ -48,7 +48,7 @@ def test_user_create_ignores_unexpected_columns(api):
     resp = api("POST", "/users", {"username": "nuevo", "password": "Una-contraseña-larga-2026", "role": "none",
                                   "uid": "11111111-1111-4111-8111-111111111111", "id": 1,
                                   "password_hash": "x", "external_id": "x", "external_groups": "admins",
-                                  "disabled_reason": "directory", "quota_mb": 5})
+                                  "disabled_reason": "directory", "home_quota_mb": 5})
     assert resp.status_code == 201, resp.get_data(as_text=True)
     row = get_user(api.app, "nuevo")
     assert row["uid"] != "11111111-1111-4111-8111-111111111111" and row["id"] != 1
@@ -119,7 +119,7 @@ def test_settings_patch_drops_unknown_and_boot_keys(api):
 def test_settings_patch_cannot_touch_shares_or_locations(make_app, tmp_path, body):
     """NOT_HERE se mira sobre las rutas «aplanadas»: un dict vacío o con otra forma no deja ruta que comparar."""
     (tmp_path / "d").mkdir()
-    app = make_app({"security": {"admin_tokens": True},
+    app = make_app({"security": {"admin_tokens_enabled": True},
                     "storage": {"shares": [{"uid": S("docs"), "address": "docs", "label": "Docs", "path": str(tmp_path / "d")}]}})
     add_user(app, "root", role="admin")
     tok = api_token(app, "root", scope="admin", days=30)
@@ -140,7 +140,7 @@ def test_locked_allowed_folders_bound_admin_tokens(write_config, tmp_path):
     allowed.mkdir()
     outside = tmp_path / "fuera"
     outside.mkdir()
-    app = create_app(str(write_config({"security": {"admin_tokens": True},
+    app = create_app(str(write_config({"security": {"admin_tokens_enabled": True},
                                        "storage": {"allowed_folders": [str(allowed)],
                                                    "home_template": str(allowed / "{username}")}})))
     app.testing = True

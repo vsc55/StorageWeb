@@ -69,7 +69,7 @@ descargado desde la web):
 - **Caché de miniaturas, hasta** (`preview.thumbnail_cache_mb`), con su barra: cuántas hay y cuánto ocupan. Al pasarse,
   se borran las menos usadas.
 - **Limpieza de miniaturas** (programada en [Mantenimiento](mantenimiento.md), cada día: borra las que nadie ha pedido
-  en 60 días —**Miniaturas sin usar en (días)**, `preview.thumbnail_unused_days`, en [*Mantenimiento → Cuánto se guarda*](mantenimiento.md#cuanto-se-guarda); `0` = solo por el tamaño de la caché— y, si aun así ocupan más, las menos usadas), con su última vuelta y *Ejecutar ahora* (en segundo plano).
+  en 60 días —**Miniaturas sin usar en (días)**, `preview.thumbnail_keep_unused_days`, en [*Mantenimiento → Cuánto se guarda*](mantenimiento.md#cuanto-se-guarda); `0` = solo por el tamaño de la caché— y, si aun así ocupan más, las menos usadas), con su última vuelta y *Ejecutar ahora* (en segundo plano).
 
 ### Diagramas y colores
 

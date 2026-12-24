@@ -1,7 +1,7 @@
 """Copias de seguridad fuera del servidor (``maintenance.offsite_*``).
 
 Cada copia (la automática, la de la web y la de ``storageweb backup``) se envía también a una ubicación de
-almacenamiento (S3, SMB, SFTP…), a la carpeta ``offsite_path``, que conserva las ``offsite_keep`` más recientes
+almacenamiento (S3, SMB, SFTP…), a la carpeta ``offsite_path``, que conserva las ``offsite_keep_count`` más recientes
 con fecha (las de antes de restaurar y las subidas a mano no se borran solas). Si el servidor se pierde, uno
 nuevo con la misma ubicación las lista y se trae la que quiera (:func:`fetch`) para restaurarla como cualquier
 otra. Se envían tal cual: llevan la base de datos y las claves, así que la ubicación debe ser solo de los
@@ -80,7 +80,7 @@ def send(cfg: dict, path: Path) -> list[str]:
             backend.store(tmp, path.name)
         finally:
             tmp.unlink(missing_ok=True)
-        return _prune(backend, cfg["maintenance"]["offsite_keep"])
+        return _prune(backend, cfg["maintenance"]["offsite_keep_count"])
 
 
 def _entries(backend: backends.Backend) -> list:

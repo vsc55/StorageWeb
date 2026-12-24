@@ -44,7 +44,7 @@ def _blocked(link, root, rel: str, is_dir: bool):
     from ....core import integrity  # noqa: PLC0415
     try:
         integrity.refuse(get_db(), settings(), None, root, rel, is_dir=is_dir, ip=client_ip(),
-                         attempt=f"link:{(request.endpoint or '').rsplit('.', 1)[-1]}")
+                         attempt=f"{(request.endpoint or '').rsplit('.', 1)[-1]} via=links")
     except integrity.Blocked:
         _record(link, "refused", rel=rel, detail="integrity")
         return render_template("links/gone.html", current_user=None, code=404, ref=QUARANTINE_REF), 404
@@ -155,7 +155,7 @@ def public(token: str):
         crumbs.append(("/".join(acc), part))
     rows = [{"name": e["name"], "is_dir": e["is_dir"], "size_text": e["size_text"], "mtime_text": e["mtime_text"],
              "path": backends.join_rel(here, e["name"]) if here else e["name"]} for e in listing]
-    context.update(rows=rows[:size], more=max(0, len(rows) - size), crumbs=crumbs, path=here,
+    context.update(rows=rows[:size], more_count=max(0, len(rows) - size), crumbs=crumbs, path=here,
                    parent=("/".join(here.split("/")[:-1]) if here else None))
     links.touch(get_db(), link["id"])
     return render_template("links/share.html", **context)
@@ -207,16 +207,16 @@ def _try_password(token: str, link, root):
     cfg = settings()
     ip = client_ip()
     limiter = login_limiter()
-    if limiter.is_blocked(ip, link["uid"], scope="link"):
+    if limiter.is_blocked(ip, link["uid"], scope="links"):
         _record(link, "refused", detail="locked")
         flash(_("Too many failed attempts. Wait a few minutes."), "error")
     elif links.check_password(link, request.form.get("password", "")):
-        limiter.success(ip, link["uid"], scope="link")
+        limiter.success(ip, link["uid"], scope="links")
         _unlock(link)
         _record(link, "unlocked")
         return redirect(url_for("links.public", token=token))
     else:
-        limiter.failure(ip, link["uid"], scope="link")
+        limiter.failure(ip, link["uid"], scope="links")
         ipban.offense(get_db(), cfg, ip, "login_failed")
         _audit("link_password_failed", link, root, link["rel"])
         _record(link, "password_failed")
@@ -226,7 +226,7 @@ def _try_password(token: str, link, root):
 
 def _counted(link) -> bool:
     """Suma la descarga; False (y nada que descargar) si ya no quedaban."""
-    return links.count_download(get_db(), link["id"])
+    return links.add_download(get_db(), link["id"])
 
 
 def _for_download(token: str, is_dir: bool):
@@ -323,7 +323,7 @@ def public_upload(token: str):
                 _record(link, "refused", rel=backends.join_rel(rel, exc.name), detail=exc.reason)
             continue
         quota.record(root, size)
-        links.count_upload(get_db(), link["id"])
+        links.add_upload(get_db(), link["id"])
         saved.append(backends.name_of(final))
         _audit("link_upload", link, root, final, str(size))
         _record(link, "upload", rel=final, detail=str(size))

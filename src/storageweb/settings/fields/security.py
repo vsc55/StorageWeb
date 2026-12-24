@@ -67,7 +67,7 @@ FIELDS: dict[str, Field] = {
         label=_l("Replaced folders go to the trash"),
         page="clients",
         words="papelera sustituir reemplazar sobrescribir carpeta mover copiar webdav overwrite"),
-    "integrity.watch_outside": Field(
+    "integrity.watch_outside_enabled": Field(
         doc=("Avisar de lo que cambia **fuera de StorageWeb**: un archivo que el índice de búsqueda ve cambiado (otro "
              "tamaño, fecha o marca) sin que pasara por la web, la unidad de red, la API o la sincronización. Sale en "
              "*Seguridad → Integridad* para revisarlo, en la auditoría (`integrity_changed`) y en las notificaciones. "
@@ -75,7 +75,7 @@ FIELDS: dict[str, Field] = {
         label=_l("Warn about what changes outside StorageWeb"),
         page="integrity",
         words="integridad cambiado fuera modificado sin autorización segundo plano integrity outside tamper"),
-    "integrity.verify": Field(
+    "integrity.verify_enabled": Field(
         doc=("Verificar la integridad: la tarea *Verificar integridad* vuelve a leer cada archivo y lo compara con su "
              "huella guardada. Si el contenido cambió pero el tamaño y la fecha no, es corrupción del disco o una "
              "manipulación que ocultó la fecha (`integrity_mismatch`). En el disco del servidor y en las ubicaciones "
@@ -83,7 +83,7 @@ FIELDS: dict[str, Field] = {
         label=_l("Verify the integrity"),
         page="integrity",
         words="integridad verificar comprobar huella corrupción disco bitrot verify checksum"),
-    "integrity.block": Field(
+    "integrity.block_enabled": Field(
         doc=("Poner en cuarentena lo cambiado o aparecido fuera de StorageWeb, o con la integridad dañada, hasta que un "
              "administrador lo libere (*Es correcto*): nadie, tampoco un administrador, lo puede abrir, descargar, "
              "editar, mover, copiar, renombrar ni borrar, ni por la web, ni por la unidad de red, la API, VS Code o un "
@@ -91,7 +91,7 @@ FIELDS: dict[str, Field] = {
         label=_l("Block it until an administrator releases it"),
         page="integrity",
         words="integridad bloquear cuarentena liberar descargar block quarantine release"),
-    "integrity.mass_alert": Field(
+    "integrity.mass_alert_enabled": Field(
         doc=("Avisar de un **cambio masivo**: muchos archivos de una carpeta cambiados, creados o borrados fuera de "
              "StorageWeb en poco tiempo (`integrity.mass_files` en `integrity.mass_minutes`), como hace un ransomware al "
              "cifrar. Aviso crítico en el Resumen y en *Integridad* (`integrity_mass_change`)."),
@@ -118,7 +118,7 @@ FIELDS: dict[str, Field] = {
         label=_l("Recommend versions published at least (days)"),
         page="vulnerabilities",
         words="vulnerabilidades versión nueva reciente días publicada madura recomendada min days"),
-    "advisories.history_days": Field(
+    "advisories.history_keep_days": Field(
         doc=("Cuántos días (de 0 a 3650) se guarda el historial de las comprobaciones de vulnerabilidades: lo que "
              "dibuja la pestaña *Estado* (las cifras, los gráficos y lo que ha pasado). Por cada comprobación, sus "
              "cifras y qué bibliotecas estaban instaladas en qué versión, listas, esperando o con vulnerabilidades "
@@ -132,13 +132,13 @@ FIELDS: dict[str, Field] = {
         label=_l("Full round in (days)"),
         page="integrity",
         words="integridad vuelta completa días ciclo verify cycle days"),
-    "integrity.activity_days": Field(
+    "integrity.activity_keep_days": Field(
         doc=("Cuántos días se guarda lo **contado** por intervalos de diez minutos (lo cambiado, creado, borrado y "
              "verificado: la pestaña *Vigilancia*); de serie `90`, `0` = siempre."),
         label=_l("Counted activity (days)"),
         page="maintenance",
         words="integridad actividad evolución contado guardar días"),
-    "integrity.closed_days": Field(
+    "integrity.closed_keep_days": Field(
         doc=("Cuántos días se guardan los **casos ya aceptados** («Es correcto»); los abiertos no se borran nunca; "
              "de serie `365`, `0` = siempre."),
         label=_l("Accepted cases (days)"),
@@ -157,13 +157,13 @@ FIELDS: dict[str, Field] = {
         label=_l("Do not watch"),
         page="integrity",
         words="integridad excluir no vigilar rutas patrones programa externo exclude ignore"),
-    "security.max_login_failures": Field(
+    "security.ip_max_failures": Field(
         doc=("Intentos fallidos desde una misma **IP** (contraseñas, códigos de la verificación en dos pasos, "
              "contraseñas de enlaces) antes de bloquearla `security.lockout_minutes`."),
         label=_l("Failed attempts from one address before locking it"),
         page="security",
         words="intentos fallidos contraseña bloqueo ip"),
-    "security.account_lockout_failures": Field(
+    "security.account_max_failures": Field(
         doc=("Intentos fallidos contra una misma **cuenta** (desde cualquier IP) antes de bloquearla "
              "`security.lockout_minutes`. Antes de llegar, los dos primeros no cuentan y desde el tercero cada uno "
              "obliga a esperar el doble que el anterior (1 s, 2 s, 4 s… hasta 1 minuto) antes de poder intentarlo "
@@ -182,7 +182,7 @@ FIELDS: dict[str, Field] = {
     "security.account_max_wait_seconds": Field(
         doc=("La **espera más larga** entre intentos contra una cuenta, en segundos (de 1 a 3600): las esperas se "
              "doblan (1 s, 2 s, 4 s…) hasta llegar a ella y siguen así hasta el bloqueo "
-             "(`security.account_lockout_failures`). Es el ritmo máximo de quien prueba contraseñas de una cuenta "
+             "(`security.account_max_failures`). Es el ritmo máximo de quien prueba contraseñas de una cuenta "
              "desde muchas IPs: con 60 (de serie), un intento por minuto."),
         label=_l("Longest wait between attempts on one account (seconds)"),
         page="security",
@@ -246,19 +246,19 @@ FIELDS: dict[str, Field] = {
         label=_l("A shared address: people who signed in from it (7 days)"),
         page="security",
         words="compartida oficina vpn nat falsos positivos"),
-    "security.api_tokens": Field(
+    "security.api_tokens_enabled": Field(
         doc="Permitir tokens de API personales (`Authorization: Bearer sw_…`) para scripts.",
         label=_l("Allow personal API tokens"),
         page="clients",
         words="api tokens scripts"),
-    "security.webdav": Field(
+    "security.webdav_enabled": Field(
         doc=("Unidad de red: servidor WebDAV en `/dav/` (Windows, macOS, Linux, rclone…). Se entra con el nombre "
              "de usuario y un token de API como contraseña. Necesita `api_tokens` salvo que se admita la "
              "contraseña de la cuenta."),
         label=_l("WebDAV"),
         page="clients",
         words="webdav unidad red network drive dav rclone mapear windows finder"),
-    "security.api_explorer": Field(
+    "security.api_explorer_enabled": Field(
         doc=("El **explorador de la API** en `/api/v1/docs`: cada operación con sus parámetros, sus respuestas, "
              "ejemplos para copiar (curl, Python, JavaScript, PHP…) y un botón para **probarla** contra este servidor "
              "con un token o con la propia sesión. Solo para quien ha iniciado sesión; lo que se prueba tiene los "
@@ -266,7 +266,7 @@ FIELDS: dict[str, Field] = {
         label=_l("API explorer"),
         page="clients",
         words="api explorador documentación probar swagger openapi scalar"),
-    "security.admin_tokens": Field(
+    "security.admin_tokens_enabled": Field(
         doc=("Tokens de API de alcance **administración**: con uno, un programa usa la API de administración "
              "(`/api/v1/admin`: usuarios, grupos, roles, carpetas compartidas, sesiones, bloqueos de IP, auditoría, "
              "mantenimiento, copias y ajustes). **Apagado de serie.** Solo los crean administradores, duran como mucho "
@@ -303,7 +303,7 @@ FIELDS: dict[str, Field] = {
         label=_l("What personal tokens can ask for"),
         page="clients",
         words="tokens alcance lectura escritura solo lectura scope read write"),
-    "security.api_tokens_per_user": Field(
+    "security.api_token_max_per_user": Field(
         doc=("Cuántos tokens vigentes puede tener cada persona a la vez (los personales y los de las aplicaciones "
              "conectadas; los de administración, aparte). Al llegar, tiene que revocar uno para crear otro. `0` = sin "
              "límite."),
@@ -316,7 +316,7 @@ FIELDS: dict[str, Field] = {
         label=_l("Ask for the two-step verification to create one"),
         page="clients",
         words="tokens verificación dos pasos mfa crear rotar"),
-    "security.app_connect": Field(
+    "security.app_connect_enabled": Field(
         doc=("Conectar una aplicación **desde el navegador** (`/connect/<aplicación>`: la extensión de VS Code abre "
              "esta web, la persona inicia sesión y vuelve con un token de lectura y escritura). Apagado, la página da "
              "404 y la aplicación se conecta con un token hecho a mano. Entrar con la cuenta de Windows es aparte "
@@ -337,7 +337,7 @@ FIELDS: dict[str, Field] = {
         label=_l("Networks it can be used from"),
         page="clients",
         words="webdav unidad red redes ip permitidas cidr oficina vpn"),
-    "security.webdav_passwords": Field(
+    "security.webdav_passwords_enabled": Field(
         doc=("Admitir también la contraseña de la cuenta (usuarios locales y PAM) en WebDAV. Desactivado: solo "
              "tokens, que se pueden revocar y limitar a lectura."),
         label=_l("Also accept the account password in WebDAV"),
@@ -351,7 +351,7 @@ FIELDS: dict[str, Field] = {
         label=_l("Two-step verification required for"),
         page="auth",
         words="mfa 2fa totp verificación dos pasos segundo factor autenticador authenticator two-step"),
-    "security.passkeys": Field(
+    "security.passkeys_enabled": Field(
         doc=("Permitir **passkeys** (WebAuthn: Windows Hello, Touch ID, el móvil o una llave de seguridad) como "
              "segundo paso, además de la app de códigos; cada cuenta puede tener varias. Necesitan que "
              "`network.public_url` tenga un nombre (no una IP) y HTTPS, salvo `localhost`: la passkey queda atada a "
@@ -360,12 +360,12 @@ FIELDS: dict[str, Field] = {
         label=_l("Allow passkeys"),
         page="auth",
         words="passkey passkeys webauthn fido llave seguridad windows hello touch id huella security key"),
-    "security.passkey_login": Field(
+    "security.passkey_login_enabled": Field(
         doc=("**Entrar solo con una passkey**, sin escribir el usuario ni la contraseña: un botón *Entrar con una "
              "passkey* en la página de inicio de sesión. La passkey tiene que verificar a la persona (PIN, huella o "
              "cara), así que vale por los dos pasos. Solo para las cuentas que guardan aquí su contraseña (las "
              "locales): en las de PAM decide el sistema si la cuenta sigue valiendo, y eso solo se sabe con su "
-             "contraseña. Necesita `security.passkeys`. Las passkeys añadidas con esto encendido se guardan en el "
+             "contraseña. Necesita `security.passkeys_enabled`. Las passkeys añadidas con esto encendido se guardan en el "
              "dispositivo (*credencial residente*), que es lo que permite elegirlas sin escribir el usuario."),
         label=_l("Sign in with a passkey only, without the password"),
         page="auth",
@@ -435,7 +435,7 @@ FIELDS: dict[str, Field] = {
         label=_l("Minimum password length"),
         page="passwords",
         words="contraseña longitud mínima caracteres largo password length minimum"),
-    "maintenance.audit_retention_days": Field(
+    "maintenance.audit_keep_days": Field(
         doc="Días que se conserva la auditoría; `0` = siempre. La limpieza se hace una vez al día.",
         label=_l("Keep the audit log (days)"),
         page="maintenance",
@@ -482,7 +482,7 @@ FIELDS: dict[str, Field] = {
         label=_l("Check the certificate of the collector"),
         page="audit",
         words="siem syslog tls certificado verificar"),
-    "audit.own_activity": Field(
+    "audit.own_activity_enabled": Field(
         doc="Cada persona ve lo suyo de la auditoría en *Mi perfil → Mi actividad*: lo que hizo con archivos, enlaces y "
             "su cuenta, lo que otros hicieron con sus enlaces y lo que un administrador hizo sobre su cuenta (sin decir "
             "quién), y puede exportarlo. Desactivado, la sección no sale; la auditoría lo sigue guardando todo.",

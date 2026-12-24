@@ -97,7 +97,7 @@ function noticeOverridden(event) {
       // Solo lo que obliga el servidor: lo que propone es un valor de serie, el de la persona manda sobre él
       const layer = common.serverLayerOf(vscode.workspace.getConfiguration(common.SECTION, folder.uri));
       const key = `${def.setting}|${folder.uri}`;
-      if (!layer || !(def.setting in layer.locked) || Array.isArray(layer.locked[def.setting]) || told.has(key)) continue;
+      if (!layer || !(def.setting in layer.required) || Array.isArray(layer.required[def.setting]) || told.has(key)) continue;
       if (!event.affectsConfiguration(name, folder.uri)) continue;
       told.add(key);
       const bind = common.binding(folder);
@@ -115,7 +115,7 @@ async function showCommand(tick) {
   await tick();
   const found = common.policies;
   const servers = [...common.serverSettings.entries()]
-    .filter(([, s]) => Object.keys(s.layer.defaults).length || Object.keys(s.layer.locked).length);
+    .filter(([, s]) => Object.keys(s.layer.defaults).length || Object.keys(s.layer.required).length);
   if (found.empty && !found.problems.length && !servers.length) {
     vscode.window.showInformationMessage(t("StorageWeb: no policy of your organization applies on this computer."));
     return;
@@ -130,7 +130,7 @@ async function showCommand(tick) {
     items.push({ label: `$(warning) ${p.name}`, description: t("ignored: {0}", p.problem), detail: p.source });
   }
   for (const [url, s] of servers) {
-    for (const [key, value] of Object.entries(s.layer.locked)) {
+    for (const [key, value] of Object.entries(s.layer.required)) {
       items.push({ label: `$(lock) ${common.SECTION}.${key}`, description: JSON.stringify(value),
         detail: t("required by the server {0}", url) });
     }

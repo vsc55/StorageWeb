@@ -24,10 +24,10 @@
   {% if group['builtin'] %}
   <span class="badge"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-lock"></use></svg> {{ _("Built-in group") }}</span>
   {% elif group['enabled'] %}
-  {{ post_button(url_for('groups.set_status', group_uid=group['uid']), _("Disable"), btn='btn btn-small btn-danger', next=next, hidden={'enabled': '0'},
+  {{ post_button(url_for('groups.set_enabled', group_uid=group['uid']), _("Disable"), btn='btn btn-small btn-danger', next=next, hidden={'enabled': '0'},
                  confirm=_('Disable the group «%(name)s»? Its members lose its shared folders, role and quota until it is enabled again; nothing is deleted.', name=(group|group_label)), icon='ban') }}
   {% else %}
-  {{ post_button(url_for('groups.set_status', group_uid=group['uid']), _("Enable"), btn='btn btn-small btn-primary', next=next, hidden={'enabled': '1'}, icon='check') }}
+  {{ post_button(url_for('groups.set_enabled', group_uid=group['uid']), _("Enable"), btn='btn btn-small btn-primary', next=next, hidden={'enabled': '1'}, icon='check') }}
   {% endif %}
   {% if not group['builtin'] %}
   {% set uses = (' ' ~ _("Shared folders that use it: %(shares)s.", shares=shares|map(attribute='label')|join(', '))) if shares else '' %}
@@ -83,8 +83,8 @@
 {%- endmacro %}
 
 {% macro filters_form(filters, target, extra='') -%}
-{% call panels.search_form(target, filters.q, _('Search by name or description'), filters.q or filters.source or filters.status != 'all', extra) %}
-  {{ panels.status_select(filters.status) }}
+{% call panels.search_form(target, filters.q, _('Search by name or description'), filters.q or filters.source or filters.enabled is not none, extra) %}
+  {{ panels.enabled_select(filters.enabled) }}
   <select name="source" aria-label="{{ _('Source') }}">
     <option value="">{{ _("All sources") }}</option>
     {% for s in GROUP_SOURCES %}<option value="{{ s }}" {% if filters.source == s %}selected{% endif %}>{{ GROUP_SOURCE_LABELS[s] }}</option>{% endfor %}
@@ -176,7 +176,7 @@
 
 {# Una persona elegida para el grupo nuevo (también la pinta admin/group-members.js al elegirla) #}
 {% macro picked_member(p) -%}
-<tr class="picked-member{% if not p.enabled %} row-disabled{% endif %}">
+<tr class="picked-member{% if not p.enabled %} row-off{% endif %}">
   <td class="name"><span class="user-cell"><span class="avatar avatar-user{% if not p.enabled %} avatar-off{% endif %}" aria-hidden="true">{{ p.initials }}</span>
     <span><strong>{{ p.label }}</strong><span class="muted small">{{ p.detail }}</span></span></span>
     <input type="hidden" name="user_uids" value="{{ p.uid }}"></td>
@@ -213,7 +213,7 @@
   <thead><tr><th>{{ _("User") }}</th><th>{{ _("Status") }}</th><th>{{ _("Membership") }}</th><th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
   <tbody>
   {% for m in members %}
-    <tr{% if not m['enabled'] %} class="row-disabled"{% endif %}>
+    <tr{% if not m['enabled'] %} class="row-off"{% endif %}>
       {# Como en la lista de usuarios: su nombre visible y, debajo, su cuenta (usuario o UPN) #}
       <td class="name"><a class="user-cell" href="{{ url_for('admin.user_edit', user_uid=m['uid']) }}">{{ avatar(m) }}
         <span><strong>{{ m|shown_name }}</strong>{% if m['display_name'] and m['display_name'] != m['username'] %}<span class="muted small">{{ m['username'] }}</span>{% endif %}</span></a></td>
@@ -244,7 +244,7 @@
 <div class="chips">
   {% for s in shares %}
   <span class="chip"><svg class="icon icon-sm folder-icon" aria-hidden="true"><use href="#i-folder"></use></svg>{{ s.label }}
-    <span class="muted">· {{ level_label(s.level) }}</span></span>
+    <span class="muted">· {{ level_label(s.access_level) }}</span></span>
   {% else %}
   <span class="muted small">{{ _("This group does not give access to any shared folder.") }}</span>
   {% endfor %}
@@ -276,7 +276,7 @@
       <td class="name"><span class="user-cell">{% if prov and prov.icon %}<span class="provider-avatar" title="{{ _('Group of %(source)s', source=prov.label) }}"><svg class="icon" aria-hidden="true"><use href="#i-{{ prov.icon }}"></use></svg></span>{% endif %}
         <span>{% if names and names.get(d.id) %}<strong>{{ names[d.id] }}</strong>{% else %}<span class="muted">{{ _("Name unknown") }}</span>{% endif %}<code class="small muted">{{ d.id }}</code></span></span></td>
       <td>{% if d.source %}{{ source_badge(d.source) }}{% else %}<span class="muted">—</span>{% endif %}</td>
-      <td class="num">{{ d.users if d.source else '' }}</td>
+      <td class="num">{{ d.user_count if d.source else '' }}</td>
       <td class="muted small">{{ d.shares|join(', ') }}</td>
       {# Los de un proveedor rellenan nombre y descripción desde su directorio al abrir el alta; lo que una carpeta
          usa y no es de nadie (un grupo borrado, un identificador mal escrito) no se puede dar de alta con ese
@@ -303,7 +303,7 @@
       <td class="name"><span class="user-cell">{% if prov and prov.icon %}<span class="provider-avatar" title="{{ _('Application role of %(source)s', source=prov.label) }}"><svg class="icon" aria-hidden="true"><use href="#i-{{ prov.icon }}"></use></svg></span>{% endif %}
         <span>{% if r.label %}<strong>{{ r.label }}</strong>{% else %}<span class="muted">{{ _("Name unknown") }}</span>{% endif %}<code class="small muted">{{ r.id }}</code></span></span></td>
       <td>{% if r.role %}{{ _("Gives the role %(role)s", role=role_label(r.role)) }}{% else %}<span class="muted">{{ _("Gives no role") }}</span>{% endif %}</td>
-      <td class="num">{{ r.users }}</td>
+      <td class="num">{{ r.user_count }}</td>
       <td class="actions"><a class="btn btn-small" href="{{ url_for('groups.new', source=r.source, external_id=r.id, label=r.label) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Register as a group") }}</a></td>
     </tr>
   {% endfor %}

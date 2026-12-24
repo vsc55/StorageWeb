@@ -42,7 +42,7 @@ def test_markdown_rendered_and_source(app, logged, home):
     assert '<img src="/download/home/docs/esquema.png" alt="esquema"' in html
     assert 'src="https://tracker.example' not in html and "md-blocked" in html     # imágenes de fuera, no
     assert "En este documento" in html and 'href="#h-instalar"' in html
-    assert 'class="segment active" href="/view/home/docs/guia.md"' in html
+    assert 'class="segment is-active" href="/view/home/docs/guia.md"' in html
     source = visible(client.get("/view/home/docs/guia.md?source=1").get_data(as_text=True))
     assert 'id="viewer-text"' in source and "&lt;script&gt;alert" in source and "<h2" not in source
 
@@ -51,7 +51,7 @@ def test_text_log_markup_binary_and_encoding(app, logged, home):
     client, _ = logged
     _files(home)
     log = client.get("/view/home/docs/app.log").get_data(as_text=True)
-    assert '<li class="lvl-warn">2026 WARN cuidado</li>' in log and '<li class="lvl-error">2026 ERROR mal</li>' in log
+    assert '<li class="level-warning">2026 WARN cuidado</li>' in log and '<li class="level-error">2026 ERROR mal</li>' in log
     assert "3 líneas" in log and "Ajustar líneas" in log
     markup = client.get("/view/home/docs/pagina.html").get_data(as_text=True)
     assert "Se muestra su código, no la página" in markup and "<script>alert" not in visible(markup)

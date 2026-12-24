@@ -55,7 +55,7 @@ def cmd_throttle_release(cfg, conn, args):
     from ..core.throttle import LoginThrottle
 
     sec = effective(cfg, conn, args)["security"]
-    limiter = LoginThrottle(conn, sec["max_login_failures"], sec["lockout_minutes"] * 60)
+    limiter = LoginThrottle(conn, sec["ip_max_failures"], sec["lockout_minutes"] * 60)
     if args.all:
         limiter.clear()
         audit.log(conn, "login_throttle_released", "*", username="cli", detail="all")

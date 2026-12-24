@@ -67,8 +67,8 @@ def _raw(app):
 def test_secrets_saved_from_the_web_are_encrypted(make_app):
     app = make_app()
     admin, _ = signed_in(app, "root", role="admin", csrf_url=None)
-    form = {"_csrf": get_csrf(admin, "/admin/settings/monitoring"), "audit_retention_days": "0",
-            "backup_interval_hours": "0", "backup_keep": "7", "offsite_keep": "14", "metrics_enabled": "on", "metrics_token": TOKEN,
+    form = {"_csrf": get_csrf(admin, "/admin/settings/monitoring"), "audit_keep_days": "0",
+            "backup_interval_hours": "0", "backup_keep_count": "7", "offsite_keep_count": "14", "metrics_enabled": "on", "metrics_token": TOKEN,
             "metrics_allowed_networks": ""}
     admin.post("/admin/settings/monitoring", data=form)
     stored = _raw(app)["metrics"]["token"]
@@ -99,8 +99,8 @@ def test_encrypted_secret_in_config_json(write_config, tmp_path):
 def test_backup_carries_the_key_and_another_server_re_encrypts(make_app, tmp_path):
     first = make_app()
     admin, _ = signed_in(first, "root", role="admin", csrf_url=None)
-    form = {"_csrf": get_csrf(admin, "/admin/settings/monitoring"), "audit_retention_days": "0",
-            "backup_interval_hours": "0", "backup_keep": "7", "offsite_keep": "14", "metrics_enabled": "on", "metrics_token": TOKEN,
+    form = {"_csrf": get_csrf(admin, "/admin/settings/monitoring"), "audit_keep_days": "0",
+            "backup_interval_hours": "0", "backup_keep_count": "7", "offsite_keep_count": "14", "metrics_enabled": "on", "metrics_token": TOKEN,
             "metrics_allowed_networks": ""}
     admin.post("/admin/settings/monitoring", data=form)
     with first.app_context():

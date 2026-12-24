@@ -1,5 +1,5 @@
 """Las passkeys (WebAuthn): sus ceremonias de alta y de entrada (el challenge, de un solo uso también en el servidor),
-entrar solo con una (``security.passkey_login``), y nombrarlas o quitarlas.
+entrar solo con una (``security.passkey_login_enabled``), y nombrarlas o quitarlas.
 """
 from __future__ import annotations
 
@@ -33,8 +33,8 @@ class PasskeyError(Exception):
 
 def passkey_scope(cfg: dict) -> tuple[str, str]:
     """``(rp_id, origen)`` de las passkeys, o ``("", "")`` si este servidor no puede ofrecerlas: desactivadas
-    (``security.passkeys``) o sin una dirección pública con nombre y HTTPS (``network.public_url``)."""
-    if not cfg["security"].get("passkeys", True):
+    (``security.passkeys_enabled``) o sin una dirección pública con nombre y HTTPS (``network.public_url``)."""
+    if not cfg["security"].get("passkeys_enabled", True):
         return "", ""
     return webauthn.scope_from(cfg["network"].get("public_url", ""))
 
@@ -148,8 +148,8 @@ def verify_passkey(conn: Connection, user, *, credential_id: str, auth_data: byt
 
 
 def passwordless_on(cfg: dict) -> bool:
-    """Si este servidor ofrece entrar solo con una passkey: ``security.passkey_login`` y passkeys disponibles."""
-    return bool(cfg["security"].get("passkey_login")) and bool(passkey_scope(cfg)[0])
+    """Si este servidor ofrece entrar solo con una passkey: ``security.passkey_login_enabled`` y passkeys disponibles."""
+    return bool(cfg["security"].get("passkey_login_enabled")) and bool(passkey_scope(cfg)[0])
 
 
 def passwordless_allowed(cfg: dict, user) -> bool:

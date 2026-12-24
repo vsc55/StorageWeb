@@ -94,7 +94,7 @@ Primero lo que se revisa a diario, los equipos; encima, en una franja, cómo se 
 organización.
 
 - **Se conectan con:**
-    - **El navegador** (`security.app_connect`, encendido de serie): la extensión abre esta web, la persona inicia
+    - **El navegador** (`security.app_connect_enabled`, encendido de serie): la extensión abre esta web, la persona inicia
       sesión y vuelve con un token. Apagado, `/connect/vscode` da 404 y se conecta con un token hecho a mano. Se
       guarda con su barra, como cualquier ajuste.
     - **La cuenta del equipo** (solo se ve aquí): sin navegador, con la cuenta de Microsoft de Windows. Se enciende en
@@ -108,7 +108,7 @@ organización.
   cuando la extensión lo ha usado: se presenta en cada petición (`StorageWeb-Sync/<versión> (<editor>; <equipo>)`, en
   el `User-Agent` y, desde la 0.8.2, también en su cabecera `X-StorageWeb-Agent`, porque otras extensiones del mismo
   VS Code cambian el `User-Agent`) y de ahí sale el nombre del equipo. Lo que hace queda marcado en la auditoría
-  (`app=vscode` antes del token). Se busca por equipo o persona (en el servidor, en todos) y va por páginas.
+  (`via=vscode` antes del token). Se busca por equipo o persona (en el servidor, en todos) y va por páginas.
 - **Directivas de la organización** (plegado): *Descargar las plantillas* da un `.zip` con la plantilla de Windows
   (`storageweb.admx`), una carpeta por idioma con su `storageweb.adml` (para la directiva de grupo o Intune) y un
   ejemplo del archivo de macOS y Linux (`vscode-policy.example.json`). Son las que trae la extensión, generadas de ella

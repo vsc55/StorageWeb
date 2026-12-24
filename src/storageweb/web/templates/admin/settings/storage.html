@@ -40,7 +40,7 @@
     </div>
   </fieldset>
 
-  <fieldset class="tab-panel"{% if homes_band.bad_missing %} data-tab-state="warn" data-tab-state-text="{{ ngettext('%(num)s not created yet', '%(num)s not created yet', homes_band.missing) }}"{% endif %}>
+  <fieldset class="tab-panel"{% if homes_band.bad_missing %} data-tab-state="warn" data-tab-state-text="{{ ngettext('%(num)s not created yet', '%(num)s not created yet', homes_band.missing_count) }}"{% endif %}>
     <legend>{{ _("How they are created") }}</legend>
     <div class="card form-grid">
       <label class="check span2"><input{{ lock('storage.create_home') }} type="checkbox" name="create_home" {% if st.create_home %}checked{% endif %}>

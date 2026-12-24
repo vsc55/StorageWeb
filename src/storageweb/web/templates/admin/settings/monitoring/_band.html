@@ -14,7 +14,7 @@
   <strong>{{ _("Published in /metrics") }}</strong> <span class="muted">· {{ _("nobody has read them yet") }} · {{ mt_who_can|lower }}</span>
   {%- else %}
   <strong>{% if b.state == 'quiet' %}{{ _("Published, but nobody has read them for %(time)s", time=b.last.last_at|ago) }}{% else %}{{ _("Published · read %(time)s ago", time=b.last.last_at|ago) }}{% endif %}</strong>
-  <span class="muted">· {{ _("from %(ip)s", ip=b.last.ip) }} {{ mt_labels[b.last.way]|lower }}
+  <span class="muted">· {{ _("from %(ip)s", ip=b.last.ip) }} {{ mt_labels[b.last.access_method]|lower }}
     · {{ ngettext("%(num)s read in %(period)s", "%(num)s reads in %(period)s", n.total, period=period_labels[n.period]|lower) }}
     {%- if n.refused %}, <span class="is-warn">{{ ngettext("%(num)s refused", "%(num)s refused", n.refused) }}</span>{% else %}, {{ _("none refused") }}{% endif %}</span>
   {%- endif %}

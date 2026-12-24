@@ -30,9 +30,9 @@
         <input{{ lock('preview.thumbnail_cache_mb') }} type="number" name="preview_thumbnail_cache_mb" value="{{ pv.thumbnail_cache_mb }}" min="10" max="100000">
         <small class="muted">{{ _("From 10 to 100,000 · when it is over, the least used are deleted") }}</small>
         {{ field_error('preview.thumbnail_cache_mb') }}</label>
-      {{ kept_in_db('preview.thumbnail_unused_days') }}
+      {{ kept_in_db('preview.thumbnail_keep_unused_days') }}
       <div><span class="signin-meter pv-meter" aria-hidden="true"><span class="is-{{ 'failed' if th.percent >= 90 else 'm1' }}" data-percent="{{ th.percent }}"></span></span>
-        <span class="muted small">{{ ngettext("%(num)s thumbnail", "%(num)s thumbnails", th.count, num=th.count|number) }} · {{ _("%(done)s of %(size)s", done=th.bytes|filesize, size=th.limit|filesize) }} ({{ th.percent }} %)</span></div>
+        <span class="muted small">{{ ngettext("%(num)s thumbnail", "%(num)s thumbnails", th.count, num=th.count|number) }} · {{ _("%(done)s of %(size)s", done=th.size|filesize, size=th.limit|filesize) }} ({{ th.percent }} %)</span></div>
     </section>
   </div>
   <section class="card" aria-labelledby="pv-thtask-title">

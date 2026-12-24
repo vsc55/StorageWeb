@@ -17,7 +17,7 @@
       <ul>
         {% for p in nav_zone.pages %}
         {% set here = nav_page and nav_page.key == p.key %}
-        <li><a class="zone-link{% if here %} active{% endif %}" href="{{ p.url() }}"{% if here %} aria-current="page"{% endif %} title="{{ p.label }}">
+        <li><a class="zone-link{% if here %} is-current{% endif %}" href="{{ p.url() }}"{% if here %} aria-current="page"{% endif %} title="{{ p.label }}">
           <svg class="icon icon-sm zone-icon" aria-hidden="true"><use href="#i-{{ p.icon_id }}"></use></svg>
           <span class="zone-label">{{ p.menu_label }}</span><span class="zone-short" aria-hidden="true">{{ p.short_label }}</span>
           <span class="zone-marks">

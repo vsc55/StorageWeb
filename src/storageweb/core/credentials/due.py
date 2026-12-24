@@ -29,11 +29,11 @@ def state_of_due(cred: dict, today: datetime.date) -> str:
 
 
 def due_list(cfg: dict, today: datetime.date | None = None) -> list[dict]:
-    """Las que tienen fecha, de la que antes toca a la que más tarde: ``{credential, left, state}``."""
+    """Las que tienen fecha, de la que antes toca a la que más tarde: ``{credential, days_left, due_state}``."""
     today = today or local_today(cfg)
-    out = [{"credential": c, "left": days_left(c, today), "state": state_of_due(c, today)}
+    out = [{"credential": c, "days_left": days_left(c, today), "due_state": state_of_due(c, today)}
            for c in (cfg.get("security") or {}).get("credentials") or [] if c.get("rotate_by")]
-    return sorted(out, key=lambda d: d["left"])
+    return sorted(out, key=lambda d: d["days_left"])
 
 
 @alerts.source("credentials", order=45)
@@ -41,14 +41,14 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
     """Un aviso por credencial que hay que cambiar ya (pasada: peligro) o pronto (dentro de sus días de aviso)."""
     out = []
     for row in due_list(ctx.cfg):
-        cred, left = row["credential"], row["left"]
+        cred, left = row["credential"], row["days_left"]
         when = format_date(cred["rotate_by"])
-        if row["state"] == "late":
-            out.append(alerts.alert("danger", f"credential_late_{cred['uid']}",
+        if row["due_state"] == "late":
+            out.append(alerts.alert("bad", f"credential_late_{cred['uid']}",
                                     _("The credential «%(name)s» should have been changed", name=cred["label"]),
                                     _("It was due on %(date)s.", date=when), "credentials", _("Change it"),
                                     f"cred-{cred['uid']}"))
-        elif row["state"] == "soon":
+        elif row["due_state"] == "soon":
             out.append(alerts.alert("warn", f"credential_due_{cred['uid']}",
                                     _("Change the credential «%(name)s» soon", name=cred["label"]),
                                     ngettext("Before %(date)s: in %(num)s day.", "Before %(date)s: in %(num)s days.",

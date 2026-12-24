@@ -16,8 +16,8 @@
   <div class="stat-grid security-tiles is-three" id="search-fp-tiles" role="list">
     {% if fp_.coverage.candidates %}{{ stat_tile(_("With fingerprint"), fp_.coverage.percent ~ " %", _("%(done)s of %(total)s files that share their size", done=fp_.hashed, total=fp_.candidates), icon='fingerprint') }}
     {% else %}{{ stat_tile(_("With fingerprint"), "—", _("Nothing to look at: no file of at least %(num)s MB shares its size with another", num=fp_.min_mb), icon='fingerprint') }}{% endif %}
-    {{ stat_tile(_("Duplicates"), _("%(num)s groups", num=fp_.groups), _("%(size)s more", size=fp_.extra), state='warn' if fp_.groups_n else None, icon='copy') }}
-    {{ stat_tile(_("Moved, not read again"), fp_.moved, _("last 7 days"), icon='arrow-right') }}
+    {{ stat_tile(_("Duplicates"), _("%(num)s groups", num=fp_.group_count_text), _("%(size)s more", size=fp_.extra), state='warn' if fp_.group_count else None, icon='copy') }}
+    {{ stat_tile(_("Moved, not read again"), fp_.moved_count_text, _("last 7 days"), icon='arrow-right') }}
   </div>
   <div class="search-fp-row">
     <section class="search-card search-fp-card" aria-labelledby="sz-fpset">
@@ -32,7 +32,7 @@
       <label class="search-inline {{ err_class('storage.search_hash_min_mb') }}"><span class="label-row">{{ _("Minimum size") }} {{ origin('storage.search_hash_min_mb') }}</span>
         <span class="search-inline-field"><input{{ lock('storage.search_hash_min_mb') }} type="number" name="search_hash_min_mb" value="{{ st.search_hash_min_mb }}" min="0" max="10240" data-needs="search_hashes"> MB</span>
         {{ field_error('storage.search_hash_min_mb') }}</label>
-      {{ kept_in_db('storage.search_moves_days') }}
+      {{ kept_in_db('storage.search_moves_keep_days') }}
     </section>
     <section class="search-card search-fp-table" id="search-fp-caps" aria-labelledby="sz-caps">
       <header class="search-fp-head"><b id="sz-caps">{{ _("What each folder gives") }}</b><small class="muted">{{ _("Free when listing: no extra requests") }}</small></header>

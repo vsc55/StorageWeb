@@ -143,7 +143,7 @@ def test_bad_token_and_disabled_tokens(app, make_app, client, user_token):
     plain = user_token("read")
     api = app.test_client()
     assert api.get("/f/home/", headers=_bearer("sw_falso")).status_code == 401
-    app2 = make_app({"security": {"api_tokens": False}})
+    app2 = make_app({"security": {"api_tokens_enabled": False}})
     assert app2.test_client().get("/f/home/", headers=_bearer(plain)).status_code == 401
 
 
@@ -298,7 +298,7 @@ def test_unused_tokens_alert(make_app):
         get_db().commit()
         from storageweb.web.context import settings
         found = [a for a in alerts.collect(settings(), app.config["SW"], {}) if a["key"] == "tokens_unused"]
-    assert found and found[0]["level"] == "info"
+    assert found and found[0]["tone"] == "info"
 
 
 def test_a_session_ends_after_max_hours_even_if_used(make_app):

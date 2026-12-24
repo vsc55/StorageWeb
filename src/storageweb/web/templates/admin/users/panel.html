@@ -9,7 +9,7 @@
 
 <div class="master-detail" data-partial>
   {% call(u) md_list(_('List of users'), users, _("No users.")) %}
-    {%- call md_item(url_for('admin.users_panel', user_uid=u['uid'], tab=tab, q=filters.q or None, status=filters.status if filters.status != 'all' else None, source=filters.source or None, role=filters.role or None),
+    {%- call md_item(url_for('admin.users_panel', user_uid=u['uid'], tab=tab, q=filters.q or None, enabled=(1 if filters.enabled else 0) if filters.enabled is not none else None, source=filters.source or None, role=filters.role or None),
                      current and u['id'] == current['id'], 'md-user') %}
         {{ avatar(u) }}
         <span class="md-item-text"><strong>{{ u|shown_name }}</strong>

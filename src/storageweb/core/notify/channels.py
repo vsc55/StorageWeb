@@ -50,7 +50,7 @@ def personal_channels(cfg: dict) -> list[str]:
     los avisos personales activados: a quien haya vinculado su Telegram)."""
     found = ["email"] if enabled(cfg, "email") else []
     bot = (cfg.get("notifications") or {}).get("telegram") or {}
-    if bot.get("enabled") and bot.get("token") and bot.get("personal"):
+    if bot.get("enabled") and bot.get("token") and bot.get("personal_enabled"):
         found.append("telegram")
     return found
 

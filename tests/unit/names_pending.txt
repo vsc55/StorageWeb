@@ -4,8 +4,6 @@ clave	finished	src/storageweb/web/views/settings/maintenance.py
 clave	pid	src/storageweb/core/diagnostics.py
 clave	started	src/storageweb/core/finder/index.py
 clave	started	src/storageweb/web/views/settings/search.py
-columna	n	integrity_activity
 columna	path	shares
-columna	way	metrics_reads
 direccion	v	src/storageweb/web/static_files.py
 variable	vid	src/storageweb/core/advisories/vulns.py

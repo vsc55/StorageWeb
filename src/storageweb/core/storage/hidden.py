@@ -6,12 +6,12 @@ from __future__ import annotations
 from ... import patterns
 from ...i18n import _
 from .. import backends
-from ..security import internal_name
+from ..security import is_internal_name
 
 
 def is_internal(rel: str) -> bool:
-    """Si algún trozo de la ruta es de StorageWeb (la papelera, una subida a medias): ``security.internal_name``."""
-    return any(internal_name(part) for part in rel.split("/") if part)
+    """Si algún trozo de la ruta es de StorageWeb (la papelera, una subida a medias): ``security.is_internal_name``."""
+    return any(is_internal_name(part) for part in rel.split("/") if part)
 
 
 def is_hidden(cfg: dict, rel: str, is_dir: bool = True) -> bool:
@@ -55,7 +55,7 @@ def hidden_inside(cfg: dict, backend, rel: str, logical: str | None = None) -> s
             if seen > HIDDEN_SCAN_LIMIT:
                 return logical
             child_sub = backends.join_rel(sub, child.name) if sub else child.name
-            if internal_name(child.name):
+            if is_internal_name(child.name):
                 continue
             if by_name(child.name, child.is_dir):
                 continue

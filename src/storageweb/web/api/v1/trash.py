@@ -69,7 +69,7 @@ def trash_list():
                           descending=request.args.get("order") == "desc", limit=limit + 1, offset=offset)
     return {"folders": [{"root_key": f["root_key"], "label": str(f["label"]), "count": f["count"], "size": f["size"]}
                         for f in folders],
-            "offset": offset, "more": len(found) > limit, "items": [_trashed(r) for r in found[:limit]]}
+            "offset": offset, "has_more": len(found) > limit, "items": [_trashed(r) for r in found[:limit]]}
 
 
 @bp.route("/trash/<uid>")
@@ -104,7 +104,7 @@ def trash_content(uid: str):
         abort(404)
     if entry is None:
         abort(404)
-    audit_event("download", storage.target_of(settings(), row["root_key"], backends.join_rel(row['rel'], sub) if sub else row['rel']), "trash api")
+    audit_event("download", storage.target_of(settings(), row["root_key"], backends.join_rel(row['rel'], sub) if sub else row['rel']), "trash")
     if entry.is_dir:
         return zip_response(cfg, [(root, rel)])
     return send_entry(root, rel, entry)

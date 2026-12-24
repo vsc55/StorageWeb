@@ -71,7 +71,7 @@ def check(conn: Connection, cfg: dict, seconds: float | None = None, start: tupl
             _skip(run)
             continue
         if run is not None:
-            run.current = str(root.get("quota_key") or root.get("label") or root["address"])
+            run.current_item = str(root.get("quota_key") or root.get("label") or root["address"])
         backend = root["backend"]
         location_uid, base = root.get("location_uid") or "", _base(root)
         try:
@@ -104,7 +104,7 @@ def check(conn: Connection, cfg: dict, seconds: float | None = None, start: tupl
             except (backends.BackendError, OSError, sqlite3.IntegrityError):
                 _log.warning("Could not check the trash of %s", root.get("quota_key"), exc_info=True)
             _skip(run, 1)
-    days = int((cfg.get("maintenance") or {}).get("audit_retention_days") or 0)
+    days = int((cfg.get("maintenance") or {}).get("audit_keep_days") or 0)
     if days:
         repo.purge_history(conn, iso_ago(days=days))
     return found
@@ -116,7 +116,7 @@ def _skip(run, steps: int = len(PREFIXES)) -> None:
         run.step(done=steps)
 
 
-def _check_part(conn: Connection, root: dict, prefix: str, names: set[str], local: bool, found: dict) -> None:
+def _check_part(conn: Connection, root: dict, prefix: str, names: set[str], on_disk: bool, found: dict) -> None:
     """Un trozo de :func:`check`: lo apuntado con uid ``prefix…`` frente a ``.sw-trash/<prefix>/`` (``names``: lo de
     primer nivel de ``.sw-trash``, para no listar un trozo que no está).
 
@@ -138,8 +138,8 @@ def _check_part(conn: Connection, root: dict, prefix: str, names: set[str], loca
             continue
         found["checked"] += 1
         there = row["folder"] in present
-        if not there or (local and backend.stat(_in_trash(row)) is None):
-            _missing(conn, root, backend, row, local, found)
+        if not there or (on_disk and backend.stat(_in_trash(row)) is None):
+            _missing(conn, root, backend, row, on_disk, found)
     for folder, mtime in sorted(present.items()):
         uid = folder.rsplit("/", 1)[-1]
         row = repo.get_by_uid(conn, uid)            # leída otra vez: un borrado que acaba de terminar
@@ -159,12 +159,12 @@ def _check_part(conn: Connection, root: dict, prefix: str, names: set[str], loca
             _log.warning("Could not check %s in the trash", uid, exc_info=True)
 
 
-def _missing(conn: Connection, root: dict, backend, row, local: bool, found: dict) -> None:
+def _missing(conn: Connection, root: dict, backend, row, on_disk: bool, found: dict) -> None:
     """``row`` no estaba al listar: se vuelve a mirar (fila y carpeta) y, si de verdad no está, sale de la papelera."""
     fresh = repo.get_by_uid(conn, row["uid"])
     if fresh is None or fresh["state"] != repo.TRASH:
         return                                  # restaurada o eliminada mientras tanto
-    if backend.stat(_folder(fresh)) is not None and (not local or backend.stat(_in_trash(fresh)) is not None):
+    if backend.stat(_folder(fresh)) is not None and (not on_disk or backend.stat(_in_trash(fresh)) is not None):
         return
     repo.mark_purged(conn, fresh["id"], "system", "missing")
     audit.log(conn, "trash_missing", f"{root['address']}:/{fresh['rel']}", username="system", detail=fresh["uid"])
@@ -190,13 +190,13 @@ def _adopt(conn: Connection, root: dict, folder: str) -> int:
         return 0
     child = children[0]
     owner = root.get("owner")
-    size, complete = quota.measure(backend, backends.join_rel(TRASH_DIR, folder, child.name), seconds=MEASURE_SECONDS)
+    size, size_complete = quota.measure(backend, backends.join_rel(TRASH_DIR, folder, child.name), seconds=MEASURE_SECONDS)
     try:
         repo.create(conn, uid=uid, root_key=root["key"], owner_id=owner["id"] if owner else None,
                     owner=owner["username"] if owner else None, location_uid=root.get("location_uid") or "", base=_base(root),
                     rel=child.name, name=child.name, is_dir=child.is_dir, size=size, deleted_by=None,
                     deleted_by_id=None, via="check", folder=folder, ext=kind_of(child.name, child.is_dir),
-                    fold=fold(child.name), size_complete=complete)
+                    fold=fold(child.name), size_complete=size_complete)
     except sqlite3.IntegrityError:
         conn.rollback()
         return 0                                # lo acaba de apuntar su borrado
@@ -262,11 +262,11 @@ def measure_pending(conn: Connection, cfg: dict, seconds: float | None = None, a
             run.step(row["name"], done=0)
         budget = MEASURE_TASK_SECONDS if deadline is None else max(deadline - time.monotonic(), 1.0)
         try:
-            size, complete = quota.measure(root["backend"], _in_trash(row), seconds=min(budget, MEASURE_TASK_SECONDS),
+            size, size_complete = quota.measure(root["backend"], _in_trash(row), seconds=min(budget, MEASURE_TASK_SECONDS),
                                            max_entries=None)
         except (backends.BackendError, OSError):
             continue
-        repo.set_size(conn, row["id"], max(size, int(row["size"] or 0)), complete)
+        repo.set_size(conn, row["id"], max(size, int(row["size"] or 0)), size_complete)
         if not counts_quota(cfg):
             quota.invalidate(root)          # se liberó más de lo que se apuntó al borrar
         done += 1

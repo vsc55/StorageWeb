@@ -41,7 +41,7 @@ Los programas tienen su propia API, **REST y versionada en `/api/v1`** (el paque
 ### El explorador
 
 La especificación es la fuente de la referencia generada y, además, de un **explorador** (Scalar, MIT): en cada
-servidor, `/api/v1/docs` (vista `web/views/api_docs.py`, solo con sesión, ajuste `security.api_explorer`), con un botón
+servidor, `/api/v1/docs` (vista `web/views/api_docs.py`, solo con sesión, ajuste `security.api_explorer_enabled`), con un botón
 para probar cada operación contra ese servidor con la sesión o un token; y en la web de la documentación,
 `referencia/explorador.html`, solo para leer y copiar ejemplos (desde ahí no se puede llamar a un servidor ajeno). Por
 eso la especificación vive en el paquete (`web/api/openapi.yaml`) y `gen_docs` la copia a la documentación. Scalar se
@@ -60,7 +60,7 @@ administrador, no quitarse a uno mismo la administración, lo fijado en config.j
 
 Se entra con la sesión de la web o con un token de un **alcance nuevo, `admin`**, porque con él se administra todo:
 
-- **Apagado de serie** (`security.admin_tokens`); apagarlo deja sin valor los que haya para la administración.
+- **Apagado de serie** (`security.admin_tokens_enabled`); apagarlo deja sin valor los que haya para la administración.
 - Solo lo crea un **administrador**, y si tiene verificación en dos pasos **la confirma** al crearlo o rotarlo: una
   sesión abierta y olvidada no basta para sacar un token así.
 - Dura **como mucho 30 días** (`tokens.ADMIN_MAX_DAYS`), aunque la política general sea más larga, también los de

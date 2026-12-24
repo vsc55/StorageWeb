@@ -17,18 +17,18 @@
 <fieldset class="tab-panel">
   <legend>{{ _("Links") }}</legend>
 <div class="card stack">
-  {#- Arriba, el estado (?show=), cómo se ven (?lview=: un enlace o un archivo por fila), el tipo (?lkind=) y la
+  {#- Arriba, el estado (?state=), cómo se ven (?lview=: un enlace o un archivo por fila), el tipo (?lkind=) y la
       búsqueda (?q=: el archivo, la carpeta o quién lo compartió); ?target_key= deja solo los enlaces de un archivo #}
   {% set keep = {'section': 'sharing', 'q': link_query or None, 'target_key': link_target_key or None, 'owner_uid': link_target_owner_uid or None} %}
   <div class="link-tools">
-    {{ link_filter(link_show, link_counts, 'settings.section', keep) }}
+    {{ link_filter(state_filter, link_counts, 'settings.section', keep) }}
     <nav class="segmented is-views link-view" aria-label="{{ _('How to show the links') }}">
       {% for key, label in link_views.items() %}
-      <a class="segment{% if key == link_view %} active{% endif %}" href="{{ url_for('settings.section', section='sharing', lview=key, q=link_query or None) }}"{% if key == link_view %} aria-current="true"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'link' if key == 'links' else 'file' }}"></use></svg>{{ label }}</a>
+      <a class="segment{% if key == link_view %} is-active{% endif %}" href="{{ url_for('settings.section', section='sharing', lview=key, q=link_query or None) }}"{% if key == link_view %} aria-current="true"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'link' if key == 'links' else 'file' }}"></use></svg>{{ label }}</a>
       {% endfor %}
     </nav>
     <form method="get" action="{{ url_for('settings.section', section='sharing') }}" class="link-search" role="search">
-      <input type="hidden" name="show" value="{{ link_show }}">
+      <input type="hidden" name="state" value="{{ state_filter }}">
       {% if link_target_key %}<input type="hidden" name="target_key" value="{{ link_target_key }}">{% if link_target_owner_uid %}<input type="hidden" name="owner_uid" value="{{ link_target_owner_uid }}">{% endif %}{% endif %}
       <select name="lkind" class="js-autosubmit" aria-label="{{ _('Kind') }}">
         {% for key, label in link_types.items() %}<option value="{{ key }}"{% if key == link_type %} selected{% endif %}>{{ label }}</option>{% endfor %}
@@ -41,13 +41,13 @@
     <a href="{{ url_for('settings.section', section='sharing', q=link_query or None) }}" class="chip-x" title="{{ _('Show all') }}" aria-label="{{ _('Show all') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg></a></span>
     <span class="muted small mono">{{ link_file_parent }}</span></p>
   {% endif %}
-  {% if link_show == 'deleted' %}
+  {% if state_filter == 'deleted' %}
   {{ deleted_table(deleted_links, admin=true) }}
   {% elif share_links or link_files %}
   {#- Por páginas (?lpage=, ?lper=) y ordenada en el servidor (th[data-sort-server]: la lista entera, no la página);
       la paginación y la tabla cambian solas (#admin-links); la cabecera se queda arriba al bajar (is-sticky-head) #}
   {% set pg = link_pager %}
-  {% set pager_keep = {'show': link_show, 'q': link_query or None, 'target_key': link_target_key or None, 'owner_uid': link_target_owner_uid or None,
+  {% set pager_keep = {'state': state_filter, 'q': link_query or None, 'target_key': link_target_key or None, 'owner_uid': link_target_owner_uid or None,
                        'sort': pg.sort or None, 'order': pg.order if pg.sort else None} %}
   <div id="admin-links" class="link-pages">
   {{ pager('links-top', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, keep=pager_keep, route={'section': 'sharing'},
@@ -98,7 +98,7 @@
         {% endfor %}
         <tr data-detail class="link-child" hidden>
           <td colspan="10"><a href="{{ url_for('settings.section', section='sharing', target_key=f.key, owner_uid=f.home_owner_uid, q=link_query or None) }}">
-            {%- if f.more %}{{ ngettext("See %(num)s more link", "See %(num)s more links", f.more) }}{% else %}{{ _("Only the links of %(name)s", name=f.name) }}{% endif %} →</a></td>
+            {%- if f.more_count %}{{ ngettext("See %(num)s more link", "See %(num)s more links", f.more_count) }}{% else %}{{ _("Only the links of %(name)s", name=f.name) }}{% endif %} →</a></td>
         </tr>
         {% endfor %}
       </tbody>
@@ -151,8 +151,8 @@
       demás se atenúa, data-needs); debajo, la duración y lo que se permite; cuánto se conservan, una nota (sus ajustes están en Mantenimiento) #}
   <div class="card form-grid">
     <h3 class="card-title span2">{{ _("Availability") }}</h3>
-    <label class="check span2"><input{{ lock('sharing.links') }} type="checkbox" name="sharing_links" {% if sh.links %}checked{% endif %}>
-      <span>{{ _("Share links") }} {{ origin('sharing.links') }}
+    <label class="check span2"><input{{ lock('sharing.links_enabled') }} type="checkbox" name="sharing_links_enabled" {% if sh.links_enabled %}checked{% endif %}>
+      <span>{{ _("Share links") }} {{ origin('sharing.links_enabled') }}
         <small class="muted">{{ _("Links for people without an account, with an expiry, an optional password and a download limit. They are created by whoever has the permission «Share with links» (Role permissions; administrators always). Off, none works, not even the ones already created.") }}</small></span></label>
     {% if not cfg.permissions.user.share %}
     <p class="span2 muted small">{{ _("The «User» role cannot create links now: only administrators.") }}
@@ -163,27 +163,27 @@
   <div class="card form-grid section-gap">
     <h3 class="card-title span2">{{ _("Duration") }}</h3>
     <label class="{{ err_class('sharing.default_days') }}"><span class="label-row">{{ _("Days a link lasts by default") }} {{ origin('sharing.default_days') }}</span>
-      <input{{ lock('sharing.default_days') }} type="number" name="sharing_default_days" value="{{ sh.default_days }}" min="1" max="3650" data-needs="sharing_links">
+      <input{{ lock('sharing.default_days') }} type="number" name="sharing_default_days" value="{{ sh.default_days }}" min="1" max="3650" data-needs="sharing_links_enabled">
       {{ field_error('sharing.default_days') }}</label>
     <label class="{{ err_class('sharing.max_days') }}"><span class="label-row">{{ _("Days a link can last at most") }} {{ origin('sharing.max_days') }}</span>
-      <input{{ lock('sharing.max_days') }} type="number" name="sharing_max_days" value="{{ sh.max_days }}" min="0" max="3650" data-needs="sharing_links">
+      <input{{ lock('sharing.max_days') }} type="number" name="sharing_max_days" value="{{ sh.max_days }}" min="0" max="3650" data-needs="sharing_links_enabled">
       <small class="muted">{{ _("0 = no maximum: links that never expire can then be created.") }}</small>
       {{ field_error('sharing.max_days') }}</label>
   </div>
 
   <div class="card form-grid section-gap">
     <h3 class="card-title span2">{{ _("What is allowed") }}</h3>
-    <label class="check span2"><input{{ lock('sharing.require_password') }} type="checkbox" name="sharing_require_password" data-needs="sharing_links" {% if sh.require_password %}checked{% endif %}>
+    <label class="check span2"><input{{ lock('sharing.require_password') }} type="checkbox" name="sharing_require_password" data-needs="sharing_links_enabled" {% if sh.require_password %}checked{% endif %}>
       <span>{{ _("Require a password for every link") }} {{ origin('sharing.require_password') }}</span></label>
-    <label class="check span2"><input{{ lock('sharing.upload_links') }} type="checkbox" name="sharing_upload_links" data-needs="sharing_links" {% if sh.upload_links %}checked{% endif %}>
-      <span>{{ _("Allow drop boxes (upload links)") }} {{ origin('sharing.upload_links') }}
+    <label class="check span2"><input{{ lock('sharing.upload_links_enabled') }} type="checkbox" name="sharing_upload_links_enabled" data-needs="sharing_links_enabled" {% if sh.upload_links_enabled %}checked{% endif %}>
+      <span>{{ _("Allow drop boxes (upload links)") }} {{ origin('sharing.upload_links_enabled') }}
         <small class="muted">{{ _("A link to a folder so that someone outside uploads files without seeing what is there. It also needs permission to upload to that folder; nothing is overwritten.") }}</small></span></label>
   </div>
 
   {#- Cuánto se conservan: sus ajustes, en Mantenimiento → Cuánto se guarda; aquí, qué hace la limpieza y el enlace #}
   <div class="settings-note">
     <p class="muted small">{{ _("Every day the cleanup deletes the links removed or expired long ago (their history stays: filter Deleted) and the history older than its limit.") }}</p>
-    {{ kept_in_db('sharing.keep_days') }}
+    {{ kept_in_db('sharing.links_keep_days') }}
   </div>
   {{ save_bar() }}
 </form>

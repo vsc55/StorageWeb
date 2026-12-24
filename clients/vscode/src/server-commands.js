@@ -371,7 +371,7 @@ async function connectionInfoCommand(/** @type {any} */ node) {
   ];
   if (said) {
     rows.push({ label: t("What the server sets"), description: t("{0} proposed · {1} required{2}",
-      Object.keys(said.layer.defaults).length, Object.keys(said.layer.locked).length,
+      Object.keys(said.layer.defaults).length, Object.keys(said.layer.required).length,
       said.servers.exclusive ? ` · ${t("only this server")}` : "") });
   }
   const picked = await vscode.window.showQuickPick(rows.map((r) => ({ ...r, detail: undefined })), {

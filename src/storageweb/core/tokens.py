@@ -54,7 +54,7 @@ def policy(cfg: dict) -> dict:
     ``max_scope`` (lo más que pide uno personal o de una aplicación) y ``per_user`` (cuántos vigentes a la vez)."""
     sec = cfg["security"]
     return {"max_days": sec["api_token_max_days"], "max_scope": sec.get("api_token_max_scope", "write"),
-            "per_user": sec.get("api_tokens_per_user", 0)}
+            "per_user": sec.get("api_token_max_per_user", 0)}
 
 
 def scopes_for(max_scope: str) -> tuple[str, ...]:
@@ -217,9 +217,9 @@ def still_valid(conn: Connection, token_id: int, max_days: int = 0) -> bool:
 
 def administers(cfg: dict, token) -> bool:
     """Si una petición hecha con ``token`` puede actuar como administrador: solo un token de alcance ``admin`` con
-    los tokens de administración encendidos (``security.admin_tokens``; la red ya la miró quien lo comprobó). Con
+    los tokens de administración encendidos (``security.admin_tokens_enabled``; la red ya la miró quien lo comprobó). Con
     cualquier otro, la cuenta actúa sin esos poderes (``permissions.without_admin``)."""
-    return token is not None and token["scope"] == "admin" and bool(cfg["security"].get("admin_tokens"))
+    return token is not None and token["scope"] == "admin" and bool(cfg["security"].get("admin_tokens_enabled"))
 
 
 def restrict(permissions: frozenset[str], token) -> frozenset[str]:
@@ -233,7 +233,7 @@ def restrict(permissions: frozenset[str], token) -> frozenset[str]:
 def _admin_tokens(ctx):
     """Mientras haya tokens de administración que valgan, el Resumen lo dice: con uno de ellos se administra todo."""
     security = ctx.cfg.get("security") or {}
-    if not security.get("api_tokens") or not security.get("admin_tokens") or not ctx.cfg.get("database"):
+    if not security.get("api_tokens_enabled") or not security.get("admin_tokens_enabled") or not ctx.cfg.get("database"):
         return []
     try:
         with ctx.database() as conn:
@@ -254,7 +254,7 @@ def _unused_tokens(ctx):
     """Tokens que siguen valiendo pero nadie usa desde hace meses: candidatos a revocar."""
     security = ctx.cfg.get("security") or {}
     days = int(security.get("api_token_unused_days", 90) or 0)      # 0 = sin aviso
-    if not security.get("api_tokens") or not days or not ctx.cfg.get("database"):
+    if not security.get("api_tokens_enabled") or not days or not ctx.cfg.get("database"):
         return []
     try:
         with ctx.database() as conn:

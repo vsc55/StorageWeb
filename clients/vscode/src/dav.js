@@ -200,7 +200,7 @@ function traceLine(method, url, opts, resp, ms) {
 
 /**
  * Lo que un servidor dice a la extensión (`clientSettings`).
- * @typedef {{serverId: string, userUid: string, defaults: unknown, locked: unknown, revision: string,
+ * @typedef {{serverId: string, userUid: string, defaults: unknown, required: unknown, revision: string,
  *            servers: {exclusive: boolean, allowed: string[]}}} ClientSettings
  */
 
@@ -296,7 +296,7 @@ class DavClient {
 
   /**
    * Lo que el servidor fija a esta aplicación (*Seguridad → VS Code*): `GET /api/v1/clients/<client>/settings`
-   * con el token. `{serverId, defaults, locked, servers, revision}` (su identificador, lo que propone y lo que obliga, y
+   * con el token. `{serverId, defaults, required, servers, revision}` (su identificador, lo que propone y lo que obliga, y
    * si pide usarse solo), o `null` si el servidor no lo sabe dar (uno anterior: 404). Sin validar: lo valida quien lo
    * usa (policy.serverLayer, exclusive.js).
    * @param {string} [client] @returns {Promise<ClientSettings | null>}
@@ -331,7 +331,7 @@ class DavClient {
     const id = String(body.server_id || resp.headers.get(SERVER_HEADER) || "").trim().slice(0, 64);
     if (id) this.serverId = id;
     const user = body.user && typeof body.user === "object" ? body.user : {};
-    return { serverId: id, userUid: String(user.uid || "").trim().slice(0, 64), defaults: body.defaults, locked: body.locked,
+    return { serverId: id, userUid: String(user.uid || "").trim().slice(0, 64), defaults: body.defaults, required: body.required,
       revision: String(body.revision || ""),
       servers: { exclusive: servers.exclusive === true,
         allowed: Array.isArray(servers.allowed) ? servers.allowed.map(String).filter(Boolean).slice(0, 200) : [] } };

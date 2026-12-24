@@ -110,9 +110,9 @@ def test_keep_one_sends_the_others_to_the_trash(setup):
     _index(app)
     group = _groups(app)[0]
     modal = client.get(f"/search/duplicates/resolve?key={group.key}").get_data(as_text=True)
-    assert "Quedarme con una copia" in modal and 'name="keep"' in modal and "Mandar 2 copias a la papelera" in modal
+    assert "Quedarme con una copia" in modal and 'name="keep_copy"' in modal and "Mandar 2 copias a la papelera" in modal
     keep = next(c for c in group.copies if c.root["address"] == "equipo")
-    resp = client.post("/jobs", json={"action": "dedupe", "items": [group.key], "keep": keep.target,
+    resp = client.post("/jobs", json={"action": "dedupe", "items": [group.key], "keep_copy": keep.target,
                                       "move_links": True}, headers={"X-CSRF-Token": token})
     assert resp.status_code == 202, resp.get_data(as_text=True)
     job = resp.get_json()
@@ -121,7 +121,7 @@ def test_keep_one_sends_the_others_to_the_trash(setup):
     assert not (home / "informes" / "Presupuesto.pdf").exists() and not (home / "copias" / "Presupuesto (1).pdf").exists()
     assert last_audit(app, "duplicates_resolved")["detail"].startswith("groups=1 removed=2")
     # Lo que no es una de sus copias no vale como «la que se queda»
-    bad = client.post("/jobs", json={"action": "dedupe", "items": [group.key], "keep": "equipo:/otra.pdf"},
+    bad = client.post("/jobs", json={"action": "dedupe", "items": [group.key], "keep_copy": "equipo:/otra.pdf"},
                       headers={"X-CSRF-Token": token})
     assert bad.status_code in (400, 404)
 
@@ -152,7 +152,7 @@ def test_a_read_only_copy_is_never_removed(make_app, tmp_path):
     group = _groups(app)[0]
     # Que se quede la de mi carpeta: la otra es de solo lectura, no hay nada que quitar
     mine = next(c for c in group.copies if c.root["address"] == "home")
-    resp = client.post("/jobs", json={"action": "dedupe", "items": [group.key], "keep": mine.target},
+    resp = client.post("/jobs", json={"action": "dedupe", "items": [group.key], "keep_copy": mine.target},
                        headers={"X-CSRF-Token": token})
     assert resp.status_code == 400 and (shared / "a.bin").exists()
 
@@ -232,7 +232,7 @@ def test_a_fresh_copy_is_a_duplicate_at_once_and_says_where_it_comes_from(make_a
     # Y está en Recientes, como «Copiado» (también con su filtro)
     recent = visible(client.get("/recent").get_data(as_text=True))
     assert "tools (1).zip" in recent and "Copiado" in recent
-    assert "tools (1).zip" in visible(client.get("/recent?what=copy").get_data(as_text=True))
+    assert "tools (1).zip" in visible(client.get("/recent?action=copy").get_data(as_text=True))
 
 
 def test_my_activity_says_copied_not_uploaded(make_app, tmp_path):
@@ -264,7 +264,7 @@ def test_every_file_on_the_disk_has_its_fingerprint(setup):
     comparte tamaño con nadie y también la tiene; y se vuelve a calcular cuando el archivo cambia."""
     import hashlib
     app, client, _token, home, _shared = setup
-    update_settings(app, integrity={"block": False})   # escribe por fuera a propósito: sin cuarentena
+    update_settings(app, integrity={"block_enabled": False})   # escribe por fuera a propósito: sin cuarentena
     _index(app)
     about = visible(client.get("/search/about?address=home&path=solo.txt").get_data(as_text=True))
     assert hashlib.sha256(b"unico").hexdigest() in about
@@ -280,7 +280,7 @@ def test_the_panel_computes_it_when_missing(setup, monkeypatch):
     import hashlib
     from storageweb.core.finder import duplicates, index
     app, client, token, home, _shared = setup
-    update_settings(app, integrity={"block": False})   # escribe por fuera a propósito: sin cuarentena
+    update_settings(app, integrity={"block_enabled": False})   # escribe por fuera a propósito: sin cuarentena
     _index(app)
     monkeypatch.setattr(duplicates, "freshen", lambda *a, **k: None)   # sin el repaso al abrir: solo el panel
     monkeypatch.setattr(index, "_hash_files", lambda *a, **k: 0)        # la tarea lista, pero no calcula huellas

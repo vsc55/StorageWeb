@@ -40,7 +40,7 @@
 .home-page.is-editing .home-w-head h2 { flex-basis: 100%; }
 .home-modes { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 9px; }
 .home-modes .btn { border-color: transparent; }
-.home-modes .btn.is-on { background: var(--primary-soft); color: var(--primary-ink); border-color: color-mix(in srgb, var(--primary) 45%, transparent); }
+.home-modes .btn.is-active { background: var(--primary-soft); color: var(--primary-ink); border-color: color-mix(in srgb, var(--primary) 45%, transparent); }
 .home-more { font-size: 13px; white-space: nowrap; }
 .home-empty { margin: 0; font-size: 14px; }
 .home-big { font-size: 26px; line-height: 1.1; }
@@ -118,9 +118,9 @@
    fallidas con tu nombre — y azul (informativo) Subidas a medias mientras quede alguna */
 .home-w.has-review, .home-w.is-tinted { border-color: color-mix(in srgb, var(--warn-bar) 45%, var(--line));
   background: color-mix(in srgb, var(--warn-bar) 7%, var(--surface)); }
-.home-w.has-review.is-severe, .home-w.is-tinted.is-severe { border-color: var(--danger-line); background: var(--err-bg); }
+.home-w.has-review.is-bad, .home-w.is-tinted.is-bad { border-color: var(--danger-line); background: var(--err-bg); }
 .home-w.has-review .home-w-icon, .home-w.is-tinted .home-w-icon { color: var(--badge-admin-fg); }
-.home-w.has-review.is-severe .home-w-icon, .home-w.is-tinted.is-severe .home-w-icon { color: var(--danger); }
+.home-w.has-review.is-bad .home-w-icon, .home-w.is-tinted.is-bad .home-w-icon { color: var(--danger); }
 .home-w.is-info { border-color: color-mix(in srgb, var(--primary) 35%, var(--line)); background: var(--primary-soft); }
 .home-w.is-info .home-w-icon { color: var(--primary); }
 /* Sobre ese fondo, el enlace con el azul más intenso del tema (el normal no llega a 4.5:1 en oscuro) y el aviso de

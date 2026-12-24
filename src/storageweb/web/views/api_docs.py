@@ -1,4 +1,4 @@
-"""El explorador de la API, para quien ha iniciado sesión (``security.api_explorer``; apagado, 404).
+"""El explorador de la API, para quien ha iniciado sesión (``security.api_explorer_enabled``; apagado, 404).
 
     GET /api/v1/docs            la referencia de la API con ejemplos para copiar y «probar» (Scalar, vendorizado)
     GET /api/v1/openapi.yaml    la especificación (``web/api/openapi.yaml``), la que lee el explorador
@@ -28,7 +28,7 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
 
 
 def _enabled() -> None:
-    if not settings()["security"]["api_explorer"]:
+    if not settings()["security"]["api_explorer_enabled"]:
         abort(404)
 
 

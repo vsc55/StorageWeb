@@ -171,7 +171,7 @@
 .integrity-tree ul ul { padding-left: 14px; }
 .integrity-node { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 7px; color: var(--fg); text-decoration: none; }
 .integrity-node:hover { background: var(--bg-hover); }
-.integrity-node.is-on { background: var(--primary-soft); box-shadow: inset 3px 0 0 var(--primary); }
+.integrity-node.is-selected { background: var(--primary-soft); box-shadow: inset 3px 0 0 var(--primary); }
 .integrity-node-chev { color: var(--muted); flex: none; }
 .integrity-node-chev.is-none { visibility: hidden; }
 .integrity-node-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

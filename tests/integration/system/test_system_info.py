@@ -54,7 +54,7 @@ def test_report_in_text_and_json_without_secrets(app, admin, make_app):
     data = client.get("/admin/settings/system/report?format=json").get_json(force=True)
     assert set(data) == {"generated", "system", "database", "folders", "components", "javascript", "network"}
     assert {lib["name"] for lib in data["javascript"]} == {"mermaid", "highlight.js", "scalar"}
-    assert all(lib["status"] == "ok" and lib["version"] for lib in data["javascript"])
+    assert all(lib["state"] == "ok" and lib["version"] for lib in data["javascript"])
     assert data["database"]["schema"] == available_migrations()[-1][0]
     assert last_audit(app, "system_report")["detail"] == "json"
     secret = app.secret_key if isinstance(app.secret_key, str) else app.secret_key.decode("latin-1")
@@ -88,7 +88,7 @@ def test_components_and_stale_metadata(monkeypatch):
     comp = diagnostics.components()
     names = [r["name"] for r in comp["required"]]
     assert names == ["nada-instalado", "Flask", "python-pam"]          # lo que falta, primero; Windows no aplica
-    assert comp["missing"] == 1 and comp["required"][0]["status"] == "missing"
+    assert comp["missing"] == 1 and comp["required"][0]["state"] == "missing"
     assert [r["name"] for r in comp["optional"]] == ["boto3"]          # dev no es del servidor
     assert comp["optional"][0]["feature"] != "s3"                      # el nombre del tipo de ubicación, de su esquema
     assert comp["stale"] and comp["dist_version"] == "0.0.1"
@@ -116,9 +116,9 @@ def test_vendored_javascript_is_checked_file_by_file(tmp_path):
         "a": {"package": "a", "version": "1.0.0", "setting": "", "files": {"lib/a.js": digest}},
         "b": {"package": "b", "version": "2.0.0", "setting": "", "files": {"lib/b.js": digest}}}), encoding="utf-8")
     rows = {r["name"]: r for r in diagnostics.vendored(tmp_path)}
-    assert rows["a"]["status"] == "ok" and rows["b"]["status"] == "missing"
+    assert rows["a"]["state"] == "ok" and rows["b"]["state"] == "missing"
     (lib / "a.js").write_text("tocado", encoding="utf-8")
-    assert diagnostics.vendored(tmp_path)[0]["status"] == "modified"
+    assert diagnostics.vendored(tmp_path)[0]["state"] == "modified"
     assert diagnostics.vendored(tmp_path / "no-esta") == []
 
 
@@ -132,16 +132,16 @@ def test_vulnerability_check_from_the_page(app, admin, monkeypatch):
     def fake_check(rows, timeout=advisories.TIMEOUT, progress=None, min_days=0):
         asked.update(rows=rows, min_days=min_days)
         today = clock.now_iso()
-        return {"at": today, "checked": 2, "behind": 1, "vulns_ok": True, "vulns_error": "",
+        return {"at": today, "checked_count": 2, "behind": 1, "vulns_ok": True, "vulns_error": "",
                 "min_days": min_days,
-                "vuln_asked": 2, "vuln_total": 1, "vuln_packages": 1, "worst": "critical",
+                "vuln_asked": 2, "vuln_total": 1, "vulnerable_count": 1, "worst": "critical",
                 "rows": [{"name": "flask", "ecosystem": "PyPI", "kind": "Python", "group": "required", "installed": "3.1.0",
                           "latest": "3.2.0", "state": "behind", "url": "https://pypi.org/project/flask/3.2.0/",
                           "latest_at": today, "mature": "3.1.5", "mature_at": clock.iso_ago(days=30),
                           "mature_url": "https://pypi.org/project/flask/3.1.5/",
                           "error": "", "vulns": [{"id": "GHSA-aaaa-1111", "url": "https://osv.dev/vulnerability/GHSA-aaaa-1111",
                                                   "aliases": [], "severity": "critical", "score": 9.8,
-                                                  "published": False, "summary": "Algo grave"}]},
+                                                  "severity_published": False, "summary": "Algo grave"}]},
                          {"name": "mermaid", "ecosystem": "npm", "kind": "JavaScript", "group": "javascript", "installed": "12.3.0",
                           "latest": "12.3.0", "state": "current", "url": "", "error": "", "vulns": []}]}
 
@@ -152,9 +152,9 @@ def test_vulnerability_check_from_the_page(app, admin, monkeypatch):
     assert stored_settings(app).get("advisories", {}).get("min_days") is None, bad.status_code
     client.post("/admin/settings/vulnerabilities", data={"_csrf": token, "advisories_min_days": "10"})
     # El historial, en Mantenimiento → Cuánto se guarda
-    client.post("/admin/settings/maintenance", data={"_csrf": token, "advisories_history_days": "30"})
+    client.post("/admin/settings/maintenance", data={"_csrf": token, "advisories_history_keep_days": "30"})
     assert stored_settings(app)["advisories"]["min_days"] == 10
-    assert stored_settings(app)["advisories"]["history_days"] == 30
+    assert stored_settings(app)["advisories"]["history_keep_days"] == 30
     assert client.get("/admin/settings/system/advisories").status_code == 405        # solo POST (sale a internet)
     # La página se pone al día sola con un resultado nuevo (static/js/live.js): lo que vigila cambia al comprobar
     from storageweb import changes
@@ -170,7 +170,7 @@ def test_vulnerability_check_from_the_page(app, admin, monkeypatch):
     assert not any(n.lower() == "storageweb" for _e, n in names)
     assert asked["min_days"] == 10
     assert changes.version(watched) != before
-    # La comprobación queda en el historial (pestaña Estado: advisories.history_days, aquí 30)
+    # La comprobación queda en el historial (pestaña Estado: advisories.history_keep_days, aquí 30)
     from storageweb.core.advisories import history as advisory_history
     with app.app_context():
         from storageweb.web.context import get_db
@@ -194,15 +194,15 @@ def test_each_tab_says_how_it_is(app):
     diag = {"system": {"version": "1.0", "uptime_seconds": 90, "os": "Linux", "cpus": 4},
             "database": {"schema": 19, "latest": 20},
             "components": {"missing": 0, "stale": False, "optional": [{"installed": ""}], "required": []},
-            "javascript": [{"status": "ok"}],
+            "javascript": [{"state": "ok"}],
             "network": {"problems": ["Falta la dirección pública"]},
             "folders": [{"exists": True, "writable": True, "on_demand": False},
                         {"exists": False, "writable": False, "on_demand": True},
                         {"exists": False, "writable": False, "on_demand": False}]}
     with app.test_request_context("/"):
         tabs = tab_states(diag, [{"origin": "web"}, {"origin": "env"}])
-    assert tabs["database"] == ("err", "Esquema 19, se espera el 20")
-    assert tabs["folders"] == ("err", "1 con problemas")
+    assert tabs["database"] == ("bad", "Esquema 19, se espera el 20")
+    assert tabs["folders"] == ("bad", "1 con problemas")
     assert tabs["network"] == ("warn", "1 problema")
     assert tabs["components"] == ("ok", "1 opcional sin instalar")
     assert tabs["server"] == ("ok", "Linux · 4 procesadores")

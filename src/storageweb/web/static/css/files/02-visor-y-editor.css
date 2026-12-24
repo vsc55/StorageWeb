@@ -76,10 +76,10 @@
 .code-lines li:hover { background: color-mix(in srgb, var(--primary) 12%, transparent); }
 .code-lines li:hover::before { color: var(--fg); background: color-mix(in srgb, var(--primary) 18%, var(--gutter-bg)); }
 .code-lines.is-wrapped li { white-space: pre-wrap; overflow-wrap: anywhere; }
-.code-lines li.lvl-warn { color: #b54708; }
-.code-lines li.lvl-error { color: var(--danger); }
-[data-theme="dark"] .code-lines li.lvl-warn { color: #f2c14e; }
-@media (prefers-color-scheme: dark) { [data-theme="system"] .code-lines li.lvl-warn { color: #f2c14e; } }
+.code-lines li.level-warning { color: #b54708; }
+.code-lines li.level-error { color: var(--danger); }
+[data-theme="dark"] .code-lines li.level-warning { color: #f2c14e; }
+@media (prefers-color-scheme: dark) { [data-theme="system"] .code-lines li.level-warning { color: #f2c14e; } }
 
 .viewer-body { display: flex; flex-wrap: wrap; gap: 24px 40px; padding: 28px 28px 64px; align-items: flex-start; }
 .viewer-toc { flex: 1 1 200px; max-width: 260px; padding: 4px 0 0 16px; border-left: 1px solid var(--line-soft);

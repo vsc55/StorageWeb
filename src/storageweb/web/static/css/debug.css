@@ -25,7 +25,7 @@
 .sw-dev-group { border: 0; background: transparent; color: #9ca3af; font: inherit; padding: 4px 10px; border-radius: 6px;
   cursor: pointer; white-space: nowrap; }
 .sw-dev-group:hover { color: #fff; background: #1f2937; }
-.sw-dev-group.is-on { color: #fff; background: #1f2937; box-shadow: inset 0 -2px 0 #4f8af7; }
+.sw-dev-group.is-active { color: #fff; background: #1f2937; box-shadow: inset 0 -2px 0 #4f8af7; }
 .sw-dev-spacer { flex: 1; }
 .sw-dev-sub { display: flex; gap: 2px; flex-wrap: wrap; padding: 4px 10px; border-bottom: 1px solid #374151; background: #0b1220; }
 .sw-dev-sub[hidden] { display: none; }
@@ -33,7 +33,7 @@
   color: #e5e7eb; font-size: 11px; text-align: center; font-variant-numeric: tabular-nums; }
 .sw-dev-badge.is-warn { background: rgba(251, 191, 36, .18); color: #fbbf24; }
 .sw-dev-badge.is-bad { background: rgba(248, 113, 113, .2); color: #f87171; }
-.sw-dev-tab.is-on .sw-dev-badge { background: rgba(255, 255, 255, .22); color: #fff; }
+.sw-dev-tab.is-active .sw-dev-badge { background: rgba(255, 255, 255, .22); color: #fff; }
 .sw-dev-find { position: relative; flex: 0 1 240px; min-width: 140px; }
 .sw-dev-find input { width: 100%; font: inherit; color: #e5e7eb; background: #0b1220; border: 1px solid #374151; border-radius: 6px;
   padding: 3px 8px; }
@@ -44,7 +44,7 @@
 .sw-dev-find-group { color: #6b7280; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; padding: 6px 8px 2px; }
 .sw-dev-find-item { display: flex; justify-content: space-between; gap: 12px; width: 100%; border: 0; background: transparent;
   color: #e5e7eb; font: inherit; text-align: left; padding: 4px 8px; border-radius: 5px; cursor: pointer; }
-.sw-dev-find-item.is-on, .sw-dev-find-item:hover { background: #1f2937; }
+.sw-dev-find-item.is-active, .sw-dev-find-item:hover { background: #1f2937; }
 .sw-dev-find-sub { color: #9ca3af; }
 /* El Resumen: un grupo por fila, con su nombre a la izquierda y sus fichas a todo lo ancho (6 columnas iguales, las
    mismas en todos los grupos: 8, las de Servidor, desde 1300 px); en un panel estrecho, el nombre encima y las fichas de 170 px en adelante */
@@ -73,7 +73,7 @@
   border-radius: 6px; cursor: pointer; }
 .sw-dev-tab:hover, .sw-dev-close:hover { color: #fff; background: #1f2937; }
 .sw-dev-pick.is-on { color: #111827; background: #fbbf24; }
-.sw-dev-tab.is-on { color: #fff; background: #4f8af7; }
+.sw-dev-tab.is-active { color: #fff; background: #4f8af7; }
 .sw-dev-body { flex: 1; min-height: 0; overflow: auto; padding: 8px 10px; }
 /* El borde de arriba: se arrastra para cambiar la altura (doble clic, la de serie) */
 .sw-dev-resize { position: absolute; left: 12px; right: 12px; top: -4px; height: 9px; cursor: ns-resize; z-index: 1; }
@@ -258,7 +258,7 @@ mark.sw-dev-hit.is-current { background: #fbbf24; color: #111827; }
 .sw-dev-json-table td.sw-dev-json-t { white-space: nowrap; width: 1%; }
 .sw-dev-json-row { cursor: pointer; }
 .sw-dev-json-row:hover td { background: #172033; }
-.sw-dev-json-row.is-sel td { background: rgba(79, 138, 247, .16); }
+.sw-dev-json-row.is-selected td { background: rgba(79, 138, 247, .16); }
 .sw-dev-twisty { display: inline-block; width: 14px; border: 0; background: none; padding: 0; color: #6b7280; font: inherit; cursor: pointer; }
 .sw-dev-twisty:hover { color: #fff; }
 .sw-dev-idx { color: #6b7280; }

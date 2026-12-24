@@ -25,8 +25,8 @@
       {% endfor %}
       {% for r in diag.javascript %}
       <tr><td>{{ r.name }}</td><td>{{ r.kind }}</td><td>{{ r.feature or '—' }}</td><td><code>{{ r.version }}</code></td>
-        <td>{{ r.version }}{% if r.status == 'modified' %} <span class="badge badge-err">{{ _("changed by hand") }}</span>
-          {% elif r.status == 'missing' %} <span class="badge badge-err">{{ _("files missing") }}</span>{% endif %}</td></tr>
+        <td>{{ r.version }}{% if r.state == 'modified' %} <span class="badge badge-err">{{ _("changed by hand") }}</span>
+          {% elif r.state == 'missing' %} <span class="badge badge-err">{{ _("files missing") }}</span>{% endif %}</td></tr>
       {% endfor %}
       {% for r in comp.optional %}
       <tr><td>{{ r.name }}</td><td>{{ r.kind }}</td><td>{{ r.feature }} <small class="muted">({{ _("optional: %(extra)s", extra=r.extra) }})</small></td><td><code>{{ r.spec or '—' }}</code></td>

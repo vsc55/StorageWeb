@@ -16,16 +16,16 @@ def test_the_same_thing_in_a_row_from_the_same_visitor_is_one_line():
               _ev("2026-12-05T16:01:00+00:00", "download", detail="500"),
               _ev("2026-12-05T15:58:00+00:00", "created", detail="7d")]
     lines = link_story.runs(events)
-    assert [(line["kind"], line["n"]) for line in lines] == [("opened", 3), ("opened", 1), ("download", 2), ("created", 1)]
+    assert [(line["kind"], line["count"]) for line in lines] == [("opened", 3), ("opened", 1), ("download", 2), ("created", 1)]
     first = lines[0]
     assert first["first_at"] == "2026-12-05T17:29:00+00:00" and first["last_at"] == "2026-12-05T17:32:00+00:00"
-    assert lines[2]["bytes"] == 1500
+    assert lines[2]["size"] == 1500
 
 
 def test_a_long_gap_or_another_kind_splits_the_line():
     events = [_ev("2026-12-05T18:30:00+00:00", "opened"), _ev("2026-12-05T17:00:00+00:00", "opened"),   # 90 min
               _ev("2026-12-05T16:59:00+00:00", "password_failed"), _ev("2026-12-05T16:58:00+00:00", "opened")]
-    assert [line["n"] for line in link_story.runs(events)] == [1, 1, 1, 1]
+    assert [line["count"] for line in link_story.runs(events)] == [1, 1, 1, 1]
 
 
 def test_creating_or_removing_never_joins_and_refusals_join_by_reason():
@@ -34,14 +34,14 @@ def test_creating_or_removing_never_joins_and_refusals_join_by_reason():
               _ev("2026-12-05T10:01:00+00:00", "refused", detail="used_up"),
               _ev("2026-12-05T10:00:00+00:00", "changed"), _ev("2026-12-05T09:59:00+00:00", "changed")]
     lines = link_story.runs(events)
-    assert [(line["kind"], line["n"]) for line in lines] == [("refused", 2), ("refused", 1), ("changed", 1), ("changed", 1)]
+    assert [(line["kind"], line["count"]) for line in lines] == [("refused", 2), ("refused", 1), ("changed", 1), ("changed", 1)]
     assert lines[0]["why"]                                          # el motivo, en palabras
 
 
 def test_many_visits_in_very_little_time_look_like_a_program():
     many = [_ev(f"2026-12-05T17:{m:02d}:00+00:00", "opened") for m in range(9, -1, -1) for _ in range(3)]
     line = link_story.runs(many)[0]
-    assert line["n"] == 30 and line["program"]
+    assert line["count"] == 30 and line["program"]
     assert not link_story.runs(many[:5])[0]["program"]
 
 
@@ -50,7 +50,7 @@ def test_the_filter_keeps_only_its_kinds():
               _ev("2026-12-05T10:01:00+00:00", "password_failed")]
     assert [line["kind"] for line in link_story.runs(events, "downloads")] == ["download"]
     assert [line["kind"] for line in link_story.runs(events, "refused")] == ["password_failed"]
-    assert link_story.what_of("nope") == "all"
+    assert link_story.kind_of("nope") == "all"
 
 
 def test_what_was_done_to_the_link_is_said_in_words(app):

@@ -37,9 +37,8 @@ STORY_GAP = timedelta(minutes=30)
 STORY_OUTCOME = timedelta(minutes=15)
 STORY_ITEMS = 30
 # A qué servicio va cada tipo de intento fallido (*Ahora → Por servicio*; la API no apunta sus tokens no válidos uno a
-# uno: solo cuentan como falta de su dirección) y cada entrada del limitador de intentos (``scope``)
-KIND_SERVICE = {"password": "web", "code": "web", "csrf": "web", "webdav": "dav", "link": "links"}
-SCOPE_SERVICE = {"": "web", "dav": "dav", "link": "links"}
+# uno: solo cuentan como falta de su dirección)
+KIND_SERVICE = {"password": "web", "code": "web", "csrf": "web", "webdav": "webdav", "link": "links"}
 ORIGINS = ("internet", "private", "allowed", "local")      # de dónde vienen, de lo más a lo menos preocupante
 # Los nombres de lo que enseña la página Bloqueos (periodos, orígenes, tipos de intento, sucesos), para sus plantillas
 # (``blk_labels``): aquí, junto a las claves que nombran, y no repetidos en cada plantilla
@@ -60,7 +59,7 @@ LABELS = {
     # … y el color de su barra (--series-N: automático, a mano, frenos)
     "why_series": {"offenses": "m1", "trap": "m1", "names": "m1", "manual": "m2", "slowed": "m4"},
     # Dónde se frenó una dirección (core/throttle: el scope de cada contador)
-    "throttle_scopes": {"": _l("web sign-in"), "dav": _l("WebDAV"), "link": _l("link passwords")},
+    "throttle_scopes": {"": _l("web sign-in"), "webdav": _l("WebDAV"), "links": _l("link passwords")},
     "origins": {
         "internet": _l("Internet"),
         "private": _l("Private networks"),
@@ -138,7 +137,7 @@ def story(conn: Connection, period: str = "24h", failed: list | None = None) -> 
     """*Ahora → Lo que ha pasado*, lo más reciente primero (como mucho :data:`STORY_ITEMS`): los intentos fallidos de la
     misma cuenta y dirección seguidos (a menos de :data:`STORY_GAP`), juntos en una línea (``kind`` ``failed``:
     ``failed``/``refused`` cuántos fallaron y cuántos rechazó un freno, ``first``/``last``, ``row`` el último,
-    ``banned`` si su dirección acabó bloqueada), y lo que puso o quitó un bloqueo (``kind`` de :data:`BLOCK_ACTIONS`,
+    ``banned_at`` si su dirección acabó bloqueada), y lo que puso o quitó un bloqueo (``kind`` de :data:`BLOCK_ACTIONS`,
     con su ``row``)."""
     since = _since(period)
     runs: list[dict] = []
@@ -153,11 +152,11 @@ def story(conn: Connection, period: str = "24h", failed: list | None = None) -> 
                 last["row"] = row                       # el detalle que enseña: el de un fallo, no el de un rechazo
             continue
         runs.append({"kind": "failed", "first_at": row["at"], "last_at": row["at"], "row": row, "username": row["username"],
-                     "ip": row["ip"], "failed": 0 if refused else 1, "refused": 1 if refused else 0, "banned": None})
+                     "ip": row["ip"], "failed": 0 if refused else 1, "refused": 1 if refused else 0, "banned_at": None})
     bans = audit.recent(conn, limit=500, actions=("ip_banned",), since=since)
     for run in runs:
         start, end = datetime.fromisoformat(run["first_at"]), datetime.fromisoformat(run["last_at"])
-        run["banned"] = next((b["at"] for b in bans if run["ip"] and b["target"] == run["ip"]
+        run["banned_at"] = next((b["at"] for b in bans if run["ip"] and b["target"] == run["ip"]
                               and start <= datetime.fromisoformat(b["at"]) <= end + STORY_OUTCOME), None)
     blocks = [{"kind": BLOCK_ACTIONS[r["action"]], "first_at": r["at"], "last_at": r["at"], "row": r}
               for r in recent_blocks(conn, period)]
@@ -171,7 +170,7 @@ def why_blocked(conn: Connection, period: str = "24h", failed: list | None = Non
     since = _since(period)
     rows = dict.fromkeys(LABELS["why"], 0)
     repeat = 0
-    for detail, n in audit.details_since(conn, "ip_banned", since):
+    for detail, n in audit.count_by_detail_since(conn, "ip_banned", since):
         found = ban_detail(detail)
         key = "manual" if not found["auto"] else {"trap": "trap", "names": "names"}.get(found["offense"], "offenses")
         rows[key] += n
@@ -196,7 +195,7 @@ def by_service(kinds: dict, frozen: list[dict], rules: list, closures: dict) -> 
             for s in services_of(rule) or SERVICES:
                 out[s]["blocked"] += 1
     for f in frozen:
-        out[SCOPE_SERVICE.get(f["scope"], "web")]["blocked"] += 1
+        out[f["scope"] or "web"]["blocked"] += 1
     most = max([v["failed"] or 0 for v in out.values()] + [1])
     return {"rows": out, "most": most}
 
@@ -226,11 +225,11 @@ def activity(conn: Connection, cfg: dict, period: str = "24h") -> dict:
     blocks = dict.fromkeys(keys, 0)
     offset = tz_offset(cfg)
     for row in audit.failures_per_hour(conn, offset, first.isoformat()):
-        if row["h"] in per:
-            per[row["h"]][FAILURE_KINDS.get(row["kind"], "password")] += row["n"]
+        if row["hour"] in per:
+            per[row["hour"]][FAILURE_KINDS.get(row["kind"], "password")] += row["count"]
     for row in audit.per_hour(conn, offset, first.isoformat(), ("ip_banned",)):
-        if row["h"] in blocks:
-            blocks[row["h"]] += row["n"]
+        if row["hour"] in blocks:
+            blocks[row["hour"]] += row["count"]
     columns = []
     for i in range(0, hours, step):
         part = keys[i:i + step]
@@ -239,20 +238,20 @@ def activity(conn: Connection, cfg: dict, period: str = "24h") -> dict:
                         "blocks": sum(blocks[k] for k in part), "parts": counts})
     top = max((c["total"] for c in columns), default=0)
     for c in columns:
-        c["h"] = round(c["total"] * 100 / top) if top else 0
+        c["percent"] = round(c["total"] * 100 / top) if top else 0
     totals = {kind: sum(c["parts"][kind] for c in columns) for kind in kinds}
     since = first.isoformat()
     ips = audit.failures_by_ip(conn, since)
     origins = dict.fromkeys(ORIGINS, 0)
     origin_of = {row["ip"]: _origin(conn, row["ip"]) for row in ips}
     for row in ips:
-        origins[origin_of[row["ip"]]] += row["n"]
+        origins[origin_of[row["ip"]]] += row["count"]
     top_ips = []
     need = int(cfg["security"].get("ipban_shared_accounts", 3) or 0)
     people_in = shared_logins(conn, [row["ip"] for row in ips[:8]]) if need else {}
     for row in ips[:8]:
         rule = banned(conn, row["ip"])
-        top_ips.append({"ip": row["ip"], "n": row["n"], "last_at": row["last_at"], "origin": origin_of[row["ip"]],
+        top_ips.append({"ip": row["ip"], "count": row["count"], "last_at": row["last_at"], "origin": origin_of[row["ip"]],
                         "state": "allowed" if is_allowed(conn, row["ip"]) else ("blocked" if rule else ""),
                         "automatic": bool(rule and rule["automatic"]),
                         "shared": people_in.get(row["ip"], 0) if people_in.get(row["ip"], 0) >= need else 0})
@@ -264,7 +263,7 @@ def activity(conn: Connection, cfg: dict, period: str = "24h") -> dict:
     known = people.by_usernames(conn, [row["username"] for row in names])     # una consulta para todos
     for row in names:
         person = known.get(row["username"])
-        accounts.append({"username": row["username"], "n": row["n"], "ips": row["ips"], "last_at": row["last_at"],
+        accounts.append({"username": row["username"], "count": row["count"], "ips": row["ips"], "last_at": row["last_at"],
                          "exists": person is not None, "user_uid": person["uid"] if person else None,
                          "id": person["id"] if person else None})
     now = now_iso()
@@ -272,20 +271,20 @@ def activity(conn: Connection, cfg: dict, period: str = "24h") -> dict:
     ban_rules, allow_rules = [r for r in rules if r["kind"] == "ban"], [r for r in rules if r["kind"] == "allow"]
     bans = [r for r in ban_rules if not r["expires_at"] or r["expires_at"] > now]
     return {"period": period, "step": step, "columns": columns, "kinds": totals,
-            "failed": sum(totals.values()), "failed_day": sum(sum(per[k].values()) for k in keys[-24:]),
-            "addresses": len(ips), "blocked_columns": sum(1 for c in columns if c["blocks"]),
+            "failed": sum(totals.values()), "failed_24h": sum(sum(per[k].values()) for k in keys[-24:]),
+            "address_count": len(ips), "blocked_columns": sum(1 for c in columns if c["blocks"]),
             "top": top_ips, "origins": origins, "accounts": accounts, "suspect_proxy": proxy,
-            "names": audit.failed_names_since(conn, since),           # con cuántos nombres en total (2 000: se ve)
-            "bans": len(bans), "automatic": sum(1 for r in bans if r["automatic"]),
+            "name_count": audit.failed_names_since(conn, since),           # con cuántos nombres en total (2 000: se ve)
+            "ban_count": len(bans), "automatic": sum(1 for r in bans if r["automatic"]),
             "pending": sum(1 for r in bans if pending_review(r)),
-            "allows": len(allow_rules), "ban_rules": ban_rules, "allow_rules": allow_rules}
+            "allow_count": len(allow_rules), "ban_rules": ban_rules, "allow_rules": allow_rules}
 
 
 def suspect_proxy(conn: Connection, ips: list) -> str | None:
     """La dirección de un proxy sin configurar, si lo parece: casi todos los fallos (con bastantes) de ``ips`` (los de
     ``audit.failures_by_ip``, el que más primero) desde una sola dirección de este equipo o de una red privada."""
-    total = sum(row["n"] for row in ips)
-    return (ips[0]["ip"] if ips and total >= 20 and ips[0]["n"] >= total * 0.8
+    total = sum(row["count"] for row in ips)
+    return (ips[0]["ip"] if ips and total >= 20 and ips[0]["count"] >= total * 0.8
             and _origin(conn, ips[0]["ip"]) in ("local", "private") else None)
 
 
@@ -316,8 +315,8 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
             now = now_iso()
             pending = sum(1 for r in list_rules(conn) if pending_review(r) and (not r["expires_at"] or r["expires_at"] > now))
             blocked = len(people.blocked(conn))
-            waiting = len(LoginThrottle(conn, sec["max_login_failures"], sec["lockout_minutes"] * 60,
-                                        sec["account_lockout_failures"], sec["account_free_failures"],
+            waiting = len(LoginThrottle(conn, sec["ip_max_failures"], sec["lockout_minutes"] * 60,
+                                        sec["account_max_failures"], sec["account_free_failures"],
                                         sec["account_max_wait_seconds"]).held()[1])
     except (sqlite3.Error, KeyError):
         return out
@@ -357,7 +356,7 @@ def bans_over(conn: Connection, network: str) -> list[str]:
             and (not expires_at or expires_at > now)]
 
 
-_SEVERITY = {"bad": 3, "warn": 2, "info": 1, "ok": 0}
+_TONE_RANK = {"bad": 3, "warn": 2, "info": 1, "ok": 0}
 
 
 def check_many(conn: Connection, text: str, kind: str, current_ip: str | None) -> list[tuple[str, str]]:
@@ -368,7 +367,7 @@ def check_many(conn: Connection, text: str, kind: str, current_ip: str | None) -
         return check(conn, items[0] if items else "", kind, current_ip)
     lines = []
     for item in items[:10]:
-        level, line = max(check(conn, item, kind, current_ip), key=lambda pair: _SEVERITY.get(pair[0], 0))
+        level, line = max(check(conn, item, kind, current_ip), key=lambda pair: _TONE_RANK.get(pair[0], 0))
         lines.append((level, f"{item}: {line}"))
     if len(items) > 10:
         lines.append(("info", ngettext("and %(num)s more", "and %(num)s more", len(items) - 10)))
@@ -447,17 +446,17 @@ def _story(rows, cfg: dict, banned_now: bool, labels: list[str]) -> tuple[list[d
             e.update(ban_detail(e["detail"]))                  # por qué (la plantilla lo cuenta)
             e["state"], open_ban = None, e
         elif e["action"] == "ip_unbanned" and open_ban is not None:
-            open_ban.update(state="ended", ended_at=e["at"], seconds=_seconds(open_ban["at"], e["at"]),
+            open_ban.update(state="ended", ended_at=e["at"], duration_seconds=_seconds(open_ban["at"], e["at"]),
                             ended_by=e["username"], ended_by_uid=e["user_uid"])
             open_ban = None
     if open_ban is not None:
         if banned_now:
-            open_ban.update(state="now", ended_at=None, seconds=_seconds(open_ban["at"], now_iso()))
+            open_ban.update(state="now", ended_at=None, duration_seconds=_seconds(open_ban["at"], now_iso()))
         else:
             open_ban["state"] = "expired"
     for e in events:
-        if e.get("seconds") is not None:
-            e["duration"] = format_duration(e["seconds"])
+        if e.get("duration_seconds") is not None:
+            e["duration_text"] = format_duration(e["duration_seconds"])
     days: dict[str, str] = {}
     for e in events:
         if e["action"] != "ip_banned":
@@ -514,7 +513,7 @@ def _chart(labels: list[str], step: int, per_day: dict, kinds: dict, blocked_day
         c["tick"] = (len(columns) - 1 - i) % every == 0
     top = max((c["total"] for c in columns), default=0)
     for c in columns:
-        c["h"] = round(c["total"] * 100 / top) if top else 0
+        c["percent"] = round(c["total"] * 100 / top) if top else 0
     return columns, chunks, top
 
 
@@ -543,7 +542,7 @@ def stats(conn: Connection, cfg: dict, network: str, period: str = "30d") -> dic
     seen_first, seen_last = audit.seen_span(conn, ever) if ever else (None, None)
     if span is None:                                 # todo: desde el primer día que aparece (al menos 30)
         today = local_today(cfg)
-        first_day = min((datetime.fromisoformat(r["d"]).date() for r in rows), default=today)
+        first_day = min((datetime.fromisoformat(r["day"]).date() for r in rows), default=today)
         span = max((today - first_day).days + 1, 30)
     labels = local_days(cfg, span)
     step = 1 if span <= 31 else (7 if span <= 400 else 30)
@@ -556,17 +555,17 @@ def stats(conn: Connection, cfg: dict, network: str, period: str = "30d") -> dic
     for row in rows:
         who = accounts.setdefault(row["username"] or "", {"failed": 0, "logins": 0})
         if row["kind"] == "login":
-            logins += row["n"]
-            who["logins"] += row["n"]
+            logins += row["count"]
+            who["logins"] += row["count"]
             continue
         kind = FAILURE_KINDS.get(row["kind"], "password")
-        if row["d"] in per_day:
-            per_day[row["d"]][kind] += row["n"]
-        who["failed"] += row["n"]
-        addresses[row["ip"]] = addresses.get(row["ip"], 0) + row["n"]
+        if row["day"] in per_day:
+            per_day[row["day"]][kind] += row["count"]
+        who["failed"] += row["count"]
+        addresses[row["ip"]] = addresses.get(row["ip"], 0) + row["count"]
         if row["username"]:
             days_of = by_account.setdefault(row["username"], {})
-            days_of[row["d"]] = days_of.get(row["d"], 0) + row["n"]
+            days_of[row["day"]] = days_of.get(row["day"], 0) + row["count"]
     rules = [{"kind": kind, "network": row["network"], "automatic": bool(row["automatic"]), "expires_at": expires_at,
               "note": row["note"], "pending": pending_review(row)}
              for kind, other, expires_at, row in _rules(conn)
@@ -584,9 +583,9 @@ def stats(conn: Connection, cfg: dict, network: str, period: str = "30d") -> dic
                          for a in sorted(({"username": name, **v} for name, v in accounts.items() if name),
                                          key=lambda a: (-a["failed"], -a["logins"]))[:10]],
             "top": top,
-            "names": sum(1 for name in accounts if name),          # con cuántos nombres en total (los 10 primeros, arriba)
+            "name_count": sum(1 for name in accounts if name),          # con cuántos nombres en total (los 10 primeros, arriba)
             "addresses": sorted(addresses.items(), key=lambda kv: -kv[1])[:10], "seen": len(ips), "rules": rules,
-            "history": history[:20], "blocked_days": len(blocked_days)}
+            "history": history[:20], "blocked_day_count": len(blocked_days)}
 
 
 # Lo que afecta a la seguridad de una cuenta (su historial en sus estadísticas)
@@ -613,7 +612,7 @@ def account_stats(conn: Connection, cfg: dict, username: str, period: str = "30d
     rows = audit.activity_of_username(conn, offset, since, username)
     if span is None:
         today = local_today(cfg)
-        first_day = min((datetime.fromisoformat(r["d"]).date() for r in rows), default=today)
+        first_day = min((datetime.fromisoformat(r["day"]).date() for r in rows), default=today)
         span = max((today - first_day).days + 1, 30)
     labels = local_days(cfg, span)
     step = 1 if span <= 31 else (7 if span <= 400 else 30)
@@ -624,12 +623,12 @@ def account_stats(conn: Connection, cfg: dict, username: str, period: str = "30d
     for row in rows:
         place = addresses.setdefault(row["ip"] or "", {"failed": 0, "logins": 0})
         if row["kind"] == "login":
-            logins += row["n"]
-            place["logins"] += row["n"]
+            logins += row["count"]
+            place["logins"] += row["count"]
             continue
-        if row["d"] in per_day:
-            per_day[row["d"]][FAILURE_KINDS.get(row["kind"], "password")] += row["n"]
-        place["failed"] += row["n"]
+        if row["day"] in per_day:
+            per_day[row["day"]][FAILURE_KINDS.get(row["kind"], "password")] += row["count"]
+        place["failed"] += row["count"]
     blocked_days = {d: "past" for d in audit.days_of_username(conn, offset, since, username, "login_blocked")
                     if d in per_day}
     blocked_now = bool(waiting and waiting.get("blocked"))
@@ -665,4 +664,4 @@ def account_stats(conn: Connection, cfg: dict, username: str, period: str = "30d
             "kinds": {k: sum(c["parts"][k] for c in columns) for k in kinds},
             "failed": sum(c["total"] for c in columns), "logins": logins, "first_at": seen_first, "last_at": seen_last,
             "addresses": places[:10], "seen": len(places), "origins": origins, "history": history,
-            "blocked_days": len(blocked_days)}
+            "blocked_day_count": len(blocked_days)}

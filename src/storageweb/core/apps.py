@@ -16,7 +16,7 @@ from .. import httpclient, providers
 from ..clock import iso_ago, iso_in, now_iso, parse_iso, tz_offset, zone_of
 from ..i18n import _, _l
 from .. import changes
-from . import alerts, audit, connect, maintenance, periods, tokens
+from . import alerts, audit, connect, maintenance, periods, tokens, vias
 from .audit.details import split_target
 
 CHECK_KEY = "webdav_check"             # maintenance_state: la última «Probar la conexión»
@@ -39,7 +39,7 @@ PROGRAMS = (
     ("browser", _l("A browser"), ("mozilla/",)),
 )
 PROGRAM_LABELS = {key: label for key, label, _words in PROGRAMS} | {"other": _l("Another program")}
-VIA_LABELS = {"api": _l("API"), "webdav": _l("WebDAV"), "vscode": _l("VS Code")}
+PROGRAM_VIAS = ("api", "webdav", "vscode")                    # las de los programas (core/vias), en el orden del gráfico
 
 
 # Lo que cambia la página aunque no lo haga un programa: tokens nuevos, revocados o rotados, aplicaciones que se
@@ -53,7 +53,7 @@ def _live(conn: Connection, event: dict) -> None:
     """La página, abierta, se pone al día sola (static/js/live.js): lo que hace un programa (con un token o por la
     unidad de red: lo que cuenta *Ahora*) y :data:`LIVE_ACTIONS`."""
     detail = event.get("detail") or ""
-    if event["action"] in LIVE_ACTIONS or detail.startswith("webdav") or "token=" in detail:
+    if event["action"] in LIVE_ACTIONS or vias.in_detail(detail) == "webdav" or "token=" in detail:
         changes.bump(changes.APPS)
 
 
@@ -79,15 +79,10 @@ def is_extension_agent(user_agent: str | None) -> bool:
     return (user_agent or "").lower().startswith(AGENT)
 
 
-# Lo que hace la extensión queda marcado en la auditoría (``… app=vscode token=<nombre>``, web/guards/auditing): su
-# historia no depende de que el token siga existiendo (revocado o caducado, lo hecho con él sigue siendo de VS Code)
-EXTENSION_MARK = audit.EXTENSION_MARK
-
-
 def from_extension(row) -> bool:
-    """Si un suceso de la auditoría lo hizo la extensión de VS Code: lleva su marca o es de un token que creó ella."""
-    detail = row["detail"] or ""
-    return f" {EXTENSION_MARK} token=" in f" {detail}" or is_vscode(_token_of(detail))
+    """Si un suceso de la auditoría lo hizo la extensión de VS Code (``via=vscode``): su historia no depende de que el
+    token siga existiendo (revocado o caducado, lo hecho con él sigue siendo de VS Code)."""
+    return vias.in_detail(row["detail"]) == "vscode"
 
 
 def is_vscode_token(token) -> bool:
@@ -124,7 +119,7 @@ def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT) -> dict
     unused_days = sec.get("api_token_unused_days") or 0
     unused = ([t for t in valid if (t["last_used_at"] or t["created_at"]) < iso_ago(days=unused_days)]
               if unused_days else [])
-    drive_day = sum(r["n"] for r in audit.via_per_day(conn, tz_offset(cfg), iso_ago(hours=24))
+    webdav_24h = sum(r["count"] for r in audit.via_per_day(conn, tz_offset(cfg), iso_ago(hours=24))
                     if r["via"] in ("webdav", "vscode"))
     # Lo del periodo: lo hecho por vía y la cronología
     zone = zone_of(cfg)
@@ -132,10 +127,8 @@ def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT) -> dict
     by_label = {t["label"]: t for t in tokens.list_all(conn)}
 
     def via_of(row) -> str:
-        if from_extension(row):
-            return "vscode"
-        return "webdav" if (row["detail"] or "").startswith("webdav") else "api"
-    counts = [{v: 0 for v in VIA_LABELS} for _ in frame.starts]
+        return vias.in_detail(row["detail"]) or "api"
+    counts = [{v: 0 for v in PROGRAM_VIAS} for _ in frame.starts]
     for row in rows:
         if row["action"] in TOKEN_EVENTS:
             continue
@@ -143,7 +136,7 @@ def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT) -> dict
         if at is not None:
             counts[at][via_of(row)] += 1
     columns = frame.columns(counts)
-    totals = {via: sum(c["parts"][via] for c in columns) for via in VIA_LABELS}
+    totals = {via: sum(c["parts"][via] for c in columns) for via in PROGRAM_VIAS}
     # La cronología, sin la extensión de VS Code (tiene la suya, con sus equipos, en Seguridad → VS Code): ni lo que hizo
     # (su marca o un token suyo) ni las altas, renovaciones y bajas de sus tokens. El gráfico sí la cuenta
     extension = {_token_of(row["detail"]) for row in rows if row["action"] not in TOKEN_EVENTS and from_extension(row)}
@@ -151,12 +144,12 @@ def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT) -> dict
     def key_of(row) -> str:
         if from_extension(row):
             return ""
-        return _token_of(row["detail"]) or (f"@{row['username']}" if (row["detail"] or "").startswith("webdav") else "")
+        return _token_of(row["detail"]) or (f"@{row['username']}" if vias.in_detail(row["detail"]) == "webdav" else "")
 
     def not_extension(label: str) -> bool:
         token = by_label.get(label)
         return not (is_vscode(label) or label in extension or (token is not None and is_vscode_token(token)))
-    items = _runs(rows, key_of, keep=not_extension)
+    items = _runs(rows, key_of, wanted=not_extension)
     for item in items:
         token = by_label.get(item["token"])
         item["via"] = via_of(item["row"]) if item["kind"] == "sync" else ""
@@ -167,15 +160,15 @@ def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT) -> dict
     programs: dict[str, set] = {}
     for t in used:
         programs.setdefault(t["program"], set()).add(t["user_id"])
-    clients = sorted(({"key": k, "label": PROGRAM_LABELS[k], "people": len(v)} for k, v in programs.items()),
-                     key=lambda c: -c["people"])
-    most = max((c["people"] for c in clients), default=0) or 1
+    clients = sorted(({"key": k, "label": PROGRAM_LABELS[k], "user_count": len(v)} for k, v in programs.items()),
+                     key=lambda c: -c["user_count"])
+    most = max((c["user_count"] for c in clients), default=0) or 1
     for c in clients:
-        c["percent"] = round(c["people"] * 100 / most)
+        c["percent"] = round(c["user_count"] * 100 / most)
     return {"valid": len(valid), "by_scope": by_scope, "admin": admin, "soon": soon, "unused": unused,
             "unused_days": unused_days, "period": frame.period, "step": frame.step, "columns": columns,
-            "totals": totals, "total": sum(totals.values()), "drive_day": drive_day, "clients": clients,
-            "timeline": periods.by_day(items, zone), "devices": sum(is_vscode_token(t) for t in valid)}
+            "totals": totals, "total": sum(totals.values()), "webdav_24h": webdav_24h, "clients": clients,
+            "timeline": periods.by_day(items, zone), "device_count": sum(is_vscode_token(t) for t in valid)}
 
 
 # Lo que hicieron los programas, por tipo (las series del gráfico de VS Code y el resumen de cada línea de las
@@ -207,7 +200,7 @@ def _period_rows(conn: Connection, period: str, zone) -> tuple:
     return frame, rows
 
 
-def _runs(rows, key_of, keep=lambda key: True) -> list[dict]:
+def _runs(rows, key_of, wanted=lambda key: True) -> list[dict]:
     """La cronología de los *Ahora* (lo más reciente primero, como mucho :data:`TIMELINE`): lo hecho seguido con un
     mismo token (``key_of(row)``: su nombre o otra clave; vacío = no cuenta), a menos de :data:`RUN_GAP_MINUTES` del
     siguiente, en una línea (``kind`` ``sync``, ``ops`` por tipo, ``first``/``last``); y cuándo se creó un token
@@ -219,14 +212,14 @@ def _runs(rows, key_of, keep=lambda key: True) -> list[dict]:
         if row["action"] in TOKEN_EVENTS:
             kind = TOKEN_KINDS[row["action"]]
             name = row["detail"] if kind == "revoked" else row["target"]
-            if not name or not keep(name):
+            if not name or not wanted(name):
                 continue
             if len(items) < TIMELINE:
                 items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "token": name, "row": row,
                               "how": row["detail"] if kind != "revoked" else ""})
             continue
         key = key_of(row)
-        if not key or not keep(key):
+        if not key or not wanted(key):
             continue
         op = OPS.get(row["action"], "other")
         last = items[-1] if items else None
@@ -317,7 +310,7 @@ def vscode_overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT, 
             counts[at][op] += 1
         total_ops[op] += 1
         active.add(name)
-    items = _runs(rows, key_of, keep=mine)
+    items = _runs(rows, key_of, wanted=mine)
     for item in items:                              # el equipo y cómo entra: el de hoy, el de su nombre o el nombre
         known = by_label.get(item["token"])
         item["device"] = (known["device"] if known else connect.device_of(item["token"])) or item["token"]
@@ -334,7 +327,7 @@ def vscode_overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT, 
         most = max(found_by.values(), default=0) or 1
         return [{"label": k, "count": n, "percent": round(n * 100 / most)}
                 for k, n in sorted(found_by.items(), key=lambda kv: (-kv[1], kv[0]))]
-    return {"period": frame.period, "step": frame.step, "total": len(found), "people": len({d["user_id"] for d in found}),
+    return {"period": frame.period, "step": frame.step, "total": len(found), "user_count": len({d["user_id"] for d in found}),
             "active": len(active), "how": {key: sum(DEVICE_HOW.get(d["how"]) == key for d in found)
                                          for key in ("browser", "computer", "token")},
             "soon": sum(bool(d["expires_at"]) and d["expires_at"] <= soon for d in found),
@@ -346,7 +339,7 @@ DETAIL_DAYS = 30                  # la ficha de un equipo: lo hecho y las carpet
 DETAIL_IPS = 8                    # las direcciones desde las que entró (las de uso más reciente)
 DETAIL_FOLDERS = 6                # las carpetas que más toca
 DETAIL_LAST = 8                   # los últimos archivos
-_UPLOADED = re.compile(r"^[a-z-]+:(\d+)\b")       # «webdav:236560 …»: lo que se subió, en bytes (web/writing.py)
+_UPLOADED = re.compile(r"^(\d+)\b")       # «236560 via=…»: lo que se subió, en bytes (web/writing.py)
 
 
 def device_detail(conn: Connection, vscode_device: dict) -> dict:
@@ -419,10 +412,10 @@ def needs(cfg: dict, external: str) -> list[dict]:
          "text": _("Applications send their token in every request: only over HTTPS.") if not https
          else (_("This same computer: fine for trying it out.") if loopback and seen.scheme != "https"
                else _("Connections are encrypted."))},
-        {"key": "api_tokens", "ok": bool(sec["api_tokens"]), "page": "clients", "title": _("API tokens"),
-         "text": _("Allowed.") if sec["api_tokens"] else _("Off: no application can connect.")},
-        {"key": "webdav", "ok": bool(sec["webdav"]), "page": "clients", "title": _("WebDAV"),
-         "text": _("On: VS Code and the other programs use it.") if sec["webdav"]
+        {"key": "api_tokens", "ok": bool(sec["api_tokens_enabled"]), "page": "clients", "title": _("API tokens"),
+         "text": _("Allowed.") if sec["api_tokens_enabled"] else _("Off: no application can connect.")},
+        {"key": "webdav", "ok": bool(sec["webdav_enabled"]), "page": "clients", "title": _("WebDAV"),
+         "text": _("On: VS Code and the other programs use it.") if sec["webdav_enabled"]
          else _("Off: VS Code and the other programs cannot reach the files.")},
     ]
 
@@ -457,7 +450,7 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
     extensión."""
     from ..settings import vscode_client  # noqa: PLC0415
     sec = ctx.cfg.get("security")
-    if not sec or "webdav" not in sec:
+    if not sec or "webdav_enabled" not in sec:
         return []
     public = (ctx.cfg.get("network") or {}).get("public_url") or ""
     missing = [n for n in needs(ctx.cfg, public) if not n["ok"] and (n["key"] != "https" or public)]
@@ -466,11 +459,11 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
         out.append(alerts.alert("info", "apps_missing", _("The applications are missing something"),
                                 ", ".join(str(n["title"]) for n in missing), "clients", _("See what"), mark=True))
     check = (ctx.maint_state or {}).get(CHECK_KEY)
-    if sec["webdav"] and check and not check.get("ok"):
+    if sec["webdav_enabled"] and check and not check.get("ok"):
         out.append(alerts.alert("info", "webdav_check_failed", _("The last test of WebDAV failed"),
                                 str(check.get("error") or ""), "clients", _("Test it again"),
                                 mark=True))
-    if not sec["webdav"]:
+    if not sec["webdav_enabled"]:
         out.append(alerts.alert("info", "vscode_no_webdav", _("VS Code cannot synchronize: WebDAV is off"),
                                 _("The extension reaches the files through WebDAV."), "vscode", _("See it"), mark=True))
     elif not vscode_client.known():

@@ -20,8 +20,8 @@ from ...settings.errors import UserError
 from .. import backends
 from ..security import TRASH_DIR, PathError
 
-SIZES_KEY = "location_explore_sizes"   # en maintenance_state: {ubicación: {ruta: {used, complete, at}}}
-MAX_SIZES = 500                        # cuántas medidas se guardan por ubicación, de serie (maintenance.explorer_sizes)
+SIZES_KEY = "location_explore_sizes"   # en maintenance_state: {ubicación: {ruta: {used, size_complete, at}}}
+MAX_SIZES = 500                        # cuántas medidas se guardan por ubicación, de serie (maintenance.location_max_sizes)
 MEASURE_SECONDS = 20.0                 # «Medir» una carpeta: como mucho (si no le da, «al menos …»)
 MEASURE_ALL_SECONDS = 60.0             # «Medir todo»: entre todas las de la carpeta abierta
 
@@ -135,8 +135,8 @@ def can_enter(m: Map, rel: str) -> bool:
 
 # --------------------------------------------------------------------------- tamaños
 
-def sizes(state: dict, uid: str) -> dict[str, dict]:
-    return (state.get(SIZES_KEY) or {}).get(uid) or {}
+def sizes(maint_state: dict, uid: str) -> dict[str, dict]:
+    return (maint_state.get(SIZES_KEY) or {}).get(uid) or {}
 
 
 def _note_sizes(conn: Connection, uid: str, found: dict[str, dict], keep: int = MAX_SIZES) -> None:
@@ -155,19 +155,19 @@ def _forget_sizes(conn: Connection, uid: str, rel: str) -> None:
     maintenance.put_state(conn, SIZES_KEY, every)
 
 
-def known_size(cfg: dict, state: dict, loc: dict, m: Map, rel: str) -> dict | None:
+def known_size(cfg: dict, maint_state: dict, loc: dict, m: Map, rel: str) -> dict | None:
     """Lo que ocupa ``rel`` si ya se midió (sin recorrer nada): lo de las cuotas para las carpetas de StorageWeb,
-    si no lo del botón «Medir». ``{used, complete}`` o ``None``."""
+    si no lo del botón «Medir». ``{used, size_complete}`` o ``None``."""
     from .. import quota, storage  # noqa: PLC0415
-    got = sizes(state, loc["uid"]).get(rel)
+    got = sizes(maint_state, loc["uid"]).get(rel)
     claim = next((c for c in m.claims if c.rel == rel), None)
     if claim is not None and claim.kind in ("share", "home"):
         key = claim.ref if claim.kind == "share" else storage.HOME
         root = storage.make_root(cfg, key, claim.label, loc["uid"], rel, key=key)
         hit = quota.peek(root)
         if hit is not None:
-            return {"used": hit[0], "complete": hit[1]}
-    return {"used": got["used"], "complete": got["complete"]} if got else None
+            return {"used": hit[0], "size_complete": hit[1]}
+    return {"used": got["used"], "size_complete": got["size_complete"]} if got else None
 
 
 def measure(conn: Connection, cfg: dict, loc: dict, rels: list[str], seconds: float = MEASURE_SECONDS) -> dict[str, dict]:
@@ -181,18 +181,18 @@ def measure(conn: Connection, cfg: dict, loc: dict, rels: list[str], seconds: fl
         left = deadline - time.monotonic()
         if left <= 0:
             break
-        used, complete = quota.measure(backend, _clean(rel), seconds=left)
-        found[_clean(rel)] = {"used": used, "complete": complete, "at": now_iso()}
+        used, size_complete = quota.measure(backend, _clean(rel), seconds=left)
+        found[_clean(rel)] = {"used": used, "size_complete": size_complete, "at": now_iso()}
     if found:
-        _note_sizes(conn, loc["uid"], found, int((cfg.get("maintenance") or {}).get("explorer_sizes", MAX_SIZES)))
+        _note_sizes(conn, loc["uid"], found, int((cfg.get("maintenance") or {}).get("location_max_sizes", MAX_SIZES)))
     return found
 
 
 # --------------------------------------------------------------------------- listar
 
-def listing(conn: Connection, cfg: dict, state: dict, loc: dict, rel: str = "") -> dict:
+def listing(conn: Connection, cfg: dict, maint_state: dict, loc: dict, rel: str = "") -> dict:
     """Lo que hay en ``rel`` (se conecta): ``{rel, rows, map}``; cada fila con ``name``, ``rel``, ``is_dir``, ``size``
-    (de los archivos, o lo medido de las carpetas: ``{used, complete}``), ``mtime`` y ``purpose`` (las carpetas).
+    (de los archivos, o lo medido de las carpetas: ``{used, size_complete}``), ``mtime`` y ``purpose`` (las carpetas).
     :class:`ExplorerError` si no se puede abrir (carpeta personal, en mantenimiento, no existe, sin conexión)."""
     from . import modes  # noqa: PLC0415
     rel = _clean(rel)
@@ -209,17 +209,17 @@ def listing(conn: Connection, cfg: dict, state: dict, loc: dict, rel: str = "") 
     try:
         if rel and not backend.is_dir(rel):
             raise ExplorerError(_("Folder not found"), 404)
-        rows = _rows(cfg, state, loc, m, backend, rel)
+        rows = _rows(cfg, maint_state, loc, m, backend, rel)
         homes = []
         # En la raíz, las carpetas personales una a una (si su carpeta está en la raíz): en el grupo «personales»
         if not rel and m.home_base and "/" not in m.home_base and any(r["rel"] == m.home_base for r in rows):
-            homes = _rows(cfg, state, loc, m, backend, m.home_base, folders_only=True)
+            homes = _rows(cfg, maint_state, loc, m, backend, m.home_base, folders_only=True)
     except backends.BackendError as exc:
         raise ExplorerError(exc.message, 502) from exc
     return {"rel": rel, "rows": rows, "homes": homes, "map": m}
 
 
-def _rows(cfg: dict, state: dict, loc: dict, m: Map, backend, rel: str, folders_only: bool = False) -> list[dict]:
+def _rows(cfg: dict, maint_state: dict, loc: dict, m: Map, backend, rel: str, folders_only: bool = False) -> list[dict]:
     rows = []
     for e in sorted(backend.listdir(rel), key=lambda e: (not e.is_dir, e.name.casefold())):
         if folders_only and not e.is_dir:
@@ -228,10 +228,10 @@ def _rows(cfg: dict, state: dict, loc: dict, m: Map, backend, rel: str, folders_
         row = {"name": e.name, "rel": child, "is_dir": e.is_dir, "mtime": e.mtime}
         if e.is_dir:
             row["purpose"] = purpose(m, child)
-            row["size"] = known_size(cfg, state, loc, m, child)
+            row["size"] = known_size(cfg, maint_state, loc, m, child)
         else:
             row["purpose"] = None
-            row["size"] = {"used": e.size, "complete": True}
+            row["size"] = {"used": e.size, "size_complete": True}
         rows.append(row)
     return rows
 
@@ -257,14 +257,14 @@ def figures(rows: list[dict], homes: list[dict] | None = None, people: int = 0) 
     y cuánto: se puede borrar)."""
     def total(items: list[dict]) -> dict:
         sizes = [r["size"] for r in items]
-        return {"used": sum(s["used"] for s in sizes if s), "complete": all(s and s["complete"] for s in sizes),
+        return {"used": sum(s["used"] for s in sizes if s), "size_complete": all(s and s["size_complete"] for s in sizes),
                 "known": any(sizes)}
     folders = [r for r in rows if r["is_dir"]]
     shares = [r for r in folders if r["purpose"]["kind"] == "share"]
     home_rows = [r for r in folders if r["purpose"]["kind"] in ("homes", "home")]
     offsite = [r for r in folders if r["purpose"]["kind"] == "offsite"]
     orphans = [r for r in folders + [h for h in homes or [] if h["purpose"]["deletable"]] if r["purpose"]["deletable"]]
-    return {"ours": {**total(shares + home_rows), "shares": len(shares), "people": people},
+    return {"ours": {**total(shares + home_rows), "share_count": len(shares), "user_count": people},
             "offsite": {**total(offsite), "count": len(offsite), "rel": offsite[0]["rel"] if offsite else ""},
             "orphans": {**total(orphans), "count": len(orphans)}}
 

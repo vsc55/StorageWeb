@@ -94,6 +94,53 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
   - **CSV**: la columna del texto de las reglas de IP y de las cuentas bloqueadas es `note`, y la del nombre del archivo
     en las subidas a medias y en los duplicados, `name` (antes `filename`).
   - **Extensión de VS Code**: hace falta la 0.8.10; las anteriores no entienden la respuesta al entrar con el navegador.
+- **Los estados, las cantidades y las vías se llaman igual en todas partes** (migración
+  `006_states_amounts_and_vias.sql`, que se aplica sola y conserva los datos; una copia de seguridad de antes se restaura
+  igual): `state` es un código y `state_label` su texto; un sí o no es `enabled`, `<algo>_enabled`, `is_<algo>` o
+  `has_<algo>`; cuántos hay, `count` o `<algo>_count` (el plural es la lista); lo que ocupa, `size` o `used` en bytes; lo
+  que dura, `duration_seconds`; el color de un aviso, `tone` (`ok`, `info`, `warn`, `bad`); y por dónde se hace algo,
+  `web`, `webdav`, `vscode`, `api` o `links`. Cambia para quien lo use desde fuera:
+  - **Ajustes** en `config.json` y en las variables (el nombre viejo no se lee; `check-config` avisa):
+    - Los topes: `security.max_login_failures` → `ip_max_failures`, `security.account_lockout_failures` →
+      `account_max_failures`, `security.api_tokens_per_user` → `api_token_max_per_user`, `storage.search_seconds` →
+      `search_max_seconds`, `storage.search_history_max` → `search_max_history`, `maintenance.explorer_sizes` →
+      `location_max_sizes`, `maintenance.history_runs` → `max_history_runs`.
+    - Cuánto se guarda algo: `maintenance.audit_retention_days` → `audit_keep_days`, `sharing.keep_days` →
+      `links_keep_days`, `history_days` de `sharing`, `advisories` y `notifications` → `history_keep_days`,
+      `integrity.closed_days` y `activity_days` → `closed_keep_days` y `activity_keep_days`, `metrics.reads_days` →
+      `reads_keep_days`, `storage.recent_days` → `recent_keep_days`, `storage.search_moves_days` →
+      `search_moves_keep_days`, `storage.search_gone_hours` → `search_gone_keep_hours`, `storage.upload_stale_hours` →
+      `upload_keep_unused_hours`, `preview.thumbnail_unused_days` → `thumbnail_keep_unused_days`,
+      `maintenance.summary_days`, `db_size_days` y `space_history_days` → `summary_keep_days`, `db_size_keep_days` y
+      `space_history_keep_days`, y `maintenance.backup_keep` y `offsite_keep` → `backup_keep_count` y
+      `offsite_keep_count`.
+    - Los que encienden o apagan algo acaban en `_enabled`: en `security`, `api_tokens`, `admin_tokens`, `webdav`,
+      `webdav_passwords`, `app_connect`, `passkeys`, `passkey_login` y `api_explorer`; en `sharing`, `links` y
+      `upload_links`; en `integrity`, `block`, `verify`, `watch_outside` y `mass_alert`; `trash.home`,
+      `audit.own_activity`, `notifications.personal`, `notifications.telegram.personal` y `storage.shares[].trash`.
+      `notifications.email.admins` pasa a `to_admins`.
+  - **API**: al borrar, `trashed` (antes `trash`); en un trabajo, `current_item` y `duration_seconds` (antes `current` y
+    `elapsed`); en un enlace, `has_password` (antes `password`); en la papelera, `has_more` (antes `more`); en la cuota,
+    `size_complete` (antes `complete`); en los ajustes de la extensión, `required` (antes `locked`).
+  - **API de administración**: `home_quota_mb` y `has_mfa` en una cuenta (antes `quota_mb` y `mfa`); `member_count` en la
+    lista de grupos (`members` es la lista de personas al pedir uno); `user_count` y `group_count` en un rol;
+    `access_level` en el acceso a una carpeta (antes `level`) y `trash_enabled` en ella; `is_current` en sesiones y
+    tokens; `interval_hours` y `duration_seconds` en las tareas (antes `every_hours` y `seconds`); `locked_by` en los
+    ajustes (antes `locked`); `sessions_closed` y `removed_count` al cerrar sesiones y purgar. Los filtros:
+    `?enabled=0|1` en cuentas y grupos (antes `?status=`) y `?min_level=` en la auditoría (antes `?level=`). El servicio
+    de la unidad de red es `webdav` (antes `dav`).
+  - **Auditoría y SIEM**: por dónde se hizo algo va al final del detalle y antes del token, `via=webdav`, `via=vscode` o
+    `via=api` (antes `webdav:<…>` o `api:<…>` delante y `app=vscode`): `1532 via=vscode token=WebDev`. Lo ya guardado se
+    convierte.
+  - **Webhook**: en cada aviso, `tone` (`bad`, `warn`, `info`, `ok`; antes `level`, con `danger`) y `more_count` (antes
+    `more`).
+  - **Métricas**: `storageweb_alerts{tone="bad"}` (antes `{level="danger"}`); la vía `vscode` se cuenta aparte en los
+    bytes subidos y descargados.
+  - **CSV y JSON que se exportan**: duplicados (`size`, `count`, `extra_size`, `root_label`, `is_oldest`) y papelera por
+    carpetas (`root_label`, `count`, `size`, `size_complete`, `limit`, `oldest_at`).
+  - **Direcciones con filtros**: `?state=` en las listas (antes `?show=` o `?status=`), `?kind=` en la actividad de un
+    enlace y `?action=` en *Recientes* (antes `?what=`).
+  - **Extensión de VS Code**: hace falta la 0.8.11; las anteriores no leen los ajustes que obliga el servidor.
 
 ### Añadido
 

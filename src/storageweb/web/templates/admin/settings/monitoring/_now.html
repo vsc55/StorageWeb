@@ -12,11 +12,11 @@
   {{ period_head('monitoring', 'mperiod', period_labels, n.period, '#mt-now') }}
   <div class="stat-grid security-tiles" role="list">
     {% call stat_tile(_("Reads"), n.total|number, icon='trend') -%}
-      {%- if n.total %}{{ _("in %(period)s", period=period_labels[n.period]|lower) }}{% if n.bytes %} · {{ _("%(size)s each", size=n.bytes|filesize) }}{% endif %}
+      {%- if n.total %}{{ _("in %(period)s", period=period_labels[n.period]|lower) }}{% if n.size %} · {{ _("%(size)s each", size=n.size|filesize) }}{% endif %}
       {%- else %}{{ _("none in this period") }}{% endif %}
     {%- endcall %}
     {% call stat_tile(_("Last read"), (_("%(time)s ago", time=n.last.last_at|ago_short) if n.last else '—'), state='warn' if mt_band.state == 'quiet' else None, icon='clock') -%}
-      {%- if n.last %}{{ n.last.ip }} · {{ mt_labels[n.last.way]|lower }}{% if n.last.ms is not none %} · {{ _("answered in %(ms)s ms", ms=n.last.ms) }}{% endif %}
+      {%- if n.last %}{{ n.last.ip }} · {{ mt_labels[n.last.access_method]|lower }}{% if n.last.ms is not none %} · {{ _("answered in %(ms)s ms", ms=n.last.ms) }}{% endif %}
       {%- else %}{{ _("Nobody has read them yet") }}{% endif %}
     {%- endcall %}
     {% call stat_tile(_("Refused"), n.refused|number, state='warn' if n.refused else None, icon='shield') -%}
@@ -64,8 +64,8 @@
           <span class="muted small">{{ _("Last backup") }}</span><strong>{% if g.value %}{{ _("%(time)s ago", time=g.value|ago_short) }}{% else %}—{% endif %}</strong>
           <span class="muted small">{{ ngettext("%(num)s kept", "%(num)s kept", g.kept) }}</span>
           {%- elif g.key == 'alerts' %}
-          <span class="muted small">{{ _("Alerts of the Overview") }}</span><strong>{% if g.danger %}{{ ngettext("%(num)s severe", "%(num)s severe", g.danger) }}{% elif g.warn %}{{ ngettext("%(num)s warning", "%(num)s warnings", g.warn) }}{% else %}{{ _("None") }}{% endif %}</strong>
-          <span class="muted small">{% if g.danger and g.warn %}{{ ngettext("and %(num)s warning", "and %(num)s warnings", g.warn) }}{% else %}{{ _("now") }}{% endif %}</span>
+          <span class="muted small">{{ _("Alerts of the Overview") }}</span><strong>{% if g.bad_count %}{{ ngettext("%(num)s severe", "%(num)s severe", g.bad_count) }}{% elif g.warn_count %}{{ ngettext("%(num)s warning", "%(num)s warnings", g.warn_count) }}{% else %}{{ _("None") }}{% endif %}</strong>
+          <span class="muted small">{% if g.bad_count and g.warn_count %}{{ ngettext("and %(num)s warning", "and %(num)s warnings", g.warn_count) }}{% else %}{{ _("now") }}{% endif %}</span>
           {%- else %}
           <span class="muted small">{{ _("Blocked addresses") }}</span><strong>{{ g.value|number }}</strong>
           <span class="muted small">{{ _("in force") }}</span>
@@ -81,10 +81,10 @@
     <ul class="mt-who">
       {% for w in n.who %}
       <li class="{{ 'is-refused' if not w.reads }}">
-        <span class="mt-who-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ 'key' if w.way == 'token' else ('server' if w.way == 'local' else ('ban' if w.way == 'refused' else 'globe')) }}"></use></svg></span>
+        <span class="mt-who-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ 'key' if w.access_method == 'token' else ('server' if w.access_method == 'local' else ('ban' if w.access_method == 'refused' else 'globe')) }}"></use></svg></span>
         <span class="mt-who-main"><strong>{{ w.ip }}</strong>
           <span class="muted small">
-            {%- if w.reads %}{{ w.ways|join(', ')|lower }} · {{ ngettext("%(num)s read", "%(num)s reads", w.reads) }}{% endif %}
+            {%- if w.reads %}{{ w.access_methods|join(', ')|lower }} · {{ ngettext("%(num)s read", "%(num)s reads", w.reads) }}{% endif %}
             {%- if w.refused %}{{ ' · ' if w.reads }}<span class="is-warn">{{ ngettext("%(num)s refused", "%(num)s refused", w.refused) }}{% if w.reason_label %}: {{ w.reason_label }}{% endif %}</span>{% endif %}
             {%- if w.user_agent %} · <span class="mt-agent" title="{{ w.user_agent }}">{{ w.user_agent }}</span>{% endif %}</span></span>
         <span class="muted small mt-who-when">{{ _("%(time)s ago", time=w.last_at|ago_short) }}</span>
@@ -98,7 +98,7 @@
     {{ empty_state('shield', _("Nobody has read them in this period"), _("When Prometheus reads them, it appears here: from where, how and when.") if cfg.metrics.enabled else _("They are not published: turn them on in the Access tab."), compact=True) }}
     {% endif %}
     <p class="muted small">{{ _("Only when, from where and how it got in is kept, hour by hour: never the token.") }}</p>
-    {{ kept_in_db('metrics.reads_days') }}
+    {{ kept_in_db('metrics.reads_keep_days') }}
   </section>
   </div>
   {% endif %}

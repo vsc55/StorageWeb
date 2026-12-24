@@ -46,7 +46,7 @@ def snapshot(result: dict, now: datetime | None = None) -> tuple[dict, dict]:
     from . import dependencies  # noqa: PLC0415
     min_days = int(result.get("min_days") or 0)
     data: dict = {"names": {}, "installed": {}, "ready": {}, "wait": {}, "vulns": {}}
-    counts = {"packages": 0, "vulnerable": 0, "advisories": 0, "ready": 0, "waiting": 0}
+    counts = {"packages": 0, "vulnerable": 0, "advisories": 0, "ready": 0, "wait": 0}
     for row in result.get("rows") or []:
         if not row.get("name"):
             continue
@@ -60,7 +60,7 @@ def snapshot(result: dict, now: datetime | None = None) -> tuple[dict, dict]:
             counts["ready"] += 1
         elif ripe["ripe"] == "wait":
             data["wait"][key] = [ripe["to"], ripe["ready_on"]]
-            counts["waiting"] += 1
+            counts["wait"] += 1
         vulns = row.get("vulns") or []
         if vulns:
             data["vulns"][key] = {"ids": sorted(str(v.get("id") or "") for v in vulns), "worst": _worst(vulns)}
@@ -113,7 +113,7 @@ def events(snaps: list[dict], start: str = "") -> list[dict]:
         first = snaps[0]
         out.append({"at": first["at"], "kind": "first", "group": "", "key": "", "name": "",
                     "packages": first["packages"], "vulnerable": first["vulnerable"], "ready": first["ready"],
-                    "waiting": first["waiting"]})
+                    "wait": first["wait"]})
     for i in range(1, len(snaps)):
         prev, cur = snaps[i - 1]["data"], snaps[i]["data"]
         at = snaps[i]["at"]
@@ -156,7 +156,7 @@ def events(snaps: list[dict], start: str = "") -> list[dict]:
         p_wait, c_wait = prev.get("wait", {}), cur.get("wait", {})
         for key, (version, ready_on) in c_wait.items():
             if (p_wait.get(key) or [None])[0] != version:
-                add("published", key, to=version, ready_on=ready_on, ready_day=format_day(ready_on) if ready_on else "")
+                add("published", key, to=version, ready_on=ready_on, ready_on_text=format_day(ready_on) if ready_on else "")
     out.sort(key=lambda e: (e["at"], e["kind"] != "first"), reverse=True)
     return out
 
@@ -170,7 +170,7 @@ def series(snaps: list[dict], days: int, now: datetime) -> dict:
         when = _when(snap["at"])
         if when:
             last[when.date().isoformat()] = snap
-    out = {"days": [], "checked": [], "vulnerable": [], "ready": [], "waiting": []}
+    out = {"days": [], "checked": [], "vulnerable": [], "ready": [], "wait": []}
     first = (now - timedelta(days=days - 1)).date().isoformat()
     known = None
     for snap in snaps:                     # lo que se sabía al empezar (la última de antes de los días que se ven)
@@ -182,7 +182,7 @@ def series(snaps: list[dict], days: int, now: datetime) -> dict:
         known = last.get(day) or known
         out["days"].append(day)
         out["checked"].append(day in last)
-        for part in ("vulnerable", "ready", "waiting"):
+        for part in ("vulnerable", "ready", "wait"):
             out[part].append(known[part] if known else None)
     return out
 
@@ -200,7 +200,7 @@ def status(conn: Connection, current: dict | None, range_days: int = DEFAULT_RAN
     vulnerable = [r for r in rows if r.get("vulns")]
     ready = [r for r in rows if r.get("ripe") == "ready"]
     waiting = [r for r in rows if r.get("ripe") == "wait"]
-    figures: dict = {"vulnerable": len(vulnerable), "ready": len(ready), "waiting": len(waiting)}
+    figures: dict = {"vulnerable": len(vulnerable), "ready": len(ready), "wait": len(waiting)}
     # Con vulnerabilidades: desde cuándo la más vieja abierta, o cuántos días seguidos sin ninguna
     if vulnerable:
         opened = [_since(snaps, "vulns", dependencies.key_of(r)) for r in vulnerable]
@@ -216,7 +216,7 @@ def status(conn: Connection, current: dict | None, range_days: int = DEFAULT_RAN
     figures["ready_days"] = max((_days(now, s) for s in since if s), default=None)
     # Esperando: cuándo estará lista la próxima
     next_on = min((str(r.get("ready_on") or "") for r in waiting if r.get("ready_on")), default="")
-    figures["next_ready_day"] = format_day(next_on) if next_on else ""
+    figures["next_ready_on_text"] = format_day(next_on) if next_on else ""
     # Cuánto se tarda en actualizar desde que está lista (lo actualizado en MEAN_DAYS días)
     all_events = events(snaps)
     start_mean = (now - timedelta(days=MEAN_DAYS)).isoformat()

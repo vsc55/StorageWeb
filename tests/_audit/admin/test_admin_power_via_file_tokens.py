@@ -2,7 +2,7 @@
 
 La documentación (docs/uso/api.md, core/tokens.py, ADR 0020) dice que un token de lectura o escritura nunca da la
 administración, y que GET /api/v1/trash «lista lo que has borrado (lo de tu carpeta personal y lo que borraste en las
-compartidas)». Los tokens de administración tienen controles propios (security.admin_tokens, redes permitidas,
+compartidas)». Los tokens de administración tienen controles propios (security.admin_tokens_enabled, redes permitidas,
 30 días como mucho, prueba del segundo paso al crearlos) que un token read/write no tiene."""
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ def setup(make_app, tmp_path):
     app = make_app({"permissions": {"user": {"upload": True, "download": True, "mkdir": True, "rename": True,
                                              "delete": True, "trash": True}},
                     # los tokens de administración, APAGADOS: los read/write del admin no deberían administrar
-                    "security": {"admin_tokens": False, "admin_token_networks": ["10.9.9.0/24"]}})
+                    "security": {"admin_tokens_enabled": False, "admin_token_networks": ["10.9.9.0/24"]}})
     add_user(app, "ana")
     add_user(app, "root", role="admin")
     client = app.test_client()
@@ -33,7 +33,7 @@ def setup(make_app, tmp_path):
     client.post(f"{V1}/files/home/", headers=bearer(ana), data={"files": [(io.BytesIO(b"nomina secreta"),
                                                                           "nomina.txt")]},
                 content_type="multipart/form-data")
-    assert client.delete(f"{V1}/files/home/nomina.txt", headers=bearer(ana)).get_json()["trash"] is True
+    assert client.delete(f"{V1}/files/home/nomina.txt", headers=bearer(ana)).get_json()["trashed"] is True
     return app, client, ana, root_read, root_write
 
 

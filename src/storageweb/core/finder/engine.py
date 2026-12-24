@@ -33,7 +33,7 @@ class Result:
     folder_count: int = 0                 # carpetas recorridas
     files: int = 0                   # archivos mirados
     read: int = 0                    # archivos cuyo contenido se leyó
-    current: str = ""                # dónde va ahora (para el progreso)
+    current_item: str = ""           # dónde va ahora (para el progreso)
 
 
 content_allowed = index.text_allowed      # si se lee lo de dentro de los archivos de una carpeta de StorageWeb
@@ -87,7 +87,7 @@ def search(cfg: dict, places: list[tuple[dict, str]], query: Query, *, limit: in
             continue
         if use_index and index.ready(conn, root):
             index.refresh_dirty(conn, cfg, root)
-            result.current = root.get("label") or root["address"]
+            result.current_item = root.get("label") or root["address"]
             for item in index.matches(conn, cfg, root, backends.clean_rel(start), query, result, stopped):
                 if not add(item):
                     return result
@@ -112,7 +112,7 @@ def search(cfg: dict, places: list[tuple[dict, str]], query: Query, *, limit: in
                 return result
             dir_rel = pending.pop()
             result.folder_count += 1
-            result.current = f"{root.get('label') or root['address']}{' / ' + dir_rel if dir_rel else ''}"
+            result.current_item = f"{root.get('label') or root['address']}{' / ' + dir_rel if dir_rel else ''}"
             try:
                 children = storage.list_directory(root, dir_rel, show_dot, hidden=hidden)
             except (backends.BackendError, PermissionError, OSError, PathError):

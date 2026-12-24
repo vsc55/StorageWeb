@@ -8,7 +8,7 @@ settings/vscode_client.py). Dos pestañas, a la izquierda como en las demás pá
   (``vscode.allowed_servers``).
 - **Ahora** (la primera, solo datos: ``apps.vscode_overview``): los equipos y sus cifras, lo que hizo la extensión
   por día, con qué versiones y editores y los últimos equipos en usarla.
-- **Conexión**: la extensión para descargar, conectar desde el navegador (``security.app_connect``), si se entra con
+- **Conexión**: la extensión para descargar, conectar desde el navegador (``security.app_connect_enabled``), si se entra con
   la cuenta del equipo (de cada método de inicio de sesión: aquí solo se ve), los equipos conectados (Revocar su token, sin
   recargar) y las plantillas de directivas de la organización para descargar.
 - **Grupos**: los que tienen ajustes propios, por prioridad (si alguien está en varios, manda el de más
@@ -84,7 +84,7 @@ def _profiles(vscode: dict, every_group: list) -> list[dict]:
         out.append({
             "uid": entry["group_uid"], "priority": i + 1,
             "label": group_core.label(row) if row else _("Deleted group (%(uid)s)", uid=entry["group_uid"][:8]),
-            "members": row["members"] if row else 0, "gone": row is None, "inherit": entry.get("inherit", True),
+            "member_count": row["member_count"] if row else 0, "gone": row is None, "inherit": entry.get("inherit", True),
         })
     return out
 
@@ -159,7 +159,7 @@ def context(cfg: dict) -> dict:
         "vscode_band": band(cfg, exclusive, len(found)),
         "vscode_profiles": profiles, "vscode_known": vscode_client.known(),
         "vscode_everyone_counts": _counts(_says_shown(vscode, None)),
-        "vscode_addable": [(g["uid"], group_core.label(g), g["members"]) for g in every_group
+        "vscode_addable": [(g["uid"], group_core.label(g), g["member_count"]) for g in every_group
                            if g["uid"] not in listed],
         "vscode_items": rows, "vscode_group": group,
         "vscode_group_label": next((p["label"] for p in profiles if p["uid"] == group), ""),
@@ -182,16 +182,16 @@ def context(cfg: dict) -> dict:
     }
 
 
-def band(cfg: dict, exclusive: str, devices: int) -> dict:
+def band(cfg: dict, exclusive: str, device_count: int) -> dict:
     """La banda de arriba: naranja si la extensión no puede sincronizar (la unidad de red apagada) o esta instalación
     no la trae (no se pueden listar sus ajustes); verde si el servidor dice algo (propone, obliga, tiene grupos o
     limita con qué otros servidores se usa); gris si lo deja todo a cada persona. Y lo de ahora en una línea."""
-    vscode, known, webdav = cfg["vscode"], vscode_client.known(), bool(cfg["security"]["webdav"])
+    vscode, known, webdav = cfg["vscode"], vscode_client.known(), bool(cfg["security"]["webdav_enabled"])
     says = bool(vscode["defaults"] or vscode["locked"] or vscode["groups"] or exclusive != "any")
     return {"tone": "warn" if not (known and webdav) else ("ok" if says else "off"), "says": says, "known": known,
             "webdav": webdav, "proposed": len(vscode["defaults"]), "required": len(vscode["locked"]),
             "groups": len(vscode["groups"]), "exclusive": exclusive, "allowed": len(vscode["allowed_servers"]),
-            "devices": devices}
+            "device_count": device_count}
 
 
 def _groups_changed(change) -> tuple[bool, str]:
@@ -280,7 +280,7 @@ def vscode_device(token_id: int):
 def vscode_device_revoke(token_id: int):
     """Revocar el token de un equipo con VS Code: se borra y deja de valer para siempre (la extensión de ese equipo
     pide entrar otra vez; uno hecho a mano hay que crearlo de nuevo). Lo que hizo con él sigue en la auditoría y en
-    *Ahora* (su marca, :data:`apps.EXTENSION_MARK`). Sin recargar."""
+    *Ahora* (su marca, ``via=vscode``). Sin recargar."""
     token = tokens.get(get_db(), token_id)
     if token is None or not apps.is_vscode_token(token):
         abort(404)

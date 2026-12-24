@@ -43,5 +43,5 @@ def _zip(items: list[tuple[dict, str]]):
         _require(r, "download")
     response = zip_response(settings(), items, guard=transfer_guard(items))
     for r, rel in items:
-        audit_path("download", r, rel, "zip api")
+        audit_path("download", r, rel, "zip")
     return response

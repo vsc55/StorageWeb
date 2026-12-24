@@ -296,7 +296,7 @@ Las plantillas y la [referencia](../referencia/vscode-directivas.md) se generan 
 
 - Usa la unidad de red de StorageWeb (`/dav/`) con los mismos permisos que la web. Con un token de solo lectura, los cambios no se suben.
 - Solo funciona en espacios de trabajo de confianza (VS Code pregunta al abrir una carpeta desconocida).
-- Lo que sube y baja queda en la [auditoría](../referencia/auditoria.md) con el detalle `webdav`.
+- Lo que sube y baja queda en la [auditoría](../referencia/auditoria.md) con `via=vscode` en el detalle.
 
 ## Limitaciones
 

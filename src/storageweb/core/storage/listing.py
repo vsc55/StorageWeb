@@ -10,7 +10,7 @@ from typing import Callable
 from ...i18n import _, format_datetime, format_size
 from ...settings.errors import UserError
 from .. import backends
-from ..security import PathError, internal_name
+from ..security import PathError, is_internal_name
 from .hidden import is_hidden
 
 
@@ -62,7 +62,7 @@ def list_directory(root: dict, rel: str, show_hidden: bool, sort: str = "name",
     entries = []
     backend = root["backend"]
     for entry in (backend.listdir_ids(base_rel) if with_ids else backend.listdir(base_rel)):
-        if internal_name(entry.name):        # subidas a medias y la papelera
+        if is_internal_name(entry.name):        # subidas a medias y la papelera
             continue
         if not backends.is_safe_name(entry.name):  # un servidor remoto no puede colar «..» ni «a/b»
             continue
@@ -97,7 +97,7 @@ def folder_tree(root: dict, rel: str, show_hidden: bool, hidden: Callable[[str, 
                 current: list[dict] | None = None) -> list[dict]:
     """El árbol de carpetas del panel lateral, como el Explorador: en cada nivel del camino hasta ``rel``, todas
     sus carpetas (las hermanas también), con las del camino desplegadas. Filas en orden de pintado:
-    ``{name, rel, level, open, current}``. ``current``: el listado de ``rel`` si ya se tiene (no se repite).
+    ``{name, rel, depth, open, current}``. ``current``: el listado de ``rel`` si ya se tiene (no se repite).
 
     Una carpeta de encima que no se pueda listar (sin permiso, almacenamiento remoto caído) o más honda que
     TREE_MAX_LEVELS solo aporta su paso del camino."""
@@ -118,7 +118,7 @@ def folder_tree(root: dict, rel: str, show_hidden: bool, hidden: Callable[[str, 
             dirs = [{"name": on_path, "rel": "/".join(parts[:depth])}] if on_path else []
         for e in dirs:
             opened = on_path is not None and e["name"] == on_path
-            rows.append({"name": e["name"], "rel": e["rel"], "level": depth, "open": opened,
+            rows.append({"name": e["name"], "rel": e["rel"], "depth": depth, "open": opened,
                          "current": opened and depth == len(parts)})
             if opened and depth < len(parts) + 1:
                 level(e["rel"], depth + 1)
@@ -127,12 +127,12 @@ def folder_tree(root: dict, rel: str, show_hidden: bool, hidden: Callable[[str, 
     return rows
 
 
-SPACE_WARN, SPACE_DANGER = 80, 95  # % de uso a partir del que se avisa (naranja) o alarma (rojo)
+SPACE_WARN, SPACE_BAD = 80, 95  # % de uso a partir del que se avisa (naranja) o alarma (rojo)
 
 
 def space_of(root: dict, rel: str = "") -> dict | None:
     """El espacio del almacenamiento de una carpeta, listo para mostrar: ``{"unlimited": True}`` o
-    ``{"total", "free", "used", "percent", "level", "free_text", "total_text"}``; ``None`` si no se sabe."""
+    ``{"total", "free", "used", "percent", "tone", "free_text", "total_text"}``; ``None`` si no se sabe."""
     try:
         space = root["backend"].space(rel)
     except Exception:  # noqa: BLE001 (mostrar el espacio nunca debe romper la página)
@@ -147,7 +147,7 @@ def space_of(root: dict, rel: str = "") -> dict | None:
     used = max(total - free, 0)
     percent = min(100, round(used * 100 / total))
     return {"total": total, "free": free, "used": used, "percent": percent,
-            "level": "danger" if percent >= SPACE_DANGER else "warn" if percent >= SPACE_WARN else "ok",
+            "tone": "bad" if percent >= SPACE_BAD else "warn" if percent >= SPACE_WARN else "ok",
             "free_text": format_size(free), "total_text": format_size(total)}
 
 

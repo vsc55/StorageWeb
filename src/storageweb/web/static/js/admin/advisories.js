@@ -33,9 +33,7 @@
     if (saved === "all") return [];
     var on = [];
     saved.split(",").forEach(function (f) {
-      (f === "newer" ? ["ready", "wait"] : [f]).forEach(function (g) {    // «newer»: lo que se guardaba antes
-        if (FILTERS.indexOf(g) >= 0 && on.indexOf(g) < 0) on.push(g);
-      });
+      if (FILTERS.indexOf(f) >= 0 && on.indexOf(f) < 0) on.push(f);
     });
     return on;
   }
@@ -49,7 +47,7 @@
     document.querySelectorAll(".adv-filters [data-adv-filter]").forEach(function (b) {
       var key = b.getAttribute("data-adv-filter");
       var active = key === "all" ? !on.length : on.indexOf(key) >= 0;
-      b.classList.toggle("active", active);
+      b.classList.toggle("is-active", active);
       b.setAttribute("aria-pressed", active ? "true" : "false");
     });
     var shown = 0;
@@ -79,8 +77,8 @@
       none.hidden = shown > 0;
       // Buscando (árbol, diagrama) y sin nada que enseñar: no hay coincidencias, no «todo al día»
       var find = document.querySelector("[data-adv-find]");
-      var vulns = on.indexOf("vulns") >= 0, newer = on.indexOf("ready") >= 0 || on.indexOf("wait") >= 0;
-      var key = find && find.value.trim() ? "search" : (vulns && newer ? "newer,vulns" : vulns ? "vulns" : newer ? "newer" : "");
+      var vulns = on.indexOf("vulns") >= 0, behind = on.indexOf("ready") >= 0 || on.indexOf("wait") >= 0;
+      var key = find && find.value.trim() ? "search" : (vulns && behind ? "behind,vulns" : vulns ? "vulns" : behind ? "behind" : "");
       none.querySelectorAll("[data-when]").forEach(function (el) { el.hidden = el.getAttribute("data-when") !== key; });
     }
   }

@@ -69,13 +69,13 @@
     function describe(key) {
       var n = nodes[key];
       var parts = [n.installed];
-      if (n.state === "new") {
+      if (n.state === "behind") {
         var by = (n.blocked || []).filter(function (b) { return nodes[b]; }).map(function (b) { return nodes[b].name; });
         parts.push(by.length ? t("there is a newer one: %(version)s, %(names)s holds it back", { version: n.latest, names: by.join(", ") })
                              : t("there is a newer one: %(version)s", { version: n.latest }));
-        if (n.ready_day) parts.push(t("%(version)s ready on %(day)s", { version: n.later || n.to, day: n.ready_day }));
+        if (n.ready_on_text) parts.push(t("%(version)s ready on %(day)s", { version: n.later || n.to, day: n.ready_on_text }));
       } else if (n.state === "bad") {
-        parts.push(t("%(num)s vulnerabilities", { num: n.vulns }));
+        parts.push(t("%(num)s vulnerabilities", { num: n.vuln_count }));
       } else if (n.state === "unknown") {
         parts.push(t("Newest version not known"));
       }
@@ -120,7 +120,7 @@
     if (!n) return "";
     var parts = [n.latest ? n.installed + " → " + (n.to || n.latest) : n.installed];
     if (n.group === "optional" && n.feature) parts.push(t("Optional: %(feature)s", { feature: n.feature }));
-    if (n.vulns) parts.push(t("%(num)s vulnerabilities", { num: n.vulns }));
+    if (n.vuln_count) parts.push(t("%(num)s vulnerabilities", { num: n.vuln_count }));
     return parts.join(" · ");
   }
   // El ancho que necesita una caja para que quepa su texto (medido con la letra de la página)
@@ -137,14 +137,14 @@
   var NODE_MAX_W = 340;
 
   // La marca del estado de una biblioteca (las cajas y la leyenda): al día, un punto verde; con versión nueva, una
-  // flecha verde si ya se puede poner (``ready``) o un reloj ámbar si espera al plazo (``wait``; ``new``, sin saberlo);
+  // flecha verde si ya se puede poner (``ready``) o un reloj ámbar si espera al plazo (``wait``; ``behind``, sin saberlo);
   // con vulnerabilidades, la alerta roja (y la caja, mucho más marcada: CSS .is-state-bad)
-  function markOf(n) { return n.state === "new" && n.ripe ? n.ripe : n.state; }
+  function markOf(n) { return n.state === "behind" && n.ripe ? n.ripe : n.state; }
   function stateMark(state) {
     if (state === "bad") return window.SW.icon("alert", "icon-sm adv-mark is-bad");
     if (state === "ready") return window.SW.icon("trend", "icon-sm adv-mark is-ready");
     if (state === "wait") return window.SW.icon("clock", "icon-sm adv-mark is-wait");
-    if (state === "new") return window.SW.icon("trend", "icon-sm adv-mark is-new");
+    if (state === "behind") return window.SW.icon("trend", "icon-sm adv-mark is-behind");
     if (state === "unknown") return window.SW.el("span", "adv-dot is-unknown");
     return window.SW.el("span", "adv-dot is-ok");
   }
@@ -172,10 +172,10 @@
       el.classList.add("is-state-" + n.state);
       if (n.ripe) el.classList.add("is-ripe-" + n.ripe);
       // La que espera al plazo: en la esquina, el día en que estará lista (la que se pondría, si no es la misma)
-      if (n.ready_day) {
+      if (n.ready_on_text) {
         var badge = window.SW.el("span", "adv-gbadge");
         badge.appendChild(window.SW.icon("clock", "icon-sm"));
-        badge.appendChild(document.createTextNode((n.later ? n.later + " · " : "") + n.ready_day));
+        badge.appendChild(document.createTextNode((n.later ? n.later + " · " : "") + n.ready_on_text));
         el.appendChild(badge);
         el.classList.add("has-badge");
       }
@@ -188,7 +188,7 @@
     else if (key === "@tools") el.classList.add("is-root", "is-dev");
     else if (!n) el.classList.add("is-none");
     else {
-      el.title = n.name + " · " + sub + (n.ready_day ? "\n" + t("%(version)s ready on %(day)s", { version: n.later || n.to, day: n.ready_day }) : "") + (n.advisories || []).map(function (v) {
+      el.title = n.name + " · " + sub + (n.ready_on_text ? "\n" + t("%(version)s ready on %(day)s", { version: n.later || n.to, day: n.ready_on_text }) : "") + (n.advisories || []).map(function (v) {
         return "\n" + v.id + (v.cve && v.cve !== v.id ? " / " + v.cve : "") + (v.severity ? " (" + severityText(v) + ")" : "") + (v.summary ? ": " + v.summary : "");
       }).join("") + (pick ? "\n" + t("Center on %(name)s", { name: n.name }) : "");
       if (n.group === "tools") el.classList.add("is-dev");

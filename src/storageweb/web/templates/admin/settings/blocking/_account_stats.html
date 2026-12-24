@@ -10,9 +10,9 @@
     {%- if s.exists %}<a class="badge" href="{{ url_for('admin.user_edit', user_uid=s.user_uid) }}">{{ person(s.username, uid=s.user_uid).name }} →</a>
       {%- if not s.enabled %} <span class="badge badge-err">{{ _("disabled") }}</span>{% endif %}
     {%- else %}<span class="badge badge-warn" title="{{ _('Someone is guessing user names') }}">{{ _("does not exist") }}</span>{% endif %}
-    {%- if s.waiting %} <span class="badge badge-err">{% if s.waiting.blocked %}{{ ngettext("blocked: %(num)s minute left", "blocked: %(num)s minutes left", ((s.waiting.seconds + 59) // 60)|int) }}{% else %}{{ ngettext("waits %(num)s second before the next attempt", "waits %(num)s seconds before the next attempt", s.waiting.seconds) }}{% endif %}</span>{% endif %}</p>
+    {%- if s.waiting %} <span class="badge badge-err">{% if s.waiting.blocked %}{{ ngettext("blocked: %(num)s minute left", "blocked: %(num)s minutes left", ((s.waiting.wait_seconds + 59) // 60)|int) }}{% else %}{{ ngettext("waits %(num)s second before the next attempt", "waits %(num)s seconds before the next attempt", s.waiting.wait_seconds) }}{% endif %}</span>{% endif %}</p>
     <span class="segmented" role="group" aria-label="{{ _('Period') }}">
-      {%- for key, label in blk_labels.history.items() %}<button type="button" class="segment{% if s.period == key %} active{% endif %}"{% if s.period == key %} aria-pressed="true"{% endif %}
+      {%- for key, label in blk_labels.history.items() %}<button type="button" class="segment{% if s.period == key %} is-active{% endif %}"{% if s.period == key %} aria-pressed="true"{% endif %}
         data-ip-stats-swap="{{ url_for('settings.account_stats', username=s.username, period=key) }}">{{ label }}</button>{% endfor -%}
     </span>
   </div>

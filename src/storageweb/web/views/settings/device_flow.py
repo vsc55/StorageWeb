@@ -142,7 +142,7 @@ def poll(key: str, flow: dict) -> dict:
 def unfinished(got: dict, flow: dict, as_json: bool, answer, event_prefix: str = ""):
     """La respuesta mientras lo que dijo :func:`poll` (``got``) aún no es el token: ``pending`` (se sigue preguntando)
     o el rechazo de Microsoft (auditado, ``event_prefix`` delante del motivo: ``saml-register:``…). ``None`` si ya está
-    (``got["body"]``). ``answer(status, message, interval=)``: la de la vista."""
+    (``got["body"]``). ``answer(state, message, interval=)``: la de la vista."""
     from ....i18n import _  # noqa: PLC0415
     if got["state"] == "pending":
         return answer("pending", got.get("message") or ("" if as_json else _("Microsoft has not confirmed the sign-in "
@@ -152,7 +152,7 @@ def unfinished(got: dict, flow: dict, as_json: bool, answer, event_prefix: str =
         return answer("error", _("Microsoft refused the sign-in: %(error)s", error=got["message"]))
     return None
 
-def answer(as_json: bool, status: str, message: str = "", url: str | None = None, interval: int | None = None,
+def answer(as_json: bool, state: str, message: str = "", url: str | None = None, interval: int | None = None,
            steps: list[dict] | None = None, checks: list[dict] | None = None, swap: str | None = None,
            recheck: str | None = None):
     """La respuesta de una vista de ``poll``: JSON para ``device-flow.js`` (``pending`` sigue preguntando) o, sin
@@ -163,10 +163,10 @@ def answer(as_json: bool, status: str, message: str = "", url: str | None = None
     ``recheck``: dónde repetir la prueba (un POST que contesta ``checks``) mientras algo siga «activándose»: un
     secreto o un permiso recién creados tardan en llegar a Microsoft, y el modal la repite solo poco después."""
     if as_json:                                      # el modal lo enseña todo, también un error: sin aviso aparte
-        return jsonify(status=status, message=message, redirect=url, interval=interval, steps=steps or [],
+        return jsonify(state=state, message=message, redirect=url, interval=interval, steps=steps or [],
                        checks=checks or [], swap=swap, recheck=recheck)
     if message:
-        flash(message, "info" if status in ("pending", "complete") else "error")
+        flash(message, "info" if state in ("pending", "done") else "error")
     return redirect(url or "/")
 
 

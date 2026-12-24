@@ -15,7 +15,7 @@ from ... import downloads
 from . import bp
 
 # La tabla de Carpetas, en CSV o JSON
-EXPORT_COLUMNS = ("folder", "items", "bytes", "at_least", "limit_bytes", "percent", "oldest")
+EXPORT_COLUMNS = ("root_label", "count", "size", "size_complete", "limit", "percent", "oldest_at")
 
 
 def context(cfg: dict) -> dict:
@@ -28,7 +28,7 @@ def context(cfg: dict) -> dict:
     who = trash_page.who_sees(conn, cfg)
     with_trash, shares = trash_page.shares_with_trash(cfg)
     totals = {"count": sum(p["count"] for p in places), "size": sum(p["size"] for p in places),
-              "partial": sum(p["partial"] for p in places), "folders": len(places),
+              "partial_items": sum(p["partial_items"] for p in places), "folders": len(places),
               "oldest": min((p["oldest"] for p in places if p["oldest"]), default=None)}
     near = [p for p in places if p["near"]]
     only_admins = trash_page.only_admins(who)
@@ -56,7 +56,7 @@ def trash_places_export():
     fmt = request.args.get("format", "csv")
     if fmt not in downloads.EXPORT_FORMATS:
         abort(404)
-    rows = [[p["label"], p["count"], p["size"], bool(p["partial"]), p["limit"], p["percent"], p["oldest"] or ""]
+    rows = [[p["label"], p["count"], p["size"], not p["partial_items"], p["limit"], p["percent"], p["oldest"] or ""]
             for p in trash_page.places(get_db(), settings())]
     audit_event("trash_exported", None, f"{fmt} {len(rows)}")
     return downloads.table_response(fmt, EXPORT_COLUMNS, rows, "trash-folders")

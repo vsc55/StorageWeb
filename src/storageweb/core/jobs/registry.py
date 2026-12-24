@@ -60,7 +60,7 @@ class Job:
     dst_label: str = ""
     done: int = 0
     trashed: int = 0
-    current: str = ""
+    current_item: str = ""
     errors: list[str] = field(default_factory=list)
     state: str = RUNNING
     reason: str = ""
@@ -117,19 +117,19 @@ class Job:
                 current = str(self.labels[self.current_run]) if self.state == RUNNING else ""
             else:
                 total, done = run.total, min(run.done, run.total) if run.total else run.done
-                current = run.current if self.state == RUNNING else ""
+                current = run.current_item if self.state == RUNNING else ""
                 plan = [str(step) for step in run.plan]
         else:
-            total, done, current = self.total, self.done, self.current
+            total, done, current = self.total, self.done, self.current_item
             handled = self.done + len(self.errors)
             percent = round(handled * 100 / self.total) if self.total else 100
         return {"id": self.id, "action": self.action, "state": self.state, "total": total, "done": done,
                 "trashed": self.trashed, "skipped": self.skipped, "failed": len(self.errors), "errors": self.errors[-50:],
-                "current": current, "percent": percent, "source": self.src_label, "destination": self.dst_label,
+                "current_item": current, "percent": percent, "source": self.src_label, "destination": self.dst_label,
                 "reason": self.reason, "started_at": self.started_at, "finished_at": self.finished_at,
                 "cancellable": self.cancellable, "summary": self.summary, "result": result,
                 "tasks": [run.task for run in self.runs], "plan": plan,
-                "elapsed": round((self.finished_mono or time.monotonic()) - self.started_mono)}
+                "duration_seconds": round((self.finished_mono or time.monotonic()) - self.started_mono)}
 
 
 _JOBS: dict[str, Job] = {}

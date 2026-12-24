@@ -12,15 +12,15 @@
 <div id="maint-now" class="stack">
   {% call period_head('maintenance', 'mperiod', n.labels, n.period, '#maint-now') %}
     <span class="segmented mn-views" role="group" aria-label="{{ _('View') }}">
-      {%- for key, label in n.views.items() %}<a class="segment{% if n.view == key %} active{% endif %}" href="{{ url_for('settings.section', section='maintenance', nview=key) }}" data-soft-parts="#maint-now"{% if n.view == key %} aria-current="true"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ n.view_icons[key] }}"></use></svg>{{ label }}</a>{% endfor -%}
+      {%- for key, label in n.views.items() %}<a class="segment{% if n.view == key %} is-active{% endif %}" href="{{ url_for('settings.section', section='maintenance', nview=key) }}" data-soft-parts="#maint-now"{% if n.view == key %} aria-current="true"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ n.view_icons[key] }}"></use></svg>{{ label }}</a>{% endfor -%}
     </span>
   {% endcall %}
   <div class="stat-grid security-tiles" role="list">
-    {% call stat_tile(_("Runs"), t.runs|number, icon='sync') -%}
-      {{ ngettext("%(num)s by hand", "%(num)s by hand", t.by_hand) }} · {{ _("%(time)s of work", time=n.work) }}
+    {% call stat_tile(_("Runs"), t.run_count|number, icon='sync') -%}
+      {{ ngettext("%(num)s by hand", "%(num)s by hand", t.manual_runs) }} · {{ _("%(time)s of work", time=n.work) }}
     {%- endcall %}
     {% call stat_tile(_("With changes"), t.fixed|number, icon='check-circle') -%}
-      {%- if t.done %}{{ ngettext("%(num)s thing fixed or brought up to date", "%(num)s things fixed or brought up to date", t.done) }}{% else %}{{ _("nothing to fix") }}{% endif %}
+      {%- if t.done_count %}{{ ngettext("%(num)s thing fixed or brought up to date", "%(num)s things fixed or brought up to date", t.done_count) }}{% else %}{{ _("nothing to fix") }}{% endif %}
     {%- endcall %}
     {% call stat_tile(_("With warnings"), t.warn|number, state='warn' if t.warn else None, icon='alert') -%}
       {{ n.warned_text or _("none") }}
@@ -30,7 +30,7 @@
     {%- endcall %}
   </div>
 
-  {% if not t.runs %}
+  {% if not t.run_count %}
   {{ empty_state('list', _("No task ran in this period."), (_("Each run is counted here when it finishes (the last %(num)s days are kept).", num=n.keep_days) if n.keep_days else _("Each run is counted here when it finishes.")), compact=True) }}
   {% elif n.view == 'grid' %}
   <div class="signin-cols mn-grid-cols">
@@ -41,7 +41,7 @@
       </div>
       {% for row in n.grid %}
       <div class="mn-row"><span class="mn-name">{{ row.label }}</span>
-        {%- for c in row.cells %}<a class="mn-cell is-{{ c.state }} task-history" href="{{ url_for('settings.maintenance_history', task=row.name) }}" data-task="{{ row.name }}" title="{{ c.title }}" aria-label="{{ row.label }} · {{ c.title }}"></a>{% endfor -%}
+        {%- for c in row.cells %}<a class="mn-cell is-{{ c.outcome }} task-history" href="{{ url_for('settings.maintenance_history', task=row.name) }}" data-task="{{ row.name }}" title="{{ c.title }}" aria-label="{{ row.label }} · {{ c.title }}"></a>{% endfor -%}
       </div>
       {% endfor %}
       <ul class="blk-legend">
@@ -56,7 +56,7 @@
         {% if n.review %}
         <ul class="mt-rows">
           {% for r in n.review %}
-          <li><span class="mt-icon is-{{ 'bad' if r.tone == 'failed' else 'warn' }}" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-alert"></use></svg></span>
+          <li><span class="mt-icon is-{{ r.tone }}" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-alert"></use></svg></span>
             <span class="mt-text"><strong>{{ r.label }}</strong>
               <span class="muted small">{% if r.failed %}{{ ngettext("%(num)s failed", "%(num)s failed", r.failed) }}{% else %}{{ ngettext("%(num)s time with warnings", "%(num)s times with warnings", r.warn) }}{% endif %}{% if r.figures %} · {{ r.figures|join(' · ') }}{% elif r.headline %} · {{ r.headline }}{% endif %}</span></span></li>
           {% endfor %}
@@ -80,7 +80,7 @@
   <div class="signin-cols">
     <div class="stack">
       <figure class="mini-chart blk-chart is-compact">
-        <figcaption><strong>{{ _("Runs") }}</strong><span class="mini-chart-now">{{ t.runs|number }}</span></figcaption>
+        <figcaption><strong>{{ _("Runs") }}</strong><span class="mini-chart-now">{{ t.run_count|number }}</span></figcaption>
         <div class="mini-chart-bars blk-bars" role="img" aria-label="{{ _('Runs in %(period)s', period=n.labels[n.period]) }}">
           {%- for c in n.columns %}
           {%- set head = (c.start|time) if c.step == 'hour' else (_("week of %(date)s", date=c.start|date) if c.step == 'week' else c.start|date) %}
@@ -91,13 +91,13 @@
         <div class="mini-chart-axis muted small"><span>{{ (n.columns[0].start|time) if n.step == 'hour' else n.columns[0].start|date }}</span><span>{{ _("now") if n.step == 'hour' else _("today") }}</span></div>
         {%- endif %}
         <ul class="blk-legend">
-          {% for key, num in (('ok', t.runs - t.fixed - t.warn - t.failed), ('fixed', t.fixed), ('warn', t.warn), ('failed', t.failed)) %}<li class="is-{{ n.outcome_series[key] }}{% if not num %} is-none{% endif %}"><span class="blk-key" aria-hidden="true"></span>{{ n.outcome_labels[key] }} <strong>{{ num|number }}</strong></li>{% endfor %}
+          {% for key, num in (('ok', t.run_count - t.fixed - t.warn - t.failed), ('fixed', t.fixed), ('warn', t.warn), ('failed', t.failed)) %}<li class="is-{{ n.outcome_series[key] }}{% if not num %} is-none{% endif %}"><span class="blk-key" aria-hidden="true"></span>{{ n.outcome_labels[key] }} <strong>{{ num|number }}</strong></li>{% endfor %}
         </ul>
       </figure>
       <section class="card" aria-labelledby="mn-slow-title">
         <h3 class="card-title" id="mn-slow-title">{{ _("What takes the most time") }}</h3>
         <ul class="mn-slow">
-          {% for s in n.slow %}<li><span>{{ s.label }}</span><span class="signin-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ s.percent }}"></span></span><span class="mn-slow-time">{{ s.took }}</span></li>{% endfor %}
+          {% for s in n.slow %}<li><span>{{ s.label }}</span><span class="signin-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ s.percent }}"></span></span><span class="mn-slow-time">{{ s.duration_text }}</span></li>{% endfor %}
         </ul>
       </section>
     </div>
@@ -108,10 +108,10 @@
       </div>
       <p class="muted small">{{ _("Only what changed something, warned, failed or was run by hand.") }}</p>
       {% if n.story %}
-      {% call(e) activity_timeline(n.story, {"fixed": "check", "warn": "alert", "failed": "alert", "hand": "sync"}, bad=("warn",), tones={"failed": "banned", "hand": "passkey"}) -%}
+      {% call(e) activity_timeline(n.story, {"fixed": "check", "warn": "alert", "failed": "alert", "hand": "sync"}, tones={"warn": "warn", "failed": "bad", "hand": "info"}) -%}
         {%- if e.by_hand %}<strong>{{ _("%(name)s ran «%(task)s»", name=person_name(e.created_by, id=e.created_by_id), task=e.label) }}</strong>
         {%- else %}<strong>{{ e.label }}</strong>{% endif %}
-        <span class="muted"> · {{ e.headline }}{% if e.by_hand %} · {{ e.took }}{% endif %}</span>
+        <span class="muted"> · {{ e.headline }}{% if e.by_hand %} · {{ e.duration_text }}{% endif %}</span>
       {%- endcall %}
       {% else %}
       {{ empty_state('check', _("Only routine runs in this period."), None, compact=True) }}

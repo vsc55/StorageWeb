@@ -438,7 +438,7 @@ test("papelera: Lista (desplegar, restaurar uno de dentro y ordenar) y Explorado
   assert.equal(await page.evaluate("document.querySelector('.app-main').swMark"), "papelera", "la página no se vuelve a montar");
   assert.equal(await page.evaluate("document.querySelector('#trash-table').dataset.sortKey"), "size");
   // Cambiar de vista no recarga la página (solo su contenido) y Atrás vuelve a la Lista
-  await page.evaluate("document.querySelector('.list-head .segment:not(.active)').click()");
+  await page.evaluate("document.querySelector('.list-head .segment:not(.is-active)').click()");
   await page.waitFor("!!document.querySelector('.trash-explorer') && location.search.includes('view=explorer')");
   assert.equal(await page.evaluate("window.__sinRecargar"), 1, "sin recargar");
   assert.ok(await page.evaluate("!document.querySelector('.table-columns')"), "sin Columnas tras cambiar al explorador");

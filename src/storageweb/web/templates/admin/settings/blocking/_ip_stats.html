@@ -10,7 +10,7 @@
     {%- if not s.rules %}<span class="muted">{{ _("Neither blocked nor allowed now.") }}</span>{% endif %}
     {%- if not s.single %} <span class="muted small">· {{ ngettext("%(num)s address of it seen", "%(num)s addresses of it seen", s.seen) }}</span>{% endif %}</p>
     <span class="segmented" role="group" aria-label="{{ _('Period') }}">
-      {%- for key, label in blk_labels.history.items() %}<button type="button" class="segment{% if s.period == key %} active{% endif %}"{% if s.period == key %} aria-pressed="true"{% endif %}
+      {%- for key, label in blk_labels.history.items() %}<button type="button" class="segment{% if s.period == key %} is-active{% endif %}"{% if s.period == key %} aria-pressed="true"{% endif %}
         data-ip-stats-swap="{{ url_for('settings.ip_stats', network=s.network, period=key) }}">{{ label }}</button>{% endfor -%}
     </span>
   </div>
@@ -25,7 +25,7 @@
   {% include "admin/settings/blocking/_failures_chart.html" %}
   <div class="page-split">
     <section class="stack" aria-labelledby="ips-accounts-title">
-      <h3 class="card-title" id="ips-accounts-title">{{ _("Accounts") }}{% if s.names %} <span class="muted small">· {{ ngettext("%(num)s name tried", "%(num)s names tried", s.names) }}</span>{% endif %}</h3>
+      <h3 class="card-title" id="ips-accounts-title">{{ _("Accounts") }}{% if s.name_count %} <span class="muted small">· {{ ngettext("%(num)s name tried", "%(num)s names tried", s.name_count) }}</span>{% endif %}</h3>
       {% if s.accounts %}
       <div class="ip-scroll">
       <table class="files small" data-plain>
@@ -34,7 +34,7 @@
         <tbody>{% for a in s.accounts %}<tr class="ip-account" tabindex="0" data-ip-account="{{ a.cols|join(',') }}" data-total="{{ a.failed }}" title="{{ _('Point at it to see its failures in the chart') }}"><td>{{ who(person(a.username)) }} <button type="button" class="btn btn-small btn-ghost btn-icon" data-ip-stats="{{ url_for('settings.account_stats', username=a.username) }}" data-title="{{ a.username }}" title="{{ _('Statistics of this account') }}" aria-label="{{ _('Statistics of %(network)s', network=a.username) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trend"></use></svg></button></td><td class="num">{{ a.failed }}</td><td class="num">{{ a.logins or '—' }}</td></tr>{% endfor %}</tbody>
       </table>
       </div>
-      {% if s.names > s.accounts|length %}<p class="muted small">{{ ngettext("and %(num)s more name", "and %(num)s more names", s.names - s.accounts|length) }}</p>{% endif %}
+      {% if s.name_count > s.accounts|length %}<p class="muted small">{{ ngettext("and %(num)s more name", "and %(num)s more names", s.name_count - s.accounts|length) }}</p>{% endif %}
       {% else %}<p class="muted small">{{ _("No account named") }}</p>{% endif %}
     </section>
     <section class="stack" aria-labelledby="ips-history-title">
@@ -60,8 +60,8 @@
               {% elif h.auto and h.count %}<span class="muted small">{{ ngettext("after %(num)s offense, the last one %(offense)s", "after %(num)s offenses, the last one %(offense)s", h.count, offense=blk_labels.offenses.get(h.offense, h.offense)) }}</span>
               {% elif h.note %}<span class="muted small">{{ h.note }}</span>{% endif %}
               {% if h.repeat|default('') %}<span class="muted small">{{ ngettext("repeat offender: %(num)s earlier block in 30 days", "repeat offender: %(num)s earlier blocks in 30 days", h.repeat) }}</span>{% endif %}
-              {% if h.state == 'now' %}<span class="ip-tl-pill is-now">{{ _("still blocked, for %(time)s", time=h.duration) }}{% for r in s.rules if r.kind == 'ban' and r.pending %}{% if loop.first %} · {{ _("to review") }}{% endif %}{% endfor %}</span>
-              {% elif h.state == 'ended' %}<span class="ip-tl-pill">{{ _("it was blocked for %(time)s", time=h.duration) }}</span>
+              {% if h.state == 'now' %}<span class="ip-tl-pill is-now">{{ _("still blocked, for %(time)s", time=h.duration_text) }}{% for r in s.rules if r.kind == 'ban' and r.pending %}{% if loop.first %} · {{ _("to review") }}{% endif %}{% endfor %}</span>
+              {% elif h.state == 'ended' %}<span class="ip-tl-pill">{{ _("it was blocked for %(time)s", time=h.duration_text) }}</span>
               {% elif h.state == 'expired' %}<span class="ip-tl-pill">{{ _("it expired by itself") }}</span>{% endif %}
             {% elif kind == 'unban' and h.detail %}<span class="muted small">{{ h.detail }}</span>
             {% endif %}

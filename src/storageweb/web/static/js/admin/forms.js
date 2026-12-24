@@ -764,7 +764,7 @@
       putInAddress(panels[index]);
       loadLazy(panels[index]);
       nav.querySelectorAll("button.tab").forEach(function (b, i) {
-        b.classList.toggle("active", i === index);
+        b.classList.toggle("is-active", i === index);
         b.setAttribute("aria-selected", i === index ? "true" : "false");
       });
       try { window.sessionStorage.setItem(memoryKey, String(index)); } catch (e) { /* sin almacenamiento: no pasa nada */ }
@@ -800,7 +800,7 @@
       // Su texto, también aparte: la CSS reserva con él el ancho que tiene en negrita (la activa), para que la columna de
       // las pestañas no cambie de ancho al elegir una
       b.dataset.label = b.textContent;
-      // Cómo está lo de la pestaña (data-tab-state: ok|warn|err|info, con su texto para el lector de pantalla) y un
+      // Cómo está lo de la pestaña (data-tab-state: ok|warn|bad|info, con su texto para el lector de pantalla) y un
       // resumen de una línea (data-tab-note), para ver qué mirar sin abrirla (Sistema → Información)
       paintState(b, panel);
       // Un icono delante (data-tab-icon: un id de _icons.html), en las pestañas con aspecto de tarjeta

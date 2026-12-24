@@ -21,13 +21,13 @@
     function paint(lines) {
       notes.textContent = "";
       lines.forEach(function (line) {
-        var li = window.SW.el("li", "is-" + line.level);
-        li.appendChild(window.SW.icon(NOTE_ICONS[line.level] || "info", "icon-sm"));
+        var li = window.SW.el("li", "is-" + line.tone);
+        li.appendChild(window.SW.icon(NOTE_ICONS[line.tone] || "info", "icon-sm"));
         li.appendChild(window.SW.el("span", "", line.text));
         notes.appendChild(li);
       });
       notes.hidden = !lines.length;
-      button.disabled = lines.some(function (line) { return line.level === "bad"; });
+      button.disabled = lines.some(function (line) { return line.tone === "bad"; });
     }
     // Una respuesta que llega tarde (de lo que se escribía antes) se descarta
     function ask() {
@@ -278,7 +278,7 @@
     function draw() {
       var free = Math.max(0, num("account_free_failures", 2));
       var max = Math.max(1, num("account_max_wait_seconds", 60));
-      var limit = Math.max(1, num("account_lockout_failures", 20));
+      var limit = Math.max(1, num("account_max_failures", 20));
       var minutes = Math.max(1, num("lockout_minutes", 15));
       steps.textContent = "";
       // Los fallos antes del bloqueo, juntando los que esperan lo mismo
@@ -293,7 +293,7 @@
       }
       steps.appendChild(step("is-block", t("Failure %(num)s", { num: limit }),
                              t("blocked %(num)s min", { num: minutes })));
-      var text = t("One address: at failure %(num)s, blocked %(min)s min.", { num: Math.max(1, num("max_login_failures", 5)), min: minutes });
+      var text = t("One address: at failure %(num)s, blocked %(min)s min.", { num: Math.max(1, num("ip_max_failures", 5)), min: minutes });
       if (on("ipban_enabled")) {
         var banFor = num("ipban_minutes", 60);
         text += " " + (banFor ? t("With automatic blocking, %(num)s offenses in %(window)s min block it for %(min)s min.",

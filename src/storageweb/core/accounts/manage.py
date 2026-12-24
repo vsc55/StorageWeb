@@ -123,7 +123,7 @@ def check_home_path(cfg: dict | None, home_path: str | None) -> None:
     if not cfg or not home_path or cfg["storage"].get("home_location"):
         return
     allowed = cfg["storage"].get("allowed_folders") or []
-    if not server_paths.permitted(home_path, allowed) and server_paths.network_path(home_path):
+    if not server_paths.permitted(home_path, allowed) and server_paths.is_network_path(home_path):
         raise AccountError(_("The personal folder %(path)s is a network path: it is only accepted inside an allowed "
                              "server folder (System → Storage → Server disk).", path=home_path))
     if not server_paths.permitted(home_path, allowed):
@@ -133,7 +133,7 @@ def check_home_path(cfg: dict | None, home_path: str | None) -> None:
 
 def update_account(conn: Connection, user, actor, *, role: str, enabled: bool, display_name: str | None,
                    email: str | None, home_path: str | None, groups: list[str] | None = None,
-                   quota_mb=KEEP, cfg: dict | None = None) -> None:
+                   home_quota_mb=KEEP, cfg: dict | None = None) -> None:
     """Edita la cuenta. ``groups`` (si se pasa) son sus grupos manuales; los sincronizados no cambian. El nombre y
     el email de las cuentas cuyo proveedor los pone (Entra ID) no se tocan."""
     _check_role(conn, role)
@@ -149,10 +149,10 @@ def update_account(conn: Connection, user, actor, *, role: str, enabled: bool, d
         fields.update(BLOCK_CLEARED)  # lo decide un admin: el directorio ya no la reactiva sola, ni un bloqueo con su hora
     if not profile_from_provider(user["source"]):
         fields.update(display_name=display_name or None, email=email or None)
-    if quota_mb is not KEEP:  # None = la de por defecto; 0 = sin cuota
-        if quota_mb is not None and (not isinstance(quota_mb, int) or quota_mb < 0):
+    if home_quota_mb is not KEEP:  # None = la de por defecto; 0 = sin cuota
+        if home_quota_mb is not None and (not isinstance(home_quota_mb, int) or home_quota_mb < 0):
             raise AccountError(_("The quota must be a whole number of MB (0 = no quota; empty = the default one)."))
-        fields["quota_mb"] = quota_mb
+        fields["home_quota_mb"] = home_quota_mb
     with write_lock(conn):          # comprobar que queda otro administrador y guardar, sin nadie entre medias
         _guard_last_admin(conn, user, role, enabled)
         people.update(conn, user["id"], **fields)

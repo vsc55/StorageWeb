@@ -76,24 +76,24 @@ def test_search_by_name_user_or_email_without_accents(admin, people):
 
 def test_check_a_person_with_the_current_entries(admin, people):
     client, token = admin
-    entries = [{"kind": "user", "ref": PU("ana"), "level": "write"},
-               {"kind": "group", "ref": people["diseno"], "level": "read"}]
+    entries = [{"kind": "user", "ref": PU("ana"), "access_level": "write"},
+               {"kind": "group", "ref": people["diseno"], "access_level": "read"}]
     got = _json(client, "/admin/access/check", token, {"user_uid": PU("ana"), "entries": entries}).get_json()
-    assert got["level"] == "write" and "Ana García entra con lectura y escritura" in got["text"] and "Diseño" in got["text"]
+    assert got["access_level"] == "write" and "Ana García entra con lectura y escritura" in got["text"] and "Diseño" in got["text"]
     got = _json(client, "/admin/access/check", token, {"user_uid": PU("luis"), "entries": entries}).get_json()
-    assert got["level"] == "read"
-    assert _json(client, "/admin/access/check", token, {"user_uid": PU("marta"), "entries": entries}).get_json()["level"] == "none"
+    assert got["access_level"] == "read"
+    assert _json(client, "/admin/access/check", token, {"user_uid": PU("marta"), "entries": entries}).get_json()["access_level"] == "none"
     assert "deshabilitada" in _json(client, "/admin/access/check", token, {"user_uid": PU("pedro"), "entries": entries}).get_json()["text"]
     assert _json(client, "/admin/access/check", token, {"user_uid": PU("nadie"), "entries": []}).status_code == 404
     assert _json(client, "/admin/access/check", token, {"user_uid": "ana", "entries": []}).status_code == 404   # su nombre, no
 
 
 def test_rows_added_by_the_search_are_saved(app, admin, people):
-    """Lo que añade el buscador son filas más de la tabla (entry_kind/entry_ref/entry_level): se guardan como siempre."""
+    """Lo que añade el buscador son filas más de la tabla (entry_kind/entry_ref/entry_access_level): se guardan como siempre."""
     client, token = admin
-    form = {"_csrf": token, "label": "Proyectos", "address": "proyectos", "location_uid": "", "path": "pro", "trash": "on",
+    form = {"_csrf": token, "label": "Proyectos", "address": "proyectos", "location_uid": "", "path": "pro", "trash_enabled": "on",
             "quota_mb": "0", "entry_kind": ["user", "group", "user"], "entry_ref": [PU("ana"), people["diseno"], PU("marta")],
-            "entry_level": ["write", "read", "read"]}
+            "entry_access_level": ["write", "read", "read"]}
     assert client.post(f"/admin/access/folders/{S('proyectos')}", data=form).status_code == 302
     with app.app_context():
         share = next(s for s in settings()["storage"]["shares"] if s["address"] == "proyectos")

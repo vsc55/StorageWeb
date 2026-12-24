@@ -92,7 +92,7 @@ def test_write(api):
     # Renombrar, mover, copiar y eliminar
     call("PATCH", "/files/home/Proyectos/nota.txt", js={"name": "una api token=x.txt"})       # nombres con espacios y marcas
     detail = last_audit(call.app, "rename")["detail"]
-    assert value_of(detail, "to") == "una api token=x.txt" and marks(detail).startswith("api")
+    assert value_of(detail, "to") == "una api token=x.txt" and marks(detail).split(" token=")[0].endswith("via=api")
     resp = call("PATCH", "/files/home/Proyectos/una api token=x.txt", js={"name": "notas.txt"})
     assert resp.status_code == 200 and resp.get_json()["path"] == "Proyectos/notas.txt"
     resp = call("PATCH", "/files/home/Proyectos/notas.txt", js={"destination": {"address": "equipo", "path": ""}})
@@ -105,7 +105,7 @@ def test_write(api):
     assert resp.status_code == 200 and [d["path"] for d in body["done"]] == ["Proyectos/notas.txt"]
     assert body["errors"][0]["path"] == "no-esta.txt"
     resp = call("DELETE", "/files/equipo/notas.txt")
-    assert resp.status_code == 200 and resp.get_json() == {"address": "equipo", "path": "notas.txt", "trash": True}
+    assert resp.status_code == 200 and resp.get_json() == {"address": "equipo", "path": "notas.txt", "trashed": True}
     resp = call("POST", "/zip", js={"items": [{"address": "home", "path": "Proyectos/datos.csv"},
                                               {"address": "equipo", "path": "informe.txt"}]})
     assert sorted(zipfile.ZipFile(io.BytesIO(resp.data)).namelist()) == ["datos.csv", "informe.txt"]

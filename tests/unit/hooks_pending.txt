@@ -55,7 +55,6 @@ nadie-lo-escribe	data-dialog-choose
 nadie-lo-escribe	data-dirs-first
 nadie-lo-escribe	data-fit-gap
 nadie-lo-escribe	data-fit-window
-nadie-lo-escribe	data-newer
 nadie-lo-escribe	data-no-reload
 nadie-lo-escribe	data-quiet-remove
 nadie-lo-escribe	data-reload-page

@@ -22,7 +22,7 @@ from ...text import fold, initials
 from ..context import external_url, get_db, runtime, settings
 from ..guards import admin_required, audit_event
 from .. import search
-from ..forms import MAX_QUERY, query_arg, remembered
+from ..forms import MAX_QUERY, checked, query_arg, remembered
 from .settings.common import save_partial
 from ...settings.layers import CONFIG_ORIGINS
 
@@ -41,14 +41,14 @@ def _directory() -> dict:
     rows = group_core.list_all(get_db())
     groups: dict[str, dict] = {}
     for row in rows:
-        info = {"label": group_core.label(row), "source": row["source"], "members": row["members"],
+        info = {"label": group_core.label(row), "source": row["source"], "member_count": row["member_count"],
                 "enabled": bool(row["enabled"])}
         groups[row["uid"]] = info
         if row["external_id"]:
             groups[row["external_id"].lower()] = info
     refs = {ref for s in _shares() for ref in s["groups"] if ref not in groups}
     for ref, (source, name) in group_core.directory_lookup(settings(), sorted(refs)).items():
-        groups[ref] = {"label": name, "source": source, "members": None}
+        groups[ref] = {"label": name, "source": source, "member_count": None}
     every = people_core.list_all(get_db())        # las personas, por su uid (lo que guardan los accesos)
     person_labels = {u["uid"]: people_core.shown_name(u) for u in every}
     accounts = {u["uid"]: {"email": u["email"] or "", "enabled": bool(u["enabled"])} for u in every}
@@ -60,7 +60,7 @@ def _people(share: dict) -> dict:
     filas) y, en total, cuántas con escritura y cuántas solo lectura (``write``, ``read``)."""
     ways: dict[tuple[str, str], list] = {}
     totals = {"write": 0, "read": 0}
-    for user in people_core.list_all(get_db(), status="active"):
+    for user in people_core.list_all(get_db(), enabled=True):
         user_uid, ugroups = user["uid"], storage.effective_groups(user)
         level = storage.share_access(share, user_uid, ugroups)
         if level in totals:
@@ -100,15 +100,15 @@ def _describe(share: dict, directory: dict, people: dict | None = None) -> list[
 def _form_share(original: dict | None) -> dict:
     """La carpeta tal como viene del formulario (sin validar: lo hace el cargador de ajustes)."""
     f = request.form
-    items = [{"kind": k, "ref": r, "level": lv}
-             for k, r, lv in zip(f.getlist("entry_kind"), f.getlist("entry_ref"), f.getlist("entry_level"))
+    items = [{"kind": k, "ref": r, "access_level": lv}
+             for k, r, lv in zip(f.getlist("entry_kind"), f.getlist("entry_ref"), f.getlist("entry_access_level"))
              if lv != "none"]
     if f.get("add_ref", "").strip() or f.get("add_kind") == "all":
         kind, ref = f.get("add_kind", "group"), f.get("add_ref", "").strip()
         if kind == "user" and not uids.is_uuid(ref):        # sin JS se escribe su nombre: se guarda su uid
             person = people_core.get_by_username(get_db(), ref)
             ref = person["uid"] if person else ref
-        items.append({"kind": kind, "ref": ref, "level": f.get("add_level", "write")})
+        items.append({"kind": kind, "ref": ref, "access_level": f.get("add_access_level", "write")})
     # Su uid: el de siempre si ya existe; uno nuevo y aleatorio si se crea. Su dirección se puede cambiar; una nueva
     # sin dirección la saca de su nombre visible (el JavaScript la va rellenando, esto es lo que hace sin él)
     uid, label = original["uid"] if original else uids.new(), f.get("label", "").strip()
@@ -118,8 +118,8 @@ def _form_share(original: dict | None) -> dict:
     base = {"uid": uid, "address": address,
             "label": label, "location_uid": f.get("location_uid", "").strip(),
             "path": f.get("path", "").strip(),
-            "read_only": f.get("read_only") == "on",
-            "trash": f.get("trash") == "on",
+            "read_only": checked("read_only"),
+            "trash_enabled": checked("trash_enabled"),
             "quota_mb": f.get("quota_mb", "").strip() or 0}  # lo valida el cargador de ajustes
     return share_core.with_entries(base, items)
 
@@ -160,8 +160,8 @@ def _share_usage(uid: str | None) -> dict | None:
     if saved is None:
         return None
     root = storage.share_root(settings(), saved, quota_mb=saved.get("quota_mb", 0))
-    used, complete = quota.usage(root)
-    return {"used": format_size(used), "complete": complete, "quota": quota.status(root)}
+    used, size_complete = quota.usage(root)
+    return {"used": format_size(used), "size_complete": size_complete, "quota": quota.status(root)}
 
 
 def _address_bases() -> dict:
@@ -232,7 +232,7 @@ def _entries_detail(share: dict) -> str:
             return entry["ref"]
         person = people_core.get_by_uid(get_db(), entry["ref"])
         return person["username"] if person else entry["ref"]
-    parts = [f"{name(e)}={e['level']}" for e in share_core.entries(share)]
+    parts = [f"{name(e)}={e['access_level']}" for e in share_core.entries(share)]
     return (", ".join(parts) + (" (read_only)" if share["read_only"] else ""))[:500]
 
 
@@ -248,17 +248,17 @@ FOLDER_VIEW_KEY = "folders_view"        # la vista de Carpetas compartidas que s
 @bp.route("/folders")
 @admin_required
 def folders():
-    """Las carpetas en Lista (la banda, los filtros ``?show=`` —se recuerda— y la búsqueda ``?q=``). Sin ``?view=``, la
+    """Las carpetas en Lista (la banda, los filtros ``?state=`` —se recuerda— y la búsqueda ``?q=``). Sin ``?view=``, la
     última vista elegida (la Matriz, ``groups.matrix_view``, va aparte)."""
     asked = request.args.get("view")
     if asked == "matrix" or (asked is None and session.get(FOLDER_VIEW_KEY) == "matrix"):
         return redirect(url_for("groups.matrix_view"))
     session[FOLDER_VIEW_KEY] = "list"
     items, band = page_rows()
-    show = remembered("show", "folders_show", list(share_page.BUCKETS), "all")
+    state = remembered("state", "folders_state", list(share_page.BUCKETS), "all")
     query = query_arg()
-    return render_template("admin/access/folders.html", rows=share_page.filtered(items, show, query), total=len(items),
-                           buckets=share_page.buckets(items), show=show, query=query, band=band,
+    return render_template("admin/access/folders.html", rows=share_page.filtered(items, state, query), total=len(items),
+                           buckets=share_page.buckets(items), state=state, query=query, band=band,
                            LEVEL_LABELS=share_core.LEVEL_LABELS, **_lock_context())
 
 
@@ -305,18 +305,18 @@ def candidates():
         label = group_core.label(row)
         if not _matches(query, label, row["description"], row["external_id"]):
             continue
-        detail = [ngettext("%(num)s member", "%(num)s members", row["members"] or 0)]
+        detail = [ngettext("%(num)s member", "%(num)s members", row["member_count"] or 0)]
         if row["source"] != "local":
             detail.append(str(group_core.group_source_labels().get(row["source"], row["source"])))
         if not row["enabled"]:
             detail.append(str(_("disabled: it gives no access")))
         groups.append({"ref": row["uid"], "label": label, "initials": initials(label), "enabled": bool(row["enabled"]),
-                       "detail": " · ".join(detail), "members": row["members"]})
+                       "detail": " · ".join(detail), "member_count": row["member_count"]})
     people = [people_core.choice(user)
               for user in people_core.search(get_db(), text)]
     everyone = str(_("All users"))
-    return jsonify(groups=groups[:LIMIT], people=people[:LIMIT], more_groups=max(0, len(groups) - LIMIT),
-                   more_people=max(0, len(people) - LIMIT), all=_matches(query, everyone, "*", _("everyone")),
+    return jsonify(groups=groups[:LIMIT], people=people[:LIMIT], more_group_count=max(0, len(groups) - LIMIT),
+                   more_people_count=max(0, len(people) - LIMIT), all=_matches(query, everyone, "*", _("everyone")),
                    all_label=everyone)
 
 
@@ -332,9 +332,9 @@ def check_person():
     try:
         share = share_core.with_entries({"uid": "", "address": "x", "read_only": data.get("read_only") is True},
                                         [{"kind": str(e.get("kind")), "ref": str(e.get("ref") or ""),
-                                          "level": str(e.get("level"))}
+                                          "access_level": str(e.get("access_level"))}
                                          for e in data.get("entries") or [] if isinstance(e, dict)
-                                         and e.get("level") != "none"])
+                                         and e.get("access_level") != "none"])
     except share_core.ShareError as exc:
         return jsonify(error=exc.message), 400
     ugroups = storage.effective_groups(user)
@@ -350,7 +350,7 @@ def check_person():
     else:
         text = _("%(name)s enters with %(level)s: %(reasons)s.", name=name,
                  level=str(share_core.LEVEL_LABELS[level]).lower(), reasons=", ".join(reasons))
-    return jsonify(level=level, text=text)
+    return jsonify(access_level=level, text=text)
 
 
 @bp.route("/folders/new", methods=["GET", "POST"])

@@ -43,17 +43,17 @@ def test_one_row_per_field_with_who_and_when(make_app):
     rows = _rows(app)
     assert json.loads(rows["app_name"]["value"]) == "Archivos" and rows["app_name"]["updated_by"] == "ana"
     # La retención de la auditoría se guarda en Mantenimiento → Cuánto se guarda
-    form = {"_csrf": get_csrf(eva, "/admin/settings/maintenance"), "audit_retention_days": "30"}
+    form = {"_csrf": get_csrf(eva, "/admin/settings/maintenance"), "audit_keep_days": "30"}
     eva.post("/admin/settings/maintenance", data=form)
     rows = _rows(app)
     assert rows["app_name"]["updated_by"] == "ana"                            # no lo tocó quien guardó otra cosa
-    assert rows["maintenance.audit_retention_days"]["updated_by"] == "eva"
+    assert rows["maintenance.audit_keep_days"]["updated_by"] == "eva"
     page = ana.get("/admin/settings/system").get_data(as_text=True)
     assert "Perfil de ajustes" in page and "<code>default</code>" in page and '· <span class="person-name" title="ana">ana</span>' in page and 'title="eva">eva</span>' in page
 
     with app.app_context():                                                  # restablecer: se va solo esa fila
         runtime().reset_path(get_db(), "app_name", "ana")
-    assert "app_name" not in _rows(app) and "maintenance.audit_retention_days" in _rows(app)
+    assert "app_name" not in _rows(app) and "maintenance.audit_keep_days" in _rows(app)
 
 
 def test_concurrent_saves_of_different_things_do_not_overwrite_each_other(make_app):
@@ -65,11 +65,11 @@ def test_concurrent_saves_of_different_things_do_not_overwrite_each_other(make_a
         runtime().save(get_db(), {**base, "app_name": "De B"}, "b", base=base)       # B guarda antes
     with app.test_request_context():
         mine = json.loads(json.dumps(stale))
-        mine["maintenance"]["audit_retention_days"] = 90
+        mine["maintenance"]["audit_keep_days"] = 90
         runtime().save(get_db(), mine, "a", base=stale)                     # A, con su vista vieja
     with app.test_request_context():
         assert settings()["app_name"] == "De B"                             # no se pierde lo de B
-        assert settings()["maintenance"]["audit_retention_days"] == 90
+        assert settings()["maintenance"]["audit_keep_days"] == 90
 
 
 def test_checking_if_the_settings_changed_takes_one_query(make_app):
@@ -93,5 +93,5 @@ def test_checking_if_the_settings_changed_takes_one_query(make_app):
     with app.app_context():
         store.roles_changed(get_db(), "ana")                         # cambia un rol: se nota en la suya
         assert store.revisions(get_db())[1] == separate[1] + 1
-        store.put_service_closures(get_db(), {"dav": {}}, "ana")      # cierra un servicio: se nota en la suya
+        store.put_service_closures(get_db(), {"webdav": {}}, "ana")      # cierra un servicio: se nota en la suya
         assert store.revisions(get_db())[3] == separate[3] + 1

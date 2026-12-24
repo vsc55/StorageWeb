@@ -13,7 +13,7 @@
   <strong>{% if b.running %}{{ _("The scheduler is running") }}{% else %}{{ _("The scheduler is not running in this process") }}{% endif %}
     · {{ _("%(num)s of %(total)s tasks on", num=b.active, total=b.total) }}</strong>
   <span class="muted">
-    {%- if b.last %} · {{ _("last round %(time)s", time=b.last) }}{% endif %}
+    {%- if b.last_rel %} · {{ _("last round %(time)s", time=b.last_rel) }}{% endif %}
     {%- if b.review %} · <span class="is-warn">{{ ngettext("%(num)s to look at (%(names)s)", "%(num)s to look at (%(names)s)", b.review|length, names=b.review_text) }}</span>{% endif %}
     · {% if b.closed %}<span class="is-warn">{{ _("closed: %(names)s", names=b.closed|join(', ')) }}</span>{% else %}{{ _("services open") }}{% endif %}
     · {{ _("database %(size)s", size=b.db_size|filesize) }}</span>

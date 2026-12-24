@@ -9,15 +9,15 @@
 <div class="stack" id="audit-summary">
   {{ period_head('audit', 'speriod', speriods, sm.period, '#audit-summary') }}
   <div class="stat-grid security-tiles" role="list">
-    {{ stat_tile(_("Entries"), sm.total|number, _("in %(period)s", period=speriods[sm.period]), href=log_url(period=log_period, level=''), icon='list') }}
-    {% call stat_tile(_("Warnings or more"), (sm.totals.warning + sm.totals.error)|number, href=log_url(period=log_period, level='warning'),
+    {{ stat_tile(_("Entries"), sm.total|number, _("in %(period)s", period=speriods[sm.period]), href=log_url(period=log_period, min_level=''), icon='list') }}
+    {% call stat_tile(_("Warnings or more"), (sm.totals.warning + sm.totals.error)|number, href=log_url(period=log_period, min_level='warning'),
                       state='warn' if sm.totals.error else None, icon='alert') -%}
       {{ ngettext("%(num)s error or more", "%(num)s errors or more", sm.totals.error) }}
     {%- endcall %}
-    {% call stat_tile(_("People"), sm.people, icon='users') -%}
-      {%- if sm.top_people %}{{ _("the most: %(name)s (%(num)s)", name=sm.top_people[0].label, num=sm.top_people[0].n) }}{% else %}{{ _("nobody") }}{% endif %}
+    {% call stat_tile(_("People"), sm.user_count, icon='users') -%}
+      {%- if sm.top_people %}{{ _("the most: %(name)s (%(num)s)", name=sm.top_people[0].label, num=sm.top_people[0].count) }}{% else %}{{ _("nobody") }}{% endif %}
     {%- endcall %}
-    {{ stat_tile(_("Addresses"), sm.ips, ngettext("%(num)s blocked now", "%(num)s blocked now", sm.banned), href=url_for('settings.section', section='security'), icon='globe') }}
+    {{ stat_tile(_("Addresses"), sm.ip_count, ngettext("%(num)s blocked now", "%(num)s blocked now", sm.banned_count), href=url_for('settings.section', section='security'), icon='globe') }}
   </div>
 
   {# Una rejilla de tres columnas: el gráfico en dos y «Lo importante» en la tercera, alineada con «Desde dónde» #}
@@ -38,7 +38,7 @@
     <section class="card stack audit-important-card" aria-labelledby="audit-important-title">
       <div class="apps-card-head">
         <h3 class="card-title" id="audit-important-title">{{ _("The important things") }}</h3>
-        <a class="small" href="{{ log_url(period=log_period, level='warning') }}">{{ _("See them in the log") }} →</a>
+        <a class="small" href="{{ log_url(period=log_period, min_level='warning') }}">{{ _("See them in the log") }} →</a>
       </div>
       {% if sm.important %}
       <ul class="audit-important">
@@ -59,12 +59,12 @@
     <section class="card stack">
       <h3 class="card-title">{{ title }}</h3>
       {% if rows %}
-      {% set most = rows[0].n or 1 %}
+      {% set most = rows[0].count or 1 %}
       <ul class="apps-clients audit-top">
         {% for r in rows %}
         <li><a href="{{ log_url(period=log_period, **{arg: r.value}) }}">{% if arg == 'action' %}<code>{{ r.value }}</code>{% elif arg == 'user' %}{{ r.label }}{% else %}<code>{{ r.value }}</code>{% endif %}</a>
-          <span class="muted small">{{ r.n|number }}</span>
-          <span class="apps-meter" aria-hidden="true"><span data-percent="{{ (r.n * 100 / most)|round|int }}"></span></span></li>
+          <span class="muted small">{{ r.count|number }}</span>
+          <span class="apps-meter" aria-hidden="true"><span data-percent="{{ (r.count * 100 / most)|round|int }}"></span></span></li>
         {% endfor %}
       </ul>
       {% else %}

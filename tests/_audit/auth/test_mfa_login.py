@@ -110,7 +110,7 @@ def test_disabled_between_password_and_code(app):
 
 def test_webdav_password_refused_with_mfa(make_app):
     from tests.helpers import basic_auth
-    app = make_app({"security": {"webdav_passwords": True}})
+    app = make_app({"security": {"webdav_passwords_enabled": True}})
     add_user(app, "ana")
     client = app.test_client()
     assert client.open("/dav/", method="PROPFIND", headers=basic_auth("ana", PASSWORD)).status_code == 207

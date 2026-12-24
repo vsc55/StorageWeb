@@ -259,7 +259,7 @@ def test_the_last_test_is_kept_and_shown(make_app, s3, nas):
     # Ahora: cuántas conectan, cuál falla y la casilla de hoy de cada una en la rejilla de pruebas
     assert "1 de 2" in index and "falla «Bucket»" in index and 'class="loc-dot is-ok"' in index and 'class="loc-dot is-bad"' in index
     ficha_s3 = client.get(f"/admin/storage/{L('s3')}").get_data(as_text=True)
-    assert 'class="tab-state is-err"' in ficha_s3 and "S3 ha denegado el acceso" in ficha_s3
+    assert 'class="tab-state is-bad"' in ficha_s3 and "S3 ha denegado el acceso" in ficha_s3
     # La ficha: la dirección completa, la última prueba, quién la usa (con su enlace) y el espacio
     page = client.get(f"/admin/storage/{L('nas')}").get_data(as_text=True)
     assert 'id="loc-summary"' in page and "Dirección completa" in page and "Última prueba" in page and "con lo guardado" in page
@@ -282,9 +282,9 @@ def test_space_is_measured_shown_and_warned(make_app, s3, nas, monkeypatch):
                            headers={"Accept": "application/json"}).get_json()["ok"] is True
     index = client.get("/admin/storage/").get_data(as_text=True)
     assert "Queda poco espacio" in index and "94 %" in index and "sin límite" in index
-    assert "loc-stack is-low" in index and "Espacio libre" in index and "«Bucket» no tiene límite" in index
+    assert "loc-stack is-bad" in index and "Espacio libre" in index and "«Bucket» no tiene límite" in index
     page = client.get(f"/admin/storage/{L('nas')}").get_data(as_text=True)
-    assert "loc-space-box is-low" in page and "Avisar con poco espacio" in page and "por debajo del" in page
+    assert "loc-space-box is-bad" in page and "Avisar con poco espacio" in page and "por debajo del" in page
     assert 'name="low_space_percent"' in page and 'value="10"' in page
     assert "Queda poco espacio en «NAS»" in client.get("/admin/?view=pending").get_data(as_text=True)
     # Con el aviso en el 5 %, ya no: solo «se está llenando» (más del 80 % usado)
@@ -294,7 +294,7 @@ def test_space_is_measured_shown_and_warned(make_app, s3, nas, monkeypatch):
     with app.app_context():
         assert settings()["storage"]["locations"][1]["low_space_percent"] == 5
     index = client.get("/admin/storage/").get_data(as_text=True)
-    assert "loc-level is-low" not in index and "loc-stack is-filling" in index and "Se está llenando" in index
+    assert "loc-stack is-bad" not in index and "loc-stack is-warn" in index and "Se está llenando" in index
     assert "Queda poco espacio en" not in visible(client.get("/admin/?view=pending").get_data(as_text=True))
     # Un aviso que no es un número no se guarda
     bad = client.post(f"/admin/storage/{L('nas')}", data={**form, "low_space_percent": "mucho"})
@@ -315,7 +315,7 @@ def test_daily_task_measures_what_storageweb_takes(make_app, s3, nas, monkeypatc
         got = location_space.last(maintenance.state(get_db()))
     assert got[L("nas")]["total"] == 100 * 1024 ** 3 and got[L("nas")]["history"]
     assert got[L("nas")]["ours"]["folders"] == [{"kind": "share", "uid": S("proyectos"), "label": "proyectos",
-                                              "used": 5000, "complete": True, "quota_mb": 0}]
+                                              "used": 5000, "size_complete": True, "quota_mb": 0}]
     assert got[L("s3")]["unlimited"]
     client, _token = signed_in(app, "root", role="admin", csrf_url=None)
     page = client.get(f"/admin/storage/{L('nas')}").get_data(as_text=True)
@@ -401,14 +401,14 @@ def test_list_and_record(make_app, s3, nas):
     assert 'class="loc-new-name"' not in page and 'class="loc-new-name"' in fresh and 'name="description" form="loc-form"' in fresh
     assert 'href="/admin/storage/new?pick=smb"' in fresh
     assert 'data-conn-part="credentials"' in page and "admin/location-conn.js" in page
-    assert f'aria-current="page"' in page and 'class="tab is-sub active"' in page and 'class="loc-page side-tabs"' in page
+    assert f'aria-current="page"' in page and 'class="tab is-sub is-active"' in page and 'class="loc-page side-tabs"' in page
     # Con ?ltab=explore, el explorador ya viene dentro (sin pedirlo)
     assert "data-tab-load=" not in client.get(f"/admin/storage/{uid}?ltab=explore").get_data(as_text=True).split('data-tab-key="explore"')[1].split("</fieldset>")[0]
     index = client.get("/admin/storage/").get_data(as_text=True)
     assert 'id="loc-now"' in index and "Qué ha pasado" in index and f'href="/admin/storage/{uid}?ltab=space"' in index
     assert 'class="loc-page side-tabs"' in index and "Las pruebas de cada día" in index and "14 días" in index
     # En Ahora también, las ubicaciones colgando de «Ubicaciones» (ninguna marcada), con cuántas hay
-    assert f'id="loc-{uid}"' in index and "el disco y 2 externas" in index and 'class="tab is-sub active"' not in index
+    assert f'id="loc-{uid}"' in index and "el disco y 2 externas" in index and 'class="tab is-sub is-active"' not in index
     # El periodo: 24 horas (una casilla por hora), 14 o 30 días; se recuerda
     hours = client.get("/admin/storage/?period=24h").get_data(as_text=True)
     assert "Las pruebas de cada hora" in hours and hours.count('class="loc-dot is-') == 2 * 24

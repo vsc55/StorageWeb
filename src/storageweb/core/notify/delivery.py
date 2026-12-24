@@ -39,8 +39,8 @@ def admin_recipients(conn: Connection, cfg: dict) -> list[str]:
     """Las direcciones de los avisos de administración: las escritas y, si se pide, las de los administradores."""
     mail = cfg["notifications"]["email"]
     found = [a.strip() for a in mail.get("to") or [] if a.strip()]
-    if mail.get("admins"):
-        for user in people.list_all(conn, status="active"):
+    if mail.get("to_admins"):
+        for user in people.list_all(conn, enabled=True):
             if user["role"] == "admin" and (user["email"] or "").strip():
                 found.append(user["email"].strip())
     seen, out = set(), []
@@ -92,7 +92,7 @@ def _send_telegram(cfg: dict, msg: render.Message, user=None) -> str:
     bot = cfg["notifications"]["telegram"]
 
     def silent(items) -> bool:
-        return bool(bot.get("quiet", True)) and not any(item.tone == "danger" for item in items)
+        return bool(bot.get("quiet", True)) and not any(item.tone == "bad" for item in items)
     if user is not None:
         return channels.send_telegram(cfg, msg.telegram(telegram.MAX), chats=[user["telegram_chat"]],
                                       silent=silent(msg.items))
@@ -105,7 +105,7 @@ def _send_telegram(cfg: dict, msg: render.Message, user=None) -> str:
         parts.setdefault(event.group if event else "", []).append(item)
     sent = []
     for n, (group, items) in enumerate(parts.items()):
-        part = replace(msg, items=items, more=msg.more if n == 0 else 0)
+        part = replace(msg, items=items, more_count=msg.more_count if n == 0 else 0)
         sent.append(channels.send_telegram(cfg, part.telegram(telegram.MAX), silent=silent(items),
                                            thread=topics.get(group)))
     return "; ".join(dict.fromkeys(sent))

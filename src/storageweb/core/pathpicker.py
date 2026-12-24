@@ -8,7 +8,7 @@ de una carpeta en uno de tres sitios, según a qué mira el campo.
 * ``disk``: el disco del servidor, rutas absolutas y LOCALES, solo carpetas. Las carpetas compartidas y personales
   en el disco. Solo nombres, y solo para administradores: no da más de lo que ya pueden (una carpeta compartida puede
   apuntar a cualquier ruta del servidor) y, con ``storage.allowed_folders``, solo dentro de ellas. Nunca rutas de red
-  (:func:`network_path`): el servidor se conectaría a otro equipo con su cuenta.
+  (:func:`is_network_path`): el servidor se conectaría a otro equipo con su cuenta.
 
 Las rutas relativas (``root``, ``location``) pasan por ``backends.clean_rel`` y el backend (``resolve_inside`` en el
 disco: tampoco se sale siguiendo un enlace simbólico), como en el explorador.
@@ -23,7 +23,7 @@ from pathlib import Path
 
 from .. import patterns
 from ..settings import server_paths
-from ..settings.server_paths import network_path
+from ..settings.server_paths import is_network_path
 from ..i18n import _
 from . import backends, storage
 from .security import PathError
@@ -42,7 +42,7 @@ def _parent_rel(rel: str) -> str | None:
     return None if not rel else ("/".join(rel.split("/")[:-1]))
 
 
-def browse_root(cfg: dict, root: dict, rel: str, files: bool = True) -> dict:
+def browse_root(cfg: dict, root: dict, rel: str, with_files: bool = True) -> dict:
     """El contenido de ``rel`` dentro de ``root`` (una raíz de :func:`core.storage.available_roots`)."""
     try:
         rel = backends.clean_rel(str(rel or "").strip("/"))
@@ -57,7 +57,7 @@ def browse_root(cfg: dict, root: dict, rel: str, files: bool = True) -> dict:
     except (PermissionError, backends.BackendError) as exc:
         return _answer(rel, _parent_rel(rel), [], getattr(exc, "message", "") or _("That folder cannot be read."))
     entries = [{"name": e["name"], "path": e["rel"], "is_dir": e["is_dir"]} for e in listing
-               if files or e["is_dir"]]
+               if with_files or e["is_dir"]]
     return _answer(rel, _parent_rel(rel), entries)
 
 
@@ -66,13 +66,13 @@ def browse_location(cfg: dict, location_uid: str, rel: str) -> dict:
     if not backends.find_location(cfg, location_uid):
         return _answer("", None, [], _("The storage location %(name)s does not exist.", name=location_uid))
     root = storage.make_root(cfg, "pick", location_uid, location_uid, "", key="pick")   # solo para recorrerla: nada se guarda
-    return browse_root(cfg, root, rel, files=False)
+    return browse_root(cfg, root, rel, with_files=False)
 
 
 def _top(allowed: list[str], error: str = "") -> dict:
     """Con varias carpetas permitidas, el principio: ellas mismas (las que existen; las de red no se listan)."""
     entries = [{"name": base, "path": base, "is_dir": True} for base in allowed
-               if not network_path(base) and os.path.isdir(base)]
+               if not is_network_path(base) and os.path.isdir(base)]
     return {**_answer("", None, entries, error), "top": True}
 
 
@@ -90,7 +90,7 @@ def browse_disk(path: str, start: str = "", allowed: list[str] | None = None) ->
             raw = allowed[0]
         else:
             return _top(allowed)
-    if network_path(raw):
+    if is_network_path(raw):
         return _answer("", None, [], _("Only folders of this server: network paths are not listed."))
     if _CONTROL.search(raw):
         return _answer("", None, [], _("That path is not valid."))
@@ -104,7 +104,7 @@ def browse_disk(path: str, start: str = "", allowed: list[str] | None = None) ->
     if allowed and base is None:
         # Fuera: lo que se escribió lo dice; el punto de partida (la base de las carpetas personales) no
         outside = _("Outside the allowed server folders: only what is inside them is listed.") if typed else ""
-        if len(allowed) == 1 and not network_path(allowed[0]) and os.path.isdir(allowed[0]) and not typed:
+        if len(allowed) == 1 and not is_network_path(allowed[0]) and os.path.isdir(allowed[0]) and not typed:
             return browse_disk(allowed[0], allowed=allowed)
         return _top(allowed, outside)
     parent = None if current.parent == current else str(current.parent)
@@ -118,7 +118,7 @@ def browse_disk(path: str, start: str = "", allowed: list[str] | None = None) ->
                     if not entry.is_dir():
                         continue
                     full = str(current / entry.name)
-                    if allowed and entry.is_symlink() and not server_paths.allowed_path(full, allowed):
+                    if allowed and entry.is_symlink() and not server_paths.is_allowed_path(full, allowed):
                         continue                          # un enlace que sale de las permitidas
                     entries.append({"name": entry.name, "path": full, "is_dir": True})
                 except OSError:

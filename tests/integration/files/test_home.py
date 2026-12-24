@@ -97,7 +97,7 @@ def test_vscode_extension_download_and_connect_link(app):
 
 
 def test_without_api_tokens_there_is_no_developer_piece(make_app):
-    app = make_app({"security": {"api_tokens": False, "webdav": False}})
+    app = make_app({"security": {"api_tokens_enabled": False, "webdav_enabled": False}})
     client, _csrf = signed_in(app, "ana", csrf_url=None)
     html = _home(client)
     assert 'data-key="dev"' not in html and 'data-key="connect"' not in html
@@ -313,7 +313,7 @@ def test_pieces_that_need_attention_are_tinted(make_app, tmp_path):
     def tag(key):
         return html.split(f'id="w-{key}"', 1)[0].rsplit("<section", 1)[1]
 
-    assert "is-tinted" in tag("space") and "is-severe" in tag("space")    # Mi carpeta: pasada, en rojo
-    assert "is-tinted" in tag("activity") and "is-severe" not in tag("activity")   # entradas fallidas: ámbar
+    assert "is-tinted" in tag("space") and "is-bad" in tag("space")    # Mi carpeta: pasada, en rojo
+    assert "is-tinted" in tag("activity") and "is-bad" not in tag("activity")   # entradas fallidas: ámbar
     assert "is-info" in tag("uploads")                                    # subidas a medias: azul
     assert "is-tinted" not in tag("fav")                                  # lo demás, normal

@@ -78,7 +78,7 @@
   <input type="hidden" name="next" value="{{ request.full_path }}">
   {% for code, name in available_locales %}
   <button type="submit" name="locale" value="{{ code }}" lang="{{ code }}" title="{{ name }}"
-          class="segment{% if code == current_locale %} active{% endif %}"
+          class="segment{% if code == current_locale %} is-active{% endif %}"
           {% if code == current_locale %}aria-current="true"{% endif %}>{{ code|upper }}</button>
   {% endfor %}
 </form>
@@ -91,7 +91,7 @@
   <input type="hidden" name="next" value="{{ request.full_path }}">
   {% for code, label, icon in available_themes %}
   <button type="submit" name="theme" value="{{ code }}" title="{{ label }}"
-          class="segment{% if code == current_theme %} active{% endif %}"
+          class="segment{% if code == current_theme %} is-active{% endif %}"
           {% if code == current_theme %}aria-current="true"{% endif %}>
     <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>
     {% if with_labels %}<span>{{ label }}</span>{% else %}<span class="sr-only">{{ label }}</span>{% endif %}
@@ -111,28 +111,28 @@
       <span class="sr-only">{{ app_name }}</span>
     </a>
     {# Inicio (web/views/home.py): lo de cada persona en piezas; «/» lleva aquí #}
-    <a class="rail-item{% if request.blueprint == 'home' %} active{% endif %}" href="{{ url_for('home.index') }}"
+    <a class="rail-item{% if request.blueprint == 'home' %} is-current{% endif %}" href="{{ url_for('home.index') }}"
        {% if request.blueprint == 'home' %}aria-current="page"{% endif %}>
       <svg class="icon" aria-hidden="true"><use href="#i-home"></use></svg><span class="rail-label">{{ _("Home") }}</span>
     </a>
     {% set on_search = (request.endpoint or '').startswith('files.search') %}
     {% set on_files = request.blueprint == 'files' and request.endpoint != 'files.recent' and not on_search %}
-    <a class="rail-item{% if on_files %} active{% endif %}" href="{{ url_for('files.resume') }}"
+    <a class="rail-item{% if on_files %} is-current{% endif %}" href="{{ url_for('files.resume') }}"
        {% if on_files %}aria-current="page"{% endif %}>
       <svg class="icon" aria-hidden="true"><use href="#i-folder"></use></svg><span class="rail-label">{{ _("Files") }}</span>
     </a>
     {# Con sección propia: buscar (en todas las carpetas y en la papelera), lo último abierto y la papelera (si se
        puede ver: trash.can_see) #}
-    <a class="rail-item{% if on_search %} active{% endif %}" href="{{ url_for('files.search') }}"
+    <a class="rail-item{% if on_search %} is-current{% endif %}" href="{{ url_for('files.search') }}"
        {% if on_search %}aria-current="page"{% endif %}>
       <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg><span class="rail-label">{{ _("Search") }}</span>
     </a>
-    <a class="rail-item{% if request.endpoint == 'files.recent' %} active{% endif %}" href="{{ url_for('files.recent') }}"
+    <a class="rail-item{% if request.endpoint == 'files.recent' %} is-current{% endif %}" href="{{ url_for('files.recent') }}"
        {% if request.endpoint == 'files.recent' %}aria-current="page"{% endif %}>
       <svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg><span class="rail-label">{{ _("Recent") }}</span>
     </a>
     {% if can_trash %}
-    <a class="rail-item{% if request.blueprint == 'trash' %} active{% endif %}" href="{{ url_for('trash.index') }}"
+    <a class="rail-item{% if request.blueprint == 'trash' %} is-current{% endif %}" href="{{ url_for('trash.index') }}"
        {% if request.blueprint == 'trash' %}aria-current="page"{% endif %}>
       <svg class="icon" aria-hidden="true"><use href="#i-delete"></use></svg><span class="rail-label">{{ _("Trash") }}</span>
     </a>
@@ -140,14 +140,14 @@
     {% if is_admin %}
     <div class="rail-group" role="group" aria-label="{{ _('Administration') }}">
       {% set on_overview = nav_page and nav_page.key == 'overview' %}
-      <a class="rail-item{% if on_overview %} active{% endif %}" href="{{ url_for('admin.index') }}"
+      <a class="rail-item{% if on_overview %} is-current{% endif %}" href="{{ url_for('admin.index') }}"
          {% if on_overview %}aria-current="page"{% endif %}>
         <svg class="icon" aria-hidden="true"><use href="#i-gauge"></use></svg><span class="rail-label">{{ _("Overview") }}</span>
         {% if admin_alert_count %}<span class="rail-badge" title="{{ ngettext('%(num)s notice', '%(num)s notices', admin_alert_count) }}">{{ admin_alert_count }}</span>{% endif %}
       </a>
       {% for zone in nav_zones %}
       {% set on_zone = nav_zone and nav_zone.key == zone.key %}
-      <a class="rail-item{% if on_zone %} active{% endif %}" href="{{ zone.first.url() }}"
+      <a class="rail-item{% if on_zone %} is-current{% endif %}" href="{{ zone.first.url() }}"
          {% if on_zone %}aria-current="true"{% endif %}>
         <svg class="icon" aria-hidden="true"><use href="#i-{{ zone.icon }}"></use></svg><span class="rail-label">{{ zone.label }}</span>
       </a>
@@ -156,7 +156,7 @@
     {% endif %}
     <div class="rail-spacer"></div>
     <details class="account">
-      <summary class="avatar{% if request.blueprint == 'profile' %} active{% endif %}" title="{{ display }}"
+      <summary class="avatar{% if request.blueprint == 'profile' %} is-current{% endif %}" title="{{ display }}"
                aria-label="{{ _('Account of %(name)s', name=display) }}">{{ initials }}</summary>
       <div class="account-menu">
         <div class="account-head">

@@ -17,9 +17,9 @@
 .filter-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 2px 12px; border: 1px solid var(--line);
                border-radius: 999px; color: var(--fg); font-size: 13px; text-decoration: none; }
 .filter-chip:hover { text-decoration: none; background: var(--bg-hover); }
-.filter-chip.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); }
+.filter-chip.is-active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); }
 .filter-chip-n { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.filter-chip.active .filter-chip-n { color: inherit; }
+.filter-chip.is-active .filter-chip-n { color: inherit; }
 /* El filtro de fechas (_date_filter.html): «Entre fechas…» enseña desde y hasta (sin JavaScript también: es CSS) */
 .date-filter-range { display: none; align-items: center; gap: 8px; flex-wrap: wrap; }
 form:has(select[name=when] option[value=custom]:checked) .date-filter-range { display: inline-flex; }
@@ -43,7 +43,7 @@ form:has(select[name=when] option[value=custom]:checked) .date-filter-range { di
 .recent-actions form { margin: 0; }
 @media (max-width: 760px) {
   .recent-row { grid-template-columns: 26px minmax(0, 1fr) auto; }
-  .recent-what, .recent-time { display: none; }
+  .recent-action, .recent-time { display: none; }
 }
 /* Por carpeta: su cabecera (nombre, dónde, cuántos, cuándo) y sus archivos */
 .recent-folder { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
@@ -79,10 +79,10 @@ form:has(select[name=when] option[value=custom]:checked) .date-filter-range { di
 .recent-day.is-out { visibility: hidden; }
 .recent-day.is-today { font-weight: 700; }
 .recent-day.is-selected { border-color: var(--fg); }
-.recent-day.level-0, .recent-day-swatch.level-0 { background: var(--bg-soft); }
-.recent-day.level-1, .recent-day-swatch.level-1 { background: var(--primary-soft); }
-.recent-day.level-2, .recent-day-swatch.level-2 { background: color-mix(in srgb, var(--primary) 45%, var(--bg)); color: var(--primary-fg); }
-.recent-day.level-3, .recent-day-swatch.level-3 { background: var(--primary); color: var(--primary-fg); }
+.recent-day.intensity-0, .recent-day-swatch.intensity-0 { background: var(--bg-soft); }
+.recent-day.intensity-1, .recent-day-swatch.intensity-1 { background: var(--primary-soft); }
+.recent-day.intensity-2, .recent-day-swatch.intensity-2 { background: color-mix(in srgb, var(--primary) 45%, var(--bg)); color: var(--primary-fg); }
+.recent-day.intensity-3, .recent-day-swatch.intensity-3 { background: var(--primary); color: var(--primary-fg); }
 .recent-legend { display: flex; align-items: center; gap: 5px; margin: 12px 0 4px; }
 .recent-day-swatch { width: 12px; height: 12px; border-radius: 3px; }
 .recent-day-list { flex: 999 1 420px; min-width: 0; }

@@ -54,7 +54,7 @@ PRE_LABEL = "antes-de-restaurar"
 # Cada suceso de una copia (:func:`events`): su icono (_icons.html) y su tono, si no es el normal
 EVENT_ICONS = {"created": "save", "uploaded": "upload", "fetched": "download", "downloaded": "download",
                "offsite": "cloud", "offsite_failed": "alert", "restored": "restore"}
-EVENT_TONES = {"offsite_failed": "bad", "restored": "restored"}
+EVENT_TONES = {"offsite_failed": "bad", "restored": "warn"}
 INFO_EVENTS = 4               # la ventana ⓘ: los últimos sucesos (sin scroll; el resto, en la auditoría)
 
 _PEEKED: dict[tuple, dict] = {}
@@ -135,22 +135,22 @@ def rows(conn: Connection, items: list[dict], folder: Path) -> list[dict]:
 
 def listing(cfg: dict, items: list[dict], free: int | None) -> dict:
     """*Copias*: la lista por días (``groups``: :func:`periods.by_day`, cada copia con ``last`` = cuándo se hizo),
-    cuántas hay de cada origen (``kinds``: ``kind``, ``label``, ``n``, ``bytes``; para los filtros) y lo que ocupan frente
-    al disco (``space``: un trozo por copia —``segments``: ``kind``, ``percent``, ``name``, ``size``—, ``bytes``, ``free``,
+    cuántas hay de cada origen (``kinds``: ``kind``, ``label``, ``count``, ``size``; para los filtros) y lo que ocupan frente
+    al disco (``space``: un trozo por copia —``segments``: ``kind``, ``percent``, ``name``, ``size``—, ``size``, ``free``,
     las de la rotación frente a cuántas se guardan y cuánto ocuparían las que aún caben: ``left``, ``left_bytes``)."""
     rotating = [b for b in items if b["rotates"]]
-    keep = int(cfg["maintenance"].get("backup_keep") or 0)
+    keep = int(cfg["maintenance"].get("backup_keep_count") or 0)
     used = sum(b["size"] for b in items)
     whole = used + (free or 0)
     kinds = []
     for kind in (*KINDS, ""):
         mine = [b for b in items if b["kind"] == kind]
         if mine:
-            kinds.append({"kind": kind, "label": KINDS.get(kind, ""), "n": len(mine), "bytes": sum(b["size"] for b in mine)})
+            kinds.append({"kind": kind, "label": KINDS.get(kind, ""), "count": len(mine), "size": sum(b["size"] for b in mine)})
     left = max(keep - len(rotating), 0) if keep else 0
     average = (sum(b["size"] for b in rotating) / len(rotating)) if rotating else 0
-    space = {"bytes": used, "free": free, "count": len(items), "rotating": len(rotating), "keep": keep, "left": left,
-             "left_bytes": int(left * average),
+    space = {"size": used, "free": free, "count": len(items), "rotating": len(rotating), "keep": keep, "fit_count": left,
+             "fit_size": int(left * average),
              "segments": [{"kind": b["kind"], "name": b["name"], "size": b["size"], "created_at": b["created_at"],
                            "percent": round(b["size"] * 100 / whole, 3) if whole else 0} for b in reversed(items)]}
     return {"groups": periods.by_day([{**b, "last_at": b["created_at"]} for b in items], zone_of(cfg)), "kinds": kinds,
@@ -161,7 +161,7 @@ def overview(conn: Connection, cfg: dict, period: str, items: list[dict], folder
     """*Ahora*: el periodo (``period``, ``step``, ``columns`` por :data:`ORIGINS`), las copias hechas (``made``,
     ``total``), lo enviado fuera (``sent``, ``send_failed``), las restauraciones (``restored``, ``last_restore``),
     la más nueva (``newest``), las de la rotación frente a cuántas se guardan (``rotating``, ``keep``, ``oldest``,
-    ``goes_next``: la más antigua se irá con la próxima; ``others``: las que no rotan), lo que ocupan (``bytes``,
+    ``goes_next``: la más antigua se irá con la próxima; ``others``: las que no rotan), lo que ocupan (``size``,
     ``sizes`` de la más antigua a la más nueva, ``free`` en el disco), lo que lleva la más nueva (``contents``) y la
     cronología (``story``). ``items``: :func:`rows`."""
     zone = zone_of(cfg)
@@ -191,7 +191,7 @@ def overview(conn: Connection, cfg: dict, period: str, items: list[dict], folder
                 counts[at][origin] += 1
     last_restore = next(iter(audit.recent(conn, limit=1, actions=("backup_restored",))), None)
     rotating = [b for b in items if b["rotates"]]
-    keep = int(cfg["maintenance"].get("backup_keep") or 0)
+    keep = int(cfg["maintenance"].get("backup_keep_count") or 0)
     sized = list(reversed(rotating or items))[-SIZES:]
     # Automáticas: una casilla por copia que se guarda (de la más antigua a la más nueva), las libres y la que se irá
     kept = list(reversed(rotating))[-keep:] if keep else []
@@ -209,7 +209,7 @@ def overview(conn: Connection, cfg: dict, period: str, items: list[dict], folder
             "newest": newest, "rotating": len(rotating), "keep": keep,
             "oldest": rotating[-1] if rotating else None, "goes_next": goes_next, "slots": slots,
             "free_slots": max(keep - len(kept), 0) if slots or (keep and keep <= SLOTS) else 0,
-            "others": len(items) - len(rotating), "bytes": sum(b["size"] for b in items),
+            "others": len(items) - len(rotating), "size": sum(b["size"] for b in items),
             "sizes": [{"created_at": b["created_at"], "size": b["size"]} for b in sized],
             "most_size": max((b["size"] for b in sized), default=0) or 1, "free": free,
             "contents": [{"name": name, "label": label, "size": inside[name]} for name, label in CONTENTS
@@ -221,7 +221,7 @@ def story(found, by_name: dict) -> list[dict]:
     """*Lo que ha pasado*, lo más reciente primero (como mucho :data:`STORY_ITEMS`): las copias hechas (``created``,
     con ``origin`` y ``size``; con su envío fuera, si fue a la vez: ``sent``, ``removed``), las fallidas
     (``failed``), los envíos fuera aparte (``offsite``) y los fallidos (``offsite_failed``), lo descargado, subido,
-    traído y restaurado, y los borrados seguidos de una persona en una línea (``deleted``: ``n``)."""
+    traído y restaurado, y los borrados seguidos de una persona en una línea (``deleted``: ``count``)."""
     items: list[dict] = []
     kinds = {"backup_created": "created", "backup_failed": "failed", "backup_downloaded": "downloaded",
              "backup_deleted": "deleted", "backup_uploaded": "uploaded", "backup_restored": "restored",
@@ -239,13 +239,13 @@ def story(found, by_name: dict) -> list[dict]:
             continue
         if kind == "deleted" and close and last["kind"] == "deleted" and last["username"] == (row["username"] or ""):
             last["first_at"] = row["at"]
-            last["n"] += 1
+            last["count"] += 1
             continue
         if len(items) >= STORY_ITEMS:
             break
         restored = _RESTORED.search(detail) if kind == "restored" else None
         items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "username": row["username"] or "",
-                      "user_uid": row["user_uid"], "name": name, "detail": detail, "n": 1,
+                      "user_uid": row["user_uid"], "name": name, "detail": detail, "count": 1,
                       "origin": _origin(detail) if kind == "created" else "",
                       "size": (by_name.get(name) or {}).get("size"), "sent": "", "removed": 0,
                       "where": _where(detail) if kind in ("offsite", "fetched") else "",

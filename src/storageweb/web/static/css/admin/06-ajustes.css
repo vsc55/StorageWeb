@@ -319,7 +319,7 @@ label.brand-drop { flex-direction: row; align-items: center; text-align: left; m
 .vsc-list .card-title { margin: 0; }
 .vsc-filter { display: flex; flex-wrap: wrap; gap: 6px; }
 .vsc-filter .chip { cursor: pointer; font: inherit; font-size: 13px; color: var(--muted); }
-.vsc-filter .chip.is-on { background: var(--primary-soft); border-color: transparent; color: var(--primary-ink); font-weight: 600; }
+.vsc-filter .chip.is-active { background: var(--primary-soft); border-color: transparent; color: var(--primary-ink); font-weight: 600; }
 .vsc-table td { vertical-align: middle; }
 .vsc-table .vsc-name { display: block; font-weight: 600; color: var(--fg); text-decoration: none; }
 .vsc-table .vsc-name:hover { color: var(--primary); }

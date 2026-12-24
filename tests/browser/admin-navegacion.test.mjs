@@ -49,10 +49,10 @@ test("componentes: lo que llega sin recargar queda preparado y al cambiar de pá
   }
   // Paneles: el panel de otra persona llega sin recargar; sus pestañas y su lista quedan preparadas
   await page.go(`${BASE}/admin/users/panel`);
-  await page.waitFor("!!document.querySelector('.md-list a.md-item:not(.active)')");
+  await page.waitFor("!!document.querySelector('.md-list a.md-item:not(.is-selected)')");
   await page.evaluate(`(() => {
     window.__oldPage = document.querySelector('.page');
-    document.querySelector('.md-list a.md-item:not(.active)').click();
+    document.querySelector('.md-list a.md-item:not(.is-selected)').click();
   })()`);
   await page.waitFor("!document.contains(window.__oldPage) && !!document.querySelector('.page .md-detail')");
   assert.deepEqual(await page.evaluate("SW.component.pending()"), [], "el panel nuevo, preparado");
@@ -111,7 +111,7 @@ test("ajustes y operaciones sin recargar la web entera: bloquear y desbloquear u
   await page.evaluate("[...document.querySelectorAll('.zone-link')].find((a) => /Contraseñas/.test(a.textContent)).click()");
   await page.waitFor("location.pathname === '/admin/settings/passwords' && /Contraseñas/.test(document.querySelector('h1').textContent)");
   assert.equal(await page.evaluate("window.__misma"), 1, "cambiar de página: sin recargar");
-  assert.ok(await page.evaluate("!!document.querySelector('.zone-link.active[href=\"/admin/settings/passwords\"]')"), "el menú marca la nueva");
+  assert.ok(await page.evaluate("!!document.querySelector('.zone-link.is-current[href=\"/admin/settings/passwords\"]')"), "el menú marca la nueva");
   // A Auditoría (la misma zona, otra plantilla), igual
   await page.evaluate("[...document.querySelectorAll('.zone-link')].find((a) => a.getAttribute('href') === '/admin/settings/audit').click()");
   await page.waitFor("location.pathname === '/admin/settings/audit' && !!document.querySelector('#audit-table, table.files')");
@@ -127,13 +127,13 @@ test("barra lateral: entre todas las secciones sin recargar la web", async () =>
   for (const [href, path] of [["/files", "/f/"], ["/trash", "/trash"], ["/admin/users/", "/admin/users"],
                               ["/admin/settings/security_status", "/admin/settings/security_status"]]) {
     await page.evaluate(`${rail(href)}.click()`);
-    await page.waitFor(`location.pathname.indexOf('${path}') === 0 && ${rail(href)}.classList.contains('active')`);
+    await page.waitFor(`location.pathname.indexOf('${path}') === 0 && ${rail(href)}.classList.contains('is-current')`);
     assert.equal(await page.evaluate("window.__misma"), 1, `${href}: sin recargar`);
   }
   // Inicio y el Resumen, igual
   for (const [href, path] of [["/home", "/home"], ["/admin/", "/admin/"]]) {
     await page.evaluate(`${rail(href)}.click()`);
-    await page.waitFor(`location.pathname === '${path}' && ${rail(href)}.classList.contains('active')`);
+    await page.waitFor(`location.pathname === '${path}' && ${rail(href)}.classList.contains('is-current')`);
     assert.equal(await page.evaluate("window.__misma"), 1, `${href}: sin recargar`);
   }
   noErrors(page);
@@ -204,7 +204,7 @@ test("Resumen: las cinco vistas se abren desde su selector, con las barras pinta
     await page.go(`${BASE}/admin/`);
     await page.evaluate(`document.querySelector('.ov-tabs a[href$="view=${view}"]').click()`);
     await page.waitFor(`location.search.includes('view=${view}') && document.body.textContent.includes(${JSON.stringify(text)})`);
-    assert.equal(await page.evaluate("document.querySelector('.ov-tab.active').getAttribute('aria-current')"), "page");
+    assert.equal(await page.evaluate("document.querySelector('.ov-tab.is-active').getAttribute('aria-current')"), "page");
     // las barras: la anchura la pone common.js (data-percent), nunca un style="" de la plantilla
     assert.ok(await page.evaluate("[...document.querySelectorAll('.overview [data-percent]')].every((s) => s.style.width !== '')"));
     noErrors(page);

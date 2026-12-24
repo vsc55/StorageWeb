@@ -23,7 +23,7 @@
       {% if offers and not is_locked('preview.extensions') %}
       <div class="suggest-box" data-pv-offers>
         <span class="muted small">{{ _("Most downloaded that cannot be seen · add with one click") }}</span>
-        <div class="suggest-list">{% for u in offers %}<button type="button" class="btn btn-small mono" data-pv-add="{{ u.ext }}">+ {{ u.ext }} <span class="muted">· {{ u.n|number }}</span></button>{% endfor %}</div>
+        <div class="suggest-list">{% for u in offers %}<button type="button" class="btn btn-small mono" data-pv-add="{{ u.ext }}">+ {{ u.ext }} <span class="muted">· {{ u.count|number }}</span></button>{% endfor %}</div>
       </div>
       {% endif %}
     </section>

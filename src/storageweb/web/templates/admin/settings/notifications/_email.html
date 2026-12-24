@@ -242,8 +242,8 @@
                 data-suggest="{{ url_for('settings.notifications_addresses') }}" placeholder="{{ _('Type a name or an address, Enter to add') }}">{{ nt.email.to|join(', ') }}</textarea>
       <small class="muted">{{ _("Who gets the notifications for the administration: look them up by name among the accounts and in Entra ID, or write any address and press Enter.") }}</small>
       {{ field_error('notifications.email.to') }}</label>
-    <label class="check span2"><input{{ lock('notifications.email.admins') }} type="checkbox" name="email_admins" {% if nt.email.admins %}checked{% endif %}>
-      <span>{{ _("Also to the administrators") }} {{ origin('notifications.email.admins') }}
+    <label class="check span2"><input{{ lock('notifications.email.to_admins') }} type="checkbox" name="email_to_admins" {% if nt.email.to_admins %}checked{% endif %}>
+      <span>{{ _("Also to the administrators") }} {{ origin('notifications.email.to_admins') }}
         <small class="muted">{{ _("Each administrator with an email address in their account.") }}</small></span></label>
     {% if nt.email.enabled %}
     <p class="small span2 muted">{% if notify_recipients %}{{ _("Now they go to: %(list)s", list=notify_recipients|join(', ')) }}{% else %}<strong class="text-danger">{{ _("No one gets them yet: write an address or turn on «Also to the administrators».") }}</strong>{% endif %}</p>

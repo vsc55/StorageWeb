@@ -225,7 +225,7 @@ def summary(found: list[Group]) -> dict:
             item = per_root.setdefault(copy.root["key"], [copy.place_label, 0])
             item[1] += group.size
     top = max(per_root.values(), key=lambda v: v[1]) if per_root else None
-    return {"groups": len(found), "copies": sum(len(g.copies) for g in found), "extra": sum(g.extra for g in found),
+    return {"group_count": len(found), "copy_count": sum(len(g.copies) for g in found), "extra": sum(g.extra for g in found),
             "top": {"label": top[0], "extra": top[1]} if top else None}
 
 

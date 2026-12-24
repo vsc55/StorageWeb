@@ -22,7 +22,7 @@ from ...core import quota
 from ...core.security import PathError, safe_filename
 from ...i18n import _
 from ..context import boot_config, get_db, settings
-from ..guards import audit_event, audit_path, require_available, require_write, root_perms
+from ..guards import audit_event, audit_path, request_via, require_available, require_write, root_perms
 from . import json_api
 
 bp = Blueprint("uploads", __name__, url_prefix="/api/uploads")
@@ -182,7 +182,7 @@ def init():
     except ValueError as exc:
         abort(400, description=str(exc))
     size = core.validate_size(data.get("size"), settings()["storage"]["max_file_size_mb"])
-    core.discard_stale(get_db(), settings()["storage"]["upload_stale_hours"])
+    core.discard_stale(get_db(), settings()["storage"]["upload_keep_unused_hours"])
     pending = core.of_user(get_db(), g.user["id"])
     if len(pending) >= core.MAX_PENDING:
         raise core.UploadError(_("Too many unfinished uploads: finish or cancel some first."), 429)
@@ -224,7 +224,7 @@ def _check_quota(root: dict, rel: str, size: int, waiting: int = 0) -> None:
     try:
         quota.check(root, settings(), size + waiting)
     except quota.QuotaExceeded as exc:
-        audit_path("quota_exceeded", root, rel, f"api:{size}")
+        audit_path("quota_exceeded", root, rel, str(size))
         raise core.UploadError(exc.message, 507) from exc
 
 
@@ -240,7 +240,7 @@ def complete(upload_id: str):
         raise
     final = core.finalize(part, root["backend"], dir_rel, row["name"], row["size"])
     quota.record(root, row["size"])
-    metrics.inc("storageweb_upload_bytes_total", row["size"], via="api" if g.get("api_token") else "web")
+    metrics.inc("storageweb_upload_bytes_total", row["size"], via=request_via())
     core.delete(get_db(), upload_id)
     audit_path("upload", root, final, str(row["size"]))
     return {"name": backends.name_of(final), "size": row["size"]}

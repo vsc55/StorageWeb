@@ -17,7 +17,7 @@
       {% if pub %}
       {% call plate_item(_("Scheme")) %}<strong>{{ 'HTTPS' if pub.startswith('https://') else 'HTTP' }}</strong>{% endcall %}
       {% set host_check = checks|selectattr('key', 'equalto', 'host')|first %}
-      {% call plate_item(_("This request")) %}{% if host_check and host_check.level == 'ok' %}<strong class="text-ok">{{ _("arrives through it") }}</strong>{% else %}<strong class="text-warn">{{ _("arrives through %(host)s", host=seen.host) }}</strong>{% endif %}{% endcall %}
+      {% call plate_item(_("This request")) %}{% if host_check and host_check.tone == 'ok' %}<strong class="text-ok">{{ _("arrives through it") }}</strong>{% else %}<strong class="text-warn">{{ _("arrives through %(host)s", host=seen.host) }}</strong>{% endif %}{% endcall %}
       {% endif %}
     </div>
   </section>

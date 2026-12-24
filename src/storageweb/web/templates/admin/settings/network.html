@@ -7,7 +7,6 @@
    formulario y dónde se usa), Proxy y HTTPS (lo que se cambia aquí y lo que se fija al arrancar; sin proxy, qué pasa y
    cómo ponerlo) y Configurar el proxy (la receta) #}
 {% set pub = cfg.network.public_url %}
-{% set levels = checks|map(attribute='level')|list %}
 {% set hops_locked = is_locked('network.proxy_hops') %}
 {% include "admin/settings/network/_band.html" %}
 {{ form_start() }}

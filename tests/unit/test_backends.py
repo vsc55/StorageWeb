@@ -156,7 +156,7 @@ def test_clean_rel():
 def test_same_or_inside(tmp_path, monkeypatch):
     """Si dos rutas son la misma cosa: sin mayúsculas donde el almacenamiento no las distingue."""
     from storageweb.core.backends import base
-    from storageweb.core.security import internal_name
+    from storageweb.core.security import is_internal_name
     disk = LocalBackend(tmp_path, tmp_path)
     for caseless in (True, False):
         monkeypatch.setattr(base, "CASELESS_DISK", caseless)
@@ -164,7 +164,7 @@ def test_same_or_inside(tmp_path, monkeypatch):
         assert disk.same_or_inside("A/b", "a") is caseless
     disk.windows_names = True  # un servidor Windows (SFTP, FTP, WebDAV) o SMB: nunca distinguen
     assert disk.same_or_inside("A.TXT", "a.txt")
-    assert internal_name(".SW-Trash") and internal_name(".SW-UPLOAD-1.part") and not internal_name("sw-trash")
+    assert is_internal_name(".SW-Trash") and is_internal_name(".SW-UPLOAD-1.part") and not is_internal_name("sw-trash")
 
 
 def test_s3_paginates_and_maps_errors(tmp_path):

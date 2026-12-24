@@ -54,7 +54,7 @@
         {% for g in q.groups %}
         <tr><td><svg class="icon icon-sm" aria-hidden="true"><use href="#i-users"></use></svg> <strong>{{ g.label }}</strong> <span class="muted small">· {{ _("group") }}</span></td>
           <td>{% if g.mb %}{{ (g.mb * 1048576)|filesize }}{% else %}{{ _("No limit") }}{% endif %}</td>
-          <td class="small muted">{{ ngettext("%(num)s person uses it", "%(num)s people use it", g.using) }}{% if g.members is not none %} · {{ ngettext("%(num)s member", "%(num)s members", g.members) }}{% endif %}</td>
+          <td class="small muted">{{ ngettext("%(num)s person uses it", "%(num)s people use it", g.using) }}{% if g.member_count is not none %} · {{ ngettext("%(num)s member", "%(num)s members", g.member_count) }}{% endif %}</td>
           <td class="actions">{% if g.uid %}<a class="btn btn-small" href="{{ url_for('groups.edit', group_uid=g.uid) }}">{{ _("Change") }}</a>{% endif %}</td></tr>
         {% endfor %}
         {% for r in q.own %}

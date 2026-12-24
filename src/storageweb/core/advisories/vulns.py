@@ -46,7 +46,7 @@ def collapse_aliases(ids, details: dict) -> dict:
         groups.setdefault(find(vid), []).append(vid)
     out = {}
     for members in groups.values():
-        members.sort(key=lambda v: (0 if (details.get(v) or {}).get("published") else 1, v))
+        members.sort(key=lambda v: (0 if (details.get(v) or {}).get("severity_published") else 1, v))
         for member in members:
             out[member] = members[0]
     return out
@@ -55,9 +55,9 @@ def collapse_aliases(ids, details: dict) -> dict:
 def _grade(detail) -> dict:
     got = detail or {}
     if not got.get("ok"):
-        return {"severity": "", "score": None, "published": False, "summary": ""}
+        return {"severity": "", "score": None, "severity_published": False, "summary": ""}
     return {"severity": str(got.get("severity") or ""), "score": got.get("score"),
-            "published": bool(got.get("published")), "summary": str(got.get("summary") or "")}
+            "severity_published": bool(got.get("severity_published")), "summary": str(got.get("summary") or "")}
 
 
 MAX_BARS = 14      # las rayas de la barra de madurez como mucho: con un plazo más largo, cada una son varios días
@@ -70,10 +70,10 @@ def ripeness(row: dict, min_days: int, now=None) -> dict:
     ``ripe``: ``ready`` (lista para actualizar: la más nueva ya cumple el plazo, o hay una madura más nueva que la
     instalada, ``mature``), ``wait`` (la más nueva es más reciente y no hay otra) o «» (no hay versión más nueva).
     ``to``/``to_url``/``days``: la versión que se pondría, su página y cuántos días lleva publicada. Si la más nueva
-    aún espera: ``later`` (cuál, si no es ``to``), ``ready_on`` (el día en que cumple el plazo, ISO; ``ready_day``,
-    para enseñarlo) y ``bars`` (``{"of", "full"}``: la barra de madurez)."""
-    out = {"ripe": "", "to": "", "to_url": "", "days": None, "later": "", "ready_on": "", "ready_day": "",
-           "bars": None}
+    aún espera: ``later`` (cuál, si no es ``to``), ``ready_on`` (el día en que cumple el plazo, ISO; ``ready_on_text``,
+    para enseñarlo) y ``maturity`` (``{"of", "full"}``: la barra de madurez)."""
+    out = {"ripe": "", "to": "", "to_url": "", "days": None, "later": "", "ready_on": "", "ready_on_text": "",
+           "maturity": None}
     if row.get("state") != "behind" or not row.get("latest"):
         return out
     latest, published = str(row["latest"]), str(row.get("latest_at") or "")
@@ -83,8 +83,8 @@ def ripeness(row: dict, min_days: int, now=None) -> dict:
     ready_on = versions.settles_on(published, min_days)
     of = min(int(min_days), MAX_BARS)
     per = -(-int(min_days) // of)                                     # días por raya (hacia arriba)
-    waiting = {"ready_on": ready_on, "ready_day": format_day(ready_on) if ready_on else "",
-               "bars": {"of": of, "full": min(of, days // per)}}
+    waiting = {"ready_on": ready_on, "ready_on_text": format_day(ready_on) if ready_on else "",
+               "maturity": {"of": of, "full": min(of, days // per)}}
     if row.get("mature"):
         return {**out, **waiting, "ripe": "ready", "to": str(row["mature"]), "to_url": str(row.get("mature_url") or ""),
                 "days": versions.days_since(str(row.get("mature_at") or ""), now), "later": latest}
@@ -175,14 +175,14 @@ def check(rows: list[dict], timeout: float = TIMEOUT, progress=None, min_days: i
 
 
 def totals(rows: list[dict]) -> dict:
-    """Las cifras de un resultado a partir de sus filas: ``checked``, ``behind``, ``vuln_total`` (avisos DISTINTOS: el
-    mismo en dos filas es uno), ``vuln_packages`` y ``worst`` (la peor gravedad). También para el simulador de las
+    """Las cifras de un resultado a partir de sus filas: ``checked_count``, ``behind``, ``vuln_total`` (avisos DISTINTOS: el
+    mismo en dos filas es uno), ``vulnerable_count`` y ``worst`` (la peor gravedad). También para el simulador de las
     herramientas de desarrollo (web/devtools/), que inventa avisos en un resultado guardado."""
     severities = [v["severity"] for r in rows for v in r.get("vulns") or []]
-    return {"checked": len(rows), "behind": sum(1 for r in rows if r.get("state") == "behind"),
+    return {"checked_count": len(rows), "behind": sum(1 for r in rows if r.get("state") == "behind"),
             "unknown": sum(1 for r in rows if r.get("state") == "unknown" and not r.get("vulns")),
             "vuln_total": len({v["id"] for r in rows for v in r.get("vulns") or []}),
-            "vuln_packages": sum(1 for r in rows if r.get("vulns")),
+            "vulnerable_count": sum(1 for r in rows if r.get("vulns")),
             "worst": max(severities, key=lambda s: RATINGS.index(s) if s in RATINGS else -1) if severities else ""}
 
 
@@ -208,12 +208,12 @@ def _vulnerable_packages(ctx):
                           ngettext("%(num)s library with a newer version waiting", "%(num)s libraries with a newer version waiting",
                                    len(waiting)),
                           _("Its newer version is still too recent; the next one will be ready on %(day)s.",
-                            day=soonest.get("ready_day") or "—"),
+                            day=soonest.get("ready_on_text") or "—"),
                           "vulnerabilities", _("See the libraries"), "advisories", mark=True)]
         return []
     when = str(last.get("at") or "")[:10]
-    level = "danger" if last.get("worst") in ("high", "critical") else "warn"
-    return [alert(level, "vulnerable_packages",
+    tone = "bad" if last.get("worst") in ("high", "critical") else "warn"
+    return [alert(tone, "vulnerable_packages",
                   ngettext("%(num)s known vulnerability in the installed libraries",
                            "%(num)s known vulnerabilities in the installed libraries", total),
                   _("Found in the check of %(date)s. Update those libraries and check again.", date=when),
@@ -236,7 +236,7 @@ def by_state(rows: list[dict]) -> dict:
              "wait": [r for r in clean if r.get("ripe") == "wait"],
              "unknown": [r for r in clean if r.get("state") == "unknown"],
              "ok": [r for r in clean if r.get("state") == "current"]}
-    counts = {"newer": sum(1 for r in rows if r.get("state") == "behind"),
+    counts = {"behind": sum(1 for r in rows if r.get("state") == "behind"),
               "ready": sum(1 for r in rows if r.get("ripe") == "ready"),
               "wait": sum(1 for r in rows if r.get("ripe") == "wait"),
               "unknown": len(found["unknown"]), "vulnerable": len(found["vulns"])}

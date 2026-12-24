@@ -1,7 +1,7 @@
 """Lo que enseña *Sistema → Buscador* además de sus campos y del estado del índice (que calcula su vista): lo que hizo la
 tarea del índice en sus últimas vueltas (*Ahora → Lo que hizo la tarea*), la cronología (*Lo que ha pasado*: las
 vueltas seguidas juntas, el índice vaciado, los duplicados resueltos, los cambios de estos ajustes), lo más repetido y
-qué se busca en cada sitio (*Motor*). Sale del historial de la tarea (``maintenance_runs``: sus últimas ``maintenance.history_runs``
+qué se busca en cada sitio (*Motor*). Sale del historial de la tarea (``maintenance_runs``: sus últimas ``maintenance.max_history_runs``
 vueltas, unos días con la de serie) y de la auditoría; nunca recorre carpetas ni se conecta a una ubicación."""
 from __future__ import annotations
 
@@ -48,9 +48,9 @@ def task_columns(conn: Connection, cfg: dict, period: str) -> dict:
     """*Lo que hizo la tarea* en el periodo (``core/periods``: por horas, días o semanas, como los otros *Ahora*): las
     columnas (``parts`` por :data:`FIGURES`), los totales (``totals``), los movidos reconocidos sin releer (``moved``),
     cuántas vueltas (``runs``) y si el historial no llega a todo el periodo (``partial``: guarda solo las últimas
-    ``maintenance.history_runs`` vueltas —0 = todas—; ``kept_since``, desde cuándo)."""
+    ``maintenance.max_history_runs`` vueltas —0 = todas—; ``kept_since``, desde cuándo)."""
     zone = zone_of(cfg)
-    keep = maintenance.history_runs(cfg)
+    keep = maintenance.max_history_runs(cfg)
     kept = list(reversed(maintenance.history(conn, TASK, keep or -1)))     # la más antigua primero (-1: todas)
     frame = periods.frame(period, zone)
     runs = [r for r in kept if not frame.since or (r["started_at"] or "") >= frame.since]
@@ -66,7 +66,7 @@ def task_columns(conn: Connection, cfg: dict, period: str) -> dict:
             for k in FIGURES:
                 counts[at][k] += int(got.get(k, 0) or 0)
     full = bool(keep) and len(kept) >= keep
-    return {"period": frame.period, "step": frame.step, "columns": frame.columns(counts), "runs": len(runs),
+    return {"period": frame.period, "step": frame.step, "columns": frame.columns(counts), "run_count": len(runs),
             "totals": {k: sum(c[k] for c in counts) for k in FIGURES}, "moved": moved,
             "partial": bool(full and kept and (not frame.since or kept[0]["started_at"] > frame.since)),
             "kept_since": kept[0]["started_at"] if kept else None}
@@ -74,13 +74,13 @@ def task_columns(conn: Connection, cfg: dict, period: str) -> dict:
 
 def timeline(conn: Connection, cfg: dict, interval_minutes: int = 0, period: str = "7d") -> list[dict]:
     """*Lo que ha pasado* en el periodo (``core/periods``), por día: las vueltas programadas seguidas (a menos de
-    tres veces su intervalo) juntas en una línea (``runs``: ``n`` y la suma de lo que hicieron, ``figures``), las
+    tres veces su intervalo) juntas en una línea (``runs``: ``count`` y la suma de lo que hicieron, ``figures``), las
     hechas a mano aparte (``hand``, quién), el índice vaciado (``cleared``), los duplicados resueltos (``resolved``)
     y los cambios de los ajustes del Buscador (``settings``)."""
     since = periods.frame(period, zone_of(cfg)).since or ""
     gap = max(1, interval_minutes) * 3 * 60
     items: list[dict] = []
-    for run in maintenance.history(conn, TASK, maintenance.history_runs(cfg) or -1):     # lo más reciente primero
+    for run in maintenance.history(conn, TASK, maintenance.max_history_runs(cfg) or -1):     # lo más reciente primero
         when = run["finished_at"] or run["started_at"]
         if not when or when < since:
             continue
@@ -89,11 +89,11 @@ def timeline(conn: Connection, cfg: dict, interval_minutes: int = 0, period: str
         if (not run["by_hand"] and last and last["kind"] == "runs"
                 and (parse_iso(last["first_at"]) - parse_iso(when)).total_seconds() <= gap):
             last["first_at"] = when
-            last["n"] += 1
+            last["count"] += 1
             for k in (*FIGURES, "moved"):
                 last["figures"][k] += int(got.get(k, 0) or 0)
             continue
-        items.append({"kind": "hand" if run["by_hand"] else "runs", "first_at": when, "last_at": when, "n": 1,
+        items.append({"kind": "hand" if run["by_hand"] else "runs", "first_at": when, "last_at": when, "count": 1,
                       "created_by": run["created_by"], "created_by_id": run["created_by_id"], "figures": {k: int(got.get(k, 0) or 0) for k in (*FIGURES, "moved")}})
     for row in audit.recent(conn, limit=200, actions=STORY_ACTIONS, since=since or None):
         if row["action"] == "settings_updated" and row["detail"] != "search":
@@ -109,21 +109,21 @@ def timeline(conn: Connection, cfg: dict, interval_minutes: int = 0, period: str
 
 
 def _detail(text: str | None) -> dict:
-    """``groups=3 removed=5 trash=5`` → ``{"groups": 3, …}``; un número suelto (las filas que quitó vaciar), ``n``."""
+    """``groups=3 removed=5 trash=5`` → ``{"groups": 3, …}``; un número suelto (las filas que quitó vaciar), ``count``."""
     out: dict = {}
     for part in (text or "").split():
         key, sep, value = part.partition("=")
         if sep and value.isdigit():
             out[key] = int(value)
         elif not sep and part.isdigit():
-            out["n"] = int(part)
+            out["count"] = int(part)
     return out
 
 
-def top_duplicates(found: list, n: int = 3) -> list[dict]:
-    """*Lo más repetido*: los ``n`` grupos que más ocupan de más (``name``, ``copies``, ``extra`` en bytes)."""
-    best = sorted(found, key=lambda g: g.extra, reverse=True)[:n]
-    return [{"name": g.name, "copies": len(g.copies), "extra": g.extra} for g in best]
+def top_duplicates(found: list, limit: int = 3) -> list[dict]:
+    """*Lo más repetido*: los ``limit`` grupos que más ocupan de más (``name``, ``copies``, ``extra`` en bytes)."""
+    best = sorted(found, key=lambda g: g.extra, reverse=True)[:limit]
+    return [{"name": g.name, "copy_count": len(g.copies), "extra": g.extra} for g in best]
 
 
 def where_searched(cfg: dict, disk_folders: int, disk_mode: str) -> list[dict]:

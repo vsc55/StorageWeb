@@ -125,7 +125,7 @@ def test_adding_or_removing_needs_proof(pk_app):
     assert client.post("/profile/mfa/passkey/1/rename",
                        data={"_csrf": token, "label": "De otro"}).location.endswith("#mfa")
     with pk_app.app_context():
-        assert mfa_repo.passkey_count(get_db(), get_user(pk_app)["id"]) == 1
+        assert mfa_repo.count_passkeys(get_db(), get_user(pk_app)["id"]) == 1
         assert [k["label"] for k in mfa.status(get_db(), get_user(pk_app))["passkeys"]] == ["Portátil"]
     assert last_audit(pk_app, "passkey_renamed") is None
     # Demostrarlo con la passkey abre unos minutos para cambiar cosas
@@ -227,7 +227,7 @@ def test_not_offered_without_a_usable_public_address(make_app):
         assert 'data-passkey="create"' not in client.get("/profile/security").get_data(as_text=True)
         resp = post_json(client, "/profile/mfa/passkey/options", {"for": "register"}, token)
         assert resp.status_code == 400
-    app = make_app({"network": {"public_url": ORIGIN}, "security": {"passkeys": False}})
+    app = make_app({"network": {"public_url": ORIGIN}, "security": {"passkeys_enabled": False}})
     client, token = logged_in(app, "u9")
     assert post_json(client, "/profile/mfa/passkey/options", {"for": "register"}, token).status_code == 400
 
@@ -236,13 +236,13 @@ def test_the_setting(make_app):
     app = make_app(PUBLIC)
     client, _ = signed_in(app, "root", role="admin", csrf_url=None)
     data = settings_form(client, "auth")
-    assert data["passkeys"] == ["on"]
+    assert data["passkeys_enabled"] == ["on"]
     assert "panel.example.com" in client.get("/admin/settings/auth").get_data(as_text=True)
-    del data["passkeys"]
+    del data["passkeys_enabled"]
     assert client.post("/admin/settings/auth", data=data).status_code == 302
     with app.app_context():
         from storageweb.web.context import settings
-        assert settings()["security"]["passkeys"] is False
+        assert settings()["security"]["passkeys_enabled"] is False
 
 
 def test_status_for_the_admin_and_the_cli(pk_app, capsys):
@@ -310,7 +310,7 @@ def test_the_same_credential_twice_at_once_is_a_refusal_not_a_500(pk_app, monkey
     assert resp.status_code == 400 and resp.get_json()["error"] == "No se ha podido añadir la passkey."
     assert last_audit(pk_app, "mfa_failed")["detail"] == "stage=enrol error=credential_already_registered"
     with pk_app.app_context():
-        assert mfa_repo.passkey_count(get_db(), get_user(pk_app)["id"]) == 1
+        assert mfa_repo.count_passkeys(get_db(), get_user(pk_app)["id"]) == 1
 
 
 def test_forced_enrolment_leaves_nothing_if_the_account_is_disabled_meanwhile(make_app, monkeypatch):
@@ -337,7 +337,7 @@ def test_forced_enrolment_leaves_nothing_if_the_account_is_disabled_meanwhile(ma
 
 
 def test_confirming_in_my_profile_counts_failures_like_the_login(make_app):
-    app = make_app({"security": {"max_login_failures": 3}})
+    app = make_app({"security": {"ip_max_failures": 3}})
     add_user(app, "ana")
     secret, _codes = enrol(app, "ana")
     client = app.test_client()

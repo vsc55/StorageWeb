@@ -58,9 +58,9 @@ def test_admin_token_off_switch_and_network(world):
     from tests.helpers import update_settings
     w = world
     c = w.app.test_client()
-    update_settings(w.app, security={"admin_tokens": False})
+    update_settings(w.app, security={"admin_tokens_enabled": False})
     assert c.get(A + "/users", headers=bearer(w.tokens["root_admin"])).status_code == 403
-    update_settings(w.app, security={"admin_tokens": True, "admin_token_networks": ["10.0.0.0/8"]})
+    update_settings(w.app, security={"admin_tokens_enabled": True, "admin_token_networks": ["10.0.0.0/8"]})
     resp = c.get(A + "/users", headers=bearer(w.tokens["root_admin"]))
     assert resp.status_code == 403 and resp.headers["X-StorageWeb-Reason"] == "network_not_allowed"
 
@@ -71,7 +71,7 @@ def test_admin_token_off_switch_and_network(world):
 def lone(make_app):
     """Un solo administrador (root) con sesión y token de administración, y ana."""
     from tests.helpers import add_user, api_token
-    app = make_app({"security": {"admin_tokens": True}})
+    app = make_app({"security": {"admin_tokens_enabled": True}})
     root, csrf = signed_in(app, "root", role="admin")
     add_user(app, "ana")
     tok = api_token(app, "root", scope="admin", days=30)
@@ -123,7 +123,7 @@ def test_two_admins_demoting_each_other_concurrently_keep_one_admin(make_app, mo
     comprobación real del último administrador; las dos peticiones van en hilos con su propia conexión."""
     from storageweb.core import accounts
     from tests.helpers import add_user, api_token
-    app = make_app({"security": {"admin_tokens": True}})
+    app = make_app({"security": {"admin_tokens_enabled": True}})
     add_user(app, "a1", role="admin")
     add_user(app, "a2", role="admin")
     t1, t2 = api_token(app, "a1", scope="admin", days=30), api_token(app, "a2", scope="admin", days=30)

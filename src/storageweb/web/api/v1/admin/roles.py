@@ -93,7 +93,7 @@ def roles_delete(key: str):
         moved = role_core.delete(get_db(), key, username=g.user["username"])
     except role_core.RoleError as exc:
         abort(400, description=exc.message)
-    audit_event("role_deleted", key, f"users={moved['users']} groups={moved['groups']}")
+    audit_event("role_deleted", key, f"users={moved['user_count']} groups={moved['group_count']}")
     return {"moved": moved}
 
 

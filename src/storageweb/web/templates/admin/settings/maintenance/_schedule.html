@@ -1,6 +1,6 @@
 {# Los diseños de prueba de la pestaña Programación de Sistema → Mantenimiento (admin/settings/maintenance.html,
    ?sview=; se irán quitando hasta quedarse con uno). Todos van dentro del mismo formulario de ajustes y mandan, por
-   tarea, ``schedule_<tarea>`` en minutos o «custom» con ``_n`` y ``_unit``:
+   tarea, ``schedule_<tarea>`` en minutos o «custom» con ``_count`` y ``_unit``:
    web/views/settings/maintenance.parse_schedule. «Restablecer» de una tarea: admin/maintenance.js
    (data-reset-field). Importar «with context». #}
 {% from "admin/settings/_macros.html" import lock with context %}
@@ -55,7 +55,7 @@
   {% endfor %}
   <label class="sched-other"><input{{ lock('maintenance.schedule') }} type="radio" name="schedule_{{ t.name }}" value="custom"{% if t.custom %} checked{% endif %}>
     <span>{{ _("Other…") }}</span></label>
-  <span class="sched-custom"><input{{ lock('maintenance.schedule') }} type="number" class="sched-n" name="schedule_{{ t.name }}_n" value="{{ t.n }}" min="1" max="43200" aria-label="{{ _('Amount') }}">
+  <span class="sched-custom"><input{{ lock('maintenance.schedule') }} type="number" class="sched-n" name="schedule_{{ t.name }}_count" value="{{ t.count }}" min="1" max="43200" aria-label="{{ _('Amount') }}">
   {{ unit_select(t) }}</span>
 </span>
 {%- endmacro %}
@@ -133,7 +133,7 @@
 {% macro view_panels(tasks, chosen) -%}
 <div class="sched-panels">
   <nav class="sched-plist" aria-label="{{ _('Tasks') }}">{% for t in tasks %}
-    <a class="sched-pitem{% if chosen and t.name == chosen.name %} is-on{% endif %}" data-no-soft
+    <a class="sched-pitem{% if chosen and t.name == chosen.name %} is-selected{% endif %}" data-no-soft
        href="{{ url_for('settings.section', section='maintenance', sview='panels', stask=t.name) }}#f-maintenance-schedule">
       {{ ticon(t) }}<span class="sched-pname">{{ t.label }}</span>{% if t.modified %}<span class="sched-mod"></span>{% endif %}
       <span class="small muted">{{ t.interval_text|replace(_("Every") ~ " ", "") if t.configurable else _("elsewhere") }}</span></a>{% endfor %}

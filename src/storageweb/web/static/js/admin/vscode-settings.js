@@ -95,7 +95,7 @@
         table.setAttribute("data-show", filter.getAttribute("data-vsc-filter"));
         box.querySelectorAll("[data-vsc-filter]").forEach(function (b) {
           var on = b === filter;
-          b.classList.toggle("is-on", on);
+          b.classList.toggle("is-active", on);
           b.setAttribute("aria-pressed", on ? "true" : "false");
         });
       }

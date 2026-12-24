@@ -121,7 +121,7 @@ def one_of(value, values, field: str):
     return value
 
 
-def role_key(value) -> bool:
+def is_role_key(value) -> bool:
     """Si ``value`` puede ser un rol: uno de serie o la clave de uno propio (core/roles.py; si ya no existe, al
     entrar cuenta como Usuario)."""
     return value in ROLES or bool(re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,39}", str(value or "")))
@@ -151,7 +151,7 @@ def role_mappings(value, field: str) -> dict[str, str]:
     mappings: dict[str, str] = {}
     seen: dict[str, str] = {}
     for key, role in value.items():
-        if not role_key(role):
+        if not is_role_key(role):
             raise ConfigError(_("Invalid role %(role)s in role_mappings (use %(values)s or the key of a role)",
                                 role=repr(role), values=", ".join(ROLES)), field)
         name = clean_name(key)

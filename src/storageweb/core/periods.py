@@ -40,9 +40,9 @@ class Frame:
 
     def columns(self, counts: list[dict]) -> list[dict]:
         """Las columnas del gráfico apilado (``stacked_column``): ``start``, ``step``, ``parts`` (lo de cada serie),
-        ``total`` y ``h`` (su alto, en %), de ``counts`` (una por columna)."""
+        ``total`` y ``percent`` (su alto), de ``counts`` (una por columna)."""
         top = max((sum(c.values()) for c in counts), default=0) or 1
-        return [{"start": s, "step": self.step, "parts": c, "total": sum(c.values()), "h": round(sum(c.values()) * 100 / top)}
+        return [{"start": s, "step": self.step, "parts": c, "total": sum(c.values()), "percent": round(sum(c.values()) * 100 / top)}
                 for s, c in zip(self.starts, counts)]
 
 

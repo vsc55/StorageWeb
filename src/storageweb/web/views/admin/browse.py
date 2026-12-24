@@ -31,7 +31,7 @@ def browse():
         root = next((r for r in storage.available_roots(user, cfg) if r["key"] == root_key), None)   # sin crearla
         if root is None:
             abort(404)
-        return jsonify(pathpicker.browse_root(cfg, root, path, files=request.args.get("files") == "1"))
+        return jsonify(pathpicker.browse_root(cfg, root, path, with_files=request.args.get("files") == "1"))
     if scope == "location" and request.args.get("location_uid"):
         return jsonify(pathpicker.browse_location(cfg, request.args["location_uid"], path))
     if scope == "allowed":

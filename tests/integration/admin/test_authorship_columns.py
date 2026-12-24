@@ -26,7 +26,7 @@ def test_shared_folder_says_who_created_it(app, admin, tmp_path):
     folder = tmp_path / "equipo"
     folder.mkdir()
     form = {"_csrf": token, "address": "equipo", "label": "Equipo", "path": str(folder), "location_uid": "",
-            "add_kind": "all", "add_ref": "*", "add_level": "write"}
+            "add_kind": "all", "add_ref": "*", "add_access_level": "write"}
     created = client.post("/admin/access/folders/new", data=form)          # a su ficha, por su uid (uno nuevo)
     page = re.sub(r"<[^>]+>", "", client.get(created.location).get_data(as_text=True))
     assert re.search(r"Creado [^·]+· root", page) and re.search(r"Modificado [^·]+· root", page)

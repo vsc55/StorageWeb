@@ -7,26 +7,26 @@
     <section class="card form-grid integrity-watch">
       <h3 class="card-title span2">{{ _("What is watched") }}</h3>
       {% for key, label, note in [
-        ('watch_outside', _("Warn about what changes outside StorageWeb"), _("What changes on the disk or the storage without going through the web, WebDAV or the API")),
-        ('verify', _("Verify the integrity"), _("Read each file again and compare it with its saved fingerprint: finds faults of the disk")),
-        ('block', _("Block it until an administrator releases it"), _("In quarantine while it is to review: nobody opens, downloads or touches it, administrators included")),
-        ('mass_alert', _("Warn about a mass change"), _("Many changes outside StorageWeb in a short time, or new extensions in many files: possible ransomware"))] %}
+        ('watch_outside_enabled', _("Warn about what changes outside StorageWeb"), _("What changes on the disk or the storage without going through the web, WebDAV or the API")),
+        ('verify_enabled', _("Verify the integrity"), _("Read each file again and compare it with its saved fingerprint: finds faults of the disk")),
+        ('block_enabled', _("Block it until an administrator releases it"), _("In quarantine while it is to review: nobody opens, downloads or touches it, administrators included")),
+        ('mass_alert_enabled', _("Warn about a mass change"), _("Many changes outside StorageWeb in a short time, or new extensions in many files: possible ransomware"))] %}
       <label class="check span2"><input{{ lock('integrity.' ~ key) }} type="checkbox" name="integrity_{{ key }}" data-field="integrity.{{ key }}" {% if ic[key] %}checked{% endif %}>
         {{ label }} {{ origin('integrity.' ~ key) }}<small class="muted">{{ note }}</small></label>
       {% endfor %}
       <label class="{{ err_class('integrity.mass_files') }}"><span class="label-row">{{ _("Mass change: files") }} {{ origin('integrity.mass_files') }}</span>
-        <input{{ lock('integrity.mass_files') }} type="number" name="integrity_mass_files" value="{{ ic.mass_files }}" min="10" max="1000000" data-needs="integrity_mass_alert">
+        <input{{ lock('integrity.mass_files') }} type="number" name="integrity_mass_files" value="{{ ic.mass_files }}" min="10" max="1000000" data-needs="integrity_mass_alert_enabled">
         {{ field_error('integrity.mass_files') }}</label>
       <label class="{{ err_class('integrity.mass_minutes') }}"><span class="label-row">{{ _("Mass change: in minutes") }} {{ origin('integrity.mass_minutes') }}</span>
-        <input{{ lock('integrity.mass_minutes') }} type="number" name="integrity_mass_minutes" value="{{ ic.mass_minutes }}" min="10" max="1440" step="10" data-needs="integrity_mass_alert">
+        <input{{ lock('integrity.mass_minutes') }} type="number" name="integrity_mass_minutes" value="{{ ic.mass_minutes }}" min="10" max="1440" step="10" data-needs="integrity_mass_alert_enabled">
         {{ field_error('integrity.mass_minutes') }}</label>
       <label class="{{ err_class('integrity.cycle_days') }}"><span class="label-row">{{ _("Full round in (days)") }} {{ origin('integrity.cycle_days') }}</span>
-        <input{{ lock('integrity.cycle_days') }} type="number" name="integrity_cycle_days" value="{{ ic.cycle_days }}" min="1" max="3650" data-needs="integrity_verify">
+        <input{{ lock('integrity.cycle_days') }} type="number" name="integrity_cycle_days" value="{{ ic.cycle_days }}" min="1" max="3650" data-needs="integrity_verify_enabled">
         {{ field_error('integrity.cycle_days') }}</label>
       <label class="{{ err_class('integrity.run_minutes') }}"><span class="label-row">{{ _("Each run, at most (minutes)") }} {{ origin('integrity.run_minutes') }}</span>
-        <input{{ lock('integrity.run_minutes') }} type="number" name="integrity_run_minutes" value="{{ ic.run_minutes }}" min="1" max="600" data-needs="integrity_verify">
+        <input{{ lock('integrity.run_minutes') }} type="number" name="integrity_run_minutes" value="{{ ic.run_minutes }}" min="1" max="600" data-needs="integrity_verify_enabled">
         {{ field_error('integrity.run_minutes') }}</label>
-      <div class="span2">{{ kept_in_db('integrity.activity_days') }}</div>
+      <div class="span2">{{ kept_in_db('integrity.activity_keep_days') }}</div>
       <p class="muted small span2">{{ _("When it runs: in Maintenance → Schedule («Verify integrity»).") }} <a href="{{ url_for('settings.section', section='maintenance') }}#task-integrity_check">{{ _("Schedule") }}</a></p>
     </section>
     <section class="card integrity-exclude">

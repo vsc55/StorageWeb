@@ -9,9 +9,9 @@
   <div class="ov-grid3">
     {% for d in sp.disks %}
     <div class="ov-card">
-      <div class="ov-card-head"><strong>{{ _("Server disk") }} <span class="muted small">{{ d.mount }}</span></strong>{{ state_pill('warn' if d.level == 'warn' else 'ok') }}</div>
+      <div class="ov-card-head"><strong>{{ _("Server disk") }} <span class="muted small">{{ d.mount }}</span></strong>{{ state_pill('warn' if d.tone == 'warn' else 'ok') }}</div>
       <span><strong class="ov-big">{{ d.free|filesize }}</strong> <span class="muted small">{{ _("free of %(total)s", total=d.total|filesize) }}</span></span>
-      {{ meter(d.percent, d.level, _("%(percent)s%% used", percent=d.percent)) }}
+      {{ meter(d.percent, d.tone, _("%(percent)s%% used", percent=d.percent)) }}
       <span class="muted small">{{ d.uses|join(', ') }}{% if loop.first and sp.days_left %} · {{ ngettext("about %(num)s day left at this rate", "about %(num)s days left at this rate", sp.days_left) }}{% endif %}</span>
     </div>
     {% endfor %}
@@ -19,10 +19,10 @@
     <div class="ov-card">
       <div class="ov-card-head"><strong>{{ loc.label }} <span class="muted small">{{ loc.type|upper }}</span></strong>
         {% if loc.ok is not defined %}<span class="ov-pill ov-pill-info">{{ _("Not measured yet") }}</span>
-        {% elif loc.ok %}{{ state_pill(loc.level or 'ok') }}{% else %}<span class="ov-pill ov-pill-bad">{{ _("Did not answer") }}</span>{% endif %}</div>
+        {% elif loc.ok %}{{ state_pill(loc.tone or 'ok') }}{% else %}<span class="ov-pill ov-pill-bad">{{ _("Did not answer") }}</span>{% endif %}</div>
       {% if loc.total %}
       <span><strong class="ov-big">{{ loc.free|filesize }}</strong> <span class="muted small">{{ _("free of %(total)s", total=loc.total|filesize) }}</span></span>
-      {{ meter(loc.percent, loc.level, _("%(percent)s%% used", percent=loc.percent)) }}
+      {{ meter(loc.percent, loc.tone, _("%(percent)s%% used", percent=loc.percent)) }}
       {% elif loc.unlimited %}<span class="muted small">{{ _("Storage without a fixed size (object storage).") }}</span>
       {% elif loc.error %}<span class="small text-danger">{{ loc.error }}</span>
       {% else %}<span class="muted small">{{ _("It does not say how much space it has.") }}</span>{% endif %}
@@ -42,7 +42,7 @@
       <tbody>
         {% for q in sp.quotas[:8] %}
         <tr><td>{{ q.label }}{% if q.home %} <span class="muted small">· {{ _("personal") }}</span>{% endif %}</td>
-          <td>{% if q.percent is not none %}<span class="ov-meter-row">{{ meter(q.percent, q.level) }}<span class="ov-percent{% if q.level != 'ok' %} ov-percent-warn{% endif %}">{{ q.percent }} %</span></span>
+          <td>{% if q.percent is not none %}<span class="ov-meter-row">{{ meter(q.percent, q.tone) }}<span class="ov-percent{% if q.tone != 'ok' %} ov-percent-warn{% endif %}">{{ q.percent }} %</span></span>
             {% else %}<span class="muted small">{{ _("not measured yet") }}</span>{% endif %}</td>
           <td class="num nowrap">{% if q.used is not none %}{{ q.used|filesize }} / {% endif %}{{ q.limit|filesize }}</td></tr>
         {% endfor %}
@@ -68,7 +68,7 @@
     </section>
     <section class="ov-card" aria-labelledby="sp-tr">
       <div class="ov-section-head"><h2 class="ov-h3" id="sp-tr">{{ _("Trash") }}</h2><a class="small" href="{{ url_for('trash.index') }}">{{ _("Open") }} →</a></div>
-      <p class="small">{% if trash.count %}{{ ngettext("%(num)s item", "%(num)s items", trash.count) }} · {% if trash.partial %}≥ {% endif %}{{ trash.size|filesize }}{% elif trash.enabled %}{{ _("empty") }}{% else %}{{ _("off") }}{% endif %}</p>
+      <p class="small">{% if trash.count %}{{ ngettext("%(num)s item", "%(num)s items", trash.count) }} · {% if trash.partial_items %}≥ {% endif %}{{ trash.size|filesize }}{% elif trash.enabled %}{{ _("empty") }}{% else %}{{ _("off") }}{% endif %}</p>
     </section>
     <section class="ov-card" aria-labelledby="sp-ln">
       <div class="ov-section-head"><h2 class="ov-h3" id="sp-ln">{{ _("Shared outside") }}</h2><a class="small" href="{{ url_for('settings.section', section='sharing') }}">{{ _("Share links") }} →</a></div>

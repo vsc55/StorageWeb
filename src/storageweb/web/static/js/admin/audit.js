@@ -194,7 +194,7 @@
             found[o.value] = o;
             ui.option(o.value, o.label, o.detail, null, q, { avatar: { text: o.initials, off: o.enabled === false } });
           });
-          if (result.more) ui.note(t("And %(num)s more: write more of the name.", { num: result.more }));
+          if (result.more_count) ui.note(t("And %(num)s more: write more of the name.", { num: result.more_count }));
         },
         choose: function (value) {
           var account = value.indexOf("u:") === 0;

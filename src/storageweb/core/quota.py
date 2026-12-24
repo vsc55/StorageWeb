@@ -1,7 +1,7 @@
 """Cuotas de espacio de las carpetas (personales y compartidas).
 
 La cuota de una carpeta es ``root["quota_mb"]`` (0 = sin cuota): la personal sale del usuario
-(``users.quota_mb``), de sus grupos (``storage.group_quotas``) o de ``storage.home_quota_mb``; la compartida, de
+(``users.home_quota_mb``), de sus grupos (``storage.group_quotas``) o de ``storage.home_quota_mb``; la compartida, de
 ``storage.shares[].quota_mb``. Avisan a partir del 90 % y, con ``storage.quota_enforce`` (por defecto), además
 **impiden escribir** lo que no quepa: :func:`check` antes de cada subida, copia o traslado a otra carpeta.
 
@@ -14,7 +14,7 @@ usando la anterior. Así se ve lo que otros cambien directamente en el almacenam
 bucket o NAS) sin recorrer nunca una carpeta remota grande mientras alguien espera. Solo la primera medida de una
 carpeta desde que arranca el servicio se hace en el momento (acotada a :data:`MAX_SECONDS`; la tarea
 ``monitoring`` ya mide las compartidas al arrancar): sin ella no se podría aplicar la cuota. Si no da tiempo a
-recorrerla entera, el uso es «al menos» lo contado (``complete = False``).
+recorrerla entera, el uso es «al menos» lo contado (``size_complete = False``).
 
 La tarea de mantenimiento ``quota_measure`` (*Uso de las cuotas*, cada hora de serie) las vuelve a medir todas a su
 hora, empezando por las que llevan más sin medirse, aunque nadie entre; su intervalo es también cuándo una medida se
@@ -48,7 +48,7 @@ class _Usage:
     measured_mono: float      # time.monotonic() de la medida
     measured_at: float        # time.time() de la medida (para «medido hace X»)
     used: int
-    complete: bool
+    size_complete: bool
     stale: bool = False  # hay que volver a medirla (se usa mientras tanto)
 
 
@@ -145,7 +145,7 @@ def peek(root: dict) -> tuple[int, bool] | None:
     """El uso guardado, sin recorrer nada (las métricas no pueden esperar a un recorrido)."""
     with _lock:
         hit = _cache.get(_key(root))
-    return (hit.used, hit.complete) if hit and time.monotonic() - hit.measured_mono < _refresh_seconds * 3 else None
+    return (hit.used, hit.size_complete) if hit and time.monotonic() - hit.measured_mono < _refresh_seconds * 3 else None
 
 
 def invalidate(*roots: dict) -> None:
@@ -169,9 +169,9 @@ def _measure(root: dict, seconds: float = MAX_SECONDS, max_entries: int = MAX_EN
     return _walk(root["backend"], "", seconds, max_entries, skip=tuple(root.get("quota_skip") or ()))
 
 
-def _store(root: dict, used: int, complete: bool) -> None:
+def _store(root: dict, used: int, size_complete: bool) -> None:
     with _lock:
-        _cache[_key(root)] = _Usage(time.monotonic(), time.time(), used, complete)
+        _cache[_key(root)] = _Usage(time.monotonic(), time.time(), used, size_complete)
 
 
 def _schedule(root: dict) -> None:
@@ -185,8 +185,8 @@ def _schedule(root: dict) -> None:
     def work():
         try:
             with _workers:
-                used, complete = _measure(root, BACKGROUND_SECONDS, BACKGROUND_ENTRIES)
-            _store(root, used, complete)
+                used, size_complete = _measure(root, BACKGROUND_SECONDS, BACKGROUND_ENTRIES)
+            _store(root, used, size_complete)
         except Exception:  # noqa: BLE001 (se reintentará en la siguiente)
             pass
         finally:
@@ -204,12 +204,12 @@ def measuring(root: dict) -> bool:
 def _walk(backend, start: str, seconds: float = MAX_SECONDS, max_entries: int = MAX_ENTRIES,
           skip: tuple[str, ...] = ()) -> tuple[int, bool]:
     """Lo que ocupa ``start`` con todo lo de dentro. ``skip``: carpetas de la raíz que no cuentan (la papelera)."""
-    total, entries, complete = 0, 0, True
+    total, entries, size_complete = 0, 0, True
     deadline = time.monotonic() + seconds
     pending = [start]
     while pending:
         if time.monotonic() > deadline or entries >= max_entries:
-            complete = False
+            size_complete = False
             break
         rel = pending.pop()
         try:
@@ -226,7 +226,7 @@ def _walk(backend, start: str, seconds: float = MAX_SECONDS, max_entries: int = 
                 pending.append(backends.join_rel(rel, entry.name))
             else:
                 total += max(int(entry.size or 0), 0)
-    return total, complete
+    return total, size_complete
 
 
 def usage(root: dict, *, refresh: bool = False) -> tuple[int, bool]:
@@ -237,10 +237,10 @@ def usage(root: dict, *, refresh: bool = False) -> tuple[int, bool]:
     if hit is not None and not refresh:
         if hit.stale or time.monotonic() - hit.measured_mono >= _refresh_seconds:
             _schedule(root)
-        return hit.used, hit.complete
-    used, complete = _measure(root, *((BACKGROUND_SECONDS, BACKGROUND_ENTRIES) if refresh else ()))
-    _store(root, used, complete)
-    return used, complete
+        return hit.used, hit.size_complete
+    used, size_complete = _measure(root, *((BACKGROUND_SECONDS, BACKGROUND_ENTRIES) if refresh else ()))
+    _store(root, used, size_complete)
+    return used, size_complete
 
 
 def measured_at(root: dict) -> float | None:
@@ -252,15 +252,15 @@ def measured_at(root: dict) -> float | None:
 
 def status(root: dict) -> dict | None:
     """La cuota de una carpeta lista para mostrar, o ``None`` si no tiene:
-    ``{used, limit, percent, level (ok|warn|over), used_text, limit_text, complete}``."""
+    ``{used, limit, percent, tone (ok|warn|bad), used_text, limit_text, size_complete}``."""
     limit = limit_bytes(root)
     if limit <= 0:
         return None
-    used, complete = usage(root)
+    used, size_complete = usage(root)
     percent = round(used * 100 / limit)
-    level = "over" if used > limit else "warn" if percent >= _warn_percent else "ok"
+    tone = "bad" if used > limit else "warn" if percent >= _warn_percent else "ok"
     at = measured_at(root)
-    return {"used": used, "limit": limit, "percent": percent, "level": level, "complete": complete,
+    return {"used": used, "limit": limit, "percent": percent, "tone": tone, "size_complete": size_complete,
             "used_text": format_size(used), "limit_text": format_size(limit), "measuring": measuring(root),
             "measured_at": iso_from_ts(at) if at else None,
             "measured_text": format_age(time.time() - at) if at else ""}
@@ -274,7 +274,7 @@ def quota_roots(conn: Connection, cfg: dict) -> list[dict]:
     from . import storage  # noqa: PLC0415
     roots = [storage.share_root(cfg, s, quota_mb=s.get("quota_mb", 0)) for s in cfg["storage"]["shares"]
              if s.get("quota_mb")]
-    for user in people.list_all(conn, status="active"):
+    for user in people.list_all(conn, enabled=True):
         mb = storage.home_quota_mb(user, cfg)
         if mb:
             roots.append(storage.make_root(cfg, storage.HOME, user["username"], cfg["storage"].get("home_location", ""),
@@ -298,11 +298,11 @@ def _measure_task(conn: Connection, cfg: dict, run) -> None:
             break
         run.step(str(root.get("label") or root["address"]))
         try:
-            used, complete = usage(root, refresh=True)
+            used, size_complete = usage(root, refresh=True)
         except Exception:  # noqa: BLE001 (una carpeta que no responde no para las demás)
             continue
         measured += 1
-        incomplete += 0 if complete else 1
+        incomplete += 0 if size_complete else 1
         limit = limit_bytes(root)
         if used > limit:
             over += 1

@@ -1,6 +1,6 @@
 """API de administración: las cuentas (*Personas → Usuarios*).
 
-    GET    /api/v1/admin/users[?q=&status=&source=&role=&group_uid=&limit=&offset=]   las cuentas, con filtros
+    GET    /api/v1/admin/users[?q=&enabled=&source=&role=&group_uid=&limit=&offset=]   las cuentas, con filtros
     POST   /api/v1/admin/users                     crear una cuenta
     GET    /api/v1/admin/users/{uid}               una cuenta, con sus grupos (``memberships``)
     PATCH  /api/v1/admin/users/{uid}               cambiar lo que se mande (también activar/desactivar)
@@ -29,6 +29,7 @@ from .....core import sessions
 from .....i18n import _
 from .....providers import local
 from ....context import get_db, settings
+from ....forms import yes_no
 from ....guards import audit_event
 from ..common import _json
 from .common import _flag, _page, _session, _token, _user_or_404, admin_bp
@@ -40,9 +41,9 @@ def _user(row, *, mfa_ids: set | None = None) -> dict:
             "email": row["email"], "source": row["source"], "role": row["role"], "enabled": bool(row["enabled"]),
             "disabled_reason": row["disabled_reason"], "blocked_until": row["disabled_until"],
             "blocked_note": row["disabled_note"], "groups": sorted(people.groups_of(row)),
-            "quota_mb": row["quota_mb"], "home_path": row["home_path"], "created_at": row["created_at"],
+            "home_quota_mb": row["home_quota_mb"], "home_path": row["home_path"], "created_at": row["created_at"],
             "last_login_at": row["last_login_at"],
-            "mfa": (row["id"] in mfa_ids) if mfa_ids is not None else mfa.enrolled(get_db(), row)}
+            "has_mfa": (row["id"] in mfa_ids) if mfa_ids is not None else mfa.enrolled(get_db(), row)}
 
 
 def _group_names(value) -> list[str] | None:
@@ -58,7 +59,7 @@ def users_list():
     if args.get("group_uid"):
         group = group_core.get_by_uid(conn, args["group_uid"])
         group_id = group["id"] if group else -1
-    rows = people.list_all(conn, args.get("q", "").strip(), status=args.get("status") or None,
+    rows = people.list_all(conn, args.get("q", "").strip(), enabled=yes_no("enabled"),
                           source=args.get("source") or None, role=args.get("role") or None, group_id=group_id)
     page, total, offset = _page(list(rows))
     enrolled = mfa.enrolled_ids(conn)
@@ -101,17 +102,17 @@ def users_update(uid: str):
             accounts.set_enabled(conn, row, g.user, enabled)
             audit_event("user_enabled" if enabled else "user_disabled", row["username"], row["source"])
             row = people.get_by_id(conn, row["id"])
-        if {"display_name", "email", "role", "home_path", "quota_mb", "groups"} & data.keys():
+        if {"display_name", "email", "role", "home_path", "home_quota_mb", "groups"} & data.keys():
             groups = _group_names(data.get("groups"))
-            quota = data["quota_mb"] if "quota_mb" in data else accounts.KEEP
+            quota = data["home_quota_mb"] if "home_quota_mb" in data else accounts.KEEP
             if quota is not accounts.KEEP and quota is not None and (not isinstance(quota, int) or quota < 0):
-                abort(400, description=_("«quota_mb» must be a whole number of MB (0 = none) or null."))
+                abort(400, description=_("«home_quota_mb» must be a whole number of MB (0 = none) or null."))
             role = str(data.get("role") or row["role"])
             accounts.update_account(conn, row, g.user, role=role, enabled=bool(row["enabled"]),
                                     display_name=data.get("display_name", row["display_name"]),
                                     email=data.get("email", row["email"]),
                                     home_path=data.get("home_path", row["home_path"]), groups=groups,
-                                    quota_mb=quota, cfg=cfg)
+                                    home_quota_mb=quota, cfg=cfg)
             audit_event("user_updated", row["username"], f"role={role} enabled={bool(row['enabled'])}")
     except accounts.AccountError as exc:
         abort(400, description=exc.message)
@@ -190,9 +191,9 @@ def users_sessions_close(uid: str):
     """Todas sus sesiones (si es la cuenta propia, menos la de esta petición)."""
     row = _user_or_404(uid)
     closed = sessions.delete_for_user(get_db(), row["id"],
-                                          keep=g.get("session_id") if row["id"] == g.user["id"] else None)
+                                          keep_session_id=g.get("session_id") if row["id"] == g.user["id"] else None)
     audit_event("sessions_closed", row["username"], str(closed))
-    return {"closed": closed}
+    return {"sessions_closed": closed}
 
 
 @admin_bp.route("/users/<uid>/tokens")

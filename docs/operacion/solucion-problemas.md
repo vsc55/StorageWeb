@@ -16,7 +16,7 @@
 : La cookie de sesión no llega: `session.cookie_secure = true` y se accede por HTTP. Usa HTTPS o, solo para pruebas en localhost, pon `cookie_secure` a `false`.
 
 **«Demasiados intentos fallidos».**
-: Si dice *inténtalo de nuevo en N segundos*, es la espera de la cuenta tras unos fallos (cada uno hace esperar el doble, hasta un minuto): basta con esperar esos segundos. Si dice *Espera unos minutos*, es un bloqueo (`security.lockout_minutes`): de la IP tras `security.max_login_failures` fallos o de la cuenta tras `security.account_lockout_failures`. Espera, o quítalo: *Quitar el freno* en *Seguridad → Bloqueos → Ahora* o, sin entrar, `storageweb-admin throttle-release <ip o cuenta>` (`--all`, todo). Reiniciar ya no lo quita: los fallos se guardan en la base de datos. Si todos los usuarios aparecen bloqueados a la vez, puede que `behind_proxy` esté desactivado detrás de un proxy: todas las peticiones parecen venir de la IP del proxy.
+: Si dice *inténtalo de nuevo en N segundos*, es la espera de la cuenta tras unos fallos (cada uno hace esperar el doble, hasta un minuto): basta con esperar esos segundos. Si dice *Espera unos minutos*, es un bloqueo (`security.lockout_minutes`): de la IP tras `security.ip_max_failures` fallos o de la cuenta tras `security.account_max_failures`. Espera, o quítalo: *Quitar el freno* en *Seguridad → Bloqueos → Ahora* o, sin entrar, `storageweb-admin throttle-release <ip o cuenta>` (`--all`, todo). Reiniciar ya no lo quita: los fallos se guardan en la base de datos. Si todos los usuarios aparecen bloqueados a la vez, puede que `behind_proxy` esté desactivado detrás de un proxy: todas las peticiones parecen venir de la IP del proxy.
 
 **Nadie puede entrar después de cambiar los ajustes web** (por ejemplo, desactivaste el login local y Entra ID está mal configurado).
 : `sudo storageweb-admin settings-reset` descarta los ajustes web y vuelve a `config.json` sin reiniciar.
@@ -54,7 +54,7 @@
 : `mod_reqtimeout` corta un cuerpo de petición que llega despacio. Pon `RequestReadTimeout header=20-40,MinRate=500 body=300,MinRate=1` (está en la plantilla).
 
 **Quedan ficheros `.sw-upload-*.part`.**
-: Son subidas interrumpidas. Se borran solos a las 24 horas de inactividad (`storage.upload_stale_hours`, en *Sistema → Mantenimiento → Cuánto se guarda*), cuando alguien inicia otra subida. Se pueden borrar a mano con el servicio en marcha.
+: Son subidas interrumpidas. Se borran solos a las 24 horas de inactividad (`storage.upload_keep_unused_hours`, en *Sistema → Mantenimiento → Cuánto se guarda*), cuando alguien inicia otra subida. Se pueden borrar a mano con el servicio en marcha.
 
 ## Servicio
 

@@ -135,9 +135,9 @@ def summary(doc: dict) -> dict:
             "frontchannel": bool(doc.get("frontchannel_logout_supported"))}
 
 
-def endpoints(section: dict, *, fetch: bool = True) -> dict:
+def endpoints(section: dict, *, with_discovery: bool = True) -> dict:
     """Las direcciones del proveedor: las escritas en sus ajustes y, para las que faltan, las de su descubrimiento
-    (sin ``fetch``, solo si ya se tiene). ``{"issuer", "authorize", "token", "userinfo", "jwks", "logout",
+    (sin ``with_discovery``, solo si ya se tiene). ``{"issuer", "authorize", "token", "userinfo", "jwks", "logout",
     "auth_methods"}``."""
     doc: dict = {}
     overrides = {k: section.get(f"{k}_url") or "" for k in ("authorize", "token", "userinfo", "jwks", "logout")}
@@ -145,7 +145,7 @@ def endpoints(section: dict, *, fetch: bool = True) -> dict:
     # comprobar el id_token; un proveedor que solo es OAuth2 no tiene id_token ni descubrimiento: GitHub)
     oauth2_only = not section.get("openid", True)
     if not (overrides["authorize"] and overrides["token"]) or not (overrides["jwks"] or oauth2_only):
-        if fetch:
+        if with_discovery:
             doc = discover(section["issuer"], float(section.get("timeout_seconds") or 15))
         else:
             with _lock:

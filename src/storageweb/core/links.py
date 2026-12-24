@@ -1,8 +1,8 @@
 """Enlaces para compartir un archivo o una carpeta con gente de fuera, sin cuenta (``/s/<token>``).
 
 * **Quién**: quien tenga el permiso ``share`` (rol; los administradores siempre) en esa carpeta de StorageWeb, con
-  ``sharing.links`` encendido. Un enlace de descarga pide además poder descargar; un **buzón** (``upload``: solo
-  subir, sin ver lo que hay; solo carpetas, si ``sharing.upload_links``), poder subir.
+  ``sharing.links_enabled`` encendido. Un enlace de descarga pide además poder descargar; un **buzón** (``upload``: solo
+  subir, sin ver lo que hay; solo carpetas, si ``sharing.upload_links_enabled``), poder subir.
 * **Al abrirlo** cuentan los permisos de AHORA de quien lo creó (:func:`resolve`): si se desactiva su cuenta, pierde
   la carpeta o el permiso, el enlace deja de funcionar. Nunca da más de lo que esa persona puede.
 * **El token**: 24 bytes aleatorios (192 bits). Se guarda su SHA-256 (para encontrarlo) y, cifrado con la clave de
@@ -43,10 +43,10 @@ KEEP_EXPIRED_DAYS = 30
 
 # La puerta a los enlaces guardados (db/repositories/share_links): nada fuera de core/links lo importa
 get_by_id = repo.get_by_id
-active_on = repo.active_on             # cuántos enlaces activos tiene cada ruta (columna «Compartido»)
+count_active_on = repo.count_active_on             # cuántos enlaces activos tiene cada ruta (columna «Compartido»)
 touch = repo.touch                        # la última vez que se abrió
-count_download = repo.count_download      # una descarga más (atómico: el límite de descargas no se pasa)
-count_upload = repo.count_upload
+add_download = repo.add_download      # una descarga más (atómico: el límite de descargas no se pasa)
+add_upload = repo.add_upload
 downloads_by_link = repo.downloads_by_link
 owner_counts = repo.owner_counts
 expiring = repo.expiring                  # los que caducan pronto (el aviso a su dueño)
@@ -63,7 +63,7 @@ def options(cfg: dict) -> dict:
 
 
 def enabled(cfg: dict) -> bool:
-    return bool(options(cfg).get("links"))
+    return bool(options(cfg).get("links_enabled"))
 
 
 def allowed_days(cfg: dict) -> list[int]:
@@ -97,7 +97,7 @@ def create(conn: Connection, cfg: dict, key: bytes | None, user, root: dict, rel
     if mode == "upload":
         if not entry.is_dir:
             raise LinkError(_("A drop box is for folders."))
-        if not opts.get("upload_links"):
+        if not opts.get("upload_links_enabled"):
             raise LinkError(_("Drop boxes are turned off."))
         if "upload" not in perms:
             raise LinkError(_("You are not allowed to upload to this folder."))
@@ -393,13 +393,13 @@ def deleted(conn: Connection, user, root_key: str, rel: str) -> None:
                   label=_l("Share links"),
                   hint=_l("Purges the revoked and expired share links, and their old history."))
 def _purge(conn: Connection, cfg: dict, run=None) -> None:
-    """Borra las filas de los enlaces quitados o caducados hace más de ``sharing.keep_days`` días (0 = nunca; su
-    historial se queda) y el historial más viejo que ``sharing.history_days`` (0 = siempre). Lo que borra queda en
+    """Borra las filas de los enlaces quitados o caducados hace más de ``sharing.links_keep_days`` días (0 = nunca; su
+    historial se queda) y el historial más viejo que ``sharing.history_keep_days`` (0 = siempre). Lo que borra queda en
     la auditoría."""
     sharing = cfg.get("sharing") or {}
-    keep = int(sharing.get("keep_days", KEEP_EXPIRED_DAYS) or 0)
+    keep = int(sharing.get("links_keep_days", KEEP_EXPIRED_DAYS) or 0)
     links_removed = repo.purge_old(conn, iso_ago(days=keep)) if keep else 0
-    days = int(sharing.get("history_days") or 0)
+    days = int(sharing.get("history_keep_days") or 0)
     events_removed = repo.purge_events(conn, iso_ago(days=days)) if days else 0
     if links_removed or events_removed:
         from . import audit  # noqa: PLC0415

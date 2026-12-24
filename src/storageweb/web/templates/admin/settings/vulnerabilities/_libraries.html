@@ -16,7 +16,7 @@
 {# El estado de una en el árbol: al día (un punto), versión nueva o vulnerabilidades #}
 {% macro state_mark(r, state) -%}
 {% if state == 'bad' %}<span class="badge badge-err">{{ ngettext("%(num)s known vulnerability", "%(num)s known vulnerabilities", r.vulns|length) }}</span>
-{%- elif state == 'new' %}{{ ripe_pills(r) }}
+{%- elif state == 'behind' %}{{ ripe_pills(r) }}
 {%- elif state == 'unknown' %}<span class="adv-dot is-unknown" title="{{ _('Newest version not known') }}"></span><span class="sr-only">{{ _("Newest version not known") }}</span>
 {%- else %}<span class="adv-dot is-ok" title="{{ _('Up to date') }}"></span><span class="sr-only">{{ _("Up to date") }}</span>{% endif %}
 {%- endmacro %}
@@ -27,14 +27,14 @@
 {%- endmacro %}
 {# Cuánto lleva publicada, en días #}
 {% macro days_ago(d) %}{{ _("today") if d == 0 else ngettext("%(num)d day ago", "%(num)d days ago", d) }}{% endmacro %}
-{# La barra de madurez (advisories.ripeness ``bars``): una raya por día del plazo (con uno largo, cada una son
+{# La barra de madurez (advisories.ripeness ``maturity``): una raya por día del plazo (con uno largo, cada una son
    varios), llenas las que ya lleva publicada #}
-{% macro bars(b) -%}
+{% macro maturity(b) -%}
 {% if b %}<span class="adv-bars" aria-hidden="true">{% for i in range(b.of) %}<span{% if i < b.full %} class="is-on"{% endif %}></span>{% endfor %}</span>{% endif %}
 {%- endmacro %}
 {# Lo que espera al plazo: su barra y el día en que estará lista; al pasar el ratón, cuánto lleva #}
 {% macro waiting(r, version, days) -%}
-<span class="adv-wait-box" title="{{ _('%(version)s: published %(when)s, ready on %(day)s', version=version, when=days_ago(days)|trim, day=r.ready_day) }}">{{ bars(r.bars) }}<span class="adv-wait-day">{{ icon('clock') }}{{ _("ready on %(day)s", day=r.ready_day) }}</span></span>
+<span class="adv-wait-box" title="{{ _('%(version)s: published %(when)s, ready on %(day)s', version=version, when=days_ago(days)|trim, day=r.ready_on_text) }}">{{ maturity(r.maturity) }}<span class="adv-wait-day">{{ icon('clock') }}{{ _("ready on %(day)s", day=r.ready_on_text) }}</span></span>
 {%- endmacro %}
 {# La celda «Actualizar a» (advisories.ripeness): lista = la versión que se pondría y cuánto lleva publicada (y, si la
    más nueva aún espera, cuál y cuándo estará lista); esperando = la más nueva con su barra (la versión, de ancho fijo:
@@ -46,8 +46,8 @@
 {%- endmacro %}
 {# Lo mismo, en pequeño (el árbol): pastilla verde con la que se pondría; ámbar con reloj y el día, la que espera #}
 {% macro ripe_pills(r) -%}
-{% if r.ripe == 'wait' %}<span class="adv-pill is-wait" title="{{ _('ready on %(day)s', day=r.ready_day) }}">→ {{ r.to }}{{ icon('clock') }}{{ r.ready_day }}</span>
-{%- else %}<span class="adv-pill is-ready">→ {{ r.to or r.latest }}</span>{% if r.later %}<span class="adv-pill is-wait" title="{{ _('ready on %(day)s', day=r.ready_day) }}">→ {{ r.later }}{{ icon('clock') }}{{ r.ready_day }}</span>{% endif %}{% endif %}
+{% if r.ripe == 'wait' %}<span class="adv-pill is-wait" title="{{ _('ready on %(day)s', day=r.ready_on_text) }}">→ {{ r.to }}{{ icon('clock') }}{{ r.ready_on_text }}</span>
+{%- else %}<span class="adv-pill is-ready">→ {{ r.to or r.latest }}</span>{% if r.later %}<span class="adv-pill is-wait" title="{{ _('ready on %(day)s', day=r.ready_on_text) }}">→ {{ r.later }}{{ icon('clock') }}{{ r.ready_on_text }}</span>{% endif %}{% endif %}
 {%- endmacro %}
 {# 1 · ¿Por qué está instalada? Todos los caminos hasta ella, desde StorageWeb o las herramientas de desarrollo, y qué
    supone para actualizarla. Un desplegable: sin JavaScript se abre debajo; con él, flota con su pico hacia la celda
@@ -66,10 +66,10 @@
       {%- if p.feature %}<span class="adv-via">({{ _("Optional: %(feature)s", feature=p.feature) }})</span>{% elif p.included %}<span class="adv-via">({{ _("included") }})</span>{% endif %}
     </div>
     {% endfor %}
-    {% if w.more %}<p class="muted small adv-why-more">{{ ngettext("and %(num)s more path", "and %(num)s more paths", w.more) }}</p>{% endif %}
+    {% if w.more_count %}<p class="muted small adv-why-more">{{ ngettext("and %(num)s more path", "and %(num)s more paths", w.more_count) }}</p>{% endif %}
     <div class="adv-why-foot">
       <span class="adv-dot is-{{ state }}" aria-hidden="true"></span>
-      <span class="adv-why-text"><strong>{% if state == 'bad' %}{{ ngettext("%(num)s known vulnerability", "%(num)s known vulnerabilities", r.vulns|length) }}{% elif state == 'new' %}{{ _("There is a newer one: %(version)s", version=r.latest) }}{% elif state == 'unknown' %}{{ _("Newest version not known") }}{% else %}{{ _("Up to date") }}{% endif %}.</strong>
+      <span class="adv-why-text"><strong>{% if state == 'bad' %}{{ ngettext("%(num)s known vulnerability", "%(num)s known vulnerabilities", r.vulns|length) }}{% elif state == 'behind' %}{{ _("There is a newer one: %(version)s", version=r.latest) }}{% elif state == 'unknown' %}{{ _("Newest version not known") }}{% else %}{{ _("Up to date") }}{% endif %}.</strong>
         {% if r.group == 'required' %}{{ _("StorageWeb asks for it: it is updated with StorageWeb.") }}
         {%- elif r.group == 'optional' %}{{ _("An optional part of StorageWeb asks for it: it is updated with StorageWeb.") }}
         {%- elif r.group == 'javascript' %}{{ _("It comes copied inside StorageWeb: it is updated with StorageWeb.") }}
@@ -95,7 +95,7 @@
 {%- endmacro %}
 {# Para los filtros (admin/advisories.js): lo suyo (data-ready/-wait/-vulns) y lo de dentro (data-sub-…) #}
 {% macro marks(state, n) -%}
-{% if state == 'new' %} data-{{ n.row.ripe or 'ready' }}{% elif state == 'bad' %} data-vulns{% elif state == 'unknown' %} data-unknown{% endif %}{% if n.ready %} data-sub-ready{% endif %}{% if n.wait %} data-sub-wait{% endif %}{% if n.bad %} data-sub-vulns{% endif %}{% if n.unknown %} data-sub-unknown{% endif %}
+{% if state == 'behind' %} data-{{ n.row.ripe or 'ready' }}{% elif state == 'bad' %} data-vulns{% elif state == 'unknown' %} data-unknown{% endif %}{% if n.ready %} data-sub-ready{% endif %}{% if n.wait %} data-sub-wait{% endif %}{% if n.bad %} data-sub-vulns{% endif %}{% if n.unknown %} data-sub-unknown{% endif %}
 {%- endmacro %}
 {# Una biblioteca en el árbol: su nombre (con JavaScript, abre su diagrama), versión, cuántas cuelgan y su estado.
    Va por su clave (ecosistema y nombre: dependencies.node_key); el nombre, con el ecosistema si otro tiene uno igual #}
@@ -112,7 +112,7 @@
 <ul>
 {%- for n in nodes recursive %}
 <li class="adv-tnode{% if n.again %} is-again{% endif %}" data-fold="{{ advisories_graph.label(n.key)|lower }}"{{ marks(n.state, n) }}{% if n.again %} data-again{% else %} id="dep-{{ n.key }}"{% endif %}>
-  {%- if n.children %}<details{% if n.new or n.bad %} open data-open{% endif %}><summary class="adv-tn">{{ tree_line(n) }}</summary><ul>{{ loop(n.children) }}</ul></details>
+  {%- if n.children %}<details{% if n.behind or n.bad %} open data-open{% endif %}><summary class="adv-tn">{{ tree_line(n) }}</summary><ul>{{ loop(n.children) }}</ul></details>
   {%- else %}<div class="adv-tn">{{ tree_line(n) }}</div>{% endif %}
 </li>
 {%- endfor %}
@@ -137,7 +137,7 @@
       {% for b in r.blocked %}{% if b.by == 'Python' %}{{ _("it needs Python %(spec)s", spec=b.spec) }}{% else %}{{ _("%(by)s asks for %(spec)s", by=b.by, spec=b.spec) }}{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}</small>{% endif %}</td>
   <td data-sort-value="{{ r.risk|default(r.vulns|length) }}">{% for v in r.vulns %}<div><a href="{{ v.url }}" rel="noopener noreferrer" target="_blank"><code>{{ v.id }}</code></a>
       {%- if v.cve|default('') and v.cve|default('') != v.id and v.cve_url %} <a class="adv-cve" href="{{ v.cve_url }}" rel="noopener noreferrer" target="_blank" title="{{ _('The CVE record') }}"><code>{{ v.cve }}</code></a>{% endif %}
-      {% if v.severity %}<span class="badge{% if v.severity in ('high', 'critical') %} badge-err{% endif %}">{{ severity_names.get(v.severity, v.severity) }}{% if v.score|default(none) is not none and not v.published|default('') %} {{ v.score }}{% endif %}</span>{% endif %}
+      {% if v.severity %}<span class="badge{% if v.severity in ('high', 'critical') %} badge-err{% endif %}">{{ severity_names.get(v.severity, v.severity) }}{% if v.score|default(none) is not none and not v.severity_published|default('') %} {{ v.score }}{% endif %}</span>{% endif %}
       {% if v.summary|default('') %}<small class="muted">{{ v.summary }}</small>{% endif %}</div>
     {% else %}<span class="muted">—</span>{% endfor %}</td>
 </tr>
@@ -158,7 +158,7 @@
   {% set adv = advisories %}
   {% if adv %}
   {% set counts = advisories_state.counts %}{# core/advisories/vulns.by_state #}
-  {% set newer, ready, wait = counts.newer, counts.ready, counts.wait %}
+  {% set behind, ready, wait = counts.behind, counts.ready, counts.wait %}
   {% set unknown, vulnerable = counts.unknown, counts.vulnerable %}
   {% set min_days = adv.min_days|default(0, true) %}
   {% endif %}
@@ -172,17 +172,17 @@
   <span class="adv-tools-grow"></span>
   {% if view in ('tree', 'diagram') %}<label class="filter adv-tree-find">{{ icon('search') }}<input type="search" data-adv-find placeholder="{{ _('Search in the tree…') if view == 'tree' else _('Search in the diagram…') }}" aria-label="{{ _('Search in the tree') if view == 'tree' else _('Search in the diagram') }}"></label>{% endif %}
   <nav class="segmented adv-views" aria-label="{{ _('View') }}">
-    <a class="segment{% if view == 'table' %} active{% endif %}" href="{{ url_for('settings.section', section='vulnerabilities', view='table') }}"{% if view == 'table' %} aria-current="page"{% endif %}>{{ icon('list') }}{{ _("Table") }}</a>
-    <a class="segment{% if view == 'tree' %} active{% endif %}" href="{{ url_for('settings.section', section='vulnerabilities', view='tree') }}"{% if view == 'tree' %} aria-current="page"{% endif %}>{{ icon('branch') }}{{ _("Tree") }}</a>
-    <a class="segment{% if view == 'diagram' %} active{% endif %}" href="{{ url_for('settings.section', section='vulnerabilities', view='diagram') }}"{% if view == 'diagram' %} aria-current="page"{% endif %}>{{ icon('diagram') }}{{ _("Diagram") }}</a>
+    <a class="segment{% if view == 'table' %} is-active{% endif %}" href="{{ url_for('settings.section', section='vulnerabilities', view='table') }}"{% if view == 'table' %} aria-current="page"{% endif %}>{{ icon('list') }}{{ _("Table") }}</a>
+    <a class="segment{% if view == 'tree' %} is-active{% endif %}" href="{{ url_for('settings.section', section='vulnerabilities', view='tree') }}"{% if view == 'tree' %} aria-current="page"{% endif %}>{{ icon('branch') }}{{ _("Tree") }}</a>
+    <a class="segment{% if view == 'diagram' %} is-active{% endif %}" href="{{ url_for('settings.section', section='vulnerabilities', view='diagram') }}"{% if view == 'diagram' %} aria-current="page"{% endif %}>{{ icon('diagram') }}{{ _("Diagram") }}</a>
   </nav>
   </div>
   <div class="adv-none section-gap" data-adv-none hidden>
     <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
-    <strong data-when="newer,vulns">{{ _("Nothing to do: everything is up to date and no known vulnerability") }}</strong>
+    <strong data-when="behind,vulns">{{ _("Nothing to do: everything is up to date and no known vulnerability") }}</strong>
     <strong data-when="search" hidden>{{ _("No library matches the search") }}</strong>
     <strong data-when="vulns" hidden>{{ _("No known vulnerability") }}</strong>
-    <strong data-when="newer" hidden>{{ _("Everything is up to date") }}</strong>
+    <strong data-when="behind" hidden>{{ _("Everything is up to date") }}</strong>
     <span class="muted small">{{ ngettext("In the %(num)s library checked on %(date)s.", "In the %(num)s libraries checked on %(date)s.", adv.rows|length, date=adv.at|datetime) }}</span>
   </div>
   {# Una sola tabla, por estados: con vulnerabilidades, listas para actualizar (la versión nueva ya cumple el plazo, o
@@ -211,7 +211,7 @@
       <div class="adv-float is-tc">{{ filters(counts, ' adv-filters-in') }}</div>
       <div class="adv-float is-tr">
         <div class="adv-float-seg" role="group" aria-label="{{ _('Orientation') }}">
-          <button type="button" class="adv-float-btn is-icon active" data-adv-dir="h" aria-pressed="true" title="{{ _('Horizontal') }}" aria-label="{{ _('Horizontal') }}">{{ icon('arrow-right') }}</button>
+          <button type="button" class="adv-float-btn is-icon is-active" data-adv-dir="h" aria-pressed="true" title="{{ _('Horizontal') }}" aria-label="{{ _('Horizontal') }}">{{ icon('arrow-right') }}</button>
           <button type="button" class="adv-float-btn is-icon" data-adv-dir="v" aria-pressed="false" title="{{ _('Vertical') }}" aria-label="{{ _('Vertical') }}"><span class="adv-rot">{{ icon('arrow-right') }}</span></button>
         </div>
         <span class="adv-float-sep" aria-hidden="true"></span>

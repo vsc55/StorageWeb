@@ -131,7 +131,7 @@
     {% endif %}
     {% else %}
     {% if r.history %}
-    {% call(e) activity_timeline(r.history, {"created": "save", "uploaded": "upload", "fetched": "download", "downloaded": "download", "offsite": "cloud", "offsite_failed": "alert", "restored": "restore"}, bad=("offsite_failed",), tones={"restored": "banned"}) -%}
+    {% call(e) activity_timeline(r.history, {"created": "save", "uploaded": "upload", "fetched": "download", "downloaded": "download", "offsite": "cloud", "offsite_failed": "alert", "restored": "restore"}, tones={"offsite_failed": "warn", "restored": "bad"}) -%}
       {%- if e.kind == 'created' %}<strong>{% if e.origin == 'auto' %}{{ _("Automatic backup made") }}{% elif e.origin == 'cli' %}{{ _("Backup made from the command line") }}{% else %}{{ _("%(name)s made a backup", name=person_name(e.username, uid=e.user_uid)) }}{% endif %}</strong>
       {%- elif e.kind == 'uploaded' %}<strong>{{ _("%(name)s uploaded it", name=person_name(e.username, uid=e.user_uid)) }}</strong>
       {%- elif e.kind == 'fetched' %}<strong>{{ _("%(name)s brought it to this server", name=person_name(e.username, uid=e.user_uid)) }}</strong><span class="muted"> · {{ e.where }}</span>

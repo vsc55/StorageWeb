@@ -50,7 +50,7 @@ def _run(client, token, q, **extra):
 def test_the_page_and_its_place_in_the_rail(setup):
     _app, client, _token, _home, _shared = setup
     html = client.get("/search").get_data(as_text=True)
-    assert 'class="rail-item active" href="/search"' in html and "Cómo buscar" in html
+    assert 'class="rail-item is-current" href="/search"' in html and "Cómo buscar" in html
     html = client.get("/search?q=presupuesto+ext:pdf").get_data(as_text=True)
     assert "Extensión:</span><b>pdf</b>" in html and 'id="finder-config"' in html
 
@@ -167,7 +167,7 @@ def test_search_history_counts_found_and_reloads(setup):
 def test_search_history_pinned(setup):
     from tests.helpers import update_settings
     app, client, token, _home, _shared = setup
-    update_settings(app, storage={"search_history_max": 3})      # las no fijadas que se recuerdan
+    update_settings(app, storage={"search_max_history": 3})      # las no fijadas que se recuerdan
     headers = {"X-CSRF-Token": token, "Accept": "application/json"}
     client.get("/search?q=presupuesto")
     answer = client.post("/search/history/pin", json={"q": "presupuesto", "pinned": True}, headers=headers).get_json()
@@ -352,10 +352,10 @@ def test_the_finder_page_story_and_where_it_searches(setup):
     items = [it for day in story for it in day["items"]]
     kinds = [it["kind"] for it in items]
     assert kinds.count("settings") == 1 and "cleared" in kinds and "resolved" in kinds
-    assert next(it for it in items if it["kind"] == "runs")["n"] == 2              # las dos vueltas seguidas, juntas
+    assert next(it for it in items if it["kind"] == "runs")["count"] == 2              # las dos vueltas seguidas, juntas
     resolved = next(it for it in items if it["kind"] == "resolved")
     assert resolved["detail"] == {"groups": 3, "removed": 5, "trash": 5, "errors": 0}
-    assert next(it for it in items if it["kind"] == "cleared")["detail"] == {"n": 120}
-    assert chart["runs"] >= 1 and len(chart["columns"]) == 24 and set(chart["totals"]) == set(finder_page.FIGURES)
+    assert next(it for it in items if it["kind"] == "cleared")["detail"] == {"count": 120}
+    assert chart["run_count"] >= 1 and len(chart["columns"]) == 24 and set(chart["totals"]) == set(finder_page.FIGURES)
     assert sum(c["total"] for c in chart["columns"]) == sum(chart["totals"].values()) and not chart["partial"]
     assert where[0] == {"label": None, "kind": "disk", "folders": 3, "mode": "content", "edit": None}

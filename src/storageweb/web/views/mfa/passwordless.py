@@ -1,4 +1,4 @@
-"""Entrar solo con una passkey, sin usuario ni contraseña (``security.passkey_login``)."""
+"""Entrar solo con una passkey, sin usuario ni contraseña (``security.passkey_login_enabled``)."""
 from __future__ import annotations
 
 from flask import g, jsonify, request, session

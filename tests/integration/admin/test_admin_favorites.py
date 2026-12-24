@@ -95,11 +95,11 @@ def test_the_panel_view_has_what_the_full_record_has(app, admin, home):
     base = f"/admin/users/panel?user_uid={U(ana)}"
     profile = client.get(base).get_data(as_text=True)
     assert "user-plate" in profile and "Local" in profile          # origen, alta y último acceso (la franja)
-    assert 'name="quota_mb"' in profile
+    assert 'name="home_quota_mb"' in profile
     client.post(f"/admin/users/{U(ana)}", data={"_csrf": token, "role": "user", "display_name": "", "email": "",
-                                                "home_path": "", "quota_mb": "250", "next": base})
+                                                "home_path": "", "home_quota_mb": "250", "next": base})
     with app.app_context():
-        assert users.get_by_username(get_db(), "ana")["quota_mb"] == 250
+        assert users.get_by_username(get_db(), "ana")["home_quota_mb"] == 250
     security = client.get(base + "&tab=security").get_data(as_text=True)
     assert "script-de-ana" in security and "Revocar" in security and "user-row" in security
     resp = client.post(f"/admin/users/{U(ana)}/delete", data={"_csrf": token, "next": "/admin/users/panel"})

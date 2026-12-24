@@ -76,11 +76,11 @@ def test_trends_count_the_audit_log_by_day(app, admin):
         conn = get_db()
         audit.log(conn, "login", None, username="ana")
         audit.log(conn, "upload", "home:/a.txt", username="ana", detail="2048")
-        audit.log(conn, "upload", "home:/b.txt", username="ana", detail="webdav:1024")
+        audit.log(conn, "upload", "home:/b.txt", username="ana", detail="1024 via=webdav")
         audit.log(conn, "upload", "home:/c.txt", username="ana", detail="api:512 token=script")    # con un token
         audit.log(conn, "login_failed", "beto")
         t = overview.trends(conn, settings(), 7)
-    assert len(t["labels"]) == 7 and t["uploads"]["total"] == 3 and t["uploads"]["bytes"] == 3584
+    assert len(t["labels"]) == 7 and t["uploads"]["total"] == 3 and t["uploads"]["size"] == 3584
     assert t["uploads"]["values"][-1] == 3 and t["uploads"]["bars"][-1] == 100
     assert t["failed"]["total"] >= 1 and t["logins"]["total"] >= 1      # más la entrada de root en la prueba
     assert t["top"][0]["username"] == "ana"

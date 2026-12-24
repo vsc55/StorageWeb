@@ -33,7 +33,7 @@ encima dejan solo las vulnerabilidades, las actualizaciones o las versiones nuev
 
 Sale del **historial de comprobaciones**: cada una (con el botón o la automática) guarda sus cifras y qué bibliotecas
 estaban instaladas en qué versión, listas, esperando o con vulnerabilidades (unos pocos KB). Se conserva lo de
-*Conservar el historial de comprobaciones (días)*, en [*Mantenimiento → Cuánto se guarda*](../sistema/mantenimiento.md#cuanto-se-guarda) (`advisories.history_days`, **365** de serie; 0 = siempre). Una comprobación en la que la base de vulnerabilidades no respondió no se guarda: diría «ninguna». Hasta
+*Conservar el historial de comprobaciones (días)*, en [*Mantenimiento → Cuánto se guarda*](../sistema/mantenimiento.md#cuanto-se-guarda) (`advisories.history_keep_days`, **365** de serie; 0 = siempre). Una comprobación en la que la base de vulnerabilidades no respondió no se guarda: diría «ninguna». Hasta
 la primera comprobación con el historial puesto, la pestaña lo dice y no dibuja nada.
 
 La página **se pone al día sola** cuando llega un resultado nuevo, también de la comprobación automática: si la

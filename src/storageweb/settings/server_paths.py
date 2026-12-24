@@ -3,7 +3,7 @@ personales que están en el disco (sin ubicación), y lo que enseña el selector
 
 Se compara la ruta **real** (``os.path.realpath``: sin ``..`` y siguiendo los enlaces simbólicos, también los de una
 carpeta que aún no existe, hasta donde exista), así que ``D:\Datos\enlace`` que apunta a ``C:\Windows`` está fuera de
-``D:\Datos``. En Windows, sin distinguir mayúsculas. Las rutas de red (:func:`network_path`) no se resuelven nunca
+``D:\Datos``. En Windows, sin distinguir mayúsculas. Las rutas de red (:func:`is_network_path`) no se resuelven nunca
 (resolverlas es conectarse a ese equipo): se comparan tal cual se escriben.
 
 Sin dependencias del resto de StorageWeb: lo usan ``settings.loader`` (al guardar), ``core.storage`` (al abrir una
@@ -16,7 +16,7 @@ import os
 _SEPARATORS = (os.sep, os.altsep) if os.altsep else (os.sep,)
 
 
-def network_path(text: str) -> bool:
+def is_network_path(text: str) -> bool:
     r"""Si es una ruta de red o de dispositivo (``\\equipo\recurso``, ``//equipo/x``, ``\\?\``, ``\\.\``).
     Listarla haría que el SERVIDOR se conectara a ese equipo (en Windows, por SMB: con la cuenta del servicio, cuyo
     hash NTLM se le entrega a quien lo reciba) o abriera un dispositivo."""
@@ -29,7 +29,7 @@ def real(path: str) -> str:
     normalizadas: nunca se tocan. Fuera de Windows, con ``/`` en lugar de ``\`` (allí ``\`` no separa carpetas y
     ``\\nas\logs\x`` no estaría dentro de ``\\nas\logs``)."""
     value = os.path.expanduser(str(path))
-    if network_path(value):
+    if is_network_path(value):
         if os.sep == "/":
             value = value.replace("\\", "/")
         return os.path.normcase(os.path.normpath(value))
@@ -52,16 +52,16 @@ def base_of(path: str, allowed: list[str]) -> str | None:
     return None
 
 
-def allowed_path(path: str, allowed: list[str]) -> bool:
+def is_allowed_path(path: str, allowed: list[str]) -> bool:
     """Si ``path`` está dentro de las permitidas: sin lista, cualquiera; con ella, dentro de alguna."""
     return not allowed or base_of(path, allowed) is not None
 
 
 def permitted(path: str, allowed: list[str]) -> bool:
-    r"""Si el servidor puede usar ``path`` como carpeta (o fichero) suya: :func:`allowed_path` y, además, una ruta de
+    r"""Si el servidor puede usar ``path`` como carpeta (o fichero) suya: :func:`is_allowed_path` y, además, una ruta de
     red (``\\equipo\recurso``) SOLO si está dentro de una carpeta permitida, aunque no haya lista: usarla es
     conectarse a ese equipo con la cuenta del servicio (en Windows, entregándole su hash NTLM). Para un NAS, mejor
     una ubicación de tipo SMB."""
-    if network_path(path):
+    if is_network_path(path):
         return bool(allowed) and base_of(path, allowed) is not None
-    return allowed_path(path, allowed)
+    return is_allowed_path(path, allowed)

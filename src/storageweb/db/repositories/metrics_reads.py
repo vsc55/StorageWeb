@@ -5,15 +5,15 @@ from __future__ import annotations
 from sqlite3 import Connection
 
 
-def add(conn: Connection, hour: str, ip: str, way: str, reason: str, seconds: float, size: int, user_agent: str,
+def add(conn: Connection, hour: str, ip: str, access_method: str, reason: str, duration_seconds: float, size: int, user_agent: str,
         at: str) -> None:
     """Suma una lectura a su hora (``hour``: ISO en UTC, en punto), dirección y forma de entrar."""
-    conn.execute("""INSERT INTO metrics_reads (hour, ip, way, reason, reads, seconds, bytes, user_agent, last_at)
+    conn.execute("""INSERT INTO metrics_reads (hour, ip, access_method, reason, reads, duration_seconds, bytes, user_agent, last_at)
                     VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?)
-                    ON CONFLICT (hour, ip, way, reason) DO UPDATE SET reads = reads + 1,
-                        seconds = seconds + excluded.seconds, bytes = bytes + excluded.bytes, user_agent = excluded.user_agent,
+                    ON CONFLICT (hour, ip, access_method, reason) DO UPDATE SET reads = reads + 1,
+                        duration_seconds = duration_seconds + excluded.duration_seconds, bytes = bytes + excluded.bytes, user_agent = excluded.user_agent,
                         last_at = excluded.last_at, updated_at = excluded.created_at""",
-                 (hour, ip, way, reason, round(seconds, 4), size, user_agent, at))
+                 (hour, ip, access_method, reason, round(duration_seconds, 4), size, user_agent, at))
     conn.commit()
 
 
@@ -33,7 +33,7 @@ def oldest(conn: Connection) -> str | None:
 
 def latest(conn: Connection, refused: bool = False) -> dict | None:
     """La última lectura que entró (o, con ``refused``, la última rechazada) de lo que se guarda."""
-    row = conn.execute(f"SELECT * FROM metrics_reads WHERE way {'=' if refused else '!='} 'refused' "
+    row = conn.execute(f"SELECT * FROM metrics_reads WHERE access_method {'=' if refused else '!='} 'refused' "
                        "ORDER BY last_at DESC LIMIT 1").fetchone()
     return dict(row) if row else None
 

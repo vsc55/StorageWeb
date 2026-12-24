@@ -107,13 +107,13 @@ test("auditoría: los filtros se aplican solos (buscar con una pausa, «Qué» a
   await page.evaluate("window.scrollTo(0, 120)");
   const y = await page.evaluate("Math.round(window.scrollY)");
   await page.evaluate("[...document.querySelectorAll('#audit-log nav.segmented a')].find((a) => a.textContent.trim() === 'Aviso +').click()");
-  await page.waitFor("new URLSearchParams(location.search).get('level') === 'warning'");
+  await page.waitFor("new URLSearchParams(location.search).get('min_level') === 'warning'");
   assert.ok(Math.abs(await page.evaluate("Math.round(window.scrollY)") - y) <= 2, "la página no se mueve al filtrar");
   await page.evaluate("sessionStorage.removeItem('sw-audit-focus')");
   noErrors(page);
 });
 test("auditoría: recargar (o ponerse al día) con #audit-log en la dirección no mueve la página", async () => {
-  await page.go(`${BASE}/admin/settings/audit?level=#audit-log`);
+  await page.go(`${BASE}/admin/settings/audit?min_level=#audit-log`);
   await page.waitFor("!!document.querySelector('table[data-table=audit] tbody tr')");
   // Al final de la página, como quien lee las últimas filas
   await page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)");
@@ -161,7 +161,7 @@ test("auditoría: el Resumen se trae al abrir su pestaña y el formato del SIEM 
   await page.evaluate("document.querySelector('input[name=audit_min_level][value=warning]').click()");
   const struck = (name) => `document.querySelector('input[name=${name}][value=info]').closest('.segment').classList.contains('is-unstored')`;
   await page.waitFor(`${struck("audit_own_activity_level")} && ${struck("audit_forward_min_level")}`);
-  assert.equal(await page.evaluate("document.querySelectorAll('[data-level-bar=audit_min_level] i.on').length"), 3, "la barra, desde Aviso");
+  assert.equal(await page.evaluate("document.querySelectorAll('[data-level-bar=audit_min_level] i.is-active').length"), 3, "la barra, desde Aviso");
   await page.evaluate(`document.querySelector('input[name=audit_min_level][value=${stored}]').click()`);
   await page.waitFor(`!${struck("audit_own_activity_level")}`);
   await page.evaluate("[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.dataset.label === 'SIEM').click()");

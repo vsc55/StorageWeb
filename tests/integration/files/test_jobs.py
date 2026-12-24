@@ -315,7 +315,7 @@ def test_run_a_maintenance_task_now(app, admin, tmp_path):
         maintenance.put_state(get_db(), trash.CHECK_STATE, {"cursor": None, "done": now_iso()})
     job = _start(client, token, action="maintenance", task="trash_check").get_json()
     assert job["state"] == "done" and job["cancellable"] and job["source"] == "Comprobar la papelera"
-    assert job["percent"] == 100 and job["elapsed"] >= 0
+    assert job["percent"] == 100 and job["duration_seconds"] >= 0
     result = job["result"]                          # lo que pinta jobs.js: titular, tono y cifras con su tipo
     assert result["headline"] == "1 cambio hecho" and result["tone"] == "ok"
     figures = {f["key"]: f for f in result["figures"]}
@@ -441,7 +441,7 @@ def elsewhere_task(monkeypatch):
     pero la pestaña Programación lo sabe enseñar («Se programa en …» con el enlace al campo)."""
     from storageweb.core import maintenance
     task = maintenance.Task("elsewhere", lambda cfg: 0, lambda conn, cfg: None, order=99, label="De otra página",
-                            page="backups", setting="maintenance.backup_keep")
+                            page="backups", setting="maintenance.backup_keep_count")
     monkeypatch.setitem(maintenance._TASKS, "elsewhere", task)
     return task
 
@@ -594,10 +594,10 @@ def test_how_often_the_scheduler_looks(app, admin, monkeypatch):
         assert ran.wait(5)
         state = app.extensions["storageweb.maintenance"]
         for _ in range(50):
-            if state["every"] == 30:
+            if state["interval_seconds"] == 30:
                 break
             threading.Event().wait(0.05)
-        assert state["every"] == 30 and background.scheduler_status(app)["every"] == 30
+        assert state["interval_seconds"] == 30 and background.scheduler_status(app)["interval_seconds"] == 30
     finally:
         background.stop_scheduler(app)
     thread.join(timeout=5)
@@ -614,14 +614,14 @@ def test_every_schedule_design(app, admin, elsewhere_task):
         assert f'data-sview="{key}"' in html and "schedule_" in html, key
     # Otra: 2 horas
     client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_cleanup": "custom",
-                                                     "schedule_cleanup_n": "2", "schedule_cleanup_unit": "hours"})
+                                                     "schedule_cleanup_count": "2", "schedule_cleanup_unit": "hours"})
     assert stored_settings(app)["maintenance"]["schedule"]["cleanup"] == 120
     # Nunca, y otra con 3 días; la que no viene en el formulario, como estaba
     client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_ipban_prune": "0"})
     schedule = stored_settings(app)["maintenance"]["schedule"]
     assert schedule["ipban_prune"] == 0 and schedule["cleanup"] == 120
     client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_ipban_prune": "custom",
-                                                     "schedule_ipban_prune_n": "3", "schedule_ipban_prune_unit": "days"})
+                                                     "schedule_ipban_prune_count": "3", "schedule_ipban_prune_unit": "days"})
     assert stored_settings(app)["maintenance"]["schedule"]["ipban_prune"] == 4320
     # Volver a la de serie la quita de lo guardado
     client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_cleanup": "60"})

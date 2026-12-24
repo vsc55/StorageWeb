@@ -12,7 +12,7 @@
   justify-content: center; font-weight: 700; background: var(--ok-bg); color: var(--ok-fg); }
 .net-check.is-info .net-mark { background: var(--surface-head); color: var(--muted); }
 .net-check.is-warn .net-mark { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }
-.net-check.is-danger .net-mark { background: var(--err-bg); color: var(--danger); }
+.net-check.is-bad .net-mark { background: var(--err-bg); color: var(--danger); }
 .net-check-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .net-check-body > .muted { font-size: 13px; }
 .net-fix { font-size: 13px; }
@@ -103,7 +103,7 @@
 .net-group { margin: 6px 0 0; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .net-problems > .net-check { padding: 14px; border: 1px solid color-mix(in srgb, var(--warn-bar) 40%, var(--line)); border-radius: 10px;
   background: color-mix(in srgb, var(--warn-bar) 8%, var(--surface)); }
-.net-problems > .net-check.is-danger { border-color: var(--danger-line); background: var(--err-bg); }
+.net-problems > .net-check.is-bad { border-color: var(--danger-line); background: var(--err-bg); }
 .net-problems { display: flex; flex-direction: column; gap: 10px; }
 .net-fine > summary { color: var(--muted); font-size: 13px; }
 .net-fine[open] > summary { margin-bottom: 8px; }

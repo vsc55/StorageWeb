@@ -16,42 +16,46 @@ def want_folder(conn: Connection, place: str, rel: str) -> None:
 
 
 def dirty(conn: Connection, place: str, rel: str) -> None:
-    """Volver a listar la carpeta cuanto antes (algo cambió en ella): ``listed_at = '0'`` va justo detrás de las
-    nunca listadas (NULL) y no cuenta como «sin indexar» (:func:`never_listed`). Solo una que ya se listó: la que
-    aún no (NULL o sin fila) se lista igual en su turno, y marcarla haría creer a Integridad que lo que ya tenía es
-    nuevo (core/finder/index._list_folder: «0» = conocida)."""
-    conn.execute("UPDATE search_folders SET listed_at = '0', updated_at = strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now') WHERE place = ? AND rel = ? AND listed_at IS NOT NULL",
-                 (place, rel))
+    """Volver a listar la carpeta cuanto antes (algo cambió en ella): ``dirty``, que va justo detrás de las nunca
+    listadas. Solo una que ya se listó o ya estaba marcada: la que aún no se lista igual en su turno, y marcarla haría
+    creer a Integridad que lo que ya tenía es nuevo (core/finder/index._list_folder: marcada = conocida)."""
+    conn.execute("UPDATE search_folders SET dirty = 1, updated_at = strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now') "
+                 "WHERE place = ? AND rel = ? AND listed_at IS NOT NULL", (place, rel))
 
 
 def fresh(conn: Connection, place: str, rel: str) -> None:
     """Una carpeta que acaba de aparecer dentro de otra ya conocida: se lista cuanto antes y lo que tiene es nuevo
     para Integridad (como :func:`dirty`, pero también si aún no se había listado)."""
-    conn.execute("INSERT INTO search_folders (place, rel, listed_at) VALUES (?, ?, '0') "
-                 "ON CONFLICT (place, rel) DO UPDATE SET listed_at = '0', updated_at = excluded.created_at", (place, rel))
+    conn.execute("INSERT INTO search_folders (place, rel, dirty) VALUES (?, ?, 1) "
+                 "ON CONFLICT (place, rel) DO UPDATE SET dirty = 1, updated_at = excluded.created_at", (place, rel))
 
 
 def dirty_folders(conn: Connection, place: str, limit: int) -> list:
-    return conn.execute("SELECT place, rel, listed_at FROM search_folders WHERE place = ? AND listed_at = '0' LIMIT ?",
+    return conn.execute("SELECT place, rel FROM search_folders WHERE place = ? AND dirty = 1 LIMIT ?",
                         (place, limit)).fetchall()
 
 
+NEVER = "(listed_at IS NULL AND dirty = 0)"      # nunca listada (una marcada, aunque no se listara, es conocida)
+
+
 def next_folders(conn: Connection, places: list[str], limit: int) -> list:
-    """Las carpetas que tocan: primero las nunca listadas (o marcadas), luego las que hace más que se listaron."""
+    """Las carpetas que tocan: primero las nunca listadas, luego las marcadas y después las que hace más que se
+    listaron."""
     if not places:
         return []
     marks = ", ".join("?" for _ in places)
-    return conn.execute(f"SELECT place, rel, listed_at FROM search_folders WHERE place IN ({marks}) "
-                        "ORDER BY listed_at IS NOT NULL, listed_at, place, rel LIMIT ?", (*places, limit)).fetchall()
+    return conn.execute(f"SELECT place, rel FROM search_folders WHERE place IN ({marks}) "
+                        f"ORDER BY {NEVER} DESC, dirty DESC, listed_at, place, rel LIMIT ?", (*places, limit)).fetchall()
 
 
 def mark_listed(conn: Connection, place: str, rel: str, at: str) -> None:
-    conn.execute("UPDATE search_folders SET listed_at = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now') WHERE place = ? AND rel = ?", (at, place, rel))
+    conn.execute("UPDATE search_folders SET listed_at = ?, dirty = 0, "
+                 "updated_at = strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now') WHERE place = ? AND rel = ?", (at, place, rel))
 
 
 def never_listed(conn: Connection, place: str) -> int | None:
     """Cuántas carpetas de ``place`` no se han listado nunca (``None``: el sitio no está en el índice)."""
-    row = conn.execute("SELECT COUNT(*), SUM(listed_at IS NULL) FROM search_folders WHERE place = ?", (place,)).fetchone()
+    row = conn.execute(f"SELECT COUNT(*), SUM({NEVER}) FROM search_folders WHERE place = ?", (place,)).fetchone()
     return None if not row[0] else int(row[1] or 0)
 
 
@@ -87,10 +91,10 @@ def set_facts(conn: Connection, file_id: int, etag: str, storage_id: str, mtime:
     conn.execute("UPDATE search_files SET etag = ?, storage_id = ?, mtime = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now') WHERE id = ?", (etag, storage_id, mtime, file_id))
 
 
-def set_service_hash(conn: Connection, file_id: int, value: str, kind: str) -> None:
+def set_service_hash(conn: Connection, file_id: int, hash: str, kind: str) -> None:
     """La huella que dio el servicio, si aún no tiene una nuestra (sha256)."""
     conn.execute("UPDATE search_files SET hash = ?, hash_kind = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now') WHERE id = ? AND hash_kind != 'sha256'",
-                 (value, kind, file_id))
+                 (hash, kind, file_id))
 
 
 # --- lo que se fue y lo que se movió ------------------------------------------------------------------------------------
@@ -240,16 +244,19 @@ def set_head(conn: Connection, file_id: int, head: str) -> None:
     conn.execute("UPDATE search_files SET head = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now') WHERE id = ?", (head, file_id))
 
 
-def set_hash(conn: Connection, file_id: int, head: str, value: str, at: str | None = None) -> None:
+def set_hash(conn: Connection, file_id: int, head: str, hash: str, at: str | None = None) -> None:
     """La huella calculada: es también su primera comprobación (``verified_at``)."""
     conn.execute("UPDATE search_files SET head = ?, hash = ?, hash_kind = 'sha256', verified_at = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now') WHERE id = ?",
-                 (head, value, at, file_id))
+                 (head, hash, at, file_id))
 
 
-def folder_listed_at(conn: Connection, place: str, rel: str) -> str | None:
-    """Cuándo se listó la carpeta por última vez (``None``: nunca; «0»: marcada para volver a listarla)."""
-    row = conn.execute("SELECT listed_at FROM search_folders WHERE place = ? AND rel = ?", (place, rel)).fetchone()
-    return row[0] if row else None
+def folder_state(conn: Connection, place: str, rel: str) -> tuple[bool, str | None]:
+    """``(known, listed_at)``: si la carpeta ya se conocía (se listó alguna vez o apareció dentro de una conocida,
+    :func:`fresh`) y cuándo se listó por última vez (``None``: nunca, o está marcada para volver a listarla)."""
+    row = conn.execute("SELECT listed_at, dirty FROM search_folders WHERE place = ? AND rel = ?", (place, rel)).fetchone()
+    if row is None:
+        return False, None
+    return bool(row["dirty"]) or row["listed_at"] is not None, None if row["dirty"] else row["listed_at"]
 
 
 def due_for_verify(conn: Connection, places: list[str], before: str, limit: int) -> list:
@@ -310,7 +317,7 @@ def cost(conn: Connection, places: list[str], every: list[str], min_size: int) -
     """Lo que costarían las huellas en ``places`` (una ubicación): sus archivos, los que comparten tamaño con otro de
     ``every`` (todo el índice), los que ya traen la del servicio y los que habría que descargar (y cuánto)."""
     if not places:
-        return {"files": 0, "candidates": 0, "service": 0, "download": 0, "bytes": 0}
+        return {"files": 0, "candidates": 0, "service": 0, "download": 0, "size": 0}
     marks, all_marks = _in(places), _in(every or places)
     row = conn.execute(
         f"SELECT (SELECT COUNT(*) FROM search_files WHERE place IN ({marks}) AND is_dir = 0 AND gone_at IS NULL), "
@@ -320,19 +327,19 @@ def cost(conn: Connection, places: list[str], every: list[str], min_size: int) -
         f"FROM search_files WHERE place IN ({all_marks}) AND is_dir = 0 AND gone_at IS NULL AND size >= ? "
         f"GROUP BY size HAVING COUNT(*) > 1)", (*places, *places, min_size, *(every or places), min_size)).fetchone()
     return {"files": row[0] or 0, "candidates": row[1] or 0, "service": row[2] or 0, "download": row[3] or 0,
-            "bytes": row[4] or 0}
+            "size": row[4] or 0}
 
 
 # --- duplicados ----------------------------------------------------------------------------------------------------------
 
 
 def duplicate_keys(conn: Connection, places: list[str], min_size: int, limit: int) -> list:
-    """Huellas que están más de una vez en esos sitios (``hash_kind``, ``hash``, ``size``, ``n``), lo que más ocupa
+    """Huellas que están más de una vez en esos sitios (``hash_kind``, ``hash``, ``size``, ``count``), lo que más ocupa
     de más primero. Pueden ser la misma copia vista desde dos carpetas: lo decide ``core/finder/duplicates``."""
     if not places:
         return []
     return conn.execute(
-        f"SELECT hash_kind, hash, MAX(size) AS size, COUNT(*) AS n FROM search_files WHERE place IN ({_in(places)}) "
+        f"SELECT hash_kind, hash, MAX(size) AS size, COUNT(*) AS count FROM search_files WHERE place IN ({_in(places)}) "
         "AND is_dir = 0 AND gone_at IS NULL AND hash != '' AND size >= ? GROUP BY hash_kind, hash HAVING COUNT(*) > 1 "
         "ORDER BY (COUNT(*) - 1) * MAX(size) DESC LIMIT ?", (*places, min_size, limit)).fetchall()
 
@@ -487,7 +494,8 @@ def clear(conn: Connection) -> None:
 def stats(conn: Connection) -> dict:
     """Cuánto hay: carpetas (y por listar), archivos, carpetas apuntadas, con texto y con el texto por leer."""
     row = conn.execute(
-        "SELECT (SELECT COUNT(*) FROM search_folders), (SELECT COUNT(*) FROM search_folders WHERE listed_at IS NULL), "
+        "SELECT (SELECT COUNT(*) FROM search_folders), "
+        f"(SELECT COUNT(*) FROM search_folders WHERE {NEVER}), "
         "(SELECT COUNT(*) FROM search_files WHERE is_dir = 0 AND gone_at IS NULL), "
         "(SELECT COUNT(*) FROM search_files WHERE is_dir = 1 AND gone_at IS NULL), "
         "(SELECT COUNT(*) FROM search_files WHERE text_state = 'done' AND gone_at IS NULL), "
@@ -513,7 +521,7 @@ def unchanged_since(conn: Connection, place: str, before: float) -> tuple[int, i
 def folder_progress(conn: Connection) -> tuple[int, int]:
     """``(carpetas, nunca listadas)``: lo que el Resumen enseña del índice (solo la tabla de carpetas, que es pequeña;
     los archivos y los textos, en Sistema → Buscador)."""
-    row = conn.execute("SELECT COUNT(*), COALESCE(SUM(listed_at IS NULL), 0) FROM search_folders").fetchone()
+    row = conn.execute(f"SELECT COUNT(*), COALESCE(SUM({NEVER}), 0) FROM search_folders").fetchone()
     return int(row[0]), int(row[1])
 
 
@@ -521,21 +529,21 @@ def places_overview(conn: Connection, places: list[str]) -> dict:
     """De unos sitios juntos (los de una ubicación): carpetas, las nunca listadas, la última vez que se listó una,
     archivos y lo que ocupan."""
     if not places:
-        return {"folders": 0, "pending": 0, "listed_at": None, "files": 0, "bytes": 0}
+        return {"folders": 0, "pending": 0, "listed_at": None, "files": 0, "size": 0}
     marks = ",".join("?" * len(places))
     folders, pending, listed = conn.execute(
-        f"SELECT COUNT(*), SUM(listed_at IS NULL), MAX(listed_at) FROM search_folders WHERE place IN ({marks})",
+        f"SELECT COUNT(*), SUM({NEVER}), MAX(listed_at) FROM search_folders WHERE place IN ({marks})",
         places).fetchone()
     files, size = conn.execute(f"SELECT COUNT(*), SUM(size) FROM search_files WHERE place IN ({marks}) AND is_dir = 0 "
                                "AND gone_at IS NULL", places).fetchone()
     return {"folders": folders or 0, "pending": pending or 0, "listed_at": listed, "files": files or 0,
-            "bytes": size or 0}
+            "size": size or 0}
 
 
 def place_stats(conn: Connection) -> dict:
     """Por sitio: carpetas, las nunca listadas, archivos y, de ellos, con el texto leído y por leer."""
     out = {}
-    for row in conn.execute("SELECT place, COUNT(*), SUM(listed_at IS NULL) FROM search_folders GROUP BY place"):
+    for row in conn.execute(f"SELECT place, COUNT(*), SUM({NEVER}) FROM search_folders GROUP BY place"):
         out[row[0]] = {"folders": row[1], "pending": row[2] or 0, "files": 0, "text": 0, "text_pending": 0}
     for row in conn.execute("SELECT place, COUNT(*), SUM(text_state = 'done'), SUM(text_state = '') FROM search_files "
                             "WHERE is_dir = 0 AND gone_at IS NULL GROUP BY place"):

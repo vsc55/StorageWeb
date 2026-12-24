@@ -163,7 +163,7 @@
       var key = tab.getAttribute("data-fi-tab");
       holder.querySelectorAll("[data-fi-tab]").forEach(function (b) {
         var on = b === tab;
-        b.classList.toggle("active", on);
+        b.classList.toggle("is-active", on);
         b.setAttribute("aria-selected", on ? "true" : "false");
       });
       holder.querySelectorAll("[data-fi-panel]").forEach(function (p) { p.hidden = p.getAttribute("data-fi-panel") !== key; });

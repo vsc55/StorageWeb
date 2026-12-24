@@ -23,19 +23,19 @@ def test_inside_compares_the_real_path(tmp_path):
     (base / "a").mkdir(parents=True)
     (tmp_path / "datos-otro").mkdir()
     allowed = [str(base)]
-    assert server_paths.allowed_path(str(base), allowed)
-    assert server_paths.allowed_path(str(base / "a" / "aún-no-existe"), allowed)
-    assert not server_paths.allowed_path(str(tmp_path / "datos-otro"), allowed)       # no basta con el prefijo
-    assert not server_paths.allowed_path(str(base / ".." / "datos-otro"), allowed)
-    assert server_paths.allowed_path("/donde/sea", [])                                 # sin lista, cualquiera
+    assert server_paths.is_allowed_path(str(base), allowed)
+    assert server_paths.is_allowed_path(str(base / "a" / "aún-no-existe"), allowed)
+    assert not server_paths.is_allowed_path(str(tmp_path / "datos-otro"), allowed)       # no basta con el prefijo
+    assert not server_paths.is_allowed_path(str(base / ".." / "datos-otro"), allowed)
+    assert server_paths.is_allowed_path("/donde/sea", [])                                 # sin lista, cualquiera
     if os.name == "nt":
-        assert server_paths.allowed_path(str(base).upper(), allowed)
+        assert server_paths.is_allowed_path(str(base).upper(), allowed)
     try:
         os.symlink(tmp_path / "datos-otro", base / "enlace", target_is_directory=True)
     except OSError:
         pytest.skip("sin permiso para crear enlaces simbólicos")
-    assert not server_paths.allowed_path(str(base / "enlace"), allowed)              # el enlace sale de ella
-    assert not server_paths.allowed_path(str(base / "enlace" / "x"), allowed)
+    assert not server_paths.is_allowed_path(str(base / "enlace"), allowed)              # el enlace sale de ella
+    assert not server_paths.is_allowed_path(str(base / "enlace" / "x"), allowed)
 
 
 def _normalize(tmp_path, storage_cfg):
@@ -129,7 +129,7 @@ def test_the_page_and_the_route(make_app, tmp_path):
     (tmp_path / "fuera").mkdir()
     form = page_form(client, "/admin/access/folders/new")
     form.update({"address": ["obra"], "label": ["Obra"], "path": [str(tmp_path / "fuera")], "add_kind": ["all"],
-                 "add_ref": [""], "add_level": ["write"]})
+                 "add_ref": [""], "add_access_level": ["write"]})
     response = client.post("/admin/access/folders/new", data=form)
     assert response.status_code == 400 and "permitidas" in response.get_data(as_text=True)
     form["path"] = [str(tmp_path / "datos" / "obra")]
@@ -244,7 +244,7 @@ def test_the_ones_outside_are_said_and_can_be_allowed(make_app, tmp_path):
     used = json.loads(re.search(r'id="allowed-info">(.*?)</script>', page).group(1))["used"]
     assert str(tmp_path / "fuera") in [u["path"] for u in used]
     assert "no existe" in page                                               # la compartida que ya no está
-    assert re.findall(r'data-tab-key="used" data-tab-state="(\w+)" data-tab-state-text="([^"]*)"', page)[0] == ("err", "1 fuera · 1 con problemas")
+    assert re.findall(r'data-tab-key="used" data-tab-state="(\w+)" data-tab-state-text="([^"]*)"', page)[0] == ("bad", "1 fuera · 1 con problemas")
     # Examinar para añadir una permitida recorre todo el disco (no solo dentro de las permitidas)
     h = {"X-CSRF-Token": page_form(client, "/admin/storage/server")["_csrf"][0]}
     got = client.get(f"/admin/browse?scope=allowed&path={tmp_path}", headers=h).get_json()

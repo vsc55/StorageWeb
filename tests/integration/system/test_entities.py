@@ -24,7 +24,7 @@ def test_shares_and_locations_live_in_their_tables(make_app, tmp_path):
         {"uid": S("nas-docs"), "address": "nas-docs", "label": "Docs", "location_uid": L("nas"), "path": "docs"}]}})
     assert [r["address"] for r in _db(app, "SELECT address FROM shares ORDER BY position")] == ["obra", "nas-docs"]
     # Cada carpeta, por su uid; una persona, por el suyo
-    assert {(r["kind"], r["ref"], r["level"]) for r in _db(app, "SELECT * FROM share_access WHERE share_uid = ?",
+    assert {(r["kind"], r["ref"], r["access_level"]) for r in _db(app, "SELECT * FROM share_access WHERE share_uid = ?",
                                                             S("obra"))} == \
         {("user", PU("ana"), "read"), ("group", "rrhh", "write")}
     assert _db(app, "SELECT ref FROM share_access WHERE share_uid = ?", S("nas-docs")) == [{"ref": "*"}]   # sin users: todos

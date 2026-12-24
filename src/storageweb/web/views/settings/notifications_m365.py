@@ -192,14 +192,14 @@ def notifications_m365_poll():
     as_json = wants_json()
     back = url_for("settings.section", section=BACK[0]) + "#" + BACK[1]
 
-    def answer(status: str, message: str = "", interval: int | None = None, steps: list[dict] | None = None):
+    def answer(state: str, message: str = "", interval: int | None = None, steps: list[dict] | None = None):
         # La comprobación de después, también en el modal; no tras registrar la aplicación de solo iniciar sesión:
         # aún no hay cuenta conectada (es el paso siguiente), y la prueba solo diría eso
         only_sign_in = flow and flow.get("kind") == "register" and (flow.get("options") or {}).get("delegated_only")
         checks = _run_check() if steps and not only_sign_in else None
         # Renovar, reparar o conectar la cuenta: al cerrar, solo el estado y la prueba (registrar cambia los campos)
         swap = None if flow and flow.get("kind") == "register" else SWAP_STATE
-        return device_flow.answer(as_json, status, message, back, interval, steps, checks, swap,
+        return device_flow.answer(as_json, state, message, back, interval, steps, checks, swap,
                                   url_for("settings.notifications_m365_check"))
 
     key, flow = _flow()
@@ -210,13 +210,13 @@ def notifications_m365_poll():
         return waiting
     body = got["body"]
     if flow["kind"] == "register":
-        status, message, steps = _finish_register(body["access_token"], flow["options"])
-        return answer(status, message, steps=steps)
+        state, message, steps = _finish_register(body["access_token"], flow["options"])
+        return answer(state, message, steps=steps)
     if flow["kind"] in ("rotate", "repair"):
-        status, message, steps = _finish_app(flow["kind"], body["access_token"], flow["options"])
-        return answer(status, message, steps=steps)
-    status, message, steps = _finish_connect(body, flow)
-    return answer(status, message, steps=steps)
+        state, message, steps = _finish_app(flow["kind"], body["access_token"], flow["options"])
+        return answer(state, message, steps=steps)
+    state, message, steps = _finish_connect(body, flow)
+    return answer(state, message, steps=steps)
 
 
 def _months() -> int:
@@ -291,7 +291,7 @@ def _finish_app(kind: str, token: str, options: dict) -> tuple[str, str, list[di
         text = _("The application was already right: nothing to repair.")
     if result["warnings"]:
         text += " " + " ".join(result["warnings"])
-    return "complete", text, steps
+    return "done", text, steps
 
 
 def _finish_register(token: str, options: dict) -> tuple[str, str, list[dict] | None]:
@@ -326,7 +326,7 @@ def _finish_register(token: str, options: dict) -> tuple[str, str, list[dict] | 
                  "address», turn the channel on and send a test (a new secret can take a minute to work).", name=name)
     if result["warnings"]:
         text += " " + " ".join(result["warnings"])
-    return "complete", text, [*(result.get("steps") or []), device_flow.saved_step()]
+    return "done", text, [*(result.get("steps") or []), device_flow.saved_step()]
 
 
 def _finish_connect(body: dict, flow: dict) -> tuple[str, str, list[dict] | None]:
@@ -340,7 +340,7 @@ def _finish_connect(body: dict, flow: dict) -> tuple[str, str, list[dict] | None
     if error:
         return "error", str(error), None
     audit_event("mail_account_connected", found["account"] or None, flow["client_id"])
-    return "complete", _("Signed in as %(account)s: the notifications are sent as this account. Turn the channel on "
+    return "done", _("Signed in as %(account)s: the notifications are sent as this account. Turn the channel on "
                          "and send a test.", account=found["account"] or "?"), [
         {"key": "account", "ok": True, "message": _("Signed in as %(account)s", account=found["account"] or "?")},
         {"key": "token", "ok": True, "message": _("Its token, saved encrypted")}, device_flow.saved_step()]

@@ -462,7 +462,7 @@ def test_simulated_vulnerabilities_in_the_last_result_and_in_the_checks(dev_app)
         faked = maintenance.state(get_db())[advisories.STATE_KEY]
     vulnerable = {r["name"] for r in faked["rows"] if r["vulns"]}
     assert vulnerable == {"flask", "boto3", "jinja2", "mermaid"}                  # pip: nadie la pide, no se elige
-    assert faked["vuln_total"] == 4 and faked["vuln_packages"] == 4 and faked["worst"] == "critical"
+    assert faked["vuln_total"] == 4 and faked["vulnerable_count"] == 4 and faked["worst"] == "critical"
     # Y versiones nuevas, en otras (aquí solo queda pip, que no pide nadie: no se elige)
     newer = {r["name"]: r for r in faked["rows"] if r["state"] == "behind"}
     assert not set(newer) & vulnerable
@@ -558,16 +558,16 @@ def test_simulated_throttle_of_addresses_and_accounts(dev_app):
         assert state["frozen"] == [] and state["waiting"] == []
         assert state["limits"]["max_failures"] == limiter.max_failures
 
-        frozen = _post(client, "/_dev/throttle", {"action": "freeze_ip", "ip": "203.0.113.7", "scope": "dav"}).get_json()
-        assert [(f["ip"], f["scope"]) for f in frozen["frozen"]] == [("203.0.113.7", "dav")]
-        assert limiter.is_blocked("203.0.113.7", None, "dav") and not limiter.is_blocked("203.0.113.7", None)
+        frozen = _post(client, "/_dev/throttle", {"action": "freeze_ip", "ip": "203.0.113.7", "scope": "webdav"}).get_json()
+        assert [(f["ip"], f["scope"]) for f in frozen["frozen"]] == [("203.0.113.7", "webdav")]
+        assert limiter.is_blocked("203.0.113.7", None, "webdav") and not limiter.is_blocked("203.0.113.7", None)
 
         slow = _post(client, "/_dev/throttle", {"action": "slow_account", "username": "ana"}).get_json()
         assert [(w["username"], w["blocked"]) for w in slow["waiting"]] == [("ana", False)]
         assert 1 < limiter.wait("192.0.2.1", "ana") <= limiter.max_delay      # espera, no bloqueada
-        blocked = _post(client, "/_dev/throttle", {"action": "block_account", "username": "eva", "scope": "link"}).get_json()
+        blocked = _post(client, "/_dev/throttle", {"action": "block_account", "username": "eva", "scope": "links"}).get_json()
         assert ("eva", True) in [(w["username"], w["blocked"]) for w in blocked["waiting"]]
-        assert limiter.wait("192.0.2.1", "eva", "link") > limiter.max_delay and not limiter.is_blocked("192.0.2.1", "eva")
+        assert limiter.wait("192.0.2.1", "eva", "links") > limiter.max_delay and not limiter.is_blocked("192.0.2.1", "eva")
         assert len(blocked["frozen"]) == 1                      # las cuentas no frenan otras direcciones
 
         released = _post(client, "/_dev/throttle", {"action": "release", "username": "ana"}).get_json()

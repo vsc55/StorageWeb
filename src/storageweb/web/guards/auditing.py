@@ -6,22 +6,20 @@ from __future__ import annotations
 from flask import g, request
 
 from ... import changes
-from ...core import apps, audit, recent, storage
+from ...core import audit, recent, storage, vias
 from ..context import get_db
-from .common import client_agent, client_ip
+from .common import client_ip, request_via
 
 
-def with_token(detail: str | None) -> str | None:
-    """El detalle de la auditoría con el token de la petición al final (``… token=<nombre>``), si se hizo con
-    uno: distingue VS Code («Visual Studio Code (equipo)»), un script o la unidad de red de cada equipo. Si lo hizo la
-    extensión de VS Code, antes su marca (``app=vscode``, :data:`apps.EXTENSION_MARK`): sigue siendo suya aunque el
-    token deje de existir o sea uno hecho a mano."""
+def with_via(detail: str | None) -> str | None:
+    """El detalle de la auditoría con lo que dice por dónde se hizo (``via=``, :func:`common.request_via`: nada desde la
+    web) y, si fue con un token, su nombre al final (``… via=api token=<nombre>``): distingue VS Code, un script o la
+    unidad de red de cada equipo, aunque el token deje de existir."""
+    detail = vias.with_mark(detail, request_via())
     token = g.get("api_token")
     if token is None:
         return detail
     tail = f"token={token['label']}"
-    if apps.is_extension_agent(client_agent()):
-        tail = f"{apps.EXTENSION_MARK} {tail}"
     return f"{detail} {tail}" if detail else tail
 
 
@@ -34,7 +32,7 @@ def audit_event(action: str, target: str | None = None, detail: str | None = Non
     mine = user is not None and not username
     audit.log(get_db(), action, target, username=username or (user["username"] if user is not None else None),
               user_uid=user["uid"] if mine else None, target_uid=target_uid, ip=client_ip(),
-              detail=with_token(detail), level=level)
+              detail=with_via(detail), level=level)
 
 
 def audit_path(action: str, root: dict, rel: str, detail: str | None = None) -> None:
@@ -45,7 +43,7 @@ def audit_path(action: str, root: dict, rel: str, detail: str | None = None) -> 
     # «Recientes»: lo abierto, descargado, subido o editado desde la web (no la unidad de red, ni con un token, ni un
     # ZIP, que no es un archivo)
     if (action in recent.ACTIONS and request.blueprint != "dav" and g.get("api_token") is None
-            and not str(detail or "").startswith(("webdav", "zip"))):
+            and not str(detail or "").startswith("zip")):
         recent.note(get_db(), g.get("user"), root_key, rel, action)
     # Las columnas Descargas y «Usado por ti» del explorador: su carpeta, al día (la personal, solo para su dueño)
     if action == "download" and g.get("user") is not None:

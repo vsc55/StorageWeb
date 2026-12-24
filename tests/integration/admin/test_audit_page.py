@@ -46,7 +46,7 @@ def test_new_filters(admin, app):
     log = audit_log_part(html)
     assert "203.0.113.9" in log and "otra.txt" not in log
     # Lo puesto, en su control: «Qué» resaltado y su ✕ quita los temas; cuántas hay en total, en la paginación
-    assert 'class="audit-pick is-on"' in log and 'class="audit-x" href="/admin/settings/audit"' in log
+    assert 'class="audit-pick is-active"' in log and 'class="audit-x" href="/admin/settings/audit"' in log
     assert "en total" in log and "audit-chips" not in log
     csv = client.get("/admin/audit/export?format=csv&topic=files&q=presupuesto").get_data(as_text=True)
     assert "Presupuesto" in csv and "otra.txt" not in csv and "203.0.113.9" not in csv
@@ -76,7 +76,7 @@ def test_would_remove_and_clean_now(admin, app):
     h = {**JSON, "X-CSRF-Token": token}
     got = client.post("/admin/audit/purge", headers=h).get_json()
     assert got["ok"] is False                                               # sin retención: no hay nada que limpiar
-    update_settings(app, maintenance={"audit_retention_days": 30})
+    update_settings(app, maintenance={"audit_keep_days": 30})
     got = client.post("/admin/audit/purge", headers=h).get_json()
     assert got["ok"] and "1" in got["message"]
 
@@ -93,13 +93,13 @@ def test_send_a_test_without_reloading(admin, app, tmp_path):
 def test_quick_days_mark_the_value(admin, app):
     client, _token = admin
     # Se cambia en Mantenimiento → Cuánto se guarda (aquí, un enlace), con sus atajos y lo que borraría
-    assert "#f-maintenance-audit_retention_days" in client.get(URL).get_data(as_text=True)
-    update_settings(app, maintenance={"audit_retention_days": 0})
+    assert "#f-maintenance-audit_keep_days" in client.get(URL).get_data(as_text=True)
+    update_settings(app, maintenance={"audit_keep_days": 0})
     html = client.get("/admin/settings/maintenance?kview=panels").get_data(as_text=True)
-    assert 'name="audit_retention_days" value="0"' in html and 'data-would-remove=' in html and "Se guarda todo." in html
-    update_settings(app, maintenance={"audit_retention_days": 365})
+    assert 'name="audit_keep_days" value="0"' in html and 'data-would-remove=' in html and "Se guarda todo." in html
+    update_settings(app, maintenance={"audit_keep_days": 365})
     html = client.get("/admin/settings/maintenance?kview=table").get_data(as_text=True)
-    assert 'name="audit_retention_days" value="365"' in html
+    assert 'name="audit_keep_days" value="365"' in html
 
 
 def test_my_activity_from_a_level(make_app):
@@ -194,8 +194,8 @@ def test_levels_with_the_same_buttons(admin, app):
     assert unstored("audit_min_level") == []
     assert unstored("audit_own_activity_level") == ["debug"] == unstored("audit_forward_min_level")
     bars = dict(re.findall(r'data-level-bar="(\w+)">(.*?)</span>', html, re.S))
-    assert bars["audit_min_level"].count('class="on"') == 4                   # desde Información
-    assert bars["audit_own_activity_level"].count('class="on"') == 4          # elegido Depuración, pero no se guarda
+    assert bars["audit_min_level"].count('class="is-active"') == 4                   # desde Información
+    assert bars["audit_own_activity_level"].count('class="is-active"') == 4          # elegido Depuración, pero no se guarda
     data = page_form(client, URL)
     data.update({"_csrf": token, "audit_own_activity_level": "warning"})
     assert client.post(URL, data=data).status_code in (200, 302)
@@ -210,7 +210,7 @@ def test_header_b_filters(admin, app):
     _log(app, "upload", "home:/info.txt", ip="203.0.113.7")
     _log(app, "login_failed", None, username="ana", ip="198.51.100.9", level="warning")
     _log(app, "search", "home:/depurar", ip="203.0.113.200", level="debug")
-    log = audit_log_part(client.get(URL + "?level=info").get_data(as_text=True))
+    log = audit_log_part(client.get(URL + "?min_level=info").get_data(as_text=True))
     assert "info.txt" in log and "depurar" not in log
     log = audit_log_part(client.get(URL + "?ip=203.0.113.0/24").get_data(as_text=True))
     assert "info.txt" in log and "depurar" in log and "198.51.100.9" not in log
@@ -235,7 +235,7 @@ def test_header_b_filters(admin, app):
     html = audit_log_part(client.get(URL).get_data(as_text=True))
     assert 'class="audit-filter-link" href="/admin/settings/audit?ip=198.51.100.9"' in html
     assert 'href="/admin/settings/audit?action=login_failed"' in html
-    assert 'href="/admin/settings/audit?level=warning"' in html
+    assert 'href="/admin/settings/audit?min_level=warning"' in html
 
 
 def test_who_finds_people(admin, app):

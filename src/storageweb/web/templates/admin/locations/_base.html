@@ -32,10 +32,10 @@
   <strong>{{ _("No storage locations") }}</strong> <span class="muted">· {{ _("every folder is on the disk of this server") }}</span>
   {%- else %}
   <strong>{{ ngettext("%(num)s location", "%(num)s locations", c.total) }} · {{ ngettext("%(num)s connects", "%(num)s connect", c.connect) }}
-    {%- if c.maintenance %} · {{ ngettext("%(num)s under maintenance", "%(num)s under maintenance", c.maintenance) }}{% endif %}
-    {%- if c.failing %} · <span class="text-danger">{{ ngettext("%(num)s fails", "%(num)s fail", c.failing) }}</span>{% endif %}</strong>
+    {%- if c.maintenance_count %} · {{ ngettext("%(num)s under maintenance", "%(num)s under maintenance", c.maintenance_count) }}{% endif %}
+    {%- if c.failing_count %} · <span class="text-danger">{{ ngettext("%(num)s fails", "%(num)s fail", c.failing_count) }}</span>{% endif %}</strong>
   <span class="muted">
-    {%- if c.maintenance == 1 %} · {{ _("«%(label)s» since %(date)s", label=c.maintenance_rows[0].loc.label or c.maintenance_rows[0].loc.uid, date=c.maintenance_rows[0].mode.set_at|date('d MMM')) }}{% endif %}
+    {%- if c.maintenance_count == 1 %} · {{ _("«%(label)s» since %(date)s", label=c.maintenance_rows[0].loc.label or c.maintenance_rows[0].loc.uid, date=c.maintenance_rows[0].mode.set_at|date('d MMM')) }}{% endif %}
     {%- if c.soonest and c.soonest.space.days_left < 60 %} · {{ _("«%(label)s» will be full in %(time)s", label=c.soonest.loc.label or c.soonest.loc.uid, time=ngettext("%(num)s day", "%(num)s days", c.soonest.space.days_left)) }}
     {%- elif c.told %} · {{ _("%(free)s free in those that tell it", free=c.space_free|filesize) }}{% endif %}
     {%- if c.low %} · {{ ngettext("%(num)s with little space", "%(num)s with little space", c.low) }}{% endif %}</span>
@@ -49,7 +49,7 @@
 {% set now_on = request.endpoint == 'locations.index' %}
 <div class="loc-page side-tabs">
   <nav class="tabs" id="loc-nav" aria-label="{{ _('Storage locations') }}">
-    <a class="tab{% if now_on %} active{% endif %}" href="{{ url_for('locations.index') }}" data-label="{{ _('Now') }}"{% if now_on %} aria-current="page"{% endif %}>
+    <a class="tab{% if now_on %} is-active{% endif %}" href="{{ url_for('locations.index') }}" data-label="{{ _('Now') }}"{% if now_on %} aria-current="page"{% endif %}>
       {{- _("Now") }}<span class="tab-note">{% if c.total %}{{ _("%(num)s of %(total)s connect", num=c.connect, total=c.total) }}{% else %}{{ _("none yet") }}{% endif %}</span></a>
     {# «Ubicaciones» no se marca: en la ficha, la marcada es su ubicación (una subpestaña) #}
     <a class="tab" href="{{ url_for('locations.disk') }}" data-label="{{ _('Locations') }}">

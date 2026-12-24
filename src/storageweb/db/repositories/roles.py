@@ -51,12 +51,12 @@ def usage(conn: Connection, key: str) -> dict:
 
 
 def counts(conn: Connection) -> dict[str, dict]:
-    """``{clave: {"users": n, "groups": n}}`` de todos los roles (también admin y user)."""
+    """``{clave: {"user_count": n, "group_count": n}}`` de todos los roles (también admin y user)."""
     out: dict[str, dict] = {}
     for role, n in conn.execute("SELECT role, COUNT(*) FROM users GROUP BY role"):
-        out.setdefault(role, {"users": 0, "groups": 0})["users"] = n
+        out.setdefault(role, {"user_count": 0, "group_count": 0})["user_count"] = n
     for role, n in conn.execute("SELECT role, COUNT(*) FROM groups WHERE role IS NOT NULL GROUP BY role"):
-        out.setdefault(role, {"users": 0, "groups": 0})["groups"] = n
+        out.setdefault(role, {"user_count": 0, "group_count": 0})["group_count"] = n
     return out
 
 

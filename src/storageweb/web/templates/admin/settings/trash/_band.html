@@ -12,7 +12,7 @@
   {%- else %}
     <strong>{{ _("Trash off: deleting is for good") }}</strong>
   {%- endif %}
-  <span class="muted"> · {{ ngettext("%(num)s item", "%(num)s items", t.count) }}, {% if t.partial %}≥ {% endif %}{{ t.size|filesize }}
+  <span class="muted"> · {{ ngettext("%(num)s item", "%(num)s items", t.count) }}, {% if t.partial_items %}≥ {% endif %}{{ t.size|filesize }}
     {%- if bin_near %} · <a href="#bin-near">{{ ngettext("%(num)s trash close to its limit", "%(num)s trashes close to their limit", bin_near|length) }}</a>{% endif %}
     {%- if bin_band.only_admins %} · {{ _("only administrators see it") }}{% endif %}</span>
 {% endcall %}

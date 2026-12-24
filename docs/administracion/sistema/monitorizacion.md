@@ -25,7 +25,7 @@ Publicadas, solo datos, del periodo elegido (24 horas, 7 días, 30 días o todo;
   primero; las rechazadas, con el motivo (token equivocado o no permitida desde ahí).
 
 Cada lectura se apunta sumada por hora, dirección y forma de entrar (tabla `metrics_reads`): cuándo, desde dónde, cómo
-entró, lo que tardó y lo que se envió; nunca el token. Se guarda `metrics.reads_days` días (30 de serie; en
+entró, lo que tardó y lo que se envió; nunca el token. Se guarda `metrics.reads_keep_days` días (30 de serie; en
 *Mantenimiento → Base de datos → Cuánto se guarda*); lo anterior se borra al empezar cada hora.
 
 ## Acceso
@@ -100,8 +100,8 @@ en los demás formatos.
 | `storageweb_http_requests_total{endpoint,method,code}` | counter | Peticiones por ruta, método y código de respuesta (los errores son los `code` 4xx y 5xx). |
 | `storageweb_http_request_duration_seconds{endpoint}` | summary | Tiempo de respuesta por ruta (`_sum` / `_count` = media). |
 | `storageweb_events_total{action}` | counter | Eventos de la [auditoría](../../referencia/auditoria.md): `login`, `login_failed`, `upload`, `download`, `delete`… |
-| `storageweb_upload_bytes_total{via}` | counter | Bytes subidos por la web, la API o la unidad de red (`web`, `api`, `webdav`). |
-| `storageweb_download_bytes_total{via}` | counter | Bytes descargados (`web`, `webdav`). |
+| `storageweb_upload_bytes_total{via}` | counter | Bytes subidos, por vía: la web, la unidad de red, la extensión de VS Code o la API (`web`, `webdav`, `vscode`, `api`). |
+| `storageweb_download_bytes_total{via}` | counter | Bytes descargados, por vía (las mismas). |
 | `storageweb_quota_rejections_total` | counter | Escrituras rechazadas porque no cabían en la cuota. |
 | `storageweb_audit_forward_errors_total` | counter | Eventos de auditoría que no se pudieron reenviar al syslog o al fichero ([reenvío a un SIEM](../seguridad/auditoria.md)). |
 | `storageweb_audit_forward_dropped_total` | counter | Eventos de auditoría no reenviados porque la cola estaba llena (en la base de datos sí están). |
@@ -121,7 +121,7 @@ en los demás formatos.
 | `storageweb_backups`, `storageweb_backup_last_success_timestamp_seconds` | gauge | Copias guardadas y fecha de la más reciente. |
 | `storageweb_backup_offsite_ok`, `storageweb_backup_offsite_last_timestamp_seconds` | gauge | Si llegó la última copia enviada [fuera del servidor](copias.md) y cuándo se envió (solo con el envío configurado y tras el primero). |
 | `storageweb_database_size_bytes` | gauge | Tamaño de la base de datos. |
-| `storageweb_alerts{level}` | gauge | Avisos del Resumen de la administración, por nivel (`danger`, `warn`, `info`). |
+| `storageweb_alerts{tone}` | gauge | Avisos del Resumen de la administración, por tono (`bad`, `warn`, `info`). |
 | `storageweb_notifications{channel,state}` | gauge | [Notificaciones](notificaciones.md) en espera (`pending`) o fallidas del todo (`failed`), por canal. |
 | `storageweb_notify_channel_ok{channel}` | gauge | `1` si llegó el último envío de cada canal. |
 | `storageweb_integrity_open_cases{kind}` | gauge | Casos abiertos de [Integridad](../seguridad/integridad.md), por tipo (`modified`, `created`, `mismatch`, `mass`). |
@@ -183,7 +183,7 @@ groups:
         expr: time() - storageweb_backup_last_success_timestamp_seconds > 2 * 86400
         for: 1h
       - alert: StorageWebSevereAlert
-        expr: storageweb_alerts{level="danger"} > 0
+        expr: storageweb_alerts{tone="bad"} > 0
         for: 15m
       - alert: StorageWebTaskFailed
         expr: storageweb_maintenance_task_failed == 1

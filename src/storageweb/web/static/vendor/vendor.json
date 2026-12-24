@@ -29,7 +29,7 @@
     "package": "@scalar/api-reference",
     "advisories": "@scalar/api-reference",
     "version": "1.88.0",
-    "setting": "security.api_explorer",
+    "setting": "security.api_explorer_enabled",
     "files": {
       "scalar/package.json": "3a76c6fbd673adc4da686efd8285122045830adc2e1aa2a7c8842ed8b03b90ae",
       "scalar/standalone.js": "48304cd12df6acc37f06fd9ba49b8c7099f1cc37663fa2c0be2c510413fd6537"

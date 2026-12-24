@@ -441,10 +441,10 @@ def test_register_flow_end_to_end(register_client, microsoft):
     assert 'value="WXYZ-9876"' in html and "microsoft.com/devicelogin" in html
 
     resp = client.post("/admin/settings/entra/register/poll", headers={**JSON, "X-CSRF-Token": token})
-    assert resp.get_json()["status"] == "pending"
+    assert resp.get_json()["state"] == "pending"
     resp = client.post("/admin/settings/entra/register/poll", headers={**JSON, "X-CSRF-Token": token})
     data = resp.get_json()
-    assert data["status"] == "complete" and data["redirect"].endswith(f"/admin/settings/auth#p-{ENTRA_KEY}")
+    assert data["state"] == "done" and data["redirect"].endswith(f"/admin/settings/auth#p-{ENTRA_KEY}")
     assert microsoft["registered"]["redirect_uri"] == f"https://files.example.com/auth/{ENTRA_KEY}/callback"
     assert microsoft["registered"]["name"] == "Archivos" and microsoft["registered"]["group_claims"]
     assert microsoft["registered"]["secret_months"] == 60 and "keep_months" not in microsoft["registered"]
@@ -463,7 +463,7 @@ def test_register_flow_end_to_end(register_client, microsoft):
     assert "Aviso de prueba" in data["message"] and "marca Activado" in data["message"]
     assert "client-1" in client.get(data["redirect"]).get_data(as_text=True)
     # el código ya se canjeó
-    assert client.post("/admin/settings/entra/register/poll", headers={**JSON, "X-CSRF-Token": token}).get_json()["status"] == "expired"
+    assert client.post("/admin/settings/entra/register/poll", headers={**JSON, "X-CSRF-Token": token}).get_json()["state"] == "expired"
 
 
 def test_poll_without_javascript_redirects(register_client, microsoft):
@@ -481,7 +481,7 @@ def test_declined_and_cancel(register_client, monkeypatch, microsoft):
                                                          "error_description": "AADSTS70000: declined"})
     client.post("/admin/settings/entra/register", data={"_csrf": token, "provider_uid": ENTRA_ID, "app_name": "X"})
     data = client.post("/admin/settings/entra/register/poll", headers={**JSON, "X-CSRF-Token": token}).get_json()
-    assert data["status"] == "error" and "declined" in data["message"]
+    assert data["state"] == "error" and "declined" in data["message"]
     client.post("/admin/settings/entra/register", data={"_csrf": token, "provider_uid": ENTRA_ID, "app_name": "X"})
     client.post("/admin/settings/entra/register/cancel", data={"_csrf": token})
     assert 'value="WXYZ-9876"' not in client.get(REGISTER).get_data(as_text=True)
@@ -695,7 +695,7 @@ def test_repair_flow_fixes_and_saves_a_new_secret(entra_admin, monkeypatch):
     resp = client.post("/admin/settings/entra/register/poll", data={"_csrf": token},
                        headers={"Accept": "application/json"})
     data = resp.get_json()
-    assert data["status"] == "complete" and "Reparado" in data["message"]
+    assert data["state"] == "done" and "Reparado" in data["message"]
     assert calls == [("c1", f"http://localhost/auth/{ENTRA_KEY}/callback", True,
                       f"http://localhost/auth/{ENTRA_KEY}/frontchannel-logout")]
     with app.app_context():

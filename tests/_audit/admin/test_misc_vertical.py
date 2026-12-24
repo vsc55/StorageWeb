@@ -14,7 +14,7 @@ A = "/api/v1/admin"
 
 
 def test_promotion_with_mfa_policy_does_not_skip_second_step(make_app):
-    app = make_app({"security": {"mfa_required": "admins", "admin_tokens": True}})
+    app = make_app({"security": {"mfa_required": "admins", "admin_tokens_enabled": True}})
     add_user(app, "root", role="admin")
     tok = api_token(app, "root", scope="admin", days=30)
     ana, _csrf = signed_in(app, "ana")                      # usuaria: entra sin segundo paso
@@ -58,14 +58,14 @@ def test_reset_field_cannot_unlock_config_values(write_config, tmp_path):
     allowed.mkdir()
     app = create_app(str(write_config({"storage": {"allowed_folders": [str(allowed)],
                                                    "home_template": str(allowed / "{username}")},
-                                       "security": {"admin_tokens": False}})))
+                                       "security": {"admin_tokens_enabled": False}})))
     app.testing = True
     root, csrf = signed_in(app, "root", role="admin")
-    for path in ("storage.allowed_folders", "security.admin_tokens", "database", "data_dir"):
+    for path in ("storage.allowed_folders", "security.admin_tokens_enabled", "database", "data_dir"):
         root.post("/admin/settings/reset-field", data={"_csrf": csrf, "field": path, "section": "files"})
     root.post("/admin/settings/reset", data={"_csrf": csrf, "section": "server_folders"})
     with app.app_context():
         from storageweb.web.context import settings
         cfg = settings()
         assert cfg["storage"]["allowed_folders"] == [str(allowed)]
-        assert cfg["security"]["admin_tokens"] is False
+        assert cfg["security"]["admin_tokens_enabled"] is False

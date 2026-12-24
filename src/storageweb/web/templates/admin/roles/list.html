@@ -18,8 +18,8 @@
         {{ builtin_mark(r) }}</span>
         {% if r.description %}<div class="muted small role-desc">{{ r.description }}</div>{% endif %}</td>
       <td>{{ perm_summary(r) }}</td>
-      <td class="num">{{ r.users }}</td>
-      <td class="num">{{ r.groups if r.key not in ('admin', 'none') else '—' }}</td>
+      <td class="num">{{ r.user_count }}</td>
+      <td class="num">{{ r.group_count if r.key not in ('admin', 'none') else '—' }}</td>
       {{ stamp_cells(r) }}
       {# Siempre en el mismo sitio (Editar, Clonar): lo que no se puede, desactivado, para que no se descoloquen #}
       <td class="cell-end"><span class="inline">

@@ -24,8 +24,8 @@ def content(address, path):
     _require(r, "download")
     if entry.is_dir:
         abort(400, description=_("It is a folder: download it with /api/v1/zip."))
-    audit_path("download", r, rel, "api")
-    return send_entry(r, rel, entry, head=request.method == "HEAD", guard=transfer_guard([(r, rel)]))
+    audit_path("download", r, rel)
+    return send_entry(r, rel, entry, headers_only=request.method == "HEAD", guard=transfer_guard([(r, rel)]))
 
 
 def _preconditions(entry) -> None:
@@ -62,7 +62,7 @@ def _put(address: str, path: str):
     if not r["backend"].is_dir(backends.parent_rel(rel)):
         abort(409, description=_("The folder does not exist: create it first."))
     try:
-        writing.write_body(r, rel, entry.size if entry is not None else 0, "api")
+        writing.write_body(r, rel, entry.size if entry is not None else 0)
     except writing.TooLarge:
         deny(413, "too_large", _("The file is larger than the maximum allowed."))
     except writing.NoSpace as exc:

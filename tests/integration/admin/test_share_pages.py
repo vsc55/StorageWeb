@@ -29,12 +29,12 @@ def test_the_list_has_its_band_filters_and_search(admin):
     assert "3 carpetas compartidas · 1 no existe en el servidor" in html and "Ver la que falla" in html
     assert "Con problemas · 1" in html and "Solo lectura · 1" in html and "Abiertas a todos · 1" in html
     assert "Casi llenas" not in html                                   # un filtro vacío no se enseña
-    only = visible(client.get("/admin/access/folders?view=list&show=problems").get_data(as_text=True))
+    only = visible(client.get("/admin/access/folders?view=list&state=problems").get_data(as_text=True))
     assert "Obra 2025" in only and f'id="share-{S("proyectos")}"' not in only
     # El filtro se recuerda; la búsqueda mira también quién entra
     again = visible(client.get("/admin/access/folders?view=list").get_data(as_text=True))
     assert f'id="share-{S("proyectos")}"' not in again
-    found = visible(client.get("/admin/access/folders?view=list&show=all&q=todos").get_data(as_text=True))
+    found = visible(client.get("/admin/access/folders?view=list&state=all&q=todos").get_data(as_text=True))
     assert f'id="share-{S("plantillas")}"' in found and f'id="share-{S("proyectos")}"' not in found
     none = visible(client.get("/admin/access/folders?view=list&q=zzz").get_data(as_text=True))
     assert "Ninguna carpeta coincide." in none
@@ -53,7 +53,7 @@ def test_the_record_has_the_list_tabs_and_what_happened(app, admin):
     assert 'form="share-delete-form"' in html
     # La que no existe: su pestaña Dónde está, en rojo
     missing = client.get(f"/admin/access/folders/{S('obra')}").get_data(as_text=True)
-    assert 'data-tab-key="where" data-tab-state="err"' in missing
+    assert 'data-tab-key="where" data-tab-state="bad"' in missing
 
 
 def test_clone_proposes_another_address_and_label(admin):
@@ -82,7 +82,7 @@ def test_a_new_folder_takes_its_address_from_the_label(app, admin, tmp_path):
     assert "share-address.js" in page and "/dav/…" in page                       # dónde quedará, también sin JS
     (tmp_path / "rrhh").mkdir()
     form = {"_csrf": token, "label": "Proyectos", "address": "", "path": str(tmp_path / "rrhh"), "location_uid": "",
-            "add_kind": "all", "add_ref": "*", "add_level": "write"}
+            "add_kind": "all", "add_ref": "*", "add_access_level": "write"}
     assert client.post("/admin/access/folders/new", data=form).status_code == 302
     with app.app_context():
         made = [s["address"] for s in settings()["storage"]["shares"] if s["label"] == "Proyectos"]

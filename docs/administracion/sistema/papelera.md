@@ -19,9 +19,9 @@ Una **carpeta sustituida** sí (ver el aviso de abajo).
 
     - Con **Las carpetas sustituidas van a la papelera** (`trash.replaced_folders`, *Seguridad → API y WebDAV*, **encendido
       de serie**) la carpeta sustituida va a la papelera de su carpeta de StorageWeb y se puede **restaurar** entera,
-      con `A.txt`. En la auditoría queda como `delete` con detalle `webdav:replaced:trash`.
+      con `A.txt`. En la auditoría queda como `delete` con detalle `replaced:trash via=webdav`.
     - **Apagado**, o en una carpeta sin papelera, **se elimina para siempre al momento** y no hay forma de
-      recuperarla (salvo una copia de seguridad del almacenamiento). Queda como `delete` con `webdav:replaced`.
+      recuperarla (salvo una copia de seguridad del almacenamiento). Queda como `delete` con `replaced via=webdav`.
       Ojo: así, quien tiene permiso para eliminar puede borrar para siempre una carpeta entera aunque no pueda
       *Eliminar para siempre* (eso queda solo para administradores y quien ve la papelera).
     - Los **archivos** sustituidos (mover o copiar un archivo encima de otro, subir o guardar encima) **no van nunca
@@ -58,8 +58,8 @@ Solo datos, del periodo elegido (24 horas, 7 días, 30 días o todo), sacados de
 
 ### General
 
-- **Papelera** (`trash.enabled`), **en las carpetas personales** (`trash.home`) y en cada carpeta compartida (casilla
-  *Papelera en esta carpeta* de su ficha, `storage.shares[].trash`; la página dice cuántas la tienen). Sin papelera,
+- **Papelera** (`trash.enabled`), **en las carpetas personales** (`trash.home_enabled`) y en cada carpeta compartida (casilla
+  *Papelera en esta carpeta* de su ficha, `storage.shares[].trash_enabled`; la página dice cuántas la tienen). Sin papelera,
   borrar elimina al momento (lo que ya estaba en ella se queda y caduca).
 - **Cuenta para la cuota** (`trash.counts_quota`, apagado de serie): si no cuenta, borrar libera la cuota al momento y
   restaurar necesita que quepa.

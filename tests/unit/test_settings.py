@@ -278,7 +278,7 @@ def test_environment_wins_over_everything(tmp_path):
 
 
 @pytest.mark.parametrize("name, value", [("STORAGEWEB_SERVER__PORT", "mucho"),
-                                         ("STORAGEWEB_SECURITY__API_TOKENS", "quizá"),
+                                         ("STORAGEWEB_SECURITY__API_TOKENS_ENABLED", "quizá"),
                                          ("STORAGEWEB_STORAGE__SHARES", "[roto")])
 def test_invalid_environment_values(tmp_path, name, value):
     with pytest.raises(ConfigError, match=name):
@@ -412,8 +412,8 @@ def test_group_refs_by_uid_and_builtin_admins(tmp_path):
 
 def test_defaults_keep_the_old_values():
     st, sec = DEFAULTS["storage"], DEFAULTS["security"]
-    assert (st["search_max_results"], st["search_seconds"], st["search_max_folders"]) == (200, 8, 20000)
-    assert st["upload_stale_hours"] == 24 and st["quota_warn_percent"] == 90
+    assert (st["search_max_results"], st["search_max_seconds"], st["search_max_folders"]) == (200, 8, 20000)
+    assert st["upload_keep_unused_hours"] == 24 and st["quota_warn_percent"] == 90
     assert sec["password_min_length"] == 10 and sec["api_token_unused_days"] == 90
     # Los de un Entra ID (un proveedor de la lista OAuth2 / OIDC): sus valores de serie viven en su proveedor
     from storageweb.providers.entraid.method import DEFAULTS as ENTRA
@@ -424,9 +424,9 @@ def test_defaults_keep_the_old_values():
     ({"security": {"password_min_length": 9}}, "security.password_min_length"),       # nunca menos de 10
     ({"security": {"password_min_length": 129}}, "security.password_min_length"),
     ({"storage": {"quota_warn_percent": 100}}, "storage.quota_warn_percent"),
-    ({"storage": {"search_seconds": 0}}, "storage.search_seconds"),
+    ({"storage": {"search_max_seconds": 0}}, "storage.search_max_seconds"),
     ({"storage": {"search_max_results": "muchos"}}, "storage.search_max_results"),
-    ({"storage": {"upload_stale_hours": 721}}, "storage.upload_stale_hours"),
+    ({"storage": {"upload_keep_unused_hours": 721}}, "storage.upload_keep_unused_hours"),
     ({"security": {"api_token_unused_days": -1}}, "security.api_token_unused_days"),
     ({"auth": entra_auth(secret_months=1201)}, f"auth.oidc.providers.{ENTRA_ID}.secret_months"),     # más de 24 sí (por la API)
     ({"notifications": {"email": {"graph_secret_months": 1201}}}, "notifications.email.graph_secret_months"),

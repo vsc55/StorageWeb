@@ -430,7 +430,7 @@
       body.appendChild(window.SW.el("strong", "toast-title", text));
       var list = window.SW.el("ul", "toast-points");
       points.forEach(function (p) {
-        var li = window.SW.el("li", p.ok === false ? "is-fail" : "is-ok");
+        var li = window.SW.el("li", p.ok === false ? "is-bad" : "is-ok");
         li.appendChild(window.SW.icon(p.ok === false ? "x" : "check-circle", "icon-sm"));
         var line = window.SW.el("span");
         if (p.label) line.appendChild(window.SW.el("strong", "", p.label));
@@ -634,11 +634,13 @@
   window.SW.component("[data-grow]", function (part) {
     part.style.flexGrow = String(Math.max(0, parseInt(part.getAttribute("data-grow"), 10) || 0));
   }, { global: true });
-  // Columnas de los gráficos pequeños (Vulnerabilidades → Estado, Bloqueos → Ahora): la altura en % viene en data-h;
-  // con algo, al menos 3 % para que se vea; .is-zero / .is-gap, nada
-  window.SW.component("[data-h]", function (bar) {
-    var h = Math.max(0, Math.min(100, parseFloat(bar.getAttribute("data-h")) || 0));
-    bar.style.height = (bar.classList.contains("is-zero") || bar.classList.contains("is-gap") ? 0 : Math.max(h, 3)) + "%";
+  // Columnas y barras de los gráficos pequeños: el alto en % viene en data-height; con algo, al menos data-height-min
+  // (3 % si no lo dice) para que se vea; sin nada (0, .is-zero, .is-gap), nada
+  window.SW.component("[data-height]", function (bar) {
+    var h = Math.max(0, Math.min(100, parseFloat(bar.getAttribute("data-height")) || 0));
+    var min = bar.hasAttribute("data-height-min") ? Number(bar.getAttribute("data-height-min")) || 0 : 3;
+    var empty = !h || bar.classList.contains("is-zero") || bar.classList.contains("is-gap");
+    bar.style.height = (empty ? 0 : Math.max(h, min)) + "%";
   }, { global: true });
   // Textos que se cortan ([data-clip]: nombres largos en una columna estrecha): en una línea y, solo si no caben, un botón
   // «…» al final que enseña el texto entero (y otro para volver a cortarlo). Se vuelve a mirar si cabe al cambiar el

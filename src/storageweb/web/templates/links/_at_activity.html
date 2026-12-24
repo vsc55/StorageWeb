@@ -47,11 +47,11 @@
         <span class="links-legend"><span class="links-key is-visits"></span>{{ _("Visits") }}<span class="links-key is-downloads"></span>{{ _("Downloads") }}</span><span>{{ _("today") }}</span></div>
       <div class="links-bars" role="img" aria-label="{{ _('Visits and downloads, last 14 days') }}">
         {% for b in summary.bars %}<span class="links-day" title="{{ b.day|date }}: {{ ngettext('%(num)s visit', '%(num)s visits', b.opened) }}, {{ ngettext('%(num)s download', '%(num)s downloads', b.downloads) }}">
-          <span class="links-bar is-visits" data-height="{{ b.opened_pct }}"></span><span class="links-bar is-downloads" data-height="{{ b.downloads_pct }}"></span></span>{% endfor %}
+          <span class="links-bar is-visits" data-height="{{ b.opened_percent }}" data-height-min="4"></span><span class="links-bar is-downloads" data-height="{{ b.downloads_percent }}" data-height-min="4"></span></span>{% endfor %}
       </div>
     </div>
     <div class="links-tabs" role="tablist">
-      <button type="button" role="tab" data-go="list-active" aria-selected="true" class="is-on">{{ _("Active ones") }} <span>{{ items|length }}</span></button>
+      <button type="button" role="tab" data-go="list-active" aria-selected="true" class="is-active">{{ _("Active ones") }} <span>{{ items|length }}</span></button>
       <button type="button" role="tab" data-go="list-expired" aria-selected="false">{{ _("Expired ones") }} <span>{{ expired|length }}</span></button>
       <button type="button" role="tab" data-go="list-revoked" aria-selected="false">{{ _("Removed ones") }} <span>{{ revoked|length }}</span></button>
     </div>

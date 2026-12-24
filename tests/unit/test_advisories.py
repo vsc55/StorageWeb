@@ -92,7 +92,7 @@ def test_full_check(network):
             {"name": "mermaid", "installed": "12.3.0", "ecosystem": "npm", "group": "javascript"},
             {"name": "raro", "installed": "1", "ecosystem": "Maven", "group": "other"}]        # otro ecosistema: fuera
     result = adv.check(rows)
-    assert result["vulns_ok"] and result["vuln_asked"] == 3 and result["checked"] == 3
+    assert result["vulns_ok"] and result["vuln_asked"] == 3 and result["checked_count"] == 3
     flask = result["rows"][0]                                    # el vulnerable, primero
     assert flask["name"] == "flask" and flask["state"] == "behind" and flask["latest"] == "3.2.0"
     assert [v["id"] for v in flask["vulns"]] == ["GHSA-aaaa-1111"]          # un fallo, dos nombres: una vez
@@ -101,7 +101,7 @@ def test_full_check(network):
     mermaid = next(r for r in result["rows"] if r["name"] == "mermaid")
     assert mermaid["vulns"] == [] and mermaid["state"] == "current"         # «<script>» no es un identificador
     assert (flask["kind"], mermaid["kind"]) == ("Python", "JavaScript")     # la columna Tipo
-    assert result["vuln_total"] == 1 and result["vuln_packages"] == 1 and result["worst"] == "high"
+    assert result["vuln_total"] == 1 and result["vulnerable_count"] == 1 and result["worst"] == "high"
     batch = next(body for url, body in asked if url == osv.BATCH_URL)
     assert {"package": {"name": "mermaid", "ecosystem": "npm"}, "version": "12.3.0"} in batch["queries"]
 
@@ -156,10 +156,10 @@ def test_the_overview_alert():
     assert adv._vulnerable_packages(SimpleNamespace(maint_state={})) == []
     found = adv._vulnerable_packages(SimpleNamespace(maint_state={"advisories": {
         "vuln_total": 2, "worst": "critical", "at": "2026-11-21T10:00:00+00:00"}}))
-    assert found[0]["level"] == "danger" and found[0]["page"] == "vulnerabilities" and "2026-11-21" in found[0]["detail"]
+    assert found[0]["tone"] == "bad" and found[0]["page"] == "vulnerabilities" and "2026-11-21" in found[0]["detail"]
     moderate = adv._vulnerable_packages(SimpleNamespace(maint_state={"advisories": {"vuln_total": 1,
                                                                                      "worst": "moderate"}}))
-    assert moderate[0]["level"] == "warn"
+    assert moderate[0]["tone"] == "warn"
 
 
 def test_ripeness_ready_waiting_or_ready_with_the_settled_one():
@@ -172,7 +172,7 @@ def test_ripeness_ready_waiting_or_ready_with_the_settled_one():
     row = {"state": "behind", "latest": "3.3.0", "latest_at": "2026-12-04T10:00:00Z", "url": "u-3.3.0"}
     wait = adv.ripeness(row, 7, now)
     assert wait["ripe"] == "wait" and wait["to"] == "3.3.0" and wait["to_url"] == "u-3.3.0" and wait["days"] == 2
-    assert wait["ready_on"] == "2026-12-11" and wait["bars"] == {"of": 7, "full": 2} and wait["later"] == ""
+    assert wait["ready_on"] == "2026-12-11" and wait["maturity"] == {"of": 7, "full": 2} and wait["later"] == ""
     ready = adv.ripeness({**row, "mature": "3.2.0", "mature_at": "2026-11-06T10:00:00Z", "mature_url": "u-3.2.0"}, 7, now)
     assert ready["ripe"] == "ready" and ready["to"] == "3.2.0" and ready["to_url"] == "u-3.2.0" and ready["days"] == 30
     assert ready["later"] == "3.3.0" and ready["ready_on"] == "2026-12-11"
@@ -181,7 +181,7 @@ def test_ripeness_ready_waiting_or_ready_with_the_settled_one():
     assert adv.ripeness({**row, "state": "current"}, 7, now)["ripe"] == ""
     # Un plazo largo: como mucho MAX_BARS rayas, cada una de varios días
     long = adv.ripeness({**row, "latest_at": "2026-11-16T10:00:00Z"}, 30, now)
-    assert long["bars"] == {"of": adv.MAX_BARS, "full": 20 // 3}
+    assert long["maturity"] == {"of": adv.MAX_BARS, "full": 20 // 3}
     assert versions.settles_on("2026-12-04T23:30:00Z", 7) == "2026-12-11" and versions.settles_on("x", 7) == ""
     # El resultado guardado, con el plazo con el que se comprobó
     got = adv.with_ripeness({"min_days": 7, "rows": [row]}, now)
@@ -200,7 +200,7 @@ def test_pending_libraries_mark_the_page_without_a_warning():
     waiting = {**ready, "name": "idna", "latest_at": clock.iso_ago(days=1)}
     state = {adv.STATE_KEY: {"at": clock.now_iso(), "min_days": 7, "vuln_total": 0, "rows": [ready, waiting]}}
     [found] = adv._vulnerable_packages(SimpleNamespace(maint_state=state))
-    assert found["level"] == "info" and found["mark"] and found["page"] == "vulnerabilities"
+    assert found["tone"] == "info" and found["mark"] and found["page"] == "vulnerabilities"
     assert "1 biblioteca lista para actualizar" in found["title"]
     state[adv.STATE_KEY]["rows"] = [waiting]                                   # solo esperando: también, con el día
     [found] = adv._vulnerable_packages(SimpleNamespace(maint_state=state))
@@ -209,7 +209,7 @@ def test_pending_libraries_mark_the_page_without_a_warning():
     assert adv._vulnerable_packages(SimpleNamespace(maint_state=state)) == []
     state[adv.STATE_KEY].update(vuln_total=2, worst="high")
     [found] = adv._vulnerable_packages(SimpleNamespace(maint_state=state))
-    assert found["level"] == "danger" and not found["mark"]
+    assert found["tone"] == "bad" and not found["mark"]
 
 
 def test_rows_by_state_as_the_page_shows_them():
@@ -224,4 +224,4 @@ def test_rows_by_state_as_the_page_shows_them():
     found = by_state(rows)
     assert [(key, [r["name"] for r in items]) for key, _label, items in found["groups"]] == [
         ("vulns", ["a"]), ("ready", ["b"]), ("wait", ["c"]), ("unknown", ["d"]), ("ok", ["e"])]
-    assert found["counts"] == {"newer": 3, "ready": 2, "wait": 1, "unknown": 1, "vulnerable": 1}
+    assert found["counts"] == {"behind": 3, "ready": 2, "wait": 1, "unknown": 1, "vulnerable": 1}

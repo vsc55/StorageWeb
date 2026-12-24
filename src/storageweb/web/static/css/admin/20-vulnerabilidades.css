@@ -24,14 +24,14 @@
   border-color: color-mix(in srgb, var(--warn-bar) 45%, transparent); border-style: dashed; }
 .adv-pill .icon { width: 12px; height: 12px; }
 .adv-blocked { display: block; white-space: normal; max-width: 280px; margin-top: 2px; }   /* la última, si no se puede instalar: por qué */
-.badge.badge-newer { background: color-mix(in srgb, var(--warn-bar) 22%, var(--surface)); color: var(--fg); }
+.badge.badge-behind { background: color-mix(in srgb, var(--warn-bar) 22%, var(--surface)); color: var(--fg); }
 /* Qué se ve (admin/advisories.js): un control segmentado con el número de cada opción; las vulnerabilidades, en rojo */
 .adv-filters { align-self: flex-start; flex-wrap: wrap; }
 .adv-num { font-size: 11px; padding: 0 6px; border-radius: 999px; background: var(--surface-head); color: var(--muted); font-weight: 600; }
-.segment.active .adv-num { background: var(--primary-soft); color: var(--primary-ink); }
-.adv-num.is-bad, .segment.active .adv-num.is-bad { background: var(--err-bg); color: var(--danger); }
-.adv-num.is-ready, .segment.active .adv-num.is-ready { background: var(--ok-bg); color: var(--ok-fg); }
-.adv-num.is-wait, .segment.active .adv-num.is-wait { background: color-mix(in srgb, var(--warn-bar) 20%, var(--surface)); color: var(--fg); }
+.segment.is-active .adv-num { background: var(--primary-soft); color: var(--primary-ink); }
+.adv-num.is-bad, .segment.is-active .adv-num.is-bad { background: var(--err-bg); color: var(--danger); }
+.adv-num.is-ready, .segment.is-active .adv-num.is-ready { background: var(--ok-bg); color: var(--ok-fg); }
+.adv-num.is-wait, .segment.is-active .adv-num.is-wait { background: color-mix(in srgb, var(--warn-bar) 20%, var(--surface)); color: var(--fg); }
 .adv-none { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px; border: 1px dashed var(--line);
   border-radius: 10px; text-align: center; color: var(--muted); }
 .adv-none[hidden] { display: none; }
@@ -83,7 +83,7 @@
 .adv-tools .adv-filters { align-self: auto; }
 .adv-tree-find input { min-width: 140px; width: 160px; }
 .adv-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--ok-dot); }
-.adv-dot.is-new { background: var(--warn-bar); }
+.adv-dot.is-behind { background: var(--warn-bar); }
 .adv-dot.is-bad { background: var(--danger); }
 .adv-dot.is-unknown { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); }
 /* 1 · ¿Por qué está instalada? El Origen se pulsa (subrayado de puntos); el globo, debajo sin JavaScript y flotando
@@ -111,7 +111,7 @@
 .adv-step.is-root { background: var(--primary-soft); color: var(--primary-ink); font-weight: 600; }
 .adv-step.is-root.is-dev { background: transparent; color: var(--muted); border: 1px dashed var(--line); font-weight: 400; }
 .adv-step.is-me { background: transparent; border: 1.5px solid var(--primary); font-weight: 600; }
-.adv-step.is-me.is-new { border-color: var(--warn-bar); }
+.adv-step.is-me.is-behind { border-color: var(--warn-bar); }
 .adv-step.is-me.is-bad { border-color: var(--danger); }
 .adv-arrow { display: inline-flex; color: var(--muted); }
 .adv-via { font-size: 11px; color: var(--muted); }
@@ -152,13 +152,12 @@ div.adv-tn { padding-left: 27px; }
 .adv-cnt { font-size: 11px; color: var(--muted); background: var(--surface-head); border-radius: 999px; padding: 0 7px; }
 .adv-tn.is-group .adv-cnt { background: var(--surface); }
 .adv-agg { font-size: 11px; font-weight: 600; border-radius: 999px; padding: 0 7px; }
-.adv-agg.is-new, .adv-agg.is-wait { background: color-mix(in srgb, var(--warn-bar) 22%, var(--surface)); color: var(--fg); }
+.adv-agg.is-behind, .adv-agg.is-wait { background: color-mix(in srgb, var(--warn-bar) 22%, var(--surface)); color: var(--fg); }
 .adv-agg.is-ready { background: var(--ok-bg); color: var(--ok-fg); }
 .adv-agg .icon { width: 11px; height: 11px; vertical-align: -1px; margin-right: 2px; }
 .adv-agg.is-bad { background: var(--err-bg); color: var(--danger); }
 .adv-seen { font-size: 12px; color: var(--muted); }
 .adv-seen:hover { color: var(--primary); }
-.adv-tnode[data-newer] > .adv-tn, .adv-tnode[data-newer] > details > .adv-tn { box-shadow: inset 3px 0 0 var(--warn-bar); }
 .adv-tnode[data-vulns] > .adv-tn, .adv-tnode[data-vulns] > details > .adv-tn { box-shadow: inset 3px 0 0 var(--danger); }
 .adv-tnode.is-flash > .adv-tn, .adv-tnode.is-flash > details > .adv-tn { animation: adv-flash 1.6s ease-out; }
 @keyframes adv-flash { from { background: var(--primary-soft); } to { background: transparent; } }
@@ -182,7 +181,7 @@ div.adv-tn { padding-left: 27px; }
 .adv-graph-lane { position: absolute; top: 0; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 .adv-graph-edges { position: absolute; inset: 0; overflow: visible; }
 .adv-graph-edges path { fill: none; stroke: color-mix(in srgb, var(--muted) 45%, transparent); stroke-width: 1.6; }
-.adv-graph-edges path.is-new, .adv-graph-edges path.is-wait { stroke: var(--warn-bar); }
+.adv-graph-edges path.is-behind, .adv-graph-edges path.is-wait { stroke: var(--warn-bar); }
 .adv-graph-edges path.is-ready { stroke: var(--ok-fg); }
 .adv-graph-edges path.is-bad { stroke: var(--danger); }
 .adv-graph-edges path.is-dev { stroke-dasharray: 5 4; }
@@ -199,7 +198,7 @@ button.adv-gnode:hover { border-color: var(--primary); }
 .adv-gnode.is-root.is-dev { background: transparent; border-color: var(--line); }
 .adv-gnode.is-none { border-style: dashed; background: transparent; color: var(--muted); }
 .adv-gnode.is-me { border: 2px solid var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
-.adv-gnode.is-me.is-new, .adv-gnode.is-me.is-wait { border-color: var(--warn-bar); box-shadow: 0 0 0 4px color-mix(in srgb, var(--warn-bar) 18%, transparent); }
+.adv-gnode.is-me.is-behind, .adv-gnode.is-me.is-wait { border-color: var(--warn-bar); box-shadow: 0 0 0 4px color-mix(in srgb, var(--warn-bar) 18%, transparent); }
 .adv-gnode.is-me.is-ready { border-color: var(--ok-fg); box-shadow: 0 0 0 4px var(--ok-bg); }
 .adv-gnode.is-me.is-bad { border-color: var(--danger); box-shadow: 0 0 0 4px var(--err-bg); }
 /* El modal mientras comprueba (diseño D: a quién pregunta, una barra partida en las tres fases, el tiempo) y al acabar
@@ -290,7 +289,7 @@ button.adv-gnode:hover { border-color: var(--primary); }
 .adv-float-btn::-webkit-details-marker { display: none; }
 .adv-float-btn:hover { background: var(--surface-head); }
 .adv-float-btn.is-icon { width: 30px; padding: 0; justify-content: center; }
-.adv-float-btn.active { background: var(--primary-soft); color: var(--primary-ink); }
+.adv-float-btn.is-active { background: var(--primary-soft); color: var(--primary-ink); }
 .adv-float-btn strong { font-weight: 600; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
 .adv-float-seg { display: inline-flex; gap: 2px; }
 .adv-float-sep { width: 1px; height: 18px; margin: 0 3px; background: var(--line); }
@@ -318,7 +317,7 @@ button.adv-gnode:hover { border-color: var(--primary); }
    rojizo, halo, la alerta) que con solo una versión nueva (una raya naranja y su flecha); sus flechas, más gruesas */
 .adv-mark { flex: none; width: 14px; height: 14px; }
 .adv-mark.is-bad { color: var(--danger); }
-.adv-mark.is-new { color: var(--warn-bar); }
+.adv-mark.is-behind { color: var(--warn-bar); }
 .adv-graph-canvas .adv-gnode.is-state-new { box-shadow: inset 3px 0 0 var(--warn-bar); }
 /* Con versión nueva: borde verde si ya se puede poner; discontinuo y ámbar si espera al plazo, con el día en que estará
    lista en una insignia sobre la esquina (advisories.js, ``ready_day``) */

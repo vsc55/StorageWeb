@@ -16,7 +16,7 @@ from ..db.connection import (count_before, count_by_month, db_file, db_size, int
 from ..i18n import N_, _, _l, format_date, format_size, ngettext
 
 SIZE_KEY = "db_size_history"         # estado del mantenimiento: [{date, size}], un tamaño por día
-INTEGRITY_KEY = "db_integrity"       # la última comprobación: {at, ok, seconds, checked_by, problems}
+INTEGRITY_KEY = "db_integrity"       # la última comprobación: {at, ok, duration_seconds, checked_by, problems}
 SIZE_DAYS = 90                       # los días de tamaño que se guardan
 CHART_DAYS = 30                      # los que dibuja «Cómo ha crecido»
 CHART_MONTHS = 12                    # los meses que dibuja «Cómo ha ido creciendo» de cada límite (Cuánto se guarda)
@@ -108,13 +108,13 @@ def parts(conn: Connection, oldest: str | None, keep: int = maintenance.HISTORY_
     return {"rows": out, "measured_in": "bytes" if sizes is not None else "rows"}
 
 
-def growth(state: dict, today: date, now: int | None = None, known: dict[str, int] | None = None) -> dict:
+def growth(maint_state: dict, today: date, now: int | None = None, known: dict[str, int] | None = None) -> dict:
     """Cómo ha crecido: un tamaño por día de los últimos :data:`CHART_DAYS` (``bars`` con su ``percent`` frente al
     mayor), el primero y el último, y cuánto por día de media (``per_day``; None con menos de dos días). Lo apuntado
     (la tarea diaria, compactar) y, para los días sin nada, ``known`` (fecha → tamaño: lo que ocupaba en cada copia de
     seguridad); hoy, ``now`` (lo de ahora: después de compactar se ve al momento)."""
     days = dict(known or {})
-    days.update({h["date"]: h["size"] for h in state.get(SIZE_KEY) or [] if h.get("date") and h.get("size") is not None})
+    days.update({h["date"]: h["size"] for h in maint_state.get(SIZE_KEY) or [] if h.get("date") and h.get("size") is not None})
     if now is not None:
         days[today.isoformat()] = now
     history = [{"date": d, "size": days[d]} for d in sorted(days)][-CHART_DAYS:]
@@ -133,31 +133,31 @@ def growth(state: dict, today: date, now: int | None = None, known: dict[str, in
 # (``noun``: n → «76.015 entradas») y en qué cuenta «se borraría» (``days`` u ``hours``, por su fecha; None: no
 # tiene sentido)
 AGES = {
-    "maintenance.audit_retention_days": ("audit_log", "at", "1", lambda n: ngettext("%(num)s entry", "%(num)s entries", n), "days"),
-    "sharing.keep_days": ("share_links", "created_at", "1", lambda n: ngettext("%(num)s link", "%(num)s links", n), None),
-    "sharing.history_days": ("share_link_events", "at", "1", lambda n: ngettext("%(num)s event", "%(num)s events", n), "days"),
-    "notifications.history_days": ("notifications", "created_at", "1", lambda n: ngettext("%(num)s notice", "%(num)s notices", n), "days"),
-    "integrity.activity_days": ("integrity_activity", "bucket", "1", lambda n: ngettext("%(num)s interval", "%(num)s intervals", n), None),
-    "integrity.closed_days": ("integrity_events", "closed_at", "state != 'open'", lambda n: ngettext("%(num)s case", "%(num)s cases", n),
+    "maintenance.audit_keep_days": ("audit_log", "at", "1", lambda n: ngettext("%(num)s entry", "%(num)s entries", n), "days"),
+    "sharing.links_keep_days": ("share_links", "created_at", "1", lambda n: ngettext("%(num)s link", "%(num)s links", n), None),
+    "sharing.history_keep_days": ("share_link_events", "at", "1", lambda n: ngettext("%(num)s event", "%(num)s events", n), "days"),
+    "notifications.history_keep_days": ("notifications", "created_at", "1", lambda n: ngettext("%(num)s notice", "%(num)s notices", n), "days"),
+    "integrity.activity_keep_days": ("integrity_activity", "bucket", "1", lambda n: ngettext("%(num)s interval", "%(num)s intervals", n), None),
+    "integrity.closed_keep_days": ("integrity_events", "closed_at", "state != 'open'", lambda n: ngettext("%(num)s case", "%(num)s cases", n),
                               "days"),
-    "storage.search_moves_days": ("search_moves", "at", "1", lambda n: ngettext("%(num)s move", "%(num)s moves", n), "days"),
-    "storage.search_gone_hours": ("search_files", "gone_at", "gone_at IS NOT NULL",
+    "storage.search_moves_keep_days": ("search_moves", "at", "1", lambda n: ngettext("%(num)s move", "%(num)s moves", n), "days"),
+    "storage.search_gone_keep_hours": ("search_files", "gone_at", "gone_at IS NOT NULL",
                                   lambda n: ngettext("%(num)s file gone", "%(num)s files gone", n), "hours"),
-    "storage.recent_days": ("recent", "last_used_at", "1", lambda n: ngettext("%(num)s entry", "%(num)s entries", n), "days"),
-    "storage.upload_stale_hours": ("uploads", "updated_at", "1",
+    "storage.recent_keep_days": ("recent", "last_used_at", "1", lambda n: ngettext("%(num)s entry", "%(num)s entries", n), "days"),
+    "storage.upload_keep_unused_hours": ("uploads", "updated_at", "1",
                                    lambda n: ngettext("%(num)s unfinished upload", "%(num)s unfinished uploads", n), "hours"),
-    "advisories.history_days": ("advisory_checks", "at", "1", lambda n: ngettext("%(num)s check", "%(num)s checks", n), "days"),
-    "maintenance.history_runs": ("maintenance_runs", "started_at", "1", lambda n: ngettext("%(num)s run", "%(num)s runs", n), None),
-    "metrics.reads_days": ("metrics_reads", "hour", "1", lambda n: ngettext("%(num)s hour and address", "%(num)s hours and addresses", n), "days"),
-    "maintenance.summary_days": ("maintenance_hours", "hour", "1", lambda n: ngettext("%(num)s hour", "%(num)s hours", n), "days"),
+    "advisories.history_keep_days": ("advisory_checks", "at", "1", lambda n: ngettext("%(num)s check", "%(num)s checks", n), "days"),
+    "maintenance.max_history_runs": ("maintenance_runs", "started_at", "1", lambda n: ngettext("%(num)s run", "%(num)s runs", n), None),
+    "metrics.reads_keep_days": ("metrics_reads", "hour", "1", lambda n: ngettext("%(num)s hour and address", "%(num)s hours and addresses", n), "days"),
+    "maintenance.summary_keep_days": ("maintenance_hours", "hour", "1", lambda n: ngettext("%(num)s hour", "%(num)s hours", n), "days"),
 }
 
 
-def retention_facts(conn: Connection, cfg: dict, state: dict | None = None) -> dict[str, dict]:
+def retention_facts(conn: Connection, cfg: dict, maint_state: dict | None = None) -> dict[str, dict]:
     """Lo que hay de cada límite de *Cuánto se guarda*: ``count``, ``text`` («76.015 entradas»), ``oldest`` (ISO o
     fecha) y ``would`` (cuántas borraría esta noche la limpieza con el valor de ahora; None si no va por días o se
     guarda siempre). Una consulta para las tablas; lo demás, del estado del mantenimiento."""
-    state = maintenance.state(conn) if state is None else state
+    maint_state = maintenance.state(conn) if maint_state is None else maint_state
     found = table_ages(conn, {path: spec[:3] for path, spec in AGES.items()})
     tables = table_sizes(conn)
     out: dict[str, dict] = {}
@@ -187,14 +187,14 @@ def retention_facts(conn: Connection, cfg: dict, state: dict | None = None) -> d
         size = tables.get(table) if tables is not None and where == "1" else None
         out[path] = {"count": count, "text": noun(count), "oldest": oldest, "would": would, "notice": notice,
                      "size": size, "chart": unit == "days"}
-    sizes = state.get(SIZE_KEY) or []
-    out["maintenance.db_size_days"] = {"count": len(sizes), "text": ngettext("%(num)s day", "%(num)s days", len(sizes)),
+    sizes = maint_state.get(SIZE_KEY) or []
+    out["maintenance.db_size_keep_days"] = {"count": len(sizes), "text": ngettext("%(num)s day", "%(num)s days", len(sizes)),
                                        "oldest": sizes[0]["date"] if sizes else None, "would": None}
-    space = (state.get("storage_space") or {}).get("history") or []
-    out["maintenance.space_history_days"] = {"count": len(space), "oldest": space[0].get("date") if space else None,
+    space = (maint_state.get("storage_space") or {}).get("history") or []
+    out["maintenance.space_history_keep_days"] = {"count": len(space), "oldest": space[0].get("date") if space else None,
                                              "text": ngettext("%(num)s day", "%(num)s days", len(space)), "would": None}
-    measures = sum(len(v) for v in (state.get("location_explore_sizes") or {}).values() if isinstance(v, dict))
-    out["maintenance.explorer_sizes"] = {"count": measures, "oldest": None, "would": None,
+    measures = sum(len(v) for v in (maint_state.get("location_explore_sizes") or {}).values() if isinstance(v, dict))
+    out["maintenance.location_max_sizes"] = {"count": measures, "oldest": None, "would": None,
                                          "text": ngettext("%(num)s measure", "%(num)s measures", measures)}
     return out
 
@@ -233,7 +233,7 @@ def note_size(conn: Connection, cfg: dict) -> int:
     today = local_today(cfg).isoformat()
     history = [h for h in maintenance.state(conn).get(SIZE_KEY) or [] if h.get("date") != today]
     history.append({"date": today, "size": size})
-    days = int((cfg.get("maintenance") or {}).get("db_size_days", SIZE_DAYS))
+    days = int((cfg.get("maintenance") or {}).get("db_size_keep_days", SIZE_DAYS))
     maintenance.put_state(conn, SIZE_KEY, history[-days:] if days else history)
     return size
 
@@ -246,10 +246,10 @@ def size(conn: Connection) -> int:
 
 def check_integrity(conn: Connection, by: str) -> dict:
     """``PRAGMA integrity_check`` ahora: lo guarda (la ficha lo enseña) y lo devuelve (``ok``, ``problems``,
-    ``seconds``)."""
+    ``duration_seconds``)."""
     start = time.monotonic()
     problems = integrity_problems(conn)
-    found = {"at": now_iso(), "ok": not problems, "problems": problems, "seconds": round(time.monotonic() - start, 2),
+    found = {"at": now_iso(), "ok": not problems, "problems": problems, "duration_seconds": round(time.monotonic() - start, 2),
              "checked_by": by}
     maintenance.put_state(conn, INTEGRITY_KEY, found)
     return found
@@ -265,7 +265,7 @@ CHECK_TASK = "db_check"
 def _check_task(conn: Connection, cfg: dict, run) -> None:
     """La comprobación de integridad como tarea: con su ventana de progreso al lanzarla a mano (Base de datos →
     Comprobar la integridad) y programable; lo que encuentra queda en la ficha (:func:`check_integrity`)."""
-    run.current = _("Reading the database file")          # sin total: SQLite no dice cuánto lleva (barra sin %)
+    run.current_item = _("Reading the database file")          # sin total: SQLite no dice cuánto lleva (barra sin %)
     found = check_integrity(conn, run.by or "system")
     run.figure("problems", len(found["problems"]), N_("Problems found"), "bad" if found["problems"] else "info")
     for problem in found["problems"][:3]:
@@ -283,7 +283,7 @@ def _vacuum_task(conn: Connection, cfg: dict, run) -> None:
     """Compactar como tarea: con su ventana de progreso al lanzarla a mano (Base de datos → Compactar) y programable;
     queda en la auditoría (``db_vacuum``, antes→después) como al compactar desde la API."""
     from . import audit  # noqa: PLC0415 (audit declara sus tareas con maintenance)
-    run.current = _("Compacting the database")             # sin total: VACUUM no dice cuánto lleva (barra sin %)
+    run.current_item = _("Compacting the database")             # sin total: VACUUM no dice cuánto lleva (barra sin %)
     before, after = vacuum(conn)
     note_size(conn, cfg)                                    # el tamaño de hoy, ya compactado (Cómo ha crecido)
     audit.log(conn, "db_vacuum", None, username=run.by or "system", detail=f"{before}->{after}")
@@ -301,7 +301,7 @@ def vacuum(conn: Connection) -> tuple[int, int]:
 
 
 def overview(conn: Connection, cfg: dict, last_vacuum: dict | None, oldest: str | None,
-             state: dict | None = None, known: dict[str, int] | None = None) -> dict:
+             maint_state: dict | None = None, known: dict[str, int] | None = None) -> dict:
     """La ficha de la pestaña: lo que ocupa (el fichero y su WAL), las páginas libres (lo que se recuperaría y si
     compensa), la última comprobación de integridad, el esquema y su modo, lo que guarda cada parte y cómo ha crecido;
     ``last_vacuum`` = la última compactación (de la auditoría: cuándo, quién, antes y después)."""
@@ -311,13 +311,13 @@ def overview(conn: Connection, cfg: dict, last_vacuum: dict | None, oldest: str 
     pages = page_stats(conn)
     free = pages["free"] * pages["page_size"]
     percent = round(pages["free"] * 100 / pages["pages"], 1) if pages["pages"] else 0
-    state = maintenance.state(conn) if state is None else state
+    maint_state = maintenance.state(conn) if maint_state is None else maint_state
     return {"size": db_size(path) if path else 0, "file": path, "file_size": (db_size(path) - wal_size) if path else 0,
             "wal": wal_size, "pages": pages, "free": free, "free_percent": percent, "worth": percent >= VACUUM_WORTH,
-            "worth_percent": VACUUM_WORTH, "integrity": state.get(INTEGRITY_KEY), "schema": schema_version(conn),
+            "worth_percent": VACUUM_WORTH, "integrity": maint_state.get(INTEGRITY_KEY), "schema": schema_version(conn),
             "journal": journal_mode(conn), "sqlite": sqlite_version(),
-            "parts": parts(conn, oldest, maintenance.history_runs(cfg), path),
-            "growth": growth(state, local_today(cfg), db_size(path) if path else None, known),
+            "parts": parts(conn, oldest, maintenance.max_history_runs(cfg), path),
+            "growth": growth(maint_state, local_today(cfg), db_size(path) if path else None, known),
             "last_vacuum": last_vacuum}
 
 

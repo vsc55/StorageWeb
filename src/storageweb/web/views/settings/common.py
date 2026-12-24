@@ -83,7 +83,7 @@ def network_context(cfg: dict) -> dict:
                          external_url("auth.sso_callback", method=method.key), "key"))
     if cfg["metrics"].get("enabled"):
         uses.append((_("Metrics for Prometheus"), external_url("metrics.metrics_page"), "trend"))
-    if cfg["security"].get("passkeys"):
+    if cfg["security"].get("passkeys_enabled"):
         uses.append((_("Passkeys (their domain)"), urlsplit(base).hostname or "", "lock"))
     config_path = boot_config().get("_config_path") or "config.json"
     return {**diagnosis, "net_tabs": network.tabs(diagnosis, cfg), "public_uses": uses, "public_base": base,

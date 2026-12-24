@@ -29,12 +29,12 @@ STATES = ("bad", "warn", "ok", "info")      # también el orden en la página: l
 
 @dataclass(frozen=True)
 class Context:
-    """``cfg`` los ajustes efectivos, ``boot`` los de arranque, ``state`` el de mantenimiento, ``network`` el
+    """``cfg`` los ajustes efectivos, ``boot`` los de arranque, ``maint_state`` el de mantenimiento, ``network`` el
     diagnóstico de red de la petición (``core.network.diagnose``) y ``secrets_key`` si hay clave de los secretos."""
     conn: Connection
     cfg: dict
     boot: dict
-    state: dict
+    maint_state: dict
     network: dict
     secrets_key: bool
     _memo: dict = field(default_factory=dict, compare=False, repr=False)
@@ -99,9 +99,9 @@ def summary(rows: list[dict]) -> dict:
 @check(10)
 def _https(ctx: Context) -> dict:
     public = str(ctx.cfg["network"].get("public_url") or "")
-    problems = [text for level, text in ctx.network.get("notices", []) if level in ("warn", "danger")]
+    problems = [text for tone, text in ctx.network.get("notices", []) if tone in ("warn", "bad")]
     if problems:
-        return result("https", "bad" if any(level == "danger" for level, _t in ctx.network.get("notices", []))
+        return result("https", "bad" if any(tone == "bad" for tone, _t in ctx.network.get("notices", []))
                       else "warn", _("HTTPS and the public address"), problems[0], "network")
     if not public.startswith("https://"):
         return result("https", "warn", _("HTTPS and the public address"),
@@ -209,14 +209,14 @@ def _guessing(ctx: Context) -> dict:
     return result("guessing", "ok", _("Protection against password guessing"),
                   _("An address is locked after %(fails)s failures and an account after %(account)s (waiting longer "
                     "after each one), for %(minutes)s minutes; an address with %(offenses)s offenses is blocked.",
-                    fails=sec["max_login_failures"], account=sec["account_lockout_failures"],
+                    fails=sec["ip_max_failures"], account=sec["account_max_failures"],
                     minutes=sec["lockout_minutes"], offenses=sec["ipban_threshold"]), "security")
 
 
 @check(50)
 def _tokens(ctx: Context) -> dict | None:
     sec = ctx.cfg["security"]
-    if not sec.get("api_tokens"):
+    if not sec.get("api_tokens_enabled"):
         return result("tokens", "ok", _("API tokens"), _("Turned off."), "clients")
     days = int(sec.get("api_token_unused_days") or 0)
     unused = tokens.unused_for(ctx.conn, days) if days else 0
@@ -236,9 +236,9 @@ def _tokens(ctx: Context) -> dict | None:
 @check(55)
 def _webdav(ctx: Context) -> dict | None:
     sec = ctx.cfg["security"]
-    if not sec.get("webdav"):
+    if not sec.get("webdav_enabled"):
         return None
-    if sec.get("webdav_passwords"):
+    if sec.get("webdav_passwords_enabled"):
         return result("webdav", "warn", _("WebDAV"),
                       _("It accepts the account password (saved by Windows, macOS or rclone, and without two-step "
                         "verification). Better API tokens only."), "clients")
@@ -253,8 +253,8 @@ def _backups(ctx: Context) -> dict:
         return result("backups", "warn", _("Backups"),
                       _("There are no automatic backups: a broken disk or a mistake has no way back."),
                       "backups")
-    last = str(ctx.state.get("backup") or "")
-    offsite = (ctx.state.get("offsite") or {}) if maint.get("offsite_location") else None
+    last = str(ctx.maint_state.get("backup") or "")
+    offsite = (ctx.maint_state.get("offsite") or {}) if maint.get("offsite_location") else None
     if offsite is not None and offsite and not offsite.get("ok"):
         return result("backups", "bad", _("Backups"),
                       _("The last copy outside the server failed: %(error)s", error=offsite.get("error") or "?"),
@@ -300,7 +300,7 @@ def _secrets(ctx: Context) -> dict:
 
 @check(90)
 def _libraries(ctx: Context) -> dict:
-    last = ctx.state.get(advisories.STATE_KEY) or {}
+    last = ctx.maint_state.get(advisories.STATE_KEY) or {}
     task = maintenance.find_task("dependency_check")
     minutes = task.interval(ctx.cfg) if task is not None and task.hours(ctx.cfg) else 0
     if not minutes:
@@ -332,7 +332,7 @@ def _libraries(ctx: Context) -> dict:
 @check(95)
 def _share_links(ctx: Context) -> dict:
     sharing = ctx.cfg.get("sharing") or {}
-    if not sharing.get("links"):
+    if not sharing.get("links_enabled"):
         return result("share_links", "ok", _("Share links"), _("Turned off: nothing can be shared with people outside."),
                       "sharing")
     if not int(sharing.get("max_days") or 0):
@@ -371,13 +371,13 @@ def _integrity(ctx: Context) -> dict:
                                "%(num)s changes outside StorageWeb to review (in quarantine meanwhile).", pending),
                       "integrity")
     st = integrity.settings_of(ctx.cfg)
-    off = [str(label) for key, label in (("watch_outside", _("watching what changes outside")),
-                                          ("verify", _("verifying the fingerprints"))) if not st.get(key, True)]
+    off = [str(label) for key, label in (("watch_outside_enabled", _("watching what changes outside")),
+                                          ("verify_enabled", _("verifying the fingerprints"))) if not st.get(key, True)]
     if off:
         return result("integrity", "warn", title, _("Turned off: %(what)s.", what=", ".join(off)), "integrity")
     return result("integrity", "ok", title,
                   _("Nothing to review. A full round of checks every %(num)s days.", num=st.get("cycle_days") or 30)
-                  + ("" if st.get("block", True) else " " + _("What changes outside is not put in quarantine.")),
+                  + ("" if st.get("block_enabled", True) else " " + _("What changes outside is not put in quarantine.")),
                   "integrity")
 
 

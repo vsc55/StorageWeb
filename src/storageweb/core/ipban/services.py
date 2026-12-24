@@ -19,13 +19,13 @@ from ...settings.errors import UserError
 
 # Los servicios en los que puede valer un bloqueo de IP (``ip_rules.services``, vacío = todos). «api» es todo lo que hace
 # un programa: /api/v1, el canje de /connect (la conexión de VS Code) y cualquier petición con un token Bearer
-SERVICES = ("web", "dav", "api", "links")
-SERVICE_LABELS = {"web": _l("Web"), "dav": _l("WebDAV"), "api": _l("API"),
+SERVICES = ("web", "webdav", "api", "links")
+SERVICE_LABELS = {"web": _l("Web"), "webdav": _l("WebDAV"), "api": _l("API"),
                   "links": _l("Public share links")}
 # Qué es cada uno, en una línea (la tabla de la pestaña Servicios)
-SERVICE_HINTS = {"web": _l("The pages, with the session"), "dav": _l("/dav: VS Code, mapped drives, rclone"),
+SERVICE_HINTS = {"web": _l("The pages, with the session"), "webdav": _l("/dav: VS Code, mapped drives, rclone"),
                  "api": _l("/api/v1, connecting VS Code, any token"), "links": _l("/s/…: the share links")}
-CLOSABLE = ("dav", "api", "links")    # los que se pueden cerrar: la web, no
+CLOSABLE = ("webdav", "api", "links")    # los que se pueden cerrar: la web, no
 
 
 class ServiceError(UserError):
@@ -123,7 +123,7 @@ def _parse(detail: str) -> tuple[str, str | None, str]:
 
 def history(conn: Connection, limit: int = HISTORY) -> list[dict]:
     """Los últimos cierres, de la auditoría (``service_closed`` y ``service_opened``), lo más reciente primero: cuál,
-    cuándo y quién, el motivo, hasta cuándo, cuánto duró (``lasted``, segundos) y cómo acabó (``end_reason``: ``open`` = en curso, ``manual`` =
+    cuándo y quién, el motivo, hasta cuándo, cuánto duró (``duration_seconds``) y cómo acabó (``end_reason``: ``open`` = en curso, ``manual`` =
     abierto a mano, por quién, ``timer`` = se abrió solo a su hora). Cerrar uno ya cerrado (alargarlo, cambiar su
     motivo) sigue siendo el mismo cierre."""
     from .. import audit  # noqa: PLC0415 (audit importa de aquí al cargar los módulos de core)
@@ -152,7 +152,7 @@ def history(conn: Connection, limit: int = HISTORY) -> list[dict]:
         if entry["end_reason"] == "open" and entry["until"] and entry["until"] <= now:
             entry.update(end_reason="timer", ended_at=entry["until"])
         start, end = parse_iso(entry["closed_at"]), parse_iso(entry["ended_at"]) if entry["ended_at"] else None
-        entry["lasted"] = (end - start).total_seconds() if start and end else None
+        entry["duration_seconds"] = (end - start).total_seconds() if start and end else None
     return list(reversed(out))[:limit]
 
 
@@ -161,7 +161,7 @@ def preview(service: str, entry: dict | None) -> dict:
     texto (:func:`closed_text`) y cómo llega: una página (los enlaces), texto (WebDAV) o JSON (la API)."""
     entry = entry or {"note": "", "until": iso_in(minutes=60)}
     text = closed_text(service, entry)
-    kind = {"dav": "text", "api": "json", "links": "page"}.get(service, "page")
+    kind = {"webdav": "text", "api": "json", "links": "page"}.get(service, "page")
     return {"service": service, "label": SERVICE_LABELS[service], "kind": kind, "text": text,
             "json": json.dumps({"error": text}, ensure_ascii=False), "example": entry.get("closed_at") is None}
 

@@ -28,8 +28,8 @@ def context(cfg: dict) -> dict:
     usage = thumbnails.usage(boot_config()["data_dir"])
     limit = int(pv.get("thumbnail_cache_mb") or 0) * 1024 * 1024
     thumbs = {"available": thumbnails.available(), "version": thumbnails.pillow_version(), "count": usage["count"],
-              "bytes": usage["bytes"], "limit": limit,
-              "percent": min(100, round(usage["bytes"] * 100 / limit)) if limit else 0,
+              "size": usage["size"], "limit": limit,
+              "percent": min(100, round(usage["size"] * 100 / limit)) if limit else 0,
               "formats": sorted({fmt.lower() for fmt in thumbnails.formats()}), "task": preview_page.thumb_task(conn)}
     # Unos formatos de ejemplo, los de siempre primero (la lista entera, en ⓘ y en Sistema → Información)
     usual = [f for f in ("jpg", "png", "gif", "webp") if f in thumbs["formats"]]

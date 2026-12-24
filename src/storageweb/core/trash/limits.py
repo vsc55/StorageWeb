@@ -77,14 +77,14 @@ def summary(conn: Connection, cfg: dict) -> list[dict]:
                      # La carpeta, como la pide la papelera (?root_key=): la personal de alguien o la compartida
                      "root_key": f"home:{place['owner_id']}" if place["root_key"] == HOME else place["root_key"],
                      "location_uid": place["location_uid"] or "",
-                     "partial": int(place["partial"] or 0), "limit": limit,
+                     "partial_items": int(place["partial_items"] or 0), "limit": limit,
                      "percent": round(size * 100 / limit) if limit else None})
     return rows
 
 
 def overview(conn: Connection, cfg: dict) -> dict:
     """Para el Resumen de la administración, de los totales de cada sitio (sin recorrer nada ni tocar el
-    almacenamiento): ``count``, ``size``, ``partial`` (alguno sin terminar de medir: «al menos»), ``folders`` (con
+    almacenamiento): ``count``, ``size``, ``partial_items`` (alguno sin terminar de medir: «al menos»), ``folders`` (con
     algo), ``near`` (las que pasan de :data:`NEAR_LIMIT`) y ``enabled``."""
     places = repo.places(conn)
     near = 0
@@ -93,7 +93,7 @@ def overview(conn: Connection, cfg: dict) -> dict:
         if limit and int(place["size"] or 0) * 100 >= limit * NEAR_LIMIT:
             near += 1
     return {"count": sum(int(p["items"] or 0) for p in places), "size": sum(int(p["size"] or 0) for p in places),
-            "partial": sum(int(p["partial"] or 0) for p in places), "folders": len(places), "near": near,
+            "partial_items": sum(int(p["partial_items"] or 0) for p in places), "folders": len(places), "near": near,
             "enabled": bool(section(cfg).get("enabled", True))}
 
 

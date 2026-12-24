@@ -34,24 +34,24 @@ Solo datos, nada se cambia. Arriba se elige el **periodo** (24 horas, 7 días �
 ## API
 
 - **Tokens personales:**
-    - Permitirlos (`security.api_tokens`). Apagado, no vale ninguno: ni scripts, ni la unidad de red con token, ni VS
+    - Permitirlos (`security.api_tokens_enabled`). Apagado, no vale ninguno: ni scripts, ni la unidad de red con token, ni VS
       Code.
     - **Qué pueden pedir** (`security.api_token_max_scope`): *Lectura y escritura* (de serie) o *Solo lectura*. Con
       solo lectura, nadie crea uno que pueda subir, mover o borrar, y una aplicación que pide escribir (VS Code)
       recibe uno de lectura. Los que ya existen no cambian.
     - **Duración máxima** (`security.api_token_max_days`, 0 = sin límite) y **aviso de los que nadie usa**
       (`security.api_token_unused_days`).
-    - **Como mucho, por persona** (`security.api_tokens_per_user`, 0 = sin límite): cuántos vigentes a la vez, con los
+    - **Como mucho, por persona** (`security.api_token_max_per_user`, 0 = sin límite): cuántos vigentes a la vez, con los
       de las aplicaciones conectadas (los de administración, aparte). Al llegar, hay que revocar uno para crear otro;
       rotar no cuenta como uno más.
     - **Pedir la verificación en dos pasos para crear uno** (`security.api_token_mfa`): quien la tiene la confirma
       antes de crear o rotar un token (un código en el mismo formulario o una passkey confirmada en *Seguridad*),
       como ya se pide para los de administración. Una sesión abierta en un equipo ajeno no basta para sacar un token.
-- **API de administración:** los tokens de alcance *Administración* (`security.admin_tokens`, **apagado de serie**),
+- **API de administración:** los tokens de alcance *Administración* (`security.admin_tokens_enabled`, **apagado de serie**),
   con los que un programa usa la [API de administración](../../uso/api.md#administracion), y desde qué redes valen
   (`security.admin_token_networks`). Solo los crean administradores, duran como mucho 30 días y el *Resumen* avisa
   mientras haya alguno; la tarjeta dice cuántos valen y cuándo caduca el primero.
-- **Explorador de la API** (`/api/v1/docs`, `security.api_explorer`): cada operación con ejemplos y un botón para
+- **Explorador de la API** (`/api/v1/docs`, `security.api_explorer_enabled`): cada operación con ejemplos y un botón para
   probarla, con los permisos de quien la prueba. El botón *Abrir* lleva a él.
 
 ## WebDAV
@@ -61,7 +61,7 @@ Solo datos, nada se cambia. Arriba se elige el **periodo** (24 horas, 7 días �
   unidad de red, si va por HTTPS y cuánto tarda. Si falla (un proxy que no deja pasar WebDAV, una dirección pública
   mal puesta), la pestaña lleva el punto naranja. Queda en la auditoría como `webdav_checked`.
 - **Ajustes:**
-    - Encendida (`security.webdav`) y si se admite la contraseña de la cuenta (`security.webdav_passwords`,
+    - Encendida (`security.webdav_enabled`) y si se admite la contraseña de la cuenta (`security.webdav_passwords_enabled`,
       apagado de serie: mejor tokens).
     - **Solo lectura para todos** (`security.webdav_read_only`): por la unidad de red se ve y se descarga, pero subir,
       crear carpetas, renombrar, mover, copiar y borrar se rechazan (`403`, motivo `read_only`). La web sigue igual.

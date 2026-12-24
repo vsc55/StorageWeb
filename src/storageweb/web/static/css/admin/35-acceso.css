@@ -12,7 +12,7 @@
 .homes-row-end { margin-left: auto; }
 .homes-row .tab-state { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .homes-row .tab-state.is-warn { background: var(--warn-bar); }
-.homes-row .tab-state.is-err { background: var(--danger); }
+.homes-row .tab-state.is-bad { background: var(--danger); }
 
 /* Las que más ocupan: la barra frente a su cuota (.loc-mini-bar, con sus colores en 34-carpetas.css) */
 .homes-top .homes-use { min-width: 220px; }

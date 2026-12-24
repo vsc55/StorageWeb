@@ -12,7 +12,7 @@
 <div class="stack" id="vsc-now">
   {{ period_head('vscode', 'vperiod', period_labels, n.period, '#vsc-now') }}
   <div class="stat-grid security-tiles" role="list">
-    {{ stat_tile(_("Connected computers"), n.total, ngettext("%(num)s person", "%(num)s people", n.people) ~ " · " ~ _("browser %(b)s · computer's account %(c)s · token %(t)s", b=n.how.browser, c=n.how.computer, t=n.how.token), icon='monitor') }}
+    {{ stat_tile(_("Connected computers"), n.total, ngettext("%(num)s person", "%(num)s people", n.user_count) ~ " · " ~ _("browser %(b)s · computer's account %(c)s · token %(t)s", b=n.how.browser, c=n.how.computer, t=n.how.token), icon='monitor') }}
     {{ stat_tile(_("Active"), n.active, _("computers that used it in %(period)s", period=period_labels[n.period]|lower) if n.period != 'all' else _("computers that have used it"), icon='sync') }}
     {{ stat_tile(_("Operations"), n.operations|number, _("uploaded %(up)s · downloaded %(down)s · deleted %(del)s", up=n.totals.up, down=n.totals.down, del=n.totals.del), icon='file') }}
     {{ stat_tile(_("Expiring in 30 days"), n.soon, _("they will ask to sign in again"), state='warn' if n.soon else None, icon='clock') }}
@@ -64,11 +64,11 @@
   <section class="stack" aria-labelledby="vsc-timeline-title">
     <div class="sec-title-row">
       <h3 class="sec-title" id="vsc-timeline-title">{{ _("Latest activity") }}</h3>
-      <a class="small" href="#f-security-app_connect">{{ _("Every computer, in Connection") }} →</a>
+      <a class="small" href="#f-security-app_connect_enabled">{{ _("Every computer, in Connection") }} →</a>
     </div>
     {% if n.timeline %}
     {%- set hows = {"connect": _("browser"), "connect-desktop": _("computer's account"), "token": _("token made by hand")} %}
-    {% call(it) activity_timeline(n.timeline, {"sync": "sync", "created": "login", "rotated": "key", "revoked": "x"}, bad=("revoked",)) -%}
+    {% call(it) activity_timeline(n.timeline, {"sync": "sync", "created": "login", "rotated": "key", "revoked": "x"}, tones={"revoked": "warn"}) -%}
       {%- set r = it.row %}
       <strong>{{ person(r['username'], uid=r['user_uid']).name }} · {{ it.device }}</strong>
       {%- if hows.get(it.how) %} <span class="badge">{{ hows[it.how] }}</span>{% endif %}

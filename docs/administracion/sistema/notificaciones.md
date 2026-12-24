@@ -21,7 +21,7 @@ Valga como vaya, estos ajustes son comunes:
 |---|---|
 | `notifications.email.enabled` | Encender el canal. |
 | `notifications.email.to` | A quién van los avisos para la administración (un buzón compartido, una lista de distribución…). Si son varias direcciones, cada una en copia oculta. En la página es una lista de etiquetas: escribe un nombre y elige entre las sugerencias, o escribe una dirección y pulsa Intro. |
-| `notifications.email.admins` | Y también a cada administrador que tenga un correo en su cuenta (activado de serie). |
+| `notifications.email.to_admins` | Y también a cada administrador que tenga un correo en su cuenta (activado de serie). |
 
 Cada correo lleva texto y HTML, con un botón que abre la página donde se resuelve. Los enlaces usan la [dirección pública](../../instalacion/https.md) (`network.public_url`): sin ella, los avisos llegan sin enlace.
 
@@ -147,10 +147,10 @@ Un `POST` con un JSON a una dirección tuya: un programa propio, n8n, Home Assis
   "app": "StorageWeb",
   "url": "https://files.example.com",
   "sent_at": "2026-12-01T10:15:00+00:00",
-  "more": 0,
+  "more_count": 0,
   "items": [{
     "event": "ip_banned",
-    "level": "danger",
+    "tone": "bad",
     "title": "IP 203.0.113.7 bloqueada",
     "text": "",
     "at": "2026-12-01T10:14:41+00:00",
@@ -164,8 +164,8 @@ Un `POST` con un JSON a una dirección tuya: un programa propio, n8n, Home Assis
 ```
 
 - `kind` es `notification`, o `test` para la prueba. También llega en la cabecera `X-StorageWeb-Event`.
-- `items` trae los avisos que llegaron juntos (hasta 25; `more` dice cuántos más no caben).
-- `level` es `danger`, `warn`, `info` u `ok`.
+- `items` trae los avisos que llegaron juntos (hasta 25; `more_count` dice cuántos más no caben).
+- `tone` es `bad`, `warn`, `info` u `ok`.
 - `title`, `text` y `facts` van escritos en el idioma de las notificaciones.
 - `data` trae los datos tal cual: el evento de la auditoría, o el aviso del Resumen con su `key` y su `state` (`new`, `worse`, `reminder` o `resolved`).
 
@@ -220,7 +220,7 @@ El **idioma** de los avisos para la administración es `notifications.language`;
 
 ## Avisos personales
 
-Cada persona recibe lo que tiene que ver con ella y elige, aviso por aviso, por qué canal le llega cada uno, en *Mi perfil → Notificaciones* (ver [Tu cuenta](../../uso/cuenta.md#notificaciones)): por **correo**, a la dirección de su cuenta, y por **Telegram**, si lo ha vinculado. Necesitan `notifications.personal` (activado de serie) y el canal de correo o el de Telegram con **También los avisos personales por Telegram** (`notifications.telegram.personal`, activado de serie).
+Cada persona recibe lo que tiene que ver con ella y elige, aviso por aviso, por qué canal le llega cada uno, en *Mi perfil → Notificaciones* (ver [Tu cuenta](../../uso/cuenta.md#notificaciones)): por **correo**, a la dirección de su cuenta, y por **Telegram**, si lo ha vinculado. Necesitan `notifications.personal_enabled` (activado de serie) y el canal de correo o el de Telegram con **También los avisos personales por Telegram** (`notifications.telegram.personal_enabled`, activado de serie).
 
 Para vincular su Telegram, la persona pulsa *Vincular Telegram*: se abre el bot con un código de un solo uso que caduca en diez minutos; al pulsar *Iniciar* allí, la página lo detecta y queda vinculado (`telegram_linked` en la auditoría; `telegram_unlinked` al desvincularlo).
 
@@ -252,7 +252,7 @@ La pestaña **Historial** enseña los últimos 100 envíos:
 
 Arriba de la tabla salen las cuentas de los últimos 7 días, y bajo cada canal, si su último envío llegó.
 
-Los envíos se guardan 30 días (**Historial de envíos (días)**, `notifications.history_days`, en [*Mantenimiento → Cuánto se guarda*](mantenimiento.md#cuanto-se-guarda); `0` = siempre); lo más antiguo lo borra la tarea *Notificaciones*.
+Los envíos se guardan 30 días (**Historial de envíos (días)**, `notifications.history_keep_days`, en [*Mantenimiento → Cuánto se guarda*](mantenimiento.md#cuanto-se-guarda); `0` = siempre); lo más antiguo lo borra la tarea *Notificaciones*.
 
 ![Sistema → Notificaciones → Historial: cada envío con su canal, a quién fue y su estado](../../img/admin/notificaciones-historial.webp)
 

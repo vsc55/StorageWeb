@@ -156,8 +156,8 @@ def test_everyone_and_a_group_from_the_page_and_what_each_person_gets(app):
     assert 'title="Segundos entre sincronizaciones completas"' in groups      # y cuáles, al pasar por encima
     # Lo que recibe cada una, ya resuelto
     ana, bea = _api(app, "ana"), _api(app, "bea")
-    assert (ana["defaults"], ana["locked"]) == ({}, {"pollSeconds": 300, "exclude": ["*.tmp", "dist/"]})
-    assert (bea["defaults"], bea["locked"]) == ({"pollSeconds": 120}, {"exclude": ["*.tmp", "dist/"], "autoSync": False})
+    assert (ana["defaults"], ana["required"]) == ({}, {"pollSeconds": 300, "exclude": ["*.tmp", "dist/"]})
+    assert (bea["defaults"], bea["required"]) == ({"pollSeconds": 120}, {"exclude": ["*.tmp", "dist/"], "autoSync": False})
     assert ana["revision"] != bea["revision"]
     assert app.test_client().get("/api/v1/clients/otro/settings").status_code in (401, 404)
     assert app.test_client().get(API).status_code == 401
@@ -178,7 +178,7 @@ def test_group_priority_and_removal_do_not_reload(app):
         runtime().save(get_db(), {**runtime().current(get_db()), "vscode": {"defaults": {}, "locked": {}, "groups": [
             {"group_uid": a, "locked": {"pollSeconds": 300}}, {"group_uid": b, "locked": {"pollSeconds": 30}}]}},
             "root", base=runtime_view(settings()))
-    assert _api(app, "ana")["locked"] == {"pollSeconds": 300}                 # manda el de más arriba
+    assert _api(app, "ana")["required"] == {"pollSeconds": 300}                 # manda el de más arriba
     page = admin.get(PAGE).get_data(as_text=True)
     assert page.count('name="vscode_group_order"') == 2 and 'data-dirty="order"' in page and "data-vsc-grip" in page
     form = {"_csrf": csrf, "vscode_part": "groups", "vscode_group_order": [b, a],
@@ -187,11 +187,11 @@ def test_group_priority_and_removal_do_not_reload(app):
     with app.app_context():
         assert [g["group_uid"] for g in settings()["vscode"]["groups"]] == [b, a]
         assert settings()["vscode"]["groups"][0]["locked"] == {"pollSeconds": 30}      # el orden, sin tocar lo demás
-    assert _api(app, "ana")["locked"] == {"pollSeconds": 30}
+    assert _api(app, "ana")["required"] == {"pollSeconds": 30}
     gone = admin.post("/admin/settings/vscode/groups/remove", data={"_csrf": csrf, "group_uid": b},
                       headers={"Accept": "application/json"})
     assert gone.get_json()["ok"]
-    assert _api(app, "ana")["locked"] == {"pollSeconds": 300}
+    assert _api(app, "ana")["required"] == {"pollSeconds": 300}
 
 
 def test_set_in_config_json_is_locked(write_config):
@@ -252,7 +252,7 @@ def test_a_group_can_stop_inheriting(app):
         runtime().save(get_db(), {**runtime().current(get_db()), "vscode": {
             "defaults": {"pollSeconds": 120}, "locked": {"autoSync": False},
             "groups": [{"group_uid": dev, "locked": {"confirmDeletesOver": 3}}]}}, "root", base=runtime_view(settings()))
-    assert _api(app, "ana")["locked"] == {"autoSync": False, "confirmDeletesOver": 3}     # hereda
+    assert _api(app, "ana")["required"] == {"autoSync": False, "confirmDeletesOver": 3}     # hereda
     page = admin.get(f"{PAGE}?group_uid={dev}").get_data(as_text=True)
     assert 'name="vscode_inherit" data-switch checked' in page
     form = {"_csrf": get_csrf(admin, f"{PAGE}?group_uid={dev}"), "vscode_part": "settings", "vscode_group_uid": dev,
@@ -262,7 +262,7 @@ def test_a_group_can_stop_inheriting(app):
     with app.app_context():
         assert settings()["vscode"]["groups"][0]["inherit"] is False
     got = _api(app, "ana")
-    assert (got["defaults"], got["locked"]) == ({}, {"confirmDeletesOver": 3})              # lo demás, de cada persona
+    assert (got["defaults"], got["required"]) == ({}, {"confirmDeletesOver": 3})              # lo demás, de cada persona
     page = admin.get(f"{PAGE}?group_uid={dev}").get_data(as_text=True)
     assert "Desarrollo · no hereda" in page and 'name="vscode_inherit" data-switch>' in page
     assert "No hereda" in admin.get(PAGE).get_data(as_text=True)                         # en la tabla de Grupos

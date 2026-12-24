@@ -19,10 +19,10 @@ def client_settings(client: str):
         abort(404)
     cfg = settings()
     vscode = cfg["vscode"]
-    defaults, locked = vscode_client.resolve(vscode, storage.effective_groups(g.user))
+    defaults, required = vscode_client.resolve(vscode, storage.effective_groups(g.user))
     # Solo este servidor (y los permitidos, por su identificador): la extensión no lo usa junto a otros
     servers = {"exclusive": vscode["exclusive"], "allowed": vscode["allowed_servers"] if vscode["exclusive"] else []}
     # La cuenta (su uid: el mismo aunque se renombre): la extensión la guarda con su conexión y nota si cambia
     return {"client": client, "server_id": identity.server_id(get_db(), cfg),
-            "user": {"uid": g.user["uid"], "username": g.user["username"]}, "defaults": defaults, "locked": locked,
-            "servers": servers, "revision": vscode_client.revision({"defaults": defaults, "locked": locked, "servers": servers})}
+            "user": {"uid": g.user["uid"], "username": g.user["username"]}, "defaults": defaults, "required": required,
+            "servers": servers, "revision": vscode_client.revision({"defaults": defaults, "required": required, "servers": servers})}

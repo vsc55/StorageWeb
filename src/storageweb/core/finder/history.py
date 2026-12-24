@@ -1,6 +1,6 @@
 """El historial de búsquedas de cada persona: las últimas :data:`MAX` (sin repetir) más las fijadas, con la consulta,
-si valía con un filtro (``match``), si miraba dentro (``search_content``), cuándo (``at``), cuántas veces se ha hecho (``n``),
-cuántos resultados dio la última vez (``found``; ``more``: había más de los que se enseñan) y si está fijada
+si valía con un filtro (``match``), si miraba dentro (``search_content``), cuándo (``at``), cuántas veces se ha hecho (``count``),
+cuántos resultados dio la última vez (``found``; ``has_more``: había más de los que se enseñan) y si está fijada
 (``pinned``). Se guarda en su cuenta (``users.ui``, clave ``search_history``: :func:`storageweb.core.people.ui`), así
 la sigue en cualquier navegador y nadie más lo ve.
 
@@ -14,7 +14,7 @@ from .. import people
 from .query import Query
 
 KEY = "search_history"
-MAX = 20                  # las no fijadas, de serie (storage.search_history_max)
+MAX = 20                  # las no fijadas, de serie (storage.search_max_history)
 PINNED_MAX = 20           # las fijadas
 REPEAT_SECONDS = 300      # volver a la misma búsqueda (recargar, atrás) en este rato no cuenta otra vez
 
@@ -25,15 +25,15 @@ def _int(value) -> int | None:
 
 def _clean(raw, limit: int | None = None) -> list[dict]:
     """Lo guardado con la forma que toca: las fijadas (:data:`PINNED_MAX` como mucho) y las demás (``limit`` como
-    mucho; sin él, las que haya: solo al apuntar una nueva se recorta, con ``storage.search_history_max``)."""
+    mucho; sin él, las que haya: solo al apuntar una nueva se recorta, con ``storage.search_max_history``)."""
     out, loose, pinned = [], 0, 0
     for item in raw if isinstance(raw, list) else []:
         if not (isinstance(item, dict) and isinstance(item.get("q"), str) and item["q"].strip()):
             continue
         entry = {"q": item["q"].strip(), "match": "any" if item.get("match") == "any" else "all",
                  "search_content": bool(item.get("search_content")), "at": str(item.get("at") or ""),
-                 "n": max(1, _int(item.get("n")) or 1), "found": _int(item.get("found")),
-                 "more": bool(item.get("more")), "pinned": bool(item.get("pinned"))}
+                 "count": max(1, _int(item.get("count")) or 1), "found": _int(item.get("found")),
+                 "has_more": bool(item.get("has_more")), "pinned": bool(item.get("pinned"))}
         if entry["pinned"]:
             if pinned >= PINNED_MAX:
                 continue
@@ -79,9 +79,9 @@ def note(conn, user, query: Query, limit: int = MAX) -> list[dict]:
         old = next((e for e in items if _key(e) == key), None)
         if old is not None and items[0] is old and _recent(old["at"]):
             return items
-        item = {**(old or {"found": None, "more": False, "pinned": False, "n": 0}),
+        item = {**(old or {"found": None, "has_more": False, "pinned": False, "count": 0}),
                 "q": query.text, "match": query.match, "search_content": query.search_content, "at": now_iso()}
-        item["n"] += 1
+        item["count"] += 1
         return _clean([item, *(e for e in items if _key(e) != key)], limit)
 
     return _clean(people.update_ui(conn, user, KEY, change))
@@ -95,7 +95,7 @@ def found(conn, user, query: Query, count: int, has_more: bool = False) -> None:
         items = _clean(now)
         for e in items:
             if _key(e) == key:
-                e["found"], e["more"] = max(0, int(count)), bool(has_more)
+                e["found"], e["has_more"] = max(0, int(count)), bool(has_more)
         return items or None
 
     people.update_ui(conn, user, KEY, change)

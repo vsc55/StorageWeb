@@ -53,9 +53,9 @@ def _zone_states(found: list[dict]) -> dict[str, str]:
     out = {zone.key: "ok" for zone in nav.ZONES}
     for a in found:
         zone = zone_of.get(a["page"])
-        if zone is None or a["level"] == "info":
+        if zone is None or a["tone"] == "info":
             continue
-        if a["level"] == "danger":
+        if a["tone"] == "bad":
             out[zone] = "bad"
         elif out[zone] == "ok":
             out[zone] = "warn"
@@ -73,16 +73,16 @@ def _scheduler() -> dict:
     return status
 
 
-def _backups(cfg, state) -> dict:
+def _backups(cfg, maint_state) -> dict:
     found = backups.list_backups(boot_config())
     task = maintenance.find_task("backup")
-    upcoming = task.next_run(cfg, state.get("backup"), utcnow()) if task and task.available(cfg) else None
-    return {"newest": found[0] if found else None, "count": len(found), "offsite": state.get("offsite"),
+    upcoming = task.next_run(cfg, maint_state.get("backup"), utcnow()) if task and task.available(cfg) else None
+    return {"newest": found[0] if found else None, "count": len(found), "offsite": maint_state.get("offsite"),
             "offsite_on": offsite.enabled(cfg), "next": upcoming.isoformat() if upcoming else None}
 
 
-def _index(conn, cfg, state) -> dict:
-    return finder_index.summary(conn, cfg, state)
+def _index(conn, cfg, maint_state) -> dict:
+    return finder_index.summary(conn, cfg, maint_state)
 
 
 def _recent(conn) -> list[dict]:
@@ -93,39 +93,39 @@ def _recent(conn) -> list[dict]:
 
 # --------------------------------------------------------------------------- cada vista
 
-def _zones(conn, cfg, state, posture) -> dict:
+def _zones(conn, cfg, maint_state, posture) -> dict:
     counts = people.counts(conn)
     sessions = sessions_core.list_all(conn)
     shares = cfg["storage"]["shares"]
     disks = overview.local_disks(cfg)
     return {
         "zone_state": _zone_states(admin_alerts()), "user_counts": counts,
-        "groups": len(group_core.list_all(conn)), "online": len({r["user_id"] for r in sessions}),
-        "default_role": role_label(cfg, default_role(cfg)), "directory_at": state.get("directory_sync"),
-        "shares": len(shares), "quotas": overview.quotas(conn, cfg, limit=3), "links_active": links.active_count(conn),
+        "group_count": len(group_core.list_all(conn)), "online_count": len({r["user_id"] for r in sessions}),
+        "default_role": role_label(cfg, default_role(cfg)), "directory_at": maint_state.get("directory_sync"),
+        "share_count": len(shares), "quotas": overview.quotas(conn, cfg, limit=3), "links_active": links.active_count(conn),
         "role_perms": [PERMISSION_LABELS[p] for p in PERMISSIONS if cfg["permissions"]["user"][p]],
         "methods": [str(m.label) for m in providers.methods() if m.enabled(cfg)],
         "failed_logins": audit.count_since(conn, "login_failed", iso_ago(days=1)),
-        "posture": posture, "tokens": len(tokens.list_all(conn)),
-        "disk": disks[0] if disks else None, "backups": _backups(cfg, state), "scheduler": _scheduler(),
-        "trash": trash.overview(conn, cfg), "locations": len(cfg["storage"].get("locations") or []),
-        "recent": _recent(conn), "explorer": cfg["security"]["api_explorer"], "search_index": _index(conn, cfg, state),
+        "posture": posture, "token_count": len(tokens.list_all(conn)),
+        "disk": disks[0] if disks else None, "backups": _backups(cfg, maint_state), "scheduler": _scheduler(),
+        "trash": trash.overview(conn, cfg), "location_count": len(cfg["storage"].get("locations") or []),
+        "recent": _recent(conn), "explorer": cfg["security"]["api_explorer_enabled"], "search_index": _index(conn, cfg, maint_state),
     }
 
 
-def _pending(conn, cfg, state, posture) -> dict:
+def _pending(conn, cfg, maint_state, posture) -> dict:
     found = admin_alerts()
-    return {"now": [a for a in found if a["level"] == "danger"],
-            "week": [a for a in found if a["level"] == "warn"],
-            "later": [a for a in found if a["level"] == "info"],
-            "snoozed": admin_alerts_snoozed(), "scheduler": _scheduler(), "backups": _backups(cfg, state),
+    return {"now": [a for a in found if a["tone"] == "bad"],
+            "week": [a for a in found if a["tone"] == "warn"],
+            "later": [a for a in found if a["tone"] == "info"],
+            "snoozed": admin_alerts_snoozed(), "scheduler": _scheduler(), "backups": _backups(cfg, maint_state),
             "snooze_days": alert_core.SNOOZE_DAYS}
 
 
-def _trends(conn, cfg, state, posture) -> dict:
+def _trends(conn, cfg, maint_state, posture) -> dict:
     days = int(remembered("days", "overview_days", tuple(str(d) for d in overview.PERIODS), "7"))
     disks = overview.local_disks(cfg)
-    sample = state.get(overview.STATE_KEY) or {}
+    sample = maint_state.get(overview.STATE_KEY) or {}
     history = sample.get("history") or []
     return {"t": overview.trends(conn, cfg, days), "periods": overview.PERIODS,
             "used": sum(d["used"] for d in disks), "free": sum(d["free"] for d in disks),
@@ -133,24 +133,24 @@ def _trends(conn, cfg, state, posture) -> dict:
                 [h["used"] for h in history[-days:]]) if len(history) > 1 else ""}
 
 
-def _space(conn, cfg, state, posture) -> dict:
-    return {"s": overview.space(conn, cfg, state), "backups": _backups(cfg, state), "trash": trash.overview(conn, cfg),
+def _space(conn, cfg, maint_state, posture) -> dict:
+    return {"s": overview.space(conn, cfg, maint_state), "backups": _backups(cfg, maint_state), "trash": trash.overview(conn, cfg),
             "links_active": links.active_count(conn)}
 
 
-def _security(conn, cfg, state, posture) -> dict:
+def _security(conn, cfg, maint_state, posture) -> dict:
     sec = cfg["security"]
-    admins = people.list_all(conn, status="active", role="admin")
+    admins = people.list_all(conn, enabled=True, role="admin")
     enrolled = {u["id"] for u in admins} & posture["enrolled"]      # ya leído por security_context
     week = iso_ago(days=7)
-    return {"posture": posture, "admins": len(admins), "admins_mfa": len(enrolled),
-            "mfa_policy": sec["mfa_required"], "passkeys": sec.get("passkeys"),
+    return {"posture": posture, "admin_count": len(admins), "admin_mfa_count": len(enrolled),
+            "mfa_policy": sec["mfa_required"], "passkeys": sec.get("passkeys_enabled"),
             "failed_week": audit.count_since(conn, "login_failed", week),
             "warnings_week": audit.count_levels_since(conn, ("warning", "error", "critical"), week),
-            "api": {"tokens": sec["api_tokens"], "admin_tokens": sec["admin_tokens"], "explorer": sec["api_explorer"],
-                    "webdav": sec["webdav"], "webdav_passwords": sec["webdav_passwords"]},
-            "retention": cfg["maintenance"]["audit_retention_days"], "syslog": cfg["audit"]["syslog"],
-            "audit_file": bool(cfg["audit"]["file"]), "search_index": _index(conn, cfg, state)}
+            "api": {"tokens": sec["api_tokens_enabled"], "admin_tokens": sec["admin_tokens_enabled"], "explorer": sec["api_explorer_enabled"],
+                    "webdav": sec["webdav_enabled"], "webdav_passwords": sec["webdav_passwords_enabled"]},
+            "retention": cfg["maintenance"]["audit_keep_days"], "syslog": cfg["audit"]["syslog"],
+            "audit_file": bool(cfg["audit"]["file"]), "search_index": _index(conn, cfg, maint_state)}
 
 
 VIEW_DATA = {"zones": _zones, "pending": _pending, "trends": _trends, "space": _space, "security": _security}
@@ -166,7 +166,7 @@ def index():
     bad = posture["posture_summary"]["bad"] if posture else None
     tabs = [{"key": key, "label": VIEW_LABELS[key], "url": url_for("admin.index", view=key),
              "count": alert_core.count(found) if key == "pending" else (bad if key == "security" else 0),
-             "tone": "danger" if key == "security" or any(a["level"] == "danger" for a in found) else "warn"}
+             "tone": "bad" if key == "security" or any(a["tone"] == "bad" for a in found) else "warn"}
             for key in overview.VIEWS]
     return render_template(
         "admin/overview/index.html", view=view, tabs=tabs, alerts=found, hint=VIEW_HINTS[view] % {"app": cfg["app_name"]},

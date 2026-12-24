@@ -186,7 +186,7 @@ DEFAULTS: dict = {
         # así que no dependen de server.max_upload_mb (que limita cada petición).
         "max_file_size_mb": 0,
         # Cuota por defecto de las carpetas personales en MB (0 = sin cuota). Cada usuario puede tener la suya
-        # (users.quota_mb), cada grupo la de sus miembros (group_quotas) y cada carpeta compartida, «quota_mb»
+        # (users.home_quota_mb), cada grupo la de sus miembros (group_quotas) y cada carpeta compartida, «quota_mb»
         "home_quota_mb": 0,
         # Cuota de la carpeta personal de los miembros de cada grupo: {"rrhh": 5120}. Si alguien está en varios,
         # la mayor (0 = sin cuota gana); la del propio usuario manda sobre todas
@@ -197,18 +197,18 @@ DEFAULTS: dict = {
         "quota_warn_percent": 90,
         # La página Buscar (y la API): para al llegar a tantos resultados, segundos o carpetas recorridas
         "search_max_results": 200,
-        "search_seconds": 8,
+        "search_max_seconds": 8,
         "search_max_folders": 20000,
         # Buscar también dentro de los archivos (texto, Office, OpenDocument y PDF con pypdf), de hasta tantos MB; en
         # las ubicaciones externas, solo en las que lo permiten (search_content en su ficha: leer es descargar)
         "search_content": True,
         "search_content_max_mb": 20,
         # Las mudanzas reconocidas por el índice que se recuerdan (la historia de un archivo), en días; 0 = siempre
-        "search_moves_days": 90,
+        "search_moves_keep_days": 90,
         # Lo que deja de estar se guarda en el índice tantas horas por si aparece en otro sitio (movido o renombrado)
-        "search_gone_hours": 48,
+        "search_gone_keep_hours": 48,
         # Las búsquedas que recuerda el historial de cada persona (sin contar las fijadas)
-        "search_history_max": 20,
+        "search_max_history": 20,
         # Cómo se busca: «live» = en el momento, recorriendo las carpetas; «index» = en el índice de la base de datos
         # (core/finder/index.py, la tarea search_index lo rellena; lo aún no indexado se busca en el momento)
         "search_engine": "live",
@@ -223,16 +223,16 @@ DEFAULTS: dict = {
         "search_service_hashes": True,
         "search_hash_min_mb": 0,
         # Lo que se guarda en «Recientes» de cada persona, en días (la tarea diaria borra lo anterior); 0 = siempre
-        "recent_days": 365,
+        "recent_keep_days": 365,
         # Horas sin actividad tras las que se descarta una subida por partes a medias (y su .part)
-        "upload_stale_hours": 24,
+        "upload_keep_unused_hours": 24,
         # Las páginas abiertas (el explorador, Recientes, la papelera) preguntan cada tantos segundos si algo cambió
         # (por la web, la unidad de red, la API…) y se ponen al día solas; 0 = nunca (storageweb/changes.py)
         "live_seconds": 5,
         # … y, en las carpetas de disco local, miran cada tantos segundos si se cambió algo fuera de StorageWeb
         # (directamente en el disco); 0 = nunca
         "live_scan_seconds": 30,
-        # [{"uid", "name", "label", "path", "read_only", "trash", "users": ["*"], "read_only_users": [],
+        # [{"uid", "name", "label", "path", "read_only", "trash_enabled", "users": ["*"], "read_only_users": [],
         #   "groups": [], "read_only_groups": []}]: uid = su identidad (UUID); name = su dirección; personas y grupos,
         #   por su uid
         "shares": [],
@@ -260,7 +260,7 @@ DEFAULTS: dict = {
     # detectarse y retirarse en los primeros días). 0 = cualquiera. Lo mismo que tools/deps.py y tools/vendor.py
     "advisories": {
         "min_days": 7,
-        "history_days": 365,        # el historial de comprobaciones (pestaña Estado); 0 = siempre
+        "history_keep_days": 365,        # el historial de comprobaciones (pestaña Estado); 0 = siempre
     },
     # Integridad (Seguridad → Integridad, core/integrity.py, core/finder/integrity.py; necesita el índice de búsqueda):
     # avisar de lo cambiado fuera de StorageWeb, verificar las huellas (la tarea integrity_check, una vuelta completa
@@ -268,25 +268,25 @@ DEFAULTS: dict = {
     # administrador lo libere, y avisar de un cambio masivo (mass_files archivos en mass_minutes minutos). «exclude»:
     # rutas o patrones (como storage.hidden; también «<carpeta>/<ruta>») que cambian otros programas a propósito
     "integrity": {
-        "watch_outside": True,
-        "verify": True,
-        "block": True,
-        "mass_alert": True,
+        "watch_outside_enabled": True,
+        "verify_enabled": True,
+        "block_enabled": True,
+        "mass_alert_enabled": True,
         "mass_files": 200,
         "mass_minutes": 10,
         "cycle_days": 30,
         "run_minutes": 20,
         # Lo que se guarda: lo contado por intervalos (la pestaña Vigilancia) y los casos ya aceptados, en días;
         # 0 = siempre
-        "activity_days": 90,
-        "closed_days": 365,
+        "activity_keep_days": 90,
+        "closed_keep_days": 365,
         "exclude": [],
     },
     # Papelera (core/trash/): borrar mueve a «.sw-trash/» de la misma carpeta de StorageWeb y se puede deshacer
     "trash": {
         "enabled": True,
-        # Las carpetas personales (cada compartida lo dice en storage.shares[].trash)
-        "home": True,
+        # Las carpetas personales (cada compartida lo dice en storage.shares[].trash_enabled)
+        "home_enabled": True,
         # Lo que está en la papelera cuenta para la cuota de la carpeta
         "counts_quota": False,
         # Una carpeta sustituida al mover o copiar encima («Overwrite: T» de WebDAV, «Reemplazar» en VS Code) va a la
@@ -301,19 +301,19 @@ DEFAULTS: dict = {
     },
     # Enlaces para compartir un archivo o una carpeta con gente de fuera (core/links.py, /s/<token>)
     "sharing": {
-        "links": True,
+        "links_enabled": True,
         # Caducidad que se propone y la máxima (días; 0 = sin máximo, y entonces se pueden crear sin caducidad)
         "default_days": 7,
         "max_days": 30,
         # Exigir contraseña a todos los enlaces
         "require_password": False,
         # Buzones: enlaces para que alguien de fuera SUBA archivos a una carpeta (sin ver lo que hay)
-        "upload_links": True,
+        "upload_links_enabled": True,
         # Días que se conservan los enlaces quitados o caducados (en la lista, con su filtro) antes de que la limpieza
-        # diaria borre su fila; 0 = nunca. Su historial sigue (history_days)
-        "keep_days": 30,
+        # diaria borre su fila; 0 = nunca. Su historial sigue (history_keep_days)
+        "links_keep_days": 30,
         # Días que se conserva el historial de los enlaces (visitas, descargas…); 0 = siempre
-        "history_days": 0,
+        "history_keep_days": 0,
     },
     # Un apartado por método de inicio de sesión (local, pam, entra…): sus valores los declara cada
     # proveedor en providers/<método>/ y se añaden aquí al registrarlo (settings/auth_methods.py)
@@ -323,9 +323,9 @@ DEFAULTS: dict = {
         # campo como los proveedores (settings/items.py); las ubicaciones las nombran por su uid
         "credentials": [],
         # Por IP: fallos antes de bloquearla lockout_minutes
-        "max_login_failures": 5,
+        "ip_max_failures": 5,
         # Por cuenta: fallos antes de bloquearla (antes, cada uno obliga a esperar más: core/throttle.LoginThrottle)
-        "account_lockout_failures": 20,
+        "account_max_failures": 20,
         # Por cuenta, antes del bloqueo: fallos sin espera y la espera más larga (segundos; se dobla desde 1 s)
         "account_free_failures": 2,
         "account_max_wait_seconds": 60,
@@ -348,12 +348,12 @@ DEFAULTS: dict = {
         # ni reincidente, ni por probar nombres, ni por nombres trampa (0 = ninguna lo es)
         "ipban_shared_accounts": 3,
         # Tokens de API personales (Authorization: Bearer sw_…)
-        "api_tokens": True,
+        "api_tokens_enabled": True,
         # El explorador de la API (/api/v1/docs: la referencia con ejemplos y «probar», para quien ha entrado)
-        "api_explorer": True,
+        "api_explorer_enabled": True,
         # Tokens de alcance administración (la API /api/v1/admin): apagados de serie; y desde qué redes valen (vacío =
         # desde cualquiera)
-        "admin_tokens": False,
+        "admin_tokens_enabled": False,
         "admin_token_networks": [],
         # Días como mucho que puede durar un token; 0 = sin límite (se pueden crear sin caducidad). También se
         # aplica a los que ya existen: dejan de valer al cumplir ese tiempo desde que se crearon
@@ -363,15 +363,15 @@ DEFAULTS: dict = {
         # Lo más que puede pedir un token personal o de una aplicación: write (lectura y escritura) o read
         "api_token_max_scope": "write",
         # Cuántos tokens vigentes puede tener cada persona (0 = sin límite; los de administración, aparte)
-        "api_tokens_per_user": 0,
+        "api_token_max_per_user": 0,
         # Pedir la verificación en dos pasos (a quien la tiene) para crear o rotar un token personal
         "api_token_mfa": False,
         # Conectar una aplicación desde el navegador (/connect/<app>: la extensión de VS Code)
-        "app_connect": True,
+        "app_connect_enabled": True,
         # Unidad de red (WebDAV en /dav/): se entra con el usuario y un token de API como contraseña
-        "webdav": True,
+        "webdav_enabled": True,
         # Admitir también la contraseña de la cuenta (usuarios locales y PAM) en WebDAV
-        "webdav_passwords": False,
+        "webdav_passwords_enabled": False,
         # La unidad de red solo para ver y descargar (la web, igual)
         "webdav_read_only": False,
         # Desde qué redes se puede usar la unidad de red (vacío = desde cualquiera)
@@ -380,10 +380,10 @@ DEFAULTS: dict = {
         "mfa_required": "off",
         # Passkeys (WebAuthn) como segundo paso, además de la app de códigos. Necesitan network.public_url con un
         # nombre (no una IP) y HTTPS, salvo en localhost
-        "passkeys": True,
+        "passkeys_enabled": True,
         # Entrar solo con una passkey, sin escribir la contraseña (cuentas que guardan aquí su contraseña: las locales).
         # La passkey tiene que verificar a la persona (PIN, huella o cara): vale por los dos pasos
-        "passkey_login": False,
+        "passkey_login_enabled": False,
         # El orden de las formas de entrar (claves de método) en la página de entrada y en Seguridad → Inicio de
         # sesión; las que no están, detrás, en el suyo de serie (vacío = todas en el de serie)
         "login_order": [],
@@ -427,7 +427,7 @@ DEFAULTS: dict = {
         "thumbnail_max_mb": 30,
         "thumbnail_cache_mb": 500,
         # Una miniatura que nadie ha pedido en tantos días se borra (0 = solo por el tamaño de la caché)
-        "thumbnail_unused_days": 60,
+        "thumbnail_keep_unused_days": 60,
         # Tamaño máximo de un texto para verse en el navegador; más grande, se descarga
         "max_mb": 2,
         # Las extensiones (sin el punto) que se abren en el visor: la lista entera, editable. Las de Markdown se
@@ -439,13 +439,13 @@ DEFAULTS: dict = {
     },
     "maintenance": {
         # 0 = conservar toda la auditoría
-        "audit_retention_days": 0,
-        "backup_keep": 7,
+        "audit_keep_days": 0,
+        "backup_keep_count": 7,
         # Copia fuera del servidor: cada copia se envía también a esta ubicación de almacenamiento ("" = no),
-        # a la carpeta offsite_path dentro de ella, que conserva las últimas offsite_keep
+        # a la carpeta offsite_path dentro de ella, que conserva las últimas offsite_keep_count
         "offsite_location": "",
         "offsite_path": "storageweb-backups",
-        "offsite_keep": 14,
+        "offsite_keep_count": 14,
         # Cada cuánto se ejecuta cada tarea programada, en minutos (0 = nunca, solo a mano), por su nombre
         # ("cleanup", "trash_check"…): solo las que se cambian; el resto, cada cuánto de serie (core/maintenance.py)
         "schedule": {},
@@ -453,13 +453,13 @@ DEFAULTS: dict = {
         "scheduler_seconds": 60,
         # El historial de las tareas: cuántas ejecuciones enteras se guardan de cada una (0 = todas) y cuántos días el
         # resumen por tarea y hora de la pestaña Ahora (0 = siempre)
-        "history_runs": 200,
-        "summary_days": 90,
+        "max_history_runs": 200,
+        "summary_keep_days": 90,
         # Las historias que guardan las tareas, en días (0 = siempre): el tamaño de la base de datos y el espacio de
         # los discos y las ubicaciones; y las medidas de carpetas del explorador de ubicaciones, por ubicación
-        "db_size_days": 90,
-        "space_history_days": 120,
-        "explorer_sizes": 500,
+        "db_size_keep_days": 90,
+        "space_history_keep_days": 120,
+        "location_max_sizes": 500,
         # A qué hora va cada tarea que va cada 6 h, 12 h, día o semana, por su nombre: "03:00", o con el día de la
         # semana delante en las semanales ("1 03:00", 1 = lunes). Sin hora: cada cuánto desde la última vez
         "schedule_at": {},
@@ -477,7 +477,7 @@ DEFAULTS: dict = {
         "tls_verify": True,
         "file": "",
         # «Mi actividad» en Mi perfil: cada persona ve lo suyo de la auditoría (core/activity)
-        "own_activity": True,
+        "own_activity_enabled": True,
         # …desde ese nivel (debug = todo lo que se guarda de lo suyo)
         "own_activity_level": "debug",
     },
@@ -517,7 +517,7 @@ DEFAULTS: dict = {
             "credential": "",
             "sender": "",               # la dirección del remitente: storageweb@empresa.es
             "to": [],                   # a quién van los avisos de administración
-            "admins": True,             # y a los administradores que tengan correo en su cuenta
+            "to_admins": True,             # y a los administradores que tengan correo en su cuenta
             "tls_verify": True,
         },
         # Microsoft Teams: la dirección del flujo «Publicar en un canal cuando se recibe una solicitud de webhook» de
@@ -527,16 +527,16 @@ DEFAULTS: dict = {
         # o @nombre del canal)
         # quiet: lo que no es urgente, sin sonido; topics: el tema de cada tipo de aviso en un grupo con temas
         # ({grupo de avisos: número}); personal: también los avisos personales, a quien vincule su Telegram
-        "telegram": {"enabled": False, "token": "", "chats": [], "quiet": True, "topics": {}, "personal": True},
+        "telegram": {"enabled": False, "token": "", "chats": [], "quiet": True, "topics": {}, "personal_enabled": True},
         # Un JSON por POST a una dirección propia; con secret, firmado (HMAC-SHA256 en X-StorageWeb-Signature)
         "webhook": {"enabled": False, "url": "", "secret": "", "tls_verify": True},
         # Qué canales reciben cada aviso de administración ({"ip_banned": ["email"]}): solo los que cambian
         "events": {},
         # Avisos personales (solo por correo, a la dirección de cada cuenta), y los que no se ofrecen
-        "personal": True,
+        "personal_enabled": True,
         "personal_off": [],
         # El historial de envíos (la pestaña Avisos), en días; 0 = siempre
-        "history_days": 30,
+        "history_keep_days": 30,
     },
     # Métricas para Prometheus en /metrics: con el token (Authorization: Bearer …) o desde las redes permitidas;
     # sin ninguno de los dos, solo desde el propio servidor
@@ -544,7 +544,7 @@ DEFAULTS: dict = {
         "enabled": False,
         "token": "",
         "allowed_networks": [],
-        "reads_days": 30,          # las lecturas de /metrics que se guardan, por hora (Ahora); 0 = siempre
+        "reads_keep_days": 30,          # las lecturas de /metrics que se guardan, por hora (Ahora); 0 = siempre
     },
     # Lo que el servidor propone (el valor de serie, que cada persona puede cambiar) y obliga a la extensión de VS Code
     # de quien sincroniza con él, ajuste → valor (los de cada carpeta de la extensión, settings/vscode_client.py); lo
@@ -586,5 +586,5 @@ DEFAULTS: dict = {
 # La documentación de cada campo (y su etiqueta, página y sinónimos) está en settings/fields/
 
 # Campos de cada elemento de storage.shares (lista; no aparecen en DEFAULTS)
-SHARE_FIELDS = ("uid", "address", "label", "location_uid", "path", "read_only", "quota_mb", "trash", "users", "read_only_users",
+SHARE_FIELDS = ("uid", "address", "label", "location_uid", "path", "read_only", "quota_mb", "trash_enabled", "users", "read_only_users",
                 "groups", "read_only_groups")

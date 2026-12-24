@@ -6,8 +6,9 @@ from __future__ import annotations
 import pytest
 
 from storageweb.core import groups, home_folders, quota, storage
+from storageweb.core.shares import page as share_page
 from storageweb.web.context import get_db, settings
-from tests.helpers import add_user, visible
+from tests.helpers import S, add_user, login, visible
 
 
 @pytest.fixture
@@ -21,7 +22,7 @@ def app(make_app, tmp_path):
     add_user(app, "luis")                                     # sin crear
     pablo = add_user(app, "pablo", home_path=str(tmp_path / "otra"))
     with app.app_context():
-        home_folders.people.update(get_db(), pablo, quota_mb=500)
+        home_folders.people.update(get_db(), pablo, home_quota_mb=500)
     return app
 
 
@@ -68,9 +69,25 @@ def test_quotas_say_where_each_one_comes_from(app, admin):
 def test_quota_source_by_group(app):
     with app.app_context():
         cfg = settings()
-        user = {"username": "x", "quota_mb": None, "groups": "g1,g2", "external_groups": "", "role": "user"}
+        user = {"username": "x", "home_quota_mb": None, "groups": "g1,g2", "external_groups": "", "role": "user"}
         cfg = {**cfg, "storage": {**cfg["storage"], "group_quotas": {"g1": 200, "g2": 300}}}
         assert storage.home_quota_source(user, cfg) == {"mb": 300, "source": "group", "ref": "g2"}
         cfg["storage"]["group_quotas"] = {"g1": 0, "g2": 300}              # 0 en un grupo = sin límite
         assert storage.home_quota_source(user, cfg) == {"mb": 0, "source": "group", "ref": "g1"}
-        assert storage.home_quota_source({**user, "quota_mb": 50}, cfg)["source"] == "own"
+        assert storage.home_quota_source({**user, "home_quota_mb": 50}, cfg)["source"] == "own"
+
+
+def test_a_shared_folder_above_its_quota_is_listed(make_app, tmp_path):
+    """En «Por encima del aviso» salen también las carpetas compartidas, con lo que ocupan de su cuota."""
+    app = make_app({"storage": {"shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo de obra",
+                                            "path": str(tmp_path), "users": ["*"], "quota_mb": 10}]}})
+    add_user(app, "root", role="admin")
+    client = app.test_client()
+    login(client, "root")
+    with app.app_context():
+        share = settings()["storage"]["shares"][0]
+        quota._store(share_page._usage_key(share), 11 * quota.MB, True)      # noqa: SLF001
+        [over] = home_folders.quota_overview(get_db(), settings())["over"]
+    assert (over["kind"], over["label"], over["percent"], over["tone"]) == ("share", "Equipo de obra", 110, "bad")
+    html = visible(client.get("/admin/settings/quotas").get_data(as_text=True))
+    assert "Equipo de obra" in html and "1 por encima del aviso" in html

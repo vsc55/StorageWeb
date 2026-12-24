@@ -17,12 +17,12 @@ PROGRAM_PATHS = ("/api/v1", "/connect/token", "/connect/desktop")
 
 
 def request_service() -> str:
-    """A qué servicio va esta petición (core/ipban.SERVICES), para los bloqueos de IP de un servicio: ``dav`` (la
+    """A qué servicio va esta petición (core/ipban.SERVICES), para los bloqueos de IP de un servicio: ``webdav`` (la
     unidad de red), ``api`` (la API, el canje de /connect y cualquier petición con un token Bearer), ``links`` (los
     enlaces públicos, /s/…) o ``web`` (lo demás: la web con su sesión, también /api/uploads desde el navegador)."""
     path = request.path
     if request.blueprint == DAV_BLUEPRINT or path == "/dav" or path.startswith("/dav/"):
-        return "dav"
+        return "webdav"
     if path.startswith(PROGRAM_PATHS) or request.headers.get("Authorization", "").lower().startswith("bearer "):
         return "api"
     if path.startswith("/s/"):

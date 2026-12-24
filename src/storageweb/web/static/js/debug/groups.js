@@ -151,8 +151,8 @@
     proxy: function () { return D.proxyState ? (D.proxyState.proxies || []).map(function (p, i) { return { orden: i + 1, nombre: p.name, ip: p.ip }; }) : []; },
     throttle: function () {
       var t = D.throttleState || {};
-      return (t.frozen || []).map(function (f) { return { "dirección": f.ip, entrada: f.scope || "web", fallos: f.failures, segundos: f.seconds }; })
-        .concat((t.waiting || []).map(function (w) { return { cuenta: w.username, bloqueada: w.blocked, segundos: w.seconds }; }));
+      return (t.frozen || []).map(function (f) { return { "dirección": f.ip, entrada: f.scope || "web", fallos: f.failures, segundos: f.wait_seconds }; })
+        .concat((t.waiting || []).map(function (w) { return { cuenta: w.username, bloqueada: w.blocked, segundos: w.wait_seconds }; }));
     },
     background: function () { return D.bg ? D.bg.tasks : []; },
     caches: function () { return D.caches || []; },
@@ -227,7 +227,7 @@
       case "live":
         var ls = SW.live && SW.live.state(), lastLive = ls && ls.last;
         if (!ls) return { value: "—", sub: "esta página no se pone al día sola" };
-        return { value: "cada " + ls.every + " s",
+        return { value: "cada " + ls.interval_seconds + " s",
                  sub: lastLive ? "hace " + D.secondsAgo(lastLive.at) + " s · " + D.liveResult(lastLive) : "todavía no ha preguntado",
                  tone: lastLive && lastLive.result === "error" ? "bad" : (ls.notice ? "warn" : null) };
       case "nav": return { value: D.navigations.length + " navegaciones", sub: "sin recargar" };
@@ -368,7 +368,7 @@
       mark();
       list.hidden = false;
     }
-    function mark() { found.forEach(function (f, i) { f.node.classList.toggle("is-on", i === at); }); }
+    function mark() { found.forEach(function (f, i) { f.node.classList.toggle("is-active", i === at); }); }
     function go(key) { input.value = ""; list.hidden = true; input.blur(); open(key); }
     input.addEventListener("input", paint);
     input.addEventListener("focus", paint);
@@ -417,7 +417,7 @@
     var current = groupOf(D.active);
     Array.prototype.forEach.call(D.panel.querySelectorAll(".sw-dev-group"), function (b) {
       var g = GROUPS.filter(function (x) { return x.key === b.dataset.group; })[0];
-      b.classList.toggle("is-on", g === current);
+      b.classList.toggle("is-active", g === current);
       b.textContent = g.label;
       if (g.key === "summary") return;
       var tones = g.tabs.map(function (key) { return status(key).tone; }).filter(function (t) { return t === "warn" || t === "bad"; });
@@ -429,7 +429,7 @@
     if (!sub.hidden) {
       current.tabs.forEach(function (key) {
         var st = status(key);
-        var b = D.el("button", "sw-dev-tab" + (key === D.active ? " is-on" : ""), TABS[key][0]);
+        var b = D.el("button", "sw-dev-tab" + (key === D.active ? " is-active" : ""), TABS[key][0]);
         b.type = "button";
         b.dataset.tab = key;
         if (st.count) b.appendChild(badge(st.count, st.tone === "ok" ? null : st.tone));
@@ -462,7 +462,7 @@
       if (n._scrollTo !== undefined) { n.scrollTop = n._scrollTo; delete n._scrollTo; }
       if (n._reveal) {
         delete n._reveal;
-        var row = n.querySelector("tr.is-sel"), head = n.querySelector("thead");
+        var row = n.querySelector("tr.is-selected"), head = n.querySelector("thead");
         if (row) {
           var r = row.getBoundingClientRect(), c = n.getBoundingClientRect(), top = c.top + (head ? head.offsetHeight : 0);
           if (r.top < top) n.scrollTop -= top - r.top;

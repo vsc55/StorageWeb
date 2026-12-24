@@ -50,7 +50,7 @@ def test_a_missing_share_marks_every_page_that_shows_it(make_app, tmp_path):
 def test_a_closed_service_marks_blocking_and_maintenance(make_app):
     app = make_app({})
     with app.app_context():
-        ipban.close(get_db(), "dav", by="root")
+        ipban.close(get_db(), "webdav", by="root")
     client, _ = signed_in(app, "root", role="admin", csrf_url=None)
     dots = _dots(client.get("/admin/settings/general").get_data(as_text=True))
     assert dots["/admin/settings/maintenance"] == "warn"

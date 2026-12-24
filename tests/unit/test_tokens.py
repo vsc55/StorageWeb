@@ -71,7 +71,7 @@ def test_an_admin_acting_with_a_file_token_keeps_its_files_but_not_the_administr
     # todos los de los archivos (los que solo da un rol, como el de cuarentena, no: ser administrador no los da)
     assert permissions_for(acting, {}) == frozenset(PERMISSIONS) - {"quarantine"} and acting["username"] == "root"
     assert without_admin(person) is person and without_admin(acting) is acting and without_admin(None) is None
-    on, off = {"security": {"admin_tokens": True}}, {"security": {"admin_tokens": False}}
+    on, off = {"security": {"admin_tokens_enabled": True}}, {"security": {"admin_tokens_enabled": False}}
     assert tokens.administers(on, {"scope": "admin"}) and not tokens.administers(off, {"scope": "admin"})
     assert not tokens.administers(on, {"scope": "write"}) and not tokens.administers(on, None)
 

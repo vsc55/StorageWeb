@@ -26,7 +26,7 @@ oculta (ni se lista, ni se abre, ni se crea), también por la unidad de red y lo
   base de datos; los totales de cada sitio están en ``trash_places`` (disparadores); la limpieza va por tandas con un
   tiempo máximo; y una carpeta enorme se mide al borrarla como mucho :data:`MEASURE_SECONDS` (``size_complete`` = 0:
   «al menos») y la tarea ``trash_measure`` termina de medirla.
-- Sin papelera (``trash.enabled``, ``trash.home``, ``storage.shares[].trash``), borrar elimina al momento; queda una
+- Sin papelera (``trash.enabled``, ``trash.home_enabled``, ``storage.shares[].trash_enabled``), borrar elimina al momento; queda una
   fila ``purged`` para que «Recientes» no enseñe lo que ya no existe.
 
 Un módulo por tema; aquí se reúne lo que usa el resto de StorageWeb (``trash.discard(...)``, ``trash.visible(...)``…):

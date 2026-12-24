@@ -129,7 +129,7 @@ def _render(loc: dict, original_uid: str | None, status: int = 200, error: str |
     return render_template("admin/locations/edit.html", loc=loc, schema=schema, original_uid=original_uid, title=title,
                            stamps=runtime().entity_stamps(get_db(), "locations", original_uid) if original_uid else None,
                            error=error, used_by=[u["label"] for u in uses], uses=uses,
-                           search_cost={**cost, "bytes_text": format_size(cost["bytes"])} if cost else None,
+                           search_cost={**cost, "size_text": format_size(cost["size"])} if cost else None,
                            where=core.describe(loc) if original_uid else "", search_engine=cfg["storage"].get("search_engine"),
                            has_secret=has_secret, diagram=location_page.diagram_parts(schema),
                            **ctx, **_shell(), **_lock_context(stored)), status

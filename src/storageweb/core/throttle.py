@@ -29,7 +29,7 @@ class LoginThrottle:
 
     Lo que llega antes de tiempo se rechaza sin mirar la contraseña y no cuenta como fallo (esperar en el servidor
     dejaría a un atacante ocupar todos sus hilos). ``scope`` separa contadores: los fallos de la unidad de red
-    (``"dav"``) no bloquean el inicio de sesión en la web, y al revés (una unidad mal configurada reintenta sola).
+    (``"webdav"``) no bloquean el inicio de sesión en la web, y al revés (una unidad mal configurada reintenta sola).
     Los valores son los de ``security.*`` (``web/context.login_limiter`` hace uno por petición con los de ahora).
     """
 
@@ -100,8 +100,8 @@ class LoginThrottle:
 
     def frozen_addresses(self, recent: dict | None = None, now_ts: float | None = None) -> list[dict]:
         """Las direcciones frenadas ahora (las que llegaron a ``max_failures`` fallos), en cada entrada (``scope``: la
-        web, ``dav`` la unidad de red, ``link`` los enlaces con contraseña): ``{"ip", "scope", "failures",
-        "seconds", "held_since", "held_until"}`` (las dos, en ISO), la que más falta primero (*Seguridad → Bloqueos → Ahora*: no son bloqueos de IP, se pasan
+        web, ``webdav`` la unidad de red, ``links`` los enlaces con contraseña): ``{"ip", "scope", "failures",
+        "wait_seconds", "held_since", "held_until"}`` (las dos, en ISO), la que más falta primero (*Seguridad → Bloqueos → Ahora*: no son bloqueos de IP, se pasan
         solos)."""
         now_ts = _now() if now_ts is None else now_ts
         found: list[dict] = []
@@ -113,9 +113,9 @@ class LoginThrottle:
             start = fails[-self.max_failures]
             left = math.ceil(start + self.lockout - now_ts)
             if left > 0:
-                found.append({"ip": ip, "scope": head.rstrip(":"), "failures": len(fails), "seconds": left,
+                found.append({"ip": ip, "scope": head.rstrip(":"), "failures": len(fails), "wait_seconds": left,
                               "held_since": clock.iso_from_ts(start), "held_until": clock.iso_from_ts(start + self.lockout)})
-        return sorted(found, key=lambda w: -w["seconds"])
+        return sorted(found, key=lambda w: -w["wait_seconds"])
 
     def release(self, *, ip: str | None = None, username: str | None = None) -> int:
         """Quita el freno de una dirección o de una cuenta, en todas sus entradas (se olvidan sus fallos): cuántos
@@ -129,7 +129,7 @@ class LoginThrottle:
 
     def waiting(self, recent: dict | None = None, now_ts: float | None = None) -> list[dict]:
         """Las cuentas que ahora no pueden intentarlo (esperando tras unos fallos o bloqueadas), de cualquier
-        ``scope``: ``{"username", "seconds", "blocked", "failures", "held_since", "held_until"}`` (las dos, en ISO), la que más falta
+        ``scope``: ``{"username", "wait_seconds", "blocked", "failures", "held_since", "held_until"}`` (las dos, en ISO), la que más falta
         primero (*Seguridad → Bloqueos → Cuentas*)."""
         now_ts = _now() if now_ts is None else now_ts
         found: dict[str, dict] = {}
@@ -141,10 +141,10 @@ class LoginThrottle:
             until = (fails[-self.account_failures] + self.lockout if blocked
                      else fails[-1] + self.account_delay(len(fails)))
             left = math.ceil(until - now_ts)
-            if left > 0 and left > found.get(name, {}).get("seconds", 0):
-                found[name] = {"username": name, "seconds": left, "blocked": blocked, "failures": len(fails),
+            if left > 0 and left > found.get(name, {}).get("wait_seconds", 0):
+                found[name] = {"username": name, "wait_seconds": left, "blocked": blocked, "failures": len(fails),
                                "held_since": clock.iso_from_ts(fails[0]), "held_until": clock.iso_from_ts(until)}
-        return sorted(found.values(), key=lambda w: -w["seconds"])
+        return sorted(found.values(), key=lambda w: -w["wait_seconds"])
 
     def success(self, ip: str, username: str, scope: str = "") -> None:
         repo.forget(self.conn, self._keys(ip, username, scope)[-1])

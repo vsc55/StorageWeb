@@ -158,10 +158,10 @@ def test_resolve_stays_inside_the_root():
 
 
 def test_log_levels_and_neighbours():
-    assert preview.log_level("2026 ERROR mal") == "error" and preview.log_level("[warn] x") == "warn"
+    assert preview.log_level("2026 ERROR mal") == "error" and preview.log_level("[warn] x") == "warning"
     assert preview.log_level("errores sin nivel") == ""
     assert preview.log_level("Copia terminada: 1 aviso, 1 error") == ""   # la palabra, no el nivel
-    assert preview.log_level("ts=1 level=warning msg=x") == "warn"
+    assert preview.log_level("ts=1 level=warning msg=x") == "warning"
     entries = [{"name": n, "rel": f"d/{n}", "is_dir": n == "sub"} for n in ("sub", "a.md", "b.zip", "c.txt", "d.log")]
     prev, nxt = preview.neighbours(entries, "d/c.txt")
     assert prev["name"] == "a.md" and nxt["name"] == "d.log"

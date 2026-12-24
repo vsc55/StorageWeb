@@ -16,7 +16,7 @@ from ..i18n import _, _l, format_number
 OUTCOMES = ("ok", "fixed", "warn", "failed")          # de mejor a peor
 OUTCOME_LABELS = {"ok": _l("All in order"), "fixed": _l("With changes"), "warn": _l("With warnings"),
                   "failed": _l("Failed ones")}
-OUTCOME_SERIES = {"ok": "m1", "fixed": "m2", "warn": "warning", "failed": "error"}   # los colores del gráfico
+OUTCOME_SERIES = {"ok": "m1", "fixed": "m2", "warn": "warn", "failed": "bad"}   # los colores del gráfico
 VIEWS = ("summary", "grid")
 VIEW_LABELS = {"summary": _l("Summary"), "grid": _l("Task grid")}
 VIEW_ICONS = {"summary": "trend", "grid": "grid"}
@@ -45,7 +45,7 @@ def _split(figure: str) -> tuple[str, str]:
     return (kind, key) if key else ("fixed", kind)
 
 
-def overview(conn, cfg: dict, period: str, state: dict | None = None) -> dict:
+def overview(conn, cfg: dict, period: str, maint_state: dict | None = None) -> dict:
     """Todo lo de la pestaña para ``period``: ``frame`` (las columnas), ``totals`` (ejecuciones, a mano, tiempo, con
     cambios, con avisos, fallidas, cosas hechas), ``columns`` (el gráfico apilado), ``warned`` (las tareas con avisos,
     de más a menos), ``last_failed``, ``slow`` (lo que más tiempo lleva), ``grid`` (cada tarea en cada columna),
@@ -57,26 +57,26 @@ def overview(conn, cfg: dict, period: str, state: dict | None = None) -> dict:
     names = {t.name: t.label for t in tasks}
     order = {t.name: i for i, t in enumerate(tasks)}
     hours = maintenance.hours_since(conn, since)
-    totals = {"runs": 0, "by_hand": 0, "seconds": 0.0, "fixed": 0, "warn": 0, "failed": 0, "done": 0}
+    totals = {"run_count": 0, "manual_runs": 0, "duration_seconds": 0.0, "fixed": 0, "warn": 0, "failed": 0, "done_count": 0}
     counts = [dict.fromkeys(OUTCOMES, 0) for _start in frame.starts]
     per_task: dict[str, dict] = {}
     runs = maintenance.runs_since(conn, since, STORY_SCAN)          # las enteras del periodo (lo que ha pasado)
-    results = (maintenance.state(conn) if state is None else state).get(maintenance.RESULTS_KEY) or {}
+    results = (maintenance.state(conn) if maint_state is None else maint_state).get(maintenance.RESULTS_KEY) or {}
     labels = _figure_labels(conn, tasks, runs, results)
     for row in hours:
         col = frame.place(row["hour"])
         if col is None:
             continue
         task = per_task.setdefault(row["task"], {"name": row["task"], "label": names.get(row["task"], row["task"]),
-                                                 "runs": 0, "fixed": 0, "warn": 0, "failed": 0, "seconds": 0.0,
+                                                 "runs": 0, "fixed": 0, "warn": 0, "failed": 0, "duration_seconds": 0.0,
                                                  "figures": {}, "cells": [None] * len(frame.starts)})
         ok = row["runs"] - row["fixed"] - row["warn"] - row["failed"]
         for key, value in (("ok", ok), ("fixed", row["fixed"]), ("warn", row["warn"]), ("failed", row["failed"])):
             counts[col][key] += value
-        for key in ("runs", "fixed", "warn", "failed", "seconds"):
+        for key in ("runs", "fixed", "warn", "failed", "duration_seconds"):
             task[key] += row[key]
-            totals[key] += row[key]
-        totals["by_hand"] += row["by_hand"]
+            totals["run_count" if key == "runs" else key] += row[key]
+        totals["manual_runs"] += row["manual_runs"]
         cell = task["cells"][col] or {"runs": 0, "fixed": 0, "warn": 0, "failed": 0}
         for key in ("runs", "fixed", "warn", "failed"):
             cell[key] += row[key]
@@ -84,8 +84,8 @@ def overview(conn, cfg: dict, period: str, state: dict | None = None) -> dict:
         for key, value in row["figures"].items():
             task["figures"][key] = task["figures"].get(key, 0) + value
     for task in per_task.values():
-        task["done"] = sum(v for k, v in task["figures"].items() if _split(k)[0] == "fixed")
-        totals["done"] += task["done"]
+        task["done_count"] = sum(v for k, v in task["figures"].items() if _split(k)[0] == "fixed")
+        totals["done_count"] += task["done_count"]
     rows = sorted(per_task.values(), key=lambda t: order.get(t["name"], 999))
     return {"period": frame.period, "step": frame.step, "frame": frame, "totals": totals,
             "columns": frame.columns(counts),
@@ -98,9 +98,9 @@ def overview(conn, cfg: dict, period: str, state: dict | None = None) -> dict:
 
 def _slow(rows: list[dict]) -> list[dict]:
     """Las tareas que más tiempo llevan en el periodo, con su parte frente a la que más."""
-    top = sorted((t for t in rows if t["seconds"] >= 0.5), key=lambda t: -t["seconds"])[:TIME_TOP]
-    most = top[0]["seconds"] if top else 1
-    return [{"label": t["label"], "seconds": t["seconds"], "percent": max(2, round(t["seconds"] * 100 / most))}
+    top = sorted((t for t in rows if t["duration_seconds"] >= 0.5), key=lambda t: -t["duration_seconds"])[:TIME_TOP]
+    most = top[0]["duration_seconds"] if top else 1
+    return [{"label": t["label"], "duration_seconds": t["duration_seconds"], "percent": max(2, round(t["duration_seconds"] * 100 / most))}
             for t in top]
 
 
@@ -111,11 +111,11 @@ def _worst(cell: dict | None) -> str:
 
 
 def _grid(rows: list[dict], frame) -> list[dict]:
-    """Cada tarea con una casilla por columna: ``state`` (el peor resultado, o ``none``), cuántas veces y de cada
+    """Cada tarea con una casilla por columna: ``outcome`` (el peor resultado, o ``none``), cuántas veces y de cada
     clase (para su ``title``)."""
     out = []
     for task in rows:
-        cells = [{"state": _worst(c), "runs": c["runs"] if c else 0, "fixed": c["fixed"] if c else 0,
+        cells = [{"outcome": _worst(c), "runs": c["runs"] if c else 0, "fixed": c["fixed"] if c else 0,
                   "warn": c["warn"] if c else 0, "failed": c["failed"] if c else 0, "start": start}
                  for c, start in zip(task["cells"], frame.starts)]
         out.append({"name": task["name"], "label": task["label"], "cells": cells})
@@ -135,7 +135,7 @@ def _review(results: dict, rows: list[dict], labels: dict) -> list[dict]:
                         if _split(k)[0] in ("warn", "bad") and (task["name"], _split(k)[1]) in labels]
         out.append({"name": task["name"], "label": task["label"], "warn": task["warn"], "failed": task["failed"],
                     "headline": described["headline"] if described else "", "figures": warn_figures[:2],
-                    "tone": "failed" if task["failed"] else "warn"})
+                    "tone": "bad" if task["failed"] else "warn"})
     return sorted(out, key=lambda r: (-r["failed"], -r["warn"]))
 
 
@@ -162,7 +162,7 @@ def _story(runs: list[dict], names: dict, zone) -> list[dict]:
         out.append({"kind": how if not (row["by_hand"] and how == "ok") else "hand", "task": row["task"],
                     "label": names.get(row["task"], row["task"]), "first_at": row["started_at"], "last_at": row["started_at"],
                     "by_hand": bool(row["by_hand"]), "created_by": row["created_by"], "created_by_id": row.get("created_by_id"),
-                    "headline": described.get("headline", ""), "seconds": row["seconds"]})
+                    "headline": described.get("headline", ""), "duration_seconds": row["duration_seconds"]})
         if len(out) >= STORY_ITEMS:
             break
     return periods.by_day(out, zone)

@@ -81,9 +81,8 @@ test("vulnerabilidades: barra de progreso, segundo plano, la banda, la tabla por
   assert.ok(await page.evaluate("[...document.querySelectorAll('.adv-graph-modal .adv-gnode')].some((b) => b.textContent.includes('StorageWeb'))"));
   await page.evaluate("document.querySelector('dialog.adv-graph-modal .adv-graph-close').click()");
   await page.waitFor("!document.querySelector('dialog.adv-graph-modal')");
-  // Cargada de una vez (no sin recargar) con un filtro puesto: sus piezas se preparan al cargar el script («newer», lo
-  // que se guardaba antes, vale por «ready,wait»)
-  await page.evaluate("localStorage.setItem('sw.advisories.view', 'newer')");
+  // Cargada de una vez (no sin recargar) con un filtro puesto: sus piezas se preparan al cargar el script
+  await page.evaluate("localStorage.setItem('sw.advisories.view', 'ready,wait')");
   await page.go(`${BASE}/admin/settings/vulnerabilities?view=diagram`);
   await page.waitFor("document.querySelector('[data-adv-full][data-adv-ready]') && document.querySelector('[data-adv-full]').classList.contains('is-empty') && !document.querySelector('[data-adv-none]').hidden");
   await page.evaluate("localStorage.setItem('sw.advisories.view', 'all')");
@@ -190,8 +189,10 @@ test("vulnerabilidades: barra de progreso, segundo plano, la banda, la tabla por
   await page.go(`${BASE}/admin/settings/vulnerabilities?view=diagram`);
   await page.waitFor("document.querySelector('.adv-gnode[data-fold=alfa].is-state-bad')");
   assert.ok(await page.evaluate("document.querySelector('.adv-gnode[data-fold=alfa]').title.includes('GHSA-prue-ba00-0001')"));
+  assert.ok(await page.evaluate("document.querySelector('.adv-gnode[data-fold=alfa]').title.includes('1 vulnerabilidades')"), "cuántas tiene, en su caja");
   await page.evaluate("document.querySelector('.adv-gnode[data-fold=alfa]').click()");
   await page.waitFor("document.querySelector('dialog.adv-graph-modal[open] .adv-graph-vulns:not([hidden])')");
+  assert.ok(await page.evaluate("document.querySelector('dialog.adv-graph-modal').textContent.includes('1 vulnerabilidades')"), "y en su diagrama");
   assert.ok(await page.evaluate("document.querySelector('.adv-graph-vulns').textContent.includes('GHSA-prue-ba00-0001')"));
   assert.equal(await page.evaluate("document.querySelector('.adv-graph-vulns .adv-cve a').href"),
     "https://www.cve.org/CVERecord?id=CVE-2026-00001", "su CVE, directo a su ficha");

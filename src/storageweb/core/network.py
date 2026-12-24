@@ -62,17 +62,17 @@ def proxy_chain(forwarded_for: str, peer: str, hops: int, networks) -> dict:
             "fits": not values or suggested == hops}
 
 
-def _check(checks: list, key: str, level: str, title: str, text: str = "", fix: str = "", is_notice: bool = True) -> None:
-    """Una comprobación de la pestaña *Comprobar*: ``level`` ok | info | warn | danger, ``title`` lo que se comprueba,
+def _check(checks: list, key: str, tone: str, title: str, text: str = "", fix: str = "", is_notice: bool = True) -> None:
+    """Una comprobación de la pestaña *Comprobar*: ``tone`` ok | info | warn | bad, ``title`` lo que se comprueba,
     ``text`` lo que pasa y ``fix`` cómo arreglarlo. ``is_notice``: va también a los avisos de siempre (``notices``: alertas
     del Resumen e *Información*)."""
-    checks.append({"key": key, "level": level, "title": title, "text": text, "fix": fix,
-                   "notice": is_notice and level != "ok" and bool(text)})
+    checks.append({"key": key, "tone": tone, "title": title, "text": text, "fix": fix,
+                   "notice": is_notice and tone != "ok" and bool(text)})
 
 
 def diagnose(facts: dict, headers: dict, cfg: dict, boot: dict) -> dict:
-    """Comprobaciones (``checks``, ver :func:`_check`), avisos (``notices``: ``(nivel, texto)`` con nivel ok | info |
-    warn | danger), la cadena de proxies (``chain``, :func:`proxy_chain`) y datos para los ejemplos.
+    """Comprobaciones (``checks``, ver :func:`_check`), avisos (``notices``: ``(tono, texto)`` con tono ok | info |
+    warn | bad), la cadena de proxies (``chain``, :func:`proxy_chain`) y datos para los ejemplos.
 
     ``facts``: ``scheme``, ``host``, ``prefix``, ``client``, ``peer`` y ``base`` de la petición.
     ``cfg`` son los ajustes efectivos y ``boot`` los de arranque.
@@ -94,13 +94,13 @@ def diagnose(facts: dict, headers: dict, cfg: dict, boot: dict) -> dict:
                  "the client address and the scheme are those of the proxy."),
                _("If there is a reverse proxy in front, set server.behind_proxy to true in config.json and restart."))
     elif behind_proxy and not headers.get("X-Forwarded-For"):
-        level = "danger" if server["host"] not in LOOPBACK else "warn"
+        tone = "bad" if server["host"] not in LOOPBACK else "warn"
         text = _("server.behind_proxy is enabled but this request has no X-Forwarded-For: it did not go through the "
                  "proxy.")
-        if level == "danger":
+        if tone == "bad":
             text += " " + _("The service listens on %(host)s, so anyone who reaches it directly can fake their "
                             "address. Listen on 127.0.0.1.", host=server["host"])
-        _check(checks, "ip", level, real_ip, text,
+        _check(checks, "ip", tone, real_ip, text,
                _("Check that the proxy sends X-Forwarded-For and that it connects from one of the trusted proxies "
                  "(Proxy and HTTPS tab)."))
     elif behind_proxy and not chain["fits"]:
@@ -179,11 +179,11 @@ def diagnose(facts: dict, headers: dict, cfg: dict, boot: dict) -> dict:
 
     for method in providers.methods():  # p. ej. la dirección de vuelta de Entra ID
         if method.enabled(cfg):
-            for level, text in method.network_notes(method.section(cfg), public):
-                _check(checks, method.key, level, str(method.label), text)
+            for tone, text in method.network_notes(method.section(cfg), public):
+                _check(checks, method.key, tone, str(method.label), text)
 
-    notices = [(c["level"], c["text"]) for c in checks if c["notice"]]
-    if not any(level in ("warn", "danger") for level, _text in notices):
+    notices = [(c["tone"], c["text"]) for c in checks if c["notice"]]
+    if not any(tone in PROBLEMS for tone, _text in notices):
         notices.insert(0, ("ok", _("The proxy, the scheme and the public address match.")))
 
     target = pub or urlsplit(facts["base"])
@@ -199,10 +199,10 @@ def tabs(diagnosis: dict, cfg: dict) -> dict:
     """El estado y el resumen de una línea de cada pestaña de *Red y HTTPS* (``public``, ``check``, ``proxy``)."""
     public = cfg["network"]["public_url"]
     public_tab = ("ok", urlsplit(public).netloc) if public else ("warn", _("Not set"))
-    levels = [c["level"] for c in diagnosis["checks"]]
-    problems = sum(1 for level in levels if level in ("warn", "danger"))
-    if "danger" in levels:
-        check = ("err", ngettext("%(num)s problem", "%(num)s problems", problems))
+    tones = [c["tone"] for c in diagnosis["checks"]]
+    problems = sum(1 for tone in tones if tone in PROBLEMS)
+    if "bad" in tones:
+        check = ("bad", ngettext("%(num)s problem", "%(num)s problems", problems))
     elif problems:
         check = ("warn", ngettext("%(num)s to look at", "%(num)s to look at", problems))
     else:
@@ -218,37 +218,37 @@ def tabs(diagnosis: dict, cfg: dict) -> dict:
 GROUPS = {"address": ("ip", "host", "public"), "https": ("https", "public_https"), "proxy": ("trusted", "direct")}
 GROUP_LABELS = {"address": _l("The address"), "https": _l("HTTPS"), "proxy": _l("The proxy"),
                 "session": _l("The session and the sign-in")}
-PROBLEMS = ("warn", "danger")
+PROBLEMS = ("warn", "bad")
 
 
 def grouped(checks: list[dict]) -> dict:
     """*Ahora*: ``problems`` (lo que hay que revisar, lo más grave primero) y ``groups`` (lo demás por temas:
-    ``key``, ``label``, ``items``), con las cuentas (``ok``, ``look``, ``bad``)."""
+    ``key``, ``label``, ``items``), con las cuentas (``ok``, ``warn``, ``bad``)."""
     of = {key: group for group, keys in GROUPS.items() for key in keys}
-    problems = sorted((c for c in checks if c["level"] in PROBLEMS), key=lambda c: c["level"] != "danger")
+    problems = sorted((c for c in checks if c["tone"] in PROBLEMS), key=lambda c: c["tone"] != "bad")
     groups: dict[str, dict] = {key: {"key": key, "label": label, "items": []} for key, label in GROUP_LABELS.items()}
     for check in checks:
-        if check["level"] not in PROBLEMS:
+        if check["tone"] not in PROBLEMS:
             groups[of.get(check["key"], "session")]["items"].append(check)
-    levels = [c["level"] for c in checks]
+    tones = [c["tone"] for c in checks]
     return {"problems": problems, "groups": [g for g in groups.values() if g["items"]],
-            "ok": levels.count("ok") + levels.count("info"), "look": levels.count("warn"), "bad": levels.count("danger")}
+            "ok": tones.count("ok") + tones.count("info"), "warn": tones.count("warn"), "bad": tones.count("bad")}
 
 
 def path(diagnosis: dict) -> dict:
     """*Ahora*: por dónde ha pasado esta petición, para dibujarla: ``nodes`` (``kind`` user | proxy | app, ``ip``,
     ``real`` —la dirección del usuario que parece la buena—, ``taken`` —la que StorageWeb toma ahora—, ``connects``
-    —el último proxy, el que conecta—) y lo que va entre cada dos (``links``: el protocolo)."""
+    —el último proxy, el que conecta—) y lo que va entre cada dos (``protocols``)."""
     seen, chain, server = diagnosis["seen"], diagnosis["chain"], diagnosis["boot_server"]
     proto = (diagnosis["forwarded"].get("X-Forwarded-Proto") or seen["scheme"] or "http").upper()
     app = {"kind": "app", "ip": f"{server['host']}:{server['port']}", "real": False, "taken": False, "connects": False}
     if not server["behind_proxy"] or not chain["values"]:
         user = {"kind": "user", "ip": seen["client"], "real": True, "taken": True, "connects": True}
-        return {"nodes": [user, app], "links": [seen["scheme"].upper()], "fits": True}
+        return {"nodes": [user, app], "protocols": [seen["scheme"].upper()], "fits": True}
     nodes = [{**n, "kind": "user" if i == 0 else "proxy"} for i, n in enumerate(chain["nodes"][:-1])]
     nodes.append({**chain["nodes"][-1], "kind": "proxy"})
-    links = [proto] + [""] * (len(nodes) - 2) + ["HTTP"]
-    return {"nodes": [*nodes, app], "links": links, "fits": chain["fits"]}
+    protocols = [proto] + [""] * (len(nodes) - 2) + ["HTTP"]
+    return {"nodes": [*nodes, app], "protocols": protocols, "fits": chain["fits"]}
 
 
 def band(diagnosis: dict, cfg: dict) -> dict:
@@ -256,7 +256,7 @@ def band(diagnosis: dict, cfg: dict) -> dict:
     de esta petición), cuántas cosas revisar y la primera."""
     public = cfg["network"]["public_url"]
     behind = diagnosis["boot_server"]["behind_proxy"]
-    problems = [c for c in diagnosis["checks"] if c["level"] in PROBLEMS]
+    problems = [c for c in diagnosis["checks"] if c["tone"] in PROBLEMS]
     address = public or diagnosis["seen"]["base"]
     https = (diagnosis["forwarded"].get("X-Forwarded-Proto") or diagnosis["seen"]["scheme"]) == "https"
     if problems:
@@ -268,8 +268,8 @@ def band(diagnosis: dict, cfg: dict) -> dict:
 
 
 def warnings(diagnosis: dict) -> list[tuple[str, str]]:
-    """Solo los avisos que hay que atender (``warn`` y ``danger``)."""
-    return [(level, text) for level, text in diagnosis["notices"] if level in ("warn", "danger")]
+    """Solo los avisos que hay que atender (``warn`` y ``bad``)."""
+    return [(tone, text) for tone, text in diagnosis["notices"] if tone in PROBLEMS]
 
 
 @source("network", order=40)

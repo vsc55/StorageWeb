@@ -10,7 +10,7 @@
   "use strict";
 
   function reveal(list) {
-    var item = list && list.querySelector(".md-item.active");
+    var item = list && list.querySelector(".md-item.is-selected");
     if (!item || list.scrollHeight <= list.clientHeight) return;     // en móvil la lista no se desplaza
     var box = list.getBoundingClientRect();
     var at = item.getBoundingClientRect();

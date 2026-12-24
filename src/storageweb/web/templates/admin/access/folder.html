@@ -22,7 +22,7 @@
           <span class="who-chip is-{{ e.kind or 'group' }}" data-who="kind">{{ ENTRY_KIND_LABELS[e.kind] if e.kind else '' }}{% if e.kind == 'group' and e.source and e.source != 'local' %} · {{ GROUP_SOURCE_LABELS.get(e.source, e.source) }}{% endif %}</span>
           {%- if new %}<span class="who-chip is-new">{{ _("new · not saved") }}</span>{% endif %}</span>
         <span class="muted small" data-who="detail">
-          {%- if e.kind == 'group' %}{% if e.ref in directory.groups and directory.groups[e.ref].members is not none %}{{ ngettext("%(num)s member", "%(num)s members", directory.groups[e.ref].members) }}{% endif %}
+          {%- if e.kind == 'group' %}{% if e.ref in directory.groups and directory.groups[e.ref].member_count is not none %}{{ ngettext("%(num)s member", "%(num)s members", directory.groups[e.ref].member_count) }}{% endif %}
             {%- if e.label != e.ref %} · {{ e.ref }}{% endif %}{% if not e.enabled %} · {{ _("disabled: it gives no access") }}{% endif %}
           {%- elif e.kind == 'user' %}{{ e.ref }}{% if e.email %} · {{ e.email }}{% endif %}{% if not e.enabled %} · {{ _("disabled account") }}{% endif %}
           {%- elif e.kind == 'all' %}{{ _("Every enabled account") }}{% endif %}
@@ -36,8 +36,8 @@
       <ul class="who-list">{% for u in e.people[:60] %}<li>{{ u|shown_name }}</li>{% endfor %}
         {% if e.people|length > 60 %}<li class="muted">{{ ngettext("and %(num)s more", "and %(num)s more", e.people|length - 60) }}</li>{% endif %}</ul></details>
     {%- else %}<span class="muted small">{{ _("nobody") }}</span>{% endif %}</td>
-  <td><select name="entry_level" aria-label="{{ _('Permission for %(name)s', name=e.label) }}">
-      {% for lv in ('write', 'read') %}<option value="{{ lv }}" {% if e.level == lv %}selected{% endif %}>{{ LEVEL_LABELS[lv] }}</option>{% endfor %}
+  <td><select name="entry_access_level" aria-label="{{ _('Permission for %(name)s', name=e.label) }}">
+      {% for lv in ('write', 'read') %}<option value="{{ lv }}" {% if e.access_level == lv %}selected{% endif %}>{{ LEVEL_LABELS[lv] }}</option>{% endfor %}
       <option value="none">{{ _("Remove access") }}</option></select></td>
   <td class="actions"><button type="button" class="btn btn-small btn-ghost js-remove-row js-only" aria-label="{{ _('Remove %(name)s', name=e.label) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg></button></td>
 </tr>
@@ -54,11 +54,11 @@
     <a class="tab" href="{{ url_for('access.folders', view='list') }}" data-label="{{ _('All folders') }}">{{ _("All folders") }}<span class="tab-note">{{ ngettext("%(num)s folder", "%(num)s folders", rows|length) }}{% if band.used|default('') %} · {{ band.used|filesize }}{% endif %}</span></a>
     <div class="loc-sub">
       {% for r in rows %}
-      <a class="tab is-sub{% if r.share.uid == original_uid %} active{% endif %}" href="{{ url_for('access.folder', uid=r.share.uid) }}"{% if r.share.uid == original_uid %} aria-current="page"{% endif %} data-label="{{ r.share.label or r.share.address }}">
-        <span class="tab-state {{ r.dot }}" aria-hidden="true"></span>{{ r.share.label or r.share.address }}<span class="sr-only"> · {{ r.state_text }}</span>
+      <a class="tab is-sub{% if r.share.uid == original_uid %} is-active{% endif %}" href="{{ url_for('access.folder', uid=r.share.uid) }}"{% if r.share.uid == original_uid %} aria-current="page"{% endif %} data-label="{{ r.share.label or r.share.address }}">
+        <span class="tab-state is-{{ r.state }}" aria-hidden="true"></span>{{ r.share.label or r.share.address }}<span class="sr-only"> · {{ r.state_label }}</span>
         <span class="tab-note">{{ r.where.label or _("disk") }}{% if r.percent is not none %} · {{ r.percent }} %{% elif r.used is not none %} · {{ r.used|filesize }}{% endif %}</span></a>
       {% endfor %}
-      {% if not original_uid %}<span class="tab is-sub active" aria-current="page">{{ title }}<span class="tab-note">{{ _("not saved yet") }}</span></span>{% endif %}
+      {% if not original_uid %}<span class="tab is-sub is-active" aria-current="page">{{ title }}<span class="tab-note">{{ _("not saved yet") }}</span></span>{% endif %}
     </div>
   </nav>
 
@@ -87,13 +87,13 @@
   <div class="js-tabs loc-tabs" data-tabs-row data-tab-param="ftab">
     {% if original_uid %}
     {# ── Resumen ── #}
-    <fieldset class="tab-panel" data-tab-key="summary"{% if row and row.state != 'ok' %} data-tab-state="{{ 'err' if row.state == 'bad' else 'warn' }}" data-tab-state-text="{{ row.state_text }}"{% endif %}>
+    <fieldset class="tab-panel" data-tab-key="summary"{% if row and row.state != 'ok' %} data-tab-state="{{ row.state }}" data-tab-state-text="{{ row.state_label }}"{% endif %}>
       <legend>{{ _("Summary") }}</legend>
       <div class="stack">
       <div class="loc-figs is-three">
-        <div class="card loc-fig{% if row and row.level in ('warn', 'over') %} is-warn{% endif %}"><span class="muted small">{{ _("Space") }}</span>
-          <strong class="loc-fig-value">{% if usage %}{{ ('≥ ' if not usage.complete else '') ~ usage.used }}{% else %}—{% endif %}</strong>
-          {% if usage and usage.quota %}<span class="loc-mini-bar{% if usage.quota.level != 'ok' %} is-{{ 'err' if usage.quota.level == 'over' else 'warn' }}{% endif %}" aria-hidden="true"><span data-percent="{{ [usage.quota.percent, 100]|min }}"></span></span>
+        <div class="card loc-fig{% if row and row.quota_tone in ('warn', 'bad') %} is-warn{% endif %}"><span class="muted small">{{ _("Space") }}</span>
+          <strong class="loc-fig-value">{% if usage %}{{ ('≥ ' if not usage.size_complete else '') ~ usage.used }}{% else %}—{% endif %}</strong>
+          {% if usage and usage.quota %}<span class="loc-mini-bar{% if usage.quota.tone != 'ok' %} is-{{ usage.quota.tone }}{% endif %}" aria-hidden="true"><span data-percent="{{ [usage.quota.percent, 100]|min }}"></span></span>
           <span class="muted small">{{ _("of %(limit)s · %(percent)s %%", limit=usage.quota.limit_text, percent=usage.quota.percent) }}</span>
           {% else %}<span class="muted small">{{ _("no quota") }}</span>{% endif %}</div>
         <div class="card loc-fig"><span class="muted small">{{ _("Who enters") }}</span>
@@ -109,12 +109,12 @@
           <span class="loc-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ row.where.icon if row else 'server' }}"></use></svg>{{ row.where.label if row and row.where.label else _("The disk of this server") }}</span>
           {% if share.read_only %}<span class="loc-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("Read only for everyone") }}</span>{% endif %}
           {% if '*' in share.users %}<span class="loc-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-globe"></use></svg>{{ _("Open to every user") }}</span>{% endif %}
-          <span class="loc-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("With trash") if trash_enabled and (share.trash is not defined or share.trash) else _("Without trash") }}</span>
+          <span class="loc-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("With trash") if trash_enabled and (share.trash_enabled is not defined or share.trash_enabled) else _("Without trash") }}</span>
         </div>
         <span class="muted small">{{ _("Who enters") }}</span>
         <div class="share-who">
           {% for e in entries %}
-          <span class="access-chip{% if e.level == 'read' or share.read_only %} is-read{% endif %}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ {'group': 'users', 'user': 'user'}.get(e.kind, 'globe') }}"></use></svg>{{ e.label }}{% if e.level == 'read' and not share.read_only %} · {{ _("read") }}{% endif %}</span>
+          <span class="access-chip{% if e.access_level == 'read' or share.read_only %} is-read{% endif %}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ {'group': 'users', 'user': 'user'}.get(e.kind, 'globe') }}"></use></svg>{{ e.label }}{% if e.access_level == 'read' and not share.read_only %} · {{ _("read") }}{% endif %}</span>
           {% else %}<span class="muted small">{{ _("Nobody has access yet.") }}</span>{% endfor %}
         </div>
       </div>
@@ -144,7 +144,7 @@
       <div class="who-find"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>
         <input type="text" name="add_ref" id="who-search" autocomplete="off" spellcheck="false"
                placeholder="{{ _('Search a group or a person by name, user name or email…') }}" aria-label="{{ _('Group or user') }}"></div>
-      <select name="add_level" id="who-level" aria-label="{{ _('Permission') }}">
+      <select name="add_access_level" id="who-level" aria-label="{{ _('Permission') }}">
         {% for lv in ('write', 'read') %}<option value="{{ lv }}">{{ LEVEL_LABELS[lv] }}</option>{% endfor %}
       </select>
     </div>
@@ -156,7 +156,7 @@
       <tr class="row-empty who-none"{% if entries %} hidden{% endif %}><td colspan="4">{{ _("Nobody has access yet.") }}</td></tr>
       </tbody>
     </table>
-    <template id="who-row">{{ who_row({'kind': '', 'ref': '', 'level': 'write', 'label': '', 'initials': '', 'known': true, 'enabled': true}, new=True) }}</template>
+    <template id="who-row">{{ who_row({'kind': '', 'ref': '', 'access_level': 'write', 'label': '', 'initials': '', 'known': true, 'enabled': true}, new=True) }}</template>
 
     <div class="who-check js-only">
       <strong>{{ _("Check a person") }}</strong>
@@ -170,7 +170,7 @@
     </fieldset>
 
     {# ── Dónde está ── #}
-    <fieldset class="tab-panel" data-tab-key="where"{% if original_uid and exists is sameas false %} data-tab-state="err" data-tab-state-text="{{ _('It does not exist on the server') }}"{% endif %}>
+    <fieldset class="tab-panel" data-tab-key="where"{% if original_uid and exists is sameas false %} data-tab-state="bad" data-tab-state-text="{{ _('It does not exist on the server') }}"{% endif %}>
       <legend>{{ _("Where it is") }}</legend>
       <div class="card form-grid">
         <label><span class="label-row">{{ _("Label") }}</span>
@@ -201,7 +201,7 @@
     </fieldset>
 
     {# ── Ajustes ── #}
-    <fieldset class="tab-panel" data-tab-key="settings"{% if usage and usage.quota and usage.quota.level != 'ok' %} data-tab-state="warn" data-tab-state-text="{{ _('%(percent)s%% of the quota', percent=usage.quota.percent) }}"{% endif %}>
+    <fieldset class="tab-panel" data-tab-key="settings"{% if usage and usage.quota and usage.quota.tone != 'ok' %} data-tab-state="warn" data-tab-state-text="{{ _('%(percent)s%% of the quota', percent=usage.quota.percent) }}"{% endif %}>
       <legend>{{ _("Settings") }}</legend>
       {#- Una tarjeta con título por tema: escribir y borrar (solo lectura, papelera) y la cuota con lo que ocupa #}
       <div class="card form-grid">
@@ -209,8 +209,8 @@
         <label class="check span2"><input type="checkbox" name="read_only" {% if share.read_only %}checked{% endif %}>
           <span>{{ _("Read only for everyone") }}
             <small class="muted">{{ _("Only downloading is allowed, administrators included, whatever the permission of each entry.") }}</small></span></label>
-        {# Papelera de esta carpeta (storage.shares[].trash); una carpeta nueva la tiene #}
-        <label class="check span2"><input type="checkbox" name="trash" {% if share.trash is not defined or share.trash %}checked{% endif %}>
+        {# Papelera de esta carpeta (storage.shares[].trash_enabled); una carpeta nueva la tiene #}
+        <label class="check span2"><input type="checkbox" name="trash_enabled" {% if share.trash_enabled is not defined or share.trash_enabled %}checked{% endif %}>
           <span>{{ _("Trash in this folder") }}
             <small class="muted">{% if trash_enabled %}{{ _("What is deleted here can be restored. Off, it is deleted for good at once.") }}{% else %}{{ _("The trash is off for all folders (System → Trash).") }}{% endif %}{% if trash_slow %} {{ _("In this storage moving is copying and deleting each file: sending a large folder to the trash takes a while.") }}{% endif %}</small></span></label>
       </div>
@@ -222,8 +222,8 @@
         {% if usage %}
         <div class="field">
           <span class="label">{{ _("In use") }}</span>
-          <span>{{ ('≥ ' if not usage.complete else '') ~ usage.used }}{% if usage.quota %} · {{ _("%(percent)s%% of the quota", percent=usage.quota.percent) }}{% endif %}</span>
-          {% if usage.quota and usage.quota.level == 'over' %}<span class="text-danger small">{{ _("Quota exceeded") }}</span>{% endif %}
+          <span>{{ ('≥ ' if not usage.size_complete else '') ~ usage.used }}{% if usage.quota %} · {{ _("%(percent)s%% of the quota", percent=usage.quota.percent) }}{% endif %}</span>
+          {% if usage.quota and usage.quota.tone == 'bad' %}<span class="text-danger small">{{ _("Quota exceeded") }}</span>{% endif %}
         </div>
         {% endif %}
       </div>

@@ -135,7 +135,7 @@
   function update() {
     var sel = selected();
     var n = sel.length;
-    rows.forEach(function (r) { r.classList.toggle("selected", checkbox(r).checked); });
+    rows.forEach(function (r) { r.classList.toggle("is-selected", checkbox(r).checked); });
     if (bar) {
       bar.hidden = n === 0;
       barCount.textContent = countText(n);

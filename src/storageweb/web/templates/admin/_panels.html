@@ -7,10 +7,10 @@
    ``{view, endpoint, label, icon, count}`` (``count``: un número junto al nombre si no es 0) #}
 {% macro view_switch(view, label, endpoints, more=()) -%}
 <nav class="segmented is-views view-switch" aria-label="{{ label }}">
-  <a class="segment{% if view == 'list' %} active{% endif %}" href="{{ url_for(endpoints[0]) }}"{% if view == 'list' %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"></use></svg>{{ _("List") }}</a>
-  <a class="segment{% if view == 'panel' %} active{% endif %}" href="{{ url_for(endpoints[1]) }}"{% if view == 'panel' %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-panels"></use></svg>{{ _("Panels") }}</a>
+  <a class="segment{% if view == 'list' %} is-active{% endif %}" href="{{ url_for(endpoints[0]) }}"{% if view == 'list' %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"></use></svg>{{ _("List") }}</a>
+  <a class="segment{% if view == 'panel' %} is-active{% endif %}" href="{{ url_for(endpoints[1]) }}"{% if view == 'panel' %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-panels"></use></svg>{{ _("Panels") }}</a>
   {% for v in more %}
-  <a class="segment{% if view == v.view %} active{% endif %}" href="{{ url_for(v.endpoint) }}"{% if view == v.view %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ v.icon }}"></use></svg>{{ v.label }}{% if v.count %} <span class="segment-count">{{ v.count }}</span>{% endif %}</a>
+  <a class="segment{% if view == v.view %} is-active{% endif %}" href="{{ url_for(v.endpoint) }}"{% if view == v.view %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ v.icon }}"></use></svg>{{ v.label }}{% if v.count %} <span class="segment-count">{{ v.count }}</span>{% endif %}</a>
   {% endfor %}
 </nav>
 {%- endmacro %}
@@ -58,7 +58,7 @@
 
 {# Un elemento de esa lista: el enlace a su ficha, marcado si es el elegido (``active``); ``cls``, clases de más #}
 {% macro md_item(href, active, cls='') -%}
-<a class="md-item{% if cls %} {{ cls }}{% endif %}{% if active %} active{% endif %}" href="{{ href }}"{% if active %} aria-current="true"{% endif %}>
+<a class="md-item{% if cls %} {{ cls }}{% endif %}{% if active %} is-selected{% endif %}" href="{{ href }}"{% if active %} aria-current="true"{% endif %}>
   {{- caller() -}}
 </a>
 {%- endmacro %}
@@ -68,17 +68,17 @@
 {% macro tab_nav(label, tabs, active, id=None) -%}
 <nav class="tabs" aria-label="{{ label }}"{% if id %} id="{{ id }}"{% endif %}>
   {% for key, text in tabs %}
-  <a class="tab{% if active == key %} active{% endif %}" href="{{ caller(key) }}"{% if active == key %} aria-current="page"{% endif %}>{{ text }}</a>
+  <a class="tab{% if active == key %} is-active{% endif %}" href="{{ caller(key) }}"{% if active == key %} aria-current="page"{% endif %}>{{ text }}</a>
   {% endfor %}
 </nav>
 {%- endmacro %}
 
-{# El desplegable de estado de las búsquedas (Usuarios, Grupos): all, active o disabled #}
-{% macro status_select(value) -%}
-<select name="status" aria-label="{{ _('Status') }}">
-  <option value="all" {% if value == 'all' %}selected{% endif %}>{{ _("All") }}</option>
-  <option value="active" {% if value == 'active' %}selected{% endif %}>{{ _("Active") }}</option>
-  <option value="disabled" {% if value == 'disabled' %}selected{% endif %}>{{ _("Disabled") }}</option>
+{# El desplegable de estado de las búsquedas (Usuarios, Grupos): todos, activados o desactivados #}
+{% macro enabled_select(value) -%}
+<select name="enabled" aria-label="{{ _('Status') }}">
+  <option value="">{{ _("All") }}</option>
+  <option value="1" {% if value is true %}selected{% endif %}>{{ _("Active") }}</option>
+  <option value="0" {% if value is false %}selected{% endif %}>{{ _("Disabled") }}</option>
 </select>
 {%- endmacro %}
 

@@ -380,7 +380,7 @@
     body.textContent = "";
     modeButtons.forEach(function (b) {
       var on = b.getAttribute("data-mode") === mode;
-      b.classList.toggle("active", on);
+      b.classList.toggle("is-active", on);
       b.setAttribute("aria-pressed", String(on));
     });
     table.classList.toggle("is-any", mode === "any");

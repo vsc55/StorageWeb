@@ -343,7 +343,7 @@ def test_upload_cleanup_uses_the_setting(make_app, monkeypatch):
     from storageweb.web.context import get_db, settings
     asked = []
     monkeypatch.setattr(core.repo, "stale", lambda conn, hours: asked.append(hours) or [])
-    app = make_app({"storage": {"upload_stale_hours": 72}})
+    app = make_app({"storage": {"upload_keep_unused_hours": 72}})
     with app.test_request_context():
         assert "upload_cleanup" in maintenance.run_due(get_db(), settings())
     assert asked == [72]

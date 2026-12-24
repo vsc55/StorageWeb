@@ -22,7 +22,7 @@ def begin(conn: Connection, user_id: int, sealed_secret: str) -> None:
     """Empieza (o vuelve a empezar) un alta de la app de códigos: una semilla nueva, sin confirmar. Sustituye la app
     anterior; los códigos de recuperación, solo si no hay passkeys que los sigan necesitando."""
     now = now_iso()
-    if not passkey_count(conn, user_id):
+    if not count_passkeys(conn, user_id):
         conn.execute("DELETE FROM mfa_recovery WHERE user_id = ?", (user_id,))
     conn.execute("INSERT OR REPLACE INTO mfa_factors (user_id, method, secret, confirmed, last_step, created_at, "
                  "updated_at, created_by, created_by_id) VALUES (?, 'totp', ?, 0, -1, ?, ?, ?, ?)",
@@ -68,7 +68,7 @@ def delete_totp(conn: Connection, user_id: int) -> bool:
 
 def _drop_recovery_if_alone(conn: Connection, user_id: int) -> None:
     has_totp = conn.execute("SELECT 1 FROM mfa_factors WHERE user_id = ? AND confirmed = 1", (user_id,)).fetchone()
-    if not has_totp and not passkey_count(conn, user_id):
+    if not has_totp and not count_passkeys(conn, user_id):
         conn.execute("DELETE FROM mfa_recovery WHERE user_id = ?", (user_id,))
 
 
@@ -78,7 +78,7 @@ def passkeys(conn: Connection, user_id: int) -> list:
     return conn.execute("SELECT * FROM mfa_passkeys WHERE user_id = ? ORDER BY created_at, id", (user_id,)).fetchall()
 
 
-def passkey_count(conn: Connection, user_id: int) -> int:
+def count_passkeys(conn: Connection, user_id: int) -> int:
     return conn.execute("SELECT COUNT(*) FROM mfa_passkeys WHERE user_id = ?", (user_id,)).fetchone()[0]
 
 
@@ -150,7 +150,7 @@ def recovery_unused(conn: Connection, user_id: int) -> list:
                         (user_id,)).fetchall()
 
 
-def recovery_left(conn: Connection, user_id: int) -> int:
+def count_recovery_left(conn: Connection, user_id: int) -> int:
     return conn.execute("SELECT COUNT(*) FROM mfa_recovery WHERE user_id = ? AND used_at IS NULL",
                         (user_id,)).fetchone()[0]
 

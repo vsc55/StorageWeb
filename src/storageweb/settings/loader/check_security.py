@@ -135,12 +135,12 @@ def _credential_ref(saved: list[dict], field: str, uid) -> dict | None:
 def _security(cfg) -> None:
     """La seguridad: inicio de sesión, contraseñas, bloqueos, tokens, unidad de red, verificación en dos pasos."""
     sec = cfg["security"]
-    sec["max_login_failures"] = _positive_int(sec["max_login_failures"], "security.max_login_failures")
-    sec["admin_tokens"] = bool(sec.get("admin_tokens"))
-    sec["api_explorer"] = bool(sec.get("api_explorer"))
+    sec["ip_max_failures"] = _positive_int(sec["ip_max_failures"], "security.ip_max_failures")
+    sec["admin_tokens_enabled"] = bool(sec.get("admin_tokens_enabled"))
+    sec["api_explorer_enabled"] = bool(sec.get("api_explorer_enabled"))
     sec["admin_token_networks"] = _networks(sec.get("admin_token_networks") or [], "security.admin_token_networks")
-    sec["account_lockout_failures"] = _positive_int(sec["account_lockout_failures"],
-                                                    "security.account_lockout_failures")
+    sec["account_max_failures"] = _positive_int(sec["account_max_failures"],
+                                                    "security.account_max_failures")
     sec["account_free_failures"] = _int_range(sec["account_free_failures"], 0, 100, "security.account_free_failures")
     sec["account_max_wait_seconds"] = _int_range(sec["account_max_wait_seconds"], 1, 3600,
                                                  "security.account_max_wait_seconds")
@@ -157,14 +157,14 @@ def _security(cfg) -> None:
                                                                                    "security.ipban_trap_names")
                                                  if n.strip()))
     sec["ipban_shared_accounts"] = _non_negative_int(sec.get("ipban_shared_accounts", 3), "security.ipban_shared_accounts")
-    sec["api_tokens"] = bool(sec["api_tokens"])
-    sec["webdav"] = bool(sec["webdav"])
-    sec["webdav_passwords"] = bool(sec["webdav_passwords"])
+    sec["api_tokens_enabled"] = bool(sec["api_tokens_enabled"])
+    sec["webdav_enabled"] = bool(sec["webdav_enabled"])
+    sec["webdav_passwords_enabled"] = bool(sec["webdav_passwords_enabled"])
     sec["webdav_read_only"] = bool(sec.get("webdav_read_only"))
     sec["webdav_networks"] = _networks(sec.get("webdav_networks") or [], "security.webdav_networks")
-    sec["app_connect"] = bool(sec.get("app_connect", True))
+    sec["app_connect_enabled"] = bool(sec.get("app_connect_enabled", True))
     sec["api_token_mfa"] = bool(sec.get("api_token_mfa"))
-    sec["api_tokens_per_user"] = _int_range(sec.get("api_tokens_per_user", 0), 0, 1000, "security.api_tokens_per_user")
+    sec["api_token_max_per_user"] = _int_range(sec.get("api_token_max_per_user", 0), 0, 1000, "security.api_token_max_per_user")
     sec["api_token_max_scope"] = str(sec.get("api_token_max_scope") or "write").strip().lower()
     if sec["api_token_max_scope"] not in ("read", "write"):
         raise ConfigError(_("security.api_token_max_scope must be one of: %(values)s", values="read, write"),
@@ -175,8 +175,8 @@ def _security(cfg) -> None:
     if sec["api_token_max_days"] > 3650:
         raise ConfigError(_("security.api_token_max_days cannot be more than %(num)s", num=3650),
                           "security.api_token_max_days")
-    sec["passkeys"] = bool(sec.get("passkeys", True))
-    sec["passkey_login"] = bool(sec.get("passkey_login", False))
+    sec["passkeys_enabled"] = bool(sec.get("passkeys_enabled", True))
+    sec["passkey_login_enabled"] = bool(sec.get("passkey_login_enabled", False))
     sec["login_order"] = list(dict.fromkeys(k.lower() for k in _lines(sec.get("login_order") or [], "security.login_order")))
     for key in sec["login_order"]:
         # Claves de método (también de uno que aún no está: se queda en su sitio para cuando llegue)
@@ -213,7 +213,7 @@ def _audit(cfg, base_dir, cfg_path) -> None:
         raise ConfigError(_("audit.syslog_facility must be one of: %(values)s", values=", ".join(SYSLOG_FACILITIES)),
                           "audit.syslog_facility")
     fwd["tls_verify"] = bool(fwd.get("tls_verify", True))
-    fwd["own_activity"] = bool(fwd.get("own_activity", True))
+    fwd["own_activity_enabled"] = bool(fwd.get("own_activity_enabled", True))
     fwd["syslog_ca"] = str(_resolve(base_dir, fwd["syslog_ca"])) if str(fwd.get("syslog_ca") or "").strip() else ""
     fwd["file"] = str(_resolve(base_dir, fwd["file"])) if str(fwd.get("file") or "").strip() else ""
     if fwd["file"]:
@@ -231,21 +231,21 @@ def _advisories(cfg) -> None:
     """Las vulnerabilidades."""
     adv = cfg["advisories"]
     adv["min_days"] = _int_range(adv.get("min_days", DEFAULTS["advisories"]["min_days"]), 0, 365, "advisories.min_days")
-    adv["history_days"] = _int_range(adv.get("history_days", DEFAULTS["advisories"]["history_days"]), 0, 3650,
-                                     "advisories.history_days")
+    adv["history_keep_days"] = _int_range(adv.get("history_keep_days", DEFAULTS["advisories"]["history_keep_days"]), 0, 3650,
+                                     "advisories.history_keep_days")
 
 
 def _integrity(cfg) -> None:
     """La integridad."""
     integ = cfg["integrity"]
-    for key in ("watch_outside", "verify", "block", "mass_alert"):
+    for key in ("watch_outside_enabled", "verify_enabled", "block_enabled", "mass_alert_enabled"):
         integ[key] = bool(integ.get(key, DEFAULTS["integrity"][key]))
     integ["mass_files"] = _int_range(integ.get("mass_files", 200), 10, 1_000_000, "integrity.mass_files")
     integ["mass_minutes"] = _int_range(integ.get("mass_minutes", 10), 10, 1440, "integrity.mass_minutes")
     integ["cycle_days"] = _int_range(integ.get("cycle_days", 30), 1, 3650, "integrity.cycle_days")
     integ["run_minutes"] = _int_range(integ.get("run_minutes", 20), 1, 600, "integrity.run_minutes")
-    integ["activity_days"] = _int_range(integ.get("activity_days", 90), 0, 36500, "integrity.activity_days")
-    integ["closed_days"] = _int_range(integ.get("closed_days", 365), 0, 36500, "integrity.closed_days")
+    integ["activity_keep_days"] = _int_range(integ.get("activity_keep_days", 90), 0, 36500, "integrity.activity_keep_days")
+    integ["closed_keep_days"] = _int_range(integ.get("closed_keep_days", 365), 0, 36500, "integrity.closed_keep_days")
     try:
         integ["exclude"] = patterns.normalize(_str_list(integ.get("exclude") or [], "integrity.exclude"))
     except patterns.PatternError as exc:

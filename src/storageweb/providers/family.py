@@ -70,7 +70,7 @@ def check_items(section: dict, field: str, *, build, presets, each: str, twice, 
         item["label"] = str(item["label"] or "").strip()[:60] or item["uid"]
         item["preset"] = item["preset"] if item["preset"] in presets else "generic"
         item["allowed_groups"] = checks.str_list(item["allowed_groups"], f"{base}.allowed_groups", lower=lower)
-        if item["default_role"] and not checks.role_key(item["default_role"]):
+        if item["default_role"] and not checks.is_role_key(item["default_role"]):
             checks.one_of(item["default_role"], ROLES, f"{base}.default_role")
         mappings = checks.role_mappings(item["role_mappings"], f"{base}.role_mappings")
         item["role_mappings"] = {str(k).lower(): v for k, v in mappings.items()} if lower else mappings

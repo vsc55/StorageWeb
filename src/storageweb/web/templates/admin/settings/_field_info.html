@@ -56,7 +56,7 @@
     <h3 class="fi-sub">{{ _("Set it outside the web") }}</h3>
     <p class="muted small fi-note">{{ _("What config.json or the environment set wins over the web and locks the field here.") }}</p>
     <div class="segmented fi-tabs" role="tablist">
-      {% for key, text in tabs %}<button type="button" role="tab" class="segment{% if loop.first %} active{% endif %}" data-fi-tab="{{ key }}" aria-selected="{{ 'true' if loop.first else 'false' }}">{{ {'config': 'config.json', 'env': _('Environment variable'), 'docker': 'Docker Compose'}[key] }}</button>{% endfor %}
+      {% for key, text in tabs %}<button type="button" role="tab" class="segment{% if loop.first %} is-active{% endif %}" data-fi-tab="{{ key }}" aria-selected="{{ 'true' if loop.first else 'false' }}">{{ {'config': 'config.json', 'env': _('Environment variable'), 'docker': 'Docker Compose'}[key] }}</button>{% endfor %}
     </div>
     {% for key, text in tabs %}
     <div class="fi-tab" data-fi-panel="{{ key }}"{% if not loop.first %} hidden{% endif %}>

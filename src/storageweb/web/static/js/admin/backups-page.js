@@ -1,5 +1,4 @@
 // Sistema → Copias de seguridad:
-// - Lo que ocupa cada copia (.bk-sizes): la altura de cada barra sale de su data-height (la CSP no deja style=).
 // - Copias ([data-bk-list]): filtros por origen, buscador, marcar copias y la barra de las marcadas (Descargar: una tras
 //   otra); ⓘ de una copia ([data-bk-info]): una ventana con todo sobre ella.
 // - Restaurar en paneles ([data-bk-panel]): del alto de la zona libre, con su buscador ([data-bk-search]).
@@ -9,10 +8,6 @@
 (function () {
   "use strict";
   var ANCHOR = "f-backup-restore";
-
-  window.SW.component(".bk-sizes", function (box) {
-    box.querySelectorAll("[data-height]").forEach(function (bar) { bar.style.height = bar.dataset.height + "%"; });
-  });
 
   // La pestaña que contiene un elemento, abierta (el botón de su pestaña, como si se pulsara)
   function openTab(el) {
@@ -99,7 +94,7 @@
       if (!button || button.tagName !== "BUTTON") return;
       kind = button.dataset.bkKind;
       card.querySelectorAll("button[data-bk-kind]").forEach(function (b) {
-        b.classList.toggle("is-on", b === button);
+        b.classList.toggle("is-active", b === button);
         b.setAttribute("aria-pressed", b === button ? "true" : "false");
       });
       filter();

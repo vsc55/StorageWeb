@@ -11,7 +11,7 @@ junto al destino (al terminar, renombrado atómico); con S3 o SMB, en ``<data_di
 terminar se envía). El progreso real es su tamaño, así que una subida interrumpida (corte de red,
 recarga de la página, reinicio del servidor) puede continuar donde se quedó.
 
-Una subida a medias que nadie sigue (más de ``storage.upload_stale_hours`` sin partes nuevas) se borra en la tarea
+Una subida a medias que nadie sigue (más de ``storage.upload_keep_unused_hours`` sin partes nuevas) se borra en la tarea
 ``upload_cleanup`` (cada hora) y al empezar otra; las de una persona, también al desactivar o borrar su cuenta.
 """
 from __future__ import annotations
@@ -189,7 +189,7 @@ def discard_for_user(conn: Connection, user_id: int) -> int:
                   label=_l("Unfinished uploads"),
                   hint=_l("Deletes the parts of large uploads that were never finished."))
 def _cleanup_task(conn: Connection, cfg: dict, run) -> None:
-    hours = int(cfg["storage"]["upload_stale_hours"])
+    hours = int(cfg["storage"]["upload_keep_unused_hours"])
     removed = discard_stale(conn, hours)
     if removed:
         log.info("Abandoned uploads removed: %s", removed)

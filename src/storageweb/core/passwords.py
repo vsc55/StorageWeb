@@ -175,7 +175,7 @@ def _refresh_list(conn: Connection, cfg: dict, run) -> None:
 
     def progress(index: int, url: str) -> None:
         run.done = index
-        run.current = _("Downloading %(name)s", name=url_parts(url)["name"])
+        run.current_item = _("Downloading %(name)s", name=url_parts(url)["name"])
 
     before = _words_hash(cfg["data_dir"])
     count = download(cfg["data_dir"], urls, on_file=progress)

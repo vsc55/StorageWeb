@@ -141,7 +141,7 @@
 <div class="mv-panels mv-card" data-jobs-reload="whole">
   <nav class="mv-plist" aria-label="{{ _('Tasks') }}">
     {% for t in tasks %}
-    <div class="mv-pitem{% if chosen and t.name == chosen.name %} is-on{% endif %}" id="task-{{ t.name }}">{{ check(t) }}
+    <div class="mv-pitem{% if chosen and t.name == chosen.name %} is-selected{% endif %}" id="task-{{ t.name }}">{{ check(t) }}
       <a href="{{ url_for('settings.section', section='maintenance', view='panels', task=t.name) }}">{{ ticon(t) }}<span class="mv-ellipsis">{{ t.label }}</span></a>{{ dot(t) }}</div>
     {% endfor %}
   </nav>

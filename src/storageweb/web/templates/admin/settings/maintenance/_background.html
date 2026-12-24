@@ -8,12 +8,12 @@
 <div class="stack" id="maint-background">
   <div class="stat-grid security-tiles" role="list">
     {% call stat_tile(_("Scheduler"), _("Running") if sc.running else _("Not running"), state=None if sc.running else 'warn', icon='clock') -%}
-      {%- if sc.running %}{{ _("started %(time)s", time=sc.started_rel) }} · {{ ngettext("looks every %(num)s second", "looks every %(num)s seconds", sc.every|int) }}
+      {%- if sc.running %}{{ _("started %(time)s", time=sc.started_rel) }} · {{ ngettext("looks every %(num)s second", "looks every %(num)s seconds", sc.interval_seconds|int) }}
       {%- else %}{{ _("It runs with the service, not in this process") }}{% endif %}
     {%- endcall %}
     {% call stat_tile(_("Last round"), sc.last_rel or '—', icon='sync') -%}
-      {%- if sc.last_ran %}{{ _("it did %(names)s", names=sc.last_ran|join(', ')) }}{% elif sc.last %}{{ _("nothing was due") }}{% else %}{{ _("Not yet") }}{% endif %}
-      {%- if sc.took %} · {{ sc.took }}{% endif %}
+      {%- if sc.last_tasks %}{{ _("it did %(names)s", names=sc.last_tasks|join(', ')) }}{% elif sc.last_run_at %}{{ _("nothing was due") }}{% else %}{{ _("Not yet") }}{% endif %}
+      {%- if sc.duration_text %} · {{ sc.duration_text }}{% endif %}
     {%- endcall %}
     {% call stat_tile(_("In the background"), bg.running|string, icon='panels') -%}
       {{ _("running") }} · {{ ngettext("%(num)s just finished", "%(num)s just finished", bg.finished) }}
@@ -44,10 +44,10 @@
         {% for j in bg.jobs %}
         <li><span class="mt-icon is-{{ j.tone }}" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ j.icon }}"></use></svg></span>
           <span class="mt-text"><span><strong>{{ j.label }}</strong> <span class="muted">· {{ j.who }}</span></span>
-            <span class="muted small">{{ j.where }}{% if j.where and (j.current or j.progress) %} · {% endif %}{{ j.current or j.progress }}</span>
+            <span class="muted small">{{ j.where }}{% if j.where and (j.current_item or j.progress) %} · {% endif %}{{ j.current_item or j.progress }}</span>
             <span class="signin-meter mt-bar" aria-hidden="true"><span class="is-{{ 'failed' if j.tone in ('bad', 'warn') else 'm1' if j.tone == 'run' else 'm2' }}" data-percent="{{ j.percent or 0 }}"></span></span></span>
           <span class="mt-side"><span class="pill tone-{{ j.tone }}">{{ j.state_label }}</span>
-            <span class="muted small" title="{{ _('Took') }}: {{ j.elapsed }}">{{ j.started_text }}</span></span></li>
+            <span class="muted small" title="{{ _('Took') }}: {{ j.duration_text }}">{{ j.started_text }}</span></span></li>
         {% endfor %}
       </ul>
       {% else %}{{ empty_state('list', _("None right now."), _("What people start (delete, move or copy several items, empty the trash, «Run now») shows here while it runs."), compact=True) }}{% endif %}

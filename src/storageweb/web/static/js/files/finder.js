@@ -62,7 +62,7 @@
         text.appendChild(SW.el("b", null, t("Searching… %(num)s found", { num: state.count })));
         text.appendChild(document.createTextNode(" · " + t("%(folders)s folders and %(files)s files looked at",
           { folders: state.folder_count, files: state.files }) + (state.read ? " · " + t("%(num)s read inside", { num: state.read }) : "")
-          + (state.current ? " · " + t("now in %(where)s", { where: state.current }) : "")));
+          + (state.current_item ? " · " + t("now in %(where)s", { where: state.current_item }) : "")));
         box.appendChild(text);
         const stop = SW.el("button", "btn btn-small", t("Stop"));
         stop.type = "button";
@@ -79,7 +79,7 @@
       } else {
         line.appendChild(SW.el("b", null, t(state.count === 1 ? "%(num)s result" : "%(num)s results", { num: state.count })));
         line.appendChild(document.createTextNode(" · " + t("%(folders)s folders and %(files)s files looked at in %(seconds)s s",
-          { folders: state.folder_count, files: state.files, seconds: state.seconds })));
+          { folders: state.folder_count, files: state.files, seconds: state.duration_seconds })));
         const why = { limit: t("Only the first ones are shown: refine the search."),
                       time: t("It stopped because it was taking too long: refine it or search in one folder."),
                       folders: t("It stopped after too many folders: refine it or search in one folder."),
@@ -120,7 +120,7 @@
         .then(({ ok, data }) => {
           if (!ok) { SW.notify(data.error || t("The search failed."), "error"); return; }
           runId = data.id;
-          progressBar({ state: "running", count: 0, folder_count: 0, files: 0, read: 0, current: "" });
+          progressBar({ state: "running", count: 0, folder_count: 0, files: 0, read: 0, current_item: "" });
           poll();
         });
     }

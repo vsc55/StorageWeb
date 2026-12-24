@@ -30,10 +30,10 @@ LOCATION_SEARCH = ("off", "names", "content", "hash")
 SEARCH_ENGINES = ("live", "index")
 
 
-STORAGE_RANGES = {"quota_warn_percent": (50, 99), "search_max_results": (10, 5000), "search_seconds": (1, 120),
+STORAGE_RANGES = {"quota_warn_percent": (50, 99), "search_max_results": (10, 5000), "search_max_seconds": (1, 120),
                   "search_content_max_mb": (1, 200), "search_hash_min_mb": (0, 10240),
-                  "search_moves_days": (0, 36500), "search_history_max": (1, 500), "search_gone_hours": (1, 720),
-                  "search_max_folders": (100, 1_000_000), "upload_stale_hours": (1, 720), "recent_days": (0, 36500),
+                  "search_moves_keep_days": (0, 36500), "search_max_history": (1, 500), "search_gone_keep_hours": (1, 720),
+                  "search_max_folders": (100, 1_000_000), "upload_keep_unused_hours": (1, 720), "recent_keep_days": (0, 36500),
                   "live_seconds": (0, 600), "live_scan_seconds": (0, 3600), "recent_hours": (0, 720)}
 
 
@@ -242,7 +242,7 @@ def _storage(cfg, base_dir) -> None:
             "path": _inside_location(raw_path, "storage.shares") if location_uid else str(_resolve(base_dir, raw_path)),
             "read_only": bool(share.get("read_only", False)),
             "quota_mb": _non_negative_int(share.get("quota_mb", 0) or 0, "storage.shares"),
-            "trash": bool(share.get("trash", True)),
+            "trash_enabled": bool(share.get("trash_enabled", True)),
             "users": _person_refs(_str_list(share.get("users", ["*"]), f"{name}.users"), name),
             "read_only_users": _person_refs(_str_list(share.get("read_only_users", []), f"{name}.read_only_users"),
                                             name),

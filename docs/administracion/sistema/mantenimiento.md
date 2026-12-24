@@ -13,11 +13,11 @@ sobra, comprobar la papelera, hacer la copia automática, revisar las cuentas co
 |---|---|---|---|---|
 | Cerrar las sesiones caducadas | Quita las sesiones que pasaron de su duración: sin actividad (`session.lifetime_hours`) o desde que se iniciaron (`session.max_hours`) | cada hora | | *Personas → Sesiones y tokens* |
 | Subidas a medias | Borra los trozos de las subidas grandes que nunca se terminaron | cada hora | | |
-| Recientes antiguos | Quita de los *Recientes* de todos lo de hace más de `storage.recent_days` días (los archivos no se tocan) | cada día | `storage.recent_days` no es 0 | |
+| Recientes antiguos | Quita de los *Recientes* de todos lo de hace más de `storage.recent_keep_days` días (los archivos no se tocan) | cada día | `storage.recent_keep_days` no es 0 | |
 | Lista de contraseñas comunes | Vuelve a descargar la lista de contraseñas comunes de `security.password_list_urls` (sale a internet) | nunca | la comprobación de contraseñas comunes está activa y hay direcciones | *Seguridad → Contraseñas* |
 | Revisar las cuentas | Deshabilita las cuentas borradas o deshabilitadas donde inician sesión, las vuelve a habilitar cuando vuelven y actualiza sus grupos y su rol | cada hora | hay un método de inicio de sesión con directorio activado (hoy, [Entra ID](../personas/entra-id.md#cuentas-al-dia-con-entra-id)) | *Personas → Usuarios* |
 | Bloqueos de IP caducados | Quita los bloqueos de IP que ya caducaron | cada hora | | *Seguridad → Bloqueos* |
-| Retención de la auditoría | Borra las entradas más antiguas que la retención | cada día | `maintenance.audit_retention_days` no es 0 | *Seguridad → Auditoría* |
+| Retención de la auditoría | Borra las entradas más antiguas que la retención | cada día | `maintenance.audit_keep_days` no es 0 | *Seguridad → Auditoría* |
 | Copia automática | Hace una copia de seguridad y la envía fuera del servidor si está configurado (cuántas se guardan y dónde, en su página) | nunca | | [*Sistema → Copias de seguridad*](copias.md) |
 | Vulnerabilidades | Comprueba las bibliotecas instaladas contra las vulnerabilidades conocidas (sale a internet) | cada día | | *Seguridad → Vulnerabilidades* |
 | Medidas de la monitorización | Mide las carpetas compartidas y prueba las ubicaciones para las métricas | cada 10 minutos | `metrics.enabled` ([monitorización](monitorizacion.md)) | *Sistema → Almacenamiento* |
@@ -127,7 +127,7 @@ sequenceDiagram
     T->>T: hace su trabajo y cuenta lo que encontró<br/>(cifras y notas)
     T-->>P: termina (o falla con su error)
     P->>BD: maintenance_state: cuándo terminó<br/>y lo último que encontró
-    P->>BD: maintenance_runs: una fila del historial<br/>(las últimas de cada tarea: maintenance.history_runs, 200 de serie)
+    P->>BD: maintenance_runs: una fila del historial<br/>(las últimas de cada tarea: maintenance.max_history_runs, 200 de serie)
     P->>A: maintenance_scheduled (usuario system)<br/>o maintenance_failed
 ```
 
@@ -204,8 +204,8 @@ pusieron al día), las que dejaron **avisos** (de qué tareas) y las **fallidas*
   y **Lo que hizo** (lo arreglado, sumado: archivos puestos al día, sesiones cerradas, grupos actualizados…).
 
 Cuenta todas las ejecuciones, también las de rutina que no dejan nada en el historial: al terminar cada una se suma a
-un resumen por tarea y hora que se guarda 90 días (`maintenance.summary_days`); el historial de cada tarea, en cambio,
-guarda sus últimas 200 ejecuciones enteras (`maintenance.history_runs`). Los dos se cambian en *Cuánto se guarda*.
+un resumen por tarea y hora que se guarda 90 días (`maintenance.summary_keep_days`); el historial de cada tarea, en cambio,
+guarda sus últimas 200 ejecuciones enteras (`maintenance.max_history_runs`). Los dos se cambian en *Cuánto se guarda*.
 
 ![Ahora, vista Resumen: las cifras, las ejecuciones por día y lo que ha pasado](../../img/admin/mantenimiento-ahora.webp)
 
@@ -326,17 +326,17 @@ Limpiar la auditoría antigua y exportarla a CSV están en *Seguridad → Audito
 ### Cuánto se guarda
 
 En un solo sitio, todo lo que se borra solo, por temas (cada página de tema lo dice con un
-enlace aquí): la auditoría (`maintenance.audit_retention_days`, con sus atajos y cuántas entradas se borrarían), los
-enlaces quitados o caducados y su historial (`sharing.keep_days`, `sharing.history_days`), los envíos de las
-notificaciones (`notifications.history_days`), lo contado y los casos aceptados de Integridad
-(`integrity.activity_days`, `integrity.closed_days`), las búsquedas recordadas, las mudanzas y lo desaparecido del
-buscador (`storage.search_history_max`, `storage.search_moves_days`, `storage.search_gone_hours`, en horas), las
-subidas a medias (`storage.upload_stale_hours`, en horas: lo que llevaban está en el disco), lo de *Recientes* de cada
-persona (`storage.recent_days`, 365 días de serie), las lecturas de las métricas para Prometheus
-(`metrics.reads_days`, 30 días de serie), las miniaturas sin usar
-(`preview.thumbnail_unused_days`), el historial de comprobaciones de vulnerabilidades (`advisories.history_days`) y
-lo que apuntan las tareas (`maintenance.history_runs`, `summary_days`, `db_size_days`, `space_history_days`,
-`explorer_sizes`). Tiene su propio *Guardar*.
+enlace aquí): la auditoría (`maintenance.audit_keep_days`, con sus atajos y cuántas entradas se borrarían), los
+enlaces quitados o caducados y su historial (`sharing.links_keep_days`, `sharing.history_keep_days`), los envíos de las
+notificaciones (`notifications.history_keep_days`), lo contado y los casos aceptados de Integridad
+(`integrity.activity_keep_days`, `integrity.closed_keep_days`), las búsquedas recordadas, las mudanzas y lo desaparecido del
+buscador (`storage.search_max_history`, `storage.search_moves_keep_days`, `storage.search_gone_keep_hours`, en horas), las
+subidas a medias (`storage.upload_keep_unused_hours`, en horas: lo que llevaban está en el disco), lo de *Recientes* de cada
+persona (`storage.recent_keep_days`, 365 días de serie), las lecturas de las métricas para Prometheus
+(`metrics.reads_keep_days`, 30 días de serie), las miniaturas sin usar
+(`preview.thumbnail_keep_unused_days`), el historial de comprobaciones de vulnerabilidades (`advisories.history_keep_days`) y
+lo que apuntan las tareas (`maintenance.max_history_runs`, `summary_keep_days`, `db_size_keep_days`, `space_history_keep_days`,
+`location_max_sizes`). Tiene su propio *Guardar*.
 
 Se ve de dos formas (arriba a la derecha; se recuerda): **Tabla** (cada límite con sus atajos 30 · 90 · 365 ·
 *Siempre*, lo que hay, lo más antiguo y lo que se borraría esta noche —los de horas, en la limpieza siguiente, cada
@@ -353,11 +353,11 @@ acumulado por su fecha, al final de cada uno de los últimos 12 meses (se pide a
 | Ajuste | Qué es |
 |---|---|
 | `maintenance.schedule` | Cada cuánto va cada tarea, en minutos (`0` = *Nunca*); solo las que no van como de serie. Por ejemplo `{"trash_check": 360}` |
-| `maintenance.history_runs` | Cuántas ejecuciones enteras se guardan de cada tarea, para su historial (el reloj de cada una); `200` de serie, `0` = todas. En *Cuánto se guarda* |
-| `maintenance.summary_days` | Cuántos días se guarda el resumen por tarea y hora de *Ahora*; `90` de serie, `0` = siempre. En *Cuánto se guarda* |
-| `maintenance.db_size_days` | Cuántos días de tamaño de la base de datos se guardan (*Base de datos → Cómo ha crecido*); `90` de serie, `0` = siempre |
-| `maintenance.space_history_days` | Cuántos días de espacio de discos y ubicaciones se guardan (el *Resumen* y *Almacenamiento*); `120` de serie, `0` = siempre |
-| `maintenance.explorer_sizes` | Cuántas medidas de carpetas guarda el explorador de cada ubicación; `500` de serie |
+| `maintenance.max_history_runs` | Cuántas ejecuciones enteras se guardan de cada tarea, para su historial (el reloj de cada una); `200` de serie, `0` = todas. En *Cuánto se guarda* |
+| `maintenance.summary_keep_days` | Cuántos días se guarda el resumen por tarea y hora de *Ahora*; `90` de serie, `0` = siempre. En *Cuánto se guarda* |
+| `maintenance.db_size_keep_days` | Cuántos días de tamaño de la base de datos se guardan (*Base de datos → Cómo ha crecido*); `90` de serie, `0` = siempre |
+| `maintenance.space_history_keep_days` | Cuántos días de espacio de discos y ubicaciones se guardan (el *Resumen* y *Almacenamiento*); `120` de serie, `0` = siempre |
+| `maintenance.location_max_sizes` | Cuántas medidas de carpetas guarda el explorador de cada ubicación; `500` de serie |
 | `maintenance.scheduler_seconds` | Cada cuántos segundos mira el programador qué toca (10–300; de serie, 60) |
 | `maintenance.schedule_at` | Las tareas que van a una hora: `"03:00"` (todos los días), `"1,3,5 03:00"` (esos días de la semana, 1 = lunes), `"m1,15 04:30"` (esos días del mes); una o varias horas (`"03:00,15:00"`). Por ejemplo `{"backup": "1,3,5 03:00"}` |
 | `timezone` | La zona horaria de StorageWeb, en *Sistema → General* (de serie, `Europe/Madrid`); vacía, la del sistema (`TZ`). Con variable de entorno: `STORAGEWEB_TIMEZONE` |

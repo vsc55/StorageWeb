@@ -191,7 +191,7 @@ test("ajustes: ⓘ abre la ficha (diálogo o panel), el nombre del campo enfoca 
   // Un campo de número que depende de una casilla (Enlaces → Ajustes, los días): atenuado, en solo lectura (se envía)
   await page.go(`${BASE}/admin/settings/sharing`);
   const days = "document.querySelector('input[name=sharing_default_days]')";
-  const links = "document.querySelector('input[name=sharing_links]')";
+  const links = "document.querySelector('input[name=sharing_links_enabled]')";
   if (!(await page.evaluate(`${links}.checked`))) await page.evaluate(`${links}.click()`);
   await page.waitFor(`!${days}.readOnly && !${days}.closest('label').classList.contains('is-needs-off')`);
   await page.evaluate(`${links}.click()`);

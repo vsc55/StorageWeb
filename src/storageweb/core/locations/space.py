@@ -19,7 +19,7 @@ from ...settings import location_types
 from .. import alerts, backends
 
 STATE_KEY = "storage_space"   # en maintenance_state: lo que anotan la tarea y «Probar» (discos, ubicaciones, historia)
-HISTORY_DAYS = 120            # cuántos días de historia se guardan, de serie (maintenance.space_history_days)
+HISTORY_DAYS = 120            # cuántos días de historia se guardan, de serie (maintenance.space_history_keep_days)
 LOW_DEFAULT = 10              # se avisa con menos de este % libre (cada ubicación: ``low_space_percent``; 0 = nunca)
 FILLING = 80                  # desde este % usado, la barra en ámbar («se está llenando»)
 RATE_DAYS = 7                 # el ritmo, de lo medido estos días
@@ -28,8 +28,8 @@ OURS_SECONDS = 30.0           # lo que dedica la tarea a medir lo de StorageWeb 
 
 
 def keep_days(history: list, cfg: dict) -> list:
-    """Lo último de una historia de un dato por día: ``maintenance.space_history_days`` días (0 = todo)."""
-    days = int((cfg.get("maintenance") or {}).get("space_history_days", HISTORY_DAYS))
+    """Lo último de una historia de un dato por día: ``maintenance.space_history_keep_days`` días (0 = todo)."""
+    days = int((cfg.get("maintenance") or {}).get("space_history_keep_days", HISTORY_DAYS))
     return history[-days:] if days else history
 
 def low_percent(loc: dict) -> int:
@@ -79,7 +79,7 @@ def _size(root: dict, deadline: float) -> tuple[int, bool]:
 
 def ours(conn: Connection, cfg: dict, loc: dict, seconds: float = OURS_SECONDS) -> dict:
     """Lo que ocupan ahí las carpetas de StorageWeb (se conecta: solo la tarea):
-    ``{used, complete, folders: [{kind, name, label, used, complete, count, quota_mb}]}``."""
+    ``{used, size_complete, folders: [{kind, name, label, used, size_complete, count, quota_mb}]}``."""
     from .. import people
     from .. import storage  # noqa: PLC0415
     name = loc["uid"]
@@ -89,33 +89,33 @@ def ours(conn: Connection, cfg: dict, loc: dict, seconds: float = OURS_SECONDS) 
         if share.get("location_uid") != name:
             continue
         root = storage.share_root(cfg, share)
-        used, complete = _size(root, deadline)
+        used, size_complete = _size(root, deadline)
         folders.append({"kind": "share", "uid": share["uid"], "label": share.get("label") or share["address"],
-                        "used": used, "complete": complete, "quota_mb": int(share.get("quota_mb") or 0)})
+                        "used": used, "size_complete": size_complete, "quota_mb": int(share.get("quota_mb") or 0)})
     if cfg["storage"].get("home_location") == name:
-        used, complete, count = 0, True, 0
-        for user in people.list_all(conn, status="active"):
+        used, size_complete, count = 0, True, 0
+        for user in people.list_all(conn, enabled=True):
             root = storage.make_root(cfg, storage.HOME, user["username"], name, storage.home_path_for(user, cfg),
                                      key=storage.HOME)
             size, done = _size(root, deadline)
-            used, complete, count = used + size, complete and done, count + 1
-        folders.append({"kind": "home", "label": str(_("Personal folders")), "used": used, "complete": complete,
+            used, size_complete, count = used + size, size_complete and done, count + 1
+        folders.append({"kind": "home", "label": str(_("Personal folders")), "used": used, "size_complete": size_complete,
                         "count": count})
     maint = cfg.get("maintenance") or {}
     if maint.get("offsite_location") == name:
         backend = backends.backend_for(backends.connectable(cfg, loc), maint.get("offsite_path") or "", backends.staging_dir(cfg))
-        used, complete = _size({"backend": backend, "quota_key": f"offsite:{name}"}, deadline)
+        used, size_complete = _size({"backend": backend, "quota_key": f"offsite:{name}"}, deadline)
         folders.append({"kind": "offsite", "label": str(_("Copy of the backups outside the server")), "used": used,
-                        "complete": complete})
-    return {"used": sum(f["used"] for f in folders), "complete": all(f["complete"] for f in folders),
+                        "size_complete": size_complete})
+    return {"used": sum(f["used"] for f in folders), "size_complete": all(f["size_complete"] for f in folders),
             "folders": folders}
 
 
 # --------------------------------------------------------------------------- guardar y leer (sin conectarse)
 
-def last(state: dict) -> dict[str, dict]:
+def last(maint_state: dict) -> dict[str, dict]:
     """Lo último anotado de cada ubicación, de lo que guarda ``maintenance_state``."""
-    return (state.get(STATE_KEY) or {}).get("locations") or {}
+    return (maint_state.get(STATE_KEY) or {}).get("locations") or {}
 
 
 def note(conn: Connection, cfg: dict, found: dict[str, dict]) -> None:
@@ -166,7 +166,7 @@ def _ago(at: str | None) -> str:
 def view(loc: dict, got: dict | None) -> dict:
     """Lo que enseñan la lista y la ficha. ``state``:
 
-    - ``ok``: ``total``, ``free``, ``used``, ``percent`` (usado), ``free_percent``, ``level`` (ok | filling | low),
+    - ``ok``: ``total``, ``free``, ``used``, ``percent`` (usado), ``free_percent``, ``tone`` (ok | warn llenándose | bad poco sitio),
       las partes de la barra (``ours_percent``, ``others_percent``), ``rate`` y ``days_left`` si se sabe el ritmo;
     - ``unlimited`` (S3, Azure); ``not_told`` (el tipo no lo dice: FTP); ``silent`` (el servidor no lo dijo);
     - ``never`` (sin medir); ``failed`` (``error`` y, si la hubo, la medida buena de antes en ``previous``).
@@ -196,7 +196,7 @@ def view(loc: dict, got: dict | None) -> dict:
         low = out["threshold"] > 0 and free_percent < out["threshold"]
         ours_used = min(int((ours or {}).get("used") or 0), used)
         out.update(state="ok", total=total, free=free, used=used, percent=percent, free_percent=round(free_percent),
-                   level="low" if low else "filling" if percent >= FILLING else "ok",
+                   tone="bad" if low else "warn" if percent >= FILLING else "ok",
                    ours_percent=round(ours_used * 100 / total, 1), others_percent=round((used - ours_used) * 100 / total, 1),
                    others=used - ours_used)
         per_day = rate(got.get("history") or [])
@@ -209,12 +209,12 @@ def view(loc: dict, got: dict | None) -> dict:
     return out
 
 
-def summary(cfg: dict, state: dict) -> dict:
+def summary(cfg: dict, maint_state: dict) -> dict:
     """Para la placa de la lista: cuántas tienen poco espacio y lo libre de las que lo dicen."""
-    found = last(state)
+    found = last(maint_state)
     views = [view(loc, found.get(loc["uid"])) for loc in cfg["storage"].get("locations", [])]
     told = [v for v in views if v["state"] == "ok"]
-    return {"low": sum(1 for v in told if v["level"] == "low"), "told": len(told),
+    return {"low": sum(1 for v in told if v["tone"] == "bad"), "told": len(told),
             "space_free": sum(v["free"] for v in told), "space_total": sum(v["total"] for v in told)}
 
 
@@ -229,7 +229,7 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
         if (modes.of(ctx.cfg, loc["uid"]) or {}).get("mode") == modes.MAINTENANCE:
             continue
         space = view(loc, found.get(loc["uid"]))
-        if space["state"] != "ok" or space["level"] != "low":
+        if space["state"] != "ok" or space["tone"] != "bad":
             continue
         label = loc.get("label") or loc["uid"]
         detail = _("%(free)s free of %(total)s (%(percent)s %%).", free=format_size(space["free"]),

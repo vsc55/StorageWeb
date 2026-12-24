@@ -62,8 +62,8 @@
       return Array.prototype.filter.call(rows.querySelectorAll("tr.who-row"), function (tr) {
         return !tr.hidden && !tr.hasAttribute("data-sw-removed");
       }).map(function (tr) {
-        var select = tr.querySelector('select[name="entry_level"]');
-        return { kind: tr.dataset.kind, ref: tr.dataset.ref, level: select ? select.value : "write" };
+        var select = tr.querySelector('select[name="entry_access_level"]');
+        return { kind: tr.dataset.kind, ref: tr.dataset.ref, access_level: select ? select.value : "write" };
       });
     }
     var taken = function (value) {
@@ -99,7 +99,7 @@
       chip.textContent = t(KINDS[kind]) + (parts[0] === "dir" && info.method ? " · " + info.method : "");
       chip.className = "who-chip is-" + kind;
       row.querySelector('[data-who="detail"]').textContent = info.detail || "";
-      var select = row.querySelector('select[name="entry_level"]');
+      var select = row.querySelector('select[name="entry_access_level"]');
       select.value = level.value;
       select.setAttribute("aria-label", t("Permission for %(name)s", { name: label }));
       rows.insertBefore(row, none);
@@ -132,13 +132,13 @@
         if (found.groups.length) {
           ui.section(t("Groups"));
           found.groups.forEach(function (g) { option(ui, "group", g, q, true); });
-          if (found.more_groups) ui.note(t("And %(num)s more: write more of the name.", { num: found.more_groups }));
+          if (found.more_group_count) ui.note(t("And %(num)s more: write more of the name.", { num: found.more_group_count }));
           shown += found.groups.length;
         }
         if (found.people.length) {
           ui.section(t("People"));
           found.people.forEach(function (p) { option(ui, "user", p, q, false); });
-          if (found.more_people) ui.note(t("And %(num)s more: write more of the name.", { num: found.more_people }));
+          if (found.more_people_count) ui.note(t("And %(num)s more: write more of the name.", { num: found.more_people_count }));
           shown += found.people.length;
         }
         if (searchesDirectory(query)) {
@@ -189,7 +189,7 @@
           post(box.dataset.check, { user_uid: uid, entries: current(), read_only: Boolean(readOnly && readOnly.checked) })
             .then(function (data) {
               result.textContent = data.text;
-              result.className = "small who-check-result is-" + data.level;
+              result.className = "small who-check-result is-" + data.access_level;
               result.hidden = false;
             }, function () { result.textContent = t("Network error."); result.hidden = false; });
         }

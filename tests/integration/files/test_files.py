@@ -544,7 +544,7 @@ def test_tree_shows_path_and_subfolders(logged, home):
     html = client.get("/f/home/Proyectos").get_data(as_text=True)
     tree = html.split('class="tree"', 1)[1].split("</aside>", 1)[0]
     assert "Proyectos" in tree and "2026" in tree and "Contratos" in tree
-    assert 'class="tree-item level-1 active"' in tree
+    assert 'class="tree-item depth-1 is-current"' in tree
 
 
 def test_row_data_for_details_panel(logged, home):
@@ -565,11 +565,11 @@ def test_folder_tree_shows_siblings_on_every_level(logged, home):
     (home / "suelto.txt").write_bytes(b"x")
     html = client.get("/f/home/Codigo/src/").get_data(as_text=True)
     tree = html[html.index('class="tree"'):html.index('class="listing"')]
-    names = re.findall(r'level-(\d) ?([a-z-]*)"[^>]*>\s*<svg[^>]*>.*?</svg><span class="tree-name">([^<]+)<', tree, re.S)
+    names = re.findall(r'depth-(\d) ?([a-z-]*)"[^>]*>\s*<svg[^>]*>.*?</svg><span class="tree-name">([^<]+)<', tree, re.S)
     assert [(lvl, name) for lvl, _cls, name in names] == [
         ("1", "Codigo"), ("2", "docs"), ("2", "src"), ("3", "app"), ("1", "Otra"), ("1", "Prueba")]
     states = {name: cls for _lvl, cls, name in names}
-    assert states["src"] == "active" and states["Codigo"] == "on-path" and states["Prueba"] == ""
+    assert states["src"] == "is-current" and states["Codigo"] == "on-path" and states["Prueba"] == ""
     assert "suelto.txt" not in tree, "solo carpetas"
 
 

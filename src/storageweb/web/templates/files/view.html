@@ -38,8 +38,8 @@
          aria-label="{{ _('Next: %(name)s', name=following.name) }}" title="{{ _('Next: %(name)s', name=following.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg></a>{% endif %}
       {% if kind == 'markdown' and content and content.text is not none %}
       <div class="segmented is-views viewer-mode" role="group" aria-label="{{ _('How to see it') }}">
-        <a class="segment{% if not source %} active{% endif %}" href="{{ url_for('files.view', address=root.address, path=rel, **stay) }}"{% if not source %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-eye"></use></svg>{{ _("View") }}</a>
-        <a class="segment{% if source %} active{% endif %}" href="{{ url_for('files.view', address=root.address, path=rel, source=1, **stay) }}"{% if source %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-code"></use></svg>{{ _("Code") }}</a>
+        <a class="segment{% if not source %} is-active{% endif %}" href="{{ url_for('files.view', address=root.address, path=rel, **stay) }}"{% if not source %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-eye"></use></svg>{{ _("View") }}</a>
+        <a class="segment{% if source %} is-active{% endif %}" href="{{ url_for('files.view', address=root.address, path=rel, source=1, **stay) }}"{% if source %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-code"></use></svg>{{ _("Code") }}</a>
       </div>
       {% endif %}
       {% if lines %}

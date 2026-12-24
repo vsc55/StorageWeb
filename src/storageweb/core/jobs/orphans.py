@@ -32,7 +32,7 @@ def _orphan_delete(conn, cfg: dict, job: Job, rel: str, ip: str | None) -> None:
     if loc is None:
         job.state, job.reason = FAILED, _("The storage location %(name)s does not exist.", name=job.location_uid)
         return
-    job.current = backends.name_of(rel)
+    job.current_item = backends.name_of(rel)
     try:
         size = location_explorer.delete_orphan(conn, cfg, loc, rel, job.confirm)
     except location_explorer.ExplorerError as exc:
@@ -40,6 +40,6 @@ def _orphan_delete(conn, cfg: dict, job: Job, rel: str, ip: str | None) -> None:
         job.state, job.reason = FAILED, exc.message
         return
     job.done, job.state = 1, DONE
-    detail = f"{size['used']}{'' if size['complete'] else '+'} B" if size else None
+    detail = f"{size['used']}{'' if size['size_complete'] else '+'} B" if size else None
     audit.log(conn, "location_folder_deleted", f"{loc.get('label') or loc['uid']}:{rel}", username=user["username"],
               ip=ip, detail=detail)

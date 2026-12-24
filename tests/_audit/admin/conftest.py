@@ -52,7 +52,7 @@ def world(make_app):
     from storageweb.db.repositories import groups as group_repo, users
     from storageweb.web.context import get_db
 
-    app = make_app({"security": {"admin_tokens": True, "api_tokens": True}})
+    app = make_app({"security": {"admin_tokens_enabled": True, "api_tokens_enabled": True}})
     add_user(app, "root2", role="admin")
     with app.app_context():
         conn = get_db()

@@ -257,7 +257,7 @@
       if (switcher) {
         switcher.querySelectorAll("[data-allowed-view]").forEach(function (b) {
           var on = b.dataset.allowedView === view;
-          b.classList.toggle("active", on);
+          b.classList.toggle("is-active", on);
           b.setAttribute("aria-pressed", on ? "true" : "false");
         });
       }

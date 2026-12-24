@@ -25,7 +25,7 @@
 .md-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px;
            border-radius: 8px; border: 1px solid transparent; color: var(--fg); }
 .md-item:hover { text-decoration: none; background: var(--bg-hover); }
-.md-item.active { background: var(--surface); border-color: var(--primary); }
+.md-item.is-selected { background: var(--surface); border-color: var(--primary); }
 .md-item-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; text-align: left; }   /* a la izquierda, sea corto o largo */
 .md-item-line { display: flex; align-items: center; gap: 6px; }   /* nombre e icono */
 .md-item > .badge { flex: none; white-space: nowrap; }

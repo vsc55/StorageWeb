@@ -44,7 +44,7 @@ def has_totp(conn: Connection, user) -> bool:
 
 def enrolled(conn: Connection, user) -> bool:
     """Si la cuenta tiene algún segundo factor activo: la app de códigos o una passkey."""
-    return has_totp(conn, user) or repo.passkey_count(conn, user["id"]) > 0
+    return has_totp(conn, user) or repo.count_passkeys(conn, user["id"]) > 0
 
 
 def status(conn: Connection, user) -> dict:
@@ -56,4 +56,4 @@ def status(conn: Connection, user) -> dict:
     active = totp_on or bool(keys)
     return {"enrolled": active, "totp": totp_on, "pending": bool(row and not row["confirmed"]),
             "totp_since": row["updated_at"] if totp_on else "", "passkeys": keys,
-            "recovery_left": repo.recovery_left(conn, user["id"]) if active else 0}
+            "recovery_left": repo.count_recovery_left(conn, user["id"]) if active else 0}

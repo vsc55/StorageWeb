@@ -32,7 +32,7 @@
       var value = String(parseInt(input.value, 10) || 0);
       box.querySelectorAll("[data-audit-days]").forEach(function (b) {
         var on = b.dataset.auditDays === value;
-        b.classList.toggle("active", on);
+        b.classList.toggle("is-active", on);
         b.setAttribute("aria-pressed", on ? "true" : "false");
       });
     }
@@ -73,7 +73,7 @@
       });
       document.querySelectorAll("[data-level-bar]").forEach(function (bar) {
         var from = Math.max(chosen(bar.dataset.levelBar), stored);
-        Array.prototype.forEach.call(bar.children, function (cell, i) { cell.classList.toggle("on", i >= from); });
+        Array.prototype.forEach.call(bar.children, function (cell, i) { cell.classList.toggle("is-active", i >= from); });
       });
     }
     scope.on(document, "change", function (e) {

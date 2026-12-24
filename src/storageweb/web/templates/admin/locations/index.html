@@ -39,27 +39,27 @@
     </span>
     <span class="muted small">{{ _("Period") }}</span>
     <span class="segmented" role="group" aria-label="{{ _('Period') }}">
-      {%- for key, label in periods.items() %}<a class="segment{% if period == key %} active{% endif %}" href="{{ url_for('locations.index', period=key) }}" data-soft-parts="#loc-now"{% if period == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}
+      {%- for key, label in periods.items() %}<a class="segment{% if period == key %} is-active{% endif %}" href="{{ url_for('locations.index', period=key) }}" data-soft-parts="#loc-now"{% if period == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}
     </span>
   </div>
 
   <div class="stat-grid security-tiles" role="list">
-    {% call stat_tile(_("They connect"), _("%(num)s of %(total)s", num=c.connect, total=c.total), state='warn' if c.failing else None) -%}
-      {%- if c.failing %}{{ ngettext("«%(names)s» fails", "%(names)s fail", c.failing, names=c.failing_names|join(", ")) }}
-      {%- elif c.maintenance and not c.untested %}{{ ngettext("the other one, under maintenance: not even tested", "the other %(num)s, under maintenance: not even tested", c.maintenance) }}
-      {%- elif c.untested %}{{ ngettext("%(num)s not tested", "%(num)s not tested", c.untested) }}{% if c.maintenance %} · {{ ngettext("%(num)s under maintenance", "%(num)s under maintenance", c.maintenance) }}{% endif %}
+    {% call stat_tile(_("They connect"), _("%(num)s of %(total)s", num=c.connect, total=c.total), state='warn' if c.failing_count else None) -%}
+      {%- if c.failing_count %}{{ ngettext("«%(names)s» fails", "%(names)s fail", c.failing_count, names=c.failing_names|join(", ")) }}
+      {%- elif c.maintenance_count and not c.untested %}{{ ngettext("the other one, under maintenance: not even tested", "the other %(num)s, under maintenance: not even tested", c.maintenance_count) }}
+      {%- elif c.untested %}{{ ngettext("%(num)s not tested", "%(num)s not tested", c.untested) }}{% if c.maintenance_count %} · {{ ngettext("%(num)s under maintenance", "%(num)s under maintenance", c.maintenance_count) }}{% endif %}
       {%- else %}{{ _("in their last test") }}{% endif %}
     {%- endcall %}
     {% call stat_tile(_("In use"), c.used|number) -%}
       {%- set parts = [] %}
-      {%- if c.shares %}{% set _x = parts.append(ngettext("%(num)s shared folder", "%(num)s shared folders", c.shares)) %}{% endif %}
+      {%- if c.share_count %}{% set _x = parts.append(ngettext("%(num)s shared folder", "%(num)s shared folders", c.share_count)) %}{% endif %}
       {%- if c.homes_in %}{% set _x = parts.append(_("the personal ones in «%(label)s»", label=c.homes_in)) %}{% endif %}
       {%- if c.offsite_in %}{% set _x = parts.append(_("the backups in «%(label)s»", label=c.offsite_in)) %}{% endif %}
       {%- if parts %}{{ parts|join(" · ") }}{% else %}{{ _("no folder uses them yet") }}{% endif %}
     {%- endcall %}
     {% call stat_tile(_("Free space"), (c.space_free|filesize if c.told else '—'), state='warn' if c.low else None) -%}
       {%- if c.told %}{{ ngettext("in %(num)s", "in %(num)s", c.told) }}{% else %}{{ _("none tells it yet") }}{% endif %}
-      {%- if c.unlimited == 1 %} · {{ _("«%(label)s» has no limit", label=c.unlimited_names[0]) }}{% elif c.unlimited %} · {{ ngettext("%(num)s without a limit", "%(num)s without a limit", c.unlimited) }}{% endif %}
+      {%- if c.unlimited_count == 1 %} · {{ _("«%(label)s» has no limit", label=c.unlimited_names[0]) }}{% elif c.unlimited_count %} · {{ ngettext("%(num)s without a limit", "%(num)s without a limit", c.unlimited_count) }}{% endif %}
     {%- endcall %}
     {% set soon = c.soonest and c.soonest.space.days_left < 60 %}
     {% call stat_tile(_("Will be full first"), (when_full(c.soonest.space) if c.soonest else '—'), state='warn' if soon else None) -%}
@@ -94,8 +94,8 @@
               {%- elif sp.state == 'failed' %}<span class="text-danger">{{ _("The last measure failed: %(error)s", error=sp.error) }}</span>
               {%- else %}{{ _("Not measured yet: «Test» measures it.") }}{% endif %}
               {%- if sp.ours and sp.state != 'ok' %} · {{ _("StorageWeb takes %(size)s", size=sp.ours.used|filesize) }}{% endif %}</span>{% endif %}
-            <span class="small loc-sp-side{% if sp.state == 'ok' and sp.level == 'low' %} text-danger{% elif sp.state == 'ok' and sp.level == 'filling' %} text-warn{% endif %}">
-              {%- if sp.state == 'ok' %}{% if sp.level != 'ok' %}<span class="sr-only">{{ _("Little space left") if sp.level == 'low' else _("Filling up") }} · </span>{% endif %}{{ _("%(percent)s %% · %(free)s free", percent=sp.percent, free=sp.free|filesize) }}{% else %}—{% endif %}</span>
+            <span class="small loc-sp-side{% if sp.state == 'ok' and sp.tone == 'bad' %} text-danger{% elif sp.state == 'ok' and sp.tone == 'warn' %} text-warn{% endif %}">
+              {%- if sp.state == 'ok' %}{% if sp.tone != 'ok' %}<span class="sr-only">{{ _("Little space left") if sp.tone == 'bad' else _("Filling up") }} · </span>{% endif %}{{ _("%(percent)s %% · %(free)s free", percent=sp.percent, free=sp.free|filesize) }}{% else %}—{% endif %}</span>
           </li>
           {% endfor %}
         </ul>
@@ -138,7 +138,7 @@
         {%- elif e.kind == 'location_enabled' %}<strong>{{ _("%(name)s reactivated «%(location)s»", name=name, location=e.label) }}</strong>
         {%- elif e.kind == 'location_browsed' %}<strong>{{ _("%(name)s explored «%(location)s»", name=name, location=e.label) }}</strong>
           {%- if e.paths %}<span class="muted"> · {% for p in e.paths %}<code>{{ p }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif %}
-          {%- for d in e.deleted %}<span class="muted"> · {{ _("deleted «%(name)s», which nobody used", name=d.rel) }}{% if d.size is not none %} ({{ d.size|filesize if d.complete else _("at least %(size)s", size=d.size|filesize) }}){% endif %}</span>{% endfor %}
+          {%- for d in e.deleted %}<span class="muted"> · {{ _("deleted «%(name)s», which nobody used", name=d.rel) }}{% if d.size is not none %} ({{ d.size|filesize if d.size_complete else _("at least %(size)s", size=d.size|filesize) }}){% endif %}</span>{% endfor %}
         {%- endif %}
       {%- endcall %}
       {% else %}

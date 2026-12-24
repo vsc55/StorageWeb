@@ -229,7 +229,7 @@
         var v = obj[key], path = childPath(prefix, key, arr), many = composite(v);
         if (many) anyComposite = true;
         var opened = many && isOpen(path, v);
-        var tr = D.el("tr", "sw-dev-json-row" + (state.sel === path ? " is-sel" : ""));
+        var tr = D.el("tr", "sw-dev-json-row" + (state.sel === path ? " is-selected" : ""));
         tr.style.setProperty("--depth", depth);
         var k = D.el("td", "sw-dev-json-k");
         if (many) {

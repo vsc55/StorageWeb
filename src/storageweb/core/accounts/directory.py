@@ -46,7 +46,7 @@ def addresses(conn: Connection, cfg: dict, text: str, limit: int = ADDRESS_LIMIT
         seen.add(email.casefold())
         found.append({"email": email, "label": label or "", "source": source})
 
-    for row in people_core.list_all(conn, text, status="active")[:limit]:
+    for row in people_core.list_all(conn, text, enabled=True)[:limit]:
         add(row["email"], people_core.shown_name(row), _("StorageWeb account"))
     for method in import_methods(cfg):
         try:

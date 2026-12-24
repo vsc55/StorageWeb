@@ -10,7 +10,7 @@
   var ask = function () {
     window.SW.fetch(wait.dataset.poll, { method: "POST" }).then(window.SW.json).then(function (data) {
       if (!wait.isConnected) return;                 // ya no está (otra página, o la parte se renovó)
-      if (data.status === "pending") { timer = setTimeout(ask, 3000); return; }
+      if (data.state === "pending") { timer = setTimeout(ask, 3000); return; }
       // Vinculado, caducado o un error: la página, con lo que haya (y su aviso)
       if (window.SW.nav && window.SW.nav.reload) window.SW.nav.reload(); else location.reload();
     }).catch(function () { if (wait.isConnected) timer = setTimeout(ask, 6000); });

@@ -84,7 +84,7 @@ def change_password():
         except ValueError as exc:
             flash(str(exc), "error")
         else:
-            closed = sessions.delete_for_user(get_db(), user["id"], keep=g.get("session_id"))
+            closed = sessions.delete_for_user(get_db(), user["id"], keep_session_id=g.get("session_id"))
             _audit("password_changed", f"sessions_closed={closed}")
             flash(_("Password changed. Your other sessions have been closed."), "info")
     return redirect(section_url("security") + "#password")
@@ -104,7 +104,7 @@ def session_close(session_id: str):
 @bp.route("/profile/sessions/close-others", methods=["POST"])
 @login_required
 def sessions_close_others():
-    closed = sessions.delete_for_user(get_db(), g.user["id"], keep=g.get("session_id"))
+    closed = sessions.delete_for_user(get_db(), g.user["id"], keep_session_id=g.get("session_id"))
     _audit("sessions_closed", str(closed))
     flash(ngettext("%(num)s session closed.", "%(num)s sessions closed.", closed), "info")
     return redirect(section_url("security") + "#sessions")
@@ -140,7 +140,7 @@ def _admin_token_allowed(code_in_form: bool = True) -> bool:
     """Crear o rotar un token de administración (con él, un programa administra todo): solo si están permitidos, y
     quien lo hace confirma antes su segundo paso, si lo tiene (una sesión abierta en un equipo ajeno no basta): con un
     código en el formulario (al crearlo) o confirmado hace poco en *Seguridad*."""
-    if not settings()["security"]["admin_tokens"]:
+    if not settings()["security"]["admin_tokens_enabled"]:
         flash(_("Administration tokens are turned off (Security → API and WebDAV)."), "error")
         return False
     return _token_proof_ok(code_in_form)

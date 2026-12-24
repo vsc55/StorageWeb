@@ -86,7 +86,6 @@
             var top = at[(screen ? screen.dataset.screen : "") + "#" + i];
             if (top) box.scrollTop = top;
           });
-          bars();
           mark();
         })
         .catch(function () { if (!quiet) SW.error(t("Network error.")); });
@@ -115,7 +114,7 @@
       Array.prototype.forEach.call(content.querySelectorAll("[data-go]"), function (b) {
         if (ids.indexOf(b.dataset.go) < 0 || b.closest("[data-screen]") === screen) return;
         var on = b.dataset.go === id;
-        b.classList.toggle("is-on", on);
+        b.classList.toggle(b.classList.contains("link-pick") ? "is-selected" : "is-active", on);
         if (b.getAttribute("role") === "tab") b.setAttribute("aria-selected", on ? "true" : "false");
         else if (b.classList.contains("link-pick")) { if (on) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); }
       });
@@ -129,13 +128,6 @@
       var pick = button.dataset.link && content.querySelector('.link-pick[data-go="link-' + button.dataset.link + '"]');
       if (pick) pick.classList.add("is-marked");
       return pick;
-    }
-
-    // Las barras de «Resumen y actividad»: su alto (la CSP no deja style= en el HTML)
-    function bars() {
-      Array.prototype.forEach.call(content.querySelectorAll(".links-bar[data-height]"), function (b) {
-        b.style.height = Math.max(4, +b.dataset.height) + "%";
-      });
     }
 
     function changed() {                 // la columna, al día detrás de la ventana (live-merge.js)

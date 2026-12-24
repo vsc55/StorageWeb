@@ -6,8 +6,8 @@
   <span class="ov-item-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ 'alert' if tone != 'info' else 'check-circle' }}"></use></svg></span>
   <div class="ov-item-text"><strong>{{ a.title }}</strong>{% if a.detail %}<span class="muted small">{{ a.detail }}</span>{% endif %}</div>
   <div class="ov-item-actions">
-    <a class="btn btn-small{% if tone == 'danger' %} btn-danger{% endif %}" href="{{ a.url }}">{{ a.action }}</a>
-    {% if tone != 'danger' %}
+    <a class="btn btn-small{% if tone == 'bad' %} btn-danger{% endif %}" href="{{ a.url }}">{{ a.action }}</a>
+    {% if tone != 'bad' %}
     <form method="post" action="{{ url_for('admin.alert_snooze', key=a.key) }}" class="ov-snooze">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
       <label class="sr-only" for="snz-{{ a.key }}">{{ _("Postpone for") }}</label>
@@ -28,7 +28,7 @@
     {% endif %}
     {% if now %}
     <section aria-labelledby="pd-now"><h2 class="section-label ov-label-danger" id="pd-now">{{ _("Now") }}</h2>
-      {% for a in now %}{{ item(a, 'danger') }}{% endfor %}</section>
+      {% for a in now %}{{ item(a, 'bad') }}{% endfor %}</section>
     {% endif %}
     {% if week %}
     <section aria-labelledby="pd-week"><h2 class="section-label ov-label-warn" id="pd-week">{{ _("Soon") }}</h2>
@@ -44,7 +44,7 @@
     <section class="ov-card">
       <h2 class="ov-h3">{{ _("In the background") }}</h2>
       <p class="small"><span class="ov-dot ov-dot-{{ 'ok' if scheduler.running else 'bad' }}" aria-hidden="true"></span>
-        {% if scheduler.running %}{{ _("Scheduler running") }}{% if scheduler.last %} · {{ _("last round %(when)s", when=scheduler.last|datetime) }}{% endif %}
+        {% if scheduler.running %}{{ _("Scheduler running") }}{% if scheduler.last_run_at %} · {{ _("last round %(when)s", when=scheduler.last_run_at|datetime) }}{% endif %}
         {% else %}{{ _("The scheduler is not running in this process") }}{% endif %}</p>
       {% if scheduler.jobs %}<p class="small">{{ ngettext("%(num)s job running", "%(num)s jobs running", scheduler.jobs) }}</p>{% endif %}
       {% if backups.next %}<p class="small muted">{{ _("Next backup: %(when)s", when=backups.next|datetime) }}</p>{% endif %}

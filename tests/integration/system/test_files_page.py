@@ -6,7 +6,7 @@ from __future__ import annotations
 
 
 from storageweb import patterns
-from storageweb.core import audit, uploads
+from storageweb.core import audit, uploads, vias
 from storageweb.core.files import page as files_page
 from storageweb.web.context import get_db, settings
 from tests.helpers import S, add_user, get_user, last_audit, last_detail, visible
@@ -26,7 +26,7 @@ def test_the_page(admin):
     for name in ("max_file_size_mb", "hidden", "create_shares", "live_seconds", "live_scan_seconds"):
         assert f'name="{name}"' in html
     # Cuándo se descartan las subidas a medias, en Mantenimiento → Cuánto se guarda (aquí, el valor y el enlace)
-    assert 'name="upload_stale_hours"' not in html and "#f-storage-upload_stale_hours" in html
+    assert 'name="upload_keep_unused_hours"' not in html and "#f-storage-upload_keep_unused_hours" in html
     assert '<form id="files-act" method="post" class="js-confirm" data-quiet' in html
     assert "No hay subidas a medias." in page and "Probar una ruta" in page and 'data-pattern="@eaDir/"' in html
 
@@ -40,19 +40,19 @@ def test_now_counts_uploads_by_way_and_why_they_were_refused(app, admin):
     client, _token = admin
     add_user(app, "ana")
     _log(app, "upload", "home:/informe.pdf", str(3 * 1024 * 1024))                       # la web
-    _log(app, "upload", "home:/a.txt", "webdav:2048")                                      # WebDAV
-    _log(app, "upload", "home:/src/b.py", "webdav:10 app=vscode token=Visual Studio Code (PC)")   # VS Code
-    _log(app, "upload", "home:/c.bin", "api:5 token=copias")                               # la API
+    _log(app, "upload", "home:/a.txt", "2048 via=webdav")                                      # WebDAV
+    _log(app, "upload", "home:/src/b.py", "10 via=vscode token=Visual Studio Code (PC)")   # VS Code
+    _log(app, "upload", "home:/c.bin", "5 via=api token=copias")                               # la API
     _log(app, "link_upload", "home:/buzon/d.jpg", "link=abcd1234 owner=ana 7", username=None)   # un buzón
     _log(app, "upload", "home:/atajo", "shortcut")                                         # no es una subida
     _log(app, "upload_failed", "home:/grande.iso", "413: El archivo supera el máximo")
     _log(app, "upload_failed", "home:/x.zip", "client: se cortó")
-    _log(app, "quota_exceeded", "home:/y.zip", "api:9")
+    _log(app, "quota_exceeded", "home:/y.zip", "9 via=api")
     _log(app, "quota_exceeded", "home:/nota.md", "edit:3")                                # editar no es subir
     with app.app_context():
         found = files_page.overview(get_db(), settings(), "24h")
     assert found["by_via"] == {"web": 1, "webdav": 1, "vscode": 1, "api": 1, "links": 1}
-    assert found["uploads"] == 5 and found["bytes"] == 3 * 1024 * 1024 + 2048 + 10 + 5 + 7
+    assert found["uploads"] == 5 and found["size"] == 3 * 1024 * 1024 + 2048 + 10 + 5 + 7
     assert found["refused"] == 3 and found["reasons"]["too_large"] == 1 and found["reasons"]["cut"] == 1
     assert found["reasons"]["quota"] == 1
     assert found["people"][0]["username"] == "ana" and any(p["link"] for p in found["people"])
@@ -132,7 +132,7 @@ def test_suggestions_leave_out_the_patterns_already_there(make_app):
 
 def test_upload_detail_parsing():
     row = lambda action, detail: {"action": action, "detail": detail}  # noqa: E731
-    assert files_page.via_of(row("upload", "webdav:5 app=vscode token=x")) == "vscode"
+    assert vias.via_of(row("upload", "5 via=vscode token=x")) == "vscode"
     assert files_page.size_of(row("link_upload", "link=ab owner=ana 77")) == 77
     assert files_page.size_of(row("upload", "shortcut")) is None
     assert files_page.refusal_of(row("upload_failed", "502: no")) == "write"

@@ -351,7 +351,7 @@ def test_latest_sign_ins_as_a_timeline(app):
     assert runs[:4] == [("failed", "root", "198.51.100.1", 1), ("ok", "carlos", "192.0.2.7", 1),
                         ("failed", "carlos", "192.0.2.7", 1), ("failed", "root", "203.0.113.9", 3)]
     assert items[2]["then_in"] and not items[0]["then_in"]
-    assert items[3]["banned"] and not items[2]["banned"]
+    assert items[3]["banned_at"] and not items[2]["banned_at"]
     # Con o sin la verificación en dos pasos: solo en los métodos de contraseña (Entra ID la hace en Microsoft)
     assert items[1]["two_step"] == "no" and items[0]["two_step"] is None
     password, sso = {"local", "pam"}, {ENTRA_KEY}

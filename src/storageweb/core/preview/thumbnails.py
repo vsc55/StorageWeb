@@ -244,7 +244,7 @@ def usage(data_dir: str | os.PathLike) -> dict:
                 count += 1
             except OSError:
                 continue
-    return {"count": count, "bytes": size}
+    return {"count": count, "size": size}
 
 
 @maintenance.task("thumbnail_cleanup", minutes=1440, needs=lambda cfg: bool(cfg["preview"].get("thumbnails")),
@@ -253,7 +253,7 @@ def usage(data_dir: str | os.PathLike) -> dict:
                   hint=_l("Deletes old thumbnails when their cache is full."))
 def _cleanup_task(conn, cfg: dict, run) -> None:
     removed = cleanup(cfg["data_dir"], int(cfg["preview"].get("thumbnail_cache_mb") or 0),
-                      int(cfg["preview"].get("thumbnail_unused_days", UNUSED_DAYS)))
+                      int(cfg["preview"].get("thumbnail_keep_unused_days", UNUSED_DAYS)))
     if removed:
         log.info("Thumbnails removed: %s", removed)
     run.figure("removed", removed, N_("Old or unused thumbnails deleted"), "fixed")

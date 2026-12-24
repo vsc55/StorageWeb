@@ -47,7 +47,7 @@ from .listing import (  # noqa: F401
     list_directory,
     mtime_text,
     SORT_KEYS,
-    SPACE_DANGER,
+    SPACE_BAD,
     space_of,
     SPACE_WARN,
     TREE_MAX_LEVELS,

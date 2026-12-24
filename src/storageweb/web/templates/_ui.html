@@ -93,7 +93,7 @@
     cada parte con su nombre (``names``: un diccionario, con ``other`` para las que no tiene, o una macro) y ``tail``.
     ``series``: la clase de cada clave, si no es ella misma (``other_series`` para las demás); ``cls``: clases de más #}
 {% macro stacked_column(c, head, names, tail='', cls='', series=none, other='', other_series='') -%}
-<span class="blk-col{% if not c.total %} is-zero{% endif %}{{ cls }}" data-h="{{ c.h }}"
+<span class="blk-col{% if not c.total %} is-zero{% endif %}{{ cls }}" data-height="{{ c.percent }}"
       title="{{ head }}
         {%- for k, n in c.parts.items() if n %}{{ ', ' if not loop.first else ' (' }}{{ names.get(k, other) if names is mapping else names(k) }} {{ n }}{{ ')' if loop.last }}{% endfor %}{{ tail }}">
   {%- for k, n in c.parts.items() if n %}<span class="blk-seg is-{{ series.get(k, other_series) if series else k }}" data-grow="{{ n }}"></span>{% endfor -%}

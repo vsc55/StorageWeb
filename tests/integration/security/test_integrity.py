@@ -226,18 +226,18 @@ def test_the_page_has_its_tabs_and_saves_its_settings(setup):
     assert "<svg" in admin.get("/admin/settings/integrity?days=7").get_data(as_text=True)
 
     resp = admin.post("/admin/settings/integrity", data={
-        "_csrf": admin_token, "integrity_watch_outside": "1", "integrity_verify": "1", "integrity_mass_alert": "1",
+        "_csrf": admin_token, "integrity_watch_outside_enabled": "1", "integrity_verify_enabled": "1", "integrity_mass_alert_enabled": "1",
         "integrity_mass_files": "300", "integrity_mass_minutes": "20", "integrity_cycle_days": "15",
         "integrity_run_minutes": "30", "integrity_exclude": "*.tmp\nresultados/"})
     assert resp.status_code in (200, 302)
     saved = stored_settings(app)["integrity"]
-    assert saved["block"] is False and saved["mass_files"] == 300 and saved["exclude"] == ["*.tmp", "resultados/"]
+    assert saved["block_enabled"] is False and saved["mass_files"] == 300 and saved["exclude"] == ["*.tmp", "resultados/"]
 
 
 def test_without_blocking_a_case_does_not_block(setup):
     from tests.helpers import update_settings
     app, shared, ana, _t, _admin, _admin_token = setup
-    update_settings(app, integrity={"block": False})
+    update_settings(app, integrity={"block_enabled": False})
     _change_outside(shared / "otro.txt", b"cambiado fuera")
     _run(app, "search_index")
     assert len(_events(app)) == 1
@@ -286,7 +286,7 @@ def test_a_deep_copy_made_outside_is_all_cases_even_if_listed_over_several_round
         root = next(r for r in index.prepare(conn, cfg).values() if r["address"] == "equipo")
         place = index.place_of(root)
         index._list_folder(conn, cfg, root, place, "", False)          # una vuelta corta: solo la carpeta de arriba
-        assert repo.folder_listed_at(conn, place, "Codigo - copia") == "0"      # marcada en la base
+        assert repo.folder_state(conn, place, "Codigo - copia") == (True, None)      # marcada en la base
     _run(app, "search_index")                                            # (tras reiniciar) el resto
     created = {e["rel"] for e in _events(app) if e["kind"] == "created"}
     assert created >= set(files) and len(files) == 15
@@ -386,8 +386,8 @@ def test_blocks_releases_and_refused_attempts_are_audited(setup):
     ana.post("/jobs", json={"action": "delete", "address": "equipo", "items": ["informes/doc.txt"]},
              headers={"X-CSRF-Token": ana_token})
     got = refused()
-    assert got.count(("ana", "web:download")) == 1 and ("ana", "web:view") in got
-    assert ("ana", "webdav:GET") in got and ("ana", "delete") in got
+    assert got.count(("ana", "download via=web")) == 1 and ("ana", "view via=web") in got
+    assert ("ana", "GET via=webdav") in got and ("ana", "delete") in got
     admin.post("/admin/settings/integrity/accept", data={"_csrf": admin_token, "event_id": _events(app)[0]["id"]},
                headers={"Accept": "application/json"})
     assert last_audit(app, "integrity_accepted")["target"] == "equipo:/informes/doc.txt"
@@ -576,7 +576,7 @@ def test_the_watch_tab_shows_now_coverage_and_the_latest(setup):
     page = visible(admin.get("/admin/settings/integrity").get_data(as_text=True))
     watch = page[page.index("Vigilancia"):]
     assert "En cuarentena" in watch and "archivos bloqueados ahora" in watch and "el más antiguo, hace" in watch
-    assert "Intentos bloqueados" in watch and ("web 1 · WebDAV 1" in watch or "WebDAV 1 · web 1" in watch)
+    assert "Intentos bloqueados" in watch and ("Web 1 · WebDAV 1" in watch or "WebDAV 1 · Web 1" in watch)
     assert "Con huella" in watch and "se pueden verificar" in watch
     assert "doc.txt quedó en cuarentena" in watch
     assert "2 intentos de usar archivos en cuarentena (ana)" in watch                 # seguidos: en una línea

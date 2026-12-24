@@ -135,9 +135,9 @@ def test_register_the_saml_application(admin_client, microsoft):
                                      "group_claims": "on"})
     assert 'value="SAML-1234"' in client.get(URL).get_data(as_text=True)          # el modal del código
 
-    assert _poll(client, token)["status"] == "pending"
+    assert _poll(client, token)["state"] == "pending"
     data = _poll(client, token)
-    assert data["status"] == "complete" and data["redirect"].endswith(f"#p-saml-{uid}")
+    assert data["state"] == "done" and data["redirect"].endswith(f"#p-saml-{uid}")
     assert microsoft["registered"] == {"name": "Archivos (Contoso)", "entity_id": f"{PUBLIC}/auth/saml-{uid}/metadata",
                                        "acs_url": f"{PUBLIC}/auth/saml-{uid}/callback", "app_roles": True,
                                        "group_claims": True, "require_assignment": False, "cert_months": 36}
@@ -167,7 +167,7 @@ def test_metadata_not_there_yet_is_a_warning(admin_client, microsoft):
     client.post(f"/admin/settings/auth/saml/{uid}/entra", data={"_csrf": token, "app_name": "X"})
     _poll(client, token)
     data = _poll(client, token)
-    assert data["status"] == "complete"
+    assert data["state"] == "done"
     step = next(s for s in data["steps"] if s["key"] == "metadata")
     assert not step["ok"] and "Releer los metadatos" in step["message"]
     item = _item(app)
@@ -185,7 +185,7 @@ def test_renew_the_certificate(admin_client, microsoft):
     client.post(f"/admin/settings/auth/saml/{P('contoso')}/entra/renew", data={"_csrf": token})
     _poll(client, token)
     data = _poll(client, token)
-    assert data["status"] == "complete" and data["swap"] == f"#saml-state-saml-{P('contoso')}, #saml-check-dialog-saml-{P('contoso')}"
+    assert data["state"] == "done" and data["swap"] == f"#saml-state-saml-{P('contoso')}, #saml-check-dialog-saml-{P('contoso')}"
     assert microsoft["renewed"] == "client-1"
     assert microsoft["fetched"] == er.saml_metadata_url("tenant-1", "client-1")
     assert "saml_entra_cert_renewed" in client.get("/admin/settings/audit").get_data(as_text=True)
@@ -332,7 +332,7 @@ def test_repair_the_application(admin_client, microsoft, monkeypatch):
     client.post(f"/admin/settings/auth/saml/{P('contoso')}/entra/repair", data={"_csrf": token})
     _poll(client, token)
     data = _poll(client, token)
-    assert data["status"] == "complete" and "Reparado: su identificador (Entity ID)" in data["message"]
+    assert data["state"] == "done" and "Reparado: su identificador (Entity ID)" in data["message"]
     assert data["swap"] == f"#saml-state-saml-{P('contoso')}, #saml-check-dialog-saml-{P('contoso')}"
     assert seen == {"client_id": "client-1", "entity_id": f"{PUBLIC}/auth/saml-{P('contoso')}/metadata",
                     "acs_url": f"{PUBLIC}/auth/saml-{P('contoso')}/callback", "cert_months": 12}

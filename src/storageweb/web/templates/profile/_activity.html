@@ -30,7 +30,7 @@
   {# Filtros, vista y Exportar #}
   <div class="act-toolbar">
     <nav class="segmented" aria-label="{{ _('Kind') }}">
-      {% for k in KIND_LABELS %}<a class="segment{% if k == activity_kind %} active{% endif %}" href="{{ url_for('profile.activity_view', **dict(keep, kind=k)) }}"{% if k == activity_kind %} aria-current="true"{% endif %}>{{ KIND_LABELS[k] }} <span class="muted">{{ activity_counts[k] }}</span></a>{% endfor %}
+      {% for k in KIND_LABELS %}<a class="segment{% if k == activity_kind %} is-active{% endif %}" href="{{ url_for('profile.activity_view', **dict(keep, kind=k)) }}"{% if k == activity_kind %} aria-current="true"{% endif %}>{{ KIND_LABELS[k] }} <span class="muted">{{ activity_counts[k] }}</span></a>{% endfor %}
     </nav>
     <form method="get" action="{{ url_for('profile.activity_view') }}" class="act-search" role="search">
       {% for name, value in keep.items() if name != 'q' and value %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
@@ -38,11 +38,11 @@
       <input type="search" name="q" value="{{ activity_query }}" placeholder="{{ _('Search by file name…') }}" aria-label="{{ _('Search by file name') }}">
     </form>
     <nav class="segmented" aria-label="{{ _('Period') }}">
-      {% for p in PERIOD_LABELS %}<a class="segment{% if p == activity_period %} active{% endif %}" href="{{ url_for('profile.activity_view', **dict(keep, period=p)) }}"{% if p == activity_period %} aria-current="true"{% endif %}>{{ PERIOD_LABELS[p] }}</a>{% endfor %}
+      {% for p in PERIOD_LABELS %}<a class="segment{% if p == activity_period %} is-active{% endif %}" href="{{ url_for('profile.activity_view', **dict(keep, period=p)) }}"{% if p == activity_period %} aria-current="true"{% endif %}>{{ PERIOD_LABELS[p] }}</a>{% endfor %}
     </nav>
     <nav class="segmented is-views" aria-label="{{ _('View') }}">
-      <a class="segment{% if activity_view == 'table' %} active{% endif %}" href="{{ url_for('profile.activity_view', **dict(keep, view='table')) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"></use></svg>{{ _("Table") }}</a>
-      <a class="segment{% if activity_view == 'timeline' %} active{% endif %}" href="{{ url_for('profile.activity_view', **dict(keep, view='timeline')) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{{ _("Timeline") }}</a>
+      <a class="segment{% if activity_view == 'table' %} is-active{% endif %}" href="{{ url_for('profile.activity_view', **dict(keep, view='table')) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"></use></svg>{{ _("Table") }}</a>
+      <a class="segment{% if activity_view == 'timeline' %} is-active{% endif %}" href="{{ url_for('profile.activity_view', **dict(keep, view='timeline')) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{{ _("Timeline") }}</a>
     </nav>
     {{ export_menu(activity_export, _("With the filters you have on.")) }}
   </div>
@@ -71,7 +71,7 @@
           <td><span class="act-what">{{ ev_icon(e) }}<button type="button" class="act-open" data-entry="{{ e.id }}">{{ sentence(e) }}</button></span>
             {% if e.hint == 'failed' %}<br>{{ failed_hint() }}{% endif %}</td>
           <td>{% if e.where and e.kind != 'account' and not e.gone %}<a href="{{ url_for('files.browse', address=e.address, path=e.parent_rel) }}">{{ e.where }}</a>{% elif e.where and e.kind != 'account' %}{{ e.where }}{% else %}<span class="muted">—</span>{% endif %}</td>
-          <td class="small muted">{{ VIA_LABELS.get(e.via, e.via) }}{% if e.ip and e.actor_kind != 'admin' %} · {{ e.ip }}{% endif %}</td>
+          <td class="small muted">{{ e.via_label }}{% if e.ip and e.actor_kind != 'admin' %} · {{ e.ip }}{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>

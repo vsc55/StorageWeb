@@ -5,7 +5,7 @@
 <div class="trash-explorer">
   <aside class="trash-side" aria-label="{{ _('Folders') }}">
     {% for f in folders %}
-    <a class="trash-side-item{% if explore_root_key == f.root_key %} is-on{% endif %}" href="{{ url_for('trash.index', view='explorer', root_key=f.root_key, q=query or None, **dated.args) }}"
+    <a class="trash-side-item{% if explore_root_key == f.root_key %} is-selected{% endif %}" href="{{ url_for('trash.index', view='explorer', root_key=f.root_key, q=query or None, **dated.args) }}"
        {% if explore_root_key == f.root_key %}aria-current="page"{% endif %}>
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'home' if f.root_key.startswith('home:') else 'share' }}"></use></svg>
       <span class="trash-side-name">{{ f.label }}</span><span class="muted small">{{ f.count }}</span>

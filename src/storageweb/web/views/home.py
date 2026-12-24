@@ -71,9 +71,9 @@ def index():
             home.vscode(conn, cfg, user, tokens=mine), extension=extension(), vscode_link=vscode_link(),
             new_token=session.pop("new_token", None), api_url=external_url("api_v1.roots"),
             scopes={k: tokens.SCOPE_LABELS[k] for k in tokens.APP_SCOPES},
-            days=tokens.allowed_days(security["api_token_max_days"]), api_explorer=security["api_explorer"],
-            webdav=security["webdav"] and (security["api_tokens"] or security["webdav_passwords"]),
-            tokens_on=security["api_tokens"])
+            days=tokens.allowed_days(security["api_token_max_days"]), api_explorer=security["api_explorer_enabled"],
+            webdav=security["webdav_enabled"] and (security["api_tokens_enabled"] or security["webdav_passwords_enabled"]),
+            tokens_enabled=security["api_tokens_enabled"])
     # Lo nuevo: el historial de búsquedas (el desplegable de la caja y su pieza), las subidas a medias, ordenar el
     # espacio, las compartidas nuevas (su pieza y «Nueva» en «Carpetas compartidas») y lo que está en revisión
     data["searches"] = history_view(finder.history.entries(user))
@@ -123,7 +123,7 @@ def save_widgets():
 @login_required
 def vscode_extension():
     """El paquete de la extensión de VS Code para instalarlo a mano (*Extensiones → ⋯ → Instalar desde VSIX…*)."""
-    if not settings()["security"]["api_tokens"]:
+    if not settings()["security"]["api_tokens_enabled"]:
         abort(404)
     path = vsix.available(Path(settings()["data_dir"]) / "vsix")
     if path is None:

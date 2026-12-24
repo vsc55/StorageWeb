@@ -10,7 +10,7 @@
 {% set vulnerable = (adv.rows|selectattr('vulns')|list|length) if adv else 0 %}
 {# El punto de la pestaña Bibliotecas, como en las demás páginas (sin texto: el texto, para el lector de pantalla y al
    pasar el ratón): rojo con vulnerabilidades, naranja con algo por actualizar (listo o esperando al plazo) #}
-{% set lib_state = 'err' if vulnerable else ('warn' if ready or waiting else '') %}
+{% set lib_state = 'bad' if vulnerable else ('warn' if ready or waiting else '') %}
 {% set lib_text = ngettext('%(num)s library with vulnerabilities', '%(num)s libraries with vulnerabilities', vulnerable) if vulnerable
    else (ngettext('%(num)s ready to update', '%(num)s ready to update', ready) if ready
    else (ngettext('%(num)s waiting', '%(num)s waiting', waiting) if waiting else '')) %}
@@ -39,7 +39,7 @@
       </section>
       <section class="card section-gap" aria-labelledby="adv-history-title">
         <h3 class="card-title" id="adv-history-title">{{ _("History") }}</h3>
-        {{ kept_in_db('advisories.history_days') }}
+        {{ kept_in_db('advisories.history_keep_days') }}
       </section>
       {{ save_bar() }}
       </form>

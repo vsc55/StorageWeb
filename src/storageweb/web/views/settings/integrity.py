@@ -12,7 +12,7 @@ from flask import g, request, url_for
 
 from .... import changes
 from ....clock import iso_ago, utcnow
-from ....core import audit, backends, integrity, maintenance, named, people, storage
+from ....core import audit, backends, integrity, maintenance, named, people, storage, vias
 from ....core.audit.details import split_target
 from ....core.finder import index as finder_index
 from ....core.finder import integrity as finder_integrity
@@ -36,7 +36,7 @@ KIND_ICONS = {"mass": "alert", "mismatch": "file-broken", "modified": "rename", 
               "removed": "delete"}
 
 
-def _severity_labels() -> dict[str, str]:
+def _tone_labels() -> dict[str, str]:
     return {"bad": _("Serious"), "warn": _("Review"), "info": _("Info")}
 
 
@@ -74,12 +74,12 @@ def _row(item: dict) -> dict:
         what = _("Same size and date, different content")
     elif item["kind"] == "review":
         what = _("Put under review by %(name)s · %(size)s", name=item["detail"] or "?", size=_size(item["before_size"]))
-    severity = integrity.SEVERITY.get(item["kind"], "info")
+    tone = integrity.KIND_TONES.get(item["kind"], "info")
     size = item["after_size"] if item["after_size"] is not None else item["before_size"]
     return {**item, "kind_label": str(integrity.SHORT.get(item["kind"], item["kind"])),
             "size_text": _size(size) if size is not None else "",
-            "icon": KIND_ICONS.get(item["kind"], "alert"), "severity": severity,
-            "severity_label": _severity_labels()[severity],
+            "icon": KIND_ICONS.get(item["kind"], "alert"), "tone": tone,
+            "tone_label": _tone_labels()[tone],
             "name": item["rel"].rsplit("/", 1)[-1] if item["rel"] else item["root_label"],
             "where": "" if item["kind"] == "mass" else item["root_label"] + (f" / {folder.replace('/', ' / ')}" if folder else ""),
             "seen_text": _when(item["seen_at"]), "what": what,
@@ -203,13 +203,13 @@ GROUP_MINUTES = 15        # los mismos (acción y persona) seguidos en este rato
 
 
 def _via(detail: str) -> str:
-    """Por dónde fue un intento denegado (el principio del detalle de ``integrity_refused``)."""
-    via = (detail or "").split(":", 1)[0]
-    return {"web": _("web"), "webdav": _("WebDAV"), "api": "API", "link": _("share links")}.get(via, _("tasks"))
+    """Por dónde fue un intento denegado (``via=`` en el detalle de ``integrity_refused``; sin ella, un trabajo)."""
+    via = vias.in_detail(detail)
+    return str(vias.VIA_LABELS[via]) if via in vias.VIA_LABELS else _("tasks")
 
 
 def _latest_text(action: str, n: int, row, labels: dict[str, str]) -> str:
-    """Lo que pasó, en una frase (``n``: cuántos iguales seguidos; ``labels``: el nombre visible de cada carpeta)."""
+    """Lo que pasó, en una frase (``count``: cuántos iguales seguidos; ``labels``: el nombre visible de cada carpeta)."""
     address, rel = split_target(row["target"] or "")
     label = labels.get(address, address)
     name = rel.rsplit("/", 1)[-1] or label
@@ -256,16 +256,16 @@ def _latest(conn, labels: dict[str, str]) -> list[dict]:
         if (last is not None and last["action"] == row["action"] and last["username"] == row["username"]
                 and (datetime.fromisoformat(last["at"]) - datetime.fromisoformat(row["at"])).total_seconds()
                 <= GROUP_MINUTES * 60 and row["action"] not in ("integrity_mass_change", "integrity_review")):
-            last["n"] += 1
+            last["count"] += 1
             continue
         if len(groups) == LATEST_LINES:
             break
-        groups.append({"action": row["action"], "username": row["username"], "at": row["at"], "row": row, "n": 1})
+        groups.append({"action": row["action"], "username": row["username"], "at": row["at"], "row": row, "count": 1})
     out = []
     for g in groups:
         icon, tone = LATEST.get(g["action"], ("info", "info"))
         out.append({"icon": icon, "tone": tone, "at_text": _when(g["at"]),
-                    "text": _latest_text(g["action"], g["n"], g["row"], labels)})
+                    "text": _latest_text(g["action"], g["count"], g["row"], labels)})
     return out
 
 
@@ -275,17 +275,17 @@ def _watch(conn, cfg: dict, stats: dict, counts: dict, open_total: int, cycle_da
     StorageWeb) y la línea de lo hecho (liberados, avisos masivos)."""
     week, month = iso_ago(days=7), iso_ago(days=30)
     got = integrity.watch_figures(conn, week, month)
-    vias: dict[str, int] = {}
-    for detail, n in audit.details_since(conn, "integrity_refused", week):
-        vias[_via(detail)] = vias.get(_via(detail), 0) + n
-    refused = sum(vias.values())
+    by_via: dict[str, int] = {}
+    for detail, n in audit.count_by_detail_since(conn, "integrity_refused", week):
+        by_via[_via(detail)] = by_via.get(_via(detail), 0) + n
+    refused = sum(by_via.values())
     hashed = int(stats["total"] * 100 / stats["files"]) if stats.get("files") else 0
     return {
         "blocked": format_number(got["blocked"]),
         "pending": format_number(open_total),
         "oldest": _("the oldest, %(time)s ago", time=duration_since(got["oldest"])) if got["oldest"] else _("nothing pending"),
         "refused": format_number(refused),
-        "refused_vias": " · ".join(f"{via} {format_number(n)}" for via, n in sorted(vias.items(), key=lambda v: -v[1])),
+        "refused_vias": " · ".join(f"{via} {format_number(n)}" for via, n in sorted(by_via.items(), key=lambda v: -v[1])),
         "mismatch": format_number(counts.get("mismatch", 0)),
         "hashed": hashed, "hashed_text": _("%(num)s of %(total)s: they can be verified", num=format_number(stats["total"]),
                                            total=format_number(stats["files"])),
@@ -312,32 +312,32 @@ def _evolution(days: int, roots: dict[str, dict]) -> dict:
     for row in integrity.activity(get_db(), days):
         day = row["bucket"][:10]
         if day in per_day:
-            per_day[day][row["what"]] += row["n"]
-        per_place[row["place"]][row["what"]] += row["n"]
-    peak = max([sum(per_day[d][w] for w in integrity.WHATS) for d in day_keys] + [1])
+            per_day[day][row["kind"]] += row["count"]
+        per_place[row["place"]][row["kind"]] += row["count"]
+    peak = max([sum(per_day[d][w] for w in integrity.OUTSIDE_KINDS) for d in day_keys] + [1])
     width, height, gap = 720, 140, 2
     bar = max(2, (width - gap * len(day_keys)) // len(day_keys))
     bars = []
     for i, day in enumerate(day_keys):
         x, y = i * (bar + gap), height
         stack = []
-        for what in integrity.WHATS:
-            n = per_day[day][what]
+        for kind in integrity.OUTSIDE_KINDS:
+            n = per_day[day][kind]
             if not n:
                 continue
             h = max(1, round(n * (height - 10) / peak))
             y -= h
-            stack.append({"what": what, "y": y, "h": h, "n": n})
+            stack.append({"kind": kind, "y": y, "h": h, "count": n})
         bars.append({"x": x, "w": bar, "day": format_date(day), "stack": stack,
-                     "total": sum(per_day[day][w] for w in integrity.WHATS),
+                     "total": sum(per_day[day][w] for w in integrity.OUTSIDE_KINDS),
                      "verified": per_day[day]["verified"], "mismatch": per_day[day]["mismatch"]})
     places = []
     for place, counts in per_place.items():
         root = roots.get(place)
         places.append({"label": (root.get("label") or root["address"]) if root else place.split("|", 1)[-1],
-                       **{w: counts.get(w, 0) for w in (*integrity.WHATS, "verified", "mismatch")}})
+                       **{w: counts.get(w, 0) for w in (*integrity.OUTSIDE_KINDS, "verified", "mismatch")}})
     places.sort(key=lambda p: -(p["modified"] + p["created"] + p["removed"]))
-    totals = {w: sum(per_day[d][w] for d in day_keys) for w in (*integrity.WHATS, "verified", "mismatch")}
+    totals = {w: sum(per_day[d][w] for d in day_keys) for w in (*integrity.OUTSIDE_KINDS, "verified", "mismatch")}
     return {"days": days, "bars": bars, "width": len(day_keys) * (bar + gap), "height": height, "places": places,
             "totals": {k: format_number(v) for k, v in totals.items()}, "peak": format_number(peak),
             "first": format_date(day_keys[0]), "last": format_date(day_keys[-1])}
@@ -396,7 +396,7 @@ def context(cfg: dict) -> dict:
                              for f in (last[0]["result"] or {}).get("figures", []) if f["value"]] if last else []},
         "filters": {"state": state, "kind": kind, "root_key": root_key,  "days": days},
         "counts": {"open": format_number(open_total),
-                   "shown": format_number(shown), "shown_n": shown,
+                   "shown_text": format_number(shown), "shown_count": shown,
                    "accepted": format_number(integrity.count(conn, state="accepted"))},
         "rows": rows, "groups": _groups(rows), "view": view,
         "pager": {"page": page, "pages": pages, "total": total, "size": size, "sizes": sizes,
@@ -414,7 +414,7 @@ def _places(roots: dict[str, dict]) -> list[dict]:
     se llaman todas ``home``), su nombre y dónde busca *Examinar* (la carpeta de esa persona, o las del administrador)."""
     out = []
     # Los dueños de las personales, de una vez (las cuentas activas: las que index_roots recorre)
-    owners = ({u["username"]: u for u in people.list_all(get_db(), status="active")}
+    owners = ({u["username"]: u for u in people.list_all(get_db(), enabled=True)}
               if any(r["key"] == storage.HOME for r in roots.values()) else {})
     for place, root in roots.items():
         owner = owners.get(root["label"]) if root["key"] == storage.HOME else None

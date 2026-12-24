@@ -121,7 +121,7 @@ def test_the_task_measures_every_folder_with_a_quota(make_app, tmp_path):
     quota.clear()
     with app.test_request_context():
         from storageweb.db.repositories import users
-        users.update(get_db(), ana, quota_mb=5)
+        users.update(get_db(), ana, home_quota_mb=5)
         names = sorted(str(r["label"]) for r in quota.quota_roots(get_db(), settings()))
         assert names == ["Equipo", "ana"]
         run = maintenance.run_task(get_db(), settings(), maintenance.find_task("quota_measure"))
@@ -136,8 +136,8 @@ def test_quota_warning_threshold(monkeypatch):
     root = {"quota_mb": 100, "quota_key": "x"}
     try:
         quota.configure(60, 90)
-        assert quota.status(root)["level"] == "ok"
+        assert quota.status(root)["tone"] == "ok"
         quota.configure(60, 75)
-        assert quota.status(root)["level"] == "warn"
+        assert quota.status(root)["tone"] == "warn"
     finally:
         quota.configure(60, quota.WARN_PERCENT)

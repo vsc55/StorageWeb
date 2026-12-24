@@ -127,7 +127,7 @@ def index():
     size = _page_size()
     ctx = {"folders": folders, "root_key": root_key, "view": view, "admin": is_admin(g.user),
            "all_count": sum(f["count"] for f in folders),
-           "count": sum(f["count"] for f in shown), "partial": sum(f["partial"] for f in shown),
+           "count": sum(f["count"] for f in shown), "partial_items": sum(f["partial_items"] for f in shown),
            "total": format_size(sum(f["size"] for f in shown)),
            "keep_days": int(trash.section(cfg).get("keep_days") or 0),
            "enabled": bool(trash.section(cfg).get("enabled", True)), "sort": sort,

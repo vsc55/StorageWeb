@@ -198,8 +198,8 @@ def saml_entra_poll():
     back = _back(provider_uid)
     swap = _swap(provider_uid) if kind in ("renew", "repair") else None
 
-    def answer(status: str, message: str = "", steps: list[dict] | None = None, interval: int | None = None):
-        return device_flow.answer(as_json, status, message, back, interval, steps, None, swap)
+    def answer(state: str, message: str = "", steps: list[dict] | None = None, interval: int | None = None):
+        return device_flow.answer(as_json, state, message, back, interval, steps, None, swap)
 
     got = device_flow.poll(key, flow)
     if (waiting := device_flow.unfinished(got, flow, as_json, answer, f"saml-{kind}:")) is not None:
@@ -259,16 +259,16 @@ def saml_entra_poll():
                    else _("Nothing to repair: the application was already correct."))
         if result["warnings"]:
             message += " " + _("Could not repair: %(list)s.", list="; ".join(result["warnings"]))
-        return answer("complete", message, steps)
+        return answer("done", message, steps)
     if kind == "renew":
         audit_event("saml_entra_cert_renewed", options["client_id"], result["cert_expires_at"])
-        return answer("complete", _("New signing certificate created in Entra ID and active from now on."), steps)
+        return answer("done", _("New signing certificate created in Entra ID and active from now on."), steps)
     audit_event("saml_entra_registered", result["client_id"], result["tenant_id"])
     message = _("SAML application registered in Entra ID and saved. Turn it on in its tab and sign in with it to "
                 "try it.")
     if result["warnings"]:
         message += " " + " ".join(result["warnings"])
-    return answer("complete", message, steps)
+    return answer("done", message, steps)
 
 
 @bp.post("/auth/saml/<provider_uid>/entra/test")

@@ -32,7 +32,7 @@ def refresh(cfg: dict, run=None) -> dict:
         run.total = len(roots) + len(locs)
     for root in roots:
         if run is not None:
-            run.current = str(root.get("label") or root["address"])
+            run.current_item = str(root.get("label") or root["address"])
         try:
             quota.usage(root)
         except Exception:  # noqa: BLE001 (una carpeta que falla no para las demás)
@@ -42,7 +42,7 @@ def refresh(cfg: dict, run=None) -> dict:
     found = {}
     for loc in locs:
         if run is not None:
-            run.current = str(loc.get("label") or loc["uid"])
+            run.current_item = str(loc.get("label") or loc["uid"])
         if (location_modes.of(cfg, loc["uid"]) or {}).get("mode") == location_modes.MAINTENANCE:
             if run is not None:          # en mantenimiento: ni se conecta (ni cuenta como caída)
                 run.step()

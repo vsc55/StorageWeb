@@ -34,7 +34,7 @@ class Run:
     folder_count: int = 0
     files: int = 0
     read: int = 0
-    current: str = ""
+    current_item: str = ""
     truncated: bool = False
     reason: str = ""
     cancel: bool = False
@@ -100,8 +100,8 @@ def run(found: Run, database: str, cfg: dict, user, places: list[tuple[dict, str
                 found.items.append(item)
 
         def progress(result):
-            found.folder_count, found.files, found.read, found.current = (result.folder_count, result.files, result.read,
-                                                                    result.current)
+            found.folder_count, found.files, found.read, found.current_item = (result.folder_count, result.files, result.read,
+                                                                    result.current_item)
 
         trash_rows = (lambda: engine.trash_items(conn, cfg, user, found.query, limit)) if user is not None else None
         result = engine.search(cfg, places, found.query, limit=limit, seconds=seconds, max_folders=max_folders,
@@ -116,7 +116,7 @@ def run(found: Run, database: str, cfg: dict, user, places: list[tuple[dict, str
         _log.exception("The search failed")
         found.state = FAILED
     finally:
-        found.current = ""
+        found.current_item = ""
         found.finished_mono = time.monotonic()
         conn.close()
         reset_locale(token)

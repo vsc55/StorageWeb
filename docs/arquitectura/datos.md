@@ -54,7 +54,7 @@ erDiagram
         text profile PK "default"
         text field PK "auth.oidc.providers"
         text value "JSON"
-        int secret
+        int is_secret
         text updated_at
         text updated_by
     }
@@ -74,6 +74,7 @@ erDiagram
         text path
         int read_only
         int quota_mb
+        int trash_enabled
         int position
     }
     share_access {
@@ -81,7 +82,7 @@ erDiagram
         text share_uid PK
         text kind PK "all | user | group"
         text ref PK
-        text level "read | write"
+        text access_level "read | write"
     }
     shares ||--o{ share_access : ""
     locations {
@@ -96,7 +97,7 @@ erDiagram
         text location_uid PK
         text name PK
         text value "JSON simple"
-        int secret
+        int is_secret
     }
     locations ||--o{ location_options : ""
     settings {

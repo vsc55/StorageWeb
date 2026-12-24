@@ -36,7 +36,7 @@
       return box;
     }
     var grid = D.el("div", "sw-dev-blocks");
-    grid.appendChild(D.block("Esta página se pone al día sola", st.busy ? "A medias: " + st.busy : "Cada " + st.every + " s", !!st.busy,
+    grid.appendChild(D.block("Esta página se pone al día sola", st.busy ? "A medias: " + st.busy : "Cada " + st.interval_seconds + " s", !!st.busy,
       "«Simular un cambio»: la próxima pregunta la pone al día (o avisa con «Actualizar», si estás a medias).", [
         [D.button("Preguntar ya", function () { SW.live.ask(); }, "is-on"),
          D.button("Simular un cambio aquí", function () {
@@ -50,7 +50,7 @@
     box.appendChild(D.kv({
       "Vigila": st.ids.length + " (" + st.ids.join(", ") + ")",
       "Versión de la página": seqOf(st.version) + "  (" + st.version + ")",
-      "Pregunta cada": st.every + " s" + (st.hidden ? " · la pestaña no está a la vista: espera a que vuelva" : ""),
+      "Pregunta cada": st.interval_seconds + " s" + (st.hidden ? " · la pestaña no está a la vista: espera a que vuelva" : ""),
       "Mira el disco por fuera": st.scan ? st.scan.address + ":/" + st.scan.path : "no (no es una carpeta)",
       "Última pregunta": last ? "hace " + secondsAgo(last.at) + " s · " + last.ms + " ms · contestó " + seqOf(last.answer) + " · " + liveResult(last) : "todavía no",
       "Próxima": st.asking ? "preguntando…" : (st.nextAt ? "en " + Math.max(0, Math.round((st.nextAt - Date.now()) / 1000)) + " s" : "—"),

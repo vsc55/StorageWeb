@@ -18,15 +18,15 @@
 
   <nav class="ov-tabs" aria-label="{{ _('Overview view') }}">
     {% for t in tabs %}
-    <a class="ov-tab{% if t.key == view %} active{% endif %}" href="{{ t.url }}"{% if t.key == view %} aria-current="page"{% endif %}>{{ t.label }}
+    <a class="ov-tab{% if t.key == view %} is-active{% endif %}" href="{{ t.url }}"{% if t.key == view %} aria-current="page"{% endif %}>{{ t.label }}
       {%- if t.count %} <span class="ov-count ov-count-{{ t.tone }}">{{ t.count }}</span>{% endif %}</a>
     {% endfor %}
   </nav>
 
   {% if view != 'pending' %}
-  {% set urgent = alerts|rejectattr('level', 'equalto', 'info')|list %}
+  {% set urgent = alerts|rejectattr('tone', 'equalto', 'info')|list %}
   {% if urgent %}
-  <section class="ov-strip ov-strip-{{ 'danger' if urgent|selectattr('level', 'equalto', 'danger')|list else 'warn' }}" aria-labelledby="alerts-title">
+  <section class="ov-strip ov-strip-{{ 'bad' if urgent|selectattr('tone', 'equalto', 'bad')|list else 'warn' }}" aria-labelledby="alerts-title">
     <svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg>
     <h2 class="sr-only" id="alerts-title">{{ _("Notices") }}</h2>
     <span><strong>{{ ngettext("Needs your attention · %(num)s", "Needs your attention · %(num)s", urgent|length) }}</strong>

@@ -13,14 +13,14 @@
   {{ period_head('files', 'fperiod', period_labels, f.period, '#files-now') }}
   <div class="stat-grid security-tiles" role="list">
     {% call stat_tile(_("Uploads"), f.uploads|number, icon='upload') -%}
-      {%- if f.bytes %}{{ f.bytes|filesize }}{% endif %}{% for via, n in f.by_via.items() if n %}{{ ' · ' if f.bytes or not loop.first }}{{ via_labels[via] }} {{ n|number }}{% endfor %}
+      {%- if f.size %}{{ f.size|filesize }}{% endif %}{% for via, n in f.by_via.items() if n %}{{ ' · ' if f.size or not loop.first }}{{ via_labels[via] }} {{ n|number }}{% endfor %}
     {%- endcall %}
     {% call stat_tile(_("Refused uploads"), f.refused|number, state='warn' if f.refused else None, icon='alert') -%}
       {%- for key, n in f.reasons.items() if n %}{{ refusal_labels[key]|lower }} {{ n|number }}{{ ' · ' if not loop.last }}{% else %}{{ _("none") }}{% endfor %}
     {%- endcall %}
     {% call stat_tile(_("Unfinished"), files_pending|length, href='#files-pending', icon='clock') -%}
       {%- if files_pending %}{{ files_pending|sum(attribute='received')|filesize }} · {{ _("the oldest, %(time)s without progress", time=files_pending[0].idle|duration) }}
-      {%- else %}{{ _("discarded after %(num)s h", num=st.upload_stale_hours) }}{% endif %}
+      {%- else %}{{ _("discarded after %(num)s h", num=st.upload_keep_unused_hours) }}{% endif %}
     {%- endcall %}
     {% call stat_tile(_("Live updates"), _("every %(num)s s", num=st.live_seconds) if st.live_seconds else _("Off"), icon='sync') -%}
       {%- if st.live_scan_seconds %}{{ _("changes made outside StorageWeb: every %(num)s s, local disk only", num=st.live_scan_seconds) }}{% else %}{{ _("changes made outside StorageWeb are not looked for") }}{% endif %}
@@ -84,9 +84,9 @@
         <ul class="blk-meters is-two">
           {% for p in f.people %}
           <li><span class="blk-name"><span class="blk-cell">{% if p.link %}{{ _("Upload links of %(name)s", name=person_name(p.username)) }}{% else %}{{ who(person(p.username, uid=p.user_uid)) }}{% endif %}</span>
-              <span class="muted small">{{ ngettext("%(num)s file", "%(num)s files", p.n) }}</span></span>
-            <span class="signin-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ (p.bytes * 100 / f.most_bytes)|round|int }}"></span></span>
-            <span class="blk-meters-num">{{ p.bytes|filesize if p.bytes else "—" }}</span></li>
+              <span class="muted small">{{ ngettext("%(num)s file", "%(num)s files", p.count) }}</span></span>
+            <span class="signin-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ (p.size * 100 / f.most_size)|round|int }}"></span></span>
+            <span class="blk-meters-num">{{ p.size|filesize if p.size else "—" }}</span></li>
           {% endfor %}
         </ul>
         {% else %}
@@ -103,10 +103,10 @@
       <a class="small" href="{{ url_for('settings.section', section='audit') }}#audit-log">{{ _("See the audit log") }} →</a>
     </div>
     {% if f.story %}
-    {% call(e) activity_timeline(f.story, {"upload": "upload", "refused": "alert", "discarded": "delete", "cleanup": "delete"}, bad=("refused",)) -%}
+    {% call(e) activity_timeline(f.story, {"upload": "upload", "refused": "alert", "discarded": "delete", "cleanup": "delete"}, tones={"refused": "warn"}) -%}
       {%- if e.kind == 'upload' %}
-      <strong>{% if e.link %}{{ ngettext("Someone uploaded %(num)s file with a link of %(name)s", "Someone uploaded %(num)s files with a link of %(name)s", e.n, name=person_name(e.username)) }}{% elif e.n > 1 %}{{ ngettext("%(name)s uploaded %(num)s file", "%(name)s uploaded %(num)s files", e.n, name=person_name(e.username, uid=e.user_uid)) }}{% else %}{{ _("%(name)s uploaded %(file)s", name=person_name(e.username, uid=e.user_uid), file=e.name) }}{% endif %}</strong>
-      <span class="muted"> ·{% if e.bytes %} {{ e.bytes|filesize }} ·{% endif %} {{ via_labels[e.via] }} · {{ e.where }}</span>
+      <strong>{% if e.link %}{{ ngettext("Someone uploaded %(num)s file with a link of %(name)s", "Someone uploaded %(num)s files with a link of %(name)s", e.count, name=person_name(e.username)) }}{% elif e.count > 1 %}{{ ngettext("%(name)s uploaded %(num)s file", "%(name)s uploaded %(num)s files", e.count, name=person_name(e.username, uid=e.user_uid)) }}{% else %}{{ _("%(name)s uploaded %(file)s", name=person_name(e.username, uid=e.user_uid), file=e.name) }}{% endif %}</strong>
+      <span class="muted"> ·{% if e.size %} {{ e.size|filesize }} ·{% endif %} {{ via_labels[e.via] }} · {{ e.where }}</span>
       {%- elif e.kind == 'refused' %}
       <strong>{{ _("%(name)s could not upload %(file)s", name=person_name(e.username, uid=e.user_uid, empty=_('Someone')), file=e.name) }}</strong>
       <span class="muted"> · {{ refusal_labels[e.reason]|lower }} · {{ e.where }}</span>
@@ -114,7 +114,7 @@
       <strong>{{ _("%(name)s discarded an unfinished upload", name=person_name(e.username, uid=e.user_uid)) }}</strong>
       <span class="muted"> · {{ e.name }}{% if e.owner %} · {{ _("of %(name)s", name=person_name(e.owner)) }}{% endif %}</span>
       {%- else %}
-      <strong>{{ ngettext("%(num)s unfinished upload was discarded", "%(num)s unfinished uploads were discarded", e.n) }}</strong>
+      <strong>{{ ngettext("%(num)s unfinished upload was discarded", "%(num)s unfinished uploads were discarded", e.count) }}</strong>
       <span class="muted"> · {{ _("by hand from Maintenance") if e.by_hand else _("scheduled task") }}</span>
       {%- endif %}
     {%- endcall %}

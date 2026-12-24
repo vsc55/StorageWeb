@@ -40,7 +40,7 @@ def test_explorer_for_signed_in_people(app):
 def test_explorer_can_be_turned_off(app):
     client, _csrf = signed_in(app, "ana", csrf_url=None)
     assert "Explorar y probar la API" in client.get("/profile/tokens").get_data(as_text=True)
-    update_settings(app, security={"api_explorer": False})
+    update_settings(app, security={"api_explorer_enabled": False})
     assert client.get("/api/v1/docs").status_code == 404
     assert client.get("/api/v1/openapi.yaml").status_code == 404
     assert "Explorar y probar la API" not in client.get("/profile/tokens").get_data(as_text=True)

@@ -23,7 +23,7 @@ from typing import BinaryIO
 from ... import changes
 from ...i18n import _
 from ...settings.location_types import LocationSchema
-from ..security import IS_WINDOWS, UPLOAD_TMP_PREFIX, PathError, check_short_names, check_windows_parts, internal_name
+from ..security import IS_WINDOWS, UPLOAD_TMP_PREFIX, PathError, check_short_names, check_windows_parts, is_internal_name
 from ...settings.errors import UserError
 
 # El disco de Windows y el de macOS no distinguen mayúsculas (de serie): «A.txt» abre «a.txt»
@@ -566,7 +566,7 @@ def copy_between(src_backend: Backend, src_rel: str, dst_backend: Backend, dst_r
         dst_backend.mkdir(dst_rel)
         for child in src_backend.listdir(src_rel):
             child_rel = join_rel(src_rel, child.name)
-            if is_safe_name(child.name) and not internal_name(child.name) and                     not (skip is not None and skip(child_rel, child.is_dir)):
+            if is_safe_name(child.name) and not is_internal_name(child.name) and                     not (skip is not None and skip(child_rel, child.is_dir)):
                 copy_between(src_backend, child_rel, dst_backend, join_rel(dst_rel, child.name), skip)
         return
     tmp = dst_backend.staging_file(parent_rel(dst_rel))

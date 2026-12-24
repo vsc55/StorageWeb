@@ -56,7 +56,7 @@ test("passkeys: se añade en Mi perfil y con ella se entra", async () => {
 });
 
 test("entrar solo con la passkey: sin usuario ni contraseña", async () => {
-  // La del test anterior se guardó en el autenticador (security.passkey_login encendido: credencial residente)
+  // La del test anterior se guardó en el autenticador (security.passkey_login_enabled encendido: credencial residente)
   await page.send("Network.clearBrowserCookies");
   await page.go(`${BASE}/login?manual=1&next=/profile/security`);
   const get = "document.querySelector('form[data-for=\"passwordless\"]')";

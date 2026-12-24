@@ -40,7 +40,7 @@ count_since = repo.count_since
 counts_since = repo.counts_since
 of_actions_since = repo.of_actions_since
 upload_sizes = repo.upload_sizes
-details_since = repo.details_since          # cuántos de una acción por detalle (Integridad: intentos por vía)
+count_by_detail_since = repo.count_by_detail_since          # cuántos de una acción por detalle (Integridad: intentos por vía)
 recent_of = repo.recent_of                  # los últimos de varias acciones (Integridad: «Lo último»)
 count_levels_since = repo.count_levels_since      # los avisos de la semana (warning y más)
 
@@ -63,7 +63,7 @@ distinct_since = repo.distinct_since
 oldest = repo.oldest                            # la entrada más antigua (la banda, la retención)
 count_before = repo.count_before                # lo que borraría una retención
 via_per_day = repo.via_per_day                  # lo hecho por los programas, por día y vía (API y WebDAV)
-EXTENSION_MARK = repo.EXTENSION_MARK              # lo que hizo la extensión de VS Code (web/guards/auditing)
+VIA_MARK = repo.VIA_MARK                          # por dónde se hizo, al final del detalle (core/vias)
 program_activity = repo.program_activity
 token_history = repo.token_history          # lo hecho con un token y su historia (la ficha de un equipo)        # lo hecho por los programas y las altas y bajas de tokens (los Ahora)
 app_tokens_created = repo.app_tokens_created    # cómo se conectó cada aplicación (navegador o cuenta del sistema)
@@ -85,7 +85,7 @@ activity_of_ips = repo.activity_of_ips
 for_user = repo.for_user
 Mine = repo.Mine
 mine = repo.mine
-mine_count = repo.mine_count
+count_mine = repo.count_mine
 mine_counts = repo.mine_counts
 mine_per_day_action = repo.mine_per_day_action
 last_of = repo.last_of
@@ -107,12 +107,12 @@ def purge_older(conn: Connection, days: int) -> int:
     return repo.purge_before(conn, iso_ago(days=days))
 
 
-@maintenance.task("audit_purge", minutes=1440, needs=lambda cfg: bool(cfg["maintenance"]["audit_retention_days"]),
-                  page="maintenance", setting="maintenance.audit_retention_days", order=20, icon="audit", topic="records",
+@maintenance.task("audit_purge", minutes=1440, needs=lambda cfg: bool(cfg["maintenance"]["audit_keep_days"]),
+                  page="maintenance", setting="maintenance.audit_keep_days", order=20, icon="audit", topic="records",
                   details="audit", audit_links={"removed": "audit_purged"}, label=_l("Audit retention"),
                   hint=_l("Deletes the audit entries older than the retention."))
 def _purge_audit(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
-    days = cfg["maintenance"]["audit_retention_days"]
+    days = cfg["maintenance"]["audit_keep_days"]
     if not days:
         run.note(N_("The audit retention is off (0 days): nothing is deleted."))
         return

@@ -208,7 +208,7 @@ def test_read_only_folder_trash_cannot_be_restored(app, shared):
 
 @pytest.mark.parametrize("change", [
     {"trash": {"enabled": False}},
-    {"trash": {"home": False}},
+    {"trash": {"home_enabled": False}},
 ])
 def test_without_trash_deleting_is_for_good(app, logged, home, change):
     update_settings(app, **change)
@@ -223,7 +223,7 @@ def test_without_trash_deleting_is_for_good(app, logged, home, change):
 
 def test_a_shared_folder_without_trash(app, shared, logged):
     update_settings(app, storage={"shares": [{"uid": S(SHARE), "address": SHARE, "label": "Equipo", "path": str(shared), "users": ["*"],
-                                              "trash": False}]})
+                                              "trash_enabled": False}]})
     client, token = logged
     (shared / "a.txt").write_text("a")
     _delete(client, token, SHARE, "a.txt")
@@ -305,7 +305,7 @@ def test_webdav_delete_goes_to_the_trash(app, logged, home):
     assert client.open("/dav/home/a.txt", method="DELETE", headers=basic_auth("ana", tok)).status_code == 204
     [item] = _items(app, state="trash")
     assert item["via"] == "webdav" and (home / TRASH_DIR / item["folder"] / "a.txt").exists()
-    assert last_audit(app, "delete")["detail"].startswith("webdav:trash")
+    assert last_audit(app, "delete")["detail"].startswith("trash via=webdav")
 
 
 # --------------------------------------------------------------------------- lo que acompaña
@@ -465,7 +465,7 @@ def test_settings_page_and_share_switch(app, tmp_path):
     client, token = signed_in(app, "root", role="admin")
     page = client.get("/admin/settings/trash")
     assert page.status_code == 200 and "Conservar lo borrado (días)" in page.get_data(as_text=True)
-    resp = client.post("/admin/settings/trash", data={"_csrf": token, "trash_enabled": "on", "trash_home": "on",
+    resp = client.post("/admin/settings/trash", data={"_csrf": token, "trash_enabled": "on", "trash_home_enabled": "on",
                                                       "trash_keep_days": "7", "trash_max_percent": "10",
                                                       "trash_max_mb": "0"})
     assert resp.status_code == 302
@@ -476,7 +476,7 @@ def test_settings_page_and_share_switch(app, tmp_path):
                                                      "trash_max_mb": "0"})
     assert bad.status_code == 400
     folder = client.get(f"/admin/access/folders/{S(SHARE)}").get_data(as_text=True)
-    assert 'name="trash"' in folder
+    assert 'name="trash_enabled"' in folder
 
 
 def test_slow_storage_warns(make_app, s3):
@@ -707,7 +707,7 @@ def test_settings_page_now_and_folders(app, tmp_path):
     assert found["deleted"] == 3 and found["trashed"] == 2 and found["forever"] == 1 and found["forever_hand"] == 1
     assert found["restored"] == 1 and found["restored_percent"] == 50
     assert found["why"]["clean_days"] == 4 and found["why"]["clean_size"] == 1 and found["why"]["emptied"] == 3
-    assert found["left"] == 8 and found["people"][0]["n"] == 3
+    assert found["left"] == 8 and found["people"][0]["count"] == 3
     kinds = [it["kind"] for day in found["story"] for it in day["items"]]
     assert {"delete", "forever", "restored", "cleaned", "emptied"} <= set(kinds)
     assert places and places[0]["root_key"].startswith("home:")
@@ -717,7 +717,7 @@ def test_settings_page_now_and_folders(app, tmp_path):
     assert 'href="/trash?root_key=home' in html                      # Abrir: la papelera de esa carpeta
     assert "Quién la ve" in html and "Las tareas que lo hacen" in html and 'id="bin-run-trash_cleanup"' in html
     csv = client.get("/admin/settings/trash/places/export?format=csv").get_data(as_text=True)
-    assert csv.lstrip("\ufeff").startswith("folder,items,bytes")          # (con la marca BOM, para Excel)
+    assert csv.lstrip("\ufeff").startswith("root_label,count,size")          # (con la marca BOM, para Excel)
 
 
 def test_folders_first_and_the_type_column(app, logged, home):
@@ -753,13 +753,13 @@ def test_recent_and_trash_in_the_rail_and_hidden_columns(make_app, tmp_path):
     rail = client.get("/f/home/").get_data(as_text=True).split('class="rail"', 1)[1].split("</nav>", 1)[0]
     assert 'href="/recent"' in rail and 'href="/trash"' not in rail
     page = client.get("/recent").get_data(as_text=True).split('class="rail"', 1)[1].split("</nav>", 1)[0]
-    assert 'rail-item active" href="/recent"' in page                # Recientes marcada, Archivos no
+    assert 'rail-item is-current" href="/recent"' in page                # Recientes marcada, Archivos no
     admin, admin_token = signed_in(app, "root", role="admin")
     home = tmp_path / "data" / "homes" / "root"
     (home / "a.txt").write_text("a")
     _delete(admin, admin_token, "home", "a.txt")
     trash_page = admin.get("/trash?view=explorer").get_data(as_text=True)
-    assert 'rail-item active" href="/trash"' in trash_page
+    assert 'rail-item is-current" href="/trash"' in trash_page
     assert "data-hidden" not in trash_page and 'data-table="trash-explorer" data-no-columns data-tools="#trash-tools"' in trash_page
 
 
@@ -791,7 +791,7 @@ def test_an_admins_read_or_write_token_does_not_reach_other_peoples_trash(app, l
     admin_client, _csrf = signed_in(app, "root", create=False, csrf_url=None)
     assert "nomina.txt" in admin_client.get("/trash").get_data(as_text=True)
     # Y con un token de administración, con esos tokens encendidos
-    update_settings(app, security={"admin_tokens": True})
+    update_settings(app, security={"admin_tokens_enabled": True})
     admin = {"Authorization": f"Bearer {api_token(app, 'root', scope='admin', name='adm', days=30)}"}
     assert any(i["uid"] == item["uid"] for i in api.get("/api/v1/trash", headers=admin).get_json()["items"])
 

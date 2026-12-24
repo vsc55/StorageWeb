@@ -128,7 +128,7 @@ def test_same_message_for_unknown_user_and_wrong_password(app, monkeypatch):
 
 def test_webdav_same_answer_for_unknown_user(make_app):
     from tests.helpers import basic_auth
-    app = make_app({"security": {"webdav_passwords": True}})
+    app = make_app({"security": {"webdav_passwords_enabled": True}})
     add_user(app, "ana")
     client = app.test_client()
     a = client.open("/dav/", method="PROPFIND", headers=basic_auth("ana", "mala-mala-mala"))

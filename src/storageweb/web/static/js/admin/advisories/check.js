@@ -181,14 +181,14 @@
       detail.textContent = t("The newest versions were checked (%(error)s).", { error: s.vulns_error_text || "" });
     } else {
       head.textContent = headline(s);
-      detail.textContent = t("%(num)s libraries in %(time)s", { num: s.checked || libraries, time: clock(since(job.started_at, job.finished_at)) });
+      detail.textContent = t("%(num)s libraries in %(time)s", { num: s.checked_count || libraries, time: clock(since(job.started_at, job.finished_at)) });
     }
     result.appendChild(head);
     if (detail.textContent) result.appendChild(detail);
     panel.body.appendChild(result);
     if (!failed) {
       var facts = el("dl", "adv-check-facts");
-      [[t("With vulnerabilities"), s.vulnerable], [t("With a newer version"), s.newer]].forEach(function (f) {
+      [[t("With vulnerabilities"), s.vulnerable], [t("With a newer version"), s.behind_names]].forEach(function (f) {
         if (!f[1] || !f[1].length) return;
         facts.appendChild(el("dt", "", f[0]));
         facts.appendChild(el("dd", "", names(f[1])));
@@ -295,7 +295,7 @@
     if (panel && !panel.done && (!s.vulns_ok || s.vuln_total)) { showResult(job); return; }
     if (panel && !panel.done) {
       window.SW.notify(headline(s) + " · " + t("%(num)s libraries in %(time)s",
-        { num: s.checked || libraries, time: clock(since(job.started_at, job.finished_at)) }), "info");
+        { num: s.checked_count || libraries, time: clock(since(job.started_at, job.finished_at)) }), "info");
       panel.reload = true;
       panel.done = true;
       panel.dialog.close();                            // y al cerrarse, la página con el resultado

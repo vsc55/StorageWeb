@@ -52,7 +52,7 @@ def links_revoke(uid: str):
     row = links.revoke(get_db(), uid, g.user, is_admin=True, ip=client_ip(), user_agent=request.user_agent.string)
     if row is None:
         abort(409, description=_("It was already removed."))
-    audit_event("link_revoked", storage.target_of(settings(), row["root_key"], row['rel']), f"owner={row['owner']} api")
+    audit_event("link_revoked", storage.target_of(settings(), row["root_key"], row['rel']), f"owner={row['owner']}")
     return "", 204
 
 

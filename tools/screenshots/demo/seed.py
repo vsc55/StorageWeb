@@ -132,7 +132,7 @@ def build(base: Path, port: int) -> Path:
         "audit": {"syslog": "tls://127.0.0.1:6514", "syslog_format": "cef", "forward_min_level": "info",
                   # se guarda desde Información: Ajustes → Niveles enseña tachada la Depuración en lo que ve cada persona
                   "min_level": "info", "own_activity_level": "info"},
-        "maintenance": {"audit_retention_days": 365, "backup_keep": 7,
+        "maintenance": {"audit_keep_days": 365, "backup_keep_count": 7,
                         # el tenant es inventado: no se revisan las cuentas; la copia, cada día a las 03:00
                         "schedule": {"directory_sync": 0, "backup": 1440}, "schedule_at": {"backup": "03:00"}},
     }
@@ -153,12 +153,12 @@ def build(base: Path, port: int) -> Path:
         ids = {}
         for username, name, email, source, role, extra in USERS:
             extra = dict(extra)
-            quota = extra.pop("quota_mb", None)
+            quota = extra.pop("home_quota_mb", None)
             pw = generate_password_hash(PASSWORD) if source == "local" else None
             uid = users.create(conn, username=username, source=source, role=role, password_hash=pw,
                                display_name=name, email=email, **extra)
             users.update(conn, uid, locale="es", theme="system", last_login_at=_ago(hours=len(ids) * 7 + 1),
-                         **({"quota_mb": quota} if quota else {}))
+                         **({"home_quota_mb": quota} if quota else {}))
             ids[username] = uid
         group_uids = {}  # los grupos se nombran por su uid (ADR 0023): las carpetas y las cuotas, abajo, lo usan
         for name, label, description, source, external, members in GROUPS:
@@ -270,11 +270,11 @@ def _demo_notifications(conn, ids) -> None:
          "sent", "Teams", None),
         (1500, "alert", "email", "admin", None, {"kind": "alert", "state": "new", "key": "backup_stale",
                                                  "title": "Las copias automáticas no se están haciendo",
-                                                 "level": "warn", "page": "backups"},
+                                                 "tone": "warn", "page": "backups"},
          "sent", "sistemas@ejemplo.com, ana.garcia@ejemplo.com", None),
         (1500, "alert", "teams", "admin", None, {"kind": "alert", "state": "new", "key": "backup_stale",
                                                  "title": "Las copias automáticas no se están haciendo",
-                                                 "level": "warn", "page": "backups"}, "sent", "Teams", None),
+                                                 "tone": "warn", "page": "backups"}, "sent", "Teams", None),
         (300, "link_upload", "email", "user", ids["luis.martin"],
          audit_event(300, "link_upload", "home:/Recibido/Factura 2026-118.pdf", None, "198.51.100.77",
                      "link=4f2a91c0 owner=luis.martin 482133"), "sent", "luis.martin@ejemplo.com", None),
@@ -434,13 +434,13 @@ def _demo_integrity(conn, runtime) -> None:
         when = (NOW - timedelta(days=day, hours=rng.randint(0, 8))).timestamp()
         for what, top in (("modified", 6), ("created", 4), ("removed", 2)):
             if rng.random() < 0.6:
-                integrity.count_activity(conn, place, what, when, rng.randint(1, top))
-        integrity.count_activity(conn, place, "verified", when, rng.randint(150, 400))
-    integrity.count_activity(conn, place, "mismatch", (NOW - timedelta(days=1)).timestamp())
+                integrity.add_activity(conn, place, what, when, rng.randint(1, top))
+        integrity.add_activity(conn, place, "verified", when, rng.randint(150, 400))
+    integrity.add_activity(conn, place, "mismatch", (NOW - timedelta(days=1)).timestamp())
     names = ["Presupuesto", "Contrato", "Informe", "Factura", "Acta", "Plano"]
-    changed = [{"what": "created", "rel": f"Web corporativa/{names[i % 6]} {i + 1}.pdf.locked", "ext": "locked"}
+    changed = [{"kind": "created", "rel": f"Web corporativa/{names[i % 6]} {i + 1}.pdf.locked", "ext": "locked"}
                for i in range(312)]
-    integrity.count_activity(conn, place, "created", (NOW - timedelta(minutes=48)).timestamp(), 312)
+    integrity.add_activity(conn, place, "created", (NOW - timedelta(minutes=48)).timestamp(), 312)
     integrity.check_mass(conn, cfg, roots, {place: changed})
     conn.commit()
 
@@ -511,7 +511,7 @@ def _demo_search_history(conn) -> None:
         ("factura modificado:<30d", "all", False, 74, 1, 0, False),
         ('logo en:"Web corporativa"', "all", False, 76, 2, 3, False),
     ]
-    entries = [{"q": q, "match": m, "inside": inside, "at": _ago(hours=h), "n": n, "found": found, "more": False,
+    entries = [{"q": q, "match": m, "search_content": inside, "at": _ago(hours=h), "count": n, "found": found, "has_more": False,
                 "pinned": pinned} for q, m, inside, h, n, found, pinned in sorted(items, key=lambda i: i[3])]
     people.set_ui(conn, user, history.KEY, entries)
     conn.commit()

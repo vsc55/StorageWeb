@@ -23,7 +23,7 @@
       <span class="muted small">{% if s.auto_provision %}{{ _("Created on sign-in, with the role %(role)s", role=new_role) }}{% if s.role_mappings %} {{ _("or the one of its group") }}{% endif %}{% else %}{{ _("Only if an administrator registered it beforehand") }}{% endif %}</span></li>
     <li class="is-now"><span class="entra-path-icon" aria-hidden="true"><svg class="icon"><use href="#i-trend"></use></svg></span>
       <strong>{{ _("Today") }}</strong>
-      <span class="muted small">{{ ngettext("%(num)s account", "%(num)s accounts", acc.get('total', 0)) }} · {{ ngettext("%(num)s sign-in in 14 days", "%(num)s sign-ins in 14 days", it.get('entries', 0)) }}{% if it.get('last') %} · {{ _("the last one, %(who)s", who=person(it.last['username'], uid=it.last['user_uid']).name) }}{% endif %}</span></li>
+      <span class="muted small">{{ ngettext("%(num)s account", "%(num)s accounts", acc.get('total', 0)) }} · {{ ngettext("%(num)s sign-in in 14 days", "%(num)s sign-ins in 14 days", it.get('signin_count', 0)) }}{% if it.get('last') %} · {{ _("the last one, %(who)s", who=person(it.last['username'], uid=it.last['user_uid']).name) }}{% endif %}</span></li>
   </ol>
 </section>
 {%- endmacro %}

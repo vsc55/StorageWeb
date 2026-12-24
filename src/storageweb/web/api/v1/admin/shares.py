@@ -27,13 +27,13 @@ from ....guards import audit_event, deny
 from ..common import _json
 from .common import _save, admin_bp
 
-FIELDS = ("label", "location_uid", "path", "read_only", "trash", "quota_mb")
+FIELDS = ("label", "location_uid", "path", "read_only", "trash_enabled", "quota_mb")
 
 
 def _share(share: dict) -> dict:
     return {"uid": share["uid"], "address": share["address"], "label": share.get("label") or "",
             "location_uid": share.get("location_uid") or "", "path": share.get("path") or "",
-            "read_only": bool(share.get("read_only")), "trash": bool(share.get("trash", True)),
+            "read_only": bool(share.get("read_only")), "trash_enabled": bool(share.get("trash_enabled", True)),
             "quota_mb": share.get("quota_mb") or 0, "access": share_core.entries(share),
             "origin": share.get("origin", "web"), "locked": share.get("origin") in CONFIG_ORIGINS}
 
@@ -59,7 +59,7 @@ def _store(original: dict | None, data: dict):
     if original is not None:
         _refuse_locked(original)
     base = {k: v for k, v in (original or {}).items() if k != "origin"}
-    base.setdefault("trash", True)
+    base.setdefault("trash_enabled", True)
     if original is None:                  # una nueva: el uid que se mande (un UUID) o uno aleatorio
         wanted = str(data.get("uid") or "").strip().lower()
         if wanted and not uids.is_uuid(wanted):
@@ -74,7 +74,7 @@ def _store(original: dict | None, data: dict):
     try:
         if "access" in data:
             if not isinstance(data["access"], list):
-                abort(400, description=_("«access» must be a list of {kind, ref, level}."))
+                abort(400, description=_("«access» must be a list of {kind, ref, access_level}."))
             base = share_core.with_entries(base, data["access"])
         elif original is None:
             base = share_core.with_entries(base, [])
@@ -116,7 +116,7 @@ def shares_update(uid: str):
     if failed:
         return failed
     share = _share_or_404(uid)
-    detail = ", ".join(f"{e['ref']}={e['level']}" for e in share_core.entries(share))
+    detail = ", ".join(f"{e['ref']}={e['access_level']}" for e in share_core.entries(share))
     audit_event("share_updated", share["address"], (detail + (" (read_only)" if share.get("read_only") else ""))[:500])
     return _share(share)
 

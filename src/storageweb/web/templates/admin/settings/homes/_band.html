@@ -7,7 +7,7 @@
   <strong>{{ ngettext("%(num)s personal folder", "%(num)s personal folders", h.total) }} ·
     {%- if h.where.kind == 'disk' %} {{ _("on the disk of the server") }}{% else %} {{ _("in %(location)s", location=h.where.label) }}{% endif %}</strong>
   <span class="muted">
-    {%- if h.measured %} · {% if h.measured < h.total %}≥ {% endif %}{{ h.used|filesize }}{% endif %}
-    {%- if homes_band.near %} · {{ ngettext("%(num)s above the warning of its quota", "%(num)s above the warning of their quota", homes_band.near) }}{% endif %}
-    {%- if homes_band.missing %} · {{ ngettext("%(num)s not created yet", "%(num)s not created yet", homes_band.missing) }}{% endif %}</span>
+    {%- if h.measured_count %} · {% if h.measured_count < h.total %}≥ {% endif %}{{ h.used|filesize }}{% endif %}
+    {%- if homes_band.near_count %} · {{ ngettext("%(num)s above the warning of its quota", "%(num)s above the warning of their quota", homes_band.near_count) }}{% endif %}
+    {%- if homes_band.missing_count %} · {{ ngettext("%(num)s not created yet", "%(num)s not created yet", homes_band.missing_count) }}{% endif %}</span>
 {% endcall %}

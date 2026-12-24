@@ -47,7 +47,7 @@ def backup_path(cfg: dict, name: str) -> Path | None:
 
 def create_backup(cfg: dict, prune: bool = True, progress=None) -> Path:
     """Hace una copia (y, con ``prune``, borra las más antiguas de la rotación). ``progress(texto)``: cada paso."""
-    keep = cfg["maintenance"]["backup_keep"] if prune else None
+    keep = cfg["maintenance"]["backup_keep_count"] if prune else None
     return archive.create(cfg, backup_dir(cfg), keep=keep or None, progress=progress)
 
 
@@ -154,7 +154,7 @@ def _automatic_backup(conn: Connection, cfg: dict, run: maintenance.Run) -> None
     # Cada paso, en su modal (jobs.js los va marcando): copiar la base de datos, la configuración y las claves,
     # comprimir, borrar las más antiguas y, si se envían fuera, enviarla
     run.plan = [_("Copying the database"), _("Adding config.json and the keys"), _("Compressing the backup")]
-    if cfg["maintenance"].get("backup_keep"):
+    if cfg["maintenance"].get("backup_keep_count"):
         run.plan.append(_("Deleting the oldest backups"))
     if offsite.enabled(cfg):
         run.plan.append(_("Sending it outside the server"))
@@ -203,5 +203,5 @@ def _offsite_failed(ctx):
     last = ctx.maint_state.get("offsite")
     if not offsite.enabled(ctx.cfg) or not isinstance(last, dict) or last.get("ok", True):
         return []
-    return [alert("danger", "offsite_failed", _("The last backup could not be sent outside the server"),
+    return [alert("bad", "offsite_failed", _("The last backup could not be sent outside the server"),
                   last.get("error") or "", "backups", _("See the backups"))]

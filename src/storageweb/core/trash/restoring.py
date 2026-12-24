@@ -61,7 +61,7 @@ def restore(conn: Connection, cfg: dict, user, row, mode: str | None = None, ip:
                 deleting.discard(conn, cfg, root, target, user, via="restore")
             else:
                 raise TrashConflict(_("There is already an item called «%(name)s» there.", name=name), name)
-        size, complete = (int(row["size"] or 0), bool(row["size_complete"])) if not sub else \
+        size, size_complete = (int(row["size"] or 0), bool(row["size_complete"])) if not sub else \
             quota.measure(backend, source)
         _make_parents(backend, backends.parent_rel(target), "mkdir" in perms)
         if not counts_quota(cfg):
@@ -83,7 +83,7 @@ def restore(conn: Connection, cfg: dict, user, row, mode: str | None = None, ip:
         repo.unstash_favorites(conn, row["id"], target)
         repo.delete(conn, row["id"])
     if not counts_quota(cfg):
-        _account(root, size, complete)
+        _account(root, size, size_complete)
     original = backends.join_rel(row["rel"], sub) if sub else row["rel"]
     if target != original:              # con otro nombre («restaurado»): «Recientes» lo sigue
         recent.moved(conn, user, row["root_key"], original, row["root_key"], target)
@@ -120,7 +120,7 @@ def restore_to(conn: Connection, cfg: dict, user, row, dst_root: dict, dst_dir: 
                                name=name))
         if dst_backend.stat(target) is not None:
             target = _restored_name(dst_backend, target)
-        size, complete = (int(row["size"] or 0), bool(row["size_complete"])) if not sub else \
+        size, size_complete = (int(row["size"] or 0), bool(row["size_complete"])) if not sub else \
             quota.measure(src_backend, source)
         if not counts_quota(cfg) or not same:
             quota.check(dst_root, cfg, size)
@@ -146,9 +146,9 @@ def restore_to(conn: Connection, cfg: dict, user, row, dst_root: dict, dst_dir: 
         repo.unstash_favorites(conn, row["id"], target, root_key=dst_root["key"])
         repo.delete(conn, row["id"])
     if not counts_quota(cfg) or not same:
-        _account(dst_root, size, complete)
+        _account(dst_root, size, size_complete)
     if counts_quota(cfg) and not same:
-        _account(place, -size, complete)
+        _account(place, -size, size_complete)
     original = backends.join_rel(row["rel"], sub) if sub else row["rel"]
     recent.moved(conn, user, row["root_key"], original, dst_root["key"], target)     # en otra carpeta: lo sigue
     audit.log(conn, "trash_restored", f"{dst_root['address']}:/{target}", username=user["username"], ip=ip,
@@ -201,12 +201,12 @@ def purge(conn: Connection, cfg: dict, row, by: str, reason: str = "user", root:
     root = root or listing.place_root(conn, cfg, row)
     backend = root["backend"]
     target = _inner(row, sub) if sub else _folder(row)
-    size, complete = int(row["size"] or 0), bool(row["size_complete"])
+    size, size_complete = int(row["size"] or 0), bool(row["size_complete"])
     try:
         if sub:
             if backend.stat(target) is None:
                 raise TrashError(_("«%(name)s» is no longer in the trash.", name=backends.name_of(sub)))
-            size, complete = quota.measure(backend, target)
+            size, size_complete = quota.measure(backend, target)
         if backend.stat(target) is not None:
             backend.delete(target)
     except backends.BackendError as exc:
@@ -220,7 +220,7 @@ def purge(conn: Connection, cfg: dict, row, by: str, reason: str = "user", root:
         repo.mark_purged(conn, row["id"], by, reason)
     recent.purged(conn, row["root_key"], row["owner_id"], backends.join_rel(row["rel"], sub) if sub else row["rel"])
     if counts_quota(cfg):
-        _account(root, -size, complete)
+        _account(root, -size, size_complete)
     if log:
         rel = backends.join_rel(row["rel"], sub) if sub else row["rel"]
         audit.log(conn, "trash_purged", f"{root['address']}:/{rel}", username=by, ip=ip, detail=reason)

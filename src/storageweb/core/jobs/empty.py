@@ -26,7 +26,7 @@ def _empty(conn, cfg: dict, job: Job, root_key: str, ip: str | None) -> None:
             if job.cancel:
                 job.state = CANCELLED
                 break
-            job.current = row["name"]
+            job.current_item = row["name"]
             try:
                 trash.purge(conn, cfg, row, who, root=root_of(row), ip=ip, log=False)
                 job.done += 1

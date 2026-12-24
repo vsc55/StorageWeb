@@ -97,7 +97,7 @@ def make_root(cfg: dict, address: str, label: str, location_uid: str, path: str,
     elif not location_uid and not server_paths.permitted(path, allowed):
         # Una carpeta del disco que ya existía antes de restringirlas (o una carpeta personal propia): no se abre
         backend = backends.UnavailableBackend(
-            _("This folder is a network path outside the allowed server folders.") if server_paths.network_path(path)
+            _("This folder is a network path outside the allowed server folders.") if server_paths.is_network_path(path)
             else _("This folder is outside the allowed server folders."), staging)
     elif (paused := location_modes.of(cfg, location_uid) if loc else None) and paused["mode"] == location_modes.MAINTENANCE:
         # En mantenimiento: ni se conecta (la web y WebDAV contestan 503 con este texto)
@@ -167,7 +167,7 @@ def home_quota_source(user, cfg: dict) -> dict:
     puesta a mano), group (la de sus grupos —``storage.group_quotas``: si alguno no tiene límite, ninguno; si no, la
     mayor—; ``ref``, el grupo que la da) o default (``storage.home_quota_mb``). ``mb`` 0 = sin cuota."""
     try:
-        value = user["quota_mb"]
+        value = user["home_quota_mb"]
     except (KeyError, IndexError):
         value = None
     if value is not None:
@@ -247,11 +247,11 @@ def explain_access(user, cfg: dict, group_labels: dict[str, str] | None = None) 
     """
     labels = group_labels or {}
     groups = effective_groups(user)
-    result = [{"address": HOME, "key": HOME, "label": _("My folder"), "level": "write", "reasons": [_("personal folder")]}]
+    result = [{"address": HOME, "key": HOME, "label": _("My folder"), "access_level": "write", "reasons": [_("personal folder")]}]
     for root in available_roots(user, cfg)[1:]:
         share = next(s for s in cfg["storage"]["shares"] if s["uid"] == root["key"])
         result.append({"address": root["address"], "key": root["key"], "label": root["label"],
-                       "level": "read" if root["read_only"] else "write",
+                       "access_level": "read" if root["read_only"] else "write",
                        "reasons": share_reasons(share, user["uid"], groups, labels)})
     return result
 

@@ -64,7 +64,7 @@ PACKAGES = {
     # «probar». Solo el fichero para el navegador (todo en uno); su licencia (MIT) va en package.json
     "scalar": {
         "registry": "@scalar/api-reference",
-        "setting": "security.api_explorer",
+        "setting": "security.api_explorer_enabled",
         "purpose": "El explorador de la API (/api/v1/docs): la referencia de openapi.yaml con ejemplos y «probar».",
         "license": "MIT",
         "version": "1.88.0",

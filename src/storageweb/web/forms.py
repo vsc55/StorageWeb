@@ -18,6 +18,11 @@ def checked(name: str) -> bool:
     return request.form.get(name) == "on"
 
 
+def yes_no(arg: str) -> bool | None:
+    """Un filtro de sí o no de la dirección (``?enabled=1`` u ``0``); ``None`` si no se pide."""
+    return {"1": True, "0": False}.get(request.args.get(arg, ""))
+
+
 def next_url(default: str) -> str:
     """``next`` (del formulario o de la URL) si es local; si no, ``default``."""
     target = request.form.get("next") or request.args.get("next")
@@ -86,10 +91,10 @@ def per_page(key: str, default: int | None = None, arg: str = "per_page") -> tup
     return int(remembered(arg, key, [str(n) for n in sizes], str(default))), sizes
 
 
-def page_of(total: int, size: int, arg: str = "page") -> tuple[int, int]:
-    """``(página, páginas)`` de una lista de ``total`` elementos de ``size`` en ``size``: ``?page=`` (o ``arg``)
+def page_of(total: int, page_size: int, arg: str = "page") -> tuple[int, int]:
+    """``(página, páginas)`` de una lista de ``total`` elementos de ``page_size`` en ``page_size``: ``?page=`` (o ``arg``)
     acotada."""
-    pages = max(-(-total // size), 1)
+    pages = max(-(-total // page_size), 1)
     return min(max(request.args.get(arg, 1, type=int), 1), pages), pages
 
 

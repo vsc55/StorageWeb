@@ -248,7 +248,7 @@ def _lines_html(lines: list[str], is_log: bool) -> Markup:
     """Las líneas, ya escapadas, en Python (un bucle de la plantilla por línea es varias veces más lento); las de un
     registro, con su nivel (avisos y errores en color)."""
     return Markup("".join(
-        f'<li class="lvl-{level}">{escape(line)}</li>' if (level := preview.log_level(line) if is_log else "")
+        f'<li class="level-{level}">{escape(line)}</li>' if (level := preview.log_level(line) if is_log else "")
         else f"<li>{escape(line)}</li>" for line in lines))
 
 

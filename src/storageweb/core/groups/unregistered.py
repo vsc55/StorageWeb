@@ -25,15 +25,15 @@ def detected(conn: Connection, shares: list[dict]) -> list[dict]:
         for ext in split(user["external_groups"]):
             if (user["source"], ext) in externals or ext in names:
                 continue
-            item = found.setdefault(ext, {"id": ext, "source": user["source"], "users": 0, "shares": []})
-            item["users"] += 1
+            item = found.setdefault(ext, {"id": ext, "source": user["source"], "user_count": 0, "shares": []})
+            item["user_count"] += 1
     for share in shares:
         for ref in share["groups"]:
             if ref in names or ref in known_ids:
                 continue
-            item = found.setdefault(ref, {"id": ref, "source": None, "users": 0, "shares": []})
+            item = found.setdefault(ref, {"id": ref, "source": None, "user_count": 0, "shares": []})
             item["shares"].append(share["label"])
-    return sorted(found.values(), key=lambda d: (-d["users"], d["id"]))
+    return sorted(found.values(), key=lambda d: (-d["user_count"], d["id"]))
 
 
 def refresh_details(conn: Connection, source: str, details: dict[str, dict]) -> list[str]:

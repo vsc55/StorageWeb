@@ -24,7 +24,7 @@ TOKEN_ENV = "STORAGEWEB_METRICS_TOKEN"           # la variable de entorno de Gra
 # Los paneles de ejemplo de Grafana: su nombre y qué métricas pide (?metric=); vacío = todas
 PANELS = ((_l("Everything that is published, as a table"), ""),
           (_l("Open sessions and API tokens"), "storageweb_sessions,storageweb_api_tokens"),
-          (_l("Alerts of the Overview, by level"), "storageweb_alerts"),
+          (_l("Alerts of the Overview, by tone"), "storageweb_alerts"),
           (_l("Storage locations answering"), "storageweb_location_up"),
           (_l("How each maintenance task went"), "storageweb_maintenance_task_status"),
           (_l("Space of the shared folders"), "storageweb_folder_*"),
@@ -45,23 +45,23 @@ def _target(url: str, place: str, port: int) -> tuple[str, str, str]:
     return parts.scheme or "http", parts.netloc, path
 
 
-def scrape(place: str, url: str, port: int, token: bool) -> dict:
+def scrape(place: str, url: str, port: int, with_token: bool) -> dict:
     """El archivo de ``place`` (:data:`PLACES`): ``name`` (cómo se descarga), ``where`` (dónde va) y ``text``. ``url``:
-    la dirección de /metrics de este servidor; ``port``: el suyo; ``token``: si hay token (si no, no lo envía)."""
+    la dirección de /metrics de este servidor; ``port``: el suyo; ``with_token``: si hay token (si no, no lo envía)."""
     if place == "grafana":
-        return _grafana(url, token)
+        return _grafana(url, with_token)
     scheme, target, path = _target(url, place, port)
     token_file = TOKEN_FILE.get(place, DEFAULT_TOKEN_FILE)
     if place == "alloy":
         lines = ['prometheus.scrape "storageweb" {',
                  f'  targets      = [{{"__address__" = "{target}", "__scheme__" = "{scheme}"}}]',
                  f'  metrics_path = "{path}"']
-        if token:
+        if with_token:
             lines.append(f'  bearer_token_file = "{token_file}"   // {_("only the token, nothing else")}')
         lines += ["  forward_to   = [prometheus.remote_write.default.receiver]", "}"]
         return {"name": FILES["alloy"], "where": _("in the configuration of Alloy"), "text": "\n".join(lines) + "\n"}
     lines = ["scrape_configs:", "  - job_name: storageweb", f"    scheme: {scheme}", f"    metrics_path: {path}"]
-    if token:
+    if with_token:
         lines += ["    authorization:", f"      credentials_file: {token_file}   # {_('only the token, nothing else')}"]
     lines += ["    static_configs:", f'      - targets: ["{target}"]']
     where = (_("in prometheus.yml, inside the prometheus service") if place == "compose"
@@ -69,14 +69,14 @@ def scrape(place: str, url: str, port: int, token: bool) -> dict:
     return {"name": FILES.get(place, DEFAULT_FILE), "where": where, "text": "\n".join(lines) + "\n"}
 
 
-def _grafana(url: str, token: bool) -> dict:
+def _grafana(url: str, with_token: bool) -> dict:
     """La fuente de datos de Grafana (provisioning) con el plugin Infinity: puede leer de este servidor y, si hay
     token, lo envía en la cabecera, sacado de una variable de entorno de Grafana."""
     parts = urlsplit(url)
     host = f"{parts.scheme}://{parts.netloc}"
     lines = ["apiVersion: 1", "datasources:", "  - name: StorageWeb", f"    type: {INFINITY}", "    jsonData:",
              f'      allowedHosts: ["{host}"]']
-    if token:
+    if with_token:
         lines += ["      httpHeaderName1: Authorization", "    secureJsonData:",
                   f'      httpHeaderValue1: "Bearer ${{{TOKEN_ENV}}}"   # {_("the token, from an environment variable of Grafana")}']
     return {"name": FILES["grafana"], "where": _("in the provisioning/datasources folder of Grafana"),
@@ -147,7 +147,7 @@ def _rules() -> list[tuple[str, str, str, str]]:
          _("The storage location {{ $labels.label }} does not answer")),
         ("StorageWebBackupOld", "time() - storageweb_backup_last_success_timestamp_seconds > 2 * 86400", "1h",
          _("The last backup is more than 2 days old")),
-        ("StorageWebSevereAlert", 'storageweb_alerts{level="danger"} > 0', "15m",
+        ("StorageWebSevereAlert", 'storageweb_alerts{tone="bad"} > 0', "15m",
          _("The Overview of StorageWeb has a severe alert")),
         ("StorageWebTaskFailed", "storageweb_maintenance_task_failed == 1", "0m",
          _("The maintenance task {{ $labels.task }} failed")),

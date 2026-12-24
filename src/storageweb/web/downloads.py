@@ -49,15 +49,15 @@ def guarded(body, guard):
             close()
 
 
-def send_entry(root: dict, rel: str, entry, *, head: bool = False, mimetype: str | None = None,
+def send_entry(root: dict, rel: str, entry, *, headers_only: bool = False, mimetype: str | None = None,
                csp: str = SANDBOX, guard=None, analysis: bool = False):
-    """Respuesta con el archivo ``rel`` de ``root`` (``entry`` = su ``Entry``). ``head``: solo cabeceras.
+    """Respuesta con el archivo ``rel`` de ``root`` (``entry`` = su ``Entry``). ``headers_only``: solo cabeceras.
 
     Con ``mimetype``, en línea (no como adjunto) y con ese tipo; ``csp`` es la política de la respuesta. Con
     ``guard`` (``guards.transfer_guard``…), se corta a mitad si deja de poder descargarse (:func:`guarded`). Lo
     bloqueado por Integridad, 423 para todos: todas las descargas pasan por aquí (la web, la unidad de red, la API, los
     enlaces compartidos); ``analysis`` (la descarga de la web) deja pasar a quien puede analizarlo."""
-    from .guards import require_unblocked  # noqa: PLC0415 (guards importa este módulo)
+    from .guards import request_via, require_unblocked  # noqa: PLC0415 (guards importa este módulo)
     require_unblocked(root, rel, analysis=analysis)
     local = root["backend"].local_path(rel)
     inline = mimetype is not None
@@ -78,11 +78,11 @@ def send_entry(root: dict, rel: str, entry, *, head: bool = False, mimetype: str
         rv.set_etag(etag(entry))
         rv = rv.make_conditional(request.environ, accept_ranges=True, complete_length=size)
     rv.headers["Content-Security-Policy"] = csp
-    if head:
+    if headers_only:
         rv.response = []
     elif rv.status_code in (200, 206):  # un 304 no manda nada
         metrics.inc("storageweb_download_bytes_total", rv.content_length or 0,
-                    via="webdav" if request.blueprint == "dav" else "web")
+                    via=request_via())
         if guard is not None:
             rv.response = stream_with_context(guarded(rv.response, guard))
     return rv
@@ -109,7 +109,7 @@ def zip_response(cfg: dict, items: list[tuple[dict, str]], guard=None) -> Respon
     """Carpetas y archivos (``(raíz, ruta)``) como un ZIP que se va generando mientras se descarga; con ``guard``,
     se corta a mitad si deja de poder descargarse (:func:`guarded`). Si algo de dentro está bloqueado por Integridad,
     423 (no se descarga a medias)."""
-    from .guards import require_unblocked  # noqa: PLC0415
+    from .guards import request_via, require_unblocked  # noqa: PLC0415
     for root, rel in items:
         require_unblocked(root, rel, is_dir=True)
     body = files_core.zip_stream(cfg, items)

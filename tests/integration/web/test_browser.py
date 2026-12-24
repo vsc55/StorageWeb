@@ -71,9 +71,9 @@ def _slow_check(rows, timeout=None, progress=None, min_days=0):
     # La segunda vez, alfa con una vulnerabilidad (inventada): el modal se queda con el resultado y el diagrama la marca
     vulns = [] if len(_CHECKS) == 1 else [{"id": "GHSA-prue-ba00-0001", "url": "https://osv.dev/", "aliases": [],
                                            "cve": "CVE-2026-00001", "cve_url": "https://www.cve.org/CVERecord?id=CVE-2026-00001",
-                                           "severity": "high", "score": 8.1, "published": True, "summary": "Inventada"}]
-    return {"at": "2026-11-21T10:00:00+00:00", "checked": 2, "behind": 0, "vulns_ok": True, "vulns_error": "",
-            "vuln_asked": 2, "vuln_total": len(vulns), "vuln_packages": int(bool(vulns)), "worst": "high" if vulns else "",
+                                           "severity": "high", "score": 8.1, "severity_published": True, "summary": "Inventada"}]
+    return {"at": "2026-11-21T10:00:00+00:00", "checked_count": 2, "behind": 0, "vulns_ok": True, "vulns_error": "",
+            "vuln_asked": 2, "vuln_total": len(vulns), "vulnerable_count": int(bool(vulns)), "worst": "high" if vulns else "",
             "rows": [{**row, "name": "zeta", "installed": "1.10.0", "latest": "1.10.0", "group": "required",
                       "required_by": []},
                      {**row, "name": "alfa", "installed": "1.9.0", "latest": "1.9.0", "required_by": ["zeta"],
@@ -184,7 +184,7 @@ def test_in_a_real_browser(make_app, home, monkeypatch):
 
     with serve_in_thread(app) as port:
         # Las passkeys se atan al nombre de network.public_url: localhost, que el navegador admite sin HTTPS
-        update_settings(app, network={"public_url": f"http://localhost:{port}"}, security={"passkey_login": True})
+        update_settings(app, network={"public_url": f"http://localhost:{port}"}, security={"passkey_login_enabled": True})
         env = {**os.environ, "STORAGEWEB_TEST_URL": f"http://127.0.0.1:{port}", "STORAGEWEB_TEST_PASSWORD": PASSWORD,
                "STORAGEWEB_TEST_LOCALHOST_URL": f"http://localhost:{port}",
                "STORAGEWEB_BROWSER": BROWSER}

@@ -110,12 +110,12 @@ def set_enabled(conn: Connection, group, enabled: bool) -> bool:
     return True
 
 
-def clone_group(conn: Connection, original, *, label: str, description: str = "", members: bool = True) -> int:
+def clone_group(conn: Connection, original, *, label: str, description: str = "", with_members: bool = True) -> int:
     """Un grupo local nuevo a partir de otro (también de uno de un proveedor o del de serie): sus miembros pasan a ser
     manuales (los del de serie, quienes tienen el rol Administrador; la copia no da ese rol). El rol, la cuota y el
     acceso a carpetas los copia quien llama (son ajustes)."""
     group_id = create_group(conn, label=label, description=description, source=LOCAL)
-    if members:
+    if with_members:
         for member in members_of(conn, original):
             repo.add_member(conn, member["id"], group_id, "manual")
             refresh_user(conn, member["id"])

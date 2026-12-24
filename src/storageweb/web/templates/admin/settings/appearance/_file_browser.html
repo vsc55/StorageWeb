@@ -9,7 +9,7 @@
     {% include "_live.html" %}
     <div class="span2 browse-master" data-browse-master>
       <nav class="browse-list" id="browse-list" aria-label="{{ _('Default and people with their own settings') }}">
-        <a class="browse-item{% if not shown_user %} is-on{% endif %}" data-browse-pick href="{{ url_for('settings.section', section='appearance') }}#f-storage-browse_columns"{% if not shown_user %} aria-current="true"{% endif %}>
+        <a class="browse-item{% if not shown_user %} is-selected{% endif %}" data-browse-pick href="{{ url_for('settings.section', section='appearance') }}#f-storage-browse_columns"{% if not shown_user %} aria-current="true"{% endif %}>
           <span class="browse-item-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-star"></use></svg></span>
           <span class="browse-item-text"><b>{{ _("The default") }}</b><small class="muted">{{ _("For everyone else") }}</small></span></a>
         <div class="browse-list-head">
@@ -18,7 +18,7 @@
                   title="{{ _('Take everyone back to the default') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg>{{ _("All of them") }}</button>{% endif %}
         </div>
         {% for row in browse_people %}{% set u = row.user %}{% set on = shown_user and shown_user['uid'] == u['uid'] %}
-        <a class="browse-item{% if on %} is-on{% endif %}" data-browse-pick href="{{ url_for('settings.section', section='appearance', user_uid=u['uid']) }}#f-storage-browse_columns"{% if on %} aria-current="true"{% endif %}>
+        <a class="browse-item{% if on %} is-selected{% endif %}" data-browse-pick href="{{ url_for('settings.section', section='appearance', user_uid=u['uid']) }}#f-storage-browse_columns"{% if on %} aria-current="true"{% endif %}>
           {{ avatar(u) }}<span class="browse-item-text"><b>{{ u|shown_name }}</b><small class="muted">{{ browse_macros.summary(row, cfg.storage.browse_details) }}</small></span></a>
         {% else %}
         <p class="muted small browse-list-empty">{{ _("Nobody has changed their file browser.") }}</p>

@@ -56,6 +56,6 @@
 </section>
 {% endfor %}
 {% endif %}
-{% if more %}
-<div class="recent-more" data-more-row><button type="button" class="btn" data-more="{{ more }}">{{ _("Show more") }}</button></div>
+{% if next_url %}
+<div class="recent-more" data-more-row><button type="button" class="btn" data-more="{{ next_url }}">{{ _("Show more") }}</button></div>
 {% endif %}

@@ -17,7 +17,7 @@ TRASH_DIR = ".sw-trash"
 IS_WINDOWS = os.name == "nt"
 
 
-def internal_name(name: str) -> bool:
+def is_internal_name(name: str) -> bool:
     """Un nombre que usa StorageWeb para sí: una subida a medias (``.sw-upload-…``) o la papelera (``.sw-trash``).
     No sale en ningún listado y no se puede usar. Sin mirar mayúsculas: en Windows y SMB «.SW-TRASH» o
     «.SW-UPLOAD-x.part» abren los de verdad."""
@@ -79,7 +79,7 @@ def safe_filename(name: str) -> str:
     name = unicodedata.normalize("NFC", name or "")
     name = name.replace("\\", "/").split("/")[-1]
     name = _INVALID_CHARS.sub("_", name).strip().rstrip(". ")
-    if name in ("", ".", "..") or internal_name(name):
+    if name in ("", ".", "..") or is_internal_name(name):
         raise ValueError(_("Invalid file name"))
     if IS_WINDOWS and name.split(".")[0].upper() in _WIN_RESERVED:
         raise ValueError(_("Reserved name on Windows"))

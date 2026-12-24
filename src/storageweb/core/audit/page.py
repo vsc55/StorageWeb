@@ -108,7 +108,7 @@ def summary(conn: Connection, cfg: dict, period: str) -> dict:
                       "error": counted.get("error", 0) + counted.get("critical", 0)}
     top = max((sum(v.values()) for v in per.values()), default=0) or 1
     columns = [{"bucket": b, "parts": per[b], "total": sum(per[b].values()),
-                "h": round(sum(per[b].values()) * 100 / top), "start": s}
+                "percent": round(sum(per[b].values()) * 100 / top), "start": s}
                for b, s in zip(labels, starts)]
     totals = {k: sum(c["parts"][k] for c in columns) for k in ("info", "warning", "error")}
     rows = audit.recent(conn, IMPORTANT_ROWS, min_level="warning", since=since)
@@ -118,13 +118,13 @@ def summary(conn: Connection, cfg: dict, period: str) -> dict:
     # Quién hace más, con el nombre con el que se enseña cada cuenta (las que ya no existen, con el guardado)
     tops = audit.top_of(conn, "username", since, TOP_ROWS)
     found_people = people.by_usernames(conn, [r["value"] for r in tops])
-    people_top = [{"value": r["value"], "n": r["n"],
+    people_top = [{"value": r["value"], "count": r["count"],
                    "label": (people.shown_name(found_people[r["value"]]) if r["value"] in found_people
                              else ("StorageWeb" if r["value"] == "system" else r["value"]))}
                   for r in tops]
     return {"period": period, "step": step, "columns": columns, "totals": totals, "total": sum(totals.values()),
-            "people": audit.distinct_since(conn, "username", since), "ips": audit.distinct_since(conn, "ip", since),
-            "banned": len(ipban.list_rules(conn, "ban")), "important": important,
+            "user_count": audit.distinct_since(conn, "username", since), "ip_count": audit.distinct_since(conn, "ip", since),
+            "banned_count": len(ipban.list_rules(conn, "ban")), "important": important,
             "top_actions": audit.top_of(conn, "action", since, TOP_ROWS), "top_people": people_top,
             "top_ips": audit.top_of(conn, "ip", since, TOP_ROWS)}
 
@@ -139,7 +139,7 @@ def _short_text(at: str, zone, now) -> str:
 def retention(conn: Connection, cfg: dict, total: int | None = None) -> dict:
     """Lo de la retención: cuántas entradas hay (``total``, si quien llama ya las contó), la más antigua, los días que
     se guardan (0 = siempre) y cuántas borraría la próxima limpieza con ese valor."""
-    days = cfg["maintenance"]["audit_retention_days"]
+    days = cfg["maintenance"]["audit_keep_days"]
     return {"total": audit.count(conn) if total is None else total, "oldest": audit.oldest(conn), "days": days,
             "to_remove": would_remove(conn, days)}
 

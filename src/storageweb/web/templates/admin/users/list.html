@@ -39,11 +39,11 @@
   <thead>
     <tr><th class="col-check"><input type="checkbox" id="bulk-all" aria-label="{{ _('Select all') }}"></th>
         <th data-sort-server="user">{{ _("User") }}</th><th data-sort-server="source">{{ _("Source") }}</th><th data-sort-server="role">{{ _("Role") }}</th>
-        <th>{{ _("Groups") }}</th><th data-sort-server="status">{{ _("Status") }}</th><th data-sort-server="mfa"><abbr title="{{ _('Two-step verification') }}">2FA</abbr></th><th data-sort-server="last_login_at">{{ _("Last sign-in") }}</th>{{ stamp_heads() }}<th><span class="sr-only">{{ _("Actions") }}</span></th></tr>
+        <th>{{ _("Groups") }}</th><th data-sort-server="enabled">{{ _("Status") }}</th><th data-sort-server="mfa"><abbr title="{{ _('Two-step verification') }}">2FA</abbr></th><th data-sort-server="last_login_at">{{ _("Last sign-in") }}</th>{{ stamp_heads() }}<th><span class="sr-only">{{ _("Actions") }}</span></th></tr>
   </thead>
   <tbody>
     {% for u in users %}
-    <tr{% if not u['enabled'] %} class="row-disabled"{% endif %}>
+    <tr{% if not u['enabled'] %} class="row-off"{% endif %}>
       <td class="col-check"><input type="checkbox" name="user_uids" value="{{ u['uid'] }}" form="bulk-form" class="bulk-check"
                                    aria-label="{{ _('Select %(name)s', name=u['username']) }}"></td>
       <td class="name"><a class="user-cell" href="{{ url_for('admin.user_edit', user_uid=u['uid']) }}">{{ avatar(u) }}

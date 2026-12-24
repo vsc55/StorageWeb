@@ -29,7 +29,7 @@ def _activity_detail(items: list[dict]) -> dict:
                       if e["address"] and e["kind"] != "account" and not e["gone"] else "")
         detail[e["id"]] = {"text": activity.plain(e), "note": activity.note(e), "icon": e["icon"], "tone": e["tone"],
                            "at": e["at"], "where": e["where"], "folder_url": folder_url,
-                           "via": str(activity.VIA_LABELS.get(e["via"], e["via"])),
+                           "via_label": e["via_label"],
                            "ip": "" if e["actor_kind"] == "admin" else e["ip"],
                            "size_text": format_size(e["size"]) if e["size"] is not None else "",
                            "trash_url": url_for("trash.index", q=e["name"]) if e["to_trash"] else "",
@@ -41,10 +41,10 @@ def _timeline_part(conn, cfg, user, kind: str, period: str, query: str, offset: 
     """Un trozo de la línea de tiempo: los días, los datos del detalle de lo que trae y la dirección del siguiente."""
     groups, following = activity.timeline(conn, cfg, user, kind, period, query, offset)
     items = [i for g in groups for i in g["run"]]
-    more = (url_for("profile.activity_view", view="timeline", kind=kind, period=period, q=query or None,
+    next_url = (url_for("profile.activity_view", view="timeline", kind=kind, period=period, q=query or None,
                     offset=following, part=1) if following is not None else "")
     return {"activity_days": activity.days(groups, cfg), "activity_detail": _activity_detail(items),
-            "activity_more": more}
+            "activity_next_url": next_url}
 
 
 def activity_context(user, cfg) -> dict:
@@ -60,8 +60,8 @@ def activity_context(user, cfg) -> dict:
                    "profile.activity_export", _l("For programs: every entry with all its data"), kind=kind, period=period,
                    q=query or None),
                "KIND_LABELS": activity.KIND_LABELS,
-               "PERIOD_LABELS": activity.PERIOD_LABELS, "VIA_LABELS": activity.VIA_LABELS,
-               "retention_days": cfg["maintenance"]["audit_retention_days"],
+               "PERIOD_LABELS": activity.PERIOD_LABELS,
+               "retention_days": cfg["maintenance"]["audit_keep_days"],
                "live": live.config([changes.activity_of(user["uid"])])}
     if view == "timeline":
         context.update(_timeline_part(conn, cfg, user, kind, period, query, 0), activity_items=counts[kind] > 0)
@@ -86,12 +86,12 @@ def activity_view():
     trozo siguiente de la línea de tiempo («Mostrar más», static/js/profile/activity.js)."""
     if request.args.get("part"):
         cfg = settings()
-        if not cfg["audit"]["own_activity"]:
+        if not cfg["audit"]["own_activity_enabled"]:
             abort(404)
         kind, period, query = _activity_filters()
         offset = max(0, min(request.args.get("offset", 0, type=int), 10_000_000))
         return render_template("profile/_activity_timeline.html", **_timeline_part(get_db(), cfg, g.user, kind, period, query,
-                                                                             offset), VIA_LABELS=activity.VIA_LABELS)
+                                                                             offset))
     return _render("activity")
 
 
@@ -100,7 +100,7 @@ def activity_view():
 def activity_export():
     """Exportar «Mi actividad» con los filtros que tenga puestos, en CSV o JSON (``downloads.EXPORT_FORMATS``)."""
     cfg = settings()
-    if not cfg["audit"]["own_activity"]:
+    if not cfg["audit"]["own_activity_enabled"]:
         abort(404)
     fmt = request.args.get("format", "csv")
     if fmt not in downloads.EXPORT_FORMATS:

@@ -12,7 +12,7 @@ from ...text import fold
 from .. import audit, locations, people, quota, storage
 from ..audit.details import split_target
 
-# Los filtros de la lista (``?show=``): la clave, su nombre y si una fila entra
+# Los filtros de la lista (``?state=``): la clave, su nombre y si una fila entra
 BUCKETS = {
     "all": _l("All folders"),
     "problems": _l("With problems"),
@@ -21,7 +21,6 @@ BUCKETS = {
     "open": _l("Open to everyone"),
 }
 STATE_TEXT = {"ok": _l("In order"), "warn": _l("Almost full"), "bad": _l("It does not exist on the server")}
-DOTS = {"ok": "is-ok", "warn": "is-warn", "bad": "is-err"}
 # Lo que se cuenta como actividad dentro de una carpeta (la última, en la lista) y lo de la carpeta misma (su ficha)
 SHARE_ACTIONS = ("share_created", "share_updated", "share_deleted", "group_access_updated")
 STORY = 40
@@ -53,21 +52,21 @@ def where_of(cfg: dict, share: dict) -> dict:
 
 def row_of(cfg: dict, share: dict, last=None) -> dict:
     """Una carpeta, lista para la página: dónde está, si existe, lo que ocupa frente a su cuota (``percent`` y
-    ``level`` ok|warn|over, o sin cuota), su estado (ok, warn casi llena, bad no existe) y lo último que pasó."""
+    ``quota_tone`` ok|warn|bad, o sin cuota), su estado (ok, warn casi llena, bad no existe) y lo último que pasó."""
     exists = locations.local_exists(share.get("location_uid", ""), share["path"])
     key = _usage_key(share)
     seen = quota.peek(key)
     limit = quota.limit_bytes(key)
     used = seen[0] if seen else None
     percent = round(used * 100 / limit) if used is not None and limit else None
-    level = None
+    quota_tone = None
     if percent is not None:
-        level = "over" if used > limit else "warn" if percent >= quota.warn_percent() else "ok"
+        quota_tone = "bad" if used > limit else "warn" if percent >= quota.warn_percent() else "ok"
     missing = exists is False and not cfg["storage"].get("create_shares")
-    state = "bad" if missing else "warn" if level in ("warn", "over") else "ok"
+    state = "bad" if missing else "warn" if quota_tone in ("warn", "bad") else "ok"
     return {"share": share, "where": where_of(cfg, share), "exists": exists, "missing": missing,
-            "used": used, "complete": seen[1] if seen else True, "limit": limit, "percent": percent, "level": level,
-            "state": state, "dot": DOTS[state], "state_text": STATE_TEXT[state],
+            "used": used, "size_complete": seen[1] if seen else True, "limit": limit, "percent": percent, "quota_tone": quota_tone,
+            "state": state, "state_label": STATE_TEXT[state],
             "open": "*" in share.get("users", []), "read_only": bool(share.get("read_only")),
             "last": {"at": last["at"], "user": last["username"], "uid": last["user_uid"], "action": last["action"]}
             if last is not None else None}
@@ -81,7 +80,7 @@ def rows(conn: Connection, cfg: dict) -> list[dict]:
 
 
 def bucket_of(row: dict, key: str) -> bool:
-    return {"all": True, "problems": row["state"] == "bad", "full": row["level"] in ("warn", "over"),
+    return {"all": True, "problems": row["state"] == "bad", "full": row["quota_tone"] in ("warn", "bad"),
             "read_only": row["read_only"], "open": row["open"]}[key]
 
 
@@ -108,7 +107,7 @@ def people_inside(conn: Connection, cfg: dict) -> int:
     """Cuántas cuentas habilitadas entran en alguna carpeta compartida."""
     shares = cfg["storage"]["shares"]
     count = 0
-    for user in people.list_all(conn, status="active"):
+    for user in people.list_all(conn, enabled=True):
         groups = storage.effective_groups(user)
         if any(storage.share_access(s, user["uid"], groups) != "none" for s in shares):
             count += 1
@@ -121,7 +120,7 @@ def band(items: list[dict], inside: int) -> dict:
     if not items:
         return {"tone": "off", "total": 0}
     bad = [r for r in items if r["state"] == "bad"]
-    full = [r for r in items if r["level"] in ("warn", "over")]
+    full = [r for r in items if r["quota_tone"] in ("warn", "bad")]
     on_disk = sum(1 for r in items if r["where"]["kind"] == "disk")
     return {"tone": "bad" if bad else "warn" if full else "ok", "total": len(items), "bad": len(bad),
             "full": len(full), "on_disk": on_disk, "elsewhere": len(items) - on_disk, "inside": inside,

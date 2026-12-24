@@ -110,10 +110,10 @@
     {% if original_uid %}
     {# Resumen: el estado si no está en servicio, tres cifras (la última prueba, el espacio, lo que ocupa StorageWeb),
        qué es y quitarla #}
-    <fieldset class="tab-panel" data-tab-key="summary"{% if test and not test.ok and not mode %} data-tab-state="err" data-tab-state-text="{{ _('The last test failed') }}"{% endif %}>
+    <fieldset class="tab-panel" data-tab-key="summary"{% if test and not test.ok and not mode %} data-tab-state="bad" data-tab-state-text="{{ _('The last test failed') }}"{% endif %}>
       <legend>{{ _("Summary") }}</legend>
       {# data-tab-state-part: el punto de su pestaña, al día cuando se renueva sin recargar (admin/forms.js) #}
-      <div class="stack" id="loc-summary" data-tab-state-part="{{ 'err' if test and not test.ok and not mode else '' }}" data-tab-state-text="{{ _('The last test failed') }}">
+      <div class="stack" id="loc-summary" data-tab-state-part="{{ 'bad' if test and not test.ok and not mode else '' }}" data-tab-state-text="{{ _('The last test failed') }}">
         {% if mode %}
         <div class="loc-mode-strip is-{{ mode.mode }}"><span class="loc-state-dot is-{{ mode.mode }}" aria-hidden="true"></span>
           <span><strong>{{ _("%(state)s since %(time)s", state=mode.label, time=mode.set_at|datetime) }}</strong>
@@ -126,7 +126,7 @@
             {%- if test %}{{ _("%(time)s ago", time=test.ago) }}{% if test.ms %} · {{ _("%(ms)s ms", ms=test.ms) }}{% endif %}{% if mode and mode.mode == 'maintenance' and test.at < mode.set_at %} · {{ _("before the maintenance") }}{% endif %}{% if not test.ok %} · {{ test.error }}{% endif %}
             {%- else %}{{ _("«Test» tries it now") }}{% endif %}
           {%- endcall %}
-          {% call fig(_("Space"), _("%(size)s free", size=space.free|filesize) if space.state == 'ok' else ('—' if space.state != 'unlimited' else _("No limit")), 'warn' if space.state == 'ok' and space.level != 'ok' else '') -%}
+          {% call fig(_("Space"), _("%(size)s free", size=space.free|filesize) if space.state == 'ok' else ('—' if space.state != 'unlimited' else _("No limit")), 'warn' if space.state == 'ok' and space.tone != 'ok' else '') -%}
             {%- if space.state == 'ok' %}<span class="loc-mini-bar" aria-hidden="true"><span data-percent="{{ space.percent }}"></span></span>{{ _("of %(total)s · %(percent)s %% used", total=space.total|filesize, percent=space.percent) }}
             {%- elif space.state == 'unlimited' %}{{ _("the provider charges for what is kept") }}{% else %}{{ _("Not told or not measured") }}{% endif %}
           {%- endcall %}
@@ -170,13 +170,13 @@
 
     {# Espacio: cuatro cifras (libre, lo de StorageWeb, cuánto crece, cuándo se llenará), cómo se ha llenado (la raya,
        el aviso), lo que ocupa cada carpeta y el aviso de poco espacio (se guarda con la ubicación) #}
-    <fieldset class="tab-panel" data-tab-key="space"{% if space.state == 'ok' and space.level == 'low' %} data-tab-state="warn" data-tab-state-text="{{ _('Little space left') }}"{% endif %}>
+    <fieldset class="tab-panel" data-tab-key="space"{% if space.state == 'ok' and space.tone == 'bad' %} data-tab-state="warn" data-tab-state-text="{{ _('Little space left') }}"{% endif %}>
       <legend>{{ _("Space") }}</legend>
       <span class="field-anchor" id="f-loc-space"></span>
-      <div class="stack loc-space-box{% if space.state == 'ok' and space.level != 'ok' %} is-{{ space.level }}{% endif %}" id="loc-space" data-tab-state-part="{{ 'warn' if space.state == 'ok' and space.level == 'low' else '' }}" data-tab-state-text="{{ _('Little space left') }}">
+      <div class="stack loc-space-box{% if space.state == 'ok' and space.tone != 'ok' %} is-{{ space.tone }}{% endif %}" id="loc-space" data-tab-state-part="{{ 'warn' if space.state == 'ok' and space.tone == 'bad' else '' }}" data-tab-state-text="{{ _('Little space left') }}">
         {% if space.state == 'ok' %}
         <div class="loc-figs">
-          {% call fig(_("Free"), space.free|filesize, 'warn' if space.level != 'ok' else '') %}{{ _("of %(total)s · %(percent)s %% used", total=space.total|filesize, percent=space.percent) }}{% endcall %}
+          {% call fig(_("Free"), space.free|filesize, 'warn' if space.tone != 'ok' else '') %}{{ _("of %(total)s · %(percent)s %% used", total=space.total|filesize, percent=space.percent) }}{% endcall %}
           {% call fig(_("StorageWeb takes"), space.ours.used|filesize if space.ours else '—') %}{% if space.ours %}{{ _("%(percent)s %% of the disk", percent=space.ours_percent|round|int) }}{% else %}{{ _("not measured yet") }}{% endif %}{% endcall %}
           {% call fig(_("Grows"), (_("%(size)s/day", size=space.rate|int|filesize) if space.rate > 0 else _("It does not grow")) if space.rate is defined else '—') %}{% if space.rate is defined %}{{ _("average of the last 7 days") }}{% else %}{{ _("not enough history yet") }}{% endif %}{% endcall %}
           {% call fig(_("Will be full"), (ngettext("in %(num)s day", "in %(num)s days", space.days_left) if space.days_left < 60 else _("in about %(time)s", time=space.full_in)) if space.days_left is defined and space.days_left is not none else '—', 'warn' if space.days_left is defined and space.days_left is not none and space.days_left < 60 else '', warn=space.days_left is defined and space.days_left is not none and space.days_left < 60) %}{% if space.full_on is defined %}{{ _("around %(date)s", date=space.full_on|date('d MMMM')) }}{% else %}{{ _("at this rate, not soon") }}{% endif %}{% endcall %}
@@ -199,7 +199,7 @@
           {% if chart %}
           <div class="loc-history" role="img" aria-label="{{ _('Used space, day by day') }}">
             {% if chart.line %}<span class="loc-history-line" data-bottom="{{ chart.line }}"></span>{% endif %}
-            {%- for b in chart.bars %}<span class="loc-history-col" title="{{ b.date|date('d MMM') }} · {{ b.used|filesize }}{% if b.known %} · {{ _('StorageWeb %(size)s', size=b.ours|filesize) }}{% endif %}"><span class="is-others" data-height="{{ b.h_rest }}"></span><span class="{{ 'is-ours' if b.known else 'is-used' }}" data-height="{{ b.h_ours }}"></span></span>{% endfor -%}
+            {%- for b in chart.bars %}<span class="loc-history-col" title="{{ b.date|date('d MMM') }} · {{ b.used|filesize }}{% if b.known %} · {{ _('StorageWeb %(size)s', size=b.ours|filesize) }}{% endif %}"><span class="is-others" data-height="{{ b.others_percent }}" data-height-min="0"></span><span class="{{ 'is-ours' if b.known else 'is-used' }}" data-height="{{ b.ours_percent }}" data-height-min="0"></span></span>{% endfor -%}
           </div>
           <div class="loc-axis muted small"><span>{{ chart.first|date('d MMM') }}</span><span>{{ _("today") }}</span></div>
           {% else %}
@@ -214,7 +214,7 @@
             <li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'home' if f.kind == 'home' else 'package' if f.kind == 'offsite' else 'share' }}"></use></svg>
               <span class="loc-folder-name">{{ use_link(f) }}
                 <span class="muted small">{% if f.kind == 'home' %}{{ ngettext("%(num)s person", "%(num)s people", f.count) }}{% elif f.kind == 'share' %}{% if f.quota_mb %}{{ _("quota %(size)s", size=(f.quota_mb * 1048576)|filesize) }}{% else %}{{ _("no quota") }}{% endif %}{% endif %}</span></span>
-              <span class="small loc-folder-size">{{ f.used|filesize if f.complete else _("at least %(size)s", size=f.used|filesize) }}</span></li>
+              <span class="small loc-folder-size">{{ f.used|filesize if f.size_complete else _("at least %(size)s", size=f.used|filesize) }}</span></li>
             {%- endfor %}
           </ul>
         </section>
@@ -304,7 +304,7 @@
             {%- set name = person_name(h.username, uid=h.user_uid) %}
             <strong>{% if h.kind == 'location_maintenance' %}{{ _("%(name)s put it under maintenance", name=name) }}{% elif h.kind == 'location_read_only' %}{{ _("%(name)s made it read only", name=name) }}{% else %}{{ _("%(name)s reactivated it", name=name) }}{% endif %}</strong>
             {%- if h.detail %}<span class="muted"> · «{{ h.detail }}»</span>{% endif %}
-            {%- if h.was|default('') %}<span class="muted"> · {{ _("after %(time)s under maintenance", time=h.lasted|duration) if h.was|default('') == 'location_maintenance' else _("after %(time)s read only", time=h.lasted|duration) }}</span>{% endif %}
+            {%- if h.was|default('') %}<span class="muted"> · {{ _("after %(time)s under maintenance", time=h.duration_seconds|duration) if h.was|default('') == 'location_maintenance' else _("after %(time)s read only", time=h.duration_seconds|duration) }}</span>{% endif %}
           {%- endcall %}
         </section>
         {% endif %}
@@ -358,7 +358,7 @@
           <div class="loc-figs">
             {% call fig(_("Folders listed"), _("%(done)s of %(total)s", done=(indexed.folders - indexed.pending)|number, total=indexed.folders|number)) %}{% if indexed.pending %}{{ ngettext("%(num)s left: it is searched live meanwhile", "%(num)s left: they are searched live meanwhile", indexed.pending) }}{% else %}{{ _("ready to search") }}{% endif %}{% endcall %}
             {% call fig(_("Last round"), _("%(time)s ago", time=indexed.listed_ago) if indexed.listed_ago else '—') %}{% if mode and mode.mode == 'maintenance' %}{{ _("before the maintenance") }}{% else %}{{ _("the task «Search index» goes on by itself") }}{% endif %}{% endcall %}
-            {% call fig(_("Files"), indexed.files|number) %}{{ indexed.bytes|filesize }} · {{ search_text }}{% endcall %}
+            {% call fig(_("Files"), indexed.files|number) %}{{ indexed.size|filesize }} · {{ search_text }}{% endcall %}
             {% call fig(_("Changed outside"), indexed.open_cases|number, 'warn' if indexed.open_cases else '') %}<a href="{{ url_for('settings.section', section='integrity') }}">{{ _("see in Integrity") }}</a>{% endcall %}
           </div>
           <p class="muted small">{{ _("While a folder is not fully listed it is searched live. What is written from StorageWeb is listed again before searching.") }}</p>
@@ -390,7 +390,7 @@
               <div><dt>{{ _("Files in this location") }}</dt><dd>{{ search_cost.files|number }}</dd></div>
               <div><dt>{{ _("Already bring their fingerprint") }}</dt><dd>{{ search_cost.service|number }}</dd></div>
               <div><dt>{{ _("Share their size with another") }}</dt><dd>{{ search_cost.candidates|number }}</dd></div>
-              <div class="is-total"><dt>{{ _("Would be downloaded for the fingerprint") }}</dt><dd>{{ search_cost.download|number }} · {{ search_cost.bytes_text }}</dd></div>
+              <div class="is-total"><dt>{{ _("Would be downloaded for the fingerprint") }}</dt><dd>{{ search_cost.download|number }} · {{ search_cost.size_text }}</dd></div>
             </dl>
             <small class="muted">{{ _("Once; afterwards, only what is new or changed. The provider may charge for the outgoing traffic.") }}</small>
             {% else %}
@@ -585,7 +585,7 @@
     <p class="sw-modal-title" id="orphan-title" data-orphan-title="{{ _('Delete «%(name)s» from %(location)s?', name='__NAME__', location=loc.label) }}"></p>
     <ul class="sw-modal-points">
       <li>{{ _("No folder of StorageWeb uses it: it does not go to the trash, it is deleted for good.") }}</li>
-      <li data-orphan-facts data-size="{{ _('Size: %(size)s.', size='__SIZE__') }}" data-modified="{{ _('Last modified: %(time)s.', time='__TIME__') }}"></li>
+      <li data-orphan-facts data-size-template="{{ _('Size: %(size)s.', size='__SIZE__') }}" data-modified-template="{{ _('Last modified: %(time)s.', time='__TIME__') }}"></li>
       <li>{{ _("It is done in the background and kept in the audit log.") }}</li>
     </ul>
     <label>{{ _("Write its name to confirm:") }} <code data-orphan-expected></code>

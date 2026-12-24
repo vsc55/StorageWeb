@@ -108,19 +108,19 @@ def parse() -> dict:
             "password": request.form.get("email_password", ""),
             "sender": request.form.get("email_sender", "").strip(),
             "to": items_of("email_to"),
-            "admins": checked("email_admins"),
+            "to_admins": checked("email_to_admins"),
             "tls_verify": checked("email_tls_verify"),
             **email_extra,
         },
         "teams": {"enabled": checked("teams_enabled"), "url": request.form.get("teams_url", "").strip()},
         "telegram": {"enabled": checked("telegram_enabled"), "token": request.form.get("telegram_token", "").strip(),
                      "chats": items_of("telegram_chats"), "quiet": checked("telegram_quiet"),
-                     "personal": checked("telegram_personal"), "topics": _topics()},
+                     "personal_enabled": checked("telegram_personal_enabled"), "topics": _topics()},
         "webhook": {"enabled": checked("webhook_enabled"), "url": request.form.get("webhook_url", "").strip(),
                     "secret": request.form.get("webhook_secret", "").strip(),
                     "tls_verify": checked("webhook_tls_verify")},
         "events": matrix,
-        "personal": checked("personal"),
+        "personal_enabled": checked("personal_enabled"),
         "personal_off": [e.key for e in PERSONAL if e.key not in offered],
     }}
 
@@ -180,8 +180,8 @@ def context(cfg: dict) -> dict:
         "notify_hosts": {"teams": _host(saved["teams"]["url"]), "webhook": _host(saved["webhook"]["url"])},
         "notify_history": notify.history(get_db(), HISTORY_ROWS),
         "notify_counts": notify.counts(get_db(), iso_ago(days=7)),
-        # Cuánto se guarda el historial (notifications.history_days, en Mantenimiento → Cuánto se guarda; 0 = siempre)
-        "notify_kept_days": int(section.get("history_days") or 0),
+        # Cuánto se guarda el historial (notifications.history_keep_days, en Mantenimiento → Cuánto se guarda; 0 = siempre)
+        "notify_kept_days": int(section.get("history_keep_days") or 0),
         "notify_recipients": delivery.admin_recipients(get_db(), settings()) if section["email"]["enabled"] else [],
         "notify_offered": [e.key for e in PERSONAL if e.key not in set(section["personal_off"])],
         # La pestaña Personales (diseño G): los avisos por tema y el panel de estado (canales, personas, lo enviado)

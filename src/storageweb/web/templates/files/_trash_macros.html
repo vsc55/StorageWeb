@@ -8,8 +8,8 @@
 {%- endmacro %}
 
 {# Lo que ocupa: «≥ 1,2 GB» si al borrarlo no dio tiempo a medirlo entero (lo termina la tarea trash_measure) #}
-{% macro size_text(size, complete=True) -%}
-{% if not complete %}≥ {{ size|filesize }}{% elif size %}{{ size|filesize }}{% else %}—{% endif %}
+{% macro size_text(size, size_complete=True) -%}
+{% if not size_complete %}≥ {{ size|filesize }}{% elif size %}{{ size|filesize }}{% else %}—{% endif %}
 {%- endmacro %}
 
 {# La fila «Mostrar más» al final de un trozo: trash.js pide more.rows y pone lo que llega en su lugar (al verla al

@@ -44,7 +44,7 @@
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <div class="js-tabs loc-tabs" data-tabs-row data-tab-param="ltab">
     {# ── Resumen ── #}
-    <fieldset class="tab-panel" data-tab-key="summary"{% if disk.tone == 'bad' %} data-tab-state="err" data-tab-state-text="{{ _('Some folder does not open') }}"{% endif %}>
+    <fieldset class="tab-panel" data-tab-key="summary"{% if disk.tone == 'bad' %} data-tab-state="bad" data-tab-state-text="{{ _('Some folder does not open') }}"{% endif %}>
       <legend>{{ _("Summary") }}</legend>
       <div class="stack">
       <div class="loc-figs is-three">
@@ -231,7 +231,7 @@
           {% endfor %}
           </tbody>
         </table>
-        {% if explored.more %}<p class="muted small">{{ ngettext("…and %(num)s more, not shown.", "…and %(num)s more, not shown.", explored.more) }}</p>{% endif %}
+        {% if explored.more_count %}<p class="muted small">{{ ngettext("…and %(num)s more, not shown.", "…and %(num)s more, not shown.", explored.more_count) }}</p>{% endif %}
         {% endif %}
         <p class="muted small">{{ _("Only to look: nothing is changed or deleted from here. Folders of the disk outside these are not opened.") }}</p>
       </div>

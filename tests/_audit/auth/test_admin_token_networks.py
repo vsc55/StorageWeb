@@ -5,7 +5,7 @@ import pytest
 
 from tests.helpers import add_user, api_token, basic_auth
 
-NETS = {"security": {"admin_tokens": True, "admin_token_networks": ["10.0.0.0/8"]}}   # el cliente de pruebas: 127.0.0.1
+NETS = {"security": {"admin_tokens_enabled": True, "admin_token_networks": ["10.0.0.0/8"]}}   # el cliente de pruebas: 127.0.0.1
 
 
 def _app(make_app):

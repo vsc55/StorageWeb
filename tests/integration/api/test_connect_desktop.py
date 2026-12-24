@@ -158,7 +158,7 @@ def test_a_disabled_account_cannot(app):
 
 def test_tokens_disabled_and_unknown_client(app):
     assert _redeem(app.test_client(), desktop_token(), client="otra-app").get_json()["error"] == "unknown_client"
-    update_settings(app, security={"api_tokens": False})
+    update_settings(app, security={"api_tokens_enabled": False})
     resp = _redeem(app.test_client(), desktop_token())
     assert resp.status_code == 403 and resp.get_json()["error"] == "tokens_disabled"
 

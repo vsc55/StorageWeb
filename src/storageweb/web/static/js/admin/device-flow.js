@@ -42,7 +42,7 @@
     var wait = (parseInt(dialog.dataset.interval, 10) || 5) * 1000;
     var poll = function () {
       window.SW.getJSON(dialog.dataset.pollUrl, { method: "POST" }).then(function (data) {
-        if (data.status === "pending") {
+        if (data.state === "pending") {
           if (data.interval) wait = data.interval * 1000;
           status.textContent = data.message || t("Waiting for you to sign in…");
           timer = setTimeout(poll, wait);
@@ -77,8 +77,8 @@
     body.appendChild(keep);
     var steps = data.steps || [];
     // En rojo solo si falló lo que se hizo; lo que encuentre la prueba de después (p. ej. sin remitente) va en su lista
-    var failed = data.status !== "complete" || steps.some(function (i) { return i.ok === false; });
-    var note = window.SW.el("p", "register-status" + (failed ? " is-error" : ""), data.message || "");
+    var failed = data.state !== "done" || steps.some(function (i) { return i.ok === false; });
+    var note = window.SW.el("p", "register-status" + (failed ? " is-bad" : ""), data.message || "");
     note.setAttribute("role", failed ? "alert" : "status");
     body.appendChild(note);
     if (steps.length) {

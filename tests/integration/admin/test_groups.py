@@ -236,7 +236,7 @@ def test_settings_page_keeps_read_only_groups(app, admin):
     client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(group_id)}-{S('software')}": "read"})
     # La ficha de la carpeta lo muestra y guardarla sin cambios lo conserva
     data = page_form(client, f"/admin/access/folders/{S('software')}")
-    assert data["entry_ref"] == [G(group_id)] and data["entry_level"] == ["read"]
+    assert data["entry_ref"] == [G(group_id)] and data["entry_access_level"] == ["read"]
     assert client.post(f"/admin/access/folders/{S('software')}", data=data).status_code == 302
     with app.test_request_context():
         assert settings()["storage"]["shares"][0]["read_only_groups"] == [G(group_id)]
@@ -481,9 +481,9 @@ def test_a_disabled_group_gives_nothing_until_enabled(app, admin):
         assert G(group_id) not in users.groups_of(users.get_by_id(get_db(), ana)) and not _get(app, group_id)["enabled"]
     assert "software" not in _roots(app, ana)                         # ni su carpeta…
     html = client.get("/admin/groups/list").get_data(as_text=True)
-    assert 'class="row-disabled"' in html and "avatar-ban" in html
-    assert "Sistemas" in client.get("/admin/groups/list?status=disabled").get_data(as_text=True)
-    assert "Sistemas" not in visible(client.get("/admin/groups/list?status=active").get_data(as_text=True))
+    assert 'class="row-off"' in html and "avatar-ban" in html
+    assert "Sistemas" in client.get("/admin/groups/list?enabled=0").get_data(as_text=True)
+    assert "Sistemas" not in visible(client.get("/admin/groups/list?enabled=1").get_data(as_text=True))
     # …pero se conserva entero: miembros, rol y acceso
     with app.app_context():
         assert [m["username"] for m in gc.members(get_db(), _get(app, group_id))] == ["ana"]
@@ -660,7 +660,7 @@ def test_a_disabled_group_gives_no_permissions_or_quota(app, admin):
     assert gives() == (False, 0)
     # La persona lo ve marcado en su ficha y en la lista (sigue siendo miembro)
     page = client.get(f"/admin/users/{U(ana)}").get_data(as_text=True)
-    assert 'class="row-disabled"' in page and "desactivado: no da nada" in page
+    assert 'class="row-off"' in page and "desactivado: no da nada" in page
     assert 'class="group-tag is-off"' in client.get("/admin/users").get_data(as_text=True)
     client.post(f"/admin/groups/{G(group_id)}/status", data={"_csrf": token, "enabled": "1"})
     assert gives() == (True, 50)

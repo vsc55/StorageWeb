@@ -25,14 +25,14 @@ def test_states():
 
 def test_levels_and_parts_of_the_bar():
     got = {"ok": True, "total": 100 * GB, "free": 30 * GB,
-           "ours": {"used": 20 * GB, "complete": True, "folders": [{"kind": "share", "used": 20 * GB}]}}
+           "ours": {"used": 20 * GB, "size_complete": True, "folders": [{"kind": "share", "used": 20 * GB}]}}
     view = space.view(SMB, got)
-    assert (view["state"], view["level"], view["percent"]) == ("ok", "ok", 70)
+    assert (view["state"], view["tone"], view["percent"]) == ("ok", "ok", 70)
     assert view["ours_percent"] == 20 and view["others_percent"] == 50 and view["others"] == 50 * GB
-    assert space.view(SMB, {**got, "free": 15 * GB})["level"] == "filling"      # 85 % usado
-    assert space.view(SMB, {**got, "free": 6 * GB})["level"] == "low"           # menos del 10 % libre
-    assert space.view({**SMB, "low_space_percent": 5}, {**got, "free": 6 * GB})["level"] == "filling"
-    assert space.view({**SMB, "low_space_percent": 0}, {**got, "free": 1 * GB})["level"] == "filling"   # 0 = no avisar
+    assert space.view(SMB, {**got, "free": 15 * GB})["tone"] == "warn"      # 85 % usado
+    assert space.view(SMB, {**got, "free": 6 * GB})["tone"] == "bad"           # menos del 10 % libre
+    assert space.view({**SMB, "low_space_percent": 5}, {**got, "free": 6 * GB})["tone"] == "warn"
+    assert space.view({**SMB, "low_space_percent": 0}, {**got, "free": 1 * GB})["tone"] == "warn"   # 0 = no avisar
 
 
 def test_pace_and_when_it_fills():
@@ -48,7 +48,7 @@ def test_pace_and_when_it_fills():
 
 def test_note_keeps_history_last_good_and_ours(db_conn):
     cfg = {"timezone": "UTC", "storage": {"locations": [SMB]}}
-    ours = {"used": 3, "complete": True, "folders": []}
+    ours = {"used": 3, "size_complete": True, "folders": []}
     space.note(db_conn, cfg, {L("nas"): {"ok": True, "total": 100, "free": 40, "at": "x", "ours": ours}})
     space.note(db_conn, cfg, {L("nas"): {"ok": False, "error": "caído", "at": "y"}, L("borrada"): {"ok": True}})
     got = space.last(maintenance.state(db_conn))

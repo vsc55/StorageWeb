@@ -14,7 +14,7 @@ FORM = {"role": "admin", "enabled": "1", "action": "role", "value": "admin", "id
         "repeat_password": "Contraseña-muy-larga-123", "kind": "ban", "network": "10.0.0.0/8", "days": "1"}
 JS = {"role": "admin", "enabled": True, "label": "X", "permissions": ["download"], "username": "evil",
       "password": "Contraseña-muy-larga-123", "kind": "ban", "network": "10.0.0.0/8", "tasks": ["link_cleanup"],
-      "security": {"admin_tokens": False}, "members": ["ana"], "default_role": "admin"}
+      "security": {"admin_tokens_enabled": False}, "members": ["ana"], "default_role": "admin"}
 
 
 def _fill(rule, w) -> str:

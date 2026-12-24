@@ -97,7 +97,7 @@ def background():
         return user["username"] if user is not None else ""
 
     status = scheduler_status(current_app)
-    return jsonify(scheduler={k: v for k, v in status.items() if k != "last_ran"} | {"last_ran": status["last_ran"]},
+    return jsonify(scheduler=status,
                    jobs=[{**j.view(), "username": owner(j)} for j in jobs.everyone()[:50]],
                    tasks=[{"name": t.name, "label": str(t.label), "minutes": t.minutes} for t in maintenance.tasks()],
                    threads=sorted(t.name for t in threading.enumerate() if t.name.startswith("storageweb")))

@@ -8,7 +8,7 @@
 {% set x = explore %}
 {% set uid = loc.uid %}
 {% macro go(path) -%}{{ url_for('locations.explore', uid=uid, path=path) }}#loc-explore{%- endmacro %}
-{% macro size_of(size) -%}{{ size.used|filesize if size.complete else _("at least %(size)s", size=size.used|filesize) }}{%- endmacro %}
+{% macro size_of(size) -%}{{ size.used|filesize if size.size_complete else _("at least %(size)s", size=size.used|filesize) }}{%- endmacro %}
 {# Para qué es una carpeta: una pastilla (core/locations/explorer.purpose); las que no usa nadie, en ámbar #}
 {% macro purpose_pill(p) -%}
 {%- if p and p.kind == 'orphan' %}<span class="ex-pill is-orphan">{{ _("Not used") }}</span>
@@ -54,10 +54,10 @@
 {% set f = x.figures %}
 <div class="loc-figs is-three">
   <div class="card loc-fig"><span class="muted small">{{ _("Of StorageWeb") }}</span>
-    <strong class="loc-fig-value">{{ (f.ours.used|filesize if f.ours.complete else _("at least %(size)s", size=f.ours.used|filesize)) if f.ours.known else '—' }}</strong>
-    <span class="muted small">{{ ngettext("%(num)s shared", "%(num)s shared", f.ours.shares) }}{% if f.ours.people %} {{ ngettext("and %(num)s personal", "and %(num)s personal", f.ours.people) }}{% endif %}</span></div>
+    <strong class="loc-fig-value">{{ (f.ours.used|filesize if f.ours.size_complete else _("at least %(size)s", size=f.ours.used|filesize)) if f.ours.known else '—' }}</strong>
+    <span class="muted small">{{ ngettext("%(num)s shared", "%(num)s shared", f.ours.share_count) }}{% if f.ours.user_count %} {{ ngettext("and %(num)s personal", "and %(num)s personal", f.ours.user_count) }}{% endif %}</span></div>
   <div class="card loc-fig"><span class="muted small">{{ _("Copies outside the server") }}</span>
-    <strong class="loc-fig-value">{{ (f.offsite.used|filesize if f.offsite.complete else _("at least %(size)s", size=f.offsite.used|filesize)) if f.offsite.known else '—' }}</strong>
+    <strong class="loc-fig-value">{{ (f.offsite.used|filesize if f.offsite.size_complete else _("at least %(size)s", size=f.offsite.used|filesize)) if f.offsite.known else '—' }}</strong>
     <span class="muted small">{% if f.offsite.count %}{{ _("in %(path)s", path='') }}<code>/{{ f.offsite.rel }}</code>{% else %}{{ _("none here") }}{% endif %}</span></div>
   <div class="card loc-fig{% if f.orphans.count %} is-warn{% endif %}"><span class="muted small">{{ _("Nobody uses them") }}</span>
     <strong class="loc-fig-value{% if f.orphans.count %} is-warn{% endif %}">{{ f.orphans.count }}{% if f.orphans.known %} · {{ f.orphans.used|filesize }}{% endif %}</strong>

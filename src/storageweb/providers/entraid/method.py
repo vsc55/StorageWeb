@@ -31,7 +31,7 @@ def validate_section(section: dict, base: str) -> None:
     checks.one_of(section["provider"], list(SSO_PROVIDERS), f"{base}.provider")
     section["scopes"] = checks.str_list(section["scopes"], f"{base}.scopes")
     section["allowed_groups"] = checks.str_list(section["allowed_groups"], f"{base}.allowed_groups")
-    if section["default_role"] and not checks.role_key(section["default_role"]):   # vacío: el de las cuentas nuevas
+    if section["default_role"] and not checks.is_role_key(section["default_role"]):   # vacío: el de las cuentas nuevas
         checks.one_of(section["default_role"], ROLES, f"{base}.default_role")
     section["role_mappings"] = checks.role_mappings(section["role_mappings"], f"{base}.role_mappings")
     section["timeout_seconds"] = checks.positive_int(section["timeout_seconds"], f"{base}.timeout_seconds")
@@ -158,7 +158,7 @@ def granted_scopes(value) -> list[str] | None:
     return sorted({str(s).rsplit("/", 1)[-1] for s in items if s})
 
 
-def groups_overage(claims: dict) -> bool:
+def has_groups_overage(claims: dict) -> bool:
     """Más grupos de los que caben en el token (200): Entra ID no manda ``groups`` y deja una referencia."""
     names = claims.get("_claim_names")
     return bool((isinstance(names, dict) and "groups" in names) or claims.get("hasgroups"))
@@ -225,7 +225,7 @@ def identity_from_claims(section: dict, claims: dict) -> Identity:
         raise AuthDenied(_("The Microsoft account did not return a valid identifier."), "claims")
     roles = {str(x).lower() for x in claims.get("roles") or []}
     found: set[str] | None = {str(x).lower() for x in claims.get("groups") or []}
-    if groups_overage(claims):
+    if has_groups_overage(claims):
         fetched = directory.member_groups(section, oid)
         if fetched is None:
             _log.warning("Too many groups for the token and they could not be read from Graph (User.Read.All)")
@@ -312,10 +312,10 @@ class EntraMethod(ListMethod):
             return []
         date = format_datetime(section["secret_expires_at"])
         if days < 0:
-            return [Notice("danger", "secret_expired" + self.notice_key, _("The Entra ID client secret has expired"),
+            return [Notice("bad", "secret_expired" + self.notice_key, _("The Entra ID client secret has expired"),
                            _("Since %(date)s nobody can sign in with Microsoft.", date=date), _("Renew the secret"),
                            self.secret_anchor)]
-        return [Notice("danger" if days <= 7 else "warn", "secret_expiring" + self.notice_key,
+        return [Notice("bad" if days <= 7 else "warn", "secret_expiring" + self.notice_key,
                        ngettext("The Entra ID client secret expires in %(num)s day",
                                 "The Entra ID client secret expires in %(num)s days", days),
                        _("On %(date)s; after that nobody can sign in with Microsoft.", date=date),

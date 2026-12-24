@@ -58,7 +58,7 @@ def db_fingerprint(app) -> dict:
 
 @pytest.fixture
 def world(make_app, tmp_path):
-    app = make_app({"security": {"admin_tokens": True, "webdav": True, "webdav_passwords": True},
+    app = make_app({"security": {"admin_tokens_enabled": True, "webdav_enabled": True, "webdav_passwords_enabled": True},
                     "metrics": {"enabled": True}})
     shared = tmp_path / "comun"
     shared.mkdir()
@@ -186,7 +186,7 @@ def test_token_admin_de_un_admin_degradado(world):
     with app.app_context():
         get_db().execute("UPDATE users SET role='admin' WHERE username='root'")
         get_db().commit()
-    update_settings(app, security={"admin_tokens": False})
+    update_settings(app, security={"admin_tokens_enabled": False})
     assert client.get("/api/v1/admin/users", headers=hdr).status_code == 403
 
 

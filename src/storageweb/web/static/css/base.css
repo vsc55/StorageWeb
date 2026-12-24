@@ -182,7 +182,7 @@ label.btn-primary { color: var(--primary-fg); }
 .toast-points { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
 .toast-points li { display: flex; align-items: flex-start; gap: 6px; }
 .toast-points .icon { flex: 0 0 auto; margin-top: 2px; color: var(--ok-dot); }
-.toast-points li.is-fail .icon { color: var(--danger); }
+.toast-points li.is-bad .icon { color: var(--danger); }
 .toast-close { flex: 0 0 auto; background: none; border: 0; color: var(--muted); font-size: 18px; line-height: 1;
   padding: 0 4px; cursor: pointer; border-radius: 6px; }
 .toast-close:hover { color: var(--fg); background: var(--bg-hover); }
@@ -212,11 +212,11 @@ body:has(.save-bar:not(.is-idle)) .toasts { bottom: 84px; }
            cursor: pointer; }
 .segment:hover { color: var(--fg); }
 a.segment, a.segment:hover { text-decoration: none; }
-.segment.active { background: var(--bg); color: var(--fg); font-weight: 600; box-shadow: 0 1px 2px rgba(16, 24, 40, .12); }
+.segment.is-active { background: var(--bg); color: var(--fg); font-weight: 600; box-shadow: 0 1px 2px rgba(16, 24, 40, .12); }
 /* Elegir vista (Lista | Paneles, Lista | Explorador, Vista | Código): con su icono y la elegida rellena */
 .segmented.is-views .segment { font-size: 13px; padding: 4px 10px; gap: 6px; text-decoration: none; }
 .segmented.is-views .segment:hover { background: var(--bg-hover); }
-.segmented.is-views .segment.active { background: var(--primary-solid); color: var(--primary-fg); font-weight: 500; box-shadow: none; }
+.segmented.is-views .segment.is-active { background: var(--primary-solid); color: var(--primary-fg); font-weight: 500; box-shadow: none; }
 .segmented-fill, .menu-section .segmented { display: flex; }
 .menu-section .segment { flex: 1 1 0; }
 

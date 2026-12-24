@@ -9,7 +9,8 @@ from ...i18n import _
 from ...text import fold
 from .. import backends, storage
 from ..permissions import effective_for_root, is_admin, permissions_for
-from ..security import TRASH_DIR, PathError, internal_name
+from ..vias import VIA_LABELS
+from ..security import TRASH_DIR, PathError, is_internal_name
 from . import limits
 from .common import BATCH, HOME, TrashError, _base, _inner, kind_of, section
 
@@ -70,7 +71,7 @@ def visible(conn: Connection, cfg: dict, user, root_key: str = "", *, query: str
 
 def folders(conn: Connection, cfg: dict, user) -> list[dict]:
     """Las carpetas de StorageWeb con algo que la persona ve en la papelera: ``root_key`` (para filtrar por ella), ``label``,
-    ``count``, ``size``, ``partial`` y ``percent`` (cuánto de su límite ocupa la papelera de esa carpeta; ``None``
+    ``count``, ``size``, ``partial_items`` y ``percent`` (cuánto de su límite ocupa la papelera de esa carpeta; ``None``
     sin límite, y en las compartidas para quien no es administrador: sería lo que borran los demás). Sin tocar el
     almacenamiento (:func:`_cheap_limit`)."""
     found = scope(cfg, user)
@@ -91,7 +92,7 @@ def folders(conn: Connection, cfg: dict, user) -> list[dict]:
                 percent = max(percent or 0, min(round(int(place["size"] or 0) * 100 / limit), 100))
         key = f"home:{owner_id}" if row["root_key"] == HOME else row["root_key"]
         out.append({"root_key": key, "label": folder_label(cfg, row, user), "count": int(row["items"] or 0),
-                    "size": int(row["size"] or 0), "partial": int(row["partial"] or 0), "percent": percent})
+                    "size": int(row["size"] or 0), "partial_items": int(row["partial_items"] or 0), "percent": percent})
     return sorted(out, key=lambda f: f["label"].lower())
 
 
@@ -113,13 +114,13 @@ def each_visible(conn: Connection, cfg: dict, user_of, root_key: str = ""):
 def describe(cfg: dict, row, user=None) -> dict:
     """Una fila de la papelera para enseñarla: además, ``root_label`` (de qué carpeta), ``address`` (su dirección
     de ahora: ``root_key`` es su clave), ``parent_rel`` (la carpeta dentro de ella), ``expires_at`` (cuándo la limpieza la eliminará,
-    si hay límite de días) y ``days_left``."""
+    si hay límite de días), ``days_left`` y ``via_label`` (por dónde se borró)."""
     days = int(section(cfg).get("keep_days") or 0)
     expires = _plus_days(row["deleted_at"], days) if days else None
     return {**dict(row), "root_label": folder_label(cfg, row, user), "address": storage.address_of(cfg, row["root_key"]),
             "parent_rel": backends.parent_rel(row["rel"]),
             "expires_at": expires, "days_left": _days_until(expires) if expires else None,
-            "ext": kind_of(row["name"], bool(row["is_dir"]))}
+            "ext": kind_of(row["name"], bool(row["is_dir"])), "via_label": str(VIA_LABELS.get(row["via"], ""))}
 
 
 def sort_entries(entries: list[dict], sort: str = "name", descending: bool = False) -> list[dict]:
@@ -194,7 +195,7 @@ def place_root(conn: Connection, cfg: dict, row) -> dict:
     else:
         share = next((s for s in cfg["storage"]["shares"] if s["uid"] == row["root_key"]), None)
         if share is not None and share["path"] == row["base"] and (share.get("location_uid") or "") == row["location_uid"]:
-            extra.update(read_only=share["read_only"], quota_mb=share.get("quota_mb", 0), trash=share.get("trash", True),
+            extra.update(read_only=share["read_only"], quota_mb=share.get("quota_mb", 0), trash_enabled=share.get("trash_enabled", True),
                          in_place=True)
         if share is not None:
             address = share["address"]             # la clave (``root_key``) no cambia al renombrarla; la dirección, sí
@@ -251,7 +252,7 @@ def browse(conn: Connection, cfg: dict, row, sub: str = "") -> list[dict]:
         raise TrashError(backends.error_text(exc)) from exc
     entries = []
     for entry in listing:
-        if not backends.is_safe_name(entry.name) or internal_name(entry.name):
+        if not backends.is_safe_name(entry.name) or is_internal_name(entry.name):
             continue
         inside = backends.join_rel(sub, entry.name)
         if storage.is_hidden(cfg, backends.join_rel(row["rel"], inside), entry.is_dir):

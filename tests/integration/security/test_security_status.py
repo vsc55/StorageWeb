@@ -14,8 +14,8 @@ from tests.helpers import add_user, stored_settings, signed_in, last_audit, upda
 
 
 def _result(total=0, worst=""):
-    return {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "checked": 1, "behind": 0,
-            "vulns_ok": True, "vulns_error": "", "vuln_asked": 1, "vuln_total": total, "vuln_packages": int(bool(total)),
+    return {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "checked_count": 1, "behind": 0,
+            "vulns_ok": True, "vulns_error": "", "vuln_asked": 1, "vuln_total": total, "vulnerable_count": int(bool(total)),
             "worst": worst, "rows": []}
 
 
@@ -43,7 +43,7 @@ def test_the_dashboard_and_the_checklist(app, admin):
     assert 'class="js-tabs adv-tabs"' in vuln and 'data-tabs-row' not in vuln and vuln.count('class="settings-form"') == 1
     assert "<legend>Estado</legend>" in vuln and "<legend>Bibliotecas</legend>" in vuln and "data-tab-default" in vuln
     assert set(re.findall(r'data-field="([^"]+)"', vuln)) == {"advisories.min_days"}
-    assert "#f-advisories-history_days" in vuln                 # el historial, en Mantenimiento → Cuánto se guarda
+    assert "#f-advisories-history_keep_days" in vuln                 # el historial, en Mantenimiento → Cuánto se guarda
     # root es administrador con contraseña y sin verificación en dos pasos, y la política no la exige: a corregir
     assert "Verificación en dos pasos de los administradores" in page and "root" in page
     assert "posture-bad" in page
@@ -54,7 +54,7 @@ def test_the_dashboard_and_the_checklist(app, admin):
 
 def test_posture_checks(app, make_app):
     app = make_app({"security": {"mfa_required": "admins", "ipban_enabled": False, "password_check": False,
-                                 "webdav_passwords": True}})
+                                 "webdav_passwords_enabled": True}})
     add_user(app, "root", role="admin")
     with app.app_context():
         conn = get_db()

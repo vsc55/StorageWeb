@@ -1,4 +1,4 @@
-"""API de administración: los ajustes (los de cada página de la administración, por su ruta: ``security.webdav``…).
+"""API de administración: los ajustes (los de cada página de la administración, por su ruta: ``security.webdav_enabled``…).
 
     GET    /api/v1/admin/settings                           los ajustes (secretos tapados, ``locked``, ``origins``)
     PATCH  /api/v1/admin/settings                           cambiar solo los ajustes que se manden
@@ -23,14 +23,14 @@ from .common import MASK, _save, admin_bp
 NOT_HERE = ("storage.shares", "storage.locations")   # las carpetas, por /admin/shares; las ubicaciones, en la web
 # Lo que limita a los propios tokens de administración y el segundo paso: solo con la sesión de la web (un token no
 # puede quitarse sus límites, encender los suyos ni rebajar la verificación en dos pasos)
-SESSION_ONLY = ("security.admin_tokens", "security.admin_token_networks", "security.mfa_required")
+SESSION_ONLY = ("security.admin_tokens_enabled", "security.admin_token_networks", "security.mfa_required")
 
 
 @admin_bp.route("/settings")
 def settings_get():
     """Los ajustes que se cambian desde la web, con los secretos tapados, de dónde viene cada uno y los fijados."""
     rt = runtime()
-    return {"settings": mask_secrets(runtime_view(settings())), "locked": rt.locked(),
+    return {"settings": mask_secrets(runtime_view(settings())), "locked_by": rt.locked(),
             "origins": rt.origins(get_db(), settings())}
 
 
@@ -92,5 +92,5 @@ def settings_update():
     failed = _save(partial)
     if failed:
         return failed
-    audit_event("settings_updated", None, ("api: " + ", ".join(sorted({p.split(".")[0] for p in flat})))[:200])
+    audit_event("settings_updated", None, ", ".join(sorted({p.split(".")[0] for p in flat}))[:200])
     return settings_get()

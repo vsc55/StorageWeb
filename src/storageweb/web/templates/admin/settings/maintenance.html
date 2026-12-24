@@ -15,7 +15,7 @@
     pone su ?mtab= en la dirección (data-tab-param): F5 y lo que se renueva sin recargar la piden a ella #}
 {% macro tab_head(key) -%}
 {%- set t = maint_tabs[key] -%}
-<fieldset class="tab-panel" data-tab-key="{{ key }}"{% if t.changed %} data-tab-changed="{{ t.changed }}"{% endif %}{% if t.anchors %} data-tab-anchors="{{ t.anchors }}"{% endif %}{% if t.state %} data-tab-state="warn" data-tab-state-text="{{ t.state }}"{% endif %}>
+<fieldset class="tab-panel" data-tab-key="{{ key }}"{% if t.changed %} data-tab-changed="{{ t.changed }}"{% endif %}{% if t.anchors %} data-tab-anchors="{{ t.anchors }}"{% endif %}{% if t.state_label %} data-tab-state="warn" data-tab-state-text="{{ t.state_label }}"{% endif %}>
   <legend>{{ t.label }}</legend>
 {%- endmacro %}
 {% macro lazy(key) -%}
@@ -39,7 +39,7 @@
   {# Las vistas de prueba de la lista (?view=, se recuerda): se irán quitando hasta quedarse con una #}
   <nav class="segmented is-views maintenance-views" aria-label="{{ _('View') }}">
     {% for key, label, icon in views %}
-    <a href="{{ url_for('settings.section', section='maintenance', view=key) }}" class="segment{% if view == key %} active{% endif %}"
+    <a href="{{ url_for('settings.section', section='maintenance', view=key) }}" class="segment{% if view == key %} is-active{% endif %}"
        {% if view == key %}aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ label }}</a>
     {% endfor %}
   </nav>
@@ -95,7 +95,7 @@
     {# Los diseños de prueba (?sview=, se recuerda): cambiar recarga la página, en esta pestaña #}
     <nav class="segmented is-views sched-views" aria-label="{{ _('View') }}">
       {% for key, label, icon in schedule_views %}
-      <a data-no-soft href="{{ url_for('settings.section', section='maintenance', sview=key) }}#f-maintenance-schedule" class="segment{% if sview == key %} active{% endif %}"
+      <a data-no-soft href="{{ url_for('settings.section', section='maintenance', sview=key) }}#f-maintenance-schedule" class="segment{% if sview == key %} is-active{% endif %}"
          {% if sview == key %}aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ label }}</a>
       {% endfor %}
     </nav>

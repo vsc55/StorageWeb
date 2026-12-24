@@ -1,5 +1,5 @@
 // Las páginas que se ponen al día solas (el explorador, Recientes, la papelera): si la página trae #live-config
-// (web/live.py), pregunta cada «every» segundos —solo con la pestaña a la vista— si cambió lo que mira (GET
+// (web/live.py), pregunta cada «interval_seconds» —solo con la pestaña a la vista— si cambió lo que mira (GET
 // /changes: un número, sin recorrer carpetas; en una carpeta de disco local, el servidor mira de vez en cuando si se
 // cambió algo fuera de StorageWeb). Si cambió, la vuelve a pedir sin recargar (SW.nav.reload: la de ahora sigue a la
 // vista hasta que la nueva está montada, con el scroll). Si la persona está a medias de algo —elegidos, escribiendo,
@@ -67,7 +67,7 @@
   SW.component("#live-config", function (node, scope) {
     var cfg;
     try { cfg = JSON.parse(node.textContent); } catch (e) { return; }
-    if (!cfg || !cfg.url || !cfg.ids || !cfg.every) return;
+    if (!cfg || !cfg.url || !cfg.ids || !cfg.interval_seconds) return;
     var main = node.closest(".app-main") || document.querySelector(".app-main");
     var rowsAtStart = rowCount(main);
     var version = cfg.version, timer = null, gone = false, notice = null, asking = false;
@@ -79,8 +79,8 @@
     function later() {
       clearTimeout(timer);
       if (gone) return;
-      nextAt = Date.now() + cfg.every * 1000;
-      timer = setTimeout(ask, cfg.every * 1000);
+      nextAt = Date.now() + cfg.interval_seconds * 1000;
+      timer = setTimeout(ask, cfg.interval_seconds * 1000);
     }
     function ask() {
       timer = null;
@@ -169,7 +169,7 @@
 
     current = {
       snapshot: function () {
-        return { ids: cfg.ids, every: cfg.every, scan: cfg.scan || null, url: cfg.url, version: version,
+        return { ids: cfg.ids, interval_seconds: cfg.interval_seconds, scan: cfg.scan || null, url: cfg.url, version: version,
                  asking: asking, last: last, nextAt: timer ? nextAt : 0, busy: busyReason(main, rowsAtStart),
                  notice: !!notice, hidden: document.hidden };
       },

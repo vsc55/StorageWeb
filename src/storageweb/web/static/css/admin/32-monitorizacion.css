@@ -2,7 +2,7 @@
    quién lee /metrics (una lista), el token recién generado, «Probar desde…», la tabla de lo que se publica por grupos y
    «ya llegan» de Conectar Prometheus. Las cifras de arriba, el gráfico y su leyenda son las de los Ahora de Seguridad
    (22-seguridad.css; rechazadas = is-failed); los archivos y los pasos, los de Red y HTTPS (07-ajustes-red.css) */
-#mt-band .is-warn, #mt-now .is-warn, .mt-metrics .is-warn, .mt-try .is-warn { color: var(--badge-admin-fg); font-weight: 600; }
+#mt-band .is-warn, #mt-now .stat-tile.is-warn, .mt-who .is-warn, .mt-figure.is-warn, .mt-metrics .is-warn, .mt-try .is-warn { color: var(--badge-admin-fg); font-weight: 600; }
 .mt-glance { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
 .mt-figure { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
   background: var(--surface); color: inherit; text-decoration: none; }

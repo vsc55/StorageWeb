@@ -27,7 +27,7 @@ def _link(row, *, with_url: bool = False) -> dict:
     out = {"uid": row["uid"], "address": storage.address_of(settings(), row["root_key"]), "path": row["rel"], "type": "dir" if row["is_dir"] else "file",
            "mode": row["mode"], "state": links.state(row), "created_at": row["created_at"],
            "expires_at": row["expires_at"], "max_downloads": row["max_downloads"], "downloads": row["downloads"],
-           "uploads": row["uploads"], "password": bool(row["password_hash"]), "note": row["note"] or "",
+           "uploads": row["uploads"], "has_password": bool(row["password_hash"]), "note": row["note"] or "",
            "last_used_at": row["last_used_at"]}
     if "owner" in row.keys():
         out["owner"] = row["owner"]
@@ -105,7 +105,7 @@ def links_revoke(uid: str):
     row = links.revoke(get_db(), uid, g.user, ip=client_ip(), user_agent=request.user_agent.string)
     if row is None:
         abort(409, description=_("It was already removed."))
-    audit_event("link_revoked", storage.target_of(settings(), row["root_key"], row['rel']), f"owner={row['owner']} api")
+    audit_event("link_revoked", storage.target_of(settings(), row["root_key"], row['rel']), f"owner={row['owner']}")
     return "", 204
 
 

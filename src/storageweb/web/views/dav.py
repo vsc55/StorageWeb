@@ -36,7 +36,7 @@ from ...i18n import _
 from ..context import get_db, settings
 from .. import writing
 from ..downloads import SANDBOX, etag, send_entry
-from ..guards import (audit_path, deny, require_perms, require_unblocked, root_or_404, root_perms, stat_or_502,
+from ..guards import (audit_path, deny, request_via, require_perms, require_unblocked, root_or_404, root_perms, stat_or_502,
                       transfer_guard)
 
 bp = Blueprint("dav", __name__, url_prefix="/dav")
@@ -95,7 +95,7 @@ def _require(root: dict, *needed: str) -> None:
     require_perms(root, *needed, explain=False)  # el cliente sabe si es solo lectura, su token o su rol
 
 
-def _audit(action: str, root: dict, rel: str, detail: str = "webdav") -> None:
+def _audit(action: str, root: dict, rel: str, detail: str | None = None) -> None:
     audit_path(action, root, rel, detail)
 
 
@@ -127,7 +127,7 @@ def _check_quota(root: dict, rel: str, incoming: int, freed: int = 0) -> None:
     try:
         quota.check(root, settings(), incoming, freed)
     except quota.QuotaExceeded as exc:
-        _audit("quota_exceeded", root, rel, f"webdav:{incoming}")
+        _audit("quota_exceeded", root, rel, str(incoming))
         raise InsufficientStorage(exc.message) from exc
 
 
@@ -360,7 +360,7 @@ def _put(root: dict, rel: str) -> Response:
     if not backend.is_dir(parent):
         abort(409)
     try:
-        writing.write_body(root, rel, entry.size if entry is not None else 0, "webdav")  # sustituir libera lo de antes
+        writing.write_body(root, rel, entry.size if entry is not None else 0)  # sustituir libera lo de antes
     except writing.TooLarge:
         deny(413, "too_large")
     except writing.NoSpace as exc:
@@ -409,12 +409,12 @@ def _delete(root: dict, rel: str) -> Response:
     _existing(root, rel)
     require_unblocked(root, rel, is_dir=True)
     try:
-        to_trash = trash.discard(get_db(), settings(), root, rel, g.user, via="webdav")
+        to_trash = trash.discard(get_db(), settings(), root, rel, g.user, via=request_via())
     except (PathError, FileNotFoundError):
         abort(404)              # otro lo borró o lo movió entre mirarlo y borrarlo
     except (backends.BackendError, OSError):
         abort(502)
-    _audit("delete", root, rel, "webdav:trash" if to_trash else "webdav")
+    _audit("delete", root, rel, "trash" if to_trash else None)
     return _empty(204)
 
 
@@ -439,12 +439,12 @@ def _replace(root: dict, rel: str, entry) -> None:
     eso solo lo puede eliminar para siempre quien se salta la papelera. Un archivo se sustituye sin más, como al
     subir o guardar encima (si no, la papelera se llenaría de versiones)."""
     if entry.is_dir and settings()["trash"]["replaced_folders"]:
-        to_trash = trash.discard(get_db(), settings(), root, rel, g.user, via="webdav")
-        _audit("delete", root, rel, "webdav:replaced:trash" if to_trash else "webdav:replaced")
+        to_trash = trash.discard(get_db(), settings(), root, rel, g.user, via=request_via())
+        _audit("delete", root, rel, "replaced:trash" if to_trash else "replaced")
         return
     root["backend"].delete(rel)
     if entry.is_dir:
-        _audit("delete", root, rel, "webdav:replaced")
+        _audit("delete", root, rel, "replaced")
 
 
 def _copy_move(root: dict, rel: str, move: bool) -> Response:
@@ -507,11 +507,11 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
     if move:
         files_core.path_moved(get_db(), g.user, root["key"], rel, dst_root["key"], dst_rel)
     if move and dst_root["address"] == root["address"] and backends.parent_rel(dst_rel) == backends.parent_rel(rel):
-        _audit("rename", root, rel, "webdav " + pair("to", backends.name_of(dst_rel)))     # en su misma carpeta: renombrar
+        _audit("rename", root, rel, pair("to", backends.name_of(dst_rel)))     # en su misma carpeta: renombrar
     elif move:                             # «move»: donde estaba, y a dónde fue en el detalle
-        _audit("move", root, rel, "webdav " + pair("to", f"{dst_root['address']}:/{dst_rel}"))
+        _audit("move", root, rel, pair("to", f"{dst_root['address']}:/{dst_rel}"))
     else:                                  # «copy»: el archivo nuevo, y de dónde viene en el detalle
-        _audit("copy", dst_root, dst_rel, "webdav " + pair("from", f"{root['address']}:/{rel}"))
+        _audit("copy", dst_root, dst_rel, pair("from", f"{root['address']}:/{rel}"))
     return _empty(204 if existing is not None else 201)
 
 
@@ -594,7 +594,7 @@ def dav(path: str = ""):
         _require(root, "download")
         if method == "GET":
             _audit("download", root, rel)
-        return send_entry(root, rel, entry, head=method == "HEAD", guard=transfer_guard([(root, rel)]))
+        return send_entry(root, rel, entry, headers_only=method == "HEAD", guard=transfer_guard([(root, rel)]))
     if method == "PUT":
         return _put(root, rel)
     if method == "MKCOL":

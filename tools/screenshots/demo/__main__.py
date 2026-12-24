@@ -99,17 +99,17 @@ AUDIT += [(m, "ana.garcia", "login_failed", None, "198.51.100.77", None) for m i
 AUDIT += [(m, "luis.martin", "mfa_failed", None, "192.0.2.41", None) for m in (250, 1020)]
 AUDIT += [(612 - n, "admin", "login_failed", None, "203.0.113.58", None) for n in range(23)]
 AUDIT += [(589, None, "ip_banned", "203.0.113.58", "203.0.113.58", "auto:login_failed:20")]
-AUDIT += [(m, "luis.martin", "login_failed", None, "198.51.100.120", "webdav:bad_password") for m in (130, 131, 132, 860)]
+AUDIT += [(m, "luis.martin", "login_failed", None, "198.51.100.120", "bad_password via=webdav") for m in (130, 131, 132, 860)]
 AUDIT += [(m, None, "link_password_failed", "proyectos:/Briefing", "192.0.2.200", "link=demo") for m in (330, 333, 1100)]
 AUDIT += [(m, None, "csrf_rejected", None, "198.51.100.33", None) for m in (470, 1260)]
 AUDIT += [(m, "root", "login_failed", None, "203.0.113.90", None) for m in (60, 61, 62, 63, 700)]
 # Seguridad → Aplicaciones y API → Ahora: un mes de lo que hacen los programas (la unidad de red, VS Code y un script)
 AUDIT += [(d * 1440 + 120 + n * 7, "elena.navarro", "download", f"marketing:/Fotos/IMG_{d:02d}{n}.jpg", "203.0.113.44",
-           "webdav token=Unidad de red casa") for d in range(30) for n in range((d * 7) % 9 + 2)]
+           "via=webdav token=Unidad de red casa") for d in range(30) for n in range((d * 7) % 9 + 2)]
 AUDIT += [(d * 1440 + 300 + n * 11, "ana.garcia", "upload", f"home:/Proyectos/web/src/app{n}.js", "192.0.2.15",
-           "webdav app=vscode token=Visual Studio Code (PORTATIL-ANA)") for d in range(0, 30, 2) for n in range((d * 5) % 7 + 1)]
+           "via=vscode token=Visual Studio Code (PORTATIL-ANA)") for d in range(0, 30, 2) for n in range((d * 5) % 7 + 1)]
 AUDIT += [(d * 1440 + 180, "luis.martin", "upload", f"proyectos:/Copias/noche-{d:02d}.zip", "198.51.100.120",
-           "token=Copias nocturnas") for d in range(30)]
+           "via=api token=Copias nocturnas") for d in range(30)]
 
 
 # --------------------------------------------------------------------------- capturas

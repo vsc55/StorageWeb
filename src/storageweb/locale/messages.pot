@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 14:33+0100\n"
+"POT-Creation-Date: 2026-12-24 16:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1095,35 +1095,6 @@ msgstr ""
 msgid "An administrator changed your role to %(name)s"
 msgstr ""
 
-#: storageweb/core/activity.py storageweb/core/files/page.py storageweb/core/ipban/services.py
-msgid "Web"
-msgstr ""
-
-#: storageweb/core/accounts/page.py storageweb/core/activity.py storageweb/core/apps.py
-#: storageweb/core/files/page.py storageweb/core/ipban/page.py storageweb/core/ipban/services.py
-#: storageweb/core/posture.py storageweb/settings/fields/security.py
-#: storageweb/web/templates/admin/overview/security.html
-#: storageweb/web/templates/admin/settings/apps/_drive.html
-#: storageweb/web/templates/admin/settings/clients.html
-#: storageweb/web/templates/files/_trash_list_rows.html storageweb/web/templates/home.html
-#: storageweb/web/views/profile/common.py storageweb/web/views/settings/integrity.py
-msgid "WebDAV"
-msgstr ""
-
-#: storageweb/core/activity.py storageweb/core/apps.py storageweb/core/files/page.py
-#: storageweb/core/ipban/services.py storageweb/web/templates/admin/settings/clients.html
-msgid "API"
-msgstr ""
-
-#: storageweb/core/activity.py storageweb/core/apps.py storageweb/core/files/page.py
-#: storageweb/web/nav.py
-msgid "VS Code"
-msgstr ""
-
-#: storageweb/core/activity.py storageweb/web/templates/files/browse.html
-msgid "Share link"
-msgstr ""
-
 #: storageweb/core/activity.py storageweb/core/audit/page.py storageweb/web/templates/base.html
 msgid "Administration"
 msgstr ""
@@ -1402,6 +1373,15 @@ msgstr ""
 
 #: storageweb/core/apps.py
 msgid "Off: no application can connect."
+msgstr ""
+
+#: storageweb/core/apps.py storageweb/core/ipban/page.py storageweb/core/ipban/services.py
+#: storageweb/core/posture.py storageweb/core/vias.py storageweb/settings/fields/security.py
+#: storageweb/web/templates/admin/overview/security.html
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+#: storageweb/web/templates/admin/settings/clients.html storageweb/web/templates/home.html
+#: storageweb/web/views/profile/common.py
+msgid "WebDAV"
 msgstr ""
 
 #: storageweb/core/apps.py
@@ -1807,8 +1787,8 @@ msgid "Trash"
 msgstr ""
 
 #: storageweb/core/database.py storageweb/core/links.py storageweb/core/posture.py
-#: storageweb/settings/fields/access.py storageweb/web/js_messages.py storageweb/web/nav.py
-#: storageweb/web/templates/admin/overview/space.html
+#: storageweb/core/vias.py storageweb/settings/fields/access.py storageweb/web/js_messages.py
+#: storageweb/web/nav.py storageweb/web/templates/admin/overview/space.html
 #: storageweb/web/templates/admin/overview/zones.html
 #: storageweb/web/templates/admin/settings/sharing.html storageweb/web/views/profile/common.py
 #: storageweb/web/views/settings/common.py storageweb/web/views/settings/retention.py
@@ -4053,6 +4033,19 @@ msgstr ""
 msgid "Uploads unfinished for more than %(hours)s hours deleted"
 msgstr ""
 
+#: storageweb/core/ipban/services.py storageweb/core/vias.py
+msgid "Web"
+msgstr ""
+
+#: storageweb/core/vias.py storageweb/web/nav.py
+msgid "VS Code"
+msgstr ""
+
+#: storageweb/core/ipban/services.py storageweb/core/vias.py
+#: storageweb/web/templates/admin/settings/clients.html
+msgid "API"
+msgstr ""
+
 #: storageweb/core/accounts/blocks.py
 msgid "You cannot block your own account."
 msgstr ""
@@ -5647,10 +5640,6 @@ msgid "Email of the notifications"
 msgstr ""
 
 #: storageweb/core/files/page.py
-msgid "Upload links"
-msgstr ""
-
-#: storageweb/core/files/page.py
 msgid "Too large"
 msgstr ""
 
@@ -6966,7 +6955,7 @@ msgid "When the vulnerabilities were last checked"
 msgstr ""
 
 #: storageweb/core/monitoring/catalog.py
-msgid "The alerts of the Overview, by level"
+msgid "The alerts of the Overview, by tone: red, amber or blue"
 msgstr ""
 
 #: storageweb/core/monitoring/catalog.py
@@ -7115,7 +7104,7 @@ msgid "Open sessions and API tokens"
 msgstr ""
 
 #: storageweb/core/monitoring/recipes.py
-msgid "Alerts of the Overview, by level"
+msgid "Alerts of the Overview, by tone"
 msgstr ""
 
 #: storageweb/core/monitoring/recipes.py
@@ -11310,8 +11299,8 @@ msgstr ""
 #: storageweb/settings/loader/check_access.py
 #, python-format
 msgid ""
-"sharing.history_days cannot be less than sharing.keep_days (a link would keep no history): 0, or "
-"%(num)s or more"
+"sharing.history_keep_days cannot be less than sharing.links_keep_days (a link would keep no "
+"history): 0, or %(num)s or more"
 msgstr ""
 
 #: storageweb/settings/loader/check_access.py
@@ -14520,7 +14509,7 @@ msgstr ""
 
 #: storageweb/web/api/v1/admin/audit.py
 #, python-format
-msgid "«level» must be one of: %(names)s."
+msgid "«min_level» must be one of: %(names)s."
 msgstr ""
 
 #: storageweb/web/api/v1/admin/audit.py storageweb/web/views/admin/audit.py
@@ -14626,7 +14615,7 @@ msgstr ""
 
 #: storageweb/web/api/v1/admin/shares.py
 #, python-brace-format
-msgid "«access» must be a list of {kind, ref, level}."
+msgid "«access» must be a list of {kind, ref, access_level}."
 msgstr ""
 
 #: storageweb/web/api/v1/admin/shares.py
@@ -14642,7 +14631,7 @@ msgid "«groups» must be a list of groups (their uid or their name)."
 msgstr ""
 
 #: storageweb/web/api/v1/admin/users.py
-msgid "«quota_mb» must be a whole number of MB (0 = none) or null."
+msgid "«home_quota_mb» must be a whole number of MB (0 = none) or null."
 msgstr ""
 
 #: storageweb/web/api/v1/admin/users.py storageweb/web/views/admin/users.py
@@ -34484,6 +34473,10 @@ msgid "Copy to…"
 msgstr ""
 
 #: storageweb/web/templates/files/browse.html
+msgid "Share link"
+msgstr ""
+
+#: storageweb/web/templates/files/browse.html
 msgid "No items match the filter."
 msgstr ""
 
@@ -38046,14 +38039,6 @@ msgstr ""
 #: storageweb/web/views/settings/integrity.py
 #, python-format
 msgid "Checked fine on %(when)s"
-msgstr ""
-
-#: storageweb/web/views/settings/integrity.py
-msgid "web"
-msgstr ""
-
-#: storageweb/web/views/settings/integrity.py
-msgid "share links"
 msgstr ""
 
 #: storageweb/web/views/settings/integrity.py

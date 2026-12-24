@@ -27,7 +27,7 @@ bp = Blueprint("connect", __name__)
 
 @bp.route("/connect/token", methods=["POST"])
 def token():
-    if not settings()["security"]["api_tokens"]:
+    if not settings()["security"]["api_tokens_enabled"]:
         return jsonify(error="tokens_disabled", message=_("API tokens are disabled.")), 403
     data = request.get_json(silent=True) or request.form
     try:
@@ -36,7 +36,7 @@ def token():
     except connect.ConnectError:
         ipban.offense(get_db(), settings(), client_ip(), "bad_token")
         return jsonify(error="invalid_grant"), 400
-    except tokens.TokenError as exc:          # ya tiene los tokens que puede (security.api_tokens_per_user)
+    except tokens.TokenError as exc:          # ya tiene los tokens que puede (security.api_token_max_per_user)
         return jsonify(error="too_many_tokens", message=exc.message), 409
     # Uno suyo reutilizado: el mismo token con otro valor (rotado); si no, uno nuevo
     audit.log(get_db(), "api_token_rotated" if reused else "api_token_created", label, username=user["username"],
@@ -67,7 +67,7 @@ def desktop():
     if request.method == "GET":
         return jsonify(methods=[{"key": m.key, "label": str(m.label), **found} for m, found in _desktop_methods()])
     cfg = settings()
-    if not cfg["security"]["api_tokens"]:
+    if not cfg["security"]["api_tokens_enabled"]:
         return jsonify(error="tokens_disabled", message=_("API tokens are disabled.")), 403
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
@@ -101,7 +101,7 @@ def desktop():
         plain, label, days, replaced = connect.desktop_token(
             get_db(), user, data["client"], str(data.get("device") or ""),
             proof=str(data.get("access_token") or ""), **tokens.policy(cfg))
-    except tokens.TokenError as exc:          # ya tiene los tokens que puede (security.api_tokens_per_user)
+    except tokens.TokenError as exc:          # ya tiene los tokens que puede (security.api_token_max_per_user)
         return jsonify(error="too_many_tokens", message=exc.message), 409
     if replaced:   # el mismo token de Microsoft otra vez: el token de API que dio antes deja de valer
         audit.log(get_db(), "api_token_revoked", replaced, username=user["username"], ip=ip, detail="connect-desktop")
@@ -117,7 +117,7 @@ def desktop():
 @login_required
 def authorize(client: str):
     require_api_tokens()
-    if not settings()["security"]["app_connect"]:      # API y WebDAV → «Conectar desde el navegador», apagado
+    if not settings()["security"]["app_connect_enabled"]:      # API y WebDAV → «Conectar desde el navegador», apagado
         abort(404)
     values = request.values
     redirect_uri, state = values.get("redirect_uri", ""), values.get("state", "")

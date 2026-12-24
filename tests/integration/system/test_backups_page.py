@@ -34,7 +34,7 @@ def test_the_page(admin_app):
     assert 'id="bk-band"' in html and "Todavía no hay copias" in html
     # «Hacer una copia ahora» es la tarea en segundo plano (con su modal) y al acabar renueva solo unas partes
     assert 'id="bk-run-backup"' in html and 'data-jobs-swap="#bk-band, #bk-now' in html
-    for name in ("backup_keep", "offsite_location", "offsite_path", "offsite_keep"):
+    for name in ("backup_keep_count", "offsite_location", "offsite_path", "offsite_keep_count"):
         assert f'name="{name}"' in html, name
 
 
@@ -104,8 +104,8 @@ def test_a_backup_keeps_its_details_beside_it(admin_app):
     side = archive.info_path(path)
     data = json.loads(side.read_text(encoding="utf-8"))
     assert data["manifest"]["schema_version"] and data["sizes"]["storageweb.db"] > 0
-    assert data["bytes"] == path.stat().st_size
-    side.write_text('{"bytes": 1, "mtime": 1, "manifest": {}, "sizes": {}}', encoding="utf-8")   # de otro fichero
+    assert data["size"] == path.stat().st_size
+    side.write_text('{"size": 1, "mtime": 1, "manifest": {}, "sizes": {}}', encoding="utf-8")   # de otro fichero
     assert archive.info(path)["sizes"]["storageweb.db"] > 0                  # se vuelve a sacar de la copia
     assert name not in [p.name for p in path.parent.iterdir() if p.name.endswith(".json") and not p.name.startswith(name)]
     client.post(f"/admin/settings/maintenance/backups/{name}/delete", data={"_csrf": get_csrf(client, URL)})

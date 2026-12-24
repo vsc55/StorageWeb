@@ -316,7 +316,7 @@ _WARN_ANY_CASE = re.compile(r"\[(?:warn|warning)\]|\blevel=(?:warn|warning)\b", 
 
 
 def log_level(line: str) -> str:
-    """``error`` / ``warn`` / ``""`` para colorear las líneas de un ``.log``. Solo el nivel escrito como tal
+    """``error`` / ``warning`` / ``""`` para colorear las líneas de un ``.log``. Solo el nivel escrito como tal
     (``ERROR``, ``[error]``, ``level=error``): «1 aviso, 1 error» en un resumen no es una línea de error."""
     low = line.lower()
     if not any(word in low for word in ("err", "warn", "crit", "fatal", "severe")):
@@ -324,7 +324,7 @@ def log_level(line: str) -> str:
     if _ERROR.search(line) or _ERROR_ANY_CASE.search(line):
         return "error"
     if _WARN.search(line) or _WARN_ANY_CASE.search(line):
-        return "warn"
+        return "warning"
     return ""
 
 

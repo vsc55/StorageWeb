@@ -90,7 +90,7 @@ def session_close(session_id: str):
 def user_sessions_close(user_uid: str):
     user = user_or_404(user_uid)
     keep = g.get("session_id") if user["id"] == g.user["id"] else None
-    closed = sessions.delete_for_user(get_db(), user["id"], keep=keep)
+    closed = sessions.delete_for_user(get_db(), user["id"], keep_session_id=keep)
     audit_event("sessions_closed", user["username"], str(closed))
     _closed(closed)
     return back(url_for("admin.user_edit", user_uid=user_uid))

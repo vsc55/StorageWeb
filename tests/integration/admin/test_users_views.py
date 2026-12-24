@@ -59,7 +59,7 @@ def test_list_filters_and_counts(app, admin):
     assert names(f"source={ENTRA_KEY}") == {"eva@x.com"}
     assert names("role=admin") == {"root"}
     assert names(f"group_uid={G(group_id)}") == {"ana"}
-    assert names("status=disabled") == {"baja"}
+    assert names("enabled=0") == {"baja"}
 
 
 def test_list_pagination(app, admin):
@@ -90,8 +90,8 @@ def test_bulk_actions(app, admin):
     client.post("/admin/users/bulk", data={"_csrf": token, "action": "add_group", "group_uid": G(group_id), "user_uids": [U(a), U(b)]})
     assert G(group_id) in get_user(app, "beto")["groups"]
     resp = client.post("/admin/users/bulk", data={"_csrf": token, "action": "add_group", "user_uids": [U(a)],
-                                                  "next": "/admin/users?status=active"})
-    assert resp.location == "/admin/users?status=active"
+                                                  "next": "/admin/users?enabled=1"})
+    assert resp.location == "/admin/users?enabled=1"
     actions = audit_actions(app, 20)
     assert {"user_disabled", "user_enabled", "user_updated", "group_member_added"} <= set(actions)
 

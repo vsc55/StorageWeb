@@ -41,8 +41,8 @@ def delete(conn: Connection, session_id: str) -> None:
     conn.commit()
 
 
-def delete_for_user(conn: Connection, user_id: int, keep: str | None = None) -> int:
-    cur = conn.execute("DELETE FROM sessions WHERE user_id = ? AND id != ?", (user_id, keep or ""))
+def delete_for_user(conn: Connection, user_id: int, keep_session_id: str | None = None) -> int:
+    cur = conn.execute("DELETE FROM sessions WHERE user_id = ? AND id != ?", (user_id, keep_session_id or ""))
     conn.commit()
     return cur.rowcount
 

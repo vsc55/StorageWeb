@@ -7,11 +7,11 @@ import json
 from sqlite3 import Connection
 
 
-def add(conn: Connection, at: str, packages: int, vulnerable: int, advisories: int, ready: int, waiting: int,
+def add(conn: Connection, at: str, packages: int, vulnerable: int, advisories: int, ready: int, wait: int,
         data: dict) -> None:
-    conn.execute("""INSERT INTO advisory_checks (at, packages, vulnerable, advisories, ready, waiting, data)
+    conn.execute("""INSERT INTO advisory_checks (at, packages, vulnerable, advisories, ready, wait, data)
                     VALUES (?, ?, ?, ?, ?, ?, ?)""",
-                 (at, int(packages), int(vulnerable), int(advisories), int(ready), int(waiting),
+                 (at, int(packages), int(vulnerable), int(advisories), int(ready), int(wait),
                   json.dumps(data, separators=(",", ":"))))
     conn.commit()
 

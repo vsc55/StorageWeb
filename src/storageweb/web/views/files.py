@@ -29,7 +29,7 @@ from ...settings.errors import UserError
 from .. import live
 from ..downloads import send_entry, zip_response
 from ..forms import choice, flash_outcome, page_of
-from ..guards import (audit_event, audit_path, client_ip, login_required, rel_or_404, require_perms, require_unblocked,
+from ..guards import (audit_event, audit_path, client_ip, login_required, rel_or_404, request_via, require_perms, require_unblocked,
                       require_write, root_or_404, root_perms, safe_next, stat_or_502, transfer_guard, wants_json)
 from ...clock import iso_from_ts
 
@@ -172,12 +172,12 @@ def browse(address, path):
     except backends.BackendError as exc:
         abort(502, description=exc.message)
     if wants_json() or g.get("api_token") is not None:
-        _audit("folder_listed", r, rel, "api")
+        _audit("folder_listed", r, rel)
         space = storage.space_of(r, rel)
         q = quota.status(r)
         return jsonify(address=r["address"], path=rel, permissions=sorted(_perms(r)),
                        space={k: space[k] for k in ("unlimited", "total", "free") if k in space} if space else None,
-                       quota={"used": q["used"], "limit": q["limit"], "complete": q["complete"]} if q else None,
+                       quota={"used": q["used"], "limit": q["limit"], "size_complete": q["size_complete"]} if q else None,
                        entries=[_entry_json(e, path=e["rel"]) for e in entries])
     starred = favorites.rows_of(get_db(), g.user)           # una lectura para las estrellas y la lista del lateral
     favorite_keys = favorites.keys(get_db(), g.user, starred)
@@ -220,7 +220,7 @@ def browse(address, path):
     if r["key"] != storage.HOME:             # una compartida «nueva» deja de serlo al abrirla (el Inicio)
         home_core.share_opened(get_db(), g.user, r["key"])
     # «Sincronizar con VS Code»: la extensión va por la unidad de red (WebDAV)
-    vscode_sync = vscode_link("sync", folder="/".join(p for p in (r["address"], rel) if p))         if settings()["security"].get("webdav", True) else ""
+    vscode_sync = vscode_link("sync", folder="/".join(p for p in (r["address"], rel) if p))         if settings()["security"].get("webdav_enabled", True) else ""
     about_url = url_for("files.search_about", address=r["address"]) if finder_dups.available(settings()) else ""
     return render_template("files/browse.html", roots=storage.available_roots(g.user, settings()), vscode_sync=vscode_sync,
                            about_url=about_url,
@@ -274,7 +274,7 @@ def _share_config(root: dict) -> dict | None:
     opts = cfg["sharing"]
     return {"url": url_for("links.create"), "address": root["address"], "days": links.allowed_days(cfg),
             "default_days": opts["default_days"], "require_password": opts["require_password"],
-            "download": "download" in perms, "upload": bool(opts["upload_links"]) and "upload" in perms,
+            "download": "download" in perms, "upload": bool(opts["upload_links_enabled"]) and "upload" in perms,
             "password_min": links.PASSWORD_MIN, "mine": url_for("profile.section", section="links")}
 
 
@@ -363,7 +363,7 @@ def upload(address, path):
             continue
         saved.append(backends.name_of(final))
         quota.record(r, size)
-        metrics.inc("storageweb_upload_bytes_total", size, via="web")
+        metrics.inc("storageweb_upload_bytes_total", size, via=request_via())
         _audit("upload", r, final, detail=str(size))
 
     if _api():
@@ -452,10 +452,10 @@ def delete(address, path):
     if forever and not trash.can_skip(settings(), g.user, r):
         abort(403, description=_("You are not allowed to: %(action)s.", action=str(PERMISSION_LABELS["trash"]).lower()))
     try:
-        to_trash = trash.discard(get_db(), settings(), r, rel, g.user, forever=forever)
+        to_trash = trash.discard(get_db(), settings(), r, rel, g.user, via=request_via(), forever=forever)
         _audit("delete", r, rel, "trash" if to_trash else ("forever" if forever else None))
         if _api():
-            return jsonify(path=rel, trash=to_trash)
+            return jsonify(path=rel, trashed=to_trash)
         flash(_("«%(name)s» moved to the trash.", name=backends.name_of(rel)) if to_trash
               else _("«%(name)s» deleted for good.", name=backends.name_of(rel)) if forever
               else _("«%(name)s» deleted.", name=backends.name_of(rel)), "info")

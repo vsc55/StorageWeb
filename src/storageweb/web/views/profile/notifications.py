@@ -137,9 +137,9 @@ def telegram_poll():
     token, pending = _bot_token(), telegram_pending()
     back = url_for("profile.section", section="notifications")
 
-    def answer(status: str, message: str = "", ok: bool = True):
+    def answer(state: str, message: str = "", ok: bool = True):
         if wants_json():
-            return jsonify(status=status, message=message)
+            return jsonify(state=state, message=message)
         if message:
             flash(message, "info" if ok else "error")
         return redirect(back)
@@ -162,7 +162,7 @@ def telegram_poll():
                                                user=g.user["username"])])
     except telegram.TelegramError:
         pass                                    # vinculado igual: la confirmación es un detalle
-    return answer("linked", _("Telegram linked: %(name)s.", name=found["name"] or found["id"]))
+    return answer("done", _("Telegram linked: %(name)s.", name=found["name"] or found["id"]))
 
 
 @bp.route("/profile/telegram/cancel", methods=["POST"])

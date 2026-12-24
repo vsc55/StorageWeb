@@ -4,7 +4,7 @@ tiene su propia página: *Seguridad → VS Code*). Las acciones (probar la unida
 recargar (``action_done``)."""
 from __future__ import annotations
 
-from ....core import apps, periods, tokens
+from ....core import apps, periods, tokens, vias
 from ....i18n import _, _l
 from ...context import external_url, get_db, maintenance_state, settings
 from ...forms import remembered
@@ -28,15 +28,15 @@ def context(cfg: dict) -> dict:
     needs, drive_check, sec = apps.needs(cfg, external_url("home.index")), maintenance_state().get(apps.CHECK_KEY), cfg["security"]
     # La banda: naranja si falta algo a las aplicaciones o falló la última prueba de la unidad de red; gris, todo apagado
     missing = [n for n in needs if not n["ok"]]
-    drive_bad = bool(sec["webdav"] and drive_check and not drive_check.get("ok"))
-    band = {"tone": "warn" if (missing or drive_bad) else ("ok" if sec["api_tokens"] or sec["webdav"] else "off"),
+    drive_bad = bool(sec["webdav_enabled"] and drive_check and not drive_check.get("ok"))
+    band = {"tone": "warn" if (missing or drive_bad) else ("ok" if sec["api_tokens_enabled"] or sec["webdav_enabled"] else "off"),
             "missing": missing, "drive_bad": drive_bad}
     # El periodo de Ahora (24 h, 7 días, 30 días o todo: core/periods), recordado como el de Bloqueos
     period = remembered("aperiod", "apps_period", list(periods.PERIODS), periods.DEFAULT)
     return {"apps": apps.overview(conn, cfg, period), "apps_band": band, "period_labels": periods.LABELS,
             "op_labels": apps.OP_LABELS,
             "app_needs": needs, "drive_url": external_url("dav.root"),
-            "drive_check": drive_check, "PROGRAM_LABELS": apps.PROGRAM_LABELS, "VIA_LABELS": apps.VIA_LABELS,
+            "drive_check": drive_check, "PROGRAM_LABELS": apps.PROGRAM_LABELS, "VIA_LABELS": vias.VIA_LABELS,
             "SCOPE_LABELS": tokens.SCOPE_LABELS, "SCOPE_SHORT": SCOPE_SHORT, "swap": SWAP,
             # Las guías publicadas para la gente (la de la unidad de red y la de VS Code)
             "guides": {"drive": nav.DOCS_URL + "uso/unidad-de-red/", "vscode": nav.DOCS_URL + "uso/vscode/"},
@@ -51,7 +51,7 @@ def context(cfg: dict) -> dict:
 def drive_check():
     """«Probar la conexión» de la unidad de red: una petición a su dirección, como un cliente (``apps.check_drive``).
     Sin recargar: el aviso y la línea del resultado."""
-    if not settings()["security"]["webdav"]:
+    if not settings()["security"]["webdav_enabled"]:
         return action_done("clients", "apps-drive", _("WebDAV is off: turn it on and save first."), False)
     found = apps.check_drive(get_db(), external_url("dav.root"))
     audit_event("webdav_checked", found["url"], "ok" if found["ok"] else f"error={found['error'][:120]}")

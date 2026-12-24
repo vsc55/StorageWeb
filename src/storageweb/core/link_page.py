@@ -104,14 +104,14 @@ def now(cfg: dict, frame: periods.Frame, rows, events) -> dict:
             "active": len(on), "boxes": sum(1 for r in on if r["mode"] == "upload"),
             "protected": sum(1 for r in on if r["password_hash"]),
             "downloads": totals["download"], "download_links": len(targets_down), "uploads": totals["upload"],
-            "failed": sum(1 for e in events if e["event"] == "password_failed"),
+            "password_failed": sum(1 for e in events if e["event"] == "password_failed"),
             "failed_24h": sum(_failed_24h(events).values()), "top": most_used(cfg, rows, used),
             "story": periods.by_day(story, zone)}
 
 
 def story_of(cfg: dict, events) -> list[dict]:
     """*Lo que ha pasado*, lo más reciente primero (como mucho :data:`STORY`), como en las demás pestañas *Ahora*: lo
-    mismo con el mismo enlace seguido (menos de :data:`RUN_GAP_MINUTES` entre uno y otro) en una línea, con ``n``
+    mismo con el mismo enlace seguido (menos de :data:`RUN_GAP_MINUTES` entre uno y otro) en una línea, con ``count``
     veces y de ``first`` a ``last``; cada una con su archivo (``name``, y ``target`` entero, con la dirección de ahora) y de quién es el enlace."""
     items: list[dict] = []
     for e in events:                                     # lo más reciente primero
@@ -122,7 +122,7 @@ def story_of(cfg: dict, events) -> list[dict]:
         if (last and last["kind"] == kind and last["link_uid"] == e["link_uid"]
                 and (parse_iso(last["first_at"]) - parse_iso(e["at"])).total_seconds() <= RUN_GAP_MINUTES * 60):
             last["first_at"] = e["at"]
-            last["n"] += 1
+            last["count"] += 1
             if e["ip"] and e["ip"] not in last["ips"]:
                 last["ips"].append(e["ip"])
             continue
@@ -130,7 +130,7 @@ def story_of(cfg: dict, events) -> list[dict]:
             break
         target_key = e["target_key"] or ""
         rel = split_target(target_key)[1] or target_key
-        items.append({"kind": kind, "first_at": e["at"], "last_at": e["at"], "n": 1, "link_uid": e["link_uid"],
+        items.append({"kind": kind, "first_at": e["at"], "last_at": e["at"], "count": 1, "link_uid": e["link_uid"],
                       "target": links.shown_target(cfg, target_key),
                       "name": rel.rpartition("/")[2] or rel or target_key, "owner": e["owner"], "owner_id": e["owner_id"],
                       "ips": [e["ip"]] if e["ip"] else []})
@@ -140,7 +140,7 @@ def story_of(cfg: dict, events) -> list[dict]:
 def most_used(cfg: dict, rows, used: dict) -> list[dict]:
     """*Los que más se usan*: un archivo por fila (lo de todos sus enlaces junto), de más a menos usado, hasta
     :data:`TOP`; cada uno con su nombre y su carpeta, si es una carpeta o un buzón, cuántos enlaces tiene y el ancho de
-    su barra frente al primero (``down_pct``, ``up_pct``)."""
+    su barra frente al primero (``download_percent``, ``upload_percent``)."""
     links_of: dict[str, list] = {}
     for r in rows:
         links_of.setdefault(f"{r['root_key']}:/{r['rel']}", []).append(r)
@@ -156,7 +156,7 @@ def most_used(cfg: dict, rows, used: dict) -> list[dict]:
         out.append({**u, "target": target, "name": name or rel or address, "parent_target": parent_target(target),
                     "total": u["downloads"] + u["uploads"], "links": len(mine) or 1,
                     "is_dir": any(r["is_dir"] for r in mine), "box": any(r["mode"] == "upload" for r in mine),
-                    "down_pct": round(u["downloads"] * 100 / top), "up_pct": round(u["uploads"] * 100 / top)})
+                    "download_percent": round(u["downloads"] * 100 / top), "upload_percent": round(u["uploads"] * 100 / top)})
     return out
 
 
@@ -194,7 +194,7 @@ def by_file(rows, activity: dict) -> list[dict]:
         f["last_used_at"] = max(f["last_used_at"], r["last_used_at"] or "")
     for f in files.values():
         f["rows"].sort(key=lambda r: r["created_at"] or "", reverse=True)
-        f["shown"], f["more"] = f["rows"][:CHILDREN], max(len(f["rows"]) - CHILDREN, 0)
+        f["shown"], f["more_count"] = f["rows"][:CHILDREN], max(len(f["rows"]) - CHILDREN, 0)
     return sorted(files.values(), key=lambda f: (-f["links"], f["name"].casefold(), f["key"]))
 
 

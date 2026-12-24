@@ -22,8 +22,8 @@
   {% endif %}
 {%- endmacro %}
 {% macro check_row(c) -%}
-<li class="net-check is-{{ c.level }}">
-  <span class="net-mark" aria-hidden="true">{{ {'ok': '✓', 'info': 'i', 'warn': '!', 'danger': '✕'}[c.level] }}</span>
+<li class="net-check is-{{ c.tone }}">
+  <span class="net-mark" aria-hidden="true">{{ {'ok': '✓', 'info': 'i', 'warn': '!', 'bad': '✕'}[c.tone] }}</span>
   <div class="net-check-body">
     <strong>{{ c.title }}</strong>
     {% if c.text %}<span class="muted">{{ c.text }}</span>{% endif %}
@@ -41,7 +41,7 @@
       <a class="btn btn-small" href="{{ url_for('settings.section', section='network') }}" data-soft-parts="#net-now, #net-band"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Check again") }}</a></div>
     <div class="net-path" role="list" aria-label="{{ _('Where this request went through') }}">
       {% for n in net_path.nodes %}
-      {% if not loop.first %}{% set proto = net_path.links[loop.index0 - 1] %}
+      {% if not loop.first %}{% set proto = net_path.protocols[loop.index0 - 1] %}
       <span class="net-path-link" aria-hidden="true"><span>{{ proto }}</span><span class="net-path-line"></span></span>{% endif %}
       <span class="net-path-node is-{{ n.kind }}{% if n.connects and n.kind == 'proxy' %} is-connects{% endif %}" role="listitem">
         <small class="muted">{% if n.kind == 'user' %}{{ _("You") }}{% elif n.kind == 'app' %}StorageWeb{% elif n.connects %}{{ _("Proxy (connects)") }}{% else %}{{ _("Proxy") }}{% endif %}</small>
@@ -66,7 +66,7 @@
       {% endif %}
       <section class="card stack" aria-labelledby="net-checks-title">
         <div class="sec-title-row"><h3 class="card-title" id="net-checks-title">{{ _("What is checked") }}</h3>
-          <span class="muted small">{{ _("%(ok)s fine · %(look)s to look at · %(bad)s problems", ok=nc.ok, look=nc.look, bad=nc.bad) }}</span></div>
+          <span class="muted small">{{ _("%(ok)s fine · %(look)s to look at · %(bad)s problems", ok=nc.ok, look=nc.warn, bad=nc.bad) }}</span></div>
         {% set listed %}
         {% for g in nc.groups %}
         <h4 class="net-group">{{ g.label }}</h4>

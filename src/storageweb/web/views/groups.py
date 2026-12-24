@@ -21,7 +21,7 @@ from ...core import people
 from ...i18n import _, _l, ngettext
 from ...settings import runtime_view
 from ..context import get_db, runtime, settings
-from ..forms import MAX_QUERY, back, choice, flash_outcome, keep_search, last_view, pick, posted_search, use_view
+from ..forms import MAX_QUERY, back, choice, flash_outcome, keep_search, last_view, pick, posted_search, use_view, yes_no
 from ..guards import admin_required, audit_event, user_or_404, wants_json
 from .. import search
 from .settings.common import save_partial
@@ -31,7 +31,6 @@ from ...text import initials
 bp = Blueprint("groups", __name__, url_prefix="/admin/groups")
 
 TABS = ("members", "shares", "properties", "role", "quota")   # las de Paneles
-STATUS_FILTERS = ("all", "active", "disabled")
 SEARCH_LIMIT = 25      # importar: al buscar, lo que empieza por lo escrito
 PAGE_SIZE_ALL = 50     # importar: «Mostrar todos», grupos por página (los siguientes, al bajar)
 IMPORT_MAX = 200       # importar: «Importar seleccionados», grupos por envío
@@ -144,10 +143,10 @@ def index():
 
 
 def _filtered() -> tuple[dict, list]:
-    """La búsqueda de Lista y Paneles (``?q=``, ``?source=``, ``?status=``) y los grupos que casan."""
+    """La búsqueda de Lista y Paneles (``?q=``, ``?source=``, ``?enabled=``) y los grupos que casan."""
     f = {"q": request.args.get("q", "").strip(), "source": choice("source", group_core.group_sources(), ""),
-         "status": choice("status", STATUS_FILTERS, "all")}
-    return f, group_core.list_all(get_db(), search=f["q"], source=f["source"] or None, status=f["status"])
+         "enabled": yes_no("enabled")}
+    return f, group_core.list_all(get_db(), search=f["q"], source=f["source"] or None, enabled=f["enabled"])
 
 
 def _detected() -> tuple[list, list]:
@@ -219,7 +218,7 @@ def new():
             if original is not None:
                 group_id = group_core.clone_group(get_db(), original, label=data["label"],
                                                   description=data["description"],
-                                                  members=request.form.get("copy_members") == "1")
+                                                  with_members=request.form.get("copy_members") == "1")
             else:
                 group_id = group_core.create_group(get_db(), **data)
         except group_core.GroupError as exc:
@@ -259,8 +258,8 @@ def _picked_people() -> tuple[list, list[str]]:
 
 def _copy_counts(original) -> dict:
     """Lo que se copiaría al clonar: cuántos miembros y a cuántas carpetas da acceso."""
-    return {"members": len(group_core.members(get_db(), original)),
-            "shares": len(group_core.shares_of(original, _shares()))}
+    return {"member_count": len(group_core.members(get_db(), original)),
+            "share_count": len(group_core.shares_of(original, _shares()))}
 
 
 def _settings_of_new(group, original) -> None:
@@ -281,8 +280,8 @@ def _settings_of_new(group, original) -> None:
         if share.get("origin") in CONFIG_ORIGINS:
             skipped.append(share["label"])
             continue
-        shares = group_core.apply_access(shares, group, share["uid"], share["level"])
-        copied.append(f"{group_core.label(group)}@{share['address']}={share['level']}")
+        shares = group_core.apply_access(shares, group, share["uid"], share["access_level"])
+        copied.append(f"{group_core.label(group)}@{share['address']}={share['access_level']}")
     if copied:
         _draft, error = save_partial(lambda: {"storage": {"shares": shares}}, strict=True)
         if error:
@@ -427,7 +426,7 @@ def edit(group_uid: str):
 
 @bp.route("/<group_uid>/status", methods=["POST"])
 @admin_required
-def set_status(group_uid: str):
+def set_enabled(group_uid: str):
     """Activar o desactivar (``enabled`` = 1 o 0). Desactivado se conserva entero, pero no da nada a sus miembros."""
     group = _get_group(group_uid)
     enabled = request.form.get("enabled") == "1"
@@ -496,7 +495,7 @@ def _people_found(inside: set[str]):
     text = str((request.get_json(silent=True) or {}).get("q") or "")[:MAX_QUERY].strip()
     found = people.search(get_db(), text)
     return jsonify(people=[{**people.choice(u), "member": u["uid"] in inside} for u in found[:MEMBER_CHOICES]],
-                   more=max(0, len(found) - MEMBER_CHOICES))
+                   more_count=max(0, len(found) - MEMBER_CHOICES))
 
 
 @bp.route("/<group_uid>/members", methods=["POST"])
@@ -600,13 +599,13 @@ def import_view():
         found = directory.search(query, SEARCH_LIMIT)
     rows = [{"group": item, "imported": group_core.get_by_external(get_db(), method.key, item["id"])}
             for item in found or []]
-    more = url_for("groups.import_view", source=method.key, all="1", cursor=following, rows="1") if following else ""
+    next_url = url_for("groups.import_view", source=method.key, all="1", cursor=following, rows="1") if following else ""
     context = {"methods": methods, "method": method, "query": query, "rows": rows, "show_all": show_all,
-               "failed": (show_all or len(query) >= 2) and found is None, "limit": SEARCH_LIMIT, "more": more}
+               "failed": (show_all or len(query) >= 2) and found is None, "limit": SEARCH_LIMIT, "next_url": next_url}
     if request.args.get("rows") == "1":
         # Solo las filas de la página siguiente (al bajar); la dirección de la otra, en X-Next
         resp = make_response(render_template("admin/groups/_import_rows.html", **context))
-        resp.headers["X-Next"] = more
+        resp.headers["X-Next"] = next_url
         return resp
     if request.values.get("partial") == "1":
         # Solo los resultados: la búsqueda mientras se escribe (admin/directory-import.js)

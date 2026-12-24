@@ -203,12 +203,12 @@ def test_four_views_with_their_switch_and_the_filter(app, logged, home):
     assert names[0] == "abierto.txt" and sorted(names[1:]) == ["editado.txt", "subido.txt"]   # hoy, luego los de ayer
     # Los filtros dicen cuántos hay; uno deja solo lo suyo (en esta vista y en las demás)
     assert re.findall(r'class="filter-chip-n">(\d+)<', page) == ["3", "1", "1", "0", "1"]          # todos, abiertos, subidos, copiados, editados
-    assert _names(client.get("/recent?what=upload").get_data(as_text=True)) == ["subido.txt"]
+    assert _names(client.get("/recent?action=upload").get_data(as_text=True)) == ["subido.txt"]
 
     page = client.get("/recent?view=folders").get_data(as_text=True)
     assert page.count('class="recent-group recent-folder"') == 2 and "Abrir la carpeta" in page
     page = client.get("/recent").get_data(as_text=True)                                       # se recuerda
-    assert re.search(r'class="segment active"[^>]*aria-current="page"><svg[^>]*><use href="#i-folder">', page)
+    assert re.search(r'class="segment is-active"[^>]*aria-current="page"><svg[^>]*><use href="#i-folder">', page)
 
     page = client.get("/recent?view=story").get_data(as_text=True)
     assert "Abriste o descargaste" in page and "Subiste" in page and "Editaste" in page and "recent-story" in page

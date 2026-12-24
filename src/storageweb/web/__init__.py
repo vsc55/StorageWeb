@@ -31,7 +31,7 @@ def init_web(app: Flask) -> None:
                          select_locale, service_gate, set_security_headers)
     from .templating import init_templating
     from .static_files import init_static
-    from .views.metrics import count_request, start_timer
+    from .views.metrics import note_request, start_timer
     from ..db.connection import set_actor_source
 
     set_actor_source(request_actor)
@@ -46,7 +46,7 @@ def init_web(app: Flask) -> None:
     app.before_request(select_locale)
     app.before_request(check_csrf)
     app.after_request(set_security_headers)
-    app.after_request(count_request)
+    app.after_request(note_request)
     app.teardown_request(reset_request_locale)
     app.teardown_appcontext(close_db)
     init_templating(app)

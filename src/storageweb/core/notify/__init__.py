@@ -57,7 +57,7 @@ def configure(cfg: dict | None) -> None:
     _config = {
         "channels": [c for c in CHANNELS if enabled(cfg, c)],
         "events": dict(section.get("events") or {}),
-        "personal": bool(section.get("personal")) and bool(personal_channels(cfg)),
+        "personal_enabled": bool(section.get("personal_enabled")) and bool(personal_channels(cfg)),
         "personal_channels": personal_channels(cfg),
         "personal_off": set(section.get("personal_off") or []),
     }
@@ -146,7 +146,7 @@ def offered(cfg: dict) -> list[Event]:
     """Los avisos personales que se ofrecen ahora: con algún canal para ellos (el correo, Telegram) y lo personal
     activado, los que el administrador no apagó."""
     section = cfg.get("notifications") or {}
-    if not section.get("personal") or not personal_channels(cfg):
+    if not section.get("personal_enabled") or not personal_channels(cfg):
         return []
     off = set(section.get("personal_off") or [])
     return [e for e in PERSONAL if e.key not in off]
@@ -225,7 +225,7 @@ def people(conn: Connection, cfg: dict, limit: int = 100) -> dict:
     cuántas tienen correo y cuántas Telegram vinculado, y las que no tienen ninguno de los canales que se ofrecen
     (``none``: las primeras ``limit``, ``none_count``: todas)."""
     offered = personal_channels(cfg)
-    rows = sorted(people_core.list_all(conn, status="active"), key=lambda r: r["username"].casefold())
+    rows = sorted(people_core.list_all(conn, enabled=True), key=lambda r: r["username"].casefold())
     none = [r for r in rows if not any(reachable(r, c) for c in offered)]
     keys = ("uid", "username", "display_name", "role", "enabled")
     return {"total": len(rows), "email": sum(1 for r in rows if reachable(r, "email")),
@@ -258,7 +258,7 @@ def personal(conn: Connection, user, key: str, payload: dict, *, dedupe_key: str
     """Apunta el aviso personal ``key`` para ``user`` (fila o id) si se ofrece y lo quiere: por cada canal de los
     personales que tenga (correo con dirección, Telegram vinculado) y quiera (:func:`via`). La dirección o el chat se
     leen al enviarlo."""
-    if _config is None or not _config["personal"] or key in _config["personal_off"]:
+    if _config is None or not _config["personal_enabled"] or key in _config["personal_off"]:
         return False
     if isinstance(user, int):
         user = people_core.get_by_id(conn, user)
@@ -315,7 +315,7 @@ def _owner_of(event: dict) -> str | None:
 
 
 def _personal_audit(conn: Connection, kind: Event, event: dict) -> None:
-    if not _config["personal"] or kind.key in _config["personal_off"]:
+    if not _config["personal_enabled"] or kind.key in _config["personal_off"]:
         return
     uid = _owner_of(event)
     user = people_core.get_by_uid(conn, uid) if uid else None

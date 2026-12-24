@@ -141,8 +141,8 @@ def counts_by_kind(conn: Connection, state: str = "open", root_key: str = "") ->
 
 
 def open_roots(conn: Connection) -> list:
-    """Las carpetas con casos abiertos y cuántos (``root_key``, ``root_label``, ``n``): el filtro y «Aceptar todos los de…»."""
-    return conn.execute("SELECT root_key, MAX(root_label) AS root_label, COUNT(*) AS n FROM integrity_events WHERE state = 'open' "
+    """Las carpetas con casos abiertos y cuántos (``root_key``, ``root_label``, ``count``): el filtro y «Aceptar todos los de…»."""
+    return conn.execute("SELECT root_key, MAX(root_label) AS root_label, COUNT(*) AS count FROM integrity_events WHERE state = 'open' "
                         "AND kind != 'mass' GROUP BY root_key ORDER BY root_label").fetchall()
 
 
@@ -281,17 +281,17 @@ def purge_closed(conn: Connection, before: str) -> int:
 # --- lo contado por trozos de 10 minutos ------------------------------------------------------------------------------
 
 
-def add_activity(conn: Connection, place: str, bucket: str, what: str, n: int = 1) -> None:
-    conn.execute("INSERT INTO integrity_activity (place, bucket, what, n) VALUES (?, ?, ?, ?) "
-                 "ON CONFLICT (place, bucket, what) DO UPDATE SET n = n + excluded.n, updated_at = excluded.created_at",
-                 (place, bucket, what, n))
+def add_activity(conn: Connection, place: str, bucket: str, kind: str, count: int = 1) -> None:
+    conn.execute("INSERT INTO integrity_activity (place, bucket, kind, count) VALUES (?, ?, ?, ?) "
+                 "ON CONFLICT (place, bucket, kind) DO UPDATE SET count = count + excluded.count, updated_at = excluded.created_at",
+                 (place, bucket, kind, count))
 
 
-def activity_since(conn: Connection, since: str, whats: tuple[str, ...]) -> list:
-    """``(place, bucket, what, n)`` desde ``since`` (un bucket), de esos tipos."""
-    marks = ", ".join("?" for _ in whats)
-    return conn.execute(f"SELECT place, bucket, what, n FROM integrity_activity WHERE bucket >= ? AND what IN ({marks}) "
-                        "ORDER BY bucket", (since, *whats)).fetchall()
+def activity_since(conn: Connection, since: str, kinds: tuple[str, ...]) -> list:
+    """``(place, bucket, kind, count)`` desde ``since`` (un bucket), de esos tipos."""
+    marks = ", ".join("?" for _ in kinds)
+    return conn.execute(f"SELECT place, bucket, kind, count FROM integrity_activity WHERE bucket >= ? AND kind IN ({marks}) "
+                        "ORDER BY bucket", (since, *kinds)).fetchall()
 
 
 def purge_activity(conn: Connection, before: str) -> int:

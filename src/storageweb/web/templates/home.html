@@ -75,8 +75,8 @@
   <div class="home-grid" data-defaults="{{ defaults|join(',') }}">
     {% for w in widgets %}
     {% set quiet = w.base == 'account' and not data.account.missing %}
-    <section class="home-w home-span-{{ w.span }}{% if quiet %} is-quiet{% endif %}{% if w.base == 'review' and data.review and (data.review.blocked or data.review.mass) %} has-review{% if data.review.severe %} is-severe{% endif %}{% endif %}
-             {%- if w.base == 'space' and data.space.quota and data.space.quota.level != 'ok' %} is-tinted{% if data.space.quota.level == 'over' %} is-severe{% endif %}{% endif %}
+    <section class="home-w home-span-{{ w.span }}{% if quiet %} is-quiet{% endif %}{% if w.base == 'review' and data.review and (data.review.blocked or data.review.mass) %} has-review{% if data.review.tone == 'bad' %} is-bad{% endif %}{% endif %}
+             {%- if w.base == 'space' and data.space.quota and data.space.quota.tone != 'ok' %} is-tinted{% if data.space.quota.tone == 'bad' %} is-bad{% endif %}{% endif %}
              {%- if w.base == 'activity' and data.activity and data.activity.failed %} is-tinted{% endif %}
              {%- if w.base == 'uploads' and data.uploads['items'] %} is-info{% endif %}{% if w.base == 'account' and not quiet %} is-notice{% endif %}"
              id="w-{{ w.id }}" data-key="{{ w.key }}" data-base="{{ w.base }}"{% if w.mode %} data-mode="{{ w.mode }}"{% endif %}
@@ -88,11 +88,11 @@
         <span class="home-edit home-editing">
           {# Qué enseña (una pieza con modos: Mi actividad): una copia por modo, así que el de otra que se ve, no #}
           {% if w.modes %}<span class="home-modes" role="group" aria-label="{{ _('What it shows') }}">
-            {% for m, label, span in w.modes %}<button type="button" class="btn btn-small{% if m == w.mode %} is-on{% endif %}" data-mode-set="{{ m }}" data-span="{{ span }}"
+            {% for m, label, span in w.modes %}<button type="button" class="btn btn-small{% if m == w.mode %} is-active{% endif %}" data-mode-set="{{ m }}" data-span="{{ span }}"
               aria-pressed="{{ 'true' if m == w.mode else 'false' }}">{{ label }}</button>{% endfor %}</span>{% endif %}
           {# Su ancho (1, 2 o 3 columnas), salvo en las de tres columnas por dentro #}
           {% if w.sizes %}<span class="home-modes home-sizes" role="group" aria-label="{{ _('Width') }}">
-            {% for n, label in w.sizes %}<button type="button" class="btn btn-small{% if n == w.span %} is-on{% endif %}" data-size-set="{{ n }}"
+            {% for n, label in w.sizes %}<button type="button" class="btn btn-small{% if n == w.span %} is-active{% endif %}" data-size-set="{{ n }}"
               aria-pressed="{{ 'true' if n == w.span else 'false' }}">{{ label }}</button>{% endfor %}</span>{% endif %}
           <button type="button" class="btn btn-small btn-icon" data-move="-1" title="{{ _('Move before') }}" aria-label="{{ _('Move «%(name)s» before', name=w.title) }}">←</button>
           <button type="button" class="btn btn-small btn-icon" data-move="1" title="{{ _('Move after') }}" aria-label="{{ _('Move «%(name)s» after', name=w.title) }}">→</button>
@@ -178,7 +178,7 @@
           <span class="small home-dev-links">
             {% if d.api_explorer %}<a href="{{ url_for('api_docs.explorer') }}">{{ _("API explorer") }}</a> · {% endif %}
             <a href="https://vsc55.github.io/StorageWeb/uso/api/" rel="noopener" target="_blank">{{ _("Guide for scripts") }}</a> ·
-            <a href="{{ url_for('profile.section', section='tokens') }}">{{ ngettext("My tokens (%(num)s)", "My tokens (%(num)s)", d.tokens) }}</a></span>
+            <a href="{{ url_for('profile.section', section='tokens') }}">{{ ngettext("My tokens (%(num)s)", "My tokens (%(num)s)", d.token_count) }}</a></span>
         </div>
       </div>
 
@@ -186,10 +186,10 @@
       <div class="home-space">
         {% if s.quota %}
         <p><strong class="home-big">{{ s.quota.used_text }}</strong> <span class="muted">{{ _("of %(limit)s", limit=s.quota.limit_text) }}</span></p>
-        {{ meter(s.quota.percent, s.quota.level, _("Space used in my folder")) }}
+        {{ meter(s.quota.percent, s.quota.tone, _("Space used in my folder")) }}
         {% elif s.space and not s.space.unlimited|default('') %}
         <p><strong class="home-big">{{ s.space.free_text }}</strong> <span class="muted">{{ _("free of %(total)s", total=s.space.total_text) }}</span></p>
-        {{ meter(s.space.percent, s.space.level, _("Disk space used")) }}
+        {{ meter(s.space.percent, s.space.tone, _("Disk space used")) }}
         {% else %}
         <p class="muted">{{ _("No quota on your folder.") }}</p>
         {% endif %}
@@ -307,7 +307,7 @@
         <a class="home-mini" href="{{ url_for('profile.section', section='drive') }}"><strong>{{ _("WebDAV") }}</strong>
           <span class="muted small">{{ _("In the Windows Explorer, the Finder or Linux") }}</span></a>
         {% endif %}
-        {% if d.tokens_on %}
+        {% if d.tokens_enabled %}
         <a class="home-mini" href="{{ d.vscode_link }}" data-no-soft><strong>{{ _("Visual Studio Code") }}</strong>
           <span class="muted small">{% if d.connected %}{{ _("Connected") }}{% else %}{{ _("Open it with this server filled in") }}{% endif %}</span></a>
         <a class="home-mini" href="{{ url_for('profile.section', section='tokens') }}"><strong>{{ _("Programs and scripts") }}</strong>
@@ -341,8 +341,8 @@
           {% if td.largest %}{{ tidy_rows(td.largest) }}{% else %}<p class="muted small">{{ _("Your folder is empty.") }}</p>{% endif %}
         </div>
         <div class="home-tidy-ways">
-          <a class="home-mini" href="{{ url_for('files.search_duplicates', address='home') }}"><strong>{{ _("%(size)s repeated", size=td.dups.extra|filesize) if td.dups.groups else _("Nothing repeated") }}</strong>
-            <span class="muted small">{{ ngettext("%(num)s file is in more than one place", "%(num)s files are in more than one place", td.dups.groups) if td.dups.groups else _("No file of yours has an identical copy") }}</span></a>
+          <a class="home-mini" href="{{ url_for('files.search_duplicates', address='home') }}"><strong>{{ _("%(size)s repeated", size=td.dups.extra|filesize) if td.dups.group_count else _("Nothing repeated") }}</strong>
+            <span class="muted small">{{ ngettext("%(num)s file is in more than one place", "%(num)s files are in more than one place", td.dups.group_count) if td.dups.group_count else _("No file of yours has an identical copy") }}</span></a>
           {% if td.old %}
           <a class="home-mini" href="{{ td.old_url }}"><strong>{{ _("%(size)s without changes for a year", size=td.old_size|filesize) }}</strong>
             <span class="muted small">{{ ngettext("%(num)s file nobody has changed", "%(num)s files nobody has changed", td.old) }}</span></a>
@@ -378,7 +378,7 @@
       {% elif w.base == 'review' %}{% set rv = data.review %}
       {% if rv.blocked or rv.mass %}
       <div class="home-review-card">
-        <p><strong class="home-big{% if rv.severe %} is-bad{% endif %}">{{ rv.blocked }}</strong>
+        <p><strong class="home-big{% if rv.tone == 'bad' %} is-bad{% endif %}">{{ rv.blocked }}</strong>
           <span class="muted">{{ ngettext("file that cannot be opened", "files that cannot be opened", rv.blocked) if rv.quarantine else ngettext("file to review", "files to review", rv.blocked) }}</span></p>
         {% if rv.mass %}<p class="home-warn small">{{ _("Possible encryption of files (ransomware) in «%(name)s»", name=rv.mass.root_label) }}</p>{% endif %}
         {% if rv['items'] %}{{ review_rows(rv['items'], compact=w.span == 1) }}{% endif %}

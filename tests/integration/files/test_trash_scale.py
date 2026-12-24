@@ -198,12 +198,12 @@ def test_a_big_folder_is_measured_later(app, logged, home, monkeypatch):
         m.setattr(quota, "measure", lambda backend, rel, seconds=0, max_entries=0: (100, False))
         _delete(client, token, "grande")
     [item] = _row(app)
-    assert (item["size"], item["size_complete"]) == (100, 0) and _place(app, item)["partial"] == 1
+    assert (item["size"], item["size_complete"]) == (100, 0) and _place(app, item)["partial_items"] == 1
     assert "≥ 100 B" in client.get("/trash").get_data(as_text=True)
     with app.app_context():
         assert trash.measure_pending(get_db(), settings()) == (1, 0)
     [item] = _row(app)
-    assert (item["size"], item["size_complete"]) == (300, 1) and _place(app, item)["partial"] == 0
+    assert (item["size"], item["size_complete"]) == (300, 1) and _place(app, item)["partial_items"] == 0
     assert "≥" not in client.get("/trash").get_data(as_text=True).split('id="trash-table"', 1)[1]
 
 

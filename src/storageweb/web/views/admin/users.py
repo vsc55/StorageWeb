@@ -20,8 +20,8 @@ from ....core import sessions
 from ....i18n import _, _l, format_size, ngettext
 from ....settings import PERMISSIONS, ROLES
 from ...context import get_db, settings
-from ...forms import (back, choice, flash_outcome, keep_search, last_view, page_of, pick, posted_search, split_list,
-                      use_view)
+from ...forms import (back, checked, choice, flash_outcome, keep_search, last_view, page_of, pick, posted_search, split_list,
+                      use_view, yes_no)
 from ...guards import admin_required, audit_event, safe_next, user_or_404, wants_json
 from ... import search
 from . import bp
@@ -30,8 +30,7 @@ from ....text import fold, initials
 
 # --------------------------------------------------------------------------- usuarios
 
-USER_STATUS_FILTERS = ("all", "active", "disabled")
-USER_SORTS = ("user", "source", "role", "status", "mfa", "last_login_at")   # la lista va por páginas: ordena el servidor
+USER_SORTS = ("user", "source", "role", "enabled", "mfa", "last_login_at")   # la lista va por páginas: ordena el servidor
 USER_VIEWS = ("list", "panel")
 USER_TABS = ("profile", "groups", "access", "favorites", "security", "activity")
 PAGE_SIZE = 25
@@ -47,7 +46,7 @@ def _initials(user) -> str:
 def _user_filters() -> dict:
     a = request.args
     return {"q": a.get("q", "").strip(),
-            "status": choice("status", USER_STATUS_FILTERS, "all"),
+            "enabled": yes_no("enabled"),
             "sort": choice("sort", USER_SORTS, "user"), "order": choice("order", ("asc", "desc"), "asc"),
             "source": choice("source", accounts.sources(), ""),
             "role": choice("role", (*ROLES, *(settings().get("roles") or {})), ""),
@@ -56,7 +55,7 @@ def _user_filters() -> dict:
 
 def _filtered_users(f: dict) -> list:
     group = group_core.get_by_uid(get_db(), f["group_uid"]) if f["group_uid"] else None
-    return people_core.list_all(get_db(), search=f["q"], status=None if f["status"] == "all" else f["status"],
+    return people_core.list_all(get_db(), search=f["q"], enabled=f["enabled"],
                           source=f["source"] or None, role=f["role"] or None,
                           group_id=group["id"] if group else (-1 if f["group_uid"] else None))
 
@@ -85,7 +84,7 @@ def users_list():
     shown = rows[(page - 1) * PAGE_SIZE: page * PAGE_SIZE]
     return render_template("admin/users/list.html", users=shown, total=len(rows), page=page, pages=pages,
                            session_count=len(sessions.list_all(get_db())),
-                           filters=f, search=f["q"], status=f["status"], counts=people_core.counts(get_db()),
+                           filters=f, search=f["q"], counts=people_core.counts(get_db()),
                            all_groups=group_core.list_all(get_db()), group_names=_group_names(shown),
                            page_size=PAGE_SIZE, mfa_users=mfa_users, importers=_importers())
 
@@ -97,7 +96,7 @@ def _sorted_users(rows, f: dict, mfa_users) -> list:
         "user": lambda u: fold(people_core.shown_name(u)),
         "source": lambda u: fold(str(accounts.source_labels().get(u["source"], u["source"]))),
         "role": lambda u: fold(str(role_label(settings(), u["role"]))),
-        "status": lambda u: 0 if u["enabled"] else 1,
+        "enabled": lambda u: 0 if u["enabled"] else 1,
         "mfa": lambda u: 0 if u["id"] in mfa_users else 1,
         "last_login_at": lambda u: u["last_login_at"] or "",
     }
@@ -161,11 +160,11 @@ def _user_detail(user) -> dict:
             labels[grp["external_id"]] = group_core.label(grp)
     perms = permissions_for(user, cfg)
     home = available_roots(user, cfg)[0]
-    used, complete = quota.usage(home)
+    used, size_complete = quota.usage(home)
     return {**_user_groups_context(user),
-            "home_usage": {"used": format_size(used), "complete": complete}, "home_quota": quota.status(home),
+            "home_usage": {"used": format_size(used), "size_complete": size_complete}, "home_quota": quota.status(home),
             # La que tendría sin una propia: la de sus grupos o la de por defecto
-            "default_quota_mb": home_quota_mb({**dict(user), "quota_mb": None}, cfg),
+            "default_quota_mb": home_quota_mb({**dict(user), "home_quota_mb": None}, cfg),
             "user_sessions": sessions.list_all(get_db(), user["id"]),
             "user_tokens": tokens.list_for_user(get_db(), user["id"]),
             "access": explain_access(user, cfg, labels) if user["enabled"] else [],
@@ -194,7 +193,7 @@ def users_panel():
 
 @bp.route("/users/<user_uid>/status", methods=["POST"])
 @admin_required
-def user_status(user_uid: str):
+def user_set_enabled(user_uid: str):
     """Activa o desactiva una cuenta (también de Entra ID o PAM: desactivar bloquea el acceso)."""
     user = user_or_404(user_uid)
     enabled = request.form.get("enabled") == "1"
@@ -233,7 +232,7 @@ def _user_form_data() -> dict:
         "email": f.get("email", "").strip(),
         "role": f.get("role", "user"),
         "home_path": f.get("home_path", "").strip(),
-        "enabled": f.get("enabled") == "on",
+        "enabled": checked("enabled"),
         **_quota_field(f),
     }
 
@@ -241,12 +240,12 @@ def _user_form_data() -> dict:
 def _quota_field(f) -> dict:
     """La cuota del formulario, solo si viene (vacía = la de por defecto; un valor no válido lo rechaza
     ``accounts.update_account``)."""
-    if "quota_mb" not in f:
+    if "home_quota_mb" not in f:
         return {}
-    raw = f.get("quota_mb", "").strip()
+    raw = f.get("home_quota_mb", "").strip()
     if not raw:
-        return {"quota_mb": None}
-    return {"quota_mb": int(raw) if raw.isdigit() else -1}
+        return {"home_quota_mb": None}
+    return {"home_quota_mb": int(raw) if raw.isdigit() else -1}
 
 
 SEARCH_LIMIT = 25      # al buscar: lo que empieza por lo escrito
@@ -317,14 +316,14 @@ def user_import():
             people.append({"person": person, "imported": existing,
                            "conflict": same_name if same_name is not None and existing is None
                            and (same_name["source"] != method.key or same_name["external_id"]) else None})
-    more = url_for("admin.user_import", source=method.key, all="1", cursor=following, rows="1") if following else ""
+    next_url = url_for("admin.user_import", source=method.key, all="1", cursor=following, rows="1") if following else ""
     context = {"methods": methods, "method": method, "query": query, "people": people, "failed": failed,
-               "show_all": show_all, "limit": SEARCH_LIMIT, "more": more,
+               "show_all": show_all, "limit": SEARCH_LIMIT, "next_url": next_url,
                "notice": method.import_notice(method.section(cfg)) if people and not request.args.get("cursor") else ""}
     if request.args.get("rows") == "1":
         # Solo las filas de la página siguiente (al bajar); la dirección de la otra, en X-Next
         resp = make_response(render_template("admin/users/_import_rows.html", **context))
-        resp.headers["X-Next"] = more
+        resp.headers["X-Next"] = next_url
         return resp
     if request.values.get("partial") == "1":
         # Solo los resultados: la búsqueda mientras se escribe (admin/directory-import.js)
@@ -341,7 +340,7 @@ def user_new():
                 "password": request.form.get("password", ""),
                 "source": request.form.get("source", accounts.default_source()), "groups": split_list(request.form.get("groups", ""))}
         try:
-            form.pop("quota_mb", None)
+            form.pop("home_quota_mb", None)
             if form["password"] and form["password"] != request.form.get("repeat_password", form["password"]):
                 raise accounts.AccountError(_("The new passwords do not match."))
             uid = accounts.create_account(get_db(), 
@@ -365,7 +364,7 @@ def user_edit(user_uid: str):
     user = user_or_404(user_uid)
     form = {**dict(user), "enabled": bool(user["enabled"])}
     if request.method == "POST":
-        # Activar o desactivar no es «editar»: tiene su botón (admin.user_status), con su confirmación y sus
+        # Activar o desactivar no es «editar»: tiene su botón (admin.user_set_enabled), con su confirmación y sus
         # reglas. Aquí se conserva como está, venga lo que venga en el formulario
         data = {**_user_form_data(), "enabled": bool(user["enabled"])}
         try:

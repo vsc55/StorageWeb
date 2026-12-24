@@ -60,34 +60,34 @@ def start_scheduler(app, every: float | None = None) -> threading.Thread | None:
 
         def loop():
             while True:
-                wait = FIRST_WAIT if not state.get("ran") else state["every"]
-                state["next"] = time.time() + wait
+                wait = FIRST_WAIT if not state.get("ran") else state["interval_seconds"]
+                state["next_ts"] = time.time() + wait
                 if stop.wait(wait):
                     break
                 state["ran"] = True
-                state["last"], state["last_ran"] = now_iso(), []
+                state["last_run_at"], state["last_tasks"] = now_iso(), []
                 conn = connect(database)
                 try:
                     cfg = runtime_settings.current(conn)
                     if every is None:
-                        state["every"] = int(cfg["maintenance"].get("scheduler_seconds") or SCHEDULER_SECONDS)
+                        state["interval_seconds"] = int(cfg["maintenance"].get("scheduler_seconds") or SCHEDULER_SECONDS)
                     providers.sync(cfg)                         # sus proveedores (OIDC, SAML), como cada petición
                     siem.configure(cfg["audit"])                # lo que auditen las tareas, también al SIEM
                     notify.configure(cfg)                       # y a las notificaciones
                     i18n.set_timezone(zone_of(cfg))             # las fechas de lo que cuenten, en la de StorageWeb
                     audit_levels.configure(cfg["audit"]["min_level"])
-                    state["last_ran"] = maintenance.run_due(conn, cfg)
+                    state["last_tasks"] = maintenance.run_due(conn, cfg)
                 except Exception:  # noqa: BLE001 (un fallo de mantenimiento no debe tumbar el programador)
                     logger.exception("Maintenance task failed")
                 finally:
                     conn.close()
-                    state["last_end"] = now_iso()
+                    state["last_ended_at"] = now_iso()
                     # Cada vuelta, con lo que hizo (en memoria: el pulso de la última hora)
-                    state["rounds"].append((time.time(), tuple(state["last_ran"])))
+                    state["rounds"].append((time.time(), tuple(state["last_tasks"])))
 
         thread = threading.Thread(target=loop, name="storageweb-scheduler", daemon=True)
         state["thread"], state["stop"], state["started_at"] = thread, stop, now_iso()
-        state["every"] = every or SCHEDULER_SECONDS
+        state["interval_seconds"] = every or SCHEDULER_SECONDS
         state["rounds"] = deque(maxlen=ROUNDS_KEPT)
         notifier = threading.Thread(target=_notifier_loop, args=(app, stop), name="storageweb-notify", daemon=True)
         state["notifier"] = notifier
@@ -149,9 +149,9 @@ def scheduler_status(app) -> dict:
     state = app.extensions["storageweb.maintenance"]
     thread = state.get("thread")
     return {"running": bool(thread is not None and thread.is_alive() and not state["stop"].is_set()),
-            "started_at": state.get("started_at"), "last": state.get("last"), "last_end": state.get("last_end"),
-            "last_ran": list(state.get("last_ran") or []), "next": state.get("next"),
-            "every": state.get("every") or SCHEDULER_SECONDS, "rounds": list(state.get("rounds") or ())}
+            "started_at": state.get("started_at"), "last_run_at": state.get("last_run_at"), "last_ended_at": state.get("last_ended_at"),
+            "last_tasks": list(state.get("last_tasks") or []), "next_ts": state.get("next_ts"),
+            "interval_seconds": state.get("interval_seconds") or SCHEDULER_SECONDS, "rounds": list(state.get("rounds") or ())}
 
 
 def stop_scheduler(app) -> None:

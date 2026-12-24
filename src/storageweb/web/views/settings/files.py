@@ -7,7 +7,7 @@ from flask import abort, jsonify, request
 
 from .... import patterns
 from ....clock import iso_ago
-from ....core import audit, periods, storage, uploads
+from ....core import audit, periods, storage, uploads, vias
 from ....core.files import page as files_page
 from ....i18n import _, _l
 from ...context import get_db, people_for, settings
@@ -62,7 +62,7 @@ def context(cfg: dict) -> dict:
     return {"files": found, "files_pending": pending, "files_band": band,
             "files_limits": limits, "files_cleanup": files_page.last_cleanup(conn),
             "files_shares": files_page.shares(cfg), "period_labels": periods.LABELS,
-            "via_labels": files_page.VIA_LABELS, "via_series": files_page.SERIES,
+            "via_labels": vias.VIA_LABELS, "via_series": files_page.SERIES,
             "refusal_labels": files_page.REFUSALS, "refusal_series": files_page.REFUSAL_SERIES,
             "files_swap": SWAP, "pending_export_options": pending_export_options(),
             # Al día: lo que cuesta (preguntas por minuto de cada pestaña que se ve)

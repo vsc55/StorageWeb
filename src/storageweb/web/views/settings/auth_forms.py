@@ -222,8 +222,8 @@ def parse() -> dict:
     auth.update({key: fn(cfg) for key, fn in _FAMILY_PARSERS.items()})
     return {"auth": auth,
             # La política de la verificación en dos pasos va en esta página (es del inicio de sesión)
-            "security": {"mfa_required": request.form.get("mfa_required", "off"), "passkeys": checked("passkeys"),
-                         "passkey_login": checked("passkey_login"),
+            "security": {"mfa_required": request.form.get("mfa_required", "off"), "passkeys_enabled": checked("passkeys_enabled"),
+                         "passkey_login_enabled": checked("passkey_login_enabled"),
                          # Formas de entrar: el orden, arrastrando las filas (admin/signin.js); vacío = el de serie
                          "login_order": split_list(request.form.get("login_order", ""))}}
 
@@ -234,7 +234,7 @@ MFA_POLICY_LABELS = dict(zip(MFA_POLICIES, (_l("Nobody: optional for everyone"),
 
 def context(cfg: dict) -> dict:
     password_methods = [m.key for m in providers.methods() if m.password and not m.sso]
-    with_password = [u for u in people.list_all(get_db(), status="active") if u["source"] in password_methods]
+    with_password = [u for u in people.list_all(get_db(), enabled=True) if u["source"] in password_methods]
     enrolled = mfa.enrolled_ids(get_db())
     ctx: dict = {"auth_methods": providers.methods(), "mfa_policies": list(MFA_POLICY_LABELS.items()),
                  # Los ajustes de cada método (los de un proveedor de una familia, su elemento de la lista) y las

@@ -16,7 +16,7 @@ info:
     grupos y cada carpeta). También vale la sesión de la web con la cabecera `X-CSRF-Token`.
 
     **Administración** (`/api/v1/admin/…`): solo para administradores, con la sesión de la web o con un token de
-    alcance **administración**. Esos tokens están **apagados de serie** (`security.admin_tokens`); solo los crea un
+    alcance **administración**. Esos tokens están **apagados de serie** (`security.admin_tokens_enabled`); solo los crea un
     administrador, confirmando su verificación en dos pasos si la tiene; duran como mucho 30 días; pueden limitarse a
     unas redes (`security.admin_token_networks`, si no `403` `network_not_allowed`); y el Resumen avisa mientras haya
     alguno. Un token de lectura o escritura nunca entra aquí (`403` `admin_token_required`), aunque sea de un
@@ -90,7 +90,7 @@ components:
       required: [error]
       properties:
         error: {type: string, description: Mensaje legible}
-        field: {type: [string, "null"], description: "Al guardar ajustes, el que no vale o está fijado (`security.max_login_failures`)"}
+        field: {type: [string, "null"], description: "Al guardar ajustes, el que no vale o está fijado (`security.ip_max_failures`)"}
         name: {type: string, description: "Al restaurar de la papelera (`409`), el nombre que ya está ocupado"}
     OffsetError:
       type: object
@@ -130,7 +130,7 @@ components:
       properties:
         permissions: {type: array, items: {type: string}, description: Lo que puedes hacer en esta carpeta de StorageWeb}
         space: {type: [object, "null"], description: "`total` y `free` en bytes del almacenamiento (o `unlimited`), si se saben"}
-        quota: {type: [object, "null"], description: "`used` y `limit` en bytes y si la medida está `complete`, si la carpeta tiene cuota"}
+        quota: {type: [object, "null"], description: "`used` y `limit` en bytes y si la medida está completa (`size_complete`), si la carpeta tiene cuota"}
         total: {type: integer, description: Cuántos elementos tiene en total}
         offset: {type: integer, description: Desde cuál empieza `entries`}
         entries: {type: array, items: {$ref: "#/components/schemas/Entry"}, description: Su contenido, las carpetas primero}
@@ -174,7 +174,7 @@ components:
         max_downloads: {type: [integer, "null"]}
         downloads: {type: integer}
         uploads: {type: integer}
-        password: {type: boolean, description: Pide contraseña}
+        has_password: {type: boolean, description: Pide contraseña}
         note: {type: string}
         last_used_at: {type: [string, "null"]}
         owner: {type: string, description: Su dueño}
@@ -188,7 +188,7 @@ components:
         total: {type: integer}
         done: {type: integer}
         percent: {type: [integer, "null"], description: "`null` = no se sabe cuánto falta"}
-        current: {type: string, description: Lo que está haciendo ahora}
+        current_item: {type: string, description: Lo que está haciendo ahora}
         failed: {type: integer}
         errors: {type: array, items: {type: string}, description: "Lo que no se pudo, en palabras (los últimos 50)"}
         reason: {type: string, description: "Por qué se paró (`stopped`) o falló (`failed`); si no, vacío"}
@@ -205,7 +205,7 @@ components:
           oneOf: [{$ref: "#/components/schemas/MaintenanceResult"}, {type: "null"}]
         started_at: {type: string}
         finished_at: {type: [string, "null"]}
-        elapsed: {type: integer, description: Segundos}
+        duration_seconds: {type: integer, description: Segundos}
     User:
       type: object
       properties:
@@ -220,11 +220,11 @@ components:
         blocked_until: {type: [string, "null"], description: "Bloqueada: cuándo vuelve a poder entrar (sola); `null` = hasta desbloquearla"}
         blocked_note: {type: [string, "null"], description: "Bloqueada: el motivo, lo que lee al intentar entrar"}
         groups: {type: array, items: {type: string}, description: "Sus grupos efectivos: el uid de los dados de alta y el identificador externo de los del proveedor que no lo están"}
-        quota_mb: {type: [integer, "null"]}
+        home_quota_mb: {type: [integer, "null"]}
         home_path: {type: [string, "null"]}
         created_at: {type: string}
         last_login_at: {type: [string, "null"]}
-        mfa: {type: boolean, description: Tiene verificación en dos pasos}
+        has_mfa: {type: boolean, description: Tiene verificación en dos pasos}
         memberships:
           type: array
           description: "Solo al pedir una persona: los grupos dados de alta en los que está"
@@ -246,9 +246,8 @@ components:
         enabled: {type: boolean}
         role: {type: [string, "null"]}
         home_quota_mb: {type: [integer, "null"]}
-        members:
-          description: "En la lista, cuántos; en uno, la lista"
-          oneOf: [{type: integer}, {type: array, items: {$ref: "#/components/schemas/Member"}}]
+        member_count: {type: integer, description: "En la lista, cuántas personas tiene"}
+        members: {type: array, items: {$ref: "#/components/schemas/Member"}, description: "Solo al pedir uno: quiénes son"}
         shares: {type: array, items: {$ref: "#/components/schemas/GroupShare"}, description: "Solo al pedir uno: las carpetas a las que da acceso"}
     Member:
       type: object
@@ -263,7 +262,7 @@ components:
         uid: {type: string, description: El uid de la carpeta compartida}
         address: {type: string}
         label: {type: string}
-        level: {type: string, enum: [read, write]}
+        access_level: {type: string, enum: [read, write]}
     LinkActivity:
       type: object
       properties:
@@ -293,7 +292,7 @@ components:
         name: {type: string}
         label: {type: string}
         available: {type: boolean, description: Está activa con los ajustes de ahora}
-        every_hours: {type: [number, "null"], description: Cada cuántas horas se ejecuta sola}
+        interval_hours: {type: [number, "null"], description: Cada cuántas horas se ejecuta sola}
         last_run_at: {type: [string, "null"]}
         running: {type: boolean}
         result:
@@ -304,7 +303,7 @@ components:
       properties:
         started_at: {type: string}
         finished_at: {type: string}
-        seconds: {type: number}
+        duration_seconds: {type: number}
         created_by: {type: [string, "null"], description: "Quién la lanzó, con el nombre que tenía entonces (`system` = la programada)"}
         created_by_uid: {type: [string, "null"], description: Su cuenta}
         by_hand: {type: boolean}
@@ -354,7 +353,7 @@ components:
       type: object
       properties:
         settings: {type: object, description: "Las secciones de los ajustes web, con los secretos tapados (`********`)"}
-        locked: {type: object, additionalProperties: {type: string, enum: [file, env]}, description: "Los fijados fuera de la web: ruta → dónde"}
+        locked_by: {type: object, additionalProperties: {type: string, enum: [file, env]}, description: "Los fijados fuera de la web: ruta → dónde"}
         origins: {type: object, additionalProperties: {type: string, enum: [web, file, env]}, description: "De dónde sale cada uno que no es el predeterminado: ruta → dónde"}
     Role:
       type: object
@@ -364,8 +363,8 @@ components:
         description: {type: string}
         builtin: {type: boolean}
         permissions: {type: array, items: {type: string}}
-        users: {type: integer, description: Cuántas personas lo tienen}
-        groups: {type: integer, description: Cuántos grupos lo dan}
+        user_count: {type: integer, description: Cuántas personas lo tienen}
+        group_count: {type: integer, description: Cuántos grupos lo dan}
         created_at: {type: [string, "null"], description: "`null` en los de serie"}
         updated_at: {type: [string, "null"]}
     Share:
@@ -377,9 +376,9 @@ components:
         location_uid: {type: string, description: "El uid de su ubicación; vacío = el disco del servidor"}
         path: {type: string}
         read_only: {type: boolean}
-        trash: {type: boolean}
+        trash_enabled: {type: boolean}
         quota_mb: {type: integer}
-        access: {type: array, items: {type: object}, description: "`{kind: all|user|group, ref, level: write|read}`; `ref` de una persona o un grupo, su uid"}
+        access: {type: array, items: {type: object}, description: "`{kind: all|user|group, ref, access_level: write|read}`; `ref` de una persona o un grupo, su uid"}
         origin: {type: string, enum: [web, file, env]}
         locked: {type: boolean, description: "De config.json o del entorno: no se cambia por la API"}
     Session:
@@ -391,7 +390,7 @@ components:
         last_seen_at: {type: string}
         ip: {type: [string, "null"]}
         user_agent: {type: [string, "null"]}
-        current: {type: boolean, description: La que usa esta petición}
+        is_current: {type: boolean, description: La que usa esta petición}
     Token:
       type: object
       properties:
@@ -403,7 +402,7 @@ components:
         created_at: {type: string}
         last_used_at: {type: [string, "null"]}
         expires_at: {type: [string, "null"]}
-        current: {type: boolean}
+        is_current: {type: boolean}
     IpRule:
       type: object
       properties:
@@ -417,12 +416,12 @@ components:
         expires_at: {type: [string, "null"]}
         services:
           type: array
-          items: {type: string, enum: [web, dav, api, links]}
+          items: {type: string, enum: [web, webdav, api, links]}
           description: "Solo `ban`: los servicios en los que vale (vacía = en todos): la web, WebDAV (`/dav`), la API (`/api/v1`, el canje de `/connect`, cualquier petición con un token), los enlaces públicos (`/s/`)"
     ServiceClosure:
       type: object
       properties:
-        service: {type: string, enum: [dav, api, links]}
+        service: {type: string, enum: [webdav, api, links]}
         label: {type: string}
         closed: {type: boolean}
         note: {type: string}
@@ -531,7 +530,7 @@ paths:
         Lo que el administrador pone en *Seguridad → VS Code* para las carpetas que sincronizan con este
         servidor, ya resuelto para quien pregunta: lo de todo el mundo (`vscode.defaults`, `vscode.locked`) y, por
         encima, lo de sus grupos (`vscode.groups`, el primero de la lista que diga algo de cada ajuste). `defaults` es
-        lo que propone (el valor de serie: el de la persona manda sobre él) y `locked` lo que obliga. Solo los ajustes
+        lo que propone (el valor de serie: el de la persona manda sobre él) y `required` lo que obliga. Solo los ajustes
         de cada carpeta de la extensión, con su forma. La extensión los pide al arrancar una carpeta y cada 10
         minutos; `revision` cambia cuando cambian.
       responses:
@@ -541,7 +540,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [client, server_id, user, defaults, locked, servers, revision]
+                required: [client, server_id, user, defaults, required, servers, revision]
                 properties:
                   client: {type: string, example: vscode}
                   server_id: {type: string, description: "El identificador de este servidor (`X-StorageWeb-Server`).", example: 9f2c41d0a7b84e3c}
@@ -562,7 +561,7 @@ paths:
                     additionalProperties: true
                     description: Lo que propone, ajuste de la extensión (sin `storageweb.`) → su valor.
                     example: {pollSeconds: 120}
-                  locked:
+                  required:
                     type: object
                     additionalProperties: true
                     description: Lo que obliga, igual.
@@ -696,7 +695,7 @@ paths:
       summary: Eliminar
       description: |
         El archivo o la carpeta (con todo lo de dentro) va a la **papelera** de su carpeta de StorageWeb, si la tiene
-        (`"trash": true`, se puede restaurar desde la web); si no, se elimina para siempre. Con `?forever=true`, para
+        (`"trashed": true`, se puede restaurar desde la web); si no, se elimina para siempre. Con `?forever=true`, para
         siempre aunque haya papelera: solo si puedes ver la papelera de esa carpeta (permiso `trash`) o eres
         administrador.
       parameters:
@@ -711,7 +710,7 @@ paths:
                 properties:
                   address: {type: string}
                   path: {type: string}
-                  trash: {type: boolean, description: "`true` = está en la papelera y se puede restaurar"}
+                  trashed: {type: boolean, description: "`true` = está en la papelera y se puede restaurar"}
         "400": {description: Una carpeta de StorageWeb entera no se elimina}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
@@ -878,7 +877,7 @@ paths:
         `tamaño:>10MB`, `modificado:<7d`, `en:"Carpeta/subcarpeta"` y `contenido:"una frase"` (texto, Office,
         OpenDocument y PDF con el extra `[search]`, si `storage.search_content` lo permite). En todas tus carpetas o
         solo bajo una (`address` y `path`); nunca en la papelera. Se para al llegar a `storage.search_max_results`
-        resultados (200 de serie), a `storage.search_seconds` segundos o a `storage.search_max_folders` carpetas:
+        resultados (200 de serie), a `storage.search_max_seconds` segundos o a `storage.search_max_folders` carpetas:
         entonces `truncated` es `true`.
       parameters:
         - {name: q, in: query, required: true, schema: {type: string}, description: La consulta}
@@ -912,7 +911,7 @@ paths:
         Para archivos grandes o conexiones inestables: se declara el archivo, se envía en trozos (`PUT`) y se
         termina (`complete`). Si se corta, `GET` dice cuánto llegó y se sigue desde ahí. Aquí se comprueban el
         permiso, el nombre, el tamaño máximo, la cuota (contando lo que ya tienes a medias en esa carpeta) y el
-        espacio libre. Como mucho 20 subidas a medias por persona; las que llevan `storage.upload_stale_hours` sin
+        espacio libre. Como mucho 20 subidas a medias por persona; las que llevan `storage.upload_keep_unused_hours` sin
         moverse (24 de serie) se borran solas. Al terminar, nunca sobrescribe (` (1)`, ` (2)`…).
       requestBody:
         required: true
@@ -1070,7 +1069,7 @@ paths:
                 properties:
                   folders: {type: array, items: {type: object}, description: "`root_key`, `label`, `count` y `size` de cada carpeta"}
                   offset: {type: integer}
-                  more: {type: boolean, description: Hay más después de esta página}
+                  has_more: {type: boolean, description: Hay más después de esta página}
                   items: {type: array, items: {$ref: "#/components/schemas/TrashItem"}}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
@@ -1356,7 +1355,7 @@ paths:
       description: Todas las cuentas, por nombre, con filtros como la lista de *Personas → Usuarios*.
       parameters:
         - {name: q, in: query, schema: {type: string}, description: "Buscar en el nombre de usuario, el nombre o el email"}
-        - {name: status, in: query, schema: {type: string, enum: [active, disabled]}, description: Solo las activas o las desactivadas}
+        - {name: enabled, in: query, schema: {type: integer, enum: [0, 1]}, description: Solo las activas (1) o las desactivadas (0)}
         - {name: source, in: query, schema: {type: string}, description: "Solo las de ese origen (`local`, `pam`, `entra`…)"}
         - {name: role, in: query, schema: {type: string}, description: Solo las de ese rol}
         - {name: group_uid, in: query, schema: {type: string}, description: "Solo las de ese grupo (su `uid`)"}
@@ -1444,7 +1443,7 @@ paths:
                 role: {type: string}
                 enabled: {type: boolean}
                 home_path: {type: [string, "null"]}
-                quota_mb: {type: [integer, "null"], description: "Su cuota en MB; 0 = sin cuota; `null` = la de sus grupos o la de serie"}
+                home_quota_mb: {type: [integer, "null"], description: "Su cuota en MB; 0 = sin cuota; `null` = la de sus grupos o la de serie"}
                 groups: {type: array, items: {type: string}, description: "Por su uid o su nombre"}
       responses:
         "200":
@@ -1587,13 +1586,13 @@ paths:
       description: "Todas (si es la tuya, menos la que usas). Sus tokens siguen valiendo: para cortarle el paso, desactívala o revoca sus tokens."
       responses:
         "200":
-          description: "`closed`: cuántas"
+          description: "`sessions_closed`: cuántas"
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  closed: {type: integer}
+                  sessions_closed: {type: integer}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
@@ -1630,7 +1629,7 @@ paths:
       parameters:
         - {name: q, in: query, schema: {type: string}, description: Buscar en el nombre, la descripción o el uid}
         - {name: source, in: query, schema: {type: string}, description: "Solo los de ese origen (`local`, `entra`…)"}
-        - {name: status, in: query, schema: {type: string, enum: [all, active, disabled]}}
+        - {name: enabled, in: query, schema: {type: integer, enum: [0, 1]}, description: Solo los activos (1) o los desactivados (0)}
         - {name: limit, in: query, schema: {type: integer, minimum: 0, maximum: 1000}}
         - {name: offset, in: query, schema: {type: integer, minimum: 0}}
       responses:
@@ -1682,7 +1681,7 @@ paths:
       tags: [Personas]
       x-scope: admin
       summary: Un grupo
-      description: "Sus datos, sus miembros y las carpetas compartidas a las que da acceso (`shares`, con `level`)."
+      description: "Sus datos, sus miembros y las carpetas compartidas a las que da acceso (`shares`, con `access_level`)."
       responses:
         "200":
           description: El grupo
@@ -1851,7 +1850,7 @@ paths:
                 shares: {type: object, additionalProperties: {type: string, enum: [none, read, write]}}
       responses:
         "200":
-          description: "Las carpetas a las que da acceso ahora (`shares`, con `level`)"
+          description: "Las carpetas a las que da acceso ahora (`shares`, con `access_level`)"
           content:
             application/json:
               schema:
@@ -1961,7 +1960,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  moved: {type: object, properties: {users: {type: integer}, groups: {type: integer}}}
+                  moved: {type: object, properties: {user_count: {type: integer}, group_count: {type: integer}}}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
@@ -2021,7 +2020,7 @@ paths:
       summary: Crear una carpeta compartida
       description: |
         Una carpeta del disco del servidor (`path` absoluto, dentro de las carpetas permitidas) o de una ubicación
-        (`location_uid` + `path` relativo a ella). `access`: quién entra, `[{kind: all|user|group, ref, level:
+        (`location_uid` + `path` relativo a ella). `access`: quién entra, `[{kind: all|user|group, ref, access_level:
         write|read}]` (`ref` de una persona o un grupo, su uid; vacío = nadie salvo los administradores). Su `uid`, el
         que se mande o uno nuevo; su `address`, la que se mande o la de su `label` («RR. HH.» → `rr-hh`). Se valida
         como en la web: `400` con `field`.
@@ -2039,7 +2038,7 @@ paths:
                 location_uid: {type: string, description: "El uid de una ubicación (*Sistema → Almacenamiento*); vacío = el disco del servidor"}
                 path: {type: string}
                 read_only: {type: boolean}
-                trash: {type: boolean, description: "Con papelera (de serie, sí)"}
+                trash_enabled: {type: boolean, description: "Con papelera (de serie, sí)"}
                 quota_mb: {type: integer, description: "0 = sin cuota"}
                 access: {type: array, items: {type: object}}
       responses:
@@ -2207,7 +2206,7 @@ paths:
       tags: [Seguridad]
       x-scope: admin
       summary: Los tokens de API
-      description: "De todos, sin el secreto. `current`: el que usa esta petición."
+      description: "De todos, sin el secreto. `is_current`: el que usa esta petición."
       responses:
         "200":
           description: "`tokens`"
@@ -2274,7 +2273,7 @@ paths:
                 minutes: {type: integer, description: "Solo `ban`: cuánto dura (0 = hasta quitarlo)"}
                 services:
                   type: array
-                  items: {type: string, enum: [web, dav, api, links]}
+                  items: {type: string, enum: [web, webdav, api, links]}
                   description: "Solo `ban`: en qué servicios (sin ella, en todos). Tu propia dirección puedes bloquearla en los que no son la web"
       responses:
         "201":
@@ -2290,7 +2289,7 @@ paths:
       tags: [Seguridad]
       x-scope: admin
       summary: Los servicios que se pueden cerrar y si lo están
-      description: "WebDAV (`dav`), la API (`api`: `/api/v1`, el canje de `/connect`, cualquier petición con un token) y los enlaces públicos (`links`). La web y esta API de administración no se cierran nunca."
+      description: "WebDAV (`webdav`), la API (`api`: `/api/v1`, el canje de `/connect`, cualquier petición con un token) y los enlaces públicos (`links`). La web y esta API de administración no se cierran nunca."
       responses:
         "200":
           description: "`services`"
@@ -2305,7 +2304,7 @@ paths:
 
   /api/v1/admin/services/{service}/closed:
     parameters:
-      - {name: service, in: path, required: true, schema: {type: string, enum: [dav, api, links]}}
+      - {name: service, in: path, required: true, schema: {type: string, enum: [webdav, api, links]}}
     put:
       operationId: adminServicesClose
       tags: [Seguridad]
@@ -2364,7 +2363,7 @@ paths:
         - {name: user, in: query, schema: {type: string}, description: "Solo las de esa persona: si es el nombre de una cuenta, todo lo de esa cuenta (también con el nombre de antes); si no, ese nombre tal cual (`cli`, un usuario que no existe)"}
         - {name: user_uid, in: query, schema: {type: string}, description: "Solo las de esa cuenta, por su uid (manda sobre `user`)"}
         - {name: action, in: query, schema: {type: string}, description: "Solo esa acción (`login_failed`, `user_created`…)"}
-        - {name: level, in: query, schema: {type: string, enum: [debug, info, warning, error, critical]}, description: Ese nivel o más grave}
+        - {name: min_level, in: query, schema: {type: string, enum: [debug, info, warning, error, critical]}, description: Ese nivel o más grave}
         - {name: sort, in: query, schema: {type: string, enum: [at, username, action, target, ip, level]}}
         - {name: order, in: query, schema: {type: string, enum: [asc, desc]}}
         - {name: limit, in: query, schema: {type: integer, minimum: 0, maximum: 1000}}
@@ -2390,12 +2389,12 @@ paths:
       tags: [Seguridad]
       x-scope: admin
       summary: Exportar la auditoría en CSV
-      description: "Con los mismos filtros (`user`, `user_uid`, `action`, `level`); las fechas en UTC. Columnas: las de `AuditEvent` sin `id`. Queda apuntado (`audit_exported`)."
+      description: "Con los mismos filtros (`user`, `user_uid`, `action`, `min_level`); las fechas en UTC. Columnas: las de `AuditEvent` sin `id`. Queda apuntado (`audit_exported`)."
       parameters:
         - {name: user, in: query, schema: {type: string}}
         - {name: user_uid, in: query, schema: {type: string}}
         - {name: action, in: query, schema: {type: string}}
-        - {name: level, in: query, schema: {type: string}}
+        - {name: min_level, in: query, schema: {type: string}}
       responses:
         "200": {description: "El CSV (`text/csv`)"}
         "401": {$ref: "#/components/responses/Unauthorized"}
@@ -2407,16 +2406,16 @@ paths:
       tags: [Seguridad]
       x-scope: admin
       summary: Borrar lo más antiguo de la auditoría
-      description: "Lo más viejo que la retención (`maintenance.audit_retention_days`). Sin retención (0), `400`."
+      description: "Lo más viejo que la retención (`maintenance.audit_keep_days`). Sin retención (0), `400`."
       responses:
         "200":
-          description: "`removed`: cuántos eventos"
+          description: "`removed_count`: cuántos eventos"
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  removed: {type: integer}
+                  removed_count: {type: integer}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
@@ -2571,11 +2570,11 @@ paths:
       summary: Los ajustes
       description: |
         Los que se cambian desde la web (las secciones de [Configuración](https://vsc55.github.io/StorageWeb/referencia/configuracion/)), con los secretos
-        tapados (`********`); `locked`, los fijados en config.json o el entorno (y por cuál); `origins`, de dónde
+        tapados (`********`); `locked_by`, los fijados en config.json o el entorno (y por cuál); `origins`, de dónde
         sale cada uno que no es el de serie (`web`, `file`, `env`).
       responses:
         "200":
-          description: "`settings`, `locked` y `origins`"
+          description: "`settings`, `locked_by` y `origins`"
           content: {application/json: {schema: {$ref: "#/components/schemas/Settings"}}}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
@@ -2585,11 +2584,11 @@ paths:
       x-scope: admin
       summary: Cambiar ajustes
       description: |
-        Un trozo con la misma forma que `GET` (`{"security": {"max_login_failures": 10}}`): cambia solo esos campos.
+        Un trozo con la misma forma que `GET` (`{"security": {"ip_max_failures": 10}}`): cambia solo esos campos.
         Un secreto con `********` se queda como estaba, también el de un proveedor de inicio de sesión o una credencial
         (sus listas se mandan enteras). Un valor que no vale, o un ajuste fijado en config.json o en el
         entorno: `400` con el ajuste en `field`. Las carpetas compartidas van por `/api/v1/admin/shares`; las
-        ubicaciones (con sus credenciales), solo en la web. Con un token no se cambian `security.admin_tokens`,
+        ubicaciones (con sus credenciales), solo en la web. Con un token no se cambian `security.admin_tokens_enabled`,
         `security.admin_token_networks` ni `security.mfa_required` (`403` `session_required`): un token no puede
         quitarse sus propios límites; esos, desde la web con la sesión.
       requestBody:
@@ -2674,4 +2673,4 @@ paths:
         "400":
           description: "Código inválido, caducado, ya usado o con otro verifier (`{\"error\": \"invalid_grant\"}`)"
         "403":
-          description: "Los tokens de API están desactivados (`security.api_tokens`)"
+          description: "Los tokens de API están desactivados (`security.api_tokens_enabled`)"

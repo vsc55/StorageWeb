@@ -39,16 +39,16 @@ def test_paths_go_from_storageweb_or_the_tools_down_to_the_library():
     assert found["origin"] == "storageweb" and found["total"] == 5        # 3 desde StorageWeb, 2 desde mkdocs
     # Primero los de StorageWeb, los cortos antes; los de las herramientas, al final
     assert found["paths"][0]["root"] == "storageweb" and found["paths"][-1]["root"] == "tools"
-    assert found["more"] == 0
+    assert found["more_count"] == 0
     many = dependencies.Graph([_row("top", "required")] + [_row(f"m{i}", by=["top"]) for i in range(7)]
                               + [_row("abajo", by=[f"m{i}" for i in range(7)])]).paths(K("abajo"))
-    assert many["total"] == 7 and len(many["paths"]) == dependencies.SHOWN_PATHS and many["more"] == 2
+    assert many["total"] == 7 and len(many["paths"]) == dependencies.SHOWN_PATHS and many["more_count"] == 2
     # Con un extra: su nombre en el primer paso
     boto = graph.paths(K("botocore"))
     assert {p["feature"] for p in boto["paths"]} == {"S3"} and boto["total"] == 2
     assert graph.paths(K("mermaid", "npm"))["paths"][0]["included"]
     # Nadie la pide, o la pide una que no se comprobó: sin caminos
-    assert graph.paths(K("pip")) == {"paths": [], "total": 0, "more": 0, "origin": "none"}
+    assert graph.paths(K("pip")) == {"paths": [], "total": 0, "more_count": 0, "origin": "none"}
     assert graph.paths(K("suelta"))["origin"] == "none"
     assert graph.paths(K("no-existe"))["total"] == 0
 
@@ -72,9 +72,9 @@ def test_the_tree_shows_each_library_once_and_counts_what_is_inside():
     assert werkzeug["children"][0]["again"] and werkzeug["children"][0]["position"] == "above"
     # Lo de dentro, contado: botocore (vulnerabilidades) cuelga de boto3 (versión nueva)
     s3 = storageweb["branches"][1]
-    assert s3["feature"] == "S3" and s3["bad"] == 1 and s3["new"] == 1
+    assert s3["feature"] == "S3" and s3["bad"] == 1 and s3["behind"] == 1
     boto3 = s3["nodes"][0]
-    assert boto3["state"] == "new" and boto3["bad"] == 1 and boto3["count"] == 2
+    assert boto3["state"] == "behind" and boto3["bad"] == 1 and boto3["count"] == 2
     assert storageweb["bad"] == 1
     nobody = rest[1]
     assert {n["key"] for n in nobody["nodes"]} == {K("pip"), K("suelta")}
@@ -124,7 +124,7 @@ def test_a_loose_cycle_is_counted():
     rows = [_row("uno", by=["dos"], state="behind"), _row("dos", by=["uno"], vulns=[{"id": "X"}])]
     nobody = dependencies.Graph(rows).tree()[-1]
     assert nobody["kind"] == "none" and nobody["size"] == 1
-    assert (nobody["count"], nobody["new"], nobody["bad"]) == (2, 1, 1)
+    assert (nobody["count"], nobody["behind"], nobody["bad"]) == (2, 1, 1)
 
 
 def test_the_origin_does_not_depend_on_the_paths_counted():
@@ -172,7 +172,7 @@ def test_the_same_name_in_python_and_javascript_is_two_libraries():
     assert py != js and {py, js} <= set(graph.rows)
     assert graph.parents[py] == [K("raiz")] and graph.parents[js] == []          # «raiz» de npm no la pide
     data = graph.data()
-    assert data[py]["state"] == "new" and data[js]["state"] == "bad" and data[js]["advisories"][0]["id"] == "GHSA-js"
+    assert data[py]["state"] == "behind" and data[js]["state"] == "bad" and data[js]["advisories"][0]["id"] == "GHSA-js"
     assert data[py]["name"] == "mermaid · PyPI" and data[js]["name"] == "mermaid · npm"
     assert graph.paths(rows[1])["paths"][0]["steps"] == ["raiz · PyPI", "mermaid · PyPI"]
     assert dependencies.Graph([_row("flask")]).label(K("flask")) == "flask"        # sin repetir, el nombre solo
@@ -184,12 +184,12 @@ def test_ready_and_waiting_are_counted_apart():
     rows = [_row("top", "required"),
             {**_row("a", by=["top"], state="behind"), "latest": "2.0", "ripe": "ready", "to": "2.0"},
             {**_row("b", by=["top"], state="behind"), "latest": "3.0", "ripe": "wait", "to": "3.0",
-             "ready_day": "11 dic"},
+             "ready_on_text": "11 dic"},
             {**_row("c", by=["top"], state="behind"), "latest": "5.0", "ripe": "ready", "to": "4.0", "later": "5.0",
-             "ready_day": "12 dic"}]
+             "ready_on_text": "12 dic"}]
     graph = dependencies.Graph(rows)
     [own] = graph.tree()[0]["branches"]
-    assert own["ready"] == 2 and own["wait"] == 1 and own["new"] == 3
+    assert own["ready"] == 2 and own["wait"] == 1 and own["behind"] == 3
     data = graph.data()
-    assert data[K("b")]["ripe"] == "wait" and data[K("b")]["ready_day"] == "11 dic"
+    assert data[K("b")]["ripe"] == "wait" and data[K("b")]["ready_on_text"] == "11 dic"
     assert data[K("c")]["to"] == "4.0" and data[K("c")]["later"] == "5.0"

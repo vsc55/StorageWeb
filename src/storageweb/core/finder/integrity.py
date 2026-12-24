@@ -28,10 +28,10 @@ _CHANGED: dict[str, list[dict]] = {}        # lo cambiado fuera en esta vuelta, 
 def _by_storageweb(conn: Connection, root: dict, place: str, rel: str, since: str | None) -> bool:
     """Si ese cambio lo hizo StorageWeb: lo que escribió este proceso o, si no lo sabe (tras reiniciar), si la
     auditoría tiene algo de esa ruta o de una carpeta que la contiene (copiar o subir una carpeta entera se apunta en
-    la de arriba) desde la última vez que se listó."""
+    la de arriba) desde la última vez que se listó (``since``; sin saberlo, el último día)."""
     if index.written(place, rel):
         return True
-    if not since or since == "0":
+    if not since:
         since = iso_ago(days=1)
     targets, path = [], rel
     while path:
@@ -40,19 +40,19 @@ def _by_storageweb(conn: Connection, root: dict, place: str, rel: str, since: st
     return audit.touched_since(conn, targets, since)
 
 
-def _listed(conn: Connection, cfg: dict, root: dict, place: str, dir_rel: str, listed_before: str | None,
+def _listed(conn: Connection, cfg: dict, root: dict, place: str, dir_rel: str, listed_at: str | None,
             found: list[dict]) -> None:
-    if listed_before is None or not integrity.watching(cfg):          # la primera vez que se lista: todo es nuevo
+    if not integrity.watching(cfg):
         return
     for item in found:
         rel = item["rel"]
-        if integrity.excluded(cfg, root, rel) or _by_storageweb(conn, root, place, rel, listed_before):
+        if integrity.excluded(cfg, root, rel) or _by_storageweb(conn, root, place, rel, listed_at):
             continue
         old, new = item["old"], item["new"]
-        if item["what"] == "removed" and integrity.has_open(conn, place, rel, "created"):
+        if item["kind"] == "removed" and integrity.has_open(conn, place, rel, "created"):
             continue           # apareció fuera y ya no está: nunca se aceptó; su caso lo cierra settle_gone
         digest = ""
-        if item["what"] == "modified":
+        if item["kind"] == "modified":
             if integrity.restored(conn, cfg, place, rel, size=new["size"], mtime=new["mtime"]):
                 continue                                              # volvió a ser el de antes: su caso, cerrado
             # Su huella de ahora, ya (solo este archivo, si se puede al momento): para la auditoría (la de antes y la
@@ -65,8 +65,8 @@ def _listed(conn: Connection, cfg: dict, root: dict, place: str, dir_rel: str, l
                   "verified_at": old["verified_at"]} if old is not None else None
         after = {"size": new["size"], "mtime": new["mtime"], "hash": digest} if new is not None else None
         changed = new["mtime"] if new is not None else time.time()
-        integrity.record_outside(conn, cfg, place, root, rel, item["what"], before, after, changed)
-        _CHANGED.setdefault(place, []).append({"what": item["what"], "rel": rel,
+        integrity.record_outside(conn, cfg, place, root, rel, item["kind"], before, after, changed)
+        _CHANGED.setdefault(place, []).append({"kind": item["kind"], "rel": rel,
                                                "ext": preview.extension(rel.rsplit("/", 1)[-1])})
 
 
@@ -83,8 +83,8 @@ def _moved(conn: Connection, place: str, rel: str, new_rel: str) -> None:
     integrity.moved(conn, place, rel, new_rel)
 
 
-def _hashed(conn: Connection, cfg: dict, place: str, rel: str, digest: str) -> None:
-    integrity.restored(conn, cfg, place, rel, digest=digest)       # recuperado con otra fecha: su huella lo dice
+def _hashed(conn: Connection, cfg: dict, place: str, rel: str, hash: str) -> None:
+    integrity.restored(conn, cfg, place, rel, hash=hash)       # recuperado con otra fecha: su huella lo dice
 
 
 def settle_restored(conn: Connection, cfg: dict, roots: dict[str, dict]) -> int:
@@ -103,7 +103,7 @@ def settle_restored(conn: Connection, cfg: dict, roots: dict[str, dict]) -> int:
                 closed += 1                                   # al calcularla, _hashed ya lo cerró
                 continue
         if digest:
-            closed += integrity.restored(conn, cfg, place, rel, digest=digest)
+            closed += integrity.restored(conn, cfg, place, rel, hash=digest)
         else:
             closed += integrity.restored(conn, cfg, place, rel, size=row["size"], mtime=row["mtime"])
     return closed
@@ -174,11 +174,11 @@ def stats(conn: Connection, cfg: dict, roots: dict[str, dict] | None = None) -> 
     return {**got, "percent": percent, "folders": len(roots)}
 
 
-def take_new_hash(conn: Connection, place: str, rel: str, value: str) -> None:
+def take_new_hash(conn: Connection, place: str, rel: str, hash: str) -> None:
     """La huella de ahora pasa a ser la buena (y queda comprobado)."""
     row = repo.file_at(conn, place, rel)
-    if row is not None and value:
-        repo.set_hash(conn, row["id"], "", value, now_iso())
+    if row is not None and hash:
+        repo.set_hash(conn, row["id"], "", hash, now_iso())
 
 
 @maintenance.task("integrity_check", minutes=1440, order=66, cancellable=True, icon="shield", topic="monitoring",
@@ -216,7 +216,7 @@ def _verify_task(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
             if time.monotonic() >= deadline or run.cancel:
                 break
             root = roots[row["place"]]
-            run.step(current=row["rel"])
+            run.step(current_item=row["rel"])
             now = now_iso()
             if integrity.excluded(cfg, root, row["rel"]):
                 repo.set_verified(conn, row["id"], now)          # no se vigila: no vuelve a salir en esta vuelta
@@ -236,8 +236,8 @@ def _verify_task(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
             if got is None:                                       # se paró a medias
                 break
             if got[1] == row["hash"]:
-                integrity.count_activity(conn, row["place"], "verified")
-                integrity.restored(conn, cfg, row["place"], row["rel"], digest=got[1])   # un «no coincide» que se arregló
+                integrity.add_activity(conn, row["place"], "verified")
+                integrity.restored(conn, cfg, row["place"], row["rel"], hash=got[1])   # un «no coincide» que se arregló
             else:
                 integrity.record_mismatch(conn, cfg, row["place"], root, row["rel"],
                                           {"size": row["size"], "mtime": row["mtime"], "hash": row["hash"],

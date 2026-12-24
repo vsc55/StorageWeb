@@ -67,9 +67,9 @@ SECTIONS = (
 def _visible_sections(cfg, home_quota, home_space) -> list[str]:
     sec = cfg["security"]
     shown = {"account", "security"}
-    if sec["api_tokens"]:
+    if sec["api_tokens_enabled"]:
         shown.add("tokens")
-    if sec["webdav"] and (sec["api_tokens"] or sec["webdav_passwords"]):
+    if sec["webdav_enabled"] and (sec["api_tokens_enabled"] or sec["webdav_passwords_enabled"]):
         shown.add("drive")
     if home_quota or home_space:
         shown.add("space")
@@ -77,7 +77,7 @@ def _visible_sections(cfg, home_quota, home_space) -> list[str]:
         shown.add("links")
     if notify.offered(cfg):
         shown.add("notifications")
-    if cfg["audit"]["own_activity"]:
+    if cfg["audit"]["own_activity_enabled"]:
         shown.add("activity")
     return [key for key, _label, _desc in SECTIONS if key in shown]
 
@@ -104,8 +104,8 @@ def _render(section: str):
         user=user, section=section, section_label=labels[section][0], section_description=labels[section][1],
         sections=[(key, labels[key][0], section_url(key)) for key in visible],
         editable=stores_password(user["source"]), own_password=stores_password(user["source"]),
-        SOURCE_LABELS=source_labels(), tokens_enabled=cfg["security"]["api_tokens"],
-        webdav="drive" in visible, webdav_passwords=cfg["security"]["webdav_passwords"])
+        SOURCE_LABELS=source_labels(), tokens_enabled=cfg["security"]["api_tokens_enabled"],
+        webdav="drive" in visible, webdav_passwords_enabled=cfg["security"]["webdav_passwords_enabled"])
     if section == "account":
         context.update(locales=[(code, locale_display_name(code)) for code in LOCALES],
                        themes=[(code, THEME_LABELS[code]) for code in THEMES],
@@ -123,16 +123,16 @@ def _render(section: str):
                        SCOPE_LABELS=tokens.SCOPE_LABELS,
                        scopes={k: v for k, v in tokens.SCOPE_LABELS.items()
                                if k in tokens.scopes_for(cfg["security"]["api_token_max_scope"])
-                               or (k == "admin" and is_admin(user) and cfg["security"]["admin_tokens"])},
+                               or (k == "admin" and is_admin(user) and cfg["security"]["admin_tokens_enabled"])},
                        # Crear o rotar uno personal pide la verificación en dos pasos (security.api_token_mfa)
                        personal_token_proof=cfg["security"]["api_token_mfa"] and mfa.enrolled(get_db(), user)
                        and not mfa_views.proof_ok(user),
-                       tokens_per_user=cfg["security"]["api_tokens_per_user"],
+                       tokens_per_user=cfg["security"]["api_token_max_per_user"],
                        admin_token_days=tokens.admin_max_days(cfg["security"]["api_token_max_days"]),
-                       admin_token_proof=is_admin(user) and cfg["security"]["admin_tokens"]
+                       admin_token_proof=is_admin(user) and cfg["security"]["admin_tokens_enabled"]
                        and mfa.enrolled(get_db(), user) and not mfa_views.proof_ok(user),
                        admin_token_code=mfa.has_totp(get_db(), user),
-                       api_explorer=cfg["security"]["api_explorer"],
+                       api_explorer=cfg["security"]["api_explorer_enabled"],
                        EXPIRY_DAYS=tokens.allowed_days(cfg["security"]["api_token_max_days"]),
                        token_max_days=cfg["security"]["api_token_max_days"])
     elif section == "drive":

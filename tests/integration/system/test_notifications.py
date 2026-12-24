@@ -123,14 +123,14 @@ def test_overview_warnings_are_notified_once_and_resolved(app, admin, posted, mo
     client, csrf = admin
     update_settings(app, notifications={"webhook": WEBHOOK, "events": {"alert_resolved": ["webhook"]}})
     client.get("/admin")
-    found = [{"level": "warn", "key": "backup_stale", "title": "Copias antiguas", "detail": "", "page": "backups",
+    found = [{"tone": "warn", "key": "backup_stale", "title": "Copias antiguas", "detail": "", "page": "backups",
               "action": "", "anchor": ""}]
     monkeypatch.setattr(tasks.alerts, "collect", lambda *a, **k: list(found))
     with app.app_context():
         cfg = settings()
         assert tasks.watch_alerts(get_db(), cfg) == (1, 0, 0, 0)
         assert tasks.watch_alerts(get_db(), cfg) == (0, 0, 0, 0)        # sigue igual: nada
-        found[0]["level"] = "danger"
+        found[0]["tone"] = "bad"
         assert tasks.watch_alerts(get_db(), cfg) == (0, 1, 0, 0)
         found.clear()
         assert tasks.watch_alerts(get_db(), cfg) == (0, 0, 0, 1)
@@ -145,7 +145,7 @@ def test_the_task_runs_again_and_again(app, admin, posted, monkeypatch):
     update_settings(app, notifications={"webhook": WEBHOOK})
     client.get("/admin")
     monkeypatch.setattr(tasks.alerts, "collect", lambda *a, **k: [
-        {"level": "danger", "key": "offsite_failed", "title": "No llega", "detail": "", "page": "backups",
+        {"tone": "bad", "key": "offsite_failed", "title": "No llega", "detail": "", "page": "backups",
          "action": "", "anchor": ""}])
     with app.app_context():
         cfg = settings()
@@ -218,10 +218,10 @@ def test_register_the_mail_app(app, admin, device, monkeypatch):
     device["answers"] += [{"error": "authorization_pending"}, {"access_token": "admin-token"}]
     poll = client.post("/admin/settings/notifications/m365/poll", data={"_csrf": csrf},
                        headers={"Accept": "application/json"})
-    assert poll.get_json()["status"] == "pending"
+    assert poll.get_json()["state"] == "pending"
     poll = client.post("/admin/settings/notifications/m365/poll", data={"_csrf": csrf},
                        headers={"Accept": "application/json"})
-    assert poll.get_json()["status"] == "complete"
+    assert poll.get_json()["state"] == "done"
     assert "registrada en Entra ID y guardada" in poll.get_json()["message"]        # en el modal
     with app.app_context():
         mail = settings()["notifications"]["email"]
@@ -361,7 +361,7 @@ def test_rotate_and_repair_the_mail_app(app, admin, device, monkeypatch):
     assert data["recheck"] == "/admin/settings/notifications/m365/check"
     again = client.post(data["recheck"], data={"_csrf": csrf}, headers={"Accept": "application/json"}).get_json()
     assert again["checks"] == [{"key": "secret", "ok": True, "message": "ok"}]
-    assert data["status"] == "complete" and [s["message"] for s in data["steps"]][0] == "Permisos"
+    assert data["state"] == "done" and [s["message"] for s in data["steps"]][0] == "Permisos"
     assert "Aplicación reparada: Permiso de aplicación Mail.Send concedido" in data["message"]
     assert any("Caducidad del secreto guardada" in s["message"] for s in data["steps"])
     assert data["checks"] == [{"key": "secret", "ok": True, "message": "ok"}]
@@ -404,7 +404,7 @@ def test_register_a_mail_app_only_for_an_account(app, admin, device, monkeypatch
     device["answers"].append({"access_token": "admin"})
     data = client.post("/admin/settings/notifications/m365/poll", data={"_csrf": csrf},
                        headers={"Accept": "application/json"}).get_json()
-    assert data["status"] == "complete" and "Ahora inicia sesión con la cuenta que envía" in data["message"]
+    assert data["state"] == "done" and "Ahora inicia sesión con la cuenta que envía" in data["message"]
     assert data["checks"] == []           # sin prueba de después: todavía no hay cuenta (es el paso siguiente)
     assert seen == {"name": "Avisos (DEV)", "delegated_only": True}
     with app.app_context():
@@ -500,7 +500,7 @@ def test_a_sign_in_lost_by_a_restart_says_so(app, admin, device):
     device_flow._FLOWS.clear()                                   # lo que hace un reinicio
     data = client.post("/admin/settings/notifications/m365/poll", data={"_csrf": csrf},
                        headers={"Accept": "application/json"}).get_json()
-    assert data["status"] == "expired" and "servidor se ha reiniciado" in data["message"]
+    assert data["state"] == "expired" and "servidor se ha reiniciado" in data["message"]
     # Cancelado (o ya terminado), el de siempre
     client.post("/admin/settings/notifications/m365/connect", data={"_csrf": csrf})
     client.post("/admin/settings/notifications/m365/cancel", data={"_csrf": csrf})
@@ -667,16 +667,16 @@ def test_link_your_telegram_from_the_profile(app, client, bot):
     def poll():
         return client.post("/profile/telegram/poll", data={"_csrf": csrf},
                            headers={"Accept": "application/json"}).get_json()
-    assert poll()["status"] == "pending"
+    assert poll()["state"] == "pending"
     # Otro que escribe el mismo texto desde un grupo no cuenta; quien pulsa Iniciar en privado, sí
     bot["updates"] = [{"message": {"chat": {"id": -5, "type": "group", "title": "G"}, "text": f"/start {code}"}},
                       {"message": {"chat": {"id": 5005, "type": "private", "first_name": "Ana"},
                                    "text": f"/start {code}"}}]
-    assert poll() == {"status": "linked", "message": "Telegram vinculado: Ana."}
+    assert poll() == {"state": "done", "message": "Telegram vinculado: Ana."}
     assert get_user(app, "ana")["telegram_chat"] == "5005"
     assert bot["sent"][0]["chat_id"] == "5005" and "vinculado" in bot["sent"][0]["text"]
     assert last_audit(app, "telegram_linked")["detail"] == "Ana"
-    assert poll()["status"] == "expired"                                       # el código ya no vale
+    assert poll()["state"] == "expired"                                       # el código ya no vale
     # Por dónde: solo Telegram (el correo no está: ana no tiene dirección)
     html = client.get("/profile/notifications").get_data(as_text=True)
     assert 'name="via_telegram" checked' in html and "Desvincular" in html
@@ -696,10 +696,10 @@ def test_the_telegram_link_expires(app, client, bot, monkeypatch):
     monkeypatch.setattr(profile_notifications, "LINK_SECONDS", -1)                         # ya caducado
     client.post("/profile/telegram/link", data={"_csrf": csrf})
     answer = client.post("/profile/telegram/poll", data={"_csrf": csrf}, headers={"Accept": "application/json"})
-    assert answer.get_json()["status"] == "expired"
+    assert answer.get_json()["state"] == "expired"
     assert "Vincular Telegram" in client.get("/profile/notifications").get_data(as_text=True)
     # Sin los avisos personales por Telegram, ni la sección (sin correo) ni el vínculo
-    update_settings(app, notifications={"telegram": {"enabled": True, "token": BOT, "personal": False}})
+    update_settings(app, notifications={"telegram": {"enabled": True, "token": BOT, "personal_enabled": False}})
     assert client.get("/profile/notifications").status_code == 404
     assert client.post("/profile/telegram/link", data={"_csrf": csrf}).status_code == 404
 

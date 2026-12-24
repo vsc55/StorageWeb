@@ -30,9 +30,9 @@ def test_a_persons_folder_with_files_and_without_hidden(make_app, home):
     with app.app_context():
         ana = users.get_by_username(get_db(), "ana")
         root = storage.available_roots(ana, settings())[0]
-        top = pathpicker.browse_root(settings(), root, "", files=True)
-        docs = pathpicker.browse_root(settings(), root, "/Docs/", files=True)
-        only_dirs = pathpicker.browse_root(settings(), root, "Docs", files=False)
+        top = pathpicker.browse_root(settings(), root, "", with_files=True)
+        docs = pathpicker.browse_root(settings(), root, "/Docs/", with_files=True)
+        only_dirs = pathpicker.browse_root(settings(), root, "Docs", with_files=False)
         assert pathpicker.browse_root(settings(), root, "../fuera")["error"]
         assert pathpicker.browse_root(settings(), root, "secreto")["error"]
         assert pathpicker.browse_location(settings(), "no-existe", "")["error"]
@@ -83,12 +83,12 @@ def test_never_network_or_device_paths():
     r"""Listar \\equipo\recurso haría que el SERVIDOR se conectara por SMB a ese equipo (con su cuenta: hash NTLM
     para quien lo reciba); \\?\ y \\.\ son rutas de dispositivo de Windows."""
     for path in (r"\\evil\share", "//evil/share", r"\\?\C:\Windows", r"\\.\PhysicalDrive0", r"\/evil", r"/\evil"):
-        assert pathpicker.network_path(path), path
+        assert pathpicker.is_network_path(path), path
         got = pathpicker.browse_disk(path)
         assert got["entries"] == [] and "red" in got["error"], path
         assert pathpicker.browse_disk("", start=path)["entries"] == []           # tampoco como punto de partida
     for path in (r"C:\Windows", "/srv/datos", "D:/x"):
-        assert not pathpicker.network_path(path), path
+        assert not pathpicker.is_network_path(path), path
     assert pathpicker.browse_disk("/tmp\x00/x")["error"]                          # caracteres de control
 
 

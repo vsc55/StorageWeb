@@ -55,7 +55,7 @@ def is_web_download(row) -> bool:
 def overview(conn: Connection, cfg: dict, period: str) -> dict:
     """*Ahora*: el periodo (columnas de lo abierto por :data:`KINDS`), lo abierto (``opened``, ``people``, ``files``,
     ``by_kind``), lo descargado desde la web (``downloaded``, ``viewable`` de eso que se podría haber visto), lo que no
-    se puede ver (``unviewable``: extensión, descargas, ``state`` ``offer``/``blocked``/``binary``; ``unviewable_n``,
+    se puede ver (``unviewable``: extensión, descargas, ``state`` ``offer``/``blocked``/``binary``; ``unviewable_count``,
     ``unviewable_exts``), lo más abierto (``top``), quién usa más el visor (``users``) y la cronología (``story``)."""
     options = cfg["preview"]
     zone = zone_of(cfg)
@@ -81,8 +81,8 @@ def overview(conn: Connection, cfg: dict, period: str) -> dict:
             files[row["target"]] = files.get(row["target"], 0) + 1
             who = row["username"] or ""
             if who:
-                u = users.setdefault(who, {"username": who, "user_uid": row["user_uid"], "n": 0})
-                u["n"] += 1
+                u = users.setdefault(who, {"username": who, "user_uid": row["user_uid"], "count": 0})
+                u["count"] += 1
             at = frame.place(row["at"])
             if at is not None:
                 counts[at][kind] += 1
@@ -97,24 +97,24 @@ def overview(conn: Connection, cfg: dict, period: str) -> dict:
     unviewable = []
     for ext, n in sorted(exts.items(), key=lambda kv: kv[1], reverse=True)[:UNVIEWABLE_SHOWN]:
         state = "blocked" if ext in blocked else ("binary" if ext in BINARY or media_kind(ext) else "offer")
-        unviewable.append({"ext": ext, "n": n, "state": state})
+        unviewable.append({"ext": ext, "count": n, "state": state})
     top_files = [{"target": t, "name": _name(t), "where": split_target(parent_target(t))[1] or split_target(t)[0],
-                  "n": n} for t, n in sorted(files.items(), key=lambda kv: kv[1], reverse=True)[:TOP]]
-    top_users = sorted(users.values(), key=lambda u: u["n"], reverse=True)[:TOP]
+                  "count": n} for t, n in sorted(files.items(), key=lambda kv: kv[1], reverse=True)[:TOP]]
+    top_users = sorted(users.values(), key=lambda u: u["count"], reverse=True)[:TOP]
     return {"period": frame.period, "step": frame.step, "columns": frame.columns(counts), "opened": opened,
-            "people": len(users), "files": len(files), "by_kind": by_kind, "downloaded": downloaded,
+            "user_count": len(users), "file_count": len(files), "by_kind": by_kind, "downloaded": downloaded,
             "viewable": viewable, "viewable_percent": round(viewable * 100 / downloaded) if downloaded else None,
-            "unviewable": unviewable, "unviewable_n": sum(exts.values()), "unviewable_exts": len(exts),
-            "most_unviewable": (unviewable[0]["n"] if unviewable else 0) or 1,
-            "top": top_files, "users": top_users, "most_users": (top_users[0]["n"] if top_users else 0) or 1,
+            "unviewable": unviewable, "unviewable_count": sum(exts.values()), "unviewable_exts": len(exts),
+            "most_unviewable": (unviewable[0]["count"] if unviewable else 0) or 1,
+            "top": top_files, "users": top_users, "most_users": (top_users[0]["count"] if top_users else 0) or 1,
             "story": periods.by_day(story(conn, rows, options, frame.since), zone)}
 
 
 def story(conn: Connection, rows, options: dict, since: str | None) -> list[dict]:
     """*Lo que ha pasado*, lo más reciente primero (como mucho :data:`STORY_ITEMS`): lo abierto en el visor por una
-    persona en una carpeta, seguido (a menos de :data:`RUN_GAP_MINUTES`), en una línea (``opened``: ``n`` y
+    persona en una carpeta, seguido (a menos de :data:`RUN_GAP_MINUTES`), en una línea (``opened``: ``count`` y
     ``kinds``); las descargas seguidas de lo que no se puede ver (``unviewable``: ``exts``); los cambios de estos
-    ajustes (``settings``) y lo que borró la limpieza de miniaturas (``cleanup``: ``n``)."""
+    ajustes (``settings``) y lo que borró la limpieza de miniaturas (``cleanup``: ``count``)."""
     items: list[dict] = []
     for row in rows:                                     # lo más reciente primero
         if row["action"] == "settings_updated":
@@ -136,32 +136,32 @@ def story(conn: Connection, rows, options: dict, since: str | None) -> list[dict
         if (last and last["kind"] == kind and last["username"] == (row["username"] or "") and last["parent_target"] == where
                 and (parse_iso(last["first_at"]) - parse_iso(row["at"])).total_seconds() <= RUN_GAP_MINUTES * 60):
             last["first_at"] = row["at"]
-            last["n"] += 1
+            last["count"] += 1
             last["parts"][extra] = last["parts"].get(extra, 0) + 1
             continue
         if len(items) >= STORY_ITEMS:
             break
         items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "username": row["username"] or "",
-                      "user_uid": row["user_uid"], "parent_target": where, "parent_rel": split_target(where)[1], "name": name, "n": 1,
+                      "user_uid": row["user_uid"], "parent_target": where, "parent_rel": split_target(where)[1], "name": name, "count": 1,
                       "parts": {extra: 1}})
     for run in maintenance.history(conn, THUMB_TASK, STORY_ITEMS):
         removed = sum(f["value"] for f in (run["result"] or {}).get("figures", []) if f["value"])
         when = run["finished_at"] or run["started_at"]
         if removed and when and (not since or when >= since):
-            items.append({"kind": "cleanup", "first_at": when, "last_at": when, "n": removed})
+            items.append({"kind": "cleanup", "first_at": when, "last_at": when, "count": removed})
     return sorted(items, key=lambda it: it["last_at"], reverse=True)[:STORY_ITEMS]
 
 
 def media(options: dict, counts: dict) -> list[dict]:
     """Las tarjetas de *Visor*, una por tipo de medio: su ajuste (``field``: ``preview.images``…; ``name``: el del formulario),
     si está encendido, su nombre, su icono, unas extensiones de ejemplo (``exts``: como mucho :data:`MEDIA_EXAMPLES`,
-    ``more`` si hay más) y cuántos se abrieron en el periodo de *Ahora* (``opened``)."""
+    ``has_more`` si hay más) y cuántos se abrieron en el periodo de *Ahora* (``opened``)."""
     out = []
     for kind, setting in MEDIA_SETTINGS.items():
         exts = [ext for ext, k in _MEDIA_KIND.items() if k == kind]
         out.append({"kind": kind, "field": f"preview.{setting}", "name": f"preview_{setting}",
                     "on": bool(options.get(setting, True)), "label": KIND_LABELS[kind], "icon": MEDIA_ICONS[kind],
-                    "exts": exts[:MEDIA_EXAMPLES], "more": len(exts) > MEDIA_EXAMPLES, "opened": counts.get(kind, 0)})
+                    "exts": exts[:MEDIA_EXAMPLES], "has_more": len(exts) > MEDIA_EXAMPLES, "opened": counts.get(kind, 0)})
     return out
 
 

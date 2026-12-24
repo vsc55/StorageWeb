@@ -289,7 +289,7 @@ class Policies {
 
   /**
    * El valor que vale de un ajuste, de más a menos: lo que fija la organización; lo que obliga el servidor de la carpeta
-   * (`server.locked`); lo que puso la persona (`ownSet`: lo tiene en sus ajustes, no es el de serie); lo que propone el
+   * (`server.required`); lo que puso la persona (`ownSet`: lo tiene en sus ajustes, no es el de serie); lo que propone el
    * servidor (`server.defaults`); lo de serie de la extensión (`own` sin poner). Las listas (`exclude`) se suman: las
    * de la organización, las que obliga el servidor y, luego, las de la persona o, si no tiene, las que propone.
    * @param {string} key @param {unknown} own @param {ServerLayer} [server] (ya validado: `serverLayer`)
@@ -297,14 +297,14 @@ class Policies {
    */
   effective(key, own, server, ownSet = own !== undefined) {
     const fixed = this.setting(key);
-    const locked = server ? server.locked[key] : undefined;
+    const required = server ? server.required[key] : undefined;
     const proposed = server ? server.defaults[key] : undefined;
-    if ([fixed, locked, proposed, own].some(Array.isArray)) {
+    if ([fixed, required, proposed, own].some(Array.isArray)) {
       const list = (/** @type {unknown} */ x) => (Array.isArray(x) ? x : []);
-      return [...list(fixed), ...list(locked), ...(ownSet ? list(own) : list(proposed !== undefined ? proposed : own))];
+      return [...list(fixed), ...list(required), ...(ownSet ? list(own) : list(proposed !== undefined ? proposed : own))];
     }
     if (fixed !== undefined) return fixed;
-    if (locked !== undefined) return locked;
+    if (required !== undefined) return required;
     if (ownSet) return own;
     return proposed !== undefined ? proposed : own;
   }
@@ -366,16 +366,16 @@ function signInName(method) {
 
 /**
  * Lo que manda un servidor para sus carpetas: lo que propone (`defaults`: el valor de serie, que cada persona puede
- * cambiar) y lo que obliga (`locked`).
- * @typedef {{defaults: Record<string, unknown>, locked: Record<string, unknown>}} ServerLayer
+ * cambiar) y lo que obliga (`required`).
+ * @typedef {{defaults: Record<string, unknown>, required: Record<string, unknown>}} ServerLayer
  */
 
 /**
  * Lo que manda un servidor, comprobado: solo los ajustes de `SERVER_SETTINGS`, cada uno con su forma, y cada uno
  * propuesto u obligado (si viene en los dos, obligado); lo demás se ignora y se dice (`problems`).
- * @param {unknown} defaults @param {unknown} locked @returns {{layer: ServerLayer, problems: string[]}}
+ * @param {unknown} defaults @param {unknown} required @returns {{layer: ServerLayer, problems: string[]}}
  */
-function serverLayer(defaults, locked) {
+function serverLayer(defaults, required) {
   /** @type {string[]} */
   const problems = [];
   /** @param {unknown} raw @returns {Record<string, unknown>} */
@@ -395,8 +395,8 @@ function serverLayer(defaults, locked) {
     }
     return values;
   };
-  const layer = { defaults: check(defaults), locked: check(locked) };
-  for (const key of Object.keys(layer.locked)) delete layer.defaults[key];
+  const layer = { defaults: check(defaults), required: check(required) };
+  for (const key of Object.keys(layer.required)) delete layer.defaults[key];
   return { layer, problems };
 }
 

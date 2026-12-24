@@ -31,13 +31,13 @@
     function search(query) {
       return window.SW.fetch(box.getAttribute("data-member-add"), {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ q: query.trim() })
-      }).then(function (res) { return res.ok ? res.json() : { people: [], more: 0 }; })
-        .catch(function () { return { people: [], more: 0 }; });
+      }).then(function (res) { return res.ok ? res.json() : { people: [], more_count: 0 }; })
+        .catch(function () { return { people: [], more_count: 0 }; });
     }
 
     // Una fila de la lista del alta (como el macro picked_member): la persona, su estado y «Quitar»
     function addRow(p) {
-      var row = el("tr", "picked-member" + (p.enabled ? "" : " row-disabled"));
+      var row = el("tr", "picked-member" + (p.enabled ? "" : " row-off"));
       var who = el("td", "name");
       var cell = el("span", "user-cell");
       var face = el("span", "avatar avatar-user" + (p.enabled ? "" : " avatar-off"), p.initials || "");
@@ -85,7 +85,7 @@
             avatar: { text: p.initials, off: !p.enabled }, disabled: p.member, side: side
           });
         });
-        if (result.more) ui.note(t("And %(num)s more: write more of the name.", { num: result.more }));
+        if (result.more_count) ui.note(t("And %(num)s more: write more of the name.", { num: result.more_count }));
       },
       choose: function (uid) {
         var p = found[uid];

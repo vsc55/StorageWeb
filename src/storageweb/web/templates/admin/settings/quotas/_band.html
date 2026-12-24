@@ -8,6 +8,6 @@
   {%- else %}
   <strong>{{ _("Quotas in force") }}{% if q.default_mb %} · {{ _("%(size)s per person", size=(q.default_mb * 1048576)|filesize) }}{% endif %}</strong>
   <span class="muted">· {{ _("what does not fit is refused") if q.enforce else _("they only warn") }}
-    {%- if quotas_band.over %} · {{ ngettext("%(num)s above the warning", "%(num)s above the warning", quotas_band.over) }}{% endif %}</span>
+    {%- if quotas_band.over_count %} · {{ ngettext("%(num)s above the warning", "%(num)s above the warning", quotas_band.over_count) }}{% endif %}</span>
   {%- endif %}
 {% endcall %}

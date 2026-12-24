@@ -97,23 +97,23 @@ def _tabs(cfg: dict, tab: str, rows: list[dict], services_state: str) -> dict[st
 
     from ...background import scheduler_status  # noqa: PLC0415
     review = sum(1 for r in rows if r["tone"] in ("warn", "bad"))
-    states = {"services": services_state,
+    state_labels = {"services": services_state,
               "tasks": ngettext("%(num)s task to review", "%(num)s tasks to review", review) if review else "",
               "background": "" if current_app.testing or scheduler_status(current_app)["running"]
               else _("The scheduled tasks are not running")}
     return {key: {"key": key, "label": label, "eager": key == tab,
              "url": url_for("settings.section", section="maintenance", mtab=key),
              "changed": " ".join(sorted(changed.get(key, ()))), "anchors": " ".join(anchors.get(key, ())),
-             "state": states.get(key, "")} for key, label in TABS}
+             "state_label": state_labels.get(key, "")} for key, label in TABS}
 
 
-def context(cfg: dict, state: dict, error_field: str | None = None) -> dict:
+def context(cfg: dict, maint_state: dict, error_field: str | None = None) -> dict:
     """Lo que enseña la página: la banda (en todas) y lo de la pestaña abierta (:func:`open_tab`); las demás se traen
     al abrirlas. Cada tarea con cada cuánto (horas; 0 = desactivada), la última vez, lo último que encontró y si está
     en marcha (la banda, *Tareas programadas* y *Programación*); con ``?history=<tarea>``, su historial (sin
     JavaScript); la base de datos, lo que corre, los servicios y cuánto se guarda, solo en su pestaña."""
     tab = open_tab(error_field)
-    results = state.get(maintenance.RESULTS_KEY) or {}
+    results = maint_state.get(maintenance.RESULTS_KEY) or {}
     tones = maintenance.recent_tones(get_db())
     rows = []
     for t in maintenance.tasks():
@@ -129,7 +129,7 @@ def context(cfg: dict, state: dict, error_field: str | None = None) -> dict:
         choices = list(maintenance.SCHEDULE_CHOICES)
         if t.configurable and minutes not in choices:
             choices = sorted([*choices, minutes])
-        last = state.get(t.name)
+        last = maint_state.get(t.name)
         details, audit = task_links(t)
         described = link_figures(maintenance.describe(result), details, audit)
         running = maintenance.is_running(t.name)
@@ -170,7 +170,7 @@ def context(cfg: dict, state: dict, error_field: str | None = None) -> dict:
     agenda = {"next": sorted((r for r in rows if r["hours"] or r["running"]), key=lambda r: r["next_at"]),
               "latest": sorted((r for r in rows if r["last"]), key=lambda r: r["last"], reverse=True),
               "off": [r for r in rows if not r["hours"]]}
-    db = db_context(cfg, state) if tab == "database" else None
+    db = db_context(cfg, maint_state) if tab == "database" else None
     services = services_context(cfg) if tab == "services" else \
         {"services_state": _services_state(ipban.closures(cfg))}
     out = {"tasks": rows, "agenda": agenda, "db_check_task": database.CHECK_TASK,
@@ -182,26 +182,26 @@ def context(cfg: dict, state: dict, error_field: str | None = None) -> dict:
            "chosen_runs": _runs(chosen["name"], 5) if chosen and view == "panels" and tab == "tasks" else [],
            "groups": [(key, label, [r for r in rows if r["topic"] == key]) for key, label in GROUPS.items()
                       if any(r["topic"] == key for r in rows)],
-           "db": db, "maint_band": band_context(cfg, rows, db["size"] if db else None), "maint_state": state,
+           "db": db, "maint_band": band_context(cfg, rows, db["size"] if db else None), "maint_state": maint_state,
            "maint_tab": tab, "maint_tabs": _tabs(cfg, tab, rows, services["services_state"]), **services}
     if tab == "now":
-        out["maint_now"] = now_context(cfg, state)
+        out["maint_now"] = now_context(cfg, maint_state)
     if tab == "background":
         out["background"] = background_context()
     if tab == "keep":
-        out.update(keep_context(cfg, state))
+        out.update(keep_context(cfg, maint_state))
     return out
 
 
-def keep_context(cfg: dict, state: dict | None = None) -> dict:
+def keep_context(cfg: dict, maint_state: dict | None = None) -> dict:
     """La pestaña *Cuánto se guarda* (views/settings/retention.py): los temas con sus límites y lo que hay de cada uno
     (core/database.retention_facts, más las miniaturas del disco), la vista (``kview``: Lista y ficha, Interruptor o
     Tabla; se recuerda) y lo de la auditoría (cuántas entradas borraría lo escrito)."""
     from ....core.preview import thumbnails  # noqa: PLC0415
     conn = get_db()
-    facts = database.retention_facts(conn, cfg, state)
+    facts = database.retention_facts(conn, cfg, maint_state)
     thumbs = thumbnails.usage(boot_config()["data_dir"])["count"]
-    facts["preview.thumbnail_unused_days"] = {"count": thumbs, "oldest": None, "would": None,
+    facts["preview.thumbnail_keep_unused_days"] = {"count": thumbs, "oldest": None, "would": None,
                                               "text": ngettext("%(num)s thumbnail", "%(num)s thumbnails", thumbs)}
     view = forms.remembered("kview", "maintenance_keep_view", list(retention.VIEWS), "panels")
     groups = retention.rows(cfg, facts)
@@ -216,20 +216,20 @@ def keep_context(cfg: dict, state: dict | None = None) -> dict:
             "keep_icons": retention.NOTE_ICONS}
 
 
-def now_context(cfg: dict, state: dict | None = None) -> dict:
+def now_context(cfg: dict, maint_state: dict | None = None) -> dict:
     """La pestaña *Ahora* (core/maintenance_now): el periodo (``mperiod``) y la vista (``nview``: Resumen o
     Cuadrícula), los dos recordados, y lo de ese periodo con los textos ya hechos (tiempo, quién)."""
     period = forms.remembered("mperiod", "maintenance_period", list(periods.PERIODS), periods.DEFAULT)
     view = forms.remembered("nview", "maintenance_now_view", list(maintenance_now.VIEWS), "summary")
-    found = maintenance_now.overview(get_db(), cfg, period, state)
+    found = maintenance_now.overview(get_db(), cfg, period, maint_state)
     found["view"] = view
-    found["keep_days"] = maintenance.summary_days(cfg)
-    found["work"] = _took(found["totals"]["seconds"])
+    found["keep_days"] = maintenance.summary_keep_days(cfg)
+    found["work"] = _took(found["totals"]["duration_seconds"])
     for s in found["slow"]:
-        s["took"] = _took(s["seconds"])
+        s["duration_text"] = _took(s["duration_seconds"])
     for day in found["story"]:
         for it in day["items"]:
-            it["took"] = _took(it["seconds"])
+            it["duration_text"] = _took(it["duration_seconds"])
     # La cuadrícula: el nombre de cada columna (uno de cada pocos, si son muchas) y lo que dice cada casilla
     heads = [_column_head(start, found["step"]) for start in found["frame"].starts]
     every = max(1, -(-len(heads) // 10))
@@ -278,7 +278,7 @@ def band_context(cfg: dict, rows: list[dict], db_size: int | None = None) -> dic
     review = [str(r["label"]) for r in rows if r["tone"] in ("warn", "bad")]
     closed = ipban.closures(cfg)
     return {"running": status["running"], "active": sum(1 for r in rows if r["hours"]), "total": len(rows),
-            "last": _ago(status["last"]) if status["last"] else "", "review": review,
+            "last_rel": _ago(status["last_run_at"]) if status["last_run_at"] else "", "review": review,
             "review_text": format_list(review, locale=get_locale()) if review else "",
             "closed": [str(ipban.SERVICE_LABELS[s]) for s in ipban.CLOSABLE if s in closed],
             "db_size": database.size(get_db()) if db_size is None else db_size,
@@ -305,7 +305,7 @@ def _sizes_in_backups(cfg: dict) -> dict[str, int]:
     return out
 
 
-def db_context(cfg: dict, state: dict | None = None) -> dict:
+def db_context(cfg: dict, maint_state: dict | None = None) -> dict:
     """La pestaña *Base de datos* (core/database): la ficha, lo que guarda, cómo ha crecido y la última compactación
     (de la auditoría) con su antes y después."""
     conn = get_db()
@@ -315,7 +315,7 @@ def db_context(cfg: dict, state: dict | None = None) -> dict:
         sizes = database.describe_vacuum(last["detail"] or "")
         vacuum = {"at": last["at"], "user": last["username"] or "", "uid": last["user_uid"],
                   "before": sizes[0] if sizes else "", "after": sizes[1] if sizes else ""}
-    found = database.overview(conn, cfg, vacuum, audit.oldest(conn), state, _sizes_in_backups(cfg))
+    found = database.overview(conn, cfg, vacuum, audit.oldest(conn), maint_state, _sizes_in_backups(cfg))
     for part in found["parts"]["rows"]:
         page = _page_of(part["page"]) if part["page"] else None
         part["url"], part["page_label"] = (page.url(), page.label) if page else ("", "")
@@ -341,7 +341,7 @@ def schedule_extras(rows: list[dict]) -> None:
         unit = next(u for u in reversed(UNITS) if base % u[1] == 0)
         r.update({
             "modified": r["configurable"] and minutes != r["default_minutes"],
-            "n": base // unit[1], "unit": unit[0],
+            "count": base // unit[1], "unit": unit[0],
             "presets": [(m, _short(m)) for m in PRESETS],
             "custom": r["configurable"] and minutes not in PRESETS,
             # Lo que tiene puesto (aunque ahora no se ejecute porque falta algo): «Cada 10 minutos», «Nunca»
@@ -415,11 +415,11 @@ def background_context() -> dict:
     from ...background import scheduler_status  # noqa: PLC0415
     status = scheduler_status(current_app)
     now = time.time()
-    status["next_rel"] = format_until(status["next"] - now) if status["running"] and status["next"] else ""
-    status["last_rel"] = _ago(status["last"]) if status["last"] else ""
+    status["next_rel"] = format_until(status["next_ts"] - now) if status["running"] and status["next_ts"] else ""
+    status["last_rel"] = _ago(status["last_run_at"]) if status["last_run_at"] else ""
     status["started_rel"] = _ago(status["started_at"]) if status["started_at"] else ""
     labels = {t.name: str(t.label) for t in maintenance.tasks()}
-    status["last_ran"] = [labels.get(name, name) for name in status["last_ran"]]
+    status["last_tasks"] = [labels.get(name, name) for name in status["last_tasks"]]
     rows, running = [], jobs.everyone()
     found = people.resolve(get_db(), ids=[job.user_id for job in running])     # quién, con su nombre de ahora
     for job in running:
@@ -438,11 +438,11 @@ def background_context() -> dict:
         rows.append({"label": label, "where": where, "who": who.name if who else "?", "state": job.state,
                      "state_label": JOB_STATES.get(job.state, job.state), "progress": progress,
                      "tone": JOB_TONES.get(job.state, "bad"), "icon": JOB_ICONS.get(job.state, "alert"),
-                     "percent": percent, "current": view["current"] if job.state == jobs.RUNNING else "",
-                     "started_text": _ago(job.started_at), "elapsed": _took(view["elapsed"])})
-    last, last_end = parse_iso(status["last"]) if status["last"] else None, \
-        parse_iso(status["last_end"]) if status.get("last_end") else None
-    status["took"] = _took((last_end - last).total_seconds()) if last and last_end and last_end >= last else ""
+                     "percent": percent, "current_item": view["current_item"] if job.state == jobs.RUNNING else "",
+                     "started_text": _ago(job.started_at), "duration_text": _took(view["duration_seconds"])})
+    last, last_end = parse_iso(status["last_run_at"]) if status["last_run_at"] else None, \
+        parse_iso(status["last_ended_at"]) if status["last_ended_at"] else None
+    status["duration_text"] = _took((last_end - last).total_seconds()) if last and last_end and last_end >= last else ""
     return {"scheduler": status, "jobs": rows, "threads": _threads(), "pulse": _pulse(status["rounds"], labels, now),
             "running": sum(1 for r in rows if r["state"] == jobs.RUNNING),
             "finished": sum(1 for r in rows if r["state"] != jobs.RUNNING)}
@@ -605,7 +605,7 @@ def _runs(task: str, limit: int = 50) -> list[dict]:
     found = people.of_rows(get_db(), runs, id_column="created_by_id")       # quién la lanzó, con su nombre de ahora
     for run in runs:
         who = found.get(run["created_by"], id=run["created_by_id"])
-        out.append({**run, "at_text": format_datetime(run["started_at"]), "duration_text": _took(run["seconds"]),
+        out.append({**run, "at_text": format_datetime(run["started_at"]), "duration_text": _took(run["duration_seconds"]),
                     "created_by_name": _("Scheduled") if run["created_by"] == "system" else (who.name if who else "")})
     return out
 
@@ -652,7 +652,7 @@ def maintenance_history(task: str):
 def parse_schedule() -> dict:
     """La pestaña *Programación*: cada cuánto, de las tareas que trae el formulario (un diseño puede traer solo una:
     las demás se quedan como estaban). Cada una llega como minutos (``schedule_<tarea>``), o como «custom» con número y
-    unidad (``_n``, ``_unit``; «Otra…» de los botones); o, en Paneles, «A una hora» (``_mode=at``): ``_cal``
+    unidad (``_count``, ``_unit``; «Otra…» de los botones); o, en Paneles, «A una hora» (``_mode=at``): ``_cal``
     daily|weekly|monthly, los días (``_wd``, de la semana; ``_md``, del mes) y las horas (``_times``), que se guardan en
     ``maintenance.schedule_at``. Solo se guardan las que no van como las de serie (si cambia la de serie, las que no se
     tocaron la siguen)."""
@@ -673,7 +673,7 @@ def parse_schedule() -> dict:
             continue
         raw = request.form.get(key, "custom")
         if raw == "custom":
-            amount = form_int(f"{key}_n", "maintenance.schedule", str(t.label))
+            amount = form_int(f"{key}_count", "maintenance.schedule", str(t.label))
             minutes = amount * factors.get(request.form.get(f"{key}_unit", "minutes"), 1)
         else:
             minutes = form_int(key, "maintenance.schedule", str(t.label))
@@ -766,7 +766,7 @@ def services_context(cfg: dict) -> dict:
     conn = get_db()
     history = ipban.closure_history(conn)
     for h in history:
-        h["lasted_text"] = _took(h["lasted"]) if h["lasted"] is not None else ""
+        h["duration_text"] = _took(h["duration_seconds"]) if h["duration_seconds"] is not None else ""
     rows = []
     for key in ipban.CLOSABLE:
         entry = closures.get(key)
@@ -824,7 +824,7 @@ def _shown_by(conn, entry: dict | None) -> str:
     return people.shown_name(user) if user else entry["closed_by"]
 
 
-SERVICE_ICONS = {"dav": "server", "api": "code", "links": "link"}
+SERVICE_ICONS = {"webdav": "server", "api": "code", "links": "link"}
 SERVICE_SHORT = {"links": _l("Links")}    # en los botones de «Lo que ve quien llega»
 EXTEND_MINUTES = 60          # «Alargar 1 h»
 

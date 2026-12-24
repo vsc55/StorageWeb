@@ -70,7 +70,7 @@ en la web tampoco lo puedes probar aquí (y lo que pruebes se hace de verdad: cr
 
 Sin un servidor a mano, el mismo explorador para leer y copiar ejemplos está en la documentación:
 [Explorador de la API](../referencia/explorador.html). Lo pone o lo quita el administrador
-(`security.api_explorer`, encendido de serie).
+(`security.api_explorer_enabled`, encendido de serie).
 
 ## La primera llamada
 
@@ -207,7 +207,7 @@ primero. Con `?sort=size` o `?sort=modified_at` y `&order=desc` cambia el orden;
 {"name": "Proyectos", "type": "dir", "size": 0, "modified_at": "2026-11-30T08:40:00+00:00", "address": "home",
  "path": "Proyectos", "permissions": ["delete", "download", "mkdir", "rename", "upload"],
  "space": {"total": 2000000000000, "free": 1200000000000},
- "quota": {"used": 52428800, "limit": 5368709120, "complete": true},
+ "quota": {"used": 52428800, "limit": 5368709120, "size_complete": true},
  "total": 2, "offset": 0,
  "entries": [
    {"name": "2026", "type": "dir", "size": 0, "modified_at": "2026-11-28T09:12:03+00:00", "address": "home", "path": "Proyectos/2026"},
@@ -445,13 +445,13 @@ como está y va en `errors`; lo demás se hace.
 
 ### Eliminar
 
-`DELETE /files/{address}/{path}`. Va a la **papelera** de su carpeta (`"trash": true`) y se puede restaurar desde la
-web; si la carpeta no tiene papelera, se elimina para siempre (`"trash": false`). Con `?forever=true`, para siempre
+`DELETE /files/{address}/{path}`. Va a la **papelera** de su carpeta (`"trashed": true`) y se puede restaurar desde la
+web; si la carpeta no tiene papelera, se elimina para siempre (`"trashed": false`). Con `?forever=true`, para siempre
 aunque haya papelera, solo si puedes ver la papelera de esa carpeta.
 
 ```bash
 curl -H "Authorization: Bearer $SW_TOKEN" -X DELETE "$API/files/home/Proyectos/viejo.pdf"
-# {"address": "home", "path": "Proyectos/viejo.pdf", "trash": true}
+# {"address": "home", "path": "Proyectos/viejo.pdf", "trashed": true}
 ```
 
 ### Descargar en ZIP
@@ -564,7 +564,7 @@ siempre queda un administrador, lo fijado en config.json no se toca…) y queda 
     Por eso están **apagados de serie**, y con estas protecciones:
 
     - Solo los activa un administrador, en *Seguridad → API y WebDAV → API de administración*
-      (`security.admin_tokens`); al apagarlo, los que existan dejan de valer para la administración al momento.
+      (`security.admin_tokens_enabled`); al apagarlo, los que existan dejan de valer para la administración al momento.
     - Solo los crea un administrador, en *Mi perfil → Tokens de API* con el alcance **Administración**, y si tiene
       verificación en dos pasos, la confirma (un código de su aplicación) al crearlo o rotarlo.
     - Duran **como mucho 30 días**.
@@ -576,7 +576,7 @@ siempre queda un administrador, lo fijado en config.json no se toca…) y queda 
       Tampoco da poderes de administrador en el resto de la API: con él, un administrador solo ve y toca lo suyo,
       como cualquiera (en la papelera, solo lo que borró él).
     - Un token de administración no cambia los ajustes que lo limitan a él ni la verificación en dos pasos
-      (`security.admin_tokens`, `security.admin_token_networks`, `security.mfa_required`: `403` `session_required`);
+      (`security.admin_tokens_enabled`, `security.admin_token_networks`, `security.mfa_required`: `403` `session_required`);
       esos, desde la web con la sesión.
 
     Guárdalo en el gestor de secretos del sistema que automatiza, revócalo al acabar y no lo uses para lo que basta
@@ -588,7 +588,7 @@ En los ejemplos, el token de administración está en `SW_ADMIN`:
 
     ```bash
     # Las cuentas desactivadas
-    curl -H "Authorization: Bearer $SW_ADMIN" "$API/admin/users?status=disabled"
+    curl -H "Authorization: Bearer $SW_ADMIN" "$API/admin/users?enabled=0"
 
     # Una cuenta nueva, en un grupo
     curl -H "Authorization: Bearer $SW_ADMIN" -H "Content-Type: application/json" \
@@ -622,7 +622,7 @@ En los ejemplos, el token de administración está en `SW_ADMIN`:
 
 Los **ajustes** se leen con `GET /admin/settings` (los secretos tapados con `********`; `locked`, los fijados en
 config.json o en el entorno) y se cambian con `PATCH /admin/settings` mandando solo lo que cambia, con la misma forma:
-`{"security": {"max_login_failures": 10}}`. Un valor que no vale o un ajuste fijado responde `400` con el ajuste en
+`{"security": {"ip_max_failures": 10}}`. Un valor que no vale o un ajuste fijado responde `400` con el ajuste en
 `field`; un secreto con `********` se queda como estaba. Las carpetas compartidas van por `/admin/shares`, cada una por su `uid` (su `address` es su
 dirección en `/files`, y se puede cambiar).
 
@@ -640,7 +640,7 @@ Todo lo que hay, con sus parámetros, en la referencia: [Personas](../referencia
 | Lo que cabe en cada carpeta | Su cuota (`507` si no cabe) | [Cuotas](../administracion/acceso/cuotas.md) |
 | Elementos por petición al ver una carpeta | 10000 (`limit` y `offset` para más) | |
 | Subidas por partes a medias | 20 por persona | |
-| Resultados de una búsqueda | 200, 8 segundos | `storage.search_max_results`, `storage.search_seconds` |
+| Resultados de una búsqueda | 200, 8 segundos | `storage.search_max_results`, `storage.search_max_seconds` |
 | Duración de un token | La que elijas (con un máximo si lo hay) | `security.api_token_max_days` |
 | Duración de un token de administración | 30 días como mucho | |
 | Tareas en segundo plano a la vez | 3 por persona | |

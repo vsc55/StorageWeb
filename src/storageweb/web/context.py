@@ -95,11 +95,11 @@ def invalidate_settings() -> None:
 def login_limiter(conn: Connection | None = None) -> LoginThrottle:
     """El limitador de intentos (contraseñas, códigos, contraseñas de enlaces, la unidad de red) sobre la base de datos
     de esta petición (u otra conexión: la de solo lectura de las herramientas de desarrollo), con los ajustes de ahora:
-    ``security.max_login_failures`` fallos por IP, ``security.account_lockout_failures`` por cuenta y
+    ``security.ip_max_failures`` fallos por IP, ``security.account_max_failures`` por cuenta y
     ``security.lockout_minutes`` de bloqueo."""
     sec = settings()["security"]
-    return LoginThrottle(conn or get_db(), sec["max_login_failures"], sec["lockout_minutes"] * 60,
-                         sec["account_lockout_failures"], sec["account_free_failures"], sec["account_max_wait_seconds"])
+    return LoginThrottle(conn or get_db(), sec["ip_max_failures"], sec["lockout_minutes"] * 60,
+                         sec["account_max_failures"], sec["account_free_failures"], sec["account_max_wait_seconds"])
 
 
 throttle = login_limiter       # lo frenado ahora (Seguridad → Bloqueos), con los mismos ajustes

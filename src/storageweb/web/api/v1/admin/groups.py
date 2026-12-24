@@ -1,7 +1,7 @@
 """API de administración: los grupos y sus miembros (*Personas → Grupos*) y su acceso a las carpetas compartidas (la
 matriz de accesos).
 
-    GET    /api/v1/admin/groups[?q=&source=&status=&limit=&offset=]   los grupos, con cuántos miembros
+    GET    /api/v1/admin/groups[?q=&source=&enabled=&limit=&offset=]   los grupos, con cuántos miembros
     POST   /api/v1/admin/groups                      crear un grupo (con su rol y su cuota, si se quiere)
     GET    /api/v1/admin/groups/{uid}                uno, con sus miembros y sus carpetas compartidas
     PATCH  /api/v1/admin/groups/{uid}                cambiarlo (también activar/desactivar, rol y cuota)
@@ -24,6 +24,7 @@ from .....core import people
 from .....i18n import _
 from .....settings.layers import CONFIG_ORIGINS, runtime_view
 from ....context import get_db, runtime, settings
+from ....forms import yes_no
 from ....guards import audit_event, deny
 from ..common import _json
 from .common import _flag, _page, _save, _user_or_404, _user_ref, admin_bp
@@ -36,7 +37,7 @@ def _group(row) -> dict:
             "source": row["source"], "external_id": row["external_id"], "builtin": bool(row["builtin"]),
             "enabled": bool(row["enabled"]), "role": row["role"],
             "home_quota_mb": (settings()["storage"].get("group_quotas") or {}).get(row["uid"]),
-            **({"members": row["members"]} if "members" in keys else {})}
+            **({"member_count": row["member_count"]} if "member_count" in keys else {})}
 
 
 def _member(m) -> dict:
@@ -46,8 +47,8 @@ def _member(m) -> dict:
 
 
 def _shares_of(group) -> list[dict]:
-    """Las carpetas compartidas a las que da acceso el grupo, y cuánto (``level``: ``read`` o ``write``)."""
-    return [{"uid": s["uid"], "address": s["address"], "label": s.get("label") or "", "level": s["level"]}
+    """Las carpetas compartidas a las que da acceso el grupo, y cuánto (``access_level``: ``read`` o ``write``)."""
+    return [{"uid": s["uid"], "address": s["address"], "label": s.get("label") or "", "access_level": s["access_level"]}
             for s in group_core.shares_of(group, settings()["storage"]["shares"])]
 
 
@@ -82,7 +83,7 @@ def _set_role(row, role) -> None:
 def groups_list():
     args = request.args
     rows = group_core.list_all(get_db(), args.get("q", "").strip(), source=args.get("source") or None,
-                               status=args.get("status") or "all")
+                               enabled=yes_no("enabled"))
     page, total, offset = _page(list(rows))
     return {"total": total, "offset": offset, "groups": [_group(r) for r in page]}
 

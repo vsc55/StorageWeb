@@ -4,7 +4,7 @@
 ``dest_path``; restore|purge con ``items`` de la papelera; empty con ``root_key``, o sin él todo lo que se ve;
 maintenance con ``task``, solo administradores: «Ejecutar ahora» de *Sistema → Mantenimiento*; orphan_delete con
 ``location_uid``, ``items`` = [la ruta] y ``confirm`` = su nombre, solo administradores: Almacenamiento externo → Explorar;
-dedupe con ``items`` = claves de grupos de duplicados, ``keep`` y ``move_links``/``shortcut``: «Quedarme con una»)
+dedupe con ``items`` = claves de grupos de duplicados, ``keep_copy`` y ``move_links``/``shortcut``: «Quedarme con una»)
 comprueba los permisos como las rutas de siempre y empieza la tarea (202 con cómo va). ``GET /jobs``
 (las de la persona, para el aviso de cualquier página), ``GET /jobs/<id>``, ``POST /jobs/<id>/cancel`` y
 ``POST /jobs/<id>/dismiss`` (ya se vio el resultado). Solo con sesión (``static/js/jobs.js``).
@@ -63,7 +63,7 @@ def start():
         return jsonify(view_of(job)), 202
     if action == "dedupe":
         try:
-            job = start_dedupe(items, str(data.get("keep") or ""), data.get("move_links") is not False,
+            job = start_dedupe(items, str(data.get("keep_copy") or ""), data.get("move_links") is not False,
                                data.get("shortcut") is True)
         except jobs.JobError as exc:
             return jsonify(error=exc.message), exc.status
@@ -203,9 +203,9 @@ def start_maintenance(names: list[str], everything: bool = False, only: str = ""
     return job
 
 
-def start_dedupe(keys: list[str], keep: str, move_links: bool, shortcut: bool) -> jobs.Job:
+def start_dedupe(keys: list[str], keep_copy: str, move_links: bool, shortcut: bool) -> jobs.Job:
     """«Quedarme con una» (Buscar → Duplicados): de cada grupo (``keys``: ``tipo:huella``, los que ve esta persona) se
-    queda ``keep`` (``raíz:/ruta``; solo con un grupo) o la más antigua, y las demás que puede quitar van a la
+    queda ``keep_copy`` (``raíz:/ruta``; solo con un grupo) o la más antigua, y las demás que puede quitar van a la
     papelera. :class:`jobs.JobError` si no queda ninguna que quitar."""
     from ...core.finder import duplicates  # noqa: PLC0415
     cfg = settings()
@@ -216,8 +216,8 @@ def start_dedupe(keys: list[str], keep: str, move_links: bool, shortcut: bool) -
         if group is None:
             continue
         chosen = group.oldest
-        if keep and len(keys) == 1:
-            chosen = next((c for c in group.copies if c.target == keep), None)
+        if keep_copy and len(keys) == 1:
+            chosen = next((c for c in group.copies if c.target == keep_copy), None)
             if chosen is None:
                 raise jobs.JobError(_("The copy to keep is not one of them."), 400)
         drop = [[c.root["key"], c.rel] for c in group.copies

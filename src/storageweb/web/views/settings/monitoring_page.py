@@ -95,7 +95,7 @@ def _token(cfg: dict) -> dict | None:
 
 def _token_user(overview: dict) -> dict | None:
     """Quién usa el token: la dirección más reciente que entró con él."""
-    with_token = [w for w in overview["who"] if reads.LABELS["token"] in w["ways"]]
+    with_token = [w for w in overview["who"] if reads.LABELS["token"] in w["access_methods"]]
     return with_token[0] if with_token else None
 
 
@@ -142,10 +142,10 @@ def metrics_try():
         return _tried(ip, token, False, _("«%(ip)s» is not an IP address.", ip=ip))
     if not monitoring.enabled(cfg):
         return _tried(ip, token, False, _("They are not published: /metrics answers 404 to everyone."))
-    way = monitoring.access(cfg, ip, token)
-    if way is None:
+    access_method = monitoring.access(cfg, ip, token)
+    if access_method is None:
         return _tried(ip, token, False, _("It is not in any allowed network and does not send the token: it would get a 403."))
-    return _tried(ip, token, True, _("It would get in %(how)s.", how=str(reads.LABELS[way]).lower()))
+    return _tried(ip, token, True, _("It would get in %(how)s.", how=str(reads.LABELS[access_method]).lower()))
 
 
 def _tried(ip: str, token: str | None, ok: bool, text: str):

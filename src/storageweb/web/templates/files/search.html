@@ -51,14 +51,14 @@
   <div class="finder-chips">
     {% for c in ctx.chips %}
     {% if c.term.key == 'duplicates' %}
-    <a class="finder-chip is-on" href="{{ c.url }}" title="{{ _('Remove this filter') }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-copy"></use></svg><b>{{ c.term.label }}</b><svg class="icon icon-xs" aria-hidden="true"><use href="#i-x"></use></svg><span class="sr-only">{{ _("Remove this filter") }}</span></a>
+    <a class="finder-chip is-active" href="{{ c.url }}" title="{{ _('Remove this filter') }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-copy"></use></svg><b>{{ c.term.label }}</b><svg class="icon icon-xs" aria-hidden="true"><use href="#i-x"></use></svg><span class="sr-only">{{ _("Remove this filter") }}</span></a>
     {% else %}
-    <a class="finder-chip is-on{% if c.term.negate %} is-not{% endif %}" href="{{ c.url }}" title="{{ _('Remove this filter') }}">
+    <a class="finder-chip is-active{% if c.term.negate %} is-not{% endif %}" href="{{ c.url }}" title="{{ _('Remove this filter') }}">
       <span class="finder-chip-key">{% if c.term.negate %}{{ _("Not") }} · {% endif %}{{ c.term.label }}:</span><b>{{ c.term.shown }}</b><svg class="icon icon-xs" aria-hidden="true"><use href="#i-x"></use></svg><span class="sr-only">{{ _("Remove this filter") }}</span></a>
     {% endif %}
     {% endfor %}
-    {% if query.search_content %}<a class="finder-chip is-on" href="{{ url_for('files.search', q=b.q, match=b.match if b.match == 'any' else None) }}"><span class="finder-chip-key">{{ _("Content") }}:</span><b>{{ _("inside too") }}</b><svg class="icon icon-xs" aria-hidden="true"><use href="#i-x"></use></svg></a>{% endif %}
-    {% if query.match == 'any' %}<a class="finder-chip is-on" href="{{ url_for('files.search', q=b.q, search_content=b.search_content or None) }}"><span class="finder-chip-key">{{ _("Match") }}:</span><b>{{ _("any") }}</b><svg class="icon icon-xs" aria-hidden="true"><use href="#i-x"></use></svg></a>{% endif %}
+    {% if query.search_content %}<a class="finder-chip is-active" href="{{ url_for('files.search', q=b.q, match=b.match if b.match == 'any' else None) }}"><span class="finder-chip-key">{{ _("Content") }}:</span><b>{{ _("inside too") }}</b><svg class="icon icon-xs" aria-hidden="true"><use href="#i-x"></use></svg></a>{% endif %}
+    {% if query.match == 'any' %}<a class="finder-chip is-active" href="{{ url_for('files.search', q=b.q, search_content=b.search_content or None) }}"><span class="finder-chip-key">{{ _("Match") }}:</span><b>{{ _("any") }}</b><svg class="icon icon-xs" aria-hidden="true"><use href="#i-x"></use></svg></a>{% endif %}
 
     {% call add_filter('kind', _("Type"), 'file') %}
       <div class="finder-pop-grid">{% for key, label, word in ctx.kinds %}<button class="btn btn-small" type="submit" name="add_kind" value="{{ word }}">{{ label }}</button>{% endfor %}</div>
@@ -114,8 +114,8 @@
     {% if dups %}
     <span class="muted small">{{ _("Group") }}</span>
     <span class="segmented dup-group-by" role="group" aria-label="{{ _('Group') }}">
-      <a class="segment{% if not dups.by_folder %} active{% endif %}" href="{{ dups.group_url.file }}"{% if not dups.by_folder %} aria-current="true"{% endif %}>{{ _("By file") }}</a>
-      <a class="segment{% if dups.by_folder %} active{% endif %}" href="{{ dups.group_url.folder }}"{% if dups.by_folder %} aria-current="true"{% endif %}>{{ _("By folder") }}</a></span>
+      <a class="segment{% if not dups.by_folder %} is-active{% endif %}" href="{{ dups.group_url.file }}"{% if not dups.by_folder %} aria-current="true"{% endif %}>{{ _("By file") }}</a>
+      <a class="segment{% if dups.by_folder %} is-active{% endif %}" href="{{ dups.group_url.folder }}"{% if dups.by_folder %} aria-current="true"{% endif %}>{{ _("By folder") }}</a></span>
     {% endif %}
     {% if ctx.chips and not dups %}<a class="btn btn-ghost btn-small" href="{{ url_for('files.search') }}">{{ _("Clear") }}</a>{% endif %}
   </div>
@@ -160,7 +160,7 @@
   {% set sm = dups.summary %}
   <div class="dup-summary" role="status">
     <svg class="icon" aria-hidden="true"><use href="#i-copy"></use></svg>
-    <span>{{ _("<b>%(files)s files</b> with identical copies in <b>%(places)s places</b>: they take <b>%(size)s</b> more.", files=sm.groups_text, places=sm.copies_text, size=sm.extra_text) }}</span>
+    <span>{{ _("<b>%(files)s files</b> with identical copies in <b>%(places)s places</b>: they take <b>%(size)s</b> more.", files=sm.group_count_text, places=sm.copy_count_text, size=sm.extra_text) }}</span>
     <small class="muted">{{ _("Equal by their content (SHA-256 fingerprint), not by the name") }}</small>
   </div>
   <div class="dup-list">
@@ -172,7 +172,7 @@
     {% else %}
     {% for gv in dups.groups %}{{ dup_group(gv, open=loop.index <= 5) }}{% endfor %}
     {% endif %}
-    {% if dups.more %}<p class="muted small">{{ ngettext("%(num)d more group", "%(num)d more groups", dups.more) }} · <a href="{{ url_for('files.search_duplicates') }}">{{ _("See more") }}</a></p>{% endif %}
+    {% if dups.more_count %}<p class="muted small">{{ ngettext("%(num)d more group", "%(num)d more groups", dups.more_count) }} · <a href="{{ url_for('files.search_duplicates') }}">{{ _("See more") }}</a></p>{% endif %}
   </div>
   {% endif %}
   {% elif query.empty %}

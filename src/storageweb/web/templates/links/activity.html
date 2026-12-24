@@ -39,7 +39,7 @@
     {% call stat_tile(_("Files received"), f.downloads|number, icon='upload') %}{{ _("in the drop box") }}{% endcall %}
     {% else %}
     {% call stat_tile(_("Downloads"), f.downloads|number, icon='download') -%}
-      {% if f.limit %}{{ _("of %(num)s allowed", num=f.limit) }}<span class="link-act-meter" aria-hidden="true"><span data-percent="{{ f.limit_pct }}"></span></span>
+      {% if f.limit %}{{ _("of %(num)s allowed", num=f.limit) }}<span class="link-act-meter" aria-hidden="true"><span data-percent="{{ f.limit_percent }}"></span></span>
       {%- else %}{{ _("no limit") }}{% endif %}
     {%- endcall %}
     {% endif %}
@@ -66,20 +66,20 @@
   </figure>
 
   {#- Lo que ha pasado, por días, en una tarjeta más oscura que las de arriba: lo repetido seguido (misma IP y
-      navegador) en una línea, «Abierto 79 veces»; los filtros (?what=) cambian solo esta parte. El CSV lleva cada suceso suelto #}
+      navegador) en una línea, «Abierto 79 veces»; los filtros (?kind=) cambian solo esta parte. El CSV lleva cada suceso suelto #}
   <section class="card stack link-story-card" id="link-story" aria-labelledby="link-story-title">
     <div class="sec-title-row">
       <h2 class="card-title" id="link-story-title">{{ _("What happened") }}</h2>
       <nav class="segmented" aria-label="{{ _('Show') }}">
-        {% for key, label in WHATS.items() %}
-        <a class="segment{% if key == story.what %} active{% endif %}" href="{{ url_for('links.activity', uid=link['uid'], what=key if key != 'all' else None, next=request.args.get('next')) }}"
-           data-soft-parts="#link-story"{% if key == story.what %} aria-current="true"{% endif %}>{{ label }} <span class="muted">{{ story.counts[key]|number }}</span></a>
+        {% for key, label in KIND_LABELS.items() %}
+        <a class="segment{% if key == story.kind %} is-active{% endif %}" href="{{ url_for('links.activity', uid=link['uid'], kind=key if key != 'all' else None, next=request.args.get('next')) }}"
+           data-soft-parts="#link-story"{% if key == story.kind %} aria-current="true"{% endif %}>{{ label }} <span class="muted">{{ story.counts[key]|number }}</span></a>
         {% endfor %}
       </nav>
     </div>
     {% if story.story %}
-    {% call(e) activity_timeline(story.story, ICONS, bad=BAD, tones={'revoked': 'banned'}) -%}
-      {%- set n = e.n %}
+    {% call(e) activity_timeline(story.story, ICONS, tones=TONES) -%}
+      {%- set n = e.count %}
       {%- if e.kind == 'opened' %}<strong>{{ ngettext("Opened once", "Opened %(num)s times", n) }}</strong>
       {%- elif e.kind == 'unlocked' %}<strong>{{ ngettext("Right password once", "Right password %(num)s times", n) }}</strong>
       {%- elif e.kind == 'password_failed' %}<strong>{{ ngettext("Wrong password once", "Wrong password %(num)s times", n) }}</strong>
@@ -91,13 +91,13 @@
       {%- elif e.kind == 'revoked' %}<strong>{{ _("Removed") }}</strong>{% if e.who %} <span class="muted">· {{ _("by %(name)s", name=person_name(e.who)) }}</span>{% endif %}{% if e.said %} <span class="muted">· {{ e.said|join(', ') }}</span>{% endif %}
       {%- elif e.kind == 'changed' %}<strong>{{ _("Changed") }}</strong>{% if e.who %} <span class="muted">· {{ _("by %(name)s", name=person_name(e.who)) }}</span>{% endif %}{% if e.said %} <span class="muted">· {{ e.said|join(', ') }}</span>{% endif %}
       {%- else %}<strong>{{ e.kind }}</strong>{% endif %}
-      {%- if e.bytes %} <span class="muted">· {{ e.bytes|filesize }}</span>{% endif %}
+      {%- if e.size %} <span class="muted">· {{ e.size|filesize }}</span>{% endif %}
       {%- if e.program %} <span class="link-act-program">· {{ _("it looks like a program") }}
         {%- if is_admin %} · <a href="{{ url_for('settings.section', section='security') }}">{{ _("Blocking") }}</a>{% endif %}</span>{% endif %}
       {%- if e.ip or e.ua %}<span class="muted small link-act-who">{{ e.ip or '' }}{% if e.ip and e.ua %} · {% endif %}{{ e.ua|ua_summary if e.ua else '' }}</span>{% endif %}
     {%- endcall %}
     {% if story.cut %}<p class="muted small">{{ _("Only the most recent ones are shown: the CSV has all of it.") }}</p>{% endif %}
-    {% elif story.what != 'all' %}<p class="muted">{{ _("Nothing of this kind.") }}</p>
+    {% elif story.kind != 'all' %}<p class="muted">{{ _("Nothing of this kind.") }}</p>
     {% else %}<p class="muted">{{ _("Nothing yet: nobody has opened it.") }}</p>{% endif %}
   </section>
 </div>

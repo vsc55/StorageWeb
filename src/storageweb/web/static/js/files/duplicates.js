@@ -50,7 +50,7 @@
     function update() {
       var drops = 0;
       form.querySelectorAll(".dedupe-copy").forEach(function (label) {
-        var radio = label.querySelector('input[name="keep"]');
+        var radio = label.querySelector('input[name="keep_copy"]');
         var state = radio.checked ? "keep" : (label.dataset.removable === "1" ? "drop" : "locked");
         if (state === "drop") drops += 1;
         label.classList.toggle("is-keep", state === "keep");
@@ -66,7 +66,7 @@
     form.addEventListener("submit", function () { setTimeout(close, 0); });
     update();
     dialog.showModal();
-    var chosen = form.querySelector('input[name="keep"]:checked');
+    var chosen = form.querySelector('input[name="keep_copy"]:checked');
     if (chosen) chosen.focus();
   }
 })();

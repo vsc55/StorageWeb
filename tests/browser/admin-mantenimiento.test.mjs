@@ -61,7 +61,7 @@ test("mantenimiento: cambiar de vista o de tarea en Paneles cambia solo la lista
   await page.waitFor("document.querySelector('.maintenance-tasks-view').dataset.view === 'panels' && location.search.includes('view=panels')");
   await page.evaluate("[...document.querySelectorAll('.mv-plist a')].find((a) => a.href.includes('task=ipban_prune')).click()");
   await page.waitFor("!!document.querySelector('.mv-pdetail h4') && document.querySelector('.mv-pdetail h4').textContent === 'Bloqueos de IP caducados'");
-  assert.ok(await page.evaluate(`${segment("panels")}.classList.contains('active')`), "la barra marca la vista elegida");
+  assert.ok(await page.evaluate(`${segment("panels")}.classList.contains('is-active')`), "la barra marca la vista elegida");
   assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar la web");
   assert.equal(await page.evaluate("document.querySelector('.js-tabs').swMark"), 1, "las pestañas no se volvieron a montar");
   // Al pasar por una fila de la lista: otro fondo, sin subrayar el texto (aquí y en la de Programación)
@@ -138,7 +138,7 @@ test("mantenimiento: cambiar de diseño en Programación cambia solo su tarjeta 
   await page.evaluate("window.__misma = 1");                 // desde aquí, otra vez sin recargar
   await page.evaluate(`${sview("panels")}.click()`);
   await page.waitFor("document.querySelector('.sched-view').dataset.sview === 'panels'");
-  const pitem = ".sched-pitem:not(.is-on)";
+  const pitem = ".sched-pitem:not(.is-selected)";
   await page.hover(".sched-views a.segment");
   const idleBg = await page.evaluate(`getComputedStyle(document.querySelector('${pitem}')).backgroundColor`);
   await page.hover(pitem);
@@ -161,13 +161,13 @@ test("mantenimiento: cambiar de diseño en Programación cambia solo su tarjeta 
   await page.evaluate("document.querySelector('a[href*=\"#f-schedule-directory_sync\"]').click()");
   // (las pestañas, ya montadas por forms.js: antes se ven todas y la fila también estaría a la vista)
   await page.waitFor("location.pathname === '/admin/settings/maintenance' && location.hash === '#f-schedule-directory_sync'"
-    + " && document.querySelector('.js-tabs .tabs .tab.active')?.textContent === 'Programación'"
+    + " && document.querySelector('.js-tabs .tabs .tab.is-active')?.textContent === 'Programación'"
     + " && (() => { const r = document.getElementById('f-schedule-directory_sync'); return !!r && r.offsetParent !== null; })()");
   // Elegir otra pestaña quita el ancla de la dirección: F5 se queda en la elegida
   await tasksTab();
   assert.equal(await page.evaluate("location.hash"), "");
   await page.go(await page.evaluate("location.href"));
-  assert.equal(await page.evaluate("document.querySelector('.js-tabs .tabs .tab.active').textContent"), "Tareas programadas");
+  assert.equal(await page.evaluate("document.querySelector('.js-tabs .tabs .tab.is-active').textContent"), "Tareas programadas");
   noErrors(page);
 });
 test("mantenimiento: elegir varias tareas y ejecutarlas juntas, con una línea por tarea en el resultado", async () => {
@@ -206,10 +206,10 @@ test("mantenimiento: solo la pestaña abierta viene pintada; las demás llegan a
   await openTab("Cuánto se guarda", "keep");
   assert.match(await page.evaluate("location.search"), /mtab=keep/);
   assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar la web");
-  assert.ok(await page.evaluate("!!document.querySelector('#db-keep input[name=notify_history_days]')"));
+  assert.ok(await page.evaluate("!!document.querySelector('#db-keep input[name=notify_history_keep_days]')"));
   // Un enlace a un campo de una pestaña sin traer (#f-…) la abre y lleva a él
-  await page.go(`${BASE}/admin/settings/maintenance?mtab=now#f-notifications-history_days`);
-  await page.waitFor(`${loaded("keep")} && document.querySelector('.js-tabs .tabs .tab.active').textContent === 'Cuánto se guarda'`);
+  await page.go(`${BASE}/admin/settings/maintenance?mtab=now#f-notifications-history_keep_days`);
+  await page.waitFor(`${loaded("keep")} && document.querySelector('.js-tabs .tabs .tab.is-active').textContent === 'Cuánto se guarda'`);
   noErrors(page);
 });
 test("información: versión, servidor, base de datos, carpetas y componentes, sin errores", async () => {

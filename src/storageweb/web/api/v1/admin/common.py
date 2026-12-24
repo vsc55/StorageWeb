@@ -2,7 +2,7 @@
 módulos. No tiene rutas; están en los módulos de cada zona (ver ``__init__.py``).
 
 Entra solo un administrador: con la sesión de la web (y ``X-CSRF-Token``) o con un token de alcance **administración**
-(``security.admin_tokens``, apagado de serie; desde ``security.admin_token_networks`` si hay redes, lo mira
+(``security.admin_tokens_enabled``, apagado de serie; desde ``security.admin_token_networks`` si hay redes, lo mira
 ``guards._load_token_user``). Un token de lectura o escritura nunca entra, aunque su dueño sea administrador
 (``admin_token_required``); quien ya no es administrador, tampoco (``no_permission``). Lo comprueba
 :func:`_only_admins` para todo el blueprint: una ruta nueva no puede olvidarlo.
@@ -29,7 +29,7 @@ def _only_admins():
     if g.get("user") is None:
         abort(401, description=_("Not signed in"))
     token = g.get("api_token")
-    if token is not None and (token["scope"] != "admin" or not settings()["security"]["admin_tokens"]):
+    if token is not None and (token["scope"] != "admin" or not settings()["security"]["admin_tokens_enabled"]):
         deny(403, "admin_token_required",
              _("The administration API needs an administration token (and administration tokens turned on)."))
     if not is_admin(g.user):
@@ -79,17 +79,17 @@ def _user_ref(value):
 
 
 def _session(s) -> dict:
-    """Una sesión abierta para la API (``current``: la de esta petición)."""
+    """Una sesión abierta para la API (``is_current``: la de esta petición)."""
     keys = s.keys()
     return {"id": s["id"], "username": s["username"] if "username" in keys else None,
             "created_at": s["created_at"], "last_seen_at": s["last_seen_at"], "ip": s["ip"], "user_agent": s["user_agent"],
-            "current": s["id"] == g.get("session_id")}
+            "is_current": s["id"] == g.get("session_id")}
 
 
 def _token(t, username: str | None = None) -> dict:
-    """Un token de API para la API, sin su secreto (``username``: su dueño, si la fila no lo trae; ``current``: el de
+    """Un token de API para la API, sin su secreto (``username``: su dueño, si la fila no lo trae; ``is_current``: el de
     esta petición)."""
     return {"id": t["id"], "label": t["label"], "prefix": t["prefix"], "scope": t["scope"],
             "username": username or t["username"], "created_at": t["created_at"],
             "last_used_at": t["last_used_at"], "expires_at": t["expires_at"],
-            "current": g.get("api_token") is not None and t["id"] == g.api_token["id"]}
+            "is_current": g.get("api_token") is not None and t["id"] == g.api_token["id"]}

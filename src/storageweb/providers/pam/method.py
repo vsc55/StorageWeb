@@ -16,7 +16,7 @@ from . import authenticate, available, check, simulated, system_groups, system_h
 def _validate(section: dict, cfg: dict) -> None:
     section["service"] = str(section.get("service") or "login").strip() or "login"
     section["allowed_groups"] = checks.str_list(section["allowed_groups"], "auth.pam.allowed_groups", lower=True)
-    if section["default_role"] and not checks.role_key(section["default_role"]):   # vacío: el de las cuentas nuevas
+    if section["default_role"] and not checks.is_role_key(section["default_role"]):   # vacío: el de las cuentas nuevas
         checks.one_of(section["default_role"], ROLES, "auth.pam.default_role")
     # Los grupos del sistema llegan en minúsculas (providers.pam.check): las claves, también
     section["role_mappings"] = {k.lower(): v for k, v in

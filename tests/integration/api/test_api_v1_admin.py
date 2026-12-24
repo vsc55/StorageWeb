@@ -17,7 +17,7 @@ def _bearer(token):
 @pytest.fixture
 def api(make_app):
     """Un administrador (``root``) con un token de administración; ``call(method, url, js=..., token=...)``."""
-    app = make_app({"security": {"admin_tokens": True}})
+    app = make_app({"security": {"admin_tokens_enabled": True}})
     add_user(app, "root", role="admin")
     add_user(app, "ana")
     client = app.test_client()
@@ -45,7 +45,7 @@ def test_only_admin_tokens_of_admins_enter(make_app):
         resp = client.get(A + "/users", headers=_bearer(token))
         assert resp.status_code == 403 and resp.headers["X-StorageWeb-Reason"] == "admin_token_required"
     assert client.get(A + "/users").status_code == 401
-    update_settings(app, security={"admin_tokens": True})
+    update_settings(app, security={"admin_tokens_enabled": True})
     assert client.get(A + "/users", headers=_bearer(admin_token)).status_code == 200
     assert client.get(A + "/users", headers=_bearer(files_token)).status_code == 403
     # El de administración vale también para los archivos (como uno de escritura)
@@ -78,13 +78,13 @@ def test_admin_session_needs_csrf_and_non_admins_are_out(make_app):
 
 
 def test_admin_token_networks_and_expiry(make_app):
-    app = make_app({"security": {"admin_tokens": True, "admin_token_networks": ["10.0.0.0/8"]}})
+    app = make_app({"security": {"admin_tokens_enabled": True, "admin_token_networks": ["10.0.0.0/8"]}})
     add_user(app, "root", role="admin")
     client = app.test_client()
     token = api_token(app, "root", scope="admin", days=30)
     resp = client.get(A + "/users", headers=_bearer(token))                 # el cliente de pruebas es 127.0.0.1
     assert resp.status_code == 403 and resp.headers["X-StorageWeb-Reason"] == "network_not_allowed"
-    update_settings(app, security={"admin_tokens": True, "admin_token_networks": ["127.0.0.0/8"]})
+    update_settings(app, security={"admin_tokens_enabled": True, "admin_token_networks": ["127.0.0.0/8"]})
     assert client.get(A + "/users", headers=_bearer(token)).status_code == 200
     # Uno de antes de que existiera el límite (o con la fecha tocada): caduca a los 30 días de crearlo
     with app.app_context():
@@ -96,7 +96,7 @@ def test_admin_token_networks_and_expiry(make_app):
 
 
 def test_overview_warns_while_an_admin_token_is_valid(make_app):
-    app = make_app({"security": {"admin_tokens": True}})
+    app = make_app({"security": {"admin_tokens_enabled": True}})
     client, _csrf = signed_in(app, "root", role="admin")
     with app.test_request_context():
         from storageweb.web.context import admin_alerts
@@ -116,7 +116,7 @@ def test_profile_creates_admin_tokens_only_when_allowed(make_app):
     with app.app_context():
         from storageweb.web.context import get_db
         assert get_db().execute("SELECT COUNT(*) FROM api_tokens").fetchone()[0] == 0
-    update_settings(app, security={"admin_tokens": True})
+    update_settings(app, security={"admin_tokens_enabled": True})
     assert 'value="admin"' in client.get("/profile/tokens").get_data(as_text=True)
     client.post("/profile/tokens", data=form)                     # 90 días pedidos: se queda en 30
     with app.app_context():
@@ -136,7 +136,7 @@ def test_profile_creates_admin_tokens_only_when_allowed(make_app):
 
 def test_profile_admin_token_asks_for_the_second_step(make_app):
     from tests.mfa_helpers import code, enrol
-    app = make_app({"security": {"admin_tokens": True}})
+    app = make_app({"security": {"admin_tokens_enabled": True}})
     client, csrf = signed_in(app, "root", role="admin", csrf_url="/profile/tokens")
     secret, _codes = enrol(app, "root")
     assert 'name="code"' in client.get("/profile/tokens").get_data(as_text=True)
@@ -152,7 +152,7 @@ def test_profile_admin_token_asks_for_the_second_step(make_app):
 
 
 def test_connect_never_offers_admin(make_app):
-    app = make_app({"security": {"admin_tokens": True}})
+    app = make_app({"security": {"admin_tokens_enabled": True}})
     client, _csrf = signed_in(app, "root", role="admin", csrf_url=None)
     page = client.get("/connect/vscode", query_string={
         "redirect_uri": "vscode://storageweb.storageweb-sync/auth", "challenge": "a" * 43,
@@ -171,16 +171,16 @@ def test_users(api):
     found = api("GET", f"/users?group_uid={obra[0]['uid']}").get_json()["users"]
     assert [u["username"] for u in found] == ["beto"]
     assert [m["label"] for m in obra] == ["obra"]                       # el grupo que no existía, creado con ese nombre
-    assert beto["source"] == "local" and beto["groups"] == [obra[0]["uid"]] and beto["mfa"] is False
+    assert beto["source"] == "local" and beto["groups"] == [obra[0]["uid"]] and beto["has_mfa"] is False
     assert resp.headers["Location"].endswith(f"/users/{beto['uid']}")
     detail = last_audit(api.app, "user_created")
     assert detail["username"] == "root" and "automatizar" in detail["detail"]           # el nombre del token
     assert api("POST", "/users", js={"username": "beto", "password": "Una-clave-larga-9"}).status_code == 400
     listing = api("GET", "/users?q=bet").get_json()
     assert listing["total"] == 1 and listing["users"][0]["username"] == "beto"
-    resp = api("PATCH", f"/users/{beto['uid']}", js={"display_name": "Beto B.", "quota_mb": 50, "enabled": False})
+    resp = api("PATCH", f"/users/{beto['uid']}", js={"display_name": "Beto B.", "home_quota_mb": 50, "enabled": False})
     assert resp.status_code == 200
-    assert resp.get_json()["display_name"] == "Beto B." and resp.get_json()["quota_mb"] == 50
+    assert resp.get_json()["display_name"] == "Beto B." and resp.get_json()["home_quota_mb"] == 50
     assert resp.get_json()["enabled"] is False and last_audit(api.app, "user_disabled") is not None
     assert api("PATCH", f"/users/{beto['uid']}", js={"enabled": "no"}).status_code == 400
     # El último administrador no se quita a sí mismo
@@ -194,7 +194,7 @@ def test_users(api):
     assert api("PUT", f"/users/{beto['uid']}/password", js={"password": "corta"}).status_code == 400
     assert api("DELETE", f"/users/{beto['uid']}/mfa").get_json() == {"removed": False}
     assert api("GET", f"/users/{beto['uid']}/sessions").get_json() == {"sessions": []}
-    assert api("GET", f"/users/{root}/tokens").get_json()["tokens"][0]["current"] is True
+    assert api("GET", f"/users/{root}/tokens").get_json()["tokens"][0]["is_current"] is True
     assert api("DELETE", f"/users/{root}").status_code == 400                      # a sí mismo, no
     assert api("DELETE", f"/users/{beto['uid']}").status_code == 204
     assert api("GET", f"/users/{beto['uid']}").status_code == 404
@@ -231,14 +231,14 @@ def test_group_access_to_shares(api, tmp_path):
     (tmp_path / "comun").mkdir()
     ana = U(get_user(api.app, "ana"))
     assert api("POST", "/shares", js={"uid": S("comun"), "address": "comun", "label": "Común", "path": str(tmp_path / "comun"),
-                                      "access": [{"kind": "user", "ref": ana, "level": "write"}]}).status_code == 201
+                                      "access": [{"kind": "user", "ref": ana, "access_level": "write"}]}).status_code == 201
     uid = api("POST", "/groups", js={"label": "obra"}).get_json()["uid"]
     resp = api("PUT", f"/groups/{uid}/access", js={"shares": {S("comun"): "read"}})        # cada carpeta, por su uid
-    assert resp.status_code == 200 and [(s["address"], s["level"]) for s in resp.get_json()["shares"]] == \
+    assert resp.status_code == 200 and [(s["address"], s["access_level"]) for s in resp.get_json()["shares"]] == \
         [("comun", "read")]
-    assert set(resp.get_json()["shares"][0]) == {"uid", "address", "label", "level"}
+    assert set(resp.get_json()["shares"][0]) == {"uid", "address", "label", "access_level"}
     assert last_audit(api.app, "group_access_updated")["detail"].startswith("obra@comun=read")
-    assert {"kind": "group", "ref": uid, "level": "read"} in api("GET", f"/shares/{S('comun')}").get_json()["access"]
+    assert {"kind": "group", "ref": uid, "access_level": "read"} in api("GET", f"/shares/{S('comun')}").get_json()["access"]
     assert api("PUT", f"/groups/{uid}/access", js={"shares": {S("comun"): "mucho"}}).status_code == 400
     assert api("PUT", f"/groups/{uid}/access", js={"shares": {"comun": "read"}}).status_code == 404   # su nombre, no
     assert api("PUT", f"/groups/{uid}/access", js={"shares": {S("otra"): "read"}}).status_code == 404
@@ -261,7 +261,7 @@ def test_roles(api):
     assert dates["admin"] is None and dates[key]                       # los de serie, sin fecha; los propios, la suya
     assert api("PUT", "/roles/default", js={"key": "no-existe"}).status_code == 404
     api("PATCH", f"/users/{U(get_user(api.app, 'ana'))}", js={"role": key})
-    assert api("DELETE", f"/roles/{key}").get_json() == {"moved": {"users": 1, "groups": 0}}
+    assert api("DELETE", f"/roles/{key}").get_json() == {"moved": {"user_count": 1, "group_count": 0}}
     assert api("DELETE", "/roles/user").status_code == 400
 
 
@@ -269,22 +269,22 @@ def test_shares(api, tmp_path):
     (tmp_path / "obra").mkdir()
     ana = U(get_user(api.app, "ana"))
     body = {"address": "obra", "label": "Obra", "path": str(tmp_path / "obra"), "quota_mb": 100,
-            "access": [{"kind": "user", "ref": ana, "level": "read"}]}               # una persona, por su uid
+            "access": [{"kind": "user", "ref": ana, "access_level": "read"}]}               # una persona, por su uid
     resp = api("POST", "/shares", js=body)
     assert resp.status_code == 201, resp.get_json()
     share = resp.get_json()
     uid = share["uid"]                                                                 # sin uid, uno nuevo
-    assert share["access"] == [{"kind": "user", "ref": ana, "level": "read"}] and share["origin"] == "web"
+    assert share["access"] == [{"kind": "user", "ref": ana, "access_level": "read"}] and share["origin"] == "web"
     assert resp.headers["Location"].endswith(f"/shares/{uid}")
     assert api("POST", "/shares", js=body).status_code == 409                          # la misma dirección
     assert api("POST", "/shares", js={**body, "uid": uid, "address": "otra"}).status_code == 409    # el mismo uid
-    resp = api("POST", "/shares", js={**body, "access": [{"kind": "user", "ref": "ana", "level": "read"}],
+    resp = api("POST", "/shares", js={**body, "access": [{"kind": "user", "ref": "ana", "access_level": "read"}],
                                       "address": "nombre"})                            # por su nombre, no
     assert resp.status_code == 400
     resp = api("POST", "/shares", js={**body, "address": "mala", "path": "relativa/sin/sentido", "quota_mb": -3})
     assert resp.status_code == 400 and resp.get_json()["error"]
     resp = api("PATCH", f"/shares/{uid}", js={"label": "Obra 2026", "access": [{"kind": "all", "ref": "*",
-                                                                                  "level": "write"}]})
+                                                                                  "access_level": "write"}]})
     assert resp.get_json()["label"] == "Obra 2026" and resp.get_json()["access"][0]["kind"] == "all"
     assert last_audit(api.app, "share_updated")["target"] == "obra"
     resp = api("PATCH", f"/shares/{uid}", js={"address": "obra-2026"})                    # otra dirección, la misma
@@ -301,7 +301,7 @@ def test_shares(api, tmp_path):
 
 def test_shares_from_config_json_are_locked(write_config, tmp_path):
     (tmp_path / "fija").mkdir()
-    app = create_app(str(write_config({"security": {"admin_tokens": True}, "storage": {"shares": [
+    app = create_app(str(write_config({"security": {"admin_tokens_enabled": True}, "storage": {"shares": [
         {"uid": S("fija"), "address": "fija", "label": "Fija", "path": str(tmp_path / "fija")}]}})))
     app.testing = True
     add_user(app, "root", role="admin")
@@ -335,7 +335,7 @@ def test_links_of_everyone(api):
     assert api("DELETE", f"/links/{row['uid']}").status_code == 204
     assert api("GET", f"/links/{row['uid']}").get_json()["state"] == "revoked"
     assert api("DELETE", f"/links/{row['uid']}").status_code == 409
-    assert last_audit(api.app, "link_revoked")["detail"].startswith("owner=ana api")
+    assert last_audit(api.app, "link_revoked")["detail"].startswith("owner=ana via=api")
     assert api("GET", "/links/no-existe").status_code == 404
 
 
@@ -357,7 +357,7 @@ def test_sessions_and_tokens(api):
     assert api("DELETE", f"/tokens/{mine['id']}").status_code == 204
     assert api.app.test_client().get("/api/v1/roots", headers=_bearer(other)).status_code == 401
     assert last_audit(api.app, "api_token_revoked")["detail"].startswith("portatil")
-    assert api("DELETE", "/users/" + U(get_user(api.app, "ana")) + "/sessions").get_json() == {"closed": 0}
+    assert api("DELETE", "/users/" + U(get_user(api.app, "ana")) + "/sessions").get_json() == {"sessions_closed": 0}
 
 
 def test_ip_rules(api):
@@ -368,10 +368,10 @@ def test_ip_rules(api):
     assert rule["network"] == "203.0.113.0/24" and rule["expires_at"] and rule["automatic"] is False
     assert api("POST", "/ip-rules", js={"kind": "ban", "network": "127.0.0.1"}).status_code == 400  # la propia
     assert api("POST", "/ip-rules", js={"kind": "nada", "network": "10.0.0.1"}).status_code == 400
-    only = api("POST", "/ip-rules", js={"kind": "ban", "network": "203.0.113.5", "services": ["dav"]})
-    assert only.status_code == 201 and only.get_json()["services"] == ["dav"]
+    only = api("POST", "/ip-rules", js={"kind": "ban", "network": "203.0.113.5", "services": ["webdav"]})
+    assert only.status_code == 201 and only.get_json()["services"] == ["webdav"]
     assert api("POST", "/ip-rules", js={"kind": "ban", "network": "203.0.113.6", "services": ["nada"]}).status_code == 400
-    mine = api("POST", "/ip-rules", js={"kind": "ban", "network": "127.0.0.1", "services": ["dav"]})
+    mine = api("POST", "/ip-rules", js={"kind": "ban", "network": "127.0.0.1", "services": ["webdav"]})
     assert mine.status_code == 201                                       # la propia, fuera de la web: sí
     assert api("DELETE", f"/ip-rules/{mine.get_json()['id']}").status_code == 204
     assert api("POST", "/ip-rules", js={"kind": "allow", "network": "10.1.2.3"}).status_code == 201
@@ -386,16 +386,16 @@ def test_audit(api):
     api("POST", "/roles", js={"label": "Para auditar", "permissions": []})
     page = api("GET", "/audit?action=role_created").get_json()
     assert page["total"] == 1 and page["events"][0]["username"] == "root"
-    assert api("GET", "/audit?level=fatal").status_code == 400
+    assert api("GET", "/audit?min_level=fatal").status_code == 400
     assert api("GET", "/audit?sort=nada").status_code == 400
     assert api("GET", "/audit?limit=1").get_json()["events"].__len__() == 1
     csv = api("GET", "/audit.csv?action=role_created")
     assert csv.status_code == 200 and "role_created" in csv.get_data(as_text=True)
     assert last_audit(api.app, "audit_exported") is not None
-    update_settings(api.app, maintenance={"audit_retention_days": 0})
+    update_settings(api.app, maintenance={"audit_keep_days": 0})
     assert api("POST", "/audit/purge").status_code == 400
-    update_settings(api.app, maintenance={"audit_retention_days": 30})
-    assert api("POST", "/audit/purge").get_json() == {"removed": 0}
+    update_settings(api.app, maintenance={"audit_keep_days": 30})
+    assert api("POST", "/audit/purge").get_json() == {"removed_count": 0}
 
 
 # --------------------------------------------------------------------------- sistema
@@ -431,17 +431,18 @@ def test_backups(api):
 def test_settings(api):
     update_settings(api.app, metrics={"enabled": True, "token": "secreto-de-metricas"})
     data = api("GET", "/settings").get_json()
-    assert data["settings"]["metrics"]["token"] == "********" and data["settings"]["security"]["admin_tokens"]
-    assert data["origins"]["security.admin_tokens"] == "web"
+    assert data["settings"]["metrics"]["token"] == "********" and data["settings"]["security"]["admin_tokens_enabled"]
+    assert data["origins"]["security.admin_tokens_enabled"] == "web"
     resp = api("PATCH", "/settings", js={"app_name": "Archivo", "metrics": {"token": "********"}})
     assert resp.status_code == 200, resp.get_json()
     assert resp.get_json()["settings"]["app_name"] == "Archivo"
     with api.app.test_request_context():
         from storageweb.web.context import settings
         assert settings()["metrics"]["token"] == "secreto-de-metricas"          # el tapado no se guarda
-    assert last_audit(api.app, "settings_updated")["detail"].startswith("api: app_name, metrics")
-    resp = api("PATCH", "/settings", js={"security": {"max_login_failures": -1}})
-    assert resp.status_code == 400 and resp.get_json()["field"] == "security.max_login_failures"
+    detail = last_audit(api.app, "settings_updated")["detail"]
+    assert detail.startswith("app_name, metrics") and detail.split(" token=")[0].endswith(" via=api")
+    resp = api("PATCH", "/settings", js={"security": {"ip_max_failures": -1}})
+    assert resp.status_code == 400 and resp.get_json()["field"] == "security.ip_max_failures"
     assert api("PATCH", "/settings", js={"storage": {"shares": []}}).status_code == 400
 
 
@@ -451,7 +452,7 @@ def test_masked_secrets_in_lists_survive(api):
     from tests import ldap_fake
     directory = ldap_fake.item(P("empresa"))
     credential = {"uid": P("nas"), "label": "NAS", "kind": "password", "username": "svc", "password": "clave-del-nas"}
-    update_settings(api.app, auth={"ldap": {"providers": [directory]}}, security={"admin_tokens": True,
+    update_settings(api.app, auth={"ldap": {"providers": [directory]}}, security={"admin_tokens_enabled": True,
                                                                                   "credentials": [credential]})
     got = api("GET", "/settings").get_json()["settings"]
     providers, credentials = got["auth"]["ldap"]["providers"], got["security"]["credentials"]
@@ -471,12 +472,12 @@ def test_masked_secrets_in_lists_survive(api):
 
 
 def test_locked_settings_are_refused(write_config):
-    app = create_app(str(write_config({"security": {"admin_tokens": True}, "app_name": "Fijo"})))
+    app = create_app(str(write_config({"security": {"admin_tokens_enabled": True}, "app_name": "Fijo"})))
     app.testing = True
     add_user(app, "root", role="admin")
     token = api_token(app, "root", scope="admin", days=30)
     client = app.test_client()
-    assert client.get(A + "/settings", headers=_bearer(token)).get_json()["locked"]["app_name"] == "file"
+    assert client.get(A + "/settings", headers=_bearer(token)).get_json()["locked_by"]["app_name"] == "file"
     resp = client.patch(A + "/settings", headers=_bearer(token), data=json.dumps({"app_name": "Otro"}),
                         content_type="application/json")
     assert resp.status_code == 400 and resp.get_json()["field"] == "app_name"
@@ -486,15 +487,15 @@ def test_a_token_cannot_lift_its_own_limits(api):
     """Con un token no se cambian los ajustes que limitan a los propios tokens de administración ni la verificación en
     dos pasos (403 ``session_required``, sin guardar nada); el resto sí. Con la sesión de la web, todo."""
     app = api.app
-    update_settings(app, security={"admin_tokens": True, "admin_token_networks": ["127.0.0.0/8"]})
-    for change in ({"admin_token_networks": []}, {"admin_tokens": False}, {"mfa_required": "off"},
-                   {"max_login_failures": 9, "admin_token_networks": ["0.0.0.0/0"]}):
+    update_settings(app, security={"admin_tokens_enabled": True, "admin_token_networks": ["127.0.0.0/8"]})
+    for change in ({"admin_token_networks": []}, {"admin_tokens_enabled": False}, {"mfa_required": "off"},
+                   {"ip_max_failures": 9, "admin_token_networks": ["0.0.0.0/0"]}):
         resp = api("PATCH", "/settings", js={"security": change})
         assert resp.status_code == 403 and resp.headers["X-StorageWeb-Reason"] == "session_required", change
     sec = api("GET", "/settings").get_json()["settings"]["security"]
-    assert sec["admin_token_networks"] == ["127.0.0.0/8"] and sec["admin_tokens"] is True
-    assert sec["max_login_failures"] != 9
-    assert api("PATCH", "/settings", js={"security": {"max_login_failures": 9}}).status_code == 200
+    assert sec["admin_token_networks"] == ["127.0.0.0/8"] and sec["admin_tokens_enabled"] is True
+    assert sec["ip_max_failures"] != 9
+    assert api("PATCH", "/settings", js={"security": {"ip_max_failures": 9}}).status_code == 200
     root, csrf = signed_in(app, "root", create=False, csrf_url="/admin/")
     resp = root.patch(A + "/settings", json={"security": {"admin_token_networks": []}}, headers={"X-CSRF-Token": csrf})
     assert resp.status_code == 200 and resp.get_json()["settings"]["security"]["admin_token_networks"] == []
@@ -504,7 +505,7 @@ def test_an_admin_token_as_a_network_drive_password_respects_its_networks(make_a
     """Un token de administración como contraseña de la unidad de red (``Basic usuario:token``) solo vale desde sus
     redes, como con ``Bearer``."""
     from tests.helpers import basic_auth
-    app = make_app({"security": {"admin_tokens": True, "admin_token_networks": ["10.20.30.0/24"]}})
+    app = make_app({"security": {"admin_tokens_enabled": True, "admin_token_networks": ["10.20.30.0/24"]}})
     add_user(app, "root", role="admin")
     token = api_token(app, "root", scope="admin", days=30)
     client = app.test_client()
@@ -512,7 +513,7 @@ def test_an_admin_token_as_a_network_drive_password_respects_its_networks(make_a
         resp = client.open("/dav/home/x.txt" if method == "PUT" else "/dav/", method=method, data=b"x",
                            headers={**basic_auth("root", token), "Depth": "1"})
         assert resp.status_code == 403 and resp.headers["X-StorageWeb-Reason"] == "network_not_allowed", method
-    assert last_audit(app, "login_failed")["detail"] == "webdav:network_not_allowed"
+    assert last_audit(app, "login_failed")["detail"] == "network_not_allowed via=webdav"
     inside = {"REMOTE_ADDR": "10.20.30.4"}
     resp = client.open("/dav/", method="PROPFIND", headers={**basic_auth("root", token), "Depth": "1"},
                        environ_base=inside)

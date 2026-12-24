@@ -24,7 +24,7 @@
       </div>
       <ul>
         {% for key, label, url in sections %}
-        <li><a class="zone-link{% if key == section %} active{% endif %}" href="{{ url }}"{% if key == section %} aria-current="page"{% endif %}><span>{{ label }}</span></a></li>
+        <li><a class="zone-link{% if key == section %} is-current{% endif %}" href="{{ url }}"{% if key == section %} aria-current="page"{% endif %}><span>{{ label }}</span></a></li>
         {% endfor %}
       </ul>
     </div>
@@ -110,7 +110,7 @@
             <p class="muted small">{{ _("Besides your password, signing in will ask for a code from an app on your phone (Microsoft Authenticator, Google Authenticator…) or a passkey (Windows Hello, Touch ID, your phone or a security key). Someone who learns your password still cannot get in.") }}</p>
             {% if mfa_required %}<p class="text-danger small">{{ _("Your organization requires it: you will be asked to set it up on your next sign-in.") }}</p>{% endif %}
             {% endif %}
-            {% if webdav and webdav_passwords and own_password %}<p class="muted small">{{ _("With two-step verification on, WebDAV only accepts API tokens, not your password.") }}</p>{% endif %}
+            {% if webdav and webdav_passwords_enabled and own_password %}<p class="muted small">{{ _("With two-step verification on, WebDAV only accepts API tokens, not your password.") }}</p>{% endif %}
           </div>
           {% if not mfa.enrolled %}
           <div class="mfa-actions">
@@ -284,8 +284,8 @@
 
 {% elif section == 'links' %}
       {% from "links/_filter.html" import link_filter, deleted_table, link_state, link_kind, link_expires, link_uses, link_visits, revoke_link with context %}
-      {% if link_counts['all'] or link_counts['deleted'] %}{{ link_filter(link_show, link_counts, 'profile.section', {'section': 'links'}) }}{% endif %}
-      {% if link_show == 'deleted' %}
+      {% if link_counts['all'] or link_counts['deleted'] %}{{ link_filter(state_filter, link_counts, 'profile.section', {'section': 'links'}) }}{% endif %}
+      {% if state_filter == 'deleted' %}
       <div class="card stack">{{ deleted_table(deleted_links) }}</div>
       {% elif my_links %}
       {#- Como la tabla de Acceso → Enlaces: la raya del color de su estado, las columnas que caben («Qué» es la que cede)
@@ -333,7 +333,7 @@
           <dt>{{ _("User") }}</dt><dd><code>{{ user['username'] }}</code></dd>
           <dt>{{ _("Password") }}</dt>
           <dd>{% if tokens_enabled %}{{ _("an API token") }} (<a href="{{ url_for('profile.section', section='tokens') }}">{{ _("create one in API tokens") }}</a>; {{ _("«read only» if you only need to read") }}){% endif %}
-            {% if webdav_passwords and own_password %}{% if mfa_blocks_password %}<span class="muted small">{{ _("With two-step verification on, WebDAV only accepts API tokens, not your password.") }}</span>{% else %}{{ _("You can also use your password.") }}{% endif %}{% endif %}</dd>
+            {% if webdav_passwords_enabled and own_password %}{% if mfa_blocks_password %}<span class="muted small">{{ _("With two-step verification on, WebDAV only accepts API tokens, not your password.") }}</span>{% else %}{{ _("You can also use your password.") }}{% endif %}{% endif %}</dd>
           <dt>Windows</dt><dd>{{ _("File Explorer → This PC → Map network drive → paste the address.") }}</dd>
           <dt>macOS</dt><dd>{{ _("Finder → Go → Connect to Server.") }}</dd>
         </dl>

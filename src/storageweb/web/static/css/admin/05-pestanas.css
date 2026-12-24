@@ -19,7 +19,7 @@
 :is(.js-tabs.tabs-side, .side-tabs) > .tabs .tab { display: block; text-decoration: none; text-align: left; border: 0; margin: 0;
                                   padding: 9px 14px; border-radius: 8px; color: var(--muted); font-weight: 500; }
 :is(.js-tabs.tabs-side, .side-tabs) > .tabs .tab:hover { color: var(--fg); background: var(--bg-hover); }
-:is(.js-tabs.tabs-side, .side-tabs) > .tabs .tab.active { background: var(--primary-soft); box-shadow: inset 3px 0 0 var(--primary), inset -3px 0 0 var(--primary);
+:is(.js-tabs.tabs-side, .side-tabs) > .tabs .tab.is-active { background: var(--primary-soft); box-shadow: inset 3px 0 0 var(--primary), inset -3px 0 0 var(--primary);
                                          color: var(--primary-ink); font-weight: 600; }
 /* Cada pestaña reserva el ancho de su texto en negrita (una copia invisible y sin alto, data-label: forms.js): la
    activa va en negrita y, sin esto, la columna (del ancho de la más larga) crecía al elegir una larga y encogía lo de
@@ -52,7 +52,7 @@
   background: var(--scroll-thumb); }
 .tabs .tab .tab-state.is-ok { background: var(--ok-dot); }
 .tabs .tab .tab-state.is-warn { background: var(--warn-bar); }
-.tabs .tab .tab-state.is-err { background: var(--danger); }
+.tabs .tab .tab-state.is-bad { background: var(--danger); }
 .tabs .tab .tab-state.is-info { background: var(--primary); }
 .tabs .tab .tab-note { display: block; margin-top: 1px; font-size: 12px; font-weight: 400; color: var(--muted);
   max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -82,7 +82,7 @@
   border: 1px solid var(--line); border-radius: 9px; background: var(--surface-head); }
 .js-tabs[data-tabs-row] > .tabs .tab { border: 0; border-radius: 7px; padding: 6px 14px; color: var(--muted);
   background: transparent; font-weight: 500; }
-.js-tabs[data-tabs-row] > .tabs .tab.active { background: var(--surface); color: var(--fg); font-weight: 600;
+.js-tabs[data-tabs-row] > .tabs .tab.is-active { background: var(--surface); color: var(--fg); font-weight: 600;
   box-shadow: 0 1px 2px rgba(16, 24, 40, .1); }
 /* Pestañas en fila con aspecto de tarjeta, con su línea debajo (data-tabs-row="cards" + data-tab-note, data-tab-icon):
    la receta de Red y HTTPS → Proxy y HTTPS. La pregunta (data-choice-label) va delante, en su columna, en la misma
@@ -97,12 +97,12 @@
 .js-tabs[data-tabs-row="cards"] > .tabs .tab { flex: 1 1 0; min-width: 140px; text-align: left; padding: 10px 12px;
   border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--fg); font-weight: 600;
   box-shadow: none; }
-.js-tabs[data-tabs-row="cards"] > .tabs .tab.active { border: 2px solid var(--primary); padding: 9px 11px;
+.js-tabs[data-tabs-row="cards"] > .tabs .tab.is-active { border: 2px solid var(--primary); padding: 9px 11px;
   background: var(--primary-soft); color: var(--primary-ink); }
 .js-tabs[data-tabs-row="cards"] > .tabs .tab.has-icon { display: grid; grid-template-columns: auto minmax(0, 1fr);
   column-gap: 10px; align-items: center; }
 .js-tabs[data-tabs-row="cards"] > .tabs .tab.has-icon > .icon { grid-row: span 2; width: 20px; height: 20px; color: var(--muted); }
-.js-tabs[data-tabs-row="cards"] > .tabs .tab.active > .icon { color: var(--primary-ink); }
+.js-tabs[data-tabs-row="cards"] > .tabs .tab.is-active > .icon { color: var(--primary-ink); }
 .js-tabs[data-tabs-row="cards"] > .tabs .tab .tab-note { display: block; max-width: none; white-space: normal;
   font-weight: 400; color: var(--muted); }
 @media (max-width: 760px) {

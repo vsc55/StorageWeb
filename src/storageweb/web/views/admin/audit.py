@@ -34,8 +34,8 @@ def _who_filter() -> tuple[str | None, str | None, str]:
 
 
 def _level_filter() -> str | None:
-    """``?level=``: de ese nivel hacia arriba (``debug`` o nada = todos)."""
-    level = request.args.get("level", "").strip()
+    """``?min_level=``: de ese nivel hacia arriba (``debug`` o nada = todos)."""
+    level = request.args.get("min_level", "").strip()
     return level if level in audit_levels.RANK and level != "debug" else None
 
 
@@ -79,9 +79,9 @@ def log_filters() -> dict:
              "text": fold(text) if text else None, "ip": ip or None}
     args = {k: v for k, v in (("q", text), ("period", period if period != "all" else ""),
                                ("from", start.isoformat() if start else ""), ("to", end.isoformat() if end else ""),
-                               ("topic", ",".join(topics)), ("level", level or ""), ("user_uid", request.args.get("user_uid", "").strip()),
+                               ("topic", ",".join(topics)), ("min_level", level or ""), ("user_uid", request.args.get("user_uid", "").strip()),
                                ("username", request.args.get("username", "").strip()), ("action", action or ""), ("ip", ip)) if v}
-    return {"query": query, "args": args, "text": text, "period": period, "topics": topics, "level": level or "",
+    return {"query": query, "args": args, "text": text, "period": period, "topics": topics, "min_level": level or "",
             "username": user_text, "action": action or "", "user_uid": request.args.get("user_uid", "").strip(), "ip": ip,
             "from": start.isoformat() if start else "", "to": end.isoformat() if end else "",
             "today": local_today(settings()).isoformat()}
@@ -117,7 +117,7 @@ def audit_people():
                       "enabled": False, "group": "loose"})
     groups = {"accounts": str(_("Accounts")), "system": str(_("From the system")),
               "loose": str(_("Only in the audit log"))}
-    return {"options": found, "more": max(0, len(accounts) - 20), "groups": groups}
+    return {"options": found, "more_count": max(0, len(accounts) - 20), "groups": groups}
 
 
 def detail_names() -> dict:
@@ -134,7 +134,7 @@ def detail_names() -> dict:
 def audit_purge():
     """Limpiar ya: borra las entradas más antiguas que la retención (lo mismo que hace cada día la tarea
     *Retención de la auditoría*). Sin recargar (``action_done``)."""
-    days = settings()["maintenance"]["audit_retention_days"]
+    days = settings()["maintenance"]["audit_keep_days"]
     if not days:
         return action_done("audit", "", _("Set the audit retention first."), False)
     removed = audit.purge_older(get_db(), days)

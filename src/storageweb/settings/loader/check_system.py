@@ -45,7 +45,7 @@ def _notifications(section: dict) -> dict:
                           "notifications.language")
     out["remind_hours"] = _int_range(out.get("remind_hours", 24), 0, 24 * 30, "notifications.remind_hours")
     mail = {**DEFAULTS["notifications"]["email"], **(out.get("email") or {})}
-    mail["enabled"], mail["admins"] = bool(mail.get("enabled")), bool(mail.get("admins"))
+    mail["enabled"], mail["to_admins"] = bool(mail.get("enabled")), bool(mail.get("to_admins"))
     mail["tls_verify"] = bool(mail.get("tls_verify", True))
     mail["security"] = str(mail.get("security") or "starttls").strip().lower()
     if mail["security"] not in SMTP_SECURITY:
@@ -115,7 +115,7 @@ def _notifications(section: dict) -> dict:
                             "@channel)", value=bad[0]), "notifications.telegram.chats")
     bot["chats"] = list(dict.fromkeys(chats))
     bot["quiet"] = bool(bot.get("quiet"))
-    bot["personal"] = bool(bot.get("personal"))
+    bot["personal_enabled"] = bool(bot.get("personal_enabled"))
     topics = bot.get("topics") or {}
     if not isinstance(topics, dict):
         raise ConfigError(_("notifications.telegram.topics must be a dictionary"), "notifications.telegram.topics")
@@ -152,21 +152,21 @@ def _notifications(section: dict) -> dict:
                                 values=", ".join(NOTIFY_CHANNELS)), "notifications.events")
         clean[str(key)] = [c for c in NOTIFY_CHANNELS if c in chosen]
     out["events"] = clean
-    out["personal"] = bool(out.get("personal"))
+    out["personal_enabled"] = bool(out.get("personal_enabled"))
     off = _str_list(out.get("personal_off") or [], "notifications.personal_off")
     if any(not EVENT_KEY_RE.match(k) for k in off):
         raise ConfigError(_("notifications.personal_off must be a list of notification names"),
                           "notifications.personal_off")
     out["personal_off"] = sorted(set(off))
-    out["history_days"] = _int_range(out.get("history_days", 30), 0, 36500, "notifications.history_days")
+    out["history_keep_days"] = _int_range(out.get("history_keep_days", 30), 0, 36500, "notifications.history_keep_days")
     return out
 
 
 def _maintenance(cfg) -> None:
     """El mantenimiento: la programación, las copias y su envío fuera."""
     maint = cfg["maintenance"]
-    maint["audit_retention_days"] = _non_negative_int(maint["audit_retention_days"], "maintenance.audit_retention_days")
-    maint["backup_keep"] = _positive_int(maint["backup_keep"], "maintenance.backup_keep")
+    maint["audit_keep_days"] = _non_negative_int(maint["audit_keep_days"], "maintenance.audit_keep_days")
+    maint["backup_keep_count"] = _positive_int(maint["backup_keep_count"], "maintenance.backup_keep_count")
     maint["offsite_location"] = str(maint.get("offsite_location") or "").strip().lower()
     if maint["offsite_location"] and not any(loc["uid"] == maint["offsite_location"]
                                              for loc in cfg["storage"]["locations"]):
@@ -176,15 +176,15 @@ def _maintenance(cfg) -> None:
     if maint["offsite_location"] and not maint["offsite_path"]:
         raise ConfigError(_("maintenance.offsite_path: choose a folder inside the location for the backups"),
                           "maintenance.offsite_path")
-    maint["offsite_keep"] = _positive_int(maint.get("offsite_keep", 14), "maintenance.offsite_keep")
+    maint["offsite_keep_count"] = _positive_int(maint.get("offsite_keep_count", 14), "maintenance.offsite_keep_count")
     maint["schedule"] = _schedule(maint.get("schedule"))
     maint["scheduler_seconds"] = _int_range(maint.get("scheduler_seconds", 60), 10, 300, "maintenance.scheduler_seconds")
-    maint["history_runs"] = _non_negative_int(maint.get("history_runs", 200), "maintenance.history_runs")
-    maint["summary_days"] = _non_negative_int(maint.get("summary_days", 90), "maintenance.summary_days")
-    maint["db_size_days"] = _int_range(maint.get("db_size_days", 90), 0, 36500, "maintenance.db_size_days")
-    maint["space_history_days"] = _int_range(maint.get("space_history_days", 120), 0, 36500,
-                                             "maintenance.space_history_days")
-    maint["explorer_sizes"] = _int_range(maint.get("explorer_sizes", 500), 10, 100000, "maintenance.explorer_sizes")
+    maint["max_history_runs"] = _non_negative_int(maint.get("max_history_runs", 200), "maintenance.max_history_runs")
+    maint["summary_keep_days"] = _non_negative_int(maint.get("summary_keep_days", 90), "maintenance.summary_keep_days")
+    maint["db_size_keep_days"] = _int_range(maint.get("db_size_keep_days", 90), 0, 36500, "maintenance.db_size_keep_days")
+    maint["space_history_keep_days"] = _int_range(maint.get("space_history_keep_days", 120), 0, 36500,
+                                             "maintenance.space_history_keep_days")
+    maint["location_max_sizes"] = _int_range(maint.get("location_max_sizes", 500), 10, 100000, "maintenance.location_max_sizes")
     maint["schedule_at"] = _schedule_at(maint.get("schedule_at"))
 
 
@@ -199,8 +199,8 @@ def _preview(cfg) -> None:
     view["thumbnail_max_mb"] = _int_range(view.get("thumbnail_max_mb", 30), 1, 500, "preview.thumbnail_max_mb")
     view["thumbnail_cache_mb"] = _int_range(view.get("thumbnail_cache_mb", 500), 10, 100000,
                                             "preview.thumbnail_cache_mb")
-    view["thumbnail_unused_days"] = _int_range(view.get("thumbnail_unused_days", 60), 0, 36500,
-                                               "preview.thumbnail_unused_days")
+    view["thumbnail_keep_unused_days"] = _int_range(view.get("thumbnail_keep_unused_days", 60), 0, 36500,
+                                               "preview.thumbnail_keep_unused_days")
     view["max_mb"] = _positive_int(view.get("max_mb"), "preview.max_mb")
     if view["max_mb"] > PREVIEW_MAX_MB:
         raise ConfigError(_("preview.max_mb cannot be more than %(num)s", num=PREVIEW_MAX_MB), "preview.max_mb")
@@ -221,7 +221,7 @@ def _metrics(cfg) -> None:
     if metrics["token"] and len(metrics["token"]) < 16:
         raise ConfigError(_("metrics.token must be at least 16 characters long"), "metrics.token")
     metrics["allowed_networks"] = _networks(metrics.get("allowed_networks") or [], "metrics.allowed_networks")
-    metrics["reads_days"] = _int_range(metrics.get("reads_days", 30), 0, 3650, "metrics.reads_days")
+    metrics["reads_keep_days"] = _int_range(metrics.get("reads_keep_days", 30), 0, 3650, "metrics.reads_keep_days")
 
 
 def _branding(cfg) -> None:

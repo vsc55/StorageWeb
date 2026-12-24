@@ -140,7 +140,7 @@ def search():
     now = api or request.args.get("now") == "1"           # sin JavaScript (o un programa): en el momento
     result = None
     if now and not query.empty:
-        result = finder.search(cfg, places, query, limit=st["search_max_results"], seconds=st["search_seconds"],
+        result = finder.search(cfg, places, query, limit=st["search_max_results"], seconds=st["search_max_seconds"],
                                max_folders=st["search_max_folders"],
                                trash_rows=None if api else (lambda: finder.trash_items(get_db(), cfg, g.user, query,
                                                                                       st["search_max_results"])),
@@ -265,7 +265,7 @@ def search_start():
     audit_event("search", "*:/", query.text)
     database = boot_config()["database"]
     args = (found, database, cfg, g.user, places)
-    kwargs = {"limit": st["search_max_results"], "seconds": st["search_seconds"],
+    kwargs = {"limit": st["search_max_results"], "seconds": st["search_max_seconds"],
               "max_folders": st["search_max_folders"], "locale": get_locale()}
     if current_app.config.get("SW_SYNC_JOBS", current_app.testing):
         finder.runs.run(*args, **kwargs)
@@ -288,8 +288,8 @@ def search_poll(run_id: str):
     items = found.since(after)
     html = render_template("files/_search_rows.html", rows=_rows(items, found.query)) if items else ""
     return jsonify(state=found.state, html=html, count=after + len(items), folder_count=found.folder_count, files=found.files,
-                   read=found.read, current=found.current, truncated=found.truncated, reason=found.reason,
-                   seconds=round(found.seconds(), 1))
+                   read=found.read, current_item=found.current_item, truncated=found.truncated, reason=found.reason,
+                   duration_seconds=round(found.seconds(), 1))
 
 
 @bp.post("/search/runs/<run_id>/cancel")
@@ -463,14 +463,14 @@ def _facts_of(groups: list[finder_dups.Group]) -> dict:
 
 def _summary_view(found: list[finder_dups.Group]) -> dict:
     got = finder_dups.summary(found)
-    return {**got, "extra_text": format_size(got["extra"]), "groups_text": format_number(got["groups"]),
-            "copies_text": format_number(got["copies"]),
+    return {**got, "extra_text": format_size(got["extra"]), "group_count_text": format_number(got["group_count"]),
+            "copy_count_text": format_number(got["copy_count"]),
             "top": {**got["top"], "extra_text": format_size(got["top"]["extra"])} if got["top"] else None}
 
 
 def _history_max(cfg: dict) -> int:
-    """Las búsquedas que recuerda el historial de cada persona (``storage.search_history_max``)."""
-    return int(cfg["storage"].get("search_history_max", finder.history.MAX))
+    """Las búsquedas que recuerda el historial de cada persona (``storage.search_max_history``)."""
+    return int(cfg["storage"].get("search_max_history", finder.history.MAX))
 
 
 def _duplicates_query(cfg: dict, query: finder.Query, roots: list[dict]):
@@ -499,7 +499,7 @@ def _duplicates_query(cfg: dict, query: finder.Query, roots: list[dict]):
                            ctx=_page_context(cfg, query, roots), rows=[],
                            dups={"available": finder_dups.available(cfg), "groups": groups, "folders": folders,
                                  "by_folder": by_folder, "summary": _summary_view(found),
-                                 "more": max(0, len(found) - len(shown)),
+                                 "more_count": max(0, len(found) - len(shown)),
                                  "group_url": {k: url_for("files.search", q=query.text, group=k if k == "folder" else None)
                                                for k in ("file", "folder")}})
 

@@ -37,9 +37,9 @@ def facts(conn, user, root: dict, rels) -> dict[str, dict]:
         if item["author"] is None or row["at"] > item["author"]["at"]:
             item["author"] = dict(row)
     for row in audit.count_on_targets(conn, targets, "download", owner_uid):
-        out[targets[row["target"]]]["downloads"] = row["n"]
-    for row in links.active_on(conn, root["key"], rels, now_iso(), user["id"] if mine else None):
-        out[row["rel"]]["links"] = row["n"]
+        out[targets[row["target"]]]["downloads"] = row["count"]
+    for row in links.count_active_on(conn, root["key"], rels, now_iso(), user["id"] if mine else None):
+        out[row["rel"]]["links"] = row["count"]
     for row in recent.times_of(conn, user["id"], root["key"], rels):
         out[row["rel"]]["opened"] = row["last_used_at"]
     return out

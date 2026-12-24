@@ -51,7 +51,7 @@ def _proxy_headers(state: dict, scheme: str, host: str) -> dict:
             "HTTP_X_FORWARDED_HOST": ", ".join([host] * hops)}
 
 
-def _proxy_behind(want: bool) -> None:
+def _proxy_behind(enabled: bool) -> None:
     """Como si ``server.behind_proxy`` estuviera activado (o no), solo en este proceso, cuando se arrancó sin él: un
     filtro de cabeceras propio (lo reconfigura ``apply_process_settings`` como el de verdad) y la configuración de
     arranque en memoria, para que *Red y HTTPS* lo vea. Con ``behind_proxy`` de verdad, nada que hacer."""
@@ -59,16 +59,16 @@ def _proxy_behind(want: bool) -> None:
     if sim is None or sim.real_behind:
         return
     from ..context import boot_config, settings  # noqa: PLC0415
-    if want and sim.fix is None:
+    if enabled and sim.fix is None:
         from ..proxy import TrustedProxyFix  # noqa: PLC0415
         net = settings()["network"]
         sim.fix = TrustedProxyFix(sim.inner, net["proxy_hops"], net["trusted_proxies"])
         current_app.extensions["storageweb.proxy_fix"] = sim.fix
-    elif not want and sim.fix is not None:
+    elif not enabled and sim.fix is not None:
         if current_app.extensions.get("storageweb.proxy_fix") is sim.fix:
             current_app.extensions.pop("storageweb.proxy_fix")
         sim.fix = None
-    boot_config()["server"]["behind_proxy"] = bool(want)
+    boot_config()["server"]["behind_proxy"] = bool(enabled)
 
 
 def _proxy_status() -> dict:

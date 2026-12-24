@@ -26,6 +26,19 @@ def client_agent() -> str | None:
     return own[:200] if apps.is_extension_agent(own) else request.headers.get("User-Agent")
 
 
+def request_via() -> str:
+    """Por dónde llega esta petición (``core/vias.VIAS``): la extensión de VS Code (se presenta, o es un token suyo),
+    WebDAV, la API (``/api/v1`` o cualquier otra con un token), los enlaces públicos (``/s/…``) o la web."""
+    token = g.get("api_token")
+    if token is not None and (apps.is_extension_agent(client_agent()) or apps.is_vscode(token["label"])):
+        return "vscode"
+    if request.blueprint == "dav":
+        return "webdav"
+    if token is not None or (request.blueprint or "").startswith("api_v1"):
+        return "api"
+    return "links" if request.path.startswith("/s/") else "web"
+
+
 # Por qué se deniega algo, para los programas (extensión de VS Code, scripts, unidad de red): un código fijo en esta
 # cabecera de la respuesta de error (401 account_disabled, token_expired, token_invalid, tokens_disabled,
 # password_not_allowed, mfa_requires_token, throttled, signed_out; 403 ip_banned, read_only, token_read_only,

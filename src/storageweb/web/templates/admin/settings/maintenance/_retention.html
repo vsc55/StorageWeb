@@ -12,7 +12,7 @@
   <section class="card db-keep" aria-labelledby="db-keep-title">
     <div class="card-head-row"><h3 class="card-title" id="db-keep-title">{{ _("How long it is kept") }}</h3>
       <span class="segmented mn-views" role="group" aria-label="{{ _('View') }}">
-        {%- for key, label in keep_views.items() %}<a class="segment{% if keep_view == key %} active{% endif %}" href="{{ url_for('settings.section', section='maintenance', kview=key) }}" data-soft-parts="#db-keep"{% if keep_view == key %} aria-current="true"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ keep_view_icons[key] }}"></use></svg>{{ label }}</a>{% endfor -%}
+        {%- for key, label in keep_views.items() %}<a class="segment{% if keep_view == key %} is-active{% endif %}" href="{{ url_for('settings.section', section='maintenance', kview=key) }}" data-soft-parts="#db-keep"{% if keep_view == key %} aria-current="true"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ keep_view_icons[key] }}"></use></svg>{{ label }}</a>{% endfor -%}
       </span></div>
     <p class="muted small">{{ _("What deletes itself, theme by theme. Each theme's page links here.") }}</p>
 
@@ -44,7 +44,7 @@
       <aside class="md-list" aria-label="{{ _('Themes') }}">
         <ul>
           {% for g in retention_groups %}
-          <li><a class="md-item{% if loop.first %} active{% endif %}" href="#keep-{{ g.key }}" data-keep-topic="{{ g.key }}"{% if loop.first %} aria-current="true"{% endif %}>
+          <li><a class="md-item{% if loop.first %} is-selected{% endif %}" href="#keep-{{ g.key }}" data-keep-topic="{{ g.key }}"{% if loop.first %} aria-current="true"{% endif %}>
             <span class="avatar group-avatar keep-avatar" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ g.icon }}"></use></svg></span>
             <span class="md-item-text"><strong>{{ g.short }}</strong><span class="muted small">{{ ngettext("%(num)s limit", "%(num)s limits", g.fields|length) }}</span></span>
             <span class="muted small keep-topic-value">{% if g.fields|length <= 2 %}{% for f in g.fields %}{{ k.keep_short(f) }}{% if not loop.last %} · {% endif %}{% endfor %}{% else %}{{ _("several") }}{% endif %}</span></a></li>
@@ -73,7 +73,7 @@
             </div>
             {%- endif %}
             {{ k.keep_input(f, hint=True, would=False) }}
-            {%- if f.field == 'maintenance.audit_retention_days' %}
+            {%- if f.field == 'maintenance.audit_keep_days' %}
             {%- set tone = f.fact.notice.tone if f.fact.notice else ('forever' if not f.value else 'none') %}
             <div class="keep-note is-{{ tone }}"><span class="keep-note-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ keep_icons[tone] }}"></use></svg></span>{{ k.audit_would(f.fact.notice.text if f.fact.notice else None) }}</div>
             {%- elif f.fact.notice|default('') %}

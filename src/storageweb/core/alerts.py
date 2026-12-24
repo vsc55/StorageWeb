@@ -5,7 +5,7 @@ Cada módulo de ``core`` aporta los suyos con el decorador :func:`source` (las c
 ``auth``, que pregunta a cada proveedor); :func:`collect` los reúne sin saber de qué tratan.
 
 Cada aviso dice en qué página se resuelve (``page``, una clave de ``web/nav.py``) para que la web
-pueda enlazarlo. ``level`` es ``danger``, ``warn`` o ``info``; los ``info`` no cuentan en el globo.
+pueda enlazarlo. ``tone`` es ``bad``, ``warn`` o ``info``; los ``info`` no cuentan en el globo.
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from .. import registry
 from ..db.connection import connect
 from ..i18n import _, ngettext
 
-LEVELS = {"danger": 0, "warn": 1, "info": 2}
+TONES = {"bad": 0, "warn": 1, "info": 2}
 
 
 @dataclass(frozen=True)
@@ -69,14 +69,14 @@ def source(name: str, order: int = 50) -> Callable[[Source], Source]:
     return decorate
 
 
-def alert(level: str, key: str, title: str, detail: str, page: str, action: str, anchor: str = "",
+def alert(tone: str, key: str, title: str, detail: str, page: str, action: str, anchor: str = "",
           mark: bool = False, also: Iterable[str] = ()) -> dict:
     """Un aviso. ``mark``: uno informativo que pone, aun así, un punto (ámbar) en su página del menú de la zona: hay
     algo que hacer allí aunque no sea urgente (los de aviso o peligro lo ponen siempre, en rojo). ``also``: otras
     páginas que enseñan lo mismo (su banda o una pestaña) y llevan también el punto; el enlace va a ``page``."""
-    if level not in LEVELS:
-        raise ValueError(level)
-    return {"level": level, "key": key, "title": title, "detail": detail, "page": page, "action": action,
+    if tone not in TONES:
+        raise ValueError(tone)
+    return {"tone": tone, "key": key, "title": title, "detail": detail, "page": page, "action": action,
             "anchor": anchor, "mark": bool(mark), "also": tuple(also)}
 
 
@@ -91,11 +91,11 @@ def collect(cfg: dict, boot: dict, maint_state: dict, locked: dict | None = None
     alerts: list[dict] = []
     for _order, _name, fn in _SOURCES:
         alerts.extend(fn(ctx))
-    return sorted(alerts, key=lambda a: LEVELS[a["level"]])
+    return sorted(alerts, key=lambda a: TONES[a["tone"]])
 
 
 def count(alerts: list[dict]) -> int:
-    return sum(1 for a in alerts if a["level"] != "info")
+    return sum(1 for a in alerts if a["tone"] != "info")
 
 
 # --------------------------------------------------------------------------- posponer (vista «Pendientes»)
@@ -104,8 +104,8 @@ SNOOZE_DAYS = (1, 7, 30)
 
 
 def snoozable(alert_row: dict) -> bool:
-    """Lo urgente no se pospone: un aviso ``danger`` sale hasta que se resuelve."""
-    return alert_row["level"] != "danger"
+    """Lo urgente no se pospone: un aviso ``bad`` sale hasta que se resuelve."""
+    return alert_row["tone"] != "bad"
 
 
 def split_snoozed(found: list[dict], snoozed: dict[str, str]) -> tuple[list[dict], list[dict]]:

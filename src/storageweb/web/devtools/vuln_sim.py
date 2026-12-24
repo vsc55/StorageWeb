@@ -59,7 +59,7 @@ def _with_fake_vulns(result: dict) -> dict:
         cve = f"CVE-2026-9{n:04d}"
         row["vulns"].append({"id": f"SIM-2026-{n + 1:04d}", "url": "https://osv.dev/", "aliases": [cve],
                              "cve": cve, "cve_url": osv.cve_url(cve),
-                             "severity": severity, "score": score, "published": True,
+                             "severity": severity, "score": score, "severity_published": True,
                              "summary": "Vulnerabilidad simulada (herramientas de desarrollo)"})
         row["risk"] = osv.RATINGS.index(severity) * 1000 + len(row["vulns"])
     rows.sort(key=lambda r: (not r["vulns"], r.get("state") != "behind", str(r.get("name")).lower()))

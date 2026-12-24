@@ -190,12 +190,12 @@ def test_free_space_is_shown_with_its_usage(setup, monkeypatch):
     monkeypatch.setattr(shutil, "disk_usage", lambda path: usage(500 * 1024**3, 410 * 1024**3, 90 * 1024**3))
     html = client.get("/f/home/").get_data(as_text=True)
     assert "90.0 GB libres" in html or "90 GB libres" in html or "90,0 GB libres" in html
-    assert 'data-percent="82"' in html and "space-warn" in html and "82% usado" in html
+    assert 'data-percent="82"' in html and 'class="space-bar is-warn"' in html and "82% usado" in html
     data = client.get("/f/home/", headers={"Accept": "application/json"}).get_json()
     assert data["space"] == {"total": 500 * 1024**3, "free": 90 * 1024**3}
     monkeypatch.setattr(shutil, "disk_usage", lambda path: usage(100, 97, 3))
     html = client.get("/f/home/").get_data(as_text=True)
-    assert "space-danger" in html and "Casi lleno" in html
+    assert 'class="space-bar is-bad"' in html and "Casi lleno" in html
 
 
 def test_space_unknown_or_unlimited(setup):
@@ -242,11 +242,11 @@ def test_quota_of_personal_and_shared_folders(quota_app):
     quota.clear()  # escrito por fuera de la web: se vería al volver a medir (storage.quota_refresh_minutes)
     html = client.get("/f/home/").get_data(as_text=True)
     assert "Cuota: 9.5 MB de 10.0 MB" in html.replace(",", ".") and "95% de la cuota usada: casi llena." in html
-    assert "quota-notice quota-warn" in html
+    assert "quota-notice is-warn" in html
     data = client.get("/f/home/", headers={"Accept": "application/json"}).get_json()
-    assert data["quota"] == {"used": 9 * 1024 * 1024 + 512 * 1024, "limit": 10 * 1024 * 1024, "complete": True}
+    assert data["quota"] == {"used": 9 * 1024 * 1024 + 512 * 1024, "limit": 10 * 1024 * 1024, "size_complete": True}
     html = client.get("/f/equipo/").get_data(as_text=True)
-    assert "Esta carpeta ha superado su cuota" in html and "quota-notice quota-over" in html
+    assert "Esta carpeta ha superado su cuota" in html and "quota-notice is-bad" in html
     assert "Cuota superada (150%)" in html
 
 
@@ -264,7 +264,7 @@ def test_quota_only_warns_and_is_recalculated_after_writing(quota_app):
                            headers={"X-CSRF-Token": token, "Accept": "application/json"},
                            content_type="multipart/form-data")
         assert resp.get_json()["saved"] == [name]                          # no se bloquea: solo avisa
-    assert "quota-notice quota-over" in client.get("/f/home/").get_data(as_text=True)   # sin esperar a la caché
+    assert "quota-notice is-bad" in client.get("/f/home/").get_data(as_text=True)   # sin esperar a la caché
     client.post("/delete/home/mucho-1.bin", data={"_csrf": token})
     client.post("/delete/home/mucho-2.bin", data={"_csrf": token})
     client.post("/delete/home/mucho-3.bin", data={"_csrf": token})
@@ -287,17 +287,17 @@ def test_quota_per_user_in_the_admin_and_profile(quota_app):
         uid = users.get_by_username(get_db(), "ana")["id"]
     form = {"_csrf": token, "role": "user", "enabled": "on", "display_name": "", "email": "", "home_path": ""}
     html = admin.get(f"/admin/users/{U(uid)}").get_data(as_text=True)
-    assert 'name="quota_mb"' in html and "por defecto: 10" in html and "1.0 MB" in html.replace(",", ".")
-    admin.post(f"/admin/users/{U(uid)}", data={**form, "quota_mb": "1"})
+    assert 'name="home_quota_mb"' in html and "por defecto: 10" in html and "1.0 MB" in html.replace(",", ".")
+    admin.post(f"/admin/users/{U(uid)}", data={**form, "home_quota_mb": "1"})
     with app.app_context():
-        assert users.get_by_id(get_db(), uid)["quota_mb"] == 1
+        assert users.get_by_id(get_db(), uid)["home_quota_mb"] == 1
     assert "Cuota: 1.0 MB de 1.0 MB" in client.get("/f/home/").get_data(as_text=True).replace(",", ".")
-    admin.post(f"/admin/users/{U(uid)}", data={**form, "quota_mb": "0"})       # 0 = sin cuota
+    admin.post(f"/admin/users/{U(uid)}", data={**form, "home_quota_mb": "0"})       # 0 = sin cuota
     assert "Cuota:" not in client.get("/f/home/").get_data(as_text=True)
-    admin.post(f"/admin/users/{U(uid)}", data={**form, "quota_mb": ""})        # vacío = la de por defecto
+    admin.post(f"/admin/users/{U(uid)}", data={**form, "home_quota_mb": ""})        # vacío = la de por defecto
     with app.app_context():
-        assert users.get_by_id(get_db(), uid)["quota_mb"] is None
-    resp = admin.post(f"/admin/users/{U(uid)}", data={**form, "quota_mb": "-3"}, follow_redirects=True)
+        assert users.get_by_id(get_db(), uid)["home_quota_mb"] is None
+    resp = admin.post(f"/admin/users/{U(uid)}", data={**form, "home_quota_mb": "-3"}, follow_redirects=True)
     assert "número entero de MB" in resp.get_data(as_text=True)
 
 
@@ -399,10 +399,10 @@ def test_group_quota_for_personal_folders(quota_app):
     _set_storage(app, group_quotas={rrhh: 50, it["uid"]: 80})
     assert ana_quota() == 80                                                   # la mayor
     with app.app_context():
-        users.update(get_db(), users.get_by_username(get_db(), "ana")["id"], quota_mb=5)
+        users.update(get_db(), users.get_by_username(get_db(), "ana")["id"], home_quota_mb=5)
     assert ana_quota() == 5                                                    # la suya, siempre
     with app.app_context():
-        users.update(get_db(), users.get_by_username(get_db(), "ana")["id"], quota_mb=None)
+        users.update(get_db(), users.get_by_username(get_db(), "ana")["id"], home_quota_mb=None)
     _set_storage(app, group_quotas={rrhh: 50, it["uid"]: 0})
     assert ana_quota() == 0                                                    # 0 = sin cuota gana
     admin.post(f"/admin/groups/{G(group_id)}", data={**form, "home_quota_mb": ""})     # vacía = sin cuota de grupo

@@ -15,7 +15,7 @@ const t = vscode.l10n.t;
 const common = require("./common");
 const signin = require("./signin");
 
-/** globalState: dirección del servidor → {defaults, locked, revision, serverId, servers} (lo último recibido). */
+/** globalState: dirección del servidor → {defaults, required, revision, serverId, servers} (lo último recibido). */
 const KEY = "storageweb.serverSettings";
 /** Cuánto se espera al servidor al arrancar una carpeta (luego vale lo guardado). */
 const TIMEOUT_MS = 8000;
@@ -43,7 +43,7 @@ function identity(url, username) {
  * @returns {{entry: import("./common").ServerInfo, problems: string[]}}
  */
 function infoOf(got, serverId = "") {
-  const { layer, problems } = policy.serverLayer(got ? got.defaults : {}, got ? got.locked : {});
+  const { layer, problems } = policy.serverLayer(got ? got.defaults : {}, got ? got.required : {});
   return { problems, entry: { layer, revision: got ? got.revision : "", serverId: (got && got.serverId) || serverId,
     servers: got ? got.servers : { exclusive: false, allowed: [] } } };
 }
@@ -55,7 +55,7 @@ function load() {
   for (const [url, entry] of Object.entries(saved)) {
     if (!entry || typeof entry !== "object") continue;
     const servers = entry.servers && typeof entry.servers === "object" ? entry.servers : {};
-    common.serverSettings.set(url, { layer: policy.serverLayer(entry.defaults, entry.locked).layer,
+    common.serverSettings.set(url, { layer: policy.serverLayer(entry.defaults, entry.required).layer,
       revision: String(entry.revision || ""), serverId: String(entry.serverId || ""),
       servers: { exclusive: servers.exclusive === true, allowed: Array.isArray(servers.allowed) ? servers.allowed.map(String) : [] } });
   }
@@ -63,7 +63,7 @@ function load() {
 
 /** Lo que dice un servidor, en una línea para el registro. @param {import("./common").ServerInfo} info */
 function describe(info) {
-  const parts = [...Object.entries(info.layer.locked).map(([k, v]) => `${k}=${JSON.stringify(v)} (locked)`),
+  const parts = [...Object.entries(info.layer.required).map(([k, v]) => `${k}=${JSON.stringify(v)} (required)`),
     ...Object.entries(info.layer.defaults).map(([k, v]) => `${k}=${JSON.stringify(v)}`)];
   if (info.servers.exclusive) parts.push(`only this server${info.servers.allowed.length ? ` (+ ${info.servers.allowed.join(", ")})` : ""}`);
   return parts.join(", ");
@@ -77,7 +77,7 @@ async function remember(url, got, serverId = "") {
   const { entry, problems } = infoOf(got, serverId);
   for (const problem of problems) common.warn(t("{0} sends a setting the extension does not accept: {1}", hostOf(url), problem));
   const old = common.serverSettings.get(url);
-  const changed = JSON.stringify(old ? [old.layer, old.servers, old.serverId] : [{ defaults: {}, locked: {} }, { exclusive: false, allowed: [] }, ""])
+  const changed = JSON.stringify(old ? [old.layer, old.servers, old.serverId] : [{ defaults: {}, required: {} }, { exclusive: false, allowed: [] }, ""])
     !== JSON.stringify([entry.layer, entry.servers, entry.serverId]);
   common.serverSettings.set(url, entry);
   const saved = { ...(common.ctx.globalState.get(KEY) || {}) };

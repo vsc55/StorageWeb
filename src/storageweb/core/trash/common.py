@@ -56,7 +56,7 @@ def enabled_for(cfg: dict, root: dict) -> bool:
     opts = section(cfg)
     if not opts.get("enabled", True):
         return False
-    return bool(opts.get("home", True)) if root["key"] == HOME else bool(root.get("trash", True))
+    return bool(opts.get("home_enabled", True)) if root["key"] == HOME else bool(root.get("trash_enabled", True))
 
 
 def counts_quota(cfg: dict) -> bool:
@@ -100,10 +100,10 @@ def _deadline(seconds: float | None) -> float | None:
     return time.monotonic() + seconds if seconds else None
 
 
-def _account(root: dict, delta: int, complete: bool = True) -> None:
+def _account(root: dict, delta: int, size_complete: bool = True) -> None:
     """Lo que cambia la cuota: ``delta`` bytes; si no se sabe del todo (una carpeta sin terminar de medir), se vuelve a
     medir en segundo plano."""
-    if complete:
+    if size_complete:
         quota.record(root, delta)
     else:
         quota.invalidate(root)

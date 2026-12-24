@@ -76,10 +76,10 @@ La descarga en CSV lleva cada suceso suelto. Quitar un enlace no lo borra: queda
 
 Las dos listas (*Mi perfil → Enlaces* y la de esta página) enseñan de entrada los enlaces **activos**, con un filtro
 encima que dice cuántos hay de cada clase: *activos*, *caducados* (o sin descargas), *quitados*, *borrados* y *en
-total*. La limpieza diaria borra los quitados o caducados hace más de `sharing.keep_days` días (30 de serie; `0` =
+total*. La limpieza diaria borra los quitados o caducados hace más de `sharing.links_keep_days` días (30 de serie; `0` =
 nunca), pero su historial se queda: esos enlaces aparecen en *Borrados*, con lo que compartían, el primer y el último
-suceso y su *Actividad* entera. El historial se borra pasados `sharing.history_days` días (`0`, de serie, = siempre);
-con un número, nunca menos que `sharing.keep_days`, para que
+suceso y su *Actividad* entera. El historial se borra pasados `sharing.history_keep_days` días (`0`, de serie, = siempre);
+con un número, nunca menos que `sharing.links_keep_days`, para que
 ningún enlace se quede sin su historial. Lo que borra la limpieza queda en la auditoría (`links_purged`). Los dos se
 cambian en [*Mantenimiento → Cuánto se guarda*](../sistema/mantenimiento.md#cuanto-se-guarda).
 

@@ -18,8 +18,8 @@
   <label class="check span2"><input{{ lock('notifications.telegram.quiet') }} type="checkbox" name="telegram_quiet" {% if nt.telegram.quiet %}checked{% endif %}>
     <span>{{ _("Without sound unless urgent") }} {{ origin('notifications.telegram.quiet') }}
       <small class="muted">{{ _("Only what needs attention now (a blocked address, a failed backup…) rings; the rest arrives silently.") }}</small></span></label>
-  <label class="check span2"><input{{ lock('notifications.telegram.personal') }} type="checkbox" name="telegram_personal" {% if nt.telegram.personal %}checked{% endif %}>
-    <span>{{ _("Personal notices by Telegram too") }} {{ origin('notifications.telegram.personal') }}
+  <label class="check span2"><input{{ lock('notifications.telegram.personal_enabled') }} type="checkbox" name="telegram_personal_enabled" {% if nt.telegram.personal_enabled %}checked{% endif %}>
+    <span>{{ _("Personal notices by Telegram too") }} {{ origin('notifications.telegram.personal_enabled') }}
       <small class="muted">{{ _("Each person links their Telegram in My profile → Notifications and gets theirs there (also without chats here).") }}</small></span></label>
   </div>
   </div>

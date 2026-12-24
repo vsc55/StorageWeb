@@ -302,7 +302,7 @@ def components() -> dict:
             tools.append(name)
             continue
         have = _installed(name)
-        row = {"name": name, "spec": spec, "installed": have, "status": "ok" if have else "missing",
+        row = {"name": name, "spec": spec, "installed": have, "state": "ok" if have else "missing",
                "ecosystem": "PyPI", "kind": KINDS["PyPI"]}
         if extra:
             schema = location_types.get(extra)
@@ -310,10 +310,10 @@ def components() -> dict:
             optional.append(row)
         else:
             required.append(row)
-    required.sort(key=lambda r: (r["status"] == "ok", r["name"].lower()))
+    required.sort(key=lambda r: (r["state"] == "ok", r["name"].lower()))
     optional.sort(key=lambda r: (r["extra"], r["name"].lower()))
     return {"found": True, "required": required, "optional": optional, "tools": tools,
-            "missing": sum(1 for r in required if r["status"] == "missing"), "dist_version": dist_version,
+            "missing": sum(1 for r in required if r["state"] == "missing"), "dist_version": dist_version,
             "stale": stale}
 
 
@@ -327,25 +327,25 @@ def vendored_versions(vendor_dir: Path) -> dict[str, str]:
 
 def vendored(vendor_dir: Path) -> list[dict]:
     """Las bibliotecas de JavaScript copiadas en ``static/vendor`` (``vendor.json``, lo escribe ``tools/vendor.py``):
-    nombre, paquete, versión, el ajuste que las usa y ``status``: ``ok``, ``modified`` (algún fichero no es el
+    nombre, paquete, versión, el ajuste que las usa y ``state``: ``ok``, ``modified`` (algún fichero no es el
     copiado: alguien lo cambió a mano) o ``missing`` (falta alguno). Sin el manifiesto, ``[]``."""
     import json  # noqa: PLC0415
     data = _safe(lambda: json.loads((vendor_dir / "vendor.json").read_text(encoding="utf-8")), default={})
     out = []
     for name, lib in sorted((data or {}).items()):
-        status = "ok"
+        state = "ok"
         for rel, digest in (lib.get("files") or {}).items():
             path = vendor_dir / rel
             if not path.is_file():
-                status = "missing"
+                state = "missing"
                 break
             if _safe(lambda p=path: _digest(p)) != digest:
-                status = "modified"
+                state = "modified"
         package = str(lib.get("package") or name)
         out.append({"name": name, "package": package, "advisories": str(lib.get("advisories") or package),
                     "ecosystem": "npm", "kind": KINDS["npm"],
                     "version": str(lib.get("version") or ""), "setting": str(lib.get("setting") or ""),
-                    "status": status})
+                    "state": state})
     return out
 
 
@@ -412,7 +412,7 @@ def _installed_state() -> tuple[int, bool, int]:
     """Lo instalado no cambia sin reiniciar: (bibliotecas necesarias que faltan, metadatos de otra versión, bibliotecas
     de JavaScript que faltan o se cambiaron a mano), una vez por proceso."""
     comp = components()
-    return comp["missing"], bool(comp["stale"]), sum(1 for lib in vendored(VENDOR_DIR) if lib["status"] != "ok")
+    return comp["missing"], bool(comp["stale"]), sum(1 for lib in vendored(VENDOR_DIR) if lib["state"] != "ok")
 
 
 @alerts.source("system_info", order=86)

@@ -37,10 +37,10 @@ def _vulnerabilities() -> dict:
 def _integrity() -> dict:
     """Seguridad → Integridad, pestaña Ajustes (I5)."""
     return {"integrity": {
-        "watch_outside": checked("integrity_watch_outside"),
-        "verify": checked("integrity_verify"),
-        "block": checked("integrity_block"),
-        "mass_alert": checked("integrity_mass_alert"),
+        "watch_outside_enabled": checked("integrity_watch_outside_enabled"),
+        "verify_enabled": checked("integrity_verify_enabled"),
+        "block_enabled": checked("integrity_block_enabled"),
+        "mass_alert_enabled": checked("integrity_mass_alert_enabled"),
         "mass_files": form_int("integrity_mass_files", "integrity.mass_files", _("Mass change: files")),
         "mass_minutes": form_int("integrity_mass_minutes", "integrity.mass_minutes", _("Mass change: in minutes")),
         "cycle_days": form_int("integrity_cycle_days", "integrity.cycle_days", _("Full round in (days)")),
@@ -51,8 +51,8 @@ def _integrity() -> dict:
 
 def _security() -> dict:
     return {"security": {
-        "max_login_failures": form_int("max_login_failures", "security.max_login_failures", _("Failed attempts")),
-        "account_lockout_failures": form_int("account_lockout_failures", "security.account_lockout_failures",
+        "ip_max_failures": form_int("ip_max_failures", "security.ip_max_failures", _("Failed attempts")),
+        "account_max_failures": form_int("account_max_failures", "security.account_max_failures",
                                              _("Failed attempts")),
         "account_free_failures": form_int("account_free_failures", "security.account_free_failures",
                                           _("Failed attempts")),
@@ -76,25 +76,25 @@ def _security() -> dict:
 
 def _clients() -> dict:
     return {"security": {
-        "api_tokens": checked("api_tokens"),
-        "api_explorer": checked("api_explorer"),
+        "api_tokens_enabled": checked("api_tokens_enabled"),
+        "api_explorer_enabled": checked("api_explorer_enabled"),
         "api_token_max_days": form_int("api_token_max_days", "security.api_token_max_days",
                                        _("Longest API token lifetime (days)")),
         "api_token_unused_days": form_int("api_token_unused_days", "security.api_token_unused_days",
                                           _("Warn about tokens unused for (days)")),
-        "webdav": checked("webdav"),
-        "webdav_passwords": checked("webdav_passwords"),
+        "webdav_enabled": checked("webdav_enabled"),
+        "webdav_passwords_enabled": checked("webdav_passwords_enabled"),
         "webdav_read_only": checked("webdav_read_only"),
         "webdav_networks": split_list(request.form.get("webdav_networks", "")),
-        "admin_tokens": checked("admin_tokens"),
+        "admin_tokens_enabled": checked("admin_tokens_enabled"),
         "admin_token_networks": split_list(request.form.get("admin_token_networks", "")),
         "api_token_mfa": checked("api_token_mfa"),
         # Los que no son casillas, solo si llegan (un formulario a medias no los borra)
         **({"api_token_max_scope": "read" if request.form["api_token_max_scope"] == "read" else "write"}
            if "api_token_max_scope" in request.form else {}),
-        **({"api_tokens_per_user": form_int("api_tokens_per_user", "security.api_tokens_per_user",
+        **({"api_token_max_per_user": form_int("api_token_max_per_user", "security.api_token_max_per_user",
                                             _("Tokens per person, at most"))}
-           if "api_tokens_per_user" in request.form else {}),
+           if "api_token_max_per_user" in request.form else {}),
     },
         # Reemplazar carpetas solo pasa por la unidad de red (y VS Code): su ajuste está aquí, aunque sea de la papelera
         "trash": {"replaced_folders": checked("trash_replaced_folders")}}
@@ -110,7 +110,7 @@ def _audit() -> dict:
         "syslog_ca": request.form.get("audit_syslog_ca", "").strip(),
         "tls_verify": checked("audit_tls_verify"),
         "file": request.form.get("audit_file", "").strip(),
-        "own_activity": checked("audit_own_activity"),
+        "own_activity_enabled": checked("audit_own_activity_enabled"),
         "own_activity_level": request.form.get("audit_own_activity_level", "debug"),
     }}
 
@@ -124,7 +124,7 @@ def _vscode() -> dict:
     from .vscode import chosen_group  # noqa: PLC0415 (importa este paquete)
     if request.form.get("vscode_part") == "connect":
         # Pestaña Conexión: conectar desde el navegador (un ajuste de seguridad, pero de VS Code: la única aplicación)
-        return {"security": {"app_connect": checked("app_connect")}}
+        return {"security": {"app_connect_enabled": checked("app_connect_enabled")}}
     if request.form.get("vscode_part") == "servers":
         # Pestaña Servidores: solo este servidor (y los permitidos, por su identificador, uno por línea)
         mode = request.form.get("vscode_exclusive", "any")

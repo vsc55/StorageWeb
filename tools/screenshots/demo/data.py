@@ -360,14 +360,14 @@ SHARES = {
 
 # (usuario, nombre, email, origen, rol, grupos de Entra o locales, opciones)
 USERS = [
-    ("ana.garcia", "Ana García", "ana.garcia@ejemplo.com", "local", "admin", {"quota_mb": 2048}),
+    ("ana.garcia", "Ana García", "ana.garcia@ejemplo.com", "local", "admin", {"home_quota_mb": 2048}),
     ("luis.martin", "Luis Martín", "luis.martin@ejemplo.com", "local", "user", {}),
     ("marta.lopez@ejemplo.com", "Marta López", "marta.lopez@ejemplo.com", f"oidc-{ENTRA_UID}", "user",
      {"external_id": "a41f7c02-9d3e-4b8a-8c51-2e6f0b9d7a14"}),
     ("javier.moreno@ejemplo.com", "Javier Moreno", "javier.moreno@ejemplo.com", f"oidc-{ENTRA_UID}", "admin",
      {"external_id": "c7d2e9a1-5b4f-4c3e-9f08-7a1b6d2e4c95"}),
     ("pedro.sanz", "Pedro Sanz", None, "pam", "user", {}),
-    ("elena.navarro", "Elena Navarro", "elena.navarro@ejemplo.com", "local", "user", {"quota_mb": 1024}),
+    ("elena.navarro", "Elena Navarro", "elena.navarro@ejemplo.com", "local", "user", {"home_quota_mb": 1024}),
     ("carlos.diaz", "Carlos Díaz", "carlos.diaz@ejemplo.com", "local", "user", {}),
     ("sofia.ruiz", "Sofía Ruiz", "sofia.ruiz@ejemplo.com", "local", "user", {"enabled": False}),
     ("raul.gil", "Raúl Gil", "raul.gil@ejemplo.com", f"oidc-{KEYCLOAK_UID}", "user",

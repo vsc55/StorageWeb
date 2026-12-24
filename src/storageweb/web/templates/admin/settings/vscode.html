@@ -79,7 +79,7 @@
     <section class="card vsc-list" aria-labelledby="vsc-list-title">
       <h2 class="card-title" id="vsc-list-title">{% if vscode_group %}{{ _("Settings of the extension for «%(name)s»", name=vscode_group_label) }}{% else %}{{ _("Settings of the extension") }}{% endif %} {{ origin(field) }}</h2>
       <div class="vsc-filter" role="group" aria-label="{{ _('Show') }}">
-        <button type="button" class="chip is-on" data-vsc-filter="all" aria-pressed="true">{{ _("All") }} · {{ vscode_total }}</button>
+        <button type="button" class="chip is-active" data-vsc-filter="all" aria-pressed="true">{{ _("All") }} · {{ vscode_total }}</button>
         <button type="button" class="chip" data-vsc-filter="default" aria-pressed="false"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-server"></use></svg>{{ _("Proposed") }} · <span data-vsc-count="default">{{ c.default }}</span></button>
         <button type="button" class="chip" data-vsc-filter="locked" aria-pressed="false"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("Required") }} · <span data-vsc-count="locked">{{ c.locked }}</span></button>
       </div>

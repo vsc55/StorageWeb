@@ -84,7 +84,7 @@ FIELDS: dict[str, Field] = {
         page="folders"),
     "storage.shares[].quota_mb": Field(
         doc="Cuota de la carpeta compartida en MB; `0` o ausente = sin cuota. Solo avisa.", page="folders"),
-    "storage.shares[].trash": Field(
+    "storage.shares[].trash_enabled": Field(
         doc=("Papelera en esta carpeta (con `trash.enabled`): lo borrado se puede restaurar. `false` = lo que se "
              "borra aquí se elimina para siempre al momento. Por defecto, `true`."),
         page="folders"),
@@ -136,7 +136,7 @@ FIELDS: dict[str, Field] = {
         words="rol por defecto cuentas nuevas alta usuarios nuevos default role"),
     "permissions.user.share": Field(doc=("El rol `user` puede crear **enlaces para compartir** con gente de fuera "
                                          "(ver `sharing.*`). Apagado de serie."), page="permissions"),
-    "sharing.links": Field(
+    "sharing.links_enabled": Field(
         doc=("Enlaces para compartir un archivo o una carpeta con gente sin cuenta (`/s/<token>`): con caducidad, "
              "contraseña opcional y límite de descargas, o un **buzón** para que suban archivos. Los crea quien tenga "
              "el permiso *Compartir con enlaces* (los administradores siempre). Apagado, ninguno funciona (ni los ya "
@@ -160,21 +160,21 @@ FIELDS: dict[str, Field] = {
         label=_l("Require a password for every link"),
         page="sharing",
         words="enlaces contraseña obligatoria"),
-    "sharing.keep_days": Field(
+    "sharing.links_keep_days": Field(
         doc=("Días que se conservan los enlaces **quitados o caducados** (siguen en la lista, con los filtros "
              "*Quitados* y *Caducados*) antes de que la limpieza diaria borre su fila; `0` = nunca se borran. Su "
-             "historial no se borra con ellos: sigue `sharing.history_days` y se ve en el filtro *Borrados*."),
+             "historial no se borra con ellos: sigue `sharing.history_keep_days` y se ve en el filtro *Borrados*."),
         label=_l("Keep removed or expired links (days)"),
         page="maintenance",
         words="enlaces conservar quitados caducados borrar limpieza días retención"),
-    "sharing.history_days": Field(
+    "sharing.history_keep_days": Field(
         doc=("Días que se conserva el **historial** de los enlaces (cada visita, descarga, subida, contraseña "
              "equivocada… con su IP y navegador); `0` = siempre. "
-             "Con un número, no puede ser menor que `sharing.keep_days`: un enlace no se queda sin su historial."),
+             "Con un número, no puede ser menor que `sharing.links_keep_days`: un enlace no se queda sin su historial."),
         label=_l("Keep the history of the links (days)"),
         page="maintenance",
         words="enlaces historial actividad trazabilidad conservar retención días ip navegador"),
-    "sharing.upload_links": Field(
+    "sharing.upload_links_enabled": Field(
         doc=("Permitir **buzones**: enlaces a una carpeta para que alguien de fuera suba archivos sin ver lo que hay "
              "(necesitan además poder subir a esa carpeta)."),
         label=_l("Allow drop boxes (upload links)"),

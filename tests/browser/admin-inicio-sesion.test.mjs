@@ -101,8 +101,8 @@ test("Probar SSO: el botón «Probar» de un proveedor abre Probar → SSO con �
   // Su pestaña (la de su proveedor) y, en su cabecera, «Probar»
   await page.evaluate(`[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.textContent.includes('Entra ID')).click()`);
   await page.evaluate(`document.querySelector('[data-test-sso="${ENTRA}"]').click()`);
-  await page.waitFor("document.querySelector('.js-tabs > .tabs .tab.active')?.textContent.trim() === 'Probar'"
-    + " && document.querySelector('.signin-tests > .tabs .tab.active')?.dataset.label === 'Un proveedor (SSO)'"
+  await page.waitFor("document.querySelector('.js-tabs > .tabs .tab.is-active')?.textContent.trim() === 'Probar'"
+    + " && document.querySelector('.signin-tests > .tabs .tab.is-active')?.dataset.label === 'Un proveedor (SSO)'"
     + ` && document.querySelector('[data-test-sso-select]').value === '${ENTRA}'`);
   noErrors(page);
 });
@@ -112,8 +112,8 @@ test("Probar una cuenta: el enlace de cada forma la abre con ella; el resultado,
   await page.evaluate("[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.textContent.startsWith('Local')).click()");
   await page.evaluate("document.querySelector('[data-test-method=\"local\"]').click()");
   // La pestaña «Probar» y, dentro, «Cuenta» (la otra es «SSO»)
-  await page.waitFor("document.querySelector('.js-tabs > .tabs .tab.active')?.textContent.trim() === 'Probar'"
-    + " && document.querySelector('.signin-tests > .tabs .tab.active')?.dataset.label === 'Una cuenta'"
+  await page.waitFor("document.querySelector('.js-tabs > .tabs .tab.is-active')?.textContent.trim() === 'Probar'"
+    + " && document.querySelector('.signin-tests > .tabs .tab.is-active')?.dataset.label === 'Una cuenta'"
     + " && document.querySelector('[data-test-method-select]').value === 'local'");
   const test = (user, password) => page.evaluate(`(() => {
     document.querySelector('[data-test-user]').value = ${JSON.stringify(user)};
@@ -168,7 +168,7 @@ test("Entra ID: grupos y App Roles en una sola tabla, con «Puede entrar» y «R
     if (el.type === 'checkbox') el.checked = ${JSON.stringify(value)}; else el.value = ${JSON.stringify(value)};
     el.dispatchEvent(new Event('change', { bubbles: true })); })()`);
 
-  const modeOf = `document.querySelector('[data-group-roles=group-picker-config-${ENTRA}] .gp-mode .segment.active').getAttribute('data-mode')`;
+  const modeOf = `document.querySelector('[data-group-roles=group-picker-config-${ENTRA}] .gp-mode .segment.is-active').getAttribute('data-mode')`;
   const column = `getComputedStyle(document.querySelector('[data-group-roles=group-picker-config-${ENTRA}] .gp-table thead th:nth-child(3)')).display !== 'none'`;
   const warned = `!document.querySelector('[data-group-roles=group-picker-config-${ENTRA}] .gp-unfinished').hidden`;
   // Lo guardado: el mapeo, sin grupos permitidos: «Quién puede entrar» = cualquiera, y la columna no se ve

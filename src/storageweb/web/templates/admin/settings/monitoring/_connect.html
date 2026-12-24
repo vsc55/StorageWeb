@@ -44,7 +44,7 @@
           {% call step(3, _("Check that it arrives")) %}
             {% if n.last %}
             <p class="mt-arrives"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>
-              <span><strong>{{ _("Prometheus already reads them") }}</strong> <span class="muted">· {{ _("the last read came %(time)s ago from %(ip)s", time=n.last.last_at|ago, ip=n.last.ip) }} {{ mt_labels[n.last.way]|lower }}</span></span></p>
+              <span><strong>{{ _("Prometheus already reads them") }}</strong> <span class="muted">· {{ _("the last read came %(time)s ago from %(ip)s", time=n.last.last_at|ago, ip=n.last.ip) }} {{ mt_labels[n.last.access_method]|lower }}</span></span></p>
             {% else %}
             <p class="muted small">{{ _("When it reads them, the band at the top and the Now tab say so: from where, how and when.") }}</p>
             {% endif %}

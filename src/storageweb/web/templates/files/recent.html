@@ -3,7 +3,7 @@
 {% from "_forms.html" import post_button with context %}
 {% from "files/_recent_macros.html" import recent_row with context %}
 {% from "_date_filter.html" import date_filter with context %}
-{% set keep = {'q': query or None, 'what': what or None} %}
+{% set keep = {'q': query or None, 'action': action or None} %}
 
 {% block title %}{{ _("Recent") }} · {{ app_name }}{% endblock %}
 {% block content %}
@@ -19,7 +19,7 @@
     </div>
     <nav class="segmented is-views view-switch" aria-label="{{ _('Recent view') }}">
       {% for key, label, icon in [('days', _("By day"), 'list'), ('folders', _("By folder"), 'folder'), ('story', _("In sentences"), 'audit'), ('calendar', _("Calendar"), 'calendar')] %}
-      <a class="segment{% if view == key %} active{% endif %}" href="{{ url_for('files.recent', view=key, **keep) }}"{% if view == key %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ label }}</a>
+      <a class="segment{% if view == key %} is-active{% endif %}" href="{{ url_for('files.recent', view=key, **keep) }}"{% if view == key %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ label }}</a>
       {% endfor %}
     </nav>
   </div>
@@ -27,7 +27,7 @@
   {% if counts.all or query or when %}
   <div class="filter-bar">
     <form method="get" action="{{ url_for('files.recent') }}" class="filter-search" role="search">
-      {% if what %}<input type="hidden" name="what" value="{{ what }}">{% endif %}
+      {% if action %}<input type="hidden" name="action" value="{{ action }}">{% endif %}
       {% if view != 'calendar' %}{{ date_filter(dated) }}{% endif %}
       <label class="filter">
         <span class="sr-only">{{ _("Search in Recent") }}</span>
@@ -35,7 +35,7 @@
         <input type="search" name="q" value="{{ query }}" placeholder="{{ _('Search in Recent…') }}" autocomplete="off">
       </label>
       <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>{{ _("Search") }}</button>
-      {% if query or when %}<a class="btn btn-ghost" href="{{ url_for('files.recent', what=what or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Clear") }}</a>{% endif %}
+      {% if query or when %}<a class="btn btn-ghost" href="{{ url_for('files.recent', action=action or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Clear") }}</a>{% endif %}
     </form>
     {% if counts.all and not query %}
     {{ post_button(url_for('files.recent_clear'), _("Clear Recent"), btn='btn btn-danger', cls='inline filter-bar-end', icon='delete',
@@ -45,7 +45,7 @@
   {# El filtro por acción: con cuántos hay de cada una (con la búsqueda puesta) #}
   <nav class="filter-chips" aria-label="{{ _('Show') }}">
     {% for key, label in [('', _("All")), ('download', _("Opened or downloaded")), ('upload', _("Uploaded")), ('copy', _("Copied")), ('edit', _("Edited"))] %}
-    <a class="filter-chip{% if what == key %} active{% endif %}" href="{{ url_for('files.recent', q=query or None, what=key or None, **dates_args) }}"{% if what == key %} aria-current="true"{% endif %}>{{ label }} <span class="filter-chip-n">{{ counts[key or 'all'] }}</span></a>
+    <a class="filter-chip{% if action == key %} is-active{% endif %}" href="{{ url_for('files.recent', q=query or None, action=key or None, **dates_args) }}"{% if action == key %} aria-current="true"{% endif %}>{{ label }} <span class="filter-chip-n">{{ counts[key or 'all'] }}</span></a>
     {% endfor %}
   </nav>
   {% endif %}
@@ -63,13 +63,13 @@
       <div class="recent-weekdays" aria-hidden="true">{% for d in weekdays %}<span>{{ d }}</span>{% endfor %}</div>
       <div class="recent-days">
         {% for week in weeks %}{% for c in week %}
-        {% if c.day %}<a class="recent-day level-{{ c.level }}{% if c.selected %} is-selected{% endif %}{% if c.today %} is-today{% endif %}"
+        {% if c.day %}<a class="recent-day intensity-{{ c.intensity }}{% if c.selected %} is-selected{% endif %}{% if c.today %} is-today{% endif %}"
            href="{{ url_for('files.recent', view='calendar', month=month_first.isoformat()[:7], day=c.date, **keep) }}"
-           aria-label="{{ c.date|date }}: {{ ngettext('%(num)s file', '%(num)s files', c.n) }}"{% if c.selected %} aria-current="date"{% endif %}>{{ c.day }}</a>
+           aria-label="{{ c.date|date }}: {{ ngettext('%(num)s file', '%(num)s files', c.count) }}"{% if c.selected %} aria-current="date"{% endif %}>{{ c.day }}</a>
         {% else %}<span class="recent-day is-out" aria-hidden="true"></span>{% endif %}
         {% endfor %}{% endfor %}
       </div>
-      <p class="recent-legend muted small"><span>{{ _("Less") }}</span>{% for n in range(4) %}<span class="recent-day-swatch level-{{ n }}"></span>{% endfor %}<span>{{ _("More") }}</span></p>
+      <p class="recent-legend muted small"><span>{{ _("Less") }}</span>{% for n in range(4) %}<span class="recent-day-swatch intensity-{{ n }}"></span>{% endfor %}<span>{{ _("More") }}</span></p>
       <p class="muted small">{{ ngettext("%(num)s file this month", "%(num)s files this month", month_total) }}</p>
     </section>
     <section class="recent-day-list" aria-labelledby="recent-day-title">
@@ -87,7 +87,7 @@
   <div class="recent-groups" data-more-list>
   {% include "files/_recent_chunk.html" %}
   </div>
-  {% elif query or what or when %}
+  {% elif query or action or when %}
 
   {% call empty_state('search', _("Nothing in Recent matches «%(query)s»", query=query) if query else _("Nothing of this kind in Recent"), _("The search looks at the name and the folder of each file, without minding accents or capitals."), id='recent-none-title', compact=True) %}
     <a class="btn" href="{{ url_for('files.recent') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Show everything") }}</a>

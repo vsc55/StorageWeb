@@ -82,7 +82,7 @@ def _search() -> dict:
         "search_hash_min_mb": form_int("search_hash_min_mb", "storage.search_hash_min_mb", _("Minimum size (MB)")),
         "search_max_results": form_int("search_max_results", "storage.search_max_results",
                                        _("Search: at most (results)")),
-        "search_seconds": form_int("search_seconds", "storage.search_seconds", _("Search: at most (seconds)")),
+        "search_max_seconds": form_int("search_max_seconds", "storage.search_max_seconds", _("Search: at most (seconds)")),
         "search_max_folders": form_int("search_max_folders", "storage.search_max_folders",
                                        _("Search: at most (folders looked at)")),
         "search_content": checked("search_content"),
@@ -102,7 +102,7 @@ def _browse_widths() -> dict:
 def _trash() -> dict:
     return {"trash": {
         "enabled": checked("trash_enabled"),
-        "home": checked("trash_home"),
+        "home_enabled": checked("trash_home_enabled"),
         "counts_quota": checked("trash_counts_quota"),
         "keep_days": form_int("trash_keep_days", "trash.keep_days", _("Keep deleted items (days)")),
         "max_percent": form_int("trash_max_percent", "trash.max_percent", _("Largest trash (percent)")),
@@ -144,10 +144,10 @@ def _extensions(name: str) -> list[str]:
 
 def _backups() -> dict:
     return {"maintenance": {
-        "backup_keep": form_int("backup_keep", "maintenance.backup_keep", _("Backups to keep")),
+        "backup_keep_count": form_int("backup_keep_count", "maintenance.backup_keep_count", _("Backups to keep")),
         "offsite_location": request.form.get("offsite_location", "").strip(),
         "offsite_path": request.form.get("offsite_path", "").strip(),
-        "offsite_keep": form_int("offsite_keep", "maintenance.offsite_keep", _("Backups to keep in the location")),
+        "offsite_keep_count": form_int("offsite_keep_count", "maintenance.offsite_keep_count", _("Backups to keep in the location")),
     }}
 
 

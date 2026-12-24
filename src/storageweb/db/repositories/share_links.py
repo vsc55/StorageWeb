@@ -64,7 +64,7 @@ def delete(conn: Connection, link_id: int) -> None:
     conn.commit()
 
 
-def count_download(conn: Connection, link_id: int) -> bool:
+def add_download(conn: Connection, link_id: int) -> bool:
     """Suma una descarga si quedan (``max_downloads``): False si ya no quedaban. Atómico: dos a la vez no pasan
     del máximo."""
     stamp, values = updated_sql()
@@ -75,7 +75,7 @@ def count_download(conn: Connection, link_id: int) -> bool:
     return cur.rowcount == 1
 
 
-def count_upload(conn: Connection, link_id: int) -> None:
+def add_upload(conn: Connection, link_id: int) -> None:
     stamp, values = updated_sql()
     conn.execute(f"UPDATE share_links SET uploads = uploads + 1, last_used_at = ?, {stamp} WHERE id = ?",
                  (now_iso(), *values, link_id))
@@ -106,7 +106,7 @@ def matching(conn: Connection, root_key: str, rel: str, owner_id: int | None = N
                         (root_key, *paths, *args)).fetchall()
 
 
-def active_on(conn: Connection, root_key: str, rels, now_iso: str, owner_id: int | None = None) -> list:
+def count_active_on(conn: Connection, root_key: str, rels, now_iso: str, owner_id: int | None = None) -> list:
     """Cuántos enlaces activos (sin quitar ni caducados) tiene cada una de ``rels`` de ``root_key`` (con ``owner_id``, solo
     los de esa cuenta: la carpeta personal). Filas ``(rel, n)``."""
     rels, rows = list(rels), []
@@ -114,7 +114,7 @@ def active_on(conn: Connection, root_key: str, rels, now_iso: str, owner_id: int
     for start in range(0, len(rels), 500):
         part = rels[start:start + 500]
         marks = ", ".join("?" for _ in part)
-        rows += conn.execute(f"SELECT rel, COUNT(*) AS n FROM share_links WHERE root_key = ? AND rel IN ({marks}) "  # noqa: S608
+        rows += conn.execute(f"SELECT rel, COUNT(*) AS count FROM share_links WHERE root_key = ? AND rel IN ({marks}) "  # noqa: S608
                              f"AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?){owner} GROUP BY rel",
                              (root_key, *part, now_iso, *args)).fetchall()
     return rows
@@ -256,10 +256,10 @@ def owner_counts(conn: Connection, owner_id: int, since: str) -> dict[str, int]:
 
 
 def downloads_by_link(conn: Connection, owner_id: int, since: str, limit: int) -> list:
-    """Las descargas de cada enlace de la cuenta ``owner_id`` desde ``since``: ``link_uid``, ``target_key``, ``n`` y
+    """Las descargas de cada enlace de la cuenta ``owner_id`` desde ``since``: ``link_uid``, ``target_key``, ``count`` y
     ``last_at`` (la última), lo más nuevo primero."""
     return conn.execute(
-        """SELECT link_uid, MAX(target_key) AS target_key, COUNT(*) AS n, MAX(at) AS last_at FROM share_link_events
+        """SELECT link_uid, MAX(target_key) AS target_key, COUNT(*) AS count, MAX(at) AS last_at FROM share_link_events
            WHERE owner_id = ? AND at >= ? AND event IN ('download', 'zip') GROUP BY link_uid
            ORDER BY last_at DESC LIMIT ?""", (owner_id, since, limit)).fetchall()
 

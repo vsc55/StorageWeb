@@ -62,7 +62,7 @@
 .js-tabs.cred-tabs > .tabs .tab { border-radius: 0; padding: 8px 12px; margin-bottom: -1px; border-bottom: 2px solid transparent;
   background: none; color: var(--muted); font-weight: 500; }
 .js-tabs.cred-tabs > .tabs .tab:hover { color: var(--fg); }
-.js-tabs.cred-tabs > .tabs .tab.active { color: var(--fg); font-weight: 600; box-shadow: none; background: none;
+.js-tabs.cred-tabs > .tabs .tab.is-active { color: var(--fg); font-weight: 600; box-shadow: none; background: none;
   border-bottom-color: var(--primary); }
 .cred-tabs .tab-panel { display: flex; flex-direction: column; gap: 14px; }
 

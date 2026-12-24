@@ -19,8 +19,8 @@ WORKERS = 4                     # sitios a la vez (cada uno espera, como mucho, 
 TESTS_KEY = "credential_tests"  # en maintenance_state: la última prueba de cada directorio LDAP y del correo SMTP
 
 
-def last_tests(state: dict) -> dict[str, dict]:
-    return state.get(TESTS_KEY) or {}
+def last_tests(maint_state: dict) -> dict[str, dict]:
+    return maint_state.get(TESTS_KEY) or {}
 
 
 def _timed(fn) -> dict:

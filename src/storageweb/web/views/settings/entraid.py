@@ -485,13 +485,13 @@ def entra_register_poll():
         return device_flow.answer(as_json, "error", _("That provider no longer exists."), _auth_page())
     back = done = t.back()
 
-    def answer(status: str, message: str = "", url: str | None = None, interval: int | None = None,
+    def answer(state: str, message: str = "", url: str | None = None, interval: int | None = None,
                steps: list[dict] | None = None):
         checks = _run_check(t)["results"] if steps else None      # la comprobación de después, también en el modal
         # Renovar, reparar o dar permisos: al cerrar, solo la cabecera de la tarjeta y la prueba (registrar viene del
         # asistente, otra página)
         swap = None if flow["kind"] == "register" else t.swap()
-        return device_flow.answer(as_json, status, message, url or back, interval, steps, checks, swap,
+        return device_flow.answer(as_json, state, message, url or back, interval, steps, checks, swap,
                                   url_for("settings.entra_test", provider_uid=t.provider_uid))
 
     got = device_flow.poll(key, flow)
@@ -511,7 +511,7 @@ def entra_register_poll():
         if save_error:
             return answer("error", str(save_error))
         audit_event("entra_secret_rotated", options["client_id"], result["secret_expires_at"])
-        return answer("complete", _("New client secret created and saved. The previous one keeps working until it "
+        return answer("done", _("New client secret created and saved. The previous one keeps working until it "
                                     "expires."), done,
                       steps=[{"key": "secret", "ok": True, "message": _("New client secret created")},
                              device_flow.saved_step()])
@@ -543,7 +543,7 @@ def entra_register_poll():
         if result["warnings"]:
             message += " " + _("Could not repair: %(list)s.", list="; ".join(result["warnings"]))
         # La comprobación de después (answer), ya con lo arreglado: un secreto nuevo sale como «activándose»
-        return answer("complete", message, done, steps=steps)
+        return answer("done", message, done, steps=steps)
     if kind == "grant_groups":
         try:
             entra_register.grant_group_read(token, options["client_id"])
@@ -552,7 +552,7 @@ def entra_register_poll():
             return answer("error", _("Reading groups could not be granted: %(error)s", error=exc))
         mark_new_secret(t)         # el permiso tarda unos minutos en llegar a los tokens: «activándose»
         audit_event("entra_groups_granted", options["client_id"])
-        return answer("complete", _("The application can now read group names (it may take a minute)."), done,
+        return answer("done", _("The application can now read group names (it may take a minute)."), done,
                       steps=[{"key": "groups", "ok": True, "message": _("Application permission %(perm)s granted",
                                                                         perm="Group.Read.All")}])
 
@@ -589,7 +589,7 @@ def entra_register_poll():
                 "people can sign in with Microsoft.")
     if result["warnings"]:
         message += " " + " ".join(result["warnings"])
-    return answer("complete", message, done, steps=[*(result.get("steps") or []), device_flow.saved_step()])
+    return answer("done", message, done, steps=[*(result.get("steps") or []), device_flow.saved_step()])
 
 
 search.action("globe", _l("Add a Microsoft Entra ID"), "settings.section", {"section": "auth"}, "p-oidc-new",

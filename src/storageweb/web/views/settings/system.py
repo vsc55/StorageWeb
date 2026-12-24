@@ -38,7 +38,7 @@ def collect() -> dict:
         "network": {"scheme": net["seen"]["scheme"], "host": net["seen"]["host"], "client": net["seen"]["client"],
                     "public_url": cfg["network"].get("public_url", ""),
                     "behind_proxy": boot["server"]["behind_proxy"],
-                    "problems": [text for level, text in net["notices"] if level in ("warn", "danger")]},
+                    "problems": [text for tone, text in net["notices"] if tone in ("warn", "bad")]},
     }
 
 
@@ -50,17 +50,17 @@ def folder_state(row: dict) -> str:
 
 
 def tab_states(diag: dict, origin_rows: list[dict]) -> dict:
-    """Cada pestaña de la página con su estado (``ok``, ``warn``, ``err`` o ``info``: lo pinta el punto de la pestaña)
+    """Cada pestaña de la página con su estado (``ok``, ``warn``, ``bad`` o ``info``: lo pinta el punto de la pestaña)
     y un resumen de una línea, para ver qué mirar sin abrirlas."""
     sy, db, comp, net = diag["system"], diag["database"], diag["components"], diag["network"]
     folders = [folder_state(f) for f in diag["folders"]]
     bad_folders = folders.count("bad")
-    js_bad = sum(1 for lib in diag["javascript"] if lib["status"] != "ok")
+    js_bad = sum(1 for lib in diag["javascript"] if lib["state"] != "ok")
     optional_missing = sum(1 for r in comp["optional"] if not r["installed"])
     problems = len(net["problems"])
     by_origin = {key: sum(1 for r in origin_rows if r["origin"] == key) for key in ("web", "file", "env")}
     if comp["missing"] or js_bad:
-        components = ("err", ngettext("%(num)s missing", "%(num)s missing", comp["missing"] + js_bad))
+        components = ("bad", ngettext("%(num)s missing", "%(num)s missing", comp["missing"] + js_bad))
     elif comp["stale"]:
         components = ("warn", _("Install it again"))
     elif optional_missing:
@@ -73,8 +73,8 @@ def tab_states(diag: dict, origin_rows: list[dict]) -> dict:
         "server": ("ok", " · ".join(x for x in (sy["os"], ngettext("%(num)s processor", "%(num)s processors", sy["cpus"])
                                                 if sy["cpus"] else "") if x)),
         "database": (("ok", _("Schema up to date")) if db["schema"] == db["latest"]
-                     else ("err", _("Schema %(have)s, expects %(want)s", have=db["schema"], want=db["latest"]))),
-        "folders": (("err", ngettext("%(num)s with problems", "%(num)s with problems", bad_folders)) if bad_folders
+                     else ("bad", _("Schema %(have)s, expects %(want)s", have=db["schema"], want=db["latest"]))),
+        "folders": (("bad", ngettext("%(num)s with problems", "%(num)s with problems", bad_folders)) if bad_folders
                     else ("ok", _("%(ok)s of %(total)s fine", ok=len(folders), total=len(folders)))),
         "network": (("warn", ngettext("%(num)s problem", "%(num)s problems", problems)) if problems
                     else ("ok", _("No problems"))),

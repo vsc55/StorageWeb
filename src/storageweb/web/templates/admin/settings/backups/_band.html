@@ -14,7 +14,7 @@
     · {% if s.scheduled %}{{ _("automatic: %(every)s", every=s.every_inline) }}{% else %}{{ _("automatic: never") }}{% endif %}</strong>
   <span class="muted">
     {%- if s.stale %} · <span class="is-warn">{{ _("they are not being made") }}</span>{% endif %}
-    · {{ _("%(num)s of %(keep)s kept", num=n.rotating, keep=n.keep) }} ({{ n.bytes|filesize }})
+    · {{ _("%(num)s of %(keep)s kept", num=n.rotating, keep=n.keep) }} ({{ n.size|filesize }})
     · {% if not offsite_where %}{{ _("only in this server") }}
     {%- elif last and not last.ok %}<span class="is-warn">{{ _("the last one could not be sent to %(where)s", where=bk_band.offsite_label) }}</span>
     {%- elif last %}{{ _("outside the server in %(where)s, sent %(time)s ago", where=bk_band.offsite_label, time=last.at|ago) }}

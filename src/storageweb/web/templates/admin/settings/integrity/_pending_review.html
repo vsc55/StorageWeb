@@ -8,13 +8,13 @@
   <div class="integrity-filters">
     <span class="segmented" role="group" aria-label="{{ _('Show') }}">
       {% for key, label in [('open', _("Pending review") ~ ' · ' ~ ig.counts.open), ('accepted', _("Accepted")), ('', _("All"))] %}
-      <a class="segment{% if f.state == key %} active{% endif %}" href="{{ ig.link(state=key or 'all') }}">{{ label }}</a>{% endfor %}</span>
+      <a class="segment{% if f.state == key %} is-active{% endif %}" href="{{ ig.link(state=key or 'all') }}">{{ label }}</a>{% endfor %}</span>
     <form class="inline" method="get" action="{{ url_for('settings.section', section='integrity') }}">
       <input type="hidden" name="state" value="{{ f.state or 'all' }}">
       {% if f.kind %}<input type="hidden" name="kind" value="{{ f.kind }}">{% endif %}
       <label class="sr-only" for="integrity-root">{{ _("Folder") }}</label>
       <select id="integrity-root" name="root_key" class="js-autosubmit"><option value="">{{ _("In: all the folders") }}</option>
-        {% for r in ig.roots %}<option value="{{ r.root_key }}" {% if f.root_key == r.root_key %}selected{% endif %}>{{ _("In: %(name)s", name=r.root_label) }} ({{ r.n }})</option>{% endfor %}</select>
+        {% for r in ig.roots %}<option value="{{ r.root_key }}" {% if f.root_key == r.root_key %}selected{% endif %}>{{ _("In: %(name)s", name=r.root_label) }} ({{ r.count }})</option>{% endfor %}</select>
       <noscript><button class="btn btn-small" type="submit">{{ _("Apply") }}</button></noscript>
     </form>
     <span class="finder-chips-spacer"></span>
@@ -38,7 +38,7 @@
     {# Lista (con la columna Gravedad), agrupada por tipo (diseño T3) o por carpetas (diseño C2), recordada #}
     <span class="segmented" role="group" aria-label="{{ _('View') }}">
       {% for key, label, icon in [('list', _("List"), 'list'), ('groups', _("By type"), 'grid'), ('folders', _("Folders"), 'folder')] %}
-      <a class="segment{% if ig.view == key %} active{% endif %}" href="{{ ig.link(view=key) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ label }}</a>{% endfor %}</span>
+      <a class="segment{% if ig.view == key %} is-active{% endif %}" href="{{ ig.link(view=key) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ label }}</a>{% endfor %}</span>
   </div>
 
   {# La leyenda de los tipos, que también filtra (diseño T1): cada tipo con su color, su icono y cuántos hay; el
@@ -64,8 +64,8 @@
     <button class="btn btn-small" type="submit" formaction="{{ url_for('settings.integrity_accept') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Accept the selected") }}</button>
     <span class="finder-chips-spacer"></span>
     <button class="btn btn-small" type="submit" name="all" value="1"
-            data-confirm="{{ ngettext('Accept the %(num)s case to review? Its file is released.', 'Accept all the %(num)s cases to review? Their files are released.', ig.counts.shown_n, num=ig.counts.shown) if not (f.root_key or f.kind) else ngettext('Accept the %(num)s case shown by the filter? Its file is released.', 'Accept the %(num)s cases shown by the filter? Their files are released.', ig.counts.shown_n, num=ig.counts.shown) }}">
-      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Accept all (%(num)s)", num=ig.counts.shown) }}</button>
+            data-confirm="{{ ngettext('Accept the %(num)s case to review? Its file is released.', 'Accept all the %(num)s cases to review? Their files are released.', ig.counts.shown_count, num=ig.counts.shown_text) if not (f.root_key or f.kind) else ngettext('Accept the %(num)s case shown by the filter? Its file is released.', 'Accept the %(num)s cases shown by the filter? Their files are released.', ig.counts.shown_count, num=ig.counts.shown_text) }}">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Accept all (%(num)s)", num=ig.counts.shown_text) }}</button>
   </form>
   {% endif %}
 
@@ -74,7 +74,7 @@
     <div class="integrity-row" id="integrity-{{ e.id }}">
       <span>{% if e.state == 'open' %}<input type="checkbox" name="event_ids" value="{{ e.id }}" form="bulk-form" class="bulk-check" aria-label="{{ _('Select «%(name)s»', name=e.name) }}">{% endif %}</span>
       {% if not grouped %}
-      <span class="integrity-sev is-{{ e.severity }}">{{ e.severity_label }}</span>
+      <span class="integrity-sev is-{{ e.tone }}">{{ e.tone_label }}</span>
       <span><span class="chip integrity-chip is-{{ e.kind }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-{{ e.icon }}"></use></svg>{{ e.kind_label }}</span></span>
       {% endif %}
       <span class="integrity-file"><b>{{ e.name }}</b>{% if e.where %}<small class="muted"><svg class="icon icon-xs folder-icon" aria-hidden="true"><use href="#i-folder"></use></svg>{{ e.where }}</small>{% endif %}</span>
@@ -86,7 +86,7 @@
 
   {# Lo que significa estar por revisar (con el bloqueo): debajo de la lista; en Carpetas, encima (sus paneles se
      quedan arriba al bajar y miden la ventana: nada debajo que los empuje) #}
-  {% set quarantine_note %}{% if ig.settings.block %}<p class="foot-note section-gap"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg><span>{{ _("While they are to review, those files are in quarantine: nobody, administrators included, can open, download, edit, move, copy, rename or delete them, from the web, WebDAV, the API, VS Code or a share link. «It is correct» releases them; for one that no longer matches, its fingerprint of now becomes the good one.") }}</span></p>{% endif %}{% endset %}
+  {% set quarantine_note %}{% if ig.settings.block_enabled %}<p class="foot-note section-gap"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg><span>{{ _("While they are to review, those files are in quarantine: nobody, administrators included, can open, download, edit, move, copy, rename or delete them, from the web, WebDAV, the API, VS Code or a share link. «It is correct» releases them; for one that no longer matches, its fingerprint of now becomes the good one.") }}</span></p>{% endif %}{% endset %}
   {# Por páginas (Lista y Por tipo): el paginador común arriba y abajo; cambiar de página cambia solo esta parte #}
   {% set paged = ig.rows and not (ig.view == 'folders' and ig.folders) %}
   {% set pg = ig.pager %}
@@ -122,7 +122,7 @@
       <ul>
         {% for n in fo.tree recursive %}
         <li>
-          <a href="{{ n.url }}" data-soft-parts="#integrity-review" class="integrity-node{% if n.selected %} is-on{% endif %}"{% if n.selected %} aria-current="true"{% endif %}>
+          <a href="{{ n.url }}" data-soft-parts="#integrity-review" class="integrity-node{% if n.selected %} is-selected{% endif %}"{% if n.selected %} aria-current="true"{% endif %}>
             <svg class="icon icon-xs integrity-node-chev{% if not n.has_children %} is-none{% endif %}" aria-hidden="true"><use href="#i-{{ 'chevron-down' if n.open else 'chevron-right' }}"></use></svg>
             <svg class="icon icon-sm folder-icon" aria-hidden="true"><use href="#i-folder"></use></svg>
             <span class="integrity-node-name">{{ n.name }}</span><b class="integrity-node-count">{{ n.total }}</b></a>

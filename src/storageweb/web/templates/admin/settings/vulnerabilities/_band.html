@@ -4,7 +4,7 @@
   {% set adv = advisories %}
   {% if adv %}
   {% set counts = advisories_state.counts %}{# core/advisories/vulns.by_state #}
-  {% set newer, ready, wait = counts.newer, counts.ready, counts.wait %}
+  {% set behind, ready, wait = counts.behind, counts.ready, counts.wait %}
   {% set unknown, vulnerable = counts.unknown, counts.vulnerable %}
   {% set min_days = adv.min_days|default(0, true) %}
   {% endif %}
@@ -33,8 +33,8 @@
       <span class="muted">{{ _("Only the names and versions of the libraries are sent.") }}</span>
       {% else %}
       <strong>{% if not adv.vulns_ok %}{{ _("The vulnerability database did not answer") }}
-        {%- elif adv.vuln_total %}{{ ngettext("%(num)s known vulnerability", "%(num)s known vulnerabilities", adv.vuln_total) }} {{ ngettext("in %(num)s library", "in %(num)s libraries", adv.vuln_packages) }}
-        {%- elif newer or unknown %}{{ _("No known vulnerability") }}
+        {%- elif adv.vuln_total %}{{ ngettext("%(num)s known vulnerability", "%(num)s known vulnerabilities", adv.vuln_total) }} {{ ngettext("in %(num)s library", "in %(num)s libraries", adv.vulnerable_count) }}
+        {%- elif behind or unknown %}{{ _("No known vulnerability") }}
         {%- else %}{{ _("Everything in order") }}{% endif %}
         {%- if adv.vulns_ok and ready %} · {{ ngettext("%(num)s ready to update", "%(num)s ready to update", ready) }}{% endif %}
         {%- if adv.vulns_ok and wait %} · {{ ngettext("%(num)s waiting", "%(num)s waiting", wait) }}{% endif %}

@@ -79,21 +79,21 @@ def test_content_and_format(app, tmp_path):
     assert re.search(r'^storageweb_http_requests_total\{code="200",endpoint="files.browse",method="GET"\} \d+$',
                      body, re.M)
     assert "# TYPE storageweb_http_request_duration_seconds summary" in body
-    assert 'storageweb_alerts{level="danger"}' in body and "storageweb_database_size_bytes" in body
+    assert 'storageweb_alerts{tone="bad"}' in body and "storageweb_database_size_bytes" in body
 
 
 def test_settings_in_the_monitoring_page(app):
     admin, _ = signed_in(app, "root", role="admin", csrf_url=None)
     page = admin.get("/admin/settings/monitoring").get_data(as_text=True)
     assert 'name="metrics_enabled"' in page and "/metrics" in page
-    form = {"_csrf": get_csrf(admin, "/admin/settings/monitoring"), "audit_retention_days": "0",
-            "backup_interval_hours": "0", "backup_keep": "7", "offsite_keep": "14", "metrics_enabled": "on", "metrics_token": TOKEN,
+    form = {"_csrf": get_csrf(admin, "/admin/settings/monitoring"), "audit_keep_days": "0",
+            "backup_interval_hours": "0", "backup_keep_count": "7", "offsite_keep_count": "14", "metrics_enabled": "on", "metrics_token": TOKEN,
             "metrics_allowed_networks": "10.0.0.5, 192.168.10.0/24"}
     admin.post("/admin/settings/monitoring", data=form)
     with app.app_context():
         cfg = settings()["metrics"]
     assert cfg == {"enabled": True, "token": TOKEN, "allowed_networks": ["10.0.0.5/32", "192.168.10.0/24"],
-                   "reads_days": 30}
+                   "reads_keep_days": 30}
     admin.post("/admin/settings/monitoring", data={**form, "metrics_token": ""})    # vacío = se conserva
     with app.app_context():
         assert settings()["metrics"]["token"] == TOKEN
@@ -165,8 +165,8 @@ def test_every_read_is_noted_without_the_token(app):
     assert client.get("/metrics", environ_base=OTHER, headers={"Authorization": "Bearer otro-token-que-no-vale"}).status_code == 403
     assert client.get("/metrics", environ_base=OTHER, headers={"Authorization": f"Bearer {TOKEN}"}).status_code == 200
     with app.app_context():
-        rows = get_db().execute("SELECT ip, way, reason, reads, user_agent, bytes FROM metrics_reads ORDER BY ip, way").fetchall()
-    got = {(r["ip"], r["way"], r["reason"]): r["reads"] for r in rows}
+        rows = get_db().execute("SELECT ip, access_method, reason, reads, user_agent, bytes FROM metrics_reads ORDER BY ip, access_method").fetchall()
+    got = {(r["ip"], r["access_method"], r["reason"]): r["reads"] for r in rows}
     assert got == {("127.0.0.1", "local", ""): 2, ("203.0.113.9", "refused", "bad_token"): 1,
                    ("203.0.113.9", "token", ""): 1}
     assert all(TOKEN not in (r["user_agent"] or "") for r in rows) and any(r["bytes"] > 0 for r in rows)
@@ -304,7 +304,7 @@ def test_the_same_in_json_and_xml(app):
     bad = client.get("/metrics?format=toml")
     assert bad.status_code == 400 and "json" in bad.get_data(as_text=True)
     with app.app_context():                                       # cada formato es una lectura más
-        assert get_db().execute("SELECT SUM(reads) FROM metrics_reads WHERE way = 'local'").fetchone()[0] == 4
+        assert get_db().execute("SELECT SUM(reads) FROM metrics_reads WHERE access_method = 'local'").fetchone()[0] == 4
     admin, _csrf = _admin(app)
     preview = admin.get("/admin/settings/monitoring/preview?format=json")
     assert preview.headers["Content-Type"].startswith("application/json") and "storageweb_info" in preview.get_data(as_text=True)
@@ -384,3 +384,11 @@ def test_openmetrics_and_influx(app):
     assert len({line.rsplit(" ", 1)[1] for line in lines}) == 1                     # la misma marca para todas
     assert any(line.startswith("storageweb_folder_quota_bytes,address=equipo value=5242880.0 ") for line in lines)
 
+
+
+def test_the_figures_of_now_count_the_alerts_by_tone():
+    """*Ahora* → lo que verá Prometheus: los avisos del Resumen, por tono (los de ``storageweb_alerts{tone}``)."""
+    from storageweb.core.monitoring import catalog
+    fam = metrics.Family("storageweb_alerts", "gauge", "x", [({"tone": "bad"}, 2), ({"tone": "warn"}, 1), ({"tone": "info"}, 4)])
+    [alerts] = [g for g in catalog.glance([fam]) if g["key"] == "alerts"]
+    assert (alerts["bad_count"], alerts["warn_count"], alerts["tone"]) == (2, 1, "bad")

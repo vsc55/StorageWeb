@@ -72,7 +72,7 @@ def context(cfg: dict) -> dict:
         # El texto: sin nada que leer, todo leído (si ya se miraron sus carpetas)
         text_percent = (_percent(got["text"], to_read) if to_read else (100 if listed_all else 0)) if keeps else None
         loc_uid = root.get("location_uid") or ""
-        places.append({"label": _place_label(root), "remote": bool(loc_uid), "files": format_number(got["files"]), "n_files": got["files"],
+        places.append({"label": _place_label(root), "remote": bool(loc_uid), "files_text": format_number(got["files"]), "file_count": got["files"],
                        "percent": _percent(done, got["folders"]), "started": bool(got["folders"]),
                        "ready": listed_all, "keeps_text": keeps, "text_percent": text_percent,
                        # Lista del todo: sus carpetas miradas y, si guarda el texto, todo él leído
@@ -101,7 +101,7 @@ def context(cfg: dict) -> dict:
     off = [{"label": loc.get("label") or loc["uid"], "edit": url_for("locations.edit", uid=loc["uid"])}
            for loc in cfg["storage"].get("locations") or [] if (loc.get("search") or "names") == "off"]
     return {
-        "index": {"stats": stats, "n": {k: format_number(v) for k, v in stats.items() if isinstance(v, int)},
+        "index": {"stats": stats, "stats_text": {k: format_number(v) for k, v in stats.items() if isinstance(v, int)},
                   # Lo indexado: carpetas miradas y textos leídos (de lo que guarda el texto), juntos
                   "percent": _percent(listed + texts, folders + text_total),
                   "places": places, "ready": sum(1 for p in places if p["complete"]), "off": off,
@@ -119,12 +119,12 @@ def context(cfg: dict) -> dict:
         "task_chart": finder_page.task_columns(conn, cfg, period), "figure_labels": finder_page.FIGURE_LABELS,
         "figure_series": finder_page.FIGURE_SERIES, "story_labels": finder_page.STORY_LABELS, "top_dups": finder_page.top_duplicates(found),
         "search_story": finder_page.timeline(conn, cfg, task_minutes, period),
-        "period_labels": periods.LABELS, "history_keep": maintenance.history_runs(cfg),
+        "period_labels": periods.LABELS, "history_keep": maintenance.max_history_runs(cfg),
         "where_searched": finder_page.where_searched(cfg, len(disk), disk_mode),
         "fp": {"caps": caps, "coverage": coverage, "min_mb": int(cfg["storage"].get("search_hash_min_mb") or 0), "hashed": format_number(coverage["hashed"]),
-               "candidates": format_number(coverage["candidates"]), "groups": format_number(dup["groups"]),
-               "extra": format_size(dup["extra"]), "moved": format_number(moved),
-               "groups_n": dup["groups"], "moved_n": moved},
+               "candidates": format_number(coverage["candidates"]), "group_count_text": format_number(dup["group_count"]),
+               "extra": format_size(dup["extra"]), "moved_count_text": format_number(moved),
+               "group_count": dup["group_count"], "moved_count": moved},
     }
 
 

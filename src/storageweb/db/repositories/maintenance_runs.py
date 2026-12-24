@@ -1,5 +1,5 @@
 """Repositorio del historial de las tareas de mantenimiento (tabla ``maintenance_runs``): una fila por
-ejecución, las últimas de cada tarea (``maintenance.history_runs``). Las reglas, en ``core/maintenance.py``."""
+ejecución, las últimas de cada tarea (``maintenance.max_history_runs``). Las reglas, en ``core/maintenance.py``."""
 from __future__ import annotations
 
 import json
@@ -7,17 +7,17 @@ from sqlite3 import Connection
 
 from . import users
 
-KEEP = 200          # las últimas de cada tarea, de serie (el ajuste maintenance.history_runs; 0 = todas)
+KEEP = 200          # las últimas de cada tarea, de serie (el ajuste maintenance.max_history_runs; 0 = todas)
 
 
-def add(conn: Connection, task: str, started_at: str, finished_at: str, seconds: float, by: str, by_hand: bool,
+def add(conn: Connection, task: str, started_at: str, finished_at: str, duration_seconds: float, by: str, by_hand: bool,
         result: dict, keep: int = KEEP) -> None:
     """Apunta una ejecución y deja solo las últimas ``keep`` de esa tarea (0 = todas). ``by``: quién la lanzó (su
     nombre, o «system»; su cuenta se guarda en ``created_by_id``)."""
-    conn.execute("""INSERT INTO maintenance_runs (task, started_at, finished_at, seconds, created_by, created_by_id, by_hand,
+    conn.execute("""INSERT INTO maintenance_runs (task, started_at, finished_at, duration_seconds, created_by, created_by_id, by_hand,
                                                   result)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-                 (task, started_at, finished_at, round(seconds, 3), by, users.id_of(conn, by), int(by_hand),
+                 (task, started_at, finished_at, round(duration_seconds, 3), by, users.id_of(conn, by), int(by_hand),
                   json.dumps(result)))
     if keep:
         conn.execute("""DELETE FROM maintenance_runs WHERE task = ? AND id <= (

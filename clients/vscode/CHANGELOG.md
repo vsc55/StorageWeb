@@ -1,5 +1,9 @@
 # Cambios
 
+## 0.8.11
+
+- Los ajustes que obliga el servidor llegan como `required` (antes `locked`): esta versión necesita un servidor igual de reciente, y un servidor así, esta versión.
+
 ## 0.8.10
 
 - Al entrar con el navegador o con la cuenta de Windows, el nombre del token llega del servidor como `label`: esta versión necesita un servidor igual de reciente.

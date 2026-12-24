@@ -6,8 +6,8 @@
 <section class="card form-grid" aria-labelledby="apps-personal-title">
   <h3 class="card-title span2" id="apps-personal-title">{{ _("Personal tokens") }}
     <small class="muted">{{ _("Each person creates them in My profile → API tokens for their scripts, WebDAV or VS Code.") }}</small></h3>
-  <label class="check span2"><input{{ lock('security.api_tokens') }} type="checkbox" name="api_tokens" data-field="security.api_tokens" {% if sec.api_tokens %}checked{% endif %}>
-    <span>{{ _("Allow personal API tokens") }} {{ origin('security.api_tokens') }}
+  <label class="check span2"><input{{ lock('security.api_tokens_enabled') }} type="checkbox" name="api_tokens_enabled" data-field="security.api_tokens_enabled" {% if sec.api_tokens_enabled %}checked{% endif %}>
+    <span>{{ _("Allow personal API tokens") }} {{ origin('security.api_tokens_enabled') }}
       <small class="muted">{{ _("Off, no token works: neither scripts, nor WebDAV with a token, nor VS Code.") }}</small></span></label>
   <fieldset class="span2 {{ err_class('security.api_token_max_scope') }}">
     <legend class="label-row">{{ _("What personal tokens can ask for") }} {{ origin('security.api_token_max_scope') }}</legend>
@@ -26,10 +26,10 @@
     <input{{ lock('security.api_token_unused_days') }} type="number" name="api_token_unused_days" value="{{ sec.api_token_unused_days }}" min="0" max="3650">
     <small class="muted">{{ _("The Overview warns about valid tokens nobody has used for that long: better revoke them. 0 = no warning.") }}</small>
     {{ field_error('security.api_token_unused_days') }}</label>
-  <label class="{{ err_class('security.api_tokens_per_user') }}"><span class="label-row">{{ _("Tokens per person, at most") }} {{ origin('security.api_tokens_per_user') }}</span>
-    <input{{ lock('security.api_tokens_per_user') }} type="number" name="api_tokens_per_user" value="{{ sec.api_tokens_per_user }}" min="0" max="1000">
+  <label class="{{ err_class('security.api_token_max_per_user') }}"><span class="label-row">{{ _("Tokens per person, at most") }} {{ origin('security.api_token_max_per_user') }}</span>
+    <input{{ lock('security.api_token_max_per_user') }} type="number" name="api_token_max_per_user" value="{{ sec.api_token_max_per_user }}" min="0" max="1000">
     <small class="muted">{{ _("Valid at the same time, the ones of the connected applications included (administration ones apart). 0 = no limit.") }}</small>
-    {{ field_error('security.api_tokens_per_user') }}</label>
+    {{ field_error('security.api_token_max_per_user') }}</label>
   <label class="check span2"><input{{ lock('security.api_token_mfa') }} type="checkbox" name="api_token_mfa" data-field="security.api_token_mfa" {% if sec.api_token_mfa %}checked{% endif %}>
     <span>{{ _("Ask for the two-step verification to create one") }} {{ origin('security.api_token_mfa') }}
       <small class="muted">{{ _("Whoever has it confirms it before creating or rotating a token, as for administration ones: a session left open on someone else's computer is not enough to take a token.") }}</small></span></label>
@@ -40,8 +40,8 @@
     <h3 class="card-title span2" id="apps-admin-title">{{ _("Administration API") }}
       {% if a.admin %}<span class="badge badge-admin">{{ ngettext("%(num)s valid", "%(num)s valid", a.admin|length) }}{% if a.admin[0].expires_at %} · {{ _("expires %(when)s", when=a.admin[0].expires_at|date) }}{% endif %}</span>{% endif %}
       <small class="muted">{{ _("A program administers StorageWeb: people, groups, shared folders, blocks, backups, settings…") }}</small></h3>
-    <label class="check span2"><input{{ lock('security.admin_tokens') }} type="checkbox" name="admin_tokens" data-field="security.admin_tokens" {% if sec.admin_tokens %}checked{% endif %}>
-      <span>{{ _("Allow administration API tokens") }} {{ origin('security.admin_tokens') }}
+    <label class="check span2"><input{{ lock('security.admin_tokens_enabled') }} type="checkbox" name="admin_tokens_enabled" data-field="security.admin_tokens_enabled" {% if sec.admin_tokens_enabled %}checked{% endif %}>
+      <span>{{ _("Allow administration API tokens") }} {{ origin('security.admin_tokens_enabled') }}
         <small class="muted">{{ _("Only administrators create them, they last at most 30 days and the Overview warns while one is valid.") }}</small></span></label>
     <label class="span2 {{ err_class('security.admin_token_networks') }}"><span class="label-row">{{ _("Networks allowed for administration tokens") }} {{ origin('security.admin_token_networks') }}</span>
       <input{{ lock('security.admin_token_networks') }} type="text" name="admin_token_networks" data-list="network" value="{{ sec.admin_token_networks|join(', ') }}" placeholder="{{ _('Add an address or network…') }}" aria-label="{{ _('Networks allowed for administration tokens') }}">
@@ -51,9 +51,9 @@
   <section class="card form-grid" aria-labelledby="apps-explorer-title">
     <h3 class="card-title span2 apps-card-head" id="apps-explorer-title"><span>{{ _("API explorer") }}
       <small class="muted">{{ _("Every operation with examples to copy and a button to try it, with the permissions of whoever tries it.") }}</small></span>
-      {% if sec.api_explorer %}<a class="btn btn-small" href="{{ url_for('api_docs.explorer') }}" target="_blank" rel="noopener" data-no-soft><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("Open %(path)s", path="/api/v1/docs") }}</a>{% endif %}</h3>
-    <label class="check span2"><input{{ lock('security.api_explorer') }} type="checkbox" name="api_explorer" data-field="security.api_explorer" {% if sec.api_explorer %}checked{% endif %}>
-      <span>{{ _("API explorer") }} {{ origin('security.api_explorer') }}
+      {% if sec.api_explorer_enabled %}<a class="btn btn-small" href="{{ url_for('api_docs.explorer') }}" target="_blank" rel="noopener" data-no-soft><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("Open %(path)s", path="/api/v1/docs") }}</a>{% endif %}</h3>
+    <label class="check span2"><input{{ lock('security.api_explorer_enabled') }} type="checkbox" name="api_explorer_enabled" data-field="security.api_explorer_enabled" {% if sec.api_explorer_enabled %}checked{% endif %}>
+      <span>{{ _("API explorer") }} {{ origin('security.api_explorer_enabled') }}
         <small class="muted">{{ _("Only for signed-in people, at /api/v1/docs; the OpenAPI specification, at /api/v1/openapi.yaml.") }}</small></span></label>
     <p class="span2 muted small">{{ _("For programs nobody watches, better a read token with a short expiry.") }}</p>
   </section>

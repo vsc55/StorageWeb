@@ -84,7 +84,7 @@
     var link = e.target.closest && e.target.closest(".maintenance-views a.segment, .mv-plist a");
     if (!link) return;
     e.preventDefault();
-    if (link.classList.contains("active") || (link.closest(".mv-pitem") && link.closest(".mv-pitem").classList.contains("is-on"))) return;
+    if (link.classList.contains("is-active") || (link.closest(".mv-pitem") && link.closest(".mv-pitem").classList.contains("is-selected"))) return;
     swapView(link.href);
   });
 
@@ -197,7 +197,7 @@
       var link = e.target.closest && e.target.closest(".sched-views a.segment, .sched-plist a.sched-pitem");
       if (!link) return;
       e.preventDefault();
-      if (link.classList.contains("active") || link.classList.contains("is-on")) return;
+      if (link.classList.contains("is-active") || link.classList.contains("is-selected")) return;
       swapSchedule(link.href);
     });
   });
@@ -222,7 +222,7 @@
       var other = form.querySelector('input[type=radio][name="' + name + '"][value="custom"]');
       if (other) other.checked = true;
       var unit = UNITS.filter(function (u) { return minutes && minutes % u[1] === 0; })[0] || ["hours", 60];
-      var n = form.querySelector('[name="' + name + '_n"]');
+      var n = form.querySelector('[name="' + name + '_count"]');
       var u = form.querySelector('[name="' + name + '_unit"]');
       if (n && minutes) n.value = String(minutes / unit[1]);
       if (u && minutes) u.value = unit[0];
@@ -262,13 +262,6 @@
     });
   });
 
-  // Base de datos → Cómo ha crecido: la altura de cada día (la CSP no deja style= en la página)
-  SW.component(".db-growth", function (chart) {
-    chart.querySelectorAll("[data-height]").forEach(function (bar) {
-      bar.style.height = Math.max(2, Math.min(100, Number(bar.getAttribute("data-height")) || 0)) + "%";
-    });
-  });
-
   // Cuánto se guarda: los atajos de un campo de días (30 · 90 · 365 · Siempre) ponen su número como si se hubiera
   // escrito (la barra de guardar lo ve) y se marca el que coincide
   function setValue(input, value) {
@@ -283,7 +276,7 @@
       var value = String(parseInt(input.value, 10) || 0);
       field.querySelectorAll("[data-keep-days]").forEach(function (b) {
         var on = b.getAttribute("data-keep-days") === value;
-        b.classList.toggle("active", on);
+        b.classList.toggle("is-active", on);
         b.setAttribute("aria-pressed", on ? "true" : "false");
       });
     }
@@ -303,7 +296,7 @@
     function show(key) {
       panels.querySelectorAll("[data-keep-topic]").forEach(function (b) {
         var on = b.getAttribute("data-keep-topic") === key;
-        b.classList.toggle("active", on);
+        b.classList.toggle("is-active", on);
         if (on) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
       });
       panels.querySelectorAll("[data-keep-detail]").forEach(function (d) {

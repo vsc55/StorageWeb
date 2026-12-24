@@ -34,7 +34,7 @@ def create_app(config_path: str | None = None) -> Flask:
     )
     runtime.labeler = fields.label
     app.extensions["storageweb.runtime"] = runtime
-    app.extensions["storageweb.maintenance"] = {"next": 0.0, "lock": threading.Lock()}
+    app.extensions["storageweb.maintenance"] = {"next_ts": 0.0, "lock": threading.Lock()}
 
     if cfg["server"]["behind_proxy"]:
         # X-Forwarded-*, solo de network.trusted_proxies; los valores efectivos se ponen abajo (los guardados desde

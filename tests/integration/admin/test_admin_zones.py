@@ -50,22 +50,22 @@ def test_zone_subnav_and_page_kind(admin):
     html = client.get("/admin/groups/list").get_data(as_text=True)
     # Zona Personas: Usuarios, Grupos y Sesiones; la página actual marcada
     assert 'href="/admin/users/"' in html and 'href="/admin/settings/sessions"' in html
-    assert 'class="zone-link active" href="/admin/groups/"' in html
+    assert 'class="zone-link is-current" href="/admin/groups/"' in html
     html = client.get("/admin/settings/security").get_data(as_text=True)
     assert "Bloqueos" in html and "Direcciones bloqueadas" in html and "IPs bloqueadas" not in html
     # La cabecera solo dice «Solo lectura» (en las que solo enseñan); ni «al guardar» ni «al momento»
     head = html[html.index('class="page-card-title"'):html.index("</h1>", html.index('class="page-card-title"')) + 200]
     assert 'class="head-chip"' not in head.split("</div>")[0] and "Se aplica al guardar" not in html
     # Una página por tema: los tokens y WebDAV no están entre las reglas de bloqueo, sino en la suya
-    assert 'name="api_tokens"' not in html and 'name="webdav"' not in html
+    assert 'name="api_tokens_enabled"' not in html and 'name="webdav_enabled"' not in html
     html = client.get("/admin/settings/clients").get_data(as_text=True)
-    assert 'name="api_tokens"' in html and 'name="webdav_passwords"' in html and 'name="lockout_minutes"' not in html
+    assert 'name="api_tokens_enabled"' in html and 'name="webdav_passwords_enabled"' in html and 'name="lockout_minutes"' not in html
     assert client.get("/admin/settings/ips").status_code == 404           # unida a Bloqueos
     html = client.get("/admin/settings/security_status").get_data(as_text=True)
     assert 'class="head-chip"' in html and "Solo lectura" in html
     # Acceso: la matriz de grupos es una vista de Carpetas compartidas (su entrada del menú, activa) y se recuerda
     html = client.get("/admin/groups/matrix").get_data(as_text=True)
-    assert 'class="zone-link active" href="/admin/access/folders"' in html and "Carpetas compartidas" in html
+    assert 'class="zone-link is-current" href="/admin/access/folders"' in html and "Carpetas compartidas" in html
     assert 'href="/admin/groups/matrix" aria-current="page"' in html                 # el cambio de vista
     assert 'href="/admin/groups/matrix"' not in html.split('class="zone-nav"')[1].split("</nav>")[0]
     assert client.get("/admin/access/folders").headers["Location"].endswith("/admin/groups/matrix")
@@ -101,8 +101,8 @@ def test_search_json(app, admin):
     data = client.get("/admin/search?format=json&q=copia").get_json()
     kinds = {(r["kind"], r["title"]) for r in data["results"]}
     assert ("action", "Hacer una copia ahora") in kinds
-    setting = next(r for r in data["results"] if r["kind"] == "setting" and r["url"].endswith("backup_keep"))
-    assert setting["url"] == "/admin/settings/backups#f-maintenance-backup_keep"
+    setting = next(r for r in data["results"] if r["kind"] == "setting" and r["url"].endswith("backup_keep_count"))
+    assert setting["url"] == "/admin/settings/backups#f-maintenance-backup_keep_count"
     assert setting["where"] == "Sistema → Copias de seguridad"
     # Sin tildes ni mayúsculas, usuarios y carpetas
     titles = [r["title"] for r in client.get("/admin/search?format=json&q=MARTIN").get_json()["results"]]
@@ -142,8 +142,8 @@ def test_folder_access_levels(app, admin, tmp_path):
     client, _ = admin
     add_user(app, "ana")
     data = page_form(client, f"/admin/access/folders/{S('software')}")
-    data["entry_level"] = ["read", "none"]          # ana solo lectura; se quita el grupo it
-    data.update({"add_kind": ["group"], "add_ref": ["Fin"], "add_level": ["read"]})
+    data["entry_access_level"] = ["read", "none"]          # ana solo lectura; se quita el grupo it
+    data.update({"add_kind": ["group"], "add_ref": ["Fin"], "add_access_level": ["read"]})
     resp = client.post(f"/admin/access/folders/{S('software')}", data=data)
     assert resp.status_code == 302 and resp.location.endswith(f"/admin/access/folders/{S('software')}")    # su ficha
     with app.test_request_context():
@@ -166,7 +166,7 @@ def test_folder_create_validate_and_delete(app, admin, tmp_path):
     data.update({"address": ["home"], "label": ["Casa"], "path": [str(tmp_path)]})
     resp = client.post("/admin/access/folders/new", data=data)
     assert resp.status_code == 400 and "reservada" in resp.get_data(as_text=True)
-    data.update({"address": ["equipo"], "add_kind": ["all"], "add_ref": [""], "add_level": ["read"]})
+    data.update({"address": ["equipo"], "add_kind": ["all"], "add_ref": [""], "add_access_level": ["read"]})
     assert client.post("/admin/access/folders/new", data=data).status_code == 302
     with app.test_request_context():
         new = settings()["storage"]["shares"][-1]

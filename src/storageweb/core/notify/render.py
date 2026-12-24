@@ -17,9 +17,9 @@ from .events import ADMIN_TITLES, BY_KEY, PERSONAL_ADVICE, PERSONAL_TITLES
 LinkFor = Callable[[str, str], "str | None"]
 MAX_ITEMS = 25              # en un mensaje; el resto se cuenta al final («y 12 más»)
 # Nivel de la auditoría o del aviso → el tono del mensaje
-TONES = {"critical": "danger", "error": "danger", "danger": "danger", "warning": "warn", "warn": "warn"}
-COLORS = {"danger": "#cf222e", "warn": "#9a6700", "info": "#0969da", "ok": "#1a7f37"}
-TEAMS_STYLES = {"danger": "attention", "warn": "warning", "ok": "good", "info": "default"}
+TONES = {"critical": "bad", "error": "bad", "warning": "warn"}     # el nivel de la auditoría → el tono
+COLORS = {"bad": "#cf222e", "warn": "#9a6700", "info": "#0969da", "ok": "#1a7f37"}
+TEAMS_STYLES = {"bad": "attention", "warn": "warning", "ok": "good", "info": "default"}
 # Avisos personales cuya página no es la de su tipo
 PERSONAL_PAGES = {"api_token_created": "profile:tokens"}
 
@@ -41,14 +41,14 @@ class Message:
     app: str
     items: list[Item]
     footer: str
-    more: int = 0                   # los que no caben (MAX_ITEMS)
+    more_count: int = 0                   # los que no caben (MAX_ITEMS)
     home: str | None = None         # la dirección de StorageWeb
 
     @property
     def subject(self) -> str:
-        if len(self.items) == 1 and not self.more:
+        if len(self.items) == 1 and not self.more_count:
             return f"[{self.app}] {self.items[0].title}"
-        num = len(self.items) + self.more
+        num = len(self.items) + self.more_count
         return f"[{self.app}] " + ngettext("%(num)s notification", "%(num)s notifications", num)
 
     def text(self) -> str:
@@ -62,8 +62,8 @@ class Message:
             if item.link:
                 lines += ["", f"{_('Open in %(app)s', app=self.app)}: {item.link}"]
             parts.append("\n".join(lines))
-        if self.more:
-            parts.append(ngettext("…and %(num)s more.", "…and %(num)s more.", self.more))
+        if self.more_count:
+            parts.append(ngettext("…and %(num)s more.", "…and %(num)s more.", self.more_count))
         return "\n\n\n".join(parts) + "\n\n-- \n" + self.footer + "\n"
 
     def html(self, color: str = "") -> str:
@@ -84,9 +84,9 @@ class Message:
                    f'background:{esc(button)};color:#ffffff;text-decoration:none;font-size:13px;font-weight:600">'
                    f'{esc(_("Open in %(app)s", app=self.app))}</a>' if item.link else "")
                 + '</td></tr><tr><td style="border-top:1px solid #e1e4e8;font-size:0;line-height:0">&nbsp;</td></tr>')
-        if self.more:
+        if self.more_count:
             rows.append(f'<tr><td style="padding:12px 24px;color:#57606a">'
-                        f'{esc(ngettext("…and %(num)s more.", "…and %(num)s more.", self.more))}</td></tr>')
+                        f'{esc(ngettext("…and %(num)s more.", "…and %(num)s more.", self.more_count))}</td></tr>')
         head = esc(self.app)
         if self.home:
             head = f'<a href="{esc(self.home)}" style="color:inherit;text-decoration:none">{head}</a>'
@@ -117,9 +117,9 @@ class Message:
                     {"type": "Action.OpenUrl", "title": _("Open in %(app)s", app=self.app), "url": item.link}]})
             body.append({"type": "Container", "style": TEAMS_STYLES[item.tone], "bleed": False, "spacing": "Medium",
                          "separator": True, "items": inner})
-        if self.more:
+        if self.more_count:
             body.append({"type": "TextBlock", "isSubtle": True, "wrap": True,
-                         "text": ngettext("…and %(num)s more.", "…and %(num)s more.", self.more)})
+                         "text": ngettext("…and %(num)s more.", "…and %(num)s more.", self.more_count)})
         return {"$schema": "http://adaptivecards.io/schemas/adaptive-card.json", "type": "AdaptiveCard",
                 "version": "1.4", "msteams": {"width": "Full"}, "body": body}
 
@@ -127,7 +127,7 @@ class Message:
         """Los mensajes de Telegram (su HTML: solo b, i, a y code), tantos como hagan falta para no pasar de
         ``limit`` caracteres; los avisos no se parten."""
         esc = html.escape
-        icons = {"danger": "🔴", "warn": "🟠", "ok": "🟢", "info": "🔵"}
+        icons = {"bad": "🔴", "warn": "🟠", "ok": "🟢", "info": "🔵"}
         blocks = []
         for item in self.items:
             lines = [f"{icons[item.tone]} <b>{esc(item.title)}</b>"]
@@ -137,8 +137,8 @@ class Message:
             if item.link:
                 lines.append(f'<a href="{esc(item.link)}">{esc(_("Open in %(app)s", app=self.app))}</a>')
             blocks.append("\n".join(lines)[: limit - 200])
-        if self.more:
-            blocks.append(esc(ngettext("…and %(num)s more.", "…and %(num)s more.", self.more)))
+        if self.more_count:
+            blocks.append(esc(ngettext("…and %(num)s more.", "…and %(num)s more.", self.more_count)))
         head = f"<b>{esc(self.app)}</b>"
         out, current = [], head
         for block in blocks:
@@ -151,8 +151,8 @@ class Message:
 
     def payload(self, kind: str = "notification") -> dict:
         """El JSON del webhook: un objeto por aviso, con sus datos crudos en ``data``."""
-        return {"kind": kind, "app": self.app, "url": self.home, "sent_at": now_iso(), "more": self.more,
-                "items": [{"event": i.event, "level": i.tone, "title": i.title, "text": i.text, "at": i.at,
+        return {"kind": kind, "app": self.app, "url": self.home, "sent_at": now_iso(), "more_count": self.more_count,
+                "items": [{"event": i.event, "tone": i.tone, "title": i.title, "text": i.text, "at": i.at,
                            "link": i.link, "facts": [{"name": n, "value": v} for n, v in i.facts], "data": i.data}
                           for i in self.items]}
 
@@ -250,7 +250,7 @@ def _audit_item(key: str, audit: dict, personal: bool, page: str, link_for: Link
 def _alert_item(key: str, payload: dict, link_for: LinkFor) -> Item:
     """Los avisos del Resumen llegan ya escritos (en el idioma de las notificaciones, al recogerlos)."""
     state, title = payload.get("state"), payload.get("title") or ""
-    tone = TONES.get(payload.get("level") or "", "info")
+    tone = payload.get("tone") or "info"
     if state == "resolved":
         title, tone = _("Resolved: %(title)s", title=title), "ok"
     elif state == "reminder":
@@ -260,7 +260,7 @@ def _alert_item(key: str, payload: dict, link_for: LinkFor) -> Item:
     facts = [(_("Since"), format_datetime(payload.get("alert_since")))] if payload.get("alert_since") else []
     link = None if state == "resolved" else link_for(payload.get("page") or "overview", payload.get("anchor") or "")
     return Item(key, title, tone, payload.get("detail") or "", facts, link, payload.get("at", ""),
-                {"key": payload.get("key"), "state": state, "level": payload.get("level")})
+                {"key": payload.get("key"), "state": state, "tone": payload.get("tone")})
 
 
 def message(rows: list[dict], app_name: str, footer: str, link_for: LinkFor, home: str | None = None) -> Message:

@@ -5,7 +5,7 @@
   ``core/finder/integrity._listed``), ``mismatch`` (la tarea *Verificar integridad* lo leyó y su huella no coincide
   aunque el tamaño y la fecha sí) y ``mass`` (muchos cambios fuera de StorageWeb en poco tiempo en una carpeta). Cada
   uno queda abierto hasta que un administrador dice *Es correcto* (:func:`accept`).
-- **Bloquear** (``integrity.block``): mientras un ``modified``, un ``created`` o un ``mismatch`` siga abierto, su archivo
+- **Bloquear** (``integrity.block_enabled``): mientras un ``modified``, un ``created`` o un ``mismatch`` siga abierto, su archivo
   queda en cuarentena: nadie (tampoco un administrador) lo abre, descarga, mueve, copia, renombra ni borra, por
   ninguna vía (:func:`blocked`, :func:`refuse`), hasta que un administrador dice *Es correcto*.
 - **Lo contado** (``integrity_activity``): por trozos de 10 minutos, lo cambiado fuera (modified, created, removed) y lo
@@ -38,7 +38,7 @@ KINDS = {"mass": _l("Mass change"), "mismatch": _l("Its fingerprint does not mat
 SHORT = {"mass": _l("Mass change"), "mismatch": _l("Its fingerprint does not match"), "modified": _l("Modified outside"),
          "created": _l("Appeared outside"), "review": _l("Under review"), "removed": _l("Disappeared outside")}
 # Cuánto importa cada tipo (la columna Gravedad): bad = Grave, warn = Revisar, info = Info
-SEVERITY = {"mass": "bad", "mismatch": "bad", "modified": "warn", "created": "warn", "review": "warn", "removed": "info"}
+KIND_TONES = {"mass": "bad", "mismatch": "bad", "modified": "warn", "created": "warn", "review": "warn", "removed": "info"}
 # Qué significa cada tipo, en una línea (la cabecera de su grupo en la vista «Por tipo»)
 MEANINGS = {"mass": _l("Many files at once: possible ransomware"),
             "mismatch": _l("Same size and date, different content"),
@@ -46,7 +46,7 @@ MEANINGS = {"mass": _l("Many files at once: possible ransomware"),
             "created": _l("A new file nobody uploaded through StorageWeb"),
             "review": _l("An administrator put its folder under review: blocked until accepted"),
             "removed": _l("It is no longer there: someone deleted or took it out outside")}
-WHATS = ("modified", "created", "removed")          # lo cambiado fuera de StorageWeb
+OUTSIDE_KINDS = ("modified", "created", "removed")          # lo cambiado fuera de StorageWeb
 ACTIVITY_DAYS = 90                                  # lo contado que se guarda (la pestaña Vigilancia)
 CLOSED_DAYS = 365                                   # los casos aceptados que se guardan
 BLOCKING = repo.BLOCKING
@@ -81,15 +81,15 @@ def active(cfg: dict) -> bool:
 
 
 def watching(cfg: dict) -> bool:
-    return active(cfg) and bool(settings_of(cfg).get("watch_outside", True))
+    return active(cfg) and bool(settings_of(cfg).get("watch_outside_enabled", True))
 
 
 def verifying(cfg: dict) -> bool:
-    return active(cfg) and bool(settings_of(cfg).get("verify", True))
+    return active(cfg) and bool(settings_of(cfg).get("verify_enabled", True))
 
 
 def blocking(cfg: dict) -> bool:
-    return active(cfg) and bool(settings_of(cfg).get("block", True))
+    return active(cfg) and bool(settings_of(cfg).get("block_enabled", True))
 
 
 def excluded(cfg: dict, root: dict, rel: str) -> bool:
@@ -121,27 +121,27 @@ def _iso(mtime: float | None) -> str | None:
     return datetime.fromtimestamp(mtime, timezone.utc).isoformat(timespec="seconds") if mtime else None
 
 
-def count_activity(conn: Connection, place: str, what: str, at: float | str | None = None, n: int = 1) -> None:
-    repo.add_activity(conn, place, bucket(at), what, n)
+def add_activity(conn: Connection, place: str, kind: str, at: float | str | None = None, count: int = 1) -> None:
+    repo.add_activity(conn, place, bucket(at), kind, count)
 
 
-def record_outside(conn: Connection, cfg: dict, place: str, root: dict, rel: str, what: str, before: dict | None,
+def record_outside(conn: Connection, cfg: dict, place: str, root: dict, rel: str, kind: str, before: dict | None,
                    after: dict | None, changed: float | None) -> None:
-    """Algo cambió fuera de StorageWeb (``what``: modified, created o removed): se cuenta y queda un caso abierto (uno
+    """Algo cambió fuera de StorageWeb (``kind``: modified, created o removed): se cuenta y queda un caso abierto (uno
     por archivo: si ya lo había, se pone al día), con su auditoría. Lo cambiado o aparecido se bloquea mientras siga
     abierto; lo que desapareció, no (ya no hay nada que bloquear)."""
-    count_activity(conn, place, what, changed)
+    add_activity(conn, place, kind, changed)
     now = now_iso()
     target = f"{root['address']}:/{rel}"
-    family = ("removed",) if what == "removed" else ("modified", "created")
-    existing = next((row for kind in family if (row := repo.open_for(conn, place, rel, kind)) is not None), None)
+    family = ("removed",) if kind == "removed" else ("modified", "created")
+    existing = next((row for each in family if (row := repo.open_for(conn, place, rel, each)) is not None), None)
     if existing is not None:
         repo.update_after(conn, existing["id"], now, _iso(changed), after or {})
         return
-    repo.add_event(conn, what, place, root["key"], root.get("label") or root["address"], rel, now, _iso(changed),
+    repo.add_event(conn, kind, place, root["key"], root.get("label") or root["address"], rel, now, _iso(changed),
                    before, after)
-    audit.log(conn, "integrity_changed", target, username="system", detail=_change_detail(what, before, after))
-    _note_blocked(conn, cfg, target, what)
+    audit.log(conn, "integrity_changed", target, username="system", detail=_change_detail(kind, before, after))
+    _note_blocked(conn, cfg, target, kind)
 
 
 def _note_blocked(conn: Connection, cfg: dict, target: str, kind: str) -> None:
@@ -156,9 +156,9 @@ RESTORABLE = ("modified", "mismatch")     # los casos que se cierran solos si el
 
 
 def restored(conn: Connection, cfg: dict, place: str, rel: str, *, size: int | None = None, mtime: float | None = None,
-             digest: str = "") -> int:
+             hash: str = "") -> int:
     """El archivo ``rel`` vuelve a ser el de antes del cambio (lo recuperaron de una copia, de git…): sus casos
-    abiertos de :data:`RESTORABLE` se cierran solos (y deja de estar bloqueado). Con ``digest`` (su huella recién
+    abiertos de :data:`RESTORABLE` se cierran solos (y deja de estar bloqueado). Con ``hash`` (su huella recién
     calculada), si es la que tenía antes; sin ella, si el tamaño y la fecha son los de antes (como decide el índice que
     un archivo no cambió). Devuelve cuántos cerró, con su auditoría ``integrity_restored``."""
     closed = []
@@ -166,8 +166,8 @@ def restored(conn: Connection, cfg: dict, place: str, rel: str, *, size: int | N
         row = repo.open_for(conn, place, rel, kind)
         if row is None:
             continue
-        if digest:
-            same = bool(row["before_hash"]) and row["before_hash"] == digest
+        if hash:
+            same = bool(row["before_hash"]) and row["before_hash"] == hash
         else:
             same = (size is not None and row["before_size"] == size and row["before_mtime"] is not None
                     and mtime is not None and abs(float(row["before_mtime"]) - float(mtime)) <= 1)
@@ -181,7 +181,7 @@ def restored(conn: Connection, cfg: dict, place: str, rel: str, *, size: int | N
     return len(closed)
 
 
-def _change_detail(what: str, before: dict | None, after: dict | None) -> str:
+def _change_detail(kind: str, before: dict | None, after: dict | None) -> str:
     """El detalle de ``integrity_changed``, en pares ``clave=valor`` (la auditoría los enseña uno por línea, con su
     nombre; un SIEM los separa igual): ``change`` (modified, created o removed), ``size`` (``<antes> -> <ahora> bytes``,
     o el que hay) y las huellas SHA-256 enteras que se sepan, ``sha256_before`` y ``sha256_after``, para comprobarlas
@@ -189,11 +189,11 @@ def _change_detail(what: str, before: dict | None, after: dict | None) -> str:
     before, after = before or {}, after or {}
     b_hash, a_hash = before.get("hash") or "", after.get("hash") or ""
     size = {"modified": f"{before.get('size')} -> {after.get('size')} bytes",
-            "created": f"{after.get('size')} bytes", "removed": f"{before.get('size')} bytes"}[what]
-    parts = [f"change={what}", f"size={size}"]
-    if b_hash and what != "created":
+            "created": f"{after.get('size')} bytes", "removed": f"{before.get('size')} bytes"}[kind]
+    parts = [f"change={kind}", f"size={size}"]
+    if b_hash and kind != "created":
         parts.append(f"sha256_before={b_hash}")
-    if a_hash and what != "removed":
+    if a_hash and kind != "removed":
         parts.append(f"sha256_after={a_hash}")
     return " ".join(parts)
 
@@ -255,7 +255,7 @@ def restorable(conn: Connection) -> list:
 
 def record_mismatch(conn: Connection, cfg: dict, place: str, root: dict, rel: str, before: dict, after: dict) -> None:
     """La verificación leyó ``rel`` y su huella no coincide (el tamaño y la fecha sí): un caso abierto."""
-    count_activity(conn, place, "mismatch")
+    add_activity(conn, place, "mismatch")
     if repo.open_for(conn, place, rel, "mismatch") is not None:
         return
     repo.add_event(conn, "mismatch", place, root["key"], root.get("label") or root["address"], rel, now_iso(),
@@ -272,13 +272,13 @@ def check_mass(conn: Connection, cfg: dict, roots: dict[str, dict], changed: dic
     lo mismo: solo cuenta lo de después de él (si siguen cambiando muchos, sí, otro). ``changed``: lo de esta vuelta,
     por sitio (para enseñar unos nombres y las extensiones nuevas). Devuelve los avisos nuevos."""
     st = settings_of(cfg)
-    if not st.get("mass_alert", True) or not watching(cfg):
+    if not st.get("mass_alert_enabled", True) or not watching(cfg):
         return []
     limit, minutes = int(st.get("mass_files") or 200), int(st.get("mass_minutes") or 10)
     since = bucket(utcnow() - timedelta(days=1))
     per_place: dict[str, list[tuple[str, int]]] = {}
-    for row in repo.activity_since(conn, since, WHATS):
-        per_place.setdefault(row["place"], []).append((row["bucket"], row["n"]))
+    for row in repo.activity_since(conn, since, OUTSIDE_KINDS):
+        per_place.setdefault(row["place"], []).append((row["bucket"], row["count"]))
     out = []
     for place, rows in per_place.items():
         root = roots.get(place)
@@ -314,7 +314,7 @@ def check_mass(conn: Connection, cfg: dict, roots: dict[str, dict], changed: dic
         if best < limit:
             continue
         items = changed.get(place) or []
-        exts = Counter(i["ext"] for i in items if i["what"] == "created" and i.get("ext"))
+        exts = Counter(i["ext"] for i in items if i["kind"] == "created" and i.get("ext"))
         detail = json.dumps({"from": best_from, "to": best_to, "exts": dict(exts.most_common(5)),
                              "sample": [i["rel"] for i in items[:20]], "counts": dict(all_totals)}, ensure_ascii=False)
         event_id = repo.add_event(conn, "mass", place, root["key"], root.get("label") or root["address"], "",
@@ -326,10 +326,10 @@ def check_mass(conn: Connection, cfg: dict, roots: dict[str, dict], changed: dic
 
 
 def purge(conn: Connection, cfg: dict | None = None) -> None:
-    """Borra lo contado y los casos aceptados más viejos que ``integrity.activity_days`` y ``closed_days`` (0 =
+    """Borra lo contado y los casos aceptados más viejos que ``integrity.activity_keep_days`` y ``closed_keep_days`` (0 =
     nunca)."""
     opts = (cfg or {}).get("integrity") or {}
-    activity, closed = int(opts.get("activity_days", ACTIVITY_DAYS)), int(opts.get("closed_days", CLOSED_DAYS))
+    activity, closed = int(opts.get("activity_keep_days", ACTIVITY_DAYS)), int(opts.get("closed_keep_days", CLOSED_DAYS))
     if activity:
         repo.purge_activity(conn, bucket(utcnow() - timedelta(days=activity)))
     if closed:
@@ -398,7 +398,7 @@ def _place(root: dict) -> str:
 
 
 def blocked(conn: Connection, cfg: dict, root: dict, rels) -> set[str]:
-    """De ``rels`` de ``root``, las bloqueadas (con ``integrity.block``)."""
+    """De ``rels`` de ``root``, las bloqueadas (con ``integrity.block_enabled``)."""
     rels = [r for r in rels if r]
     if not rels or not blocking(cfg) or root["backend"].kind == "unavailable":
         return set()
@@ -414,8 +414,8 @@ def can_analyse(cfg: dict, user) -> bool:
 def refuse(conn: Connection, cfg: dict, user, root: dict, rel: str, is_dir: bool = False, *, attempt: str = "",
            ip: str | None = None) -> None:
     """:class:`Blocked` si ``rel`` (con ``is_dir``, o algo de dentro) está bloqueado: en cuarentena, para todos
-    (también un administrador: lo libera con *Es correcto*, no lo saca a mano). Con ``attempt`` (``<vía>:<qué>``,
-    p. ej. ``job:move``), el intento queda en la auditoría (:func:`note_refused`); sin él, lo apunta quien llama
+    (también un administrador: lo libera con *Es correcto*, no lo saca a mano). Con ``attempt`` (``<qué>
+    via=<vía>``; sin vía, un trabajo: ``move``), el intento queda en la auditoría (:func:`note_refused`); sin él, lo apunta quien llama
     (``guards.require_unblocked``, que antes mira si es un analista)."""
     if not rel or not blocking(cfg):
         return
@@ -435,8 +435,8 @@ _REFUSED_LOCK = threading.Lock()
 
 def note_refused(conn: Connection, target: str, username: str | None, attempt: str, ip: str | None = None) -> bool:
     """Un intento de usar algo en cuarentena, denegado: ``integrity_refused`` en la auditoría (``target``:
-    ``<raíz>:/<ruta>``; ``attempt``: ``<vía>:<qué>``: ``web:download``, ``webdav:GET``, ``api:…``, ``link``,
-    ``job:move``…). Un cliente que sincroniza lo reintentaría sin parar: una vez cada :data:`REFUSED_SECONDS` por
+    ``<raíz>:/<ruta>``; ``attempt``: ``<qué> via=<vía>`` (core/vias): ``download via=web``, ``GET via=webdav``…; un
+    trabajo no la lleva: ``move``). Un cliente que sincroniza lo reintentaría sin parar: una vez cada :data:`REFUSED_SECONDS` por
     persona (o IP, sin sesión), archivo y vía (en la memoria de este proceso). Devuelve si lo apuntó."""
     key = (username or ip or "", target, attempt)
     now = time.monotonic()
@@ -453,13 +453,13 @@ def note_refused(conn: Connection, target: str, username: str | None, attempt: s
 
 # --- la página -----------------------------------------------------------------------------------------------------------
 
-def activity(conn: Connection, days: int, whats: tuple[str, ...] = (*WHATS, "verified", "mismatch")) -> list:
-    """Lo contado los últimos ``days`` días: ``(place, bucket, what, n)``."""
-    return repo.activity_since(conn, bucket(utcnow() - timedelta(days=days)), whats)
+def activity(conn: Connection, days: int, kinds: tuple[str, ...] = (*OUTSIDE_KINDS, "verified", "mismatch")) -> list:
+    """Lo contado los últimos ``days`` días: ``(place, bucket, kind, count)``."""
+    return repo.activity_since(conn, bucket(utcnow() - timedelta(days=days)), kinds)
 
 
 def outside_since(conn: Connection, days: int) -> int:
-    return sum(row["n"] for row in activity(conn, days, WHATS))
+    return sum(row["count"] for row in activity(conn, days, OUTSIDE_KINDS))
 
 
 # --- avisos del Resumen --------------------------------------------------------------------------------------------------
@@ -474,13 +474,13 @@ def _integrity_alerts(ctx):
     out = []
     if mass:
         row = mass[0]
-        out.append(alerts.alert("danger", "integrity_mass",
+        out.append(alerts.alert("bad", "integrity_mass",
                                 _("Possible encryption of files (ransomware) in «%(name)s»", name=row["root_label"]),
                                 ngettext("%(num)s file changed outside StorageWeb in a few minutes.",
                                          "%(num)s files changed outside StorageWeb in a few minutes.", row["count"]),
                                 "integrity", _("See what happened")))
     if found.get("mismatch"):
-        out.append(alerts.alert("danger", "integrity_mismatch",
+        out.append(alerts.alert("bad", "integrity_mismatch",
                                 ngettext("%(num)s file whose content no longer matches its fingerprint",
                                          "%(num)s files whose content no longer matches their fingerprint",
                                          found["mismatch"]),

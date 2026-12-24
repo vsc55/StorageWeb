@@ -149,4 +149,4 @@ Copiadas en `static/vendor/` sin npm (`tools/vendor.py`): versión fija, huella 
 |---|---|---|---|---|
 | [highlight.js](https://www.npmjs.com/package/@highlightjs/cdn-assets) | Los colores del código en el visor y en el editor de texto. | 11.12.0 | `preview.highlight` | BSD-3-Clause |
 | [mermaid](https://www.npmjs.com/package/mermaid) | Dibuja los diagramas de los Markdown (bloques de código «mermaid») en el visor, dentro de un marco aislado. | 12.4.1 | `preview.diagrams` | MIT |
-| [scalar](https://www.npmjs.com/package/@scalar/api-reference) | El explorador de la API (/api/v1/docs): la referencia de openapi.yaml con ejemplos y «probar». | 1.88.0 | `security.api_explorer` | MIT |
+| [scalar](https://www.npmjs.com/package/@scalar/api-reference) | El explorador de la API (/api/v1/docs): la referencia de openapi.yaml con ejemplos y «probar». | 1.88.0 | `security.api_explorer_enabled` | MIT |

@@ -30,40 +30,40 @@ def recent():
     """Lo último que el usuario abrió, descargó, subió o editó desde la web (core/recent.py), en cuatro vistas
     (``?view=``, recordada en la sesión): por días, por carpeta y en frases (sin páginas: la página trae el primer trozo
     y ``?part=1&offset=N`` cada siguiente, al bajar) y el calendario del mes (``?month=AAAA-MM``, ``?day=AAAA-MM-DD``).
-    Todas con buscador (``?q=``) y el filtro por acción (``?what=``); las tres primeras, también por fechas (``?when=``
+    Todas con buscador (``?q=``) y el filtro por acción (``?action=``); las tres primeras, también por fechas (``?when=``
     hoy, 7, 30 o ``custom`` con ``?from=``/``?to=``). Lo que está en la papelera, en gris con *Restaurar*
     (trash.recent_states)."""
     cfg, conn, user = settings(), get_db(), g.user
     view = remembered("view", "recent_view", recent_core.VIEWS, "days")
-    what = choice("what", recent_core.ACTIONS, "")
+    action = choice("action", recent_core.ACTIONS, "")
     query = query_arg()
     dated = date_filter(cfg) if view != "calendar" else {"when": "", "range": (None, None), "args": {}}
     dates, dates_args = dated["range"], dated["args"]
-    back = url_for("files.recent", view=view, q=query or None, what=what or None, **dates_args)
-    ctx = {"view": view, "what": what, "query": query, "when": dated["when"], "dated": dated,
+    back = url_for("files.recent", view=view, q=query or None, action=action or None, **dates_args)
+    ctx = {"view": view, "action": action, "query": query, "when": dated["when"], "dated": dated,
            "dates_args": dates_args, "back": back,
            "viewable": _viewable, "live": live.config([recent_of(user["id"]), RECENT, TRASH])}
     if view == "calendar":
         ctx["counts"] = recent_core.counts(conn, user, cfg, query)
-        ctx.update(_recent_calendar(cfg, conn, user, query, what))
+        ctx.update(_recent_calendar(cfg, conn, user, query, action))
         return render_template("files/recent.html", **ctx)
     offset = max(request.args.get("offset", 0, type=int), 0)
-    found = recent_core.page(conn, user, cfg, query, limit=RECENT_CHUNK, offset=offset, what=what, dates=dates)
+    found = recent_core.page(conn, user, cfg, query, limit=RECENT_CHUNK, offset=offset, action=action, dates=dates)
     # Lo eliminado para siempre que aún quedara apuntado se quita al verlo (trash.recent_states lo borra de la lista):
     # lo que sigue se corre hacia arriba, así que el trozo siguiente empieza en lo que se enseña de este
     items = trash.recent_states(conn, cfg, user, found)
     recent_core.marks(cfg, user, items)         # «Modificado después» y «Reciente»
     groups = recent_core.by_folder(items) if view == "folders" else recent_core.by_day(cfg, items)
-    more = (url_for("files.recent", view=view, q=query or None, what=what or None, part=1,
+    next_url = (url_for("files.recent", view=view, q=query or None, action=action or None, part=1,
                     offset=offset + len(items), **dates_args) if len(found) == RECENT_CHUNK else "")
-    ctx.update(items=items, groups=groups, more=more)
+    ctx.update(items=items, groups=groups, next_url=next_url)
     if request.args.get("part"):
         return render_template("files/_recent_chunk.html", **ctx)
     ctx["counts"] = recent_core.counts(conn, user, cfg, query, dates)
     return render_template("files/recent.html", **ctx)
 
 
-def _recent_calendar(cfg: dict, conn, user, query: str, what: str) -> dict:
+def _recent_calendar(cfg: dict, conn, user, query: str, action: str) -> dict:
     """La vista Calendario: el mes (``?month=``, de serie el del día elegido o el de hoy), cuántos hay cada día y lo
     del día elegido (``?day=``; de serie hoy si es de ese mes, si no el último día del mes con algo)."""
     now = local_today(cfg)
@@ -71,11 +71,11 @@ def _recent_calendar(cfg: dict, conn, user, query: str, what: str) -> dict:
     selected = date_arg("day")
     month = request.args.get("month", "")
     first = (date_arg("m", {"m": month + "-01"}) if len(month) == 7 else None) or (selected or now).replace(day=1)
-    per_day = recent_core.month(conn, user, cfg, first, query, what)
+    per_day = recent_core.month(conn, user, cfg, first, query, action)
     if selected is None or selected.replace(day=1) != first:
         with_items = sorted(per_day)
         selected = now if now.replace(day=1) == first else (date.fromisoformat(with_items[-1]) if with_items else first)
-    items = trash.recent_states(conn, cfg, user, recent_core.day(conn, user, cfg, selected, query, what))
+    items = trash.recent_states(conn, cfg, user, recent_core.day(conn, user, cfg, selected, query, action))
     recent_core.marks(cfg, user, items)
     previous = (first - timedelta(days=1)).replace(day=1)
     following = (first + timedelta(days=32)).replace(day=1)

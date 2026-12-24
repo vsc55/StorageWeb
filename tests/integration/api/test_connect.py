@@ -203,7 +203,7 @@ def test_login_then_back_to_the_authorization_page(app, client):
 
 
 def test_disabled_when_api_tokens_are_off(make_app):
-    app = make_app({"security": {"api_tokens": False}})
+    app = make_app({"security": {"api_tokens_enabled": False}})
     client, _ = signed_in(app, "ana", csrf_url=None)
     _verifier, challenge = _pkce()
     assert _start(client, challenge).status_code == 403

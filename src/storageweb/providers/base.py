@@ -156,7 +156,7 @@ class DirectoryPerson:
 @dataclass(frozen=True)
 class Notice:
     """Aviso para el Resumen (``core.alerts``); se resuelve en la página de inicio de sesión."""
-    level: str          # danger | warn | info
+    tone: str           # bad | warn | info
     key: str
     title: str
     detail: str

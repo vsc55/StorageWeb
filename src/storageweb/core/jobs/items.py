@@ -27,7 +27,7 @@ def _trash_item(conn, cfg: dict, user, job: Job, raw: str, ip: str | None) -> No
     row = trash.find(conn, cfg, user, uid)
     if row is None:
         raise trash.TrashError(_("«%(name)s» is no longer in the trash.", name=backends.name_of(raw) or uid))
-    job.current = backends.name_of(sub) if sub else row["name"]
+    job.current_item = backends.name_of(sub) if sub else row["name"]
     if job.action == "restore":
         trash.restore(conn, cfg, user, row, mode=trash.KEEP, ip=ip, sub=sub)
     else:
@@ -70,7 +70,7 @@ def run(job: Job, database: str, cfg: dict, src_root: dict | None, items: list[s
             if user is None:
                 job.state, job.reason = STOPPED, reason
                 break
-            job.current = backends.name_of(str(raw))
+            job.current_item = backends.name_of(str(raw))
             try:
                 if job.action in TRASH_ACTIONS:
                     _trash_item(conn, cfg, user, job, raw, ip)
@@ -89,8 +89,8 @@ def run(job: Job, database: str, cfg: dict, src_root: dict | None, items: list[s
             except (trash.TrashError, files_core.FilesError) as exc:
                 job.errors.append(exc.message)
             except Exception:  # noqa: BLE001 (un elemento que falla de forma inesperada no para los demás)
-                _log.exception("The %s operation failed on %s", job.action, job.current)
-                job.errors.append(f"{job.current}: {_('Something went wrong on the server.')}")
+                _log.exception("The %s operation failed on %s", job.action, job.current_item)
+                job.errors.append(f"{job.current_item}: {_('Something went wrong on the server.')}")
         else:
             if job.action not in WHOLE_ACTIONS:
                 job.state = DONE
@@ -98,7 +98,7 @@ def run(job: Job, database: str, cfg: dict, src_root: dict | None, items: list[s
         _log.exception("The %s operation failed", job.action)
         job.state, job.reason = FAILED, _("Something went wrong on the server.")
     finally:
-        job.current = ""
+        job.current_item = ""
         job.finished_at = now_iso()
         job.finished_mono = time.monotonic()
         conn.close()

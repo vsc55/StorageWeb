@@ -4,7 +4,7 @@
 {# El espacio (core/locations/space.view): la barra en tres partes —lo de StorageWeb, lo demás y lo libre—, en ámbar
    desde el 80 % usado y en rojo con menos libre que el aviso de la ubicación. Sin medir lo de StorageWeb, dos partes #}
 {% macro space_stack(space) -%}
-<span class="loc-stack is-{{ space.level }}" aria-hidden="true">
+<span class="loc-stack is-{{ space.tone }}" aria-hidden="true">
   {%- if space.ours %}<span class="is-ours" data-percent="{{ space.ours_percent }}"></span><span class="is-others" data-percent="{{ space.others_percent }}"></span>
   {%- else %}<span class="is-used" data-percent="{{ space.percent }}"></span>{% endif -%}
 </span>

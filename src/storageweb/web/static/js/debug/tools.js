@@ -338,7 +338,7 @@
     if (!D.bg) { loadBackground(); box.appendChild(D.el("p", "sw-dev-empty", "Cargando…")); return box; }
     var s = D.bg.scheduler || {};
     box.appendChild(D.kv({ "Programador": s.running ? "en marcha" : "parado", "Desde": s.started_at || "—", "Última vuelta": s.last || "—",
-                         "Siguiente": s.next || "—", "Cada": (s.every || "—") + " s", "Hilos": (D.bg.threads || []).join(", ") }));
+                         "Siguiente": s.next || "—", "Cada": (s.interval_seconds || "—") + " s", "Hilos": (D.bg.threads || []).join(", ") }));
     D.section(box, "Trabajos", (D.bg.jobs || []).map(function (j) {
       return { trabajo: j.title || j.action || j.id, estado: j.state || (j.done ? "terminado" : "en marcha"),
                "%": j.percent === null || j.percent === undefined ? "—" : j.percent, persona: j.username || "" };
@@ -559,7 +559,7 @@
     if (!r) return box;
     if (r.error) { box.appendChild(D.el("pre", "sw-dev-pre is-bad", r.error)); return box; }
     if (r.plan) { box.appendChild(planNode(r.sql, r.plan)); return box; }
-    box.appendChild(D.el("p", "sw-dev-note", r.rows.length + (r.more ? "+ filas (hay más)" : " filas") + " · " + r.ms + " ms"));
+    box.appendChild(D.el("p", "sw-dev-note", r.rows.length + (r.has_more ? "+ filas (hay más)" : " filas") + " · " + r.ms + " ms"));
     if (!r.rows.length) return box;
     box.appendChild(D.table(r.rows.map(function (row) {
       var o = {};
@@ -646,7 +646,7 @@
   // fallar de verdad, para probar Seguridad → Bloqueos → Ahora y el «Demasiados intentos fallidos» de los clientes.
   // Lo escrito se guarda aquí (el panel se vuelve a pintar a menudo)
   var throttleDraft = null;
-  var THROTTLE_SCOPES = [["", "la web"], ["dav", "la unidad de red"], ["link", "los enlaces"]];
+  var THROTTLE_SCOPES = [["", "la web"], ["webdav", "la unidad de red"], ["links", "los enlaces"]];
   function loadThrottle() {
     return D.devGet("/_dev/throttle").then(function (d) { D.throttleState = d; noteThrottle(d); D.renderPanel(); })
       .catch(function () { D.throttleState = { error: true }; });
@@ -657,7 +657,7 @@
   }
   function throttleTab() {
     var box = D.el("div"), st = D.throttleState;
-    if (!throttleDraft) throttleDraft = { ip: "127.0.0.1", username: D.info.user ? D.info.user.username : "", scope: "dav" };
+    if (!throttleDraft) throttleDraft = { ip: "127.0.0.1", username: D.info.user ? D.info.user.username : "", scope: "webdav" };
     if (!st) { loadThrottle(); box.appendChild(D.el("p", "sw-dev-empty", "Cargando…")); return box; }
     if (st.error) { box.appendChild(D.el("p", "sw-dev-empty", "No se pudo preguntar al servidor (/_dev/throttle).")); return box; }
     function field(key, placeholder, label) {
@@ -706,11 +706,11 @@
     var scopeName = {}; THROTTLE_SCOPES.forEach(function (s) { scopeName[s[0]] = s[1]; });
     box.appendChild(D.el("h4", null, "Direcciones frenadas ahora"));
     box.appendChild(D.table(st.frozen.map(function (f) {
-      return { "dirección": f.ip, entrada: scopeName[f.scope] || f.scope, fallos: f.failures, queda: left(f.seconds) };
+      return { "dirección": f.ip, entrada: scopeName[f.scope] || f.scope, fallos: f.failures, queda: left(f.wait_seconds) };
     })));
     box.appendChild(D.el("h4", null, "Cuentas frenadas ahora"));
     box.appendChild(D.table(st.waiting.map(function (w) {
-      return { cuenta: w.username, estado: w.blocked ? "bloqueada" : "esperando", queda: left(w.seconds) };
+      return { cuenta: w.username, estado: w.blocked ? "bloqueada" : "esperando", queda: left(w.wait_seconds) };
     })));
     return box;
   }

@@ -53,7 +53,7 @@ def put_doc(conn: Connection, profile: str, doc: dict, username: str | None, *, 
     changed = 0
     for field, value in wanted.items():
         if current.get(field, _MISSING) != value:
-            repo.upsert(conn, profile, field, value, secret=_has_secret(value), username=username)
+            repo.upsert(conn, profile, field, value, is_secret=_has_secret(value), username=username)
             changed += 1
     for field in current.keys() - wanted.keys():
         repo.delete(conn, profile, field)

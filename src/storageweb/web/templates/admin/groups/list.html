@@ -15,14 +15,14 @@
   </thead>
   <tbody>
     {% for gr in groups %}
-    <tr{% if not gr['enabled'] %} class="row-disabled"{% endif %}>
+    <tr{% if not gr['enabled'] %} class="row-off"{% endif %}>
       <td class="name"><a class="user-cell" href="{{ url_for('groups.edit', group_uid=gr['uid']) }}">{{ group_avatar(gr) }}
         <span><span class="inline"><strong>{{ (gr|group_label) }}</strong>{% if gr['builtin'] %} <svg class="icon icon-sm muted-icon" aria-label="{{ _('Built-in group') }}" role="img"><use href="#i-lock"></use></svg>{% endif %}</span>
         {% if (gr|group_description) %}<span class="muted small">{{ gr|group_description }}</span>{% endif %}</span></a></td>
       <td>{{ source_badge(gr['source']) }}</td>
       <td>{{ status(gr) }}</td>
       <td class="muted small">{% if gr['external_id'] %}{% if names.get(gr['external_id']) %}{{ names[gr['external_id']] }}<br>{% endif %}<code>{{ gr['external_id'] }}</code>{% else %}—{% endif %}</td>
-      <td class="num">{{ gr['members'] }}{% if gr['source'] != 'local' and gr['manual_members'] %} <span class="muted small">({{ _("+%(num)s manual", num=gr['manual_members']) }})</span>{% endif %}</td>
+      <td class="num">{{ gr['member_count'] }}{% if gr['source'] != 'local' and gr['manual_member_count'] %} <span class="muted small">({{ _("+%(num)s manual", num=gr['manual_member_count']) }})</span>{% endif %}</td>
       <td class="small">{{ shares_by_group[gr['id']] | map(attribute='label') | join(', ') or '—' }}</td>
       {{ stamp_cells(gr) }}
       <td class="actions"><a class="btn btn-small" href="{{ url_for('groups.edit', group_uid=gr['uid']) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rename"></use></svg>{{ _("Edit") }}</a></td>

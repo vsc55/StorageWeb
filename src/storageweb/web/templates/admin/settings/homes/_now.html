@@ -8,8 +8,8 @@
     {% call stat_tile(_("Folders"), h.total|number, icon='home') -%}
       {%- if h.where.kind == 'disk' %}{{ ngettext("%(num)s not created yet", "%(num)s not created yet", h.missing_count) }}{% else %}{{ _("in a storage location: not checked here") }}{% endif %}
     {%- endcall %}
-    {% call stat_tile(_("They take"), ((('≥ ' if h.measured < h.total else '') ~ (h.used|filesize)) if h.measured else '—'), icon='package') -%}
-      {%- if h.measured %}{{ ngettext("%(num)s measured", "%(num)s measured", h.measured) }}{% if h.measured %} · {{ _("%(size)s on average", size=(h.used // h.measured)|filesize) }}{% endif %}{% else %}{{ _("not measured yet: only those with a quota are") }}{% endif %}
+    {% call stat_tile(_("They take"), ((('≥ ' if h.measured_count < h.total else '') ~ (h.used|filesize)) if h.measured_count else '—'), icon='package') -%}
+      {%- if h.measured_count %}{{ ngettext("%(num)s measured", "%(num)s measured", h.measured_count) }}{% if h.measured_count %} · {{ _("%(size)s on average", size=(h.used // h.measured_count)|filesize) }}{% endif %}{% else %}{{ _("not measured yet: only those with a quota are") }}{% endif %}
     {%- endcall %}
     {% call stat_tile(_("Near their quota"), h.near|length|number, state='warn' if h.near else None, icon='gauge') -%}
       {{ _("above the warning of their quota") }}
@@ -28,8 +28,8 @@
       <tbody>
       {% for r in h.top %}
       <tr><td><a href="{{ url_for('admin.user_edit', user_uid=r.user.uid) }}">{{ r.user|shown_name }}</a></td>
-        <td class="homes-use">{% if r.percent is not none %}<span class="loc-mini-bar{% if r.level != 'ok' %} is-{{ 'err' if r.level == 'over' else 'warn' }}{% endif %}" aria-hidden="true"><span data-percent="{{ [r.percent, 100]|min }}"></span></span>{% endif %}
-          <span class="small muted">{{ ('≥ ' if not r.complete else '') ~ r.used|filesize }}{% if r.limit %} {{ _("of %(limit)s", limit=r.limit|filesize) }} · {{ r.percent }} %{% endif %}</span></td>
+        <td class="homes-use">{% if r.percent is not none %}<span class="loc-mini-bar{% if r.tone != 'ok' %} is-{{ r.tone }}{% endif %}" aria-hidden="true"><span data-percent="{{ [r.percent, 100]|min }}"></span></span>{% endif %}
+          <span class="small muted">{{ ('≥ ' if not r.size_complete else '') ~ r.used|filesize }}{% if r.limit %} {{ _("of %(limit)s", limit=r.limit|filesize) }} · {{ r.percent }} %{% endif %}</span></td>
         <td class="small muted">{% if r.quota.mb %}{{ (r.quota.mb * 1048576)|filesize }}{% else %}{{ _("no quota") }}{% endif %} · {{ quota_sources[r.quota.source] }}</td>
         <td class="small muted">{% if r.user.last_login_at %}{{ _("%(time)s ago", time=r.user.last_login_at|ago) }}{% else %}{{ _("never") }}{% endif %}</td></tr>
       {% endfor %}

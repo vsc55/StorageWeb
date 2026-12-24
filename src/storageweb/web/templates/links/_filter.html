@@ -1,13 +1,13 @@
-{# El filtro elegido se recuerda en la sesión (web/forms.remembered): cada enlace lleva su ?show=.
+{# El filtro elegido se recuerda en la sesión (web/forms.remembered): cada enlace lleva su ?state=.
    Filtro de las listas de enlaces para compartir (Mi perfil → Enlaces y Acceso → Enlaces para compartir) y la
    tabla de los «borrados»: ya no existen, solo queda su historial. Importar «with context». #}
 {% from "_forms.html" import post_button with context %}
 {% from "_ui.html" import empty_state with context %}
 
-{% macro link_filter(show, counts, endpoint, args) -%}
+{% macro link_filter(state, counts, endpoint, args) -%}
 <nav class="segmented link-filter" aria-label="{{ _('Show links') }}">
   {% for b in BUCKETS %}
-  <a class="segment{% if b == show %} active{% endif %}" href="{{ url_for(endpoint, show=b, **args) }}"{% if b == show %} aria-current="true"{% endif %}>{{ bucket_label(b, counts[b]) }}</a>
+  <a class="segment{% if b == state %} is-active{% endif %}" href="{{ url_for(endpoint, state=b, **args) }}"{% if b == state %} aria-current="true"{% endif %}>{{ bucket_label(b, counts[b]) }}</a>
   {% endfor %}
 </nav>
 {%- endmacro %}

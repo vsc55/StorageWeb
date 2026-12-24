@@ -85,13 +85,13 @@ def test_profile_sections_menu(app, make_app):
     """Una sección por página con el menú lateral; las desactivadas no salen en el menú y dan 404."""
     client, _ = signed_in(app, "ana", csrf_url=None)
     html = client.get("/profile/security").get_data(as_text=True)
-    assert 'class="zone-link active" href="/profile/security" aria-current="page"' in html
+    assert 'class="zone-link is-current" href="/profile/security" aria-current="page"' in html
     for href in ("/profile", "/profile/tokens", "/profile/drive"):
         assert f'href="{href}"' in html
     assert 'id="sessions"' in html and 'name="display_name"' not in html
     assert client.get("/profile/nada").status_code == 404
 
-    closed = make_app({"security": {"api_tokens": False, "webdav": False}})
+    closed = make_app({"security": {"api_tokens_enabled": False, "webdav_enabled": False}})
     other, _ = signed_in(closed, "luis", csrf_url=None)
     html = other.get("/profile").get_data(as_text=True)
     assert 'href="/profile/tokens"' not in html and 'href="/profile/drive"' not in html

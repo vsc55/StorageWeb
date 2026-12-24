@@ -231,7 +231,7 @@ def test_logout_requires_post(logged):
 
 
 def test_throttle_blocks_after_failures(make_app):
-    app = make_app({"security": {"max_login_failures": 3}})
+    app = make_app({"security": {"ip_max_failures": 3}})
     add_user(app, "ana")
     client = app.test_client()
     for _ in range(3):
@@ -242,11 +242,11 @@ def test_throttle_blocks_after_failures(make_app):
 
 def test_account_waits_longer_from_many_addresses(make_app, monkeypatch):
     """Contra una cuenta desde muchas IPs: no se bloquea a la primera, cada fallo hace esperar más (y lo que llega
-    antes de tiempo ni se mira ni cuenta) y al llegar a security.account_lockout_failures, bloqueo."""
+    antes de tiempo ni se mira ni cuenta) y al llegar a security.account_max_failures, bloqueo."""
     from storageweb.core import throttle
     now = [1000.0]
     monkeypatch.setattr(throttle, "_now", lambda: now[0])
-    app = make_app({"security": {"account_lockout_failures": 4, "ipban_enabled": False}})
+    app = make_app({"security": {"account_max_failures": 4, "ipban_enabled": False}})
     add_user(app, "ana")
 
     def attempt(ip, password="mal"):

@@ -285,7 +285,7 @@ def test_settings_change_applies_immediately(app, admin, tmp_path):
     assert client.post("/admin/settings/general", data=data).status_code == 302
     data = page_form(client, "/admin/access/folders/new")
     data.update({"address": ["equipo"], "label": ["Equipo"], "path": [str(tmp_path / "equipo")],
-                 "read_only": ["on"], "add_kind": ["all"], "add_ref": [""], "add_level": ["write"]})
+                 "read_only": ["on"], "add_kind": ["all"], "add_ref": [""], "add_access_level": ["write"]})
     assert client.post("/admin/access/folders/new", data=data).status_code == 302
     html = client.get("/f/home/").get_data(as_text=True)
     assert "Mi Nube" in html and "Equipo" in html
@@ -508,8 +508,8 @@ def test_disable_redirects_to_next_and_audits(app, admin):
 
     client, token = admin
     uid = add_user(app, "ana")
-    resp = _toggle(client, token, uid, False, next="/admin/users?status=all")
-    assert resp.location == "/admin/users?status=all"
+    resp = _toggle(client, token, uid, False, next="/admin/users?enabled=all")
+    assert resp.location == "/admin/users?enabled=all"
     _toggle(client, token, uid, True)
     actions = audit_actions(app, 5)
     assert "user_disabled" in actions and "user_enabled" in actions
@@ -520,9 +520,9 @@ def test_users_status_filter(app, admin):
     uid = add_user(app, "inactivo")
     add_user(app, "activo")
     _toggle(client, token, uid, False)
-    html = client.get("/admin/users?status=disabled").get_data(as_text=True)
+    html = client.get("/admin/users?enabled=0").get_data(as_text=True)
     assert "inactivo" in html and ">activo<" not in html
-    html = client.get("/admin/users?status=active").get_data(as_text=True)
+    html = client.get("/admin/users?enabled=1").get_data(as_text=True)
     assert "inactivo" not in html and "activo" in html
 
 

@@ -21,13 +21,13 @@ def _outbox_add(channel: str, **message) -> str:
     return f"{to} (desarrollo: no se envió; en el panel, #{entry['id']})".lstrip()
 
 
-def _capturing(channel: str, original, keep):
-    """Envuelve el envío de un canal: con el correo de prueba encendido, guarda lo que se enviaría (``keep`` saca de
+def _capturing(channel: str, original, shown_of):
+    """Envuelve el envío de un canal: con el correo de prueba encendido, guarda lo que se enviaría (``shown_of`` saca de
     los argumentos lo que se enseña) y no envía nada."""
     def send(*args, **kwargs):
         if not _state["capture"]:
             return original(*args, **kwargs)
-        return _outbox_add(channel, **keep(*args, **kwargs))
+        return _outbox_add(channel, **shown_of(*args, **kwargs))
     return send
 
 

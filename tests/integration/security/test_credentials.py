@@ -225,8 +225,8 @@ def test_due_alert(make_app, smb):
     other = {**SVC, "uid": "1c1e4b2a-5d0f-4e3a-9b61-2f8c0d7a1e55", "label": "Vieja", "rotate_by": late}
     app = _app(make_app, creds=[{**SVC, "rotate_by": soon, "warn_days": 30}, other])
     with app.app_context():
-        found = {a["key"]: a["level"] for a in alerts.collect(settings(), settings(), {}, conn=get_db())}
-    assert found[f"credential_due_{C}"] == "warn" and found[f"credential_late_{other['uid']}"] == "danger"
+        found = {a["key"]: a["tone"] for a in alerts.collect(settings(), settings(), {}, conn=get_db())}
+    assert found[f"credential_due_{C}"] == "warn" and found[f"credential_late_{other['uid']}"] == "bad"
 
 
 def test_what_happened(make_app, smb):

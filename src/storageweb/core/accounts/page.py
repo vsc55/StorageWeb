@@ -9,7 +9,7 @@ from sqlite3 import Connection
 from ... import providers
 from ...clock import iso, utcnow, zone_of
 from ...i18n import _, _l
-from .. import audit, mfa, people, periods
+from .. import audit, mfa, people, periods, vias
 
 DAYS = 14                          # las cifras de cada forma de entrar (el periodo de *Ahora*: core/periods)
 LATEST = 8                         # *Ahora*: las últimas entradas
@@ -47,9 +47,9 @@ def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT) -> dict
     keys = [m.key for m in providers.methods()]
     counts = [{**{k: 0 for k in keys}, "failed": 0} for _ in frame.starts]
     since_24h, since_days = iso(now - timedelta(hours=24)), iso(now - timedelta(days=DAYS))
-    found = {"in_24h": 0, "failed_24h": 0, "in_days": 0, "failed_days": 0, "in_period": 0, "failed_period": 0}
-    by_method = {k: {"entries": 0, "failed": 0, "people": set(), "passkey_only": set(), "last": None,
-                     "period_people": set()} for k in keys}
+    found = {"signins_24h": 0, "failed_24h": 0, "signins_days": 0, "failed_days": 0, "signins_period": 0, "failed_period": 0}
+    by_method = {k: {"signin_count": 0, "failed": 0, "users": set(), "passkey_only": set(), "last": None,
+                     "period_users": set()} for k in keys}
     latest, in_period = [], []
     for row in rows:                                    # lo más reciente primero
         at, ok = row["at"], row["action"] == SIGNED_IN
@@ -62,20 +62,20 @@ def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT) -> dict
                 counts[column]["failed"] += 1
         if frame.since is None or at >= frame.since:
             in_period.append(row)
-            found["in_period" if ok else "failed_period"] += 1
+            found["signins_period" if ok else "failed_period"] += 1
             if ok and method in by_method:
-                by_method[method]["period_people"].add(row["username"])
+                by_method[method]["period_users"].add(row["username"])
         if at >= since_24h:
-            found["in_24h" if ok else "failed_24h"] += 1
+            found["signins_24h" if ok else "failed_24h"] += 1
         if at >= since_days:
-            found["in_days" if ok else "failed_days"] += 1
+            found["signins_days" if ok else "failed_days"] += 1
         if ok and method in by_method and at >= since_30:     # (Formas de entrar: 30 días, sea cual sea el periodo)
             item = by_method[method]
-            item["people"].add(row["username"])
+            item["users"].add(row["username"])
             if passkey_only(row["detail"]):
                 item["passkey_only"].add(row["username"])
             if at >= since_days:
-                item["entries"] += 1
+                item["signin_count"] += 1
             if item["last"] is None:
                 item["last"] = row
         if len(latest) < LATEST:
@@ -86,15 +86,16 @@ def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT) -> dict
     totals = {k: sum(c["parts"].get(k, 0) for c in columns) for k in (*keys, "failed")}
     return {"period": frame.period, "step": frame.step, "columns": columns, "totals": totals, "latest": latest,
             "timeline": timeline, **found,
-            "methods": {k: {**v, "people": len(v["people"]), "passkey_only": len(v["passkey_only"]),
-                            "period_people": len(v["period_people"])} for k, v in by_method.items()}}
+            "methods": {k: {"signin_count": v["signin_count"], "failed": v["failed"], "last": v["last"],
+                            "user_count": len(v["users"]), "passkey_only_count": len(v["passkey_only"]),
+                            "period_user_count": len(v["period_users"])} for k, v in by_method.items()}}
 
 
 def _timeline(rows, bans, zone, now) -> list[dict]:
     """*Últimas entradas* por día (lo más reciente primero, :func:`periods.by_day`): ``[{"day", "items"}]``. Cada elemento, una entrada o
     varios fallos seguidos (misma cuenta y dirección, cada uno a menos de :data:`RUN_GAP` del siguiente) juntos:
     ``kind`` (``ok``, ``passkey``, ``failed``), ``first``/``last`` (ISO), ``count``, ``row`` (el último) y, de los
-    fallos, cómo acabó: ``banned`` (la fecha en que se bloqueó su dirección), ``locked`` (la cuenta quedó frenada) y
+    fallos, cómo acabó: ``banned_at`` (la fecha en que se bloqueó su dirección), ``locked`` (la cuenta quedó frenada) y
     ``then_in`` (entró después). De las entradas, ``two_step``: ``"yes"`` con la verificación en dos pasos, ``"no"``
     sin ella por un método de contraseña (local, PAM), ``"sso"`` cuando la hace el proveedor (Entra ID: StorageWeb no
     sabe si la pidió) y ``None`` con una passkey sin contraseña (ya es la verificación)."""
@@ -117,7 +118,7 @@ def _timeline(rows, bans, zone, now) -> list[dict]:
             break
         items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "count": 1, "row": row,
                       "username": row["username"], "ip": row["ip"], "locked": row["action"] == "login_blocked",
-                      "code": row["action"] == "mfa_failed", "banned": None, "then_in": False,
+                      "code": row["action"] == "mfa_failed", "banned_at": None, "then_in": False,
                       "two_step": _two_step(row["detail"], password_methods, sso_methods) if kind == "ok" else None})
     for i, item in enumerate(items):
         if item["kind"] != "failed":
@@ -132,7 +133,7 @@ def _timeline(rows, bans, zone, now) -> list[dict]:
         for ban in bans:
             when = datetime.fromisoformat(ban["at"])
             if item["ip"] and ban["target"] == item["ip"] and start <= when <= end + OUTCOME_WITHIN:
-                item["banned"] = ban["at"]
+                item["banned_at"] = ban["at"]
                 break
     return periods.by_day(items, zone, now)
 
@@ -157,13 +158,15 @@ FAILURE_REASONS = {"bad_password": _l("wrong password"), "bad_token": _l("invali
                    "network_not_allowed": _l("from a network that is not allowed"),
                    "password_not_allowed": _l("account password not allowed (API tokens only)"),
                    "mfa_requires_token": _l("with two-step verification only API tokens work"), "": _l("wrong password")}
-FAILURE_VIAS = {"webdav": _l("WebDAV")}
+FAILURE_VIAS = {"webdav": vias.VIA_LABELS["webdav"]}
 
 
 def failure_reason(detail: str | None) -> tuple[str, str]:
-    """De un fallo, ``(por dónde, por qué)`` con las claves tal cual: ``webdav:bad_password`` → (``webdav``,
+    """De un fallo, ``(por dónde, por qué)`` con las claves tal cual: ``bad_password via=webdav`` → (``webdav``,
     ``bad_password``); ``oidc-contoso:not_allowed`` → (``oidc-contoso``, ``not_allowed``); vacío → (``""``, ``""``: el formulario)."""
-    text = detail or ""
+    text, via = vias.without_mark(detail), vias.in_detail(detail)
+    if via:
+        return via, text
     if ":" not in text:
         return "", text
     via, _sep, reason = text.partition(":")
@@ -174,8 +177,8 @@ def ways(cfg: dict, data: dict, accounts_of: dict) -> list[dict]:
     """*Formas de entrar*: una fila por método, con las mismas columnas para todos, en dos grupos (con un proveedor,
     con usuario y contraseña) y en su orden; al final de cada grupo los que llegarán (``providers.upcoming``).
     Cada fila: ``key``, ``label``, ``description``, ``icon``, ``on``, ``unavailable`` (por qué no puede funcionar
-    aquí), ``soon``, ``accounts``, ``entries`` (14 días), ``last`` (la última entrada) y su estado ``tone``
-    (ok, warn, bad, off) y ``state`` (el texto)."""
+    aquí), ``soon``, ``account_count``, ``signin_count`` (14 días), ``last`` (la última entrada) y su estado ``tone``
+    (ok, warn, bad, off) y ``state_label`` (su texto)."""
     out = []
     order = cfg["security"].get("login_order") or []
     for kind, label in WAY_GROUPS:
@@ -186,21 +189,21 @@ def ways(cfg: dict, data: dict, accounts_of: dict) -> list[dict]:
                 continue
             if isinstance(m, providers.Upcoming):
                 rows.append({"key": m.key, "label": m.label, "description": m.description, "icon": m.icon, "on": False,
-                             "unavailable": None, "soon": True, "accounts": None, "entries": None, "last": None,
-                             "tone": "off", "state": _("Coming soon")})
+                             "unavailable": None, "soon": True, "account_count": None, "signin_count": None, "last": None,
+                             "tone": "off", "state_label": _("Coming soon")})
                 continue
             section = m.section(cfg)
             on, why_not = bool(section.get("enabled")), m.unavailable()
             item = data["methods"].get(m.key, {})
             if why_not:
-                tone, state = ("bad" if on else "off"), _("Not available here")
+                tone, state_label = ("bad" if on else "off"), _("Not available here")
             elif not on:
-                tone, state = "off", _("Off")
+                tone, state_label = "off", _("Off")
             else:
-                tone, state = m.status(section) or ("ok", _("In order"))
+                tone, state_label = m.status(section) or ("ok", _("In order"))
             rows.append({"key": m.key, "label": m.label, "description": m.description, "icon": m.icon, "on": on,
-                         "unavailable": why_not, "soon": False, "accounts": accounts_of.get(m.key, {}).get("total", 0),
-                         "entries": item.get("entries", 0), "last": item.get("last"), "tone": tone, "state": state})
+                         "unavailable": why_not, "soon": False, "account_count": accounts_of.get(m.key, {}).get("total", 0),
+                         "signin_count": item.get("signin_count", 0), "last": item.get("last"), "tone": tone, "state_label": state_label})
         if rows:
             out.append({"key": kind, "label": label, "rows": rows})
     return out
@@ -210,10 +213,10 @@ def accounts(conn: Connection) -> dict:
     """Las cuentas de cada método: cuántas, cuántas administradoras y cuántas deshabilitadas."""
     out: dict = {}
     for user in people.list_all(conn):
-        item = out.setdefault(user["source"], {"total": 0, "admins": 0, "disabled": 0})
+        item = out.setdefault(user["source"], {"total": 0, "admin_count": 0, "disabled_count": 0})
         item["total"] += 1
-        item["admins"] += user["role"] == "admin" and bool(user["enabled"])
-        item["disabled"] += not user["enabled"]
+        item["admin_count"] += user["role"] == "admin" and bool(user["enabled"])
+        item["disabled_count"] += not user["enabled"]
     return out
 
 
@@ -221,22 +224,22 @@ def two_step(conn: Connection, cfg: dict) -> dict:
     """La verificación en dos pasos de las cuentas con contraseña (las de los métodos de contraseña: locales, PAM):
     cuántas la tienen, con la app y con llaves, quién la debe y aún no la tiene, y una fila por persona."""
     password_methods = [m.key for m in providers.methods() if m.password and not m.sso]
-    users = [u for u in people.list_all(conn, status="active") if u["source"] in password_methods]
+    users = [u for u in people.list_all(conn, enabled=True) if u["source"] in password_methods]
     rows, totp, keys, key_people, owed = [], 0, 0, 0, []
     for user in users:
-        state = mfa.status(conn, user)
+        factors = mfa.status(conn, user)
         must = mfa.required(cfg, user)
-        totp += state["totp"]
-        keys += len(state["passkeys"])
-        key_people += bool(state["passkeys"])
-        if must and not state["enrolled"]:
+        totp += factors["totp"]
+        keys += len(factors["passkeys"])
+        key_people += bool(factors["passkeys"])
+        if must and not factors["enrolled"]:
             owed.append(user)
-        rows.append({"user": user, "status": state, "must": must})
-    rows.sort(key=lambda r: (not (r["must"] and not r["status"]["enrolled"]), not r["status"]["enrolled"],
+        rows.append({"user": user, "mfa": factors, "must": must})
+    rows.sort(key=lambda r: (not (r["must"] and not r["mfa"]["enrolled"]), not r["mfa"]["enrolled"],
                              people.shown_name(r["user"]).lower()))
-    return {"total": len(users), "enrolled": sum(1 for r in rows if r["status"]["enrolled"]), "totp": totp,
-            "passkeys": keys, "passkey_people": key_people, "owed": owed, "rows": rows[:PEOPLE_ROWS],
-            "more": max(0, len(rows) - PEOPLE_ROWS)}
+    return {"total": len(users), "enrolled": sum(1 for r in rows if r["mfa"]["enrolled"]), "totp": totp,
+            "passkey_count": keys, "passkey_user_count": key_people, "owed": owed, "rows": rows[:PEOPLE_ROWS],
+            "more_count": max(0, len(rows) - PEOPLE_ROWS)}
 
 
 def band(cfg: dict, data: dict, factors: dict, secret_days: int | None) -> dict:

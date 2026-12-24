@@ -344,11 +344,11 @@ class SAMLMethod(ListMethod):
         days, until = found
         label = section.get("label") or self.label
         if days < 0:
-            return [Notice("danger", f"saml_certificate:{self.key}",
+            return [Notice("bad", f"saml_certificate:{self.key}",
                            _("The signing certificate of %(name)s has expired", name=label),
                            _("Since %(date)s nobody can sign in with it: read its metadata again.",
                              date=format_datetime(until)), _("Read the metadata again"), self.secret_anchor)]
-        return [Notice("danger" if days <= 7 else "warn", f"saml_certificate:{self.key}",
+        return [Notice("bad" if days <= 7 else "warn", f"saml_certificate:{self.key}",
                        ngettext("The signing certificate of %(name)s expires in %(num)s day",
                                 "The signing certificate of %(name)s expires in %(num)s days", days, name=label),
                        _("On %(date)s; read its metadata again when the provider publishes the new one.",

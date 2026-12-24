@@ -1,4 +1,4 @@
-"""Entrar solo con una passkey (security.passkey_login): sin usuario ni contraseña, la passkey dice de quién es
+"""Entrar solo con una passkey (security.passkey_login_enabled): sin usuario ni contraseña, la passkey dice de quién es
 (userHandle) y tiene que verificar a la persona (UV). Ceremonias enteras por HTTP con tests/webauthn_fabric.py."""
 import pytest
 
@@ -9,7 +9,7 @@ from tests.helpers import add_user, get_csrf, login, get_user, last_audit
 from tests.mfa_helpers import post_json, register
 from tests.webauthn_fabric import ORIGIN, _assertion
 
-ON = {"network": {"public_url": ORIGIN}, "security": {"passkey_login": True}}
+ON = {"network": {"public_url": ORIGIN}, "security": {"passkey_login_enabled": True}}
 UV = wa.FLAG_UP | wa.FLAG_UV
 
 
@@ -125,7 +125,7 @@ def test_the_next_page_is_kept_and_checked(pl_app):
 
 
 def test_failures_are_throttled(make_app):
-    app = make_app({**ON, "security": {"passkey_login": True, "max_login_failures": 3}})
+    app = make_app({**ON, "security": {"passkey_login_enabled": True, "ip_max_failures": 3}})
     priv = _with_passkey(app)
     # Passkeys que no son de nadie: cuentan por IP (no hay cuenta)
     for n in range(3):

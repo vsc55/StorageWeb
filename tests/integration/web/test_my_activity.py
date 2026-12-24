@@ -1,5 +1,5 @@
 """*Mi perfil → Mi actividad*: la página (tabla y línea de tiempo), que solo sale lo de cada persona, lo de un
-administrador sin su nombre, exportar y el ajuste ``audit.own_activity``."""
+administrador sin su nombre, exportar y el ajuste ``audit.own_activity_enabled``."""
 import csv
 import io
 import json
@@ -79,7 +79,7 @@ def test_export_csv_and_json(app, logged):
 
 
 def test_setting_off_hides_the_section(app):
-    update_settings(app, audit={"own_activity": False})
+    update_settings(app, audit={"own_activity_enabled": False})
     client, _csrf = signed_in(app, "ana")
     assert client.get("/profile/activity").status_code == 404
     assert client.get("/profile/activity/export?format=csv").status_code == 404
@@ -100,7 +100,7 @@ def test_home_widget(app, logged):
     assert answer.status_code == 200 and answer.get_json()["widgets"] == ["activity"]
     html = client.get("/home").get_data(as_text=True)
     assert "Subiste <strong>uno.txt</strong>" in html and "/profile/activity" in html
-    update_settings(app, audit={"own_activity": False})
+    update_settings(app, audit={"own_activity_enabled": False})
     assert "Subiste <strong>uno.txt</strong>" not in client.get("/home").get_data(as_text=True)
 
 

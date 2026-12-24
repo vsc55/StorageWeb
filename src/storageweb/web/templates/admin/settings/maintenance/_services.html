@@ -104,7 +104,7 @@ X-StorageWeb-Reason: service_closed
       <tbody>
         {% for h in svc_history %}
         <tr><td><strong>{{ h.label }}</strong></td><td class="col-date">{{ h.closed_at|datetime }}</td>
-          <td class="nowrap">{% if h.lasted_text %}{{ h.lasted_text }}{% elif h.until %}{{ _("until %(time)s", time=h.until|datetime) }}{% else %}{{ _("until it is opened") }}{% endif %}</td>
+          <td class="nowrap">{% if h.duration_text %}{{ h.duration_text }}{% elif h.until %}{{ _("until %(time)s", time=h.until|datetime) }}{% else %}{{ _("until it is opened") }}{% endif %}</td>
           <td>{{ h.note or '—' }}</td><td>{{ person_name(h.closed_by, uid=h.closed_by_uid) }}</td>
           <td>{% if h.end_reason == 'open' %}<span class="pill tone-bad">{{ _("still closed") }}</span>
             {%- elif h.end_reason == 'manual' %}<span class="muted">{{ _("opened by %(name)s", name=person_name(h.opened_by, uid=h.opened_by_uid)) }}</span>

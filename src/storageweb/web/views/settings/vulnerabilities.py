@@ -73,7 +73,7 @@ def system_advisories():
         return to_section("vulnerabilities", "advisories")
     args = (rows, boot_config()["database"], g.user["username"], client_ip(), None,
             int(settings()["advisories"]["min_days"]),
-            int(settings()["advisories"]["history_days"]))
+            int(settings()["advisories"]["history_keep_days"]))
     # En los tests, de una vez (nada queda corriendo entre un test y otro), salvo que el test pida el hilo
     if current_app.config.get("SW_SYNC_JOBS", current_app.testing):
         advisories.run_job(*args)

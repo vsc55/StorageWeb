@@ -24,14 +24,14 @@ ACTIONS = ("location_created", "location_updated", "location_deleted", "location
 STATE_ACTIONS = ("location_maintenance", "location_read_only", "location_enabled")
 STORY = 30                          # sucesos en «Lo que ha pasado»
 # «Lo que ha pasado» va en la cronología común (admin/settings/_timeline.html activity_timeline): el icono de cada
-# suceso (_icons.html), los que se pintan en rojo (``BAD``, su tono ``banned``) y el color de otros (``TONES``)
+# suceso (_icons.html), y su tono, si no es ``ok`` (``TONES``)
 ICONS = {"location_created": "plus", "location_updated": "rename", "location_deleted": "delete",
          "location_tested": "check-circle", "tested_bad": "alert", "down": "alert", "back": "check-circle",
          "location_maintenance": "wrench", "location_read_only": "lock", "location_enabled": "power",
          "location_browsed": "search", "location_folder_deleted": "delete"}
-TONES = {"tested_bad": "banned", "down": "banned", "location_maintenance": "failed", "location_created": "passkey",
-         "location_updated": "passkey", "location_read_only": "passkey", "location_browsed": "passkey",
-         "location_deleted": "passkey"}
+TONES = {"tested_bad": "bad", "down": "bad", "location_maintenance": "warn", "location_created": "info",
+         "location_updated": "info", "location_read_only": "info", "location_browsed": "info",
+         "location_deleted": "info"}
 
 
 # Lo que mira la búsqueda en una ubicación (su ``search``), en el Resumen de la ficha
@@ -92,7 +92,7 @@ def period_of(value: str | None) -> str:
 
 # --------------------------------------------------------------------------- las cifras y la banda
 
-def counts(rows: list[dict], cfg: dict, state: dict) -> dict:
+def counts(rows: list[dict], cfg: dict, maint_state: dict) -> dict:
     """Las cifras de la página (``rows``: cada ubicación con su ``test``, ``space``, ``mode`` y ``uses``): cuántas
     hay, cuántas se usan (y para qué: cuántas compartidas, dónde las personales y las copias), cuántas conectan,
     fallan o están sin probar (las que están en mantenimiento no se prueban; ``failing_names``, ``maintenance_rows``),
@@ -107,15 +107,15 @@ def counts(rows: list[dict], cfg: dict, state: dict) -> dict:
     unlimited = [r for r in rows if r["space"]["state"] == "unlimited"]
     return {"total": len(rows), "used": sum(1 for r in rows if r["uses"]),
             "connect": sum(1 for r in tested if r["test"] and r["test"]["ok"]),
-            "failing": len(failing), "failing_names": [_label(r) for r in failing],
+            "failing_count": len(failing), "failing_names": [_label(r) for r in failing],
             "untested": sum(1 for r in tested if not r["test"]),
-            "maintenance": len(maintenance), "maintenance_rows": maintenance,
+            "maintenance_count": len(maintenance), "maintenance_rows": maintenance,
             "paused": sum(1 for r in rows if r["mode"]),
-            "unlimited": len(unlimited), "unlimited_names": [_label(r) for r in unlimited],
-            "shares": sum(1 for _r, u in uses if u["kind"] == "share"),
+            "unlimited_count": len(unlimited), "unlimited_names": [_label(r) for r in unlimited],
+            "share_count": sum(1 for _r, u in uses if u["kind"] == "share"),
             "homes_in": next((_label(r) for r, u in uses if u["kind"] == "home"), None),
             "offsite_in": next((_label(r) for r, u in uses if u["kind"] == "offsite"), None),
-            "soonest": soonest, **location_space.summary(cfg, state)}
+            "soonest": soonest, **location_space.summary(cfg, maint_state)}
 
 
 def _label(row: dict) -> str:
@@ -126,7 +126,7 @@ def band(c: dict) -> dict:
     """La banda: ``tone`` (off sin ninguna; warn si alguna falla, tiene poco espacio o está en pausa; ok)."""
     if not c["total"]:
         return {"tone": "off", "state": "none"}
-    warn = c["failing"] or c["low"] or c["paused"]
+    warn = c["failing_count"] or c["low"] or c["paused"]
     return {"tone": "warn" if warn else "ok", "state": "warn" if warn else "fine"}
 
 
@@ -246,7 +246,7 @@ def story(conn: Connection, cfg: dict, rows: list[dict], period: str, now: datet
             else:
                 size = detail.split(" ")[0]
                 group["deleted"].append({"rel": rel, "size": int(size.rstrip("+")) if size.rstrip("+").isdigit() else None,
-                                         "complete": not size.endswith("+")})
+                                         "size_complete": not size.endswith("+")})
             continue
         items.append(base)
     for r in rows:
@@ -269,12 +269,12 @@ def story(conn: Connection, cfg: dict, rows: list[dict], period: str, now: datet
 
 # --------------------------------------------------------------------------- la ficha
 
-def space_chart(state: dict, uid: str, space: dict) -> dict | None:
+def space_chart(maint_state: dict, uid: str, space: dict) -> dict | None:
     """«Cómo se ha llenado»: una barra por día medido (lo de StorageWeb y lo demás, en % del total de ahora; sin lo
     de StorageWeb medido ese día, todo junto), la raya del aviso (``line``, en % usado) y la primera fecha. ``None``
     sin total o sin dos días medidos."""
     total = space.get("total")
-    history = list((location_space.last(state).get(uid) or {}).get("history") or [])[-location_space.HISTORY_DAYS:]
+    history = list((location_space.last(maint_state).get(uid) or {}).get("history") or [])[-location_space.HISTORY_DAYS:]
     if not total or len(history) < 2:
         return None
     bars = []
@@ -282,8 +282,8 @@ def space_chart(state: dict, uid: str, space: dict) -> dict | None:
         used = min(int(h["used"]), total)
         ours = min(int(h["ours"]), used) if h.get("ours") is not None else None
         part = used if ours is None else ours        # sin lo de StorageWeb de ese día: todo lo usado, de un color
-        bars.append({"date": h["date"], "used": used, "ours": ours, "h_ours": round(part * 100 / total, 1),
-                     "h_rest": round((used - part) * 100 / total, 1), "known": ours is not None})
+        bars.append({"date": h["date"], "used": used, "ours": ours, "ours_percent": round(part * 100 / total, 1),
+                     "others_percent": round((used - part) * 100 / total, 1), "known": ours is not None})
     threshold = space.get("threshold") or 0
     return {"bars": bars, "first": history[0]["date"], "days": len(history),
             "line": 100 - threshold if threshold else None, "threshold": threshold,
@@ -293,7 +293,7 @@ def space_chart(state: dict, uid: str, space: dict) -> dict | None:
 def state_history(conn: Connection, cfg: dict, label: str, limit: int = 12) -> list[dict]:
     """Los cambios de estado de una ubicación (por su nombre, el de la auditoría), por días para la cronología común
     (admin/settings/_timeline.html): cada uno con ``kind`` (su acción), ``was`` (el estado de antes, si era una
-    pausa) y ``lasted`` (cuánto duró, en segundos)."""
+    pausa) y ``duration_seconds`` (cuánto duró)."""
     found = [{"kind": row["action"], "first_at": row["at"], "last_at": row["at"], "username": row["username"],
               "user_uid": row["user_uid"], "detail": row["detail"] or ""}
              for row in audit.on_targets(conn, [label], STATE_ACTIONS, limit=limit + 1)]
@@ -301,5 +301,5 @@ def state_history(conn: Connection, cfg: dict, label: str, limit: int = 12) -> l
         if older["kind"] in ("location_maintenance", "location_read_only"):
             start, end = parse_iso(older["last_at"]), parse_iso(newer["last_at"])
             if start and end:
-                newer.update(was=older["kind"], lasted=(end - start).total_seconds())
+                newer.update(was=older["kind"], duration_seconds=(end - start).total_seconds())
     return periods.by_day(found[:limit], zone_of(cfg))

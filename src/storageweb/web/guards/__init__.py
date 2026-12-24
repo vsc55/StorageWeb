@@ -18,6 +18,7 @@ from .common import (  # noqa: F401
     client_ip,
     deny,
     REASON_HEADER,
+    request_via,
     wants_json,
 )
 from .current_user import (  # noqa: F401
@@ -89,5 +90,5 @@ from .headers import (  # noqa: F401
 from .auditing import (  # noqa: F401
     audit_event,
     audit_path,
-    with_token,
+    with_via,
 )

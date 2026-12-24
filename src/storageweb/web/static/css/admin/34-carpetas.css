@@ -8,7 +8,7 @@
   flex: none; background: var(--line); vertical-align: middle; margin-right: 6px; }
 .share-row .tab-state.is-ok, .matrix-col .tab-state.is-ok { background: var(--ok-dot); }
 .share-row .tab-state.is-warn, .matrix-col .tab-state.is-warn { background: var(--warn-bar); }
-.share-row .tab-state.is-err, .matrix-col .tab-state.is-err { background: var(--danger); }
+.share-row .tab-state.is-bad, .matrix-col .tab-state.is-bad { background: var(--danger); }
 
 /* Lista: los filtros (?show=) y la búsqueda */
 .share-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 0 10px; }
@@ -16,7 +16,7 @@
 .share-bucket { display: inline-flex; align-items: center; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px;
   font-size: 13px; color: var(--fg); text-decoration: none; }
 .share-bucket:hover { border-color: var(--primary); text-decoration: none; }
-.share-bucket.active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-ink); font-weight: 600; }
+.share-bucket.is-active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-ink); font-weight: 600; }
 .share-search input { width: 280px; max-width: 100%; }
 
 /* Lista: una fila por carpeta, en rejilla (la cabecera, .is-head, con los mismos huecos) */
@@ -37,7 +37,7 @@ a.share-row:hover { border-color: var(--primary); text-decoration: none; }
 .share-space { display: flex; flex-direction: column; min-width: 0; }
 .share-space .loc-mini-bar { margin: 0 0 4px; }
 .loc-mini-bar.is-warn > span { background: var(--warn-bar); }
-.loc-mini-bar.is-err > span { background: var(--danger); }
+.loc-mini-bar.is-bad > span { background: var(--danger); }
 @media (max-width: 1100px) {
   .share-row { grid-template-columns: minmax(0, 1fr) 16px; }
   .share-row > :not(.share-main):not(svg) { grid-column: 1; }

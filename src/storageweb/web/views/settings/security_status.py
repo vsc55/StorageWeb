@@ -63,10 +63,10 @@ def security_context(cfg: dict) -> dict:
     last = state.get(advisories.STATE_KEY) or {}
     tiles = {
         "vulns": {"value": last.get("vuln_total") if last.get("vulns_ok") else None, "worst": last.get("worst", ""),
-                  "at": last.get("at", ""), "packages": last.get("vuln_packages", 0)},
+                  "at": last.get("at", ""), "vulnerable_count": last.get("vulnerable_count", 0)},
         "bans": {"value": bans, "automatic": automatic},
         "failed": {"value": failed["login_failed"] + failed["mfa_failed"], "blocked": failed["login_blocked"]},
-        "sessions": {"value": len(open_sessions), "admins": sum(1 for s in open_sessions if s["role"] == "admin")},
+        "sessions": {"value": len(open_sessions), "admin_count": sum(1 for s in open_sessions if s["role"] == "admin")},
         "mfa": {"value": sum(1 for u in accounts if u["id"] in enrolled), "total": len(accounts),
                 "state": _worst(checks, ("admins_mfa", "users_mfa"))},
         "tokens": {"value": len(valid_tokens)},
@@ -86,8 +86,8 @@ def security_context(cfg: dict) -> dict:
             "live": live.config([changes.SECURITY, changes.BLOCKING, changes.ADVISORIES])}
 
 
-def _backup_tile(cfg: dict, state: dict, checks: list[dict]) -> dict:
+def _backup_tile(cfg: dict, maint_state: dict, checks: list[dict]) -> dict:
     """La cifra de las copias de seguridad: la última automática, cada cuánto y su estado (el de su comprobación)."""
     check = next((c for c in checks if c["key"] == "backups"), None)
-    return {"last": str(state.get("backup") or ""), "hours": maintenance.scheduled_hours(cfg, "backup"),
+    return {"last": str(maint_state.get("backup") or ""), "hours": maintenance.scheduled_hours(cfg, "backup"),
             "state": check["state"] if check and check["state"] in ("bad", "warn") else None}

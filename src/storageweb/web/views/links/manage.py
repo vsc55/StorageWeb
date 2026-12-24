@@ -34,7 +34,7 @@ def create():
         abort(404)
     from ....core import integrity  # noqa: PLC0415
     try:                                   # en cuarentena (Integridad): ni compartirlo (el enlace no serviría)
-        integrity.refuse(get_db(), cfg, g.user, root, request.form.get("path", ""), is_dir=True, attempt="web:share",
+        integrity.refuse(get_db(), cfg, g.user, root, request.form.get("path", ""), is_dir=True, attempt="share via=web",
                          ip=client_ip())
     except integrity.Blocked as exc:
         return jsonify(error=exc.message), 423
@@ -201,8 +201,8 @@ def _links_summary(cfg: dict, db, items: list[dict], every: list[dict]) -> dict:
             "last_at": max((i["act"].get("last_at") or "" for i in every), default=""),
             "expiring": sum(1 for i in items if i["expires_at"] and i["expires_at"] <= week),
             "soon": sum(1 for i in items if i["soon"]),
-            "bars": [{"day": d, "opened": v["opened"], "downloads": v["downloads"], "opened_pct": round(100 * v["opened"] / top),
-                      "downloads_pct": round(100 * v["downloads"] / top)} for d, v in sorted(days.items())]}
+            "bars": [{"day": d, "opened": v["opened"], "downloads": v["downloads"], "opened_percent": round(100 * v["opened"] / top),
+                      "downloads_percent": round(100 * v["downloads"] / top)} for d, v in sorted(days.items())]}
 
 
 @bp.route("/links/<uid>/edit", methods=["POST"])
@@ -238,12 +238,12 @@ def listing_context(rows: list, session_key: str, owner_id: int | None = None) -
     (todos): el
     filtro recordado en ``session_key``, los enlaces de la pestaña elegida y lo que usan las plantillas
     (``links/_filter.html``)."""
-    show = remembered("show", session_key, links.BUCKETS, "active")
+    state = remembered("state", session_key, links.BUCKETS, "active")
     deleted = links.deleted_history(get_db(), owner_id)
-    shown, counts = links.split(rows, show, len(deleted))
-    return shown, {"link_show": show, "link_counts": counts,
+    shown, counts = links.split(rows, state, len(deleted))
+    return shown, {"state_filter": state, "link_counts": counts,
                    "deleted_links": [{**dict(d), "target": links.shown_target(settings(), d["target_key"])}
-                                     for d in deleted] if show == "deleted" else [],
+                                     for d in deleted] if state == "deleted" else [],
                    "BUCKETS": links.BUCKETS, "bucket_label": links.bucket_label, "MODE_LABELS": links.MODE_LABELS,
                    "STATE_LABELS": links.STATE_LABELS,
                    "link_activity": links.activity(get_db(), [r["uid"] for r in shown])}

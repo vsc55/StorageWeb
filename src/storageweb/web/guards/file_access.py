@@ -12,7 +12,7 @@ from ...core.security import PathError
 from ...i18n import _
 from ..context import get_db, settings
 from .auditing import audit_event, audit_path
-from .common import client_ip, deny
+from .common import client_ip, deny, request_via
 from .current_user import DAV_BLUEPRINT
 
 
@@ -95,13 +95,11 @@ def require_unblocked(root: dict, rel: str, is_dir: bool = False, analysis: bool
 
 
 def _attempt() -> str:
-    """Qué se intentó, para la auditoría de un intento denegado: ``<vía>:<qué>`` (``web:download``, ``webdav:GET``,
-    ``api:file_content``, ``link:public_download``…)."""
+    """Qué se intentó, para la auditoría de un intento denegado: ``<qué> via=<vía>`` (``download
+    via=web``, ``GET via=webdav``, ``file_content via=api``…; siempre la vía: los trabajos no la llevan)."""
     bp = request.blueprint or ""
-    via = ("webdav" if bp == DAV_BLUEPRINT else "link" if bp == "links"
-           else "api" if bp.startswith("api") or g.get("api_token") is not None else "web")
     what = request.method if bp == DAV_BLUEPRINT else (request.endpoint or "").rsplit(".", 1)[-1]
-    return f"{via}:{what}"
+    return f"{what} via={request_via()}"
 
 
 def missing_reason(root: dict, needed) -> str:

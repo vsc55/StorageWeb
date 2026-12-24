@@ -23,7 +23,7 @@
       <strong>{{ ngettext("In the last %(num)s day:", "In the last %(num)s days:", lim.days) }}</strong>
       {{ ngettext("%(num)s refused for being too large.", "%(num)s refused for being too large.", lim.too_large) }}
       {%- if lim.largest %} {{ _("The largest that arrived:") }}
-        {% for s in lim.largest %}<strong>{{ s.bytes|filesize }}</strong> ({% if s.link %}{{ _("a link of %(name)s", name=person_name(s.username)) }}{% else %}{{ person_name(s.username, uid=s.user_uid) }}{% endif %}){{ ', ' if not loop.last else '.' }}{% endfor %}
+        {% for s in lim.largest %}<strong>{{ s.size|filesize }}</strong> ({% if s.link %}{{ _("a link of %(name)s", name=person_name(s.username)) }}{% else %}{{ person_name(s.username, uid=s.user_uid) }}{% endif %}){{ ', ' if not loop.last else '.' }}{% endfor %}
       {%- else %} {{ _("Nothing was uploaded.") }}{% endif %}
       {%- if lim.half_mb and lim.over_half %} {{ ngettext("With %(size)s, %(num)s more would have been refused.", "With %(size)s, %(num)s more would have been refused.", lim.over_half, size=(lim.half_mb * 1048576)|filesize) }}{% endif %}
     </div>
@@ -31,8 +31,8 @@
   </section>
   <section class="card stack" aria-labelledby="files-stale-title">
     <h3 class="card-title" id="files-stale-title">{{ _("Unfinished uploads") }}</h3>
-    <p>{{ ngettext("They are discarded after %(num)s hour without new parts.", "They are discarded after %(num)s hours without new parts.", st.upload_stale_hours) }}</p>
-    {{ kept_in_db('storage.upload_stale_hours') }}
+    <p>{{ ngettext("They are discarded after %(num)s hour without new parts.", "They are discarded after %(num)s hours without new parts.", st.upload_keep_unused_hours) }}</p>
+    {{ kept_in_db('storage.upload_keep_unused_hours') }}
     <p class="muted small">{{ _("A large upload that stops (closed browser, lost connection) can be resumed until then; after that its part is deleted.") }}</p>
     <div class="say-box">
       <strong>{{ _("The «Unfinished uploads» task does it, every hour.") }}</strong>
@@ -63,7 +63,7 @@
         <td data-sort-value="{{ p.received }}"><span class="signin-meter files-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ p.percent }}"></span></span>
           <span class="muted small">{{ _("%(done)s of %(size)s", done=p.received|filesize, size=p.size|filesize) }}</span></td>
         <td data-sort-value="{{ p.updated_at }}">{% if p.moving %}<span class="is-ok">{{ _("uploading now") }}</span>{% else %}<span title="{{ p.updated_at|datetime }}">{{ _("%(time)s ago", time=p.idle|duration) }}</span>{% endif %}</td>
-        <td data-sort-value="{{ p.expires_at }}"><span title="{{ p.expires_at|datetime }}"{% if p.expires_in < 3600 * 6 %} class="is-warn"{% endif %}>{{ p.expires_in|duration }}</span></td>
+        <td data-sort-value="{{ p.expires_at }}"><span title="{{ p.expires_at|datetime }}"{% if p.expires_seconds < 3600 * 6 %} class="is-warn"{% endif %}>{{ p.expires_seconds|duration }}</span></td>
         <td class="actions">{{ form_button('files-act', url_for('settings.files_upload_discard', upload_id=p.id), _("Discard"), btn='btn btn-small', icon='delete',
                                confirm=_("Discard the upload of «%(name)s»? What it had is deleted and it would have to start again.", name=p.name)) }}</td>
       </tr>

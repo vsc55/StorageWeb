@@ -90,7 +90,7 @@ def test_shares_from_config_are_read_only_and_others_can_be_added(locked_app, tm
     resp = client.post(f"/admin/access/folders/{S('fija')}/delete", data={"_csrf": token}, follow_redirects=True)
     assert "no se puede cambiar desde la web" in resp.get_data(as_text=True)
     form = {"_csrf": token, "address": "web", "label": "De la web", "location_uid": "", "path": str(tmp_path / "web"),
-            "entry_kind": ["all"], "entry_ref": ["*"], "entry_level": ["write"]}
+            "entry_kind": ["all"], "entry_ref": ["*"], "entry_access_level": ["write"]}
     client.post("/admin/access/folders/new", data=form)
     with locked_app.test_request_context():
         shares = settings()["storage"]["shares"]
@@ -205,23 +205,23 @@ def test_location_with_a_disk_template_fixed_in_config(tmp_path, monkeypatch):
 def test_settings_pages_save_them(make_app):
     app = make_app({"auth": entra_auth(**entra_cfg())})     # un Entra ID: su pestaña tiene sus límites del secreto
     client, token = signed_in(app, "root", role="admin")
-    assert 'name="upload_stale_hours"' in client.get("/admin/settings/maintenance?mtab=keep").get_data(as_text=True)
-    assert 'name="search_seconds"' in client.get("/admin/settings/search").get_data(as_text=True)
+    assert 'name="upload_keep_unused_hours"' in client.get("/admin/settings/maintenance?mtab=keep").get_data(as_text=True)
+    assert 'name="search_max_seconds"' in client.get("/admin/settings/search").get_data(as_text=True)
     client.post("/admin/settings/files", data={"_csrf": token, "max_file_size_mb": "0", "hidden": "",
                                                "live_seconds": "5", "live_scan_seconds": "30"})
-    client.post("/admin/settings/maintenance", data={"_csrf": token, "upload_stale_hours": "48",
-                                                     "search_gone_hours": "12"})
+    client.post("/admin/settings/maintenance", data={"_csrf": token, "upload_keep_unused_hours": "48",
+                                                     "search_gone_keep_hours": "12"})
     client.post("/admin/settings/search", data={"_csrf": token, "search_engine": "live", "search_max_results": "500",
-                                                "search_seconds": "20", "search_max_folders": "50000",
+                                                "search_max_seconds": "20", "search_max_folders": "50000",
                                                 "search_content": "on", "search_content_max_mb": "10",
                                                 "search_hashes": "on", "search_hash_min_mb": "1"})
     client.post("/admin/settings/quotas", data={"_csrf": token, "home_quota_mb": "0", "quota_enforce": "on",
                                                 "quota_refresh_minutes": "60", "quota_warn_percent": "80"})
-    client.post("/admin/settings/clients", data={"_csrf": token, "api_tokens": "on", "api_token_max_days": "0",
-                                                 "api_token_unused_days": "0", "webdav": "on"})
+    client.post("/admin/settings/clients", data={"_csrf": token, "api_tokens_enabled": "on", "api_token_max_days": "0",
+                                                 "api_token_unused_days": "0", "webdav_enabled": "on"})
     stored = stored_settings(app)
-    assert stored["storage"]["upload_stale_hours"] == 48 and stored["storage"]["search_seconds"] == 20
-    assert stored["storage"]["search_gone_hours"] == 12
+    assert stored["storage"]["upload_keep_unused_hours"] == 48 and stored["storage"]["search_max_seconds"] == 20
+    assert stored["storage"]["search_gone_keep_hours"] == 12
     assert stored["storage"]["search_max_results"] == 500 and stored["storage"]["quota_warn_percent"] == 80
     assert stored["security"]["api_token_unused_days"] == 0
     page = client.get("/admin/settings/auth").get_data(as_text=True)

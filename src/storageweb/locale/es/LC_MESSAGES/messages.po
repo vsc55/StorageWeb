@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 14:33+0100\n"
+"POT-Creation-Date: 2026-12-24 16:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -1117,35 +1117,6 @@ msgstr "Tu rol cambió automáticamente: %(name)s"
 msgid "An administrator changed your role to %(name)s"
 msgstr "Un administrador cambió tu rol a %(name)s"
 
-#: storageweb/core/activity.py storageweb/core/files/page.py storageweb/core/ipban/services.py
-msgid "Web"
-msgstr "Web"
-
-#: storageweb/core/accounts/page.py storageweb/core/activity.py storageweb/core/apps.py
-#: storageweb/core/files/page.py storageweb/core/ipban/page.py storageweb/core/ipban/services.py
-#: storageweb/core/posture.py storageweb/settings/fields/security.py
-#: storageweb/web/templates/admin/overview/security.html
-#: storageweb/web/templates/admin/settings/apps/_drive.html
-#: storageweb/web/templates/admin/settings/clients.html
-#: storageweb/web/templates/files/_trash_list_rows.html storageweb/web/templates/home.html
-#: storageweb/web/views/profile/common.py storageweb/web/views/settings/integrity.py
-msgid "WebDAV"
-msgstr "WebDAV"
-
-#: storageweb/core/activity.py storageweb/core/apps.py storageweb/core/files/page.py
-#: storageweb/core/ipban/services.py storageweb/web/templates/admin/settings/clients.html
-msgid "API"
-msgstr "API"
-
-#: storageweb/core/activity.py storageweb/core/apps.py storageweb/core/files/page.py
-#: storageweb/web/nav.py
-msgid "VS Code"
-msgstr "VS Code"
-
-#: storageweb/core/activity.py storageweb/web/templates/files/browse.html
-msgid "Share link"
-msgstr "Compartir enlace"
-
 #: storageweb/core/activity.py storageweb/core/audit/page.py storageweb/web/templates/base.html
 msgid "Administration"
 msgstr "Administración"
@@ -1425,6 +1396,15 @@ msgstr "Permitidos."
 #: storageweb/core/apps.py
 msgid "Off: no application can connect."
 msgstr "Apagados: ninguna aplicación puede conectarse."
+
+#: storageweb/core/apps.py storageweb/core/ipban/page.py storageweb/core/ipban/services.py
+#: storageweb/core/posture.py storageweb/core/vias.py storageweb/settings/fields/security.py
+#: storageweb/web/templates/admin/overview/security.html
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+#: storageweb/web/templates/admin/settings/clients.html storageweb/web/templates/home.html
+#: storageweb/web/views/profile/common.py
+msgid "WebDAV"
+msgstr "WebDAV"
 
 #: storageweb/core/apps.py
 msgid "On: VS Code and the other programs use it."
@@ -1833,8 +1813,8 @@ msgid "Trash"
 msgstr "Papelera"
 
 #: storageweb/core/database.py storageweb/core/links.py storageweb/core/posture.py
-#: storageweb/settings/fields/access.py storageweb/web/js_messages.py storageweb/web/nav.py
-#: storageweb/web/templates/admin/overview/space.html
+#: storageweb/core/vias.py storageweb/settings/fields/access.py storageweb/web/js_messages.py
+#: storageweb/web/nav.py storageweb/web/templates/admin/overview/space.html
 #: storageweb/web/templates/admin/overview/zones.html
 #: storageweb/web/templates/admin/settings/sharing.html storageweb/web/views/profile/common.py
 #: storageweb/web/views/settings/common.py storageweb/web/views/settings/retention.py
@@ -4136,6 +4116,19 @@ msgstr "Borra los trozos de las subidas grandes que nunca se terminaron."
 msgid "Uploads unfinished for more than %(hours)s hours deleted"
 msgstr "Subidas a medias de hace más de %(hours)s horas borradas"
 
+#: storageweb/core/ipban/services.py storageweb/core/vias.py
+msgid "Web"
+msgstr "Web"
+
+#: storageweb/core/vias.py storageweb/web/nav.py
+msgid "VS Code"
+msgstr "VS Code"
+
+#: storageweb/core/ipban/services.py storageweb/core/vias.py
+#: storageweb/web/templates/admin/settings/clients.html
+msgid "API"
+msgstr "API"
+
 #: storageweb/core/accounts/blocks.py
 msgid "You cannot block your own account."
 msgstr "No puedes bloquear tu propia cuenta."
@@ -5760,10 +5753,6 @@ msgid "Email of the notifications"
 msgstr "Correo de las notificaciones"
 
 #: storageweb/core/files/page.py
-msgid "Upload links"
-msgstr "Enlaces de subida"
-
-#: storageweb/core/files/page.py
 msgid "Too large"
 msgstr "Demasiado grande"
 
@@ -7093,8 +7082,8 @@ msgid "When the vulnerabilities were last checked"
 msgstr "Cuándo se comprobaron las vulnerabilidades"
 
 #: storageweb/core/monitoring/catalog.py
-msgid "The alerts of the Overview, by level"
-msgstr "Los avisos del Resumen, por nivel"
+msgid "The alerts of the Overview, by tone: red, amber or blue"
+msgstr "Los avisos del Resumen, por tono: rojo, ámbar o azul"
 
 #: storageweb/core/monitoring/catalog.py
 msgid "Notifications waiting or failed for good, by channel"
@@ -7242,8 +7231,8 @@ msgid "Open sessions and API tokens"
 msgstr "Sesiones abiertas y tokens de API"
 
 #: storageweb/core/monitoring/recipes.py
-msgid "Alerts of the Overview, by level"
-msgstr "Avisos del Resumen, por nivel"
+msgid "Alerts of the Overview, by tone"
+msgstr "Avisos del Resumen, por tono"
 
 #: storageweb/core/monitoring/recipes.py
 msgid "Storage locations answering"
@@ -11581,11 +11570,11 @@ msgstr "permissions.default_role: %(role)s no es un rol"
 #: storageweb/settings/loader/check_access.py
 #, python-format
 msgid ""
-"sharing.history_days cannot be less than sharing.keep_days (a link would keep no history): 0, or "
-"%(num)s or more"
+"sharing.history_keep_days cannot be less than sharing.links_keep_days (a link would keep no "
+"history): 0, or %(num)s or more"
 msgstr ""
-"sharing.history_days no puede ser menor que sharing.keep_days (un enlace se quedaría sin "
-"historial): 0, o %(num)s o más"
+"sharing.history_keep_days no puede ser menor que sharing.links_keep_days (un enlace se quedaría "
+"sin historial): 0, o %(num)s o más"
 
 #: storageweb/settings/loader/check_access.py
 #, python-format
@@ -14818,8 +14807,8 @@ msgstr "«%(path)s» no existe."
 
 #: storageweb/web/api/v1/admin/audit.py
 #, python-format
-msgid "«level» must be one of: %(names)s."
-msgstr "«level» tiene que ser uno de: %(names)s."
+msgid "«min_level» must be one of: %(names)s."
+msgstr "«min_level» tiene que ser uno de: %(names)s."
 
 #: storageweb/web/api/v1/admin/audit.py storageweb/web/views/admin/audit.py
 msgid "Set the audit retention first."
@@ -14926,8 +14915,8 @@ msgstr "«uid» tiene que ser un UUID."
 
 #: storageweb/web/api/v1/admin/shares.py
 #, python-brace-format
-msgid "«access» must be a list of {kind, ref, level}."
-msgstr "«access» tiene que ser una lista de {kind, ref, level}."
+msgid "«access» must be a list of {kind, ref, access_level}."
+msgstr "«access» tiene que ser una lista de {kind, ref, access_level}."
 
 #: storageweb/web/api/v1/admin/shares.py
 msgid "There is already a shared folder with that address."
@@ -14942,8 +14931,8 @@ msgid "«groups» must be a list of groups (their uid or their name)."
 msgstr "«groups» debe ser una lista de grupos (su uid o su nombre)."
 
 #: storageweb/web/api/v1/admin/users.py
-msgid "«quota_mb» must be a whole number of MB (0 = none) or null."
-msgstr "«quota_mb» tiene que ser un número entero de MB (0 = sin cuota) o null."
+msgid "«home_quota_mb» must be a whole number of MB (0 = none) or null."
+msgstr "«home_quota_mb» tiene que ser un número entero de MB (0 = sin cuota) o null."
 
 #: storageweb/web/api/v1/admin/users.py storageweb/web/views/admin/users.py
 msgid "Turn off your own two-step verification in My profile."
@@ -35613,6 +35602,10 @@ msgid "Copy to…"
 msgstr "Copiar a…"
 
 #: storageweb/web/templates/files/browse.html
+msgid "Share link"
+msgstr "Compartir enlace"
+
+#: storageweb/web/templates/files/browse.html
 msgid "No items match the filter."
 msgstr "Ningún elemento coincide con el filtro."
 
@@ -39319,14 +39312,6 @@ msgstr "Puesto en revisión por %(name)s · %(size)s"
 #, python-format
 msgid "Checked fine on %(when)s"
 msgstr "Comprobado bien el %(when)s"
-
-#: storageweb/web/views/settings/integrity.py
-msgid "web"
-msgstr "web"
-
-#: storageweb/web/views/settings/integrity.py
-msgid "share links"
-msgstr "enlaces compartidos"
 
 #: storageweb/web/views/settings/integrity.py
 msgid "tasks"

@@ -7,7 +7,7 @@
 .device-code-row { max-width: 380px; }
 .register-status { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--primary-soft);
                    color: var(--primary-ink); font-size: 13px; }
-.register-status.is-error { background: var(--err-bg); color: var(--danger); }
+.register-status.is-bad { background: var(--err-bg); color: var(--danger); }
 .register-summary { padding: 10px 12px; border-radius: 10px; background: var(--bg-soft); }
 .register-shortcut { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
                      padding: 12px 14px; margin-bottom: 16px; border-radius: 10px; background: var(--primary-soft); }

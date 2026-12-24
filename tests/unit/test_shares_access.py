@@ -41,19 +41,19 @@ def test_share_access(share, uname, groups, expected):
 def test_entries_roundtrip():
     share = _share(users=["*", "ana"], read_only_users=["ana"], groups=["it", "fin"], read_only_groups=["fin"])
     items = sc.entries(share)
-    assert items == [{"kind": "all", "ref": "*", "level": "write"}, {"kind": "user", "ref": "ana", "level": "read"},
-                     {"kind": "group", "ref": "it", "level": "write"}, {"kind": "group", "ref": "fin", "level": "read"}]
+    assert items == [{"kind": "all", "ref": "*", "access_level": "write"}, {"kind": "user", "ref": "ana", "access_level": "read"},
+                     {"kind": "group", "ref": "it", "access_level": "write"}, {"kind": "group", "ref": "fin", "access_level": "read"}]
     assert sc.with_entries(_share(), items) == share
 
 
 def test_with_entries_normalizes_and_deduplicates():
-    result = sc.with_entries(_share(), [{"kind": "user", "ref": " Ana ", "level": "read"},
-                                        {"kind": "user", "ref": "ana", "level": "write"},
-                                        {"kind": "user", "ref": "*", "level": "read"},
-                                        {"kind": "group", "ref": "", "level": "write"}])
+    result = sc.with_entries(_share(), [{"kind": "user", "ref": " Ana ", "access_level": "read"},
+                                        {"kind": "user", "ref": "ana", "access_level": "write"},
+                                        {"kind": "user", "ref": "*", "access_level": "read"},
+                                        {"kind": "group", "ref": "", "access_level": "write"}])
     assert result["users"] == ["ana", "*"] and result["read_only_users"] == ["ana", "*"] and result["groups"] == []
     with pytest.raises(sc.ShareError):
-        sc.with_entries(_share(), [{"kind": "robot", "ref": "x", "level": "write"}])
+        sc.with_entries(_share(), [{"kind": "robot", "ref": "x", "access_level": "write"}])
 
 
 def test_replace_and_remove():
@@ -88,7 +88,7 @@ def test_alerts(tmp_path):
     soon = (datetime.now(timezone.utc) + timedelta(days=5, hours=1)).isoformat(timespec="seconds")
     found = alerts.collect(_cfg(tmp_path, client_id="app", secret_expires_at=soon), {"data_dir": str(tmp_path)}, {})
     assert [a["key"] for a in found] == [f"secret_expiring:{ENTRA_KEY}", "share_missing"]   # uno por Entra ID
-    assert found[0]["level"] == "danger" and found[0]["page"] == "auth" and "5" in found[0]["title"]
+    assert found[0]["tone"] == "bad" and found[0]["page"] == "auth" and "5" in found[0]["title"]
     assert found[1]["page"] == "folders" and found[1]["anchor"] == f"share-{S('sw')}"
     (tmp_path / "no").mkdir()
     assert alerts.collect(_cfg(tmp_path), {"data_dir": str(tmp_path)}, {}) == []

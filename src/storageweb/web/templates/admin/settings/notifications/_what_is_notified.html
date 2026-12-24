@@ -58,6 +58,6 @@
     <input{{ lock('notifications.remind_hours') }} type="number" name="notify_remind_hours" value="{{ nt.remind_hours }}" min="0" max="720">
     <small class="muted">{{ _("A warning of the Overview still pending. 0 = never.") }}</small>
     {{ field_error('notifications.remind_hours') }}</label>
-  {{ kept_in_db('notifications.history_days') }}
+  {{ kept_in_db('notifications.history_keep_days') }}
 </section>
 </fieldset>

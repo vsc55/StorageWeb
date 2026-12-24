@@ -6,8 +6,8 @@
 .status-on::before { background: var(--ok-dot); }
 .status-off { color: var(--danger); }
 .status-off::before { background: var(--danger); }
-.row-disabled td { color: var(--muted); }
-.row-disabled .name a { color: var(--muted); }
+.row-off td { color: var(--muted); }
+.row-off .name a { color: var(--muted); }
 .danger-zone { display: flex; flex-direction: column; gap: 0; margin-top: 20px; border: 1px solid var(--danger-line); background: var(--surface);
                border-radius: 12px; padding: 0; }
 .danger-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; }

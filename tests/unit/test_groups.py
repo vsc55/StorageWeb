@@ -125,7 +125,7 @@ def test_detected_groups(db_conn):
     shares = [{"uid": S("s"), "address": "s", "label": "S", "groups": ["fantasma", b["uid"]], "users": [], "read_only": False}]
     found = {d["id"]: d for d in gc.detected(db_conn, shares)}
     assert set(found) == {"oid-a", "fantasma"}
-    assert found["oid-a"]["users"] == 2 and found["oid-a"]["source"] == ENTRA_KEY
+    assert found["oid-a"]["user_count"] == 2 and found["oid-a"]["source"] == ENTRA_KEY
     assert found["fantasma"]["source"] is None and found["fantasma"]["shares"] == ["S"]
 
 
@@ -171,7 +171,7 @@ def test_builtin_admins_group(db_conn):
     a = users.get_by_id(db_conn, accounts.create_account(db_conn, username="a", source=ENTRA_KEY, role="admin"))
     b = users.get_by_id(db_conn, accounts.create_account(db_conn, username="b", source=ENTRA_KEY))
     assert [m["username"] for m in gc.members(db_conn, admins)] == ["a"]
-    assert repo.list_all(db_conn)[0]["members"] == 1 and repo.list_all(db_conn)[0]["builtin"] == 1
+    assert repo.list_all(db_conn)[0]["member_count"] == 1 and repo.list_all(db_conn)[0]["builtin"] == 1
 
     with pytest.raises(gc.GroupError, match="no se puede eliminar"):
         gc.delete_group(db_conn, admins)

@@ -19,7 +19,7 @@ from .settings.common import save_partial
 
 
 def _matrix(rows, shares) -> list[dict]:
-    return [{"group": r, "cells": [{"share": s, "level": group_core.share_level(r, s),
+    return [{"group": r, "cells": [{"share": s, "access_level": group_core.share_level(r, s),
                                      "everyone": group_core.open_to_everyone(s)} for s in shares]}
             for r in rows]
 

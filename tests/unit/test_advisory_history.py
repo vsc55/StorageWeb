@@ -49,10 +49,10 @@ def test_record_status_and_events(db_conn):
     current = advisories.with_ripeness({"min_days": 7, "rows": today}, NOW)
     st = hist.status(db_conn, current, 30, now=NOW)
     f = st["figures"]
-    assert (f["vulnerable"], f["ready"], f["waiting"]) == (0, 1, 1)
+    assert (f["vulnerable"], f["ready"], f["wait"]) == (0, 1, 1)
     assert f["clean_days"] == 15                                     # sin vulnerabilidades desde hace 15 días
     assert f["ready_days"] == 15                                     # idna, lista desde hace 15 días
-    assert f["next_ready_day"]                                       # bcrypt, lista dentro de 7 días
+    assert f["next_ready_on_text"]                                       # bcrypt, lista dentro de 7 días
     assert f["mean_update_days"] == 5.0 and f["updated_count"] == 2  # flask: lista desde hacía 5 días; pyspnego: nunca
     kinds = [(e["kind"], e["name"]) for e in st["events"]]
     assert ("published", "bcrypt") in kinds and ("ready", "idna") in kinds and ("published", "idna") in kinds
@@ -65,7 +65,7 @@ def test_record_status_and_events(db_conn):
     # Una columna por día; sin comprobación ese día, lo de la anterior; antes de la primera, vacío
     assert len(st["series"]["days"]) == 30 and st["series"]["vulnerable"][-21] == 1 and st["series"]["vulnerable"][-22] is None
     assert st["series"]["vulnerable"][-19] == 1 and not st["series"]["checked"][-19]   # sin comprobar: lo de antes
-    assert st["series"]["waiting"][-1] == 1 and st["checks"] == 4
+    assert st["series"]["wait"][-1] == 1 and st["checks"] == 4
 
 
 def test_vulnerability_open_now_and_retention(db_conn):

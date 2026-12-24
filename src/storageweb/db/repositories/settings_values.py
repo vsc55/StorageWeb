@@ -13,7 +13,7 @@ from . import users
 
 
 def rows(conn: Connection, profile: str) -> list:
-    return conn.execute("SELECT field, value, secret, updated_at, updated_by, updated_by_id FROM settings_values "
+    return conn.execute("SELECT field, value, is_secret, updated_at, updated_by, updated_by_id FROM settings_values "
                         "WHERE profile = ? ORDER BY field", (profile,)).fetchall()
 
 
@@ -22,15 +22,15 @@ def values(conn: Connection, profile: str) -> dict:
     return {row["field"]: json.loads(row["value"]) for row in rows(conn, profile)}
 
 
-def upsert(conn: Connection, profile: str, field: str, value, *, secret: bool, username: str | None) -> None:
+def upsert(conn: Connection, profile: str, field: str, value, *, is_secret: bool, username: str | None) -> None:
     who = users.id_of(conn, username)
-    conn.execute("""INSERT INTO settings_values (profile, field, value, secret, updated_at, updated_by, updated_by_id,
+    conn.execute("""INSERT INTO settings_values (profile, field, value, is_secret, updated_at, updated_by, updated_by_id,
                                                  created_by, created_by_id)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    ON CONFLICT(profile, field) DO UPDATE SET value = excluded.value, secret = excluded.secret,
+                    ON CONFLICT(profile, field) DO UPDATE SET value = excluded.value, is_secret = excluded.is_secret,
                         updated_at = excluded.updated_at, updated_by = excluded.updated_by,
                         updated_by_id = excluded.updated_by_id""",
-                 (profile, field, json.dumps(value, ensure_ascii=False), int(secret), now_iso(), username, who,
+                 (profile, field, json.dumps(value, ensure_ascii=False), int(is_secret), now_iso(), username, who,
                   username, who))
 
 

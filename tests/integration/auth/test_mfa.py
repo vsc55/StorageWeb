@@ -109,7 +109,7 @@ def test_an_admin_removes_it_from_someone_else(app, admin):
 
 
 def test_the_network_drive_only_takes_tokens(make_app):
-    app = make_app({"security": {"webdav_passwords": True}})
+    app = make_app({"security": {"webdav_passwords_enabled": True}})
     add_user(app, "ana")
     client = app.test_client()
 
@@ -120,12 +120,12 @@ def test_the_network_drive_only_takes_tokens(make_app):
     assert propfind(PASSWORD) == 401                                  # la contraseña sola ya no basta
     plain = api_token(app)
     with app.app_context():
-        assert audit.recent(get_db(), 1)[0]["detail"] == "webdav:mfa_requires_token"
+        assert audit.recent(get_db(), 1)[0]["detail"] == "mfa_requires_token via=webdav"
     assert propfind(plain) == 207
 
 
 def test_wrong_codes_count_like_wrong_passwords(make_app):
-    app = make_app({"security": {"max_login_failures": 3}})
+    app = make_app({"security": {"ip_max_failures": 3}})
     add_user(app, "ana")
     secret, _codes = enrol(app, "ana")
     client = app.test_client()

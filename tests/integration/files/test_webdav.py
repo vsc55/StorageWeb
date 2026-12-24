@@ -44,7 +44,7 @@ def test_auth(dav):
     add_user(app, "beto")
     assert client.open("/dav/", method="PROPFIND", headers=basic_auth("ana", api_token(app, "beto"))).status_code == 401
     with app.app_context():
-        assert audit.recent(get_db(), 1)[0]["detail"] == "webdav:bad_token"
+        assert audit.recent(get_db(), 1)[0]["detail"] == "bad_token via=webdav"
     # Con «Bearer» también (rclone, scripts) y la cookie del navegador no sirve aquí
     plain = api_token(app, "ana")
     assert client.open("/dav/", method="PROPFIND", headers={"Authorization": f"Bearer {plain}"}).status_code == 207
@@ -68,16 +68,16 @@ def test_audit_says_which_token(dav):
         details = [(r["action"], r["target"], r["detail"]) for r in audit.recent(get_db(), 6)]
     # Renombrar en su carpeta es «rename»; a otra carpeta, «move» (donde estaba → a dónde fue); copiar, «copy» (la
     # copia nueva ← de dónde viene)
-    assert details == [("delete", "equipo:/copia.txt", "webdav:trash token=dav"),
-                       ("copy", "equipo:/copia.txt", 'webdav from="equipo:/sub/nota2.txt" token=dav'),
-                       ("move", "equipo:/nota2.txt", 'webdav to="equipo:/sub/nota2.txt" token=dav'),
-                       ("mkdir", "equipo:/sub", "webdav token=dav"),
-                       ("rename", "equipo:/nota.txt", 'webdav to="nota2.txt" token=dav'),
-                       ("upload", "equipo:/nota.txt", "webdav:4 token=dav")]
+    assert details == [("delete", "equipo:/copia.txt", "trash via=webdav token=dav"),
+                       ("copy", "equipo:/copia.txt", 'from="equipo:/sub/nota2.txt" via=webdav token=dav'),
+                       ("move", "equipo:/nota2.txt", 'to="equipo:/sub/nota2.txt" via=webdav token=dav'),
+                       ("mkdir", "equipo:/sub", "via=webdav token=dav"),
+                       ("rename", "equipo:/nota.txt", 'to="nota2.txt" via=webdav token=dav'),
+                       ("upload", "equipo:/nota.txt", "4 via=webdav token=dav")]
 
 
 def test_passwords_when_allowed(make_app):
-    app = make_app({"security": {"webdav_passwords": True}})
+    app = make_app({"security": {"webdav_passwords_enabled": True}})
     add_user(app, "ana")
     client = app.test_client()
     for _ in range(3):  # la segunda y la tercera salen de la caché
@@ -87,11 +87,11 @@ def test_passwords_when_allowed(make_app):
     assert client.open("/dav/home/con-clave.txt", method="PUT", data=b"x",
                        headers=basic_auth("ana", PASSWORD)).status_code == 201
     with app.app_context():                     # con la contraseña de la cuenta no hay token que anotar
-        assert audit.recent(get_db(), 1, action="upload")[0]["detail"] == "webdav:1"
+        assert audit.recent(get_db(), 1, action="upload")[0]["detail"] == "1 via=webdav"
 
 
 def test_disabled(make_app):
-    app = make_app({"security": {"webdav": False}})
+    app = make_app({"security": {"webdav_enabled": False}})
     add_user(app, "ana")
     assert app.test_client().open("/dav/", method="PROPFIND",
                                   headers=basic_auth("ana", api_token(app, "ana"))).status_code == 404
@@ -224,7 +224,7 @@ def test_replaced_folder_goes_to_the_trash(dav):
     assert resp.status_code == 204
     assert [p.name for p in (home / "viejo").iterdir()] == ["B.txt"]
     assert [p.read_bytes() for p in (home / ".sw-trash").rglob("A.txt")] == [b"solo aqui"]
-    assert last_audit(app, "delete")["detail"].startswith("webdav:replaced:trash")
+    assert last_audit(app, "delete")["detail"].startswith("replaced:trash via=webdav")
     # Un archivo sustituido no va a la papelera (como subir o guardar encima)
     call("PUT", "/dav/home/f1.txt", b"1")
     call("PUT", "/dav/home/f2.txt", b"2")
@@ -235,7 +235,7 @@ def test_replaced_folder_goes_to_the_trash(dav):
     call("PUT", "/dav/home/viejo/C.txt", b"c")
     resp = call("MOVE", "/dav/home/nuevo", extra={"Destination": "/dav/home/viejo", "Overwrite": "T"})
     assert resp.status_code == 204 and not list((home / ".sw-trash").rglob("C.txt"))
-    assert last_audit(app, "delete")["detail"].startswith("webdav:replaced ")
+    assert last_audit(app, "delete")["detail"].startswith("replaced via=webdav")
 
 
 def test_xml_bodies(dav):
@@ -302,12 +302,12 @@ def test_profile_and_settings(make_app):
     admin = app.test_client()
     login(admin, "root")
     page = admin.get("/admin/settings/clients").get_data(as_text=True)     # Seguridad → API y unidad de red
-    assert 'name="webdav"' in page and 'name="webdav_passwords"' in page
+    assert 'name="webdav_enabled"' in page and 'name="webdav_passwords_enabled"' in page
 
 
 def test_profile_without_webdav(make_app):
     from tests.helpers import login
-    app = make_app({"security": {"webdav": False}})
+    app = make_app({"security": {"webdav_enabled": False}})
     client, _ = signed_in(app, "ana", csrf_url=None)
     assert 'href="/profile/drive"' not in client.get("/profile").get_data(as_text=True)    # sin su apartado WebDAV
 
@@ -330,7 +330,7 @@ def test_failures_do_not_lock_the_web_login(make_app):
     assert login(app.test_client(), "ana").status_code == 302                     # la web, no
     with app.app_context():
         details = {r["detail"] for r in audit.recent(get_db(), 30)}
-    assert {"webdav:password_not_allowed", "webdav:bad_token"} <= details
+    assert {"password_not_allowed via=webdav", "bad_token via=webdav"} <= details
 
 
 def test_conditional_writes(dav):
@@ -368,7 +368,7 @@ def test_a_cached_password_stops_working_when_its_sign_in_method_is_turned_off(m
     con *Usuario y contraseña* desactivado, la contraseña deja de valer en la siguiente petición."""
     from tests.helpers import PASSWORD, add_user, basic_auth, update_settings
     from tests.sso_helpers import entra_auth, entra_cfg
-    app = make_app({"security": {"webdav_passwords": True}, "network": {"public_url": "https://files.ejemplo.com"},
+    app = make_app({"security": {"webdav_passwords_enabled": True}, "network": {"public_url": "https://files.ejemplo.com"},
                     "auth": entra_auth(**entra_cfg())})       # con otro método: apagar el local es una configuración válida
     add_user(app, "ana")
     client = app.test_client()

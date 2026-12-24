@@ -3,7 +3,7 @@
    respondió y cuánto tardó—, la cuenta de servicio, cuántas personas y grupos encuentra). Lo que dijo el directorio,
    debajo de cada paso que falla #}
 {%- set ok = results|selectattr('ok')|list|length == results|length %}
-{%- macro counted(r) -%}{{ r.count|number }}{% if r.more %}+{% endif %}{%- endmacro %}
+{%- macro counted(r) -%}{{ r.count|number }}{% if r.has_more %}+{% endif %}{%- endmacro %}
 <div class="ldap-check is-{{ 'ok' if ok else 'bad' }}" role="status">
   <p class="ldap-check-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'check-circle' if ok else 'alert' }}"></use></svg>
     <strong>{% if ok %}{{ _("Everything is correct") }}{% else %}{{ _("There are problems") }}{% endif %}</strong>

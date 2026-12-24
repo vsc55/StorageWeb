@@ -14,8 +14,8 @@ _UPDATABLE = {"label", "description", "source", "external_id", "role", "enabled"
 _WITH_COUNTS = """
     SELECT g.*,
            CASE WHEN g.builtin THEN (SELECT COUNT(*) FROM users WHERE role = 'admin')
-                ELSE (SELECT COUNT(*) FROM user_groups ug WHERE ug.group_id = g.id) END AS members,
-           (SELECT COUNT(*) FROM user_groups ug WHERE ug.group_id = g.id AND ug.origin = 'manual') AS manual_members
+                ELSE (SELECT COUNT(*) FROM user_groups ug WHERE ug.group_id = g.id) END AS member_count,
+           (SELECT COUNT(*) FROM user_groups ug WHERE ug.group_id = g.id AND ug.origin = 'manual') AS manual_member_count
     FROM groups g
 """
 
@@ -45,12 +45,12 @@ def get_by_external(conn: Connection, source: str, external_id: str):
                         (source, external_id)).fetchone()
 
 
-def list_all(conn: Connection, search: str = "", source: str | None = None, status: str = "all") -> list:
-    """Los grupos con sus miembros; ``status``: all, active o disabled."""
+def list_all(conn: Connection, search: str = "", source: str | None = None, enabled: bool | None = None) -> list:
+    """Los grupos con sus miembros; ``enabled``: solo los activos o los desactivados."""
     where, params = [], []
-    if status in ("active", "disabled"):
+    if enabled is not None:
         where.append("g.enabled = ?")
-        params.append(1 if status == "active" else 0)
+        params.append(int(enabled))
     if search:
         like = f"%{search}%"
         where.append("(g.uid LIKE ? OR g.label LIKE ? OR g.description LIKE ?)")

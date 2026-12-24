@@ -12,7 +12,7 @@ test("bloqueos: la escalera de una cuenta sigue a los valores del formulario, si
   const last = "[...document.querySelectorAll('.blk-steps li')].pop()";
   await page.waitFor(`!document.querySelector('[data-ladder]').hidden && /Fallo 20/.test(${last}.textContent)`);
   assert.match(await page.evaluate("document.querySelector('.blk-steps li').textContent"), /Fallos 1–2.*sin espera/);
-  await page.evaluate(`(() => { const i = document.querySelector('input[name=account_lockout_failures]'); i.value = '10';
+  await page.evaluate(`(() => { const i = document.querySelector('input[name=account_max_failures]'); i.value = '10';
     i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await page.waitFor(`/Fallo 10/.test(${last}.textContent) && /bloqueada 15 min/.test(${last}.textContent)`);
   assert.match(await page.evaluate("document.querySelector('.blk-ladder-note').textContent"), /Una dirección: al fallo 5/);
@@ -48,7 +48,7 @@ test("bloqueos: la caja de añadir avisa mientras se escribe y las estadísticas
   assert.match(await page.evaluate("document.querySelector('dialog.sw-modal[open]').textContent"), /Estadísticas de 192\.0\.2\.77/);
   // Otro periodo: renueva la ventana, sin cerrarla
   await page.evaluate("[...document.querySelectorAll('dialog.sw-modal[open] .ip-stats .segment')].find((b) => b.textContent === 'Todo').click()");
-  await page.waitFor("document.querySelector('dialog.sw-modal[open] .ip-stats .segment.active')?.textContent === 'Todo'");
+  await page.waitFor("document.querySelector('dialog.sw-modal[open] .ip-stats .segment.is-active')?.textContent === 'Todo'");
   await page.evaluate("document.querySelector('dialog.sw-modal[open] button[value=ok]').click()");
   // Cuánto dura: el reloj de la fila abre su ventana; «Siempre» y lo cambia, sin recargar
   await page.waitFor("!document.querySelector('dialog.sw-modal[open]')");

@@ -136,12 +136,12 @@
         }
         part.classList.toggle("is-current", view === "d" && i === current);
       });
-      steps.forEach(function (step, i) { step.classList.toggle("is-on", i === current); });
+      steps.forEach(function (step, i) { step.classList.toggle("is-current", i === current); });
       steps[stepParts.length].querySelector("small").textContent = t("with what is written");
       box.classList.toggle("is-test-step", view === "d" && current === stepParts.length);
       switcher.querySelectorAll("[data-conn-view]").forEach(function (b) {
         var on = b.getAttribute("data-conn-view") === view;
-        b.classList.toggle("active", on);
+        b.classList.toggle("is-active", on);
         b.setAttribute("aria-pressed", on ? "true" : "false");
       });
     };

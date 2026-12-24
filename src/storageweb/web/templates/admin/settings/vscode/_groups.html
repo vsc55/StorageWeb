@@ -35,7 +35,7 @@
     <label class="sr-only" for="vsc-add-group">{{ _("Group") }}</label>
     <select id="vsc-add-group" name="group_uid" required{{ off }}>
       <option value="">{{ _("Choose a group…") }}</option>
-      {%- for uid, label, members in vscode_addable %}<option value="{{ uid }}">{{ label }} ({{ ngettext("%(num)s person", "%(num)s people", members) }})</option>{% endfor %}
+      {%- for uid, label, member_count in vscode_addable %}<option value="{{ uid }}">{{ label }} ({{ ngettext("%(num)s person", "%(num)s people", member_count) }})</option>{% endfor %}
     </select>
     <button class="btn btn-primary" type="submit"{{ off }}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add a group") }}</button>
   </form>
@@ -53,7 +53,7 @@
         <input type="hidden" name="vscode_group_order" value="{{ p.uid }}" data-dirty="order">
         <span class="vsc-prio" data-vsc-prio>{{ p.priority }}</span>
         <span class="vsc-group-name"><strong><svg class="icon icon-sm" aria-hidden="true"><use href="#i-users"></use></svg>{{ p.label }}</strong>
-          <small class="muted">{% if p.gone %}{{ _("It no longer exists: remove it") }}{% else %}{{ ngettext("%(num)s person", "%(num)s people", p.members) }}{% endif %}</small></span>
+          <small class="muted">{% if p.gone %}{{ _("It no longer exists: remove it") }}{% else %}{{ ngettext("%(num)s person", "%(num)s people", p.member_count) }}{% endif %}</small></span>
         {{ summary(p.counts, p.inherit) }}
         <label class="check"><input type="checkbox" name="vscode_inherit_{{ p.uid }}" data-switch{{ off }}{% if p.inherit %} checked{% endif %}><span>{{ _("Inherits from everyone") }}</span></label>
         <a class="btn" href="?group_uid={{ p.uid }}#f-vscode-groups"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Settings") }}</a>

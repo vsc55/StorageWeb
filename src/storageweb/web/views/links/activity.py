@@ -34,20 +34,20 @@ def _own_link(uid: str):
 @login_required
 def activity(uid: str):
     """Todo lo que ha pasado con un enlace (core/link_story): cuatro cifras, los últimos 30 días y, por días, lo que ha
-    pasado con lo repetido seguido en una línea; ``?what=`` = solo visitas, descargas o rechazos (cambia solo esa
+    pasado con lo repetido seguido en una línea; ``?kind=`` = solo visitas, descargas o rechazos (cambia solo esa
     parte: #link-story)."""
     link = _own_link(uid)
-    what = link_story.what_of(request.args.get("what"))
-    data = link_story.page(get_db(), settings(), link, uid, what)
+    kind = link_story.kind_of(request.args.get("kind"))
+    data = link_story.page(get_db(), settings(), link, uid, kind)
     return render_template("links/activity.html", link=link, story=data,
                            where=storage.target_of(settings(), link["root_key"], link["rel"]),   # su dirección de ahora
                            state=links.state(link), STATE_LABELS=links.STATE_LABELS, MODE_LABELS=links.MODE_LABELS,
-                           WHATS=link_story.WHATS, ICONS=link_story.ICONS, BAD=link_story.BAD,
+                           KIND_LABELS=link_story.KIND_LABELS, ICONS=link_story.ICONS, TONES=link_story.TONES,
                            # La flecha: a la página de la que se vino (?next=: Acceso → Enlaces, Mi perfil…), también
                            # con un enlace que existe (una fila, no un dict: antes solo los borrados lo miraban); si
                            # no, a Mi perfil → Enlaces (los borrados, en su filtro)
                            back=next_url(url_for("profile.section", section="links",
-                                                 show="deleted" if isinstance(link, dict) and link.get("deleted") else None)))
+                                                 state="deleted" if isinstance(link, dict) and link.get("deleted") else None)))
 
 
 @bp.route("/links/<uid>/activity.csv")

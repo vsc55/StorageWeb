@@ -65,7 +65,7 @@ def _auth_alerts(ctx):
             continue
         section = m.section(ctx.cfg)
         # Los de una carpeta, si su apartado está; los de una familia (Entra ID de la lista), con su elemento
-        said = [alert(n.level, n.key, n.title, n.detail, "auth", n.action, n.anchor) for n in m.notices(section)]
+        said = [alert(n.tone, n.key, n.title, n.detail, "auth", n.action, n.anchor) for n in m.notices(section)]
         out += said
         on = bool(section.get("enabled"))
         why_not = m.unavailable()
@@ -99,7 +99,7 @@ def _owed_alert(ctx) -> list[dict]:
     try:
         with ctx.database() as conn:
             have = mfa.enrolled_ids(conn)
-            owed = sum(1 for u in people.list_all(conn, status="active")
+            owed = sum(1 for u in people.list_all(conn, enabled=True)
                        if u["id"] not in have and mfa.required(ctx.cfg, u))
     except sqlite3.Error:
         return []

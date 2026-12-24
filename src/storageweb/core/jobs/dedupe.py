@@ -35,19 +35,19 @@ def _dedupe(conn, cfg: dict, job: Job, ip: str | None) -> None:
             if user is None:
                 job.state, job.reason = STOPPED, reason
                 break
-            job.current = backends.name_of(drop_rel)
+            job.current_item = backends.name_of(drop_rel)
             roots = {r["key"]: r for r in storage.available_roots(user, cfg)}       # el plan va por claves
             src_root, keep_root = roots[drop_root_key], roots[keep_root_key]
             try:
                 entry, kept = src_root["backend"].stat(drop_rel), keep_root["backend"].stat(keep_rel)
                 if entry is None or entry.is_dir:
-                    raise trash.TrashError(_("«%(name)s» no longer exists.", name=job.current))
+                    raise trash.TrashError(_("«%(name)s» no longer exists.", name=job.current_item))
                 if kept is None:
                     raise trash.TrashError(_("«%(name)s», the copy that stays, no longer exists: nothing was removed.",
                                              name=backends.name_of(keep_rel)))
                 if entry.size != group["size"] or kept.size != group["size"]:
                     raise trash.TrashError(_("«%(name)s» changed in the meantime: it was left as it is.",
-                                             name=job.current))
+                                             name=job.current_item))
                 if job.move_links:
                     files_core.path_moved(conn, user, drop_root_key, drop_rel, keep_root_key, keep_rel)
                 if trash.delete_item(conn, cfg, user, src_root, drop_rel, ip=ip, job_id=job.id):
@@ -58,8 +58,8 @@ def _dedupe(conn, cfg: dict, job: Job, ip: str | None) -> None:
             except (trash.TrashError, files_core.FilesError) as exc:
                 job.errors.append(exc.message)
             except Exception:  # noqa: BLE001 (una copia que falla de forma inesperada no para las demás)
-                _log.exception("Removing the duplicate %s failed", job.current)
-                job.errors.append(f"{job.current}: {_('Something went wrong on the server.')}")
+                _log.exception("Removing the duplicate %s failed", job.current_item)
+                job.errors.append(f"{job.current_item}: {_('Something went wrong on the server.')}")
         if job.state != RUNNING:
             break
     account = people.get_by_id(conn, job.user_id)

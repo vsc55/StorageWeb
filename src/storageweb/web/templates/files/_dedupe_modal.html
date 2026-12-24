@@ -3,7 +3,7 @@
    (jobs.js: data-job + data-job-fields). Contexto: group (finder._group_view, con favorites por copia), shortcut_ok #}
 {% from "files/_search_macros.html" import copy_where with context %}
 <form class="dedupe-form" method="post" action="{{ url_for('jobs.start') }}"
-      data-job='{{ {"action": "dedupe", "items": [group.key]}|tojson }}' data-job-fields="keep move_links shortcut">
+      data-job='{{ {"action": "dedupe", "items": [group.key]}|tojson }}' data-job-fields="keep_copy move_links shortcut">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <div class="dedupe-head">
     <span class="dedupe-icon" aria-hidden="true"><svg class="icon"><use href="#i-copy"></use></svg></span>
@@ -15,7 +15,7 @@
     <legend class="sr-only">{{ _("The copy that stays") }}</legend>
     {% for c in group.copies %}
     <label class="dedupe-copy{% if not c.removable %} is-locked{% endif %}" data-removable="{{ '1' if c.removable else '0' }}">
-      <input type="radio" name="keep" value="{{ c.target }}" {% if c.oldest %}checked{% endif %}>
+      <input type="radio" name="keep_copy" value="{{ c.target }}" {% if c.oldest %}checked{% endif %}>
       <span class="dedupe-copy-text">
         {{ copy_where(c) }}
         <small class="muted">{{ c.mtime_text }}{% if c.author %} · {{ person_name(c.author.username, uid=c.author.user_uid) }}{% endif %}</small>

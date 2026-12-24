@@ -139,9 +139,9 @@ def page(conn: Connection, scope: Scope, *, query: str = "", sort: str = "name",
     order = ", ".join(f"{col} {way}" for col in (*SORTS[sort], "id"))
     limit, offset = max(int(limit), 1), max(int(offset), 0)
 
-    def part(is_dir: int, lim: int, off: int) -> list:
-        sql, args = _select(scope, is_dir, sort, query, order, off + lim, since, until)
-        return conn.execute(f"{sql} ORDER BY {order} LIMIT ? OFFSET ?", (*args, lim, off)).fetchall()
+    def part(is_dir: int, limit: int, offset: int) -> list:
+        sql, args = _select(scope, is_dir, sort, query, order, offset + limit, since, until)
+        return conn.execute(f"{sql} ORDER BY {order} LIMIT ? OFFSET ?", (*args, limit, offset)).fetchall()
 
     dirs = part(1, limit, offset)
     if len(dirs) >= limit:
@@ -156,24 +156,24 @@ def page(conn: Connection, scope: Scope, *, query: str = "", sort: str = "name",
 
 def folders(conn: Connection, scope: Scope) -> list:
     """Las carpetas de StorageWeb con algo de ``scope`` (para el filtro): ``root_key``, ``owner_id``, ``owner``,
-    ``items``, ``size``, ``partial``. Sin leer las filas: lo de las carpetas personales, de los totales de cada sitio;
+    ``items``, ``size``, ``partial_items``. Sin leer las filas: lo de las carpetas personales, de los totales de cada sitio;
     lo borrado por alguien en las compartidas, de su índice (que lleva lo que ocupa)."""
     if scope.everyone:
         where, args = ("", []) if scope.root_key is None else \
             (" WHERE root_key = ? AND owner_id IS ?", [scope.root_key, scope.owner_id if scope.root_key == "home" else None])
         return conn.execute(f"""SELECT root_key, owner_id, MAX(owner) AS owner, SUM(items) AS items, SUM(size) AS size,
-                                       SUM(partial) AS partial
+                                       SUM(partial_items) AS partial_items
                                 FROM trash_places{where} GROUP BY root_key, owner_id""", args).fetchall()  # noqa: S608
     out = []
     for kind, where, args in scope.branches():
         if kind == "root":
             out += conn.execute("""SELECT root_key, owner_id, MAX(owner) AS owner, SUM(items) AS items, SUM(size) AS size,
-                                          SUM(partial) AS partial
+                                          SUM(partial_items) AS partial_items
                                    FROM trash_places WHERE root_key = 'home' AND owner_id = ?
                                    GROUP BY root_key, owner_id""", (scope.user_id,)).fetchall()
         else:
             out += conn.execute(f"""SELECT root_key, NULL AS owner_id, NULL AS owner, COUNT(*) AS items,
-                                           SUM(size) AS size, SUM(size_complete = 0) AS partial
+                                           SUM(size) AS size, SUM(size_complete = 0) AS partial_items
                                     FROM trash INDEXED BY idx_trash_by WHERE {where} GROUP BY root_key""",  # noqa: S608
                                 args).fetchall()
     return out
@@ -190,7 +190,7 @@ def after_id(conn: Connection, scope: Scope, last: int, limit: int = 200) -> lis
 # --------------------------------------------------------------------------- cada sitio
 
 def place(conn: Connection, location_uid: str, base: str):
-    """Los totales de la papelera de un sitio (``items``, ``size``, ``partial``…) o ``None`` si está vacía."""
+    """Los totales de la papelera de un sitio (``items``, ``size``, ``partial_items``…) o ``None`` si está vacía."""
     return conn.execute("SELECT * FROM trash_places WHERE location_uid = ? AND base = ?", (location_uid or "", base)).fetchone()
 
 
@@ -202,7 +202,7 @@ def totals_by_root(conn: Connection) -> list[tuple[str, int, int]]:
 
 def places(conn: Connection) -> list:
     """Cada sitio con algo en la papelera: ``location_uid``, ``base``, ``root_key``, ``owner_id``, ``owner``, ``items``,
-    ``size``, ``partial`` y ``oldest`` (lo más antiguo: por el índice, sin recorrer)."""
+    ``size``, ``partial_items`` y ``oldest`` (lo más antiguo: por el índice, sin recorrer)."""
     return conn.execute("""SELECT p.*, (SELECT MIN(deleted_at) FROM trash t WHERE t.location_uid = p.location_uid
                                         AND t.base = p.base AND t.state = 'trash') AS oldest
                            FROM trash_places p ORDER BY root_key, owner""").fetchall()
@@ -251,10 +251,10 @@ def unmeasured(conn: Connection, after: int = 0, limit: int = UNMEASURED_BATCH) 
                         (TRASH, int(after), int(limit))).fetchall()
 
 
-def set_size(conn: Connection, item_id: int, size: int, complete: bool) -> None:
+def set_size(conn: Connection, item_id: int, size: int, size_complete: bool) -> None:
     stamp, values = updated_sql()
     conn.execute(f"UPDATE trash SET size = ?, size_complete = ?, {stamp} WHERE id = ?",
-                 (max(int(size or 0), 0), int(bool(complete)), *values, item_id))
+                 (max(int(size or 0), 0), int(bool(size_complete)), *values, item_id))
     conn.commit()
     changes.bump(changes.TRASH)                 # la papelera abierta se pone al día
 

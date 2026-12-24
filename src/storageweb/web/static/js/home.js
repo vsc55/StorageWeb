@@ -60,7 +60,7 @@
 
   function press(buttons, on) {
     buttons.forEach(function (b) {
-      b.classList.toggle("is-on", b === on);
+      b.classList.toggle("is-active", b === on);
       b.setAttribute("aria-pressed", b === on ? "true" : "false");
     });
   }

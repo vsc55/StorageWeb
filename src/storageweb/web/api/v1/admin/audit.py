@@ -1,7 +1,7 @@
 """API de administración: la auditoría (*Seguridad → Auditoría*): leerla, exportarla y borrar lo más viejo.
 
-    GET    /api/v1/admin/audit[?user=&action=&level=&sort=&order=&limit=&offset=]   la auditoría, por páginas
-    GET    /api/v1/admin/audit.csv[?user=&action=&level=]   exportarla en CSV
+    GET    /api/v1/admin/audit[?user=&action=&min_level=&sort=&order=&limit=&offset=]   la auditoría, por páginas
+    GET    /api/v1/admin/audit.csv[?user=&action=&min_level=]   exportarla en CSV
     POST   /api/v1/admin/audit/purge                borrar lo más viejo que la retención
 
 Mismas funciones que ``web/views/admin/audit.py``, y misma auditoría.
@@ -23,9 +23,9 @@ from .common import admin_bp
 
 def _audit_filters() -> dict:
     args = request.args
-    level = args.get("level") or None
+    level = args.get("min_level") or None
     if level is not None and level not in RANK:
-        abort(400, description=_("«level» must be one of: %(names)s.", names=", ".join(RANK)))
+        abort(400, description=_("«min_level» must be one of: %(names)s.", names=", ".join(RANK)))
     # De quién: ``user_uid`` (una cuenta: todo lo suyo, también con el nombre de antes) o ``user`` (un nombre; si
     # es el de una cuenta, esa cuenta)
     username, user_uid = people.filter_of(get_db(), uid=args.get("user_uid") or None, name=args.get("user") or None)
@@ -57,10 +57,10 @@ def audit_csv():
 
 @admin_bp.route("/audit/purge", methods=["POST"])
 def audit_purge():
-    """Borra lo más antiguo que la retención (``maintenance.audit_retention_days``; sin ella, 400)."""
-    days = int(settings()["maintenance"]["audit_retention_days"] or 0)
+    """Borra lo más antiguo que la retención (``maintenance.audit_keep_days``; sin ella, 400)."""
+    days = int(settings()["maintenance"]["audit_keep_days"] or 0)
     if not days:
         abort(400, description=_("Set the audit retention first."))
     removed = audit.purge_older(get_db(), days)
     audit_event("audit_purged", None, str(removed))
-    return {"removed": removed}
+    return {"removed_count": removed}

@@ -49,7 +49,7 @@ def type_cards() -> list[dict]:
     from .. import diagnostics  # noqa: PLC0415 (lee los metadatos instalados: solo esta página)
     absent: dict[str, list[str]] = {}
     for row in diagnostics.components().get("optional") or []:
-        if row["status"] == "missing":
+        if row["state"] == "missing":
             absent.setdefault(row["extra"], []).append(row["name"])
     out = []
     for s in schemas():
@@ -326,9 +326,9 @@ def note_tests(conn, found: dict[str, dict]) -> None:
     maintenance.put_state(conn, TESTS_KEY, current)
 
 
-def last_tests(state: dict) -> dict[str, dict]:
+def last_tests(maint_state: dict) -> dict[str, dict]:
     """La última prueba de cada ubicación, de lo que guarda ``maintenance_state``."""
-    return state.get(TESTS_KEY) or {}
+    return maint_state.get(TESTS_KEY) or {}
 
 
 @alerts.source("location_tests", order=61)

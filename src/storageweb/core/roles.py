@@ -45,9 +45,9 @@ def all_roles(conn: Connection, cfg: dict) -> list[dict]:
     for key in BUILTIN:
         out.append({"key": key, "label": str(ROLE_LABELS[key]), "description": "", "builtin": True,
                     "permissions": sorted(role_permissions(cfg, key), key=PERMISSIONS.index),
-                    **counts.get(key, {"users": 0, "groups": 0})})
+                    **counts.get(key, {"user_count": 0, "group_count": 0})})
     for role in repo.list_all(conn):
-        out.append({**role, "builtin": False, **counts.get(role["key"], {"users": 0, "groups": 0})})
+        out.append({**role, "builtin": False, **counts.get(role["key"], {"user_count": 0, "group_count": 0})})
     return out
 
 
@@ -147,12 +147,12 @@ def update(conn: Connection, key: str, label: str, description: str = "", permis
 
 def delete(conn: Connection, key: str, username: str | None = None) -> dict:
     """Borra un rol propio: sus personas pasan a ``none`` (sin permisos: nunca ganan permisos por borrar un rol) y
-    sus grupos dejan de dar rol. Devuelve cuántas y cuántos (``{"users": n, "groups": n}``)."""
+    sus grupos dejan de dar rol. Devuelve cuántas y cuántos (``{"user_count": n, "group_count": n}``)."""
     if key in BUILTIN:
         raise RoleError(_("The built-in roles cannot be deleted."))
     if repo.get(conn, key) is None:
         raise RoleError(_("That role does not exist."))
-    moved = {"users": repo.move_users(conn, key, NONE), "groups": repo.clear_groups(conn, key)}
+    moved = {"user_count": repo.move_users(conn, key, NONE), "group_count": repo.clear_groups(conn, key)}
     repo.delete(conn, key)
     store.roles_changed(conn, username)
     return moved
@@ -168,8 +168,8 @@ def band(conn: Connection, cfg: dict, roles: list[dict]) -> dict:
     (lo dice también *Estado de la seguridad*)."""
     from . import people  # noqa: PLC0415 (people importa este módulo a través de permissions)
     key = default_role(cfg)
-    nothing = sum(1 for u in people.list_all(conn, status="active") if not permissions_for(u, cfg))
-    unused = [r for r in roles if not r["builtin"] and not r["users"] and not r["groups"]]
+    nothing = sum(1 for u in people.list_all(conn, enabled=True) if not permissions_for(u, cfg))
+    unused = [r for r in roles if not r["builtin"] and not r["user_count"] and not r["group_count"]]
     return {"tone": "warn" if key == ADMIN else "ok", "total": len(roles), "default": key,
             "default_admin": key == ADMIN, "nothing": nothing, "unused": len(unused)}
 

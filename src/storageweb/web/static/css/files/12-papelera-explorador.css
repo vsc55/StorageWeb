@@ -11,7 +11,7 @@
 .trash-side-item { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 4px 8px;
   padding: 7px 8px; border-radius: 6px; color: var(--fg); text-decoration: none; font-size: 13px; }
 .trash-side-item:hover { background: var(--bg-hover); }
-.trash-side-item.is-on { background: var(--primary-soft); color: var(--primary-ink); }
+.trash-side-item.is-selected { background: var(--primary-soft); color: var(--primary-ink); }
 .trash-side-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .trash-meter { grid-column: 2 / 4; height: 4px; border-radius: 999px; background: var(--line); overflow: hidden; }
 .trash-meter-bar { display: block; height: 100%; width: 0; background: var(--primary); }

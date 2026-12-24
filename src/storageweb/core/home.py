@@ -153,9 +153,9 @@ def offered(conn: Connection, cfg: dict, user) -> list[str]:
     """Las piezas que la persona puede tener en su Inicio, en el orden de :data:`WIDGETS`."""
     security = cfg["security"]
     has = {"account", "space", "recent", "fav", "devices"}
-    if security["api_tokens"]:
+    if security["api_tokens_enabled"]:
         has.add("dev")
-    if security["api_tokens"] or security["webdav"]:
+    if security["api_tokens_enabled"] or security["webdav_enabled"]:
         has.add("connect")
     if _shares(cfg, user):
         has |= {"shares", "news"}
@@ -163,7 +163,7 @@ def offered(conn: Connection, cfg: dict, user) -> list[str]:
         has.add("links")
     if trash.can_see(cfg, user):
         has.add("trash")
-    if cfg["audit"]["own_activity"]:
+    if cfg["audit"]["own_activity_enabled"]:
         has.add("activity")
     has |= {"searches", "uploads"}
     if _shares(cfg, user):
@@ -235,7 +235,7 @@ def account(conn: Connection, cfg: dict, user, tokens: list | None = None) -> di
                            "fix": _l("make new recovery codes"),
                            "why": _l("you have almost none left, and they get you in if you lose your phone.")})
     days = int(cfg["security"].get("api_token_unused_days", 90) or 0)      # 0 = sin aviso (como en el Resumen)
-    if cfg["security"]["api_tokens"] and days:
+    if cfg["security"]["api_tokens_enabled"] and days:
         cutoff, now, max_days = iso_ago(days=days), now_iso(), cfg["security"]["api_token_max_days"]
         forgotten = [t for t in (tokens_of(conn, user) if tokens is None else tokens)
                      if (t["last_used_at"] or t["created_at"]) < cutoff and token_core.valid(t, max_days, now)]
@@ -306,7 +306,7 @@ def news(conn: Connection, cfg: dict, user, limit: int = 6) -> list[dict]:
                         "address": address, "root_label": str(roots[address]["label"]), "rel": rel, "folder_rel": folder_rel,
                         "name": backends.name_of(rel), "gone": row["action"] == "delete"})
     for row in links.downloads_by_link(conn, user["id"], since, limit):
-        out.append({"kind": "link", "who": None, "at": row["last_at"], "count": row["n"], "link_uid": row["link_uid"],
+        out.append({"kind": "link", "who": None, "at": row["last_at"], "count": row["count"], "link_uid": row["link_uid"],
                     "name": backends.name_of(split_target(row["target_key"])[1]) or row["target_key"] or ""})
     out.sort(key=lambda e: e["at"] or "", reverse=True)
     return out[:limit]
@@ -347,7 +347,7 @@ def vscode(conn: Connection, cfg: dict, user, tokens: list | None = None) -> dic
     valid = [t for t in mine if token_core.valid(t, max_days, now)]
     connected = [{"device": device, "last_used_at": t["last_used_at"]} for t in valid
                  if (device := connect.device_of(t["label"])) is not None]
-    return {"connected": connected, "tokens": len(valid)}
+    return {"connected": connected, "token_count": len(valid)}
 
 
 # --------------------------------------------------------------------------- ordenar el espacio, subidas, compartidas
@@ -376,7 +376,7 @@ def pending_uploads(conn: Connection, cfg: dict, user) -> dict:
     # «address», la dirección de su carpeta (el enlace «Continuar»); lo guardado es su clave
     items = [{**u, "address": roots[u["root_key"]]["address"], "root_label": str(roots[u["root_key"]]["label"])}
              for u in uploads.pending(conn, user["id"]) if u["root_key"] in roots]
-    return {"items": items, "hours": int(cfg["storage"].get("upload_stale_hours") or 0)}
+    return {"items": items, "hours": int(cfg["storage"].get("upload_keep_unused_hours") or 0)}
 
 
 def _seen(user) -> dict | None:
@@ -449,6 +449,6 @@ def in_review(conn: Connection, cfg: dict, user, limit: int = REVIEW_SHOWN) -> d
                           "seen_at": row["seen_at"]})
             if len(items) >= limit:
                 break
-    return {"blocked": blocked, "items": items, "severe": bool(found.get("mismatch") or mass),
+    return {"blocked": blocked, "items": items, "tone": "bad" if found.get("mismatch") or mass else "warn",
             "quarantine": integrity.blocking(cfg),
             "mass": {"root_label": mass[0]["root_label"], "count": mass[0]["count"]} if mass else None}

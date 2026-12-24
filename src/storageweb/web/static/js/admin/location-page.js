@@ -1,5 +1,5 @@
 // Sistema → Almacenamiento. Cuatro piezas (la CSP no deja style= en el HTML):
-// - .loc-history (pestaña Espacio): el alto de cada parte de cada barra (data-height, en %) y la raya del aviso
+// - .loc-history (pestaña Espacio): la raya del aviso
 //   (data-bottom).
 // - [data-loc-filter] (la lista del menú, con más de ocho): filtra las ubicaciones por su nombre o su dirección (data-fold).
 // - .loc-new (Nueva ubicación): de las explicaciones de cada tipo, solo la del elegido.
@@ -12,7 +12,6 @@
   var pct = function (value) { return Math.max(0, Math.min(100, Number(value) || 0)) + "%"; };
 
   window.SW.component(".loc-history", function (chart) {
-    chart.querySelectorAll("[data-height]").forEach(function (part) { part.style.height = pct(part.getAttribute("data-height")); });
     chart.querySelectorAll("[data-bottom]").forEach(function (line) { line.style.bottom = pct(line.getAttribute("data-bottom")); });
   });
 
@@ -36,7 +35,7 @@
     var show = function () {
       var checked = form.querySelector('input[name="type"]:checked');
       form.querySelectorAll(".loc-type-more").forEach(function (more) {
-        more.classList.toggle("is-on", !!checked && more.getAttribute("data-type") === checked.value);
+        more.classList.toggle("is-active", !!checked && more.getAttribute("data-type") === checked.value);
       });
     };
     scope.on(form, "change", show);

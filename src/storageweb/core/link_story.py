@@ -17,8 +17,8 @@ PROGRAM_RUN = 20            # tantas visitas seguidas en …
 PROGRAM_MINUTES = 10        # … tan poco tiempo parecen un programa (un aviso en la línea)
 MAX_RUNS = 400              # las líneas que se pintan como mucho (el CSV lleva cada suceso)
 
-# Los filtros de «Lo que ha pasado» (?what=) y los sucesos de cada uno
-WHATS = {"all": _l("Everything"), "visits": _l("Visits"), "downloads": _l("Downloads and uploads"),
+# Los filtros de «Lo que ha pasado» (?kind=) y los sucesos de cada uno
+KIND_LABELS = {"all": _l("Everything"), "visits": _l("Visits"), "downloads": _l("Downloads and uploads"),
          "refused": _l("Refused")}
 KINDS = {"visits": {"opened", "unlocked"}, "downloads": {"download", "zip", "upload"},
          "refused": {"refused", "password_failed"}}
@@ -27,12 +27,12 @@ JOINS = {"opened", "unlocked", "password_failed", "download", "zip", "upload", "
 # El icono de cada línea (admin/settings/_timeline.html)
 ICONS = {"created": "plus", "opened": "eye", "unlocked": "unlock", "password_failed": "lock", "download": "download",
          "zip": "download", "upload": "upload", "refused": "ban", "revoked": "x", "changed": "settings"}
-BAD = ("password_failed", "refused")
+TONES = {"password_failed": "warn", "refused": "warn", "revoked": "bad"}
 
 
-def what_of(value: str | None) -> str:
+def kind_of(value: str | None) -> str:
     """Un filtro válido (el pedido o «todo»)."""
-    return value if value in WHATS else "all"
+    return value if value in KIND_LABELS else "all"
 
 
 REVOKED_BY = {"owner": _l("by whoever shared it"), "admin": _l("by an administrator"),
@@ -73,12 +73,12 @@ def said(kind: str, detail: str | None) -> tuple[str, list[str]]:
     return who, parts
 
 
-def runs(events, what: str = "all") -> list[dict]:
+def runs(events, kind: str = "all") -> list[dict]:
     """Lo que ha pasado, lo más reciente primero: lo mismo seguido desde la misma IP y el mismo navegador (y, en un
     rechazo, por lo mismo; en una descarga, del mismo archivo) con menos de :data:`RUN_GAP_MINUTES` entre uno y otro es
-    una línea, con ``n`` veces, de ``first`` a ``last``, lo descargado o subido (``bytes``) y ``program`` si son
-    muchas visitas en muy poco tiempo. ``what``: solo las de ese filtro (:data:`KINDS`)."""
-    wanted = KINDS.get(what)
+    una línea, con ``count`` veces, de ``first`` a ``last``, lo descargado o subido (``size``) y ``program`` si son
+    muchas visitas en muy poco tiempo. ``kind``: solo las de ese filtro (:data:`KINDS`)."""
+    wanted = KINDS.get(kind)
     out: list[dict] = []
     for e in events:                                   # lo más reciente primero
         kind = e["event"]
@@ -91,26 +91,26 @@ def runs(events, what: str = "all") -> list[dict]:
                 and (kind not in ("download", "zip") or last["rel"] == e["rel"])
                 and (parse_iso(last["first_at"]) - parse_iso(e["at"])).total_seconds() <= RUN_GAP_MINUTES * 60):
             last["first_at"] = e["at"]
-            last["n"] += 1
-            last["bytes"] += size
+            last["count"] += 1
+            last["size"] += size
             if kind == "upload" and e["rel"]:
                 last["names"].append(e["rel"].rpartition("/")[2])
             continue
         if len(out) >= MAX_RUNS:
             break
-        out.append({"kind": kind, "first_at": e["at"], "last_at": e["at"], "n": 1, "ip": e["ip"], "ua": e["user_agent"],
-                    "rel": e["rel"], "detail": e["detail"], "bytes": size,
+        out.append({"kind": kind, "first_at": e["at"], "last_at": e["at"], "count": 1, "ip": e["ip"], "ua": e["user_agent"],
+                    "rel": e["rel"], "detail": e["detail"], "size": size,
                     "names": [e["rel"].rpartition("/")[2]] if kind == "upload" and e["rel"] else []})
     for item in out:
         span = (parse_iso(item["last_at"]) - parse_iso(item["first_at"])).total_seconds()
-        item["program"] = item["kind"] == "opened" and item["n"] >= PROGRAM_RUN and span <= PROGRAM_MINUTES * 60
+        item["program"] = item["kind"] == "opened" and item["count"] >= PROGRAM_RUN and span <= PROGRAM_MINUTES * 60
         item["why"] = str(links.REFUSED_LABELS.get(item["detail"], item["detail"] or "")) if item["kind"] == "refused" else ""
         item["who"], item["said"] = said(item["kind"], item["detail"]) if item["kind"] in ("created", "changed", "revoked") \
             else ("", [])
     return out
 
 
-def page(conn: Connection, cfg: dict, link, uid: str, what: str = "all") -> dict:
+def page(conn: Connection, cfg: dict, link, uid: str, kind: str = "all") -> dict:
     """Lo que enseña la página: ``figures`` (las cuatro cifras), ``columns``/``totals``/``series`` (el gráfico de los
     últimos 30 días, solo las series que tienen sentido en este enlace), ``counts`` (cuántos sucesos de cada filtro),
     ``story`` (por días, :func:`periods.by_day`) y ``cut`` (si hay más de lo que se pinta)."""
@@ -126,7 +126,7 @@ def page(conn: Connection, cfg: dict, link, uid: str, what: str = "all") -> dict
     limit = link["max_downloads"] if not box else None
     figures = {"visits": summary["opened"], "visitors": visitors,
                "downloads": summary["uploads"] if box else summary["downloads"], "limit": limit,
-               "limit_pct": min(100, round(summary["downloads"] * 100 / limit)) if limit else None,
+               "limit_percent": min(100, round(summary["downloads"] * 100 / limit)) if limit else None,
                "refused": sum(reasons.values()), "why": reasons.most_common(1)[0][0] if reasons else "",
                "last_at": summary["last_at"]}
     # El gráfico: los últimos 30 días, por día, con las series de este enlace (un buzón no descarga; uno de descarga
@@ -144,8 +144,8 @@ def page(conn: Connection, cfg: dict, link, uid: str, what: str = "all") -> dict
             counts[at][series] += 1
             totals[series] += 1
     kinds = Counter(e["event"] for e in events)
-    tabs = {key: (len(events) if key == "all" else sum(kinds[k] for k in KINDS[key])) for key in WHATS}
-    lines = runs(events, what)
+    tabs = {key: (len(events) if key == "all" else sum(kinds[k] for k in KINDS[key])) for key in KIND_LABELS}
+    lines = runs(events, kind)
     return {"figures": figures, "columns": frame.columns(counts), "totals": totals,
-            "series": {k: SERIES_LABELS[k] for k in keys}, "counts": tabs, "what": what,
+            "series": {k: SERIES_LABELS[k] for k in keys}, "counts": tabs, "kind": kind,
             "story": periods.by_day(lines, zone), "cut": len(lines) >= MAX_RUNS, "events": len(events)}

@@ -3,7 +3,7 @@ permitida que las contiene (``storage.allowed_folders``), con lo que hay que mir
 que permitir para cerrar el resto del disco.
 
 Solo mira el disco local: una ruta de red (``\\\\equipo\\recurso``) nunca se comprueba (hacerlo es conectarse a ese
-equipo con la cuenta del servicio, ver ``settings/server_paths.network_path``)."""
+equipo con la cuenta del servicio, ver ``settings/server_paths.is_network_path``)."""
 from __future__ import annotations
 
 import os
@@ -22,7 +22,7 @@ def shown(path: str) -> str:
     value = str(path or "")
     if not value:
         return ""
-    if server_paths.network_path(value):
+    if server_paths.is_network_path(value):
         return os.path.normpath(value)
     try:
         return os.path.realpath(os.path.expanduser(value))
@@ -49,7 +49,7 @@ def mount_of(path: str) -> str:
 
 def check(path: str) -> dict:
     """Cómo está una carpeta: ``network`` (no se comprueba), ``exists``, ``writable`` y el espacio de su disco."""
-    out = {"shown": shown(path), "network": server_paths.network_path(path), "exists": None, "writable": None,
+    out = {"shown": shown(path), "network": server_paths.is_network_path(path), "exists": None, "writable": None,
            "free": 0, "total": 0, "disk": ""}
     if not path or out["network"]:
         return out
@@ -166,7 +166,7 @@ def tabs(view: dict) -> dict:
     bad = [ngettext("%(num)s outside", "%(num)s outside", c["outside"])] if c["outside"] else []
     bad += [ngettext("%(num)s with problems", "%(num)s with problems", c["problems"])] if c["problems"] else []
     if bad:
-        used = ("err", " · ".join(bad))
+        used = ("bad", " · ".join(bad))
     elif not c["used"]:
         used = ("info", _("None"))
     else:
@@ -187,7 +187,7 @@ def disk(view: dict) -> dict:
     tone = "bad" if c["outside"] or c["problems"] else "warn" if view["unrestricted"] else "ok"
     percent = round((main["total"] - main["free"]) * 100 / main["total"]) if main and main["total"] else None
     return {"main": main, "percent": percent, "allowed": len(view["groups"]) if not view["unrestricted"] else 0,
-            "used": c["used"], "tone": tone, "dot": {"ok": "is-ok", "warn": "is-warn", "bad": "is-err"}[tone], "shares": sum(1 for r in view["rows"] if r["kind"] == "share"),
+            "used": c["used"], "tone": tone, "shares": sum(1 for r in view["rows"] if r["kind"] == "share"),
             "homes": any(r["kind"] == "home" for r in view["rows"]),
             "own": sum(1 for r in view["rows"] if r["kind"] == "user")}
 
@@ -255,13 +255,13 @@ def _purpose(view: dict, path: str) -> dict | None:
 
 def explore(view: dict, path: str = "") -> dict:
     """Lo que hay en ``path`` (una carpeta dentro de una de :func:`roots`; vacía = las raíces): ``{roots, root, path,
-    crumbs, rows, more, error}``. Cada fila: ``name``, ``path``, ``is_dir``, ``size`` (archivos), ``mtime`` y
+    crumbs, rows, more_count, error}``. Cada fila: ``name``, ``path``, ``is_dir``, ``size`` (archivos), ``mtime`` y
     ``purpose`` (:func:`_purpose`). Fuera de las raíces, una ruta de red o una que no se puede leer: ``error``."""
     tops = roots(view)
-    out = {"roots": tops, "root": None, "path": "", "crumbs": [], "rows": [], "more": 0, "error": ""}
+    out = {"roots": tops, "root": None, "path": "", "crumbs": [], "rows": [], "more_count": 0, "error": ""}
     if not path:
         return out
-    if server_paths.network_path(path):
+    if server_paths.is_network_path(path):
         return {**out, "error": _("A network path is never opened: it would connect to that computer.")}
     target = shown(path)
     root = next((r for r in tops if server_paths.base_of(target, [r["path"]])), None)
@@ -296,4 +296,4 @@ def explore(view: dict, path: str = "") -> dict:
     rows = rows[:EXPLORE_MAX]
     for r in rows:
         r["purpose"] = _purpose(view, r["path"]) if r["is_dir"] else None
-    return {**out, "root": root, "path": target, "crumbs": crumbs, "rows": rows, "more": more}
+    return {**out, "root": root, "path": target, "crumbs": crumbs, "rows": rows, "more_count": more}

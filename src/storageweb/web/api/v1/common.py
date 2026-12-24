@@ -102,12 +102,12 @@ def _place(value, field: str) -> tuple[dict, str]:
     return _root(value["address"]), _rel(str(value.get("path") or ""))
 
 
-def _int_arg(name: str, default: int, top: int) -> int:
+def _int_arg(name: str, default: int, limit: int) -> int:
     try:
         value = int(request.args.get(name, default))
     except ValueError:
         abort(400, description=_("«%(name)s» must be a number.", name=name))
-    return min(max(value, 0), top)
+    return min(max(value, 0), limit)
 
 
 

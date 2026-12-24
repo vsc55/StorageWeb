@@ -59,20 +59,20 @@ def trends(conn: Connection, cfg: dict, days: int = 7) -> dict:
     actions = ("login", "upload", "download", "login_failed", "mfa_failed")
     per_day = {a: dict.fromkeys(labels, 0) for a in actions}
     for row in audit.per_day(conn, off, first, actions):
-        if row["d"] in per_day[row["action"]]:
-            per_day[row["action"]][row["d"]] = row["n"]
+        if row["day"] in per_day[row["action"]]:
+            per_day[row["action"]][row["day"]] = row["count"]
     uploaded = dict.fromkeys(labels, 0)
     for row in audit.details_per_day(conn, off, first, "upload"):
-        if row["d"] in uploaded:
-            uploaded[row["d"]] += files_page.size_of(row) or 0
+        if row["day"] in uploaded:
+            uploaded[row["day"]] += files_page.size_of(row) or 0
     failed = [per_day["login_failed"][d] + per_day["mfa_failed"][d] for d in labels]
     logins = [per_day["login"][d] for d in labels]
     uploads = [per_day["upload"][d] for d in labels]
     sizes = [uploaded[d] for d in labels]
     before = iso_ago(days=days * 2)
     previous = audit.count_between(conn, "login", before, first)
-    people = audit.people_since(conn, "login", first)
-    top = [{"username": r["username"], "count": r["n"]} for r in audit.busiest_people(conn, first, FILE_ACTIONS, 5)]
+    user_count = audit.people_since(conn, "login", first)
+    top = [{"username": r["username"], "count": r["count"]} for r in audit.busiest_people(conn, first, FILE_ACTIONS, 5)]
     most = max((t["count"] for t in top), default=0)
     for row in top:
         row["percent"] = round(row["count"] * 100 / most) if most else 0
@@ -80,9 +80,9 @@ def trends(conn: Connection, cfg: dict, days: int = 7) -> dict:
     total_logins = sum(logins)
     return {
         "days": days, "labels": labels,
-        "logins": {"total": total_logins, "points": sparkline(logins), "people": people,
+        "logins": {"total": total_logins, "points": sparkline(logins), "user_count": user_count,
                    "change": round((total_logins - previous) * 100 / previous) if previous else None},
-        "uploads": {"total": sum(uploads), "bytes": sum(sizes), "points": sparkline(sizes or uploads),
+        "uploads": {"total": sum(uploads), "size": sum(sizes), "points": sparkline(sizes or uploads),
                     "bars": bars(uploads), "values": uploads,
                     "busiest": labels[busiest] if busiest is not None else None},
         "downloads": {"total": sum(per_day["download"][d] for d in labels)},
@@ -124,7 +124,7 @@ def local_disks(cfg: dict) -> list[dict]:
     out = []
     for disk in found.values():
         disk["percent"] = round(disk["used"] * 100 / disk["total"]) if disk["total"] else 0
-        disk["level"] = "warn" if disk["percent"] >= WARN_PERCENT else "ok"
+        disk["tone"] = "warn" if disk["percent"] >= WARN_PERCENT else "ok"
         out.append(disk)
     return sorted(out, key=lambda d: -d["percent"])
 
@@ -139,10 +139,10 @@ def growth(history: list[dict], days: int = 7) -> int | None:
     return last["used"] - older[-1]["used"]
 
 
-def space(conn: Connection, cfg: dict, state: dict) -> dict:
+def space(conn: Connection, cfg: dict, maint_state: dict) -> dict:
     """La vista Espacio: los discos del servidor (al momento), cada ubicación (lo último que anotó la tarea), cuánto
     crece lo usado y las cuotas de más llena a menos."""
-    sample = state.get(STATE_KEY) or {}
+    sample = maint_state.get(STATE_KEY) or {}
     disks = local_disks(cfg)
     history = sample.get("history") or []
     grew = growth(history)
@@ -158,7 +158,7 @@ def space(conn: Connection, cfg: dict, state: dict) -> dict:
         if row.get("total"):
             row["used"] = row["total"] - row["free"]
             row["percent"] = round(row["used"] * 100 / row["total"])
-            row["level"] = "warn" if row["percent"] >= WARN_PERCENT else "ok"
+            row["tone"] = "warn" if row["percent"] >= WARN_PERCENT else "ok"
         locations.append(row)
     return {"disks": disks, "locations": locations, "measured_at": sample.get("at"), "grew": grew,
             "days_left": int(free / per_day) if per_day else None, "quotas": quotas(conn, cfg)}
@@ -173,7 +173,7 @@ def quotas(conn: Connection, cfg: dict, limit: int | None = None) -> list[dict]:
         row = {"address": root["address"], "label": root["label"], "home": root["address"] == "home", "limit": cap,
                "used": hit[0] if hit else None}
         row["percent"] = round(row["used"] * 100 / cap) if hit else None
-        row["level"] = ("over" if hit and hit[0] > cap else "warn" if row["percent"] is not None
+        row["tone"] = ("bad" if hit and hit[0] > cap else "warn" if row["percent"] is not None
                         and row["percent"] >= WARN_PERCENT else "ok")
         out.append(row)
     out.sort(key=lambda r: -(r["percent"] if r["percent"] is not None else -1))

@@ -32,7 +32,7 @@ def test_the_page(admin, app):
     assert "Visual Studio Code tiene su propia página" in page and 'href="/admin/settings/vscode"' in html
     vsc = client.get(VSC).get_data(as_text=True)          # lo de VS Code, en su página (pestaña Conexión)
     assert "Se conectan con:" in visible(vsc) and "La cuenta del equipo" in visible(vsc)
-    assert 'name="app_connect"' in vsc and "Un token hecho a mano" in visible(vsc) and "Descargar las plantillas" in visible(vsc)
+    assert 'name="app_connect_enabled"' in vsc and "Un token hecho a mano" in visible(vsc) and "Descargar las plantillas" in visible(vsc)
     assert 'name="trash_replaced_folders"' in html                       # viene de la Papelera: solo pasa por aquí
     # Las redes, como etiquetas (una e Intro, admin/tag-list.js), como los proxies de confianza
     assert 'name="webdav_networks" data-list="network"' in html and 'name="admin_token_networks" data-list="network"' in html
@@ -56,18 +56,18 @@ def test_change_the_computer_account_goes_to_its_field(make_app):
 
 def test_saving_the_new_settings(admin, app):
     client, token = admin
-    form = {"_csrf": token, "api_tokens": "on", "webdav": "on", "api_explorer": "on",
+    form = {"_csrf": token, "api_tokens_enabled": "on", "webdav_enabled": "on", "api_explorer_enabled": "on",
             "api_token_max_days": "0", "api_token_unused_days": "90", "admin_token_networks": "",
-            "api_token_max_scope": "read", "api_tokens_per_user": "3", "api_token_mfa": "on",
+            "api_token_max_scope": "read", "api_token_max_per_user": "3", "api_token_mfa": "on",
             "webdav_read_only": "on", "webdav_networks": "10.0.0.0/8\n192.168.1.5", "trash_replaced_folders": ""}
     assert client.post(URL, data=form).status_code == 302
     sec = stored_settings(app)["security"]
-    assert sec["api_token_max_scope"] == "read" and sec["api_tokens_per_user"] == 3 and sec["api_token_mfa"] is True
+    assert sec["api_token_max_scope"] == "read" and sec["api_token_max_per_user"] == 3 and sec["api_token_mfa"] is True
     assert sec["webdav_read_only"] is True and sec["webdav_networks"] == ["10.0.0.0/8", "192.168.1.5/32"]
     with app.app_context():
         assert settings()["trash"]["replaced_folders"] is False
     # Guardar la Papelera ya no toca reemplazar carpetas
-    client.post("/admin/settings/trash", data={"_csrf": token, "trash_enabled": "on", "trash_home": "on",
+    client.post("/admin/settings/trash", data={"_csrf": token, "trash_enabled": "on", "trash_home_enabled": "on",
                                                "trash_keep_days": "30", "trash_max_percent": "0", "trash_max_mb": "0"})
     with app.app_context():
         assert settings()["trash"]["replaced_folders"] is False
@@ -80,11 +80,11 @@ def test_connect_from_the_browser_is_on_the_vscode_page(admin, app):
     guardar API y WebDAV ya no lo toca."""
     client, token = admin
     assert client.post(VSC, data={"_csrf": token, "vscode_part": "connect"}).status_code == 302
-    assert stored_settings(app)["security"]["app_connect"] is False
-    client.post(URL, data={"_csrf": token, "api_tokens": "on", "webdav": "on"})
-    assert stored_settings(app)["security"]["app_connect"] is False
-    client.post(VSC, data={"_csrf": token, "vscode_part": "connect", "app_connect": "on"})
-    assert stored_settings(app).get("security", {}).get("app_connect", True) is True      # lo de serie: no se guarda
+    assert stored_settings(app)["security"]["app_connect_enabled"] is False
+    client.post(URL, data={"_csrf": token, "api_tokens_enabled": "on", "webdav_enabled": "on"})
+    assert stored_settings(app)["security"]["app_connect_enabled"] is False
+    client.post(VSC, data={"_csrf": token, "vscode_part": "connect", "app_connect_enabled": "on"})
+    assert stored_settings(app).get("security", {}).get("app_connect_enabled", True) is True      # lo de serie: no se guarda
 
 
 def test_policy_templates_download(admin, app):
@@ -167,7 +167,7 @@ def test_drive_networks(drive):
 
 
 def test_connect_from_the_browser_can_be_turned_off(make_app):
-    app = make_app({"security": {"app_connect": False}})
+    app = make_app({"security": {"app_connect_enabled": False}})
     client, _csrf = signed_in(app, "ana", csrf_url=None)
     resp = client.get("/connect/vscode", query_string={"redirect_uri": "vscode://storageweb.storageweb-sync/auth",
                                                        "challenge": "a" * 43, "state": "estado-de-prueba-123"})
@@ -183,15 +183,15 @@ def test_now_counts_what_programs_do(drive):
         conn, cfg = get_db(), settings()
         ana = get_user(app, "ana")
         tokens.create(conn, ana, label="Visual Studio Code (PC-ANA)", scope="write", days=90)
-        audit.log(conn, "upload", "equipo:/b.txt", username="ana", detail="webdav token=Visual Studio Code (PC-ANA)")
-        audit.log(conn, "download", "equipo:/a.txt", username="ana", detail="token=copias")
+        audit.log(conn, "upload", "equipo:/b.txt", username="ana", detail="via=vscode token=Visual Studio Code (PC-ANA)")
+        audit.log(conn, "download", "equipo:/a.txt", username="ana", detail="via=api token=copias")
         found = apps.overview(conn, cfg)
         devices = apps.devices(conn, cfg)
         # Lo nuevo cuenta en el momento
-        audit.log(conn, "upload", "equipo:/c.txt", username="ana", detail="webdav token=Visual Studio Code (PC-ANA)")
+        audit.log(conn, "upload", "equipo:/c.txt", username="ana", detail="via=vscode token=Visual Studio Code (PC-ANA)")
         again = apps.overview(conn, cfg)
     assert again["totals"]["vscode"] == 2 and again["columns"][-1]["total"] == 4
-    assert found["valid"] == 2 and found["devices"] == 1
+    assert found["valid"] == 2 and found["device_count"] == 1
     assert found["totals"]["webdav"] == 1 and found["totals"]["vscode"] == 1 and found["totals"]["api"] == 1
     lines = [i for day in found["timeline"] for i in day["items"]]               # la cronología: cada token, su programa
     assert any(i["program"] == "windows" for i in lines) and found["clients"][0]["label"] == "Explorador de Windows"
@@ -233,7 +233,7 @@ def test_a_hand_made_token_used_by_the_extension_is_a_computer(admin, app):
     assert "Equipos conectados" in page and "Operaciones" in page and "Última actividad" in page    # Ahora
     # Lo que hace con ese token lleva la marca de la extensión: en la cronología, con su equipo
     assert app.test_client().put("/dav/home/informe.txt", data=b"hola", headers=extension).status_code == 201
-    assert last_audit(app, "upload")["detail"].endswith("app=vscode token=WebDev")
+    assert last_audit(app, "upload")["detail"].endswith("via=vscode token=WebDev")
     now = visible(client.get(f"{VSC}?vperiod=24h").get_data(as_text=True))
     assert "MAC-ANA" in now and "subido 1" in now and "subidas 1" in now
     assert "Extensión 0.8.1" in page and "Visual Studio Code" in page                    # con qué se conectan
@@ -241,7 +241,7 @@ def test_a_hand_made_token_used_by_the_extension_is_a_computer(admin, app):
     assert "Ningún equipo coincide" in visible(client.get(f"{VSC}?dq=zzz").get_data(as_text=True))
     with app.app_context():
         found = apps.overview(get_db(), settings())
-        assert found["devices"] == 1 and any(c["key"] == "vscode" for c in found["clients"])
+        assert found["device_count"] == 1 and any(c["key"] == "vscode" for c in found["clients"])
     # Su ficha (al abrir la fila): desde dónde, lo que hizo y subió, la carpeta, el último archivo, su token
     file = visible(client.get(f"{VSC}/devices/{mine}").get_data(as_text=True))
     assert "1 dirección" in file and "127.0.0.1" in file and "Subido 4" in file and "home:/" in file
@@ -302,5 +302,5 @@ def test_the_page_updates_itself(admin, app):
         before = changes.version(ids)
         audit.log(conn, "settings_updated", None, username="root", detail="general")
         assert changes.version(ids) == before
-        audit.log(conn, "download", "equipo:/a.txt", username="ana", detail="webdav")
+        audit.log(conn, "download", "equipo:/a.txt", username="ana", detail="via=webdav")
         assert changes.version(ids) != before

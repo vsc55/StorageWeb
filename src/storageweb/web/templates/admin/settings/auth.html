@@ -31,7 +31,7 @@
      (auth/_unavailable.html), sin nada que activar ni configurar; tampoco se lee al guardar (auth_forms.parse) #}
   {% for m in auth_methods %}
   {% set why_not = m.unavailable() %}{% set way = signin_way[m.key] %}
-  <fieldset class="tab-panel" data-tab-group="{{ ways_group }}" data-tab-sub{% if why_not and not auth_sections[m.key].enabled %} data-tab-unavailable="{{ _('Not available on this server.') }} {{ why_not }}"{% elif way.tone in dots %} data-tab-state="{{ dots[way.tone] }}" data-tab-state-text="{{ way.state }}"{% endif %}>
+  <fieldset class="tab-panel" data-tab-group="{{ ways_group }}" data-tab-sub{% if why_not and not auth_sections[m.key].enabled %} data-tab-unavailable="{{ _('Not available on this server.') }} {{ why_not }}"{% elif way.tone in dots %} data-tab-state="{{ dots[way.tone] }}" data-tab-state-text="{{ way.state_label }}"{% endif %}>
     <legend>{{ m.label }}</legend>
   {% if why_not and not auth_sections[m.key].enabled %}
   {% include "admin/settings/auth/_unavailable.html" %}

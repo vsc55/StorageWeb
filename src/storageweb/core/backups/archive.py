@@ -172,7 +172,7 @@ def write_info(archive: Path, manifest: dict, sizes: dict | None = None) -> dict
     """Guarda al lado de una copia su manifiesto y lo que ocupa cada fichero (``sizes``; si no, los del manifiesto), con
     el tamaño y la fecha del fichero para saber luego si sigue siendo de él. Sin poder escribirlo, no pasa nada."""
     stat = archive.stat()
-    data = {"bytes": stat.st_size, "mtime": int(stat.st_mtime), "manifest": manifest,
+    data = {"size": stat.st_size, "mtime": int(stat.st_mtime), "manifest": manifest,
             "sizes": sizes if sizes is not None else (manifest.get("sizes") or {})}
     try:
         atomic_write(info_path(archive), json.dumps(data, ensure_ascii=False))
@@ -189,7 +189,7 @@ def info(archive: Path) -> dict:
     stat = archive.stat()
     try:
         data = json.loads(info_path(archive).read_text(encoding="utf-8"))
-        if (isinstance(data, dict) and data.get("bytes") == stat.st_size and data.get("mtime") == int(stat.st_mtime)
+        if (isinstance(data, dict) and data.get("size") == stat.st_size and data.get("mtime") == int(stat.st_mtime)
                 and isinstance(data.get("manifest"), dict) and isinstance(data.get("sizes"), dict)):
             return data
     except (OSError, ValueError):

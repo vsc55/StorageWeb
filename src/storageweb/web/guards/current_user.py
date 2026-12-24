@@ -107,7 +107,7 @@ def _session_over(row, user) -> str:
 
 def _load_token_user(plain: str) -> None:
     cfg = settings()
-    if not cfg["security"]["api_tokens"]:
+    if not cfg["security"]["api_tokens_enabled"]:
         deny(401, "tokens_disabled", _("API tokens are disabled."))
     found, reason = tokens.check(get_db(), plain, client_ip(), cfg["security"]["api_token_max_days"],
                               user_agent=client_agent())
@@ -164,7 +164,7 @@ def _dav_cache_key(username: str, password: str) -> str:
 def _load_dav_user(header: str) -> None:
     """WebDAV: ``Basic usuario:token`` (o la contraseña de la cuenta si se permite) o ``Bearer token``."""
     cfg = settings()
-    if not cfg["security"]["webdav"]:
+    if not cfg["security"]["webdav_enabled"]:
         abort(404)
     # Solo desde sus redes (API y WebDAV → Unidad de red): desde otra, ni se miran las credenciales (no cuenta
     # como intento fallido: es la oficina o la VPN de alguien que se olvidó)
@@ -183,13 +183,13 @@ def _load_dav_user(header: str) -> None:
     ip, limiter = client_ip(), login_limiter()
     if not username:
         return
-    if limiter.is_blocked(ip, username, DAV_BLUEPRINT):
+    if limiter.is_blocked(ip, username, "webdav"):
         g.deny_reason = "throttled"
         return
     user, token, reason = None, None, "bad_password"
     if password.startswith(tokens.PREFIX):
         reason = "bad_token"
-        if not cfg["security"]["api_tokens"]:
+        if not cfg["security"]["api_tokens_enabled"]:
             g.deny_reason = "tokens_disabled"
             return
         found, token_reason = tokens.check(get_db(), password, ip, cfg["security"]["api_token_max_days"],
@@ -198,18 +198,18 @@ def _load_dav_user(header: str) -> None:
             user, token = found
             if token["scope"] == "admin" and not admin_token_network_ok(cfg, ip):
                 # Como con «Bearer»: un token de administración solo vale desde sus redes, también como contraseña
-                audit.log(get_db(), "login_failed", username=username, ip=ip, detail="webdav:network_not_allowed")
+                audit.log(get_db(), "login_failed", username=username, ip=ip, detail="network_not_allowed via=webdav")
                 deny(403, "network_not_allowed", _("Administration tokens are not accepted from this address."))
         elif found is None and token_reason in ("token_expired", "account_disabled"):
             # Un token que fue bueno: un programa legítimo que reintenta solo, no un intento de adivinar
             g.deny_reason = token_reason
-            audit.log(get_db(), "login_failed", username=username, ip=ip, detail=f"webdav:{token_reason}")
+            audit.log(get_db(), "login_failed", username=username, ip=ip, detail=f"{token_reason} via=webdav")
             return
-    elif not cfg["security"]["webdav_passwords"]:
+    elif not cfg["security"]["webdav_passwords_enabled"]:
         # La contraseña de la cuenta no se admite: no puede acertar, así que no cuenta como intento (si no,
         # una unidad mal configurada, que reintenta sola, bloquearía al usuario o a la IP de la oficina)
         g.deny_reason = "password_not_allowed"
-        audit.log(get_db(), "login_failed", username=username, ip=ip, detail="webdav:password_not_allowed")
+        audit.log(get_db(), "login_failed", username=username, ip=ip, detail="password_not_allowed via=webdav")
         return
     else:
         key = _dav_cache_key(username, password)
@@ -221,7 +221,7 @@ def _load_dav_user(header: str) -> None:
                 user = accounts.authenticate_password(get_db(), cfg, username, password)
             except accounts.AccountError:  # contraseña buena, cuenta desactivada
                 g.deny_reason = "account_disabled"
-                audit.log(get_db(), "login_failed", username=username, ip=ip, detail="webdav:account_disabled")
+                audit.log(get_db(), "login_failed", username=username, ip=ip, detail="account_disabled via=webdav")
                 return
             if user is not None:
                 with _DAV_CACHE_LOCK:
@@ -230,16 +230,16 @@ def _load_dav_user(header: str) -> None:
             # Con verificación en dos pasos, la contraseña sola no basta en ningún sitio: en la unidad de red, un
             # token. Es su contraseña correcta, así que no cuenta como intento fallido (la unidad reintenta sola).
             g.deny_reason = "mfa_requires_token"
-            audit.log(get_db(), "login_failed", username=username, ip=ip, detail="webdav:mfa_requires_token")
+            audit.log(get_db(), "login_failed", username=username, ip=ip, detail="mfa_requires_token via=webdav")
             return
     if user is None:
         if reason == "bad_token":
             g.deny_reason = "token_invalid"
-        limiter.failure(ip, username, DAV_BLUEPRINT)
-        audit.log(get_db(), "login_failed", username=username, ip=ip, detail=f"webdav:{reason}")
+        limiter.failure(ip, username, "webdav")
+        audit.log(get_db(), "login_failed", username=username, ip=ip, detail=f"{reason} via=webdav")
         ipban.offense(get_db(), cfg, ip, "login_failed")
         return
-    limiter.success(ip, username, DAV_BLUEPRINT)
+    limiter.success(ip, username, "webdav")
     g.user, g.api_token = user, token
     if token is not None and not tokens.administers(cfg, token):
         g.user = without_admin(user)

@@ -21,9 +21,9 @@
   <fieldset class="span2 copy-options">
     <legend>{{ _("Copy from «%(name)s»", name=(original|group_label)) }}</legend>
     <label class="check"><input type="checkbox" name="copy_members" value="1" checked>
-      {{ ngettext("Its member (%(num)s), added by hand", "Its members (%(num)s), added by hand", copy_counts.members) }}</label>
+      {{ ngettext("Its member (%(num)s), added by hand", "Its members (%(num)s), added by hand", copy_counts.member_count) }}</label>
     <label class="check"><input type="checkbox" name="copy_access" value="1" checked>
-      {{ ngettext("Its access to %(num)s shared folder", "Its access to %(num)s shared folders", copy_counts.shares) }}</label>
+      {{ ngettext("Its access to %(num)s shared folder", "Its access to %(num)s shared folders", copy_counts.share_count) }}</label>
     <small class="muted">{{ _("The copy is a local group: its members are kept by hand, even if the original comes from a provider.") }}</small>
   </fieldset>
   {% endif %}

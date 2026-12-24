@@ -15,7 +15,7 @@ from ....core.audit.details import pair
 from ....core.security import PathError, safe_filename
 from ....i18n import _
 from ...context import get_db, settings
-from ...guards import audit_path, client_ip, deny, require_unblocked, root_perms
+from ...guards import audit_path, client_ip, deny, request_via, require_unblocked, root_perms
 from .common import (MAX_LIMIT, _created, _existing, _int_arg, _json, _of_child, _of_entry, _place, _require,
                      _require_dir, _stored, _transfer_perms, bp)
 
@@ -47,12 +47,12 @@ def files(address, path):
         abort(502, description=exc.message)
     offset = _int_arg("offset", 0, len(children))
     limit = _int_arg("limit", MAX_LIMIT, MAX_LIMIT)
-    audit_path("folder_listed", r, rel, "api")
+    audit_path("folder_listed", r, rel)
     space = storage.space_of(r, rel)
     q = quota.status(r)
     return {**_of_entry(r, rel, entry), "permissions": sorted(root_perms(r)),
             "space": {k: space[k] for k in ("unlimited", "total", "free") if k in space} if space else None,
-            "quota": {"used": q["used"], "limit": q["limit"], "complete": q["complete"]} if q else None,
+            "quota": {"used": q["used"], "limit": q["limit"], "size_complete": q["size_complete"]} if q else None,
             "total": len(children), "offset": offset,
             "entries": [_of_child(r, c) for c in children[offset:offset + limit]]}
 
@@ -79,7 +79,7 @@ def _post_into(address: str, path: str):
         abort(409, description=_("An item with that name already exists."))
     except (OSError, backends.BackendError) as exc:
         abort(502, description=_("Could not create the folder: %(error)s", error=backends.error_text(exc)))
-    audit_path("mkdir", r, new_rel, "api")
+    audit_path("mkdir", r, new_rel)
     return _created(_stored(r, new_rel))
 
 
@@ -98,7 +98,7 @@ def _upload_files(r: dict, rel: str):
             errors.append({"name": exc.name, "error": exc.message})
             continue
         quota.record(r, size)
-        audit_path("upload", r, final, f"api:{size}")
+        audit_path("upload", r, final, str(size))
         saved.append(_stored(r, final))
     if not saved and not errors:
         abort(400, description=_("No files: send them as multipart/form-data in «files»."))
@@ -130,7 +130,7 @@ def _patch(address: str, path: str):
         except (OSError, backends.BackendError) as exc:
             abort(502, description=_("Could not rename: %(error)s", error=backends.error_text(exc)))
         files_core.path_moved(get_db(), g.user, r["key"], rel, r["key"], new_rel)
-        audit_path("rename", r, rel, "api " + pair("to", new_name))
+        audit_path("rename", r, rel, pair("to", new_name))
         return _stored(r, new_rel)
     dst_root, dst_dir = _place(data["destination"], "destination")
     _require_dir(dst_root, dst_dir)
@@ -153,10 +153,10 @@ def _delete(address: str, path: str):
     if forever and not trash.can_skip(settings(), g.user, r):
         deny(403, "no_permission", _("You are not allowed to delete for good (only who can see the trash)."))
     try:
-        to_trash = trash.discard(get_db(), settings(), r, rel, g.user, via="api", forever=forever)
+        to_trash = trash.discard(get_db(), settings(), r, rel, g.user, via=request_via(), forever=forever)
     except (PathError, FileNotFoundError):
         abort(404)
     except (OSError, backends.BackendError) as exc:
         abort(502, description=_("Could not delete: %(error)s", error=backends.error_text(exc)))
-    audit_path("delete", r, rel, "api:trash" if to_trash else ("api:forever" if forever else "api"))
-    return {"address": r["address"], "path": rel, "trash": to_trash}
+    audit_path("delete", r, rel, "trash" if to_trash else ("forever" if forever else None))
+    return {"address": r["address"], "path": rel, "trashed": to_trash}

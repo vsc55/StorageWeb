@@ -51,7 +51,7 @@
   <div class="integrity-evo-head">
     <b>{{ _("Changed outside StorageWeb, per day") }}</b>
     <span class="segmented" role="group" aria-label="{{ _('Period') }}">
-      {% for d in ig.ranges %}<a class="segment{% if ev.days == d %} active{% endif %}" href="{{ url_for('settings.section', section='integrity', days=d) }}#integrity-evo">{{ ngettext("%(num)d day", "%(num)d days", d) }}</a>{% endfor %}</span>
+      {% for d in ig.ranges %}<a class="segment{% if ev.days == d %} is-active{% endif %}" href="{{ url_for('settings.section', section='integrity', days=d) }}#integrity-evo">{{ ngettext("%(num)d day", "%(num)d days", d) }}</a>{% endfor %}</span>
   </div>
   <div class="integrity-evo" id="integrity-evo">
     <svg class="integrity-chart" viewBox="0 0 {{ ev.width }} {{ ev.height }}" preserveAspectRatio="none" role="img"
@@ -59,7 +59,7 @@
       {% for b in ev.bars %}
       <g><title>{{ b.day }}: {{ ngettext("%(num)d change outside", "%(num)d changes outside", b.total) }} · {{ _("%(num)s checked", num=b.verified) }}{% if b.mismatch %} · {{ _("%(num)s do not match", num=b.mismatch) }}{% endif %}</title>
         <rect class="integrity-bar-bg" x="{{ b.x }}" y="0" width="{{ b.w }}" height="{{ ev.height }}"></rect>
-        {% for s in b.stack %}<rect class="integrity-bar is-{{ s.what }}" x="{{ b.x }}" y="{{ s.y }}" width="{{ b.w }}" height="{{ s.h }}"></rect>{% endfor %}
+        {% for s in b.stack %}<rect class="integrity-bar is-{{ s.kind }}" x="{{ b.x }}" y="{{ s.y }}" width="{{ b.w }}" height="{{ s.h }}"></rect>{% endfor %}
         {% if b.mismatch %}<circle class="integrity-dot" cx="{{ b.x + b.w / 2 }}" cy="6" r="4"></circle>{% endif %}</g>
       {% endfor %}
     </svg>

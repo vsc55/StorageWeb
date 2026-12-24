@@ -75,7 +75,7 @@ def _published_rating(record: dict) -> str:
 
 def details(advisory_id: str, timeout: float) -> dict:
     """Lo grave que es un aviso y de qué trata, de su propio registro: ``severity`` (la publicada o, sin ella, la de
-    su vector CVSS 3.x), ``published``, ``score``, ``vector``, ``summary`` y ``aliases``."""
+    su vector CVSS 3.x), ``severity_published``, ``score``, ``vector``, ``summary`` y ``aliases``."""
     if not advisory_url(advisory_id):
         return {"ok": False, "error": "bad_id"}
     got = httpclient.fetch_json(VULN_API.format(advisory_id=advisory_id), timeout=timeout)
@@ -89,5 +89,5 @@ def details(advisory_id: str, timeout: float) -> dict:
             score, vector = value, str(entry.get("score") or "")
     published = _published_rating(record)
     return {"ok": True, "aliases": [str(a) for a in (record.get("aliases") or []) if a],
-            "severity": published or rating_of(score), "published": bool(published), "score": score,
+            "severity": published or rating_of(score), "severity_published": bool(published), "score": score,
             "vector": vector, "summary": str(record.get("summary") or "")[:SUMMARY_CHARS]}

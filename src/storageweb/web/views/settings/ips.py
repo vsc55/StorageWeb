@@ -96,9 +96,9 @@ def _active_now(frozen: list, waiting: list, blocked: list, closures: dict, rule
               "until": e.get("until")} for s, e in closures.items()]
     items += [{"kind": "account", "user_uid": u["uid"], "name": u["username"], "note": u["disabled_note"] or "",
                "until": u["disabled_until"]} for u in blocked]
-    items += [{"kind": "slowed_account", "name": w["username"], "seconds": w["seconds"], "blocked": w["blocked"],
+    items += [{"kind": "slowed_account", "name": w["username"], "wait_seconds": w["wait_seconds"], "blocked": w["blocked"],
                "failures": w["failures"]} for w in waiting]
-    items += [{"kind": "slowed_ip", "name": f["ip"], "seconds": f["seconds"], "failures": f["failures"],
+    items += [{"kind": "slowed_ip", "name": f["ip"], "wait_seconds": f["wait_seconds"], "failures": f["failures"],
                "where": str(ipban_page.LABELS["throttle_scopes"].get(f["scope"], f["scope"]))} for f in frozen]
     items += [{"kind": "ip", "name": r["network"], "note": r["note"] or "", "until": r["expires_at"],
                "only": ipban.services_text(r), "automatic": bool(r["automatic"])}
@@ -330,14 +330,14 @@ def ip_duration(rule_id: int):
 @admin_required
 def ip_check():
     """Lo que pasaría al bloquear o permitir lo que se está escribiendo (el aviso de la caja de añadir, mientras se
-    escribe): ``{"lines": [{"level", "text"}]}`` (``core/ipban/page.check``). POST con el token CSRF en la cabecera: no
+    escribe): ``{"lines": [{"tone", "text"}]}`` (``core/ipban/page.check``). POST con el token CSRF en la cabecera: no
     cambia nada. Más vale avisar: si la dirección de quien lo hace está dentro, si choca con otra regla…"""
     kind = "allow" if request.form.get("kind") == "allow" else "ban"
     network = request.form.get("network", "")[:4000]
     if not network.strip():
         return jsonify(lines=[])
-    return jsonify(lines=[{"level": level, "text": text}
-                          for level, text in ipban_page.check_many(get_db(), network, kind, client_ip())])
+    return jsonify(lines=[{"tone": tone, "text": text}
+                          for tone, text in ipban_page.check_many(get_db(), network, kind, client_ip())])
 
 
 @bp.route("/security/ip/stats")

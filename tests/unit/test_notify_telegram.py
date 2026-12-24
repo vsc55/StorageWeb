@@ -175,7 +175,7 @@ def test_personal_notices_by_telegram_to_whoever_linked_it(db_conn, bot):
         rows = [r for r in repo.ready(db_conn, "9999") if r["audience"] == "user" and r["user_id"] == ana]
         assert [r["channel"] for r in rows][-1:] == ["email"] and len(rows) == 2
         # Sin los avisos personales por Telegram, solo el correo
-        cfg["notifications"]["telegram"]["personal"] = False
+        cfg["notifications"]["telegram"]["personal_enabled"] = False
         assert channels.personal_channels(cfg) == ["email"]
     finally:
         notify.configure(None)

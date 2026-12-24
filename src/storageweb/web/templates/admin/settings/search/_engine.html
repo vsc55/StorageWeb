@@ -22,7 +22,7 @@
   <div class="card form-grid">
     <label class="check"><input{{ lock('storage.search_index_content') }} type="checkbox" name="search_index_content" {% if st.search_index_content %}checked{% endif %}>
       {{ _("Keep the text inside the files") }} {{ origin('storage.search_index_content') }}
-      <small class="muted">{{ _("Searching by content is immediate; the database grows (up to 1 MB of text per file).") }}{% if index.stats.text %} {{ _("Now it keeps the one of %(num)s files.", num=index.n.text) }}{% endif %}</small></label>
+      <small class="muted">{{ _("Searching by content is immediate; the database grows (up to 1 MB of text per file).") }}{% if index.stats.text %} {{ _("Now it keeps the one of %(num)s files.", num=index.stats_text.text) }}{% endif %}</small></label>
   </div>
   <section class="stack" aria-labelledby="search-where-title">
     <div class="sec-title-row">

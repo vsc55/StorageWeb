@@ -13,8 +13,8 @@
   </div>
   <div class="inline">
     <nav class="segmented is-views view-switch" aria-label="{{ _('How they are shown') }}">
-      <a class="segment{% if view == 'list' %} active{% endif %}" href="{{ url_for('access.folders', view='list') }}"{% if view == 'list' %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"></use></svg>{{ _("List") }}</a>
-      <a class="segment{% if view == 'matrix' %} active{% endif %}" href="{{ url_for('groups.matrix_view') }}"{% if view == 'matrix' %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-grid"></use></svg>{{ _("Matrix") }}</a>
+      <a class="segment{% if view == 'list' %} is-active{% endif %}" href="{{ url_for('access.folders', view='list') }}"{% if view == 'list' %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"></use></svg>{{ _("List") }}</a>
+      <a class="segment{% if view == 'matrix' %} is-active{% endif %}" href="{{ url_for('groups.matrix_view') }}"{% if view == 'matrix' %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-grid"></use></svg>{{ _("Matrix") }}</a>
     </nav>
     {% if view == 'matrix' %}<a class="btn" href="{{ url_for('groups.new', next=url_for('groups.matrix_view')) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New group") }}</a>{% endif %}
     {% if not locked_message %}<a class="btn btn-primary" href="{{ url_for('access.folder_new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New shared folder") }}</a>{% endif %}

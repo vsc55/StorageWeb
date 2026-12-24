@@ -31,7 +31,7 @@ def _deleted(call, path, content=b"x"):
     folder, _sep, name = path.rpartition("/")
     call("POST", f"/files/home/{folder}", data={"files": [(io.BytesIO(content), name)]},
          content_type="multipart/form-data")
-    assert call("DELETE", f"/files/home/{path}").get_json()["trash"] is True
+    assert call("DELETE", f"/files/home/{path}").get_json()["trashed"] is True
     items = call("GET", "/trash?q=" + name).get_json()["items"]
     return next(i for i in items if i["path"] == path)
 
@@ -42,7 +42,7 @@ def test_trash(api):
     item = _deleted(call, "Docs/plan.txt", b"plan")
     assert item["type"] == "file" and item["address"] == "home" and item["deleted_by"] == "ana"
     listing = call("GET", "/trash").get_json()
-    assert listing["folders"][0]["count"] == 1 and listing["more"] is False
+    assert listing["folders"][0]["count"] == 1 and listing["has_more"] is False
     assert call("GET", f"/trash/{item['uid']}/content").data == b"plan"
     # Restaurar: a su sitio; si ya hay algo, 409 hasta decir keep o replace
     (home / "Docs" / "plan.txt").write_bytes(b"otro")
@@ -85,7 +85,7 @@ def test_links(api):
     resp = call("POST", "/links", js={"address": "home", "path": "c.txt", "days": 7, "password": "una-clave-larga"})
     assert resp.status_code == 201
     link = resp.get_json()
-    assert link["state"] == "ok" and link["password"] is True and "/s/" in link["url"]
+    assert link["state"] == "ok" and link["has_password"] is True and "/s/" in link["url"]
     assert call("GET", f"/links/{link['uid']}").get_json()["url"] == link["url"]          # el dueño la ve otra vez
     assert [l["uid"] for l in call("GET", "/links").get_json()["links"]] == [link["uid"]]
     assert call("GET", f"/links/{link['uid']}", who="beto").status_code == 404           # no es suyo

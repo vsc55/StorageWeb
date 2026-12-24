@@ -322,9 +322,9 @@ tr.ip-account.is-focus td, tr.ip-account:focus-visible td { background: var(--pr
 .signin-when { padding-top: 6px; text-align: right; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
 .signin-dot { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
   background: var(--ok-bg); color: var(--ok-fg); }
-.signin-timeline .is-passkey .signin-dot { background: var(--primary-soft); color: var(--primary-ink); }
-.signin-timeline .is-failed .signin-dot { background: color-mix(in srgb, var(--warn-bar) 18%, transparent); color: var(--warn-bar); }
-.signin-timeline .is-banned .signin-dot { background: var(--err-bg); color: var(--danger); }
+.signin-timeline .is-info .signin-dot { background: var(--primary-soft); color: var(--primary-ink); }
+.signin-timeline .is-warn .signin-dot { background: color-mix(in srgb, var(--warn-bar) 18%, transparent); color: var(--warn-bar); }
+.signin-timeline .is-bad .signin-dot { background: var(--err-bg); color: var(--danger); }
 .signin-what { padding-top: 5px; font-size: 13.5px; min-width: 0; }
 .signin-what > .muted { font-size: 13px; }
 .signin-sub { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: 12.5px; }
@@ -393,10 +393,10 @@ tr.ip-account.is-focus td, tr.ip-account:focus-visible td { background: var(--pr
   font-size: 16px; font-weight: 600; color: var(--fg); }
 .signin-tests[data-tabs-row="cards"] > .tabs { grid-column: 1; grid-row: 2; gap: 12px; }
 .signin-tests[data-tabs-row="cards"] > .tabs .tab.has-icon { padding: 14px 16px; column-gap: 14px; }
-.signin-tests[data-tabs-row="cards"] > .tabs .tab.has-icon.active { padding: 13px 15px; }
+.signin-tests[data-tabs-row="cards"] > .tabs .tab.has-icon.is-active { padding: 13px 15px; }
 .signin-tests[data-tabs-row="cards"] > .tabs .tab.has-icon > .icon { width: 38px; height: 38px; padding: 9px;
   box-sizing: border-box; border-radius: 9px; background: var(--bg-hover); }
-.signin-tests[data-tabs-row="cards"] > .tabs .tab.active > .icon { background: var(--primary); color: #fff; }
+.signin-tests[data-tabs-row="cards"] > .tabs .tab.is-active > .icon { background: var(--primary); color: #fff; }
 .signin-tests[data-tabs-row="cards"] > .tab-panel { margin-top: 16px; }
 .signin-test { display: flex; flex-direction: column; gap: 12px; }
 .signin-test > p { margin: 0; }

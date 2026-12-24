@@ -60,7 +60,7 @@ def microsoft(monkeypatch):
 
 GRAPH_APP = {"enabled": True, "method": "graph", "graph_auth": "app", "graph_tenant": "contoso.onmicrosoft.com",
              "graph_client_id": "11111111-2222-3333-4444-555555555555", "graph_client_secret": "s3cr3t",
-             "sender": "avisos@contoso.com", "to": ["it@contoso.com", "jefe@contoso.com"], "admins": False}
+             "sender": "avisos@contoso.com", "to": ["it@contoso.com", "jefe@contoso.com"], "to_admins": False}
 
 
 def test_graph_as_an_application(db_conn, microsoft):
@@ -92,7 +92,7 @@ def test_graph_errors_are_reasons(db_conn, monkeypatch):
 
 def test_graph_with_the_signed_in_account(db_conn, microsoft):
     cfg = notify_cfg(email={"enabled": True, "method": "graph", "graph_auth": "user", "to": ["it@contoso.com"],
-                      "admins": False})
+                      "to_admins": False})
     with pytest.raises(channels.NotifyError, match="no account signed in"):
         delivery.test(db_conn, cfg, "email", no_links, "root", key=KEY)
     client, authority = m365.device_client(cfg["notifications"]["email"])

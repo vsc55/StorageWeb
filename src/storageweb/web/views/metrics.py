@@ -33,8 +33,8 @@ def metrics_page():
     header = request.headers.get("Authorization", "")
     bearer = header[7:].strip() if header[:7].lower() == "bearer " else None
     started, ip, user_agent = time.perf_counter(), client_ip(), request.headers.get("User-Agent", "")
-    way = monitoring.access(cfg, ip, bearer)
-    if way is None:
+    access_method = monitoring.access(cfg, ip, bearer)
+    if access_method is None:
         if bearer:  # un token equivocado cuenta para el bloqueo de IPs, como los de la API
             ipban.offense(get_db(), cfg, ip, "bad_token")
         reads.note(get_db(), cfg, ip, "refused", monitoring.refusal(bearer), time.perf_counter() - started, 0, user_agent)
@@ -45,7 +45,7 @@ def metrics_page():
     body, content_type = monitoring.export(get_db(), cfg, {**boot_config(), "maintenance": cfg["maintenance"]}, fmt,
                                            wanted())
     # Cada lectura, sumada por hora (Sistema → Monitorización → Ahora): cuándo, desde dónde, cómo entró, lo que tardó
-    reads.note(get_db(), cfg, ip, way, "", time.perf_counter() - started, len(body.encode()), user_agent)
+    reads.note(get_db(), cfg, ip, access_method, "", time.perf_counter() - started, len(body.encode()), user_agent)
     return Response(body, 200, headers={"Content-Type": content_type, "Cache-Control": "no-store"})
 
 
@@ -71,7 +71,7 @@ def start_timer() -> None:
     g.sw_started = time.perf_counter()
 
 
-def count_request(response):
+def note_request(response):
     started = g.pop("sw_started", None)
     if started is not None and current_app.debug:
         # En desarrollo, lo que tardó el servidor también en las herramientas del navegador (pestaña Red → Tiempos)

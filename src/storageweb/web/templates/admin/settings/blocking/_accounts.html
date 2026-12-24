@@ -39,8 +39,8 @@
       {% if item.kind == 'slowed' %}{% set w = item %}
       <tr class="is-slowed">
         <td><strong>{{ w.username }}</strong> <span class="badge badge-warn">{{ _("slowed down") }}</span>
-          <br><span class="muted small">{% if w.blocked %}{{ ngettext("blocked: %(num)s minute left", "blocked: %(num)s minutes left", ((w.seconds + 59) // 60)|int) }}
-            {%- else %}{{ ngettext("waits %(num)s second before the next attempt", "waits %(num)s seconds before the next attempt", w.seconds) }}{% endif %}</span></td>
+          <br><span class="muted small">{% if w.blocked %}{{ ngettext("blocked: %(num)s minute left", "blocked: %(num)s minutes left", ((w.wait_seconds + 59) // 60)|int) }}
+            {%- else %}{{ ngettext("waits %(num)s second before the next attempt", "waits %(num)s seconds before the next attempt", w.wait_seconds) }}{% endif %}</span></td>
         <td>{{ ngettext("%(num)s failed attempt", "%(num)s failed attempts", w.failures) }}
           <br><span class="muted small">{{ _("It passes by itself; nobody put it.") }}</span></td>
         <td><span class="badge">{{ _("failed attempts") }}</span></td>

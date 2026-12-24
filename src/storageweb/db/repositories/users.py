@@ -9,7 +9,7 @@ from ...text import clean_names, csv_names
 from ... import uids
 
 _UPDATABLE = {"display_name", "email", "groups", "home_path", "enabled", "role", "password_hash",
-              "external_id", "last_login_at", "locale", "theme", "external_groups", "quota_mb", "disabled_reason",
+              "external_id", "last_login_at", "locale", "theme", "external_groups", "home_quota_mb", "disabled_reason",
               "home_widgets", "notify", "telegram_chat", "ui", "disabled_until", "disabled_note", "disabled_at",
               "disabled_by_id"}
 DIRECTORY = "directory"  # disabled_reason: lo desactivó el proveedor (se reactiva solo)
@@ -104,17 +104,17 @@ def directory_candidates(conn: Connection, source: str) -> list:
            ORDER BY u.username""", (source, DIRECTORY, now_iso())).fetchall()
 
 
-def list_all(conn: Connection, search: str = "", *, status: str | None = None, source: str | None = None,
+def list_all(conn: Connection, search: str = "", *, enabled: bool | None = None, source: str | None = None,
              role: str | None = None, group_id: int | None = None) -> list:
-    """Usuarios filtrados. ``status`` = active | disabled; ``group_id`` = miembros de ese grupo."""
+    """Usuarios filtrados. ``enabled``: solo las activas o las desactivadas; ``group_id`` = miembros de ese grupo."""
     where, params = [], []
     if search:
         like = f"%{search}%"
         where.append("(username LIKE ? OR display_name LIKE ? OR email LIKE ?)")
         params += [like, like, like]
-    if status in ("active", "disabled"):
+    if enabled is not None:
         where.append("enabled = ?")
-        params.append(1 if status == "active" else 0)
+        params.append(int(enabled))
     if source:
         where.append("source = ?")
         params.append(source)
@@ -144,7 +144,7 @@ def count_by_source(conn: Connection) -> dict:
 
 def count_by_state(conn: Connection) -> list:
     """Cuántas cuentas de cada origen y estado: filas ``(source, enabled, n)`` (las métricas)."""
-    return conn.execute("SELECT source, enabled, COUNT(*) AS n FROM users GROUP BY source, enabled").fetchall()
+    return conn.execute("SELECT source, enabled, COUNT(*) AS count FROM users GROUP BY source, enabled").fetchall()
 
 
 def counts(conn: Connection) -> dict:

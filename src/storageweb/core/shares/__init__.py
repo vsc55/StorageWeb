@@ -1,12 +1,12 @@
 """Carpetas compartidas vistas «por carpeta»: quién entra y con qué permiso.
 
 En la configuración cada carpeta guarda cuatro listas (``users``, ``read_only_users``, ``groups``,
-``read_only_groups``). Aquí se ven como una lista de *entradas* ``{"kind", "ref", "level"}``:
+``read_only_groups``). Aquí se ven como una lista de *entradas* ``{"kind", "ref", "access_level"}``:
 
 - ``kind``: ``all`` (todos los usuarios, ``*``), ``user`` o ``group``;
 - ``ref``: la persona (su uid) o el grupo (su uid, o el identificador de uno que llega de un proveedor: grupo del
   sistema, Object ID de Entra ID);
-- ``level``: ``write`` o ``read``.
+- ``access_level``: ``write`` o ``read``.
 
 Cada carpeta es su ``uid`` (ADR 0024): buscarla, cambiarla y quitarla va por él; su ``name`` es su dirección.
 
@@ -37,10 +37,10 @@ def entries(share: dict) -> list[dict]:
     ro_groups = set(share.get("read_only_groups", []))
     result = []
     if "*" in share["users"]:
-        result.append({"kind": "all", "ref": "*", "level": "read" if "*" in ro_users else "write"})
-    result += [{"kind": "user", "ref": u, "level": "read" if u in ro_users else "write"}
+        result.append({"kind": "all", "ref": "*", "access_level": "read" if "*" in ro_users else "write"})
+    result += [{"kind": "user", "ref": u, "access_level": "read" if u in ro_users else "write"}
                for u in share["users"] if u != "*"]
-    result += [{"kind": "group", "ref": grp, "level": "read" if grp in ro_groups else "write"}
+    result += [{"kind": "group", "ref": grp, "access_level": "read" if grp in ro_groups else "write"}
                for grp in share["groups"]]
     return result
 
@@ -49,7 +49,7 @@ def with_entries(share: dict, items: list[dict]) -> dict:
     """Copia de ``share`` con las listas de acceso rehechas a partir de ``items`` (sin duplicados)."""
     users, ro_users, groups, ro_groups = [], [], [], []
     for item in items:
-        kind, ref, level = item["kind"], item["ref"].strip().lower(), item["level"]
+        kind, ref, level = item["kind"], item["ref"].strip().lower(), item["access_level"]
         if kind not in ENTRY_KINDS or level not in ENTRY_LEVELS:
             raise ShareError(_("Invalid access entry."))
         if kind == "all":

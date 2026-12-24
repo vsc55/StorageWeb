@@ -3,7 +3,7 @@
 Solo lo suyo (``db/repositories/audit.Mine``): lo que hizo ella con archivos, enlaces y su cuenta; lo que otros
 hicieron con sus enlaces; y lo que un administrador o el sistema hizo sobre su cuenta, **sin decir quién** (nunca el
 nombre del administrador). No entra el ruido de nivel *debug* (cada carpeta abierta, cada búsqueda) ni lo que está
-oculto para todos (``storage.hidden``). Se guarda lo que guarda la auditoría (``maintenance.audit_retention_days``).
+oculto para todos (``storage.hidden``). Se guarda lo que guarda la auditoría (``maintenance.audit_keep_days``).
 
 Cada entrada se enseña con una frase en segunda persona («Subiste *Informe.pdf*»): :func:`entry` la parte en trozos
 (texto y nombres, ``parts``) para que la plantilla ponga los nombres en negrita sin meter HTML en las traducciones.
@@ -19,7 +19,7 @@ from datetime import datetime, timedelta, timezone
 from sqlite3 import Connection
 
 from ..clock import iso_ago, local_days, tz_offset, utcnow, zone_of
-from . import audit
+from . import audit, vias
 from .audit.details import marks, split_target, value_of
 from ..i18n import N_, _, _l, format_date, ngettext
 from ..text import fold
@@ -162,27 +162,13 @@ SYSTEM_SENTENCES = {
     "role_changed": N_("Your role changed automatically: %(name)s"),
 }
 ROLE_SENTENCE = N_("An administrator changed your role to %(name)s")
-VIA_LABELS = {"web": _l("Web"), "drive": _l("WebDAV"), "api": _l("API"), "vscode": _l("VS Code"),
-              "link": _l("Share link"), "admin": _l("Administration"), "system": _l("Automatic")}
-
-
-# «api», «api:123», «zip api»… en las marcas de un detalle
-_API_MARK = re.compile(r"(?:^|\s)api(?:[:\s]|$)")
+# Lo que hizo otro sobre su cuenta no dice por dónde: quién (un administrador, StorageWeb)
+ACTOR_LABELS = {"admin": _l("Administration"), "system": _l("Automatic")}
 
 
 def via_of(row) -> str:
-    """Por dónde: la web, la unidad de red, la API, VS Code, un enlace o la administración."""
-    detail = marks(row["detail"])             # sin los nombres de archivo: uno puede llevar « api» o «token=» dentro
-    if row["action"] in LINKS_OTHERS:
-        return "link"
-    if ("token=Visual Studio Code" in detail or f"{audit.EXTENSION_MARK} token=" in detail
-            or detail.startswith("connect")):
-        return "vscode"
-    if detail.startswith("webdav"):
-        return "drive"
-    if "token=" in detail or _API_MARK.search(detail):
-        return "api"
-    return "web"
+    """Por dónde (``core/vias``): ``connect`` es la extensión de VS Code al conectarse, desde el navegador."""
+    return "vscode" if marks(row["detail"]).startswith("connect") else vias.via_of(row)
 
 
 @dataclass(frozen=True)
@@ -213,12 +199,13 @@ def entry(row, user_uid: str, places: Places) -> dict:
            "address": address, "rel": rel, "parent_rel": posixpath.dirname(rel) if rel else "", "via": via_of(row),
            "where": "", "hint": "", "extra": "", "actor_kind": "you", "name": name, "to_trash": False, "forever": False,
            "size": None, "gone": action in GONE}
+    out["via_label"] = str(vias.VIA_LABELS.get(out["via"], out["via"]))
     if address:
         parent = posixpath.dirname(rel)
         out["where"] = places.label(address) + (f" / {parent}" if parent else "")
     if action in MEMBER or (row["user_uid"] != user_uid and action in ABOUT):
         out["actor_kind"] = "system" if actor in SYSTEM_ACTORS else "admin"
-        out["via"] = out["actor_kind"]
+        out["via"], out["via_label"] = "", str(ACTOR_LABELS[out["actor_kind"]])
         template, icon = ABOUT_SENTENCES[action]
         if out["actor_kind"] == "system" and action in SYSTEM_SENTENCES:
             template = SYSTEM_SENTENCES[action]
@@ -311,7 +298,7 @@ def entries(conn: Connection, cfg: dict, user, kind: str = "all", period: str = 
 
 def count(conn: Connection, cfg: dict, user, kind: str = "all", period: str = "30", query: str = "") -> int:
     """Cuántas hay con esos filtros (para las páginas y los números de cada tipo)."""
-    return audit.mine_count(conn, user["uid"], mine(kind, cfg), since_of(cfg, period), fold(query) if query else "")
+    return audit.count_mine(conn, user["uid"], mine(kind, cfg), since_of(cfg, period), fold(query) if query else "")
 
 
 def counts(conn: Connection, cfg: dict, user, period: str = "30", query: str = "") -> dict[str, int]:
@@ -387,10 +374,10 @@ RUN_REACH = 200                    # lo que mira de más para no partir un grupo
 
 
 def timeline(conn: Connection, cfg: dict, user, kind: str = "all", period: str = "30", query: str = "",
-             offset: int = 0, chunk: int = TIMELINE_CHUNK) -> tuple[list[dict], int | None]:
-    """Un trozo de la línea de tiempo desde ``offset``: las entradas juntadas (:func:`runs`) hasta sumar ``chunk``,
+             offset: int = 0, limit: int = TIMELINE_CHUNK) -> tuple[list[dict], int | None]:
+    """Un trozo de la línea de tiempo desde ``offset``: las entradas juntadas (:func:`runs`) hasta sumar ``limit``,
     sin partir un grupo (mira hasta :data:`RUN_REACH` más), y dónde empieza el siguiente (``None``: no hay más)."""
-    uid, reach = user["uid"], chunk + RUN_REACH
+    uid, reach = user["uid"], limit + RUN_REACH
     rows = audit.mine(conn, uid, mine(kind, cfg), since_of(cfg, period), fold(query) if query else "", reach, offset)
     places = Places.of(cfg)
     items = []
@@ -400,7 +387,7 @@ def timeline(conn: Connection, cfg: dict, user, kind: str = "all", period: str =
             items.append({**e, "pos": pos})
     kept, used, read = [], 0, 0
     for group in runs(items):
-        if used >= chunk:
+        if used >= limit:
             break
         kept.append(group)
         used += len(group["run"])
@@ -427,8 +414,8 @@ def week(conn: Connection, cfg: dict, user_uid: str) -> tuple[dict[str, int], li
     per_action: dict[str, int] = {}
     per_day: dict[str, int] = {}
     for row in audit.mine_per_day_action(conn, user_uid, which, since, tz_offset(cfg)):     # una consulta para las dos
-        per_action[row["action"]] = per_action.get(row["action"], 0) + row["n"]
-        per_day[row["d"]] = per_day.get(row["d"], 0) + row["n"]
+        per_action[row["action"]] = per_action.get(row["action"], 0) + row["count"]
+        per_day[row["day"]] = per_day.get(row["day"], 0) + row["count"]
     top = max([per_day.get(d, 0) for d in labels] or [0]) or 1
     bars = [{"day": d, "label": format_date(d, "EEE"), "count": per_day.get(d, 0),
              "percent": round(per_day.get(d, 0) * 100 / top)} for d in labels]
@@ -475,5 +462,5 @@ EXPORT_LIMIT = 100_000             # como mucho, en un archivo
 def export(conn: Connection, cfg: dict, user, kind: str, period: str, query: str) -> list[list]:
     """Lo de ``user`` con esos filtros, como filas de :data:`EXPORT_HEADER` (la vista lo da en CSV o JSON:
     ``downloads.table_response``)."""
-    return [[e["at"], e["action"], e["kind"], plain(e), e["where"], str(VIA_LABELS.get(e["via"], e["via"])), e["actor_kind"],
+    return [[e["at"], e["action"], e["kind"], plain(e), e["where"], e["via"], e["actor_kind"],
              e["ip"]] for e in entries(conn, cfg, user, kind, period, query, limit=EXPORT_LIMIT)]

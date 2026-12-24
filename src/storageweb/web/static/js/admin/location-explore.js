@@ -22,8 +22,8 @@
       current = { rel: button.dataset.orphan, name: button.dataset.orphanName };
       title.textContent = title.dataset.orphanTitle.replace("__NAME__", current.name);
       var parts = [];
-      if (button.dataset.orphanSize) parts.push(facts.dataset.size.replace("__SIZE__", button.dataset.orphanSize));
-      if (button.dataset.orphanModified) parts.push(facts.dataset.modified.replace("__TIME__", button.dataset.orphanModified));
+      if (button.dataset.orphanSize) parts.push(facts.dataset.sizeTemplate.replace("__SIZE__", button.dataset.orphanSize));
+      if (button.dataset.orphanModified) parts.push(facts.dataset.modifiedTemplate.replace("__TIME__", button.dataset.orphanModified));
       facts.textContent = parts.join(" ");
       facts.hidden = !parts.length;
       expected.textContent = current.name;

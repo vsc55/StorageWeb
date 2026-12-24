@@ -133,7 +133,7 @@ def test_a_message_in_the_recipient_language():
     with render.speaking("en", notify_cfg()):
         msg = render.message([row], "StorageWeb", "foot", no_links)
         assert msg.subject == "[StorageWeb] IP address 203.0.113.7 blocked"
-        assert msg.items[0].tone == "danger" and msg.items[0].link is None
+        assert msg.items[0].tone == "bad" and msg.items[0].link is None
 
 
 def test_several_notifications_make_one_digest_and_the_html_is_escaped():
@@ -148,11 +148,11 @@ def test_several_notifications_make_one_digest_and_the_html_is_escaped():
         assert "…y 3 más." in msg.text()
         card = msg.card()
         assert card["type"] == "AdaptiveCard" and len([b for b in card["body"] if b["type"] == "Container"]) == 25
-        assert msg.payload()["more"] == 3
+        assert msg.payload()["more_count"] == 3
 
 
 def test_alert_states():
-    base = {"kind": "alert", "key": "backup_stale", "title": "Copias antiguas", "detail": "", "level": "warn",
+    base = {"kind": "alert", "key": "backup_stale", "title": "Copias antiguas", "detail": "", "tone": "warn",
             "page": "backups", "anchor": ""}
     with render.speaking("es", notify_cfg()):
         titles = [render.item_of({"event": "alert", "audience": "admin", "payload": {**base, "state": s}},

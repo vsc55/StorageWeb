@@ -12,16 +12,16 @@
   {{ period_head('preview', 'pperiod', period_labels, n.period, '#pv-now') }}
   <div class="stat-grid security-tiles" role="list">
     {% call stat_tile(_("Opened in the viewer"), n.opened|number, icon='eye') -%}
-      {{ ngettext("by %(num)s person", "by %(num)s people", n.people) }} · {{ ngettext("%(num)s different file", "%(num)s different files", n.files) }}
+      {{ ngettext("by %(num)s person", "by %(num)s people", n.user_count) }} · {{ ngettext("%(num)s different file", "%(num)s different files", n.file_count) }}
     {%- endcall %}
     {% call stat_tile(_("Downloaded"), n.downloaded|number, icon='download') -%}
       {%- if n.viewable_percent is not none %}{{ _("%(num)s %% could have been seen in the viewer", num=n.viewable_percent) }}{% else %}{{ _("from the web") }}{% endif %}
     {%- endcall %}
-    {% call stat_tile(_("Cannot be seen"), n.unviewable_n|number, state='warn' if n.unviewable|selectattr('state', 'equalto', 'offer')|list else None, icon='alert') -%}
-      {{ ngettext("downloads of an extension that is not in the list", "downloads of extensions that are not in the list", n.unviewable_n) }} · {{ ngettext("%(num)s extension", "%(num)s extensions", n.unviewable_exts) }}
+    {% call stat_tile(_("Cannot be seen"), n.unviewable_count|number, state='warn' if n.unviewable|selectattr('state', 'equalto', 'offer')|list else None, icon='alert') -%}
+      {{ ngettext("downloads of an extension that is not in the list", "downloads of extensions that are not in the list", n.unviewable_count) }} · {{ ngettext("%(num)s extension", "%(num)s extensions", n.unviewable_exts) }}
     {%- endcall %}
     {% call stat_tile(_("Thumbnails"), th.count|number if th.available else '—', icon='grid') -%}
-      {%- if th.available %}{{ _("%(done)s of %(size)s", done=th.bytes|filesize, size=th.limit|filesize) }} · Pillow {{ th.version }}{% else %}{{ _("they need Pillow") }}{% endif %}
+      {%- if th.available %}{{ _("%(done)s of %(size)s", done=th.size|filesize, size=th.limit|filesize) }} · Pillow {{ th.version }}{% else %}{{ _("they need Pillow") }}{% endif %}
     {%- endcall %}
   </div>
 
@@ -49,8 +49,8 @@
       <ul class="pv-offers">
         {% for u in n.unviewable %}
         <li><span><code>.{{ u.ext }}</code> <span class="muted small">· {% if u.state == 'blocked' %}{{ _("blocked") }}{% elif u.state == 'binary' %}{{ _("it cannot be seen here") }}{% else %}{{ _("text") }}{% endif %}</span></span>
-          <span class="signin-meter" aria-hidden="true"><span class="is-{{ 'failed' if u.state == 'offer' else 'm4' }}" data-percent="{{ (u.n * 100 / n.most_unviewable)|round|int }}"></span></span>
-          <span class="blk-meters-num">{{ u.n|number }}</span>
+          <span class="signin-meter" aria-hidden="true"><span class="is-{{ 'failed' if u.state == 'offer' else 'm4' }}" data-percent="{{ (u.count * 100 / n.most_unviewable)|round|int }}"></span></span>
+          <span class="blk-meters-num">{{ u.count|number }}</span>
           {% if u.state == 'offer' and not is_locked('preview.extensions') %}<button type="button" class="btn btn-small" data-pv-add="{{ u.ext }}">+ {{ _("Add") }}</button>{% else %}<span class="muted small">—</span>{% endif %}</li>
         {% endfor %}
       </ul>
@@ -64,7 +64,7 @@
         <h3 class="card-title" id="pv-top-title">{{ _("Most opened") }}</h3>
         {% if n.top %}
         <ul class="pair-list">
-          {% for f in n.top %}<li><span>{{ f.name }} <span class="muted small">· {{ f.where }}</span></span><span>{{ f.n|number }}</span></li>{% endfor %}
+          {% for f in n.top %}<li><span>{{ f.name }} <span class="muted small">· {{ f.where }}</span></span><span>{{ f.count|number }}</span></li>{% endfor %}
         </ul>
         {% else %}
         {{ empty_state('search', _("Nothing was opened in this period"), None, compact=True) }}
@@ -75,7 +75,7 @@
         {% if n.users %}
         <ul class="blk-meters">
           {% for u in n.users %}
-          <li><span class="blk-name">{{ who(person(u.username, uid=u.user_uid)) }}</span><span class="signin-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ (u.n * 100 / n.most_users)|round|int }}"></span></span><span class="blk-meters-num">{{ u.n|number }}</span></li>
+          <li><span class="blk-name">{{ who(person(u.username, uid=u.user_uid)) }}</span><span class="signin-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ (u.count * 100 / n.most_users)|round|int }}"></span></span><span class="blk-meters-num">{{ u.count|number }}</span></li>
           {% endfor %}
         </ul>
         {% else %}
@@ -90,17 +90,17 @@
       <a class="small" href="{{ url_for('settings.section', section='audit') }}#audit-log">{{ _("See the audit log") }} →</a>
     </div>
     {% if n.story %}
-    {% call(e) activity_timeline(n.story, {"opened": "eye", "unviewable": "download", "settings": "settings", "cleanup": "delete"}, bad=("unviewable",)) -%}
+    {% call(e) activity_timeline(n.story, {"opened": "eye", "unviewable": "download", "settings": "settings", "cleanup": "delete"}, tones={"unviewable": "warn"}) -%}
       {%- if e.kind == 'opened' %}
-      <strong>{% if e.n > 1 %}{{ ngettext("%(name)s opened %(num)s file", "%(name)s opened %(num)s files", e.n, name=person_name(e.username, uid=e.user_uid)) }}{% else %}{{ _("%(name)s opened %(file)s", name=person_name(e.username, uid=e.user_uid), file=e.name) }}{% endif %}</strong>
-      <span class="muted"> · {% for k, num in e.parts.items() %}{{ kind_labels[k] }}{% if e.n > 1 %} {{ num }}{% endif %}{{ ' · ' if not loop.last }}{% endfor %}{% if e.parent_rel %} · {{ e.parent_rel }}{% endif %}</span>
+      <strong>{% if e.count > 1 %}{{ ngettext("%(name)s opened %(num)s file", "%(name)s opened %(num)s files", e.count, name=person_name(e.username, uid=e.user_uid)) }}{% else %}{{ _("%(name)s opened %(file)s", name=person_name(e.username, uid=e.user_uid), file=e.name) }}{% endif %}</strong>
+      <span class="muted"> · {% for k, num in e.parts.items() %}{{ kind_labels[k] }}{% if e.count > 1 %} {{ num }}{% endif %}{{ ' · ' if not loop.last }}{% endfor %}{% if e.parent_rel %} · {{ e.parent_rel }}{% endif %}</span>
       {%- elif e.kind == 'unviewable' %}
-      <strong>{% if e.n > 1 %}{{ ngettext("%(name)s downloaded %(num)s file", "%(name)s downloaded %(num)s files", e.n, name=person_name(e.username, uid=e.user_uid)) }}{% else %}{{ _("%(name)s downloaded %(file)s", name=person_name(e.username, uid=e.user_uid), file=e.name) }}{% endif %}</strong>
+      <strong>{% if e.count > 1 %}{{ ngettext("%(name)s downloaded %(num)s file", "%(name)s downloaded %(num)s files", e.count, name=person_name(e.username, uid=e.user_uid)) }}{% else %}{{ _("%(name)s downloaded %(file)s", name=person_name(e.username, uid=e.user_uid), file=e.name) }}{% endif %}</strong>
       <span class="muted"> · {{ _("they cannot be seen:") }} {% for k in e.parts %}.{{ k }}{{ ', ' if not loop.last }}{% endfor %}</span>
       {%- elif e.kind == 'settings' %}
       <strong>{{ _("%(name)s changed the settings of File preview", name=person_name(e.username, uid=e.user_uid)) }}</strong>
       {%- else %}
-      <strong>{{ ngettext("The thumbnail cleanup deleted %(num)s", "The thumbnail cleanup deleted %(num)s", e.n) }}</strong>
+      <strong>{{ ngettext("The thumbnail cleanup deleted %(num)s", "The thumbnail cleanup deleted %(num)s", e.count) }}</strong>
       {%- endif %}
     {%- endcall %}
     {% else %}

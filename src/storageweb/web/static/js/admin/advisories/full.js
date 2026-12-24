@@ -14,7 +14,7 @@
   var FULL_W = 150, FULL_H = 40, FULL_COL_GAP = 90, FULL_GAP = 16, FULL_ROW_GAP = 80, FULL_SIDE_GAP = 22;
   var FOLD_W = 24;         // el botón de plegar, a la derecha de la caja
   // Lo peor que cuelga, para el color de las flechas: lista (verde) < esperando o sin saberlo (ámbar) < vulnerabilidades
-  var WORSE = { ok: 0, ready: 1, wait: 2, new: 2, bad: 3 };
+  var WORSE = { ok: 0, ready: 1, wait: 2, behind: 2, bad: 3 };
   var WORST_NAMES = ["ok", "ready", "wait", "bad"];
   // De qué origen cuelga directamente una biblioteca: StorageWeb, las herramientas, «nadie» (no la pide ninguna) o
   // ninguno (la pide otra)
@@ -479,7 +479,7 @@
       }
       box.querySelectorAll("[data-adv-dir]").forEach(function (b) {
         var on = (b.getAttribute("data-adv-dir") === "v") === vertical();
-        b.classList.toggle("active", on);
+        b.classList.toggle("is-active", on);
         b.setAttribute("aria-pressed", on ? "true" : "false");
       });
     }

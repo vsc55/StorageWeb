@@ -77,9 +77,9 @@ def _person_or_404():
     return user
 
 
-def _raw(columns: str, widths: str, details: bool) -> dict:
+def _raw(columns: str, widths: str, with_details: bool) -> dict:
     shown = [k.strip().lower() for k in split_list(columns)]
-    return {"order": shown, "shown": shown, "details": details,
+    return {"order": shown, "shown": shown, "details": with_details,
             "widths": {k: v for k, v in parse_widths(widths).items() if isinstance(v, int)}}
 
 

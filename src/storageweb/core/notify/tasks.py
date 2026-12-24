@@ -15,13 +15,13 @@ from . import already, channels, delivery, personal, render
 from . import admin as notify_admin
 from .events import CHANNEL_LABELS
 
-# En maintenance_state: los avisos del Resumen vistos (nivel, desde, último envío). No el nombre de la tarea: con ese
+# En maintenance_state: los avisos del Resumen vistos (tono, desde, último envío). No el nombre de la tarea: con ese
 # apunta el mantenimiento cuándo corrió
 STATE_KEY = "notify_alerts_seen"
-KEEP_DAYS = 30                      # el historial de las notificaciones, de serie (notifications.history_days)
+KEEP_DAYS = 30                      # el historial de las notificaciones, de serie (notifications.history_keep_days)
 LINK_DAYS = 2                       # se avisa de un enlace que caduca en menos de tantos días
 QUOTA_DAYS = 7                      # la cuota casi llena se vuelve a avisar, como mucho, cada tantos días
-SEVERITY = {"danger": 2, "warn": 1}
+TONE_RANK = {"bad": 2, "warn": 1}
 
 
 @maintenance.task("notify_alerts", minutes=5, needs=channels.any_enabled, page="notifications", order=58, icon="bell",
@@ -32,7 +32,7 @@ SEVERITY = {"danger": 2, "warn": 1}
 def _watch(conn: Connection, cfg: dict, run) -> None:
     new, worse, reminders, resolved = watch_alerts(conn, cfg)
     expiring = expiring_links(conn)
-    purged = delivery_purge(conn, int((cfg.get("notifications") or {}).get("history_days", KEEP_DAYS)))
+    purged = delivery_purge(conn, int((cfg.get("notifications") or {}).get("history_keep_days", KEEP_DAYS)))
     run.figure("new", new, N_("New warnings notified"))
     run.figure("worse", worse, N_("Warnings that became urgent"))
     run.figure("reminders", reminders, N_("Reminders of pending warnings"))
@@ -42,15 +42,15 @@ def _watch(conn: Connection, cfg: dict, run) -> None:
 
 
 def watch_alerts(conn: Connection, cfg: dict) -> tuple[int, int, int, int]:
-    """Compara los avisos del Resumen (los que piden atención: ``danger`` y ``warn``) con los de la vez anterior y
+    """Compara los avisos del Resumen (los que piden atención: ``bad`` y ``warn``) con los de la vez anterior y
     apunta los nuevos, los que pasan a urgentes, los recordatorios (``notifications.remind_hours``) y los resueltos.
     Se escriben en el idioma de las notificaciones (llegan ya escritos a la cola)."""
     with render.speaking(delivery.language(cfg), cfg):
         found = alerts.collect(cfg, cfg, maintenance.state(conn), {}, None, conn)
     current: dict[str, dict] = {}
     for item in found:
-        if item["level"] in SEVERITY and SEVERITY[item["level"]] > SEVERITY.get((current.get(item["key"]) or {})
-                                                                                .get("level"), 0):
+        if item["tone"] in TONE_RANK and TONE_RANK[item["tone"]] > TONE_RANK.get((current.get(item["key"]) or {})
+                                                                                .get("tone"), 0):
             current[item["key"]] = item
     previous = dict(maintenance.state(conn).get(STATE_KEY) or {})
     remind = int((cfg.get("notifications") or {}).get("remind_hours") or 0)
@@ -58,19 +58,19 @@ def watch_alerts(conn: Connection, cfg: dict) -> tuple[int, int, int, int]:
     counts = {"new": 0, "worse": 0, "reminder": 0, "resolved": 0}
     for key, item in current.items():
         before = previous.get(key)
-        note = {"level": item["level"], "title": item["title"], "alert_since": (before or {}).get("alert_since") or now,
+        note = {"tone": item["tone"], "title": item["title"], "alert_since": (before or {}).get("alert_since") or now,
                 "sent_at": (before or {}).get("sent_at")}
         state = None
         if before is None:
             state = "new"
-        elif SEVERITY[item["level"]] > SEVERITY.get(before.get("level"), 0):
+        elif TONE_RANK[item["tone"]] > TONE_RANK.get(before.get("tone"), 0):
             state = "worse"
         elif remind and before.get("sent_at") and datetime.fromisoformat(before["sent_at"]) <= utcnow() - timedelta(
                 hours=remind):
             state = "reminder"
         if state:
             notify_admin(conn, "alert", {"kind": "alert", "state": state, "key": key, "title": item["title"],
-                                         "detail": item["detail"], "level": item["level"], "page": item["page"],
+                                         "detail": item["detail"], "tone": item["tone"], "page": item["page"],
                                          "anchor": item["anchor"], "alert_since": note["alert_since"], "at": now}, dedupe_key=key)
             note["sent_at"] = now
             counts[state] += 1
@@ -78,7 +78,7 @@ def watch_alerts(conn: Connection, cfg: dict) -> tuple[int, int, int, int]:
     for key, before in previous.items():
         if key not in current:
             notify_admin(conn, "alert_resolved", {"kind": "alert", "state": "resolved", "key": key,
-                                                  "title": before.get("title") or key, "level": before.get("level"),
+                                                  "title": before.get("title") or key, "tone": before.get("tone"),
                                                   "alert_since": before.get("alert_since"), "at": now}, dedupe_key=key)
             counts["resolved"] += 1
     if seen != previous:
@@ -146,7 +146,7 @@ def _mail_secret(ctx):
         return []
     when = format_datetime(mail["graph_secret_expires_at"])
     if days < 0:
-        return [alert("danger", "notify_mail_secret", _("The secret of the email application expired on %(date)s",
+        return [alert("bad", "notify_mail_secret", _("The secret of the email application expired on %(date)s",
                                                         date=when),
                       _("No notification is sent by email until it is renewed."), "notifications",
                       _("Renew the secret"), "notify-email")]

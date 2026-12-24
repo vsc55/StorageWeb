@@ -1,5 +1,5 @@
 {# Seguridad → VS Code, pestaña Conexión (diseño D: primero lo que se revisa a diario). Arriba, en una
-   franja, cómo se conectan: desde el navegador (su formulario: vscode_part=connect, security.app_connect), con la
+   franja, cómo se conectan: desde el navegador (su formulario: vscode_part=connect, security.app_connect_enabled), con la
    cuenta del equipo (es de cada método de inicio de sesión: aquí solo se ve, con el camino a cambiarlo), con un token
    hecho a mano (siempre) y la extensión para descargar (las cifras de los equipos, en la pestaña Ahora). Después, los equipos
    conectados, buscados en el servidor (?dq=, admin/vscode-settings.js renueva solo la lista) y por páginas (el
@@ -14,8 +14,8 @@
   <input type="hidden" name="vscode_part" value="connect">
   <div class="vsc-ways" role="group" aria-label="{{ _('How they connect') }}">
     <span class="muted">{{ _("They connect with:") }}</span>
-    <label class="check vsc-way" title="{{ _('The extension opens this web, the person signs in and goes back with a read and write token. Off, it connects with a token made by hand.') }}"><input{{ lock('security.app_connect') }} type="checkbox" name="app_connect" data-field="security.app_connect" {% if cfg.security.app_connect %}checked{% endif %}>
-      <span>{{ _("The browser") }} {{ origin('security.app_connect') }}</span></label>
+    <label class="check vsc-way" title="{{ _('The extension opens this web, the person signs in and goes back with a read and write token. Off, it connects with a token made by hand.') }}"><input{{ lock('security.app_connect_enabled') }} type="checkbox" name="app_connect_enabled" data-field="security.app_connect_enabled" {% if cfg.security.app_connect_enabled %}checked{% endif %}>
+      <span>{{ _("The browser") }} {{ origin('security.app_connect_enabled') }}</span></label>
     <span class="vsc-way-sep" aria-hidden="true"></span>
     {#- La cuenta del equipo: es de cada método de inicio de sesión (su pestaña «VS Code»); aquí solo se ve #}
     <span class="vsc-way" title="{{ _('Without the browser, with the Microsoft account of the computer (Windows). It is set in Sign-in, in the card of its method.') }}">{{ _("The computer's account") }}
@@ -38,7 +38,7 @@
     {% if dv.every %}<div class="vsc-devices-bar">
     {#- En lista o por persona: renueva la lista y este mismo cambio (su parte, #vsc-view) #}
     <span class="segmented" id="vsc-view" role="group" aria-label="{{ _('Show') }}">
-      {%- for key, label in (("list", _("List")), ("people", _("By person"))) %}<a class="segment{% if dv.view == key %} active{% endif %}" href="{{ url_for('settings.section', section='vscode', dview=key, dq=vscode_query or None) }}" data-soft-parts="#vsc-devices, #vsc-view"{% if dv.view == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}
+      {%- for key, label in (("list", _("List")), ("people", _("By person"))) %}<a class="segment{% if dv.view == key %} is-active{% endif %}" href="{{ url_for('settings.section', section='vscode', dview=key, dq=vscode_query or None) }}" data-soft-parts="#vsc-devices, #vsc-view"{% if dv.view == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}
     </span>
     <input type="search" class="vsc-device-search" data-vsc-device-search value="{{ vscode_query }}" aria-label="{{ _('Look for a computer or a person') }}" placeholder="{{ _('Look for a computer or a person') }}"></div>{% endif %}
   </div>

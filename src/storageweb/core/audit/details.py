@@ -1,6 +1,6 @@
 """Los nombres y las rutas dentro del detalle de un suceso: ``to="docs:/Informe final.pdf"``.
 
-El detalle es un texto con marcas separadas por espacios (``webdav``, ``api``, ``token=<nombre>``…) y un nombre de
+El detalle es un texto con marcas separadas por espacios (``zip``, ``via=webdav``, ``token=<nombre>``…) y un nombre de
 archivo puede llevar cualquiera de ellas dentro. Por eso va entre comillas (como en JSON, con los ``=`` escapados para que
 ``token=`` solo aparezca si lo puso ``web/guards/auditing``): :func:`pair` lo escribe, :func:`value_of` lo lee entero y
 :func:`marks` da lo demás, para mirar las marcas sin tropezar con el nombre. Lo usan ``rename`` y ``move`` (``to``: el

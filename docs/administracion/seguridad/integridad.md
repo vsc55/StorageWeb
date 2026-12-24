@@ -94,7 +94,7 @@ medias). Lo que copia o sube StorageWeb, también una carpeta entera, no cuenta.
 
 ## Bloqueados
 
-Con *Bloquear hasta que un administrador lo libere* (`integrity.block`, encendido de serie), mientras un archivo cambiado
+Con *Bloquear hasta que un administrador lo libere* (`integrity.block_enabled`, encendido de serie), mientras un archivo cambiado
 o aparecido fuera, o que no coincide, esté por revisar, queda **en cuarentena**: **nadie, tampoco un administrador**, lo
 puede abrir, descargar, editar, mover, copiar, renombrar ni borrar, ni por la web, ni por la unidad de red, la API, la
 extensión de VS Code o un enlace para compartir (respuesta `423` con el motivo `integrity_blocked`). Una carpeta que lo
@@ -138,14 +138,14 @@ Para frenarlo:
 ![La pestaña Ajustes: qué se vigila, el cambio masivo, la vuelta completa y lo que no se vigila](../../img/admin/integridad-ajustes.webp)
 
 
-- **Qué se vigila**: avisar de lo cambiado fuera (`integrity.watch_outside`), verificar la integridad
-  (`integrity.verify`), bloquear (`integrity.block`) y avisar de un cambio masivo (`integrity.mass_alert`, con su umbral).
+- **Qué se vigila**: avisar de lo cambiado fuera (`integrity.watch_outside_enabled`), verificar la integridad
+  (`integrity.verify_enabled`), bloquear (`integrity.block_enabled`) y avisar de un cambio masivo (`integrity.mass_alert_enabled`, con su umbral).
 - **Vuelta completa** (`integrity.cycle_days`, 30 días) y **cada ejecución, como mucho** (`integrity.run_minutes`, 20
   minutos): la tarea primero mira las carpetas (si la tarea del índice no lo está haciendo ya) y luego comprueba los
   archivos que hace más que no se comprueban, y sigue en la siguiente. Cuándo
   se ejecuta, en [Mantenimiento → Programación](../sistema/mantenimiento.md) (*Verificar integridad*, de serie una vez al
   día; mejor a una hora fija, de madrugada).
-- **Actividad contada** (`integrity.activity_days`, 90 días) y **casos aceptados** (`integrity.closed_days`, 365 días),
+- **Actividad contada** (`integrity.activity_keep_days`, 90 días) y **casos aceptados** (`integrity.closed_keep_days`, 365 días),
   en [*Mantenimiento → Cuánto se guarda*](../sistema/mantenimiento.md#cuanto-se-guarda):
   lo que se guarda de la pestaña *Vigilancia* y de lo ya aceptado; lo más antiguo se borra (`0` = nunca). Los casos
   abiertos no se borran nunca.

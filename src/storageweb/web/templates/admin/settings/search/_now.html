@@ -16,11 +16,11 @@
     {{ period_head('search', 'speriod', period_labels, tc.period, '#search-now') }}
     <div class="stat-grid security-tiles" role="list">
       {{ stat_tile(_("Indexed so far"), ix.percent ~ " %", _("%(ready)s of %(total)s folders ready", ready=ix.ready, total=ix.places|length), icon='gauge') }}
-      {% call stat_tile(_("Files"), ix.n.files, icon='file') -%}
-        {{ _("%(num)s with their text", num=ix.n.text) }}{% if ix.stats.text_pending %} · {{ _("%(num)s to read", num=ix.n.text_pending) }}{% endif %}
+      {% call stat_tile(_("Files"), ix.stats_text.files, icon='file') -%}
+        {{ _("%(num)s with their text", num=ix.stats_text.text) }}{% if ix.stats.text_pending %} · {{ _("%(num)s to read", num=ix.stats_text.text_pending) }}{% endif %}
       {%- endcall %}
-      {% call stat_tile(_("Duplicates"), _("%(num)s groups", num=fp.groups), href='#search-fp-tiles', state='warn' if fp.groups_n else None, icon='copy') -%}
-        {{ _("%(size)s more", size=fp.extra) }}{% if fp.moved_n %} · {{ ngettext("%(num)s moved, not read again", "%(num)s moved, not read again", fp.moved_n, num=fp.moved) }}{% endif %}
+      {% call stat_tile(_("Duplicates"), _("%(num)s groups", num=fp.group_count_text), href='#search-fp-tiles', state='warn' if fp.group_count else None, icon='copy') -%}
+        {{ _("%(size)s more", size=fp.extra) }}{% if fp.moved_count %} · {{ ngettext("%(num)s moved, not read again", "%(num)s moved, not read again", fp.moved_count, num=fp.moved_count_text) }}{% endif %}
       {%- endcall %}
       {% call stat_tile(_("Last round"), _("%(time)s ago", time=ix.last) if ix.last else _("Never"), icon='clock') -%}
         {{ _("every %(num)s minutes", num=ix.task_minutes) if ix.task_minutes else _("the task is off") }}
@@ -38,7 +38,7 @@
       {%- macro place_row(p) %}
         <li>
           <div class="search-place-what"><span><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'cloud' if p.remote else 'folder' }}"></use></svg> <strong>{{ p.label }}</strong>
-              <span class="muted small">· {% if p.kind %}{{ p.kind }} · {% endif %}{{ ngettext("%(num)s file", "%(num)s files", p.n_files, num=p.files) }}</span></span>
+              <span class="muted small">· {% if p.kind %}{{ p.kind }} · {% endif %}{{ ngettext("%(num)s file", "%(num)s files", p.file_count, num=p.files_text) }}</span></span>
             <span class="muted small">{{ location_modes[p.mode] }}{% if p.edit %} · <a href="{{ p.edit }}">{{ _("Change") }}</a>{% endif %}
               {%- if not p.ready %} · {{ _("searched at the moment") if p.started else _("not started") }}{% endif %}</span></div>
           <div class="search-place-bars">
@@ -68,7 +68,7 @@
     </section>
     {# Columnas apiladas: una por vuelta de la tarea (las últimas), cada cosa que hizo de un color #}
     <figure class="mini-chart blk-chart is-compact">
-      <figcaption><strong>{{ _("What the task did") }}</strong><span class="muted small">{{ ngettext("%(num)s round", "%(num)s rounds", tc.runs) }}</span></figcaption>
+      <figcaption><strong>{{ _("What the task did") }}</strong><span class="muted small">{{ ngettext("%(num)s round", "%(num)s rounds", tc.run_count) }}</span></figcaption>
       <div class="mini-chart-bars blk-bars" role="img" aria-label="{{ _('What the index task did in %(period)s', period=period_labels[tc.period]) }}">
         {%- for c in tc.columns %}
         {%- set head = (c.start|time) if c.step == 'hour' else (_("week of %(date)s", date=c.start|date) if c.step == 'week' else c.start|date) %}
@@ -102,7 +102,7 @@
         <h3 class="card-title" id="search-dups-title">{{ _("Most repeated") }}</h3>
         {% if top_dups %}
         <ul class="pair-list">
-          {% for d in top_dups %}<li><span>{{ d.name }} <span class="muted small">· {{ ngettext("%(num)s copy", "%(num)s copies", d.copies) }}</span></span><span>{{ d.extra|filesize }}</span></li>{% endfor %}
+          {% for d in top_dups %}<li><span>{{ d.name }} <span class="muted small">· {{ ngettext("%(num)s copy", "%(num)s copies", d.copy_count) }}</span></span><span>{{ d.extra|filesize }}</span></li>{% endfor %}
         </ul>
         <p class="small"><a href="{{ url_for('files.search_duplicates') }}">{{ _("See them all in Search → Duplicates") }} →</a></p>
         {% else %}
@@ -117,12 +117,12 @@
       <a class="small" href="{{ url_for('settings.section', section='maintenance') }}#task-search_index">{{ _("History of the task") }} →</a>
     </div>
     {% if search_story %}
-    {% call(e) activity_timeline(search_story, {"runs": "sync", "hand": "sync", "cleared": "delete", "resolved": "copy", "settings": "settings"}, tones={"cleared": "banned"}) -%}
+    {% call(e) activity_timeline(search_story, {"runs": "sync", "hand": "sync", "cleared": "delete", "resolved": "copy", "settings": "settings"}, tones={"cleared": "bad"}) -%}
       {%- if e.kind in ('runs', 'hand') %}
-      <strong>{% if e.kind == 'hand' %}{{ _("%(name)s updated the index by hand", name=person_name(e.created_by, id=e.created_by_id)) }}{% else %}{{ ngettext("%(num)s round of the task", "%(num)s rounds of the task", e.n) }}{% endif %}</strong>
+      <strong>{% if e.kind == 'hand' %}{{ _("%(name)s updated the index by hand", name=person_name(e.created_by, id=e.created_by_id)) }}{% else %}{{ ngettext("%(num)s round of the task", "%(num)s rounds of the task", e.count) }}{% endif %}</strong>
       <span class="muted"> · {% for key, n in e.done %}{{ story_labels[key]|lower }} {{ n|number }}{{ ' · ' if not loop.last }}{% else %}{{ _("no changes") }}{% endfor %}</span>
       {%- elif e.kind == 'cleared' %}
-      <strong>{{ _("%(name)s emptied the index", name=person_name(e.username, uid=e.user_uid)) }}</strong>{% if e.detail.n %}<span class="muted"> · {{ ngettext("%(num)s row", "%(num)s rows", e.detail.n) }}</span>{% endif %}
+      <strong>{{ _("%(name)s emptied the index", name=person_name(e.username, uid=e.user_uid)) }}</strong>{% if e.detail.count %}<span class="muted"> · {{ ngettext("%(num)s row", "%(num)s rows", e.detail.count) }}</span>{% endif %}
       {%- elif e.kind == 'resolved' %}
       <strong>{{ ngettext("%(name)s resolved %(num)s group of duplicates", "%(name)s resolved %(num)s groups of duplicates", e.detail.groups or 0, name=person_name(e.username, uid=e.user_uid)) }}</strong>
       {%- if e.detail.trash %}<span class="muted"> · {{ ngettext("%(num)s copy to the trash", "%(num)s copies to the trash", e.detail.trash) }}</span>{% endif %}

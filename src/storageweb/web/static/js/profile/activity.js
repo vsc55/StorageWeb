@@ -1,16 +1,10 @@
-// «Mi actividad»: el gráfico de los últimos 7 días (templates/profile/_activity_macros.html week_bars: la altura de cada barra
-// viene en data-height, la CSP no deja «style=» en el HTML), en Mi perfil y en el widget del Inicio; y en Mi perfil
+// «Mi actividad», en Mi perfil
 // (templates/profile/_activity.html) el detalle de cada entrada en un diálogo (los datos van en #activity-data: la
 // frase, cuándo, dónde, desde dónde, la IP y, si toca, abrir la carpeta o verlo en la papelera). Componentes: también
 // si la sección llega sin recargar (al ponerse al día sola, live.js). La línea de tiempo sigue al bajar con la pieza
 // común [data-more-list] (common.js)
 (function () {
   "use strict";
-
-  window.SW.component(".act-bar-fill[data-height]", function (bar) {
-    var h = Math.max(0, Math.min(100, parseFloat(bar.getAttribute("data-height")) || 0));
-    bar.style.height = (h ? Math.max(h, 4) : 0) + "%";
-  });
 
   window.SW.component("#activity", function (box, scope) {
     // Los datos se leen al abrir: al pasar de página de la tabla solo cambian las filas y #activity-data
@@ -61,7 +55,7 @@
       where.textContent = e.where || "";
       link("where_link", e.folder_url && e.where ? e.folder_url : "");
       field("where").textContent = e.folder_url && e.where ? "" : (e.where || "—");
-      field("via").textContent = e.via || "—";
+      field("via").textContent = e.via_label || "—";
       row("ip", e.ip);
       row("size", e.size_text);
       field("hint").hidden = e.hint !== "failed";

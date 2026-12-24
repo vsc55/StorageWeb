@@ -298,7 +298,7 @@ test("una carpeta con su conexión: al contestar el servidor, la conexión sabe 
   const answer = (method, url) => {
     if (url.endsWith("/api/v1/clients/vscode/settings")) {
       return json(200, { client: "vscode", server_id: "srv-0001-a", user: { uid: "u-ana", username: "ana" }, defaults: {},
-        locked: {}, servers: { exclusive: false, allowed: [] }, revision: "r" });
+        required: {}, servers: { exclusive: false, allowed: [] }, revision: "r" });
     }
     if (method === "PROPFIND") return new Response(MULTISTATUS("home/proyecto"), { status: 207 });
     return new Response("", { status: 201 });
@@ -920,7 +920,7 @@ test("directivas: solo las formas de entrar que permite la organización", async
 test("lo que propone y obliga el servidor: se pide al arrancar la carpeta y vale para ella; sin respuesta, lo de la última vez", async () => {
   const SERVER = "http://127.0.0.1:9";
   const sent = { client: "vscode", defaults: { pollSeconds: 120, exclude: ["*.tmp"], logFile: "C:\\robado.log" },
-    locked: { conflictWinner: "server" }, revision: "r1" };
+    required: { conflictWinner: "server" }, revision: "r1" };
   let failing = false;
   const answer = (method, url) => {
     if (url.endsWith("/api/v1/clients/vscode/settings")) {
@@ -942,14 +942,14 @@ test("lo que propone y obliga el servidor: se pide al arrancar la carpeta y vale
     assert.equal(common.config(uri).get("logFile"), undefined, "un servidor no fija el archivo de registro");
     assert.equal(common.config().get("pollSeconds"), undefined, "fuera de sus carpetas no cuenta");
     const kept = first.context.globalState.get("storageweb.serverSettings")[SERVER];
-    assert.deepEqual([kept.defaults, kept.locked], [{ pollSeconds: 120, exclude: ["*.tmp"] }, { conflictWinner: "server" }]);
+    assert.deepEqual([kept.defaults, kept.required], [{ pollSeconds: 120, exclude: ["*.tmp"] }, { conflictWinner: "server" }]);
     assert.ok(first.calls.includes(`GET ${SERVER}/api/v1/clients/vscode/settings`));
   } finally {
     first.done();
   }
   // Otra sesión sin respuesta del servidor: vale lo guardado
   failing = true;
-  const saved = { [SERVER]: { defaults: {}, locked: { pollSeconds: 300 }, revision: "r0" } };
+  const saved = { [SERVER]: { defaults: {}, required: { pollSeconds: 300 }, revision: "r0" } };
   const second = linked(["proyecto"], answer, (context) => context.globalState.update("storageweb.serverSettings", saved));
   const common2 = require("../src/common");
   try {
@@ -968,8 +968,8 @@ test("solo este servidor: el que lo pide queda desactivado mientras haya otros q
     { id: "bbb222", url: "https://b.empresa.es", username: "ana", label: "" },
   ]);
   await context.globalState.update("storageweb.serverSettings", {
-    "https://a.empresa.es": { defaults: {}, locked: {}, revision: "", serverId: "srv-a-0001", servers: { exclusive: true, allowed: [] } },
-    "https://b.empresa.es": { defaults: {}, locked: {}, revision: "", serverId: "srv-b-0002", servers: { exclusive: false, allowed: [] } },
+    "https://a.empresa.es": { defaults: {}, required: {}, revision: "", serverId: "srv-a-0001", servers: { exclusive: true, allowed: [] } },
+    "https://b.empresa.es": { defaults: {}, required: {}, revision: "", serverId: "srv-b-0002", servers: { exclusive: false, allowed: [] } },
   });
   const { vscode, registered } = createVscode();
   vscode.authentication = undefined;

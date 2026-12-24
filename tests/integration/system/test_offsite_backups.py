@@ -20,7 +20,7 @@ S3 = {"uid": L("copias"), "label": "Copias", "type": "s3", "bucket": "bucket", "
 @pytest.fixture
 def admin_app(make_app, s3):
     app = make_app({"storage": {"locations": [S3]},
-                    "maintenance": {"offsite_location": L("copias"), "offsite_path": "sw/copias", "offsite_keep": 2}})
+                    "maintenance": {"offsite_location": L("copias"), "offsite_path": "sw/copias", "offsite_keep_count": 2}})
     client, _ = signed_in(app, "root", role="admin", csrf_url=None)
     return app, client
 
@@ -52,7 +52,7 @@ def test_web_backup_is_sent_and_rotated(admin_app, s3):
     _create(client)
     names = [k.rsplit("/", 1)[1] for k in _remote(s3)]
     assert "storageweb-backup-subida-a.tar.gz" in names                         # las subidas a mano no rotan
-    assert len([n for n in names if n[len("storageweb-backup-"):][0].isdigit()]) == 2   # offsite_keep
+    assert len([n for n in names if n[len("storageweb-backup-"):][0].isdigit()]) == 2   # offsite_keep_count
 
 
 def test_failure_is_reported_and_alerts(admin_app, s3, monkeypatch):

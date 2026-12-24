@@ -46,7 +46,7 @@
 .bk-info-events > li > .muted:first-child { white-space: nowrap; font-size: 12px; }
 .bk-info-event { min-width: 0; }
 .bk-info-events .is-bad .bk-effect-icon { background: var(--err-bg); color: var(--danger); }
-.bk-info-events .is-restored .bk-effect-icon { background: color-mix(in srgb, var(--warn-bar) 18%, transparent); color: var(--warn-bar); }
+.bk-info-events .is-warn .bk-effect-icon { background: color-mix(in srgb, var(--warn-bar) 18%, transparent); color: var(--warn-bar); }
 @media (max-width: 900px) { .bk-info-cols { grid-template-columns: minmax(0, 1fr); } }
 .bk-info-problem { margin: 0; padding: 10px 12px; border: 1px solid var(--danger-line); border-radius: 8px; background: var(--err-bg); font-size: 13px; }
 .bk-info-foot { display: flex; justify-content: flex-end; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
@@ -72,7 +72,7 @@
 .bk-filter { padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--fg);
   font: inherit; font-size: 12px; cursor: pointer; }
 .bk-filter:hover { border-color: color-mix(in srgb, var(--primary) 50%, var(--line)); }
-.bk-filter.is-on { border-color: var(--primary); background: var(--primary-soft); }
+.bk-filter.is-active { border-color: var(--primary); background: var(--primary-soft); }
 .bk-list-search { width: 170px; padding: 5px 9px; font-size: 13px; }
 .bk-selection { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 9px; background: var(--primary-soft); font-size: 13px; }
 .bk-selection[hidden] { display: none; }

@@ -4,7 +4,7 @@
 {# Las pestañas: Buscar, Duplicados (solo con el índice) e Historial (``tabs``: finder._tabs) #}
 {% macro search_tabs(tabs) -%}
 <nav class="finder-tabs" aria-label="{{ _('Search') }}">
-  {% for t in tabs %}<a class="finder-tab{% if t.on %} is-on{% endif %}" href="{{ t.url }}"{% if t.on %} aria-current="page"{% endif %}>
+  {% for t in tabs %}<a class="finder-tab{% if t.on %} is-active{% endif %}" href="{{ t.url }}"{% if t.on %} aria-current="page"{% endif %}>
     <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ t.icon }}"></use></svg>{{ t.label }}</a>{% endfor %}
 </nav>
 {%- endmacro %}
@@ -29,7 +29,7 @@
 
 {% macro history_found(h) -%}
 {% if h.found is none %}{% elif h.found == 0 %}<span class="history-found is-none">{{ _("nothing found") }}</span>
-{%- elif h.more %}<span class="history-found">{{ _("%(num)s or more", num=h.found|number) }}</span>
+{%- elif h.has_more %}<span class="history-found">{{ _("%(num)s or more", num=h.found|number) }}</span>
 {%- else %}<span class="history-found">{{ ngettext("%(num)d result", "%(num)d results", h.found) }}</span>{% endif %}
 {%- endmacro %}
 
@@ -54,7 +54,7 @@
 <li class="history-item" data-fold="{{ h.fold }}">
   <a class="history-run" href="{{ h.url }}" title="{{ _('Search again') }}">
     <time class="history-time" datetime="{{ h.at }}">{{ h.time_text }}</time>{{ query_tokens(h) }}
-    <span class="history-meta">{% if h.n > 1 %}<span class="muted">{{ ngettext("%(num)d time", "%(num)d times", h.n) }}</span>{% endif %}{{ history_found(h) }}</span>
+    <span class="history-meta">{% if h.count > 1 %}<span class="muted">{{ ngettext("%(num)d time", "%(num)d times", h.count) }}</span>{% endif %}{{ history_found(h) }}</span>
   </a>
   {{ history_actions(h) }}
 </li>
@@ -64,7 +64,7 @@
 <article class="history-pin" data-fold="{{ h.fold }}">
   <a class="history-pin-run" href="{{ h.url }}" title="{{ _('Search again') }}">{{ query_tokens(h) }}</a>
   <div class="history-pin-foot">
-    <small class="muted">{{ ngettext("%(num)d time", "%(num)d times", h.n) }} · {{ h.at_text }}</small>{{ history_found(h) }}
+    <small class="muted">{{ ngettext("%(num)d time", "%(num)d times", h.count) }} · {{ h.at_text }}</small>{{ history_found(h) }}
     {{ history_actions(h) }}
   </div>
 </article>

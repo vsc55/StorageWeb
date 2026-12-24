@@ -28,11 +28,11 @@ def _quotas() -> dict:
 
 def _sharing() -> dict:
     return {"sharing": {
-        "links": checked("sharing_links"),
+        "links_enabled": checked("sharing_links_enabled"),
         "default_days": form_int("sharing_default_days", "sharing.default_days", _("Days a link lasts by default")),
         "max_days": form_int("sharing_max_days", "sharing.max_days", _("Days a link can last at most")),
         "require_password": checked("sharing_require_password"),
-        "upload_links": checked("sharing_upload_links"),
+        "upload_links_enabled": checked("sharing_upload_links_enabled"),
     }}
 
 
