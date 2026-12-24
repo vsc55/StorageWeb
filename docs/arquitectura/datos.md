@@ -20,7 +20,7 @@ erDiagram
         text theme "system | light | dark | NULL"
         int enabled
         text created_at
-        text last_login
+        text last_login_at
     }
     groups {
         int id PK
@@ -42,7 +42,7 @@ erDiagram
     groups ||--o{ user_groups : ""
     audit_log {
         int id PK
-        text ts
+        text at
         text username
         text action
         text target

@@ -47,7 +47,7 @@
           <span class="level level-{{ e.level }}">{{ level_label(e.level) }}</span>
           <span class="audit-important-text" title="{{ e.text or (e.action ~ ' ' ~ (e.target or '')) }}">{% if e.who %}<strong>{% if e.who is string %}{{ e.who }}{% else %}{{ who(e.who) }}{% endif %}</strong> {% endif -%}
             {%- if e.text %}{{ e.text }}{% else %}<code>{{ e.action }}</code>{% if e.target %} {{ e.target }}{% endif %}{% endif %}</span>
-          <time class="muted small" datetime="{{ e.ts }}" title="{{ e.ts|datetime }}{% if e.ip %} · {{ e.ip }}{% endif %}">{{ e.when }}</time>
+          <time class="muted small" datetime="{{ e.at }}" title="{{ e.at|datetime }}{% if e.ip %} · {{ e.ip }}{% endif %}">{{ e.at_text }}</time>
         </li>
         {% endfor %}
       </ul>

@@ -24,10 +24,10 @@ def add_event(conn: Connection, kind: str, place: str, root: str, label: str, re
     before, after = before or {}, after or {}
     cur = conn.execute(
         "INSERT INTO integrity_events (kind, place, root, label, rel, seen_at, changed_at, before_size, before_mtime, "
-        "before_hash, before_at, after_size, after_mtime, after_hash, count, detail, created_by, created_by_id) "
+        "before_hash, before_verified_at, after_size, after_mtime, after_hash, count, detail, created_by, created_by_id) "
         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (kind, place, root, label, rel, seen_at, changed_at, before.get("size"), before.get("mtime"),
-         before.get("hash") or "", before.get("at"), after.get("size"), after.get("mtime"), after.get("hash") or "",
+         before.get("hash") or "", before.get("verified_at"), after.get("size"), after.get("mtime"), after.get("hash") or "",
          count, detail, *created().values()))
     changes.bump(changes.INTEGRITY)            # la página de Integridad se pone al día sola (live.js)
     return cur.lastrowid

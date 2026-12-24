@@ -337,7 +337,7 @@
     box.appendChild(bar);
     if (!D.bg) { loadBackground(); box.appendChild(D.el("p", "sw-dev-empty", "Cargando…")); return box; }
     var s = D.bg.scheduler || {};
-    box.appendChild(D.kv({ "Programador": s.running ? "en marcha" : "parado", "Desde": s.started || "—", "Última vuelta": s.last || "—",
+    box.appendChild(D.kv({ "Programador": s.running ? "en marcha" : "parado", "Desde": s.started_at || "—", "Última vuelta": s.last || "—",
                          "Siguiente": s.next || "—", "Cada": (s.every || "—") + " s", "Hilos": (D.bg.threads || []).join(", ") }));
     D.section(box, "Trabajos", (D.bg.jobs || []).map(function (j) {
       return { trabajo: j.title || j.action || j.id, estado: j.state || (j.done ? "terminado" : "en marcha"),
@@ -589,7 +589,7 @@
       return box;
     }
     function row(p) {
-      return { "función": p.file ? D.vscode(p.file, p.line, p.at + " " + p.fn + "()") : p.at + " " + p.fn + "()", llamadas: p.calls,
+      return { "función": p.file ? D.vscode(p.file, p.line, p.place + " " + p.fn + "()") : p.place + " " + p.fn + "()", llamadas: p.calls,
                "propio ms": p.own_ms, "total ms": p.total_ms, _warn: p.total_ms >= 50 && p.ours };
     }
     var rows = D.profileData.profile || [];
@@ -635,7 +635,7 @@
     frames.forEach(function (f, i) { if (f.ours) last = i; });
     frames.forEach(function (f, i) {
       var line = D.el("div", "sw-dev-frame" + (f.ours ? "" : " is-dim") + (i === last ? " is-here" : ""));
-      line.appendChild(f.ours ? D.vscode(f.file, f.line, f.at + " " + f.fn + "()") : D.el("span", null, f.at + " " + f.fn + "()"));
+      line.appendChild(f.ours ? D.vscode(f.file, f.line, f.place + " " + f.fn + "()") : D.el("span", null, f.place + " " + f.fn + "()"));
       if (f.code) line.appendChild(D.el("code", null, f.code));
       box.appendChild(line);
     });

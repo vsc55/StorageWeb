@@ -38,7 +38,7 @@
 <div class="page-split">
   <section class="card form-grid" aria-labelledby="apps-admin-title">
     <h3 class="card-title span2" id="apps-admin-title">{{ _("Administration API") }}
-      {% if a.admin %}<span class="badge badge-admin">{{ ngettext("%(num)s valid", "%(num)s valid", a.admin|length) }}{% if a.admin[0].expires %} · {{ _("expires %(when)s", when=a.admin[0].expires|date) }}{% endif %}</span>{% endif %}
+      {% if a.admin %}<span class="badge badge-admin">{{ ngettext("%(num)s valid", "%(num)s valid", a.admin|length) }}{% if a.admin[0].expires_at %} · {{ _("expires %(when)s", when=a.admin[0].expires_at|date) }}{% endif %}</span>{% endif %}
       <small class="muted">{{ _("A program administers StorageWeb: people, groups, shared folders, blocks, backups, settings…") }}</small></h3>
     <label class="check span2"><input{{ lock('security.admin_tokens') }} type="checkbox" name="admin_tokens" data-field="security.admin_tokens" {% if sec.admin_tokens %}checked{% endif %}>
       <span>{{ _("Allow administration API tokens") }} {{ origin('security.admin_tokens') }}

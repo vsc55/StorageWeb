@@ -399,12 +399,12 @@ def test_a_renewed_secret_goes_to_the_credential(make_app):
     from tests.sso_helpers import CLIENT_ID, entra_auth, entra_cfg
     app = make_app({"security": {"credentials": [_app_cred(CLIENT_ID)]},
                     "auth": entra_auth(**entra_cfg(client_secret="", client_credential=APP))})
-    keys = dict(secret_key="client_secret", expires_key="secret_expires", client_key="client_id",
+    keys = dict(secret_key="client_secret", expires_key="secret_expires_at", client_key="client_id",
                 link_key="client_credential", by="root")
     with app.app_context():
         cfg = settings()
     # La misma aplicación (renovar, reparar): a la credencial, con su caducidad
-    fields, extra = core.place_secret(cfg, APP, {"client_secret": "NUEVO", "secret_expires": "2028-06-03T10:00:00+00:00"},
+    fields, extra = core.place_secret(cfg, APP, {"client_secret": "NUEVO", "secret_expires_at": "2028-06-03T10:00:00+00:00"},
                                       **keys)
     assert fields["client_secret"] == "" and extra["security"]["credentials"][0]["client_secret"] == "NUEVO"
     assert extra["security"]["credentials"][0]["rotate_by"] == "2028-06-03"

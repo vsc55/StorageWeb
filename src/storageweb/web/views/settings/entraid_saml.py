@@ -261,7 +261,7 @@ def saml_entra_poll():
             message += " " + _("Could not repair: %(list)s.", list="; ".join(result["warnings"]))
         return answer("complete", message, steps)
     if kind == "renew":
-        audit_event("saml_entra_cert_renewed", options["client_id"], result["cert_expires"])
+        audit_event("saml_entra_cert_renewed", options["client_id"], result["cert_expires_at"])
         return answer("complete", _("New signing certificate created in Entra ID and active from now on."), steps)
     audit_event("saml_entra_registered", result["client_id"], result["tenant_id"])
     message = _("SAML application registered in Entra ID and saved. Turn it on in its tab and sign in with it to "

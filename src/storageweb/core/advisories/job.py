@@ -37,13 +37,13 @@ SUMMARY_NAMES = 20          # los nombres que lleva el resumen de una comprobaci
 
 
 def job_status() -> dict:
-    """``running``, ``phase``, ``done``, ``total``, ``percent``, ``started``, ``by`` y, al acabar, ``finished`` y
+    """``running``, ``phase``, ``done``, ``total``, ``percent``, ``started_at``, ``by`` y, al acabar, ``finished_at`` y
     ``summary`` (las cifras, ``checked`` y los nombres de las que tienen vulnerabilidades o versión nueva)."""
     with _JOB_LOCK:
         job = dict(_JOB)
     base, span = _WEIGHTS.get(job.get("phase", ""), (0, 0))
     total = job.get("total") or 0
-    job["percent"] = 100 if job.get("finished") and not job["running"] else int(
+    job["percent"] = 100 if job.get("finished_at") and not job["running"] else int(
         base + (span * job.get("done", 0) / total if total else 0))
     if (job.get("summary") or {}).get("vulns_error"):         # el código y, en el idioma de quien pregunta, el motivo
         job["summary"] = {**job["summary"], "vulns_error_text": error_text(job["summary"]["vulns_error"])}
@@ -57,7 +57,7 @@ def try_start(by: str, total: int = 0) -> bool:
             return False
         _JOB.clear()
         _JOB.update(running=True, phase="versions", done=0, total=total, by=by,
-                    started=now_iso())
+                    started_at=now_iso())
         return True
 
 
@@ -99,7 +99,7 @@ def run_job(rows: list[dict], database: str, username: str, ip: str | None = Non
         summary = {"vulns_ok": False, "vulns_error": "failed"}
     finally:
         with _JOB_LOCK:
-            _JOB.update(running=False, finished=now_iso(),
+            _JOB.update(running=False, finished_at=now_iso(),
                         summary=summary)
     return summary
 

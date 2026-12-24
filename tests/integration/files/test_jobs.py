@@ -487,8 +487,8 @@ def test_history_of_a_task(app, admin):
     assert len(runs) == 2 and runs[0]["by"] == "system" and runs[1]["by"] == "root" and runs[1]["by_hand"]
     assert runs[0]["result"]["figures"][0]["label"] == "Bloqueos de IP caducados quitados"
     data = client.get("/admin/settings/maintenance/history/ipban_prune", headers={"Accept": "application/json"}).get_json()
-    assert data["label"] == "Bloqueos de IP caducados" and [r["who"] for r in data["runs"]] == ["Programada", "root"]
-    assert data["runs"][0]["result"]["headline"] == "Todo en orden" and data["runs"][0]["took"].endswith(" s")
+    assert data["label"] == "Bloqueos de IP caducados" and [r["by_name"] for r in data["runs"]] == ["Programada", "root"]
+    assert data["runs"][0]["result"]["headline"] == "Todo en orden" and data["runs"][0]["duration_text"].endswith(" s")
     resp = client.get("/admin/settings/maintenance/history/ipban_prune")
     assert resp.status_code == 302 and "history=ipban_prune" in resp.location
     html = client.get(resp.location).get_data(as_text=True)

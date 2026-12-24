@@ -103,7 +103,7 @@
             <strong>{{ _("Two-step verification") }}</strong>
             {% if mfa.enrolled %}<span class="badge badge-ok">{{ _("On") }}</span>{% else %}<span class="badge">{{ _("Off") }}</span>{% endif %}
             {% if mfa.enrolled %}
-            <p class="muted small">{% if mfa.totp %}{{ _("Authenticator app since %(date)s.", date=mfa.since|datetime) }} {% endif %}
+            <p class="muted small">{% if mfa.totp %}{{ _("Authenticator app since %(date)s.", date=mfa.totp_since|datetime) }} {% endif %}
               {% if mfa.passkeys %}{{ ngettext("%(num)s passkey.", "%(num)s passkeys.", mfa.passkeys|length) }} {% endif %}
               {{ ngettext("%(num)s recovery code left.", "%(num)s recovery codes left.", mfa.recovery_left) }}</p>
             {% else %}
@@ -221,7 +221,7 @@
           <li{% if s['id'] == current_sid %} class="is-current"{% endif %}>
             <svg class="icon" aria-hidden="true"><use href="#i-monitor"></use></svg>
             <span class="profile-list-text"><strong>{{ s['user_agent']|ua_summary }}</strong>{% if s['id'] == current_sid %} <span class="badge">{{ _("this one") }}</span>{% endif %}
-              <span class="muted small">{{ s['ip'] or '—' }} · {{ _("active %(when)s", when=s['last_seen']|datetime) }}</span></span>
+              <span class="muted small">{{ s['ip'] or '—' }} · {{ _("active %(when)s", when=s['last_seen_at']|datetime) }}</span></span>
             {% if s['id'] != current_sid %}
             {{ post_button(url_for('profile.session_close', sid=s['id']), _("Close"), btn='btn btn-small', icon='logout') }}
             {% endif %}

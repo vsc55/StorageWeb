@@ -28,7 +28,7 @@ Si prefieres hacerlo a mano, sigue los pasos de abajo.
 
 ## Caducidad y renovación del secreto
 
-El registro automático y *Renovar secreto* guardan la fecha de caducidad del secreto (su `secret_expires`); no se escribe a mano: si registraste la aplicación a mano o pegaste otro secreto, *Reparar la aplicación* la lee de Entra ID (reconoce el secreto por sus tres primeros caracteres). Desde 30 días antes (su `secret_warn_days`), los administradores ven un aviso en todas las páginas.
+El registro automático y *Renovar secreto* guardan la fecha de caducidad del secreto (su `secret_expires_at`); no se escribe a mano: si registraste la aplicación a mano o pegaste otro secreto, *Reparar la aplicación* la lee de Entra ID (reconoce el secreto por sus tres primeros caracteres). Desde 30 días antes (su `secret_warn_days`), los administradores ven un aviso en todas las páginas.
 
 *Renovar secreto* inicia sesión con Microsoft (el mismo código de dispositivo, en un modal sobre la tarjeta, sin salir de la página) y crea un secreto nuevo en la aplicación existente, que se guarda solo. El anterior sigue funcionando hasta su caducidad; puedes borrarlo después en el portal.
 

@@ -3,13 +3,14 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import tarfile
 import time
 
 import pytest
 
 from storageweb.core.backups import archive
-from storageweb.db import connect, init_db
+from storageweb.db import available_migrations, connect, connection, init_db
 from storageweb.db.repositories import users
 from storageweb.settings import ensure_secret_key, load_config
 from tests.helpers import backup_tar
@@ -133,3 +134,42 @@ def test_missing_database(tmp_path):
     cfg = load_config(tmp_path / "no-existe.json")
     with pytest.raises(archive.BackupError, match="No existe"):
         archive.create(cfg, tmp_path / "copias")
+
+
+def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
+    """Una copia hecha con un esquema anterior se pone al día al restaurarla: el esquema y también lo que va dentro
+    de un JSON (los ajustes guardados, los avisos en cola)."""
+    old_dir = tmp_path / "esquema-1"
+    old_dir.mkdir()
+    shutil.copy(connection.MIGRATIONS_DIR / "001_initial.sql", old_dir)
+    old = dict(cfg, database=str(tmp_path / "vieja.db"))
+    when = "2026-12-01T10:00:00+00:00"
+    with monkeypatch.context() as patch:
+        patch.setattr(connection, "MIGRATIONS_DIR", old_dir)
+        init_db(old["database"])
+        conn = connect(old["database"])
+        conn.execute("INSERT INTO audit_log (ts, username, action, target) VALUES (?, 'ana', 'login', 'ana')", (when,))
+        conn.execute("INSERT INTO settings_values (profile, path, value, updated_at) "
+                     "VALUES ('default', 'auth.oidc.providers', ?, ?)",
+                     (json.dumps([{"uid": "x", "enabled": True, "secret_expires": when}, {"uid": "y"}]), when))
+        conn.execute("INSERT INTO notifications (channel, audience, event, payload) "
+                     "VALUES ('email', 'admin', 'login_blocked', ?)",
+                     (json.dumps({"event": {"ts": when, "action": "login_blocked"}, "expires": when}),))
+        conn.execute("INSERT INTO settings (key, value, updated_at) VALUES ('maintenance_state', ?, ?)",
+                     (json.dumps({"notify_alerts_seen": {"backup": {"level": "warn", "since": when, "sent": when}}}), when))
+        conn.commit()
+        conn.close()
+        made = archive.create(old, tmp_path / "copias")
+        assert archive.read_manifest(made)["schema_version"] == 1
+
+    manifest = archive.restore_online(cfg, made)
+    assert manifest["restored_schema_version"] == available_migrations()[-1][0]
+    conn = connect(cfg["database"])
+    assert conn.execute("SELECT at FROM audit_log WHERE action = 'login'").fetchone()["at"] == when
+    assert json.loads(conn.execute("SELECT value FROM settings_values").fetchone()["value"]) == [
+        {"uid": "x", "enabled": True, "secret_expires_at": when}, {"uid": "y"}]
+    assert json.loads(conn.execute("SELECT payload FROM notifications").fetchone()["payload"]) == {
+        "event": {"at": when, "action": "login_blocked"}, "expires_at": when}
+    state = json.loads(conn.execute("SELECT value FROM settings WHERE key = 'maintenance_state'").fetchone()["value"])
+    assert state["notify_alerts_seen"] == {"backup": {"level": "warn", "alert_since": when, "sent_at": when}}
+    conn.close()

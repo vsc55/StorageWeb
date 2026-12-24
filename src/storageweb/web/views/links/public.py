@@ -122,7 +122,7 @@ def public(token: str):
                                owner=owner, **_bars(link), **_look())
     cfg = settings()
     context = dict(current_user=None, state="open", link=link, token=token, owner=owner,
-                   expires=format_datetime(link["expires_at"]) if link["expires_at"] else "",
+                   expires_text=format_datetime(link["expires_at"]) if link["expires_at"] else "",
                    left=(link["max_downloads"] - link["downloads"]) if link["max_downloads"] else None,
                    **_bars(link), **_look())
     if link["mode"] == "upload":
@@ -138,8 +138,8 @@ def public(token: str):
     if not entry.is_dir:
         links.touch(get_db(), link["id"])
         name = backends.name_of(rel)
-        context.update(file={"name": name, "size": format_size(entry.size), "ext": preview.extension(name).upper(),
-                             "mtime": format_datetime(datetime.fromtimestamp(entry.mtime, timezone.utc))},
+        context.update(file={"name": name, "size_text": format_size(entry.size), "ext": preview.extension(name).upper(),
+                             "mtime_text": format_datetime(datetime.fromtimestamp(entry.mtime, timezone.utc))},
                        sub=sub, fingerprint=_fingerprint(root, rel, entry))
         return render_template("links/share.html", **context)
     try:
@@ -153,7 +153,7 @@ def public(token: str):
     for part in [p for p in here.split("/") if p]:
         acc.append(part)
         crumbs.append(("/".join(acc), part))
-    rows = [{"name": e["name"], "is_dir": e["is_dir"], "size": e["size"], "mtime": e["mtime"],
+    rows = [{"name": e["name"], "is_dir": e["is_dir"], "size_text": e["size_text"], "mtime_text": e["mtime_text"],
              "p": backends.join_rel(here, e["name"]) if here else e["name"]} for e in listing]
     context.update(rows=rows[:size], more=max(0, len(rows) - size), crumbs=crumbs, sub=here,
                    parent=("/".join(here.split("/")[:-1]) if here else None))

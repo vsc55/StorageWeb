@@ -46,8 +46,8 @@
     {% call stat_tile(_("Refused"), f.refused|number, state='warn' if f.refused else None, icon='ban') -%}
       {{ f.why if f.refused else _("none") }}
     {%- endcall %}
-    {% call stat_tile(_("Last access"), (_("%(time)s ago", time=f.last|ago) if f.last else '—'), icon='clock') -%}
-      {{ f.last|datetime if f.last else _("never") }}
+    {% call stat_tile(_("Last access"), (_("%(time)s ago", time=f.last_at|ago) if f.last_at else '—'), icon='clock') -%}
+      {{ f.last_at|datetime if f.last_at else _("never") }}
     {%- endcall %}
   </div>
 

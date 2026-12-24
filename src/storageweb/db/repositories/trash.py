@@ -16,13 +16,13 @@ from . import users
 
 TRASH, PURGED = "trash", "purged"
 # Cómo se ordena la página (columna → columnas de la tabla): siempre las carpetas primero y, a igualdad, por id
-SORTS = {"name": ("fold",), "type": ("ext", "fold"), "where": ("root", "owner", "rel"), "size": ("size",),
-         "by": ("deleted_by",), "deleted": ("deleted_at",)}
+SORTS = {"name": ("fold",), "type": ("ext", "fold"), "path": ("root", "owner", "rel"), "size": ("size",),
+         "deleted_by": ("deleted_by",), "deleted_at": ("deleted_at",)}
 # El índice de cada orden: de todo (un administrador) y de una carpeta. SQLite, solo, elige
 # el de «state» (casi todas las filas) y lee cada una por separado: con un millón, 14 s en vez de milisegundos.
 # Por dónde estaba o quién lo borró no hay: se lee todo (o lo de esa carpeta) y se ordena
-_ALL_INDEX = {"name": "idx_trash_list", "size": "idx_trash_size", "deleted": "idx_trash_date", "type": "idx_trash_type"}
-_ROOT_INDEX = {"name": "idx_trash_root", "size": "idx_trash_root_size", "deleted": "idx_trash_root_date",
+_ALL_INDEX = {"name": "idx_trash_list", "size": "idx_trash_size", "deleted_at": "idx_trash_date", "type": "idx_trash_type"}
+_ROOT_INDEX = {"name": "idx_trash_root", "size": "idx_trash_root_size", "deleted_at": "idx_trash_root_date",
                "type": "idx_trash_root_type"}
 
 
@@ -208,7 +208,7 @@ def places(conn: Connection) -> list:
                            FROM trash_places p ORDER BY root, owner""").fetchall()
 
 
-def oldest(conn: Connection, location: str, base: str, after: tuple[str, int] | None = None,
+def oldest_batch(conn: Connection, location: str, base: str, after: tuple[str, int] | None = None,
            limit: int = 100) -> list:
     """Lo más antiguo de un sitio (lo primero que se va al pasarse del tamaño), por tandas: ``after`` = la
     ``(deleted_at, id)`` de la última de la tanda anterior."""

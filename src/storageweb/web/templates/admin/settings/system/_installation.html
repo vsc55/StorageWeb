@@ -23,7 +23,7 @@
         {% else %}{{ _("Generated at random the first time and kept in the database (it travels with the backups); server.instance_id in config.json or the environment sets your own.") }}{% endif %}
       <small class="muted">{{ _("It is the same even if the address or the port change: the VS Code extension uses it to know it is the same server.") }}</small></dd>
     <dt>{{ _("Runs as") }}</dt><dd>{{ run_modes.get(sy.run_mode, sy.run_mode) }}{% if sy.container %} <span class="badge">{{ sy.container }}</span>{% endif %}</dd>
-    <dt>{{ _("Started") }}</dt><dd>{{ sy.started|datetime }}</dd>
+    <dt>{{ _("Started") }}</dt><dd>{{ sy.started_at|datetime }}</dd>
     <dt>{{ _("Process") }}</dt><dd>PID {{ sy.pid }}{% if sy.threads %} · {{ ngettext("%(num)s thread (Waitress)", "%(num)s threads (Waitress)", sy.threads) }}{% endif %}</dd>
     <dt>Python</dt><dd>{{ sy.python_impl or unknown }} {{ sy.python or '' }} <code class="muted small">{{ sy.python_exe }}</code></dd>
   </dl>

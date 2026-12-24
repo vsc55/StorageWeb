@@ -15,7 +15,7 @@ MB = 1024 * 1024
 
 
 def entry(name, size=0, days=0, is_dir=False):
-    return {"name": name, "is_dir": is_dir, "bytes": size, "ts": NOW.timestamp() - days * 86400}
+    return {"name": name, "is_dir": is_dir, "size": size, "mtime": NOW.timestamp() - days * 86400}
 
 
 def test_words_and_filters_are_read():

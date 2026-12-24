@@ -60,9 +60,9 @@ def secret_bytes(secret: str) -> bytes:
         return b""
 
 
-def current_step(now: float | None = None, period: int = PERIOD) -> int:
-    """En qué paso de tiempo cae ``now``: el contador que el RFC 6238 pasa a HOTP."""
-    return int((time.time() if now is None else float(now)) // max(1, int(period)))
+def current_step(now_ts: float | None = None, period: int = PERIOD) -> int:
+    """En qué paso de tiempo cae ``now_ts``: el contador que el RFC 6238 pasa a HOTP."""
+    return int((time.time() if now_ts is None else float(now_ts)) // max(1, int(period)))
 
 
 def code_at(secret: str, step: int, digits: int = DIGITS) -> str:
@@ -81,7 +81,7 @@ def code_at(secret: str, step: int, digits: int = DIGITS) -> str:
     return str(trunc % (10 ** digits)).zfill(digits)
 
 
-def verify(secret: str, code: str, *, now: float | None = None, period: int = PERIOD, digits: int = DIGITS,
+def verify(secret: str, code: str, *, now_ts: float | None = None, period: int = PERIOD, digits: int = DIGITS,
            window: int = WINDOW, after_step: int = -1) -> int | None:
     """El paso con el que casó ``code``, o ``None``.
 
@@ -98,7 +98,7 @@ def verify(secret: str, code: str, *, now: float | None = None, period: int = PE
     # excepción en vez de contestar que no.
     if not key or not got.isascii() or not got.isdigit() or len(got) != int(digits):
         return None
-    here = current_step(now, period)
+    here = current_step(now_ts, period)
     found = None
     for step in range(here - int(window), here + int(window) + 1):
         if step <= int(after_step):

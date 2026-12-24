@@ -31,7 +31,7 @@ from ....text import fold, initials
 # --------------------------------------------------------------------------- usuarios
 
 USER_STATUS_FILTERS = ("all", "active", "disabled")
-USER_SORTS = ("user", "source", "role", "status", "mfa", "last_login")   # la lista va por páginas: ordena el servidor
+USER_SORTS = ("user", "source", "role", "status", "mfa", "last_login_at")   # la lista va por páginas: ordena el servidor
 USER_VIEWS = ("list", "panel")
 USER_TABS = ("profile", "groups", "access", "favorites", "security", "activity")
 PAGE_SIZE = 25
@@ -99,7 +99,7 @@ def _sorted_users(rows, f: dict, mfa_users) -> list:
         "role": lambda u: fold(str(role_label(settings(), u["role"]))),
         "status": lambda u: 0 if u["enabled"] else 1,
         "mfa": lambda u: 0 if u["id"] in mfa_users else 1,
-        "last_login": lambda u: u["last_login"] or "",
+        "last_login_at": lambda u: u["last_login_at"] or "",
     }
     key = keys[f["sort"]]
     by_name = sorted(rows, key=keys["user"])

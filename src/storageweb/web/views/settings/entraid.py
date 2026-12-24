@@ -89,7 +89,7 @@ class Target:
         cfg = settings()
         stored = oidc_method.find(cfg, self.key) or {}
         fields, extra = saved_credentials.place_secret(
-            cfg, stored.get("client_credential", ""), fields, secret_key="client_secret", expires_key="secret_expires",
+            cfg, stored.get("client_credential", ""), fields, secret_key="client_secret", expires_key="secret_expires_at",
             client_key="client_id", link_key="client_credential", by=g.user["username"] if getattr(g, "user", None) else "system")
         _draft, error = save_partial(lambda: {**self.partial(fields), **extra}, strict=True)
         return error
@@ -227,7 +227,7 @@ def form_fields(t: Target) -> dict:
         "timeout_seconds": form_int(t.form("timeout_seconds"), t.path("timeout_seconds"), _("Timeout")),
         # La caducidad no se escribe: la dan Registrar, Renovar y Reparar (que la lee de Entra ID). Con otro secreto
         # pegado a mano, desconocida hasta entonces
-        **({"secret_expires": ""} if f.get(t.form("client_secret"), "").strip() else {}),
+        **({"secret_expires_at": ""} if f.get(t.form("client_secret"), "").strip() else {}),
         "secret_months": form_int(t.form("secret_months"), t.path("secret_months"), _("New secrets last (months)")),
         "secret_warn_days": form_int(t.form("secret_warn_days"), t.path("secret_warn_days"),
                                      _("Warn before the secret expires (days)")),
@@ -283,7 +283,7 @@ def card(t: Target, cfg: dict) -> dict:
     return {"providers": list(SSO_PROVIDERS), "secret_set": bool(ecfg.get("client_secret")),
             # Si la última prueba espera a algo recién creado (un secreto, un permiso)
             "entra_check_pending": bool(check) and any(r.get("pending") for r in check["results"]),
-            "secret_days": entra_method.secret_days(ecfg) if ecfg.get("secret_expires") else None,
+            "secret_days": entra_method.secret_days(ecfg) if ecfg.get("secret_expires_at") else None,
             "entra_check": check, "entra_check_ok": entra_check.summary(check["results"]) if check else None,
             "entra_repairable": entra_check.repairs(check["results"]) if check else None,
             "entra_portal": entra_register.portal_url(ecfg["client_id"])
@@ -393,9 +393,9 @@ def entra_register_page():
                            is_locked=lambda path: bool(runtime().lock_of(path)))
 
 
-FLOW_WRITES = {"register": ("tenant_id", "client_id", "client_secret", "secret_expires"),
-               "rotate": ("client_secret", "secret_expires"),
-               "repair": ("client_secret", "secret_expires")}  # solo si crea secreto
+FLOW_WRITES = {"register": ("tenant_id", "client_id", "client_secret", "secret_expires_at"),
+               "rotate": ("client_secret", "secret_expires_at"),
+               "repair": ("client_secret", "secret_expires_at")}  # solo si crea secreto
 
 
 def _start_flow(kind: str, options: dict, t: Target):
@@ -510,7 +510,7 @@ def entra_register_poll():
         save_error = device_flow.save_secret(t.key, t.save, result)
         if save_error:
             return answer("error", str(save_error))
-        audit_event("entra_secret_rotated", options["client_id"], result["secret_expires"])
+        audit_event("entra_secret_rotated", options["client_id"], result["secret_expires_at"])
         return answer("complete", _("New client secret created and saved. The previous one keeps working until it "
                                     "expires."), done,
                       steps=[{"key": "secret", "ok": True, "message": _("New client secret created")},
@@ -531,8 +531,8 @@ def entra_register_poll():
             if save_error:
                 return answer("error", str(save_error))
             steps.append(device_flow.saved_step())
-        elif result.get("secret_expires"):
-            steps += device_flow.save_expiry(t.save, result["secret_expires"])
+        elif result.get("secret_expires_at"):
+            steps += device_flow.save_expiry(t.save, result["secret_expires_at"])
         if result.get("signin_consent"):
             signin_state.record_signin_scopes(get_db(), t.key, result["signin_consent"], source="consent")
         _add_role_mappings(result, t)
@@ -574,7 +574,7 @@ def entra_register_poll():
             mappings[app_role] = role
     # La dirección de vuelta no se guarda: se calcula siempre de la dirección pública
     save_error = t.save({"tenant_id": result["tenant_id"], "client_id": result["client_id"],
-                         "client_secret": result["client_secret"], "secret_expires": result["secret_expires"],
+                         "client_secret": result["client_secret"], "secret_expires_at": result["secret_expires_at"],
                          "role_mappings": mappings, **({"secret_months": months} if keep_months and months else {})})
     if save_error:
         return answer("error", _("The application was created in Entra ID (%(client)s) but the settings could not "

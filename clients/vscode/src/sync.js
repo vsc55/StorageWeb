@@ -87,10 +87,10 @@ const SAVE_EVERY_MS = 15000;
 
 /** @typedef {{size: number, mtime: number}} LocalEntry */
 /**
- * `hidden`: cuándo dijo el servidor que la ruta está oculta para todos (storage.hidden): el archivo se queda
+ * `hiddenAt`: cuándo dijo el servidor que la ruta está oculta para todos (storage.hidden): el archivo se queda
  * solo aquí, sin subirlo ni borrarlo, y se vuelve a probar pasado HIDDEN_RETRY_MS (por si dejó de estarlo).
  * `localOnly`: una copia de conflicto que se queda solo en este equipo (`uploadCopies` a false).
- * @typedef {{size: number, mtime: number, etag: string, hidden?: number, localOnly?: boolean}} StateEntry
+ * @typedef {{size: number, mtime: number, etag: string, hiddenAt?: number, localOnly?: boolean}} StateEntry
  */
 /**
  * @typedef {object} LocalFs
@@ -114,7 +114,7 @@ function plan(local, remote, state) {
   const actions = [];
   for (const path of [...paths].sort()) {
     const l = local.get(path), r = remote.get(path), s = state.get(path);
-    if (s && s.hidden) continue;  // oculto en el servidor: se queda solo aquí
+    if (s && s.hiddenAt) continue;  // oculto en el servidor: se queda solo aquí
     if (s && s.localOnly) {        // copia de conflicto solo de este equipo: si se borra, se olvida
       if (!l) actions.push({ type: "forget", path });
       continue;
@@ -334,7 +334,7 @@ class SyncEngine {
       for (let i = 1; i <= parts.length; i++) this.remoteDirs.add(parts.slice(0, i).join("/"));
     }
     const now = Date.now();
-    for (const [path, s] of [...state]) if (s.hidden && now - s.hidden > HIDDEN_RETRY_MS) state.delete(path);
+    for (const [path, s] of [...state]) if (s.hiddenAt && now - s.hiddenAt > HIDDEN_RETRY_MS) state.delete(path);
     let actions = plan(local, remote, state);
     // Lo que «desapareció» del servidor puede estar oculto para todos: entonces no se borra aquí
     for (const action of actions) {
@@ -579,7 +579,7 @@ class SyncEngine {
   /** El servidor oculta esta ruta para todos: se queda solo aquí (ni se sube ni se borra). */
   markHidden(path, local, state, summary) {
     const l = local.get(path) || { size: 0, mtime: 0 };
-    state.set(path, { size: l.size, mtime: l.mtime, etag: "", hidden: Date.now() });
+    state.set(path, { size: l.size, mtime: l.mtime, etag: "", hiddenAt: Date.now() });
     if (summary) summary.hidden++;
     this.log(`‒ ${path} (hidden on the server: kept only here)`);
   }
@@ -684,7 +684,7 @@ class SyncEngine {
         if (this.skip(path)) continue;
         const l = await this.local.stat(path), s = state.get(path);
         this.report({ phase: "apply", done: ++done, total: paths.length, path, kind: l ? "upload" : "delete" });
-        if (s && s.hidden) continue;  // oculto en el servidor
+        if (s && s.hiddenAt) continue;  // oculto en el servidor
         if (l && s && l.size === s.size && l.mtime === s.mtime) continue;  // sin cambios (p. ej. lo bajamos nosotros)
         if (!l && !s) continue;
         const local = new Map(l ? [[path, l]] : []);

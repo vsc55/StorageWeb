@@ -301,14 +301,14 @@ def news(conn: Connection, cfg: dict, user, limit: int = 6) -> list[dict]:
             if not sep or root not in roots or storage.is_hidden(cfg, rel):
                 continue
             folder = rel if row["action"] == "mkdir" else backends.parent_rel(rel)
-            out.append({"kind": row["action"], "who": found.get(row["username"], uid=row["user_uid"]), "ts": row["ts"],
+            out.append({"kind": row["action"], "who": found.get(row["username"], uid=row["user_uid"]), "at": row["at"],
                         "root": root,
                         "root_label": str(roots[root]["label"]), "rel": rel, "folder": folder,
                         "name": backends.name_of(rel), "gone": row["action"] == "delete"})
     for row in links.downloads_by_link(conn, user["id"], since, limit):
-        out.append({"kind": "link", "who": None, "ts": row["ts"], "count": row["n"], "uid": row["link_uid"],
+        out.append({"kind": "link", "who": None, "at": row["last_at"], "count": row["n"], "uid": row["link_uid"],
                     "name": backends.name_of((row["target"] or "").partition(":/")[2]) or row["target"] or ""})
-    out.sort(key=lambda e: e["ts"] or "", reverse=True)
+    out.sort(key=lambda e: e["at"] or "", reverse=True)
     return out[:limit]
 
 
@@ -411,8 +411,8 @@ def new_shares(conn: Connection, cfg: dict, user) -> list[dict]:
     out = []
     for r in fresh:
         since = seen[r["key"]]
-        before = [c for c in changes if c["target"] == r["address"] and c["ts"] <= since]
-        last = max(before, key=lambda c: c["ts"], default=None)
+        before = [c for c in changes if c["target"] == r["address"] and c["at"] <= since]
+        last = max(before, key=lambda c: c["at"], default=None)
         share = shares_cfg.get(r["key"])
         ways = storage.share_reasons(share, user["uid"], groups, labels) if share else []
         out.append({"address": r["address"], "label": str(r["label"]), "read_only": bool(r["read_only"]), "since": since,

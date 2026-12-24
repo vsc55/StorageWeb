@@ -53,23 +53,23 @@ def task_columns(conn: Connection, cfg: dict, period: str) -> dict:
     keep = maintenance.history_runs(cfg)
     kept = list(reversed(maintenance.history(conn, TASK, keep or -1)))     # la más antigua primero (-1: todas)
     frame = periods.frame(period, zone)
-    runs = [r for r in kept if not frame.since or (r["started"] or "") >= frame.since]
+    runs = [r for r in kept if not frame.since or (r["started_at"] or "") >= frame.since]
     if frame.period == "all" and runs:
-        frame = periods.frame(period, zone, oldest=runs[0]["started"])
+        frame = periods.frame(period, zone, oldest=runs[0]["started_at"])
     counts = [dict.fromkeys(FIGURES, 0) for _s in frame.starts]
     moved = 0
     for run in runs:
         got = _figures(run)
         moved += int(got.get("moved", 0) or 0)
-        at = frame.place(run["started"]) if run["started"] else None
+        at = frame.place(run["started_at"]) if run["started_at"] else None
         if at is not None:
             for k in FIGURES:
                 counts[at][k] += int(got.get(k, 0) or 0)
     full = bool(keep) and len(kept) >= keep
     return {"period": frame.period, "step": frame.step, "columns": frame.columns(counts), "runs": len(runs),
             "totals": {k: sum(c[k] for c in counts) for k in FIGURES}, "moved": moved,
-            "partial": bool(full and kept and (not frame.since or kept[0]["started"] > frame.since)),
-            "kept_since": kept[0]["started"] if kept else None}
+            "partial": bool(full and kept and (not frame.since or kept[0]["started_at"] > frame.since)),
+            "kept_since": kept[0]["started_at"] if kept else None}
 
 
 def timeline(conn: Connection, cfg: dict, interval_minutes: int = 0, period: str = "7d") -> list[dict]:
@@ -81,27 +81,27 @@ def timeline(conn: Connection, cfg: dict, interval_minutes: int = 0, period: str
     gap = max(1, interval_minutes) * 3 * 60
     items: list[dict] = []
     for run in maintenance.history(conn, TASK, maintenance.history_runs(cfg) or -1):     # lo más reciente primero
-        when = run["finished"] or run["started"]
+        when = run["finished_at"] or run["started_at"]
         if not when or when < since:
             continue
         got = _figures(run)
         last = items[-1] if items else None
         if (not run["by_hand"] and last and last["kind"] == "runs"
-                and (parse_iso(last["first"]) - parse_iso(when)).total_seconds() <= gap):
-            last["first"] = when
+                and (parse_iso(last["first_at"]) - parse_iso(when)).total_seconds() <= gap):
+            last["first_at"] = when
             last["n"] += 1
             for k in (*FIGURES, "moved"):
                 last["figures"][k] += int(got.get(k, 0) or 0)
             continue
-        items.append({"kind": "hand" if run["by_hand"] else "runs", "first": when, "last": when, "n": 1,
+        items.append({"kind": "hand" if run["by_hand"] else "runs", "first_at": when, "last_at": when, "n": 1,
                       "by": run["by"], "figures": {k: int(got.get(k, 0) or 0) for k in (*FIGURES, "moved")}})
     for row in audit.recent(conn, limit=200, actions=STORY_ACTIONS, since=since or None):
         if row["action"] == "settings_updated" and row["detail"] != "search":
             continue
         kind = {"search_index_cleared": "cleared", "duplicates_resolved": "resolved"}.get(row["action"], "settings")
-        items.append({"kind": kind, "first": row["ts"], "last": row["ts"], "user": row["username"] or "",
+        items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "user": row["username"] or "",
                       "uid": row["user_uid"], "detail": _detail(row["detail"])})
-    items.sort(key=lambda it: it["last"], reverse=True)
+    items.sort(key=lambda it: it["last_at"], reverse=True)
     for it in items:                    # lo que hicieron las vueltas, solo lo que no es cero (``STORY_LABELS``)
         if "figures" in it:
             it["done"] = [(k, n) for k, n in it["figures"].items() if n]

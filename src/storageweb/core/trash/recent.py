@@ -27,7 +27,7 @@ def recent_states(conn: Connection, cfg: dict, user, items: list[dict]) -> list[
     trash_roots: dict[str, dict] | None = None
     for item in items:
         row = covered[(item["key"], user["id"] if item["key"] == HOME else None)].get(item["rel"])
-        if row is None or row["deleted_at"] < item["ts"]:
+        if row is None or row["deleted_at"] < item["last_used_at"]:
             out.append(item)
             continue
         # Las fechas van al segundo: si ahora hay algo en su sitio, es uno nuevo (se creó después)

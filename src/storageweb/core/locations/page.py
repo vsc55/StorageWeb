@@ -142,13 +142,13 @@ def _columns(period: str, zone, now: datetime | None = None) -> tuple[str, list[
     return "day", [first + timedelta(days=n) for n in range(DAYS[period])]
 
 
-def _place(step: str, starts: list[datetime], when: datetime) -> int | None:
-    when = when.astimezone(starts[0].tzinfo)
+def _place(step: str, starts: list[datetime], at: datetime) -> int | None:
+    moment = at.astimezone(starts[0].tzinfo)
     if step == "hour":
-        at = int((when.replace(minute=0, second=0, microsecond=0) - starts[0]).total_seconds() // 3600)
+        pos = int((moment.replace(minute=0, second=0, microsecond=0) - starts[0]).total_seconds() // 3600)
     else:
-        at = (when.date() - starts[0].date()).days
-    return at if 0 <= at < len(starts) else None
+        pos = (moment.date() - starts[0].date()).days
+    return pos if 0 <= pos < len(starts) else None
 
 
 def _paused(conn: Connection, rows: list[dict], since: datetime, now: datetime) -> dict[str, list[tuple]]:
@@ -160,7 +160,7 @@ def _paused(conn: Connection, rows: list[dict], since: datetime, now: datetime) 
     opened: dict[str, datetime] = {}
     for row in reversed(found):                       # de la más antigua a la más reciente
         uid = by_label.get(row["target"])
-        when = parse_iso(row["ts"])
+        when = parse_iso(row["at"])
         if uid is None or when is None:
             continue
         if row["action"] == "location_maintenance":
@@ -224,8 +224,8 @@ def story(conn: Connection, cfg: dict, rows: list[dict], period: str, now: datet
     explored: dict[tuple, dict] = {}
     for row in audit.recent(conn, limit=STORY * 4, actions=ACTIONS, since=since):
         kind, detail, target = row["action"], row["detail"] or "", row["target"] or ""
-        day = parse_iso(row["ts"]).astimezone(zone).date()
-        base = {"kind": kind, "first": row["ts"], "last": row["ts"], "user": row["username"], "uid": row["user_uid"], "target": target,
+        day = parse_iso(row["at"]).astimezone(zone).date()
+        base = {"kind": kind, "first_at": row["at"], "last_at": row["at"], "user": row["username"], "uid": row["user_uid"], "target": target,
                 "detail": detail, "draft": detail.startswith("draft: ")}
         if kind == "location_tested" and detail not in ("ok", "draft: ok"):
             base["kind"] = "tested_bad"
@@ -239,7 +239,7 @@ def story(conn: Connection, cfg: dict, rows: list[dict], period: str, now: datet
                 group = explored[key] = {**base, "kind": "location_browsed", "target": label, "paths": [],
                                          "deleted": []}
                 items.append(group)
-            group["first"] = row["ts"]                   # de la primera a la última de ese día
+            group["first_at"] = row["at"]                   # de la primera a la última de ese día
             if kind == "location_browsed":
                 if rel not in group["paths"]:
                     group["paths"].insert(0, rel)
@@ -257,13 +257,13 @@ def story(conn: Connection, cfg: dict, rows: list[dict], period: str, now: datet
             if c["ok"]:
                 if i and not changes[i - 1]["ok"] and changes[i - 1]["at"] >= since:
                     continue                                  # va con su caída: «a las 03:10 volvió»
-                items.append({"kind": "back", "first": c["at"], "last": c["at"], "target": _label(r), "detail": ""})
+                items.append({"kind": "back", "first_at": c["at"], "last_at": c["at"], "target": _label(r), "detail": ""})
             else:
                 back = changes[i + 1]["at"] if i + 1 < len(changes) else None
-                items.append({"kind": "down", "first": c["at"], "last": c["at"], "target": _label(r), "detail": c.get("error") or "",
+                items.append({"kind": "down", "first_at": c["at"], "last_at": c["at"], "target": _label(r), "detail": c.get("error") or "",
                               "back_at": back, "back_same_day": bool(back) and parse_iso(back).astimezone(zone).date()
                               == parse_iso(c["at"]).astimezone(zone).date()})
-    items.sort(key=lambda e: e["last"], reverse=True)
+    items.sort(key=lambda e: e["last_at"], reverse=True)
     return periods.by_day(items[:STORY], zone, now)
 
 
@@ -294,12 +294,12 @@ def state_history(conn: Connection, cfg: dict, label: str, limit: int = 12) -> l
     """Los cambios de estado de una ubicación (por su nombre, el de la auditoría), por días para la cronología común
     (admin/settings/_timeline.html): cada uno con ``kind`` (su acción), ``was`` (el estado de antes, si era una
     pausa) y ``lasted`` (cuánto duró, en segundos)."""
-    found = [{"kind": row["action"], "first": row["ts"], "last": row["ts"], "user": row["username"],
+    found = [{"kind": row["action"], "first_at": row["at"], "last_at": row["at"], "user": row["username"],
               "uid": row["user_uid"], "detail": row["detail"] or ""}
              for row in audit.on_targets(conn, [label], STATE_ACTIONS, limit=limit + 1)]
     for newer, older in zip(found, found[1:]):
         if older["kind"] in ("location_maintenance", "location_read_only"):
-            start, end = parse_iso(older["last"]), parse_iso(newer["last"])
+            start, end = parse_iso(older["last_at"]), parse_iso(newer["last_at"])
             if start and end:
                 newer.update(was=older["kind"], lasted=(end - start).total_seconds())
     return periods.by_day(found[:limit], zone_of(cfg))

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from flask import abort, g, redirect, render_template, request, url_for
 
+from ....clock import iso_from_ts
 from ....core import storage
 from ....core.finder import duplicates as finder_dups
 from ....core.finder import query as finder_query
@@ -75,7 +76,7 @@ def search_duplicates():
                            min_sizes=[(k, format_size(v) if v else _("Any size")) for k, v in MIN_SIZES])
 
 
-DUPLICATE_COLUMNS = ("file", "bytes", "copies", "extra_bytes", "folder", "path", "modified", "oldest", "hash_kind",
+DUPLICATE_COLUMNS = ("file", "bytes", "copies", "extra_bytes", "folder", "path", "modified_at", "oldest", "hash_kind",
                      "hash")
 
 
@@ -89,8 +90,8 @@ def search_duplicates_export():
     cfg = settings()
     roots = storage.available_roots(g.user, cfg)
     found = _dup_found(cfg, roots, _dup_filters(cfg, roots)) if finder_dups.available(cfg) else []
-    rows = [[gr.name, gr.size, len(gr.copies), gr.extra, c.place_label, c.rel, storage.mtime_text(c.mtime) if c.mtime else "",
-             "1" if c is gr.oldest else "", gr.kind, gr.hash] for gr in found for c in gr.copies]
+    rows = [[gr.name, gr.size, len(gr.copies), gr.extra, c.place_label, c.rel, iso_from_ts(c.mtime) if c.mtime else "",
+             c is gr.oldest, gr.kind, gr.hash] for gr in found for c in gr.copies]
     audit_event("duplicates_exported", None, f"{fmt} {len(rows)}")
     return downloads.table_response(fmt, DUPLICATE_COLUMNS, rows, "duplicados")
 

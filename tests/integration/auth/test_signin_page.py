@@ -206,7 +206,7 @@ def test_ways_to_sign_in_as_a_list(admin, app):
     client, _token = admin
     soon = (datetime.now(timezone.utc) + timedelta(days=10, hours=1)).isoformat(timespec="seconds")
     update_settings(app, auth=entra_auth(enabled=True, tenant_id="contoso.onmicrosoft.com", client_id="app-1",
-                                         client_secret="s", secret_expires=soon))
+                                         client_secret="s", secret_expires_at=soon))
     _log(app, "login", "ana", f"{ENTRA_KEY}+mfa")
     html = client.get(URL).get_data(as_text=True)
     start = html.index('class="signin-methods')
@@ -315,7 +315,7 @@ def test_entra_tab(admin, app):
     assert f'id="entra-state-{k}"' in tab
     assert f'data-quiet-swap="#entra-state-{k}, #entra-check-dialog-{k}"' in html
     # Las anclas del aviso del secreto y de «Cambiar en Usuarios y roles»
-    assert f'id="f-{k}-secret_expires"' in tab and f'id="f-{k}-allowed_groups"' in tab
+    assert f'id="f-{k}-secret_expires_at"' in tab and f'id="f-{k}-allowed_groups"' in tab
     assert "f-auth-entraid-" not in html
     assert "<legend>LDAP / AD</legend>" in html and "<legend>SAML</legend>" not in html
     assert "Próximamente" not in visible(html)
@@ -340,11 +340,11 @@ def test_latest_sign_ins_as_a_timeline(app):
         for action, user, ip, ts in rows:
             audit.log(conn, action, None, username=user, ip=ip, detail="local" if action == "login" else "")
             # (la fila de esa acción y esa persona: el bloqueo automático puede añadir la suya detrás)
-            conn.execute("UPDATE audit_log SET ts = ? WHERE id = (SELECT MAX(id) FROM audit_log WHERE action = ? "
+            conn.execute("UPDATE audit_log SET at = ? WHERE id = (SELECT MAX(id) FROM audit_log WHERE action = ? "
                          "AND username = ?)", (ts, action, user))
         conn.execute("DELETE FROM audit_log WHERE action = 'ip_banned'")      # solo el de la prueba, a su hora
         audit.log(conn, "ip_banned", "203.0.113.9", username="system", detail="auto:login_failed:3")
-        conn.execute("UPDATE audit_log SET ts = ? WHERE id = (SELECT MAX(id) FROM audit_log)", (at(29),))
+        conn.execute("UPDATE audit_log SET at = ? WHERE id = (SELECT MAX(id) FROM audit_log)", (at(29),))
         conn.commit()
         items = [i for d in auth_page.overview(conn, {"timezone": "UTC"})["timeline"] for i in d["items"]]
     runs = [(i["kind"], i["user"], i["ip"], i["count"]) for i in items]

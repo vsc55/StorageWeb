@@ -35,7 +35,7 @@ def test_the_web_shows_them_in_its_zone(make_app):
     app = make_app({"timezone": "Europe/Madrid"})
     add_user(app, "jefa", role="admin")
     with app.app_context():
-        get_db().execute("INSERT INTO audit_log (ts, action, level) VALUES ('2026-11-29T02:00:00+00:00', 'hora_prueba', 'info')")
+        get_db().execute("INSERT INTO audit_log (at, action, level) VALUES ('2026-11-29T02:00:00+00:00', 'hora_prueba', 'info')")
         get_db().commit()
     client = app.test_client()
     login(client, "jefa")

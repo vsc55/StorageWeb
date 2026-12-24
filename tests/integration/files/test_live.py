@@ -117,11 +117,11 @@ def test_asking_does_not_keep_the_session_alive(app, logged, home):
     with client.session_transaction() as s:
         sid = s["sid"]
     with app.app_context():
-        get_db().execute("UPDATE sessions SET last_seen = '2000-01-01T00:00:00+00:00' WHERE id = ?", (sid,))
+        get_db().execute("UPDATE sessions SET last_seen_at = '2000-01-01T00:00:00+00:00' WHERE id = ?", (sid,))
         get_db().commit()
     _version(client, cfg)
     with app.app_context():
-        assert get_db().execute("SELECT last_seen FROM sessions WHERE id = ?", (sid,)).fetchone()[0].startswith("2000")
+        assert get_db().execute("SELECT last_seen_at FROM sessions WHERE id = ?", (sid,)).fetchone()[0].startswith("2000")
     client.get("/f/home/")                                   # lo que hace la persona, sí
     with app.app_context():
-        assert not get_db().execute("SELECT last_seen FROM sessions WHERE id = ?", (sid,)).fetchone()[0].startswith("2000")
+        assert not get_db().execute("SELECT last_seen_at FROM sessions WHERE id = ?", (sid,)).fetchone()[0].startswith("2000")

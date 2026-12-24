@@ -70,11 +70,11 @@
     }
     var button = box.querySelector(".audit-copy");
     // Lo guardado tal cual: el nombre de entonces y la cuenta (uid), de quien lo hizo y de a quién le pasa
-    var plain = { id: entry.id, ts: entry.ts, level: entry.level, username: entry.username, user_uid: entry.user_uid,
+    var plain = { id: entry.id, at: entry.at, level: entry.level, username: entry.username, user_uid: entry.user_uid,
                   action: entry.action, target: entry.target, target_uid: entry.target_uid, ip: entry.ip,
                   detail: entry.detail };
     button.addEventListener("click", function () { copy(JSON.stringify(plain, null, 2), button); });
-    SW.show(entry.action + " · " + entry.when, box).then(function () { row.focus(); });
+    SW.show(entry.action + " · " + entry.at_text, box).then(function () { row.focus(); });
   }
 
   // La tabla es un componente (SW.component): sus escuchas van en ella, delegadas en sus filas, así que valen también

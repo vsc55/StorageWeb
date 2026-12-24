@@ -81,8 +81,8 @@ def _row(item: dict) -> dict:
             "severity_label": _severity_labels()[severity],
             "name": item["rel"].rsplit("/", 1)[-1] if item["rel"] else item["label"],
             "where": "" if item["kind"] == "mass" else item["label"] + (f" / {folder.replace('/', ' / ')}" if folder else ""),
-            "seen": _when(item["seen_at"]), "what": what,
-            "before": _("Checked fine on %(when)s", when=_when(item["before_at"])) if item["before_at"] else "",
+            "seen_text": _when(item["seen_at"]), "what": what,
+            "before": _("Checked fine on %(when)s", when=_when(item["before_verified_at"])) if item["before_verified_at"] else "",
             "count_text": format_number(item["count"]) if item["count"] else ""}
 
 
@@ -254,17 +254,17 @@ def _latest(conn, labels: dict[str, str]) -> list[dict]:
     for row in audit.recent_of(conn, LATEST, 400):
         last = groups[-1] if groups else None
         if (last is not None and last["action"] == row["action"] and last["username"] == row["username"]
-                and (datetime.fromisoformat(last["ts"]) - datetime.fromisoformat(row["ts"])).total_seconds()
+                and (datetime.fromisoformat(last["at"]) - datetime.fromisoformat(row["at"])).total_seconds()
                 <= GROUP_MINUTES * 60 and row["action"] not in ("integrity_mass_change", "integrity_review")):
             last["n"] += 1
             continue
         if len(groups) == LATEST_LINES:
             break
-        groups.append({"action": row["action"], "username": row["username"], "ts": row["ts"], "row": row, "n": 1})
+        groups.append({"action": row["action"], "username": row["username"], "at": row["at"], "row": row, "n": 1})
     out = []
     for g in groups:
         icon, tone = LATEST.get(g["action"], ("info", "info"))
-        out.append({"icon": icon, "tone": tone, "when": _when(g["ts"]),
+        out.append({"icon": icon, "tone": tone, "at_text": _when(g["at"]),
                     "text": _latest_text(g["action"], g["n"], g["row"], labels)})
     return out
 
@@ -388,9 +388,9 @@ def context(cfg: dict) -> dict:
         "stats": {**stats, "files_text": format_number(stats["files"]), "outside": format_number(
             integrity.outside_since(conn, 7)), "mismatch": format_number(counts.get("mismatch", 0)),
                   "pending": format_number(sum(counts.values()))},
-        "task": {"often": _lower_first(how_often(task, cfg)) if task else "", "next": next_text(task, cfg, last[0]["finished"]
+        "task": {"often": _lower_first(how_often(task, cfg)) if task else "", "next": next_text(task, cfg, last[0]["finished_at"]
                  if last else None) if task else "",
-                 "last": _when(last[0]["finished"]) if last else "",
+                 "last": _when(last[0]["finished_at"]) if last else "",
                  # (ya traducidas por maintenance.history; en minúscula, dentro de la frase)
                  "figures": [{"text": f["text"], "label": _lower_first(f["label"])}
                              for f in (last[0]["result"] or {}).get("figures", []) if f["value"]] if last else []},

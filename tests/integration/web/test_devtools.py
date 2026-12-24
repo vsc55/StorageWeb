@@ -64,7 +64,7 @@ def test_repeated_queries_are_counted(dev_app):
         devtools._start()
         users.list_all(conn)
         query = g.sw_dev["sql"][0]
-    assert query["where"][0]["at"].startswith("db/repositories/users.py:") and query["where"][0]["fn"] == "list_all"
+    assert query["where"][0]["place"].startswith("db/repositories/users.py:") and query["where"][0]["fn"] == "list_all"
     assert query["where"][0]["file"].endswith("users.py") and query["where"][0]["line"] > 0
 
 

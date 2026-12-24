@@ -318,9 +318,9 @@ def _propfind(root: dict, rel: str) -> Response:
         except (backends.BackendError, PermissionError):
             abort(502)
         for child in children:
-            child_entry = backends.Entry(child["name"], child["is_dir"], child["bytes"], child["ts"])
+            child_entry = backends.Entry(child["name"], child["is_dir"], child["size"], child["mtime"])
             responses.append(_response(_href(root["address"], child["rel"], child["is_dir"]),
-                                       {**_props(child["name"], child["is_dir"], child["bytes"], child["ts"],
+                                       {**_props(child["name"], child["is_dir"], child["size"], child["mtime"],
                                                  child_entry), **(folder_quota if child["is_dir"] else {})},
                                        wanted))
     return _multistatus(responses)

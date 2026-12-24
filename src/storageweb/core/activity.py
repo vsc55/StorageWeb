@@ -43,7 +43,7 @@ KIND_LABELS = {"all": _l("All"), "files": _l("Files"), "links": _l("Links"), "ac
 PERIODS = ("today", "7", "30", "all")
 PERIOD_LABELS = {"today": _l("Today"), "7": _l("7 days"), "30": _l("30 days"), "all": _l("All")}
 VIEWS = ("table", "timeline")
-SORTS = ("ts", "action", "target", "ip")   # las columnas de la tabla (claves de ``audit.SORTS``): Cuándo, Qué, Dónde, Desde
+SORTS = ("at", "action", "target", "ip")   # las columnas de la tabla (claves de ``audit.SORTS``): Cuándo, Qué, Dónde, Desde
 SIZED = ("upload", "link_upload")  # su detalle lleva el tamaño en bytes
 GONE = ("delete", "trash_purged", "trash_emptied")   # ya no está donde estaba: «Dónde» sin enlace a la carpeta
 SYSTEM_ACTORS = ("system",)        # lo hizo StorageWeb solo (el directorio): «automáticamente»; si no, «un administrador»
@@ -217,7 +217,7 @@ def entry(row, user_uid: str, places: Places) -> dict:
     actor = row["username"]
     root, rel = _split_target(row["target"])
     name = posixpath.basename(rel) if rel else (places.label(root) if root else "")
-    out = {"id": row["id"], "ts": row["ts"], "action": action, "kind": kind_of(action), "ip": row["ip"] or "",
+    out = {"id": row["id"], "at": row["at"], "action": action, "kind": kind_of(action), "ip": row["ip"] or "",
            "root": root, "rel": rel, "folder": posixpath.dirname(rel) if rel else "", "via": via_of(row),
            "where": "", "hint": "", "extra": "", "by": "you", "name": name, "to_trash": False, "forever": False,
            "size": None, "gone": action in GONE}
@@ -308,11 +308,11 @@ def hidden(entry_: dict, cfg: dict) -> bool:
 
 
 def entries(conn: Connection, cfg: dict, user, kind: str = "all", period: str = "30", query: str = "",
-            limit: int = 25, offset: int = 0, sort: str = "ts", descending: bool = True) -> list[dict]:
+            limit: int = 25, offset: int = 0, sort: str = "at", descending: bool = True) -> list[dict]:
     """Una página de lo de ``user``, lo más nuevo primero o por ``sort`` (:data:`SORTS`), sin lo oculto para todos."""
     uid = user["uid"]
     rows = audit.mine(conn, uid, mine(kind, cfg), since_of(cfg, period), fold(query) if query else "", limit, offset,
-                      sort if sort in SORTS else "ts", descending)
+                      sort if sort in SORTS else "at", descending)
     places = Places.of(cfg)
     return [e for e in (entry(r, uid, places) for r in rows) if not hidden(e, cfg)]
 
@@ -357,11 +357,11 @@ def runs(items: list[dict]) -> list[dict]:
         last = out[-1] if out else None
         if (last and item["action"] in RUN_SENTENCES and last["action"] == item["action"]
                 and last["root"] == item["root"] and last["folder"] == item["folder"]
-                and _ts(last["first_ts"]) - _ts(item["ts"]) <= timedelta(minutes=RUN_MINUTES)):
+                and _ts(last["first_at"]) - _ts(item["at"]) <= timedelta(minutes=RUN_MINUTES)):
             last["run"].append(item)
-            last["first_ts"] = item["ts"]
+            last["first_at"] = item["at"]
             continue
-        out.append({**item, "run": [item], "first_ts": item["ts"]})
+        out.append({**item, "run": [item], "first_at": item["at"]})
     for group in out:
         count = len(group["run"])
         if count > 1:
@@ -377,7 +377,7 @@ def days(items: list[dict], cfg: dict) -> list[tuple[str, str, list[dict]]]:
     today = utcnow().astimezone(zone).date()
     out: list[tuple[str, list[dict]]] = []
     for item in items:
-        local = _ts(item["ts"]).astimezone(zone).date()
+        local = _ts(item["at"]).astimezone(zone).date()
         if local == today:
             label = str(_("Today"))
         elif local == today - timedelta(days=1):
@@ -452,10 +452,10 @@ def summary(conn: Connection, cfg: dict, user) -> dict:
     figures = [{"key": key, "label": str(label), "value": per_action.get(key, 0)} for key, label in FIGURES]
     failed = per_action.get("login_failed", 0) + per_action.get("login_blocked", 0)
     figures.append({"key": "failed", "label": str(_("Failed attempts")), "value": failed, "bad": bool(failed)})
-    last_login = audit.last_of(conn, uid, "login")
+    last_login_at = audit.last_of(conn, uid, "login")
     last_failed = audit.last_of(conn, uid, "login_failed")
     return {"figures": figures, "bars": bars,
-            "last_login": dict(last_login) if last_login else None,
+            "last_login_at": dict(last_login_at) if last_login_at else None,
             "failed": failed, "last_failed": dict(last_failed) if failed and last_failed else None,
             "vscode": home.vscode(conn, cfg, user)["connected"]}
 
@@ -476,12 +476,12 @@ def plain(entry_: dict) -> str:
     return f"{text} ({entry_['extra']})" if entry_.get("extra") else text
 
 
-EXPORT_HEADER = ["ts", "action", "kind", "text", "where", "via", "by", "ip"]
+EXPORT_HEADER = ["at", "action", "kind", "text", "where", "via", "by", "ip"]
 EXPORT_LIMIT = 100_000             # como mucho, en un archivo
 
 
 def export(conn: Connection, cfg: dict, user, kind: str, period: str, query: str) -> list[list]:
     """Lo de ``user`` con esos filtros, como filas de :data:`EXPORT_HEADER` (la vista lo da en CSV o JSON:
     ``downloads.table_response``)."""
-    return [[e["ts"], e["action"], e["kind"], plain(e), e["where"], str(VIA_LABELS.get(e["via"], e["via"])), e["by"],
+    return [[e["at"], e["action"], e["kind"], plain(e), e["where"], str(VIA_LABELS.get(e["via"], e["via"])), e["by"],
              e["ip"]] for e in entries(conn, cfg, user, kind, period, query, limit=EXPORT_LIMIT)]

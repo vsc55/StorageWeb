@@ -98,7 +98,7 @@ prioridad, la fecha, el servidor, la acción, cada campo y su valor; una leyenda
 - **Syslog** (`audit.syslog`): `udp://host:514`, `tcp://host:514` (un mensaje por línea) o `tls://host:6514` (RFC 5425, con la longitud delante). Con TLS se comprueba el certificado del colector (`audit.tls_verify`); si lo firma una CA propia, indica su fichero PEM en `audit.syslog_ca`.
 - **Formato** (`audit.syslog_format`), siempre con cabecera RFC 5424 (facilidad `audit.syslog_facility`, `local0` por defecto; severidad *warning* para fallos, bloqueos y rechazos —`login_failed`, `login_blocked`, `ip_banned`…— e *informational* para lo demás; `MSGID` = la acción):
     - `rfc5424`: datos estructurados `[storageweb@32473 user="ana" user_uid="…" ip="…" target="home:/informe.pdf" detail="…"]`.
-    - `json`: el evento en JSON (`ts`, `user`, `user_uid`, `action`, `target`, `target_uid`, `ip`, `detail`): Graylog, Logstash, Wazuh.
+    - `json`: el evento en JSON (`at`, `user`, `user_uid`, `action`, `target`, `target_uid`, `ip`, `detail`): Graylog, Logstash, Wazuh.
     - `cef`: Common Event Format (`suser`, `suid`, `src`, `fname`, `duid`, `msg`): ArcSight, QRadar, Microsoft Sentinel.
 
     `user` es el nombre de quien lo hizo en ese momento (en Entra ID, su UPN); `user_uid`, su cuenta, que no cambia aunque se renombre; `target_uid`, la cuenta a la que le pasa la acción (la que cambió un administrador, la que se añadió a un grupo, la dueña de un enlace).

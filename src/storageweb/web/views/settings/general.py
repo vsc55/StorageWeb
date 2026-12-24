@@ -68,7 +68,7 @@ def _next_fixed(cfg: dict, now) -> dict | None:
             soonest = (task, ahead[0])
     if soonest is None:
         return None
-    return {"label": str(soonest[0].label), "when": format_datetime(soonest[1])}
+    return {"label": str(soonest[0].label), "at_text": format_datetime(soonest[1])}
 
 
 def _clock(now, zone) -> dict:

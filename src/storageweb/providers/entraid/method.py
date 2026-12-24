@@ -35,7 +35,7 @@ def validate_section(section: dict, base: str) -> None:
         checks.one_of(section["default_role"], ROLES, f"{base}.default_role")
     section["role_mappings"] = checks.role_mappings(section["role_mappings"], f"{base}.role_mappings")
     section["timeout_seconds"] = checks.positive_int(section["timeout_seconds"], f"{base}.timeout_seconds")
-    section["secret_expires"] = checks.iso_datetime(section.get("secret_expires"), f"{base}.secret_expires")
+    section["secret_expires_at"] = checks.iso_datetime(section.get("secret_expires_at"), f"{base}.secret_expires_at")
     section["secret_months"] = checks.int_range(section.get("secret_months"), 1, SECRET_MONTHS_MAX,
                                                 f"{base}.secret_months")
     section["secret_warn_days"] = checks.int_range(section.get("secret_warn_days"), 1, 365, f"{base}.secret_warn_days")
@@ -105,7 +105,7 @@ DEFAULTS = {
     "logout_url": "",
     "timeout_seconds": 15,
     # Caducidad del client_secret (ISO 8601); vacía = desconocida. Se avisa secret_warn_days antes.
-    "secret_expires": "",
+    "secret_expires_at": "",
     # Meses que vale un secreto que crea StorageWeb (registrar, renovar, reparar); Microsoft admite hasta 24 y
     # las directivas del tenant pueden exigir menos
     "secret_months": 24,
@@ -146,7 +146,7 @@ class EntraDirectory(GroupDirectory):
 
 def secret_days(section: dict) -> int | None:
     """Días hasta que caduca el secreto (negativo si ya caducó), o ``None`` si no se sabe."""
-    return days_until(section.get("secret_expires")) if section.get("client_id") else None
+    return days_until(section.get("secret_expires_at")) if section.get("client_id") else None
 
 
 def granted_scopes(value) -> list[str] | None:
@@ -275,7 +275,7 @@ class EntraMethod(ListMethod):
     @classmethod
     def from_item(cls, item: dict) -> EntraMethod:
         method = cls.from_list_item(item)          # su logotipo es siempre el de Microsoft (icon), no el de su plantilla
-        method.secret_anchor = f"f-{method.key}-secret_expires"
+        method.secret_anchor = f"f-{method.key}-secret_expires_at"
         method.notice_key = f":{method.key}"
         return method
 
@@ -310,7 +310,7 @@ class EntraMethod(ListMethod):
         days = secret_days(section)
         if days is None or days > int(section.get("secret_warn_days") or 30):
             return []
-        date = format_datetime(section["secret_expires"])
+        date = format_datetime(section["secret_expires_at"])
         if days < 0:
             return [Notice("danger", "secret_expired" + self.notice_key, _("The Entra ID client secret has expired"),
                            _("Since %(date)s nobody can sign in with Microsoft.", date=date), _("Renew the secret"),
@@ -436,7 +436,7 @@ ITEM_DOCS = {
                        label="Tenant ID", page="auth"),
     "provider": Field(doc=("Cómo se habla con Microsoft: `oauth2`, el propio de StorageWeb, sin dependencias (de "
                            "serie), o `msal`, la biblioteca de Microsoft."), label=_l("Implementation"), page="auth"),
-    "secret_expires": Field(doc=("Cuándo caduca el secreto (ISO 8601). Lo apuntan el registro, *Renovar secreto* y "
+    "secret_expires_at": Field(doc=("Cuándo caduca el secreto (ISO 8601). Lo apuntan el registro, *Renovar secreto* y "
                                  "*Reparar la aplicación*; vacío, no se sabe."), label=_l("Secret expiry"),
                             page="auth"),
     "secret_months": Field(doc=("Cuántos meses dura un secreto que crea StorageWeb (registrar, renovar, reparar). El "

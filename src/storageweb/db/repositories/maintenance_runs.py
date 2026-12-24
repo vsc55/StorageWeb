@@ -10,14 +10,14 @@ from . import users
 KEEP = 200          # las últimas de cada tarea, de serie (el ajuste maintenance.history_runs; 0 = todas)
 
 
-def add(conn: Connection, task: str, started: str, finished: str, seconds: float, by: str, by_hand: bool,
+def add(conn: Connection, task: str, started_at: str, finished_at: str, seconds: float, by: str, by_hand: bool,
         result: dict, keep: int = KEEP) -> None:
     """Apunta una ejecución y deja solo las últimas ``keep`` de esa tarea (0 = todas). ``by``: quién la lanzó (su
     nombre, o «system»; su cuenta se guarda en ``created_by_id``)."""
-    conn.execute("""INSERT INTO maintenance_runs (task, started, finished, seconds, created_by, created_by_id, by_hand,
+    conn.execute("""INSERT INTO maintenance_runs (task, started_at, finished_at, seconds, created_by, created_by_id, by_hand,
                                                   result)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-                 (task, started, finished, round(seconds, 3), by, users.id_of(conn, by), int(by_hand),
+                 (task, started_at, finished_at, round(seconds, 3), by, users.id_of(conn, by), int(by_hand),
                   json.dumps(result)))
     if keep:
         conn.execute("""DELETE FROM maintenance_runs WHERE task = ? AND id <= (
@@ -41,11 +41,11 @@ def recent(conn: Connection, task: str, limit: int = 50) -> list[dict]:
     return out
 
 
-def since(conn: Connection, when: str | None, limit: int) -> list[dict]:
-    """Las ejecuciones desde ``when`` (ISO; None = todas), la más nueva primero, como mucho ``limit``, con ``result`` ya
+def since(conn: Connection, since: str | None, limit: int) -> list[dict]:
+    """Las ejecuciones desde ``since`` (ISO; None = todas), la más nueva primero, como mucho ``limit``, con ``result`` ya
     leído."""
-    if when:
-        rows = conn.execute("SELECT * FROM maintenance_runs WHERE started >= ? ORDER BY id DESC LIMIT ?", (when, limit))
+    if since:
+        rows = conn.execute("SELECT * FROM maintenance_runs WHERE started_at >= ? ORDER BY id DESC LIMIT ?", (since, limit))
     else:
         rows = conn.execute("SELECT * FROM maintenance_runs ORDER BY id DESC LIMIT ?", (limit,))
     out = []

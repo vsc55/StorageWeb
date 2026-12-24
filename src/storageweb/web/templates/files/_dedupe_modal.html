@@ -8,7 +8,7 @@
   <div class="dedupe-head">
     <span class="dedupe-icon" aria-hidden="true"><svg class="icon"><use href="#i-copy"></use></svg></span>
     <div class="dedupe-title"><h2 id="dedupe-title">{{ _("Keep one copy") }}</h2>
-      <small class="muted">{{ group.name }} · {{ group.size }} · {{ ngettext("%(num)d identical copy", "%(num)d identical copies", group.count) }}</small></div>
+      <small class="muted">{{ group.name }} · {{ group.size_text }} · {{ ngettext("%(num)d identical copy", "%(num)d identical copies", group.count) }}</small></div>
     <button type="button" class="btn btn-icon btn-ghost" data-dedupe-close title="{{ _('Close') }}" aria-label="{{ _('Close') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg></button>
   </div>
   <fieldset class="dedupe-copies">
@@ -18,7 +18,7 @@
       <input type="radio" name="keep" value="{{ c.target }}" {% if c.oldest %}checked{% endif %}>
       <span class="dedupe-copy-text">
         {{ copy_where(c) }}
-        <small class="muted">{{ c.mtime }}{% if c.by %} · {{ person_name(c.by.username, uid=c.by.user_uid) }}{% endif %}</small>
+        <small class="muted">{{ c.mtime_text }}{% if c.by %} · {{ person_name(c.by.username, uid=c.by.user_uid) }}{% endif %}</small>
         <small class="muted">{% set facts = [] %}
           {%- if c.links %}{% set facts = facts + [ngettext("%(num)d share link", "%(num)d share links", c.links)] %}{% endif %}
           {%- if c.downloads %}{% set facts = facts + [ngettext("%(num)d download", "%(num)d downloads", c.downloads)] %}{% endif %}

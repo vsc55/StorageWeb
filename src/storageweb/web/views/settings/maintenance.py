@@ -299,7 +299,7 @@ def _sizes_in_backups(cfg: dict) -> dict[str, int]:
         if not archive.info_path(path).exists():
             continue
         size = backups_page.sizes(path).get("storageweb.db")
-        day = parse_iso(item["created"]).astimezone(zone).date().isoformat() if item.get("created") else ""
+        day = parse_iso(item["created_at"]).astimezone(zone).date().isoformat() if item.get("created_at") else ""
         if size and day:
             out.setdefault(day, int(size))
     return out
@@ -313,9 +313,9 @@ def db_context(cfg: dict, state: dict | None = None) -> dict:
     vacuum = None
     if last is not None:
         sizes = database.describe_vacuum(last["detail"] or "")
-        vacuum = {"ts": last["ts"], "user": last["username"] or "", "uid": last["user_uid"],
+        vacuum = {"at": last["at"], "user": last["username"] or "", "uid": last["user_uid"],
                   "before": sizes[0] if sizes else "", "after": sizes[1] if sizes else ""}
-    found = database.overview(conn, cfg, vacuum, audit.oldest_ts(conn), state, _sizes_in_backups(cfg))
+    found = database.overview(conn, cfg, vacuum, audit.oldest(conn), state, _sizes_in_backups(cfg))
     for part in found["parts"]["rows"]:
         page = _page_of(part["page"]) if part["page"] else None
         part["url"], part["page_label"] = (page.url(), page.label) if page else ("", "")
@@ -361,13 +361,13 @@ def _timeline(row: dict, task, cfg: dict) -> dict:
     span = timedelta(hours=TIMELINE_HOURS)
     start = now - span
 
-    def left(when: datetime) -> float:
-        return round(max(0.0, min(1.0, (when - start) / (2 * span))) * 100, 2)
+    def left(moment: datetime) -> float:
+        return round(max(0.0, min(1.0, (moment - start) / (2 * span))) * 100, 2)
 
     past = []
     for run in maintenance.history(get_db(), row["name"], 200):      # la más nueva primero
         try:
-            when = datetime.fromisoformat(run["started"])
+            when = datetime.fromisoformat(run["started_at"])
         except (TypeError, ValueError):
             continue
         if when < start:
@@ -417,7 +417,7 @@ def background_context() -> dict:
     now = time.time()
     status["next_rel"] = format_until(status["next"] - now) if status["running"] and status["next"] else ""
     status["last_rel"] = _ago(status["last"]) if status["last"] else ""
-    status["started_rel"] = _ago(status["started"]) if status["started"] else ""
+    status["started_rel"] = _ago(status["started_at"]) if status["started_at"] else ""
     labels = {t.name: str(t.label) for t in maintenance.tasks()}
     status["last_ran"] = [labels.get(name, name) for name in status["last_ran"]]
     rows, running = [], jobs.everyone()
@@ -439,7 +439,7 @@ def background_context() -> dict:
                      "state_label": JOB_STATES.get(job.state, job.state), "progress": progress,
                      "tone": JOB_TONES.get(job.state, "bad"), "icon": JOB_ICONS.get(job.state, "alert"),
                      "percent": percent, "current": view["current"] if job.state == jobs.RUNNING else "",
-                     "started": _ago(job.started), "elapsed": _took(view["elapsed"])})
+                     "started_text": _ago(job.started_at), "elapsed": _took(view["elapsed"])})
     last, last_end = parse_iso(status["last"]) if status["last"] else None, \
         parse_iso(status["last_end"]) if status.get("last_end") else None
     status["took"] = _took((last_end - last).total_seconds()) if last and last_end and last_end >= last else ""
@@ -451,11 +451,11 @@ def background_context() -> dict:
 PULSE_MINUTES = 60           # En segundo plano → Vueltas del programador: la última hora, una raya por minuto
 
 
-def _pulse(rounds: list, labels: dict, now: float) -> dict:
+def _pulse(rounds: list, labels: dict, now_ts: float) -> dict:
     """Las vueltas del programador de la última hora, una raya por minuto (la más antigua primero): ``ran`` = hizo
     alguna tarea (con cuáles, para el ``title``), ``idle`` = miró y no tocaba nada, ``none`` = no hubo vuelta (no estaba
     en marcha); y cuántos minutos de cada."""
-    start = now - PULSE_MINUTES * 60
+    start = now_ts - PULSE_MINUTES * 60
     bars = [{"state": "none", "tasks": []} for _i in range(PULSE_MINUTES)]
     for at, ran in rounds:
         if at < start:
@@ -605,8 +605,8 @@ def _runs(task: str, limit: int = 50) -> list[dict]:
     found = people.of_rows(get_db(), runs, id="by_id")       # quién la lanzó, con su nombre de ahora
     for run in runs:
         who = found.get(run["by"], id=run["by_id"])
-        out.append({**run, "when": format_datetime(run["started"]), "took": _took(run["seconds"]),
-                    "who": _("Scheduled") if run["by"] == "system" else (who.name if who else "")})
+        out.append({**run, "at_text": format_datetime(run["started_at"]), "duration_text": _took(run["seconds"]),
+                    "by_name": _("Scheduled") if run["by"] == "system" else (who.name if who else "")})
     return out
 
 

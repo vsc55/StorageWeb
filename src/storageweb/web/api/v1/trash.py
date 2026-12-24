@@ -24,7 +24,7 @@ from ...guards import audit_event, client_ip, deny, root_perms
 from .common import _int_arg, _json, _place, bp, require_write
 
 MAX_TRASH_PAGE = 1000
-TRASH_SORTS = ("name", "deleted", "size", "type", "where", "by")  # los de la papelera (repo.SORTS)
+TRASH_SORTS = ("name", "deleted_at", "size", "type", "path", "deleted_by")  # los de la papelera (repo.SORTS)
 
 
 
@@ -49,7 +49,7 @@ def _trashed(row) -> dict:
     return {"uid": d["uid"], "name": d["name"], "type": "dir" if d["is_dir"] else "file", "size": d["size"],
             "size_complete": bool(d.get("size_complete", 1)), "root": d["root_name"], "owner": d.get("owner"),
             "folder": d["folder_label"], "path": d["rel"], "deleted_at": d["deleted_at"],
-            "deleted_by": d.get("deleted_by"), "expires": d["expires"]}
+            "deleted_by": d.get("deleted_by"), "expires_at": d["expires_at"]}
 
 
 @bp.route("/trash")

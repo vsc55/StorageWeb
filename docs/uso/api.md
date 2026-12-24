@@ -139,7 +139,7 @@ https://files.midominio.com/api/v1/files/contabilidad/2026/Facturas%20de%20enero
 Las respuestas son **JSON**, salvo las descargas. Un archivo o una carpeta siempre se describe igual:
 
 ```json
-{"name": "Plan.md", "type": "file", "size": 4821, "modified": "2026-11-30T08:40:00+00:00",
+{"name": "Plan.md", "type": "file", "size": 4821, "modified_at": "2026-11-30T08:40:00+00:00",
  "root": "home", "path": "Proyectos/Plan.md", "etag": "1764492000000-4821"}
 ```
 
@@ -180,7 +180,7 @@ En los `401` y `403` (y algunos más), la cabecera **`X-StorageWeb-Reason`** lle
 ### Ver una carpeta
 
 `GET /files/{root}/{path}` (la raíz: `/files/home/`). Da los datos de la carpeta y lo que tiene dentro, las carpetas
-primero. Con `?sort=size` o `?sort=mtime` y `&order=desc` cambia el orden; para carpetas enormes, por trozos con
+primero. Con `?sort=size` o `?sort=modified_at` y `&order=desc` cambia el orden; para carpetas enormes, por trozos con
 `?limit=500&offset=0` (`total` dice cuántos hay). Con la ruta de un archivo, da sus datos.
 
 === "curl"
@@ -204,14 +204,14 @@ primero. Con `?sort=size` o `?sort=mtime` y `&order=desc` cambia el orden; para 
     ```
 
 ```json
-{"name": "Proyectos", "type": "dir", "size": 0, "modified": "2026-11-30T08:40:00+00:00", "root": "home",
+{"name": "Proyectos", "type": "dir", "size": 0, "modified_at": "2026-11-30T08:40:00+00:00", "root": "home",
  "path": "Proyectos", "permissions": ["delete", "download", "mkdir", "rename", "upload"],
  "space": {"total": 2000000000000, "free": 1200000000000},
  "quota": {"used": 52428800, "limit": 5368709120, "complete": true},
  "total": 2, "offset": 0,
  "entries": [
-   {"name": "2026", "type": "dir", "size": 0, "modified": "2026-11-28T09:12:03+00:00", "root": "home", "path": "Proyectos/2026"},
-   {"name": "Plan.md", "type": "file", "size": 4821, "modified": "2026-11-30T08:40:00+00:00", "root": "home",
+   {"name": "2026", "type": "dir", "size": 0, "modified_at": "2026-11-28T09:12:03+00:00", "root": "home", "path": "Proyectos/2026"},
+   {"name": "Plan.md", "type": "file", "size": 4821, "modified_at": "2026-11-30T08:40:00+00:00", "root": "home",
     "path": "Proyectos/Plan.md", "etag": "1764492000000-4821"}
  ]}
 ```

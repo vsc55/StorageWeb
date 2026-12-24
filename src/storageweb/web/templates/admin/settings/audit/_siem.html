@@ -77,7 +77,7 @@
     </pre>
     {%- endfor %}
     <p class="siem-legend small" aria-hidden="true">
-      {%- for kind in ('pri', 'ts', 'host', 'msgid', 'key', 'val') %}<span class="sx-{{ kind }}">{{ siem_parts[kind] if kind != 'pri' else _('Priority') }}</span>{% endfor -%}
+      {%- for kind in ('pri', 'at', 'host', 'msgid', 'key', 'val') %}<span class="sx-{{ kind }}">{{ siem_parts[kind] if kind != 'pri' else _('Priority') }}</span>{% endfor -%}
     </p>
   </section>
 </div>

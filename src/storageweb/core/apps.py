@@ -102,9 +102,9 @@ def agent_device(agent: str | None) -> str:
     return parts[-1].strip()[:80] if len(parts) > 1 else ""
 
 
-def _valid(rows, max_days: int, now: str) -> list:
+def _valid(rows, max_days: int, now_iso: str) -> list:
     """Los que siguen valiendo (por su fecha o por la política), con cuándo dejan de valer."""
-    return [{**dict(t), "expires": tokens.expiry(t, max_days)} for t in rows if tokens.valid(t, max_days, now)]
+    return [{**dict(t), "expires_at": tokens.expiry(t, max_days)} for t in rows if tokens.valid(t, max_days, now_iso)]
 
 
 def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT) -> dict:
@@ -117,9 +117,9 @@ def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT) -> dict
     now = now_iso()
     valid = _valid(tokens.list_all(conn), sec["api_token_max_days"], now)
     by_scope = {s: sum(t["scope"] == s for t in valid) for s in tokens.SCOPES}
-    admin = sorted((t for t in valid if t["scope"] == "admin"), key=lambda t: t["expires"] or "9999")
+    admin = sorted((t for t in valid if t["scope"] == "admin"), key=lambda t: t["expires_at"] or "9999")
     soon_limit = iso_in(days=SOON_DAYS)
-    soon = sorted((t for t in valid if t["expires"] and t["expires"] <= soon_limit), key=lambda t: t["expires"])
+    soon = sorted((t for t in valid if t["expires_at"] and t["expires_at"] <= soon_limit), key=lambda t: t["expires_at"])
     unused_days = sec.get("api_token_unused_days") or 0
     unused = ([t for t in valid if (t["last_used_at"] or t["created_at"]) < iso_ago(days=unused_days)]
               if unused_days else [])
@@ -138,7 +138,7 @@ def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT) -> dict
     for row in rows:
         if row["action"] in TOKEN_EVENTS:
             continue
-        at = frame.place(row["ts"])
+        at = frame.place(row["at"])
         if at is not None:
             counts[at][via_of(row)] += 1
     columns = frame.columns(counts)
@@ -202,7 +202,7 @@ def _period_rows(conn: Connection, period: str, zone) -> tuple:
     frame = periods.frame(period, zone)
     rows = audit.program_activity(conn, frame.since)
     if frame.period == "all" and rows:
-        frame = periods.frame(period, zone, oldest=rows[-1]["ts"])
+        frame = periods.frame(period, zone, oldest=rows[-1]["at"])
     return frame, rows
 
 
@@ -221,7 +221,7 @@ def _runs(rows, key_of, keep=lambda key: True) -> list[dict]:
             if not name or not keep(name):
                 continue
             if len(items) < TIMELINE:
-                items.append({"kind": kind, "first": row["ts"], "last": row["ts"], "token": name, "row": row,
+                items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "token": name, "row": row,
                               "how": row["detail"] if kind != "revoked" else ""})
             continue
         key = key_of(row)
@@ -230,13 +230,13 @@ def _runs(rows, key_of, keep=lambda key: True) -> list[dict]:
         op = OPS.get(row["action"], "other")
         last = items[-1] if items else None
         if (last and last["kind"] == "sync" and last["token"] == key
-                and (parse_iso(last["first"]) - parse_iso(row["ts"])).total_seconds() <= RUN_GAP_MINUTES * 60):
-            last["first"] = row["ts"]
+                and (parse_iso(last["first_at"]) - parse_iso(row["at"])).total_seconds() <= RUN_GAP_MINUTES * 60):
+            last["first_at"] = row["at"]
             last["ops"][op] += 1
             continue
         if len(items) >= TIMELINE:
             break
-        items.append({"kind": "sync", "first": row["ts"], "last": row["ts"], "token": key, "row": row,
+        items.append({"kind": "sync", "first_at": row["at"], "last_at": row["at"], "token": key, "row": row,
                       "ops": {**{k: 0 for k in OP_KEYS}, op: 1}})
     return items
 
@@ -311,7 +311,7 @@ def vscode_overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT, 
         if row["action"] in TOKEN_EVENTS or not name:
             continue
         op = OPS.get(row["action"], "other")
-        at = frame.place(row["ts"])
+        at = frame.place(row["at"])
         if at is not None:
             counts[at][op] += 1
         total_ops[op] += 1
@@ -336,7 +336,7 @@ def vscode_overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT, 
     return {"period": frame.period, "step": frame.step, "total": len(found), "people": len({d["user_id"] for d in found}),
             "active": len(active), "how": {key: sum(DEVICE_HOW.get(d["how"]) == key for d in found)
                                          for key in ("browser", "computer", "token")},
-            "soon": sum(bool(d["expires"]) and d["expires"] <= soon for d in found),
+            "soon": sum(bool(d["expires_at"]) and d["expires_at"] <= soon for d in found),
             "columns": frame.columns(counts), "operations": sum(total_ops.values()), "totals": total_ops,
             "versions": tally(0), "editors": tally(1), "timeline": periods.by_day(items, zone)}
 
@@ -362,17 +362,17 @@ def device_detail(conn: Connection, device: dict) -> dict:
     history, last = [], []
     for row in rows:                                 # lo más reciente primero
         if row["action"] in TOKEN_KINDS:
-            history.append({"kind": TOKEN_KINDS[row["action"]], "ts": row["ts"], "how": row["detail"] or "",
+            history.append({"kind": TOKEN_KINDS[row["action"]], "at": row["at"], "how": row["detail"] or "",
                             "username": row["username"], "user_uid": row["user_uid"]})
             continue
         if row["ip"]:
-            seen = ips.setdefault(row["ip"], {"ip": row["ip"], "count": 0, "last": row["ts"], "first": row["ts"]})
+            seen = ips.setdefault(row["ip"], {"ip": row["ip"], "count": 0, "last_at": row["at"], "first_at": row["at"]})
             seen["count"] += 1
-            seen["first"] = row["ts"]
+            seen["first_at"] = row["at"]
         target = row["target"] or ""
         if len(last) < DETAIL_LAST and ":/" in target:
-            last.append({"ts": row["ts"], "op": OPS.get(row["action"], "other"), "action": row["action"], "target": target})
-        if row["ts"] < since:
+            last.append({"at": row["at"], "op": OPS.get(row["action"], "other"), "action": row["action"], "target": target})
+        if row["at"] < since:
             continue
         op = OPS.get(row["action"], "other")
         ops[op] += 1
@@ -384,7 +384,7 @@ def device_detail(conn: Connection, device: dict) -> dict:
             key = f"{root}:/{top}" if top else f"{root}:/"
             folders[key] = folders.get(key, 0) + 1
     most = max(folders.values(), default=0) or 1
-    return {"ips": sorted(ips.values(), key=lambda s: s["last"], reverse=True)[:DETAIL_IPS], "ip_count": len(ips),
+    return {"ips": sorted(ips.values(), key=lambda s: s["last_at"], reverse=True)[:DETAIL_IPS], "ip_count": len(ips),
             "ops": ops, "operations": sum(ops.values()), "uploaded": uploaded, "days": DETAIL_DAYS,
             "folders": [{"path": k, "count": n, "percent": round(n * 100 / most)}
                         for k, n in sorted(folders.items(), key=lambda kv: -kv[1])[:DETAIL_FOLDERS]],

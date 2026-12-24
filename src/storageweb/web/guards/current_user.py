@@ -85,7 +85,7 @@ def load_current_user() -> None:
     now = now_iso()
     # como mucho una escritura por minuto; y lo que la página pregunta sola (¿cambió algo?) no es actividad: una
     # pestaña abierta no mantiene viva la sesión para siempre
-    if (row["last_seen"][:16] < now[:16] or row["ip"] != client_ip()) and request.endpoint not in PASSIVE_ENDPOINTS:
+    if (row["last_seen_at"][:16] < now[:16] or row["ip"] != client_ip()) and request.endpoint not in PASSIVE_ENDPOINTS:
         sessions.touch(get_db(), sid, client_ip())
     g.user = user
     g.session_id = sid

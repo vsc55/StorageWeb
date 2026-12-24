@@ -132,7 +132,7 @@
     try {
       var all = JSON.parse(localStorage.getItem(DRAFTS_KEY) || "{}");
       var now = Date.now();
-      Object.keys(all).forEach(function (k) { if (now - all[k].ts > DRAFT_TTL) delete all[k]; });
+      Object.keys(all).forEach(function (k) { if (now - all[k].savedAt > DRAFT_TTL) delete all[k]; });
       return all;
     } catch (e) { return {}; }
   };
@@ -524,7 +524,7 @@
           // Las contraseñas y secretos no se guardan en el navegador: al volver hay que escribirlos otra vez
           all[w.key] = { title: pageTitle(), state: withoutSecrets(form, formState(form)),
                          base: withoutSecrets(form, baseState),
-                         entries: withoutSecrets(form, formEntries(form)), count: count, ts: Date.now() };
+                         entries: withoutSecrets(form, formEntries(form)), count: count, savedAt: Date.now() };
         }
         else delete all[w.key];
         writeDrafts(all);

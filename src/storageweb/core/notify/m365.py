@@ -140,7 +140,7 @@ def send(conn: Connection, key: bytes | None, cfg: dict, to: list[str], subject:
 
 def secret_days(mail: dict) -> int | None:
     """Días que le quedan al secreto de la aplicación (negativos: caducó), o ``None`` si no se sabe."""
-    return days_until(mail.get("graph_secret_expires"))
+    return days_until(mail.get("graph_secret_expires_at"))
 
 
 def check(conn: Connection, key: bytes | None, cfg: dict, secret_is_new: bool = False) -> list[dict]:
@@ -173,12 +173,12 @@ def _check_app(mail: dict, secret_is_new: bool) -> list[dict]:
                                                      "the secret from here, to be warned in time.")), "info": True})
     elif days < 0:
         results.append({**_result("expiry", False, _("The client secret expired on %(date)s.",
-                                                     date=format_datetime(mail["graph_secret_expires"]))),
+                                                     date=format_datetime(mail["graph_secret_expires_at"]))),
                         "fixable": True})
     else:
         results.append(_result("expiry", True if days > warn_days(mail) else None,
                                _("The client secret expires on %(date)s.",
-                                 date=format_datetime(mail["graph_secret_expires"]))))
+                                 date=format_datetime(mail["graph_secret_expires_at"]))))
     return results
 
 

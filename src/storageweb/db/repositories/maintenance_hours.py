@@ -36,11 +36,11 @@ def add(conn: Connection, task: str, hour: str, outcome: str, by_hand: bool, sec
     conn.commit()
 
 
-def since(conn: Connection, when: str | None) -> list[dict]:
-    """Las horas desde ``when`` (ISO; None = todas las que se guardan), de la más antigua a la más nueva, con
+def since(conn: Connection, since: str | None) -> list[dict]:
+    """Las horas desde ``since`` (ISO; None = todas las que se guardan), de la más antigua a la más nueva, con
     ``figures`` ya leído."""
-    if when:
-        rows = conn.execute("SELECT * FROM maintenance_hours WHERE hour >= ? ORDER BY hour", (_hour_of(when),))
+    if since:
+        rows = conn.execute("SELECT * FROM maintenance_hours WHERE hour >= ? ORDER BY hour", (_hour_of(since),))
     else:
         rows = conn.execute("SELECT * FROM maintenance_hours ORDER BY hour")
     return [{**dict(row), "figures": _figures(row["figures"])} for row in rows]
@@ -56,10 +56,10 @@ def last_failed(conn: Connection) -> str | None:
     return conn.execute("SELECT MAX(hour) FROM maintenance_hours WHERE failed > 0").fetchone()[0]
 
 
-def _hour_of(when: str) -> str:
-    """La hora en punto de ``when`` (ISO, en cualquier zona) en UTC, para comparar con ``hour``: la hora en que empieza
+def _hour_of(at: str) -> str:
+    """La hora en punto de ``at`` (ISO, en cualquier zona) en UTC, para comparar con ``hour``: la hora en que empieza
     cuenta entera."""
-    return parse_iso(when).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:00:00+00:00")
+    return parse_iso(at).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:00:00+00:00")
 
 
 def _figures(text: str | None) -> dict[str, int]:

@@ -4,11 +4,9 @@ chats* (los que han escrito al bot). Lo que habla con Telegram está en ``provid
 """
 from __future__ import annotations
 
-import time
-
 from flask import jsonify, request, session
 
-from ....clock import iso_from_ts
+from ....clock import now_iso
 from ....i18n import _
 from ....providers import telegram
 from ....providers.entraid import check as entra_check
@@ -27,7 +25,7 @@ def notifications_telegram_check():
     if not bot["token"]:
         return action_done("notifications", "notify-telegram", _("Save the token of the bot first."), False)
     results = telegram.check(bot["token"], bot["chats"])
-    session["telegram_check"] = {"results": results, "at": iso_from_ts(time.time())}
+    session["telegram_check"] = {"results": results, "at": now_iso()}
     ok = entra_check.summary(results)
     audit_event("notification_test", "telegram:check", "ok" if ok else "error: " + "; ".join(
         r["message"] for r in results if r["ok"] is False)[:280])

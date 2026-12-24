@@ -15,7 +15,7 @@
 {% set dates_text = (lg['from']|date('medium') if lg['from'] else '…') ~ ' – ' ~ (lg.to|date('medium') if lg.to else '…') %}
 {% macro pager(where) %}{{ list_pager(where, 'settings.section', lg.page, lg.pages, lg.total, lg.size, lg.sizes,
                                       keep=lg.args, route={'name': 'audit'}) }}{% endmacro %}
-<div class="stack" id="audit-log"{% if lg.page > 1 or lg.sort != 'ts' or lg.order != 'desc' %} data-live-hold="{{ _('There are new entries.') }}"{% endif %}>
+<div class="stack" id="audit-log"{% if lg.page > 1 or lg.sort != 'at' or lg.order != 'desc' %} data-live-hold="{{ _('There are new entries.') }}"{% endif %}>
   <form method="get" action="{{ url_for('settings.section', name='audit') }}" class="audit-filters" role="search" id="audit-filter-form" data-audit-filters data-soft-parts="#audit-log">
     {#- Lo que no tiene campo en este formulario se conserva (las fechas van en su propio formulario, abajo) #}
     {% for k in ('period', 'from', 'to', 'level', 'action', 'sort', 'order') %}{% if lg.args.get(k) or (k in ('sort', 'order') and request.args.get(k)) %}<input type="hidden" name="{{ k }}" value="{{ lg.args.get(k) or request.args.get(k) }}">{% endif %}{% endfor %}
@@ -84,7 +84,7 @@
   {% endcall %}
   <div class="table-scroll audit-scroll">
   <table class="files small audit-table" data-table="audit" data-resize data-tools="#audit-tools" data-sort-key="{{ lg.sort }}" data-sort-order="{{ lg.order }}">
-    <thead><tr><th data-sort-server="ts">{{ _("When") }}</th><th data-sort-server="level">{{ _("Level") }}</th><th data-sort-server="user">{{ _("Who") }}</th>
+    <thead><tr><th data-sort-server="at">{{ _("When") }}</th><th data-sort-server="level">{{ _("Level") }}</th><th data-sort-server="username">{{ _("Who") }}</th>
       <th data-sort-server="action">{{ _("What happened") }}</th>
       {#- La acción y la IP, también en columnas propias: ocultas de serie (Columnas las enseña; tables.js lo recuerda) #}
       <th data-hidden>{{ _("Action") }}</th><th data-hidden>IP</th><th>{{ _("Detail") }}</th></tr></thead>
@@ -96,7 +96,7 @@
       {% set actor = person(r['username'], uid=r['user_uid']) %}{% set affected = person(None, uid=r['target_uid']) %}
       {# Pulsar la fila (o Enter) abre sus datos en un modal (admin/audit.js); los datos van en JSON en data-entry. El
          filtro por persona va por su cuenta (?u=: también lo de antes de renombrarse) o, sin cuenta, por el nombre #}
-      {% set entry = {"id": r['id'], "ts": r['ts'], "when": r['ts']|datetime("medium"), "level": r['level'],
+      {% set entry = {"id": r['id'], "at": r['at'], "at_text": r['at']|datetime("medium"), "level": r['level'],
                       "level_label": level_label(r['level']), "user": actor.name if actor else '',
                       "account": actor.title if actor and actor.title != actor.name else '',
                       "username": r['username'] or '', "user_uid": r['user_uid'] or '', "action": r['action'],
@@ -108,7 +108,7 @@
                                   else (log_url('', user=r['username'], u='') if r['username'] else ''),
                       "action_url": log_url('', action=r['action'])} %}
       <tr class="audit-row is-{{ r['level'] }}" tabindex="0" data-entry='{{ entry|tojson }}' aria-label="{{ _('Show the entry') }}">
-        <td class="nowrap" title="{{ r['ts'] }}">{{ r['ts']|datetime("medium") }}</td>
+        <td class="nowrap" title="{{ r['at'] }}">{{ r['at']|datetime("medium") }}</td>
         {#- Quién, el nivel, la acción y la IP filtran al pulsarlos (enlaces: la fila no abre el modal) #}
         <td><a data-soft-parts="#audit-log" class="audit-filter-link" href="{{ log_url('', level='' if r['level'] == 'debug' else r['level']) }}" title="{{ _('From this level') }}"><span class="level level-{{ r['level'] }}">{{ level_label(r['level']) }}</span></a></td>
         <td>{% if entry.user_url %}<a data-soft-parts="#audit-log" class="audit-filter-link" href="{{ entry.user_url }}" title="{{ _('Only this person') }}">{% endif -%}
@@ -144,7 +144,7 @@
 <template id="audit-detail">
   <div class="audit-detail">
     <dl class="audit-fields">
-      <dt>{{ _("Date") }}</dt><dd><span data-f="when"></span> <span class="muted small mono" data-f="ts"></span></dd>
+      <dt>{{ _("Date") }}</dt><dd><span data-f="at_text"></span> <span class="muted small mono" data-f="at"></span></dd>
       <dt>{{ _("Level") }}</dt><dd><span class="level" data-f="level_label"></span></dd>
       <dt>{{ _("User") }}</dt><dd><span data-f="user"></span> <span class="muted small" data-f="account" data-optional></span> <a class="small" data-soft-parts="#audit-log" data-href="user_url">{{ _("Filter by this user") }}</a></dd>
       <dt>{{ _("Action") }}</dt><dd><code data-f="action"></code> <a class="small" data-soft-parts="#audit-log" data-href="action_url">{{ _("Filter by this action") }}</a></dd>

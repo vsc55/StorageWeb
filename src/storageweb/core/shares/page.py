@@ -68,7 +68,7 @@ def row_of(cfg: dict, share: dict, last=None) -> dict:
             "used": used, "complete": seen[1] if seen else True, "limit": limit, "percent": percent, "level": level,
             "state": state, "dot": DOTS[state], "state_text": STATE_TEXT[state],
             "open": "*" in share.get("users", []), "read_only": bool(share.get("read_only")),
-            "last": {"ts": last["ts"], "user": last["username"], "uid": last["user_uid"], "action": last["action"]}
+            "last": {"at": last["at"], "user": last["username"], "uid": last["user_uid"], "action": last["action"]}
             if last is not None else None}
 
 
@@ -135,9 +135,9 @@ def story(conn: Connection, cfg: dict, share: dict) -> list[dict]:
     order = []
     today = utcnow().astimezone(zone).date()
     for row in audit.under(conn, f"{share['address']}:/", share["address"], STORY):
-        day = parse_iso(row["ts"]).astimezone(zone).date()
+        day = parse_iso(row["at"]).astimezone(zone).date()
         target = row["target"] or ""
-        item = {"kind": row["action"], "first": row["ts"], "last": row["ts"], "user": row["username"],
+        item = {"kind": row["action"], "first_at": row["at"], "last_at": row["at"], "user": row["username"],
                 "uid": row["user_uid"], "path": target.partition(":/")[2] if ":/" in target else "",
                 "detail": row["detail"] or ""}
         if day not in groups:

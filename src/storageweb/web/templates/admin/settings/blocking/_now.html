@@ -135,7 +135,7 @@
           {% for a in b.accounts %}
           <li{% if not a.exists %} class="is-unknown"{% endif %}><span class="blk-name"><span class="blk-cell">{% if a.exists %}{{ who(person(a.username, uid=a.uid)) }}{% else %}<code>{{ a.username }}</code>{% endif %}
               <button type="button" class="btn btn-small btn-ghost btn-icon" data-ip-stats="{{ url_for('settings.account_stats', username=a.username) }}" data-title="{{ a.username }}" title="{{ _('Statistics of this account') }}" aria-label="{{ _('Statistics of %(network)s', network=a.username) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trend"></use></svg></button></span>
-              <span class="muted small">{% if not a.exists %}<span class="is-warn" title="{{ _('Someone is guessing user names') }}">{{ _("does not exist") }}</span> · {% endif %}{{ ngettext("%(num)s address", "%(num)s addresses", a.ips) }} · <span title="{{ a.last|datetime }}">{{ _("%(time)s ago", time=a.last|ago) }}</span></span></span>
+              <span class="muted small">{% if not a.exists %}<span class="is-warn" title="{{ _('Someone is guessing user names') }}">{{ _("does not exist") }}</span> · {% endif %}{{ ngettext("%(num)s address", "%(num)s addresses", a.ips) }} · <span title="{{ a.last_at|datetime }}">{{ _("%(time)s ago", time=a.last_at|ago) }}</span></span></span>
             <span class="signin-meter" aria-hidden="true"><span class="is-{{ 'm4' if not a.exists else 'm1' }}" data-percent="{{ (a.n * 100 / b.accounts[0].n)|round|int }}"></span></span>
             <span class="blk-meters-num">{{ a.n|number }}</span></li>
           {% endfor %}
@@ -163,7 +163,7 @@
                 {%- if r.state == 'blocked' %}<span class="is-bad">{{ _("blocked") }}{% if r.automatic %} · {{ _("automatic") }}{% endif %}</span>{{ ' · ' }}
                 {%- elif r.state == 'allowed' %}<span class="is-ok">{{ _("allowed") }}</span>{{ ' · ' }}{% endif %}
                 {%- if r.shared %}<span title="{{ _('People signed in well from it: the stricter rules do not apply to it') }}">{{ ngettext("shared · %(num)s person", "shared · %(num)s people", r.shared) }}</span>{{ ' · ' }}{% endif -%}
-                <span title="{{ r.last|datetime }}">{{ _("%(time)s ago", time=r.last|ago) }}</span></span></span>
+                <span title="{{ r.last_at|datetime }}">{{ _("%(time)s ago", time=r.last_at|ago) }}</span></span></span>
             <span class="signin-meter" aria-hidden="true"><span class="is-{{ 'm4' if r.state == 'blocked' else 'm1' }}" data-percent="{{ (r.n * 100 / b.top[0].n)|round|int }}"></span></span>
             <span class="blk-meters-num">{{ r.n|number }}</span></li>
           {% endfor %}

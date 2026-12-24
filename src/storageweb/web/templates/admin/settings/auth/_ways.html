@@ -43,7 +43,7 @@
           {%- else %}<label class="switch"><input type="checkbox" data-mirror="{{ r.key }}_enabled" aria-label="{{ _('%(name)s on', name=r.label) }}"{% if r.on %} checked{% endif %}><span class="sr-only">{{ _("On") }}</span></label>{% endif %}</td>
         <td class="num">{% if r.soon %}{% elif r.unavailable %}—{% else %}{{ r.accounts }}{% endif %}</td>
         <td class="num">{% if r.soon %}{% elif r.unavailable %}—{% else %}{{ r.entries }}{% endif %}</td>
-        <td class="signin-methods-last">{% if r.last %}<span title="{{ person(r['last']['username'], uid=r['last']['user_uid']).name }} · {{ r['last']['ts']|datetime }}">{{ _("%(time)s ago", time=r['last']['ts']|ago) }}</span>{% elif not r.soon %}<span class="muted">—</span>{% endif %}</td>
+        <td class="signin-methods-last">{% if r.last %}<span title="{{ person(r['last']['username'], uid=r['last']['user_uid']).name }} · {{ r['last']['at']|datetime }}">{{ _("%(time)s ago", time=r['last']['at']|ago) }}</span>{% elif not r.soon %}<span class="muted">—</span>{% endif %}</td>
         <td><span class="signin-state is-{{ r.tone }}"{% if r.unavailable %} title="{{ r.unavailable }}"{% endif %}>{{ r.state }}</span></td>
         <td class="actions">{% if r.soon %}{% elif r.unavailable and not r.on %}<a class="btn btn-small" href="#p-{{ r.key }}">{{ _("Why") }} →</a>
           {%- else %}<a class="btn btn-small" href="#p-{{ r.key }}">{{ _("Configure") }} →</a>{% endif %}</td>

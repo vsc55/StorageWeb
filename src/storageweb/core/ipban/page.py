@@ -124,7 +124,7 @@ def recent_blocks(conn: Connection, period: str = "24h") -> list:
     """Los últimos sucesos que pusieron o quitaron un bloqueo en el periodo (:data:`BLOCK_ACTIONS`), lo más reciente
     primero, como mucho :data:`RECENT_BLOCKS`."""
     since = _since(period)
-    return [r for r in audit.recent_of(conn, BLOCK_ACTIONS, RECENT_BLOCKS) if r["ts"] >= since]
+    return [r for r in audit.recent_of(conn, BLOCK_ACTIONS, RECENT_BLOCKS) if r["at"] >= since]
 
 
 def failed_rows(conn: Connection, period: str = "24h") -> list:
@@ -146,22 +146,22 @@ def story(conn: Connection, period: str = "24h", failed: list | None = None) -> 
         refused = row["action"] in STORY_REFUSED
         last = runs[-1] if runs else None
         if (last and last["user"] == row["username"] and last["ip"] == row["ip"]
-                and datetime.fromisoformat(last["first"]) - datetime.fromisoformat(row["ts"]) <= STORY_GAP):
-            last["first"] = row["ts"]
+                and datetime.fromisoformat(last["first_at"]) - datetime.fromisoformat(row["at"]) <= STORY_GAP):
+            last["first_at"] = row["at"]
             last["refused" if refused else "failed"] += 1
             if not refused and last["row"]["action"] in STORY_REFUSED:
                 last["row"] = row                       # el detalle que enseña: el de un fallo, no el de un rechazo
             continue
-        runs.append({"kind": "failed", "first": row["ts"], "last": row["ts"], "row": row, "user": row["username"],
+        runs.append({"kind": "failed", "first_at": row["at"], "last_at": row["at"], "row": row, "user": row["username"],
                      "ip": row["ip"], "failed": 0 if refused else 1, "refused": 1 if refused else 0, "banned": None})
     bans = audit.recent(conn, limit=500, actions=("ip_banned",), since=since)
     for run in runs:
-        start, end = datetime.fromisoformat(run["first"]), datetime.fromisoformat(run["last"])
-        run["banned"] = next((b["ts"] for b in bans if run["ip"] and b["target"] == run["ip"]
-                              and start <= datetime.fromisoformat(b["ts"]) <= end + STORY_OUTCOME), None)
-    blocks = [{"kind": BLOCK_ACTIONS[r["action"]], "first": r["ts"], "last": r["ts"], "row": r}
+        start, end = datetime.fromisoformat(run["first_at"]), datetime.fromisoformat(run["last_at"])
+        run["banned"] = next((b["at"] for b in bans if run["ip"] and b["target"] == run["ip"]
+                              and start <= datetime.fromisoformat(b["at"]) <= end + STORY_OUTCOME), None)
+    blocks = [{"kind": BLOCK_ACTIONS[r["action"]], "first_at": r["at"], "last_at": r["at"], "row": r}
               for r in recent_blocks(conn, period)]
-    return sorted(runs + blocks, key=lambda it: it["last"], reverse=True)[:STORY_ITEMS]
+    return sorted(runs + blocks, key=lambda it: it["last_at"], reverse=True)[:STORY_ITEMS]
 
 
 def why_blocked(conn: Connection, period: str = "24h", failed: list | None = None) -> dict:
@@ -214,7 +214,7 @@ def activity(conn: Connection, cfg: dict, period: str = "24h") -> dict:
     if hours is None:
         # Todo: desde el primer intento fallido o bloqueo apuntado, por días (o por semanas si son muchos)
         oldest = audit.recent(conn, limit=1, actions=(*audit.FAILED_ACTIONS, "ip_banned"), descending=False)
-        span = (utcnow() - parse_iso(oldest[0]["ts"])).total_seconds() // 3600 + 1 if oldest else 24
+        span = (utcnow() - parse_iso(oldest[0]["at"])).total_seconds() // 3600 + 1 if oldest else 24
         step = 24 if span <= WEEKLY_AFTER_DAYS * 24 else 168
         hours = max(24, int(-(-span // step)) * step)
     zone = zone_of(cfg)
@@ -252,7 +252,7 @@ def activity(conn: Connection, cfg: dict, period: str = "24h") -> dict:
     people_in = shared_logins(conn, [row["ip"] for row in ips[:8]]) if need else {}
     for row in ips[:8]:
         rule = banned(conn, row["ip"])
-        top_ips.append({"ip": row["ip"], "n": row["n"], "last": row["last"], "origin": origin_of[row["ip"]],
+        top_ips.append({"ip": row["ip"], "n": row["n"], "last_at": row["last_at"], "origin": origin_of[row["ip"]],
                         "state": "allowed" if is_allowed(conn, row["ip"]) else ("blocked" if rule else ""),
                         "automatic": bool(rule and rule["automatic"]),
                         "shared": people_in.get(row["ip"], 0) if people_in.get(row["ip"], 0) >= need else 0})
@@ -264,7 +264,7 @@ def activity(conn: Connection, cfg: dict, period: str = "24h") -> dict:
     known = people.by_usernames(conn, [row["username"] for row in names])     # una consulta para todos
     for row in names:
         person = known.get(row["username"])
-        accounts.append({"username": row["username"], "n": row["n"], "ips": row["ips"], "last": row["last"],
+        accounts.append({"username": row["username"], "n": row["n"], "ips": row["ips"], "last_at": row["last_at"],
                          "exists": person is not None, "uid": person["uid"] if person else None,
                          "id": person["id"] if person else None})
     now = now_iso()
@@ -447,12 +447,12 @@ def _story(rows, cfg: dict, banned_now: bool, labels: list[str]) -> tuple[list[d
             e.update(ban_detail(e["detail"]))                  # por qué (la plantilla lo cuenta)
             e["state"], open_ban = None, e
         elif e["action"] == "ip_unbanned" and open_ban is not None:
-            open_ban.update(state="ended", end=e["ts"], seconds=_seconds(open_ban["ts"], e["ts"]),
+            open_ban.update(state="ended", ended_at=e["at"], seconds=_seconds(open_ban["at"], e["at"]),
                             by=e["username"], by_uid=e["user_uid"])
             open_ban = None
     if open_ban is not None:
         if banned_now:
-            open_ban.update(state="now", end=None, seconds=_seconds(open_ban["ts"], now_iso()))
+            open_ban.update(state="now", ended_at=None, seconds=_seconds(open_ban["at"], now_iso()))
         else:
             open_ban["state"] = "expired"
     for e in events:
@@ -462,8 +462,8 @@ def _story(rows, cfg: dict, banned_now: bool, labels: list[str]) -> tuple[list[d
     for e in events:
         if e["action"] != "ip_banned":
             continue
-        start = datetime.fromisoformat(e["ts"]).astimezone(zone).date().isoformat()
-        end = (datetime.fromisoformat(e["end"]).astimezone(zone).date().isoformat() if e.get("end")
+        start = datetime.fromisoformat(e["at"]).astimezone(zone).date().isoformat()
+        end = (datetime.fromisoformat(e["ended_at"]).astimezone(zone).date().isoformat() if e.get("ended_at")
                else (labels[-1] if e["state"] == "now" else start))
         for day in labels:
             if start <= day <= end:
@@ -578,7 +578,7 @@ def stats(conn: Connection, cfg: dict, network: str, period: str = "30d") -> dic
     return {"network": shown, "single": net.num_addresses == 1, "period": period, "days": span, "step": step,
             "columns": columns, "kinds": {k: sum(c["parts"][k] for c in columns) for k in kinds},
             "failed": sum(c["total"] for c in columns), "logins": logins,
-            "first": seen_first, "last": seen_last,
+            "first_at": seen_first, "last_at": seen_last,
             # Los 10 nombres con más fallos y, de cada uno, sus fallos por columna (``cols``: resaltarlo en el gráfico)
             "accounts": [{**a, "cols": [sum(by_account.get(a["username"], {}).get(d, 0) for d in chunk) for chunk in chunks]}
                          for a in sorted(({"username": name, **v} for name, v in accounts.items() if name),
@@ -650,10 +650,10 @@ def account_stats(conn: Connection, cfg: dict, username: str, period: str = "30d
     for row in audit.account_events(conn, username, ACCOUNT_ACTIONS):
         item = dict(row)
         if (item["action"] == "login_blocked" and history and history[-1]["action"] == "login_blocked"
-                and _seconds(item["ts"], history[-1]["first"]) <= 3600):
-            history[-1].update(first=item["ts"], count=history[-1]["count"] + 1)
+                and _seconds(item["at"], history[-1]["first_at"]) <= 3600):
+            history[-1].update(first_at=item["at"], count=history[-1]["count"] + 1)
             continue
-        item.update(first=item["ts"], count=1)
+        item.update(first_at=item["at"], count=1)
         history.append(item)
         if len(history) >= 20:
             break
@@ -663,6 +663,6 @@ def account_stats(conn: Connection, cfg: dict, username: str, period: str = "30d
             "id": person["id"] if person else None, "enabled": bool(person["enabled"]) if person else None,
             "waiting": waiting, "period": period, "days": span, "step": step, "columns": columns, "top": top,
             "kinds": {k: sum(c["parts"][k] for c in columns) for k in kinds},
-            "failed": sum(c["total"] for c in columns), "logins": logins, "first": seen_first, "last": seen_last,
+            "failed": sum(c["total"] for c in columns), "logins": logins, "first_at": seen_first, "last_at": seen_last,
             "addresses": places[:10], "seen": len(places), "origins": origins, "history": history,
             "blocked_days": len(blocked_days)}

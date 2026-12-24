@@ -33,12 +33,12 @@ def test_vacuum_purge_and_csv(app, admin):
     assert "audit/purge" not in page and "audit/export" not in page
     resp = client.get("/admin/audit/export?action=login")
     text = resp.data.decode("utf-8-sig")
-    assert resp.mimetype == "text/csv" and text.splitlines()[0] == "ts,level,username,user_uid,action,target,target_uid,ip,detail"
+    assert resp.mimetype == "text/csv" and text.splitlines()[0] == "at,level,username,user_uid,action,target,target_uid,ip,detail"
     # El desplegable Exportar de la auditoría: CSV y JSON, con los filtros puestos
     page = client.get("/admin/settings/audit?action=login").get_data(as_text=True)
     assert "/admin/audit/export?format=csv&amp;action=login" in page and "/admin/audit/export?format=json&amp;action=login" in page
     rows = client.get("/admin/audit/export?format=json&action=login").get_json()
-    assert rows and set(rows[0]) == {"ts", "level", "username", "user_uid", "action", "target", "target_uid", "ip", "detail"}
+    assert rows and set(rows[0]) == {"at", "level", "username", "user_uid", "action", "target", "target_uid", "ip", "detail"}
     assert {r["action"] for r in rows} == {"login"}
     assert client.get("/admin/audit/export?format=xml").status_code == 404
     assert ",root," in text and ",login," in text and "db_vacuum" not in text     # (entre los dos, el uid de root)
@@ -149,12 +149,12 @@ def test_extend_a_closed_service_and_its_history(app, admin):
         assert 85 <= (parse_iso(entry["until"]) - utcnow()).total_seconds() / 60 <= 91
         assert parse_iso(entry["until"]) > before
         history = ipban.closure_history(get_db())
-    assert len(history) == 1 and history[0]["end"] == "open" and history[0]["reason"] == "Cambio de discos"
+    assert len(history) == 1 and history[0]["end_reason"] == "open" and history[0]["reason"] == "Cambio de discos"
     html = client.get("/admin/settings/maintenance?mtab=services").get_data(as_text=True)
     assert "Alargar 1 h" in html and "Abrir ahora" in html and "sigue cerrado" in html and "Cambio de discos" in html
     client.post("/admin/settings/maintenance/service/open", data={"_csrf": token, "service": "api"}, headers=json_headers)
     with app.app_context():
-        assert ipban.closure_history(get_db())[0]["end"] == "manual"
+        assert ipban.closure_history(get_db())[0]["end_reason"] == "manual"
     # Un servicio sin hora de vuelta no se alarga
     close.update(minutes="0")
     client.post("/admin/settings/maintenance/service/close", data=close, headers=json_headers)

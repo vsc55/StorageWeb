@@ -109,7 +109,7 @@
       <div class="share-head">
         <span class="share-file-icon" aria-hidden="true"><svg class="icon"><use href="#i-file"></use></svg>{% if file.ext %}<span class="share-ext">{{ file.ext }}</span>{% endif %}</span>
         <div><h1>{{ file.name }}</h1>
-          <p class="muted small">{{ file.size }} · {{ _("modified %(when)s", when=file.mtime) }}</p></div>
+          <p class="muted small">{{ file.size_text }} · {{ _("modified %(when)s", when=file.mtime_text) }}</p></div>
       </div>
       <a class="btn btn-primary share-main-btn" href="{{ url_for('links.public_download', token=token, p=sub or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download") }}</a>
       {{ limits() }}
@@ -146,8 +146,8 @@
                 {% if r.is_dir %}<a href="{{ url_for('links.public', token=token, p=r.p) }}">{{ r.name }}</a>
                 {% else %}<a href="{{ url_for('links.public_download', token=token, p=r.p) }}">{{ r.name }}</a>{% endif %}
               </span></td>
-              <td class="num">{{ r.size if not r.is_dir else '' }}</td>
-              <td class="col-date">{{ r.mtime }}</td>
+              <td class="num">{{ r.size_text if not r.is_dir else '' }}</td>
+              <td class="col-date">{{ r.mtime_text }}</td>
             </tr>
             {% endfor %}
           </tbody>

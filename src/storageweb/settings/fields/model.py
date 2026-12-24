@@ -15,4 +15,4 @@ class Field:
     form: object = None  # valor → texto del formulario, si no basta con el general (form_value)
     managed: bool = False  # lo escribe StorageWeb, no la persona: en la web, solo lectura (sin «cambiado» ni Restablecer)
     tip: object = None     # cómo se ve y se usa en su página (solo en la ⓘ: la referencia habla de config.json)
-    at: tuple = ()         # dónde se edita, si no es la página sin más: (endpoint, {argumentos}) (el disco del servidor)
+    place: tuple = ()         # dónde se edita, si no es la página sin más: (endpoint, {argumentos}) (el disco del servidor)

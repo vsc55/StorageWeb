@@ -33,6 +33,24 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
   cada carpeta con `address` en vez de `name`. La auditoría sigue guardando la dirección de entonces:
   la historia de una carpeta de antes de cambiar su dirección no sale en su ficha.
 
+- **Las fechas se llaman igual en todas partes** (migración `002_dates.sql`, que se aplica sola y conserva los datos;
+  una copia de seguridad de antes se restaura igual): el momento de un suceso es `at`; los demás, `<qué>_at`
+  (`expires_at`, `last_login_at`, `last_seen_at`, `started_at`…); hasta o desde cuándo dura algo, `<qué>_until` y
+  `<qué>_since`; siempre ISO en UTC. `mtime` es solo la fecha de un archivo en segundos y lo que ya va escrito para leer
+  acaba en `_text`. Cambia para quien lo use desde fuera:
+  - **Ajustes** en `config.json` y en las variables: `secret_expires`, `cert_expires` y `graph_secret_expires` pasan a
+    `secret_expires_at`, `cert_expires_at` y `graph_secret_expires_at`.
+  - **API**: `modified` → `modified_at` (también en `?sort=`), `expires` → `expires_at`, `last_run` → `last_run_at`,
+    `last_login` → `last_login_at`, `last_seen` → `last_seen_at`, `started`/`finished` → `started_at`/`finished_at`,
+    `created` de una copia → `created_at`, `ts` de la auditoría → `at` y, en la actividad de un enlace, `last` →
+    `last_at`. `sort` toma esos mismos nombres (`deleted_at`, `deleted_by` y `path` en la papelera; `username` en la
+    auditoría).
+  - **Webhook, SIEM y CSV**: `ts` → `at`, `expires` → `expires_at`; las cabeceras de los CSV, igual.
+  - **Métricas**: `storageweb_backup_last_success_timestamp_seconds` y
+    `storageweb_maintenance_task_last_run_timestamp_seconds`.
+  - **Extensión de VS Code 0.8.9**: el estado guardado de cada carpeta es de la versión 3; la primera sincronización lo
+    compara todo otra vez, sin borrar nada.
+
 ### Añadido
 
 - **Un ajuste mal escrito ya no pasa en silencio**: por cada clave de `config.json` o variable `STORAGEWEB_…` que no existe, `check-config` y el registro del arranque avisan y dicen cuál se le parece. Antes se ignoraba y quedaba el valor de serie (un `max_login_failurez` dejaba el límite sin cambiar).

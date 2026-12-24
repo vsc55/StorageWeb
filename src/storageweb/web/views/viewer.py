@@ -156,8 +156,8 @@ def view(root, sub):
         return render_template(
             "files/view.html", root=r, rel=rel, name=name, parent=backends.parent_rel(rel),
             crumbs=storage.breadcrumbs(backends.parent_rel(rel)), kind=kind, media=kind,
-            ext=preview.extension(name), size=format_size(entry.size),
-            mtime=storage.mtime_text(entry.mtime),
+            ext=preview.extension(name), size_text=format_size(entry.size),
+            mtime_text=storage.mtime_text(entry.mtime),
             content=None, source=False, lines=[], html=None, toc=[], diagrams=0, lang="", lang_label="",
             highlight_md=False, previous=previous, following=following, window=None, can_edit=False,
             inline_url=url_for("files.inline", root=r["address"], sub=rel), back=back, stay=stay)
@@ -208,8 +208,8 @@ def view(root, sub):
     lines_html = _lines_html(lines, is_log)
     return render_template(
         "files/view.html", root=r, rel=rel, name=name, parent=parent, crumbs=storage.breadcrumbs(parent), kind=kind,
-        ext=preview.extension(name), size=format_size(entry.size),
-        mtime=storage.mtime_text(entry.mtime),
+        ext=preview.extension(name), size_text=format_size(entry.size),
+        mtime_text=storage.mtime_text(entry.mtime),
         content=content, source=source, lines=lines, lines_html=lines_html,
         html=Markup(rendered.html) if rendered else None,   # seguro: lo genera core/preview/markdown (todo escapado)
         toc=rendered.toc if rendered else [],

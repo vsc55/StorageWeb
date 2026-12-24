@@ -11,7 +11,7 @@
   <ol class="signin-timeline">
     {%- for it in group['items'] %}
     <li class="is-{{ tones.get(it.kind) or ('failed' if it.kind in bad else 'ok') }}{% if it.banned|default('') %} is-banned{% endif %}">
-      <span class="signin-when" title="{{ it['last']|datetime }}">{% if (it['first']|time) != (it['last']|time) %}{{ it['first']|time }} – {% endif %}{{ it['last']|time }}</span>
+      <span class="signin-when" title="{{ it['last_at']|datetime }}">{% if (it['first_at']|time) != (it['last_at']|time) %}{{ it['first_at']|time }} – {% endif %}{{ it['last_at']|time }}</span>
       <span class="signin-dot" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ 'ban' if it.banned|default('') else icons[it.kind] }}"></use></svg></span>
       <div class="signin-what">{{ caller(it) }}</div>
     </li>

@@ -18,7 +18,7 @@ def test_the_same_thing_in_a_row_from_the_same_visitor_is_one_line():
     lines = link_story.runs(events)
     assert [(line["kind"], line["n"]) for line in lines] == [("opened", 3), ("opened", 1), ("download", 2), ("created", 1)]
     first = lines[0]
-    assert first["first"] == "2026-12-05T17:29:00+00:00" and first["last"] == "2026-12-05T17:32:00+00:00"
+    assert first["first_at"] == "2026-12-05T17:29:00+00:00" and first["last_at"] == "2026-12-05T17:32:00+00:00"
     assert lines[2]["bytes"] == 1500
 
 

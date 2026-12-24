@@ -125,7 +125,7 @@ def test_summary_counts_the_week(db_conn):
 def test_export_rows(db_conn):
     log(db_conn, "upload", "home:/=HYPERLINK(1).txt")
     rows = activity.export(db_conn, cfg(), ANA, "all", "all", "")
-    assert len(rows) == 1 and activity.EXPORT_HEADER[:4] == ["ts", "action", "kind", "text"]
+    assert len(rows) == 1 and activity.EXPORT_HEADER[:4] == ["at", "action", "kind", "text"]
     record = dict(zip(activity.EXPORT_HEADER, rows[0]))
     assert record["action"] == "upload" and record["by"] == "you" and record["text"].endswith("=HYPERLINK(1).txt")
     text = csv_text(activity.EXPORT_HEADER, rows)            # lo que da la descarga en CSV: sin fórmulas

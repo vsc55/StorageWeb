@@ -183,7 +183,7 @@ def _failed(conn: Connection, rows: list[dict], error: str, now: datetime, summa
             summary["failed"] += 1
         else:
             repo.mark(conn, [row["id"]], "pending", error=error,
-                      next_try=iso(now + timedelta(seconds=BACKOFF[tries - 1])))
+                      next_try_at=iso(now + timedelta(seconds=BACKOFF[tries - 1])))
             summary["retry"] += 1
 
 

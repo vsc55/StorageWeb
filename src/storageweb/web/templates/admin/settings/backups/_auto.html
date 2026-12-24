@@ -28,11 +28,11 @@
       {{ field_error('maintenance.backup_keep') }}</label>
     {%- if n.slots or n.free_slots %}
     <div class="bk-slots" aria-hidden="true">
-      {%- for b in n.slots %}<span class="{{ 'is-next' if b.next }}" title="{{ b.created|datetime }}">{{ b.created|date('d MMM') }}</span>{% endfor %}
+      {%- for b in n.slots %}<span class="{{ 'is-next' if b.next }}" title="{{ b.created_at|datetime }}">{{ b.created_at|date('d MMM') }}</span>{% endfor %}
       {%- for i in range(n.free_slots) %}<span class="is-free"></span>{% endfor %}
     </div>
     {%- endif %}
-    <p class="muted small">{% if n.goes_next and n.oldest %}{{ _("%(num)s of %(keep)s: with the next one, the one from %(date)s will be deleted.", num=n.rotating, keep=n.keep, date=n.oldest.created|date) }}
+    <p class="muted small">{% if n.goes_next and n.oldest %}{{ _("%(num)s of %(keep)s: with the next one, the one from %(date)s will be deleted.", num=n.rotating, keep=n.keep, date=n.oldest.created_at|date) }}
       {%- else %}{{ ngettext("%(num)s of %(keep)s: there is room for %(left)s more.", "%(num)s of %(keep)s: there is room for %(left)s more.", n.rotating, keep=n.keep, left=[n.keep - n.rotating, 0]|max) }}{% endif %}
       {{ _("Uploaded backups and those from before restoring do not count and are not deleted by themselves.") }}</p>
   </section>
@@ -45,7 +45,7 @@
   {% if bk_runs %}
   <ul class="bk-runs">
     {% for r in bk_runs %}
-    <li class="is-{{ r.result.tone or 'ok' }}"><span>{{ (r.finished or r.started)|datetime }}</span>
+    <li class="is-{{ r.result.tone or 'ok' }}"><span>{{ (r.finished_at or r.started_at)|datetime }}</span>
       <span class="muted">{% if r.by_hand %}{{ _("by hand") }} · {{ person_name(r.by, id=r.by_id) }}{% else %}{{ _("scheduled") }}{% endif %}</span>
       <span><span class="bk-tone" aria-hidden="true"></span>{{ r.result.headline }}{% for note in r.result.notes %} · <span class="muted">{{ note }}</span>{% endfor %}
         {%- for f in r.result.figures if f.kind in ('warn', 'bad') %} · <span class="is-warn">{{ f.label }}</span>{% endfor %}</span>

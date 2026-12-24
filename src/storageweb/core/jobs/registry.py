@@ -63,16 +63,16 @@ class Job:
     errors: list[str] = field(default_factory=list)
     state: str = RUNNING
     reason: str = ""
-    started: str = field(default_factory=now_iso)
-    finished: str | None = None
+    started_at: str = field(default_factory=now_iso)
+    finished_at: str | None = None
     cancel: bool = False
-    ended_at: float = 0.0
+    finished_mono: float = 0.0
     forever: bool = False      # eliminar sin pasar por la papelera (comprobado al empezar: trash.can_skip)
     admin: bool = False        # quien la empezó actuaba como administrador (no con un token de lectura o escritura)
     runs: list = field(default_factory=list)       # mantenimiento: una maintenance.Run por tarea, en orden
     labels: list = field(default_factory=list)     # … y su nombre (para la ventana y el resultado)
     stoppable: set = field(default_factory=set)    # … las que saben parar a medias
-    at: int = 0                                    # … la que va
+    current_run: int = 0                                    # … la que va
     cancellable: bool = True
     summary: str = ""          # mantenimiento: lo que encontró, ya traducido
     location: str = ""         # orphan_delete: la ubicación y el nombre escrito para confirmar
@@ -83,7 +83,7 @@ class Job:
     plan: list = field(default_factory=list)       # dedupe: por grupo, {name, size, keep: [raíz, ruta], drop: [[raíz, ruta]]}
     move_links: bool = True    # … los enlaces y favoritos de las que se quitan pasan a la que se queda
     shortcut: bool = False     # … y en su sitio, un acceso directo (.url) a la que se queda
-    t0: float = field(default_factory=time.monotonic)
+    started_mono: float = field(default_factory=time.monotonic)
 
     def _result(self) -> dict | None:
         """Lo que encontró: de la tarea, o de las que llegaron a hacerse si eran varias."""
@@ -101,19 +101,19 @@ class Job:
         que acabó). ``plan``: los pasos de una tarea que los sabe de antemano (``Run.plan``; el de ahora, ``done``)."""
         result, plan = None, []
         if self.runs:
-            run, many = self.runs[min(self.at, len(self.runs) - 1)], len(self.runs) > 1
+            run, many = self.runs[min(self.current_run, len(self.runs) - 1)], len(self.runs) > 1
             if self.state != RUNNING:
                 result = self._result()
             part = min(run.done, run.total) / run.total if run.total else None
             if self.state != RUNNING:
                 percent = 100
             elif many:
-                percent = round((self.at + (part or 0)) * 100 / len(self.runs))
+                percent = round((self.current_run + (part or 0)) * 100 / len(self.runs))
             else:
                 percent = round(part * 100) if part is not None else None
             if many:
-                total, done = len(self.runs), self.at
-                current = str(self.labels[self.at]) if self.state == RUNNING else ""
+                total, done = len(self.runs), self.current_run
+                current = str(self.labels[self.current_run]) if self.state == RUNNING else ""
             else:
                 total, done = run.total, min(run.done, run.total) if run.total else run.done
                 current = run.current if self.state == RUNNING else ""
@@ -125,10 +125,10 @@ class Job:
         return {"id": self.id, "action": self.action, "state": self.state, "total": total, "done": done,
                 "trashed": self.trashed, "skipped": self.skipped, "failed": len(self.errors), "errors": self.errors[-50:],
                 "current": current, "percent": percent, "source": self.src_label, "destination": self.dest_label,
-                "reason": self.reason, "started": self.started, "finished": self.finished,
+                "reason": self.reason, "started_at": self.started_at, "finished_at": self.finished_at,
                 "cancellable": self.cancellable, "summary": self.summary, "result": result,
                 "tasks": [run.task for run in self.runs], "plan": plan,
-                "elapsed": round((self.ended_at or time.monotonic()) - self.t0)}
+                "elapsed": round((self.finished_mono or time.monotonic()) - self.started_mono)}
 
 
 _JOBS: dict[str, Job] = {}
@@ -140,7 +140,7 @@ _LOCK = threading.Lock()
 def _prune() -> None:
     now = time.monotonic()
     with _LOCK:
-        for key in [k for k, j in _JOBS.items() if j.state != RUNNING and now - j.ended_at > KEEP_SECONDS]:
+        for key in [k for k, j in _JOBS.items() if j.state != RUNNING and now - j.finished_mono > KEEP_SECONDS]:
             _JOBS.pop(key, None)
 
 
@@ -155,7 +155,7 @@ def for_user(user_id: int) -> list[Job]:
     _prune()
     with _LOCK:
         found = [j for j in _JOBS.values() if j.user_id == user_id]
-    return sorted(found, key=lambda j: j.started, reverse=True)
+    return sorted(found, key=lambda j: j.started_at, reverse=True)
 
 
 def everyone() -> list[Job]:
@@ -164,7 +164,7 @@ def everyone() -> list[Job]:
     _prune()
     with _LOCK:
         found = list(_JOBS.values())
-    return sorted(found, key=lambda j: j.started, reverse=True)
+    return sorted(found, key=lambda j: j.started_at, reverse=True)
 
 
 def running() -> int:
@@ -178,7 +178,7 @@ def cancel(job_id: str, user_id: int) -> Job | None:
     if job is not None and job.state == RUNNING and job.cancellable:
         job.cancel = True
         if job.runs:
-            run = job.runs[min(job.at, len(job.runs) - 1)]
+            run = job.runs[min(job.current_run, len(job.runs) - 1)]
             if run.task in job.stoppable:
                 run.cancel = True
     return job

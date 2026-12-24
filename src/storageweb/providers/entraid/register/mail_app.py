@@ -42,7 +42,7 @@ def register_mail_app(access_token: str, *, name: str, delegated_only: bool = Fa
     ``offline_access`` delegados con flujos de cliente público (iniciar sesión con la cuenta que envía). Con
     ``delegated_only``, solo lo segundo y sin secreto: envía solo como la cuenta que inicie sesión. Es una aplicación
     aparte de la del inicio de sesión: ``Mail.Send`` de aplicación puede enviar como cualquier buzón (se limita a uno
-    en Exchange, ver la guía). Devuelve tenant_id, client_id, avisos y, si lo crea, client_secret y secret_expires."""
+    en Exchange, ver la guía). Devuelve tenant_id, client_id, avisos y, si lo crea, client_secret y secret_expires_at."""
     tenant_id = _claims(access_token).get("tid", "")
     if not tenant_id:
         raise RegisterError(_("Could not determine the tenant of the account that signed in."))
@@ -86,7 +86,7 @@ def repair_mail_app(access_token: str, client_id: str, *, new_secret: bool = Fal
     ``offline_access``), los flujos de cliente público, la aplicación empresarial, el consentimiento de administrador
     y, con ``new_secret``, un secreto nuevo. Con ``delegated_only`` (la que solo inicia sesión con una cuenta), ni
     ``Mail.Send`` de aplicación ni secreto. Devuelve ``{"fixed": [...], "warnings": [...], "client_secret"?,
-    "secret_expires"?}``."""
+    "secret_expires_at"?}``."""
     app = _application(access_token, client_id, "requiredResourceAccess,isFallbackPublicClient,passwordCredentials")
     fixed: list[str] = []
     warnings: list[str] = []

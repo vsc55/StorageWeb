@@ -69,10 +69,10 @@ def context(cfg: dict) -> dict:
             "mt_client_ip": request.remote_addr or "", "period_labels": periods.LABELS}
 
 
-def _band(cfg: dict, now: dict) -> dict:
+def _band(cfg: dict, overview: dict) -> dict:
     """La banda: ``off`` (sin publicar), ``warn`` (publicadas, pero nadie las lee desde hace más de
     :data:`SILENT_MINUTES` minutos aunque antes sí) u ``ok``."""
-    last = now["last"]
+    last = overview["last"]
     if not monitoring.enabled(cfg):
         return {"tone": "off", "state": "off", "last": last}
     if last is None:
@@ -93,9 +93,9 @@ def _token(cfg: dict) -> dict | None:
             "by": stamp["updated_by"] if stamp else None, "by_id": stamp["updated_by_id"] if stamp else None}
 
 
-def _token_user(now: dict) -> dict | None:
+def _token_user(overview: dict) -> dict | None:
     """Quién usa el token: la dirección más reciente que entró con él."""
-    with_token = [w for w in now["who"] if reads.LABELS["token"] in w["ways"]]
+    with_token = [w for w in overview["who"] if reads.LABELS["token"] in w["ways"]]
     return with_token[0] if with_token else None
 
 

@@ -63,18 +63,18 @@ def delete_for_user(conn: Connection, user_id: int) -> int:
     return cur.rowcount
 
 
-def count_admin(conn: Connection, now: str) -> int:
+def count_admin(conn: Connection, now_iso: str) -> int:
     """Cuántos tokens de administración valen (no han caducado por su fecha) y son de cuentas activas."""
     return conn.execute(
         """SELECT COUNT(*) FROM api_tokens t JOIN users u ON u.id = t.user_id
            WHERE t.scope = 'admin' AND u.enabled = 1 AND (t.expires_at IS NULL OR t.expires_at > ?)""",
-        (now,)).fetchone()[0]
+        (now_iso,)).fetchone()[0]
 
 
-def count_valid_for(conn: Connection, user_id: int, now: str) -> int:
+def count_valid_for(conn: Connection, user_id: int, now_iso: str) -> int:
     """Cuántos tokens vigentes (por su fecha) tiene una persona, sin los de administración: el máximo por persona."""
     return conn.execute("""SELECT COUNT(*) FROM api_tokens WHERE user_id = ? AND scope <> 'admin'
-                           AND (expires_at IS NULL OR expires_at > ?)""", (user_id, now)).fetchone()[0]
+                           AND (expires_at IS NULL OR expires_at > ?)""", (user_id, now_iso)).fetchone()[0]
 
 
 def used_since(conn: Connection, since: str) -> list:

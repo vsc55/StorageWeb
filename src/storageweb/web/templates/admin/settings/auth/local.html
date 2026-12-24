@@ -49,7 +49,7 @@
       {% for r in mine[:10] %}{% set u = r.user %}
       <li><a href="{{ url_for('admin.user_edit', user_uid=u['uid']) }}">{{ u|shown_name }}</a>
         <span class="muted small">{{ role_label(u['role']) }}</span>
-        <span class="muted small">{{ _("%(time)s ago", time=u['last_login']|ago) if u['last_login'] else _("never signed in") }}</span>
+        <span class="muted small">{{ _("%(time)s ago", time=u['last_login_at']|ago) if u['last_login_at'] else _("never signed in") }}</span>
         {% if r.status.enrolled %}<span class="signin-state is-on">{{ _("two-step verification") }}</span>{% elif r.must %}<span class="signin-state is-warn">{{ _("must set up verification") }}</span>{% else %}<span class="signin-state is-off">{{ _("without verification") }}</span>{% endif %}</li>
       {% endfor %}
     </ul>

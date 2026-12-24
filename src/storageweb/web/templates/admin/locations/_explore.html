@@ -23,11 +23,11 @@
   <td>{{ purpose_pill(row.purpose) if row.is_dir else '' }}</td>
   <td class="ex-size">{% if row.size %}{{ size_of(row.size) }}{% if row.bar is not none %}<span class="ex-bar-mini" aria-hidden="true"><span data-percent="{{ row.bar }}"></span></span>{% endif %}
     {%- elif row.is_dir %}<span class="muted">{{ _("not measured") }}</span>{% endif %}</td>
-  <td class="muted small">{{ _("%(time)s ago", time=row.modified|ago) if row.modified else '' }}</td>
+  <td class="muted small">{{ _("%(time)s ago", time=row.modified_at|ago) if row.modified_at else '' }}</td>
   <td class="actions">
     {%- if row.is_dir and not row.size %}<button class="btn btn-small" type="submit" form="ex-form" formaction="{{ url_for('locations.explore_measure', uid=uid) }}" name="p" value="{{ row.rel }}">{{ _("Measure") }}</button>{% endif %}
     {%- if row.is_dir and row.purpose.deletable %}<button class="btn btn-small btn-danger" type="button" data-orphan="{{ row.rel }}" data-orphan-name="{{ row.name }}"
-        data-orphan-size="{{ size_of(row.size) if row.size else '' }}" data-orphan-modified="{{ row.modified|datetime if row.modified else '' }}">{{ _("Delete…") }}</button>{% endif -%}
+        data-orphan-size="{{ size_of(row.size) if row.size else '' }}" data-orphan-modified="{{ row.modified_at|datetime if row.modified_at else '' }}">{{ _("Delete…") }}</button>{% endif -%}
   </td>
 </tr>
 {%- endmacro %}

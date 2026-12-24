@@ -63,8 +63,8 @@ def _notifications(section: dict) -> dict:
     for key in ("host", "username", "password", "sender", "graph_tenant", "graph_client_id", "graph_client_secret",
                 "graph_user_tenant", "graph_user_client_id", "graph_user_app_name"):
         mail[key] = str(mail.get(key) or "").strip()
-    mail["graph_secret_expires"] = checks.iso_datetime(mail.get("graph_secret_expires"),
-                                                       "notifications.email.graph_secret_expires")
+    mail["graph_secret_expires_at"] = checks.iso_datetime(mail.get("graph_secret_expires_at"),
+                                                       "notifications.email.graph_secret_expires_at")
     mail["graph_secret_months"] = _int_range(mail.get("graph_secret_months") or 24, 1, SECRET_MONTHS_MAX,
                                              "notifications.email.graph_secret_months")
     mail["graph_secret_warn_days"] = _int_range(mail.get("graph_secret_warn_days") or 30, 1, 365,

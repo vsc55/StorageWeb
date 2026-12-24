@@ -89,8 +89,8 @@ def runs(events, what: str = "all") -> list[dict]:
         if (last and kind in JOINS and last["kind"] == kind and last["ip"] == e["ip"] and last["ua"] == e["user_agent"]
                 and (kind != "refused" or last["detail"] == e["detail"])
                 and (kind not in ("download", "zip") or last["path"] == e["path"])
-                and (parse_iso(last["first"]) - parse_iso(e["at"])).total_seconds() <= RUN_GAP_MINUTES * 60):
-            last["first"] = e["at"]
+                and (parse_iso(last["first_at"]) - parse_iso(e["at"])).total_seconds() <= RUN_GAP_MINUTES * 60):
+            last["first_at"] = e["at"]
             last["n"] += 1
             last["bytes"] += size
             if kind == "upload" and e["path"]:
@@ -98,11 +98,11 @@ def runs(events, what: str = "all") -> list[dict]:
             continue
         if len(out) >= MAX_RUNS:
             break
-        out.append({"kind": kind, "first": e["at"], "last": e["at"], "n": 1, "ip": e["ip"], "ua": e["user_agent"],
+        out.append({"kind": kind, "first_at": e["at"], "last_at": e["at"], "n": 1, "ip": e["ip"], "ua": e["user_agent"],
                     "path": e["path"], "detail": e["detail"], "bytes": size,
                     "names": [e["path"].rpartition("/")[2]] if kind == "upload" and e["path"] else []})
     for item in out:
-        span = (parse_iso(item["last"]) - parse_iso(item["first"])).total_seconds()
+        span = (parse_iso(item["last_at"]) - parse_iso(item["first_at"])).total_seconds()
         item["program"] = item["kind"] == "opened" and item["n"] >= PROGRAM_RUN and span <= PROGRAM_MINUTES * 60
         item["why"] = str(links.REFUSED_LABELS.get(item["detail"], item["detail"] or "")) if item["kind"] == "refused" else ""
         item["who"], item["said"] = said(item["kind"], item["detail"]) if item["kind"] in ("created", "changed", "revoked") \
@@ -116,7 +116,7 @@ def page(conn: Connection, cfg: dict, link, uid: str, what: str = "all") -> dict
     ``story`` (por días, :func:`periods.by_day`) y ``cut`` (si hay más de lo que se pinta)."""
     zone = zone_of(cfg)
     events = links.events(conn, uid)
-    summary = links.activity(conn, [uid]).get(uid, {"opened": 0, "downloads": 0, "uploads": 0, "refused": 0, "last": ""})
+    summary = links.activity(conn, [uid]).get(uid, {"opened": 0, "downloads": 0, "uploads": 0, "refused": 0, "last_at": ""})
     box = link["mode"] == "upload"
     # Las cuatro cifras: de cuántas personas distintas (IP + navegador), cuánto del límite y por qué se rechazó
     visitors = len({(e["ip"], e["user_agent"]) for e in events if e["event"] == "opened"})
@@ -128,7 +128,7 @@ def page(conn: Connection, cfg: dict, link, uid: str, what: str = "all") -> dict
                "downloads": summary["uploads"] if box else summary["downloads"], "limit": limit,
                "limit_pct": min(100, round(summary["downloads"] * 100 / limit)) if limit else None,
                "refused": sum(reasons.values()), "why": reasons.most_common(1)[0][0] if reasons else "",
-               "last": summary["last"]}
+               "last_at": summary["last_at"]}
     # El gráfico: los últimos 30 días, por día, con las series de este enlace (un buzón no descarga; uno de descarga
     # no recibe)
     keys = [k for k in SERIES_LABELS if not (k == "upload" and not box) and not (k == "download" and box)]

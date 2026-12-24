@@ -292,7 +292,7 @@ def test_stats_history_tells_each_block(admin, app):
         def at(days_ago, action, **kw):
             audit.log(conn, action, "203.0.113.70", ip="203.0.113.70" if action == "ip_banned" else "127.0.0.1", **kw)
             ts = (utcnow() - timedelta(days=days_ago)).isoformat(timespec="seconds")
-            conn.execute("UPDATE audit_log SET ts = ? WHERE id = (SELECT MAX(id) FROM audit_log)", (ts,))
+            conn.execute("UPDATE audit_log SET at = ? WHERE id = (SELECT MAX(id) FROM audit_log)", (ts,))
 
         at(10, "ip_banned", detail="auto:login_failed:20")
         at(8, "ip_unbanned", username="admin")
@@ -322,7 +322,7 @@ def test_stats_periods(admin, app):
         for days_ago in (700, 400, 100, 3):                 # un nombre que no es trampa: no la bloquea al momento
             audit.log(conn, "login_failed", None, username="pepe", ip="203.0.113.80")
             ts = (utcnow() - timedelta(days=days_ago)).isoformat(timespec="seconds")
-            conn.execute("UPDATE audit_log SET ts = ? WHERE id = (SELECT MAX(id) FROM audit_log)", (ts,))
+            conn.execute("UPDATE audit_log SET at = ? WHERE id = (SELECT MAX(id) FROM audit_log)", (ts,))
         conn.commit()
         month, half, year, every = (ipban_page.stats(conn, settings(), "203.0.113.80", p) for p in ("30d", "6m", "1y", "all"))
     assert (month["step"], len(month["columns"]), month["failed"]) == (1, 30, 1)
@@ -331,7 +331,8 @@ def test_stats_periods(admin, app):
     assert every["step"] == 30 and every["failed"] == 4 and len(every["columns"]) <= 25 and every["days"] >= 700
     assert every["columns"][-1]["end"] == month["columns"][-1]["day"]                    # la última acaba hoy
     # La primera y la última vez son de siempre, no del periodo: con 30 días, la de hace 700
-    assert month["first"] == every["first"] and month["first"][:4] < month["last"][:4] and month["last"] == every["last"]
+    assert month["first_at"] == every["first_at"] and month["last_at"] == every["last_at"]
+    assert month["first_at"][:4] < month["last_at"][:4]
     html = visible(client.get("/admin/settings/security/ip/stats?network=203.0.113.80&period=all").get_data(as_text=True))
     assert "Intentos fallidos por mes" in html and "Todo" in html
 
@@ -570,7 +571,7 @@ def test_warnings_tab(admin, app):
     assert 'id="nev-ip_banned"' in notifications and 'id="nev-account_locked"' in notifications
     update_settings(app, notifications={"webhook": {"enabled": True, "url": "https://hooks.example.com/x"}})
     event = {"kind": "audit", "event": {"action": "ip_banned", "target": "203.0.113.5", "detail": "auto:login_failed:20:repeat1",
-                                        "ts": "2026-12-06T10:00:00+00:00"}}
+                                        "at": "2026-12-06T10:00:00+00:00"}}
     with app.app_context():
         conn = get_db()
         sent = notify_repo.add(conn, "ip_banned", "email", "admin", event)          # el mismo suceso por dos canales

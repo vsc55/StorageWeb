@@ -34,7 +34,7 @@ def shared(tmp_path):
 def _rows(app, user="ana"):
     with app.app_context():
         return get_db().execute("""SELECT r.root, r.rel, r.action FROM recent r JOIN users u ON u.id = r.user_id
-                                   WHERE u.username = ? ORDER BY r.ts DESC, r.rel""", (user,)).fetchall()
+                                   WHERE u.username = ? ORDER BY r.last_used_at DESC, r.rel""", (user,)).fetchall()
 
 
 def _names(page: str) -> list[str]:
@@ -179,7 +179,7 @@ def _noted(app, rel, action, days_ago=0, user="ana", root="home"):
         conn = get_db()
         person = people.get_by_username(conn, user)
         recent_core.note(conn, person, root, rel, action)
-        conn.execute("UPDATE recent SET ts = ? WHERE user_id = ? AND root = ? AND rel = ?",
+        conn.execute("UPDATE recent SET last_used_at = ? WHERE user_id = ? AND root = ? AND rel = ?",
                      (when.isoformat(), person["id"], root, rel))
         conn.commit()
     return when.date()

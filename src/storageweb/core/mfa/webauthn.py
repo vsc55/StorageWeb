@@ -101,19 +101,19 @@ def scope_from(public_url: str) -> tuple[str, str]:
     return host, f"{scheme}://{host}{suffix}"
 
 
-def _extensions_to_the_end(data: bytes, at: int, flags: int) -> None:
-    """Lo que queda desde ``at``: nada, o (con el flag ED) un único mapa CBOR que llega justo al final. Cualquier
+def _extensions_to_the_end(data: bytes, pos: int, flags: int) -> None:
+    """Lo que queda desde ``pos``: nada, o (con el flag ED) un único mapa CBOR que llega justo al final. Cualquier
     otra cosa son bytes que nadie declaró, y un lector que los ignora no distingue unos datos de unos datos con algo
     pegado."""
     if not flags & FLAG_ED:
-        if at != len(data):
+        if pos != len(data):
             raise CeremonyError("trailing bytes in authenticator data")
         return
     try:
-        ext, consumed = cbor.decode_from(data, at)
+        ext, consumed = cbor.decode_from(data, pos)
     except cbor.CborError as exc:
         raise CeremonyError("extensions are not readable") from exc
-    if not isinstance(ext, dict) or at + consumed != len(data):
+    if not isinstance(ext, dict) or pos + consumed != len(data):
         raise CeremonyError("extensions are not a single map")
 
 

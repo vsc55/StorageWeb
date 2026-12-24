@@ -58,28 +58,28 @@ def watch_alerts(conn: Connection, cfg: dict) -> tuple[int, int, int, int]:
     counts = {"new": 0, "worse": 0, "reminder": 0, "resolved": 0}
     for key, item in current.items():
         before = previous.get(key)
-        note = {"level": item["level"], "title": item["title"], "since": (before or {}).get("since") or now,
-                "sent": (before or {}).get("sent")}
+        note = {"level": item["level"], "title": item["title"], "alert_since": (before or {}).get("alert_since") or now,
+                "sent_at": (before or {}).get("sent_at")}
         state = None
         if before is None:
             state = "new"
         elif SEVERITY[item["level"]] > SEVERITY.get(before.get("level"), 0):
             state = "worse"
-        elif remind and before.get("sent") and datetime.fromisoformat(before["sent"]) <= utcnow() - timedelta(
+        elif remind and before.get("sent_at") and datetime.fromisoformat(before["sent_at"]) <= utcnow() - timedelta(
                 hours=remind):
             state = "reminder"
         if state:
             notify_admin(conn, "alert", {"kind": "alert", "state": state, "key": key, "title": item["title"],
                                          "detail": item["detail"], "level": item["level"], "page": item["page"],
-                                         "anchor": item["anchor"], "since": note["since"], "at": now}, ref=key)
-            note["sent"] = now
+                                         "anchor": item["anchor"], "alert_since": note["alert_since"], "at": now}, ref=key)
+            note["sent_at"] = now
             counts[state] += 1
         seen[key] = note
     for key, before in previous.items():
         if key not in current:
             notify_admin(conn, "alert_resolved", {"kind": "alert", "state": "resolved", "key": key,
                                                   "title": before.get("title") or key, "level": before.get("level"),
-                                                  "since": before.get("since"), "at": now}, ref=key)
+                                                  "alert_since": before.get("alert_since"), "at": now}, ref=key)
             counts["resolved"] += 1
     if seen != previous:
         maintenance.put_state(conn, STATE_KEY, seen)
@@ -96,7 +96,7 @@ def expiring_links(conn: Connection) -> int:
             continue
         name = basename(link["rel"].rstrip("/")) or link["rel"] or "/"
         told += personal(conn, link["user_id"], "link_expiring",
-                         {"kind": "link_expiring", "name": name, "expires": link["expires_at"], "uid": link["uid"],
+                         {"kind": "link_expiring", "name": name, "expires_at": link["expires_at"], "uid": link["uid"],
                           "at": now_iso()}, ref=ref)
     return told
 
@@ -144,7 +144,7 @@ def _mail_secret(ctx):
     days = m365.secret_days(mail)
     if days is None or days > m365.warn_days(mail):
         return []
-    when = format_datetime(mail["graph_secret_expires"])
+    when = format_datetime(mail["graph_secret_expires_at"])
     if days < 0:
         return [alert("danger", "notify_mail_secret", _("The secret of the email application expired on %(date)s",
                                                         date=when),

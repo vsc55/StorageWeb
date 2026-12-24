@@ -15,7 +15,7 @@
     <span class="muted small">{{ ngettext("%(size)s in %(num)s backup", "%(size)s in %(num)s backups", sp.count, size=sp.bytes|filesize) }}{% if sp.free is not none %} · {{ _("%(size)s free on the disk", size=sp.free|filesize) }}{% endif %}</span>
   </div>
   <div class="bk-space-bar" role="img" aria-label="{{ ngettext('%(size)s in %(num)s backup', '%(size)s in %(num)s backups', sp.count, size=sp.bytes|filesize) }}">
-    {%- for s in sp.segments %}<span class="is-{{ s.kind or 'none' }}" data-percent="{{ [s.percent, 0.4]|max }}" title="{{ s.created|datetime }} · {{ s.size|filesize }}"></span>{% endfor %}
+    {%- for s in sp.segments %}<span class="is-{{ s.kind or 'none' }}" data-percent="{{ [s.percent, 0.4]|max }}" title="{{ s.created_at|datetime }} · {{ s.size|filesize }}"></span>{% endfor %}
   </div>
   <ul class="bk-space-legend muted small">
     {% for k in bk_list.kinds %}<li class="is-{{ k.kind or 'none' }}"><span class="bk-space-key" aria-hidden="true"></span>{{ k.label or _("unknown origin") }} {{ k.n }} · {{ k.bytes|filesize }}</li>{% endfor %}
@@ -51,9 +51,9 @@
       {% for day in bk_list.groups %}
       <tr class="bk-day" data-bk-day><td colspan="{{ 5 if offsite_where else 4 }}">{{ _("Today") if day.today else (_("Yesterday") if day.yesterday else day.day|date('medium')) }}</td></tr>
       {% for b in day['items'] %}
-      <tr data-bk-row data-bk-kind="{{ b.kind or 'none' }}" data-download="{{ url_for('settings.backup_download', name=b.name) }}" data-bk-text="{{ b.name }} {{ b.created|datetime }} {{ bk_kinds[b.kind] if b.kind else '' }} {{ b.user }}" data-size="{{ b.size }}">
+      <tr data-bk-row data-bk-kind="{{ b.kind or 'none' }}" data-download="{{ url_for('settings.backup_download', name=b.name) }}" data-bk-text="{{ b.name }} {{ b.created_at|datetime }} {{ bk_kinds[b.kind] if b.kind else '' }} {{ b.user }}" data-size="{{ b.size }}">
         <td class="bk-check"><input type="checkbox" name="names" value="{{ b.name }}" form="bk-many" aria-label="{{ _('Select %(name)s', name=b.name) }}"></td>
-        <td class="name"><span class="bk-row-head"><strong>{{ b.created|time }}</strong>
+        <td class="name"><span class="bk-row-head"><strong>{{ b.created_at|time }}</strong>
             {%- if b.kind %} <span class="bk-kind is-{{ b.kind }}">{{ bk_kinds[b.kind] }}</span>{% endif %}
             {%- if b.user %} <span class="muted small">{{ person_name(b.user, uid=b.uid) }}</span>{% endif %}</span>
           <span class="muted small"><code>{{ b.name }}</code> · {% if b.readable %}{{ b.version }} · {{ _("schema %(num)s", num=b.schema) }}{% else %}{{ _("it cannot be read") }}{% endif %}

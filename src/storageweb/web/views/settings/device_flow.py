@@ -192,9 +192,9 @@ def saver(paths: dict):
 
 
 def save_secret(app: str, save, result: dict):
-    """Guarda el secreto que acaba de crear Entra ID (``client_secret`` y ``secret_expires`` de ``result``) con
+    """Guarda el secreto que acaba de crear Entra ID (``client_secret`` y ``secret_expires_at`` de ``result``) con
     ``save`` (:func:`saver`) y lo apunta como recién creado para ``app``. El error si no se pudo guardar, o ``None``."""
-    error = save({"client_secret": result["client_secret"], "secret_expires": result["secret_expires"]})
+    error = save({"client_secret": result["client_secret"], "secret_expires_at": result["secret_expires_at"]})
     if error is None:
         mark_new_secret(app)
     return error
@@ -232,7 +232,7 @@ def save_expiry(save, expires: str) -> list[dict]:
     """Guarda con ``save`` (:func:`saver`) la caducidad del secreto leída de Entra ID al reparar. El paso para la
     lista."""
     from ....i18n import _, format_datetime  # noqa: PLC0415
-    error = save({"secret_expires": expires})
+    error = save({"secret_expires_at": expires})
     if error:
         return [{"key": "expiry", "ok": False, "message": str(error)}]
     return [{"key": "expiry", "ok": True, "message": _("Expiry of the client secret saved: %(date)s",

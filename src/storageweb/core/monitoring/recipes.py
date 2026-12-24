@@ -145,7 +145,7 @@ def _rules() -> list[tuple[str, str, str, str]]:
         ("StorageWebDown", 'up{job="storageweb"} == 0', "5m", _("StorageWeb does not answer")),
         ("StorageWebLocationDown", "storageweb_location_up == 0", "15m",
          _("The storage location {{ $labels.label }} does not answer")),
-        ("StorageWebBackupOld", "time() - storageweb_backup_last_timestamp_seconds > 2 * 86400", "1h",
+        ("StorageWebBackupOld", "time() - storageweb_backup_last_success_timestamp_seconds > 2 * 86400", "1h",
          _("The last backup is more than 2 days old")),
         ("StorageWebSevereAlert", 'storageweb_alerts{level="danger"} > 0', "15m",
          _("The Overview of StorageWeb has a severe alert")),

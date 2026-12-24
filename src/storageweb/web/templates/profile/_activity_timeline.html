@@ -20,7 +20,7 @@
         {% endif %}
         {% if e.hint == 'failed' %}{{ failed_hint() }}{% endif %}
       </div>
-      <time class="muted small" datetime="{{ e.ts }}">{{ e.ts|datetime('HH:mm') }}</time>
+      <time class="muted small" datetime="{{ e.at }}">{{ e.at|datetime('HH:mm') }}</time>
     </li>
     {% endfor %}
   </ol>

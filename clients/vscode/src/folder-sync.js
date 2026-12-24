@@ -92,7 +92,7 @@ class FolderSync {
   }
 
   async loadState() {
-    const raw = await folderState.readJson(this.stateUri);
+    const raw = await folderState.readState(this.stateUri);
     this.stateServer = raw && raw.server ? raw.server : null;
     return new Map(Object.entries(raw && raw.files ? raw.files : {}));
   }
@@ -100,7 +100,7 @@ class FolderSync {
   async saveState(state) {
     const server = { id: this.client.serverId || (this.stateServer && this.stateServer.id) || "", url: this.bind.server };
     this.stateServer = server;
-    await folderState.writeJson(this.stateUri, { version: 2, server, files: Object.fromEntries(state) });
+    await folderState.writeJson(this.stateUri, { version: folderState.STATE_VERSION, server, files: Object.fromEntries(state) });
   }
 
   /**
@@ -111,7 +111,7 @@ class FolderSync {
    */
   async checkServer() {
     if (this.serverChecked) return true;
-    const raw = await folderState.readJson(this.stateUri);
+    const raw = await folderState.readState(this.stateUri);
     const before = raw && raw.server ? raw.server : { id: "", url: "" };
     const remembered = raw && raw.files ? Object.keys(raw.files).length : 0;
     this.serverChecked = true;

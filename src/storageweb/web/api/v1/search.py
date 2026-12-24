@@ -34,5 +34,5 @@ def search():
     audit_path("search", places[0][0] if len(places) == 1 else "*",
                places[0][1] if len(places) == 1 else "", f"{query} ({len(result.items)}) api")
     return {"query": query, "truncated": result.truncated, "items": [
-        _entry(i["root"], i["rel"], i["name"], i["is_dir"], i["bytes"], i["ts"],
-               backends.Entry(i["name"], i["is_dir"], i["bytes"], i["ts"])) for i in result.items]}
+        _entry(i["root"], i["rel"], i["name"], i["is_dir"], i["size"], i["mtime"],
+               backends.Entry(i["name"], i["is_dir"], i["size"], i["mtime"])) for i in result.items]}

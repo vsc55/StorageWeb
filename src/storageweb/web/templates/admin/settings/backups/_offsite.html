@@ -42,7 +42,7 @@
         {%- else %}<strong>{{ _("The last one could not be sent (%(time)s ago)", time=last.at|ago) }}</strong><span class="muted small">{{ last.error }}</span>{% endif %}</span>
     </div>
     {% if bk_sends %}
-    <div class="bk-sends" aria-hidden="true">{% for x in bk_sends %}<span class="{{ 'is-ok' if x.ok else 'is-bad' }}" title="{{ x.ts|datetime }} · {{ x.name }}"></span>{% endfor %}</div>
+    <div class="bk-sends" aria-hidden="true">{% for x in bk_sends %}<span class="{{ 'is-ok' if x.ok else 'is-bad' }}" title="{{ x.at|datetime }} · {{ x.name }}"></span>{% endfor %}</div>
     <p class="muted small">{{ ngettext("The last %(num)s send: %(ok)s fine.", "The last %(num)s sends: %(ok)s fine.", bk_sends|length, ok=bk_sends_ok) }}</p>
     {% endif %}
     <div class="inline">
@@ -68,7 +68,7 @@
       {% for b in remote_backups %}
       <tr>
         <td class="name"><code>{{ b.name }}</code></td>
-        <td class="nowrap">{{ b.created|datetime if b.created else '—' }}</td>
+        <td class="nowrap">{{ b.created_at|datetime if b.created_at else '—' }}</td>
         <td class="num">{{ b.size|filesize }}</td>
         <td class="actions">{% if b.here %}<span class="muted small">{{ _("Also in this server") }}</span>
           {%- else %}{{ form_button('backups-act', url_for('settings.backup_fetch'), _("Bring to this server"), btn='btn btn-small', name='name', value=b.name, icon='download') }}{% endif %}</td>

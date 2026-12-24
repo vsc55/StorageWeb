@@ -36,7 +36,7 @@ def _audit_filters() -> dict:
 @admin_bp.route("/audit")
 def audit_list():
     filters, conn = _audit_filters(), get_db()
-    sort = request.args.get("sort", "ts")
+    sort = request.args.get("sort", "at")
     if sort not in audit.SORTS:
         abort(400, description=_("«sort» must be one of: %(keys)s.", keys=", ".join(audit.SORTS)))
     total = audit.count(conn, **filters)

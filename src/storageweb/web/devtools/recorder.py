@@ -45,7 +45,7 @@ def _where(depth: int = 3) -> list[dict]:
         path, rel = _relative(frame.f_code.co_filename)
         # sin este módulo, la conexión ni los envoltorios de los decoradores (login_required…): no dicen nada
         if rel and not rel.startswith("web/devtools/") and rel != "db/connection.py" and frame.f_code.co_name != "wrapper":
-            out.append({"at": f"{rel}:{frame.f_lineno}", "fn": frame.f_code.co_name, "file": str(path),
+            out.append({"place": f"{rel}:{frame.f_lineno}", "fn": frame.f_code.co_name, "file": str(path),
                         "line": frame.f_lineno})
         frame = frame.f_back
     return out
@@ -116,7 +116,7 @@ def _on_exception(_app, exception, **_extra) -> None:
             rel = path.resolve().relative_to(PACKAGE).as_posix()
         except (ValueError, OSError):
             rel = None
-        frames.append({"at": f"{rel or path.name}:{frame.lineno}", "fn": frame.name, "file": frame.filename,
+        frames.append({"place": f"{rel or path.name}:{frame.lineno}", "fn": frame.name, "file": frame.filename,
                        "line": frame.lineno, "code": (frame.line or "")[:200], "ours": bool(rel)})
     notes["error"] = {"type": type(exception).__name__, "message": str(exception)[:500], "frames": frames}
 
@@ -184,7 +184,7 @@ def _summary(notes: dict) -> dict:
             origins: dict[tuple, dict] = {}
             for q in sql:
                 if q["sql"] == text:
-                    key = tuple(w["at"] for w in q["where"])
+                    key = tuple(w["place"] for w in q["where"])
                     origins.setdefault(key, {"times": 0, "where": q["where"]})["times"] += 1
             repeated.append({"times": n, "sql": text, "where": next(iter(origins.values()))["where"],
                              "origins": list(origins.values())})
@@ -256,7 +256,7 @@ def _profile_rows(profiler) -> list[dict]:
             rel = path.resolve().relative_to(PACKAGE).as_posix()
         except (ValueError, OSError):
             rel = None
-        rows.append({"fn": fn, "at": f"{rel}:{line}" if rel else f"{path.name}:{line}", "file": file if rel else "",
+        rows.append({"fn": fn, "place": f"{rel}:{line}" if rel else f"{path.name}:{line}", "file": file if rel else "",
                      "line": line, "calls": calls, "own_ms": round(own * 1000, 2), "total_ms": round(total * 1000, 2),
                      "ours": bool(rel) and rel != "web/devtools.py"})
     rows.sort(key=lambda r: -r["total_ms"])

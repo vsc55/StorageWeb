@@ -9,7 +9,7 @@
 <div class="bk-info">
   <div class="bk-info-head">
     <span class="avatar bk-avatar is-{{ b.kind or 'none' }} avatar-xl" aria-hidden="true"><svg class="icon"><use href="#i-{{ bk_kind_icons[b.kind] }}"></use></svg></span>
-    <div class="bk-info-title"><h2 id="bk-info-title">{{ b.created|datetime }}</h2>
+    <div class="bk-info-title"><h2 id="bk-info-title">{{ b.created_at|datetime }}</h2>
       <span class="user-account"><code id="bk-info-file">{{ b.name }}</code>{{ copy_icon('#bk-info-file', _('Copy the name')) }}</span></div>
     <button type="button" class="btn btn-icon btn-ghost" data-close title="{{ _('Close') }}" aria-label="{{ _('Close') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg></button>
   </div>
@@ -27,7 +27,7 @@
         <h3 class="card-title" id="bk-info-manifest">{{ _("Manifest") }}</h3>
         {% if manifest %}
         <dl class="kv">
-          <dt>{{ _("Made on") }}</dt><dd>{{ (manifest.created_at or b.created)|datetime }}</dd>
+          <dt>{{ _("Made on") }}</dt><dd>{{ (manifest.created_at or b.created_at)|datetime }}</dd>
           <dt>{{ _("StorageWeb version") }}</dt><dd>{{ manifest.storageweb_version }}</dd>
           <dt>{{ _("Database version") }}</dt><dd>{{ _("schema %(num)s", num=manifest.schema_version) }}
             <span class="muted small">· {% if manifest.schema_version < current_schema %}{{ _("this server uses %(version)s: it is updated after restoring", version=current_schema) }}{% elif manifest.schema_version > current_schema %}{{ _("newer than the one here (%(version)s)", version=current_schema) }}{% else %}{{ _("the same as here") }}{% endif %}</span></dd>
@@ -61,7 +61,7 @@
         {% if events %}
         <ul class="bk-info-events">
           {% for e in events %}
-          <li{% if e.tone %} class="is-{{ e.tone }}"{% endif %}><span class="muted">{{ e.ts|datetime }}</span>
+          <li{% if e.tone %} class="is-{{ e.tone }}"{% endif %}><span class="muted">{{ e.at|datetime }}</span>
             <span class="bk-effect-icon" aria-hidden="true"><svg class="icon icon-xs"><use href="#i-{{ e.icon }}"></use></svg></span>
             <span class="bk-info-event">
             {%- if e.kind == 'created' %}<strong>{% if e.origin == 'auto' %}{{ _("Automatic backup made") }}{% elif e.origin == 'cli' %}{{ _("Backup made from the command line") }}{% else %}{{ _("%(name)s made a backup", name=person_name(e.user, uid=e.uid)) }}{% endif %}</strong>

@@ -86,7 +86,7 @@ def start_scheduler(app, every: float | None = None) -> threading.Thread | None:
                     state["rounds"].append((time.time(), tuple(state["last_ran"])))
 
         thread = threading.Thread(target=loop, name="storageweb-scheduler", daemon=True)
-        state["thread"], state["stop"], state["started"] = thread, stop, now_iso()
+        state["thread"], state["stop"], state["started_at"] = thread, stop, now_iso()
         state["every"] = every or SCHEDULER_SECONDS
         state["rounds"] = deque(maxlen=ROUNDS_KEPT)
         notifier = threading.Thread(target=_notifier_loop, args=(app, stop), name="storageweb-notify", daemon=True)
@@ -149,7 +149,7 @@ def scheduler_status(app) -> dict:
     state = app.extensions["storageweb.maintenance"]
     thread = state.get("thread")
     return {"running": bool(thread is not None and thread.is_alive() and not state["stop"].is_set()),
-            "started": state.get("started"), "last": state.get("last"), "last_end": state.get("last_end"),
+            "started_at": state.get("started_at"), "last": state.get("last"), "last_end": state.get("last_end"),
             "last_ran": list(state.get("last_ran") or []), "next": state.get("next"),
             "every": state.get("every") or SCHEDULER_SECONDS, "rounds": list(state.get("rounds") or ())}
 

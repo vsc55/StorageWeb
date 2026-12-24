@@ -55,7 +55,7 @@
       icon.querySelector("use").setAttribute("href", "#i-" + (e.icon || "doc"));
       field("text").textContent = e.text;
       show("note", e.note);
-      field("when").textContent = when(e.ts);
+      field("when").textContent = when(e.at);
       // Dónde: un enlace a la carpeta cuando se puede abrir; si no, el texto (o una raya)
       var where = field("where_link");
       where.textContent = e.where || "";
@@ -63,7 +63,7 @@
       field("where").textContent = e.folder_url && e.where ? "" : (e.where || "—");
       field("via").textContent = e.via || "—";
       row("ip", e.ip);
-      row("size", e.size);
+      row("size", e.size_text);
       field("hint").hidden = e.hint !== "failed";
       link("folder_url", e.folder_url);
       link("trash_url", e.trash_url);

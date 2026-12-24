@@ -139,7 +139,7 @@
     row.appendChild(copy);
     var more = document.createElement("p");
     more.className = "muted small";
-    more.textContent = data.expires ? t("It expires %(when)s.", { when: data.expires }) + " " : "";
+    more.textContent = data.expires_text ? t("It expires %(when)s.", { when: data.expires_text }) + " " : "";
     var mine = document.createElement("a");
     mine.href = data.mine;
     mine.textContent = t("My share links");

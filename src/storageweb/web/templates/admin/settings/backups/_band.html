@@ -10,7 +10,7 @@
     enviándola fuera); al acabar se renuevan las partes de data-jobs-swap (backups.html) #}
 {% set band_tail %}{{ form_button('bk-run-' ~ bk_task.name, url_for('settings.maintenance_run'), _("Create a backup now"), btn='btn btn-small btn-primary', icon='plus') }}{% endset %}
 {% call status_band('bk-band', bk_band.tone, tail=band_tail) %}
-  <strong>{% if n.newest %}{{ _("Last backup %(time)s ago", time=n.newest.created|ago) }}{% else %}{{ _("No backups yet") }}{% endif %}
+  <strong>{% if n.newest %}{{ _("Last backup %(time)s ago", time=n.newest.created_at|ago) }}{% else %}{{ _("No backups yet") }}{% endif %}
     · {% if s.scheduled %}{{ _("automatic: %(every)s", every=s.every_inline) }}{% else %}{{ _("automatic: never") }}{% endif %}</strong>
   <span class="muted">
     {%- if s.stale %} · <span class="is-warn">{{ _("they are not being made") }}</span>{% endif %}

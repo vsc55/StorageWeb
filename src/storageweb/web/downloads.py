@@ -139,8 +139,9 @@ def export_options(endpoint: str, json_note, **args) -> list[dict]:
 
 def table_response(fmt: str, header: list[str] | tuple, rows: Iterable[list], filename: str) -> Response:
     """Una tabla para descargar en ``fmt`` (CSV, o JSON: una lista de objetos con las columnas de ``header``);
-    ``filename`` sin la extensión. Un formato desconocido, 404."""
+    ``filename`` sin la extensión. Un sí o no va como ``true``/``false`` en JSON y como 1/0 en CSV. Un formato desconocido, 404."""
     if fmt == "csv":
+        rows = ([int(cell) if isinstance(cell, bool) else cell for cell in row] for row in rows)
         return csv_response(list(header), rows, f"{filename}.csv")
     if fmt == "json":
         body = json.dumps([dict(zip(header, row)) for row in rows], ensure_ascii=False, indent=2)

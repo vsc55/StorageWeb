@@ -332,7 +332,7 @@
     var box = el("span", "sw-dev-where");
     (where || []).forEach(function (w, i) {
       if (i) box.appendChild(document.createTextNode(" ← "));
-      box.appendChild(vscode(w.file, w.line, w.at + " " + w.fn + "()"));
+      box.appendChild(vscode(w.file, w.line, w.place + " " + w.fn + "()"));
     });
     return box;
   }

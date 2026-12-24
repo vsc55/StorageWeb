@@ -154,7 +154,7 @@
     });
     var doing = DOING[job.phase];
     panel.sub.textContent = doing ? t(doing, { done: job.done || 0, total: job.total || 0 }) : t("Starting…");
-    panel.time.textContent = clock(since(job.started));
+    panel.time.textContent = clock(since(job.started_at));
   }
 
   // Al acabar con el modal abierto (diseño E): el resultado y lo que se puede hacer con él
@@ -181,7 +181,7 @@
       detail.textContent = t("The newest versions were checked (%(error)s).", { error: s.vulns_error_text || "" });
     } else {
       head.textContent = headline(s);
-      detail.textContent = t("%(num)s libraries in %(time)s", { num: s.checked || libraries, time: clock(since(job.started, job.finished)) });
+      detail.textContent = t("%(num)s libraries in %(time)s", { num: s.checked || libraries, time: clock(since(job.started_at, job.finished_at)) });
     }
     result.appendChild(head);
     if (detail.textContent) result.appendChild(detail);
@@ -295,7 +295,7 @@
     if (panel && !panel.done && (!s.vulns_ok || s.vuln_total)) { showResult(job); return; }
     if (panel && !panel.done) {
       window.SW.notify(headline(s) + " · " + t("%(num)s libraries in %(time)s",
-        { num: s.checked || libraries, time: clock(since(job.started, job.finished)) }), "info");
+        { num: s.checked || libraries, time: clock(since(job.started_at, job.finished_at)) }), "info");
       panel.reload = true;
       panel.done = true;
       panel.dialog.close();                            // y al cerrarse, la página con el resultado

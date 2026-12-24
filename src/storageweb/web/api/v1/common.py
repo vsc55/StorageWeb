@@ -60,9 +60,9 @@ def _existing(root_name: str, sub: str):
     return r, rel, entry
 
 
-def _entry(root: dict, rel: str, name: str, is_dir: bool, size: int, ts: float, entry=None) -> dict:
+def _entry(root: dict, rel: str, name: str, is_dir: bool, size: int, mtime: float, entry=None) -> dict:
     out = {"name": name, "type": "dir" if is_dir else "file", "size": 0 if is_dir else size,
-           "modified": iso_from_ts(ts), "root": root["address"], "path": rel}
+           "modified_at": iso_from_ts(mtime), "root": root["address"], "path": rel}
     if not is_dir and entry is not None:
         out["etag"] = etag(entry)
     return out
@@ -73,8 +73,8 @@ def _of_entry(root: dict, rel: str, entry) -> dict:
 
 
 def _of_child(root: dict, child: dict) -> dict:
-    e = backends.Entry(child["name"], child["is_dir"], child["bytes"], child["ts"])
-    return _entry(root, child["rel"], child["name"], child["is_dir"], child["bytes"], child["ts"], e)
+    e = backends.Entry(child["name"], child["is_dir"], child["size"], child["mtime"])
+    return _entry(root, child["rel"], child["name"], child["is_dir"], child["size"], child["mtime"], e)
 
 
 def _stored(root: dict, rel: str) -> dict:

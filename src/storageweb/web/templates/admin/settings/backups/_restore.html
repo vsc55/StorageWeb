@@ -35,10 +35,10 @@
     </div>
     <ul class="bk-panel-items" id="bk-panel-items" data-keep-scroll="page">
       {% for c in r.choices %}
-      <li data-bk-text="{{ c.name }} {{ c.created|datetime }} {{ bk_kinds[c.kind] if c.kind else '' }} {{ c.user }}">
+      <li data-bk-text="{{ c.name }} {{ c.created_at|datetime }} {{ bk_kinds[c.kind] if c.kind else '' }} {{ c.user }}">
         <a class="md-item{{ ' active' if c.chosen }}" href="{{ url_for('settings.section', name='backups', restore=c.name) }}#{{ restore_anchor }}" data-bk-restore="{{ url_for('settings.backups_restore_part', restore=c.name) }}"{% if c.chosen %} aria-current="true"{% endif %}>
           {{ kind_icon(c.kind) }}
-          <span class="md-item-text"><strong>{{ c.created|datetime }}</strong>
+          <span class="md-item-text"><strong>{{ c.created_at|datetime }}</strong>
             <span class="muted small">{% if c.kind %}{{ bk_kinds[c.kind] }}{% else %}{{ _("unknown origin") }}{% endif %}{% if c.user %} · {{ person_name(c.user, uid=c.uid) }}{% endif %} · {% if c.restorable %}{{ c.size|filesize }}{% elif c.readable %}{{ _("schema %(num)s (newer)", num=c.schema) }}{% else %}{{ _("it cannot be read") }}{% endif %}</span></span>
           <span class="dot {{ 'dot-on' if c.restorable else 'dot-off' }}" role="img" aria-label="{{ _('It can be restored here') if c.restorable else _('This backup cannot be restored here') }}"></span>
         </a></li>
@@ -52,7 +52,7 @@
       <div class="user-head-top">
         {{ kind_icon(b.kind, 'avatar-xl') }}
         <div class="user-head-text">
-          <h2 class="md-title" id="bk-chosen-title">{{ b.created|datetime }}</h2>
+          <h2 class="md-title" id="bk-chosen-title">{{ b.created_at|datetime }}</h2>
           <span class="user-account"><code id="bk-file">{{ b.name }}</code>{{ copy_icon('#bk-file', _('Copy the name')) }}</span>
         </div>
         <div class="info-plate user-plate">
@@ -88,14 +88,14 @@
       <li class="is-ok"><span class="bk-effect-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-save"></use></svg></span>
         <span><strong>{{ _("The current state is saved first") }}</strong><span class="muted small">{{ _("a backup «before restoring», not removed by the rotation, so you can go back") }}</span></span></li>
       <li class="is-warn"><span class="bk-effect-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-restore"></use></svg></span>
-        <span><strong>{{ _("The database goes back to %(date)s", date=b.created|datetime) }}</strong><span class="muted small">{{ _("users, groups, shared folders, settings saved from the web, sessions, tokens and the audit log: what changed afterwards is lost") }}</span></span></li>
+        <span><strong>{{ _("The database goes back to %(date)s", date=b.created_at|datetime) }}</strong><span class="muted small">{{ _("users, groups, shared folders, settings saved from the web, sessions, tokens and the audit log: what changed afterwards is lost") }}</span></span></li>
       <li class="is-warn"><span class="bk-effect-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-users"></use></svg></span>
         <span><strong>{{ _("Everyone signs in again") }}</strong><span class="muted small">{{ _("you stay signed in if your account is an enabled administrator in the backup") }}</span></span></li>
       <li class="is-off"><span class="bk-effect-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-folder"></use></svg></span>
         <span><strong>{{ _("The files are not touched") }}</strong><span class="muted small">{{ _("nor config.json, nor the session key; while it is restored, the service answers «under maintenance» for a moment") }}</span></span></li>
     </ul>
     <div class="bk-confirm-box">
-      <strong>{{ _("Restore the backup of %(date)s", date=b.created|datetime) }}</strong>
+      <strong>{{ _("Restore the backup of %(date)s", date=b.created_at|datetime) }}</strong>
       <div class="bk-confirm">
         <label>{{ _("Type %(word)s to confirm", word=restore_word) }}
           <input type="text" name="confirm" form="bk-restore-form" required autocomplete="off" spellcheck="false" class="mono" placeholder="{{ restore_word }}"></label>
@@ -104,7 +104,7 @@
     </div>
     {% endif %}
     <div class="bk-restore-foot muted small">
-      <span>{% if last %}{{ _("Last restored on %(date)s by %(name)s", date=last.ts|datetime, name=person_name(last.user, uid=last.uid)) }}
+      <span>{% if last %}{{ _("Last restored on %(date)s by %(name)s", date=last.at|datetime, name=person_name(last.user, uid=last.uid)) }}
         · <a href="{{ url_for('settings.section', name='audit', action='backup_restored') }}#audit-log">{{ _("See in the audit log") }}</a>
         {%- else %}{{ _("No backup has been restored from the web.") }}{% endif %}</span>
       <details class="bk-cli"><summary>{{ _("From the command line") }} →</summary>

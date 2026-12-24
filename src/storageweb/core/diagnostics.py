@@ -138,7 +138,7 @@ def system(debug: bool = False, threads: int = 0) -> dict:
         "run_mode": run_mode(debug),
         "container": container(),
         "pid": os.getpid(),
-        "started": iso_from_ts(STARTED),
+        "started_at": iso_from_ts(STARTED),
         "uptime_seconds": int(now - STARTED),
         "threads": int(threads or 0),
         "python": _safe(platform.python_version),

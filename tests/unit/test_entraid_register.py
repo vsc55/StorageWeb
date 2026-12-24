@@ -310,7 +310,7 @@ def test_register_saml_app(saml_graph):
     assert result["tenant_id"] == "tenant-1" and result["client_id"] == "client-1"
     assert result["metadata_url"] == ("https://login.microsoftonline.com/tenant-1/federationmetadata/2007-06/"
                                       "federationmetadata.xml?appid=client-1")
-    assert result["cert_expires"] == "2029-12-01T00:00:00Z" and result["warnings"] == []
+    assert result["cert_expires_at"] == "2029-12-01T00:00:00Z" and result["warnings"] == []
     assert result["role_mappings"] == {"StorageWeb.Admin": "admin", "StorageWeb.User": "user", "StorageWeb.None": "none"}
 
 
@@ -341,7 +341,7 @@ def test_renew_saml_certificate(saml_graph):
     answers[("GET", "/applications?")] = (200, {"value": [{"id": "obj-1", "appId": "client-1", "displayName": "Archivos"}]})
     answers[("GET", "/servicePrincipals?")] = (200, {"value": [{"id": "sp-1"}]})
     result = er.renew_saml_certificate(make_jwt(tid="tenant-1"), "client-1")
-    assert result == {"cert_expires": "2029-12-01T00:00:00Z", "cert_thumbprint": "ab12", "tenant_id": "tenant-1",
+    assert result == {"cert_expires_at": "2029-12-01T00:00:00Z", "cert_thumbprint": "ab12", "tenant_id": "tenant-1",
                       "metadata_url": er.saml_metadata_url("tenant-1", "client-1")}
     assert any(b == {"preferredTokenSigningKeyThumbprint": "AB12"} for _m, _p, b in calls)
 

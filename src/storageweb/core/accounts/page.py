@@ -43,7 +43,7 @@ def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT) -> dict
     since = None if frame.since is None else min(frame.since, since_30)
     rows = audit.recent(conn, limit=100000, actions=(SIGNED_IN, *FAILED), since=since)
     if frame.period == "all" and rows:
-        frame = periods.frame(period, zone, oldest=rows[-1]["ts"], now=now)
+        frame = periods.frame(period, zone, oldest=rows[-1]["at"], now=now)
     keys = [m.key for m in providers.methods()]
     counts = [{**{k: 0 for k in keys}, "failed": 0} for _ in frame.starts]
     since_24h, since_days = iso(now - timedelta(hours=24)), iso(now - timedelta(days=DAYS))
@@ -52,29 +52,29 @@ def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT) -> dict
                      "period_people": set()} for k in keys}
     latest, in_period = [], []
     for row in rows:                                    # lo más reciente primero
-        ts, ok = row["ts"], row["action"] == SIGNED_IN
+        at, ok = row["at"], row["action"] == SIGNED_IN
         method = method_of(row["detail"]) if ok else ""
-        at = frame.place(ts)
-        if at is not None:
+        column = frame.place(at)
+        if column is not None:
             if ok:
-                counts[at][method] = counts[at].get(method, 0) + 1
+                counts[column][method] = counts[column].get(method, 0) + 1
             else:
-                counts[at]["failed"] += 1
-        if frame.since is None or ts >= frame.since:
+                counts[column]["failed"] += 1
+        if frame.since is None or at >= frame.since:
             in_period.append(row)
             found["in_period" if ok else "failed_period"] += 1
             if ok and method in by_method:
                 by_method[method]["period_people"].add(row["username"])
-        if ts >= since_24h:
+        if at >= since_24h:
             found["in_24h" if ok else "failed_24h"] += 1
-        if ts >= since_days:
+        if at >= since_days:
             found["in_days" if ok else "failed_days"] += 1
-        if ok and method in by_method and ts >= since_30:     # (Formas de entrar: 30 días, sea cual sea el periodo)
+        if ok and method in by_method and at >= since_30:     # (Formas de entrar: 30 días, sea cual sea el periodo)
             item = by_method[method]
             item["people"].add(row["username"])
             if passkey_only(row["detail"]):
                 item["passkey_only"].add(row["username"])
-            if ts >= since_days:
+            if at >= since_days:
                 item["entries"] += 1
             if item["last"] is None:
                 item["last"] = row
@@ -107,32 +107,32 @@ def _timeline(rows, bans, zone, now) -> list[dict]:
         last = items[-1] if items else None
         if (not ok and last and last["kind"] == "failed" and last["user"] == row["username"]
                 and last["ip"] == row["ip"]
-                and datetime.fromisoformat(last["first"]) - datetime.fromisoformat(row["ts"]) <= RUN_GAP):
-            last["first"] = row["ts"]
+                and datetime.fromisoformat(last["first_at"]) - datetime.fromisoformat(row["at"]) <= RUN_GAP):
+            last["first_at"] = row["at"]
             last["count"] += 1
             last["locked"] = last["locked"] or row["action"] == "login_blocked"
             last["code"] = last["code"] or row["action"] == "mfa_failed"
             continue
         if len(items) >= LATEST:
             break
-        items.append({"kind": kind, "first": row["ts"], "last": row["ts"], "count": 1, "row": row,
+        items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "count": 1, "row": row,
                       "user": row["username"], "ip": row["ip"], "locked": row["action"] == "login_blocked",
                       "code": row["action"] == "mfa_failed", "banned": None, "then_in": False,
                       "two_step": _two_step(row["detail"], password_methods, sso_methods) if kind == "ok" else None})
     for i, item in enumerate(items):
         if item["kind"] != "failed":
             continue
-        end = datetime.fromisoformat(item["last"])
+        end = datetime.fromisoformat(item["last_at"])
         # Entró después (una entrada más reciente de la misma cuenta, poco después)
         item["then_in"] = any(o["kind"] != "failed" and o["user"] == item["user"]
-                              and timedelta(0) <= datetime.fromisoformat(o["first"]) - end <= OUTCOME_WITHIN
+                              and timedelta(0) <= datetime.fromisoformat(o["first_at"]) - end <= OUTCOME_WITHIN
                               for o in items[:i])
         # Su dirección terminó bloqueada (ip_banned de esa IP durante o poco después de los fallos)
-        start = datetime.fromisoformat(item["first"])
+        start = datetime.fromisoformat(item["first_at"])
         for ban in bans:
-            when = datetime.fromisoformat(ban["ts"])
+            when = datetime.fromisoformat(ban["at"])
             if item["ip"] and ban["target"] == item["ip"] and start <= when <= end + OUTCOME_WITHIN:
-                item["banned"] = ban["ts"]
+                item["banned"] = ban["at"]
                 break
     return periods.by_day(items, zone, now)
 

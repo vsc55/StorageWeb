@@ -41,7 +41,7 @@
       <a class="small" href="{{ url_for('settings.section', name='audit', _anchor='audit-log', action='integrity_*') }}">{{ _("See in the audit log") }} →</a></div>
     {% for e in w.latest %}
     <div class="integrity-latest-row"><svg class="icon icon-sm is-{{ e.tone }}" aria-hidden="true"><use href="#i-{{ e.icon }}"></use></svg>
-      <small class="muted">{{ e.when }}</small><span>{{ e.text }}</span></div>
+      <small class="muted">{{ e.at_text }}</small><span>{{ e.text }}</span></div>
     {% else %}
     <p class="muted small integrity-latest-empty">{{ _("Nothing yet.") }}</p>
     {% endfor %}

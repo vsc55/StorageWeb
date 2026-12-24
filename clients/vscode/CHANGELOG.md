@@ -1,5 +1,9 @@
 # Cambios
 
+## 0.8.9
+
+- El estado guardado de cada carpeta (`sync-*.json`, versión 3) llama `hiddenAt` a cuándo dijo el servidor que un archivo está oculto. Uno de antes no se lee: la primera sincronización lo compara todo otra vez (lo que es igual no se toca; no se borra nada).
+
 ## 0.8.8
 
 - Si el servidor no da el token al entrar con el navegador, se dice **por qué** (por ejemplo, que la cuenta ya tiene todos los tokens que puede); antes solo salía «HTTP 409».

@@ -26,7 +26,7 @@ def _audit_args(p):
 def cmd_audit(cfg, conn, args):
     username, user_uid = people.filter_of(conn, name=args.user)   # una cuenta: también lo de antes de renombrarse
     for r in audit.recent(conn, args.limit, username=username, user_uid=user_uid, min_level=args.level):
-        print(f"{r['ts']}  {r['level']:<8} {r['username'] or '-':<25} {r['action']:<16} {r['target'] or '':<40} "
+        print(f"{r['at']}  {r['level']:<8} {r['username'] or '-':<25} {r['action']:<16} {r['target'] or '':<40} "
               f"{r['ip'] or ''} {r['detail'] or ''}")
 
 

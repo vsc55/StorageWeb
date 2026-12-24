@@ -61,7 +61,7 @@
         <td class="mono nowrap">{{ d.last_ip or '—' }}</td>
         <td>{{ scope_labels.get(d.scope, d.scope) }}</td>
         <td class="nowrap" data-sort-value="{{ d.created_at }}">{{ d.created_at|date }}</td>
-        <td class="nowrap">{{ d.expires|date if d.expires else _("never") }}</td>
+        <td class="nowrap">{{ d.expires_at|date if d.expires_at else _("never") }}</td>
         <td class="actions">{% call form_button('vsc-action', url_for('settings.vscode_device_revoke', token_id=d.id), btn='btn btn-small btn-icon btn-danger', title=_("Revoke the token"),
                                                 confirm=_('Revoke the token «%(name)s»? It is deleted and stops working for good: the extension of that computer asks to sign in again (a token made by hand has to be made again). What it did stays in the audit log.', name=d.name)) -%}
           <svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg><span class="sr-only">{{ _("Revoke the token of %(device)s", device=d.device or d.name) }}</span>{%- endcall %}</td>

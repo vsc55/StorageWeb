@@ -72,7 +72,7 @@ def page(conn: Connection, user, cfg: dict, query: str = "", limit: int = 30, of
          what: str = "", dates: tuple = (None, None)) -> list[dict]:
     """Un trozo de los recientes de ``user`` (lo más nuevo primero) en las carpetas que puede abrir ahora; ``query``
     busca en la ruta sin mirar acentos ni mayúsculas y ``what`` deja solo una acción. Cada elemento: ``{root (su
-    dirección), key (su clave), root_label, rel, name, folder, ts, action}``."""
+    dirección), key (su clave), root_label, rel, name, folder, last_used_at, action}``."""
     roots = {r["key"]: r for r in storage.available_roots(user, cfg)}
     return _items(cfg, roots, repo.page(conn, user["id"], roots, _queries(query), limit, offset, _actions(what),
                                         *dates))
@@ -88,15 +88,15 @@ def _items(cfg: dict, roots: dict, rows) -> list[dict]:
         items.append({"root": roots[row["root"]]["address"], "key": row["root"], "root_label": roots[row["root"]]["label"],
                       "rel": row["rel"],
                       "name": backends.name_of(row["rel"]), "folder": backends.parent_rel(row["rel"]),
-                      "ts": row["ts"], "action": row["action"]})
+                      "last_used_at": row["last_used_at"], "action": row["action"]})
     return items
 
 
 # --------------------------------------------------------------------------- las vistas
 
-def local_day(cfg: dict, ts: str) -> date:
+def local_day(cfg: dict, at: str) -> date:
     """El día de una fecha guardada (UTC) en la zona horaria de StorageWeb."""
-    return datetime.fromisoformat(ts).astimezone(zone_of(cfg)).date()
+    return datetime.fromisoformat(at).astimezone(zone_of(cfg)).date()
 
 
 def day_label(day: date, now: date) -> str:
@@ -115,7 +115,7 @@ def by_day(cfg: dict, items: list[dict]) -> list[dict]:
     """Los elementos (ya en orden, lo más nuevo primero) en grupos por día: ``{day, label, items}``."""
     now, groups = local_today(cfg), []
     for item in items:
-        day = local_day(cfg, item["ts"])
+        day = local_day(cfg, item["last_used_at"])
         if not groups or groups[-1]["day"] != day:
             groups.append({"day": day, "label": day_label(day, now), "items": []})
         groups[-1]["items"].append(item)
@@ -124,13 +124,13 @@ def by_day(cfg: dict, items: list[dict]) -> list[dict]:
 
 def by_folder(items: list[dict]) -> list[dict]:
     """Los elementos en grupos por carpeta (la que se usó hace menos, primero; dentro, en su orden):
-    ``{root, root_label, folder, ts, items}``."""
+    ``{root, root_label, folder, last_used_at, items}``."""
     groups: dict[tuple[str, str], dict] = {}
     for item in items:
         key = (item["key"], item["folder"])
         if key not in groups:
             groups[key] = {"root": item["root"], "root_label": item["root_label"], "folder": item["folder"],
-                           "ts": item["ts"], "items": []}
+                           "last_used_at": item["last_used_at"], "items": []}
         groups[key]["items"].append(item)
     return list(groups.values())
 
@@ -165,10 +165,10 @@ def calendar(first: date, per_day: dict[str, int], selected: date, now: date) ->
     return weeks
 
 
-def day(conn: Connection, user, cfg: dict, when: date, query: str = "", what: str = "", limit: int = 500) -> list[dict]:
+def day(conn: Connection, user, cfg: dict, on: date, query: str = "", what: str = "", limit: int = 500) -> list[dict]:
     """Lo de un día (en la zona horaria de StorageWeb), lo más nuevo primero, como :func:`page`."""
     roots = {r["key"]: r for r in storage.available_roots(user, cfg)}
-    rows = repo.between(conn, user["id"], roots, day_start(cfg, when), day_start(cfg, when + timedelta(days=1)),
+    rows = repo.between(conn, user["id"], roots, day_start(cfg, on), day_start(cfg, on + timedelta(days=1)),
                         _queries(query), _actions(what), limit)
     return _items(cfg, roots, rows)
 
@@ -177,15 +177,15 @@ CHANGED_SLACK = 5          # segundos: subir o editar deja la fecha del archivo 
 STAT_BUDGET = 1.0          # segundos para mirar las fechas en almacenamiento remoto (lo que no da tiempo, sin marca)
 
 
-def marks(cfg: dict, user, items: list[dict], now: float | None = None) -> None:
+def marks(cfg: dict, user, items: list[dict], now_ts: float | None = None) -> None:
     """Pone en cada elemento de :func:`page` su marca (``mark``): ``changed`` si el archivo cambió después de que la
     persona lo usara por última vez (lo que tiene en la mano ya no es lo último) y, si no, ``recent`` si se modificó
-    en las últimas ``storage.recent_hours``; y su fecha (``mtime``). Mira la fecha de cada uno: en disco local,
+    en las últimas ``storage.recent_hours``; y su fecha (``mtime_text``). Mira la fecha de cada uno: en disco local,
     siempre; en almacenamiento remoto, mientras quede :data:`STAT_BUDGET`. Nada con ``recent_hours`` a 0."""
     hours = cfg["storage"].get("recent_hours") or 0
     if not hours or not items:
         return
-    now = time.time() if now is None else now
+    now_ts = time.time() if now_ts is None else now_ts
     roots = {r["key"]: r for r in storage.available_roots(user, cfg)}
     deadline = time.monotonic() + STAT_BUDGET
     for item in items:
@@ -201,11 +201,11 @@ def marks(cfg: dict, user, items: list[dict], now: float | None = None) -> None:
             continue
         if entry is None or entry.is_dir or not entry.mtime:
             continue
-        item["mtime"] = storage.mtime_text(entry.mtime)
-        used = datetime.fromisoformat(item["ts"]).timestamp()
+        item["mtime_text"] = storage.mtime_text(entry.mtime)
+        used = datetime.fromisoformat(item["last_used_at"]).timestamp()
         if entry.mtime > used + CHANGED_SLACK:
             item["mark"] = "changed"
-        elif entry.mtime >= now - hours * 3600:
+        elif entry.mtime >= now_ts - hours * 3600:
             item["mark"] = "recent"
 
 

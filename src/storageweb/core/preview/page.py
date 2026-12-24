@@ -66,7 +66,7 @@ def overview(conn: Connection, cfg: dict, period: str) -> dict:
     frame = periods.frame(period, zone)
     rows = audit.recent(conn, limit=ROWS, actions=("download", "settings_updated"), since=frame.since)
     if frame.period == "all" and rows:
-        frame = periods.frame(period, zone, oldest=rows[-1]["ts"])
+        frame = periods.frame(period, zone, oldest=rows[-1]["at"])
     counts = [dict.fromkeys(KINDS, 0) for _s in frame.starts]
     by_kind = dict.fromkeys(KINDS, 0)
     files: dict[str, int] = {}
@@ -87,7 +87,7 @@ def overview(conn: Connection, cfg: dict, period: str) -> dict:
             if who:
                 u = users.setdefault(who, {"name": who, "uid": row["user_uid"], "n": 0})
                 u["n"] += 1
-            at = frame.place(row["ts"])
+            at = frame.place(row["at"])
             if at is not None:
                 counts[at][kind] += 1
         elif is_web_download(row):
@@ -125,7 +125,7 @@ def story(conn: Connection, rows, options: dict, since: str | None) -> list[dict
             if row["detail"] == "preview":
                 if len(items) >= STORY_ITEMS:
                     break
-                items.append({"kind": "settings", "first": row["ts"], "last": row["ts"], "user": row["username"] or "",
+                items.append({"kind": "settings", "first_at": row["at"], "last_at": row["at"], "user": row["username"] or "",
                               "uid": row["user_uid"]})
             continue
         name = _name(row["target"])
@@ -138,22 +138,22 @@ def story(conn: Connection, rows, options: dict, since: str | None) -> list[dict
         where = _folder(row["target"])
         last = items[-1] if items else None
         if (last and last["kind"] == kind and last["user"] == (row["username"] or "") and last["where"] == where
-                and (parse_iso(last["first"]) - parse_iso(row["ts"])).total_seconds() <= RUN_GAP_MINUTES * 60):
-            last["first"] = row["ts"]
+                and (parse_iso(last["first_at"]) - parse_iso(row["at"])).total_seconds() <= RUN_GAP_MINUTES * 60):
+            last["first_at"] = row["at"]
             last["n"] += 1
             last["parts"][extra] = last["parts"].get(extra, 0) + 1
             continue
         if len(items) >= STORY_ITEMS:
             break
-        items.append({"kind": kind, "first": row["ts"], "last": row["ts"], "user": row["username"] or "",
+        items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "user": row["username"] or "",
                       "uid": row["user_uid"], "where": where, "folder": where.partition(":/")[2], "name": name, "n": 1,
                       "parts": {extra: 1}})
     for run in maintenance.history(conn, THUMB_TASK, STORY_ITEMS):
         removed = sum(f["value"] for f in (run["result"] or {}).get("figures", []) if f["value"])
-        when = run["finished"] or run["started"]
+        when = run["finished_at"] or run["started_at"]
         if removed and when and (not since or when >= since):
-            items.append({"kind": "cleanup", "first": when, "last": when, "n": removed})
-    return sorted(items, key=lambda it: it["last"], reverse=True)[:STORY_ITEMS]
+            items.append({"kind": "cleanup", "first_at": when, "last_at": when, "n": removed})
+    return sorted(items, key=lambda it: it["last_at"], reverse=True)[:STORY_ITEMS]
 
 
 def media(options: dict, counts: dict) -> list[dict]:
@@ -216,4 +216,4 @@ def thumb_task(conn: Connection) -> dict:
     task = maintenance.find_task(THUMB_TASK)
     last = next(iter(maintenance.history(conn, THUMB_TASK, 1)), None)
     return {"name": THUMB_TASK, "label": task.label if task else THUMB_TASK, "hint": task.hint if task else "",
-            "when": (last["finished"] or last["started"]) if last else None, "result": last["result"] if last else None}
+            "last_at": (last["finished_at"] or last["started_at"]) if last else None, "result": last["result"] if last else None}

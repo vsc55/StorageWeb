@@ -41,7 +41,7 @@ def _user(row, *, mfa_ids: set | None = None) -> dict:
             "disabled_reason": row["disabled_reason"], "blocked_until": row["disabled_until"],
             "blocked_reason": row["disabled_note"], "groups": sorted(people.groups_of(row)),
             "quota_mb": row["quota_mb"], "home_path": row["home_path"], "created_at": row["created_at"],
-            "last_login": row["last_login"],
+            "last_login_at": row["last_login_at"],
             "mfa": (row["id"] in mfa_ids) if mfa_ids is not None else mfa.enrolled(get_db(), row)}
 
 

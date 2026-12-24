@@ -100,7 +100,7 @@
           <strong class="loc-fig-value">{{ ngettext("%(num)s person", "%(num)s people", people.write + people.read) }}</strong>
           <span class="muted small">{{ _("%(write)s with write access, %(read)s read only", write=people.write, read=people.read) }}</span></div>
         <div class="card loc-fig"><span class="muted small">{{ _("Last activity") }}</span>
-          <strong class="loc-fig-value">{% if row and row.last %}{{ _("%(time)s ago", time=row.last.ts|ago) }}{% else %}{{ _("never") }}{% endif %}</strong>
+          <strong class="loc-fig-value">{% if row and row.last %}{{ _("%(time)s ago", time=row.last.at|ago) }}{% else %}{{ _("never") }}{% endif %}</strong>
           <span class="muted small">{% if row and row.last %}{{ person_name(row.last.user, uid=row.last.uid) }}{% else %}{{ _("nothing done inside yet") }}{% endif %}</span></div>
       </div>
       <div class="card stack loc-what">

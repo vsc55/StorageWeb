@@ -33,10 +33,10 @@ def _is_entity(path: str) -> bool:
     return any(path == p or path.startswith(p + ".") for p in store.ENTITY_PATHS)
 
 
-def _merge_entities(now: dict, wanted: dict, base: dict | None) -> dict:
+def _merge_entities(current: dict, wanted: dict, base: dict | None) -> dict:
     """Sobre lo guardado *ahora*, solo lo que quien guarda cambió respecto a lo que tenía en pantalla (``base``):
     carpetas y ubicaciones por su uid, cuotas por grupo. Así no se deshace lo que otro guardó entre medias."""
-    out = copy.deepcopy(now)
+    out = copy.deepcopy(current)
     for key in ("shares", "locations"):
         if key not in wanted:
             continue

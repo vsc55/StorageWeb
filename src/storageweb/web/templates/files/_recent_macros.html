@@ -11,8 +11,8 @@
 {# Las marcas del nombre: «Modificado después» / «Reciente», o «En la papelera» #}
 {% macro marks(i) -%}
 {% if i.trash|default('') %}<span class="pill">{{ _("In the trash") }}</span>
-{% elif i.mark|default('') == 'changed' %}<span class="mark mark-changed" title="{{ _('Changed after') }} · {{ _('Modified on %(when)s, after you last used it', when=i.mtime) }}"><svg class="icon" aria-hidden="true"><use href="#i-sync"></use></svg><span class="sr-only">{{ _("Changed after") }}</span></span>
-{% elif i.mark|default('') == 'recent' %}<span class="mark mark-recent" title="{{ _('Changed recently') }} · {{ _('Modified on %(when)s', when=i.mtime) }}"><span class="sr-only">{{ _("Changed recently") }}</span></span>{% endif %}
+{% elif i.mark|default('') == 'changed' %}<span class="mark mark-changed" title="{{ _('Changed after') }} · {{ _('Modified on %(when)s, after you last used it', when=i.mtime_text) }}"><svg class="icon" aria-hidden="true"><use href="#i-sync"></use></svg><span class="sr-only">{{ _("Changed after") }}</span></span>
+{% elif i.mark|default('') == 'recent' %}<span class="mark mark-recent" title="{{ _('Changed recently') }} · {{ _('Modified on %(when)s', when=i.mtime_text) }}"><span class="sr-only">{{ _("Changed recently") }}</span></span>{% endif %}
 {%- endmacro %}
 
 {# Ir a su carpeta (o Restaurar, si está en la papelera) y quitarlo de la lista #}
@@ -46,7 +46,7 @@
     {% if where %}<span class="recent-where muted small">{% if i.trash|default('') %}{{ i.root_label }}{% if i.folder %} / {{ i.folder }}{% endif %}{% else %}<a href="{{ url_for('files.browse', root=i.root, sub=i.folder) }}">{{ i.root_label }}{% if i.folder %} / {{ i.folder }}{% endif %}</a>{% endif %}</span>{% endif %}
   </span>
   <span class="recent-what muted small">{{ what_label(i.action) }}</span>
-  <span class="recent-time muted small" title="{{ i.ts|datetime }}">{{ i.ts|datetime(when_fmt) }}</span>
+  <span class="recent-time muted small" title="{{ i.last_used_at|datetime }}">{{ i.last_used_at|datetime(when_fmt) }}</span>
   {{ row_actions(i) }}
 </li>
 {%- endmacro %}

@@ -496,10 +496,10 @@ def _matching_bracket(text: str, start: int) -> int:
 _DEST = re.compile(r"\(\s*(<[^>\n]*>|[^\s()]*(?:\([^\s()]*\)[^\s()]*)*)(?:\s+(\"[^\"]*\"|'[^']*'|\([^)]*\)))?\s*\)")
 
 
-def _destination(text: str, at: int) -> tuple[tuple[str, str] | None, int]:
-    m = _DEST.match(text, at)
+def _destination(text: str, pos: int) -> tuple[tuple[str, str] | None, int]:
+    m = _DEST.match(text, pos)
     if not m:
-        return None, at
+        return None, pos
     url = m.group(1)
     if url.startswith("<") and url.endswith(">"):
         url = url[1:-1]
@@ -507,8 +507,8 @@ def _destination(text: str, at: int) -> tuple[tuple[str, str] | None, int]:
     return (html.unescape(url), title), m.end()
 
 
-def _reference(text: str, at: int, label: str) -> tuple[str | None, int]:
-    m = re.match(r"\[([^\]]*)\]", text[at:])
+def _reference(text: str, pos: int, label: str) -> tuple[str | None, int]:
+    m = re.match(r"\[([^\]]*)\]", text[pos:])
     if m:
-        return (m.group(1) or label).strip().lower(), at + m.end()
-    return label.strip().lower(), at
+        return (m.group(1) or label).strip().lower(), pos + m.end()
+    return label.strip().lower(), pos

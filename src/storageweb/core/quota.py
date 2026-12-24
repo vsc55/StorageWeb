@@ -45,8 +45,8 @@ BACKGROUND_WORKERS = 2       # recorridos a la vez como mucho
 
 @dataclass
 class _Usage:
-    measured: float      # time.monotonic() de la medida
-    at: float            # time.time() de la medida (para «medido hace X»)
+    measured_mono: float      # time.monotonic() de la medida
+    measured_at: float        # time.time() de la medida (para «medido hace X»)
     used: int
     complete: bool
     stale: bool = False  # hay que volver a medirla (se usa mientras tanto)
@@ -145,7 +145,7 @@ def peek(root: dict) -> tuple[int, bool] | None:
     """El uso guardado, sin recorrer nada (las métricas no pueden esperar a un recorrido)."""
     with _lock:
         hit = _cache.get(_key(root))
-    return (hit.used, hit.complete) if hit and time.monotonic() - hit.measured < _refresh_seconds * 3 else None
+    return (hit.used, hit.complete) if hit and time.monotonic() - hit.measured_mono < _refresh_seconds * 3 else None
 
 
 def invalidate(*roots: dict) -> None:
@@ -235,7 +235,7 @@ def usage(root: dict, *, refresh: bool = False) -> tuple[int, bool]:
     with _lock:
         hit = _cache.get(_key(root))
     if hit is not None and not refresh:
-        if hit.stale or time.monotonic() - hit.measured >= _refresh_seconds:
+        if hit.stale or time.monotonic() - hit.measured_mono >= _refresh_seconds:
             _schedule(root)
         return hit.used, hit.complete
     used, complete = _measure(root, *((BACKGROUND_SECONDS, BACKGROUND_ENTRIES) if refresh else ()))
@@ -247,7 +247,7 @@ def measured_at(root: dict) -> float | None:
     """Cuándo se midió (``time.time()``), o ``None``."""
     with _lock:
         hit = _cache.get(_key(root))
-    return hit.at if hit else None
+    return hit.measured_at if hit else None
 
 
 def status(root: dict) -> dict | None:

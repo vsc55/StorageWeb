@@ -120,13 +120,13 @@ def active_on(conn: Connection, root: str, rels, now_iso: str, user_id: int | No
     return rows
 
 
-def on_path(conn: Connection, root: str, rel: str, now_iso_: str, user_id: int | None = None, *,
+def on_path(conn: Connection, root: str, rel: str, now_iso: str, user_id: int | None = None, *,
             every: bool = False) -> list:
     """Los enlaces activos (sin quitar ni caducados; con ``every``, también esos) de exactamente ``rel`` en ``root``,
     los más nuevos primero (con ``user_id``, solo los de esa cuenta: la carpeta personal)."""
     owner, args = owner_filter(user_id, "l.user_id")
     active, when = ("", ()) if every else (" AND l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at > ?)",
-                                           (now_iso_,))
+                                           (now_iso,))
     return conn.execute(f"{_SELECT} WHERE l.root = ? AND l.rel = ?{active}{owner} "  # noqa: S608
                         "ORDER BY l.created_at DESC, l.id DESC", (root, rel, *when, *args)).fetchall()
 
@@ -142,21 +142,21 @@ def latest_events(conn: Connection, uids: list[str], limit: int) -> list:
             WHERE n <= ? ORDER BY at DESC, id DESC""", (*uids, limit)).fetchall()  # noqa: S608
 
 
-def events_since(conn: Connection, uids: list[str], since_iso: str, events) -> list:
-    """Cuándo pasó cada uno de ``events`` con ``uids`` desde ``since_iso`` (filas ``(at, event)``: las barras por día)."""
+def events_since(conn: Connection, uids: list[str], since: str, events) -> list:
+    """Cuándo pasó cada uno de ``events`` con ``uids`` desde ``since`` (filas ``(at, event)``: las barras por día)."""
     uids, events = list(uids), list(events)
     if not uids or not events:
         return []
     marks, kinds = ",".join("?" * len(uids)), ",".join("?" * len(events))
     return conn.execute(f"SELECT at, event FROM share_link_events WHERE link_uid IN ({marks}) "  # noqa: S608
-                        f"AND event IN ({kinds}) AND at >= ?", (*uids, *events, since_iso)).fetchall()
+                        f"AND event IN ({kinds}) AND at >= ?", (*uids, *events, since)).fetchall()
 
 
-def all_events_since(conn: Connection, since_iso: str | None, limit: int) -> list:
-    """Lo que ha pasado con todos los enlaces desde ``since_iso`` (``None`` = desde siempre), lo más nuevo primero,
+def all_events_since(conn: Connection, since: str | None, limit: int) -> list:
+    """Lo que ha pasado con todos los enlaces desde ``since`` (``None`` = desde siempre), lo más nuevo primero,
     hasta ``limit`` (por el índice ``at``): la pestaña *Ahora* de *Acceso → Enlaces para compartir*."""
     return conn.execute("SELECT link_uid, owner, owner_id, target, event, path, ip, detail, at FROM share_link_events "
-                        "WHERE at >= ? ORDER BY at DESC, id DESC LIMIT ?", (since_iso or "", limit)).fetchall()
+                        "WHERE at >= ? ORDER BY at DESC, id DESC LIMIT ?", (since or "", limit)).fetchall()
 
 
 def update(conn: Connection, link_id: int, **fields) -> None:
@@ -210,7 +210,7 @@ def events(conn: Connection, link_uid: str, limit: int = 2000) -> list:
 
 
 def summary(conn: Connection, uids: list[str]) -> dict[str, dict]:
-    """``{uid: {"opened", "downloads", "uploads", "refused", "last"}}`` de varios enlaces (``last``: el último
+    """``{uid: {"opened", "downloads", "uploads", "refused", "last_at"}}`` de varios enlaces (``last_at``: el último
     acceso de alguien de fuera, ISO)."""
     out: dict[str, dict] = {}
     if not uids:
@@ -219,12 +219,12 @@ def summary(conn: Connection, uids: list[str]) -> dict[str, dict]:
     for uid, event, n, last in conn.execute(
             f"""SELECT link_uid, event, COUNT(*), MAX(at) FROM share_link_events WHERE link_uid IN ({marks})
                 GROUP BY link_uid, event""", uids):
-        row = out.setdefault(uid, {"opened": 0, "downloads": 0, "uploads": 0, "refused": 0, "last": ""})
+        row = out.setdefault(uid, {"opened": 0, "downloads": 0, "uploads": 0, "refused": 0, "last_at": ""})
         key = {"download": "downloads", "zip": "downloads", "upload": "uploads"}.get(event, event)
         if key in ("opened", "downloads", "uploads", "refused"):
             row[key] += n
-        if event not in ("created", "revoked") and last > row["last"]:
-            row["last"] = last
+        if event not in ("created", "revoked") and last > row["last_at"]:
+            row["last_at"] = last
     return out
 
 
@@ -247,24 +247,24 @@ def purge_events(conn: Connection, before: str) -> int:
     return cur.rowcount
 
 
-def owner_counts(conn: Connection, owner_id: int, since_iso: str) -> dict[str, int]:
-    """``{suceso: cuántos}`` de los enlaces de la cuenta ``owner_id`` desde ``since_iso`` (descargas, ZIP y
+def owner_counts(conn: Connection, owner_id: int, since: str) -> dict[str, int]:
+    """``{suceso: cuántos}`` de los enlaces de la cuenta ``owner_id`` desde ``since`` (descargas, ZIP y
     subidas)."""
     return {row[0]: row[1] for row in conn.execute(
         """SELECT event, COUNT(*) FROM share_link_events WHERE owner_id = ? AND at >= ?
-           AND event IN ('download', 'zip', 'upload') GROUP BY event""", (owner_id, since_iso))}
+           AND event IN ('download', 'zip', 'upload') GROUP BY event""", (owner_id, since))}
 
 
-def downloads_by_link(conn: Connection, owner_id: int, since_iso: str, limit: int) -> list:
-    """Las descargas de cada enlace de la cuenta ``owner_id`` desde ``since_iso``: ``link_uid``, ``target``, ``n`` y
-    ``ts`` (la última), lo más nuevo primero."""
+def downloads_by_link(conn: Connection, owner_id: int, since: str, limit: int) -> list:
+    """Las descargas de cada enlace de la cuenta ``owner_id`` desde ``since``: ``link_uid``, ``target``, ``n`` y
+    ``last_at`` (la última), lo más nuevo primero."""
     return conn.execute(
-        """SELECT link_uid, MAX(target) AS target, COUNT(*) AS n, MAX(at) AS ts FROM share_link_events
+        """SELECT link_uid, MAX(target) AS target, COUNT(*) AS n, MAX(at) AS last_at FROM share_link_events
            WHERE owner_id = ? AND at >= ? AND event IN ('download', 'zip') GROUP BY link_uid
-           ORDER BY ts DESC LIMIT ?""", (owner_id, since_iso, limit)).fetchall()
+           ORDER BY last_at DESC LIMIT ?""", (owner_id, since, limit)).fetchall()
 
 
-def expiring(conn: Connection, after_iso: str, until_iso: str) -> list:
+def expiring(conn: Connection, after: str, until: str) -> list:
     """Los enlaces vigentes (sin retirar) que caducan entre dos fechas (el aviso a su dueño)."""
     return conn.execute("""SELECT * FROM share_links WHERE revoked_at IS NULL AND expires_at IS NOT NULL
-                           AND expires_at > ? AND expires_at <= ?""", (after_iso, until_iso)).fetchall()
+                           AND expires_at > ? AND expires_at <= ?""", (after, until)).fetchall()

@@ -168,7 +168,7 @@
   {{- people_for(activity, uid='user_uid') -}}
   {% for e in activity %}
   {# Lo hizo otro (por su cuenta, no por el nombre: la de esta persona puede haberse renombrado) #}
-  <li><span class="muted small nowrap">{{ e['ts']|datetime }}</span>
+  <li><span class="muted small nowrap">{{ e['at']|datetime }}</span>
       <span><code>{{ e['action'] }}</code>{% if e['username'] and e['user_uid'] != user['uid'] %} · {{ _("by %(name)s", name=who(person(e['username'], uid=e['user_uid']))) }}{% endif %}
         {%- if e['target'] and e['target_uid'] != user['uid'] %} · {{ e['target'] }}{% endif %}</span></li>
   {% endfor %}
@@ -224,7 +224,7 @@
       <strong>{{ _("Two-step verification") }}</strong>
       {% if mfa.enrolled %}<span class="badge badge-ok">{{ _("On") }}</span>{% else %}<span class="badge">{{ _("Off") }}</span>{% endif %}
       <p class="muted small">
-        {% if mfa.enrolled %}{% if mfa.totp %}{{ _("authenticator app since %(date)s", date=mfa.since|datetime) }} · {% endif %}{% if mfa.passkeys %}{{ ngettext("%(num)s passkey", "%(num)s passkeys", mfa.passkeys|length) }} · {% endif %}{{ ngettext("%(num)s recovery code left", "%(num)s recovery codes left", mfa.recovery_left) }}
+        {% if mfa.enrolled %}{% if mfa.totp %}{{ _("authenticator app since %(date)s", date=mfa.totp_since|datetime) }} · {% endif %}{% if mfa.passkeys %}{{ ngettext("%(num)s passkey", "%(num)s passkeys", mfa.passkeys|length) }} · {% endif %}{{ ngettext("%(num)s recovery code left", "%(num)s recovery codes left", mfa.recovery_left) }}
         {% elif mfa_required %}{{ _("required: they will set it up on their next sign-in") }}{% endif %}</p>
     </div>
     {% if mfa.enrolled and user['id'] != current_user['id'] %}
@@ -246,7 +246,7 @@
       {% for s in user_sessions %}
       <li><svg class="icon" aria-hidden="true"><use href="#i-monitor"></use></svg>
         <span class="access-text"><strong>{{ s['user_agent']|ua_summary }}</strong>
-          <span class="muted small">{{ s['ip'] or '—' }} · {{ _("active %(when)s", when=s['last_seen']|datetime) }}</span></span>
+          <span class="muted small">{{ s['ip'] or '—' }} · {{ _("active %(when)s", when=s['last_seen_at']|datetime) }}</span></span>
         {{ post_button(url_for('settings.session_close', sid=s['id']), _("Close"), btn='link-btn small', next=next) }}</li>
       {% else %}
       <li class="list-empty">{{ empty_state('users', _("No open sessions"), None, compact=True) }}</li>
@@ -288,7 +288,7 @@
       {% call plate_item(_("Role")) %}{% if user['role'] == 'admin' %}<span class="user-plate-admin"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-shield"></use></svg>{{ role_label(user['role']) }}</span>{% else %}{{ role_label(user['role']) }}{% endif %}{% endcall %}
       {% call plate_item(_("Status")) %}{{ status(user) }}{% endcall %}
       {% call plate_item(_("Created")) %}{{ user['created_at']|datetime }}{% endcall %}
-      {% call plate_item(_("Last sign-in")) %}{% if user['last_login'] %}{{ user['last_login']|datetime }} <span class="muted">· {{ _("%(time)s ago", time=user['last_login']|ago) }}</span>{% else %}<span class="muted">{{ _("Never") }}</span>{% endif %}{% endcall %}
+      {% call plate_item(_("Last sign-in")) %}{% if user['last_login_at'] %}{{ user['last_login_at']|datetime }} <span class="muted">· {{ _("%(time)s ago", time=user['last_login_at']|ago) }}</span>{% else %}<span class="muted">{{ _("Never") }}</span>{% endif %}{% endcall %}
     </div>
     {% endif %}
     {% if caller is defined %}<div class="user-head-actions">{{ caller() }}</div>{% endif %}

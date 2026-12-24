@@ -19,8 +19,8 @@
   <div class="stat-grid security-tiles" role="list">
     {{ stat_tile(_("Failed sign-ins"), s.failed, ngettext("in %(num)s day", "in %(num)s days", s.days), state='warn' if s.failed else None, icon='lock') }}
     {{ stat_tile(_("Good sign-ins"), s.logins, ngettext("from %(num)s address", "from %(num)s addresses", s.seen), icon='login') }}
-    {{ stat_tile(_("First time"), s.first|date('short') if s.first else '—', _("%(time)s ago", time=s.first|ago) if s.first else None, icon='clock') }}
-    {{ stat_tile(_("Last time"), s.last|date('short') if s.last else '—', _("%(time)s ago", time=s.last|ago) if s.last else None, icon='clock') }}
+    {{ stat_tile(_("First time"), s.first_at|date('short') if s.first_at else '—', _("%(time)s ago", time=s.first_at|ago) if s.first_at else None, icon='clock') }}
+    {{ stat_tile(_("Last time"), s.last_at|date('short') if s.last_at else '—', _("%(time)s ago", time=s.last_at|ago) if s.last_at else None, icon='clock') }}
   </div>
   {% include "admin/settings/blocking/_failures_chart.html" %}
   <div class="page-split">
@@ -53,7 +53,7 @@
           <span class="ip-tl-dot" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ 'ban' if h.action == 'login_blocked' else ('shield' if 'mfa' in h.action or 'passkey' in h.action else ('key' if 'password' in h.action else 'user')) }}"></use></svg></span>
           <div class="ip-tl-body">
             <div><strong>{{ blk_labels.account_events.get(h.action, h.action) }}</strong>
-              <span class="muted small">{{ h.ts|datetime }}{% if h.username and h.username != s.username %} · {{ who(person(h.username, uid=h.user_uid)) }}{% endif %}{% if h.ip %} · {{ h.ip }}{% endif %}</span></div>
+              <span class="muted small">{{ h.at|datetime }}{% if h.username and h.username != s.username %} · {{ who(person(h.username, uid=h.user_uid)) }}{% endif %}{% if h.ip %} · {{ h.ip }}{% endif %}</span></div>
             {% if h.action == 'login_blocked' and h.count > 1 %}<span class="ip-tl-pill">{{ ngettext("%(num)s attempt while blocked", "%(num)s attempts while blocked", h.count) }}</span>{% endif %}
           </div>
         </li>

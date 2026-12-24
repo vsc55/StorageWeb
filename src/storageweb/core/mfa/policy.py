@@ -55,5 +55,5 @@ def status(conn: Connection, user) -> dict:
             for k in repo.passkeys(conn, user["id"])]
     active = totp_on or bool(keys)
     return {"enrolled": active, "totp": totp_on, "pending": bool(row and not row["confirmed"]),
-            "since": row["updated_at"] if totp_on else "", "passkeys": keys,
+            "totp_since": row["updated_at"] if totp_on else "", "passkeys": keys,
             "recovery_left": repo.recovery_left(conn, user["id"]) if active else 0}

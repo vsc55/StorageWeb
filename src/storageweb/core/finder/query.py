@@ -160,7 +160,7 @@ class Query:
     # --- comprobar una entrada -------------------------------------------------------------------------------------------
 
     def check(self, entry: dict, text: str | None = None, now: datetime | None = None) -> bool | None:
-        """Si la entrada (``name``, ``is_dir``, ``bytes``, ``ts``) cumple la consulta: ``True``/``False`` o ``None`` si
+        """Si la entrada (``name``, ``is_dir``, ``size``, ``mtime``) cumple la consulta: ``True``/``False`` o ``None`` si
         hace falta su contenido para saberlo y ``text`` es ``None`` (sin leer). ``text = ""``: no tiene texto o no se
         puede leer."""
         now = now or utcnow()
@@ -204,13 +204,13 @@ class Query:
             if entry["is_dir"]:
                 return False
             low, high = value
-            size = int(entry.get("bytes") or 0)
+            size = int(entry.get("size") or 0)
             return (low is None or size >= low) and (high is None or size <= high)
         if key == "modified":
-            ts = entry.get("ts")
-            if ts is None:
+            mtime = entry.get("mtime")
+            if mtime is None:
                 return False
-            when = datetime.fromtimestamp(float(ts), timezone.utc)
+            when = datetime.fromtimestamp(float(mtime), timezone.utc)
             low, high = value
             return (low is None or when >= low) and (high is None or when < high)
         return False

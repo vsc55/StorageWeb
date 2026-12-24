@@ -80,7 +80,7 @@ def cfg(tmp_path):
 def test_create_and_authenticate(db_conn, cfg):
     accounts.create_account(db_conn, username="ana", source="local", password="contraseña-larga")
     user = accounts.authenticate_password(db_conn, cfg, "ana", "contraseña-larga")
-    assert user["username"] == "ana" and user["last_login"]
+    assert user["username"] == "ana" and user["last_login_at"]
     assert accounts.authenticate_password(db_conn, cfg, "ana", "mala") is None
     assert accounts.authenticate_password(db_conn, cfg, "nadie", "x") is None
 

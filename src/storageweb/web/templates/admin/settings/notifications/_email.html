@@ -175,10 +175,10 @@
       {% endif %}
 
       {# Cuándo caduca el secreto: solo aquí (lo guarda StorageWeb, de Entra ID); el ancla, para el buscador y el aviso #}
-      <span class="field-anchor" id="f-notifications-email-graph_secret_expires"></span>
+      <span class="field-anchor" id="f-notifications-email-graph_secret_expires_at"></span>
       {% set app_ready = nt.email.graph_client_id %}
       {% if app_ready and m365_secret_days is not none %}
-      {{ secret_meter(m365_secret_days, nt.email.graph_secret_expires, nt.email.graph_secret_months, m365_warn_days, 'notify-only-graph-app') }}
+      {{ secret_meter(m365_secret_days, nt.email.graph_secret_expires_at, nt.email.graph_secret_months, m365_warn_days, 'notify-only-graph-app') }}
       {% elif app_ready and notify_secret_set.graph_client_secret %}
       <p class="notify-only-graph-app small muted">{{ _("It is not known when this secret expires: «Repair the application» reads it from Entra ID.") }}</p>
       {% endif %}

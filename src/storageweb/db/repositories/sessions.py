@@ -9,7 +9,7 @@ from ..connection import created, now_iso, updated_sql
 def create(conn: Connection, session_id: str, user_id: int, ip: str | None, user_agent: str | None,
            provider_sid: str | None = None) -> None:
     now = now_iso()
-    conn.execute("INSERT INTO sessions (id, user_id, created_at, last_seen, ip, user_agent, provider_sid, created_by, "
+    conn.execute("INSERT INTO sessions (id, user_id, created_at, last_seen_at, ip, user_agent, provider_sid, created_by, "
                  "created_by_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                  (session_id, user_id, now, now, ip, (user_agent or "")[:300], provider_sid or None,
                   *created().values()))
@@ -32,7 +32,7 @@ def get(conn: Connection, session_id: str):
 
 def touch(conn: Connection, session_id: str, ip: str | None) -> None:
     stamp, values = updated_sql()
-    conn.execute(f"UPDATE sessions SET last_seen = ?, ip = ?, {stamp} WHERE id = ?", (now_iso(), ip, *values, session_id))
+    conn.execute(f"UPDATE sessions SET last_seen_at = ?, ip = ?, {stamp} WHERE id = ?", (now_iso(), ip, *values, session_id))
     conn.commit()
 
 
@@ -53,11 +53,11 @@ def delete_all(conn: Connection) -> int:
     return cur.rowcount
 
 
-def delete_idle(conn: Connection, before_iso: str, started_before: str | None = None) -> int:
-    """Borra las sesiones sin actividad desde ``before_iso`` y, con ``started_before``, las iniciadas antes de eso
+def delete_idle(conn: Connection, before: str, started_before: str | None = None) -> int:
+    """Borra las sesiones sin actividad desde ``before`` y, con ``started_before``, las iniciadas antes de eso
     (``session.max_hours``)."""
-    cur = conn.execute("DELETE FROM sessions WHERE last_seen < ? OR created_at < ?",
-                       (before_iso, started_before or ""))
+    cur = conn.execute("DELETE FROM sessions WHERE last_seen_at < ? OR created_at < ?",
+                       (before, started_before or ""))
     conn.commit()
     return cur.rowcount
 
@@ -69,7 +69,7 @@ def list_all(conn: Connection, user_id: int | None = None) -> list:
     if user_id is not None:
         sql += " WHERE s.user_id = ?"
         params = (user_id,)
-    return conn.execute(sql + " ORDER BY s.last_seen DESC", params).fetchall()
+    return conn.execute(sql + " ORDER BY s.last_seen_at DESC", params).fetchall()
 
 
 def count_for_user(conn: Connection, user_id: int) -> int:

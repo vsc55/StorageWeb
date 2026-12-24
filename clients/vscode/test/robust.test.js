@@ -169,7 +169,7 @@ test("oculto en el servidor (storage.hidden): no se sube ni se borra aquí, y no
   local.set("nota.oculto", "solo aquí");
   let s = await engine.run();
   assert.deepEqual([s.uploaded, s.hidden, s.errors.length], [1, 1, 0]);
-  assert.ok(state().get("nota.oculto").hidden);
+  assert.ok(state().get("nota.oculto").hiddenAt);
   s = await engine.run();
   assert.equal(refused, 1, "no se reintenta");
   assert.equal(local.text("nota.oculto"), "solo aquí");

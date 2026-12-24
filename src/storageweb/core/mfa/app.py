@@ -45,7 +45,7 @@ def pending_setup(conn: Connection, key: bytes | None, user, issuer: str) -> dic
 
 
 def enroll_confirm(conn: Connection, key: bytes | None, user, code: str, *,
-                   now: float | None = None) -> list[str] | None:
+                   now_ts: float | None = None) -> list[str] | None:
     """Comprueba un alta pendiente con un código de la aplicación y la activa. Devuelve los códigos de recuperación
     nuevos en claro (la única vez que existen como texto), ``[]`` si la cuenta ya los tenía (de sus passkeys: se
     conservan) o ``None`` si el código no vale.
@@ -61,13 +61,13 @@ def enroll_confirm(conn: Connection, key: bytes | None, user, code: str, *,
     except secretbox.SecretError:
         return None
     first = not enrolled(conn, user)
-    step = totp.verify(secret, code, now=now, after_step=row["last_step"])
+    step = totp.verify(secret, code, now_ts=now_ts, after_step=row["last_step"])
     if step is None or not repo.confirm(conn, user["id"], step):
         return None
     return _new_recovery(conn, user) if first else []
 
 
-def verify(conn: Connection, key: bytes | None, user, code: str, *, now: float | None = None) -> str:
+def verify(conn: Connection, key: bytes | None, user, code: str, *, now_ts: float | None = None) -> str:
     """``"totp"``, ``"recovery"`` o ``""``: qué fue el código, si fue algo.
 
     Primero como TOTP y solo después como código de recuperación, para que seis dígitos nunca gasten uno. Los dos
@@ -83,7 +83,7 @@ def verify(conn: Connection, key: bytes | None, user, code: str, *, now: float |
             secret = secretbox.decrypt(key, row["secret"])
         except secretbox.SecretError:
             secret = ""   # sin la clave de entonces: solo valen los códigos de recuperación
-    step = totp.verify(secret, code, now=now, after_step=row["last_step"]) if secret else None
+    step = totp.verify(secret, code, now_ts=now_ts, after_step=row["last_step"]) if secret else None
     if step is not None:
         return "totp" if repo.note_step(conn, user["id"], step) else ""
     got = _normalise(code)

@@ -114,7 +114,7 @@ def _optional_claims(current: dict | None, groups: bool = False) -> dict | None:
 def register_app(access_token: str, *, name: str, redirect_uri: str, app_roles: bool = True,
                  group_claims: bool = False, require_assignment: bool = False, group_read: bool = True,
                  logout_url: str = "", secret_months: int = SECRET_MONTHS) -> dict:
-    """Crea la aplicación y devuelve tenant_id, client_id, client_secret, secret_expires y avisos."""
+    """Crea la aplicación y devuelve tenant_id, client_id, client_secret, secret_expires_at y avisos."""
     claims = _claims(access_token)
     tenant_id, admin_oid = claims.get("tid", ""), claims.get("oid", "")
     if not tenant_id:
@@ -228,7 +228,7 @@ def repair_app(access_token: str, client_id: str, *, redirect_uri: str = "", new
     - con ``new_secret``, un secreto nuevo (el anterior sigue valiendo hasta que caduque).
 
     Cada arreglo es independiente: si uno falla, se apunta en ``warnings`` y se sigue con los demás.
-    Devuelve ``{"fixed": [...], "warnings": [...], "role_mappings": {...}, "client_secret"?, "secret_expires"?}``:
+    Devuelve ``{"fixed": [...], "warnings": [...], "role_mappings": {...}, "client_secret"?, "secret_expires_at"?}``:
     ``role_mappings``, la asociación de los App Roles de StorageWeb que tiene ahora la aplicación con su rol.
     """
     app = _application(access_token, client_id)

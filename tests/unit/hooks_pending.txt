@@ -70,7 +70,6 @@ nadie-lo-lee	data-day
 nadie-lo-lee	data-dup-row
 nadie-lo-lee	data-editing
 nadie-lo-lee	data-event
-nadie-lo-lee	data-expires
 nadie-lo-lee	data-ldap-label
 nadie-lo-lee	data-locked-title
 nadie-lo-lee	data-normal

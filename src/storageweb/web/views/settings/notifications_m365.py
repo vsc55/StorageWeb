@@ -156,7 +156,7 @@ def notifications_m365_unlink():
         "if you no longer need it."))
 
 
-APP_FIELDS = ("graph_tenant", "graph_client_id", "graph_client_secret", "graph_secret_expires")
+APP_FIELDS = ("graph_tenant", "graph_client_id", "graph_client_secret", "graph_secret_expires_at")
 
 
 def _unlink_app():
@@ -167,7 +167,7 @@ def _unlink_app():
             return action_done("notifications", "notify-email",
                                runtime().lock_message(f"notifications.email.{key}"), False)
     turn_off = mail["enabled"] and mail["method"] == "graph" and mail["graph_auth"] != "user"
-    fields = {"graph_tenant": "", "graph_client_id": "", "graph_secret_expires": "",
+    fields = {"graph_tenant": "", "graph_client_id": "", "graph_secret_expires_at": "",
               **({"enabled": False} if turn_off else {})}
     _draft, error = save_partial(lambda: {"notifications": {"email": fields}}, strict=True)
     if error:
@@ -230,11 +230,11 @@ def _mail_fields(fields: dict) -> tuple[dict, dict]:
     cfg = settings()
     return saved_credentials.place_secret(
         cfg, cfg["notifications"]["email"].get("graph_credential", ""), fields, secret_key="graph_client_secret",
-        expires_key="graph_secret_expires", client_key="graph_client_id", link_key="graph_credential",
+        expires_key="graph_secret_expires_at", client_key="graph_client_id", link_key="graph_credential",
         by=g.user["username"] if getattr(g, "user", None) else "system")
 
 
-_MAIL_PATHS = {"client_secret": "graph_client_secret", "secret_expires": "graph_secret_expires"}
+_MAIL_PATHS = {"client_secret": "graph_client_secret", "secret_expires_at": "graph_secret_expires_at"}
 
 
 def _SAVE_SECRET(fields: dict):  # noqa: N802 (hace de device_flow.saver: guardar lo que crea Entra ID)
@@ -276,15 +276,15 @@ def _finish_app(kind: str, token: str, options: dict) -> tuple[str, str, list[di
         if error:
             return "error", str(error), None
         steps.append(device_flow.saved_step())
-    elif result.get("secret_expires"):
-        steps += device_flow.save_expiry(_SAVE_SECRET, result["secret_expires"])
+    elif result.get("secret_expires_at"):
+        steps += device_flow.save_expiry(_SAVE_SECRET, result["secret_expires_at"])
     device_flow.mark_new_secret("notifications")      # los permisos tardan unos minutos en llegar a los tokens
     m365.forget_tokens()
     audit_event("entra_secret_rotated" if kind == "rotate" else "entra_app_repaired", client,
                 ("notifications " + "; ".join(result["fixed"]))[:200])
     if kind == "rotate":
         text = _("New secret saved; it expires on %(date)s. The previous one keeps working until it expires: delete "
-                 "it in Entra ID when you no longer need it.", date=format_datetime(result["secret_expires"]))
+                 "it in Entra ID when you no longer need it.", date=format_datetime(result["secret_expires_at"]))
     elif result["fixed"]:
         text = _("Application repaired: %(list)s.", list="; ".join(result["fixed"]))
     else:
@@ -308,7 +308,7 @@ def _finish_register(token: str, options: dict) -> tuple[str, str, list[dict] | 
               {"method": "graph", "graph_auth": "app", "graph_tenant": result["tenant_id"],
                "graph_client_id": result["client_id"]})
     if not delegated:
-        fields.update(graph_client_secret=result["client_secret"], graph_secret_expires=result["secret_expires"])
+        fields.update(graph_client_secret=result["client_secret"], graph_secret_expires_at=result["secret_expires_at"])
     if options.get("keep_months"):           # la duración elegida en el primer paso, para los secretos de después
         fields["graph_secret_months"] = options["secret_months"]
     fields, extra = _mail_fields(fields)

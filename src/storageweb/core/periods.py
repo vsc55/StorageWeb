@@ -26,11 +26,11 @@ class Frame:
     zone: tzinfo
     starts: list[datetime] = field(default_factory=list)
 
-    def place(self, ts: str) -> int | None:
+    def place(self, at: str) -> int | None:
         """La columna de un momento (ISO), o ``None`` si cae fuera."""
         if not self.starts:
             return None
-        when = parse_iso(ts).astimezone(self.zone)
+        when = parse_iso(at).astimezone(self.zone)
         first = self.starts[0]
         if self.step == "hour":
             at = int((when.replace(minute=0, second=0, microsecond=0) - first).total_seconds() // 3600)
@@ -79,7 +79,7 @@ def by_day(items: list[dict], zone: tzinfo, now: datetime | None = None) -> list
     today = (now or utcnow()).astimezone(zone).date()
     days: list[dict] = []
     for item in items:
-        day = parse_iso(item["last"]).astimezone(zone).date()
+        day = parse_iso(item["last_at"]).astimezone(zone).date()
         if not days or days[-1]["day"] != day:
             days.append({"day": day, "today": day == today, "yesterday": day == today - timedelta(days=1), "items": []})
         days[-1]["items"].append(item)

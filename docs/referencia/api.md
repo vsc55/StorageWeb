@@ -421,7 +421,7 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | Hecho — `name`, `type`, `size`, `modified`, `root`, `path`, `etag` |
+| `200` | Hecho — `name`, `type`, `size`, `modified_at`, `root`, `path`, `etag` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
@@ -482,8 +482,8 @@ Cuerpo (`application/octet-stream`): datos binarios.
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | Sustituido (cabecera `ETag`) — `name`, `type`, `size`, `modified`, `root`, `path`, `etag` |
-| `201` | Creado (cabeceras `ETag` y `Location`) — `name`, `type`, `size`, `modified`, `root`, `path`, `etag` |
+| `200` | Sustituido (cabecera `ETag`) — `name`, `type`, `size`, `modified_at`, `root`, `path`, `etag` |
+| `201` | Creado (cabeceras `ETag` y `Location`) — `name`, `type`, `size`, `modified_at`, `root`, `path`, `etag` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
@@ -689,7 +689,7 @@ Token: **lectura** · permiso: `trash`
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | El elemento (`TrashItem`) y, en las carpetas, `inside` y `entries` (`name`, `type`, `size`, `path`) — `uid`, `name`, `type`, `size`, `size_complete`, `root`, `path`, `folder`, `owner`, `deleted_at`, `deleted_by`, `expires`, `inside`, `entries` |
+| `200` | El elemento (`TrashItem`) y, en las carpetas, `inside` y `entries` (`name`, `type`, `size`, `path`) — `uid`, `name`, `type`, `size`, `size_complete`, `root`, `path`, `folder`, `owner`, `deleted_at`, `deleted_by`, `expires_at`, `inside`, `entries` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
@@ -786,7 +786,7 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `202` | La tarea, empezada — `id`, `action`, `state`, `total`, `done`, `percent`, `current`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source`, `destination`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started`, `finished`, `elapsed` |
+| `202` | La tarea, empezada — `id`, `action`, `state`, `total`, `done`, `percent`, `current`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source`, `destination`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `elapsed` |
 | `400` | No hay nada que vaciar |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
@@ -930,7 +930,7 @@ Token: **lectura**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | La tarea — `id`, `action`, `state`, `total`, `done`, `percent`, `current`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source`, `destination`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started`, `finished`, `elapsed` |
+| `200` | La tarea — `id`, `action`, `state`, `total`, `done`, `percent`, `current`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source`, `destination`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `elapsed` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
@@ -948,7 +948,7 @@ Token: **escritura**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | La tarea (acabará como `cancelled`) — `id`, `action`, `state`, `total`, `done`, `percent`, `current`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source`, `destination`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started`, `finished`, `elapsed` |
+| `200` | La tarea (acabará como `cancelled`) — `id`, `action`, `state`, `total`, `done`, `percent`, `current`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source`, `destination`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `elapsed` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
@@ -1004,7 +1004,7 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `201` | La cuenta — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login`, `mfa`, `memberships` |
+| `201` | La cuenta — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login_at`, `mfa`, `memberships` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
@@ -1023,7 +1023,7 @@ Token: **administración**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | La cuenta — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login`, `mfa`, `memberships` |
+| `200` | La cuenta — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login_at`, `mfa`, `memberships` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
@@ -1057,7 +1057,7 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | La cuenta, cambiada — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login`, `mfa`, `memberships` |
+| `200` | La cuenta, cambiada — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login_at`, `mfa`, `memberships` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
@@ -1104,7 +1104,7 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | La cuenta — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login`, `mfa`, `memberships` |
+| `200` | La cuenta — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login_at`, `mfa`, `memberships` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
@@ -2101,7 +2101,7 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `202` | La tarea en segundo plano — `id`, `action`, `state`, `total`, `done`, `percent`, `current`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source`, `destination`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started`, `finished`, `elapsed` |
+| `202` | La tarea en segundo plano — `id`, `action`, `state`, `total`, `done`, `percent`, `current`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source`, `destination`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `elapsed` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |

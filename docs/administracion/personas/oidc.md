@@ -122,7 +122,7 @@ entrada. Si el proveedor manda `amr` (cómo se autenticó), la auditoría dice s
 
 Los proveedores son una lista en `auth.oidc.providers` (todos sus campos, en la [referencia de
 configuración](../../referencia/configuracion.md)). Uno con `"preset": "entraid"` es un Entra ID y lleva los suyos
-(`tenant_id`, `provider`, `secret_expires`, `secret_months`, `secret_warn_days`, `desktop_sign_in`…; los que falten, los
+(`tenant_id`, `provider`, `secret_expires_at`, `secret_months`, `secret_warn_days`, `desktop_sign_in`…; los que falten, los
 de serie de Entra ID): ver [Microsoft Entra ID](entra-id.md#2-configurar-storageweb). En `config.json` o en el entorno se fija
 [campo a campo](../../instalacion/configuracion.md#proveedores-de-inicio-de-sesion-oidc-entra-id-saml), por su `uid` (`STORAGEWEB_AUTH__OIDC__PROVIDERS__<UID>__CLIENT_SECRET=…`): lo fijado sale bloqueado en su
 pestaña y lo demás se sigue editando en la web; uno con algo fijado no se puede quitar desde la web.

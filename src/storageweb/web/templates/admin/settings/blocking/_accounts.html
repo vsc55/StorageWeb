@@ -44,8 +44,8 @@
         <td>{{ ngettext("%(num)s failed attempt", "%(num)s failed attempts", w.failures) }}
           <br><span class="muted small">{{ _("It passes by itself; nobody put it.") }}</span></td>
         <td><span class="badge">{{ _("failed attempts") }}</span></td>
-        <td class="nowrap">{{ w.since|datetime }}</td>
-        <td class="nowrap">{{ w.until|datetime }}</td>
+        <td class="nowrap">{{ w.held_since|datetime }}</td>
+        <td class="nowrap">{{ w.held_until|datetime }}</td>
         <td class="actions"><span class="row-buttons">
           <button type="button" class="btn btn-small btn-ghost btn-icon" data-ip-stats="{{ url_for('settings.account_stats', username=w.username) }}" data-title="{{ w.username }}" title="{{ _('Statistics of this account') }}" aria-label="{{ _('Statistics of %(network)s', network=w.username) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trend"></use></svg></button>
           <form method="post" action="{{ url_for('settings.throttle_release') }}" class="inline" data-quiet data-quiet-swap="{{ swap }}">

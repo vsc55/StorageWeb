@@ -16,7 +16,7 @@ def cfg(tmp_path):
 
 
 def test_purge_and_vacuum(db_conn, tmp_path):
-    db_conn.execute("INSERT INTO audit_log (ts, action) VALUES ('2000-01-01T00:00:00+00:00', 'viejo')")
+    db_conn.execute("INSERT INTO audit_log (at, action) VALUES ('2000-01-01T00:00:00+00:00', 'viejo')")
     audit.log(db_conn, "nuevo")
     assert audit.purge_older(db_conn, 0) == 0
     assert audit.purge_older(db_conn, 30) == 1
@@ -52,8 +52,8 @@ def test_run_due_cleans_and_backs_up(db_conn, tmp_path):
     cfg = load_config(p)
     user = db_user(db_conn)
     sessions.create(db_conn, "viejo", user["id"], None, None)
-    db_conn.execute("UPDATE sessions SET last_seen = '2000-01-01T00:00:00+00:00'")
-    db_conn.execute("INSERT INTO audit_log (ts, action) VALUES ('2000-01-01T00:00:00+00:00', 'viejo')")
+    db_conn.execute("UPDATE sessions SET last_seen_at = '2000-01-01T00:00:00+00:00'")
+    db_conn.execute("INSERT INTO audit_log (at, action) VALUES ('2000-01-01T00:00:00+00:00', 'viejo')")
     db_conn.commit()
     done = maintenance.run_due(db_conn, cfg)
     # Más las de cada día que no dependen de nada (espacio del almacenamiento, miniaturas de serie encendidas,

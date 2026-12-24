@@ -275,7 +275,7 @@ def unban(conn: Connection, network: str | None) -> int:
     (``ip-unban``). Devuelve cuántos se quitaron. :class:`IPBanError` si ``network`` no es una dirección ni una red."""
     if network is None:
         removed = repo.delete_all(conn, "ban")
-        repo.clear_offenses(conn, before_iso="9999")
+        repo.clear_offenses(conn, before="9999")
     else:
         network = normalize_network(network)
         removed = repo.delete_network(conn, "ban", network)
@@ -333,7 +333,7 @@ def prune(conn: Connection, cfg: dict, run=None) -> None:
     """Quita los bloqueos caducados y las infracciones fuera de la ventana."""
     removed = repo.delete_expired(conn)
     window = cfg["security"]["ipban_window_minutes"]
-    repo.clear_offenses(conn, before_iso=iso_ago(minutes=window))
+    repo.clear_offenses(conn, before=iso_ago(minutes=window))
     invalidate()
     if run is not None:
         run.figure("removed", removed, N_("Expired IP blocks removed"), "fixed")

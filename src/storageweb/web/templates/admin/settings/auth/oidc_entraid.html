@@ -66,11 +66,11 @@
           </div>
         </section>
         {#- El secreto: cuándo caduca (lo guarda StorageWeb, de Entra ID), renovarlo y sus plazos #}
-        {% call expiry_card(k, _("The secret"), 'secret_expires', e.secret_days is not none and e.secret_days <= s.secret_warn_days, field,
+        {% call expiry_card(k, _("The secret"), 'secret_expires_at', e.secret_days is not none and e.secret_days <= s.secret_warn_days, field,
                             ('secret_warn_days', _("Warn before the secret expires (days)"), s.secret_warn_days, 365),
                             ('secret_months', _("New secrets last (months)"), s.secret_months, 1200, _("For the secrets StorageWeb creates (register, renew, repair). The Entra portal offers up to 24, but through the API they can last longer; if your tenant's policies ask for less, put that number.")),
                             renew_form=('entra-rotate-form-' ~ k) if s.client_id else '', renew_label=_("Renew secret")) %}
-          {% if e.secret_days is not none %}{{ secret_meter(e.secret_days, s.secret_expires, s.secret_months, s.secret_warn_days) }}
+          {% if e.secret_days is not none %}{{ secret_meter(e.secret_days, s.secret_expires_at, s.secret_months, s.secret_warn_days) }}
           {% elif e.secret_set and s.client_id %}<p class="small muted">{{ _("It is not known when this secret expires: «Repair the application» reads it from Entra ID.") }}</p>
           {% elif not s.client_id %}<p class="small muted">{{ _("There is no application yet.") }}</p>{% endif %}
         {% endcall %}

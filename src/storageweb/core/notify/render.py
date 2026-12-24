@@ -181,8 +181,8 @@ def item_of(row: dict, link_for: LinkFor) -> Item:
     if kind == "link_expiring":
         return Item(row["event"], _("Your link to «%(name)s» expires soon", name=payload.get("name", "")), "warn",
                     _("It stops working on %(date)s. Make a new one if it is still needed.",
-                      date=format_datetime(payload.get("expires"))),
-                    [(_("Link"), payload.get("name", "")), (_("Expires"), format_datetime(payload.get("expires")))],
+                      date=format_datetime(payload.get("expires_at"))),
+                    [(_("Link"), payload.get("name", "")), (_("Expires"), format_datetime(payload.get("expires_at")))],
                     link_for(page, ""), payload.get("at", ""), {"link": payload.get("uid")})
     if kind == "quota_near":
         return Item(row["event"], _("Your personal folder is %(percent)s%% full", percent=payload.get("percent")),
@@ -216,8 +216,8 @@ def _path_of(target: str | None) -> str:
 def _audit_item(key: str, audit: dict, personal: bool, page: str, link_for: LinkFor) -> Item:
     action = audit["action"]
     params = _params(audit)
-    when = (_("When"), format_datetime(audit.get("ts")))
-    data = {k: audit.get(k) for k in ("ts", "level", "user", "user_uid", "action", "target", "target_uid", "ip",
+    when = (_("When"), format_datetime(audit.get("at")))
+    data = {k: audit.get(k) for k in ("at", "level", "user", "user_uid", "action", "target", "target_uid", "ip",
                                       "detail")}
     if personal:
         title = _(PERSONAL_TITLES.get(action, action), **params)
@@ -233,7 +233,7 @@ def _audit_item(key: str, audit: dict, personal: bool, page: str, link_for: Link
         if audit.get("ip"):
             facts.append((_("IP address"), audit["ip"]))
         return Item(key, title, TONES.get(audit.get("level") or "", "info"), _(advice) if advice else "", facts,
-                    link_for(PERSONAL_PAGES.get(action, page), ""), audit.get("ts") or "", data)
+                    link_for(PERSONAL_PAGES.get(action, page), ""), audit.get("at") or "", data)
     title = _(ADMIN_TITLES.get(action, action), **params)
     facts = [when, (_("By"), audit.get("user_name") or audit.get("user") or _("the system"))]
     if audit.get("target") and "%(target)s" not in ADMIN_TITLES.get(action, ""):
@@ -243,7 +243,7 @@ def _audit_item(key: str, audit: dict, personal: bool, page: str, link_for: Link
     if audit.get("detail"):
         facts.append((_("Details"), audit["detail"]))
     return Item(key, title, TONES.get(audit.get("level") or "", "info"), "", facts, link_for(page, ""),
-                audit.get("ts") or "", data)
+                audit.get("at") or "", data)
 
 
 def _alert_item(key: str, payload: dict, link_for: LinkFor) -> Item:
@@ -256,7 +256,7 @@ def _alert_item(key: str, payload: dict, link_for: LinkFor) -> Item:
         title = _("Still pending: %(title)s", title=title)
     elif state == "worse":
         title = _("Now urgent: %(title)s", title=title)
-    facts = [(_("Since"), format_datetime(payload.get("since")))] if payload.get("since") else []
+    facts = [(_("Since"), format_datetime(payload.get("alert_since")))] if payload.get("alert_since") else []
     link = None if state == "resolved" else link_for(payload.get("page") or "overview", payload.get("anchor") or "")
     return Item(key, title, tone, payload.get("detail") or "", facts, link, payload.get("at", ""),
                 {"key": payload.get("key"), "state": state, "level": payload.get("level")})

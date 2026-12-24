@@ -20,7 +20,7 @@
     </div>
     <div class="act-account">
       <strong>{{ _("Your account") }}</strong>
-      {% if sm.last_login %}<span class="act-line"><svg class="icon icon-sm is-ok" aria-hidden="true"><use href="#i-login"></use></svg>{{ _("Last sign-in: %(time)s", time=sm.last_login.ts|datetime) }}{% if sm.last_login.ip %} · {{ sm.last_login.ip }}{% endif %}</span>{% endif %}
+      {% if sm.last_login_at %}<span class="act-line"><svg class="icon icon-sm is-ok" aria-hidden="true"><use href="#i-login"></use></svg>{{ _("Last sign-in: %(time)s", time=sm.last_login_at.at|datetime) }}{% if sm.last_login_at.ip %} · {{ sm.last_login_at.ip }}{% endif %}</span>{% endif %}
       {% if sm.failed %}<span class="act-line is-warn"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg>{{ ngettext("%(num)s failed attempt in the last 7 days", "%(num)s failed attempts in the last 7 days", sm.failed) }}{% if sm.last_failed and sm.last_failed.ip %} · {{ _("the last one from %(ip)s", ip=sm.last_failed.ip) }}{% endif %}</span>
       {% else %}<span class="act-line"><svg class="icon icon-sm is-ok" aria-hidden="true"><use href="#i-shield"></use></svg>{{ _("No failed attempts in the last 7 days") }}</span>{% endif %}
       {% if sm.vscode %}<span class="act-line"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-vscode"></use></svg>{{ ngettext("VS Code connected on %(num)s computer", "VS Code connected on %(num)s computers", sm.vscode|length) }}</span>{% endif %}
@@ -63,11 +63,11 @@
   {{ pager('top', 'profile.activity_view', activity_page, activity_pages, activity_counts[activity_kind], activity_size, activity_sizes, keep=keep, tools_id='act-tools') }}
   <div class="act-table-box">
     <table class="files act-table" data-table="my-activity" data-tools="#act-tools" data-sort-key="{{ activity_sort }}" data-sort-order="{{ activity_order }}">
-      <thead><tr><th data-sort-server="ts">{{ _("When") }}</th><th data-sort-server="action">{{ _("What") }}</th><th data-sort-server="target">{{ _("Where") }}</th><th data-sort-server="ip">{{ _("From") }}</th></tr></thead>
+      <thead><tr><th data-sort-server="at">{{ _("When") }}</th><th data-sort-server="action">{{ _("What") }}</th><th data-sort-server="target">{{ _("Where") }}</th><th data-sort-server="ip">{{ _("From") }}</th></tr></thead>
       <tbody>
         {% for e in activity_items %}
         <tr class="act-row is-{{ e.tone }}">
-          <td class="nowrap muted"><time datetime="{{ e.ts }}">{{ e.ts|datetime }}</time></td>
+          <td class="nowrap muted"><time datetime="{{ e.at }}">{{ e.at|datetime }}</time></td>
           <td><span class="act-what">{{ ev_icon(e) }}<button type="button" class="act-open" data-entry="{{ e.id }}">{{ sentence(e) }}</button></span>
             {% if e.hint == 'failed' %}<br>{{ failed_hint() }}{% endif %}</td>
           <td>{% if e.where and e.kind != 'account' and not e.gone %}<a href="{{ url_for('files.browse', root=e.root, sub=e.folder) }}">{{ e.where }}</a>{% elif e.where and e.kind != 'account' %}{{ e.where }}{% else %}<span class="muted">—</span>{% endif %}</td>

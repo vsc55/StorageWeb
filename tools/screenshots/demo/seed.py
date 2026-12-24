@@ -61,7 +61,7 @@ def build(base: Path, port: int) -> Path:
             "oidc": {"providers": [
                 {"uid": ENTRA_UID, "label": "Entra ID", "preset": "entraid", "enabled": True, "tenant_id": TENANT,
                  "client_id": CLIENT, "client_secret": "demo-secreto",
-                 "secret_expires": (NOW + timedelta(days=210)).isoformat(timespec="seconds"),
+                 "secret_expires_at": (NOW + timedelta(days=210)).isoformat(timespec="seconds"),
                  "role_mappings": {"StorageWeb.Admin": "admin", "StorageWeb.User": "user", "StorageWeb.None": "none",
                                    "9b4c2e7f-1d8a-4f3b-a6e5-0c7d9f2b1e83": "admin"}},
                 {"uid": KEYCLOAK_UID, "label": "Keycloak", "preset": "keycloak", "enabled": True, "issuer": OIDC_ISSUER,
@@ -73,7 +73,7 @@ def build(base: Path, port: int) -> Path:
                 {"uid": FABRIKAM_UID, "label": "Fabrikam", "preset": "entraid", "enabled": True,
                  "tenant_id": "4c2f8e1a-9b3d-4e7f-a1c5-6d8b2e0f9a37", "client_id": "8e1b5d2c-3f4a-4b6e-9c7d-1a2b3c4d5e6f",
                  "client_secret": "demo-secreto",
-                 "secret_expires": (NOW + timedelta(days=400)).isoformat(timespec="seconds")}]},
+                 "secret_expires_at": (NOW + timedelta(days=400)).isoformat(timespec="seconds")}]},
             # Y por SAML 2.0, el AD FS de la fábrica (sus metadatos y certificados, hechos al montar la demo)
             # y un Entra ID por SAML recién dado de alta, sin su aplicación todavía (su asistente la registra)
             "saml": {"providers": [_demo_saml(), {
@@ -121,7 +121,7 @@ def build(base: Path, port: int) -> Path:
         "notifications": {
             "email": {"enabled": True, "method": "graph", "graph_auth": "app", "graph_tenant": TENANT,
                       "graph_client_id": "5d1c7e2a-9b3f-4c8d-a6e1-2f4b8c0d9e17", "graph_client_secret": "demo-secreto",
-                      "graph_secret_expires": (NOW + timedelta(days=540)).isoformat(timespec="seconds"),
+                      "graph_secret_expires_at": (NOW + timedelta(days=540)).isoformat(timespec="seconds"),
                       "sender": "avisos@ejemplo.com", "to": ["sistemas@ejemplo.com"]},
             "teams": {"enabled": True, "url": "https://ejemplo.webhook.office.com/workflows/demo"},
             "telegram": {"enabled": True, "token": "7000000001:AAH-demo-token-inventado-0123456789", "chats": ["-1001234567890"]},
@@ -157,7 +157,7 @@ def build(base: Path, port: int) -> Path:
             pw = generate_password_hash(PASSWORD) if source == "local" else None
             uid = users.create(conn, username=username, source=source, role=role, password_hash=pw,
                                display_name=name, email=email, **extra)
-            users.update(conn, uid, locale="es", theme="system", last_login=_ago(hours=len(ids) * 7 + 1),
+            users.update(conn, uid, locale="es", theme="system", last_login_at=_ago(hours=len(ids) * 7 + 1),
                          **({"quota_mb": quota} if quota else {}))
             ids[username] = uid
         group_uids = {}  # los grupos se nombran por su uid (ADR 0023): las carpetas y las cuotas, abajo, lo usan
@@ -186,7 +186,7 @@ def build(base: Path, port: int) -> Path:
                                            ("javier.moreno@ejemplo.com", "Safari en macOS", "198.51.100.40", 5)):
             sid = f"demo-{username}"
             sessions.create(conn, sid, ids[username], ip, agent)
-            conn.execute("UPDATE sessions SET created_at = ?, last_seen = ? WHERE id = ?",
+            conn.execute("UPDATE sessions SET created_at = ?, last_seen_at = ? WHERE id = ?",
                          (_ago(hours=hours + 2), _ago(hours=hours), sid))
         ana = users.get_by_id(conn, ids["ana.garcia"])
         # Aplicaciones y API: tokens con su último uso y el programa con que se usaron (api_tokens.last_agent)
@@ -222,7 +222,7 @@ def build(base: Path, port: int) -> Path:
 
         for minutes, username, action, target, ip, detail in sorted(AUDIT, key=lambda a: -a[0]):  # en orden
             audit.log(conn, action, target, username=username, ip=ip, detail=detail)
-            conn.execute("UPDATE audit_log SET ts = ? WHERE id = (SELECT MAX(id) FROM audit_log)",
+            conn.execute("UPDATE audit_log SET at = ? WHERE id = (SELECT MAX(id) FROM audit_log)",
                          (_ago(minutes=minutes),))
         _demo_saml_seen(conn)
         conn.commit()
@@ -262,7 +262,7 @@ def _demo_notifications(conn, ids) -> None:
                          "quota_near": ["email"]}, ["email", "telegram"])
 
     def audit_event(minutes, action, target, user=None, ip=None, detail=None, level="info"):
-        return {"kind": "audit", "event": {"ts": _ago(minutes=minutes), "level": level, "user": user,
+        return {"kind": "audit", "event": {"at": _ago(minutes=minutes), "level": level, "user": user,
                                            "action": action, "target": target, "ip": ip, "detail": detail}}
     rows = [
         (2900, "user_created", "teams", "admin", None, audit_event(2900, "user_created", "carlos.diaz",
@@ -329,10 +329,10 @@ def _demo_backups(conn, runtime) -> None:
         os.utime(path, (when.timestamp(), when.timestamp()))
         audit.log(conn, "backup_created", path.name, username=user, ip="192.0.2.15" if detail == "web" else None,
                   detail=detail)
-        conn.execute("UPDATE audit_log SET ts = ? WHERE id = (SELECT MAX(id) FROM audit_log)", (_ago(hours=hours),))
+        conn.execute("UPDATE audit_log SET at = ? WHERE id = (SELECT MAX(id) FROM audit_log)", (_ago(hours=hours),))
         if detail == "web":
             audit.log(conn, "backup_downloaded", path.name, username=user, ip="192.0.2.15")
-            conn.execute("UPDATE audit_log SET ts = ? WHERE id = (SELECT MAX(id) FROM audit_log)",
+            conn.execute("UPDATE audit_log SET at = ? WHERE id = (SELECT MAX(id) FROM audit_log)",
                          (_ago(hours=hours - 0.05),))
     conn.commit()
 
@@ -422,12 +422,12 @@ def _demo_integrity(conn, runtime) -> None:
     for f, grown in ((shared[0], 3_481_600), (shared[1], -1_258_291)):
         root = roots[f["place"]]
         integrity.record_outside(conn, cfg, f["place"], root, f["rel"], "modified",
-                                 {"size": f["size"], "mtime": f["mtime"], "hash": f["hash"], "at": _ago(days=3)},
+                                 {"size": f["size"], "mtime": f["mtime"], "hash": f["hash"], "verified_at": _ago(days=3)},
                                  {"size": f["size"] + grown, "mtime": f["mtime"] + 3600, "hash": ""},
                                  (NOW - timedelta(hours=5 + grown % 7)).timestamp())
     f = shared[2]
     integrity.record_mismatch(conn, cfg, f["place"], roots[f["place"]], f["rel"],
-                              {"size": f["size"], "mtime": f["mtime"], "hash": f["hash"], "at": _ago(days=29)},
+                              {"size": f["size"], "mtime": f["mtime"], "hash": f["hash"], "verified_at": _ago(days=29)},
                               {"size": f["size"], "mtime": f["mtime"], "hash": "9f" * 32})
     place = shared[0]["place"]
     for day in range(1, 30):                                     # la evolución: lo normal de cada día
@@ -480,17 +480,17 @@ def _demo_recent(conn) -> None:
     haría StorageWeb al usarlo: core/recent.note)."""
     from storageweb.core import recent
     from storageweb.db.repositories import users
-    rows = conn.execute("""SELECT username, target, action, MAX(ts) AS ts FROM audit_log
+    rows = conn.execute("""SELECT username, target, action, MAX(at) AS at FROM audit_log
                            WHERE action IN ('download', 'upload', 'edit') AND target LIKE '%:/%'
-                           GROUP BY username, target ORDER BY MAX(ts)""").fetchall()
+                           GROUP BY username, target ORDER BY MAX(at)""").fetchall()
     for row in rows:
         user = users.get_by_username(conn, row["username"])
         root, _sep, rel = row["target"].partition(":/")
         root = SHARE_UIDS.get(root, root)                   # guarda la clave de la carpeta: el uid de una compartida
         if user is not None and rel:
             recent.note(conn, user, root, rel, row["action"])
-            conn.execute("UPDATE recent SET ts = ? WHERE user_id = ? AND root = ? AND rel = ?",
-                         (row["ts"], user["id"], root, rel))
+            conn.execute("UPDATE recent SET last_used_at = ? WHERE user_id = ? AND root = ? AND rel = ?",
+                         (row["at"], user["id"], root, rel))
     conn.commit()
 
 

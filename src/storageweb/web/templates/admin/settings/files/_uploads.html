@@ -36,7 +36,7 @@
     <p class="muted small">{{ _("A large upload that stops (closed browser, lost connection) can be resumed until then; after that its part is deleted.") }}</p>
     <div class="say-box">
       <strong>{{ _("The «Unfinished uploads» task does it, every hour.") }}</strong>
-      {% if files_cleanup %}{{ ngettext("Last time, %(time)s ago, it discarded %(num)s.", "Last time, %(time)s ago, it discarded %(num)s.", files_cleanup.removed, time=files_cleanup.when|ago) }}{% else %}{{ _("It has not run yet.") }}{% endif %}
+      {% if files_cleanup %}{{ ngettext("Last time, %(time)s ago, it discarded %(num)s.", "Last time, %(time)s ago, it discarded %(num)s.", files_cleanup.removed, time=files_cleanup.last_at|ago) }}{% else %}{{ _("It has not run yet.") }}{% endif %}
       <a href="{{ url_for('settings.section', name='maintenance') }}#task-upload_cleanup">{{ _("Maintenance") }} →</a><br>
       {{ _("Each person has at most %(num)s unfinished at a time.", num=max_pending) }}
     </div>
@@ -63,7 +63,7 @@
         <td data-sort-value="{{ p.received }}"><span class="signin-meter files-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ p.percent }}"></span></span>
           <span class="muted small">{{ _("%(done)s of %(size)s", done=p.received|filesize, size=p.size|filesize) }}</span></td>
         <td data-sort-value="{{ p.updated_at }}">{% if p.moving %}<span class="is-ok">{{ _("uploading now") }}</span>{% else %}<span title="{{ p.updated_at|datetime }}">{{ _("%(time)s ago", time=p.idle|duration) }}</span>{% endif %}</td>
-        <td data-sort-value="{{ p.expires }}"><span title="{{ p.expires|datetime }}"{% if p.expires_in < 3600 * 6 %} class="is-warn"{% endif %}>{{ p.expires_in|duration }}</span></td>
+        <td data-sort-value="{{ p.expires_at }}"><span title="{{ p.expires_at|datetime }}"{% if p.expires_in < 3600 * 6 %} class="is-warn"{% endif %}>{{ p.expires_in|duration }}</span></td>
         <td class="actions">{{ form_button('files-act', url_for('settings.files_upload_discard', upload_id=p.id), _("Discard"), btn='btn btn-small', icon='delete',
                                confirm=_("Discard the upload of «%(name)s»? What it had is deleted and it would have to start again.", name=p.filename)) }}</td>
       </tr>

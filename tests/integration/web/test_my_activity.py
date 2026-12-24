@@ -112,7 +112,7 @@ def test_detail_data(app, logged):
     html = client.get("/profile/activity?view=table&period=all").get_data(as_text=True)
     data = _detail(html)
     by_text = {d["text"]: d for d in data.values()}
-    assert by_text["Subiste uno.txt"]["size"] == "2,0 KB"
+    assert by_text["Subiste uno.txt"]["size_text"] == "2,0 KB"
     deleted = by_text["Borraste dos.txt (a la papelera)"]
     assert deleted["trash_url"] and deleted["note"] == "Fue a la papelera: se puede recuperar"
     admin_row = by_text["Un administrador deshabilitó tu cuenta"]

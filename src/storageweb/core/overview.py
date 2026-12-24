@@ -167,13 +167,13 @@ def space(conn: Connection, cfg: dict, state: dict) -> dict:
         got = (sample.get("locations") or {}).get(loc["uid"]) or {}
         row = {"uid": loc["uid"], "label": loc.get("label") or loc["uid"], "type": loc.get("type", ""),
                "where": location_core.describe(loc), "uses": location_core.users_of(cfg, loc["uid"]),
-               "measured": sample.get("at"), **got}
+               "measured_at": sample.get("at"), **got}
         if row.get("total"):
             row["used"] = row["total"] - row["free"]
             row["percent"] = round(row["used"] * 100 / row["total"])
             row["level"] = "warn" if row["percent"] >= WARN_PERCENT else "ok"
         locations.append(row)
-    return {"disks": disks, "locations": locations, "measured": sample.get("at"), "grew": grew,
+    return {"disks": disks, "locations": locations, "measured_at": sample.get("at"), "grew": grew,
             "days_left": int(free / per_day) if per_day else None, "quotas": quotas(conn, cfg)}
 
 

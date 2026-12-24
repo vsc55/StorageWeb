@@ -29,6 +29,15 @@ async function readJson(uri) {
   }
 }
 
+/** La versión del estado de cada carpeta: uno de otra no se entiende y no se lee (se compara todo otra vez). */
+const STATE_VERSION = 3;
+
+/** El estado guardado de una carpeta, o `null` si no hay o es de otra versión. @param {vscode.Uri} uri */
+async function readState(uri) {
+  const raw = await readJson(uri);
+  return raw && raw.version === STATE_VERSION ? raw : null;
+}
+
 /** @param {vscode.Uri} uri @param {any} value */
 async function writeJson(uri, value) {
   await vscode.workspace.fs.createDirectory(common.ctx.globalStorageUri);
@@ -195,7 +204,8 @@ exports.askConflicts = askConflicts;
 exports.forgetState = forgetState;
 exports.pausedFor = pausedFor;
 exports.previewCommand = previewCommand;
-exports.readJson = readJson;
+exports.STATE_VERSION = STATE_VERSION;
+exports.readState = readState;
 exports.resetSyncCommand = resetSyncCommand;
 exports.resolveConflictsCommand = resolveConflictsCommand;
 exports.showPreview = showPreview;

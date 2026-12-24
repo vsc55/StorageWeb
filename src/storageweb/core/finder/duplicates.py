@@ -197,7 +197,7 @@ def groups(conn: Connection, cfg: dict, roots: list[dict], *, query: Query | Non
         if exts and not any(preview.extension(c.name) in exts for c in copies):
             continue
         if query is not None and query.filters and not any(
-                query.check({"name": c.name, "is_dir": False, "bytes": c.size, "ts": c.mtime}, None) is not False
+                query.check({"name": c.name, "is_dir": False, "size": c.size, "mtime": c.mtime}, None) is not False
                 for c in copies):
             continue
         out.append(group)
@@ -322,7 +322,7 @@ def _source_of(detail: str | None) -> tuple[str, str] | None:
 def history(conn: Connection, root: dict, rel: str, limit: int = 12) -> list[dict]:
     """De dónde viene un archivo: lo movido o renombrado que reconoció el índice (también fuera de StorageWeb) y lo
     que dice la auditoría de cada ruta por la que pasó (subido, editado, renombrado, con quién). Lo más reciente
-    primero: ``{kind: moved|renamed|copied|upload|edit|mkdir, ts, username, user_uid, rel_from, rel_to}`` (``copied``:
+    primero: ``{kind: moved|renamed|copied|upload|edit|mkdir, at, username, user_uid, rel_from, rel_to}`` (``copied``:
     una copia; ``rel_from``, de dónde, en ``from_root``)."""
     place = index.place_of(root)
     chain, events, current = [rel], [], rel
@@ -334,7 +334,7 @@ def history(conn: Connection, root: dict, rel: str, limit: int = 12) -> list[dic
         if move["rel_from"] in chain:
             break
         kind = "renamed" if posixpath.dirname(move["rel_from"]) == posixpath.dirname(current) else "moved"
-        events.append({"kind": kind, "ts": move["at"], "username": None, "user_uid": None,
+        events.append({"kind": kind, "at": move["at"], "username": None, "user_uid": None,
                        "rel_from": move["rel_from"], "rel_to": current})
         chain.append(move["rel_from"])
         current = move["rel_from"]
@@ -345,7 +345,7 @@ def history(conn: Connection, root: dict, rel: str, limit: int = 12) -> list[dic
             renames.append(row)
             continue
         source = _source_of(row["detail"]) if row["action"] == "copy" else None
-        events.append({"kind": "copied" if row["action"] == "copy" else row["action"], "ts": row["ts"],
+        events.append({"kind": "copied" if row["action"] == "copy" else row["action"], "at": row["at"],
                        "username": row["username"], "user_uid": row["user_uid"],
                        "rel_from": source[1] if source else None, "from_root": source[0] if source else None,
                        "rel_to": targets[row["target"]]})
@@ -354,6 +354,6 @@ def history(conn: Connection, root: dict, rel: str, limit: int = 12) -> list[dic
         if event["kind"] in ("moved", "renamed"):
             done = next((r for r in renames if r["target"] == f"{root['address']}:/{event['rel_from']}"), None)
             if done is not None:
-                event.update(ts=done["ts"], username=done["username"], user_uid=done["user_uid"])
-    events.sort(key=lambda e: e["ts"] or "", reverse=True)
+                event.update(at=done["at"], username=done["username"], user_uid=done["user_uid"])
+    events.sort(key=lambda e: e["at"] or "", reverse=True)
     return events[:limit]

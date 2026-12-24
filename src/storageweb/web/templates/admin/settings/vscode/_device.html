@@ -10,7 +10,7 @@
     <ul class="vsc-detail-list">
       {% for s in i.ips %}
       <li><span class="mono">{{ s.ip }}</span>
-        <span class="muted small" title="{{ _('From %(first)s to %(last)s', first=s.first|datetime, last=s.last|datetime) }}">{{ ngettext("%(num)s time", "%(num)s times", s.count) }} · {{ _("last %(time)s ago", time=s.last|ago) }}</span></li>
+        <span class="muted small" title="{{ _('From %(first)s to %(last)s', first=s.first_at|datetime, last=s.last_at|datetime) }}">{{ ngettext("%(num)s time", "%(num)s times", s.count) }} · {{ _("last %(time)s ago", time=s.last_at|ago) }}</span></li>
       {% endfor %}
     </ul>
     {% else %}<p class="muted small">{{ _("It has not done anything yet.") }}</p>{% endif %}
@@ -40,9 +40,9 @@
     <ul class="vsc-detail-list">
       {% for h in i.history %}
       <li><span>{{ kinds[h.kind] }}{% if h.kind != 'revoked' and hows.get(h.how) %} {{ hows[h.how] }}{% endif %}</span>
-        <span class="muted small" title="{{ h.ts|datetime }}">{{ h.ts|date }}</span></li>
+        <span class="muted small" title="{{ h.at|datetime }}">{{ h.at|date }}</span></li>
       {% endfor %}
-      <li><span>{{ scope_labels.get(d.scope, d.scope) }} · {{ _("expires %(when)s", when=d.expires|date) if d.expires else _("never expires") }}</span></li>
+      <li><span>{{ scope_labels.get(d.scope, d.scope) }} · {{ _("expires %(when)s", when=d.expires_at|date) if d.expires_at else _("never expires") }}</span></li>
     </ul>
   </section>
 
@@ -51,7 +51,7 @@
     {% if i.last %}
     <ul class="vsc-detail-list">
       {% for f in i.last %}
-      <li><span class="mono small">{{ f.target }}</span><span class="muted small">{{ op_labels[f.op] }} · <span title="{{ f.ts|datetime }}">{{ _("%(time)s ago", time=f.ts|ago) }}</span></span></li>
+      <li><span class="mono small">{{ f.target }}</span><span class="muted small">{{ op_labels[f.op] }} · <span title="{{ f.at|datetime }}">{{ _("%(time)s ago", time=f.at|ago) }}</span></span></li>
       {% endfor %}
     </ul>
     {% else %}<p class="muted small">{{ _("It has not done anything yet.") }}</p>{% endif %}

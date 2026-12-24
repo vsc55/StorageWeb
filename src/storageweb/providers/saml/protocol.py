@@ -52,8 +52,8 @@ def available() -> str | None:
 _now = utcnow
 
 
-def _instant(when: datetime) -> str:
-    return when.strftime("%Y-%m-%dT%H:%M:%SZ")
+def _instant(at: datetime) -> str:
+    return at.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 _parse_instant = parse_iso      # con «Z» y 7 decimales (AD FS), que fromisoformat no lee

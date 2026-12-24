@@ -69,8 +69,8 @@
         <td>{{ ngettext("%(num)s failed attempt", "%(num)s failed attempts", f.failures) }}
           <br><span class="muted small">{{ _("It passes by itself; nobody put it.") }}</span></td>
         <td><span class="badge">{{ _("failed attempts") }}</span></td>
-        <td class="nowrap">{{ f.since|datetime }}</td>
-        <td class="nowrap">{{ f.until|datetime }}</td>
+        <td class="nowrap">{{ f.held_since|datetime }}</td>
+        <td class="nowrap">{{ f.held_until|datetime }}</td>
         {{ stamp_cells(f) }}
         <td class="actions"><span class="row-buttons">
           <button type="button" class="btn btn-small btn-ghost btn-icon" data-ip-stats="{{ url_for('settings.ip_stats', network=f.ip) }}" data-title="{{ f.ip }}" title="{{ _('Statistics of this address') }}" aria-label="{{ _('Statistics of %(network)s', network=f.ip) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trend"></use></svg></button>

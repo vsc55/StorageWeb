@@ -37,7 +37,7 @@ def _maintenance(conn, cfg: dict, job: Job) -> None:
         if job.cancel:
             job.state = CANCELLED
             break
-        job.at = i
+        job.current_run = i
         user = _account(conn, job)
         if user is None or not user["enabled"] or not is_admin(user):
             job.state, job.reason = STOPPED, _("You are no longer allowed to do this here.")

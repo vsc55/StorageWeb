@@ -82,7 +82,7 @@ def _session(s) -> dict:
     """Una sesión abierta para la API (``current``: la de esta petición)."""
     keys = s.keys()
     return {"id": s["id"], "username": s["username"] if "username" in keys else None,
-            "created_at": s["created_at"], "last_seen": s["last_seen"], "ip": s["ip"], "user_agent": s["user_agent"],
+            "created_at": s["created_at"], "last_seen_at": s["last_seen_at"], "ip": s["ip"], "user_agent": s["user_agent"],
             "current": s["id"] == g.get("session_id")}
 
 

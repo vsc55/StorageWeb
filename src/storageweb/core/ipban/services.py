@@ -122,7 +122,7 @@ def _parse(detail: str) -> tuple[str, str | None, str]:
 
 def history(conn: Connection, limit: int = HISTORY) -> list[dict]:
     """Los últimos cierres, de la auditoría (``service_closed`` y ``service_opened``), lo más reciente primero: cuál,
-    cuándo y quién, el motivo, hasta cuándo, cuánto duró (``lasted``, segundos) y cómo acabó (``end``: ``open`` = en curso, ``manual`` =
+    cuándo y quién, el motivo, hasta cuándo, cuánto duró (``lasted``, segundos) y cómo acabó (``end_reason``: ``open`` = en curso, ``manual`` =
     abierto a mano, por quién, ``timer`` = se abrió solo a su hora). Cerrar uno ya cerrado (alargarlo, cambiar su
     motivo) sigue siendo el mismo cierre."""
     from .. import audit  # noqa: PLC0415 (audit importa de aquí al cargar los módulos de core)
@@ -135,22 +135,22 @@ def history(conn: Connection, limit: int = HISTORY) -> list[dict]:
         if row["action"] == "service_closed":
             _service, until, reason = _parse(row["detail"] or "")
             entry = current.get(service)
-            if entry is not None and (not entry["until"] or entry["until"] > row["ts"]):
+            if entry is not None and (not entry["until"] or entry["until"] > row["at"]):
                 entry.update(until=until, reason=reason or entry["reason"])     # el mismo cierre, alargado
                 continue
-            entry = {"service": service, "label": SERVICE_LABELS.get(service, service), "at": row["ts"],
+            entry = {"service": service, "label": SERVICE_LABELS.get(service, service), "at": row["at"],
                      "by": row["username"] or "", "uid": row["user_uid"], "reason": reason, "until": until,
-                     "end": "open", "ended": None, "opened_by": "", "opened_uid": None}
+                     "end_reason": "open", "ended_at": None, "opened_by": "", "opened_uid": None}
             current[service] = entry
             out.append(entry)
         else:
             entry = current.pop(service, None)
-            if entry is not None and not (entry["until"] and entry["until"] <= row["ts"]):
-                entry.update(end="manual", ended=row["ts"], opened_by=row["username"] or "", opened_uid=row["user_uid"])
+            if entry is not None and not (entry["until"] and entry["until"] <= row["at"]):
+                entry.update(end_reason="manual", ended_at=row["at"], opened_by=row["username"] or "", opened_uid=row["user_uid"])
     for entry in out:
-        if entry["end"] == "open" and entry["until"] and entry["until"] <= now:
-            entry.update(end="timer", ended=entry["until"])
-        start, end = parse_iso(entry["at"]), parse_iso(entry["ended"]) if entry["ended"] else None
+        if entry["end_reason"] == "open" and entry["until"] and entry["until"] <= now:
+            entry.update(end_reason="timer", ended_at=entry["until"])
+        start, end = parse_iso(entry["at"]), parse_iso(entry["ended_at"]) if entry["ended_at"] else None
         entry["lasted"] = (end - start).total_seconds() if start and end else None
     return list(reversed(out))[:limit]
 

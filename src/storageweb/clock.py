@@ -25,9 +25,9 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc) + _offset
 
 
-def iso(when: datetime) -> str:
+def iso(at: datetime) -> str:
     """``2026-11-22T10:30:00+00:00``."""
-    return when.isoformat(timespec="seconds")
+    return at.isoformat(timespec="seconds")
 
 
 def now_iso() -> str:
@@ -44,9 +44,9 @@ def iso_in(**delta) -> str:
     return iso(utcnow() + timedelta(**delta))
 
 
-def iso_from_ts(ts: float) -> str:
+def iso_from_ts(timestamp: float) -> str:
     """Un instante de ``time.time()`` o de ``stat().st_mtime``, en ISO y en UTC."""
-    return iso(datetime.fromtimestamp(ts, timezone.utc))
+    return iso(datetime.fromtimestamp(timestamp, timezone.utc))
 
 
 def file_stamp() -> str:
@@ -87,10 +87,10 @@ def parse_iso(text: str | None) -> datetime | None:
     return found if found.tzinfo else found.replace(tzinfo=timezone.utc)
 
 
-def days_until(when: str | None) -> int | None:
-    """Días enteros que faltan hasta ``when`` (ISO; negativos si ya pasó), o ``None`` si no hay fecha o no se
+def days_until(at: str | None) -> int | None:
+    """Días enteros que faltan hasta ``at`` (ISO; negativos si ya pasó), o ``None`` si no hay fecha o no se
     entiende: lo que le queda a un secreto o a un certificado."""
-    end = parse_iso(when)
+    end = parse_iso(at)
     return None if end is None else (end - utcnow()).days
 
 
@@ -106,7 +106,7 @@ def day_start(cfg: dict, day: date) -> str:
 
 
 def tz_offset(cfg: dict) -> str:
-    """El desfase de la zona horaria de StorageWeb ahora, para ``date(ts, ?)`` de SQLite (``+60 minutes``)."""
+    """El desfase de la zona horaria de StorageWeb ahora, para ``date(at, ?)`` de SQLite (``+60 minutes``)."""
     delta = utcnow().astimezone(zone_of(cfg)).utcoffset() or timedelta(0)
     return f"{int(delta.total_seconds() // 60):+d} minutes"
 
@@ -121,14 +121,14 @@ def local_days(cfg: dict, days: int) -> list[str]:
 DATE_FILTERS = ("today", "7", "30", "custom")    # el filtro de fechas: hoy, 7 días, 30 días, entre dos fechas
 
 
-def date_filter(cfg: dict, when: str, start: date | None = None, end: date | None = None) -> tuple[str | None, str | None]:
-    """El filtro de fechas de una lista (``when``: :data:`DATE_FILTERS`; vacío, cualquier fecha; *Recientes*, la
+def date_filter(cfg: dict, date_range: str, start: date | None = None, end: date | None = None) -> tuple[str | None, str | None]:
+    """El filtro de fechas de una lista (``date_range``: :data:`DATE_FILTERS`; vacío, cualquier fecha; *Recientes*, la
     papelera) como ``(desde, hasta)`` en UTC: días enteros en la zona horaria de StorageWeb, ``hasta`` sin incluir.
     ``custom``: de ``start`` a ``end`` (los dos incluidos; uno vacío, sin ese límite)."""
     now = local_today(cfg)
-    first = {"today": now, "7": now - timedelta(days=6), "30": now - timedelta(days=29)}.get(when)
+    first = {"today": now, "7": now - timedelta(days=6), "30": now - timedelta(days=29)}.get(date_range)
     if first is not None:
         return day_start(cfg, first), None
-    if when == "custom":
+    if date_range == "custom":
         return (day_start(cfg, start) if start else None), (day_start(cfg, end + timedelta(days=1)) if end else None)
     return None, None

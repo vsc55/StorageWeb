@@ -40,12 +40,12 @@ SP_TAGS = ["WindowsAzureActiveDirectoryIntegratedApp"]    # que se vea como apli
 
 
 def _add_secret(access_token: str, object_id: str, display_name: str, months: int) -> dict:
-    """Un secreto nuevo en la aplicación (``addPassword``): ``{client_secret, secret_expires}``."""
+    """Un secreto nuevo en la aplicación (``addPassword``): ``{client_secret, secret_expires_at}``."""
     expires = _secret_end(months)
     secret = http._graph("POST", f"/applications/{object_id}/addPassword", access_token,
                     {"passwordCredential": {"displayName": display_name, "endDateTime": expires.isoformat()}})
     return {"client_secret": secret.get("secretText", ""),
-            "secret_expires": secret.get("endDateTime", expires.isoformat())}
+            "secret_expires_at": secret.get("endDateTime", expires.isoformat())}
 
 
 def _find_sp(access_token: str, client_id: str) -> str:
@@ -135,7 +135,7 @@ def _read_expiry(app: dict, secret: str, result: dict) -> None:
     expires = secret_expiry(app, secret)
     if not expires:
         raise RegisterError(_("the saved secret is not among the secrets of the application"))
-    result["secret_expires"] = expires
+    result["secret_expires_at"] = expires
 
 
 def _created_but_failed(client_id: str, exc: Exception) -> RegisterError:

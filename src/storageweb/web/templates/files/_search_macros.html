@@ -53,7 +53,7 @@
 {% macro history_item(h) -%}
 <li class="history-item" data-fold="{{ h.fold }}">
   <a class="history-run" href="{{ h.url }}" title="{{ _('Search again') }}">
-    <time class="history-time" datetime="{{ h.at }}">{{ h.time }}</time>{{ query_tokens(h) }}
+    <time class="history-time" datetime="{{ h.at }}">{{ h.time_text }}</time>{{ query_tokens(h) }}
     <span class="history-meta">{% if h.n > 1 %}<span class="muted">{{ ngettext("%(num)d time", "%(num)d times", h.n) }}</span>{% endif %}{{ history_found(h) }}</span>
   </a>
   {{ history_actions(h) }}
@@ -64,7 +64,7 @@
 <article class="history-pin" data-fold="{{ h.fold }}">
   <a class="history-pin-run" href="{{ h.url }}" title="{{ _('Search again') }}">{{ query_tokens(h) }}</a>
   <div class="history-pin-foot">
-    <small class="muted">{{ ngettext("%(num)d time", "%(num)d times", h.n) }} · {{ h.when }}</small>{{ history_found(h) }}
+    <small class="muted">{{ ngettext("%(num)d time", "%(num)d times", h.n) }} · {{ h.at_text }}</small>{{ history_found(h) }}
     {{ history_actions(h) }}
   </div>
 </article>
@@ -82,7 +82,7 @@
         data-fold="{{ h.fold }}" data-url="{{ h.url }}" data-q="{{ h.q }}" data-match="{{ h.match }}" data-inside="{{ '1' if h.inside else '' }}">
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'star' if h.pinned else 'clock' }}"></use></svg>
       <a href="{{ h.url }}" tabindex="-1">{{ query_tokens(h) }}</a>
-      <small class="muted">{{ h.when }}</small>
+      <small class="muted">{{ h.at_text }}</small>
     </li>
     {% endfor %}
   </ul>
@@ -121,7 +121,7 @@
     <svg class="icon icon-sm dup-chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
     <svg class="icon icon-sm file-icon" aria-hidden="true"><use href="#i-file"></use></svg>
     <b class="dup-name">{{ gv.name }}</b>
-    <span class="muted dup-each">{{ _("%(size)s each", size=gv.size) }}</span>
+    <span class="muted dup-each">{{ _("%(size)s each", size=gv.size_text) }}</span>
     <span class="chip dup-chip"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-copy"></use></svg>{{ ngettext("%(num)d copy", "%(num)d copies", gv.count) }}</span>
     <span class="chip dup-chip is-extra">{{ _("%(size)s more", size=gv.extra) }}</span>
     {{ resolve_button(gv) }}
@@ -130,7 +130,7 @@
     {% for c in gv.copies %}
     <div class="dup-copy">
       {{ copy_where(c) }}
-      <span class="muted">{{ c.mtime }}</span>
+      <span class="muted">{{ c.mtime_text }}</span>
       <span class="muted">{% if c.by %}{{ person_name(c.by.username, uid=c.by.user_uid) }}{% endif %}</span>
       <span class="dup-copy-end">{% if c.oldest %}<span class="chip dup-chip is-oldest">{{ _("The oldest") }}</span>{% else %}<a href="{{ c.folder_url }}">{{ _("Open folder") }}</a>{% endif %}</span>
     </div>

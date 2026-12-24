@@ -205,7 +205,7 @@ CONFIG = AuthConfig(
              "`token_url`, `userinfo_url`, `jwks_url`, `logout_url`. Con `openid` `false`, uno que solo es OAuth2 "
              "(GitHub): sin descubrimiento ni id_token, con sus `authorize_url`, `token_url` y `userinfo_url` "
              "(obligatorias) y la persona de userinfo (su `sub` o su `id`). Con `\"preset\": \"entraid\"`, un Microsoft "
-             "Entra ID (uno por tenant; sin emisor): `tenant_id`, `provider` (`oauth2` o `msal`), `secret_expires`, "
+             "Entra ID (uno por tenant; sin emisor): `tenant_id`, `provider` (`oauth2` o `msal`), `secret_expires_at`, "
              "`secret_months`, `secret_warn_days`, `desktop_sign_in` (entrar desde VS Code con la cuenta de Windows) y "
              "los de cualquier proveedor; los que falten, los de serie de Entra ID (`scopes` `User.Read`, "
              "`role_mappings` con sus App Roles). La lista se guarda entera desde la web. Cada uno lleva su `uid` (un UUID: la web le da uno al añadirlo; su clave es `oidc-<uid>`). En config.json o el entorno, cada campo de cada proveedor por su `uid`, que se combina con los de la web (`STORAGEWEB_AUTH__OIDC__PROVIDERS__<UID>__<CAMPO>`; los guiones del uid, `_`): ver *Instalación → Configuración*."),

@@ -56,7 +56,7 @@ def create():
     audit_event("link_created", storage.target_of(settings(), link["root"], link['rel']), detail)
     _record(link, "created", detail=f"{g.user['username']}: {detail}")
     return jsonify(url=external_url("links.public", token=token), uid=link["uid"], mode=link["mode"],
-                   expires=format_datetime(link["expires_at"]) if link["expires_at"] else "",
+                   expires_text=format_datetime(link["expires_at"]) if link["expires_at"] else "",
                    mine=url_for("profile.section", section="links"))
 
 
@@ -102,7 +102,7 @@ def at():
         item["url"] = external_url("links.public", token=token) if token else ""
         item["qr"] = url_for("links.qr_image", uid=item["uid"]) if item["url"] else ""     # su imagen (links.qr_image)
         item["can_change"] = (item["mine"] or admin) and item["state"] != "revoked"
-        item["act"] = acts.get(item["uid"]) or {"opened": 0, "downloads": 0, "uploads": 0, "refused": 0, "last": ""}
+        item["act"] = acts.get(item["uid"]) or {"opened": 0, "downloads": 0, "uploads": 0, "refused": 0, "last_at": ""}
         # Lo que enseñan los diseños: cuánto falta («en 7 días»), cuánto hace del último uso y el tono de su pastilla
         left = duration_until(item["expires_at"])
         item["left"] = _("in %(time)s", time=left) if left else ("" if not item["expires_at"] else _("expired"))
@@ -110,7 +110,7 @@ def at():
         # Cuánto apremia (la raya y el color de su barra): 1 con 7 días o menos, 2 con 5 o menos, 3 con 2 o menos
         item["urgency"] = (0 if item["state"] != "ok" or not item["expires_at"] else
                            3 if item["soon"] else next((u for u, days in URGENCY if item["expires_at"] <= iso_in(days=days)), 0))
-        item["last_ago"] = _("%(time)s ago", time=duration_since(item["act"]["last"])) if item["act"]["last"] else ""
+        item["last_ago"] = _("%(time)s ago", time=duration_since(item["act"]["last_at"])) if item["act"]["last_at"] else ""
         item["tone"] = "bad" if item["state"] != "ok" else ("warn" if item["soon"] else "ok")
         item["badge"] = _("Expires %(left)s", left=item["left"]) if item["soon"] else links.STATE_LABELS[item["state"]]
         if item["expires_at"] and item["state"] in ("ok", "used_up"):
@@ -198,7 +198,7 @@ def _links_summary(cfg: dict, db, items: list[dict], every: list[dict]) -> dict:
     week = iso_in(days=7)
     return {"count": len(items), "downloads": sum(i["downloads"] for i in every),
             "visits": sum(i["act"].get("opened", 0) for i in every),
-            "last": max((i["act"].get("last") or "" for i in every), default=""),
+            "last_at": max((i["act"].get("last_at") or "" for i in every), default=""),
             "expiring": sum(1 for i in items if i["expires_at"] and i["expires_at"] <= week),
             "soon": sum(1 for i in items if i["soon"]),
             "bars": [{"day": d, "opened": v["opened"], "downloads": v["downloads"], "opened_pct": round(100 * v["opened"] / top),

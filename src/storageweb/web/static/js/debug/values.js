@@ -116,7 +116,7 @@
     return mins < 1 ? text : (future ? "dentro de " : "hace ") + text;
   }
   // Una hora en segundos (time.time()) en una clave que la nombra: «notify_test_at», «until», «exp»…
-  var TIME_KEY = /(^|[_-])(at|until|exp|expires|time|ts|since|started|finished)$/i;
+  var TIME_KEY = /(^|[_-])(at|until|exp|time|ts|since)$/i;
   function scalarNode(v, key) {
     var k = jsonKind(v);
     if (k === "null") return D.el("span", "sw-dev-v-null", "nulo");

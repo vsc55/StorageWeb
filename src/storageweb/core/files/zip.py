@@ -63,10 +63,10 @@ def _walk_files(cfg: dict, root: dict, rel: str, base: str):
         for child in children:
             arc = f"{dir_base}/{child['name']}"
             if child["is_dir"]:
-                yield None, arc + "/", child["ts"]
+                yield None, arc + "/", child["mtime"]
                 pending.append((child["rel"], arc))
             else:
-                yield child["rel"], arc, child["ts"]
+                yield child["rel"], arc, child["mtime"]
 
 
 def zip_stream(cfg: dict, items: list[tuple[dict, str]]) -> Iterator[bytes]:

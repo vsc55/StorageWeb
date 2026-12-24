@@ -163,7 +163,7 @@
     {% if runs %}
     <div><strong class="small">{{ _("History") }}</strong>
       <table class="files small" data-plain><tbody>
-        {% for run in runs %}<tr><td class="nowrap">{{ run.when }}</td><td>{{ run.who }}</td><td class="nowrap">{{ run.took }}</td>
+        {% for run in runs %}<tr><td class="nowrap">{{ run.at_text }}</td><td>{{ run.by_name }}</td><td class="nowrap">{{ run.duration_text }}</td>
           <td><span class="tone-dot tone-{{ run.result.tone }}"></span> {{ run.result.headline }}</td></tr>{% endfor %}
       </tbody></table></div>
     {% endif %}

@@ -112,13 +112,13 @@ def each_visible(conn: Connection, cfg: dict, user_of, folder: str = ""):
 
 def describe(cfg: dict, row, user=None) -> dict:
     """Una fila de la papelera para enseñarla: además, ``folder_label`` (de qué carpeta), ``root_name`` (su dirección
-    de ahora: ``root`` es su clave), ``where`` (la carpeta dentro de ella), ``expires`` (cuándo la limpieza la eliminará,
+    de ahora: ``root`` es su clave), ``where`` (la carpeta dentro de ella), ``expires_at`` (cuándo la limpieza la eliminará,
     si hay límite de días) y ``days_left``."""
     days = int(section(cfg).get("keep_days") or 0)
     expires = _plus_days(row["deleted_at"], days) if days else None
     return {**dict(row), "folder_label": folder_label(cfg, row, user), "root_name": storage.address_of(cfg, row["root"]),
             "where": backends.parent_rel(row["rel"]),
-            "expires": expires, "days_left": _days_until(expires) if expires else None,
+            "expires_at": expires, "days_left": _days_until(expires) if expires else None,
             "ext": kind_of(row["name"], bool(row["is_dir"]))}
 
 

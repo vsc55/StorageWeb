@@ -2,7 +2,7 @@
   "name": "storageweb-sync",
   "displayName": "StorageWeb",
   "description": "%description%",
-  "version": "0.8.8",
+  "version": "0.8.9",
   "license": "GPL-3.0-or-later",
   "publisher": "storageweb",
   "private": true,

@@ -38,7 +38,7 @@
     {%- if e.who %}<strong>{% if e.who is string %}{{ e.who }}{% else %}{{ who(e.who) }}{% endif %}</strong> {% endif -%}
     {%- if e.text %}{{ e.text }}{% else %}<code>{{ e.action }}</code>{% if e.target %} {{ e.target }}{% endif %}{% endif -%}
   </span>
-  <span class="muted nowrap">{{ e.ts|datetime }}</span>
+  <span class="muted nowrap">{{ e.at|datetime }}</span>
 </li>
 {%- endmacro %}
 

@@ -16,10 +16,10 @@ def add(conn: Connection, at: str, packages: int, vulnerable: int, advisories: i
     conn.commit()
 
 
-def since(conn: Connection, at: str) -> list[dict]:
-    """Las comprobaciones desde ``at`` (ISO), de la más vieja a la más nueva, con ``data`` ya leído."""
+def since(conn: Connection, since: str) -> list[dict]:
+    """Las comprobaciones desde ``since`` (ISO), de la más vieja a la más nueva, con ``data`` ya leído."""
     out = []
-    for row in conn.execute("SELECT * FROM advisory_checks WHERE at >= ? ORDER BY at, id", (at,)).fetchall():
+    for row in conn.execute("SELECT * FROM advisory_checks WHERE at >= ? ORDER BY at, id", (since,)).fetchall():
         item = dict(row)
         try:
             item["data"] = json.loads(item["data"] or "{}")
@@ -29,9 +29,9 @@ def since(conn: Connection, at: str) -> list[dict]:
     return out
 
 
-def purge_before(conn: Connection, at: str) -> int:
-    """Borra las comprobaciones de antes de ``at``; cuántas."""
-    gone = conn.execute("DELETE FROM advisory_checks WHERE at < ?", (at,)).rowcount
+def purge_before(conn: Connection, before: str) -> int:
+    """Borra las comprobaciones de antes de ``before``; cuántas."""
+    gone = conn.execute("DELETE FROM advisory_checks WHERE at < ?", (before,)).rowcount
     conn.commit()
     return gone
 

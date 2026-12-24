@@ -119,7 +119,7 @@ components:
         name: {type: string}
         type: {type: string, enum: [file, dir]}
         size: {type: integer, description: Bytes (0 en las carpetas)}
-        modified: {type: string, format: date-time, description: Última modificación (ISO 8601, UTC)}
+        modified_at: {type: string, format: date-time, description: Última modificación (ISO 8601, UTC)}
         root: {type: string, description: Su carpeta de StorageWeb}
         path: {type: string, description: Su ruta dentro de ella}
         etag: {type: string, description: "La versión del archivo (solo en archivos): para `If-Match` al escribirlo, o `If-None-Match` al descargarlo"}
@@ -148,7 +148,7 @@ components:
         owner: {type: [string, "null"]}
         deleted_at: {type: string, format: date-time}
         deleted_by: {type: [string, "null"]}
-        expires: {type: [string, "null"], description: Cuándo se vacía sola (si hay plazo)}
+        expires_at: {type: [string, "null"], description: Cuándo se vacía sola (si hay plazo)}
         inside: {type: string, description: "Al pedir una carpeta (`GET /trash/{uid}`): la subcarpeta que se está viendo (vacía = ella misma)"}
         entries:
           type: array
@@ -203,8 +203,8 @@ components:
         result:
           description: "Al acabar una de mantenimiento, lo que encontró"
           oneOf: [{$ref: "#/components/schemas/MaintenanceResult"}, {type: "null"}]
-        started: {type: string}
-        finished: {type: [string, "null"]}
+        started_at: {type: string}
+        finished_at: {type: [string, "null"]}
         elapsed: {type: integer, description: Segundos}
     User:
       type: object
@@ -223,7 +223,7 @@ components:
         quota_mb: {type: [integer, "null"]}
         home_path: {type: [string, "null"]}
         created_at: {type: string}
-        last_login: {type: [string, "null"]}
+        last_login_at: {type: [string, "null"]}
         mfa: {type: boolean, description: Tiene verificación en dos pasos}
         memberships:
           type: array
@@ -275,7 +275,7 @@ components:
             downloads: {type: integer}
             uploads: {type: integer}
             refused: {type: integer}
-            last: {type: string, description: "El último acceso de alguien de fuera (vacío si ninguno)"}
+            last_at: {type: string, description: "El último acceso de alguien de fuera (vacío si ninguno)"}
         events:
           type: array
           items:
@@ -294,7 +294,7 @@ components:
         label: {type: string}
         available: {type: boolean, description: Está activa con los ajustes de ahora}
         every_hours: {type: [number, "null"], description: Cada cuántas horas se ejecuta sola}
-        last_run: {type: [string, "null"]}
+        last_run_at: {type: [string, "null"]}
         running: {type: boolean}
         result:
           description: Lo último que encontró
@@ -302,8 +302,8 @@ components:
     MaintenanceRun:
       type: object
       properties:
-        started: {type: string}
-        finished: {type: string}
+        started_at: {type: string}
+        finished_at: {type: string}
         seconds: {type: number}
         by: {type: [string, "null"], description: "Quién la lanzó, con el nombre que tenía entonces (`system` = la programada)"}
         by_uid: {type: [string, "null"], description: Su cuenta}
@@ -349,7 +349,7 @@ components:
       properties:
         name: {type: string}
         size: {type: integer}
-        created: {type: string}
+        created_at: {type: string, format: date-time}
     Settings:
       type: object
       properties:
@@ -388,7 +388,7 @@ components:
         id: {type: string}
         username: {type: string}
         created_at: {type: string}
-        last_seen: {type: string}
+        last_seen_at: {type: string}
         ip: {type: [string, "null"]}
         user_agent: {type: [string, "null"]}
         current: {type: boolean, description: La que usa esta petición}
@@ -433,7 +433,7 @@ components:
       type: object
       properties:
         id: {type: integer}
-        ts: {type: string}
+        at: {type: string}
         level: {type: string}
         username: {type: [string, "null"], description: "Quien lo hizo, con el nombre que tenía entonces (en Entra ID, el UPN); `cli` o `system` si no fue una cuenta"}
         user_uid: {type: [string, "null"], description: "La cuenta de quien lo hizo (sigue siendo la misma aunque se renombre)"}
@@ -586,7 +586,7 @@ paths:
         `offset` (`total` dice cuántos hay). No salen los archivos ocultos para todos (`storage.hidden`) ni las
         carpetas internas de StorageWeb (la papelera, las subidas a medias).
       parameters:
-        - {name: sort, in: query, schema: {type: string, enum: [name, size, mtime]}, description: "Orden: nombre (de serie), tamaño o fecha; las carpetas, siempre primero"}
+        - {name: sort, in: query, schema: {type: string, enum: [name, size, modified_at]}, description: "Orden: nombre (de serie), tamaño o fecha; las carpetas, siempre primero"}
         - {name: order, in: query, schema: {type: string, enum: [asc, desc]}, description: "`desc` = al revés"}
         - {name: limit, in: query, schema: {type: integer, minimum: 0, maximum: 10000}, description: "Cuántos elementos como mucho (de serie y como máximo, 10000)"}
         - {name: offset, in: query, schema: {type: integer, minimum: 0}, description: Desde cuál (0 = el primero)}
@@ -1056,7 +1056,7 @@ paths:
       parameters:
         - {name: folder, in: query, schema: {type: string}, description: "Solo lo de esa carpeta (la `key` de `folders`)"}
         - {name: q, in: query, schema: {type: string}, description: Buscar por nombre (sin distinguir mayúsculas ni acentos)}
-        - {name: sort, in: query, schema: {type: string, enum: [name, deleted, size, type, where, by]}, description: "Orden: nombre (de serie), fecha de borrado, tamaño, tipo, dónde estaba o quién lo borró; las carpetas, primero"}
+        - {name: sort, in: query, schema: {type: string, enum: [name, deleted_at, size, type, path, deleted_by]}, description: "Orden: nombre (de serie), fecha de borrado, tamaño, tipo, dónde estaba o quién lo borró; las carpetas, primero"}
         - {name: order, in: query, schema: {type: string, enum: [asc, desc]}, description: "`desc` = al revés"}
         - {name: limit, in: query, schema: {type: integer, minimum: 0, maximum: 1000}, description: "Cuántos como mucho (de serie 100)"}
         - {name: offset, in: query, schema: {type: integer, minimum: 0}, description: Desde cuál}
@@ -2365,7 +2365,7 @@ paths:
         - {name: user_uid, in: query, schema: {type: string}, description: "Solo las de esa cuenta, por su uid (manda sobre `user`)"}
         - {name: action, in: query, schema: {type: string}, description: "Solo esa acción (`login_failed`, `user_created`…)"}
         - {name: level, in: query, schema: {type: string, enum: [debug, info, warning, error, critical]}, description: Ese nivel o más grave}
-        - {name: sort, in: query, schema: {type: string, enum: [ts, user, action, target, ip, level]}}
+        - {name: sort, in: query, schema: {type: string, enum: [at, username, action, target, ip, level]}}
         - {name: order, in: query, schema: {type: string, enum: [asc, desc]}}
         - {name: limit, in: query, schema: {type: integer, minimum: 0, maximum: 1000}}
         - {name: offset, in: query, schema: {type: integer, minimum: 0}}

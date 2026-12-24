@@ -6,7 +6,7 @@ Cada acción relevante se guarda en la tabla `audit_log`. Se puede consultar en 
 
 | Campo | Contenido |
 |---|---|
-| `ts` | Fecha y hora en UTC (ISO 8601) |
+| `at` | Fecha y hora en UTC (ISO 8601) |
 | `username` | Usuario que hace la acción, con el nombre que tenía entonces (en Entra ID, su UPN; `cli` para comandos de administración, `system` para lo que hace StorageWeb solo) |
 | `user_uid` | La cuenta de quien la hace: sigue siendo la misma aunque se renombre (vacío para un usuario que no existe; `system` y `cli` tienen uno fijo, `00000000-0000-1000-8000-000000000001` y `…0002`) |
 | `action` | Tipo de evento (tabla siguiente) |
@@ -252,6 +252,6 @@ Listar carpetas por la unidad de red (`PROPFIND`) no se registra: los clientes l
 La tabla crece indefinidamente. Si necesitas purgarla, hazlo con SQL sobre una copia, o con el servicio parado:
 
 ```sql
-DELETE FROM audit_log WHERE ts < '2025-01-01';
+DELETE FROM audit_log WHERE at < '2025-01-01';
 VACUUM;
 ```

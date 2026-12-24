@@ -124,7 +124,7 @@ def test_by_admin_actions_go_to_the_account_acted_upon(db_conn):
 
 def test_a_message_in_the_recipient_language():
     row = {"event": "ip_banned", "audience": "admin", "payload": {"kind": "audit", "event": {
-        "ts": "2026-12-01T10:00:00+00:00", "level": "critical", "user": None, "action": "ip_banned",
+        "at": "2026-12-01T10:00:00+00:00", "level": "critical", "user": None, "action": "ip_banned",
         "target": "203.0.113.7", "ip": "203.0.113.7", "detail": "auto:login_failed:20"}}}
     with render.speaking("es", notify_cfg()):
         msg = render.message([row], "StorageWeb", "pie", lambda page, anchor="": f"https://x/{page}")
@@ -138,7 +138,7 @@ def test_a_message_in_the_recipient_language():
 
 def test_several_notifications_make_one_digest_and_the_html_is_escaped():
     rows = [{"event": "user_created", "audience": "admin", "payload": {"kind": "audit", "event": {
-        "ts": "2026-12-01T10:00:00+00:00", "level": "info", "user": "root", "action": "user_created",
+        "at": "2026-12-01T10:00:00+00:00", "level": "info", "user": "root", "action": "user_created",
         "target": f"<b>u{i}</b>", "ip": None, "detail": None}}} for i in range(render.MAX_ITEMS + 3)]
     with render.speaking("es", notify_cfg()):
         msg = render.message(rows, "Mi <app>", "pie", no_links)

@@ -13,7 +13,7 @@ RFC_SECRET = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
                                         (20000000000, "65353130")])
 def test_rfc6238_vectors(when, code):
     assert totp.code_at(RFC_SECRET, totp.current_step(when), digits=8) == code
-    assert totp.verify(RFC_SECRET, code, now=when, digits=8) == totp.current_step(when)
+    assert totp.verify(RFC_SECRET, code, now_ts=when, digits=8) == totp.current_step(when)
 
 
 def test_window_and_replay():
@@ -21,21 +21,21 @@ def test_window_and_replay():
     now = 1_700_000_000
     step = totp.current_step(now)
     for offset in (-1, 0, 1):                       # medio minuto de reloj desviado, a cada lado
-        assert totp.verify(secret, totp.code_at(secret, step + offset), now=now) == step + offset
-    assert totp.verify(secret, totp.code_at(secret, step + 2), now=now) is None
-    assert totp.verify(secret, totp.code_at(secret, step), now=now, after_step=step) is None   # ya usado
-    assert totp.verify(secret, totp.code_at(secret, step - 1), now=now, after_step=step) is None
+        assert totp.verify(secret, totp.code_at(secret, step + offset), now_ts=now) == step + offset
+    assert totp.verify(secret, totp.code_at(secret, step + 2), now_ts=now) is None
+    assert totp.verify(secret, totp.code_at(secret, step), now_ts=now, after_step=step) is None   # ya usado
+    assert totp.verify(secret, totp.code_at(secret, step - 1), now_ts=now, after_step=step) is None
 
 
 def test_bad_input_fails_closed():
     secret = totp.secret_new()
-    assert totp.verify(secret, "", now=0) is None
-    assert totp.verify(secret, "12345", now=0) is None
-    assert totp.verify(secret, "١٢٣٤٥٦", now=0) is None      # dígitos de otra escritura
-    assert totp.verify("no es base32!", "123456", now=0) is None
+    assert totp.verify(secret, "", now_ts=0) is None
+    assert totp.verify(secret, "12345", now_ts=0) is None
+    assert totp.verify(secret, "١٢٣٤٥٦", now_ts=0) is None      # dígitos de otra escritura
+    assert totp.verify("no es base32!", "123456", now_ts=0) is None
     assert totp.code_at("", 1) == ""
     code = totp.code_at(secret, totp.current_step(0))
-    assert totp.verify(secret, f" {code[:3]} {code[3:]} ", now=0) is not None     # espacios: se toleran
+    assert totp.verify(secret, f" {code[:3]} {code[3:]} ", now_ts=0) is not None     # espacios: se toleran
     assert totp.secret_bytes(totp.secret_groups(secret).lower()) == totp.secret_bytes(secret)
 
 

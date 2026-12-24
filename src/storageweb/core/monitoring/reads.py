@@ -26,8 +26,8 @@ _purge_lock = threading.Lock()
 _purged: str | None = None      # la hora de la última limpieza (una por hora)
 
 
-def _hour(when: datetime) -> str:
-    return iso(when.replace(minute=0, second=0, microsecond=0))
+def _hour(at: datetime) -> str:
+    return iso(at.replace(minute=0, second=0, microsecond=0))
 
 
 def note(conn: Connection, cfg: dict, ip: str, way: str, reason: str, seconds: float, size: int, agent: str) -> None:

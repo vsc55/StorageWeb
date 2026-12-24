@@ -251,11 +251,11 @@
     detail.hidden = false;
     document.getElementById("trash-detail-icon").querySelector("use").setAttribute("href", d.dir === "1" ? "#i-folder" : "#i-file");
     document.getElementById("trash-detail-name").textContent = d.name;
-    document.getElementById("trash-detail-size").textContent = d.size;
+    document.getElementById("trash-detail-size").textContent = d.sizeText;
     document.getElementById("trash-detail-where").textContent = d.where;
-    document.getElementById("trash-detail-when").textContent = d.when;
+    document.getElementById("trash-detail-when").textContent = row.dataset.deletedAt;
     document.getElementById("trash-detail-by").textContent = d.by;
-    document.getElementById("trash-detail-expires").textContent = d.expires || "—";
+    document.getElementById("trash-detail-expires").textContent = row.dataset.expiresAt || "—";
     var restore = document.getElementById("trash-detail-restore");
     restore.action = url("restore", d.uid);
     restore.querySelector('input[name="sub"]').value = d.sub || "";

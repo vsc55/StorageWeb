@@ -102,7 +102,7 @@ def list_remote(cfg: dict) -> list[dict]:
     with _remote():
         entries = _entries(_backend(cfg))
     return [{"name": e.name, "size": e.size,
-             "created": iso_from_ts(e.mtime)
+             "created_at": iso_from_ts(e.mtime)
              if e.mtime else ""} for e in reversed(entries)]
 
 

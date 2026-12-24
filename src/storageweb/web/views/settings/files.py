@@ -20,7 +20,7 @@ from .common import action_done
 # Lo que renuevan las acciones de la tabla de subidas a medias (data-quiet-swap): la banda, la tabla y la de Ahora
 SWAP = "#files-band, #files-pending, #files-now"
 # La tabla de subidas a medias, en CSV o JSON
-EXPORT_COLUMNS = ("file", "account", "folder", "received", "size", "created", "updated", "expires")
+EXPORT_COLUMNS = ("file", "account", "folder", "received", "size", "created_at", "updated_at", "expires_at")
 # Ocultos → Probar una ruta: cuántas rutas a la vez como mucho
 TEST_PATHS = 20
 # Ocultos → Añadir de un clic: lo que suelen dejar otros sistemas (los que ya están en la lista no salen)
@@ -90,7 +90,7 @@ def files_pending_export():
     if fmt not in downloads.EXPORT_FORMATS:
         abort(404)
     rows = [[p["filename"], p["username"], p["where"], p["received"], p["size"], p["created_at"], p["updated_at"],
-             p["expires"]] for p in files_page.pending(get_db(), settings())]
+             p["expires_at"]] for p in files_page.pending(get_db(), settings())]
     audit_event("uploads_exported", None, f"{fmt} {len(rows)}")
     return downloads.table_response(fmt, EXPORT_COLUMNS, rows, "uploads-unfinished")
 

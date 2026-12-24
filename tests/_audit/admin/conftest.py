@@ -8,7 +8,7 @@ import pytest
 from tests.helpers import add_user, api_token, signed_in
 
 ADMIN_BLUEPRINTS = {"admin", "access", "roles", "groups", "settings", "locations", "api_v1_admin"}
-VOLATILE = {"sessions": {"last_seen", "ip"}, "api_tokens": {"last_used_at", "last_ip", "last_agent"}}   # al usarse
+VOLATILE = {"sessions": {"last_seen_at", "ip"}, "api_tokens": {"last_used_at", "last_ip", "last_agent"}}   # al usarse
 # Quién y cuándo (001_initial.sql): cambian con cualquier escritura, también al usar una sesión o un token
 STAMPS = {"updated_at", "updated_by", "updated_by_id"}
 SKIP_TABLES = {"audit_log", "ip_offenses", "sqlite_sequence"}

@@ -9,7 +9,7 @@ from ...text import clean_names, csv_names
 from ... import uids
 
 _UPDATABLE = {"display_name", "email", "groups", "home_path", "enabled", "role", "password_hash",
-              "external_id", "last_login", "locale", "theme", "external_groups", "quota_mb", "disabled_reason",
+              "external_id", "last_login_at", "locale", "theme", "external_groups", "quota_mb", "disabled_reason",
               "home_widgets", "notify", "telegram_chat", "ui", "disabled_until", "disabled_note", "disabled_at",
               "disabled_by_id"}
 DIRECTORY = "directory"  # disabled_reason: lo desactivó el proveedor (se reactiva solo)
@@ -185,14 +185,14 @@ def blocked(conn: Connection) -> list:
                         (BLOCKED,)).fetchall()
 
 
-def blocks_due(conn: Connection, now: str) -> list:
+def blocks_due(conn: Connection, now_iso: str) -> list:
     """Las bloqueadas cuya hora de vuelta ya pasó."""
     return conn.execute("SELECT * FROM users WHERE enabled = 0 AND disabled_reason = ? AND disabled_until IS NOT NULL"
-                        " AND disabled_until <= ?", (BLOCKED, now)).fetchall()
+                        " AND disabled_until <= ?", (BLOCKED, now_iso)).fetchall()
 
 
 def touch_login(conn: Connection, user_id: int, **fields) -> None:
-    update(conn, user_id, last_login=now_iso(), **fields)
+    update(conn, user_id, last_login_at=now_iso(), **fields)
 
 
 def delete(conn: Connection, user_id: int) -> None:

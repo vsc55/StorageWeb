@@ -57,7 +57,7 @@
         what.appendChild(window.SW.el("code", "", r.path));
         var why;
         if (!r.hidden) why = t("no pattern hides it");
-        else if (r.inside) why = t("inside %(folder)s, hidden by %(pattern)s", { folder: r.at, pattern: r.pattern });
+        else if (r.inside) why = t("inside %(folder)s, hidden by %(pattern)s", { folder: r.folder, pattern: r.pattern });
         else why = t("by %(pattern)s", { pattern: r.pattern });
         what.appendChild(window.SW.el("span", "muted small", why));
         li.appendChild(what);

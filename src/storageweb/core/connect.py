@@ -83,7 +83,7 @@ class Grant:
     challenge: str
     scope: str
     days: int
-    expires: float
+    expires_at: float
     reuse: int = 0          # el id de un token suyo que se rota en vez de crear otro (reusable)
 
 
@@ -109,8 +109,8 @@ def check_request(client: str, redirect_uri: str | None, challenge: str | None, 
     return found
 
 
-def _purge(now: float) -> None:
-    for code in [c for c, g in _PENDING.items() if g.expires < now]:
+def _purge(now_mono: float) -> None:
+    for code in [c for c, g in _PENDING.items() if g.expires_at < now_mono]:
         del _PENDING[code]
 
 
@@ -132,15 +132,15 @@ def issue(user_id: int, client: Client, device: str, challenge: str, *, scope: s
     if not reuse and (scope not in tokens.APP_SCOPES or days not in tokens.allowed_days(max_days)):
         raise ConnectError(_("Invalid scope or expiry."))
     code = secrets.token_urlsafe(32)
-    now = time.monotonic()
+    now_mono = time.monotonic()
     with _LOCK:
-        _purge(now)
-        mine = sorted((g.expires, c) for c, g in _PENDING.items() if g.user_id == user_id)
-        for _expires, old in mine[:max(0, len(mine) - MAX_PENDING_PER_PERSON + 1)]:
+        _purge(now_mono)
+        mine = sorted((g.expires_at, c) for c, g in _PENDING.items() if g.user_id == user_id)
+        for _expires_at, old in mine[:max(0, len(mine) - MAX_PENDING_PER_PERSON + 1)]:
             del _PENDING[old]
         if len(_PENDING) >= MAX_PENDING:
             raise ConnectError(_("Too many pending authorizations. Try again in a few minutes."))
-        _PENDING[code] = Grant(user_id, client.key, device, challenge, scope, days, now + CODE_SECONDS, reuse)
+        _PENDING[code] = Grant(user_id, client.key, device, challenge, scope, days, now_mono + CODE_SECONDS, reuse)
     return code
 
 
@@ -166,7 +166,7 @@ def redeem(conn: Connection, code: str | None, verifier: str | None, max_days: i
     revocado o haber caducado entre medias) y no cuenta para ``per_user``."""
     with _LOCK:
         grant = _PENDING.pop(code or "", None)
-    if grant is None or grant.expires < time.monotonic():
+    if grant is None or grant.expires_at < time.monotonic():
         raise ConnectError("invalid_grant")
     if not verifier or not _VERIFIER.fullmatch(verifier) \
             or not hmac.compare_digest(challenge_of(verifier), grant.challenge):

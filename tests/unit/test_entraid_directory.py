@@ -76,7 +76,7 @@ def test_rotate_secret(graph):
     calls, answers, _tokens = graph
     answers[("GET", "/applications?")] = (200, {"value": [{"id": "obj-1", "appId": "c1", "displayName": "Archivos"}]})
     answers[("POST", "/applications/obj-1/addPassword")] = (200, {"secretText": "nuevo", "endDateTime": "2029-01-01T00:00:00Z"})
-    assert er.rotate_secret("tok", "c1") == {"client_secret": "nuevo", "secret_expires": "2029-01-01T00:00:00Z"}
+    assert er.rotate_secret("tok", "c1") == {"client_secret": "nuevo", "secret_expires_at": "2029-01-01T00:00:00Z"}
     answers[("GET", "/applications?")] = (200, {"value": []})
     with pytest.raises(er.RegisterError, match="no existe"):
         er.rotate_secret("tok", "c1")

@@ -230,7 +230,7 @@
             {% if e.gone %}<span>{{ e.root_label }} / {{ e.rel }}</span>
             {% else %}<a href="{{ url_for('files.browse', root=e.root, sub=e.folder, focus=None if e.kind == 'mkdir' else e.name) }}">{{ e.root_label }} / {{ e.rel }}</a>{% endif %}</span></span>
           {% endif %}
-          <span class="muted small nowrap">{{ e.ts|datetime }}</span>
+          <span class="muted small nowrap">{{ e.at|datetime }}</span>
         </li>
         {% endfor %}
       </ul>
@@ -244,7 +244,7 @@
         {% for i in data.recent %}
         <li>{% if i.trash|default('') %}<span>{{ entry_icon(False, 'sm') }}{{ i.name }} <span class="pill">{{ _("In the trash") }}</span></span>
           {% else %}<a href="{{ entry_href(i.root, i.rel, i.name) }}">{{ entry_icon(False, 'sm') }}{{ i.name }}</a>{% endif %}
-          <span class="muted small home-where">{{ i.root_label }}{% if i.folder %} / {{ i.folder }}{% endif %} · {{ i.ts|datetime }}</span></li>
+          <span class="muted small home-where">{{ i.root_label }}{% if i.folder %} / {{ i.folder }}{% endif %} · {{ i.last_used_at|datetime }}</span></li>
         {% endfor %}
       </ul>
       {% else %}
@@ -262,7 +262,7 @@
         <ul class="home-list home-activity-list">
           {% for e in a['items'] %}
           <li><span class="act-what">{{ ev_icon(e) }}<span>{{ sentence(e) }}</span></span>
-            <span class="muted small nowrap">{{ e.ts|datetime }}</span></li>
+            <span class="muted small nowrap">{{ e.at|datetime }}</span></li>
           {% endfor %}
         </ul>
         {% else %}
@@ -292,7 +292,7 @@
       <ul class="home-list">
         {% for s in v.sessions %}
         <li><span>{{ s['user_agent']|ua_summary }}{% if s['id'] == session_id %} <span class="pill pill-web">{{ _("this one") }}</span>{% endif %}</span>
-          <span class="muted small nowrap">{{ s['last_seen']|datetime }}</span></li>
+          <span class="muted small nowrap">{{ s['last_seen_at']|datetime }}</span></li>
         {% endfor %}
         {% for t in v.tokens %}
         <li><span><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg> {{ t['name'] }}</span>

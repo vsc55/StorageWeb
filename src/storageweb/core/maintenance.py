@@ -250,8 +250,8 @@ class Run:
     error: str = ""
     cancel: bool = False
     only: str = ""
-    started: str = ""
-    t0: float = 0.0
+    started_at: str = ""
+    started_mono: float = 0.0
 
     def step(self, current: str | None = None, done: int = 1) -> None:
         """Uno (o ``done``) más hecho; ``current``: lo que se está haciendo ahora."""
@@ -378,7 +378,7 @@ def summary_days(cfg: dict) -> int:
 def _note_hour(conn: Connection, run: Run, seconds: float, keep_days: int) -> None:
     """Suma la ejecución a su hora (todas, también las que no dejan nada en el historial)."""
     result = run.result()
-    when = parse_iso(run.started or now_iso()).astimezone(timezone.utc)
+    when = parse_iso(run.started_at or now_iso()).astimezone(timezone.utc)
     figures = {f"{f['kind']}:{f['key']}": f["value"] for f in result.get("figures") or []
                if f.get("value") and f["kind"] != "info"}         # la clase con cada cifra
     hours_repo.add(conn, run.task, when.strftime("%Y-%m-%dT%H:00:00+00:00"), outcome(result), run.by_hand, seconds,
@@ -495,7 +495,7 @@ def run_task(conn: Connection, cfg: dict, t: Task, run: Run | None = None) -> Ru
     if not _claim(t.name):
         return None
     run = run or Run(t.name)
-    run.started, run.t0 = now_iso(), time.monotonic()
+    run.started_at, run.started_mono = now_iso(), time.monotonic()
     try:
         try:
             if t.takes_run:
@@ -522,10 +522,10 @@ def _finish(conn: Connection, run: Run, cfg: dict) -> None:
         results[run.task] = {"at": current[run.task], **run.result(), "by": run.by}
         current[RESULTS_KEY] = results
     state_core.put(conn, STATE_KEY, current, "system")
-    seconds = time.monotonic() - run.t0 if run.t0 else 0
+    seconds = time.monotonic() - run.started_mono if run.started_mono else 0
     _note_hour(conn, run, seconds, summary_days(cfg))
     if run.figures or run.notes or run.error or run.by_hand:
-        runs_repo.add(conn, run.task, run.started or current[run.task], current[run.task], seconds, run.by,
+        runs_repo.add(conn, run.task, run.started_at or current[run.task], current[run.task], seconds, run.by,
                       run.by_hand, run.result(), history_runs(cfg))
     if run.by_hand:
         audit.log(conn, "maintenance_failed" if run.error else "maintenance_run", None, username=run.by, ip=run.ip,
@@ -564,7 +564,7 @@ def last_runs(conn: Connection, names) -> dict[str, dict]:
 
 def _shown(row) -> dict:
     """Una ejecución guardada para enseñarla (:func:`history`)."""
-    return {"started": row["started"], "finished": row["finished"], "seconds": row["seconds"], "by": row["created_by"],
+    return {"started_at": row["started_at"], "finished_at": row["finished_at"], "seconds": row["seconds"], "by": row["created_by"],
             "by_id": row["created_by_id"], "by_hand": bool(row["by_hand"]),
             "result": describe(row["result"]) or describe({"notes": []})}
 

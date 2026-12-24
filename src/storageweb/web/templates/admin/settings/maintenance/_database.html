@@ -57,7 +57,7 @@
     <span class="mt-icon" aria-hidden="true"><svg class="icon"><use href="#i-minimize"></use></svg></span>
     <div class="db-actions-text"><h3 class="card-title" id="db-compact-title">{{ _("Compact the database") }}</h3>
       <span class="muted small">{{ _("It rewrites the file without the free space (about %(size)s now); meanwhile the web waits.", size=db.free|filesize) }}
-        {%- if db.last_vacuum %} {{ _("Last time: %(time)s, %(name)s", time=db.last_vacuum.ts|datetime, name=person_name(db.last_vacuum.user, uid=db.last_vacuum.uid)) }}{% if db.last_vacuum.before %} · {{ db.last_vacuum.before }} → {{ db.last_vacuum.after }}{% endif %}.{% endif %}</span></div>
+        {%- if db.last_vacuum %} {{ _("Last time: %(time)s, %(name)s", time=db.last_vacuum.at|datetime, name=person_name(db.last_vacuum.user, uid=db.last_vacuum.uid)) }}{% if db.last_vacuum.before %} · {{ db.last_vacuum.before }} → {{ db.last_vacuum.after }}{% endif %}.{% endif %}</span></div>
     <div class="db-actions-buttons">
     <form method="post" action="{{ url_for('settings.maintenance_run') }}" class="inline"
           data-job="{{ {'action': 'maintenance', 'task': db_check_task}|tojson|forceescape }}" data-jobs-swap="#maint-db, #maint-band, #task-{{ db_check_task }}">

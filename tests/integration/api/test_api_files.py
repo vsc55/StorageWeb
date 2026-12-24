@@ -39,7 +39,7 @@ def test_list_roots_and_folders(api):
     listing = call("GET", "/f/equipo/").get_json()
     assert listing["root"] == "equipo" and listing["path"] == "" and "upload" in listing["permissions"]
     entry = listing["entries"][0]
-    assert entry == {"name": "informe.txt", "type": "file", "size": 10, "modified": entry["modified"],
+    assert entry == {"name": "informe.txt", "type": "file", "size": 10, "modified_at": entry["modified_at"],
                      "path": "informe.txt"}
 
 

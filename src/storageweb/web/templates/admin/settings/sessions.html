@@ -58,7 +58,7 @@
         <td title="{{ s['user_agent'] or '' }}">{{ s['user_agent']|ua_summary }}{% if s['id'] == current_sid %} <span class="badge">{{ _("this one") }}</span>{% endif %}</td>
         <td class="nowrap"><code>{{ s['ip'] or '—' }}</code></td>
         <td class="nowrap small">{{ s['created_at']|datetime }}</td>
-        <td class="nowrap small">{{ s['last_seen']|datetime }}</td>
+        <td class="nowrap small">{{ s['last_seen_at']|datetime }}</td>
         {{ stamp_cells(s) }}
         <td class="cell-end"><span class="row-actions">
           {%- if s['id'] != current_sid %}

@@ -36,7 +36,7 @@
     <ul class="bin-list">
       {% for task in bin_tasks %}
       <li><span><strong>{{ task.label }}</strong> <span class="muted small">{{ task.hint }}</span>
-          <span class="muted small">{% if task.when %}{{ _("Last time, %(time)s ago:", time=task.when|ago) }} {{ task.result.headline }}
+          <span class="muted small">{% if task.last_at %}{{ _("Last time, %(time)s ago:", time=task.last_at|ago) }} {{ task.result.headline }}
             {%- for f in task.result.figures if f.value %} · {{ f.label }} {{ f.text }}{% endfor %}{% else %}{{ _("It has not run yet.") }}{% endif %}</span></span>
         {{ form_button('bin-run-' ~ task.name, url_for('settings.maintenance_run'), _("Run now"), btn='btn btn-small', icon='sync') }}</li>
       {% endfor %}

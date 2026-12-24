@@ -313,9 +313,9 @@ def history_view(items: list[dict]) -> list[dict]:
         day = recent_core.local_day(cfg, h["at"]) if h["at"] else None
         out.append({**h, "url": _url(h["q"], h["match"], h["inside"]), "terms": query.terms,
                     "fold": fold(h["q"]), "day": day, "day_label": recent_core.day_label(day, today) if day else "",
-                    "time": format_datetime(h["at"], "HH:mm") if h["at"] else "",
-                    "when": (format_datetime(h["at"], "HH:mm") if day == today
-                             else recent_core.day_label(day, today) if day else "")})
+                    "time_text": format_datetime(h["at"], "HH:mm") if h["at"] else "",
+                    "at_text": (format_datetime(h["at"], "HH:mm") if day == today
+                                else recent_core.day_label(day, today) if day else "")})
     return out
 
 
@@ -337,9 +337,9 @@ def search_peek():
         if row is None:
             abort(404)
         row = trash.describe(cfg, row, g.user)
-        item = {"name": row["name"], "is_dir": bool(row["is_dir"]), "size": format_size(int(row["size"] or 0)),
+        item = {"name": row["name"], "is_dir": bool(row["is_dir"]), "size_text": format_size(int(row["size"] or 0)),
                 "where": f"{row['folder_label']}{' / ' + row['where'] if row['where'] else ''}",
-                "when": format_datetime(row["deleted_at"]), "by": row.get("deleted_by"), "in_trash": True,
+                "at_text": format_datetime(row["deleted_at"]), "by": row.get("deleted_by"), "in_trash": True,
                 "href": url_for("trash.item", uid=uid)}
         return render_template("files/_search_peek.html", item=item, lines=[], note=_(
             "It is in the trash: restore it to open it or see what is inside."))
@@ -353,8 +353,8 @@ def search_peek():
     perms = _perms(r)
     name = backends.name_of(rel)
     folder = backends.parent_rel(rel)
-    item = {"name": name, "is_dir": entry.is_dir, "size": "" if entry.is_dir else format_size(entry.size),
-            "when": storage.mtime_text(entry.mtime), "in_trash": False,
+    item = {"name": name, "is_dir": entry.is_dir, "size_text": "" if entry.is_dir else format_size(entry.size),
+            "at_text": storage.mtime_text(entry.mtime), "in_trash": False,
             "where": f"{r.get('label') or r['address']}{' / ' + folder if folder else ''}",
             "folder_url": url_for("files.browse", root=r["address"], sub=folder, focus=name),
             "open_url": (url_for("files.browse", root=r["address"], sub=rel) if entry.is_dir else
@@ -421,11 +421,11 @@ def _group_view(group: finder_dups.Group, facts: dict | None = None, back: str |
         copies.append({"root": c.root["address"], "key": c.root["key"], "rel": c.rel, "name": c.name, "where": c.where,
                        "folder": c.folder,
                        "remote": bool(c.root.get("location")), "oldest": c is keep, "removable": _can_remove(c.root),
-                       "mtime": storage.mtime_text(c.mtime) if c.mtime else "", "target": f"{c.root['address']}:/{c.rel}",
+                       "mtime_text": storage.mtime_text(c.mtime) if c.mtime else "", "target": f"{c.root['address']}:/{c.rel}",
                        "by": by, "links": f.get("links", 0), "downloads": f.get("downloads", 0),
                        "folder_url": url_for("files.browse", root=c.root["address"], sub=c.folder, focus=c.name)})
-    return {"key": group.key, "name": group.name, "ext": preview.extension(group.name), "size": format_size(group.size),
-            "bytes": group.size, "count": len(group.copies), "extra": format_size(group.extra), "copies": copies,
+    return {"key": group.key, "name": group.name, "ext": preview.extension(group.name), "size": group.size, "size_text": format_size(group.size),
+            "count": len(group.copies), "extra": format_size(group.extra), "copies": copies,
             "roots": group.roots, "kind": _kind({"name": group.name, "is_dir": False}),
             "removable": sum(1 for c in copies if c["removable"] and not c["oldest"]),
             "resolve_url": url_for("files.search_duplicates_resolve", key=group.key),

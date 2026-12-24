@@ -115,10 +115,10 @@ en los demás formatos.
 | `storageweb_location_up{location,label,type}` | gauge | Si cada ubicación remota respondió en su última comprobación (1/0); `location` es su uid y `label`, su nombre. |
 | `storageweb_location_last_check_timestamp_seconds{location}` | gauge | Cuándo se comprobó. |
 | `storageweb_trash_items{root}`, `storageweb_trash_bytes{root}` | gauge | Lo que hay en la papelera de cada carpeta compartida; `home` = todas las carpetas personales juntas (nunca por persona). |
-| `storageweb_maintenance_last_run_timestamp_seconds{task}` | gauge | Cuándo corrió cada tarea de mantenimiento. |
+| `storageweb_maintenance_task_last_run_timestamp_seconds{task}` | gauge | Cuándo corrió cada tarea de mantenimiento. |
 | `storageweb_maintenance_task_status{task}` | gauge | Cómo fue la última vez de cada tarea con resultado: `0` bien, `1` con avisos, `2` con problemas. |
 | `storageweb_maintenance_task_failed{task}` | gauge | `1` si su última ejecución falló (no llegó a terminar). |
-| `storageweb_backups`, `storageweb_backup_last_timestamp_seconds` | gauge | Copias guardadas y fecha de la más reciente. |
+| `storageweb_backups`, `storageweb_backup_last_success_timestamp_seconds` | gauge | Copias guardadas y fecha de la más reciente. |
 | `storageweb_backup_offsite_ok`, `storageweb_backup_offsite_last_timestamp_seconds` | gauge | Si llegó la última copia enviada [fuera del servidor](copias.md) y cuándo se envió (solo con el envío configurado y tras el primero). |
 | `storageweb_database_size_bytes` | gauge | Tamaño de la base de datos. |
 | `storageweb_alerts{level}` | gauge | Avisos del Resumen de la administración, por nivel (`danger`, `warn`, `info`). |
@@ -180,7 +180,7 @@ groups:
         for: 15m
         annotations: {summary: "La ubicación {{ $labels.label }} no responde"}
       - alert: StorageWebBackupOld
-        expr: time() - storageweb_backup_last_timestamp_seconds > 2 * 86400
+        expr: time() - storageweb_backup_last_success_timestamp_seconds > 2 * 86400
         for: 1h
       - alert: StorageWebSevereAlert
         expr: storageweb_alerts{level="danger"} > 0

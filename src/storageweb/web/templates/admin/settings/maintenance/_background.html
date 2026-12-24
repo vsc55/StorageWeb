@@ -47,7 +47,7 @@
             <span class="muted small">{{ j.where }}{% if j.where and (j.current or j.progress) %} · {% endif %}{{ j.current or j.progress }}</span>
             <span class="signin-meter mt-bar" aria-hidden="true"><span class="is-{{ 'failed' if j.tone in ('bad', 'warn') else 'm1' if j.tone == 'run' else 'm2' }}" data-percent="{{ j.percent or 0 }}"></span></span></span>
           <span class="mt-side"><span class="pill tone-{{ j.tone }}">{{ j.state_label }}</span>
-            <span class="muted small" title="{{ _('Took') }}: {{ j.elapsed }}">{{ j.started }}</span></span></li>
+            <span class="muted small" title="{{ _('Took') }}: {{ j.elapsed }}">{{ j.started_text }}</span></span></li>
         {% endfor %}
       </ul>
       {% else %}{{ empty_state('list', _("None right now."), _("What people start (delete, move or copy several items, empty the trash, «Run now») shows here while it runs."), compact=True) }}{% endif %}

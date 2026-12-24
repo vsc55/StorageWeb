@@ -3,7 +3,7 @@
    pide sus filas a trash.rows), al bajar se cargan más («Mostrar más») y se pueden elegir varios para restaurarlos o
    eliminarlos de una vez #}
 {% from "files/_trash_macros.html" import sort_attr with context %}
-{% set keys = ('name', 'type', 'where', 'size', 'by', 'deleted') %}
+{% set keys = ('name', 'type', 'path', 'size', 'deleted_by', 'deleted_at') %}
 <div id="trash-bulk" class="selection-bar" hidden>
   <strong id="trash-bulk-count"></strong>
   <button type="button" class="btn btn-ghost" data-bulk="restore"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("Restore") }}</button>
@@ -17,10 +17,10 @@
     <thead><tr>
       <th class="col-check"><input type="checkbox" id="trash-all" aria-label="{{ _('Select all') }}"></th>
       <th{{ sort_attr('name', keys) }}>{{ _("Name") }}</th><th{{ sort_attr('type', keys) }}>{{ _("Type") }}</th>
-      <th{{ sort_attr('where', keys) }}>{{ _("Where it was") }}</th>
-      <th class="num"{{ sort_attr('size', keys) }}>{{ _("Size") }}</th><th{{ sort_attr('by', keys) }}>{{ _("Deleted by") }}</th>
-      <th class="col-date"{{ sort_attr('deleted', keys) }}>{{ _("Deleted") }}</th>
-      {% if keep_days %}<th{{ sort_attr('deleted', keys) }}>{{ _("Deleted for good") }}</th>{% endif %}
+      <th{{ sort_attr('path', keys) }}>{{ _("Where it was") }}</th>
+      <th class="num"{{ sort_attr('size', keys) }}>{{ _("Size") }}</th><th{{ sort_attr('deleted_by', keys) }}>{{ _("Deleted by") }}</th>
+      <th class="col-date"{{ sort_attr('deleted_at', keys) }}>{{ _("Deleted") }}</th>
+      {% if keep_days %}<th{{ sort_attr('deleted_at', keys) }}>{{ _("Deleted for good") }}</th>{% endif %}
       <th class="row-actions"><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
     <tbody>
       {% include "files/_trash_list_rows.html" %}

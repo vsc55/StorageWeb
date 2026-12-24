@@ -113,7 +113,7 @@ def summary(conn: Connection, cfg: dict, period: str) -> dict:
     rows = audit.recent(conn, IMPORTANT_ROWS, min_level="warning", since=since)
     found = people.of_rows(conn, rows, uid="user_uid")
     important = [{**sentence(r, found.get(r["username"], uid=r["user_uid"])), "ip": r["ip"] or "",
-                  "when": _short_when(r["ts"], zone, now)} for r in rows]
+                  "at_text": _short_text(r["at"], zone, now)} for r in rows]
     # Quién hace más, con el nombre con el que se enseña cada cuenta (las que ya no existen, con el guardado)
     tops = audit.top_of(conn, "username", since, TOP_ROWS)
     found_people = people.by_usernames(conn, [r["value"] for r in tops])
@@ -128,10 +128,10 @@ def summary(conn: Connection, cfg: dict, period: str) -> dict:
             "top_ips": audit.top_of(conn, "ip", since, TOP_ROWS)}
 
 
-def _short_when(ts: str, zone, now) -> str:
+def _short_text(at: str, zone, now) -> str:
     """Cuándo, corto: la hora si es de hoy («22:39»), si no el día («6 dic»)."""
     from ...i18n import format_date, format_time  # noqa: PLC0415
-    when = datetime.fromisoformat(ts).astimezone(zone)
+    when = datetime.fromisoformat(at).astimezone(zone)
     return format_time(when) if when.date() == now.date() else format_date(when.date(), "d MMM")
 
 
@@ -242,5 +242,5 @@ def sentence(row, who=None) -> dict:
     text = str(template) % {"target": target} if template else ""
     if text and not who:
         text = text[:1].upper() + text[1:]
-    return {"who": who, "text": text, "action": row["action"], "target": target, "ts": row["ts"],
+    return {"who": who, "text": text, "action": row["action"], "target": target, "at": row["at"],
             "level": row["level"] or "info"}

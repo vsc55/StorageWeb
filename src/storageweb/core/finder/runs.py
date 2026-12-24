@@ -38,12 +38,12 @@ class Run:
     truncated: bool = False
     reason: str = ""
     cancel: bool = False
-    started: float = field(default_factory=time.monotonic)
-    ended: float = 0.0
+    started_mono: float = field(default_factory=time.monotonic)
+    finished_mono: float = 0.0
     lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def seconds(self) -> float:
-        return (self.ended or time.monotonic()) - self.started
+        return (self.finished_mono or time.monotonic()) - self.started_mono
 
     def since(self, after: int) -> list[dict]:
         with self.lock:
@@ -56,7 +56,7 @@ _LOCK = threading.Lock()
 
 def _forget_old() -> None:
     now = time.monotonic()
-    for key in [k for k, r in _RUNS.items() if r.state != RUNNING and now - r.ended > KEEP_SECONDS]:
+    for key in [k for k, r in _RUNS.items() if r.state != RUNNING and now - r.finished_mono > KEEP_SECONDS]:
         _RUNS.pop(key, None)
 
 
@@ -65,7 +65,7 @@ def create(user, query: Query) -> Run:
     with _LOCK:
         _forget_old()
         mine = sorted((r for r in _RUNS.values() if r.user_id == user["id"] and r.state == RUNNING),
-                      key=lambda r: r.started)
+                      key=lambda r: r.started_mono)
         for old in mine[:max(0, len(mine) - MAX_RUNNING + 1)]:
             old.cancel = True
         found = Run(id=secrets.token_urlsafe(12), user_id=user["id"], query=query)
@@ -117,7 +117,7 @@ def run(found: Run, database: str, cfg: dict, user, places: list[tuple[dict, str
         found.state = FAILED
     finally:
         found.current = ""
-        found.ended = time.monotonic()
+        found.finished_mono = time.monotonic()
         conn.close()
         reset_locale(token)
         reset_timezone(zone)

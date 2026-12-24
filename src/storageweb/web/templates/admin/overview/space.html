@@ -5,7 +5,7 @@
 
 <section aria-labelledby="sp-where">
   <div class="ov-section-head"><h2 class="section-label" id="sp-where">{{ _("Storage") }}</h2>
-    {% if sp.measured %}<span class="muted small">{{ _("Locations measured %(when)s", when=sp.measured|datetime) }}</span>{% endif %}</div>
+    {% if sp.measured_at %}<span class="muted small">{{ _("Locations measured %(when)s", when=sp.measured_at|datetime) }}</span>{% endif %}</div>
   <div class="ov-grid3">
     {% for d in sp.disks %}
     <div class="ov-card">
@@ -57,7 +57,7 @@
     <section class="ov-card" aria-labelledby="sp-bk">
       <div class="ov-section-head"><h2 class="ov-h3" id="sp-bk">{{ _("Backups") }}</h2><a class="small" href="{{ url_for('settings.section', name='backups') }}">{{ _("Open") }} →</a></div>
       {% if backups.newest %}
-      <p class="small">{{ _("Latest: %(when)s · %(size)s", when=backups.newest.created|datetime, size=backups.newest.size|filesize) }}</p>
+      <p class="small">{{ _("Latest: %(when)s · %(size)s", when=backups.newest.created_at|datetime, size=backups.newest.size|filesize) }}</p>
       {% else %}<p class="small text-danger">{{ _("There is no backup yet.") }}</p>{% endif %}
       {% if backups.offsite_on %}
       <p class="small">{% if backups.offsite and backups.offsite.ok %}{{ _("Copied off-site %(when)s", when=backups.offsite.at|datetime) }}

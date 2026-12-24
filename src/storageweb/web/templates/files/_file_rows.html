@@ -19,7 +19,7 @@
 {% set download_href = url_for('files.download', root=root.address, sub=e.rel) if not e.is_dir and can_download and (not is_blocked or can_analyse) else '' %}
 {% set view_href = url_for('files.view', root=root.address, sub=e.rel) if can_download and viewable(e.name) and not is_blocked else '' %}
 {% set href = url_for('files.browse', root=root.address, sub=e.rel) if e.is_dir else (view_href or download_href) %}
-{% set thumb_href = url_for('files.thumbnail', root=root.address, sub=e.rel, v=e.ts|int) if not e.is_dir and can_download and thumbable(e.name) and not is_blocked else '' %}
+{% set thumb_href = url_for('files.thumbnail', root=root.address, sub=e.rel, v=e.mtime|int) if not e.is_dir and can_download and thumbable(e.name) and not is_blocked else '' %}
 {% set f = (facts or {}).get(e.rel) or {} %}
 {% set author = f.by %}
 <tr class="file-row{% if focus and e.name == focus %} is-focus{% endif %}{% if is_blocked %} is-blocked{% endif %}"{% if is_blocked %} data-blocked="1"{% if can_analyse %} data-analyse="1"{% endif %}{% endif %} data-name="{{ e.name }}" data-dir="{{ '1' if e.is_dir else '0' }}" data-href="{{ href }}"
@@ -27,8 +27,8 @@
     data-rel="{{ e.rel }}" data-zip="{{ url_for('files.zip_folder', root=root.address, sub=e.rel) if can_download and not is_blocked else '' }}"
     {% if (can_download or can_rename) and not is_blocked %}draggable="true"{% endif %}
     data-kind="{{ _('Folder') if e.is_dir else (_('%(ext)s file', ext=e.ext) if e.ext else _('File')) }}"
-    data-size="{{ e.size or '—' }}" data-mtime="{{ e.mtime }}"{% if thumb_href %} data-thumb="{{ thumb_href }}"{% endif %}
-    {%- if author %} data-by="{{ person_name(author.username, uid=author.user_uid) }}" data-by-label="{{ author_labels[author.action] }}" data-by-when="{{ author.ts|datetime }}"{% endif %}>
+    data-size-text="{{ e.size_text or '—' }}" data-mtime="{{ e.mtime or '' }}" data-mtime-text="{{ e.mtime_text }}"{% if thumb_href %} data-thumb="{{ thumb_href }}"{% endif %}
+    {%- if author %} data-by="{{ person_name(author.username, uid=author.user_uid) }}" data-by-label="{{ author_labels[author.action] }}" data-by-when="{{ author.at|datetime }}"{% endif %}>
   <td class="col-check"><input type="checkbox" class="row-check" aria-label="{{ _('Select %(name)s', name=e.name) }}"></td>
   {# Las columnas visibles, en el orden de la persona, Nombre incluida (``columns``: core/browse.browse_layout) #}
   {% for key in columns or ('name', 'size', 'mtime') %}
@@ -39,14 +39,14 @@
       {% if href %}<a href="{{ href }}">{{ e.name }}</a>{% else %}<span>{{ e.name }}</span>{% endif %}
       {% if e.ext %}<span class="ext">{{ e.ext }}</span>{% endif %}
       {% if is_blocked %}{{ blocked_mark() }}{% endif %}
-      {% if not e.is_dir and recent_after and e.ts and e.ts >= recent_after %}<span class="mark mark-recent" title="{{ _('Changed recently') }} · {{ _('Modified on %(when)s', when=e.mtime) }}"><span class="sr-only">{{ _("Changed recently") }}</span></span>{% endif %}
+      {% if not e.is_dir and recent_after and e.mtime and e.mtime >= recent_after %}<span class="mark mark-recent" title="{{ _('Changed recently') }} · {{ _('Modified on %(when)s', when=e.mtime_text) }}"><span class="sr-only">{{ _("Changed recently") }}</span></span>{% endif %}
     </span>
   </td>
-  {%- elif key == 'size' %}<td class="num">{{ e.size }}</td>
-  {%- elif key == 'mtime' %}<td class="col-date">{{ e.mtime }}</td>
+  {%- elif key == 'size' %}<td class="num">{{ e.size_text }}</td>
+  {%- elif key == 'mtime' %}<td class="col-date">{{ e.mtime_text }}</td>
   {%- elif key == 'type' %}<td class="muted">{{ _('Folder') if e.is_dir else (e.ext or _('File')) }}</td>
   {%- elif key in ('added_by', 'edited_by') %}{% set a = f.added if key == 'added_by' else f.edited %}<td>{% if a %}{{ person_name(a.username, uid=a.user_uid) }}{% endif %}</td>
-  {%- elif key in ('added_at', 'edited_at') %}{% set a = f.added if key == 'added_at' else f.edited %}<td class="col-date">{% if a %}{{ a.ts|datetime }}{% endif %}</td>
+  {%- elif key in ('added_at', 'edited_at') %}{% set a = f.added if key == 'added_at' else f.edited %}<td class="col-date">{% if a %}{{ a.at|datetime }}{% endif %}</td>
   {%- elif key == 'downloads' %}<td class="num">{{ f.downloads or '' }}</td>
   {%- elif key == 'links' %}<td>{% if f.links %}<button type="button" class="col-mark link-count" data-links-at="{{ url_for('links.at', root=root.key, path=e.rel) }}"
       data-title="{{ e.name }}" title="{{ ngettext('%(num)d active share link', '%(num)d active share links', f.links) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"></use></svg>{{ f.links }}</button>{% endif %}</td>

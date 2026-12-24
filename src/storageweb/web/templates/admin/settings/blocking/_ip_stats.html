@@ -19,8 +19,8 @@
     {{ stat_tile(_("Good sign-ins"), s.logins, _("someone got in from here") if s.logins else _("nobody got in from here"), state='bad' if s.logins and s.failed else None, icon='login') }}
     {# La primera y la última vez que aparece en la auditoría (de siempre, no del periodo): la fecha en grande y
        cuánto hace debajo #}
-    {{ stat_tile(_("First time"), s.first|date('short') if s.first else '—', _("%(time)s ago", time=s.first|ago) if s.first else None, icon='clock') }}
-    {{ stat_tile(_("Last time"), s.last|date('short') if s.last else '—', _("%(time)s ago", time=s.last|ago) if s.last else None, icon='clock') }}
+    {{ stat_tile(_("First time"), s.first_at|date('short') if s.first_at else '—', _("%(time)s ago", time=s.first_at|ago) if s.first_at else None, icon='clock') }}
+    {{ stat_tile(_("Last time"), s.last_at|date('short') if s.last_at else '—', _("%(time)s ago", time=s.last_at|ago) if s.last_at else None, icon='clock') }}
   </div>
   {% include "admin/settings/blocking/_failures_chart.html" %}
   <div class="page-split">
@@ -52,7 +52,7 @@
           <span class="ip-tl-dot" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ {'ban': 'ban', 'unban': 'unlock', 'seen': 'check', 'allow': 'check-circle', 'unallow': 'x'}[kind] }}"></use></svg></span>
           <div class="ip-tl-body">
             <div><strong>{% if kind == 'ban' %}{{ _("It was blocked automatically") if h.auto else _("It was blocked") }}{% else %}{{ blk_labels.rule_actions[h.action] }}{% endif %}</strong>
-              <span class="muted small">{{ h.ts|datetime }} · {% if h.username %}{{ who(person(h.username, uid=h.user_uid)) }}{% else %}{{ _("automatic") }}{% endif %}
+              <span class="muted small">{{ h.at|datetime }} · {% if h.username %}{{ who(person(h.username, uid=h.user_uid)) }}{% else %}{{ _("automatic") }}{% endif %}
                 {%- if h.target != s.network %} · {{ h.target }}{% endif %}</span></div>
             {% if kind == 'ban' %}
               {% if h.auto and h.offense == 'trap' %}<span class="muted small">{{ _("after trying the trap name «%(name)s»", name=h.name) }}</span>

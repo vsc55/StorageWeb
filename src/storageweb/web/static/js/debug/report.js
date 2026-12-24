@@ -76,7 +76,7 @@
   }
   function traceLines(err) {
     return ["   - " + err.type + ": " + err.message].concat((err.frames || []).map(function (f) {
-      return "     - " + (f.ours ? "**" : "") + f.at + " " + f.fn + "()" + (f.ours ? "**" : "") + (f.code ? " → `" + f.code + "`" : "");
+      return "     - " + (f.ours ? "**" : "") + f.place + " " + f.fn + "()" + (f.ours ? "**" : "") + (f.code ? " → `" + f.code + "`" : "");
     }));
   }
   // Lo de cada pestaña que sitúa el fallo; las demás, su tabla
@@ -97,14 +97,14 @@
       (s.repeated || []).forEach(function (r) {
         lines.push("- **Repetida " + r.times + " veces**: `" + r.sql + "`");
         (r.origins || [{ times: r.times, where: r.where }]).forEach(function (o) {
-          lines.push("  - " + o.times + "× desde " + (o.where || []).map(function (w) { return w.at + " " + w.fn + "()"; }).join(" ← "));
+          lines.push("  - " + o.times + "× desde " + (o.where || []).map(function (w) { return w.place + " " + w.fn + "()"; }).join(" ← "));
         });
       });
       (s.sql || []).forEach(function (q, i) {
         var plan = D.plans[q.sql];
         lines.push((i + 1) + ". " + q.ms + " ms · `" + q.sql + "` · parámetros `" + q.params + "`" +
                    (plan && !plan.error ? " · " + (plan.full_scans ? "RECORRE LA TABLA (" + plan.plan.map(function (p) { return p.detail; }).join("; ") + ")" : "usa índice") : ""));
-        if (q.where && q.where.length) lines.push("   - desde " + q.where.map(function (w) { return w.at + " " + w.fn + "()"; }).join(" ← "));
+        if (q.where && q.where.length) lines.push("   - desde " + q.where.map(function (w) { return w.place + " " + w.fn + "()"; }).join(" ← "));
       });
       return lines;
     },

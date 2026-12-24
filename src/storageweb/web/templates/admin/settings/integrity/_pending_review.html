@@ -78,7 +78,7 @@
       <span><span class="chip integrity-chip is-{{ e.kind }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-{{ e.icon }}"></use></svg>{{ e.kind_label }}</span></span>
       {% endif %}
       <span class="integrity-file"><b>{{ e.name }}</b>{% if e.where %}<small class="muted"><svg class="icon icon-xs folder-icon" aria-hidden="true"><use href="#i-folder"></use></svg>{{ e.where }}</small>{% endif %}</span>
-      <span class="muted integrity-when">{{ e.seen }}</span>
+      <span class="muted integrity-when">{{ e.seen_text }}</span>
       <span class="muted small integrity-what">{% if e.kind == 'mass' %}{{ ngettext("%(num)s file", "%(num)s files", e.count, num=e.count_text) }}{% else %}{{ e.what }}{% if e.before %}<br><span class="integrity-before">{{ e.before }}</span>{% endif %}{% endif %}</span>
       <span class="integrity-actions">{% if e.state == 'open' %}{{ accept_form(e.id, _("It is correct")) }}{% else %}<span class="chip integrity-chip is-ok"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Accepted") }}</span>{% endif %}</span>
     </div>
@@ -152,7 +152,7 @@
           <span>{% if e.state == 'open' %}<input type="checkbox" name="ids" value="{{ e.id }}" form="bulk-form" class="bulk-check" aria-label="{{ _('Select «%(name)s»', name=e.name) }}">{% endif %}</span>
           <span class="integrity-file"><b title="{{ e.name }}"><svg class="icon icon-sm file-icon" aria-hidden="true"><use href="#i-file"></use></svg><span>{{ e.name }}</span></b></span>
           <span><span class="chip integrity-chip is-{{ e.kind }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-{{ e.icon }}"></use></svg>{{ e.kind_label }}</span></span>
-          <span class="muted small">{% if e.size_text %}{{ e.size_text }} · {% endif %}{{ e.seen }}</span>
+          <span class="muted small">{% if e.size_text %}{{ e.size_text }} · {% endif %}{{ e.seen_text }}</span>
           <span class="integrity-actions">{% if e.state == 'open' %}{{ accept_form(e.id, _("It is correct")) }}{% else %}<span class="chip integrity-chip is-ok"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Accepted") }}</span>{% endif %}</span>
         </div>
         {% endfor %}

@@ -98,8 +98,8 @@ def _file(root_name: str, sub: str, *perms: str, analysis: bool = False) -> tupl
 
 def _entry_json(e: dict, **extra) -> dict:
     """Un elemento de un listado o de una búsqueda en el JSON de la API (el mismo formato en los dos)."""
-    return {"name": e["name"], "type": "dir" if e["is_dir"] else "file", "size": e["bytes"],
-            "modified": iso_from_ts(e["ts"]), **extra}
+    return {"name": e["name"], "type": "dir" if e["is_dir"] else "file", "size": e["size"],
+            "modified_at": iso_from_ts(e["mtime"]), **extra}
 
 
 def _api() -> bool:

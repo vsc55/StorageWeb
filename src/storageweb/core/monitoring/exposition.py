@@ -78,7 +78,7 @@ def snapshot(conn: Connection, cfg: dict, boot: dict) -> list[metrics.Family]:
     # la copia fuera del servidor…): solo las tareas, y solo si es una fecha
     state = maintenance.state(conn)
     names = {t.name for t in maintenance.tasks()}
-    runs = F("storageweb_maintenance_last_run_timestamp_seconds", "gauge", "When each maintenance task last ran.")
+    runs = F("storageweb_maintenance_task_last_run_timestamp_seconds", "gauge", "When each maintenance task last ran.")
     for task, iso in sorted(state.items()):
         when = _ts(iso) if task in names and isinstance(iso, str) else None
         if when is not None:
@@ -87,9 +87,9 @@ def snapshot(conn: Connection, cfg: dict, boot: dict) -> list[metrics.Family]:
     out += _tasks(state, names)
     kept = backups.list_backups(boot)
     out.append(F("storageweb_backups", "gauge", "Backups kept in <data_dir>/backups.", [({}, len(kept))]))
-    newest = _ts(kept[0]["created"]) if kept else None
+    newest = _ts(kept[0]["created_at"]) if kept else None
     if newest is not None:
-        out.append(F("storageweb_backup_last_timestamp_seconds", "gauge", "When the newest backup was made.",
+        out.append(F("storageweb_backup_last_success_timestamp_seconds", "gauge", "When the newest backup was made.",
                      [({}, newest)]))
     out += _offsite(cfg, state)
     size = db_size(boot["database"])

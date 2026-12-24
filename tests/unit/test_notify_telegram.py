@@ -17,7 +17,7 @@ TOKEN = "123456789:AAH" + "x" * 32
 
 def test_telegram_html_is_escaped_and_split():
     rows = [{"event": "user_created", "audience": "admin", "payload": {"kind": "audit", "event": {
-        "ts": "2026-12-01T10:00:00+00:00", "level": "info", "user": "root", "action": "user_created",
+        "at": "2026-12-01T10:00:00+00:00", "level": "info", "user": "root", "action": "user_created",
         "target": f"<u{i}> & co", "ip": None, "detail": "x" * 300}}} for i in range(20)]
     with render.speaking("es", notify_cfg()):
         texts = render.message(rows, "Mi <app>", "pie", lambda p, a="": "https://x/?a=1&b=2").telegram(1500)

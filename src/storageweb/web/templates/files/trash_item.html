@@ -21,7 +21,7 @@
   </div>
   <p class="muted small">{{ _("Deleted from %(where)s by %(who)s, %(when)s.", where=item.folder_label ~ ((' / ' ~ item.where) if item.where else ''),
                               who=who(person(item.deleted_by, id=item.deleted_by_id)), when=item.deleted_at|datetime) }}
-    {% if item.expires %}{{ _("Deleted for good on %(when)s.", when=item.expires|datetime) }}{% endif %}
+    {% if item.expires_at %}{{ _("Deleted for good on %(when)s.", when=item.expires_at|datetime) }}{% endif %}
     {{ _("Restore one item to put it back where it was inside the folder; the rest stays in the trash.") }}</p>
 
   <nav class="breadcrumbs" aria-label="{{ _('Path') }}">

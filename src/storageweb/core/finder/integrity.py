@@ -53,7 +53,7 @@ def _listed(conn: Connection, cfg: dict, root: dict, place: str, folder: str, li
             continue           # apareció fuera y ya no está: nunca se aceptó; su caso lo cierra settle_gone
         digest = ""
         if item["what"] == "modified":
-            if integrity.restored(conn, cfg, place, rel, size=new["bytes"], mtime=new["ts"]):
+            if integrity.restored(conn, cfg, place, rel, size=new["size"], mtime=new["mtime"]):
                 continue                                              # volvió a ser el de antes: su caso, cerrado
             # Su huella de ahora, ya (solo este archivo, si se puede al momento): para la auditoría (la de antes y la
             # de ahora) y para ver si lo recuperaron con otra fecha (sin esperar a que el índice la calcule)
@@ -62,9 +62,9 @@ def _listed(conn: Connection, cfg: dict, root: dict, place: str, folder: str, li
             if had and not integrity.has_restorable(conn, place, rel):
                 continue                                              # su huella es la de antes: caso cerrado
         before = {"size": old["size"], "mtime": old["mtime"], "hash": old["hash"] if old["hash_kind"] == "sha256" else "",
-                  "at": old["verified_at"]} if old is not None else None
-        after = {"size": new["bytes"], "mtime": new["ts"], "hash": digest} if new is not None else None
-        changed = new["ts"] if new is not None else time.time()
+                  "verified_at": old["verified_at"]} if old is not None else None
+        after = {"size": new["size"], "mtime": new["mtime"], "hash": digest} if new is not None else None
+        changed = new["mtime"] if new is not None else time.time()
         integrity.record_outside(conn, cfg, place, root, rel, item["what"], before, after, changed)
         _CHANGED.setdefault(place, []).append({"what": item["what"], "rel": rel,
                                                "ext": preview.extension(rel.rsplit("/", 1)[-1])})
@@ -241,7 +241,7 @@ def _verify_task(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
             else:
                 integrity.record_mismatch(conn, cfg, row["place"], root, row["rel"],
                                           {"size": row["size"], "mtime": row["mtime"], "hash": row["hash"],
-                                           "at": row["verified_at"]},
+                                           "verified_at": row["verified_at"]},
                                           {"size": entry.size, "mtime": entry.mtime, "hash": got[1]})
                 mismatched += 1
             repo.set_verified(conn, row["id"], now)

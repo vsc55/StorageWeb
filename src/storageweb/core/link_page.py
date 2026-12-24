@@ -94,7 +94,7 @@ def now(cfg: dict, frame: periods.Frame, rows, events) -> dict:
             # Por archivo (``target``), no por enlace: tres enlaces al mismo archivo son una fila
             target = e["target"] or ""
             item = used.setdefault(target, {"target": target, "owner": e["owner"], "owner_id": e["owner_id"],
-                                            "uid": e["link_uid"], "downloads": 0, "uploads": 0, "last": e["at"]})
+                                            "uid": e["link_uid"], "downloads": 0, "uploads": 0, "last_at": e["at"]})
             item["downloads" if series == "download" else "uploads"] += 1
             if series == "download":
                 targets_down.add(e["link_uid"])
@@ -119,8 +119,8 @@ def story_of(cfg: dict, events) -> list[dict]:
             continue
         last = items[-1] if items else None
         if (last and last["kind"] == kind and last["uid"] == e["link_uid"]
-                and (parse_iso(last["first"]) - parse_iso(e["at"])).total_seconds() <= RUN_GAP_MINUTES * 60):
-            last["first"] = e["at"]
+                and (parse_iso(last["first_at"]) - parse_iso(e["at"])).total_seconds() <= RUN_GAP_MINUTES * 60):
+            last["first_at"] = e["at"]
             last["n"] += 1
             if e["ip"] and e["ip"] not in last["ips"]:
                 last["ips"].append(e["ip"])
@@ -129,7 +129,7 @@ def story_of(cfg: dict, events) -> list[dict]:
             break
         target = e["target"] or ""
         rel = target.partition(":/")[2] if ":/" in target else target
-        items.append({"kind": kind, "first": e["at"], "last": e["at"], "n": 1, "uid": e["link_uid"],
+        items.append({"kind": kind, "first_at": e["at"], "last_at": e["at"], "n": 1, "uid": e["link_uid"],
                       "target": links.shown_target(cfg, target),
                       "name": rel.rpartition("/")[2] or rel or target, "owner": e["owner"], "owner_id": e["owner_id"],
                       "ips": [e["ip"]] if e["ip"] else []})
@@ -206,10 +206,10 @@ LINK_SORTS = {
     "folder": lambda r, ctx: fold(r["folder"]),
     "kind": lambda r, ctx: (r["mode"], r["has_password"]),
     "state": lambda r, ctx: STATE_ORDER.get(r["state"], 9),
-    "expires": lambda r, ctx: r["expires_at"],
+    "expires_at": lambda r, ctx: r["expires_at"],
     "downloads": lambda r, ctx: r["downloads"] or 0,
-    "created": lambda r, ctx: r["created_at"],
-    "last": lambda r, ctx: r["last_used_at"],
+    "created_at": lambda r, ctx: r["created_at"],
+    "last_used_at": lambda r, ctx: r["last_used_at"],
     "visits": lambda r, ctx: ctx["activity"].get(r["uid"], {}).get("opened", 0),
 }
 FILE_SORTS = {
@@ -220,8 +220,8 @@ FILE_SORTS = {
     "downloads": lambda f, ctx: f["downloads"],
     "received": lambda f, ctx: f["uploads"] if f["box"] else None,
     "visits": lambda f, ctx: f["visits"],
-    "created": lambda f, ctx: f["created_at"],
-    "last": lambda f, ctx: f["last_used_at"],
+    "created_at": lambda f, ctx: f["created_at"],
+    "last_used_at": lambda f, ctx: f["last_used_at"],
 }
 
 

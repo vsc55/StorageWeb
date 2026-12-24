@@ -13,7 +13,7 @@
   const SIZE_TEST = [(b) => b < 100 * KB, (b) => b >= 100 * KB && b <= MB, (b) => b > MB, (b) => b > 100 * MB, (b) => b > GB];
   const DAY = 86400;
   const DATE_TEST = [
-    (age, ts) => new Date(ts * 1000).toDateString() === new Date().toDateString(),
+    (age, mtime) => new Date(mtime * 1000).toDateString() === new Date().toDateString(),
     (age) => age < 7 * DAY, (age) => age < 30 * DAY, (age) => age < 365 * DAY, (age) => age > 365 * DAY];
 
   // --- Historial: filtrar lo que hay en la página al escribir (sin ir al servidor; sin JavaScript, ?q=) -------------
@@ -156,9 +156,9 @@
         { key: "ext", title: t("Extension"), entries: top(exts, 10).map(([ext]) =>
           ({ value: ext, label: "." + ext, test: (r) => isFile(r) && r.dataset.ext === ext })) },
         { key: "size", title: t("Size"), entries: cfg.sizes.map((s, i) =>
-          ({ value: String(i), label: s.label, test: (r) => isFile(r) && SIZE_TEST[i](Number(r.dataset.bytes || 0)) })) },
+          ({ value: String(i), label: s.label, test: (r) => isFile(r) && SIZE_TEST[i](Number(r.dataset.size || 0)) })) },
         { key: "date", title: t("Modified"), entries: cfg.dates.map((d, i) =>
-          ({ value: String(i), label: d.label, test: (r) => !!r.dataset.ts && DATE_TEST[i](now - Number(r.dataset.ts), Number(r.dataset.ts)) })) },
+          ({ value: String(i), label: d.label, test: (r) => !!r.dataset.mtime && DATE_TEST[i](now - Number(r.dataset.mtime), Number(r.dataset.mtime)) })) },
         { key: "place", title: t("Where"), entries: top(places, 8).map(([p]) =>
           ({ value: p, label: p, test: (r) => r.dataset.place === p })) },
         { key: "trash", title: t("Trash"), entries: [

@@ -33,7 +33,7 @@ def list_backups(cfg: dict) -> list[dict]:
     for path in reversed(archive.list_backups(backup_dir(cfg))):
         stat = path.stat()
         result.append({"name": path.name, "size": stat.st_size,
-                       "created": iso_from_ts(stat.st_mtime)})
+                       "created_at": iso_from_ts(stat.st_mtime)})
     return result
 
 
@@ -188,7 +188,7 @@ def _stale_backups(ctx):
     if not hours:
         return []
     backups = list_backups(ctx.boot)
-    newest = backups[0]["created"] if backups else None
+    newest = backups[0]["created_at"] if backups else None
     limit = utcnow() - timedelta(hours=hours * 2 + 1)
     tried = ctx.maint_state.get("backup")  # sin copias y sin intento aún: recién instalado, no es un aviso
     if (newest is None and tried) or (newest is not None and datetime.fromisoformat(newest) < limit):

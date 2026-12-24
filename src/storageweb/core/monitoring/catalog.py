@@ -37,11 +37,11 @@ METRICS = {
     "storageweb_location_last_check_timestamp_seconds": ("storage", _l("When each location was last tested"), "time"),
     "storageweb_trash_items": ("storage", _l("Items in the trash of each folder (home: all personal folders)"), "count"),
     "storageweb_trash_bytes": ("storage", _l("What the trash of each folder takes (home: all personal folders)"), "bytes"),
-    "storageweb_maintenance_last_run_timestamp_seconds": ("upkeep", _l("When each maintenance task last ran"), "time"),
+    "storageweb_maintenance_task_last_run_timestamp_seconds": ("upkeep", _l("When each maintenance task last ran"), "time"),
     "storageweb_maintenance_task_status": ("upkeep", _l("How each task went last time: 0 fine, 1 warnings, 2 problems"), "fine"),
     "storageweb_maintenance_task_failed": ("upkeep", _l("Tasks whose last run failed"), "count"),
     "storageweb_backups": ("upkeep", _l("Backups kept in this server"), "count"),
-    "storageweb_backup_last_timestamp_seconds": ("upkeep", _l("When the newest backup was made"), "time"),
+    "storageweb_backup_last_success_timestamp_seconds": ("upkeep", _l("When the newest backup was made"), "time"),
     "storageweb_backup_offsite_ok": ("upkeep", _l("Whether the last backup sent outside the server arrived"), "flag"),
     "storageweb_backup_offsite_last_timestamp_seconds": ("upkeep", _l("When a backup was last sent outside the server"), "time"),
     "storageweb_database_size_bytes": ("upkeep", _l("The database, with its WAL"), "bytes"),
@@ -140,7 +140,7 @@ def glance(families: list[metrics.Family]) -> list[dict]:
     errors = total("storageweb_http_requests_total", code="5")
     places = [v for _labels, v in by_name.get("storageweb_location_up", ())]
     up = sum(1 for v in places if v)
-    last_backup = max((v for _l, v in by_name.get("storageweb_backup_last_timestamp_seconds", ())), default=None)
+    last_backup = max((v for _l, v in by_name.get("storageweb_backup_last_success_timestamp_seconds", ())), default=None)
     alerts = {labels.get("level"): v for labels, v in by_name.get("storageweb_alerts", ())}
     return [
         {"key": "requests", "page": "", "value": int(requests), "errors": int(errors),

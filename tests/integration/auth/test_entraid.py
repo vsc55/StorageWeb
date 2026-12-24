@@ -131,7 +131,7 @@ def test_save_its_tab(admin, app):
 
 @pytest.fixture
 def entra_item_admin(make_app, monkeypatch):
-    app = make_app({"auth": {"oidc": {"providers": [item(enabled=False, secret_expires="2000-01-01")]}}})
+    app = make_app({"auth": {"oidc": {"providers": [item(enabled=False, secret_expires_at="2000-01-01")]}}})
     client, _ = signed_in(app, "root", role="admin", csrf_url=None)
     monkeypatch.setattr(entra_register, "device_start", lambda *a: {
         "device_code": "dc", "user_code": "CODE-1", "verification_uri": "https://microsoft.com/devicelogin"})
@@ -154,13 +154,13 @@ def test_test_and_rotate_go_to_its_provider(entra_item_admin, monkeypatch):
     # El aviso del secreto caducado, con el ancla de su pestaña
     assert "El secreto de Entra ID ha caducado" in client.get("/f/home/").get_data(as_text=True)
     monkeypatch.setattr(entra_register, "rotate_secret", lambda tok, cid, **kw: {
-        "client_secret": "nuevo", "secret_expires": "2099-01-01T00:00:00+00:00"})
+        "client_secret": "nuevo", "secret_expires_at": "2099-01-01T00:00:00+00:00"})
     client.post("/admin/settings/entra/rotate", data={"_csrf": token, "provider": P("contoso")})
     resp = client.post("/admin/settings/entra/register/poll", data={"_csrf": token})
     assert resp.location.endswith(f"#p-{KEY}")
     with app.test_request_context():
         found = settings()["auth"]["oidc"]["providers"][0]
-    assert found["client_secret"] == "nuevo" and found["secret_expires"].startswith("2099")
+    assert found["client_secret"] == "nuevo" and found["secret_expires_at"].startswith("2099")
     assert secretbox.is_encrypted(stored_settings(app)["auth"]["oidc"]["providers"][0]["client_secret"])
 
 
@@ -171,7 +171,7 @@ def test_register_fills_its_provider(entra_item_admin, monkeypatch):
                                                            client_secret="")]}})
     monkeypatch.setattr(entra_register, "register_app", lambda tok, **kw: {
         "tenant_id": "t-nuevo", "client_id": "c-nuevo", "client_secret": "s-nuevo",
-        "secret_expires": "2099-01-01T00:00:00+00:00", "role_mappings": {}, "warnings": [], "steps": []})
+        "secret_expires_at": "2099-01-01T00:00:00+00:00", "role_mappings": {}, "warnings": [], "steps": []})
     monkeypatch.setattr(entra_check, "check", lambda *a, **kw: [])
     client.post("/admin/settings/entra/register", data={"_csrf": token, "provider": P("contoso"), "app_name": "SW"})
     client.post("/admin/settings/entra/register/poll", data={"_csrf": token})
@@ -417,7 +417,7 @@ def microsoft(monkeypatch):
     def register_app(token, **options):
         state["registered"] = options
         return {"tenant_id": "tenant-1", "client_id": "client-1", "client_secret": "s3cr3t",
-                "secret_expires": "2028-11-13T00:00:00Z", "object_id": "o", "app_roles": options["app_roles"],
+                "secret_expires_at": "2028-11-13T00:00:00Z", "object_id": "o", "app_roles": options["app_roles"],
                 "role_mappings": dict(entra_register.ROLE_MAPPINGS) if options["app_roles"] else {},
                 "warnings": ["Aviso de prueba"], "portal_url": "https://entra.microsoft.com/x"}
 
@@ -514,7 +514,7 @@ def test_register_without_a_provider(register_client):
 @pytest.fixture
 def entra_admin(make_app, monkeypatch):
     app = make_app({"auth": entra_auth(tenant_id="t1", client_id="c1", client_secret="s",
-                                       secret_expires="2000-01-01")})
+                                       secret_expires_at="2000-01-01")})
     client, _ = signed_in(app, "root", role="admin", csrf_url=None)
     monkeypatch.setattr(entra_register, "device_start", lambda *a: {
         "device_code": "dc", "user_code": "CODE-1", "verification_uri": "https://microsoft.com/devicelogin"})
@@ -529,14 +529,14 @@ def test_secret_expiry_banner_and_rotation(entra_admin, monkeypatch):
     html = client.get("/f/home/").get_data(as_text=True)
     assert "El secreto de Entra ID ha caducado" in html and "Renovar el secreto" in html
     monkeypatch.setattr(entra_register, "rotate_secret", lambda tok, cid, **kw: {
-        "client_secret": "nuevo", "secret_expires": "2099-01-01T00:00:00+00:00"})
+        "client_secret": "nuevo", "secret_expires_at": "2099-01-01T00:00:00+00:00"})
     client.post("/admin/settings/entra/rotate", data={"_csrf": token, "provider": ENTRA_ID})
     assert 'value="CODE-1"' in client.get(f"/admin/settings/entra/register?provider={ENTRA_ID}").get_data(as_text=True)
     resp = client.post("/admin/settings/entra/register/poll", data={"_csrf": token})
     assert resp.location.endswith(f"/admin/settings/auth#p-{ENTRA_KEY}")
     with app.test_request_context():
         en = entra_section(settings())
-    assert en["client_secret"] == "nuevo" and en["secret_expires"].startswith("2099")
+    assert en["client_secret"] == "nuevo" and en["secret_expires_at"].startswith("2099")
     assert "Renovar el secreto" not in client.get("/f/home/").get_data(as_text=True)
     assert "entra_secret_rotated" in client.get("/admin/settings/audit").get_data(as_text=True)
 
@@ -685,7 +685,7 @@ def test_repair_flow_fixes_and_saves_a_new_secret(entra_admin, monkeypatch):
         calls.append((client_id, redirect_uri, new_secret, logout_url))
         return {"fixed": ["Redirect URI añadida", "Secreto nuevo"], "warnings": [],
                 "signin_consent": ["openid", "profile", "email", "User.Read"],
-                "client_secret": "nuevo-secreto", "secret_expires": "2028-11-15T00:00:00+00:00"}
+                "client_secret": "nuevo-secreto", "secret_expires_at": "2028-11-15T00:00:00+00:00"}
     monkeypatch.setattr(entra_register, "repair_app", repair)
     resp = client.post("/admin/settings/entra/repair", data={"_csrf": token, "provider": ENTRA_ID})
     # El código, en el modal común sobre la pestaña de Entra ID (no en otra página)
@@ -766,6 +766,6 @@ def test_entra_secret_lifetime_and_warning(monkeypatch):
     assert 178 <= days <= 180                                                  # 6 meses, no 24
     soon = (datetime.now(timezone.utc) + timedelta(days=45)).isoformat(timespec="seconds")
     method = EntraMethod.from_item(entra_item())
-    section = {**ENTRA, "client_id": "c1", "secret_expires": soon}
+    section = {**ENTRA, "client_id": "c1", "secret_expires_at": soon}
     assert method.notices({**section, "secret_warn_days": 30}) == []
     assert [n.key for n in method.notices({**section, "secret_warn_days": 60})] == [f"secret_expiring:{ENTRA_KEY}"]

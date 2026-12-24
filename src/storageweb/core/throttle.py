@@ -66,10 +66,10 @@ class LoginThrottle:
     def wait(self, ip: str, username: str | None, scope: str = "") -> int:
         """Segundos que faltan para poder intentarlo otra vez (``0`` = ya): el bloqueo de la IP, el de la cuenta o la
         espera de la cuenta tras su último fallo, lo que acabe más tarde."""
-        now = _now()
-        since = now - self.lockout
+        now_ts = _now()
+        since = now_ts - self.lockout
         keys = self._keys(ip, username, scope)
-        until = [now]
+        until = [now_ts]
         fails = [] if self._allowed(ip) else repo.times(self.conn, keys[0], since)
         if len(fails) >= self.max_failures:
             until.append(fails[-self.max_failures] + self.lockout)
@@ -78,7 +78,7 @@ class LoginThrottle:
                 until.append(fails[-self.account_failures] + self.lockout)
             else:
                 until.append(fails[-1] + self.account_delay(len(fails)))
-        return math.ceil(max(until) - now)
+        return math.ceil(max(until) - now_ts)
 
     def is_blocked(self, ip: str, username: str | None, scope: str = "") -> bool:
         return self.wait(ip, username, scope) > 0
@@ -86,35 +86,35 @@ class LoginThrottle:
     def failure(self, ip: str, username: str | None, scope: str = "") -> None:
         """Un fallo más (de paso, se olvidan los que ya no cuentan, de todos). Desde una dirección permitida, solo el de
         la cuenta."""
-        now = _now()
-        repo.prune(self.conn, now - self.lockout)
+        now_ts = _now()
+        repo.prune(self.conn, now_ts - self.lockout)
         keys = self._keys(ip, username, scope)
-        repo.add(self.conn, keys[1:] if self._allowed(ip) else keys, now)
+        repo.add(self.conn, keys[1:] if self._allowed(ip) else keys, now_ts)
 
     def held(self) -> tuple[list[dict], list[dict]]:
         """Lo frenado ahora, de una sola lectura: las direcciones (:meth:`frozen_addresses`) y las cuentas
         (:meth:`waiting`)."""
-        now = _now()
-        recent = repo.recent(self.conn, now - self.lockout)
-        return self.frozen_addresses(recent, now), self.waiting(recent, now)
+        now_ts = _now()
+        recent = repo.recent(self.conn, now_ts - self.lockout)
+        return self.frozen_addresses(recent, now_ts), self.waiting(recent, now_ts)
 
-    def frozen_addresses(self, recent: dict | None = None, now: float | None = None) -> list[dict]:
+    def frozen_addresses(self, recent: dict | None = None, now_ts: float | None = None) -> list[dict]:
         """Las direcciones frenadas ahora (las que llegaron a ``max_failures`` fallos), en cada entrada (``scope``: la
         web, ``dav`` la unidad de red, ``link`` los enlaces con contraseña): ``{"ip", "scope", "failures",
-        "seconds", "since", "until"}`` (las dos, en ISO), la que más falta primero (*Seguridad → Bloqueos → Ahora*: no son bloqueos de IP, se pasan
+        "seconds", "held_since", "held_until"}`` (las dos, en ISO), la que más falta primero (*Seguridad → Bloqueos → Ahora*: no son bloqueos de IP, se pasan
         solos)."""
-        now = _now() if now is None else now
+        now_ts = _now() if now_ts is None else now_ts
         found: list[dict] = []
-        for key, fails in (repo.recent(self.conn, now - self.lockout) if recent is None else recent).items():
+        for key, fails in (repo.recent(self.conn, now_ts - self.lockout) if recent is None else recent).items():
             head, sep, ip = key.partition("ip:")
             if (not sep or (head and not head.endswith(":")) or "user:" in head or len(fails) < self.max_failures
                     or self._allowed(ip)):
                 continue
             start = fails[-self.max_failures]
-            left = math.ceil(start + self.lockout - now)
+            left = math.ceil(start + self.lockout - now_ts)
             if left > 0:
                 found.append({"ip": ip, "scope": head.rstrip(":"), "failures": len(fails), "seconds": left,
-                              "since": clock.iso_from_ts(start), "until": clock.iso_from_ts(start + self.lockout)})
+                              "held_since": clock.iso_from_ts(start), "held_until": clock.iso_from_ts(start + self.lockout)})
         return sorted(found, key=lambda w: -w["seconds"])
 
     def release(self, *, ip: str | None = None, username: str | None = None) -> int:
@@ -127,23 +127,23 @@ class LoginThrottle:
         """Olvida todos los fallos (el simulador del panel DEV)."""
         repo.clear(self.conn)
 
-    def waiting(self, recent: dict | None = None, now: float | None = None) -> list[dict]:
+    def waiting(self, recent: dict | None = None, now_ts: float | None = None) -> list[dict]:
         """Las cuentas que ahora no pueden intentarlo (esperando tras unos fallos o bloqueadas), de cualquier
-        ``scope``: ``{"username", "seconds", "blocked", "failures", "since", "until"}`` (las dos, en ISO), la que más falta
+        ``scope``: ``{"username", "seconds", "blocked", "failures", "held_since", "held_until"}`` (las dos, en ISO), la que más falta
         primero (*Seguridad → Bloqueos → Cuentas*)."""
-        now = _now() if now is None else now
+        now_ts = _now() if now_ts is None else now_ts
         found: dict[str, dict] = {}
-        for key, fails in (repo.recent(self.conn, now - self.lockout) if recent is None else recent).items():
+        for key, fails in (repo.recent(self.conn, now_ts - self.lockout) if recent is None else recent).items():
             head, sep, name = key.partition("user:")
             if not sep or (head and not head.endswith(":")) or "ip:" in head:
                 continue
             blocked = len(fails) >= self.account_failures
             until = (fails[-self.account_failures] + self.lockout if blocked
                      else fails[-1] + self.account_delay(len(fails)))
-            left = math.ceil(until - now)
+            left = math.ceil(until - now_ts)
             if left > 0 and left > found.get(name, {}).get("seconds", 0):
                 found[name] = {"username": name, "seconds": left, "blocked": blocked, "failures": len(fails),
-                               "since": clock.iso_from_ts(fails[0]), "until": clock.iso_from_ts(until)}
+                               "held_since": clock.iso_from_ts(fails[0]), "held_until": clock.iso_from_ts(until)}
         return sorted(found.values(), key=lambda w: -w["seconds"])
 
     def success(self, ip: str, username: str, scope: str = "") -> None:

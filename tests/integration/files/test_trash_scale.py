@@ -316,7 +316,7 @@ def test_recent_still_fills_up_when_many_were_deleted_for_good(app, logged, home
     with app.app_context():
         conn = get_db()
         for i in range(35):                                            # en orden: p34 lo último abierto
-            conn.execute("UPDATE recent SET ts = ? WHERE rel = ?", (f"2026-01-01T00:00:{i:02d}+00:00", f"p{i:02d}.txt"))
+            conn.execute("UPDATE recent SET last_used_at = ? WHERE rel = ?", (f"2026-01-01T00:00:{i:02d}+00:00", f"p{i:02d}.txt"))
         conn.commit()
     for i in range(5, 35):
         _delete(client, token, f"p{i:02d}.txt")

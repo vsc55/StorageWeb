@@ -62,7 +62,7 @@ def cert_months(months) -> int:
 
 def _new_signing_certificate(access_token: str, sp_id: str, name: str, months: int = SAML_CERT_MONTHS) -> dict:
     """Un certificado de firma SAML nuevo en la aplicación empresarial, que pasa a ser el activo, de ``months`` meses
-    (como mucho, tres años: un día menos, para no pasarse). ``{expires, thumbprint}``: cuándo caduca (ISO 8601) y su
+    (como mucho, tres años: un día menos, para no pasarse). ``{expires_at, thumbprint}``: cuándo caduca (ISO 8601) y su
     huella SHA-1 (hexadecimal, minúsculas: la del que está en uso)."""
     months = cert_months(months)
     days = 30 * months if months < SAML_CERT_MONTHS else 365 * 3 - 1
@@ -74,7 +74,7 @@ def _new_signing_certificate(access_token: str, sp_id: str, name: str, months: i
         raise RegisterError(_("Entra ID did not return the thumbprint of the new certificate."))
     _graph_settled("PATCH", f"/servicePrincipals/{sp_id}", access_token,
                    {"preferredTokenSigningKeyThumbprint": thumbprint})
-    return {"expires": cert.get("endDateTime") or end.isoformat(), "thumbprint": thumbprint.lower()}
+    return {"expires_at": cert.get("endDateTime") or end.isoformat(), "thumbprint": thumbprint.lower()}
 
 
 def register_saml_app(access_token: str, *, name: str, entity_id: str, acs_url: str, app_roles: bool = True,
@@ -89,7 +89,7 @@ def register_saml_app(access_token: str, *, name: str, entity_id: str, acs_url: 
     4. un certificado de firma (``cert_months``; como mucho, tres años), el activo;
     5. el rol ``StorageWeb.Admin`` para quien la registra.
 
-    Devuelve ``tenant_id``, ``client_id``, ``metadata_url`` (sus metadatos, que lee quien llama), ``cert_expires``,
+    Devuelve ``tenant_id``, ``client_id``, ``metadata_url`` (sus metadatos, que lee quien llama), ``cert_expires_at``,
     ``role_mappings``, ``warnings``, ``steps`` y ``portal_url``. Si algo falla después de crearla,
     :class:`RegisterError` dice cuál es para borrarla."""
     claims = _claims(access_token)
@@ -136,7 +136,7 @@ def _finish_saml(access_token: str, tenant_id: str, admin_oid: str, object_id: s
     if group_claims:
         _note(steps, _("The user's groups are sent"))
     cert = _new_signing_certificate(access_token, sp_id, name, months)
-    cert_expires = cert["expires"]
+    cert_expires_at = cert["expires_at"]
     _note(steps, _("Signing certificate created"))
     try:   # la API para entrar desde VS Code con la cuenta de Windows (se activa aparte: desktop_sign_in)
         expose_desktop_api(access_token, {"id": object_id, "appId": client_id, "identifierUris": [entity_id]})
@@ -154,7 +154,7 @@ def _finish_saml(access_token: str, tenant_id: str, admin_oid: str, object_id: s
             warnings.append(_("You could not be assigned the %(role)s role: %(error)s", role=ADMIN_ROLE, error=exc))
             _note(steps, warnings[-1], False)
     return {"tenant_id": tenant_id, "client_id": client_id, "object_id": object_id, "sp_id": sp_id,
-            "metadata_url": saml_metadata_url(tenant_id, client_id), "cert_expires": cert_expires,
+            "metadata_url": saml_metadata_url(tenant_id, client_id), "cert_expires_at": cert_expires_at,
             "cert_thumbprint": cert["thumbprint"],
             "role_mappings": dict(ROLE_MAPPINGS) if app_roles else {}, "warnings": warnings, "steps": steps,
             "portal_url": portal_url(client_id)}
@@ -162,7 +162,7 @@ def _finish_saml(access_token: str, tenant_id: str, admin_oid: str, object_id: s
 
 def renew_saml_certificate(access_token: str, client_id: str, *, months: int = SAML_CERT_MONTHS) -> dict:
     """Un certificado de firma nuevo en la aplicación SAML ``client_id``, el activo desde ya (el anterior deja de
-    usarse: StorageWeb tiene que releer los metadatos enseguida, y lo hace quien llama). ``{cert_expires,
+    usarse: StorageWeb tiene que releer los metadatos enseguida, y lo hace quien llama). ``{cert_expires_at,
     cert_thumbprint, metadata_url, tenant_id}``."""
     tenant_id = _claims(access_token).get("tid", "")
     app = _application(access_token, client_id, fields="appRoles")
@@ -171,7 +171,7 @@ def renew_saml_certificate(access_token: str, client_id: str, *, months: int = S
         raise RegisterError(_("The application %(client)s has no enterprise application.", client=client_id))
     name = f"{app.get('displayName') or 'StorageWeb'} {utcnow():%Y-%m-%d}"
     cert = _new_signing_certificate(access_token, sp_id, name, months)
-    return {"cert_expires": cert["expires"], "cert_thumbprint": cert["thumbprint"], "tenant_id": tenant_id,
+    return {"cert_expires_at": cert["expires_at"], "cert_thumbprint": cert["thumbprint"], "tenant_id": tenant_id,
             "metadata_url": saml_metadata_url(tenant_id, client_id)}
 
 

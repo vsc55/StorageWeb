@@ -39,7 +39,7 @@
   <thead>
     <tr><th class="col-check"><input type="checkbox" id="bulk-all" aria-label="{{ _('Select all') }}"></th>
         <th data-sort-server="user">{{ _("User") }}</th><th data-sort-server="source">{{ _("Source") }}</th><th data-sort-server="role">{{ _("Role") }}</th>
-        <th>{{ _("Groups") }}</th><th data-sort-server="status">{{ _("Status") }}</th><th data-sort-server="mfa"><abbr title="{{ _('Two-step verification') }}">2FA</abbr></th><th data-sort-server="last_login">{{ _("Last sign-in") }}</th>{{ stamp_heads() }}<th><span class="sr-only">{{ _("Actions") }}</span></th></tr>
+        <th>{{ _("Groups") }}</th><th data-sort-server="status">{{ _("Status") }}</th><th data-sort-server="mfa"><abbr title="{{ _('Two-step verification') }}">2FA</abbr></th><th data-sort-server="last_login_at">{{ _("Last sign-in") }}</th>{{ stamp_heads() }}<th><span class="sr-only">{{ _("Actions") }}</span></th></tr>
   </thead>
   <tbody>
     {% for u in users %}
@@ -55,7 +55,7 @@
         {%- if not gr.enabled %}<svg class="icon icon-xs" aria-hidden="true"><use href="#i-ban"></use></svg>{% endif %}{{ gr.label }}</span>{% endfor %}</span></td>
       <td>{{ status_badge(u) }}</td>
       <td>{% if u['id'] in mfa_users %}<span class="badge badge-ok">{{ _("On") }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
-      <td class="small">{{ u['last_login']|datetime }}</td>
+      <td class="small">{{ u['last_login_at']|datetime }}</td>
       {{ stamp_cells(u) }}
       {# Acciones como botones de icono (el texto va en title y aria-label): las tres en todas las filas, y la que no se
          puede usar, desactivada y diciendo por qué #}

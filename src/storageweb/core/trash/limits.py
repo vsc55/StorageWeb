@@ -48,7 +48,7 @@ def _enforce_size(conn: Connection, cfg: dict, root: dict, seconds: float | None
     deadline = _deadline(seconds)
     removed, after = 0, None
     while total > limit and not _late(deadline):
-        batch = repo.oldest(conn, location, base, after)
+        batch = repo.oldest_batch(conn, location, base, after)
         if not batch:
             break
         for item in batch:

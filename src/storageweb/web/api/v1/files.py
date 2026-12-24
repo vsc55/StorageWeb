@@ -19,6 +19,9 @@ from ...guards import audit_path, client_ip, deny, require_unblocked, root_perms
 from .common import (MAX_LIMIT, _created, _existing, _int_arg, _json, _of_child, _of_entry, _place, _require,
                      _require_dir, _stored, _transfer_perms, bp)
 
+# ``?sort=``: los nombres de los campos que se devuelven → la clave de ``storage.list_directory``
+FILE_SORTS = {"name": "name", "size": "size", "modified_at": "mtime"}
+
 
 @bp.route("/files/<root>/", defaults={"sub": ""}, methods=["GET", "POST", "PATCH", "DELETE"])
 @bp.route("/files/<root>/<path:sub>", methods=["GET", "POST", "PATCH", "DELETE"])
@@ -33,10 +36,10 @@ def files(root, sub):
     if not entry.is_dir:
         return _of_entry(r, rel, entry)
     sort = request.args.get("sort", "name")
-    if sort not in storage.SORT_KEYS:
-        abort(400, description=_("«sort» must be one of: %(keys)s.", keys=", ".join(storage.SORT_KEYS)))
+    if sort not in FILE_SORTS:
+        abort(400, description=_("«sort» must be one of: %(keys)s.", keys=", ".join(FILE_SORTS)))
     try:
-        children = storage.list_directory(r, rel, settings()["storage"]["show_hidden"], sort,
+        children = storage.list_directory(r, rel, settings()["storage"]["show_hidden"], FILE_SORTS[sort],
                                           request.args.get("order") == "desc", hidden=patterns.of(settings()))
     except PermissionError:
         abort(403, description=_("The service is not allowed to read this folder."))

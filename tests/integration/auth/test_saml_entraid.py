@@ -79,7 +79,7 @@ def microsoft(monkeypatch):
     def register_saml_app(token, **options):
         state["registered"] = options
         return {"tenant_id": "tenant-1", "client_id": "client-1", "object_id": "o", "sp_id": "sp",
-                "metadata_url": er.saml_metadata_url("tenant-1", "client-1"), "cert_expires": "2029-12-01T00:00:00Z",
+                "metadata_url": er.saml_metadata_url("tenant-1", "client-1"), "cert_expires_at": "2029-12-01T00:00:00Z",
                 "cert_thumbprint": metadata.parse(entra_metadata()).certificates[0].thumbprint,
                 "role_mappings": dict(er.ROLE_MAPPINGS), "warnings": [], "portal_url": er.portal_url("client-1"),
                 "steps": [{"key": "step0", "ok": True, "message": "Aplicación creada"}]}
@@ -87,7 +87,7 @@ def microsoft(monkeypatch):
     def renew_saml_certificate(token, client_id, months=36):
         state["renewed"] = client_id
         state["months"] = months
-        return {"cert_expires": "2029-12-01T00:00:00Z", "tenant_id": "tenant-1",
+        return {"cert_expires_at": "2029-12-01T00:00:00Z", "tenant_id": "tenant-1",
                 "metadata_url": er.saml_metadata_url("tenant-1", client_id)}
 
     def fetch(url):

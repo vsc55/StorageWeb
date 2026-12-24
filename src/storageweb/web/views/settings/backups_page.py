@@ -22,7 +22,7 @@ from ...forms import remembered
 from ...guards import admin_required, audit_event
 from . import bp
 
-EXPORT_COLUMNS = ("name", "created", "kind", "user", "storageweb_version", "schema_version", "size", "rotates",
+EXPORT_COLUMNS = ("name", "created_at", "kind", "user", "storageweb_version", "schema_version", "size", "rotates",
                   "offsite")
 RESTORE_ANCHOR = "f-backup-restore"     # la pestaña Restaurar (forms.js abre la de un ancla #f-…)
 RESTORE_TABS = ("restore", "contents", "history")   # las pestañas de la ficha de una copia en Restaurar (?rtab=)
@@ -140,7 +140,7 @@ def _stale(cfg: dict, newest: dict | None) -> bool:
         return False
     if newest is None:
         return bool(maintenance_state().get(backups_page.TASK))
-    return parse_iso(newest["created"]) < utcnow() - timedelta(hours=hours * 2 + 1)
+    return parse_iso(newest["created_at"]) < utcnow() - timedelta(hours=hours * 2 + 1)
 
 
 def _restore_choice(conn, boot: dict, rows: list[dict]) -> dict | None:
@@ -173,7 +173,7 @@ def _restore_choice(conn, boot: dict, rows: list[dict]) -> dict | None:
             "restorable": sum(1 for c in choices if c["restorable"]),
             "contents": backups_page.contents(path) if tab == "contents" else None,
             "history": backups_page.history(conn, settings(), name) if tab == "history" else [],
-            "made": (manifest or {}).get("created_at") or row["created"], "files": (manifest or {}).get("files") or [],
+            "made": (manifest or {}).get("created_at") or row["created_at"], "files": (manifest or {}).get("files") or [],
             "current_schema": current}
 
 
@@ -185,7 +185,7 @@ def backups_export():
     if fmt not in downloads.EXPORT_FORMATS:
         abort(404)
     boot = boot_config()
-    rows = [[r["name"], r["created"], r["kind"], r["user"], r["version"], r["schema"] or "", r["size"], r["rotates"],
+    rows = [[r["name"], r["created_at"], r["kind"], r["user"], r["version"], r["schema"] or "", r["size"], r["rotates"],
              r["offsite"]] for r in backups_page.rows(get_db(), backups.list_backups(boot), backups.backup_dir(boot))]
     audit_event("backups_exported", None, f"{fmt} {len(rows)}")
     return downloads.table_response(fmt, EXPORT_COLUMNS, rows, "backups")

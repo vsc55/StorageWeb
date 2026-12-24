@@ -303,7 +303,7 @@ def account_export():
     if fmt not in downloads.EXPORT_FORMATS:
         abort(404)
     _frozen, waiting = throttle().held()
-    rows = [[w["username"], "slowed", f"failures={w['failures']}", "", w["since"], w["until"]] for w in waiting]
+    rows = [[w["username"], "slowed", f"failures={w['failures']}", "", w["held_since"], w["held_until"]] for w in waiting]
     for u in people.blocked(get_db()):
         by = people.get_by_id(get_db(), u["disabled_by_id"]) if u["disabled_by_id"] else None
         rows.append([u["username"], "blocked", u["disabled_note"] or "", by["username"] if by else "",

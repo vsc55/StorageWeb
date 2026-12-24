@@ -209,7 +209,7 @@ def test_register_the_mail_app(app, admin, device, monkeypatch):
     monkeypatch.setattr(register, "register_mail_app", lambda token, name, secret_months, delegated_only: months.append(
         secret_months) or {
         "tenant_id": "11111111-1111-1111-1111-111111111111", "client_id": "22222222-2222-2222-2222-222222222222",
-        "client_secret": "nuevo-secreto", "secret_expires": "2028-12-01T00:00:00+00:00", "warnings": [],
+        "client_secret": "nuevo-secreto", "secret_expires_at": "2028-12-01T00:00:00+00:00", "warnings": [],
         "portal_url": "https://x"})
     page = client.post("/admin/settings/notifications/m365/register", data={"_csrf": csrf, "secret_months": "36"},
                        follow_redirects=True)
@@ -331,7 +331,7 @@ def test_rotate_and_repair_the_mail_app(app, admin, device, monkeypatch):
     update_settings(app, notifications={"email": MAIL_APP})
     monkeypatch.setattr(m365, "check", lambda *a, **k: [{"key": "secret", "ok": True, "message": "ok"}])
     monkeypatch.setattr(register, "rotate_secret", lambda token, client_id, secret_months: {
-        "client_secret": "otro-secreto", "secret_expires": "2027-06-01T00:00:00+00:00"})
+        "client_secret": "otro-secreto", "secret_expires_at": "2027-06-01T00:00:00+00:00"})
     page = client.post("/admin/settings/notifications/m365/rotate", data={"_csrf": csrf}, follow_redirects=True)
     assert "Renovar el secreto" in page.get_data(as_text=True)
     assert device["started"][-1][1] == register.DEVICE_CLIENT_ID
@@ -340,7 +340,7 @@ def test_rotate_and_repair_the_mail_app(app, admin, device, monkeypatch):
     assert "Secreto nuevo guardado" in page.get_data(as_text=True)
     with app.app_context():
         mail = settings()["notifications"]["email"]
-    assert mail["graph_client_secret"] == "otro-secreto" and mail["graph_secret_expires"].startswith("2027-06-01")
+    assert mail["graph_client_secret"] == "otro-secreto" and mail["graph_secret_expires_at"].startswith("2027-06-01")
     assert last_audit(app, "entra_secret_rotated")["target"] == MAIL_APP["graph_client_id"]
     # Reparar: lo que arregla, en el aviso y en la auditoría
     seen = {}
@@ -349,7 +349,7 @@ def test_rotate_and_repair_the_mail_app(app, admin, device, monkeypatch):
         seen.update(client=client_id, new_secret=new_secret, delegated_only=delegated_only, secret=current_secret)
         return {"fixed": ["Permiso de aplicación Mail.Send concedido"], "warnings": [],
                 "steps": [{"key": "step0", "ok": True, "message": "Permisos"}],
-                "secret_expires": "2028-11-20T13:10:00+00:00"}      # leída de Entra ID (el secreto pegado a mano)
+                "secret_expires_at": "2028-11-20T13:10:00+00:00"}      # leída de Entra ID (el secreto pegado a mano)
     monkeypatch.setattr(register, "repair_mail_app", repair)
     client.post("/admin/settings/notifications/m365/repair", data={"_csrf": csrf})
     device["answers"].append({"access_token": "admin"})
@@ -368,7 +368,7 @@ def test_rotate_and_repair_the_mail_app(app, admin, device, monkeypatch):
     assert seen == {"client": MAIL_APP["graph_client_id"], "new_secret": False, "delegated_only": False,
                     "secret": "otro-secreto"}
     with app.app_context():
-        assert settings()["notifications"]["email"]["graph_secret_expires"].startswith("2028-11-20")
+        assert settings()["notifications"]["email"]["graph_secret_expires_at"].startswith("2028-11-20")
     assert last_audit(app, "entra_app_repaired")["target"] == MAIL_APP["graph_client_id"]
 
 
@@ -377,7 +377,7 @@ def test_the_overview_warns_before_the_mail_secret_expires(app, admin):
     from storageweb.clock import utcnow
     client, csrf = admin
     soon = (utcnow() + timedelta(days=10)).isoformat(timespec="seconds")
-    update_settings(app, notifications={"email": {**MAIL_APP, "graph_secret_expires": soon}})
+    update_settings(app, notifications={"email": {**MAIL_APP, "graph_secret_expires_at": soon}})
     html = client.get("/admin/?view=pending").get_data(as_text=True)
     assert "El secreto de la aplicación de correo caduca en" in html
     page = client.get("/admin/settings/notifications").get_data(as_text=True)
@@ -420,20 +420,20 @@ def test_register_a_mail_app_only_for_an_account(app, admin, device, monkeypatch
 def test_the_secret_expiry_is_read_only(app, admin):
     """La caducidad la guarda StorageWeb (de Entra ID): ni «cambiado», ni Restablecer, ni cuenta en la página."""
     client, csrf = admin
-    update_settings(app, notifications={"email": {**MAIL_APP, "graph_secret_expires": "2028-11-20T15:43:00+00:00",
+    update_settings(app, notifications={"email": {**MAIL_APP, "graph_secret_expires_at": "2028-11-20T15:43:00+00:00",
                                                   "graph_secret_months": 36}})
     page = client.get("/admin/settings/notifications").get_data(as_text=True)
-    assert 'value="notifications.email.graph_secret_expires"' not in page       # sin botón Restablecer
-    assert page.count("20 de noviembre de 2028") == 1 and 'id="f-notifications-email-graph_secret_expires"' in page
+    assert 'value="notifications.email.graph_secret_expires_at"' not in page       # sin botón Restablecer
+    assert page.count("20 de noviembre de 2028") == 1 and 'id="f-notifications-email-graph_secret_expires_at"' in page
     assert 'value="notifications.email.graph_secret_months"' in page            # uno con valor de serie, sí
     assert 'value="notifications.email.graph_client_secret"' in page            # y un secreto (no hay otra forma)
     # Uno cuyo valor de serie es vacío (un texto, una lista): ni «modificado» ni Restablecer (solo lo borraría)
     assert 'value="notifications.email.graph_client_id"' not in page and 'value="notifications.email.to"' not in page
-    client.post("/admin/settings/reset-field", data={"_csrf": csrf, "path": "notifications.email.graph_secret_expires"})
-    assert stored_settings(app)["notifications"]["email"]["graph_secret_expires"].startswith("2028-11-20")
+    client.post("/admin/settings/reset-field", data={"_csrf": csrf, "path": "notifications.email.graph_secret_expires_at"})
+    assert stored_settings(app)["notifications"]["email"]["graph_secret_expires_at"].startswith("2028-11-20")
     with app.test_request_context():
         from storageweb.web import nav
-        changed = nav.context(["notifications.email.graph_secret_expires", "notifications.email.graph_client_id",
+        changed = nav.context(["notifications.email.graph_secret_expires_at", "notifications.email.graph_client_id",
                                "notifications.email.graph_secret_months"])
         assert changed["nav_changed"] == {"notifications": 1}
     # Restablecer un secreto lo hace el servidor; desde la página (admin/forms.js), JSON y sin recargar. Con el canal
@@ -448,7 +448,7 @@ def test_the_secret_expiry_is_read_only(app, admin):
     assert answer["ok"] is True and "Secreto de cliente" in answer["message"]
     assert stored_settings(app)["notifications"]["email"].get("graph_client_secret", "") == ""
     # Un secreto pegado a mano: no se sabe cuándo caduca, y el estado dice cómo saberlo
-    update_settings(app, notifications={"email": {**MAIL_APP, "graph_secret_expires": ""}})
+    update_settings(app, notifications={"email": {**MAIL_APP, "graph_secret_expires_at": ""}})
     page = client.get("/admin/settings/notifications").get_data(as_text=True)
     assert "No se sabe cuándo caduca este secreto" in page
 
@@ -577,9 +577,9 @@ def test_mail_secret_warning_days_and_unlinking_the_application(app, admin):
     from storageweb.clock import utcnow
     client, csrf = admin
     in_45 = (utcnow() + timedelta(days=45)).isoformat(timespec="seconds")
-    update_settings(app, notifications={"email": {**MAIL_APP, "graph_secret_expires": in_45}})
+    update_settings(app, notifications={"email": {**MAIL_APP, "graph_secret_expires_at": in_45}})
     assert "El secreto de la aplicación de correo caduca en" not in client.get("/admin/?view=pending").get_data(as_text=True)
-    update_settings(app, notifications={"email": {**MAIL_APP, "graph_secret_expires": in_45, "graph_secret_warn_days": 60}})
+    update_settings(app, notifications={"email": {**MAIL_APP, "graph_secret_expires_at": in_45, "graph_secret_warn_days": 60}})
     assert "El secreto de la aplicación de correo caduca en" in client.get("/admin/?view=pending").get_data(as_text=True)
     html = client.get("/admin/settings/notifications").get_data(as_text=True)
     assert 'name="email_graph_secret_warn_days" value="60"' in html and 'form="m365-unlink-app-form"' in html

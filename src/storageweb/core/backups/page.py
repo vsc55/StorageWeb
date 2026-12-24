@@ -123,7 +123,7 @@ def rows(conn: Connection, items: list[dict], folder: Path) -> list[dict]:
         else:
             kind = ""
         sent, failed = acts.get("backup_offsite"), acts.get("backup_offsite_failed")
-        offsite = "sent" if sent and (not failed or sent["ts"] >= failed["ts"]) else ("failed" if failed else "")
+        offsite = "sent" if sent and (not failed or sent["at"] >= failed["at"]) else ("failed" if failed else "")
         manifest = peek(folder / b["name"]).get("manifest") or {}
         out.append({**b, "kind": kind, "user": (who["username"] or "") if who else "",
                     "uid": who["user_uid"] if who else None, "version": manifest.get("storageweb_version") or "",
@@ -151,9 +151,9 @@ def listing(cfg: dict, items: list[dict], free: int | None) -> dict:
     average = (sum(b["size"] for b in rotating) / len(rotating)) if rotating else 0
     space = {"bytes": used, "free": free, "count": len(items), "rotating": len(rotating), "keep": keep, "left": left,
              "left_bytes": int(left * average),
-             "segments": [{"kind": b["kind"], "name": b["name"], "size": b["size"], "created": b["created"],
+             "segments": [{"kind": b["kind"], "name": b["name"], "size": b["size"], "created_at": b["created_at"],
                            "percent": round(b["size"] * 100 / whole, 3) if whole else 0} for b in reversed(items)]}
-    return {"groups": periods.by_day([{**b, "last": b["created"]} for b in items], zone_of(cfg)), "kinds": kinds,
+    return {"groups": periods.by_day([{**b, "last_at": b["created_at"]} for b in items], zone_of(cfg)), "kinds": kinds,
             "space": space}
 
 
@@ -168,7 +168,7 @@ def overview(conn: Connection, cfg: dict, period: str, items: list[dict], folder
     frame = periods.frame(period, zone)
     found = audit.recent(conn, limit=ROWS, actions=ACTIONS, since=frame.since)
     if frame.period == "all" and found:
-        frame = periods.frame(period, zone, oldest=found[-1]["ts"])
+        frame = periods.frame(period, zone, oldest=found[-1]["at"])
     counts = [dict.fromkeys(ORIGINS, 0) for _s in frame.starts]
     made = dict.fromkeys(ORIGINS, 0)
     sent = send_failed = restored = 0
@@ -186,7 +186,7 @@ def overview(conn: Connection, cfg: dict, period: str, items: list[dict], folder
             restored += 1
         if origin:
             made[origin] += 1
-            at = frame.place(row["ts"])
+            at = frame.place(row["at"])
             if at is not None:
                 counts[at][origin] += 1
     last_restore = next(iter(audit.recent(conn, limit=1, actions=("backup_restored",))), None)
@@ -196,7 +196,7 @@ def overview(conn: Connection, cfg: dict, period: str, items: list[dict], folder
     # Automáticas: una casilla por copia que se guarda (de la más antigua a la más nueva), las libres y la que se irá
     kept = list(reversed(rotating))[-keep:] if keep else []
     goes_next = bool(keep) and len(rotating) >= keep
-    slots = [{"created": b["created"], "next": goes_next and i == 0} for i, b in enumerate(kept)] if keep <= SLOTS else []
+    slots = [{"created_at": b["created_at"], "next": goes_next and i == 0} for i, b in enumerate(kept)] if keep <= SLOTS else []
     newest = items[0] if items else None
     inside = sizes(folder / newest["name"]) if newest else {}
     try:
@@ -205,12 +205,12 @@ def overview(conn: Connection, cfg: dict, period: str, items: list[dict], folder
         free = None
     return {"period": frame.period, "step": frame.step, "columns": frame.columns(counts), "made": made,
             "total": sum(made[k] for k in ("auto", "web", "cli")), "sent": sent, "send_failed": send_failed,
-            "restored": restored, "last_restore": last_restore["ts"] if last_restore else None,
+            "restored": restored, "last_restore": last_restore["at"] if last_restore else None,
             "newest": newest, "rotating": len(rotating), "keep": keep,
             "oldest": rotating[-1] if rotating else None, "goes_next": goes_next, "slots": slots,
             "free_slots": max(keep - len(kept), 0) if slots or (keep and keep <= SLOTS) else 0,
             "others": len(items) - len(rotating), "bytes": sum(b["size"] for b in items),
-            "sizes": [{"created": b["created"], "size": b["size"]} for b in sized],
+            "sizes": [{"created_at": b["created_at"], "size": b["size"]} for b in sized],
             "most_size": max((b["size"] for b in sized), default=0) or 1, "free": free,
             "contents": [{"name": name, "label": label, "size": inside[name]} for name, label in CONTENTS
                          if name in inside],
@@ -229,22 +229,22 @@ def story(found, by_name: dict) -> list[dict]:
     for row in found:                                   # lo más reciente primero
         kind, name, detail = kinds[row["action"]], row["target"] or "", row["detail"] or ""
         last = items[-1] if items else None
-        close = last and (parse_iso(last["first"]) - parse_iso(row["ts"])).total_seconds() <= RUN_GAP_MINUTES * 60
+        close = last and (parse_iso(last["first_at"]) - parse_iso(row["at"])).total_seconds() <= RUN_GAP_MINUTES * 60
         if kind == "created" and close and last["kind"] == "offsite" and last["name"] == name:
             # La copia y su envío fuera, a la vez (la automática, «Hacer una copia ahora»): en una línea
             removed = _REMOVED.search(last["detail"])
-            last.update(kind="created", first=row["ts"], sent=_where(last["detail"]),
+            last.update(kind="created", first_at=row["at"], sent=_where(last["detail"]),
                         removed=int(removed.group(1)) if removed else 0, origin=_origin(detail),
                         user=row["username"] or "", uid=row["user_uid"])
             continue
         if kind == "deleted" and close and last["kind"] == "deleted" and last["user"] == (row["username"] or ""):
-            last["first"] = row["ts"]
+            last["first_at"] = row["at"]
             last["n"] += 1
             continue
         if len(items) >= STORY_ITEMS:
             break
         restored = _RESTORED.search(detail) if kind == "restored" else None
-        items.append({"kind": kind, "first": row["ts"], "last": row["ts"], "user": row["username"] or "",
+        items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "user": row["username"] or "",
                       "uid": row["user_uid"], "name": name, "detail": detail, "n": 1,
                       "origin": _origin(detail) if kind == "created" else "",
                       "size": (by_name.get(name) or {}).get("size"), "sent": "", "removed": 0,
@@ -270,9 +270,9 @@ def runs(conn: Connection) -> list[dict]:
 
 
 def sends(conn: Connection) -> list[dict]:
-    """*Fuera del servidor*: los últimos envíos, del más antiguo al más nuevo (``ok``, ``ts``, ``name``)."""
+    """*Fuera del servidor*: los últimos envíos, del más antiguo al más nuevo (``ok``, ``at``, ``name``)."""
     found = audit.recent(conn, limit=SENDS, actions=("backup_offsite", "backup_offsite_failed"))
-    return [{"ok": r["action"] == "backup_offsite", "ts": r["ts"], "name": r["target"] or ""} for r in reversed(found)]
+    return [{"ok": r["action"] == "backup_offsite", "at": r["at"], "name": r["target"] or ""} for r in reversed(found)]
 
 
 def contents(path: Path) -> dict:
@@ -304,7 +304,7 @@ def events(conn: Connection, name: str, limit: int = 30) -> list[dict]:
     out = []
     for row in audit.on_targets(conn, [name], HISTORY, limit=limit):
         detail = row["detail"] or ""
-        out.append({"kind": kinds[row["action"]], "ts": row["ts"], "first": row["ts"], "last": row["ts"],
+        out.append({"kind": kinds[row["action"]], "at": row["at"], "first_at": row["at"], "last_at": row["at"],
                     "user": row["username"] or "", "uid": row["user_uid"],
                     "origin": _origin(detail) if row["action"] == "backup_created" else "",
                     "where": _where(detail) if row["action"] in ("backup_offsite", "backup_fetched") else "",
@@ -332,7 +332,7 @@ def restorations(conn: Connection) -> list[dict]:
     out = []
     for row in audit.recent(conn, limit=RESTORATIONS, actions=("backup_restored",)):
         found = _RESTORED.search(row["detail"] or "")
-        out.append({"ts": row["ts"], "user": row["username"] or "", "uid": row["user_uid"], "name": row["target"] or "",
+        out.append({"at": row["at"], "user": row["username"] or "", "uid": row["user_uid"], "name": row["target"] or "",
                     "schema_from": found.group(1) if found else "", "schema_to": found.group(2) if found else "",
                     "safety": found.group(3) if found else "", "sessions": int(found.group(4)) if found else 0})
     return out

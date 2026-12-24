@@ -81,19 +81,19 @@ def delete_expired(conn: Connection) -> int:
 # --------------------------------------------------------------------------- infracciones
 
 def add_offense(conn: Connection, ip: str, kind: str) -> None:
-    conn.execute("INSERT INTO ip_offenses (ip, ts, kind) VALUES (?, ?, ?)", (ip, now_iso(), kind))
+    conn.execute("INSERT INTO ip_offenses (ip, at, kind) VALUES (?, ?, ?)", (ip, now_iso(), kind))
     conn.commit()
 
 
-def count_offenses(conn: Connection, ip: str, since_iso: str) -> int:
-    return conn.execute("SELECT COUNT(*) FROM ip_offenses WHERE ip = ? AND ts >= ?", (ip, since_iso)).fetchone()[0]
+def count_offenses(conn: Connection, ip: str, since: str) -> int:
+    return conn.execute("SELECT COUNT(*) FROM ip_offenses WHERE ip = ? AND at >= ?", (ip, since)).fetchone()[0]
 
 
-def clear_offenses(conn: Connection, ip: str | None = None, before_iso: str | None = None) -> None:
+def clear_offenses(conn: Connection, ip: str | None = None, before: str | None = None) -> None:
     if ip is not None:
         conn.execute("DELETE FROM ip_offenses WHERE ip = ?", (ip,))
-    elif before_iso is not None:
-        conn.execute("DELETE FROM ip_offenses WHERE ts < ?", (before_iso,))
+    elif before is not None:
+        conn.execute("DELETE FROM ip_offenses WHERE at < ?", (before,))
     conn.commit()
 
 

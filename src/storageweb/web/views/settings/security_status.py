@@ -77,7 +77,7 @@ def security_context(cfg: dict) -> dict:
     rows = audit.recent(conn, EVENTS_SHOWN, min_level="warning")
     found = people.of_rows(conn, rows, uid="user_uid")
     events = [{**audit_page.sentence(r, found.get(r["username"], uid=r["user_uid"])), "ip": r["ip"] or "",
-               "kind": r["level"] or "warning", "first": r["ts"], "last": r["ts"]} for r in rows]
+               "kind": r["level"] or "warning", "first_at": r["at"], "last_at": r["at"]} for r in rows]
     return {"posture": checks, "posture_summary": posture.summary(checks), "tiles": tiles, "enrolled": enrolled,
             "posture_groups": {st: [r for r in checks if r["state"] == st] for st in ("bad", "warn", "info", "ok")},
             "events": periods.by_day(events, zone_of(cfg)), "severity_names": SEVERITY_LABELS, "state_names": posture.STATE_LABELS,

@@ -439,7 +439,7 @@ def _explore(loc: dict, rel: str) -> dict:
     homes = data["homes"] if data else []
     for row in rows + homes:
         row["id"] = row_id(row["rel"])
-        row["modified"] = iso_from_ts(row["mtime"]) if row["mtime"] else None
+        row["modified_at"] = iso_from_ts(row["mtime"]) if row["mtime"] else None
     if data:
         audit_event("location_browsed", _shown(loc), rel or "/")
     folders = [r for r in rows if r["is_dir"]]

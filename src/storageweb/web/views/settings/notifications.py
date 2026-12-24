@@ -8,12 +8,11 @@ las de Telegram (probar, buscar chats) en ``notifications_telegram.py``; aquí, 
 from __future__ import annotations
 
 import re
-import time
 from urllib.parse import urlsplit
 
 from flask import abort, current_app, flash, g, jsonify, request, session
 
-from ....clock import iso_ago, iso_from_ts
+from ....clock import iso_ago, now_iso
 from ....core import credentials as saved_credentials, notify
 from ....core.accounts import directory
 from ....core.notify import channels, delivery, m365
@@ -39,7 +38,7 @@ SKIP_LABELS = {"channel off": _l("The channel was turned off."), "no email addre
                "Telegram not linked": _l("The person unlinked their Telegram.")}
 # Lo que guarda cada inicio de sesión con Microsoft al terminar: si algo está fijado en config.json o el entorno, ni
 # se empieza (no se podría guardar)
-SECRET_WRITES = ("notifications.email.graph_client_secret", "notifications.email.graph_secret_expires")
+SECRET_WRITES = ("notifications.email.graph_client_secret", "notifications.email.graph_secret_expires_at")
 FLOW_WRITES = {
     "register": ("notifications.email.method", "notifications.email.graph_auth", "notifications.email.graph_tenant",
                  "notifications.email.graph_client_id"),     # y el secreto
@@ -79,7 +78,7 @@ def parse() -> dict:
             raise ConfigError(_("To use an own application, register it first («Register it in Entra ID»), or choose "
                                 "the public client of Microsoft."), "notifications.email.signin_app")
     if request.form.get("email_graph_client_secret", "").strip():
-        email_extra["graph_secret_expires"] = ""     # otro secreto: su caducidad la lee «Reparar» de Entra ID
+        email_extra["graph_secret_expires_at"] = ""     # otro secreto: su caducidad la lee «Reparar» de Entra ID
     return {"notifications": {
         "language": request.form.get("notify_language", "").strip(),
         "remind_hours": form_int("notify_remind_hours", "notifications.remind_hours",
@@ -206,7 +205,7 @@ def _m365_card(mail: dict) -> dict:
     results = checked_now["results"] if checked_now else None
     repairable = entra_check.repairs(results) if results and mail.get("graph_auth") != "user" else None
     return {"m365_check": results, "m365_check_ok": entra_check.summary(results) if results else None,
-            "m365_check_at": iso_from_ts(checked_now["at"]) if checked_now and checked_now.get("at") else "",
+            "m365_check_at": checked_now["at"] if checked_now else "",
             "m365_recheck": bool(results and any(r.get("pending") for r in results)),
             "m365_repairable": repairable,
             "m365_portal": entra_register.portal_url(mail["graph_client_id"]) if mail.get("graph_client_id") else "",
@@ -221,7 +220,7 @@ def _run_check() -> list[dict]:
         results = m365.check(get_db(), runtime().secrets_key, settings(), secret_is_new=new)
     except notify.NotifyError as exc:
         results = [{"key": "connection", "ok": False, "message": str(exc)}]
-    session["m365_check"] = {"results": results, "at": time.time()}
+    session["m365_check"] = {"results": results, "at": now_iso()}
     return results
 
 

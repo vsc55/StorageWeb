@@ -46,30 +46,30 @@ def sent_since(conn: Connection, event: str, ref: str, since: str, user_id: int 
     return conn.execute(sql + " LIMIT 1", params).fetchone() is not None
 
 
-def ready(conn: Connection, now: str, limit: int = 500) -> list[dict]:
+def ready(conn: Connection, now_iso: str, limit: int = 500) -> list[dict]:
     """Las pendientes que ya se pueden intentar (sin reintento a la espera), las más viejas primero."""
-    rows = conn.execute("""SELECT * FROM notifications WHERE state = 'pending' AND (next_try IS NULL OR next_try <= ?)
-                           ORDER BY id LIMIT ?""", (now, limit)).fetchall()
+    rows = conn.execute("""SELECT * FROM notifications WHERE state = 'pending' AND (next_try_at IS NULL OR next_try_at <= ?)
+                           ORDER BY id LIMIT ?""", (now_iso, limit)).fetchall()
     return [_row(r) for r in rows]
 
 
 def next_due(conn: Connection) -> str | None:
     """Cuándo toca el reintento más cercano (para dormir hasta entonces)."""
-    row = conn.execute("SELECT MIN(next_try) FROM notifications WHERE state = 'pending' AND next_try IS NOT NULL")
+    row = conn.execute("SELECT MIN(next_try_at) FROM notifications WHERE state = 'pending' AND next_try_at IS NOT NULL")
     return row.fetchone()[0]
 
 
 def mark(conn: Connection, ids: list[int], state: str, *, error: str | None = None, recipient: str | None = None,
-         next_try: str | None = None, tried: bool = True) -> None:
-    """Deja ``ids`` en ``state`` (``pending`` con ``next_try`` = un reintento) con el último fallo y a quién fue."""
+         next_try_at: str | None = None, tried: bool = True) -> None:
+    """Deja ``ids`` en ``state`` (``pending`` con ``next_try_at`` = un reintento) con el último fallo y a quién fue."""
     if not ids:
         return
     marks = ", ".join("?" * len(ids))
     stamp, values = touched_sql()
-    conn.execute(f"""UPDATE notifications SET state = ?, error = ?, recipient = COALESCE(?, recipient), next_try = ?,
+    conn.execute(f"""UPDATE notifications SET state = ?, error = ?, recipient = COALESCE(?, recipient), next_try_at = ?,
                          tries = tries + ?, sent_at = CASE WHEN ? = 'sent' THEN ? ELSE sent_at END, {stamp}
                      WHERE id IN ({marks})""",  # noqa: S608 (solo marcadores)
-                 (state, error, recipient, next_try, 1 if tried else 0, state, now_iso(), *values, *ids))
+                 (state, error, recipient, next_try_at, 1 if tried else 0, state, now_iso(), *values, *ids))
     conn.commit()
 
 

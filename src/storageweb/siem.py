@@ -89,7 +89,7 @@ def _msgid(action: str) -> str:
 def format_syslog(event: dict, fmt: str, facility: str = "local0", host: str | None = None) -> str:
     """El evento como mensaje syslog RFC 5424 (sin el entramado del transporte)."""
     pri = FACILITIES.get(facility, FACILITIES["local0"]) * 8 + severity(event)
-    stamp = event.get("ts") or now_iso()
+    stamp = event.get("at") or now_iso()
     head = f"<{pri}>1 {stamp} {host or socket.gethostname() or '-'} storageweb {os.getpid()} {_msgid(event['action'])}"
     fields = {k: event.get(k) for k in ("level", "user", "user_uid", "ip", "target", "target_uid", "detail")
               if event.get(k)}
@@ -108,11 +108,11 @@ def format_syslog(event: dict, fmt: str, facility: str = "local0", host: str | N
     return _one_line(f"{head} {sd} {text}")
 
 
-def event_of(ts: str, username, action: str, target, ip, detail, level: str | None = None, *,
+def event_of(at: str, username, action: str, target, ip, detail, level: str | None = None, *,
              user_uid: str | None = None, target_uid: str | None = None) -> dict:
     """El evento que se reenvía (y que reciben quienes escuchan la auditoría: las notificaciones). ``user_uid``: la
     cuenta de quien lo hizo; ``target_uid``: la de la persona a la que le pasa."""
-    return {"ts": ts, "level": level or audit_levels.level_of(action, detail), "user": username, "user_uid": user_uid,
+    return {"at": at, "level": level or audit_levels.level_of(action, detail), "user": username, "user_uid": user_uid,
             "action": action, "target": target, "target_uid": target_uid, "ip": ip, "detail": detail,
             "app": "storageweb"}
 

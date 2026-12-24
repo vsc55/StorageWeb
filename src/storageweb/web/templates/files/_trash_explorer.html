@@ -37,7 +37,7 @@
            data-sort-key="{{ sort }}" data-sort-order="{{ order }}">
       <thead><tr><th{{ sort_attr('name', sort_keys) }}>{{ _("Name") }}</th><th{{ sort_attr('type', sort_keys) }}>{{ _("Type") }}</th>
         <th class="num"{{ sort_attr('size', sort_keys) }}>{{ _("Size") }}</th>
-        <th class="col-date"{{ sort_attr('deleted', sort_keys) }}>{{ _("Deleted") }}</th></tr></thead>
+        <th class="col-date"{{ sort_attr('deleted_at', sort_keys) }}>{{ _("Deleted") }}</th></tr></thead>
       <tbody>
         {% include "files/_trash_pick_rows.html" %}
       </tbody>

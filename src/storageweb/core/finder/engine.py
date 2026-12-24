@@ -49,7 +49,7 @@ def search(cfg: dict, places: list[tuple[dict, str]], query: Query, *, limit: in
            stopped: Callable[[], bool] | None = None, conn=None) -> Result:
     """Lo que cumple ``query`` bajo esos sitios ((carpeta de StorageWeb, ruta desde la que buscar)). ``trash_rows``:
     lo de la papelera ya pedido a la base de datos (:func:`trash_hits`), que se mira primero. Cada resultado es un
-    dict como los del explorador (``root``, ``rel``, ``name``, ``is_dir``, ``bytes``, ``size``, ``ts``, ``mtime``,
+    dict como los del explorador (``root``, ``rel``, ``name``, ``is_dir``, ``size``, ``size_text``, ``mtime``, ``mtime_text``,
     ``folder``) más ``snippet`` (el trozo del contenido que coincide, si se leyó) e ``in_trash``. Con ``conn`` y el
     motor «index» (``storage.search_engine``), cada sitio ya indexado se busca en el índice (:mod:`.index`); los demás
     y las ubicaciones en «No buscar» (que se saltan), como siempre."""
@@ -131,12 +131,12 @@ def search(cfg: dict, places: list[tuple[dict, str]], query: Query, *, limit: in
                         if stopped and stopped():
                             result.truncated, result.reason = True, "stopped"
                             return result
-                        raw = content.text_of(root["backend"], child["rel"], child["name"], child["bytes"], biggest)
+                        raw = content.text_of(root["backend"], child["rel"], child["name"], child["size"], biggest)
                         result.read += 1
                     verdict = query.check(child, fold(raw), now)
                 if verdict:
                     item = {"root": root, "rel": child["rel"], "name": child["name"], "is_dir": child["is_dir"],
-                            "size": child["size"], "bytes": child["bytes"], "mtime": child["mtime"], "ts": child["ts"],
+                            "size": child["size"], "size_text": child["size_text"], "mtime": child["mtime"], "mtime_text": child["mtime_text"],
                             "folder": backends.parent_rel(child["rel"]), "in_trash": False,
                             "snippet": content.snippet(raw, needles) if raw else None}
                     if not add(item):
@@ -162,8 +162,8 @@ def trash_items(conn, cfg: dict, user, query: Query, limit: int) -> list[dict]:
         if when is not None and when.tzinfo is None:
             when = when.replace(tzinfo=timezone.utc)
         out.append({"root": None, "rel": row["rel"], "name": row["name"], "is_dir": bool(row["is_dir"]),
-                    "bytes": int(row["size"] or 0), "size": format_size(int(row["size"] or 0)) if not row["is_dir"] else "",
-                    "ts": when.timestamp() if when else None, "mtime": format_datetime(row["deleted_at"]),
+                    "size": int(row["size"] or 0), "size_text": format_size(int(row["size"] or 0)) if not row["is_dir"] else "",
+                    "mtime": when.timestamp() if when else None, "mtime_text": format_datetime(row["deleted_at"]),
                     "folder": row["where"], "in_trash": True, "snippet": None, "uid": row["uid"],
                     "place": row["folder_label"]})
     return out

@@ -74,7 +74,7 @@
       <tr class="dup-row" data-dup-row="{{ loop.index }}">
         <td class="col-check"><input type="checkbox" name="group" value="{{ gv.key }}" form="dup-pick" {% if not gv.removable %}disabled{% endif %} aria-label="{{ _('Select %(name)s', name=gv.name) }}"></td>
         <td class="name"><span class="name-cell"><svg class="icon icon-sm file-icon" aria-hidden="true"><use href="#i-file"></use></svg>{% if gv.view_url %}<a href="{{ gv.view_url }}">{{ gv.name }}</a>{% else %}{{ gv.name }}{% endif %}</span></td>
-        <td class="num muted">{{ gv.size }}</td>
+        <td class="num muted">{{ gv.size_text }}</td>
         <td class="num">{{ gv.count }}</td>
         <td class="num"><b class="dup-extra">{{ gv.extra }}</b></td>
         <td><span class="dup-places">{% for label in gv.roots[:3] %}<span class="chip dup-chip">{{ label }}</span>{% endfor %}{% if gv.roots|length > 3 %}<span class="chip dup-chip">+{{ gv.roots|length - 3 }}</span>{% endif %}</span></td>
@@ -87,7 +87,7 @@
             {% for c in gv.copies %}
             <div class="dup-copy">
               {{ copy_where(c) }}
-              <span class="muted">{{ c.mtime }}</span>
+              <span class="muted">{{ c.mtime_text }}</span>
               <span class="muted">{% if c.by %}{{ person_name(c.by.username, uid=c.by.user_uid) }}{% endif %}</span>
               <span class="dup-copy-end">{% if c.oldest %}<span class="chip dup-chip is-oldest">{{ _("The oldest") }}</span>{% else %}<a href="{{ c.folder_url }}">{{ _("Open folder") }}</a>{% endif %}</span>
             </div>

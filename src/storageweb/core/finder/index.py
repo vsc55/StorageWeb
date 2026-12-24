@@ -297,7 +297,7 @@ def _list_folder(conn: Connection, cfg: dict, root: dict, place: str, rel: str, 
             continue
         seen.add(child["rel"])
         old = known.get(child["rel"])
-        size, mtime, is_dir = int(child["bytes"] or 0), child["ts"], bool(child["is_dir"])
+        size, mtime, is_dir = int(child["size"] or 0), child["mtime"], bool(child["is_dir"])
         etag, ident = child["etag"] or "", child["file_id"] or ""
         own = (child["hash"], child["hash_kind"]) if service and child["hash"] and not is_dir else ("", "")
         if is_dir:
@@ -354,36 +354,36 @@ def _came_back(conn: Connection, place: str, child: dict, parent: str):
     """Algo que se fue de este sitio y es ``child``, que acaba de aparecer: el mismo id o, sin él, el mismo tamaño,
     fecha y marca y el mismo nombre (movido) o carpeta (renombrado)."""
     if child["file_id"]:
-        return repo.gone_by_id(conn, place, child["file_id"], bool(child["is_dir"]), int(child["bytes"] or 0),
-                               child["ts"])
+        return repo.gone_by_id(conn, place, child["file_id"], bool(child["is_dir"]), int(child["size"] or 0),
+                               child["mtime"])
     if child["is_dir"]:
         return None
-    return repo.gone_like(conn, place, int(child["bytes"] or 0), child["ts"], child["etag"] or "", child["name"],
+    return repo.gone_like(conn, place, int(child["size"] or 0), child["mtime"], child["etag"] or "", child["name"],
                           parent)
 
 
-def _move(conn: Connection, place: str, back, child: dict, parent: str, now: str) -> None:
+def _move(conn: Connection, place: str, back, child: dict, parent: str, now_iso: str) -> None:
     """``back`` (lo que se fue) es ``child``: su ruta cambia, lo leído se queda."""
     repo.move_row(conn, place, back["rel"], child["rel"], parent, child["name"], fold(child["name"]),
                   preview.extension(child["name"]))
     if back["rel"] != child["rel"]:
-        repo.record_move(conn, place, back["rel"], child["rel"], now)
+        repo.record_move(conn, place, back["rel"], child["rel"], now_iso)
         for fn in _ON_MOVED:
             fn(conn, place, back["rel"], child["rel"])
 
 
-def _went(conn: Connection, place: str, row, now: str) -> bool:
+def _went(conn: Connection, place: str, row, now_iso: str) -> bool:
     """``row`` ya no está en su carpeta. Si ya apareció en otra (la tarea la listó antes) y aún no tiene nada leído, es
     la misma: lo leído pasa a su ruta nueva (``True``). Si no, se guarda un rato por si aparece (``False``)."""
     twin = repo.new_twin(conn, place, row)
     if twin is None:
-        repo.mark_gone(conn, place, row["rel"], now)
+        repo.mark_gone(conn, place, row["rel"], now_iso)
         return False
     repo.delete_under(conn, place, twin["rel"])
     repo.move_row(conn, place, row["rel"], twin["rel"], twin["parent"], twin["name"], fold(twin["name"]),
                   preview.extension(twin["name"]))
     repo.dirty(conn, place, twin["parent"])        # si cambió además de moverse, la próxima vuelta lo ve
-    repo.record_move(conn, place, row["rel"], twin["rel"], now)
+    repo.record_move(conn, place, row["rel"], twin["rel"], now_iso)
     for fn in _ON_MOVED:
         fn(conn, place, row["rel"], twin["rel"])
     return True
@@ -735,7 +735,7 @@ def matches(conn: Connection, cfg: dict, root: dict, start: str, query: Query, r
             if (not show_dot and any(part.startswith(".") for part in rel.split("/"))) or hidden(rel, is_dir):
                 continue
             result.files += 1
-            entry = {"name": name, "is_dir": is_dir, "bytes": row["size"], "ts": row["mtime"]}
+            entry = {"name": name, "is_dir": is_dir, "size": row["size"], "mtime": row["mtime"]}
             raw = ""
             verdict = query.check(entry, None, now)
             if verdict is None:
@@ -751,7 +751,7 @@ def matches(conn: Connection, cfg: dict, root: dict, start: str, query: Query, r
                 verdict = query.check(entry, body, now)
             if verdict:
                 yield {"root": root, "rel": rel, "name": name, "is_dir": is_dir,
-                       "size": "" if is_dir else format_size(row["size"]), "bytes": row["size"],
-                       "mtime": storage.mtime_text(row["mtime"]) if row["mtime"] else "", "ts": row["mtime"],
+                       "size": row["size"], "size_text": "" if is_dir else format_size(row["size"]),
+                       "mtime": row["mtime"], "mtime_text": storage.mtime_text(row["mtime"]) if row["mtime"] else "",
                        "folder": backends.parent_rel(rel), "in_trash": False,
                        "snippet": content.snippet(raw, needles) if raw else None}

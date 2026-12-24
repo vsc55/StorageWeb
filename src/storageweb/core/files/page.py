@@ -115,7 +115,7 @@ def _period_rows(conn: Connection, period: str, zone) -> tuple:
     frame = periods.frame(period, zone)
     rows = audit.recent(conn, limit=ROWS, actions=STORY_ACTIONS, since=frame.since)
     if frame.period == "all" and rows:
-        frame = periods.frame(period, zone, oldest=rows[-1]["ts"])
+        frame = periods.frame(period, zone, oldest=rows[-1]["at"])
     return frame, rows
 
 
@@ -131,7 +131,7 @@ def overview(conn: Connection, cfg: dict, period: str) -> dict:
     by_via, reasons, people_bytes = dict.fromkeys(VIAS, 0), dict.fromkeys(REFUSALS, 0), {}
     total_bytes = refused = 0
     for row in rows:
-        at = frame.place(row["ts"])
+        at = frame.place(row["at"])
         if row["action"] in UPLOAD_ACTIONS:
             if is_shortcut(row):
                 continue
@@ -180,19 +180,19 @@ def story(conn: Connection, cfg: dict, rows, since: str | None) -> list[dict]:
             via, where = via_of(row), where_of(cfg, root, folder)
             last = items[-1] if items and items[-1]["kind"] == "upload" else None
             if (last and last["user"] == user and last["via"] == via and last["where"] == where
-                    and (parse_iso(last["first"]) - parse_iso(row["ts"])).total_seconds() <= RUN_GAP_MINUTES * 60):
-                last.update(first=row["ts"], n=last["n"] + 1, bytes=last["bytes"] + size)
+                    and (parse_iso(last["first_at"]) - parse_iso(row["at"])).total_seconds() <= RUN_GAP_MINUTES * 60):
+                last.update(first_at=row["at"], n=last["n"] + 1, bytes=last["bytes"] + size)
                 continue
-            item = {"kind": "upload", "first": row["ts"], "last": row["ts"], "user": user, "uid": uid, "via": via,
+            item = {"kind": "upload", "first_at": row["at"], "last_at": row["at"], "user": user, "uid": uid, "via": via,
                     "where": where, "n": 1, "bytes": size, "name": name, "link": row["action"] == "link_upload"}
         elif row["action"] in REFUSED_ACTIONS:
             reason = refusal_of(row)
             if reason is None:
                 continue
-            item = {"kind": "refused", "first": row["ts"], "last": row["ts"], "user": row["username"] or "",
+            item = {"kind": "refused", "first_at": row["at"], "last_at": row["at"], "user": row["username"] or "",
                     "uid": row["user_uid"], "reason": reason, "name": name or rel, "where": where_of(cfg, root, folder)}
         else:                                       # upload_discarded
-            item = {"kind": "discarded", "first": row["ts"], "last": row["ts"], "user": row["username"] or "",
+            item = {"kind": "discarded", "first_at": row["at"], "last_at": row["at"], "user": row["username"] or "",
                     "uid": row["user_uid"], "name": name or rel, "where": where_of(cfg, root, folder),
                     "owner": _owner(row["detail"])}
         if len(items) >= STORY_ITEMS:
@@ -200,16 +200,16 @@ def story(conn: Connection, cfg: dict, rows, since: str | None) -> list[dict]:
         items.append(item)
     for run in maintenance.history(conn, CLEANUP_TASK, STORY_ITEMS):
         removed = sum(f["value"] for f in (run["result"] or {}).get("figures", []) if f["key"] == "removed")
-        when = run["finished"] or run["started"]
+        when = run["finished_at"] or run["started_at"]
         if removed and when and (since is None or when >= since):
-            items.append({"kind": "cleanup", "first": when, "last": when, "n": removed, "by_hand": run["by_hand"]})
-    return sorted(items, key=lambda it: it["last"], reverse=True)[:STORY_ITEMS]
+            items.append({"kind": "cleanup", "first_at": when, "last_at": when, "n": removed, "by_hand": run["by_hand"]})
+    return sorted(items, key=lambda it: it["last_at"], reverse=True)[:STORY_ITEMS]
 
 
 def pending(conn: Connection, cfg: dict) -> list[dict]:
     """Las subidas a medias de todos, la que lleva más sin avanzar primero, con de quién es (``username``, ``uid``),
     dónde (``where``), cuánto lleva sin avanzar (``idle``, segundos; ``moving``: avanzó hace menos de un minuto) y
-    cuándo se descartará (``expires``, ISO, y ``expires_in``, los segundos que le quedan)."""
+    cuándo se descartará (``expires_at``, ISO, y ``expires_in``, los segundos que le quedan)."""
     hours = int(cfg["storage"]["upload_stale_hours"])
     now = utcnow()
     names: dict = {}
@@ -224,7 +224,7 @@ def pending(conn: Connection, cfg: dict) -> list[dict]:
         out.append({**up, "username": user["username"] if user else "", "uid": user["uid"] if user else None,
                     "where": where_of(cfg, storage.address_of(cfg, up["root"]), up["dir_rel"]), "idle": idle,
                     "moving": idle < 60,
-                    "expires": iso(expires), "expires_in": max(0, int((expires - now).total_seconds()))})
+                    "expires_at": iso(expires), "expires_in": max(0, int((expires - now).total_seconds()))})
     return out
 
 
@@ -268,7 +268,7 @@ def last_cleanup(conn: Connection) -> dict | None:
     """La última vez que pasó la tarea de limpieza de subidas: cuándo (``when``) y cuántas descartó (``removed``)."""
     for run in maintenance.history(conn, CLEANUP_TASK, 1):
         removed = sum(f["value"] for f in (run["result"] or {}).get("figures", []) if f["key"] == "removed")
-        return {"when": run["finished"] or run["started"], "removed": removed}
+        return {"last_at": run["finished_at"] or run["started_at"], "removed": removed}
     return None
 
 
@@ -285,7 +285,7 @@ def test_paths(lines, paths) -> list[dict]:
             continue
         found = patterns.explain(clean, rel, text.endswith("/"))
         out.append({"path": text, "hidden": found is not None, "pattern": found[0] if found else "",
-                    "at": found[1] if found else "", "inside": bool(found and found[1] != rel)})
+                    "folder": found[1] if found else "", "inside": bool(found and found[1] != rel)})
     return out
 
 

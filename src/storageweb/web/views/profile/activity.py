@@ -28,10 +28,10 @@ def _activity_detail(items: list[dict]) -> dict:
         folder_url = (url_for("files.browse", root=e["root"], sub=e["folder"])
                       if e["root"] and e["kind"] != "account" and not e["gone"] else "")
         detail[e["id"]] = {"text": activity.plain(e), "note": activity.note(e), "icon": e["icon"], "tone": e["tone"],
-                           "ts": e["ts"], "where": e["where"], "folder_url": folder_url,
+                           "at": e["at"], "where": e["where"], "folder_url": folder_url,
                            "via": str(activity.VIA_LABELS.get(e["via"], e["via"])),
                            "ip": "" if e["by"] == "admin" else e["ip"],
-                           "size": format_size(e["size"]) if e["size"] is not None else "",
+                           "size_text": format_size(e["size"]) if e["size"] is not None else "",
                            "trash_url": url_for("trash.index", q=e["name"]) if e["to_trash"] else "",
                            "hint": e["hint"]}
     return detail
@@ -69,8 +69,8 @@ def activity_context(user, cfg) -> dict:
     size, sizes = per_page("activity_per_page")
     page, pages = page_of(counts[kind], size)
     # Va por páginas: ordena el servidor (?sort=&order=, las cabeceras de la tabla: tables.js)
-    sort = choice("sort", activity.SORTS, "ts")
-    order = choice("order", ("asc", "desc"), "desc" if sort == "ts" else "asc")
+    sort = choice("sort", activity.SORTS, "at")
+    order = choice("order", ("asc", "desc"), "desc" if sort == "at" else "asc")
     items = activity.entries(conn, cfg, user, kind, period, query, limit=size, offset=(page - 1) * size, sort=sort,
                              descending=order == "desc")
     context.update(activity_items=items, activity_detail=_activity_detail(items), activity_page=page,

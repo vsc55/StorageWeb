@@ -36,11 +36,11 @@ def existing_entry(cfg: dict, root: dict, rel: str):
 SORT_KEYS = ("name", "size", "mtime")
 
 
-def mtime_text(ts: float) -> str:
+def mtime_text(mtime: float) -> str:
     """La fecha de modificación de un archivo como la enseña el explorador (y *Recientes*, el visor, Buscar…): el
     instante en UTC, que :func:`~storageweb.i18n.format_datetime` pasa a la zona horaria de StorageWeb (sin zona, se
     tomaba la hora local como UTC y, en Madrid, salía una hora más tarde)."""
-    return format_datetime(datetime.fromtimestamp(ts, timezone.utc)) if ts else ""
+    return format_datetime(datetime.fromtimestamp(mtime, timezone.utc)) if mtime else ""
 
 
 def ext_of(name: str, is_dir: bool = False) -> str:
@@ -74,16 +74,16 @@ def list_directory(root: dict, rel: str, show_hidden: bool, sort: str = "name",
             "name": entry.name,
             "is_dir": entry.is_dir,
             "ext": ext_of(entry.name, entry.is_dir),
-            "bytes": 0 if entry.is_dir else entry.size,
-            "ts": entry.mtime,
-            "size": "" if entry.is_dir else format_size(entry.size),
-            "mtime": mtime_text(entry.mtime),
+            "size": 0 if entry.is_dir else entry.size,
+            "mtime": entry.mtime,
+            "size_text": "" if entry.is_dir else format_size(entry.size),
+            "mtime_text": mtime_text(entry.mtime),
             "rel": f"{base_rel}/{entry.name}".lstrip("/"),
             "etag": entry.etag, "file_id": entry.file_id, "hash": entry.hash, "hash_kind": entry.hash_kind,
         })
     if sort not in SORT_KEYS:
         sort = "name"
-    keys = {"name": lambda e: e["name"].lower(), "size": lambda e: e["bytes"], "mtime": lambda e: e["ts"]}
+    keys = {"name": lambda e: e["name"].lower(), "size": lambda e: e["size"], "mtime": lambda e: e["mtime"]}
     entries.sort(key=lambda e: (e["name"].lower(),))  # desempate estable por nombre
     entries.sort(key=keys[sort], reverse=descending)
     entries.sort(key=lambda e: not e["is_dir"])        # carpetas primero (sort estable)

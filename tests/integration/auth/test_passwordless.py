@@ -72,7 +72,7 @@ def test_sign_in_with_the_passkey_only(pl_app):
     assert resp.status_code == 200 and resp.get_json()["redirect"].endswith("/f/home/")
     assert client.get("/f/home/").status_code == 200                       # con sesión, sin código de nada
     assert last_audit(pl_app, "login")["detail"] == "local+passkey-only"
-    assert get_user(pl_app)["last_login"]
+    assert get_user(pl_app)["last_login_at"]
     profile = client.get("/profile/security").get_data(as_text=True)
     assert "también puedes entrar sin tu contraseña" in profile
 

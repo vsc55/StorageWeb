@@ -99,8 +99,8 @@ def run(job: Job, database: str, cfg: dict, src: dict | None, items: list[str], 
         job.state, job.reason = FAILED, _("Something went wrong on the server.")
     finally:
         job.current = ""
-        job.finished = now_iso()
-        job.ended_at = time.monotonic()
+        job.finished_at = now_iso()
+        job.finished_mono = time.monotonic()
         conn.close()
         reset_actor(who)
         reset_locale(token)

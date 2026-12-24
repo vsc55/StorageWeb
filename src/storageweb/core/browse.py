@@ -22,7 +22,7 @@ AUTHOR_ACTIONS = ("upload", "copy", "edit", "mkdir")
 def facts(conn, user, root: dict, rels) -> dict[str, dict]:
     """Lo que StorageWeb sabe de cada ruta de ``rels`` en ``root`` (el explorador: los detalles y sus columnas
     opcionales), por ruta: ``added`` (la última subida o creación) y ``edited`` (la última edición), cada una
-    ``{ts, username, user_uid, action}``; ``by`` (la más reciente de las dos), ``downloads`` (las descargas que guarda
+    ``{at, username, user_uid, action}``; ``by`` (la más reciente de las dos), ``downloads`` (las descargas que guarda
     la auditoría), ``links`` (enlaces activos) y ``opened`` (cuándo la usó esta persona: Recientes). Cuatro
     consultas para todo el trozo. Lo puesto en el disco por otra vía no consta. La carpeta personal tiene el mismo
     objetivo (``home:/…``) para todos: ahí, solo cuenta lo de su dueño."""
@@ -34,14 +34,14 @@ def facts(conn, user, root: dict, rels) -> dict[str, dict]:
     for row in audit.last_on_targets(conn, targets, AUTHOR_ACTIONS, owner_uid):
         item = out[targets[row["target"]]]
         item["edited" if row["action"] == "edit" else "added"] = dict(row)
-        if item["by"] is None or row["ts"] > item["by"]["ts"]:
+        if item["by"] is None or row["at"] > item["by"]["at"]:
             item["by"] = dict(row)
     for row in audit.count_on_targets(conn, targets, "download", owner_uid):
         out[targets[row["target"]]]["downloads"] = row["n"]
     for row in links.active_on(conn, root["key"], rels, now_iso(), user["id"] if mine else None):
         out[row["rel"]]["links"] = row["n"]
     for row in recent.times_of(conn, user["id"], root["key"], rels):
-        out[row["rel"]]["opened"] = row["ts"]
+        out[row["rel"]]["opened"] = row["last_used_at"]
     return out
 
 
@@ -214,7 +214,7 @@ def sort_entries(entries: list[dict], facts: dict[str, dict], key: str, descendi
             return fold(name_of(row)) if row else None
         if key in ("added_at", "edited_at"):
             row = f.get("added" if key == "added_at" else "edited")
-            return row["ts"] if row else None
+            return row["at"] if row else None
         if key == "opened":
             return f.get("opened")
         if key == "favorite":

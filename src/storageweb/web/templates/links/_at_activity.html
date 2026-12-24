@@ -8,7 +8,7 @@
 {% macro rows(list, spark) -%}
 {% if list %}
 <ul class="links-scroll links-rows">
-  {% for l in list|sort(attribute='act.last', reverse=True) %}
+  {% for l in list|sort(attribute='act.last_at', reverse=True) %}
   {# El aviso: todos los que caducan llevan un bloque por día de lo que dura (los que quedan, en azul); con 7 días o
      menos, una raya a la izquierda y la barra del color de lo que apremia: punteada y amarilla (urgency 1),
      discontinua y naranja con 5 o menos (2), continua y roja con 2 o menos, que además dice cuándo con palabras (3);
@@ -38,7 +38,7 @@
       <div><b>{{ summary.count }}</b><span class="muted small">{{ ngettext("link active", "links active", summary.count) }}</span></div>
       <div><b>{{ summary.visits }}</b><span class="muted small">{{ _("visits") }}</span></div>
       <div><b>{{ summary.downloads }}</b><span class="muted small">{{ _("downloads") }}</span></div>
-      <div><b>{{ _("%(time)s ago", time=summary.last|ago) if summary.last else '—' }}</b><span class="muted small">{{ _("last access") }}</span></div>
+      <div><b>{{ _("%(time)s ago", time=summary.last_at|ago) if summary.last_at else '—' }}</b><span class="muted small">{{ _("last access") }}</span></div>
       <div{% if summary.expiring %} class="is-warn"{% endif %}><b>{{ summary.expiring }}</b><span class="muted small">{{ _("expire this week") }}</span>
         {% if summary.soon %}<span class="links-tone is-warn small">{{ ngettext("%(num)s in less than 2 days", "%(num)s in less than 2 days", summary.soon) }}</span>{% endif %}</div>
     </div>

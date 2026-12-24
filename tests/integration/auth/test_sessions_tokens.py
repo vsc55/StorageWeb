@@ -193,7 +193,7 @@ def test_close_idle_sessions(app, admin):
     add_user(app, "beto")
     login(app.test_client(), "beto")
     with app.app_context():
-        get_db().execute("UPDATE sessions SET last_seen = '2020-01-01T00:00:00+00:00' WHERE user_id = "
+        get_db().execute("UPDATE sessions SET last_seen_at = '2020-01-01T00:00:00+00:00' WHERE user_id = "
                          "(SELECT id FROM users WHERE username = 'beto')")
         get_db().commit()
     assert client.post("/admin/settings/sessions/close-idle", data={"_csrf": token, "hours": "5"}).status_code == 400

@@ -67,13 +67,13 @@ def overview(conn: Connection, cfg: dict, period: str) -> dict:
     frame = periods.frame(period, zone)
     rows = audit.recent(conn, limit=ROWS, actions=ACTIONS, since=frame.since)
     if frame.period == "all" and rows:
-        frame = periods.frame(period, zone, oldest=rows[-1]["ts"])
+        frame = periods.frame(period, zone, oldest=rows[-1]["at"])
     counts = [dict.fromkeys(FLOWS, 0) for _s in frame.starts]
     why = dict.fromkeys(WHY, 0)
     got = {"deleted": 0, "trashed": 0, "forever": 0, "forever_dav": 0, "forever_hand": 0, "restored": 0, "elsewhere": 0}
     people_n: dict[str, dict] = {}
     for row in rows:
-        at = frame.place(row["ts"])
+        at = frame.place(row["at"])
         action, detail = row["action"], row["detail"] or ""
         flow, n = None, 1
         if action == "delete":
@@ -140,13 +140,13 @@ def story(rows) -> list[dict]:
         last = items[-1] if items else None
         if (kind in ("delete", "forever", "restored", "purged") and last and last["kind"] == kind
                 and last["user"] == (row["username"] or "") and last["where"] == where
-                and (parse_iso(last["first"]) - parse_iso(row["ts"])).total_seconds() <= RUN_GAP_MINUTES * 60):
-            last["first"] = row["ts"]
+                and (parse_iso(last["first_at"]) - parse_iso(row["at"])).total_seconds() <= RUN_GAP_MINUTES * 60):
+            last["first_at"] = row["at"]
             last["n"] += 1
             continue
         if len(items) >= STORY_ITEMS:
             break
-        items.append({"kind": kind, "first": row["ts"], "last": row["ts"], "user": row["username"] or "",
+        items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "user": row["username"] or "",
                       "uid": row["user_uid"], "where": where, "rel": rel,
                       "name": rel.rpartition("/")[2] or rel, "n": _first_number(row["detail"]) if kind == "emptied" else 1,
                       "pairs": _pairs(row["detail"]), "dav": (row["detail"] or "").startswith("webdav")})
@@ -208,7 +208,7 @@ def tasks(conn: Connection) -> list[dict]:
         task = maintenance.find_task(name)
         last = runs.get(name)
         out.append({"name": name, "label": task.label if task else name, "hint": task.hint if task else "",
-                    "when": (last["finished"] or last["started"]) if last else None,
+                    "last_at": (last["finished_at"] or last["started_at"]) if last else None,
                     "result": last["result"] if last else None})
     return out
 

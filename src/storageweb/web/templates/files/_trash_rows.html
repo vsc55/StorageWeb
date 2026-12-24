@@ -16,7 +16,7 @@
   <td class="muted">{{ item.name }}{% if '/' in e.sub %} / {{ e.sub.rsplit('/', 1)[0] }}{% endif %}</td>
   <td class="num">{{ e.size|filesize if not e.is_dir else '—' }}</td>
   <td></td><td></td>{# borrado por y cuándo: los de su carpeta #}
-  {% if item.expires is not none %}<td></td>{% endif %}
+  {% if item.expires_at is not none %}<td></td>{% endif %}
   <td class="row-actions">
     <a class="btn btn-icon btn-small" href="{{ url_for('trash.download', uid=item.uid, p=e.sub) }}" data-no-soft
        title="{{ _('Download without restoring') if not e.is_dir else _('Download as ZIP without restoring') }}"
@@ -33,6 +33,6 @@
   </td>
 </tr>
 {% else %}
-{% if not request.args.get('offset') %}<tr class="trash-child depth-{{ [depth, 6]|min }}" data-item="{{ item.uid }}"><td></td><td colspan="{{ 8 if item.expires is not none else 7 }}" class="muted">{{ _("Empty folder") }}</td></tr>{% endif %}
+{% if not request.args.get('offset') %}<tr class="trash-child depth-{{ [depth, 6]|min }}" data-item="{{ item.uid }}"><td></td><td colspan="{{ 8 if item.expires_at is not none else 7 }}" class="muted">{{ _("Empty folder") }}</td></tr>{% endif %}
 {% endfor %}
-{{ more_row(more, 9 if item.expires is not none else 8) }}
+{{ more_row(more, 9 if item.expires_at is not none else 8) }}

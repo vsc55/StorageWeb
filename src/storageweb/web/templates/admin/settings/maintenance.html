@@ -73,7 +73,7 @@
     <thead><tr><th class="col-date">{{ _("When") }}</th><th>{{ _("Who") }}</th><th>{{ _("Took") }}</th><th>{{ _("Result") }}</th></tr></thead>
     <tbody>
       {% for run in history.runs %}
-      <tr><td class="col-date">{{ run.when }}</td><td>{{ run.who }}</td><td class="nowrap">{{ run.took }}</td>
+      <tr><td class="col-date">{{ run.at_text }}</td><td>{{ run.by_name }}</td><td class="nowrap">{{ run.duration_text }}</td>
         <td><strong>{{ run.result.headline }}</strong>
           {%- for f in run.result.figures if f.value %} · {{ f.label }}: {{ f.text }}{% endfor %}
           {%- for n in run.result.notes %} · {{ n }}{% endfor %}</td></tr>

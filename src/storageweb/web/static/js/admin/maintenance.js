@@ -103,9 +103,9 @@
     var body = SW.el("tbody");
     runs.forEach(function (run) {
       var tr = SW.el("tr");
-      tr.appendChild(SW.el("td", "col-date nowrap", run.when));
-      tr.appendChild(SW.el("td", "", run.who));
-      tr.appendChild(SW.el("td", "nowrap", run.took));
+      tr.appendChild(SW.el("td", "col-date nowrap", run.at_text));
+      tr.appendChild(SW.el("td", "", run.by_name));
+      tr.appendChild(SW.el("td", "nowrap", run.duration_text));
       var cell = SW.el("td", "history-result");
       cell.appendChild(SW.el("strong", "is-" + run.result.tone, run.result.headline));
       var rest = run.result.figures.filter(function (f) { return f.value; })

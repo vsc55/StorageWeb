@@ -110,7 +110,7 @@ def test_metrics_with_task_results_stored(app):
         maintenance._put_state(get_db(), "advisories", {"at": "x"})
         maintenance._put_state(get_db(), "trash_check", "2026-11-30T10:00:00Z")
     body = app.test_client().get("/metrics").get_data(as_text=True)
-    assert 'storageweb_maintenance_last_run_timestamp_seconds{task="trash_check"}' in body
+    assert 'storageweb_maintenance_task_last_run_timestamp_seconds{task="trash_check"}' in body
     assert "task_results" not in body and 'task="advisories"' not in body
     assert 'storageweb_maintenance_task_status{task="trash_check"} 0' in body       # fue bien…
     assert 'storageweb_maintenance_task_failed{task="trash_check"} 0' in body

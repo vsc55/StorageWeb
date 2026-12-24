@@ -504,7 +504,7 @@ DEFAULTS: dict = {
             "graph_credential": "",
             # Caducidad del secreto (ISO 8601; la rellenan registrar, renovar y reparar; vacía = desconocida) y meses que
             # vale uno que crea StorageWeb (Microsoft admite hasta 24; las directivas del tenant pueden pedir menos)
-            "graph_secret_expires": "",
+            "graph_secret_expires_at": "",
             "graph_secret_months": 24,  # de serie, lo que ofrece el portal; por la API, más (SECRET_MONTHS_MAX)
             "graph_secret_warn_days": 30,  # días antes de que caduque el secreto en que avisa el Resumen
             # SMTP

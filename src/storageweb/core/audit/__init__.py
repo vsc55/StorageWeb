@@ -45,7 +45,6 @@ recent_of = repo.recent_of                  # los últimos de varias acciones (I
 count_levels_since = repo.count_levels_since      # los avisos de la semana (warning y más)
 
 # La retención (mantenimiento) y las tendencias del *Resumen*
-oldest_ts = repo.oldest_ts
 purge_before = repo.purge_before
 per_day = repo.per_day
 details_per_day = repo.details_per_day

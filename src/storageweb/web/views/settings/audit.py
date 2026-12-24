@@ -21,7 +21,7 @@ from .common import action_done
 
 
 # Los formatos del SIEM: el ejemplo de cada uno (la pestaña SIEM lo enseña según el elegido)
-SAMPLE = {"ts": "2026-12-06T21:21:04+00:00", "level": "critical", "user": None, "user_uid": None,
+SAMPLE = {"at": "2026-12-06T21:21:04+00:00", "level": "critical", "user": None, "user_uid": None,
           "action": "ip_banned", "target": "198.51.100.23", "target_uid": None, "ip": "198.51.100.23",
           "detail": "auto:trap:admin", "app": "storageweb"}
 FORMATS = ("rfc5424", "json", "cef")
@@ -34,8 +34,8 @@ def context(cfg: dict) -> dict:
     found = log_filters()
     size, sizes = per_page("audit_per_page")
     # Va por páginas: ordena el servidor (?sort=&order=, las cabeceras de la tabla: tables.js)
-    sort = choice("sort", tuple(audit.SORTS), "ts")
-    order = choice("order", ("asc", "desc"), "desc" if sort == "ts" else "asc")
+    sort = choice("sort", tuple(audit.SORTS), "at")
+    order = choice("order", ("asc", "desc"), "desc" if sort == "at" else "asc")
     # Todas las entradas, una sola vez (el «de N» del registro y la retención); con filtros, además las que pasan
     everything = audit.count(conn)
     total = audit.count(conn, **found["query"]) if any(v for v in found["query"].values()) else everything
@@ -85,7 +85,7 @@ def context(cfg: dict) -> dict:
 # los datos). La cabecera RFC 5424 es igual en los tres formatos; detrás, los datos estructurados (rfc5424), el JSON o
 # el CEF. Se parte la línea que sale de siem.format_syslog, la misma que se envía
 SAMPLE_PARTS = {
-    "pri": _l("Priority: facility × 8 + severity"), "ver": _l("Syslog version"), "ts": _l("Date (UTC)"),
+    "pri": _l("Priority: facility × 8 + severity"), "ver": _l("Syslog version"), "at": _l("Date (UTC)"),
     "host": _l("Server"), "app": _l("Application"), "proc": _l("Process"), "msgid": _l("Action"),
     "sdid": _l("Structured data"), "key": _l("Field"), "val": _l("Value"), "cef": _l("CEF header"), "msg": _l("Message"),
 }
@@ -102,7 +102,7 @@ def sample_tokens(line: str) -> list[tuple[str, str]]:
     if not head:
         return [("msg", line)]
     out: list[tuple[str, str]] = []
-    for kind, text in zip(("pri", "ver", "ts", "host", "app", "proc", "msgid"), head.groups()):
+    for kind, text in zip(("pri", "ver", "at", "host", "app", "proc", "msgid"), head.groups()):
         out += [(kind, text)] + ([("", " ")] if kind != "pri" else [])         # «<130>1»: la versión, pegada
     rest = line[head.end():]
     if rest.startswith("[") and "]" in rest:                   # datos estructurados: [id clave="valor" …]

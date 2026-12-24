@@ -66,7 +66,7 @@ def test_would_remove_and_clean_now(admin, app):
     with app.app_context():
         conn = get_db()
         audit.log(conn, "upload", "home:/vieja.txt", username="ana")
-        conn.execute("UPDATE audit_log SET ts = '2020-01-01T00:00:00+00:00' WHERE target = 'home:/vieja.txt'")
+        conn.execute("UPDATE audit_log SET at = '2020-01-01T00:00:00+00:00' WHERE target = 'home:/vieja.txt'")
         conn.commit()
     got = client.get("/admin/settings/audit/would-remove?days=30").get_json()
     assert got["count"] == 1 and got["days"] == 30
@@ -138,7 +138,7 @@ def test_summary_days_are_those_of_the_time_zone(app):
         conn = get_db()
         for when, target in ((midnight - timedelta(minutes=1), "antes"), (midnight + timedelta(minutes=1), "después")):
             audit.log(conn, "upload", target, username="ana", level="warning")
-            conn.execute("UPDATE audit_log SET ts = ? WHERE target = ?",
+            conn.execute("UPDATE audit_log SET at = ? WHERE target = ?",
                          (when.astimezone(timezone.utc).isoformat(timespec="seconds"), target))
         conn.commit()
         cols = audit_page.summary(conn, {"timezone": "Europe/Madrid"}, "7d")["columns"]
@@ -219,7 +219,7 @@ def test_header_b_filters(admin, app):
     # De un día a otro (los dos incluidos): una entrada de hace 10 días, fuera de «ayer a hoy»
     with app.app_context():
         conn = get_db()
-        conn.execute("UPDATE audit_log SET ts = ? WHERE target = 'home:/info.txt'",
+        conn.execute("UPDATE audit_log SET at = ? WHERE target = 'home:/info.txt'",
                      ((datetime.now(timezone.utc) - timedelta(days=10)).isoformat(timespec="seconds"),))
         conn.commit()
     today = datetime.now(timezone.utc).date()
@@ -260,7 +260,7 @@ def test_export_next_to_columns_and_new_entries_held(admin, app):
     assert pager.index('id="audit-tools"') < pager.index("export-menu")
     assert "data-live-hold" not in html
     assert 'data-live-hold="Hay entradas nuevas."' in client.get(URL + "?page=2").get_data(as_text=True)
-    assert 'data-live-hold' in client.get(URL + "?sort=user&order=asc").get_data(as_text=True)
+    assert 'data-live-hold' in client.get(URL + "?sort=username&order=asc").get_data(as_text=True)
     assert '<button type="submit" class="sr-only">' in html
 
 

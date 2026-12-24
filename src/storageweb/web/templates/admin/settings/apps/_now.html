@@ -13,11 +13,11 @@
   <div class="stat-grid security-tiles" role="list">
     {{ stat_tile(_("Valid tokens"), a.valid, _("%(read)s read · %(write)s read and write", read=a.by_scope.read, write=a.by_scope.write), icon='key') }}
     {% call stat_tile(_("For administration"), a.admin|length, state='warn' if a.admin else None, icon='shield') -%}
-      {%- if a.admin %}{{ person(a.admin[0].username, uid=a.admin[0].user_uid).name }} · {{ _("expires %(when)s", when=a.admin[0].expires|date) if a.admin[0].expires else _("never expires") }}
+      {%- if a.admin %}{{ person(a.admin[0].username, uid=a.admin[0].user_uid).name }} · {{ _("expires %(when)s", when=a.admin[0].expires_at|date) if a.admin[0].expires_at else _("never expires") }}
       {%- elif sec.admin_tokens %}{{ _("none now") }}{% else %}{{ _("turned off") }}{% endif %}
     {%- endcall %}
     {% call stat_tile(_("Expiring in 30 days"), a.soon|length, icon='clock') -%}
-      {%- if a.soon %}{{ _("the first one, %(when)s", when=a.soon[0].expires|date) }}{% else %}{{ _("none") }}{% endif %}
+      {%- if a.soon %}{{ _("the first one, %(when)s", when=a.soon[0].expires_at|date) }}{% else %}{{ _("none") }}{% endif %}
     {%- endcall %}
     {% call stat_tile(_("Unused for %(num)s days", num=a.unused_days) if a.unused_days else _("Unused"), a.unused|length if a.unused_days else '—', state='warn' if a.unused else None, icon='alert') -%}
       {%- if not a.unused_days %}{{ _("no warning set") }}{% elif a.unused %}{{ _("better revoked") }}{% else %}{{ _("all in use") }}{% endif %}

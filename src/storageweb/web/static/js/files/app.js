@@ -162,8 +162,8 @@
       var r = sel[0];
       details.name.textContent = r.dataset.name;
       details.kind.textContent = r.dataset.kind;
-      details.size.textContent = r.dataset.size;
-      details.mtime.textContent = r.dataset.mtime;
+      details.size.textContent = r.dataset.sizeText;
+      details.mtime.textContent = r.dataset.mtimeText;
       if (details.by) {                                   // «Subido por Ana García» (la fecha, al pasar por encima)
         details.byLabel.hidden = details.by.hidden = !r.dataset.by;
         details.byLabel.textContent = r.dataset.byLabel || "";

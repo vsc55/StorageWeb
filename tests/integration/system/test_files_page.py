@@ -93,7 +93,7 @@ def test_trying_paths_with_the_written_patterns(admin):
                       data={"pattern": [".git/", "~$*", "/privado"], "path": ["web/.git/config", "Informes/~$a.docx",
                                                                           "web/privado/x", "privado/", "nota.txt"]}).get_json()
     shown = {r["path"]: r for r in got["results"]}
-    assert shown["web/.git/config"]["pattern"] == ".git/" and shown["web/.git/config"]["at"] == "web/.git"
+    assert shown["web/.git/config"]["pattern"] == ".git/" and shown["web/.git/config"]["folder"] == "web/.git"
     assert shown["web/.git/config"]["inside"] and shown["Informes/~$a.docx"]["pattern"] == "~$*"
     assert not shown["web/privado/x"]["hidden"] and shown["privado/"]["hidden"] and not shown["nota.txt"]["hidden"]
     bad = client.post("/admin/settings/files/hidden/test", headers=h, data={"pattern": ["!x"], "path": ["a"]}).get_json()

@@ -36,7 +36,7 @@ def test_user_patch_ignores_unexpected_columns(api):
     resp = api("PATCH", f"/users/{ana['uid']}", {
         "display_name": "Ana", "source": ENTRA_KEY, "username": "root", "uid": "00000000-0000-4000-8000-000000000000",
         "id": 1, "password_hash": "pbkdf2:x", "external_id": "x", "external_groups": "admins", "groups_effective": "x",
-        "disabled_reason": "directory", "created_at": "2000", "last_login": "2000", "mfa": False, "locale": "en",
+        "disabled_reason": "directory", "created_at": "2000", "last_login_at": "2000", "mfa": False, "locale": "en",
         "theme": "dark", "home_widgets": "[]"})
     assert resp.status_code == 200, resp.get_data(as_text=True)
     after = get_user(api.app, "ana")

@@ -102,27 +102,27 @@ def excluded(cfg: dict, root: dict, rel: str) -> bool:
     return any(hidden(path, False) for path in {rel, f"{root['address']}/{rel}", f"{root.get('label') or ''}/{rel}"})
 
 
-def bucket(ts: float | str | datetime | None = None) -> str:
+def bucket(at: float | str | datetime | None = None) -> str:
     """El trozo de 10 minutos de un momento (UTC): «2026-12-05T02:40»."""
-    if ts is None:
+    if at is None:
         moment = utcnow()
-    elif isinstance(ts, datetime):
-        moment = ts.astimezone(timezone.utc)
-    elif isinstance(ts, (int, float)):
-        moment = datetime.fromtimestamp(ts, timezone.utc)
+    elif isinstance(at, datetime):
+        moment = at.astimezone(timezone.utc)
+    elif isinstance(at, (int, float)):
+        moment = datetime.fromtimestamp(at, timezone.utc)
     else:
-        moment = datetime.fromisoformat(ts)
+        moment = datetime.fromisoformat(at)
     return moment.strftime("%Y-%m-%dT%H:") + f"{moment.minute // 10}0"
 
 
 # --- apuntar -------------------------------------------------------------------------------------------------------------
 
-def _iso(ts: float | None) -> str | None:
-    return datetime.fromtimestamp(ts, timezone.utc).isoformat(timespec="seconds") if ts else None
+def _iso(mtime: float | None) -> str | None:
+    return datetime.fromtimestamp(mtime, timezone.utc).isoformat(timespec="seconds") if mtime else None
 
 
-def count_activity(conn: Connection, place: str, what: str, when: float | str | None = None, n: int = 1) -> None:
-    repo.add_activity(conn, place, bucket(when), what, n)
+def count_activity(conn: Connection, place: str, what: str, at: float | str | None = None, n: int = 1) -> None:
+    repo.add_activity(conn, place, bucket(at), what, n)
 
 
 def record_outside(conn: Connection, cfg: dict, place: str, root: dict, rel: str, what: str, before: dict | None,
@@ -223,7 +223,7 @@ def put_in_review(conn: Connection, cfg: dict, place: str, root: dict, folder: s
             continue
         repo.add_event(conn, "review", place, root["key"], root.get("label") or root["address"], f["rel"], now, None,
                        {"size": f["size"], "mtime": f["mtime"], "hash": f["hash"] if f["hash_kind"] == "sha256" else "",
-                        "at": f["verified_at"]}, None, detail=by)
+                        "verified_at": f["verified_at"]}, None, detail=by)
         added += 1
     target = f"{root['address']}:/{folder}" if folder else f"{root['address']}:/"
     audit.log(conn, "integrity_review", target, username=by, ip=ip, detail=f"files={added}")

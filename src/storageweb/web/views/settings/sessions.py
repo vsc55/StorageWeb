@@ -67,7 +67,7 @@ def sessions_close_idle():
     if hours not in IDLE_CHOICES:
         abort(400)
     before = iso_ago(hours=hours)
-    closed = _close(row for row in sessions.list_all(get_db()) if row["last_seen"] < before)
+    closed = _close(row for row in sessions.list_all(get_db()) if row["last_seen_at"] < before)
     audit_event("sessions_closed", f"idle>{hours}h", str(closed))
     _closed(closed)
     return to_section("sessions")

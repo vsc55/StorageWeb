@@ -84,7 +84,7 @@ FIELDS: dict[str, Field] = {
             "Para que solo lo cambie quien administra el servidor, póngase en el config.json o en una variable de "
             "entorno: así la web no lo puede ampliar.",
         label=_l("Allowed server folders"),
-        page="locations", at=("locations.disk", {"ltab": "allowed"}),
+        page="locations", place=("locations.disk", {"ltab": "allowed"}),
         words="carpetas permitidas servidor disco base raíz límite restringir examinar allowed folders"),
     "storage.create_shares": Field(
         doc="Crear las carpetas compartidas si no existen (útil en desarrollo y Docker).",
@@ -608,7 +608,7 @@ FIELDS: dict[str, Field] = {
         label=_l("Client secret"),
         page="notifications",
         words="microsoft 365 secreto client secret"),
-    "notifications.email.graph_secret_expires": Field(
+    "notifications.email.graph_secret_expires_at": Field(
         doc="Con Microsoft 365 y una aplicación: cuándo caduca su secreto (ISO 8601). No se escribe en la web: la "
             "guardan *Registrar la aplicación en Entra ID* y *Renovar el secreto*, y *Reparar la aplicación* la lee de "
             "Entra ID (el secreto pegado a mano se reconoce por sus tres primeros caracteres). Con ella se avisa en el "
